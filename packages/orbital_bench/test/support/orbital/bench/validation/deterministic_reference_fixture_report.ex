@@ -456,12 +456,12 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.component_record.v1" =>
         Evidence.artifact_observations(
           "component_record.v1",
-          Map.fetch!(catalog.records, "example.battery")
+          Map.fetch!(catalog.records, {"example.battery", "1"})
         ),
       "fixture.artifact.component_binding.v1" =>
         Evidence.artifact_observations(
           "component_binding.v1",
-          Map.fetch!(catalog.bindings, "example.battery_binding")
+          Map.fetch!(catalog.bindings, {"example.battery_binding", "1"})
         ),
       "fixture.artifact.conjunction_screening_report.v1" =>
         Evidence.artifact_observations("conjunction_screening_report.v1", screening),

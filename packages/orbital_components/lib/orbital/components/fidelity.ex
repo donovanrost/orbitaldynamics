@@ -6,7 +6,7 @@ defmodule Orbital.Components.Fidelity do
 
   @doc "Report on every record in a catalog snapshot, including parts without a binding."
   def catalog(
-        %{dataset: %Dataset{} = dataset, records: records, bindings: bindings},
+        %{dataset: %Dataset{} = dataset, records: records, bindings: bindings} = snapshot,
         declarations
       )
       when is_map(records) and is_map(bindings) and is_list(declarations) do
@@ -19,7 +19,11 @@ defmodule Orbital.Components.Fidelity do
          targets = Map.new(declarations, &{&1["model"], &1}),
          true <- map_size(targets) == length(declarations),
          [] <- binding_issues(bindings, records, targets) do
-      grouped = Enum.group_by(Map.values(bindings), & &1["component"]["id"])
+      grouped =
+        Enum.group_by(
+          Map.values(bindings),
+          &{&1["component"]["id"], &1["component"]["record_revision"]}
+        )
 
       entries =
         for {id, record} <- Enum.sort(records) do
@@ -27,12 +31,18 @@ defmodule Orbital.Components.Fidelity do
             record |> Map.take(~w(id record_revision)) |> Map.put("sha256", Record.digest(record))
 
           pairs =
-            for b <- Enum.sort_by(Map.get(grouped, id, []), & &1["id"]) do
+            for b <- Enum.sort_by(Map.get(grouped, id, []), &{&1["id"], &1["binding_revision"]}) do
               bp = b |> Map.take(~w(id binding_revision)) |> Map.put("sha256", Binding.digest(b))
+
               pair(b, bp, record["facts"], targets[b["model"]], %{})
+              |> Map.put("origin", snapshot.binding_origins[{b["id"], b["binding_revision"]}])
             end
 
-          entry = %{"component" => pin, "bindings" => pairs}
+          entry = %{
+            "origin" => snapshot.record_origins[id],
+            "component" => pin,
+            "bindings" => pairs
+          }
 
           if pairs == [],
             do: Map.put(entry, "unbound_facts", fact_rows(record["facts"], %{}, [], true)),
@@ -60,8 +70,12 @@ defmodule Orbital.Components.Fidelity do
   defp index_issues(index, module) do
     Enum.flat_map(index, fn {id, item} ->
       case module.issues(item) do
-        [] when :erlang.map_get("id", item) != id ->
-          [Spec.issue("$", "catalog index key differs from artifact id")]
+        [] ->
+          revision = if module == Record, do: "record_revision", else: "binding_revision"
+
+          if {item["id"], item[revision]} == id,
+            do: [],
+            else: [Spec.issue("$", "catalog index key differs from artifact id")]
 
         issues ->
           issues
@@ -71,7 +85,7 @@ defmodule Orbital.Components.Fidelity do
 
   defp binding_issues(bindings, records, targets) do
     Enum.flat_map(bindings, fn {_, binding} ->
-      record = records[binding["component"]["id"]]
+      record = records[{binding["component"]["id"], binding["component"]["record_revision"]}]
 
       case Components.resolve(binding, record) do
         {:ok, _} ->
@@ -94,7 +108,7 @@ defmodule Orbital.Components.Fidelity do
       for group <- Enum.chunk_by(entries, & &1.index) do
         first = hd(group)
         component = first.binding["component"]
-        facts = snapshot.records[component["id"]]["facts"]
+        facts = snapshot.records[first.record_key]["facts"]
 
         pairs =
           for e <- group do
@@ -109,9 +123,11 @@ defmodule Orbital.Components.Fidelity do
               end
 
             pair(e.binding, e.pin, facts, targets[e.binding["model"]], authored)
+            |> Map.put("origin", snapshot.binding_origins[e.binding_key])
           end
 
         %{
+          "origin" => snapshot.record_origins[first.record_key],
           "instance" => first.instance["id"],
           "quantity" => first.instance["quantity"],
           "component" => component,

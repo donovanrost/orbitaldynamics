@@ -1,105 +1,163 @@
 defmodule Orbital.Components.Catalog do
-  @moduledoc "Validated synthetic components, bindings and source document bytes shipped with the library."
+  @moduledoc "Revision-pinned component catalogs composed from caller-owned byte snapshots."
   alias Orbital.Artifact.{Dataset, Encoding}
+  alias Orbital.Components.Catalog.Layer
   alias Orbital.Components
-  alias Orbital.Components.{Binding, Record}
 
-  @doc """
-  Read the bundled catalog and verify its contracts and binding pins. Bundled document ids
-  name shared files under `documents/`. Each file must be cited with its exact SHA-256.
-  """
-  def load!, do: load(files())
-
-  @doc "Verify one read of the bundled files and attach their exact-byte dataset descriptor."
-  def snapshot! do
-    files = files()
-    Map.put(load(files), :dataset, descriptor(files))
-  end
-
-  defp load(files) do
-    records = artifacts!(files, "records", Record)
-    bindings = artifacts!(files, "bindings", Binding)
-    documents = Map.filter(files, fn {path, _} -> String.starts_with?(path, "documents/") end)
-
-    cited_paths =
-      for {_, record} <- records, {id, document} <- record["documents"] do
-        path = "documents/#{id}.md"
-        bytes = Map.fetch!(documents, path)
-
-        unless Encoding.sha256_hex(bytes) == document["sha256"],
-          do: raise(ArgumentError, "document digest mismatch: #{id}")
-
-        path
-      end
-
-    case Map.keys(documents) -- Enum.uniq(cited_paths) do
-      [] -> :ok
-      paths -> raise ArgumentError, "uncited catalog documents: #{Enum.join(paths, ", ")}"
-    end
-
-    for {id, binding} <- bindings do
-      record = Map.fetch!(records, binding["component"]["id"])
-
-      case Components.resolve(binding, record) do
-        {:ok, _} -> :ok
-        {:error, issues} -> raise ArgumentError, "invalid binding #{id}: #{inspect(issues)}"
-      end
-    end
-
-    %{records: records, bindings: bindings, documents: documents}
-  end
-
-  @doc "Exact-byte collection descriptor for the bundled JSON and source documents."
-  def dataset, do: descriptor(files())
-
-  defp descriptor(files) do
-    Dataset.collection!(
-      %{
-        "kind" => "component.catalog",
-        "source" => "orbital_components/priv/catalog",
-        "provenance" => %{"origin" => "synthetic_example"}
-      },
-      files
-    )
-  end
-
-  defp files do
+  @doc "Read and validate the bundled layer."
+  def builtin do
     root = Application.app_dir(:orbital_components, "priv/catalog")
 
-    for path <- Path.wildcard(Path.join(root, "*/*")),
-        into: %{},
-        do: {Path.relative_to(path, root), File.read!(path)}
+    files =
+      Map.new(Path.wildcard(Path.join(root, "*/*")), fn path ->
+        {Path.relative_to(path, root), File.read!(path)}
+      end)
+
+    {:ok, layer} =
+      Layer.build(
+        files,
+        %{"id" => "builtin", "namespaces" => ["example"], "distribution" => "public"},
+        :builtin
+      )
+
+    layer
   end
 
-  defp artifacts!(files, directory, spec) do
-    for {path, bytes} <- files, Path.dirname(path) == directory, reduce: %{} do
-      index ->
-        artifact = decode!(bytes)
+  @doc "Validate a caller-owned layer before resolving its cross-layer binding pins."
+  def layer(files, declaration), do: Layer.build(files, declaration, :caller)
+  def dataset, do: builtin().dataset
+  def load!, do: snapshot!()
 
-        case spec.issues(artifact) do
-          [] -> :ok
-          issues -> raise ArgumentError, "#{path}: #{inspect(issues)}"
+  def snapshot! do
+    {:ok, snapshot} = compose([builtin()])
+    snapshot
+  end
+
+  def record(snapshot, id, revision), do: snapshot.records[{id, revision}]
+  def binding(snapshot, id, revision), do: snapshot.bindings[{id, revision}]
+  def records(snapshot), do: Map.values(snapshot.records)
+  def bindings(snapshot), do: Map.values(snapshot.bindings)
+
+  @doc "Compose validated layers in dependency order and verify their binding selections."
+  def compose([_ | _] = layers) when length(layers) <= 1024 do
+    initial = %{
+      records: %{},
+      bindings: %{},
+      record_origins: %{},
+      binding_origins: %{},
+      layers: [],
+      namespaces: MapSet.new(),
+      ids: MapSet.new()
+    }
+
+    Enum.reduce_while(layers, {:ok, initial}, fn
+      %Layer{} = layer, {:ok, state} ->
+        case append(state, layer) do
+          {:ok, next} -> {:cont, {:ok, next}}
+          error -> {:halt, error}
         end
 
-        id = artifact["id"]
-        if Map.has_key?(index, id), do: raise(ArgumentError, "duplicate artifact id #{id}")
-        Map.put(index, id, artifact)
+      _, _ ->
+        {:halt, {:error, [Layer.issue(nil, nil, "$", "expected a validated layer")]}}
+    end)
+    |> case do
+      {:ok, state} ->
+        members =
+          for {layer, i} <- Enum.with_index(layers), into: %{} do
+            {Integer.to_string(i) <> ".json",
+             IO.iodata_to_binary(
+               Encoding.canonical_json(%{
+                 "declaration" => layer.declaration,
+                 "sha256" => layer.dataset.sha256
+               })
+             )}
+          end
+
+        dataset =
+          Dataset.collection!(
+            %{"kind" => "component.catalog", "source" => "composed", "provenance" => %{}},
+            members
+          )
+
+        {:ok,
+         state
+         |> Map.drop([:namespaces, :ids])
+         |> Map.put(:layers, Enum.reverse(state.layers))
+         |> Map.put(:dataset, dataset)}
+
+      error ->
+        error
     end
   end
 
-  @doc "Decode one complete JSON document, rejecting repeated keys at any depth."
-  def decode!(bytes) do
-    {value, _, rest} =
-      :json.decode(bytes, :ok, %{
-        object_start: fn _ -> %{} end,
-        object_push: fn key, value, map ->
-          if Map.has_key?(map, key), do: raise(ArgumentError, "duplicate JSON key #{key}")
-          Map.put(map, key, value)
-        end,
-        object_finish: fn map, outer -> {map, outer} end
-      })
+  def compose(_),
+    do: {:error, [Layer.issue(nil, nil, "$", "expected 1 to 1024 validated layers")]}
 
-    unless rest == "", do: raise(ArgumentError, "unexpected trailing JSON input")
-    value
+  defp append(state, layer) do
+    id = layer.declaration["id"]
+    namespaces = MapSet.new(layer.declaration["namespaces"])
+    records = Map.merge(state.records, layer.records)
+
+    cond do
+      MapSet.member?(state.ids, id) ->
+        {:error, [Layer.issue(id, nil, "$.id", "duplicate layer id")]}
+
+      not MapSet.disjoint?(namespaces, state.namespaces) ->
+        {:error, [Layer.issue(id, nil, "$.namespaces", "namespace already owned")]}
+
+      true ->
+        with [] <- resolve(layer, records) do
+          {:ok,
+           %{
+             state
+             | records: records,
+               bindings: Map.merge(state.bindings, layer.bindings),
+               record_origins: Map.merge(state.record_origins, layer.record_origins),
+               binding_origins: Map.merge(state.binding_origins, layer.binding_origins),
+               layers: [Map.take(layer, [:declaration, :dataset]) | state.layers],
+               namespaces: MapSet.union(namespaces, state.namespaces),
+               ids: MapSet.put(state.ids, id)
+           }}
+        else
+          issues -> {:error, issues}
+        end
+    end
   end
+
+  defp resolve(layer, records) do
+    layer.bindings
+    |> Stream.flat_map(fn {key, binding} ->
+      pin = binding["component"]
+
+      case records[{pin["id"], pin["record_revision"]}] do
+        nil ->
+          [
+            Layer.issue(
+              layer.declaration["id"],
+              layer.binding_paths[key],
+              "$.component",
+              "unknown component revision in this or lower layers"
+            )
+          ]
+
+        record ->
+          case Components.resolve(binding, record) do
+            {:ok, _} ->
+              []
+
+            {:error, issues} ->
+              Enum.map(
+                issues,
+                &Map.merge(&1, %{
+                  "layer" => layer.declaration["id"],
+                  "file" => layer.binding_paths[key]
+                })
+              )
+          end
+      end
+    end)
+    |> Enum.take(100)
+  end
+
+  defdelegate decode!(bytes), to: Layer
 end

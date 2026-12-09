@@ -11,6 +11,7 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
   test "bundled report reproduces the published files and classifies every pinned fact", ctx do
     {:ok, r} = Fidelity.catalog(ctx.snapshot, ctx.declarations)
     assert FidelityReport.issues(r) == []
+    assert Enum.all?(r["entries"], &(&1["origin"]["id"] == "builtin"))
     entries = Map.new(r["entries"], &{&1["component"]["id"], &1})
     pair = fn name -> hd(entries["example." <> name]["bindings"]) end
     battery = pair.("battery")
@@ -35,7 +36,7 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
 
     for id <- ~w(bidirectional motor_torque) do
       assert wheel["facts"][id]["source"] ==
-               ctx.snapshot.records["example.reaction_wheel"]["facts"][id]["source"]
+               ctx.snapshot.records[{"example.reaction_wheel", "2"}]["facts"][id]["source"]
     end
 
     for name <- ~w(panel mirror),
@@ -58,8 +59,8 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
   end
 
   test "independent selection and ancestry edges, spread and conditional alternatives", ctx do
-    r = ctx.snapshot.records["example.battery"]
-    b = ctx.snapshot.bindings["example.battery_binding"]
+    r = ctx.snapshot.records[{"example.battery", "1"}]
+    b = ctx.snapshot.bindings[{"example.battery_binding", "1"}]
     [d | _] = ctx.declarations
     hot = %{"temperature" => %{"value" => 60, "unit" => "Cel"}}
     cold = put_in(hot, ["temperature", "value"], 25)
@@ -114,7 +115,13 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
       end)
 
     b = put_in(b, ["component", "sha256"], Record.digest(r))
-    snapshot = %{ctx.snapshot | records: %{r["id"] => r}, bindings: %{b["id"] => b}}
+
+    snapshot = %{
+      ctx.snapshot
+      | records: %{{r["id"], r["record_revision"]} => r},
+        bindings: %{{b["id"], b["binding_revision"]} => b}
+    }
+
     assert {:ok, %{"entries" => [%{"bindings" => [pair]}]}} = Fidelity.catalog(snapshot, [d])
     assert pair["facts"]["shared"]["selected_by"] == ~w(first second)
     assert pair["facts"]["shared"]["ancestor_of"] == ["capacity_wh"]
@@ -141,7 +148,7 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
 
     assert {:error, [_ | _]} =
              Fidelity.catalog(
-               %{s | records: Map.delete(s.records, "example.battery")},
+               %{s | records: Map.delete(s.records, {"example.battery", "1"})},
                ctx.declarations
              )
 
@@ -149,7 +156,7 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
              Fidelity.catalog(
                put_in(
                  s,
-                 [:bindings, "example.battery_binding", "component", "record_revision"],
+                 [:bindings, {"example.battery_binding", "1"}, "component", "record_revision"],
                  "bad"
                ),
                ctx.declarations

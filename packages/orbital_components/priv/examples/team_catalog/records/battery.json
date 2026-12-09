@@ -1,0 +1,90 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "sample.battery",
+  "record_revision": "1",
+  "kind": "battery",
+  "part": {
+    "manufacturer": "Synthetic engineering team",
+    "part_number": "PACK-A"
+  },
+  "documents": {
+    "battery_sheet": {
+      "title": "EX-B1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example"
+    }
+  },
+  "facts": {
+    "rated_charge": {
+      "type": "quantity",
+      "property": "rated_charge",
+      "unit": "A.h",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Rated charge"
+        },
+        "document": "battery_sheet",
+        "measurement": {
+          "article": "Synthetic engineering model A",
+          "method": "test"
+        }
+      },
+      "printed_unit": "A·h",
+      "value": 4
+    },
+    "nominal_voltage": {
+      "type": "quantity",
+      "property": "nominal_voltage",
+      "unit": "V",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Nominal voltage"
+        },
+        "document": "battery_sheet"
+      },
+      "value": 12
+    },
+    "nominal_energy": {
+      "type": "quantity",
+      "property": "energy",
+      "unit": "Wh",
+      "source": {
+        "transcription": "derived",
+        "inputs": [
+          "rated_charge",
+          "nominal_voltage"
+        ],
+        "method": "Multiply rated charge in A.h by nominal pack voltage in V."
+      },
+      "value": 48
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Pack mass"
+        },
+        "document": "battery_sheet"
+      },
+      "value": 0.95,
+      "tolerance": {
+        "kind": "absolute",
+        "plus": 0.05,
+        "minus": 0.05
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

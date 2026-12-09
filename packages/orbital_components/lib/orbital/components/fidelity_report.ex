@@ -51,6 +51,7 @@ defmodule Orbital.Components.FidelityReport.Pair do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
   alias Orbital.Components.{Design, FidelityReport, Fields}
+  field :origin, nested(Orbital.Components.Origin.Layer)
   field :binding, nested(Design.Pin), required: true
 
   field :model, :object, closed: true, required: true do
@@ -79,6 +80,7 @@ defmodule Orbital.Components.FidelityReport.Entry do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
   alias Orbital.Components.{FidelityReport, Fields}
+  field :origin, nested(Orbital.Components.Origin.Record)
   field :instance, Fields.stem()
   field :quantity, integer(min: 1)
 

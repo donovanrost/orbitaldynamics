@@ -1,82 +1,17 @@
 {
   "catalog": {
-    "byte_count": 13812,
+    "byte_count": 157,
     "kind": "component.catalog",
     "members": [
       {
-        "byte_count": 505,
-        "name": "bindings/battery.json",
-        "sha256": "7cd991c4093e2a7fd83f111c85c098754fd954e91e0996ca9281f43e76b6f2c6"
-      },
-      {
-        "byte_count": 742,
-        "name": "bindings/mirror.json",
-        "sha256": "3dcb1da250abc06473c56cd84dce341e946368b984f5de7b311a04184efca918"
-      },
-      {
-        "byte_count": 608,
-        "name": "bindings/panel.json",
-        "sha256": "7b8c887e95d3c6b730c8f37366b9b977ece6b34822e0a7dafbb317461bf0aca1"
-      },
-      {
-        "byte_count": 659,
-        "name": "bindings/wheel.json",
-        "sha256": "b2ab0339d516daf160a26dfcba65205822116df32022858a25b580fea11a5f5f"
-      },
-      {
-        "byte_count": 259,
-        "name": "documents/battery_sheet.md",
-        "sha256": "843a558f70d05f10aef2d193ccff1ebef6b1556b1f332f48d8b7e5dcdf2bbddd"
-      },
-      {
-        "byte_count": 208,
-        "name": "documents/mirror_sheet.md",
-        "sha256": "482db61bf4b8f1a256877dbbe31d959b25dfeb963b43cdad9e840db914e9931c"
-      },
-      {
-        "byte_count": 161,
-        "name": "documents/panel_sheet.md",
-        "sha256": "268797c28179776fb611c9cc58be1fe67352ac6691041a3a1b5b7feb82433543"
-      },
-      {
-        "byte_count": 442,
-        "name": "documents/reaction_wheel_sheet.md",
-        "sha256": "8b32d21b972dbe279ee0c420561ea2030a6d38a0c206c92d4fc08175a52d24cf"
-      },
-      {
-        "byte_count": 340,
-        "name": "documents/transceiver_sheet.md",
-        "sha256": "8750fd2914c0979fd8237e3bb4308ea291e7e3678a8a07f6a2dd88b25c6f9fc6"
-      },
-      {
-        "byte_count": 2052,
-        "name": "records/battery.json",
-        "sha256": "53b3854d6cce577d464495921266c1acecd931e2edb3288142480080227f7df7"
-      },
-      {
-        "byte_count": 1614,
-        "name": "records/mirror.json",
-        "sha256": "88c83a47642402d42603e0a12d17d2a9ca8745565bdddad74d0f0971e0be4853"
-      },
-      {
-        "byte_count": 1235,
-        "name": "records/panel.json",
-        "sha256": "7dfc0dfd01b4da000903e22873c962e00baa61a5c18311c43090f4ac731a5b6d"
-      },
-      {
-        "byte_count": 2736,
-        "name": "records/reaction_wheel.json",
-        "sha256": "c6f53d3f44e7b997b7ac59329fd0470d8dcd4dc38531eafe61082c3118e9ccc3"
-      },
-      {
-        "byte_count": 2251,
-        "name": "records/transceiver.json",
-        "sha256": "87b0979e62068ddc9c808308e9b21a23fc924a4f1613134859665a8779a4c180"
+        "byte_count": 157,
+        "name": "0.json",
+        "sha256": "c80713f45a60f54a907be4aa8166db6c146df773f24f2a8444e0c50f62d0fd6a"
       }
     ],
-    "provenance": { "origin": "synthetic_example" },
-    "sha256": "c3e8541671261c4ae1064b5a18a7b5a79258eebfae0c7d44d14c715fb3dea1d0",
-    "source": "orbital_components/priv/catalog"
+    "provenance": {},
+    "sha256": "e64313d277723fa016c2d772d9af3b79a77f6286a2745c06524d7ca68a02fbff",
+    "source": "composed"
   },
   "entries": [
     {
@@ -196,6 +131,10 @@
               "id": "self_discharge"
             }
           ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
           "out_of_scope": [
             {
               "description": "Part mass does not enter this model.",
@@ -229,6 +168,12 @@
         "id": "example.battery",
         "record_revision": "1",
         "sha256": "d4be5abf43c18e8a46ab8903627c4c7621ce202c5ebdb355a35cf99596d620a1"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "battery_sheet": "verified" },
+        "id": "builtin"
       }
     },
     {
@@ -324,6 +269,10 @@
               "id": "diffraction"
             }
           ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
           "out_of_scope": [
             {
               "description": "Part mass does not enter this model.",
@@ -372,6 +321,12 @@
         "id": "example.mirror",
         "record_revision": "1",
         "sha256": "61452b91a33ab8686a7fcb39735d029b2396a609f2130805d0ac1d0b59ffab6f"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "mirror_sheet": "verified" },
+        "id": "builtin"
       }
     },
     {
@@ -443,6 +398,10 @@
               "id": "electrical"
             }
           ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
           "out_of_scope": [
             {
               "description": "Part mass does not enter this model.",
@@ -480,6 +439,12 @@
         "id": "example.panel",
         "record_revision": "1",
         "sha256": "202601bcef911337da9d010beccb063838f91ff2375f387f684f5ccf29ef2a03"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "panel_sheet": "verified" },
+        "id": "builtin"
       }
     },
     {
@@ -620,6 +585,10 @@
               "id": "torque_speed"
             }
           ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
           "out_of_scope": [
             {
               "description": "Part mass does not enter this model.",
@@ -660,6 +629,12 @@
         "id": "example.reaction_wheel",
         "record_revision": "2",
         "sha256": "b9a8f96e60e1d730962423c7046fda6f32ab92b04d6945886be194d33ecc6a76"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "reaction_wheel_sheet": "verified" },
+        "id": "builtin"
       }
     },
     {
@@ -668,6 +643,12 @@
         "id": "example.transceiver",
         "record_revision": "1",
         "sha256": "7c2205e80ea9da1b50fbf01743fbb5fa847665b718217e30f3da15d9636577ad"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "transceiver_sheet": "verified" },
+        "id": "builtin"
       },
       "unbound_facts": {
         "frequency": {

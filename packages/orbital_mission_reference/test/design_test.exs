@@ -77,34 +77,105 @@ defmodule Orbital.MissionReference.DesignTest do
 
     for {entry, inst} <- Enum.zip(c.evidence["selections"], ctx.design["instances"]) do
       assert entry["binding"] == hd(inst["bindings"])
-      assert entry["component"] == ctx.snapshot.bindings[entry["binding"]["id"]]["component"]
+
+      assert entry["component"] ==
+               ctx.snapshot.bindings[
+                 {entry["binding"]["id"], entry["binding"]["binding_revision"]}
+               ]["component"]
     end
 
     reordered = ctx.design |> Enum.reverse() |> Map.new()
     assert {:ok, ^c} = Design.compile(reordered, ctx.snapshot)
-    root = Application.app_dir(:orbital_components, "priv/catalog")
 
-    files =
-      Map.new(ctx.snapshot.dataset.members, fn m ->
-        {m["name"], File.read!(Path.join(root, m["name"]))}
-      end)
+    record =
+      Catalog.record(ctx.snapshot, "example.battery", "1") |> Map.put("id", "spares.battery")
 
-    record = Map.put(ctx.snapshot.records["example.battery"], "id", "example.spare")
-    files = Map.put(files, "records/spare.json", IO.iodata_to_binary(:json.encode(record)))
+    {:ok, spare} =
+      Catalog.layer(
+        %{"records/spare.json" => IO.iodata_to_binary(:json.encode(record))},
+        %{"id" => "spares", "namespaces" => ["spares"]}
+      )
 
-    extended = %{
-      ctx.snapshot
-      | records: Map.put(ctx.snapshot.records, "example.spare", record),
-        dataset:
-          Dataset.collection!(
-            Map.take(Dataset.to_map(ctx.snapshot.dataset), ~w(kind source provenance)),
-            files
-          )
-    }
+    {:ok, extended} = Catalog.compose([Catalog.builtin(), spare])
 
     assert {:ok, other} = Design.compile(ctx.design, extended)
     assert c.evidence["hardware_sha256"] == other.evidence["hardware_sha256"]
     refute Encoding.content_digest(c.evidence) == Encoding.content_digest(other.evidence)
+  end
+
+  test "mixed-origin bindings and both team record revisions compile against one snapshot", ctx do
+    read_template = fn path ->
+      read(:orbital_components, "priv/examples/team_catalog/" <> path)
+    end
+
+    record = read_template.("records/battery.json")
+    binding = read_template.("bindings/battery.json")
+    revised = Map.put(record, "record_revision", "2")
+
+    revised_binding =
+      binding
+      |> Map.put("binding_revision", "2")
+      |> put_in(["component", "record_revision"], "2")
+      |> put_in(["component", "sha256"], Orbital.Components.Record.digest(revised))
+
+    [_, panel | _] = ctx.design["instances"]
+    panel_pin = hd(panel["bindings"])
+
+    panel_binding =
+      Catalog.binding(ctx.snapshot, panel_pin["id"], panel_pin["binding_revision"])
+      |> Map.put("id", "sample.panel_binding")
+
+    files =
+      for {path, item} <- [
+            {"records/a.json", record},
+            {"records/b.json", revised},
+            {"bindings/a.json", binding},
+            {"bindings/b.json", revised_binding},
+            {"bindings/panel.json", panel_binding}
+          ],
+          into: %{},
+          do: {path, IO.iodata_to_binary(:json.encode(item))}
+
+    build = fn files ->
+      {:ok, layer} = Catalog.layer(files, %{"id" => "team", "namespaces" => ["sample"]})
+      {:ok, snapshot} = Catalog.compose([Catalog.builtin(), layer])
+      snapshot
+    end
+
+    install = fn design, i, b ->
+      pin = b |> Map.take(~w(id binding_revision)) |> Map.put("sha256", Binding.digest(b))
+
+      design
+      |> put_in(["instances", Access.at(i), "bindings"], [pin])
+      |> put_in(
+        ["instances", Access.at(i), "component"],
+        Map.take(b["component"], ~w(id record_revision))
+      )
+    end
+
+    snapshot = build.(files)
+
+    for b <- [binding, revised_binding] do
+      design = ctx.design |> install.(0, b) |> install.(1, panel_binding)
+      assert {:ok, result} = Design.compile(design, snapshot)
+      assert [] == Compilation.issues(result.evidence)
+      assert [] == Orbital.Components.FidelityReport.issues(result.fidelity)
+      [battery, panel | _] = result.evidence["selections"]
+      assert battery["component"]["record_revision"] == b["binding_revision"]
+      assert battery["origin"]["component"]["documents"] == %{"battery_sheet" => "unpinned"}
+      assert panel["origin"]["binding"]["id"] == "team"
+      assert panel["origin"]["component"]["id"] == "builtin"
+      [battery_row, panel_row | _] = result.fidelity["entries"]
+      assert battery_row["origin"] == battery["origin"]["component"]
+      assert hd(panel_row["bindings"])["origin"] == panel["origin"]["binding"]
+    end
+
+    unknown = put_in(binding, ["model", "variant"], "unknown")
+
+    snapshot =
+      build.(Map.put(files, "bindings/a.json", IO.iodata_to_binary(:json.encode(unknown))))
+
+    assert {:error, [_ | _]} = Design.compile(install.(ctx.design, 0, unknown), snapshot)
   end
 
   test "an authored binding parameter only belongs to its installed model", ctx do
@@ -311,11 +382,11 @@ defmodule Orbital.MissionReference.DesignTest do
   end
 
   defp rebind(ctx, transform) do
-    binding = transform.(ctx.snapshot.bindings["example.battery_binding"])
+    binding = transform.(ctx.snapshot.bindings[{"example.battery_binding", "1"}])
     pin = Map.take(binding, ~w(id binding_revision)) |> Map.put("sha256", Binding.digest(binding))
 
     {put_in(ctx.design, ["instances", Access.at(0), "bindings"], [pin]),
-     put_in(ctx.snapshot, [:bindings, binding["id"]], binding)}
+     put_in(ctx.snapshot, [:bindings, {binding["id"], binding["binding_revision"]}], binding)}
   end
 
   test "study integration rejects unknown assets, ownership collisions and missing integration settings",

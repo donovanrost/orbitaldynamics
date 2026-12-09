@@ -10,10 +10,10 @@ defmodule Orbital.ComponentsTest do
 
     %{
       catalog: catalog,
-      battery: catalog.records["example.battery"],
-      wheel: catalog.records["example.reaction_wheel"],
-      radio: catalog.records["example.transceiver"],
-      binding: catalog.bindings["example.battery_binding"]
+      battery: catalog.records[{"example.battery", "1"}],
+      wheel: catalog.records[{"example.reaction_wheel", "2"}],
+      radio: catalog.records[{"example.transceiver", "1"}],
+      binding: catalog.bindings[{"example.battery_binding", "1"}]
     }
   end
 
@@ -22,7 +22,12 @@ defmodule Orbital.ComponentsTest do
     Enum.each(Map.values(c.records) ++ Map.values(c.bindings), &assert_valid_artifact/1)
 
     for {_, record} <- c.records, {doc, meta} <- record["documents"] do
-      assert meta["sha256"] == Encoding.sha256_hex(Map.fetch!(c.documents, "documents/#{doc}.md"))
+      assert meta["sha256"] ==
+               Encoding.sha256_hex(
+                 File.read!(
+                   Application.app_dir(:orbital_components, "priv/catalog/documents/#{doc}.md")
+                 )
+               )
     end
   end
 

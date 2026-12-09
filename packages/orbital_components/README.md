@@ -13,8 +13,8 @@ alias Orbital.Components
 alias Orbital.Components.Catalog
 
 catalog = Catalog.load!()
-binding = Map.fetch!(catalog.bindings, "example.battery_binding")
-record = Map.fetch!(catalog.records, binding["component"]["id"])
+binding = Catalog.binding(catalog, "example.battery_binding", "1")
+record = Catalog.record(catalog, binding["component"]["id"], binding["component"]["record_revision"])
 {:ok, %{"capacity_wh" => 48}} = Components.resolve(binding, record)
 ```
 
@@ -60,6 +60,55 @@ and generation when it prepares the model.
   Each file must be cited with its SHA-256 and may be shared by several parts.
   A hash on a caller-supplied document identifies the expected bytes;
   checking those bytes requires access to the original document.
+
+## Adding team components
+
+Copy the [example layer](priv/examples/team_catalog) into a working directory. Edit the
+record first. A transcribed or digitized citation may include a measurement with an
+article identifier and an optional method of `test` or `inspection`. Use document
+origin `internal` for an internal test report. The example uses synthetic data.
+
+From this package run the following command. Start with just the records to obtain
+their canonical digests. Enter each digest and revision in the corresponding binding
+and rerun the command. Compilation checks model and variant suitability.
+
+```sh
+mix orbital.components.validate priv/examples/team_catalog --layer team --namespace sample
+```
+
+Pass the same files from any caller-owned store as a map of relative names to binary
+contents. Paths have the form `records/*.json`, `bindings/*.json`, or
+`documents/<document_id>.<extension>`. Documents may contain arbitrary bytes.
+Use plain directories and regular files for the command-line validator.
+
+```elixir
+declaration = %{"id" => "team", "namespaces" => ["sample"]}
+{:ok, team} = Catalog.layer(files, declaration)
+{:ok, snapshot} = Catalog.compose([Catalog.builtin(), team])
+record = Catalog.record(snapshot, "sample.battery", "1")
+```
+
+Layer ids and namespace segments use lowercase snake case. Each namespace belongs to
+one layer, and the built-in layer owns `example`. Bindings can select records from
+their own layer or an earlier one. Each record or binding id and revision must be
+unique. Retain released bytes and issue a new revision when editing a published item.
+Use a new document id for changed document bytes. A design can keep selecting an old
+revision alongside newer revisions. The composed digest covers the order, declarations
+and exact-byte digests of its layers. Each layer descriptor lists its original members.
+
+Each layer accepts up to 10,000 files and 128 MiB total, with 1 MiB per JSON file and
+64 MiB per document. JSON must be UTF-8 with unique object keys and satisfy the record
+or binding contract. Validation returns up to 100 located issues. Composition accepts
+up to 1,024 layers. Cited documents may stay in the caller's store. A supplied
+document must match its declared SHA-256. Evidence distinguishes `verified` bytes,
+a pinned digest with bytes `not_supplied`, and an `unpinned` citation. Curation
+is `reviewed` when the record names both the reviewer and review date.
+
+Caller layers default to `restricted` distribution and can declare `public` explicitly.
+Treat compilation and fidelity outputs from caller layers as private engineering evidence.
+They can contain values, source notes, article identifiers and locators. Distribution
+metadata records intent. The application controls storage, access and publication.
+The checked-in catalog report generator always uses the bundled layer.
 
 ## Tests
 

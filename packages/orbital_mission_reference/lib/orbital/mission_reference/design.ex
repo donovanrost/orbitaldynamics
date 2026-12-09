@@ -62,7 +62,7 @@ defmodule Orbital.MissionReference.Design do
   defp selection_issues(entries, snapshot, targets) do
     fields =
       Enum.flat_map(entries, fn e ->
-        kind = snapshot.records[e.binding["component"]["id"]]["kind"]
+        kind = snapshot.records[e.record_key]["kind"]
         FidelityDeclaration.selection_issues(targets[e.binding["model"]], e.binding, kind, e.path)
       end)
 

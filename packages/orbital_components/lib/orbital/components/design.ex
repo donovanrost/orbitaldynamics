@@ -84,9 +84,11 @@ defmodule Orbital.Components.Design do
         for {instance, i} <- Enum.with_index(design["instances"]),
             {pin, j} <- Enum.with_index(instance["bindings"]) do
           path = "$.instances[#{i}].bindings[#{j}]"
-          binding = snapshot.bindings[pin["id"]]
+          binding_key = {pin["id"], pin["binding_revision"]}
+          binding = snapshot.bindings[binding_key]
           component = instance["component"]
-          record = snapshot.records[component["id"]]
+          record_key = {component["id"], component["record_revision"]}
+          record = snapshot.records[record_key]
 
           with true <-
                  is_map(binding) and binding["id"] == pin["id"] and
@@ -102,6 +104,8 @@ defmodule Orbital.Components.Design do
                index: i,
                path: path,
                binding: binding,
+               binding_key: binding_key,
+               record_key: record_key,
                pin: pin,
                values: values
              }}

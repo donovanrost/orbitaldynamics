@@ -15,6 +15,11 @@ defmodule Orbital.Components.Source.Citation do
     field :column, Fields.text()
   end
 
+  field :measurement, :object, closed: true do
+    field :article, Fields.text(), required: true
+    field :method, enum(~w(test inspection))
+  end
+
   field :note, Fields.text()
 
   def semantic_checks(%{"locator" => locator}, path) when map_size(locator) == 0,

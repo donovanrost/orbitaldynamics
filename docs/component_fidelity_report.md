@@ -4,9 +4,13 @@ Coverage includes facts present in each pinned component record. Each binding se
 
 ## example.battery · revision 1
 
+Record layer `builtin` (public). Curation is unreviewed. Document checks: `battery_sheet` (verified).
+
 ### ideal_energy_balance_v1
 
 Binding `example.battery_binding`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
 
 #### Binding parameters
 
@@ -35,9 +39,13 @@ Binding `example.battery_binding`, revision 1. Validation evidence: no linked va
 
 ## example.mirror · revision 1
 
+Record layer `builtin` (public). Curation is unreviewed. Document checks: `mirror_sheet` (verified).
+
 ### flat_mirror_illumination.v1
 
 Binding `example.mirror_binding`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
 
 #### Binding parameters
 
@@ -64,9 +72,13 @@ Binding `example.mirror_binding`, revision 1. Validation evidence: no linked val
 
 ## example.panel · revision 1
 
+Record layer `builtin` (public). Curation is unreviewed. Document checks: `panel_sheet` (verified).
+
 ### body_fixed_solar_array_v1
 
 Binding `example.panel_binding`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
 
 #### Binding parameters
 
@@ -90,9 +102,13 @@ Binding `example.panel_binding`, revision 1. Validation evidence: no linked vali
 
 ## example.reaction_wheel · revision 2
 
+Record layer `builtin` (public). Curation is unreviewed. Document checks: `reaction_wheel_sheet` (verified).
+
 ### orthogonal_three_wheel_momentum.v1
 
 Binding `example.wheel_binding`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
 
 #### Binding parameters
 
@@ -120,6 +136,8 @@ Binding `example.wheel_binding`, revision 1. Validation evidence: no linked vali
 - Part mass does not enter this model. No matching fact in this record.
 
 ## example.transceiver · revision 1
+
+Record layer `builtin` (public). Curation is unreviewed. Document checks: `transceiver_sheet` (verified).
 
 No bound model. All recorded facts are unbound.
 

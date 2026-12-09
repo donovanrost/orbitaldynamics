@@ -6,8 +6,11 @@ defmodule OrbitalDynamics.ComponentBatteryTest do
 
   test "prepare uses derived pack energy from the cited part and operating inputs from the design" do
     catalog = Catalog.load!()
-    binding = Map.fetch!(catalog.bindings, "example.battery_binding")
-    record = Map.fetch!(catalog.records, binding["component"]["id"])
+    binding = Map.fetch!(catalog.bindings, {"example.battery_binding", "1"})
+
+    record =
+      Catalog.record(catalog, binding["component"]["id"], binding["component"]["record_revision"])
+
     assert {:ok, %{"capacity_wh" => 48} = parameters} = Components.resolve(binding, record)
 
     design = %{

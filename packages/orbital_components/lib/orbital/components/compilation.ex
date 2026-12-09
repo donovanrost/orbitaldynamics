@@ -46,6 +46,12 @@ defmodule Orbital.Components.Compilation.Selection do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
   alias Orbital.Components.{Design, Fields}
+
+  field :origin, :object, closed: true do
+    field :component, nested(Orbital.Components.Origin.Record), required: true
+    field :binding, nested(Orbital.Components.Origin.Layer), required: true
+  end
+
   field :instance, Fields.stem(), required: true
   field :quantity, integer(min: 1), required: true
   field :binding, nested(Design.Pin), required: true
@@ -107,6 +113,10 @@ defmodule Orbital.Components.Compilation do
     selections =
       for e <- entries do
         %{
+          "origin" => %{
+            "component" => snapshot.record_origins[e.record_key],
+            "binding" => snapshot.binding_origins[e.binding_key]
+          },
           "instance" => e.instance["id"],
           "quantity" => e.instance["quantity"],
           "binding" => e.pin,

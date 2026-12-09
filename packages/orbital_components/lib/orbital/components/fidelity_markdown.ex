@@ -17,16 +17,41 @@ defmodule Orbital.Components.FidelityMarkdown do
     installation = if e["instance"], do: " · #{e["instance"]} (×#{e["quantity"]})", else: ""
     title = "## #{pin["id"]} · revision #{pin["record_revision"]}#{installation}"
 
-    case e["bindings"] do
-      [] -> [title, "No bound model. All recorded facts are unbound.", facts(e["unbound_facts"])]
-      bindings -> [title, Enum.map(bindings, &binding_section/1)]
-    end
+    origin =
+      case e["origin"] do
+        nil ->
+          []
+
+        info ->
+          docs =
+            Enum.map_join(Enum.sort(info["documents"]), ", ", fn {id, status} ->
+              "`#{id}` (#{status})"
+            end)
+
+          [
+            "Record layer `#{info["id"]}` (#{info["distribution"]}). Curation is #{info["curation"]}." <>
+              if(docs == "", do: "", else: " Document checks: #{docs}.")
+          ]
+      end
+
+    [
+      title,
+      origin
+      | case e["bindings"] do
+          [] -> ["No bound model. All recorded facts are unbound.", facts(e["unbound_facts"])]
+          bindings -> Enum.map(bindings, &binding_section/1)
+        end
+    ]
   end
 
   defp binding_section(b) do
     [
       "### #{b["model"]["variant"]}",
       "Binding `#{b["binding"]["id"]}`, revision #{b["binding"]["binding_revision"]}. Validation evidence: #{b["validation_record"] || "no linked validation record"}.",
+      if(b["origin"],
+        do: ["Binding layer `#{b["origin"]["id"]}` (#{b["origin"]["distribution"]})."],
+        else: []
+      ),
       "#### Binding parameters",
       b["parameters"]
       |> Enum.sort()
