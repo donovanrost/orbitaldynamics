@@ -28,23 +28,6 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         other -> {other, nil}
       end
 
-    remote? = Enum.any?(nodes, &(&1 != node()))
-
-    jobs =
-      Stream.flat_map(assets, fn asset ->
-        ids = [asset.id]
-        # Materialize one spacecraft's anchor file once, shared by its request
-        # batches on the coordinator. Remote workers never open the original path.
-        selection = if remote?, do: {:portable, ids}, else: ids
-
-        shard =
-          policy.discovery_shard.(policy.state_at, policy.reference_screen, scene, selection)
-
-        select.(asset)
-        |> request_batches(asset, batch_size)
-        |> Stream.map(&{asset, &1, shard})
-      end)
-
     work = fn {asset, candidates, shard} ->
       try do
         {sampler, lookup} = shard.()
@@ -62,23 +45,55 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       end
     end
 
-    # A synchronous sink on the coordinator bounds pending output to one
-    # ordered worker window. An acknowledged prefix can be replayed by asset ID.
+    project = fn asset, worker ->
+      ids = [asset.id]
+      selection = if worker == node(), do: ids, else: {:portable, ids}
+      policy.discovery_shard.(policy.state_at, policy.reference_screen, scene, selection)
+    end
+
     results =
-      jobs
-      |> Stream.zip(Stream.cycle(nodes))
-      |> Stream.chunk_every(workers)
-      |> Stream.flat_map(fn window ->
-        Task.async_stream(
-          window,
-          fn {job, worker} ->
-            DiscoveryBatch.on_node(worker, fn -> work.(job) end)
-          end,
-          max_concurrency: workers,
-          ordered: true,
-          timeout: :infinity
-        )
-      end)
+      case select do
+        {:admit, selector, charge, limit, shard_limit} ->
+          admitted_results(
+            assets,
+            nodes,
+            workers,
+            project,
+            template,
+            selector,
+            charge,
+            limit,
+            shard_limit,
+            batch_size,
+            work
+          )
+
+        select ->
+          remote? = Enum.any?(nodes, &(&1 != node()))
+
+          jobs =
+            Stream.flat_map(assets, fn asset ->
+              ids = [asset.id]
+              selection = if remote?, do: {:portable, ids}, else: ids
+
+              shard =
+                policy.discovery_shard.(
+                  policy.state_at,
+                  policy.reference_screen,
+                  scene,
+                  selection
+                )
+
+              select.(asset)
+              |> request_batches(asset, batch_size)
+              |> Stream.map(&{asset, &1, shard})
+            end)
+
+          jobs
+          |> Stream.zip(Stream.cycle(nodes))
+          |> Stream.chunk_every(workers)
+          |> Stream.flat_map(&dispatch(&1, workers, work))
+      end
 
     initial = %{
       opportunities: [],
@@ -138,7 +153,109 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       error ->
         error
     end
+  catch
+    {:admission_failure, reason} -> {:error, reason}
   end
+
+  # Give each spacecraft a provisional share of the remaining mission budget.
+  # The usual shard performs admission and search in the same process. If its
+  # share is too small, settle the whole window before spending unused shares.
+  defp admitted_results(
+         assets,
+         nodes,
+         workers,
+         project,
+         template,
+         select,
+         charge,
+         limit,
+         shard_limit,
+         batch_size,
+         work
+       ) do
+    assets
+    |> Stream.zip(Stream.cycle(nodes))
+    |> Stream.chunk_every(workers)
+    |> Stream.transform(0, fn window, used ->
+      share = div(limit - used, length(window))
+
+      jobs =
+        Enum.map(window, fn {asset, worker} -> {{asset, project.(asset, worker)}, worker} end)
+
+      prepared =
+        dispatch(jobs, workers, fn {asset, shard} ->
+          {state_at, screen} = shard.()
+          local = %{template | state_at: state_at, reference_screen: screen}
+          batches = select.(asset, local) |> request_batches(asset, batch_size)
+          costs = Enum.map(batches, &charge.(asset, &1, local))
+          total = Enum.sum(costs)
+          peak = Enum.max(costs)
+          search = fn -> Enum.map(batches, &work.({asset, &1, fn -> {state_at, screen} end})) end
+
+          result =
+            if total <= share and peak <= shard_limit,
+              do: {:done, search.()},
+              else: {:pending, search}
+
+          {asset.id, total, peak, result}
+        end)
+        |> Enum.map(&unwrap!/1)
+
+      spent =
+        Enum.reduce(prepared, used, fn {id, cost, peak, _}, acc ->
+          if peak > shard_limit,
+            do:
+              raise(
+                ArgumentError,
+                "sparse discovery asset #{id} batch needs #{peak} grid samples; in-flight per-worker limit is #{shard_limit}"
+              )
+
+          if acc + cost > limit,
+            do:
+              raise(
+                ArgumentError,
+                "sparse discovery needs at least #{acc + cost} grid samples through asset #{id}; mission limit is #{limit}"
+              )
+
+          acc + cost
+        end)
+
+      rows =
+        Enum.zip(prepared, window)
+        |> Enum.flat_map(fn
+          {{_, _, _, {:done, rows}}, _} ->
+            rows
+
+          {{_, _, _, {:pending, search}}, {_, worker}} ->
+            unwrap!({:ok, DiscoveryBatch.on_node(worker, search)})
+        end)
+
+      {Enum.map(rows, &{:ok, &1}), spent}
+    end)
+  end
+
+  defp dispatch(jobs, workers, work) do
+    Task.async_stream(
+      jobs,
+      fn {job, worker} ->
+        DiscoveryBatch.on_node(worker, fn ->
+          try do
+            work.(job)
+          rescue
+            error -> {:raised, error, __STACKTRACE__}
+          end
+        end)
+      end,
+      max_concurrency: workers,
+      ordered: true,
+      timeout: :infinity
+    )
+  end
+
+  defp unwrap!({:ok, {:raised, error, stack}}), do: reraise(error, stack)
+  defp unwrap!({:ok, {:error, reason}}), do: throw({:admission_failure, reason})
+  defp unwrap!({:exit, reason}), do: throw({:admission_failure, {:discovery_worker_exit, reason}})
+  defp unwrap!({:ok, value}), do: value
 
   # A summary worker owns the full pair audit until search completes. The
   # coordinator only consumes opportunities, rejected reasons and total work.

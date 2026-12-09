@@ -32,7 +32,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   end
 
   # Each reader keeps the current spacecraft across site and interval lookups.
-  def screen_bounds({:deferred, ref, build}) do
+  def screen_bounds({:deferred, ref, source, build}) do
     key = {__MODULE__, :bounds}
 
     case Process.get(key) do
@@ -40,7 +40,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
         value
 
       _ ->
-        value = build.()
+        value = build.(source)
         Process.put(key, {ref, value})
         value
     end

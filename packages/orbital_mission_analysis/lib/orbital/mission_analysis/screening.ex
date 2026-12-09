@@ -66,6 +66,11 @@ defmodule Orbital.MissionAnalysis.Screening do
   def request_selector(refinement, assets, requests, context),
     do: call(refinement, :request_selector, [refinement, assets, requests, context], nil)
 
+  @doc "Build a fleet-wide request index that can query a worker's projected refinement."
+  @callback projected_selector(struct(), list(), list(), term()) :: function() | nil
+  def projected_selector(refinement, assets, requests, scene),
+    do: call(refinement, :projected_selector, [refinement, assets, requests, scene], nil)
+
   @doc "Upper bound on retained grid samples for a selected pair, given its full-grid admission cost."
   @callback indexed_samples(struct(), struct(), struct(), term(), number(), pos_integer()) ::
               non_neg_integer()
@@ -78,7 +83,8 @@ defmodule Orbital.MissionAnalysis.Screening do
         full
       )
 
-  @optional_callbacks indexed_samples: 6,
+  @optional_callbacks projected_selector: 4,
+                      indexed_samples: 6,
                       request_selector: 4,
                       exclusion: 4,
                       candidate_intervals: 4,

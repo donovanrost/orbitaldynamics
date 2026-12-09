@@ -374,6 +374,49 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     assert run.({:summary, fn _ -> 2 end}) === expected
   end
 
+  test "skewed spacecraft can borrow unused grid budget without running a pair twice" do
+    alias Orbital.MissionAnalysis.SparseDiscovery
+    parent = self()
+    assets = [%{id: "busy"}, %{id: "idle"}]
+    requests = [%{id: "r"}]
+
+    policy = %{
+      state_at: nil,
+      reference_screen: nil,
+      limb_lookup: nil,
+      discovery_shard: fn _, _, _, _ -> fn -> {nil, nil} end end
+    }
+
+    select = fn asset, _ -> if asset.id == "busy", do: requests, else: [] end
+    charge = fn _, rows, _ -> 8 * length(rows) end
+
+    analyze = fn asset, rows, _ ->
+      for r <- rows, do: send(parent, {:confirmed, asset.id, r.id})
+      {:ok, [], %{}}
+    end
+
+    run = fn budget, peak ->
+      SparseDiscovery.run(
+        assets,
+        requests,
+        {:admit, select, charge, budget, peak},
+        policy,
+        nil,
+        2,
+        {:summary, fn _ -> 1 end},
+        analyze,
+        &Function.identity/1
+      )
+    end
+
+    assert {:ok, _, _, _, _} = run.(10, 10)
+    assert_receive {:confirmed, "busy", "r"}
+    refute_received {:confirmed, _, _}
+    assert_raise ArgumentError, ~r/mission limit is 7/, fn -> run.(7, 10) end
+    assert_raise ArgumentError, ~r/per-worker limit is 7/, fn -> run.(10, 7) end
+    refute_received {:confirmed, _, _}
+  end
+
   test "explicit sparse grid budgets admit bounded work and reject an undersized mission" do
     {mission, study} = ConstellationScaling.distinct_inputs!(6)
     opts = [refined_screen: true, discovery_sink: :summary, include_samples: false]

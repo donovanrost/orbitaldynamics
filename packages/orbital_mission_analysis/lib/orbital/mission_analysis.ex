@@ -108,6 +108,10 @@ defmodule Orbital.MissionAnalysis do
 
       sink = Keyword.get(opts, :discovery_sink)
 
+      projected =
+        if (sink == :summary and opts[:sparse_grid_budget]) && refinement,
+          do: Screening.projected_selector(refinement, assets, requests, context)
+
       select =
         if sink != nil do
           unless (sink == :summary or is_function(sink, 1)) and not include_samples? and
@@ -117,7 +121,7 @@ defmodule Orbital.MissionAnalysis do
                  do:
                    raise(ArgumentError, "discovery_sink requires compact local indexed discovery")
 
-          Screening.request_selector(refinement, assets, requests, context) ||
+          projected || Screening.request_selector(refinement, assets, requests, context) ||
             raise ArgumentError, "discovery_sink requires a site index"
         end
 
@@ -129,8 +133,10 @@ defmodule Orbital.MissionAnalysis do
 
       batch_size =
         if grid_budget != nil and not is_nil(select) and sink == :summary do
+          mesh = Map.take(refinement, [:minimum_sample_count])
+
           fn asset ->
-            max(1, div(shard_limit, grid_size(asset, refinement, opportunity_search)))
+            max(1, div(shard_limit, grid_size(asset, mesh, opportunity_search)))
           end
         end
 
@@ -154,18 +160,20 @@ defmodule Orbital.MissionAnalysis do
               "sparse discovery requires #{stored_samples} output samples; limit is 3000000"
             )
 
-        case indexed_grid_budget(
-               assets,
-               select,
-               context,
-               refinement,
-               opportunity_search,
-               grid_budget,
-               shard_limit,
-               batch_size
-             ) do
-          {:error, reason} -> raise ArgumentError, reason
-          _count -> :ok
+        unless projected do
+          case indexed_grid_budget(
+                 assets,
+                 select,
+                 context,
+                 refinement,
+                 opportunity_search,
+                 grid_budget,
+                 shard_limit,
+                 batch_size
+               ) do
+            {:error, reason} -> raise ArgumentError, reason
+            _count -> :ok
+          end
         end
       else
         if samples * length(requests) > 3_000_000 do
@@ -229,10 +237,33 @@ defmodule Orbital.MissionAnalysis do
                    end)
                  end
 
+                 selection =
+                   if projected do
+                     charge = fn asset, batch, local ->
+                       count = grid_size(asset, local, opportunity_search)
+
+                       Enum.reduce(batch, 0, fn r, sum ->
+                         sum +
+                           Screening.indexed_samples(
+                             local,
+                             asset,
+                             r,
+                             context,
+                             opportunity_search.max_check_step_s,
+                             count
+                           )
+                       end)
+                     end
+
+                     {:admit, projected, charge, grid_budget, shard_limit}
+                   else
+                     select
+                   end
+
                  Orbital.MissionAnalysis.SparseDiscovery.run(
                    assets,
                    requests,
-                   select,
+                   selection,
                    refinement,
                    context,
                    workers,

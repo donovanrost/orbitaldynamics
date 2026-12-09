@@ -75,7 +75,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       Map.new(assets, fn asset ->
         source = Map.get(tables, asset.id, asset.trajectory.states)
 
-        build = fn ->
+        build = fn source ->
           anchors =
             case source do
               %Orbital.MissionReference.TrajectoryBlocks{} ->
@@ -138,7 +138,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           {rotating, balls, SiteIndex.intervals(sites, rotating, radius), levels}
         end
 
-        {asset.id, if(deferred?, do: {:deferred, make_ref(), build}, else: build.())}
+        {asset.id,
+         if(deferred?, do: {:deferred, make_ref(), source, build}, else: build.(source))}
       end)
 
     lookup = lookup(sampler, scene, bounds, radius, known)
@@ -166,12 +167,21 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
       shard_sampler = subset_sampler.(selection)
 
-      shard_bounds =
-        Map.new(Map.take(bounds, ids), fn {id, value} ->
-          {id, TrajectoryBlocks.screen_bounds(value)}
+      projected =
+        Map.new(Map.take(bounds, ids), fn
+          {id, {:deferred, ref, %TrajectoryBlocks{} = table, build}} when is_tuple(selection) ->
+            {id, {:deferred, ref, TrajectoryBlocks.portable(table), build}}
+
+          entry ->
+            entry
         end)
 
-      fn -> {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known)} end
+      fn ->
+        shard_bounds =
+          Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
+
+        {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known)}
+      end
     end
 
     {sampler, lookup, limb_lookup, subset}
@@ -228,7 +238,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   @impl true
-  def request_selector(
+  def request_selector(policy, assets, requests, scene) do
+    if bind = projected_selector(policy, assets, requests, scene) do
+      fn asset -> bind.(asset, policy) end
+    end
+  end
+
+  @impl true
+  def projected_selector(
         %{reference_screen: lookup, state_at: sampler} = refinement,
         assets,
         requests,
@@ -238,16 +255,20 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     if Function.info(lookup, :module) == {:module, __MODULE__} do
       case lookup.(sampler, scene, nil, :known_sites) do
         %MapSet{} = known ->
-          Orbital.MissionReference.ReferenceResolution.SiteRequests.selector(
-            assets,
-            requests,
-            scene,
-            known,
-            &lookup.(sampler, scene, &1, :site_hits),
-            if(refinement.summarize_empty_intervals,
-              do: &lookup.(sampler, scene, &1, :coarse_levels)
+          select =
+            Orbital.MissionReference.ReferenceResolution.SiteRequests.selector(
+              assets,
+              requests,
+              scene,
+              known,
+              refinement.summarize_empty_intervals
             )
-          )
+
+          fn asset, local ->
+            select.(asset, fn a, query ->
+              local.reference_screen.(local.state_at, scene, a, query)
+            end)
+          end
 
         _ ->
           nil
@@ -255,7 +276,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     end
   end
 
-  def request_selector(_, _, _, _), do: nil
+  def projected_selector(_, _, _, _), do: nil
 
   @impl true
   def exclusion(refinement, asset, session, request),

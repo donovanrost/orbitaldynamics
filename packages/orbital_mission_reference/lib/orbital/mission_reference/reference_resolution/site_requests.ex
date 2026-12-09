@@ -5,7 +5,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
 
   alias Orbital.MissionReference.ReferenceResolution.CoarseIllumination
 
-  def selector(assets, requests, scene, known, hits, coarse_lookup) do
+  def selector(assets, requests, scene, known, coarse?) do
     ordered = Enum.with_index(requests)
 
     {indexed, fallback} =
@@ -32,7 +32,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
     # A homogeneous payload lets all assets share a bounded table of site
     # predicates. Heterogeneous payloads use the ordinary per-pair check.
     predicates =
-      if coarse_lookup do
+      if coarse? do
         payloads = assets |> Enum.map(& &1.capabilities[Illumination]) |> Enum.uniq()
 
         case payloads do
@@ -49,8 +49,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
         end
       end
 
-    fn asset ->
-      case hits.(asset) do
+    fn asset, lookup ->
+      case lookup.(asset, :site_hits) do
         nil ->
           requests
 
@@ -70,7 +70,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
             Enum.take_while(by_start, fn {r, _} -> r.starts_at_s >= last end) ++
               Enum.take_while(by_end, fn {r, _} -> r.ends_at_s <= first end)
 
-          levels = if predicates, do: coarse_lookup.(asset)
+          levels = if predicates, do: lookup.(asset, :coarse_levels)
 
           selected =
             for {site, intervals} <- spans,
