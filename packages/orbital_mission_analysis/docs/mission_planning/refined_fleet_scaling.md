@@ -634,3 +634,24 @@ digest. All six horizon assessments and resource status remained unknown.
 Of 2,588 proposed service slots, 1,788 had unknown path checks, 768 violated
 a path constraint, 28 failed an incoming or outgoing transition and four
 exceeded tracking acceleration limits. No delivered service was credited.
+
+### Final comparison with shared payload screening and indexed callback lookup
+
+Fresh sequential VMs repeated the same 640-spacecraft, 2,000-site, 250-second
+workload. The fine Elixir and Rust runs again matched all three digests and
+their charged evaluation totals. The certified run matched all 10,328 windows,
+98 bookings, weighted service score and the physical evidence digest.
+
+| Backend and scan | Discovery (s) | End to end (s) | Peak child RSS (MiB) |
+|---|---:|---:|---:|
+| Elixir, 2 s fine | 178.14 | 206.28 | 1,831 |
+| Rust, 2 s fine | 182.31 | 210.19 | 1,887 |
+| Rust, 16 s certified with 2 s confirmation | 46.53 | 77.39 | 2,378 |
+
+The certified scan reduced discovery time by **3.92×** relative to fine Rust
+and excluded 1,266,414 of 1,280,000 pairs in the index. Peak child RSS was
+491 MiB higher. The 5× discovery and 10× native-backend targets remain open.
+With the certified scan, scheduling including physical evaluation and replay
+took 1.36 s at 32 spacecraft, 16.71 s at 512 and 18.90 s at 640. The
+corresponding per-spacecraft costs were 42.4, 32.6 and 29.5 ms. These were
+local-worker runs.
