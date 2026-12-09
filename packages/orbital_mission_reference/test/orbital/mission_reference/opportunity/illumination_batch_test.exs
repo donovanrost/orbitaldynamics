@@ -9,6 +9,21 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
     :ok
   end
 
+  if System.get_env("ORBITAL_TEST_ILLUMINATION_NIF") do
+    test "packed mixed spacecraft and site rows match independent broadcast calls" do
+      pack = fn xs -> for x <- xs, into: <<>>, do: <<x::float-64>> end
+      a = pack.([6900, 0, 0, 1, 0, 0, 0])
+      b = pack.([0, 7100, 0, 0, 1, 0, 0.25])
+      site = fn lon -> pack.([1, 0, lon, 6378, 6378, 0.005, 1361, 5, 0.8, 0.9, 3]) end
+      x = site.(0)
+      y = site.(1.2)
+      expected = Illumination.Native.evaluate(a, x) <> Illumination.Native.evaluate(b, y)
+      assert expected == Illumination.Native.evaluate(a <> b, x <> y)
+      assert byte_size(expected) == 2 * 18 * 8
+      assert_raise ArgumentError, fn -> Illumination.Native.evaluate(a, y <> x) end
+    end
+  end
+
   test "summary search preserves windows, failure evidence and every observation count" do
     alias Orbital.MissionAnalysis.Opportunity.{Policy, Runner}
     alias Orbital.MissionReference.{ConstellationScaling, ReferenceResolution}
