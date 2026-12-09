@@ -418,21 +418,37 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     lon = SphericalScene.radians(request.subject.longitude_deg)
     up = {:math.cos(phi) * :math.cos(lon), :math.cos(phi) * :math.sin(lon), :math.sin(phi)}
 
-    relevant =
-      Enum.filter(balls, fn {start, stop, _, _} ->
-        start <= request.ends_at_s and stop >= request.starts_at_s
+    if start < stop and start >= elem(hd(balls), 0) and stop <= elem(List.last(balls), 1) do
+      Enum.reduce_while(balls, {nil, 0}, fn {a, b, center, reach}, {upper, n} ->
+        cond do
+          b < request.starts_at_s ->
+            {:cont, {upper, n}}
+
+          a > request.ends_at_s ->
+            {:halt, {upper, n}}
+
+          center == :unknown ->
+            {:halt, nil}
+
+          true ->
+            bound = Vector3.dot(center, up) + reach - radius
+
+            if bound >= 0,
+              do: {:halt, nil},
+              else: {:cont, {if(upper, do: max(upper, bound), else: bound), n + 1}}
+        end
       end)
+      |> case do
+        {upper, count} when count > 0 ->
+          %{
+            "method" => "j2_rk4_rotating_horizon_enclosure",
+            "upper_horizon_numerator_km" => upper,
+            "checked_blocks" => count
+          }
 
-    if start < stop and start >= elem(hd(balls), 0) and stop <= elem(List.last(balls), 1) and
-         relevant != [] and Enum.all?(relevant, fn {_, _, p, _} -> p != :unknown end) do
-      upper = Enum.max(for {_, _, p, reach} <- relevant, do: Vector3.dot(p, up) + reach - radius)
-
-      if upper < 0,
-        do: %{
-          "method" => "j2_rk4_rotating_horizon_enclosure",
-          "upper_horizon_numerator_km" => upper,
-          "checked_blocks" => length(relevant)
-        }
+        _ ->
+          nil
+      end
     end
   end
 end
