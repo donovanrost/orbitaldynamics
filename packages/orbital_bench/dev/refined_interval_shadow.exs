@@ -237,11 +237,8 @@ defmodule RefinedIntervalShadow do
         epochs = [a, b | for(i <- 1..ceil(b - a)//1, a + i < b, do: a + i)]
         verify_epochs(epochs, kind, s, verify, acc)
 
-      kind == :interior ->
-        verify_epochs([(a + b) / 2], kind, s, verify, acc)
-
       true ->
-        acc
+        verify_epochs([(a + b) / 2], kind, s, verify, acc)
     end
   end
 

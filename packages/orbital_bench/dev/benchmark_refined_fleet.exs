@@ -41,6 +41,9 @@ size = String.to_integer(size_arg)
 
 if opts[:spacecraft_grid_budget] && opts[:sparse_grid_budget], do: raise(ArgumentError, "choose one grid budget scope")
 
+if opts[:interval_shadow] && !opts[:illumination_nif],
+  do: raise(ArgumentError, "--interval-shadow requires --illumination-nif")
+
 worker_names = Keyword.get_values(opts, :discovery_node)
 if length(worker_names) > 64, do: raise(ArgumentError, "at most 64 discovery nodes")
 nodes = if worker_names == [], do: [node()], else: Enum.map(worker_names, &String.to_atom/1)
@@ -423,9 +426,15 @@ result =
     result =
       if opts[:interval_shadow] do
         Code.require_file("refined_interval_shadow.exs", __DIR__)
-        stats = RefinedIntervalShadow.run(mission, study, opts[:anchor_step_s] || study["resolution_level"]["max_step_s"], report)
-        if stats["scalar_disagreements"] not in [0,nil] or (stats["excluded_window_s"] || 0)>1.0e-5 or abs(stats["uncovered_window_s"])>1.0e-5,
-          do: raise("interval classifier disagrees with reference: #{inspect(stats)}")
+        anchor_step = opts[:anchor_step_s] || study["resolution_level"]["max_step_s"]
+        stats = RefinedIntervalShadow.run(mission, study, anchor_step, report)
+
+        if (stats["scalar_disagreements"] || 0) > 0 or
+             (stats["excluded_window_s"] || 0) > 1.0e-5 or
+             abs(stats["uncovered_window_s"]) > 1.0e-5 do
+          raise "interval classifier disagrees with reference: #{inspect(stats)}"
+        end
+
         Map.put(result, "interval_shadow", stats)
       else
         result
