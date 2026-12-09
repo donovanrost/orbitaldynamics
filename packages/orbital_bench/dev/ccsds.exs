@@ -195,8 +195,8 @@ end
 
 defmodule CdmBench do
   def run do
-    directory = Path.expand("../../orbital_ccsds/test/fixtures/cdm", __DIR__)
-    Code.require_file("examples.ex", directory)
+    directory = Path.expand("../../orbital_ccsds/dev", __DIR__)
+    Code.require_file("cdm_examples.exs", directory)
 
     for name <- ["b1c2-2.kvn", "b1c2-4.xml"] do
       bytes = apply(CdmExamples, :repaired, [name])

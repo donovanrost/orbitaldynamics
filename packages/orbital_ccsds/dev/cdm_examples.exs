@@ -1,6 +1,6 @@
 defmodule CdmExamples do
   @moduledoc false
-  def printed(name), do: File.read!(Path.join(__DIR__, name))
+  def printed(name), do: File.read!(Path.join([__DIR__, "../test/fixtures/cdm", name]))
 
   def repaired(name) do
     text =

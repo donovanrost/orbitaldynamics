@@ -1,4 +1,4 @@
-Code.require_file("fixtures/cdm/examples.ex", __DIR__)
+Code.require_file("../dev/cdm_examples.exs", __DIR__)
 
 defmodule Orbital.Ccsds.CdmTest do
   use ExUnit.Case, async: true

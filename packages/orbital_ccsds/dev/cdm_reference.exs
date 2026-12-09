@@ -1,4 +1,4 @@
-Code.require_file("../test/fixtures/cdm/examples.ex", __DIR__)
+Code.require_file("cdm_examples.exs", __DIR__)
 [directory] = System.argv()
 
 for name <-

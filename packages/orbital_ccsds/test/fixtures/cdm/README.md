@@ -1,6 +1,6 @@
 # Conjunction message examples
 
-The transcriptions retain the printed field order, values and malformed assignments. Page furniture and indentation are omitted. The tests apply the edits in `examples.ex` before comparing the decoded data. The Blue Book and the March 2024 draft use different covariance keywords and XML wrappers. [CCSDS 508.0-B-1 TC2](https://ccsds.org/Pubs/508x0b1e2c2.pdf) · [CCSDS 508.0-P-1.1](https://ccsds.org/wp-content/uploads/gravity_forms/9-6f599803174a64f5da08b9814720b5c4/2025/02/508x0p11.pdf)
+The transcriptions retain the printed field order, values and malformed assignments. Page furniture and indentation are omitted. The tests apply the edits in [`cdm_examples.exs`](../../../dev/cdm_examples.exs) before comparing the decoded data. The Blue Book and the March 2024 draft use different covariance keywords and XML wrappers. [CCSDS 508.0-B-1 TC2](https://ccsds.org/Pubs/508x0b1e2c2.pdf) · [CCSDS 508.0-P-1.1](https://ccsds.org/wp-content/uploads/gravity_forms/9-6f599803174a64f5da08b9814720b5c4/2025/02/508x0p11.pdf)
 
 | Transcription | First violation as printed | Edits for the positive case |
 |---|---|---|
