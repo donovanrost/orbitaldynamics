@@ -3,7 +3,6 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   alias Orbital.MissionAnalysis.Path.{Check, IntervalIndex, Policy, Result}
   alias Orbital.MissionAnalysis.Motion
   alias Orbital.Foundation.Pointing
-  alias Orbital.Foundation.Quaternion
   alias Orbital.Artifact.JsonSafety
   @max_shared_sun_results 8192
 
@@ -354,9 +353,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
                   point = Pointing.new!(state.frame, q)
 
                   # All rule keys in this asset partition share the same sample term.
-                  key =
-                    {state.epoch.seconds_since_j2000 * 1.0, Quaternion.new!(point.quaternion),
-                     mode}
+                  key = {state.epoch.seconds_since_j2000 * 1.0, point.quaternion, mode}
 
                   sample = {state, point, mode, key}
 

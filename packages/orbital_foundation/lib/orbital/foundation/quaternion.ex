@@ -6,16 +6,18 @@ defmodule Orbital.Foundation.Quaternion do
   def new!([w, x, y, z]), do: new!({w, x, y, z})
 
   def new!({w, x, y, z}) do
-    values =
-      Enum.map([w, x, y, z], &Arguments.number!(&1, "quaternion component", -1.0e15, 1.0e15))
-
-    norm = :math.sqrt(Enum.sum(Enum.map(values, &(&1 * &1))))
+    w = component!(w)
+    x = component!(x)
+    y = component!(y)
+    z = component!(z)
+    norm = :math.sqrt(w * w + x * x + y * y + z * z)
     if norm < 1.0e-12, do: raise(ArgumentError, "nonzero quaternion required")
-    [w, x, y, z] = Enum.map(values, &(&1 / norm))
-    {w, x, y, z}
+    {w / norm, x / norm, y / norm, z / norm}
   end
 
   def new!(_), do: raise(ArgumentError, "quaternion requires four components in w,x,y,z order")
+  defp component!(value), do: Arguments.number!(value, "quaternion component", -1.0e15, 1.0e15)
+
   def inverse({w, x, y, z}), do: {w, -x, -y, -z}
 
   def multiply({a, b, c, d}, {w, x, y, z}),
