@@ -263,10 +263,10 @@ defmodule Orbital.MissionReference.Design do
   defp generation([], params) do
     case params["generation"] do
       %{"value" => %{"kind" => kind}} when kind in ["constant", "piecewise_constant"] ->
-        Inputs.parameter(params, "generation", "1")
+        Inputs.parameter(params, "generation", nil)
 
       nil ->
-        Inputs.parameter(params, "generation", "1")
+        Inputs.parameter(params, "generation", nil)
 
       _ ->
         {:error,
@@ -282,7 +282,7 @@ defmodule Orbital.MissionReference.Design do
       parameters(params, %{
         "solar_irradiance_w_m2" => "W/m2",
         "bus_efficiency" => "1",
-        "shadow_model" => "1"
+        "shadow_model" => nil
       })
 
     finite =
@@ -291,7 +291,7 @@ defmodule Orbital.MissionReference.Design do
           parameters(params, %{
             "solar_radius_km" => "km",
             "solar_distance_km" => "km",
-            "event_search" => "1"
+            "event_search" => nil
           }),
         else: %{}
 
@@ -335,7 +335,10 @@ defmodule Orbital.MissionReference.Design do
     units = for e <- entries, n <- 1..e.instance["quantity"], do: {e, n}
 
     Map.merge(config, %{
-      "frame" => Inputs.derived("body_principal_axes", "wheel_model_frame", [hd(entries).path]),
+      "frame" =>
+        Inputs.derived("body_principal_axes", "mounting_frame_is_principal_body_frame", [
+          hd(entries).path
+        ]),
       "wheel_axes_body" => Enum.map(units, fn {e, n} -> mount(e, n, "axis_body") end),
       "momentum_capacity_nms" =>
         Enum.map(units, fn {e, n} -> Inputs.fact(e, "momentum_capacity_nms", n) end),

@@ -37,6 +37,12 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
         "reference mission, study and report required"
       )
 
+      ensure(
+        not Map.has_key?(study, "spacecraft_designs") and not Map.has_key?(r, "design_provenance"),
+        label,
+        "independent hardware verification for compiled spacecraft designs is unsupported"
+      )
+
       assets = list(m["assets"], 20, label)
       requests = list(m["requests"], 100, label)
       acts = list(r["activities"], 100, label)

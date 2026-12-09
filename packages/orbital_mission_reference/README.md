@@ -105,3 +105,14 @@ results and keeps end-to-end regression evidence separate:
 ```sh
 mix orbital.mission.verify --output-dir tmp/verification_baseline
 ```
+
+## Catalog-assembled hardware
+
+An attitude study may supply a `spacecraft_designs` object mapping asset ids to designs.
+Pass the verified catalog with `catalog_snapshot:` on the reference planner call. Each
+design supplies its emitted payload entries and its asset's resource model list. Omit
+those authored entries and keep the resource integration settings, mass and budgets
+in their respective manifests. The report records the source inputs and per-asset
+compilation evidence. Revision, operations and independent verification workflows
+currently require authored hardware. See [spacecraft designs](../orbital_components/README.md#spacecraft-designs)
+for the example and provenance format.

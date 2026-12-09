@@ -75,9 +75,9 @@ pin includes its revision and canonical JSON SHA-256. The binding identifies the
 component revision and record digest. The compiler rejects unsupported variants, incorrect
 units, repeated or unused inputs, and parameters that shadow a bound value. Use a sourced
 parameter for operating state or a model assumption. Its unit applies to the supplied
-scalar or homogeneous subtree. For choice strings and structured model configurations
-with self-describing field units, supply the code `1`. Mounting vectors use body
-coordinates and must have unit length within 1e-10.
+scalar or homogeneous subtree. Omit the unit for choice strings and mixed-unit configurations such as declared
+generation or event search. Mounting vectors use the planner body frame, whose axes
+are the principal axes of `principal_moments_kg_m2`, and must have unit length within 1e-10.
 
 From an application that includes the reference planner:
 

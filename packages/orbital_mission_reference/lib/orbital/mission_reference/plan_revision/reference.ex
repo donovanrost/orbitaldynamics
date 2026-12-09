@@ -9,6 +9,7 @@ defmodule Orbital.MissionReference.PlanRevision.Reference do
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
 
   def create!(mission, study) do
+    Orbital.MissionReference.Design.Study.require_authored!(study)
     require_horizon!(study)
     report = Planner.run!(mission, study)
 
@@ -311,6 +312,11 @@ defmodule Orbital.MissionReference.PlanRevision.Reference do
       ~w(mission study service_unavailable_asset_ids) ++
         Enum.filter(~w(execution execution_checkpoint_id), &Map.has_key?(source, &1)),
       "reference snapshot inputs"
+    )
+
+    Orbital.MissionReference.Design.Study.require_authored!(
+      source["study"],
+      snapshot["payload"]["report"]
     )
 
     require_horizon!(source["study"])

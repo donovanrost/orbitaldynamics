@@ -6,7 +6,9 @@ defmodule Orbital.MissionReference.Design.Inputs do
   # inputs such as phase maps. Split them only when the hardware paths are known.
   def parameter(params, name, unit) do
     case params[name] do
-      %{"unit" => ^unit, "value" => value} ->
+      %{"value" => value} = p
+      when (is_nil(unit) and not is_map_key(p, "unit")) or
+             (not is_nil(unit) and :erlang.map_get("unit", p) == unit) ->
         {:value, value,
          %{"parameter" => %{"name" => name, "subtree_path" => "$.parameters.#{name}.value"}}}
 
@@ -14,7 +16,11 @@ defmodule Orbital.MissionReference.Design.Inputs do
         {:error, Spec.issue("$.parameters.#{name}", "required parameter")}
 
       _ ->
-        {:error, Spec.issue("$.parameters.#{name}.unit", "expected #{unit}")}
+        {:error,
+         Spec.issue(
+           "$.parameters.#{name}.unit",
+           if(unit, do: "expected #{unit}", else: "omit unit for this configuration")
+         )}
     end
   end
 

@@ -28,3 +28,8 @@ dB[mW]
 dBi
 %/a
 %/K
+J/K
+W/K
+W/m2
+kg.m2
+km

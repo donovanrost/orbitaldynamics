@@ -168,22 +168,37 @@ defmodule Orbital.MissionReference.DesignTest do
   test "rejects invalid pins, orientations and unsupported installations", ctx do
     d = ctx.design
 
-    for {index, path, value} <- [
-          {0, ["bindings", Access.at(0), "sha256"], String.duplicate("0", 64)},
-          {0, ["bindings", Access.at(0), "binding_revision"], "stale"},
-          {0, ["component", "record_revision"], "stale"},
-          {0, ["mounting"], []},
-          {2, ["mounting", Access.at(0), "axis_body"], [2, 0, 0]},
-          {2, ["mounting", Access.at(0), "axis_body"], [0, 1, 0]},
-          {2, ["quantity"], 2},
-          {3, ["quantity"], 2}
+    pin = "$.instances[0].bindings[0]"
+
+    for {index, path, value, expected, reason} <- [
+          {0, ["bindings", Access.at(0), "sha256"], String.duplicate("0", 64), pin,
+           "pin mismatch"},
+          {0, ["bindings", Access.at(0), "binding_revision"], "stale", pin, "pin mismatch"},
+          {0, ["component", "record_revision"], "stale", pin, "pin mismatch"},
+          {0, ["mounting"], [%{"axis_body" => [1, 0, 0]}], "$.instances[0].mounting",
+           "required unit directions"},
+          {2, ["mounting", Access.at(0), "axis_body"], [2, 0, 0], "$.instances[2].mounting",
+           "required unit directions"},
+          {2, ["mounting", Access.at(0), "axis_body"], [0, 1, 0], "$.resources[1].configuration",
+           "orthonormal"},
+          {3, ["quantity"], 2, "$.instances", "at most one illumination"}
         ] do
-      assert {:error, [_ | _]} =
+      assert {:error, [%{"path" => ^expected, "message" => msg}]} =
                Design.compile(
                  put_in(d, ["instances", Access.at(index) | path], value),
                  ctx.snapshot
                )
+
+      assert msg =~ reason
     end
+
+    pair =
+      update_in(d, ["instances", Access.at(2)], fn wheel ->
+        wheel |> Map.put("quantity", 2) |> Map.update!("mounting", &Enum.take(&1, 2))
+      end)
+
+    assert {:error, [%{"path" => "$.instances", "message" => "exactly three wheels required"}]} =
+             Design.compile(pair, ctx.snapshot)
 
     d =
       update_in(
@@ -197,18 +212,21 @@ defmodule Orbital.MissionReference.DesignTest do
   end
 
   test "a valid pin cannot route unsupported parameters, units or variants", ctx do
-    for transform <- [
-          &put_in(&1, ["model", "id"], "unsupported.model"),
-          &put_in(&1, ["model", "variant"], "unsupported"),
-          &put_in(&1, ["parameters", "unexpected"], &1["parameters"]["capacity_wh"]),
-          &put_in(&1, ["parameters", "capacity_wh"], %{
-            "fact" => "rated_charge",
-            "statistic" => "value",
-            "unit" => "A.h"
-          })
+    for {transform, expected} <- [
+          {&put_in(&1, ["model", "id"], "unsupported.model"), "unsupported model or variant"},
+          {&put_in(&1, ["model", "variant"], "unsupported"), "unsupported model or variant"},
+          {&put_in(&1, ["parameters", "unexpected"], &1["parameters"]["capacity_wh"]),
+           "unsupported parameter or incorrect unit for unexpected"},
+          {&put_in(&1, ["parameters", "capacity_wh"], %{
+             "fact" => "rated_charge",
+             "statistic" => "value",
+             "unit" => "A.h"
+           }), "unsupported parameter or incorrect unit for capacity_wh"}
         ] do
       {design, snapshot} = rebind(ctx, transform)
-      assert {:error, [_ | _]} = Design.compile(design, snapshot)
+
+      assert {:error, [%{"path" => "$.instances[0].bindings[0]", "message" => ^expected}]} =
+               Design.compile(design, snapshot)
     end
 
     {changed, snapshot} = rebind(ctx, &Map.put(&1, "id", "example.other_battery"))
@@ -217,6 +235,33 @@ defmodule Orbital.MissionReference.DesignTest do
 
     assert {:error, [%{"message" => "battery packs must share one binding"}]} =
              Design.compile(d, snapshot)
+  end
+
+  test "structured generation and choice inputs omit the unit", ctx do
+    for generation <- [
+          %{"kind" => "constant", "power_w" => 5},
+          %{
+            "kind" => "piecewise_constant",
+            "intervals" => [%{"starts_at_s" => 0, "ends_at_s" => 5, "power_w" => 2}]
+          }
+        ] do
+      design =
+        ctx.design
+        |> update_in(["instances"], &Enum.reject(&1, fn i -> i["id"] == "panel" end))
+        |> update_in(["parameters"], &Map.drop(&1, ~w(shadow_model bus_efficiency)))
+        |> put_in(["parameters", "generation"], %{
+          "value" => generation,
+          "source" => %{"transcription" => "assumed", "basis" => "Test scenario"}
+        })
+
+      assert {:ok, c} = Design.compile(design, ctx.snapshot)
+      assert hd(c.hardware["resources"])["configuration"]["generation"] == generation
+    end
+
+    bad = put_in(ctx.design, ["parameters", "shadow_model", "unit"], "1")
+
+    assert {:error, [%{"path" => "$.parameters.shadow_model.unit"}]} =
+             Design.compile(bad, ctx.snapshot)
   end
 
   defp rebind(ctx, transform) do
@@ -234,6 +279,14 @@ defmodule Orbital.MissionReference.DesignTest do
     end
 
     study = Map.put(ctx.study, "spacecraft_designs", %{"demo-1" => ctx.design})
+
+    assert_raise ArgumentError, ~r/requires the catalog_snapshot option/, fn ->
+      Design.Study.expand!(ctx.mission, study, [])
+    end
+
+    assert_raise ArgumentError, ~r/catalog_snapshot requires spacecraft_designs/, fn ->
+      run.(ctx.mission, ctx.study)
+    end
 
     assert_raise ArgumentError, ~r/unknown asset/, fn ->
       run.(ctx.mission, Map.put(study, "spacecraft_designs", %{"unknown" => ctx.design}))

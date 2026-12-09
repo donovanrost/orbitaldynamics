@@ -4,7 +4,10 @@ defmodule Orbital.MissionReference.Design.Study do
   alias Orbital.MissionReference.Design
 
   def expand!(mission, %{"spacecraft_designs" => designs} = study, opts) when is_map(designs) do
-    snapshot = Keyword.fetch!(opts, :catalog_snapshot)
+    snapshot =
+      opts[:catalog_snapshot] ||
+        raise ArgumentError, "spacecraft_designs requires the catalog_snapshot option"
+
     ids = Enum.map(mission["assets"], & &1["id"])
     unless Map.keys(designs) -- ids == [], do: raise(ArgumentError, "design names unknown asset")
 
@@ -44,7 +47,17 @@ defmodule Orbital.MissionReference.Design.Study do
   def expand!(_, %{"spacecraft_designs" => _}, _),
     do: raise(ArgumentError, "spacecraft_designs must map asset ids to designs")
 
-  def expand!(mission, study, _opts), do: {mission, study, nil}
+  def expand!(mission, study, opts) do
+    if Keyword.has_key?(opts, :catalog_snapshot),
+      do: raise(ArgumentError, "catalog_snapshot requires spacecraft_designs")
+
+    {mission, study, nil}
+  end
+
+  def require_authored!(study, report \\ %{}) do
+    if match?(%{"spacecraft_designs" => _}, study) or match?(%{"design_provenance" => _}, report),
+      do: raise(ArgumentError, "compiled spacecraft designs are unsupported in this workflow")
+  end
 
   defp install_resources!(study, _, []), do: study
 

@@ -35,8 +35,16 @@ defmodule Orbital.Components.Design.Parameter do
   use Orbital.Artifact.Spec, fragment: true, closed: true
   alias Orbital.Components.{Fields, Source}
   field :value, :json_term, required: true
-  field :unit, Fields.text(), required: true
+  field :unit, enum(Fields.units())
   field :source, Source.type(), required: true
+
+  def semantic_checks(%{"value" => value} = p, path) when is_number(value) do
+    if Map.has_key?(p, "unit"),
+      do: [],
+      else: [issue("#{path}.unit", "numeric parameter requires a unit")]
+  end
+
+  def semantic_checks(_, _), do: []
 end
 
 defmodule Orbital.Components.Design do

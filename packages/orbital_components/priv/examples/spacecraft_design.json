@@ -318,7 +318,6 @@
     },
     "shadow_model": {
       "value": "cylindrical_point_sun",
-      "unit": "1",
       "source": {
         "transcription": "assumed",
         "basis": "Synthetic reference planning scenario."
