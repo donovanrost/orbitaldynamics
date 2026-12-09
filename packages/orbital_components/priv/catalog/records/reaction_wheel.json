@@ -1,0 +1,69 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.reaction_wheel",
+  "record_revision": "1",
+  "kind": "reaction_wheel",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-W1"
+  },
+  "documents": {
+    "reaction_wheel_sheet": {
+      "title": "EX-W1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "80f50bf7e3618108a594276ba7c364e056d90dc91b66dad06cf252ec9d557e25"
+    }
+  },
+  "facts": {
+    "torque_speed": {
+      "type": "curve",
+      "property": "available_torque",
+      "x": {
+        "quantity": "speed",
+        "unit": "[rpm]",
+        "printed_unit": "rpm"
+      },
+      "y": {
+        "quantity": "torque",
+        "unit": "N.m",
+        "printed_unit": "N·m"
+      },
+      "points": [
+        [
+          0,
+          0.04
+        ],
+        [
+          3000,
+          0.04
+        ],
+        [
+          6000,
+          0.02
+        ]
+      ],
+      "source": {
+        "transcription": "digitized",
+        "locator": {
+          "figure": "1"
+        },
+        "document": "reaction_wheel_sheet"
+      }
+    },
+    "bidirectional": {
+      "type": "boolean",
+      "property": "bidirectional",
+      "value": true,
+      "source": {
+        "transcription": "assumed",
+        "basis": "The example assumes symmetric drive capability. The source shows positive speeds only."
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

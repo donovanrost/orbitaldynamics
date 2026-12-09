@@ -1,0 +1,84 @@
+defmodule Orbital.Components.Catalog do
+  @moduledoc "Validated synthetic components, bindings and source document bytes shipped with the library."
+  alias Orbital.Artifact.{Dataset, Encoding}
+  alias Orbital.Components
+  alias Orbital.Components.{Binding, Record}
+
+  @doc "Read the bundled catalog and verify its contracts, binding pins and document hashes."
+  def load! do
+    files = files()
+    records = artifacts!(files, "records", Record)
+    bindings = artifacts!(files, "bindings", Binding)
+    documents = Map.filter(files, fn {path, _} -> String.starts_with?(path, "documents/") end)
+
+    for {_, record} <- records, {id, document} <- record["documents"] do
+      bytes = Map.fetch!(documents, "documents/#{id}.md")
+
+      unless Encoding.sha256_hex(bytes) == document["sha256"],
+        do: raise(ArgumentError, "document digest mismatch: #{id}")
+    end
+
+    for {id, binding} <- bindings do
+      record = Map.fetch!(records, binding["component"]["id"])
+
+      case Components.resolve(binding, record) do
+        {:ok, _} -> :ok
+        {:error, issues} -> raise ArgumentError, "invalid binding #{id}: #{inspect(issues)}"
+      end
+    end
+
+    %{records: records, bindings: bindings, documents: documents}
+  end
+
+  @doc "Exact-byte collection descriptor for the bundled JSON and source documents."
+  def dataset do
+    Dataset.collection!(
+      %{
+        "kind" => "component.catalog",
+        "source" => "orbital_components/priv/catalog",
+        "provenance" => %{"origin" => "synthetic_example"}
+      },
+      files()
+    )
+  end
+
+  defp files do
+    root = Application.app_dir(:orbital_components, "priv/catalog")
+
+    for path <- Path.wildcard(Path.join(root, "*/*")),
+        into: %{},
+        do: {Path.relative_to(path, root), File.read!(path)}
+  end
+
+  defp artifacts!(files, directory, spec) do
+    for {path, bytes} <- files, Path.dirname(path) == directory, reduce: %{} do
+      index ->
+        artifact = decode!(bytes)
+
+        case spec.issues(artifact) do
+          [] -> :ok
+          issues -> raise ArgumentError, "#{path}: #{inspect(issues)}"
+        end
+
+        id = artifact["id"]
+        if Map.has_key?(index, id), do: raise(ArgumentError, "duplicate artifact id #{id}")
+        Map.put(index, id, artifact)
+    end
+  end
+
+  @doc "Decode one complete JSON document, rejecting repeated keys at any depth."
+  def decode!(bytes) do
+    {value, _, rest} =
+      :json.decode(bytes, :ok, %{
+        object_start: fn _ -> %{} end,
+        object_push: fn key, value, map ->
+          if Map.has_key?(map, key), do: raise(ArgumentError, "duplicate JSON key #{key}")
+          Map.put(map, key, value)
+        end,
+        object_finish: fn map, outer -> {map, outer} end
+      })
+
+    unless rest == "", do: raise(ArgumentError, "unexpected trailing JSON input")
+    value
+  end
+end

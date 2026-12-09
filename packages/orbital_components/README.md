@@ -1,0 +1,64 @@
+# orbital_components
+
+This package stores attributed measurements of spacecraft parts and selects numeric
+parameters for planning models. A record describes one orderable variant. Its
+namespaced id identifies the part and its record revision identifies the curated
+description. Each cited document has its own revision. A family name groups related
+variants without inheriting their facts.
+
+## Reading the bundled catalog
+
+```elixir
+alias Orbital.Components
+alias Orbital.Components.Catalog
+
+catalog = Catalog.load!()
+binding = Map.fetch!(catalog.bindings, "example.battery_binding")
+record = Map.fetch!(catalog.records, binding["component"]["id"])
+{:ok, %{"capacity_wh" => 48}} = Components.resolve(binding, record)
+```
+
+The [example battery](priv/catalog/records/battery.json) attributes rated charge and
+voltage to rows in its [source document](priv/catalog/documents/battery_sheet.md).
+Its energy fact lists those two inputs and the curator's calculation. The
+[binding](priv/catalog/bindings/battery.json) selects that energy for the
+battery model. The design supplies initial energy, reserve, efficiencies, loads
+and generation when it prepares the model.
+
+## Contracts and extension points
+
+- `Orbital.Components.Record` and `Orbital.Components.Binding` expose the standard
+  artifact `validate/1`, `issues/1` and `json_schema/0` functions. Use the same
+  contracts for caller-supplied JSON maps. `Catalog.decode!/1` rejects duplicate
+  object keys when decoding source bytes.
+- Use a new lower-snake-case kind for a new category. Give each fact a stable
+  key and a unit-free property name. Distinct operating conditions get distinct
+  fact ids even when their property names match.
+- A transcribed or digitized fact cites a document and a locator. A derived
+  fact names input facts and a method. An assumed fact requires a basis. One
+  citation covers a whole curve and its conditions. Split observations with
+  different sources into separate facts. For documents without a published
+  revision, use the explicit revision label `undated`.
+- A quantity holds either a single value or any ordered subset of min, typ and
+  max. With a single value, absolute tolerance uses the stated unit and
+  relative tolerance is a fraction (0.02 means 2%). Text, booleans and two-axis
+  curves can also be recorded. Curves have strictly ordered x coordinates.
+- The [unit vocabulary](priv/units.txt) lists accepted case-sensitive codes.
+  Add a code there to extend it. Preserve vendor notation in `printed_unit`.
+  Bindings select a numeric statistic using exact unit agreement. Conversion,
+  interpolation and applying tolerances are decisions for model authors.
+- Bindings have their own revision and name the target model id and variant.
+  `Components.resolve/2` checks the record id, revision and canonical JSON
+  SHA-256 (`Record.digest/1`) and returns the selected parameters. Failures
+  return `{:error, issues}` with paths. Model-specific input validation runs
+  in the target model.
+- `Catalog.dataset/0` identifies the collection of exact JSON and source
+  document bytes. Formatting changes affect this collection digest. Bundled
+  documents are synthetic and their recorded SHA-256 hashes are verified on
+  load. A hash on a caller-supplied document identifies the expected bytes;
+  checking those bytes requires access to the original document.
+
+## Tests
+
+From the repository root, run `tools/test --jobs 1 orbital_components` and
+`tools/gate --affected`.

@@ -1,0 +1,96 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.transceiver",
+  "record_revision": "1",
+  "kind": "transceiver",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-R1"
+  },
+  "documents": {
+    "transceiver_sheet": {
+      "title": "EX-R1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "8750fd2914c0979fd8237e3bb4308ea291e7e3678a8a07f6a2dd88b25c6f9fc6"
+    }
+  },
+  "facts": {
+    "output_ambient": {
+      "type": "quantity",
+      "property": "rf_output_power",
+      "unit": "dB[mW]",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "RF output at 25 °C"
+        },
+        "document": "transceiver_sheet"
+      },
+      "value": 30,
+      "printed_unit": "dBm",
+      "conditions": {
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
+        }
+      }
+    },
+    "output_hot": {
+      "type": "quantity",
+      "property": "rf_output_power",
+      "unit": "dB[mW]",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "RF output at 60 °C"
+        },
+        "document": "transceiver_sheet"
+      },
+      "value": 27,
+      "printed_unit": "dBm",
+      "conditions": {
+        "temperature": {
+          "value": 60,
+          "unit": "Cel"
+        }
+      }
+    },
+    "frequency": {
+      "type": "quantity",
+      "property": "frequency",
+      "unit": "MHz",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Operating frequency"
+        },
+        "document": "transceiver_sheet"
+      },
+      "min": 2200,
+      "typ": 2250,
+      "max": 2300
+    },
+    "modulation": {
+      "type": "text",
+      "property": "modulation",
+      "value": "BPSK",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Modulation"
+        },
+        "document": "transceiver_sheet"
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

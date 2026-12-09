@@ -67,6 +67,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 
 | Package | Purpose |
 |---|---|
+| [`orbital_components`](packages/orbital_components/README.md) | Versioned spacecraft component facts, per-fact datasheet provenance and exact model parameter bindings. |
 | [`orbital_mission_analysis`](packages/orbital_mission_analysis/README.md) | Mission-independent engine: runner, assets, requests, opportunity search, attitude/path/resource checks, scheduling. |
 | [`orbital_reflector`](packages/orbital_reflector/README.md) | Specular-reflection payload plugin for the engine: illumination model and reflected-beam path check. |
 | [`orbital_mission_reference`](packages/orbital_mission_reference/README.md) | Reference missions, manifests, studies and the `orbital.mission.*` tasks (not an official format). |
