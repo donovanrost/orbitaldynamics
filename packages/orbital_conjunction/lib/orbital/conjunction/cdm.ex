@@ -1,5 +1,8 @@
 defmodule Orbital.Conjunction.Cdm do
-  @moduledoc "Assess a decoded CDM using its RTN position covariances and kilometre-based inertial states."
+  @moduledoc """
+  Assess a decoded CDM using its RTN position covariances. For Earth-fixed states,
+  construct RTN from the transformed inertial position and velocity, following NASA CARA.
+  """
   alias Orbital.Astro.FrameTransform
   alias Orbital.Ccsds.Cdm
   alias Orbital.Conjunction

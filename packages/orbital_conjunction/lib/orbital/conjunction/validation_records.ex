@@ -12,7 +12,10 @@ defmodule Orbital.Conjunction.ValidationRecords do
         "covered_regime" =>
           "Independent Gaussian position errors at closest approach, circular combined hard-body region.",
         "tolerances" => %{"cara_relative_probability" => 1.0e-6},
-        "evidence" => ["NASA CARA PcTestCaseCDMs, Pc2D, 2026.12"],
+        "evidence" => [
+          "NASA CARA PcTestCaseCDMs, Pc2D, 2026.12",
+          "Alfano 2009 TCA states and CARA reference probabilities"
+        ],
         "known_limits" => [
           "Rectilinear relative motion and constant covariance. Encounter curvature and covariance evolution are not assessed."
         ]

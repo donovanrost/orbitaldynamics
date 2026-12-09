@@ -73,7 +73,7 @@
     "expected": {
       "status": "pass",
       "model_count": 19,
-      "source_count": 14
+      "source_count": 15
     },
     "tolerances": {
       "status": 0,
