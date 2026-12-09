@@ -1,5 +1,6 @@
 defmodule AnchorAccuracy do
   @moduledoc false
+  alias Orbital.Events.EventSearch.Source
   alias Orbital.Foundation.{CentralBody, Vector3}
   alias Orbital.MissionReference.{BaselineCheck, J2Sampler, ReferenceMission, TrajectoryBlocks}
 
@@ -52,7 +53,7 @@ defmodule AnchorAccuracy do
     end
 
     epochs =
-      for(minute <- 0..1439, offset <- [0, 9.5, 29.5, 59.5], do: minute * 60 + offset) ++
+      for(minute <- 0..1439, offset <- [0, 9.5, 15, 29.5, 30, 45, 59.5], do: minute * 60 + offset) ++
         [86_400]
 
     File.write!(
@@ -78,14 +79,24 @@ defmodule AnchorAccuracy do
     {sample, _} = J2Sampler.projectable!(p.assets, CentralBody.earth(), spacing, p.anchor_tables)
 
     errors =
-      for {elapsed, position, velocity} <- reference do
-        {:ok, state} = sample.(asset, config["epoch_s"] + elapsed)
+      residuals(reference, spacing, fn elapsed -> sample.(asset, config["epoch_s"] + elapsed) end)
 
-        %{
-          on_grid: elapsed == spacing * trunc(elapsed / spacing),
-          position_m: error(state.position_km, position),
-          velocity_m_s: error(state.velocity_km_s, velocity)
-        }
+    hermite =
+      if spacing >= 10 do
+        states = TrajectoryBlocks.states(p.anchor_tables[asset.id]) |> Enum.to_list()
+
+        source =
+          Source.from_trajectory!(%{asset.trajectory | states: states},
+            interpolation: :cubic_hermite
+          )
+
+        residuals(reference, spacing, fn elapsed ->
+          Source.at(source, config["epoch_s"] + elapsed)
+        end)
+        |> Enum.reject(& &1.on_grid)
+        |> summarize()
+      else
+        :null
       end
 
     {on_grid, off_grid} = Enum.split_with(errors, & &1.on_grid)
@@ -94,10 +105,23 @@ defmodule AnchorAccuracy do
       anchor_spacing_s: spacing,
       mesh_rk4_max_step_s: step,
       anchors: p.anchor_tables[asset.id].size,
+      cubic_hermite_off_grid: hermite,
       all: summarize(errors),
       on_grid: summarize(on_grid),
       off_grid: summarize(off_grid)
     }
+  end
+
+  defp residuals(reference, spacing, sample) do
+    for {elapsed, position, velocity} <- reference do
+      {:ok, state} = sample.(elapsed)
+
+      %{
+        on_grid: elapsed == spacing * trunc(elapsed / spacing),
+        position_m: error(state.position_km, position),
+        velocity_m_s: error(state.velocity_km_s, velocity)
+      }
+    end
   end
 
   defp error(km, reference),
