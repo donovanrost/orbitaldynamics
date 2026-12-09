@@ -34,7 +34,7 @@ defmodule Orbital.Events.Events.Products do
   defp physics_limits(kind, shape) when kind in [:ground_station_access, :target_visibility],
     do: [shape, :earth_orientation_source, :no_refraction, :no_terrain_mask]
 
-  defp physics_limits(_, :wgs84_geodetic), do: []
+  defp physics_limits(_, :geodetic_coordinates), do: []
   defp physics_limits(_, _), do: [:geocentric_spherical_coordinates]
 
   @doc "Prepare terrestrial positions on the event scan grid for all sites of this trajectory."
@@ -187,7 +187,7 @@ defmodule Orbital.Events.Events.Products do
       if(kind == :latitude, do: 90, else: 180)
     )
 
-    validate_frame!(trajectory, nil)
+    validate_frame!(trajectory, Keyword.get(opts, :central_body))
 
     if hd(trajectory.states).frame.center != :earth and
          Keyword.get(opts, :frame, :inertial) == :body_fixed and
@@ -267,9 +267,14 @@ defmodule Orbital.Events.Events.Products do
 
           shape =
             cond do
-              detail[:site_surface] -> :reference_ellipsoid
-              detail[:coordinate_model] == :wgs84_geodetic -> :wgs84_geodetic
-              true -> :spherical_ground_geometry
+              detail[:coordinate_model] in [:wgs84_geodetic, :ellipsoidal_geodetic] ->
+                :geodetic_coordinates
+
+              detail[:site_surface] ->
+                :reference_ellipsoid
+
+              true ->
+                :spherical_ground_geometry
             end
 
           Map.merge(detail, %{

@@ -1115,7 +1115,8 @@ defmodule Orbital.Studies.Runner do
       outputs,
       trajectory_results,
       ground_track_crossings,
-      orientation
+      orientation,
+      central_body
     )
     |> split_results()
   end
@@ -1288,23 +1289,38 @@ defmodule Orbital.Studies.Runner do
          outputs,
          trajectory_results,
          ground_track_crossings,
-         orientation
+         orientation,
+         central_body
        ) do
     if :ground_track_crossings in outputs do
       results ++
-        ground_track_crossing_results(trajectory_results, ground_track_crossings, orientation)
+        ground_track_crossing_results(
+          trajectory_results,
+          ground_track_crossings,
+          orientation,
+          central_body
+        )
     else
       results
     end
   end
 
-  defp ground_track_crossing_results(trajectory_results, ground_track_crossings, orientation) do
+  defp ground_track_crossing_results(
+         trajectory_results,
+         ground_track_crossings,
+         orientation,
+         central_body
+       ) do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(ground_track_crossings, fn request ->
         case Orbital.Events.Events.Products.crossing(
                trajectory_result.trajectory,
-               crossing_orientation_opts(request, orientation)
+               Keyword.put(
+                 crossing_orientation_opts(request, orientation),
+                 :central_body,
+                 central_body
+               )
              ) do
           {:ok, events} ->
             {:ok,

@@ -14,7 +14,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   longitude.
   """
 
-  alias Orbital.Foundation.Arguments
+  alias Orbital.Foundation.{Arguments, CentralBody, Ellipsoid}
 
   alias Orbital.{
     Astro.Environment,
@@ -179,34 +179,48 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     frame = Keyword.get(opts, :frame, :inertial)
 
     with {:ok, rotation} <- rotation_model(frame, opts, states) do
+      body = Keyword.get(opts, :central_body, CentralBody.earth())
+      limits = ground_track_known_limits(rotation) || capabilities().known_limits
+      spherical = %{coordinate_model: coordinate_model(frame, rotation), known_limits: limits}
+      {surface, evidence} = search_surface(frame, body, spherical)
+
       {:ok,
        fn state ->
-         with {:ok, lat, lon, m} <-
-                search_lat_lon(
-                  state,
-                  frame,
-                  rotation
-                ) do
-           sample = %{rotation_metadata: m}
-           limits = ground_track_known_limits(rotation) || capabilities().known_limits
+         {shape, metadata} =
+           if state.frame.center == body.name, do: {surface, evidence}, else: {nil, spherical}
 
-           {model, limits} =
-             if frame == :body_fixed and state.frame.center == :earth do
-               {:wgs84_geodetic,
-                limits -- [:geocentric_spherical_coordinates, :spherical_ground_geometry]}
-             else
-               {coordinate_model(frame, rotation), limits}
-             end
+         with {:ok, lat, lon, m} <- search_lat_lon(state, frame, rotation, shape) do
+           sample = %{rotation_metadata: m}
 
            {:ok, lat, lon,
-            Map.merge(
-              rotation_assumptions(frame, rotation, sample, sample),
-              %{coordinate_model: model, known_limits: limits}
-            )}
+            Map.merge(rotation_assumptions(frame, rotation, sample, sample), metadata)}
          end
        end}
     end
   end
+
+  defp search_surface(
+         :body_fixed,
+         %CentralBody{reference_ellipsoid: %Ellipsoid{f: f} = shape},
+         spherical
+       )
+       when f > 0 do
+    limits =
+      spherical.known_limits -- [:geocentric_spherical_coordinates, :spherical_ground_geometry]
+
+    if shape == Ellipsoid.wgs84() do
+      {shape, %{coordinate_model: :wgs84_geodetic, known_limits: limits}}
+    else
+      {shape,
+       %{
+         coordinate_model: :ellipsoidal_geodetic,
+         site_surface: Ellipsoid.describe(shape),
+         known_limits: limits
+       }}
+    end
+  end
+
+  defp search_surface(_, _, spherical), do: {nil, spherical}
 
   @impl Orbital.Events.EventDetector
   def detect(trajectory, opts \\ [])
@@ -1120,23 +1134,21 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     end
   end
 
-  defp search_lat_lon(%{frame: %{center: :earth}} = state, :body_fixed, rotation) do
+  defp search_lat_lon(state, :body_fixed, rotation, %Ellipsoid{f: f} = shape) when f > 0 do
     with {:ok, position, metadata} <- position_for_frame(state, :body_fixed, rotation) do
       if position == {0, 0, 0} do
         {:error, {:invalid_trajectory, :zero_position}}
       else
         {lat, lon, _h} =
-          Orbital.Foundation.Ellipsoid.from_cartesian(
-            Orbital.Foundation.Ellipsoid.wgs84(),
-            position
-          )
+          Ellipsoid.from_cartesian(shape, position)
 
         {:ok, lat, normalize_longitude(lon), metadata}
       end
     end
   end
 
-  defp search_lat_lon(state, frame, rotation), do: geocentric_lat_lon(state, frame, rotation)
+  defp search_lat_lon(state, frame, rotation, _shape),
+    do: geocentric_lat_lon(state, frame, rotation)
 
   defp geocentric_lat_lon(state, frame, rotation) do
     with {:ok, {x, y, z}, rotation_metadata} <-

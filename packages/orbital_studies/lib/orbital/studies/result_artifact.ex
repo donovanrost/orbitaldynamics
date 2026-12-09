@@ -521,6 +521,7 @@ defmodule Orbital.Studies.ResultArtifact do
                 event.metadata,
                 [
                   :coordinate_model,
+                  :site_surface,
                   :earth_rotation_provider,
                   :earth_rotation_provider_id,
                   :earth_rotation_provider_revision,
@@ -596,7 +597,10 @@ defmodule Orbital.Studies.ResultArtifact do
   defp product_model(AccessWindows, _), do: :spherical_ground_access
   defp product_model(TargetVisibility, %{site_surface: _}), do: :geodetic_target_visibility
   defp product_model(TargetVisibility, _), do: :spherical_target_visibility
-  defp product_model(_, %{coordinate_model: :wgs84_geodetic}), do: :geodetic_ground_track_crossing
+
+  defp product_model(_, %{coordinate_model: model})
+       when model in [:ellipsoidal_geodetic, :wgs84_geodetic], do: :geodetic_ground_track_crossing
+
   defp product_model(_, _), do: :geocentric_spherical_ground_track_crossing
 
   defp detector_capability_fields(module) do

@@ -158,6 +158,23 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
     end
   end
 
+  test "terrestrial study coordinates respect an explicitly spherical Earth" do
+    earth = Orbital.Foundation.CentralBody.earth()
+    body = %{earth | reference_ellipsoid: Orbital.Foundation.Ellipsoid.sphere(6378)}
+    s = state({3500, 0, 6000}, 0)
+    opts = [frame: :body_fixed, rotation_rate_rad_s: 0.0]
+    {:ok, sphere} = GroundTrackCrossings.search_geometry([central_body: body] ++ opts, [s])
+    {:ok, geodetic} = GroundTrackCrossings.search_geometry(opts, [s])
+    {:ok, lat, _, evidence} = sphere.(s)
+    assert_in_delta lat, :math.atan2(6000, 3500) * 180 / :math.pi(), 1.0e-12
+
+    assert evidence.coordinate_model ==
+             :geocentric_spherical_body_fixed_configured_constant_rotation
+
+    {:ok, corrected, _, _} = geodetic.(s)
+    assert corrected > lat + 0.1
+  end
+
   test "declares detector capabilities" do
     assert %{
              detector: :ground_track_crossings,
