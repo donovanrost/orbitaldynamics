@@ -444,3 +444,56 @@ rustc --edition=2021 -O -C target-cpu=native -C no-vectorize-loops -C no-vectori
 /tmp/shadow-simd /tmp/shadow-rows.4096
 /tmp/shadow-scalar /tmp/shadow-rows.4096
 ```
+
+### Anchor spacing versus RK4 step over a full day
+
+At 30-second spacing, retaining every thirtieth state from a one-second RK4
+integration reduced the anchor count from 86,401 to 2,881 for one spacecraft.
+The largest position discrepancy with Orekit over 24 hours was 1.98 mm.
+Increasing the RK4 step to 30 seconds at that same spacing produced a 63.2 m
+discrepancy. Using the same value for both controls changes the accuracy tradeoff.
+
+| Stored anchor spacing | Maximum RK4 step between stored anchors | Anchors per day, including endpoints | Maximum position error (m) | Maximum velocity error (m/s) |
+|---:|---:|---:|---:|---:|
+| 1 s | 1 s | 86,401 | 0.0000192 | 0.0000000205 |
+| 10 s | 1 s | 8,641 | 0.0000192 | 0.0000000269 |
+| 10 s | 10 s | 8,641 | 0.399 | 0.000432 |
+| 30 s | 1 s | 2,881 | 0.00198 | 0.00000191 |
+| 30 s | 30 s | 2,881 | 63.2 | 0.0684 |
+| 60 s | 1 s | 1,441 | 0.0664 | 0.0000632 |
+| 60 s | 60 s | 1,441 | 1,751 | 1.90 |
+
+Each error is the largest sampled Euclidean state-vector difference over 5,761
+queries. The query grid includes every minute boundary, plus offsets of 9.5,
+29.5 and 59.5 seconds inside each minute. Each trial used the production disk
+anchor writer and J2 sampler. Between anchors the sampler takes one local RK4
+step over the elapsed fraction of the anchor interval, even when a smaller RK4
+step was used to produce the anchors. Keeping a one-second integration step
+gave the same stored-anchor error at the minute boundaries for all four
+spacings. The larger discrepancies in the 30 s/1 s and 60 s/1 s rows came from
+queries between anchors.
+
+The comparison uses the 600 km circular reference orbit, its specified J2 and
+central gravity, and the hash-verified Orekit 13.1.7 adaptive Dormand–Prince
+generator. Java initializes from orbital elements independently of the
+production trajectory. The generator evaluates inertial position and velocity
+at matching elapsed times. Constant Earth-angle and Sun inputs fill its required
+geometry columns for the day extension. Those columns have no role in the
+inertial comparison. Window boundaries, slew feasibility and schedule digests
+require separate comparisons. The measured errors apply to this orbit and epoch
+grid.
+
+From the repository root, run the offline 6,000 s comparison first, then the
+24-hour comparison with Docker and network access to the pinned dependencies:
+
+```sh
+(cd packages/orbital_mission_reference && MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_anchor_accuracy.exs)
+(cd packages/orbital_mission_reference && MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_anchor_accuracy.exs --day)
+```
+
+The offline comparison uses the 301 checked-in Orekit epochs. With equal
+spacing and integration step, the maximum position differences at 1, 10, 30
+and 60 seconds were respectively 0.00000158, 0.0150, 1.34 and 25.0 m.
+The full-day generator uses the same pinned Java source and integration
+tolerances on the extended epoch grid. Its output CSV SHA-256 was
+`a63a02a990d3f34aef91285ed1e7333a7b5d4848e1e22e760dcead0cc4c6a759`.
