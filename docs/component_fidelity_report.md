@@ -74,6 +74,7 @@ Binding layer `builtin` (public).
 - The energy balance has no terminal voltage state. No matching fact in this record.
 - Capacity does not vary with discharge rate. No matching fact in this record.
 - Stored energy has no passive self-discharge term. No matching fact in this record.
+- Continuous terminal ratings are constant with temperature, state of charge, pulse duration and voltage sag. No matching fact in this record.
 
 #### Other out-of-scope properties
 

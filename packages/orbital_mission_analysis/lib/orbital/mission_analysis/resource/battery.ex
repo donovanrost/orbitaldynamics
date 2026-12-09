@@ -101,6 +101,18 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
     fidelity_declaration()
     |> put_in(["model", "variant"], "rate_limited_energy_balance_v2")
+    |> update_in(["not_represented"], fn effects ->
+      effects ++
+        [
+          %{
+            "id" => "terminal_rating_variation",
+            "description" =>
+              "Continuous terminal ratings are constant with temperature, state of charge, pulse duration and voltage sag.",
+            "properties" => ~w(pulse_rating voltage_sag),
+            "conditions" => ~w(temperature state_of_charge pulse_duration)
+          }
+        ]
+    end)
     |> update_in(["binding_parameters"], fn parameters ->
       Map.merge(Map.drop(parameters, ~w(charge_efficiency discharge_efficiency)), slots)
       |> Map.merge(

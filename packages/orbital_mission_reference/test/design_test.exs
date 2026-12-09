@@ -159,6 +159,32 @@ defmodule Orbital.MissionReference.DesignTest do
     assert hd(c.hardware["resources"])["configuration"]["max_discharge_bus_w"] == 96
   end
 
+  test "rated bindings require at least one continuous terminal power rating", ctx do
+    d = read(:orbital_components, "priv/examples/conditioned_spacecraft_design.json")
+    ctx = %{ctx | design: d}
+    slots = ~w(max_charge_terminal_w max_discharge_terminal_w)
+
+    for slot <- slots do
+      {one, snapshot} =
+        rebind(ctx, &update_in(&1, ["parameters"], fn p -> Map.delete(p, slot) end))
+
+      assert {:ok, compiled} = Design.compile(one, snapshot)
+      config = hd(compiled.hardware["resources"])["configuration"]
+      refute Map.has_key?(config, String.replace(slot, "_terminal_", "_bus_"))
+    end
+
+    {empty, snapshot} =
+      rebind(ctx, &update_in(&1, ["parameters"], fn p -> Map.drop(p, slots) end))
+
+    assert {:error,
+            [
+              %{
+                "path" => "$.instances[0].bindings[0]",
+                "message" => "rate-limited battery requires at least one terminal power rating"
+              }
+            ]} = Design.compile(empty, snapshot)
+  end
+
   test "mixed-origin bindings and both team record revisions compile against one snapshot", ctx do
     read_template = fn path ->
       read(:orbital_components, "priv/examples/team_catalog/" <> path)
@@ -443,7 +469,8 @@ defmodule Orbital.MissionReference.DesignTest do
   end
 
   defp rebind(ctx, transform) do
-    binding = transform.(ctx.snapshot.bindings[{"example.battery_binding", "1"}])
+    original = hd(hd(ctx.design["instances"])["bindings"])
+    binding = transform.(ctx.snapshot.bindings[{original["id"], original["binding_revision"]}])
     pin = Map.take(binding, ~w(id binding_revision)) |> Map.put("sha256", Binding.digest(binding))
 
     {put_in(ctx.design, ["instances", Access.at(0), "bindings"], [pin]),

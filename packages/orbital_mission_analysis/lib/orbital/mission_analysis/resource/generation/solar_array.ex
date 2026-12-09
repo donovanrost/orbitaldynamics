@@ -21,13 +21,14 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
           "unit" => "m2",
           "required" => true,
           "property" => "area_m2",
-          "description" => "Illuminated panel area."
+          "description" => "Panel assembly area used for incident power."
         },
         "efficiency" => %{
           "unit" => "1",
           "required" => true,
           "property" => "efficiency",
-          "description" => "Constant panel conversion efficiency."
+          "description" =>
+            "Constant conversion efficiency referenced to the declared assembly area."
         }
       },
       "not_represented" => [

@@ -73,6 +73,18 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
         ["resources", "assets", "demo-4", Access.at(0), "configuration", "max_discharge_bus_w"],
         0
       )
+      |> put_in(
+        [
+          "resources",
+          "assets",
+          "demo-4",
+          Access.at(0),
+          "configuration",
+          "generation",
+          "bus_efficiency"
+        ],
+        0
+      )
       |> update_in(["resources", "assets", "demo-3"], fn [battery] ->
         [
           put_in(
@@ -94,6 +106,23 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
     exact = assets.(opts)
     bounded = assets.(Keyword.put(opts, :idle_battery_bounds, true))
 
+    bounded_opts = Keyword.put(opts, :idle_battery_bounds, true)
+    config = ["resources", "assets", "demo-4", Access.at(0), "configuration"]
+
+    certificate = fn modified ->
+      report = Reference.run!(mission, modified, bounded_opts)
+      [model] = report["attitude_planning"]["resource_feasibility"]["assets"]["demo-4"]["models"]
+      model["reserve_certificate"]
+    end
+
+    unlimited = certificate.(update_in(study, config, &Map.delete(&1, "max_discharge_bus_w")))
+    assert is_map(unlimited) and unlimited["maximum_load_w"] > 0
+
+    assert certificate.(
+             put_in(study, config ++ ["max_discharge_bus_w"], unlimited["maximum_load_w"])
+           ) == unlimited
+
+    assert bounded["demo-4"]["status"] == "violated"
     assert exact["demo-4"] == bounded["demo-4"]
     refute hd(bounded["demo-4"]["models"])["reserve_certificate"]
 

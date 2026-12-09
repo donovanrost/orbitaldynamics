@@ -106,7 +106,17 @@ defmodule Orbital.MissionReference.Design do
           ]
       end)
 
-    fields ++ mounts
+    missing_ratings =
+      for e <- entries,
+          e.binding["model"] == %{"id" => @battery, "variant" => "rate_limited_energy_balance_v2"},
+          not Enum.any?(
+            ~w(max_charge_terminal_w max_discharge_terminal_w),
+            &Map.has_key?(e.values, &1)
+          ),
+          do:
+            Spec.issue(e.path, "rate-limited battery requires at least one terminal power rating")
+
+    fields ++ mounts ++ missing_ratings
   end
 
   defp unit_vector?(v),

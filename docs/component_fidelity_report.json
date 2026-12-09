@@ -402,6 +402,11 @@
               "description": "Stored energy has no passive self-discharge term.",
               "facts": [],
               "id": "self_discharge"
+            },
+            {
+              "description": "Continuous terminal ratings are constant with temperature, state of charge, pulse duration and voltage sag.",
+              "facts": [],
+              "id": "terminal_rating_variation"
             }
           ],
           "origin": {
