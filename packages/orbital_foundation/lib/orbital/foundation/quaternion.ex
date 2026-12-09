@@ -27,6 +27,16 @@ defmodule Orbital.Foundation.Quaternion do
          a * y - b * z + c * w + d * x, a * z + b * y - c * x + d * w}
       )
 
+  @doc "Active rotation through three intrinsic axes in sequence order, with angles in degrees."
+  def from_euler(<<a, b, c>>, {first, second, third})
+      when a in ~c"XYZ" and b in ~c"XYZ" and c in ~c"XYZ" and a != b and b != c do
+    multiply(multiply(elementary(a, first), elementary(b, second)), elementary(c, third))
+  end
+
+  defp elementary(?X, angle), do: increment({angle, 0, 0})
+  defp elementary(?Y, angle), do: increment({0, angle, 0})
+  defp elementary(?Z, angle), do: increment({0, 0, angle})
+
   def increment(vector_deg) do
     angle = Vector3.norm(vector_deg)
 
