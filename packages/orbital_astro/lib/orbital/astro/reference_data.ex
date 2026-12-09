@@ -37,8 +37,11 @@ defmodule Orbital.Astro.ReferenceData do
   def ingest(_, _, _), do: {:error, :invalid_reference_bytes}
 
   def ingest_file(format, path, identity, opts) do
+    consumer =
+      if format in [:finals2000a, :eop_c04], do: "earth_orientation", else: "reference_data"
+
     with {:ok, %{bytes: bytes, evidence: e}} <-
-           InputIntegrity.verify_file(path, identity, consumer: "reference_data"),
+           InputIntegrity.verify_file(path, identity, consumer: consumer),
          do: build(format, bytes, e["actual_sha256"], opts)
   end
 
@@ -101,7 +104,7 @@ defmodule Orbital.Astro.ReferenceData do
            Enum.map(runs, fn r ->
              Map.put(
                span(
-                 if(format == :eop_c04, do: a, else: r.first_mjd),
+                 r.first_mjd,
                  r.last_mjd,
                  "closed",
                  "daily"
@@ -113,11 +116,12 @@ defmodule Orbital.Astro.ReferenceData do
         end)
 
       report = %{
-        "coverage" => [span(a, b, "closed", "daily")],
-        "usable_coverage" => [span(s.first_mjd, s.last_mjd, "closed", "daily")],
+        "file_coverage" => [span(a, b, "closed", "daily")],
+        "coverage" => [span(s.first_mjd, s.last_mjd, "closed", "daily")],
         "segments" => groups,
         "column_set" => Atom.to_string(p.column_set),
         "leap_table_sha256" => p.leap_table.sha256,
+        "coverage_mjd" => p.coverage_mjd,
         "units" => %{
           "x,y" => "arcsec",
           "UT1-UTC" => "s",
@@ -138,6 +142,8 @@ defmodule Orbital.Astro.ReferenceData do
               "version" => "EOP 20 C04, IAU 2000, 0h UTC",
               "columns" => ~w(x y UT1-UTC dX dY LOD),
               "unused_columns" => ~w(xrt yrt),
+              "celestial_pole_placeholder_end_mjd_exclusive" =>
+                Orbital.Astro.EarthOrientation.C04.pole_offsets_start_mjd(),
               "units" => %{
                 "x,y" => "arcsec",
                 "UT1-UTC,LOD" => "s",

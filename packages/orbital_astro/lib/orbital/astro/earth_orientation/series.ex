@@ -248,9 +248,11 @@ defmodule Orbital.Astro.EarthOrientation.Series do
               stencil: %{ut1: um, polar_motion: pm, celestial_pole: cm}
             }
 
-            if a == b and s.formal_errors do
-              {:ok, params,
-               Map.put(evidence, :formal_errors, C04.errors(elem(s.formal_errors, a)))}
+            if s.formal_errors do
+              node_errors =
+                Map.new(a..b, fn i -> {s.first_mjd + i, C04.errors(elem(s.formal_errors, i))} end)
+
+              {:ok, params, Map.put(evidence, :formal_errors, node_errors)}
             else
               {:ok, params, evidence}
             end

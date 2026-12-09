@@ -53,15 +53,15 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
         "bulletin_a"
       )
 
-  defp load(:finals2000a, path, id, opts), do: Series.from_file(path, id, opts)
+  defp load(format, path, identity, opts) do
+    source = if format == :eop_c04, do: "IERS EOP 20 C04", else: "IERS finals2000A"
 
-  defp load(:eop_c04, path, id, opts) do
     with {:ok, input} <-
            Orbital.Astro.ReferenceData.ingest_file(
-             :eop_c04,
+             format,
              path,
-             id,
-             [source: "IERS EOP 20 C04"] ++ opts
+             identity,
+             Keyword.put(opts, :source, source)
            ),
          do: {:ok, input.value}
   end

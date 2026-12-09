@@ -3,6 +3,10 @@ defmodule Orbital.Astro.EarthOrientation.C04 do
   alias Orbital.Foundation.LeapSeconds
 
   @columns ~S|YR MM DD HH MJD x(") y(") UT1-UTC(s) dX(") dY(") xrt("/day) yrt("/day) LOD(s) x Er y Er UT1-UTC Er dX Er dY Er xrt Er yrt Er LOD Er|
+  # The published 0h series uses paired zero placeholders through 1983-12-31.
+  @pole_offsets_start Date.diff(~D[1984-01-01], ~D[1858-11-17])
+  def pole_offsets_start_mjd, do: @pole_offsets_start
+
   @errors ~w(x_arcsec y_arcsec ut1_utc_s dx_arcsec dy_arcsec x_rate_arcsec_per_day y_rate_arcsec_per_day lod_s)
 
   def parse(bytes) do
@@ -49,8 +53,12 @@ defmodule Orbital.Astro.EarthOrientation.C04 do
       else
         offset = LeapSeconds.tai_minus_utc((day - 51544.5) * 86400)
 
+        pole_quality =
+          if day < @pole_offsets_start and dx == 0 and dy == 0, do: :absent, else: :observed
+
         row =
-          {dut - offset, x, y, dx * 1000, dy * 1000, lod, :observed, :observed, :observed, offset}
+          {dut - offset, x, y, dx * 1000, dy * 1000, lod, :observed, :observed, pole_quality,
+           offset}
 
         {:cont, {first || day, day, [{day, row} | rows], [List.to_tuple(sigmas) | errors]}}
       end

@@ -33,6 +33,11 @@ defmodule Orbital.Astro.ReferenceDataTest do
         t = segment["first_mjd"]
         assert covers?(segment, t)
         assert Enum.any?(r.report["coverage"], &covers?(&1, t))
+
+        assert Enum.any?(r.report["coverage"], fn interval ->
+                 interval["first_mjd"] <= t and interval["last_mjd"] >= segment["last_mjd"]
+               end)
+
         assert is_binary(segment["status"])
       end
     end
@@ -68,6 +73,81 @@ defmodule Orbital.Astro.ReferenceDataTest do
              ingest(:leap_seconds_list, Regex.replace(~r/^#h.*$/m, bytes, ""))
   end
 
+  test "leap grammar validates calendar agreement, initial offset, steps and expiry" do
+    original = File.read!(@dat)
+
+    for {a, b} <- [
+          {"41317.0", "41316.0"},
+          {"1972       10", "1972       11"},
+          {"41499.0    1", "41500.0    2"},
+          {"1972       11", "1972       12"},
+          {"28 June 2027", "1 January 2017"}
+        ] do
+      assert {:error, _} = ingest(:leap_second_dat, String.replace(original, a, b))
+    end
+
+    # An additional legal negative leap on 2017-02-01.
+    assert {:ok, r} = ingest(:leap_second_dat, original <> "57785.0 1 2 2017 36\n")
+    assert {:error, {:leap_second_table_conflict, _}} = LeapSeconds.reconcile(r.value)
+    list = File.read!(@list)
+    # A negative final step satisfies the grammar but changes one hashed digit.
+    assert {:error, :invalid_leap_hash} =
+             ingest(
+               :leap_seconds_list,
+               String.replace(list, "3692217600      37", "3692217600      35")
+             )
+  end
+
+  test "weather grammar checks cadence, phase order, headers and historical Kp grid" do
+    bytes = File.read!(@sw)
+
+    for {a, b} <- [
+          {"2000-01-02", "2000-01-04"},
+          {"2000-02-01", "2000-02-02"},
+          {"2000-03-01", "2000-04-01"},
+          {"KP_SUM", "SUM"},
+          {"OBS", "PRD"}
+        ] do
+      assert {:error, _} = ingest(:celestrak_sw_csv, String.replace(bytes, a, b, global: false))
+    end
+
+    [header, obs, int, prd | _] = String.split(bytes, "\n")
+    invalid_kp = fn row -> String.replace(row, ",10,", ",24,", global: false) end
+    assert {:error, _} = ingest(:celestrak_sw_csv, Enum.join([header, invalid_kp.(obs)], "\n"))
+
+    assert {:ok, _} =
+             ingest(:celestrak_sw_csv, Enum.join([header, obs, int, invalid_kp.(prd)], "\n"))
+
+    assert {:error, _} =
+             ingest(
+               :celestrak_sw_csv,
+               Enum.join([header, String.replace(obs, ",OBS,", ",PRD,"), int], "\n")
+             )
+  end
+
+  test "CRLF preserves reference values and report semantics" do
+    for {format, path} <- [
+          eop_c04: @c04,
+          finals2000a: "priv/reference_data/finals2000A.daily",
+          leap_second_dat: @dat,
+          leap_seconds_list: @list,
+          celestrak_sw_csv: @sw
+        ] do
+      lf = File.read!(path) |> String.replace("\r\n", "\n")
+      {:ok, a} = ingest(format, lf)
+      {:ok, b} = ingest(format, String.replace(lf, "\n", "\r\n"))
+      assert a.report == b.report
+      refute a.dataset.sha256 == b.dataset.sha256
+
+      if is_struct(a.value, Series) do
+        assert a.value.columns == b.value.columns
+        assert a.value.formal_errors == b.value.formal_errors
+      else
+        assert a.value == b.value
+      end
+    end
+  end
+
   test "C04 row mapping, formal uncertainties, and pre-1972 coverage" do
     bytes = File.read!(@c04)
     {:ok, r} = ingest(:eop_c04, bytes)
@@ -79,13 +159,18 @@ defmodule Orbital.Astro.ReferenceDataTest do
     assert_in_delta p.supplied.dx_mas, 0.120, 1.0e-12
     assert_in_delta p.supplied.dy_mas, -0.168, 1.0e-12
     assert p.supplied.lod_s == 0.0009962
-    assert e.formal_errors["ut1_utc_s"] == 0.0000146
+    assert e.formal_errors[57754]["ut1_utc_s"] == 0.0000146
     {:ok, _, between} = Series.sample(r.value, Epoch.new!(utc.seconds_since_j2000 + 1, :utc))
-    refute Map.has_key?(between, :formal_errors)
+    assert Map.keys(between.formal_errors) |> Enum.sort() == [57754, 57755]
+    assert between.formal_errors[57754] == e.formal_errors[57754]
     early = File.read!("test/fixtures/earth_orientation/c04_start.txt")
     {:ok, r} = ingest(:eop_c04, early)
-    assert hd(r.report["coverage"])["first_mjd"] == 41316
-    assert hd(r.report["usable_coverage"])["first_mjd"] == 41317
+    assert hd(r.report["file_coverage"])["first_mjd"] == 41316
+    assert hd(r.report["coverage"])["first_mjd"] == 41317
+    assert [%{"status" => "absent"}] = r.report["segments"]["celestial_pole"]
+
+    assert {:error, {:observed_eop_required, _}} =
+             Series.sample(r.value, Epoch.new!((41317 - 51544.5) * 86400, :utc), :reject)
 
     assert {:error, :insufficient_usable_c04_samples} =
              ingest(
