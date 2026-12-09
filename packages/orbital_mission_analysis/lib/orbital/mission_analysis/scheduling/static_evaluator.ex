@@ -2,7 +2,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
   @moduledoc "Decodes an ordered proposal with time conflicts, separation and static budgets only."
   alias Orbital.MissionAnalysis.Scheduling.Commitments
 
-  def evaluate(assets, requests, opportunities, separation, protected \\ []) do
+  def evaluate(assets, requests, opportunities, separation, protected \\ [], shared? \\ false) do
     request_map = Map.new(requests, &{&1.id, &1})
     balances = Map.new(assets, &{&1.id, &1.resource_budgets})
 
@@ -37,11 +37,20 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
 
       reason =
         cond do
-          Enum.any?(activities, &(&1["request_id"] == r.id)) -> "request_already_scheduled"
-          start + r.duration_s > opportunity["ends_at_s"] -> "asset_conflict"
-          missing != [] -> "undeclared_resource_budget"
-          insufficient != [] -> "insufficient_resource_budget"
-          true -> "selected"
+          not shared? and Enum.any?(activities, &(&1["request_id"] == r.id)) ->
+            "request_already_scheduled"
+
+          start + r.duration_s > opportunity["ends_at_s"] ->
+            "asset_conflict"
+
+          missing != [] ->
+            "undeclared_resource_budget"
+
+          insufficient != [] ->
+            "insufficient_resource_budget"
+
+          true ->
+            "selected"
         end
 
       decision = %{

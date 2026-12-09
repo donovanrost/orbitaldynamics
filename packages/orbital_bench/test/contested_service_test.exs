@@ -21,6 +21,15 @@ defmodule Orbital.Bench.ContestedServiceTest do
       |> Enum.min_by(&{-&1["weighted_score"], &1["selected"]})
 
     assert optimum == fixture["expected"]
+
+    for workers <- [1, 2, 4] do
+      assert Orbital.MissionAnalysis.Scheduling.SharedDemand.plan!(
+               Enum.reverse(fixture["windows"]),
+               fixture["sites"],
+               fixture["site_change_slew_and_settle_s"],
+               workers
+             ) == optimum
+    end
   end
 
   defp feasible?(windows, transition_s) do

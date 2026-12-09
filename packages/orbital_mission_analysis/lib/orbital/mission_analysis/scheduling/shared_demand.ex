@@ -1,0 +1,248 @@
+defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
+  @moduledoc """
+  Schedules fixed service windows against capped site demand measured in seconds.
+  Windows on different assets may serve the same site simultaneously. Moving to a
+  different site requires the declared slew and settling time. Each spacecraft
+  optimizes its route against the remaining demand in deterministic asset order.
+  Proposals for independent assets can be calculated concurrently.
+  """
+
+  alias Orbital.Foundation.Arguments
+
+  @doc false
+  def schedule(
+        opportunities,
+        requests,
+        %{
+          sites: sites,
+          site_change_s: transition,
+          workers: workers
+        },
+        separation,
+        evaluate
+      )
+      when is_map(sites) do
+    request_map =
+      Map.new(requests, fn request ->
+        case request.subject do
+          %{id: id} when is_map_key(sites, id) -> {request.id, request}
+          _ -> raise ArgumentError, "shared demand requires a demand entry for every request site"
+        end
+      end)
+
+    Arguments.number!(transition, "site change time", 0, 1.0e12)
+
+    windows =
+      for o <- opportunities,
+          r = Map.fetch!(request_map, o["request_id"]),
+          stop = o["starts_at_s"] + r.duration_s,
+          stop <= o["ends_at_s"],
+          do: %{
+            "id" => o["id"],
+            "asset" => o["asset_id"],
+            "site" => r.subject.id,
+            "start_s" => o["starts_at_s"],
+            "end_s" => stop
+          }
+
+    proposed = plan!(windows, sites, max(separation, transition), workers)
+    chosen = MapSet.new(proposed["selected"])
+    {selected, skipped} = Enum.split_with(opportunities, &MapSet.member?(chosen, &1["id"]))
+
+    fixed =
+      selected
+      |> Enum.sort_by(&{&1["asset_id"], &1["starts_at_s"], &1["id"]})
+      |> Enum.map(fn o ->
+        %{o | "ends_at_s" => o["starts_at_s"] + request_map[o["request_id"]].duration_s}
+      end)
+
+    with {:ok, activities, decisions, balances, attitude} <- evaluate.(fixed, []) do
+      actual =
+        for a <- activities,
+            do: %{
+              "id" => a["opportunity_id"],
+              "site" => request_map[a["request_id"]].subject.id,
+              "start_s" => a["starts_at_s"],
+              "end_s" => a["ends_at_s"]
+            }
+
+      skipped =
+        Enum.map(skipped, fn o ->
+          %{
+            "asset_id" => o["asset_id"],
+            "request_id" => o["request_id"],
+            "opportunity_id" => o["id"],
+            "reason" => "outside_shared_demand_route",
+            "resource_ids" => []
+          }
+        end)
+
+      report = %{
+        "strategy" => "shared_site_demand",
+        "trials" => [],
+        "status" => "asset_routes_evaluated",
+        "demand" => summary(actual, sites),
+        "proposed_count" => length(fixed)
+      }
+
+      {:ok, activities, decisions ++ skipped, balances, attitude, report}
+    end
+  end
+
+  def schedule(_, _, _, _, _),
+    do: raise(ArgumentError, "expected sites, site_change_s and workers for shared demand")
+
+  def plan!(windows, sites, transition_s, workers \\ 1) do
+    Arguments.number!(transition_s, "site change time", 0, 1.0e12)
+
+    unless is_integer(workers) and workers in 1..64,
+      do: raise(ArgumentError, "invalid worker count")
+
+    demand =
+      Map.new(sites, fn {id, site} ->
+        Arguments.id!(id)
+        Arguments.number!(site["priority"], "site priority", 0, 1.0e15)
+        Arguments.number!(site["demand_s"], "site demand", 0, 1.0e12)
+        {id, site["demand_s"]}
+      end)
+
+    Enum.reduce(windows, MapSet.new(), fn w, seen ->
+      id = Arguments.id!(w["id"])
+      Arguments.id!(w["asset"])
+      Arguments.number!(w["start_s"], "window start", -1.0e12, 1.0e12)
+      Arguments.number!(w["end_s"], "window end", -1.0e12, 1.0e12)
+
+      unless Map.has_key?(sites, w["site"]) and w["start_s"] < w["end_s"] and
+               not MapSet.member?(seen, id),
+             do: raise(ArgumentError, "invalid or duplicate service window #{id}")
+
+      MapSet.put(seen, id)
+    end)
+
+    groups = windows |> Enum.group_by(& &1["asset"]) |> Enum.sort()
+
+    {bookings, _remaining} =
+      Enum.reduce(Enum.chunk_every(groups, workers), {[], demand}, fn batch,
+                                                                      {bookings, remaining} ->
+        jobs =
+          Enum.map(batch, fn {_, rows} ->
+            local = Map.take(remaining, Enum.map(rows, & &1["site"]))
+            {rows, local, Map.take(sites, Map.keys(local))}
+          end)
+
+        plan = fn {rows, snapshot, local_sites} ->
+          {rows, snapshot, local_sites, route(rows, snapshot, local_sites, transition_s)}
+        end
+
+        proposals =
+          if workers == 1,
+            do: Enum.map(jobs, plan),
+            else:
+              Task.async_stream(jobs, plan,
+                ordered: true,
+                max_concurrency: workers,
+                timeout: :infinity
+              )
+              |> Enum.map(fn {:ok, result} -> result end)
+
+        Enum.reduce(proposals, {bookings, remaining}, fn {rows, snapshot, local_sites, path},
+                                                         {acc, ledger} ->
+          current = Map.take(ledger, Map.keys(snapshot))
+
+          path =
+            if current == snapshot,
+              do: path,
+              else: route(rows, current, local_sites, transition_s)
+
+          ledger =
+            Enum.reduce(path, ledger, fn w, d ->
+              Map.update!(d, w["site"], &max(0, &1 - duration(w)))
+            end)
+
+          {Enum.reverse(path, acc), ledger}
+        end)
+      end)
+
+    summary(Enum.reverse(bookings), sites)
+  end
+
+  def summary(bookings, sites) do
+    delivered =
+      Enum.reduce(bookings, Map.new(sites, fn {id, _} -> {id, 0} end), fn w, totals ->
+        Map.update!(totals, w["site"], &(&1 + duration(w)))
+      end)
+
+    credited =
+      Map.new(sites, fn {site, spec} -> {site, min(delivered[site], spec["demand_s"])} end)
+
+    %{
+      "selected" => Enum.sort(Enum.map(bookings, & &1["id"])),
+      "delivered_s" => delivered,
+      "credited_s" => credited,
+      "unmet_s" => Map.new(sites, fn {id, spec} -> {id, spec["demand_s"] - credited[id]} end),
+      "weighted_score" => Enum.sum(for {id, spec} <- sites, do: spec["priority"] * credited[id])
+    }
+  end
+
+  # Labels ending at the same window need distinct histories only for sites whose
+  # total available service exceeds the remaining cap and which occur repeatedly.
+  defp route(rows, demand, sites, transition) do
+    rows =
+      rows
+      |> Enum.filter(&(demand[&1["site"]] > 0 and sites[&1["site"]]["priority"] > 0))
+      |> Enum.sort_by(&{&1["end_s"], &1["id"]})
+
+    limited =
+      rows
+      |> Enum.group_by(& &1["site"])
+      |> Enum.filter(fn {id, ws} ->
+        length(ws) > 1 and Enum.sum(Enum.map(ws, &duration/1)) > demand[id]
+      end)
+      |> MapSet.new(&elem(&1, 0))
+
+    empty = {%{}, {0, []}}
+
+    {_ends, {_score, reverse_path}} =
+      Enum.reduce(rows, {[], {0, []}}, fn w, {ends, best} ->
+        previous =
+          for {last, labels} <- ends,
+              last["end_s"] + if(last["site"] == w["site"], do: 0, else: transition) <=
+                w["start_s"],
+              do: labels
+
+        labels =
+          Enum.reduce([[empty] | previous], %{}, fn previous_labels, acc ->
+            Enum.reduce(previous_labels, acc, fn {usage, {score, path}}, frontier ->
+              id = w["site"]
+              used = Map.get(usage, id, 0)
+              credit = min(duration(w), demand[id] - used)
+
+              if credit > 0 do
+                usage =
+                  if MapSet.member?(limited, id),
+                    do: Map.put(usage, id, used + credit),
+                    else: usage
+
+                next = {score + credit * sites[id]["priority"], [w | path]}
+                Map.update(frontier, usage, next, &better(&1, next))
+              else
+                frontier
+              end
+            end)
+          end)
+
+        {[{w, labels} | ends], Enum.reduce(Map.values(labels), best, &better/2)}
+      end)
+
+    Enum.reverse(reverse_path)
+  end
+
+  defp better({a, _} = x, {b, _}) when a > b, do: x
+  defp better({a, _}, {b, _} = y) when b > a, do: y
+
+  defp better({_, xs} = x, {_, ys} = y) do
+    if Enum.sort(Enum.map(xs, & &1["id"])) <= Enum.sort(Enum.map(ys, & &1["id"])), do: x, else: y
+  end
+
+  defp duration(w), do: w["end_s"] - w["start_s"]
+end

@@ -9,7 +9,6 @@ import subprocess
 import tempfile
 import time
 
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=int)
@@ -17,6 +16,7 @@ def main():
     parser.add_argument("--duration-s", type=int, default=86400)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout-s", type=int, default=600)
+    parser.add_argument("--demand-seconds", type=int)
     options = parser.parse_args()
     if not 1 <= options.timeout_s <= 600:
         parser.error("--timeout-s must be in 1..600")
@@ -29,6 +29,8 @@ def main():
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536", "--sparse-grid-budget", "100000000",
     ]
+    if options.demand_seconds is not None:
+        command.extend(["--demand-seconds", str(options.demand_seconds)])
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="timed-refined-fleet-") as scratch:
         progress = Path(scratch) / "phase"
@@ -62,7 +64,6 @@ def main():
         )
     print(json.dumps(result))
     return 0 if result["status"] == "completed" else 124 if result["status"] == "timed_out" else 1
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

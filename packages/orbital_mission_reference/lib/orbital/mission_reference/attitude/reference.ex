@@ -36,6 +36,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :discovery_workers,
                  :discovery_sink,
                  :sparse_grid_budget,
+                 :shared_demand,
                  :verification_sink,
                  :refined_screen,
                  :batch_scan,
@@ -283,6 +284,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         :window_refinement,
         &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?, batch_scan: batch?}
       )
+      |> Keyword.put(:shared_demand, opts[:shared_demand])
       |> Keyword.put(:verification_sink, opts[:verification_sink])
       |> Keyword.put(:sparse_grid_budget, opts[:sparse_grid_budget])
       |> Keyword.put(:discovery_sink, opts[:discovery_sink])

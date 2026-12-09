@@ -74,6 +74,24 @@ defmodule Orbital.MissionAnalysis.RunnerTest do
     assert reordered["activities"] == report["activities"]
   end
 
+  test "two assets can deliver one site's demand with independent resource charges" do
+    a = asset([0, 10, 20])
+    request = request("r", subject: %{id: "site"})
+
+    shared = %{
+      sites: %{"site" => %{"demand_s" => 30, "priority" => 2}},
+      site_change_s: 2,
+      workers: 2
+    }
+
+    {:ok, report} = run([%{a | id: "b"}, a], [request], shared_demand: shared)
+    assert length(hd(report["requests"])["activity_ids"]) == 2
+    assert report["scheduling_search"]["demand"]["credited_s"] == %{"site" => 30}
+    assert report["scheduling_search"]["demand"]["delivered_s"] == %{"site" => 40}
+    assert report["scheduling_search"]["demand"]["weighted_score"] == 60
+    assert Enum.all?(report["remaining_resource_budgets"], fn {_, b} -> b["energy_wh"] == 8 end)
+  end
+
   test "profiling preserves deterministic evidence and errors" do
     assets = [asset([0, 10, 20])]
     requests = [request("r")]

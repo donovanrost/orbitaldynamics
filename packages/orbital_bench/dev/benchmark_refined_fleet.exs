@@ -16,6 +16,7 @@ size = String.to_integer(size_arg)
       duration_s: :integer,
       discovery_workers: :integer,
       shared_sun: :boolean,
+      demand_seconds: :integer,
       sparse_grid_budget: :integer,
       path_budget: :integer,
       pair_budget: :integer,
@@ -95,6 +96,18 @@ controls =
     batch_scan: batch_scan,
     sparse_grid_budget: opts[:sparse_grid_budget]
   )
+
+controls =
+  if demand = opts[:demand_seconds] do
+    sites =
+      Map.new(mission["requests"], fn r ->
+        {r["target"]["id"], %{"demand_s" => demand, "priority" => r["value"]}}
+      end)
+
+    Keyword.put(controls, :shared_demand, %{sites: sites, site_change_s: 2, workers: workers})
+  else
+    controls
+  end
 
 # One VM per run. OTP call-time counters avoid copying arguments or report terms.
 # Separate the initial J2 integrations and final resource replay. OTP charges
@@ -323,6 +336,9 @@ result =
       "path_evaluations" =>
         get_in(report, ["attitude_planning", "path_constraints", "rule_evaluation_count"]),
       "resource_status" => summary["resource_status"],
+      "weighted_service_score" =>
+        get_in(report, ["scheduling_search", "demand", "weighted_score"]) || :null,
+      "demand_per_site_s" => opts[:demand_seconds] || :null,
       "idle_battery_certificates" =>
         Enum.sum(
           for {_id, asset} <- report["attitude_planning"]["resource_feasibility"]["assets"] do

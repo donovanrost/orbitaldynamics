@@ -262,7 +262,7 @@ defmodule Orbital.MissionAnalysis do
                      refinement,
                      separation,
                      context,
-                     {scheduling, capture}
+                     {scheduling, capture, opts[:shared_demand]}
                    )
                  end
                )
@@ -287,7 +287,7 @@ defmodule Orbital.MissionAnalysis do
             end)
 
           decisions = attach_opportunity_evidence(decisions, opportunities, opportunity_search)
-          scheduled = Map.new(activities, &{&1["request_id"], &1["id"]})
+          scheduled = Enum.group_by(activities, & &1["request_id"], & &1["id"])
 
           reports_by_request = Enum.group_by(reports, & &1["request_id"])
           opportunity_counts = Enum.frequencies_by(opportunities, & &1["request_id"])
@@ -298,7 +298,7 @@ defmodule Orbital.MissionAnalysis do
               pair_reports = Map.get(reports_by_request, request.id, [])
               decisions = Map.get(decisions_by_request, request.id, [])
               count = Map.get(opportunity_counts, request.id, 0)
-              activity_id = Map.get(scheduled, request.id)
+              activity_ids = Map.get(scheduled, request.id, [])
 
               row = %{
                 "request_id" => request.id,
@@ -311,10 +311,10 @@ defmodule Orbital.MissionAnalysis do
                 "opportunity_count" => count,
                 "scheduling_summary" =>
                   Scheduling.Explanation.summary(decisions, search_report, request.id),
-                "status" => if(activity_id, do: "scheduled", else: "unfulfilled"),
-                "activity_ids" => List.wrap(activity_id),
+                "status" => if(activity_ids != [], do: "scheduled", else: "unfulfilled"),
+                "activity_ids" => activity_ids,
                 "reasons" =>
-                  if(activity_id,
+                  if(activity_ids != [],
                     do: [],
                     else:
                       if(sparse && count == 0,
@@ -468,6 +468,24 @@ defmodule Orbital.MissionAnalysis do
 
   defp scheduling_evidence(report, nil), do: report
 
+  defp scheduling_evidence(report, %{"strategy" => "shared_site_demand"} = search) do
+    limits =
+      Enum.reject(
+        report["model_limits"],
+        &(&1 in [
+            "one asset and one continuous activity per fulfilled request",
+            "deterministic value-first greedy scheduling; no global optimality claim"
+          ])
+      )
+
+    report
+    |> Map.put("scheduling_search", search)
+    |> Map.put("model_limits", [
+      "fixed service durations against site demand; fleet allocation is asset-order dependent"
+      | limits
+    ])
+  end
+
   defp scheduling_evidence(report, search) do
     report
     |> Map.put("scheduling_search", search)
@@ -528,8 +546,10 @@ defmodule Orbital.MissionAnalysis do
          refinement,
          separation,
          context,
-         {scheduling, capture}
+         {scheduling, capture, shared}
        ) do
+    if shared && scheduling, do: raise(ArgumentError, "choose one scheduling policy")
+
     protected =
       Scheduling.Commitments.bind!(
         if(scheduling, do: scheduling.protected_activities, else: []),
@@ -574,10 +594,18 @@ defmodule Orbital.MissionAnalysis do
             refinement,
             separation,
             state_at,
-            reservations
+            reservations,
+            not is_nil(shared)
           )
         else
-          Scheduling.StaticEvaluator.evaluate(assets, requests, ordered, separation, reservations)
+          Scheduling.StaticEvaluator.evaluate(
+            assets,
+            requests,
+            ordered,
+            separation,
+            reservations,
+            not is_nil(shared)
+          )
         end
       end
 
@@ -604,24 +632,35 @@ defmodule Orbital.MissionAnalysis do
         scheduling != nil and (scheduling.maintenance != nil or scheduling.work_budget != nil),
         if(scheduling, do: scheduling.work_budget, else: nil),
         fn ->
-          if scheduling && scheduling.maintenance do
-            Scheduling.Maintenance.run(
-              opportunities,
-              requests,
-              assets,
-              separation,
-              scheduling,
-              evaluator,
-              verifier
-            )
-          else
-            Scheduling.run(
-              opportunities,
-              requests,
-              &evaluator.(&1, protected),
-              scheduling,
-              verifier
-            )
+          cond do
+            shared ->
+              Scheduling.SharedDemand.schedule(
+                opportunities,
+                requests,
+                shared,
+                separation,
+                physical
+              )
+
+            scheduling && scheduling.maintenance ->
+              Scheduling.Maintenance.run(
+                opportunities,
+                requests,
+                assets,
+                separation,
+                scheduling,
+                evaluator,
+                verifier
+              )
+
+            true ->
+              Scheduling.run(
+                opportunities,
+                requests,
+                &evaluator.(&1, protected),
+                scheduling,
+                verifier
+              )
           end
         end
       )
@@ -683,6 +722,7 @@ defmodule Orbital.MissionAnalysis do
                  :discovery_workers,
                  :discovery_sink,
                  :sparse_grid_budget,
+                 :shared_demand,
                  :verification_sink,
                  :discovery_nodes,
                  :window_refinement,

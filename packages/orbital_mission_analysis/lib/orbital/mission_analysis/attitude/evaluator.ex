@@ -69,8 +69,24 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       {:error, {:path_preparation_failed, asset, rule, reason}}
   end
 
-  def evaluate(runtime, opportunities, refinement, separation, state_at, protected \\ []) do
-    evaluate_candidates(runtime, opportunities, refinement, separation, state_at, protected)
+  def evaluate(
+        runtime,
+        opportunities,
+        refinement,
+        separation,
+        state_at,
+        protected \\ [],
+        shared? \\ false
+      ) do
+    evaluate_candidates(
+      runtime,
+      opportunities,
+      refinement,
+      separation,
+      state_at,
+      protected,
+      shared?
+    )
   catch
     {:resource_preparation_failed, asset, model, reason} ->
       {:error, {:resource_preparation_failed, asset, model, reason}}
@@ -80,7 +96,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   end
 
   # Each phase tail-calls the next without retaining previous cache versions.
-  defp evaluate_candidates(runtime, opportunities, refinement, separation, state_at, protected) do
+  defp evaluate_candidates(
+         runtime,
+         opportunities,
+         refinement,
+         separation,
+         state_at,
+         protected,
+         shared?
+       ) do
     %{
       assets: assets,
       requests: requests,
@@ -157,7 +181,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
           skip =
             cond do
-              Enum.any?(activities, &(&1["request_id"] == request.id)) ->
+              not shared? and Enum.any?(activities, &(&1["request_id"] == request.id)) ->
                 "request_already_scheduled"
 
               missing != [] ->
