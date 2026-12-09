@@ -7,21 +7,23 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
   def parse(%{"path" => path, "sha256" => sha} = input, base)
       when is_binary(path) and byte_size(path) > 0 do
     with true <-
-           Map.keys(input) -- ~w(path sha256 column_set predicted retrieved_on as_of max_age_days) ==
+           Map.keys(input) --
+             ~w(path sha256 format column_set predicted retrieved_on as_of max_age_days) ==
              [],
-         {:ok, set} <-
+         {:ok, format} <-
            select(
              input,
-             "column_set",
-             %{"bulletin_a" => :bulletin_a, "bulletin_b" => :bulletin_b},
-             "bulletin_a"
+             "format",
+             %{"finals2000a" => :finals2000a, "eop_c04" => :eop_c04},
+             "finals2000a"
            ),
+         {:ok, set} <- columns(input, format),
          {:ok, predicted} <-
            select(input, "predicted", %{"allow" => :allow, "reject" => :reject}, "allow"),
          {:ok, retrieved} <- date(input["retrieved_on"]),
          {:ok, as_of} <- date(input["as_of"]),
          {:ok, s} <-
-           Series.from_file(Path.expand(path, base), %{"sha256" => sha},
+           load(format, Path.expand(path, base), %{"sha256" => sha},
              column_set: set,
              retrieved_on: retrieved
            ),
@@ -39,6 +41,30 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
   end
 
   def parse(_, _), do: {:error, {:invalid_field, "earth_orientation"}}
+
+  defp columns(input, :eop_c04), do: select(input, "column_set", %{"c04" => :c04}, "c04")
+
+  defp columns(input, :finals2000a),
+    do:
+      select(
+        input,
+        "column_set",
+        %{"bulletin_a" => :bulletin_a, "bulletin_b" => :bulletin_b},
+        "bulletin_a"
+      )
+
+  defp load(:finals2000a, path, id, opts), do: Series.from_file(path, id, opts)
+
+  defp load(:eop_c04, path, id, opts) do
+    with {:ok, input} <-
+           Orbital.Astro.ReferenceData.ingest_file(
+             :eop_c04,
+             path,
+             id,
+             [source: "IERS EOP 20 C04"] ++ opts
+           ),
+         do: {:ok, input.value}
+  end
 
   defp select(input, key, choices, default) do
     case Map.fetch(choices, Map.get(input, key, default)) do

@@ -62,6 +62,30 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
     assert {:ok, moved} = Manifest.from_file(path)
     assert {:ok, _} = Runner.run(moved.study, moved.run_opts)
 
+    c04 = File.read!("../orbital_astro/test/fixtures/earth_orientation/c04.txt")
+    File.write!(Path.join(dir, "c04.txt"), c04)
+
+    c04_source =
+      Map.merge(source, %{
+        "path" => "c04.txt",
+        "format" => "eop_c04",
+        "sha256" => Base.encode16(:crypto.hash(:sha256, c04), case: :lower)
+      })
+
+    File.write!(path, :json.encode(Map.put(manifest, "earth_orientation", c04_source)))
+    assert {:ok, c04_manifest} = Manifest.from_file(path)
+    assert {:ok, c04_result} = Runner.run(c04_manifest.study, c04_manifest.run_opts)
+    assert c04_result.errors == []
+
+    assert {:ok, [binding | _] = c04_lock} =
+             DatasetLock.from_result(ResultArtifact.build(c04_result))
+
+    assert binding["selection"] == %{"column_set" => "c04", "format" => "eop_c04"}
+    assert "iers.eop.c04@sha256:" <> _ = binding["ref"]
+
+    assert {:error, {:dataset_ref_mismatch, "earth_orientation", _, _}} =
+             Runner.run(m.study, Keyword.put(m.run_opts, :expected_datasets, c04_lock))
+
     [eop | baseline] = compact
 
     {:ok, bulletin_b} =

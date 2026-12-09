@@ -47,7 +47,12 @@ defmodule Orbital.Studies.DatasetLock do
   end
 
   defp orientation_entries(%Series{dataset: %Dataset{} = dataset, provenance: p}) do
-    {:ok, [entry("earth_orientation", dataset, %{"column_set" => Atom.to_string(p.column_set)})]}
+    selection = %{"column_set" => Atom.to_string(p.column_set)}
+
+    selection =
+      if p.format == :eop_c04, do: Map.put(selection, "format", "eop_c04"), else: selection
+
+    {:ok, [entry("earth_orientation", dataset, selection)]}
   end
 
   defp orientation_entries(%Series{}), do: {:error, :missing_earth_orientation_descriptor}

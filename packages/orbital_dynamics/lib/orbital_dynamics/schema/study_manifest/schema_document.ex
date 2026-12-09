@@ -107,7 +107,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
           %{
             "path" => string_property(),
             "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
-            "column_set" => enum_property(~w(bulletin_a bulletin_b)),
+            "format" => enum_property(~w(finals2000a eop_c04)),
+            "column_set" => enum_property(~w(bulletin_a bulletin_b c04)),
             "predicted" => enum_property(~w(allow reject)),
             "retrieved_on" => %{"type" => "string", "format" => "date"},
             "as_of" => %{"type" => "string", "format" => "date"},
