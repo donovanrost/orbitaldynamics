@@ -365,7 +365,7 @@ result =
         Enum.frequencies(
           for d <- report["selection_decisions"],
               attempt <- get_in(d, ["attitude_assessment", "attempts"]) || [],
-              reason = attempt["reason"],
+              reason = attempt["reason_code"],
               do: reason
         ),
       "demand_per_site_s" => opts[:demand_seconds] || :null,
