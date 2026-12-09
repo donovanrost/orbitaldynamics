@@ -1,8 +1,12 @@
 defmodule Orbital.Astro.FrameTransform do
   @moduledoc """
-  Explicit provider-backed Earth inertial/body-fixed state transforms.
+  Explicit Earth inertial/body-fixed state transforms.
 
-  This is a narrow educational transform between the existing Earth J2000
+  Pass EarthOrientation.Parameters for exact CIO rotation or
+  `{:iers, parameters, cip_table}` for table interpolation. Use `:frame_bias`
+  for the fixed GCRF/EME2000 pair.
+
+  The original provider policy selects an educational transform between the existing Earth J2000
   inertial label and the provider-defined Earth-fixed label. Callers must build
   and pass one immutable provider policy; there is no default or globally
   configured Earth-rotation provider.
@@ -20,6 +24,9 @@ defmodule Orbital.Astro.FrameTransform do
     Foundation.StateVector,
     Foundation.Vector3
   }
+
+  alias Orbital.Astro.EarthOrientation
+  alias Orbital.Astro.EarthOrientation.{Parameters, CIPTable}
 
   @position_absolute_tolerance_km 1.0e-9
   @velocity_absolute_tolerance_km_s 1.0e-12
@@ -63,6 +70,7 @@ defmodule Orbital.Astro.FrameTransform do
   """
   def capabilities do
     %{
+      iers: EarthOrientation.capabilities(),
       model: :earth_j2000_provider_defined_earth_fixed_state_transform,
       validation_level: :educational,
       supported_bodies: [:earth],
@@ -212,8 +220,98 @@ defmodule Orbital.Astro.FrameTransform do
     end
   end
 
+  def transform(state, target, body, %Parameters{} = eop),
+    do: transform(state, target, body, {:iers, eop, :exact})
+
+  def transform(%StateVector{} = state, %Frame{} = target, %CentralBody{} = body, policy)
+      when policy == :frame_bias or
+             (is_tuple(policy) and tuple_size(policy) == 3 and elem(policy, 0) == :iers) do
+    with :ok <- validate_state(state),
+         :ok <- validate_central_body(body),
+         {:ok, rotation, direction, metadata} <- orientation(state, target, policy) do
+      transformed = oriented_state(state, target, rotation, direction)
+      inverse = if direction == :forward, do: :inverse, else: :forward
+      recovered = oriented_state(transformed, state.frame, rotation, inverse)
+      round_trip = compare_round_trip(state, transformed, recovered, rotation.rate)
+
+      with :ok <- validate_round_trip(round_trip) do
+        evidence =
+          Map.merge(metadata, %{
+            source_frame: frame_evidence(state.frame),
+            target_frame: frame_evidence(target),
+            tt: rotation.tt,
+            ut1: rotation.ut1,
+            round_trip: round_trip,
+            rotation_rate_rad_s: rotation.rate
+          })
+
+        {:ok, %{state: transformed, evidence: evidence}}
+      end
+    end
+  rescue
+    ArithmeticError -> {:error, :earth_orientation_out_of_range}
+  end
+
   def transform(_state, _target_frame, _central_body, _provider_policy),
     do: {:error, {:invalid_input, :frame_transform}}
+
+  defp orientation(state, target, policy) do
+    gcrf = Frame.gcrf()
+    j2000 = Frame.earth_inertial_j2000()
+    itrf = Frame.itrf()
+
+    case {state.frame, target, policy} do
+      {^gcrf, ^j2000, :frame_bias} ->
+        bias_orientation(:forward)
+
+      {^j2000, ^gcrf, :frame_bias} ->
+        bias_orientation(:inverse)
+
+      {src, ^itrf, {:iers, %Parameters{} = eop, source}} when src in [gcrf, j2000] ->
+        iers_orientation(state.epoch, src, eop, source, :forward)
+
+      {^itrf, dst, {:iers, %Parameters{} = eop, source}} when dst in [gcrf, j2000] ->
+        iers_orientation(state.epoch, dst, eop, source, :inverse)
+
+      _ ->
+        {:error, {:unsupported_frame_transform, {state.frame.name, target.name}}}
+    end
+  end
+
+  defp bias_orientation(direction),
+    do:
+      {:ok, EarthOrientation.frame_bias(), direction,
+       %{model: :iau_2006_frame_bias, known_limits: []}}
+
+  defp iers_orientation(epoch, celestial, eop, source, direction) do
+    with {:ok, rotation} <- EarthOrientation.rotation(epoch, eop, source) do
+      rotation =
+        if celestial == Frame.earth_inertial_j2000(),
+          do: EarthOrientation.from_eme2000(rotation),
+          else: rotation
+
+      cip =
+        case source do
+          :exact -> :exact
+          %CIPTable{step_s: step} -> %{method: :lagrange, degree: 5, step_s: step}
+        end
+
+      {:ok, rotation, direction,
+       %{
+         model: :iau_2006_2000a_cio,
+         eop: eop.supplied,
+         cip_source: cip,
+         known_limits: EarthOrientation.capabilities().known_limits
+       }}
+    end
+  end
+
+  defp oriented_state(state, target, rotation, direction) do
+    {position, velocity} =
+      EarthOrientation.state(rotation, state.position_km, state.velocity_km_s, direction)
+
+    %{state | frame: target, position_km: position, velocity_km_s: velocity}
+  end
 
   defp validate_keyword_options(opts) do
     if Keyword.keyword?(opts),
@@ -569,6 +667,10 @@ defmodule Orbital.Astro.FrameTransform do
     round_trip_state =
       apply_transform(transformed, source.frame, inverse_direction, angle_rad, rate_rad_s)
 
+    compare_round_trip(source, transformed, round_trip_state, rate_rad_s)
+  end
+
+  defp compare_round_trip(source, transformed, round_trip_state, rate_rad_s) do
     position_error_km =
       round_trip_state.position_km
       |> Vector3.subtract(source.position_km)

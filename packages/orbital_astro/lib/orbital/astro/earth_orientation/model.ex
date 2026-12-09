@@ -137,11 +137,20 @@ defmodule Orbital.Astro.EarthOrientation.Model do
     {x, y, s06(t, x, y)}
   end
 
-  def era(ut1_seconds) do
-    days = ut1_seconds / 86400
-    fraction = :math.fmod(ut1_seconds, 86400) / 86400
-    turns = fraction + 0.7790572732640 + 0.00273781191135448 * days
-    @tau * (turns - :math.floor(turns))
+  # Use a midnight JD and a small day fraction as in SOFA era00. Keeping
+  # DUT1 separate preserves its fraction when the caller supplies a UTC epoch.
+  def era(seconds, offset_s \\ 0) do
+    day = floor(seconds / 86400)
+    fraction = (seconds - day * 86400 + offset_s) / 86400 + 0.5
+    days = day - 0.5 + fraction
+
+    angle =
+      :math.fmod(
+        @tau * (0.5 + :math.fmod(fraction, 1.0) + 0.7790572732640 + 0.00273781191135448 * days),
+        @tau
+      )
+
+    if angle < 0, do: angle + @tau, else: angle
   end
 
   def sp(t), do: -47.0e-6 * @as2r * t

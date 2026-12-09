@@ -43,6 +43,12 @@ defmodule Orbital.Foundation.Frame do
     new!(:eci_j2000, :earth, :j2000)
   end
 
+  @doc "Geocentric Celestial Reference Frame."
+  def gcrf, do: new!(:gcrf, :earth, :gcrs)
+
+  @doc "International Terrestrial Reference Frame selected by the supplied EOP."
+  def itrf, do: new!(:itrf, :earth, :itrs)
+
   @doc """
   Earth-centered, provider-defined body-fixed frame.
 

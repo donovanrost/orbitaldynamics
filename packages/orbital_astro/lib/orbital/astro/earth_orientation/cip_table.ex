@@ -1,0 +1,55 @@
+defmodule Orbital.Astro.EarthOrientation.CIPTable do
+  @moduledoc """
+  Immutable six-point Lagrange table of nominal CIP X, Y and CIO locator s.
+  Times are TT seconds since J2000. Private support knots cover both endpoints.
+  """
+  alias Orbital.Astro.EarthOrientation.Model
+  @enforce_keys [:first_tt_s, :last_tt_s, :step_s, :samples]
+  defstruct @enforce_keys
+
+  @doc "Samples a closed TT interval at one-hour or four-hour spacing."
+  def build(first, last, step \\ 14400)
+
+  def build(first, last, step)
+      when is_number(first) and is_number(last) and first <= last and step in [3600, 14400] do
+    samples = for i <- -2..(floor((last - first) / step) + 3), do: Model.xys(first + i * step)
+
+    {:ok,
+     %__MODULE__{
+       first_tt_s: first,
+       last_tt_s: last,
+       step_s: step,
+       samples: List.to_tuple(samples)
+     }}
+  rescue
+    ArithmeticError -> {:error, :invalid_tt_span}
+  end
+
+  def build(_, _, _), do: {:error, :invalid_tt_span}
+
+  def lookup(%__MODULE__{first_tt_s: first, last_tt_s: last, step_s: h, samples: samples}, tt)
+      when is_number(tt) and tt >= first and tt <= last do
+    u = (tt - first) / h
+    k = floor(u)
+    f = u - k
+    # Six cardinal basis polynomials at knots -2,-1,0,1,2,3.
+    weights = [
+      -(f + 1) * f * (f - 1) * (f - 2) * (f - 3) / 120,
+      (f + 2) * f * (f - 1) * (f - 2) * (f - 3) / 24,
+      -(f + 2) * (f + 1) * (f - 1) * (f - 2) * (f - 3) / 12,
+      (f + 2) * (f + 1) * f * (f - 2) * (f - 3) / 12,
+      -(f + 2) * (f + 1) * f * (f - 1) * (f - 3) / 24,
+      (f + 2) * (f + 1) * f * (f - 1) * (f - 2) / 120
+    ]
+
+    {:ok, weighted(samples, k, weights, {0.0, 0.0, 0.0})}
+  end
+
+  def lookup(%__MODULE__{}, _), do: {:error, :outside_cip_table}
+  defp weighted(_, _, [], sum), do: sum
+
+  defp weighted(samples, k, [w | rest], {x, y, s}) do
+    {a, b, c} = elem(samples, k)
+    weighted(samples, k + 1, rest, {x + w * a, y + w * b, s + w * c})
+  end
+end

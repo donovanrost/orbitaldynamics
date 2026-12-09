@@ -50,13 +50,17 @@
   numeric/state shape, central body, epoch, source frame, then target frame. These
   limits prevent non-finite or oversized transform arithmetic; they are not
   physical-validity, Earth-orientation-accuracy, or operational envelopes.
+  A separate IERS CIO-based path transforms GCRF or EME2000 states to and from ITRF
+  with explicit UT1−UTC, polar motion, celestial pole offsets and length of day.
+  It supports all eight epoch scales within the UTC conversion coverage. The fixed
+  GCRF/EME2000 bias also works independently. The velocity model includes Earth spin
+  and omits pole rates. The exact and interpolated paths share the same state transform.
+  See the [Earth orientation API](../../../packages/orbital_astro/README.md#earth-orientation).
 - `partial`: units and validation are enforced in constructors but not through a
-  full units system; only one Earth z-axis frame pair is transformed; time scales
-  remain labels rather than conversion machinery.
+  full units system. Ground geometry consumers still use their existing rotation models.
 - `near-term`: broaden accuracy labels to any remaining numerical products that
   do not yet expose capability metadata.
-- `later`: general frame transforms, authoritative Earth orientation models,
-  time-system conversions, covariance/state uncertainty primitives, and broader
+- `later`: additional reference frames, EOP provider integration, covariance/state uncertainty primitives, and broader
   central-body catalogs.
 - `out of scope`: flight-certified navigation, operational orbit determination,
   and authoritative Earth orientation distribution.
