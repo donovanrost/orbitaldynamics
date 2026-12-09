@@ -1,3 +1,4 @@
+mod interval;
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 use std::f64::consts::PI;
 

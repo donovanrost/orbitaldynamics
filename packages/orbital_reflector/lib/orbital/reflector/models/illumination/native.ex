@@ -7,7 +7,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   """
   alias Orbital.Astro.SphericalScene
 
-  @nifs [evaluate: 2, abi_version: 0]
+  @nifs [evaluate: 2, classify_interval: 2, abi_version: 0]
 
   def load!(path, options \\ []) do
     :ok = :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
@@ -22,6 +22,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
 
   def available, do: :persistent_term.get({__MODULE__, :loaded}, false)
   def abi_version, do: :erlang.nif_error(:nif_not_loaded)
+  def classify_interval(_block, _sites), do: :erlang.nif_error(:nif_not_loaded)
   def evaluate(_packed, _site), do: :erlang.nif_error(:nif_not_loaded)
 
   def states(states, session) do
