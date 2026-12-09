@@ -106,13 +106,25 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         # On a dense anchor mesh, tighten only still-possible spans with smaller
         # enclosures before starting an expensive fine event search.
         finer =
-          if coarse_s && stride >= 4 do
-            for [a | _] = states <- blocks(anchors, max(1, div(stride, 4))) do
-              ball = centered_ball(states, step, radius, acceleration)
-              fixed = rotating_ball(ball, scene, a, rotation_rate)
-              CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
-            end
-            |> List.to_tuple()
+          cond do
+            coarse_s && stride >= 4 ->
+              for [a | _] = states <- blocks(anchors, max(1, div(stride, 4))) do
+                ball = centered_ball(states, step, radius, acceleration)
+                fixed = rotating_ball(ball, scene, a, rotation_rate)
+                CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+              end
+              |> List.to_tuple()
+
+            coarse_s && step >= 15 ->
+              for [a, b] <- blocks(anchors, 1),
+                  {state, ball} <- subinterval_balls(a, b, step, radius, acceleration) do
+                fixed = rotating_ball(ball, scene, state, rotation_rate)
+                CoarseIllumination.block(fixed, ball, scene, state, rotation_rate, sun_rate)
+              end
+              |> List.to_tuple()
+
+            true ->
+              nil
           end
 
         levels = if coarse, do: Enum.reject([coarse, finer], &is_nil/1)
@@ -355,6 +367,42 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   defp blocks(anchors, stride) do
     anchors |> Stream.chunk_every(stride + 1, stride, []) |> Stream.reject(&(length(&1) < 2))
+  end
+
+  # For a subinterval [u,v] measured from the ORIGINAL anchor, the local
+  # RK4 position lies in a ball around its linear prediction at (u+v)/2.
+  # Its acceleration residual is bounded by A*v²/2, including all preceding
+  # time in that anchor interval. No new propagation anchors are introduced.
+  defp subinterval_balls(a, b, step, radius, accel) do
+    start = a.epoch.seconds_since_j2000
+    stop = b.epoch.seconds_since_j2000
+    h = stop - start
+    speed = Vector3.norm(a.velocity_km_s)
+
+    exterior =
+      h > 0 and h <= step and
+        Vector3.norm(a.position_km) - h * (speed + h * accel) - 1.0e-6 > radius
+
+    if exterior do
+      for i <- 0..3 do
+        left = start + h * i / 4
+        right = if i == 3, do: stop, else: start + h * (i + 1) / 4
+        u = left - start
+        v = right - start
+        center = Vector3.add(a.position_km, Vector3.scale(a.velocity_km_s, (u + v) / 2))
+        reach = speed * (v - u) / 2 + accel * v * v / 2 + 1.0e-6
+        # At the right endpoint the sampler selects the next stored anchor.
+        reach =
+          if i == 3,
+            do: max(reach, Vector3.norm(Vector3.subtract(b.position_km, center)) + 1.0e-6),
+            else: reach
+
+        state = %{a | epoch: %{a.epoch | seconds_since_j2000: left}}
+        {state, {left, right, center, reach}}
+      end
+    else
+      [{a, {start, stop, :unknown, 0}}]
+    end
   end
 
   # For any local RK4 query after an anchor, r(t) = p + t*v +
