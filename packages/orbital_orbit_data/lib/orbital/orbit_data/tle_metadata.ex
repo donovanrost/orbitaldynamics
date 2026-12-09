@@ -30,114 +30,28 @@ defmodule Orbital.OrbitData.TleMetadata do
 
   def supported_metadata_fields, do: @supported_metadata_fields
 
-  def inspect_tle(source, opts) when is_binary(source) do
-    source
-    |> String.split(~r/\R/)
-    |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "#")))
-    |> inspect_tle(opts)
-  end
+  alias Orbital.OrbitData.Tle
 
-  def inspect_tle(lines, opts) when is_list(lines) do
-    with {:ok, object_name, line1, line2} <- tle_lines(lines),
-         :ok <- validate_tle_line_prefixes(line1, line2),
-         :ok <- validate_tle_catalog_numbers(line1, line2),
-         :ok <- validate_tle_checksum(line1),
-         :ok <- validate_tle_checksum(line2),
-         {:ok, metadata} <- metadata(object_name, line1, line2, opts) do
-      {:ok, metadata}
-    end
-  end
-
-  def inspect_tle(_source, _opts), do: {:error, {:invalid_field, "tle"}}
-
-  defp tle_lines([line1, line2]) do
-    {:ok, nil, line1, line2}
-  end
-
-  defp tle_lines([object_name, line1, line2]) do
-    {:ok, object_name, line1, line2}
-  end
-
-  defp tle_lines([_object_name, _line1, _line2 | _rest]) do
-    {:error, {:unsupported_field, "tle.multiple_objects"}}
-  end
-
-  defp tle_lines(_lines), do: {:error, {:invalid_field, "tle"}}
-
-  defp validate_tle_line_prefixes(line1, line2) do
-    cond do
-      not is_binary(line1) or not String.starts_with?(line1, "1 ") ->
-        {:error, {:invalid_field, "tle.line1"}}
-
-      not is_binary(line2) or not String.starts_with?(line2, "2 ") ->
-        {:error, {:invalid_field, "tle.line2"}}
-
-      true ->
-        :ok
-    end
-  end
-
-  defp validate_tle_catalog_numbers(line1, line2) do
-    if tle_slice(line1, 2, 5) == tle_slice(line2, 2, 5) do
-      :ok
-    else
-      {:error, {:invalid_field, "tle.satellite_catalog_number"}}
-    end
-  end
-
-  defp validate_tle_checksum(line) do
-    padded = String.pad_trailing(line, 69)
-
-    with checksum_char when checksum_char in ~w(0 1 2 3 4 5 6 7 8 9) <- String.at(padded, 68),
-         {expected, ""} <- Integer.parse(checksum_char) do
-      computed =
-        padded
-        |> String.slice(0, 68)
-        |> String.to_charlist()
-        |> Enum.reduce(0, fn
-          char, acc when char in ?0..?9 -> acc + (char - ?0)
-          ?-, acc -> acc + 1
-          _char, acc -> acc
-        end)
-        |> rem(10)
-
-      if computed == expected, do: :ok, else: {:error, {:invalid_field, "tle.checksum"}}
-    else
-      _error -> {:error, {:invalid_field, "tle.checksum"}}
-    end
-  end
-
-  defp metadata(object_name, line1, line2, opts) do
-    with {:ok, epoch_year} <- tle_integer(line1, 18, 2, "tle.epoch_year"),
-         {:ok, epoch_day} <- tle_float(line1, 20, 12, "tle.epoch_day"),
-         {:ok, epoch} <- tle_epoch(epoch_year, epoch_day),
-         {:ok, mean_motion_derivative} <-
-           tle_float(line1, 33, 10, "tle.mean_motion_first_derivative"),
-         {:ok, mean_motion_second_derivative} <-
-           tle_compact_exponential(line1, 44, 8, "tle.mean_motion_second_derivative"),
-         {:ok, bstar} <- tle_compact_exponential(line1, 53, 8, "tle.bstar"),
-         {:ok, ephemeris_type} <- tle_integer(line1, 62, 1, "tle.ephemeris_type"),
-         {:ok, element_set_number} <- tle_integer(line1, 64, 4, "tle.element_set_number"),
-         {:ok, inclination_deg} <- tle_float(line2, 8, 8, "tle.inclination_deg"),
-         {:ok, raan_deg} <- tle_float(line2, 17, 8, "tle.raan_deg"),
-         {:ok, eccentricity} <- tle_eccentricity(line2),
-         {:ok, argument_of_perigee_deg} <-
-           tle_float(line2, 34, 8, "tle.argument_of_perigee_deg"),
-         {:ok, mean_anomaly_deg} <- tle_float(line2, 43, 8, "tle.mean_anomaly_deg"),
-         {:ok, mean_motion_rev_per_day} <-
-           tle_float(line2, 52, 11, "tle.mean_motion_rev_per_day"),
-         {:ok, revolution_number} <-
-           tle_integer(line2, 63, 5, "tle.revolution_number_at_epoch"),
+  def inspect_tle(source, opts) when is_binary(source) or is_list(source) do
+    with {:ok, record} <- Tle.decode(source),
          {:ok, source} <-
            optional_map(
              Keyword.get(opts, :source, %{"format" => "tle_two_line_element"}),
              "source"
            ),
          {:ok, provenance} <- optional_map(Keyword.get(opts, :provenance, %{}), "provenance") do
-      satellite_catalog_number = tle_slice(line1, 2, 5)
-      object_name = object_name || satellite_catalog_number
-      regime = mean_element_regime(mean_motion_rev_per_day, eccentricity)
+      elements = record.elements
+      satellite_catalog_number = record.line1 |> binary_part(2, 5) |> String.trim()
+      <<yy::binary-size(2), day::binary>> = record.epoch_token
+      yy = yy |> String.trim_leading() |> String.to_integer()
+
+      epoch = %{
+        "year" => if(yy >= 57, do: 1900 + yy, else: 2000 + yy),
+        "day_of_year" => day |> String.trim_leading() |> String.to_float(),
+        "iso8601" => Orbital.Ccsds.Epoch.format(elements.epoch)
+      }
+
+      regime = mean_element_regime(elements.mean_motion_rev_per_day, elements.eccentricity)
 
       provenance =
         provenance
@@ -149,22 +63,22 @@ defmodule Orbital.OrbitData.TleMetadata do
       {:ok,
        %{
          "format" => "tle_two_line_element",
-         "object_name" => object_name,
+         "object_name" => elements.object_name || satellite_catalog_number,
          "satellite_catalog_number" => satellite_catalog_number,
-         "classification" => tle_slice(line1, 7, 1),
-         "international_designator" => tle_slice(line1, 9, 8),
+         "classification" => elements.classification,
+         "international_designator" => record.line1 |> binary_part(9, 8) |> String.trim(),
          "epoch" => epoch,
-         "mean_motion_first_derivative" => mean_motion_derivative,
-         "mean_motion_second_derivative" => mean_motion_second_derivative,
-         "bstar" => bstar,
-         "ephemeris_type" => ephemeris_type,
-         "element_set_number" => element_set_number,
-         "inclination_deg" => inclination_deg,
-         "raan_deg" => raan_deg,
-         "eccentricity" => eccentricity,
-         "argument_of_perigee_deg" => argument_of_perigee_deg,
-         "mean_anomaly_deg" => mean_anomaly_deg,
-         "mean_motion_rev_per_day" => mean_motion_rev_per_day,
+         "mean_motion_first_derivative" => elements.mean_motion_dot_over_2,
+         "mean_motion_second_derivative" => elements.mean_motion_ddot_over_6,
+         "bstar" => elements.bstar,
+         "ephemeris_type" => elements.ephemeris_type,
+         "element_set_number" => elements.element_set_number,
+         "inclination_deg" => elements.inclination_deg,
+         "raan_deg" => elements.raan_deg,
+         "eccentricity" => elements.eccentricity,
+         "argument_of_perigee_deg" => elements.argument_of_perigee_deg,
+         "mean_anomaly_deg" => elements.mean_anomaly_deg,
+         "mean_motion_rev_per_day" => elements.mean_motion_rev_per_day,
          "mean_motion_rad_per_s" => regime["mean_motion_rad_per_s"],
          "orbital_period_min" => regime["orbital_period_min"],
          "semi_major_axis_km" => regime["semi_major_axis_km"],
@@ -172,7 +86,7 @@ defmodule Orbital.OrbitData.TleMetadata do
          "apogee_altitude_km" => regime["apogee_altitude_km"],
          "altitude_regime" => regime["altitude_regime"],
          "mean_element_analysis_status" => "preflight_estimate_not_sgp4_state",
-         "revolution_number_at_epoch" => revolution_number,
+         "revolution_number_at_epoch" => elements.revolution_number,
          "accepted_planning_state_compatible" => false,
          "required_propagation_regime" => "sgp4",
          "state_vector_status" => "not_generated",
@@ -184,56 +98,26 @@ defmodule Orbital.OrbitData.TleMetadata do
          "source" => source,
          "provenance" => provenance
        }}
+    else
+      {:error, %Tle.ParseError{reason: :multiple_objects}} ->
+        {:error, {:unsupported_field, "tle.multiple_objects"}}
+
+      {:error, %Tle.ParseError{field: field}} ->
+        {:error, {:invalid_field, legacy_field(field)}}
+
+      error ->
+        error
     end
   end
 
-  defp tle_slice(line, start, length) do
-    line
-    |> String.pad_trailing(start + length)
-    |> String.slice(start, length)
-    |> String.trim()
-  end
+  def inspect_tle(_, _), do: {:error, {:invalid_field, "tle"}}
 
-  defp tle_integer(line, start, length, field_name) do
-    case line |> tle_slice(start, length) |> Integer.parse() do
-      {integer, ""} -> {:ok, integer}
-      _error -> {:error, {:invalid_field, field_name}}
-    end
-  end
-
-  defp tle_float(line, start, length, field_name) do
-    case line |> tle_slice(start, length) |> tle_decimal_string() |> Float.parse() do
-      {number, ""} -> {:ok, number}
-      _error -> {:error, {:invalid_field, field_name}}
-    end
-  end
-
-  defp tle_decimal_string("." <> rest), do: "0." <> rest
-  defp tle_decimal_string("-." <> rest), do: "-0." <> rest
-  defp tle_decimal_string("+." <> rest), do: "+0." <> rest
-  defp tle_decimal_string(value), do: value
-
-  defp tle_compact_exponential(line, start, length, field_name) do
-    value = tle_slice(line, start, length)
-
-    case Regex.run(~r/^([+-]?)(\d+)([+-]\d+)$/, value) do
-      [_match, sign, mantissa, exponent] ->
-        case Float.parse("#{sign}0.#{mantissa}e#{exponent}") do
-          {number, ""} -> {:ok, number}
-          _error -> {:error, {:invalid_field, field_name}}
-        end
-
-      _error ->
-        {:error, {:invalid_field, field_name}}
-    end
-  end
-
-  defp tle_eccentricity(line2) do
-    case line2 |> tle_slice(26, 7) |> then(&Float.parse("0." <> &1)) do
-      {number, ""} -> {:ok, number}
-      _error -> {:error, {:invalid_field, "tle.eccentricity"}}
-    end
-  end
+  defp legacy_field(:catalog_number), do: "tle.satellite_catalog_number"
+  defp legacy_field(:mean_motion_dot_over_2), do: "tle.mean_motion_first_derivative"
+  defp legacy_field(:mean_motion_ddot_over_6), do: "tle.mean_motion_second_derivative"
+  defp legacy_field(:revolution_number), do: "tle.revolution_number_at_epoch"
+  defp legacy_field(:record), do: "tle"
+  defp legacy_field(field), do: "tle." <> Atom.to_string(field)
 
   def mean_element_regime(mean_motion_rev_per_day, eccentricity)
       when is_number(mean_motion_rev_per_day) and mean_motion_rev_per_day > 0.0 and
@@ -269,30 +153,6 @@ defmodule Orbital.OrbitData.TleMetadata do
 
       true ->
         "meo"
-    end
-  end
-
-  defp tle_epoch(epoch_year, epoch_day) do
-    year = if epoch_year >= 57, do: 1900 + epoch_year, else: 2000 + epoch_year
-    day_index = trunc(epoch_day)
-    fraction = epoch_day - day_index
-
-    with true <- day_index >= 1,
-         {:ok, date} <- Date.new(year, 1, 1) do
-      datetime =
-        date
-        |> Date.add(day_index - 1)
-        |> DateTime.new!(Time.new!(0, 0, 0), "Etc/UTC")
-        |> DateTime.add(round(fraction * 86_400_000_000), :microsecond)
-
-      {:ok,
-       %{
-         "year" => year,
-         "day_of_year" => epoch_day,
-         "iso8601" => DateTime.to_iso8601(datetime)
-       }}
-    else
-      _error -> {:error, {:invalid_field, "tle.epoch"}}
     end
   end
 
