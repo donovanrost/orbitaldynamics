@@ -1,6 +1,6 @@
 # Refined fleet capacity
 
-The capacity target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon in one workload**. The number of requests per site and their availability windows are separate demand parameters. Record them alongside opportunity count, schedule results, discovery time, end-to-end time and peak memory. The full target has yet to be measured.
+The capacity target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon in one workload**. The number of requests per site and their availability windows are separate demand parameters. Record them alongside opportunity count, schedule results, discovery time, end-to-end time and peak memory. The full workload reaches the ten-minute deadline during discovery. The most recent full-day experiments appear at the end of this document.
 
 The benchmark uses the same 25 distinct illumination sites and distributed orbit initialization as the sampled fleet benchmark. It uses the existing small-constellation attitude, path, horizon and battery policies. Across fleet sizes it holds the 250-second horizon, 1-second J2 anchors and output states, 2-second event scans, 0.01-second root tolerance, 0.5-second inward margins, and one-million-evaluation subsystem budgets fixed. The synthetic initialization can violate a path constraint on an idle spacecraft. A completed analysis records that violation.
 
@@ -740,3 +740,103 @@ entered discovery 15.63 seconds after preparation began and remained there
 when the watchdog stopped the VM at 600.02 seconds. Peak child RSS was
 1,372 MiB through termination. The largest measured completion under the
 deadline is 16 spacecraft. Fleet sizes 17 through 19 were not timed.
+
+## Distributed admission and the cost of scanning window interiors
+
+The single-machine reference target uses an eight-core Apple M1 with 16 GiB
+of RAM, four discovery workers, and a 600-second end-to-end deadline. The
+full workload requires ten spacecraft-days per wall second. Physical cluster
+size and throughput remain to be measured.
+
+With sparse summary output, each discovery worker builds the visibility
+bounds for its assigned spacecraft, selects sites, estimates the fine-grid
+charge, and searches its admitted work. The coordinator reconciles charges
+in input order. A numeric mission allowance retains its cumulative meaning.
+For independent allowances pass `--spacecraft-grid-budget N` to the timed
+benchmark. Both modes bound outstanding work across the current workers.
+External output callbacks still complete mission admission before delivery.
+
+In the 6,000-spacecraft run, initial trajectory and checkpoint preparation
+took 257 seconds. The combined admission and discovery stage began at 258.27
+seconds. The watchdog ended the run there at 600.02 seconds, with peak child
+RSS of 711.6 MiB. This run predates the shared site-darkness index and the
+scheduler change below. Some validation ran concurrently. There is no window
+count, schedule, or full-run peak memory measurement for this workload.
+
+With the site index and scheduler changes, 20 spacecraft entered discovery at
+10.73 seconds and timed out there at 600.05 seconds with 902 MiB peak child
+RSS. The run used a three-million grid allowance per spacecraft and overlapped
+validation. Its RSS covers work through termination. The largest measured
+full-day completion on this hardware is still 16 spacecraft.
+
+The timed benchmark accepts `--coordinator-name "$COORDINATOR"` and repeatable
+`--discovery-node "$WORKER"` arguments. Start compatible named BEAM nodes
+with matching application code and distribution cookies, and load the
+illumination NIF on each worker when selecting native evaluation. The
+discovery worker count controls total concurrent jobs. RSS and batch counters
+cover the coordinator VM on distributed runs. A two-VM loopback check traced
+indexed admission on the remote worker and compared the entire report with
+local execution. A remote-only CLI run also matched the local run's window,
+decision, and physics digests. On remote workers the bounds builder and
+the state sampler share a checkpoint identity, so both can reuse reconstructed
+anchor blocks within the same worker process.
+
+### Which geometric work survives the screen?
+
+The benchmark sums the durations of the intervals submitted to the fine grid
+for each pair and the durations of all returned opportunities before scheduling.
+It counts overlapping service at different sites or from different spacecraft
+once per pair. This measures pair-time coverage. Root refinement, endpoint
+verification, and the cost of an individual evaluation need separate timing.
+
+For six spacecraft, 2,000 sites, and two hours, the fine grid covered
+569,100 pair-seconds and 1,362 opportunities covered 513,400.31 pair-seconds.
+The ratio was **1.11**. Repeating the run with shared site-darkness intervals
+and the scheduler changes preserved both durations and all three digests.
+The six-spacecraft full-day run measured 6,828,942 fine-scanned pair-seconds
+and 6,170,461.03 window pair-seconds, also **1.11**. It completed in 211.49 seconds
+with 1,474.5 MiB peak child RSS. Discovery took 186.98 seconds, scheduling
+took 17.64 seconds, and 15,548 windows yielded 2,588 proposals and zero
+verified bookings. Planning status was unknown.
+
+The planner now intersects candidate spans with conservative site-night
+intervals reused across spacecraft. The coarse spacecraft shadow test already
+runs once per spacecraft block. At the scheduler, independent sets of sites
+can be booked concurrently. Spacecraft sharing a site retain their order even
+at disjoint times because they can still consume the same daily demand.
+
+At this density, skipping certified interiors is a better candidate for a
+large discovery gain than further rejection of empty space. A positive
+certificate must cover every active margin, including tracking and shadow,
+and return uncertain intervals to the existing fine search. The ground normal rotates over each interval, so an inertial cubic Hermite
+trajectory still has a time-dependent projection onto that normal. Root refinement also needs a
+bracket or a separate treatment of tangencies and multiple roots.
+
+### Interpolation and shell reuse
+
+The full-day Orekit comparison used 10,081 query epochs. With a one-second
+RK4 integration step, the maximum sampled off-anchor errors for cubic Hermite
+position and velocity are given below.
+
+| Anchor spacing | Position error | Velocity error |
+| ---: | ---: | ---: |
+| 10 s | 0.000256 m | 0.0000349 m/s |
+| 30 s | 0.02065 m | 0.00175 m/s |
+| 60 s | 0.33039 m | 0.01652 m/s |
+
+These results characterize one reference orbit. The planner continues to use
+the RK4 sampler for which its current exclusion certificates were derived.
+The archived one-hour J2 propagation benchmark offers a separate comparison
+for batching. At 1,000 spacecraft, ten-second integration steps and
+60-second output, three warm EXLA CPU runs took 101–112 ms, compared with
+165–179 ms for the eight-worker scenario runner. That experiment excludes
+full-day checkpoint production and discovery.
+
+The shell experiment sampled four fixture members every 60 seconds for a
+day. A pure 15-degree RAAN rotation had a maximum sampled residual of
+0.027 mm. For a one-degree phase offset the nominal 16.115-second shift
+started 1.44 m away and reached 1,432 m of residual. Using phase reuse to
+exclude pairs would require a conservative deviation bound throughout each
+interval. Reproduce the two experiments from the reference package with
+`mix run ../orbital_bench/dev/benchmark_anchor_accuracy.exs --day` and
+`mix run ../orbital_bench/dev/benchmark_shell_symmetry.exs`.
