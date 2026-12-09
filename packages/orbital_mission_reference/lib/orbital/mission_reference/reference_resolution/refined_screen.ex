@@ -78,23 +78,29 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             else: asset.trajectory.states
           )
 
-        pairs =
-          for [a | _] = states <- blocks(anchors, 16) do
-            ball = ball(states, step, radius, acceleration)
-            {rotating_ball(ball, scene, a, rotation_rate), ball}
+        legacy_balls =
+          if limb? or is_nil(coarse_s) do
+            for states <- blocks(anchors, 16),
+                do: {hd(states), ball(states, step, radius, acceleration)}
+          else
+            []
           end
 
-        rotating = Enum.map(pairs, &elem(&1, 0))
-        balls = if limb?, do: Enum.map(pairs, &elem(&1, 1))
+        balls = if limb?, do: Enum.map(legacy_balls, &elem(&1, 1))
 
-        coarse =
+        {rotating, coarse} =
           if coarse_s do
             for [a | _] = states <- blocks(anchors, stride) do
               ball = centered_ball(states, step, radius, acceleration)
               fixed = rotating_ball(ball, scene, a, rotation_rate)
-              CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+              {fixed, CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)}
             end
-            |> List.to_tuple()
+            |> Enum.unzip()
+            |> then(fn {fixed, certificates} -> {fixed, List.to_tuple(certificates)} end)
+          else
+            {Enum.map(legacy_balls, fn {a, ball} ->
+               rotating_ball(ball, scene, a, rotation_rate)
+             end), nil}
           end
 
         {asset.id, {rotating, balls, SiteIndex.intervals(sites, rotating, radius), coarse}}
