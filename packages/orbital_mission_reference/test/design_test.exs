@@ -103,6 +103,62 @@ defmodule Orbital.MissionReference.DesignTest do
     refute Encoding.content_digest(c.evidence) == Encoding.content_digest(other.evidence)
   end
 
+  test "pinned conditioning and balanced packs derive bus limits and conversion factors", ctx do
+    d = read(:orbital_components, "priv/examples/conditioned_spacecraft_design.json")
+    assert {:ok, c} = Design.compile(d, ctx.snapshot)
+    config = hd(c.hardware["resources"])["configuration"]
+    assert config["charge_efficiency"] == 0.8 * 0.95
+    assert config["discharge_efficiency"] == 0.75 * 0.9
+    assert config["max_charge_bus_w"] == 2 * 24 / 0.8
+    assert config["max_discharge_bus_w"] == 2 * 48 * 0.75
+    assert_in_delta config["reserve_wh"], 4.8, 1.0e-12
+    assert config["generation"]["max_array_input_w"] == 160
+    origins = c.evidence["provenance"]
+    path = "$.resources[0].configuration."
+
+    assert origins[path <> "max_charge_bus_w"]["derived"]["inputs"] == [
+             "$.instances[0].quantity",
+             "$.instances[0].bindings[0]",
+             ~s($snapshot.bindings["example.battery_binding"]["2"].parameters.max_charge_terminal_w),
+             "$.instances[4].bindings[0]",
+             ~s($snapshot.bindings["example.conditioner_binding"]["1"].parameters.charge_regulator_efficiency)
+           ]
+
+    assert_origins(c.hardware, "$", origins)
+
+    for name <-
+          ~w(bus_efficiency charge_regulator_efficiency discharge_regulator_efficiency reserve_wh) do
+      shadow = put_in(d, ["parameters", name], ctx.design["parameters"]["bus_efficiency"])
+      assert {:error, issues} = Design.compile(shadow, ctx.snapshot)
+      assert Enum.any?(issues, &(&1["path"] == "$.parameters.#{name}"))
+    end
+
+    doubled = put_in(d, ["instances", Access.at(-1), "quantity"], 2)
+    assert {:error, [%{"path" => "$.instances"}]} = Design.compile(doubled, ctx.snapshot)
+
+    bare =
+      d
+      |> update_in(["instances"], &Enum.drop(&1, -1))
+      |> put_in(["parameters", "bus_efficiency"], ctx.design["parameters"]["bus_efficiency"])
+
+    assert {:error, issues} = Design.compile(bare, ctx.snapshot)
+
+    for dir <- ~w(charge discharge),
+        do: assert(Enum.any?(issues, &(&1["path"] == "$.parameters.#{dir}_regulator_efficiency")))
+
+    explicit =
+      Enum.reduce(~w(charge discharge), bare, fn dir, acc ->
+        put_in(
+          acc,
+          ["parameters", dir <> "_regulator_efficiency"],
+          ctx.design["parameters"]["charge_efficiency"]
+        )
+      end)
+
+    assert {:ok, c} = Design.compile(explicit, ctx.snapshot)
+    assert hd(c.hardware["resources"])["configuration"]["max_discharge_bus_w"] == 96
+  end
+
   test "mixed-origin bindings and both team record revisions compile against one snapshot", ctx do
     read_template = fn path ->
       read(:orbital_components, "priv/examples/team_catalog/" <> path)

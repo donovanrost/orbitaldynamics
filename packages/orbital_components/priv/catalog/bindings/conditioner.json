@@ -1,0 +1,36 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.conditioner_binding",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.conditioner",
+    "record_revision": "1",
+    "sha256": "430b309aeab784c236c835704f4f12175d28692267a3787c9e30847fd3d21b88"
+  },
+  "model": {
+    "id": "mission_reference.power_conditioning",
+    "variant": "constant_conversion_v1"
+  },
+  "parameters": {
+    "array_conversion_efficiency": {
+      "fact": "array_conversion_efficiency",
+      "statistic": "value",
+      "unit": "1"
+    },
+    "charge_regulator_efficiency": {
+      "fact": "charge_regulator_efficiency",
+      "statistic": "value",
+      "unit": "1"
+    },
+    "discharge_regulator_efficiency": {
+      "fact": "discharge_regulator_efficiency",
+      "statistic": "value",
+      "unit": "1"
+    },
+    "max_array_input_w": {
+      "fact": "max_array_input_w",
+      "statistic": "value",
+      "unit": "W"
+    }
+  }
+}

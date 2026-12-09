@@ -1,0 +1,101 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.conditioner",
+  "record_revision": "1",
+  "kind": "power_conditioner",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-E1"
+  },
+  "documents": {
+    "conditioner_sheet": {
+      "title": "EX-E1 conversion ratings",
+      "revision": "A",
+      "publisher": "Example Space Instruments",
+      "origin": "synthetic_example",
+      "sha256": "075ed2498f9c719b6cc8b87fecbf1d06aa730bd570a06b8f71ae4a066c58ad75"
+    }
+  },
+  "facts": {
+    "array_conversion_efficiency": {
+      "type": "quantity",
+      "property": "array_conversion_efficiency",
+      "unit": "1",
+      "value": 0.9,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal input voltages at 25 °C."
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "conditioner_sheet",
+        "locator": {
+          "table": "1",
+          "row": "array_conversion_efficiency"
+        }
+      }
+    },
+    "charge_regulator_efficiency": {
+      "type": "quantity",
+      "property": "charge_regulator_efficiency",
+      "unit": "1",
+      "value": 0.8,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal input voltages at 25 °C."
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "conditioner_sheet",
+        "locator": {
+          "table": "1",
+          "row": "charge_regulator_efficiency"
+        }
+      }
+    },
+    "discharge_regulator_efficiency": {
+      "type": "quantity",
+      "property": "discharge_regulator_efficiency",
+      "unit": "1",
+      "value": 0.75,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal input voltages at 25 °C."
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "conditioner_sheet",
+        "locator": {
+          "table": "1",
+          "row": "discharge_regulator_efficiency"
+        }
+      }
+    },
+    "max_array_input_w": {
+      "type": "quantity",
+      "property": "max_array_input_w",
+      "unit": "W",
+      "value": 160,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal input voltages at 25 °C."
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "conditioner_sheet",
+        "locator": {
+          "table": "1",
+          "row": "max_array_input_w"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

@@ -1,0 +1,334 @@
+{
+  "schema_contract": "spacecraft_design.v1",
+  "id": "example.reference_spacecraft",
+  "design_revision": "2",
+  "instances": [
+    {
+      "id": "packs",
+      "component": {
+        "id": "example.battery",
+        "record_revision": "2"
+      },
+      "bindings": [
+        {
+          "id": "example.battery_binding",
+          "binding_revision": "2",
+          "sha256": "e4d4c05d716e516fbd4e6a5504ff6d3d17f2c674dabad25b04f71c023fbc089b"
+        }
+      ],
+      "quantity": 2
+    },
+    {
+      "id": "panel",
+      "component": {
+        "id": "example.panel",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "example.panel_binding",
+          "binding_revision": "1",
+          "sha256": "575a20d7b9bfc8fa730fa021324e736273b9857f4f9ccfda718a997c2704dcd9"
+        }
+      ],
+      "quantity": 1,
+      "mounting": [
+        {
+          "normal_body": [
+            1,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wheels",
+      "component": {
+        "id": "example.reaction_wheel",
+        "record_revision": "2"
+      },
+      "bindings": [
+        {
+          "id": "example.wheel_binding",
+          "binding_revision": "1",
+          "sha256": "6f838d84a0726dac5fe35ed15f3cb268662453f66c98f227ca0bfa5786d771e3"
+        }
+      ],
+      "quantity": 3,
+      "mounting": [
+        {
+          "axis_body": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "axis_body": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "axis_body": [
+            0,
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirror",
+      "component": {
+        "id": "example.mirror",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "example.mirror_binding",
+          "binding_revision": "1",
+          "sha256": "55c86b2b9e2893e90d2ae825c788ccaf205aa18099a10dc105d4aec1ac5ce092"
+        }
+      ],
+      "quantity": 1
+    },
+    {
+      "id": "conditioner",
+      "component": {
+        "id": "example.conditioner",
+        "record_revision": "1"
+      },
+      "quantity": 1,
+      "bindings": [
+        {
+          "id": "example.conditioner_binding",
+          "binding_revision": "1",
+          "sha256": "ece38134f126b5fb53538c7475942e4718cdd15dd07ed09e0211abdc5f6c49ee"
+        }
+      ]
+    }
+  ],
+  "parameters": {
+    "initial_wh": {
+      "value": 10,
+      "unit": "Wh",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "phase_load_w": {
+      "value": {
+        "activity": 0,
+        "brake": 0,
+        "hold": 0,
+        "slew_accelerate": 0,
+        "slew_cruise": 0,
+        "slew_decelerate": 0,
+        "settle": 0,
+        "ramp_to_tracking": 0
+      },
+      "unit": "W",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "principal_moments_kg_m2": {
+      "value": [
+        50,
+        50,
+        50
+      ],
+      "unit": "kg.m2",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "initial_momentum_nms": {
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "unit": "N.m.s",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "disturbance_torque_body_nm": {
+      "value": [
+        0,
+        0,
+        0.001
+      ],
+      "unit": "N.m",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "max_unload_torque_body_nm": {
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "unit": "N.m",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "unload_modes": {
+      "value": {},
+      "unit": "N.m",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "initial_temperature_k": {
+      "value": 295,
+      "unit": "K",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "heat_capacity_j_k": {
+      "value": 5000,
+      "unit": "J/K",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "sink_temperature_k": {
+      "value": 290,
+      "unit": "K",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "conductance_w_k": {
+      "value": 1,
+      "unit": "W/K",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "minimum_temperature_k": {
+      "value": 280,
+      "unit": "K",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "maximum_temperature_k": {
+      "value": 320,
+      "unit": "K",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "phase_heat_w": {
+      "value": {
+        "activity": 0,
+        "brake": 0,
+        "hold": 0,
+        "continuation": 0,
+        "slew_accelerate": 0,
+        "slew_cruise": 0,
+        "slew_decelerate": 0,
+        "settle": 0,
+        "ramp_to_tracking": 0
+      },
+      "unit": "W",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "atmospheric_transmission": {
+      "value": 0.8,
+      "unit": "1",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "solar_irradiance_w_m2": {
+      "value": 1361,
+      "unit": "W/m2",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Nominal total solar irradiance from IAU 2015 Resolution B3."
+      }
+    },
+    "solar_angular_diameter_deg": {
+      "value": 0.53,
+      "unit": "deg",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "max_mirror_incidence_deg": {
+      "value": 80,
+      "unit": "deg",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "max_tracking_rate_deg_s": {
+      "value": 2,
+      "unit": "deg/s",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "shadow_model": {
+      "value": "cylindrical_point_sun",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "cell_charge_efficiency": {
+      "value": 0.95,
+      "unit": "1",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "cell_discharge_efficiency": {
+      "value": 0.9,
+      "unit": "1",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "max_depth_of_discharge": {
+      "value": 0.95,
+      "unit": "1",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    }
+  }
+}

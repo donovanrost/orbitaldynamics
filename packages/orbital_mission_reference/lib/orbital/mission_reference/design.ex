@@ -3,7 +3,7 @@ defmodule Orbital.MissionReference.Design do
   alias Orbital.Artifact.{Dataset, Spec}
   alias Orbital.Components.{Compilation, Design, Fidelity, FidelityDeclaration}
   alias Orbital.MissionAnalysis.Resource.{Battery, ReactionWheels, Thermal}
-  alias Orbital.MissionReference.Design.Inputs
+  alias Orbital.MissionReference.Design.{Inputs, Power}
   alias Orbital.Reflector.Models.Illumination
 
   @battery "mission_analysis.resource.battery"
@@ -20,7 +20,7 @@ defmodule Orbital.MissionReference.Design do
         Illumination
       ],
       & &1.fidelity_declaration()
-    )
+    ) ++ [Battery.rated_fidelity_declaration(), Power.fidelity_declaration()]
   end
 
   defp targets, do: Map.new(fidelity_declarations(), &{&1["model"], &1})
@@ -120,11 +120,15 @@ defmodule Orbital.MissionReference.Design do
     panels = Map.get(grouped, @panel, [])
     wheels = Map.get(grouped, @wheel, [])
     mirrors = Map.get(grouped, @mirror, [])
+    conditioners = Map.get(grouped, Power.id(), [])
     params = design["parameters"]
 
     checks = [
       {length(Enum.uniq_by(batteries, & &1.pin)) <= 1, "battery packs must share one binding"},
       {panels == [] or batteries != [], "solar generation requires a battery"},
+      {count(conditioners) <= 1, "at most one power conditioner supported"},
+      {conditioners == [] or panels != [],
+       "power conditioner requires installed panels and battery"},
       {count(panels) <= 32, "at most 32 panels supported"},
       {count(wheels) in [0, 3], "exactly three wheels required"},
       {count(mirrors) <= 1, "at most one illumination payload supported"}
@@ -135,7 +139,7 @@ defmodule Orbital.MissionReference.Design do
     if issues == [] do
       rows =
         [
-          battery_row(batteries, panels, params),
+          battery_row(batteries, panels, List.first(conditioners), params),
           wheel_row(wheels, params),
           thermal_row(params)
         ]
@@ -147,10 +151,10 @@ defmodule Orbital.MissionReference.Design do
     end
   end
 
-  defp battery_row([], _, _), do: nil
+  defp battery_row([], _, _, _), do: nil
 
-  defp battery_row([first | _] = entries, panels, params),
-    do: row("battery", "battery", battery(entries, panels, params), first.path)
+  defp battery_row([first | _] = entries, panels, conditioner, params),
+    do: row("battery", "battery", battery(entries, panels, conditioner, params), first.path)
 
   defp wheel_row([], _), do: nil
 
@@ -180,7 +184,7 @@ defmodule Orbital.MissionReference.Design do
   defp finish(design, snapshot, entries, rows, payloads, targets) do
     params = design["parameters"]
     {hardware, state} = Inputs.materialize(%{"resources" => rows, "payloads" => payloads})
-    used = for {_, %{"parameter" => p}} <- state.origins, do: p["name"]
+    used = state.parameters
 
     unused =
       for name <- Map.keys(params) -- Enum.uniq(used),
@@ -216,7 +220,7 @@ defmodule Orbital.MissionReference.Design do
       "configuration" => config
     }
 
-  defp battery([first | _] = batteries, panels, params) do
+  defp battery(batteries, panels, conditioner, params) do
     inputs =
       Enum.flat_map(batteries, fn e ->
         [
@@ -228,24 +232,16 @@ defmodule Orbital.MissionReference.Design do
 
     capacity = Enum.sum_by(batteries, &(&1.instance["quantity"] * &1.values["capacity_wh"]))
 
-    config =
-      parameters(params, %{"initial_wh" => "Wh", "reserve_wh" => "Wh", "phase_load_w" => "W"})
+    capacity = Inputs.derived(capacity, "sum_installed_energy_wh", inputs)
+    config = parameters(params, %{"initial_wh" => "Wh", "phase_load_w" => "W"})
 
-    efficiencies =
-      Map.new(~w(charge_efficiency discharge_efficiency), fn name ->
-        {name,
-         if(Map.has_key?(first.values, name),
-           do: Inputs.fact(first, name),
-           else: Inputs.binding_parameter(batteries, params, name, "1")
-         )}
-      end)
-
-    Map.merge(config, efficiencies)
-    |> Map.put("capacity_wh", Inputs.derived(capacity, "sum_installed_energy_wh", inputs))
-    |> Map.put("generation", generation(panels, params))
+    Map.merge(config, Power.storage(batteries, conditioner, params))
+    |> Map.put("reserve_wh", Power.reserve(params, capacity))
+    |> Map.put("capacity_wh", capacity)
+    |> Map.put("generation", generation(panels, conditioner, params))
   end
 
-  defp generation([], params) do
+  defp generation([], _, params) do
     case params["generation"] do
       %{"value" => %{"kind" => kind}} when kind in ["constant", "piecewise_constant"] ->
         Inputs.parameter(params, "generation", nil)
@@ -262,11 +258,10 @@ defmodule Orbital.MissionReference.Design do
     end
   end
 
-  defp generation(panels, params) do
+  defp generation(panels, conditioner, params) do
     config =
       parameters(params, %{
         "solar_irradiance_w_m2" => "W/m2",
-        "bus_efficiency" => "1",
         "shadow_model" => nil
       })
 
@@ -294,7 +289,8 @@ defmodule Orbital.MissionReference.Design do
         }
       end
 
-    Map.merge(config, finite)
+    Map.merge(config, Power.array(conditioner, params))
+    |> Map.merge(finite)
     |> Map.put("kind", Inputs.derived("solar_array", "bound_generation_model", [hd(panels).path]))
     |> Map.put("panels", list)
   end

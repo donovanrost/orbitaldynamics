@@ -47,10 +47,39 @@ defmodule Orbital.MissionReference.Design.Inputs do
     {:value, entry.values[name], %{"fact" => reference}}
   end
 
+  def selected(entry, name) do
+    pin = entry.pin
+
+    derived(entry.values[name], "selected_binding_parameter", [
+      entry.path,
+      ~s($snapshot.bindings["#{pin["id"]}"]["#{pin["binding_revision"]}"].parameters.#{name})
+    ])
+  end
+
   def derived(value, rule, inputs),
     do: {:value, value, %{"derived" => %{"rule" => rule, "inputs" => inputs}}}
 
-  def materialize(tree), do: walk(tree, "$", %{origins: %{}, binding_paths: %{}, errors: []})
+  # Preserve every operand of a hardware derivation in the final provenance.
+  def calculate(rule, operands, fun) do
+    case Enum.find(operands, &match?({:error, _}, &1)) do
+      nil ->
+        values = Enum.map(operands, &elem(&1, 1))
+        value = if :null in values, do: :null, else: apply(fun, values)
+        {:calculation, value, rule, operands}
+
+      error ->
+        error
+    end
+  end
+
+  defp sources({:binding_parameter, _, %{"parameter" => p}, _}), do: [p["subtree_path"]]
+  defp sources({:value, _, %{"parameter" => p}}), do: [p["subtree_path"]]
+  defp sources({:value, _, %{"derived" => d}}), do: d["inputs"]
+
+  defp sources({:calculation, _, _, inputs}), do: Enum.flat_map(inputs, &sources/1)
+
+  def materialize(tree),
+    do: walk(tree, "$", %{origins: %{}, binding_paths: %{}, parameters: [], errors: []})
 
   defp walk({:error, error}, _, acc), do: {nil, %{acc | errors: [error | acc.errors]}}
 
@@ -63,6 +92,20 @@ defmodule Orbital.MissionReference.Design.Inputs do
       end)
 
     walk({:value, value, origin}, path, %{acc | binding_paths: paths})
+  end
+
+  defp walk({:calculation, value, rule, operands}, path, acc) do
+    acc = Enum.reduce(operands, acc, fn operand, state -> elem(walk(operand, path, state), 1) end)
+    walk(derived(value, rule, Enum.flat_map(operands, &sources/1)), path, acc)
+  end
+
+  defp walk({:value, value, %{"parameter" => p} = origin}, path, acc) do
+    {value,
+     %{
+       acc
+       | origins: Map.put(acc.origins, path, origin),
+         parameters: [p["name"] | acc.parameters]
+     }}
   end
 
   defp walk({:value, value, origin}, path, acc), do: {value, put_in(acc.origins[path], origin)}

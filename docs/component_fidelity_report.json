@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "c80713f45a60f54a907be4aa8166db6c146df773f24f2a8444e0c50f62d0fd6a"
+        "sha256": "e35cbbb5a517431b970efb329875cb99d5cc3c7013e9187be53d4da4bb479c8f"
       }
     ],
     "provenance": {},
-    "sha256": "5f3b14af0d3b8c8db82a990e5d07ebcbd8a77cdbf29ce8cf726c3c006bb27687",
+    "sha256": "05f7a1102370950d6e38e1a110bdcae7e8016722204da9c61f2890f21e125bac",
     "source": "composed"
   },
   "entries": [
@@ -173,6 +173,497 @@
         "curation": "unreviewed",
         "distribution": "public",
         "documents": { "battery_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "2",
+            "id": "example.battery_binding",
+            "sha256": "e4d4c05d716e516fbd4e6a5504ff6d3d17f2c674dabad25b04f71c023fbc089b"
+          },
+          "facts": {
+            "charge_current": {
+              "alternatives": {},
+              "ancestor_of": [
+                "max_charge_terminal_w"
+              ],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+              },
+              "effects": [],
+              "property": "charge_current",
+              "selected_by": [],
+              "source": {
+                "document": "battery_terminal_sheet",
+                "locator": {
+                  "row": "charge_current",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            },
+            "discharge_current": {
+              "alternatives": {},
+              "ancestor_of": [
+                "max_discharge_terminal_w"
+              ],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+              },
+              "effects": [],
+              "property": "discharge_current",
+              "selected_by": [],
+              "source": {
+                "document": "battery_terminal_sheet",
+                "locator": {
+                  "row": "discharge_current",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Pack mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_charge_terminal_w": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+              },
+              "effects": [],
+              "property": "max_charge_terminal_w",
+              "selected_by": [
+                "max_charge_terminal_w"
+              ],
+              "source": {
+                "inputs": [
+                  "rating_voltage",
+                  "charge_current"
+                ],
+                "method": "Multiply the continuous current by the terminal voltage at its rated operating point.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_discharge_terminal_w": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+              },
+              "effects": [],
+              "property": "max_discharge_terminal_w",
+              "selected_by": [
+                "max_discharge_terminal_w"
+              ],
+              "source": {
+                "inputs": [
+                  "rating_voltage",
+                  "discharge_current"
+                ],
+                "method": "Multiply the continuous current by the terminal voltage at its rated operating point.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "nominal_energy": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "energy",
+              "selected_by": [
+                "capacity_wh"
+              ],
+              "source": {
+                "inputs": [
+                  "rated_charge",
+                  "nominal_voltage"
+                ],
+                "method": "Multiply rated charge in A.h by nominal pack voltage in V.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "nominal_voltage": {
+              "alternatives": {},
+              "ancestor_of": [
+                "capacity_wh"
+              ],
+              "effects": [],
+              "property": "nominal_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Nominal voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            },
+            "rated_charge": {
+              "alternatives": {},
+              "ancestor_of": [
+                "capacity_wh"
+              ],
+              "effects": [],
+              "property": "rated_charge",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Rated charge",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            },
+            "rating_voltage": {
+              "alternatives": {},
+              "ancestor_of": [
+                "max_charge_terminal_w",
+                "max_discharge_terminal_w"
+              ],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+              },
+              "effects": [],
+              "property": "rating_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_terminal_sheet",
+                "locator": {
+                  "row": "rating_voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource.battery",
+            "variant": "rate_limited_energy_balance_v2"
+          },
+          "not_represented": [
+            {
+              "description": "Capacity and efficiencies are constant with temperature.",
+              "facts": [],
+              "id": "temperature"
+            },
+            {
+              "description": "Capacity does not fade with age or cycles.",
+              "facts": [],
+              "id": "ageing"
+            },
+            {
+              "description": "The energy balance has no terminal voltage state.",
+              "facts": [],
+              "id": "voltage"
+            },
+            {
+              "description": "Capacity does not vary with discharge rate.",
+              "facts": [],
+              "id": "rate"
+            },
+            {
+              "description": "Stored energy has no passive self-discharge term.",
+              "facts": [],
+              "id": "self_discharge"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "capacity_wh": {
+              "ancestors": [
+                "nominal_voltage",
+                "rated_charge"
+              ],
+              "selection": {
+                "fact": "nominal_energy",
+                "statistic": "value",
+                "unit": "Wh"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 48
+            },
+            "cell_charge_efficiency": { "source": "not_bound" },
+            "cell_discharge_efficiency": { "source": "not_bound" },
+            "max_charge_terminal_w": {
+              "ancestors": [
+                "charge_current",
+                "rating_voltage"
+              ],
+              "selection": {
+                "fact": "max_charge_terminal_w",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 24
+            },
+            "max_discharge_terminal_w": {
+              "ancestors": [
+                "discharge_current",
+                "rating_voltage"
+              ],
+              "selection": {
+                "fact": "max_discharge_terminal_w",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 48
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.battery",
+        "record_revision": "2",
+        "sha256": "48552bbe0d1973c8d6bf9f35346899de02d8fa3a4b9b2c6c43f1eeb25ba12d2c"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": {
+          "battery_sheet": "verified",
+          "battery_terminal_sheet": "verified"
+        },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.conditioner_binding",
+            "sha256": "ece38134f126b5fb53538c7475942e4718cdd15dd07ed09e0211abdc5f6c49ee"
+          },
+          "facts": {
+            "array_conversion_efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal input voltages at 25 °C." }
+              },
+              "effects": [
+                "operating_point"
+              ],
+              "property": "array_conversion_efficiency",
+              "selected_by": [
+                "array_conversion_efficiency"
+              ],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": {
+                  "row": "array_conversion_efficiency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "charge_regulator_efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal input voltages at 25 °C." }
+              },
+              "effects": [
+                "operating_point"
+              ],
+              "property": "charge_regulator_efficiency",
+              "selected_by": [
+                "charge_regulator_efficiency"
+              ],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": {
+                  "row": "charge_regulator_efficiency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "discharge_regulator_efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal input voltages at 25 °C." }
+              },
+              "effects": [
+                "operating_point"
+              ],
+              "property": "discharge_regulator_efficiency",
+              "selected_by": [
+                "discharge_regulator_efficiency"
+              ],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": {
+                  "row": "discharge_regulator_efficiency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_array_input_w": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal input voltages at 25 °C." }
+              },
+              "effects": [
+                "operating_point"
+              ],
+              "property": "max_array_input_w",
+              "selected_by": [
+                "max_array_input_w"
+              ],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": {
+                  "row": "max_array_input_w",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "mission_reference.power_conditioning",
+            "variant": "constant_conversion_v1"
+          },
+          "not_represented": [
+            {
+              "description": "Constant conversion at the specified operating point. No I–V tracking, operating-point capture, per-channel limits or load-dependent efficiency.",
+              "facts": [
+                "array_conversion_efficiency",
+                "charge_regulator_efficiency",
+                "discharge_regulator_efficiency",
+                "max_array_input_w"
+              ],
+              "id": "operating_point"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [],
+          "parameters": {
+            "array_conversion_efficiency": {
+              "ancestors": [],
+              "selection": {
+                "fact": "array_conversion_efficiency",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.9
+            },
+            "charge_regulator_efficiency": {
+              "ancestors": [],
+              "selection": {
+                "fact": "charge_regulator_efficiency",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.8
+            },
+            "discharge_regulator_efficiency": {
+              "ancestors": [],
+              "selection": {
+                "fact": "discharge_regulator_efficiency",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.75
+            },
+            "max_array_input_w": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_array_input_w",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 160
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.conditioner",
+        "record_revision": "1",
+        "sha256": "430b309aeab784c236c835704f4f12175d28692267a3787c9e30847fd3d21b88"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "conditioner_sheet": "verified" },
         "id": "builtin"
       }
     },

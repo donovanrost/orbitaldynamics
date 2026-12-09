@@ -130,6 +130,15 @@ scalar or homogeneous subtree. Omit the unit for choice strings and mixed-unit c
 generation or event search. Mounting vectors use the planner body frame, whose axes
 are the principal axes of `principal_moments_kg_m2`, and must have unit length within 1e-10.
 
+The [conditioned design](priv/examples/conditioned_spacecraft_design.json) adds
+a power conditioner and uses the continuous terminal ratings on the second
+battery revision. The two 24 W charge ratings and the 80% charge regulator
+allow 60 W from the bus. The two 48 W discharge ratings and 75% discharge
+regulator can deliver 72 W. Its 160 W array input limit and 90% conversion
+give a 144 W maximum solar contribution to the bus. The design declares
+cell efficiencies separately and derives the reserve from maximum depth of
+discharge. See the [planning power model](../orbital_mission_analysis/docs/mission_planning/solar_generation.md#power-conditioning-and-storage-limits).
+
 From an application that includes the reference planner:
 
 ```elixir

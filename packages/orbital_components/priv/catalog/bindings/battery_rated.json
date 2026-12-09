@@ -1,0 +1,31 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.battery_binding",
+  "binding_revision": "2",
+  "component": {
+    "id": "example.battery",
+    "record_revision": "2",
+    "sha256": "48552bbe0d1973c8d6bf9f35346899de02d8fa3a4b9b2c6c43f1eeb25ba12d2c"
+  },
+  "model": {
+    "id": "mission_analysis.resource.battery",
+    "variant": "rate_limited_energy_balance_v2"
+  },
+  "parameters": {
+    "capacity_wh": {
+      "fact": "nominal_energy",
+      "statistic": "value",
+      "unit": "Wh"
+    },
+    "max_charge_terminal_w": {
+      "fact": "max_charge_terminal_w",
+      "statistic": "value",
+      "unit": "W"
+    },
+    "max_discharge_terminal_w": {
+      "fact": "max_discharge_terminal_w",
+      "statistic": "value",
+      "unit": "W"
+    }
+  }
+}

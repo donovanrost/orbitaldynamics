@@ -7,6 +7,7 @@ m
 m2
 kg
 Wh
+A
 A.h
 V
 W

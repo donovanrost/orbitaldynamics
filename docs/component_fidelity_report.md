@@ -37,6 +37,76 @@ Binding layer `builtin` (public).
 
 - Part mass does not enter this model. Matching facts: mass.
 
+## example.battery · revision 2
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `battery_sheet` matches its cited SHA-256, `battery_terminal_sheet` matches its cited SHA-256.
+
+### rate_limited_energy_balance_v2
+
+Binding `example.battery_binding`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `capacity_wh` — 48 Wh from `nominal_energy` (value).
+- `cell_charge_efficiency` — No fact selected.
+- `cell_discharge_efficiency` — No fact selected.
+- `max_charge_terminal_w` — 24 W from `max_charge_terminal_w` (value).
+- `max_discharge_terminal_w` — 48 W from `max_discharge_terminal_w` (value).
+
+#### Recorded facts
+
+- `charge_current` (quantity) — ancestor, input to max_charge_terminal_w. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
+- `discharge_current` (quantity) — ancestor, input to max_discharge_terminal_w. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
+- `mass` (quantity) — unused, matches mass. Transcribed from `battery_sheet`. No conditions recorded.
+- `max_charge_terminal_w` (quantity) — selected, selected by max_charge_terminal_w. Derived. Multiply the continuous current by the terminal voltage at its rated operating point. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
+- `max_discharge_terminal_w` (quantity) — selected, selected by max_discharge_terminal_w. Derived. Multiply the continuous current by the terminal voltage at its rated operating point. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
+- `nominal_energy` (quantity) — selected, selected by capacity_wh. Derived. Multiply rated charge in A.h by nominal pack voltage in V. No conditions recorded.
+- `nominal_voltage` (quantity) — ancestor, input to capacity_wh. Transcribed from `battery_sheet`. No conditions recorded.
+- `rated_charge` (quantity) — ancestor, input to capacity_wh. Transcribed from `battery_sheet`. No conditions recorded.
+- `rating_voltage` (quantity) — ancestor, input to max_charge_terminal_w, max_discharge_terminal_w. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
+
+#### Effects outside the model
+
+- Capacity and efficiencies are constant with temperature. No matching fact in this record.
+- Capacity does not fade with age or cycles. No matching fact in this record.
+- The energy balance has no terminal voltage state. No matching fact in this record.
+- Capacity does not vary with discharge rate. No matching fact in this record.
+- Stored energy has no passive self-discharge term. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Part mass does not enter this model. Matching facts: mass.
+
+## example.conditioner · revision 1
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `conditioner_sheet` matches its cited SHA-256.
+
+### constant_conversion_v1
+
+Binding `example.conditioner_binding`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `array_conversion_efficiency` — 0.9 (dimensionless) from `array_conversion_efficiency` (value).
+- `charge_regulator_efficiency` — 0.8 (dimensionless) from `charge_regulator_efficiency` (value).
+- `discharge_regulator_efficiency` — 0.75 (dimensionless) from `discharge_regulator_efficiency` (value).
+- `max_array_input_w` — 160 W from `max_array_input_w` (value).
+
+#### Recorded facts
+
+- `array_conversion_efficiency` (quantity) — selected, selected by array_conversion_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C..
+- `charge_regulator_efficiency` (quantity) — selected, selected by charge_regulator_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C..
+- `discharge_regulator_efficiency` (quantity) — selected, selected by discharge_regulator_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C..
+- `max_array_input_w` (quantity) — selected, selected by max_array_input_w, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C..
+
+#### Effects outside the model
+
+- Constant conversion at the specified operating point. No I–V tracking, operating-point capture, per-channel limits or load-dependent efficiency. Matching facts: array_conversion_efficiency, charge_regulator_efficiency, discharge_regulator_efficiency, max_array_input_w.
+
 ## example.mirror · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `mirror_sheet` matches its cited SHA-256.
