@@ -1,0 +1,296 @@
+defmodule Orbital.OrbitData.Catalog do
+  @moduledoc """
+  Immutable, offline snapshot of namespaced space objects. Members are decoded in
+  bytewise name order, with zero-based record indices within each member. SGP4
+  mean elements and osculating Cartesian states remain distinct orbit forms.
+  """
+  alias Orbital.Artifact.{Dataset, Encoding}
+  alias Orbital.Astro.ReferenceData.{Finding, Policy}
+  alias Orbital.Foundation.Epoch
+  alias Orbital.OrbitData.Catalog.{Identity, Reader, CovariancePolicy}
+  @version "1"
+  defstruct [:entries, :primary, :aliases, :dataset, :report, :lock]
+
+  @doc "Build from {relative_name, bytes, declaration} members and caller-reported provenance."
+  def ingest(members, opts) when is_list(members) and members != [] and is_list(opts) do
+    with {:ok, opts} <-
+           Keyword.validate(opts, [:source, :retrieved_at, :version, on_record_error: :fail]),
+         true <- is_nil(opts[:retrieved_at]) or is_struct(opts[:retrieved_at], DateTime),
+         mode when mode in [:exclude, :fail] <- opts[:on_record_error],
+         {:ok, members} <- prepare(members),
+         declarations = Map.new(members, fn {n, _, d} -> {n, Reader.json(d)} end),
+         {:ok, dataset} <- dataset(members, declarations, opts) do
+      build(members, declarations, dataset, mode)
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_catalog_options}
+    end
+  end
+
+  def ingest(_, _), do: {:error, :invalid_members}
+
+  defp prepare(members) do
+    Enum.reduce_while(members, {:ok, []}, fn
+      {n, b, d}, {:ok, acc} when is_binary(n) and is_binary(b) ->
+        case Reader.declaration(d) do
+          {:ok, d} -> {:cont, {:ok, [{n, b, d} | acc]}}
+          {:error, r} -> {:halt, {:error, {r, n}}}
+        end
+
+      _, _ ->
+        {:halt, {:error, :invalid_member}}
+    end)
+    |> case do
+      {:ok, list} -> {:ok, Enum.sort_by(list, &elem(&1, 0))}
+      error -> error
+    end
+  end
+
+  defp dataset(members, declarations, opts) do
+    fields = %{
+      "kind" => "space_object_catalog",
+      "source" => opts[:source],
+      "version" => Keyword.get(opts, :version, @version),
+      "provenance" =>
+        Map.reject(
+          %{
+            "retrieved_at" => opts[:retrieved_at] && DateTime.to_iso8601(opts[:retrieved_at]),
+            "declarations" => declarations
+          },
+          fn {_, v} -> is_nil(v) end
+        )
+    }
+
+    {:ok, Dataset.collection!(fields, Enum.map(members, fn {n, b, _} -> {n, b} end))}
+  rescue
+    ArgumentError -> {:error, :invalid_dataset}
+  end
+
+  defp build(members, declarations, dataset, mode) do
+    init = %{
+      rows: [],
+      primary: %{},
+      aliases: %{},
+      errors: [],
+      warnings: [],
+      duplicate: false,
+      count: 0,
+      counts: %{"sgp4" => 0, "state" => 0, "supplied" => 0, "absent" => 0},
+      min: nil,
+      max: nil
+    }
+
+    acc =
+      Enum.reduce(members, init, fn {name, bytes, d}, acc ->
+        Enum.reduce(Reader.records(name, bytes, d), acc, &collect/2)
+      end)
+
+    rows = acc.rows |> Enum.reverse() |> List.to_tuple()
+    aliases = Map.new(acc.aliases, fn {k, v} -> {k, Enum.reverse(v)} end)
+
+    collisions =
+      for {id, [_, _ | _] = indices} <- aliases,
+          do: %{
+            "alias" => Identity.json(id),
+            "primaries" => Enum.map(indices, &Identity.json(elem(rows, &1).id))
+          }
+
+    collisions = Enum.sort_by(collisions, & &1["alias"])
+
+    report = %{
+      "contract_version" => @version,
+      "members" =>
+        Enum.map(dataset.members, &Map.put(&1, "declaration", declarations[&1["name"]])),
+      "counts" => acc.counts,
+      "accepted" => acc.count,
+      "errors" => Enum.reverse(acc.errors),
+      "warnings" => Enum.reverse(acc.warnings),
+      "error_count" => length(acc.errors),
+      "excluded_count" => if(mode == :exclude, do: length(acc.errors), else: 0),
+      "on_record_error" => to_string(mode),
+      "epoch_range_tai_s" => if(acc.count > 0, do: [acc.min, acc.max]),
+      "alias_collisions" => collisions
+    }
+
+    if acc.duplicate or (mode == :fail and acc.errors != []) do
+      {:error, {:invalid_snapshot, report}}
+    else
+      selection = %{
+        "contract_version" => @version,
+        "declarations_sha256" => Encoding.content_digest(declarations),
+        "report_sha256" => Encoding.content_digest(report),
+        "on_record_error" => to_string(mode)
+      }
+
+      lock = %{
+        "role" => "space_object_catalog",
+        "ref" => Dataset.ref(dataset),
+        "selection" => selection,
+        "dataset" => Dataset.to_map(dataset)
+      }
+
+      {:ok,
+       %__MODULE__{
+         entries: rows,
+         primary: acc.primary,
+         aliases: aliases,
+         dataset: dataset,
+         report: report,
+         lock: lock
+       }}
+    end
+  end
+
+  defp collect({:ok, entry, notes}, acc),
+    do: collect({:ok, entry}, %{acc | warnings: Enum.reverse(notes, acc.warnings)})
+
+  defp collect({:error, e}, a), do: %{a | errors: [e | a.errors]}
+
+  defp collect({:ok, e}, a) do
+    if Map.has_key?(a.primary, e.id) do
+      error = %{
+        "level" => "record",
+        "member" => e.member,
+        "record" => e.record,
+        "reason" => "duplicate_primary",
+        "id" => Identity.json(e.id)
+      }
+
+      %{a | duplicate: true, errors: [error | a.errors]}
+    else
+      form = elem(e.orbit, 0) |> Atom.to_string()
+      cov = if e.covariance == :absent, do: "absent", else: "supplied"
+
+      aliases =
+        Enum.reduce(e.aliases, a.aliases, fn id, map ->
+          Map.update(map, id, [a.count], &[a.count | &1])
+        end)
+
+      %{
+        a
+        | rows: [e | a.rows],
+          primary: Map.put(a.primary, e.id, a.count),
+          aliases: aliases,
+          count: a.count + 1,
+          min: min(a.min || e.tai_s, e.tai_s),
+          max: max(a.max || e.tai_s, e.tai_s),
+          counts: %{a.counts | form => a.counts[form] + 1, cov => a.counts[cov] + 1}
+      }
+    end
+  end
+
+  def fetch(snapshot, id) do
+    with {:ok, index} <- Map.fetch(snapshot.primary, id), do: {:ok, elem(snapshot.entries, index)}
+  end
+
+  def by_alias(snapshot, id),
+    do: Enum.map(Map.get(snapshot.aliases, id, []), &elem(snapshot.entries, &1))
+
+  @doc "Rebuild and check exact bytes, interpretation and report against a recorded lock entry."
+  def replay(members, opts, expected) do
+    with {:ok, s} <- ingest(members, opts) do
+      if Map.take(s.lock, ~w(role ref selection)) == Map.take(expected, ~w(role ref selection)),
+        do: {:ok, s},
+        else: {:error, :catalog_lock_mismatch}
+    end
+  end
+
+  def age_days(entry, ref) do
+    with {:ok, tai} <- Epoch.convert(ref, :tai),
+         do: {:ok, (tai.seconds_since_j2000 - entry.tai_s) / 86400}
+  end
+
+  def assess(snapshot, %Epoch{} = ref, policy), do: assess(snapshot, {ref, ref}, policy)
+
+  def assess(snapshot, {a, b}, %Policy{settings: settings}) do
+    with {:ok, start} <- Epoch.convert(a, :tai),
+         {:ok, stop} <- Epoch.convert(b, :tai),
+         true <- start.seconds_since_j2000 <= stop.seconds_since_j2000 do
+      limit = get_in(settings, ["catalog", "element_age"])
+
+      init = %{
+        count: 0,
+        min_days: nil,
+        max_days: nil,
+        over_limit: 0,
+        outcome: :pass,
+        exceedances: []
+      }
+
+      result =
+        Enum.reduce(0..(tuple_size(snapshot.entries) - 1)//1, init, fn i, acc ->
+          e = elem(snapshot.entries, i)
+          lo = (start.seconds_since_j2000 - e.tai_s) / 86400
+          hi = (stop.seconds_since_j2000 - e.tai_s) / 86400
+
+          acc = %{
+            acc
+            | count: i + 1,
+              min_days: min(acc.min_days || lo, lo),
+              max_days: max(acc.max_days || hi, hi)
+          }
+
+          case Finding.limit_outcome(max(abs(lo), abs(hi)), limit) do
+            :pass ->
+              acc
+
+            outcome ->
+              %{
+                acc
+                | outcome: outcome,
+                  over_limit: acc.over_limit + 1,
+                  exceedances: [
+                    %{id: Identity.json(e.id), min_days: lo, max_days: hi} | acc.exceedances
+                  ]
+              }
+          end
+        end)
+
+      {:ok, %{result | exceedances: Enum.reverse(result.exceedances)}}
+    else
+      false -> {:error, :reversed_span}
+      error -> error
+    end
+  end
+
+  def covariance(%{covariance: {:supplied, _} = supplied}, %CovariancePolicy{}, _), do: supplied
+
+  def covariance(%{covariance: :absent}, %CovariancePolicy{matrix_km2: nil}, _),
+    do: {:unavailable, :no_covariance}
+
+  def covariance(entry, %CovariancePolicy{} = policy, query) do
+    with {:ok, age} <- age_days(entry, query) do
+      {:assumed,
+       %{
+         matrix_km2: policy.matrix_km2,
+         frame: :rtn_of_object_at_query_epoch,
+         query_epoch: query,
+         element_age_days: age,
+         model_id: policy.declaration["model_id"],
+         model_digest: policy.digest,
+         model: :constant_with_element_age,
+         propagated: false
+       }}
+    end
+  end
+
+  @doc "Load the digest-pinned, synthetic offline example."
+  def bundled do
+    root = Application.app_dir(:orbital_orbit_data, "priv/catalog")
+
+    decls = [
+      {"alpha.tle", %{format: :tle, namespace: "SATCAT"}},
+      {"mean.omm", %{format: :omm, namespace: "SATCAT"}},
+      {"state.opm", %{format: :opm, primary: {"EXAMPLE", "00017"}}}
+    ]
+
+    members = for {name, d} <- decls, do: {name, File.read!(Path.join(root, name)), d}
+
+    manifest =
+      Enum.map_join(members, fn {name, b, _} -> Encoding.sha256_hex(b) <> "  " <> name <> "\n" end)
+
+    if manifest == File.read!(Path.join(root, "SHA256SUMS")),
+      do: ingest(members, source: "synthetic offline example"),
+      else: {:error, :bundled_checksum_mismatch}
+  end
+end

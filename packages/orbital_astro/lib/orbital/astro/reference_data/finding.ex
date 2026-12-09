@@ -10,5 +10,11 @@ defmodule Orbital.Astro.ReferenceData.Finding do
   def action("warn"), do: :warn
   def action("fail"), do: :fail
 
+  @doc "Disposition of a measurement against an optional age limit, inclusive at equality."
+  def limit_outcome(value, %{"max_days" => max, "on_exceed" => action}) when value > max,
+    do: action(action)
+
+  def limit_outcome(_, _), do: :pass
+
   def to_map(finding), do: finding |> Map.from_struct() |> Map.reject(fn {_, v} -> is_nil(v) end)
 end

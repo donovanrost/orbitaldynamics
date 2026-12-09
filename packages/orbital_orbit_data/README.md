@@ -51,3 +51,57 @@ published Kozai mean motion in revolutions per day. TLE Alpha-5 and numeric OMM
 catalog IDs resolve to integers. TLE epoch years span 1957–2056, with day zero
 denoting December 31 of the previous year. The library's Earth frame tree
 provides the TEME transformations.
+
+## Space-object catalogs
+
+`Orbital.OrbitData.Catalog` accepts caller-supplied snapshot bytes. Each member
+has a unique relative name, a format (`:tle`, `:omm` or `:opm`), and an identity
+declaration. TLE and SGP4 OMM produce TEME mean elements. OPM produces an
+Earth-centred Cartesian state with its declared frame and epoch.
+
+```elixir
+alias Orbital.OrbitData.Catalog
+
+members = [
+  {"gp.omm", omm_bytes, %{format: :omm, namespace: "SATCAT"}},
+  {"state.opm", opm_bytes, %{format: :opm, primary: {"PROVIDER", "00017"}}}
+]
+
+{:ok, snapshot} = Catalog.ingest(members, source: "caller archive", version: "release-1")
+{:ok, entry} = Catalog.fetch(snapshot, {"PROVIDER", "00017"})
+{:ok, days} = Catalog.age_days(entry, analysis_epoch)
+{:ok, replayed} = Catalog.replay(members, [source: "caller archive"], snapshot.lock)
+```
+
+SATCAT keys are integers, COSPAR keys are international designators, and provider
+keys are opaque strings. GP catalog numbers have already been decoded as numbers.
+For a single-object CCSDS file, an explicit primary can preserve a provider key's
+leading zeros. Duplicate primary keys invalidate a snapshot. `Catalog.by_alias/2`
+returns all entries asserting an alias in member-name and record order.
+
+The report includes zero-based record locations, member declarations, epochs,
+counts and alias collisions. Invalid input fails the import by default.
+`on_record_error: :exclude` returns a partial catalog with diagnostics for each
+omission. Inspect member-level errors separately: a failed document can contain
+an unknown number of objects. TLE members accept the existing checksum and
+trailing-column reader policies under `options`. Replay binds the effective
+options, identities, exact bytes and report. The caller may supply a
+`DateTime` as `retrieved_at` for provenance.
+
+Use `Catalog.assess/3` with a reference epoch or ordered pair of epochs and a
+parsed reference-data policy. The optional `catalog.element_age` rule compares
+the maximum absolute age in days to the limit. Signed ages use elapsed TAI.
+Positive age means the element epoch precedes the reference.
+
+`Catalog.CovariancePolicy.parse/1` accepts
+`%{"model" => "require_supplied"}` or a declared
+`%{"model" => "constant_rtn_position_sigma", "model_id" => id, "units" => "km", "sigma_rtn" => [r, t, n]}`.
+Record its declaration and digest with the assessment. `Catalog.covariance/3`
+returns supplied Cartesian covariance at its source epoch when present. For a
+missing matrix the declared sigma model supplies a position-only diagonal in the
+object's radial, transverse and normal axes at the query epoch. Its sigmas stay
+constant with propagation age. The caller owns their calibration.
+
+`Catalog.bundled/0` loads three entirely synthetic offline records from
+`priv/catalog` and verifies their checksums. They illustrate the formats,
+namespaces and covariance policy. The values have no operational provenance.

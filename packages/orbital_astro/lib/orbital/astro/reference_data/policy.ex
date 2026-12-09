@@ -23,6 +23,7 @@ defmodule Orbital.Astro.ReferenceData.Policy do
           "snapshot_age" => @limit
         }),
       "leap_seconds" => object(%{"beyond_expiry" => %{"enum" => @actions}}),
+      "catalog" => object(%{"element_age" => @limit}),
       "sgp4_elements" => object(%{"element_age" => @limit})
     })
   end

@@ -191,7 +191,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
 
   defp limited(kind, ref, check, measurement, value, limit) do
     outcome =
-      if limit && value > limit["max_days"], do: Finding.action(limit["on_exceed"]), else: :pass
+      Finding.limit_outcome(value, limit)
 
     %Finding{
       kind: kind,

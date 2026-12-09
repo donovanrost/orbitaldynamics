@@ -128,18 +128,27 @@ defmodule Orbital.OrbitData.Covariance do
       "EPOCH" => cov.epoch
     }
 
+    with {:ok, evidence} <- from_packed(cov), do: build_evidence(type, fields, context, evidence)
+  end
+
+  @doc "Validate a decoded CCSDS Cartesian covariance, independently of its frame and epoch binding."
+  def from_packed(%Orbital.Ccsds.Covariance{values: values} = cov)
+      when is_tuple(values) and tuple_size(values) == 21 do
     with {:ok, declaration} <- unit_declaration(map_size(cov.units)),
          :ok <- check_component_bounds(cov.values),
          matrix =
            for(row <- 0..5, do: for(col <- 0..5, do: elem(cov.values, packed_index(row, col)))),
          {:ok, check} <- numerical_support_check(matrix) do
-      build_evidence(type, fields, context, %{
-        matrix: matrix,
-        numerical_check: check,
-        unit_contract: unit_contract(declaration)
-      })
+      {:ok,
+       %{
+         matrix: matrix,
+         numerical_check: check,
+         unit_contract: unit_contract(declaration)
+       }}
     end
   end
+
+  def from_packed(_), do: {:error, {:invalid_field, "covariance_matrix.dimension"}}
 
   defp packed_index(row, col) do
     hi = max(row, col)
@@ -148,7 +157,8 @@ defmodule Orbital.OrbitData.Covariance do
 
   defp check_component_bounds(values) do
     case Enum.find(@components, fn {r, c, _} ->
-           abs(elem(values, packed_index(r, c))) > @finite_max_abs_component
+           value = elem(values, packed_index(r, c))
+           not is_number(value) or abs(value) > @finite_max_abs_component
          end) do
       nil -> :ok
       {_, _, key} -> {:error, {:invalid_field, "covariance_matrix.#{key}"}}

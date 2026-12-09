@@ -207,6 +207,18 @@ defmodule Orbital.OrbitData.TleTest do
     {:ok, record} = Tle.decode(fixture("vanguard.tle"))
     {:ok, message} = Omm.decode(producer_message())
     {:ok, omm} = Sgp4Elements.from_omm(message)
+
+    for {fmt, bytes, elements} <- [
+          {:tle, fixture("vanguard.tle"), record.elements},
+          {:omm, producer_message(), omm}
+        ] do
+      member = {"vanguard", bytes, %{format: fmt, namespace: "SATCAT"}}
+      assert {:ok, snapshot} = Orbital.OrbitData.Catalog.ingest([member], source: "fixture")
+      assert {:ok, entry} = Orbital.OrbitData.Catalog.fetch(snapshot, {"SATCAT", 5})
+      assert entry.orbit == {:sgp4, elements}
+      assert [^entry] = Orbital.OrbitData.Catalog.by_alias(snapshot, {"COSPAR", "1958-002B"})
+    end
+
     assert omm.bstar == 0.00031959263
     assert record.elements == %{omm | bstar: Float.round(omm.bstar, 8)}
 
