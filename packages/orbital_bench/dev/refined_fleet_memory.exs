@@ -10,6 +10,11 @@ defmodule RefinedFleetMemory do
   }
 
   @phases %{
+    {Orbital.MissionReference.ReferenceMission, :prepare, 5} => "trajectory_preparation",
+    {Orbital.MissionReference.ReferenceResolution.RefinedScreen, :projectable!, 8} =>
+      "screen_preparation",
+    {MissionAnalysis.Attitude.Policy, :new!, 2} => "attitude_policy_preparation",
+    {MissionAnalysis, :indexed_grid_budget, 8} => "indexed_grid_admission",
     {MissionAnalysis, :analyze_pairs, 10} => "discovery",
     {MissionAnalysis.SparseDiscovery, :run, 10} => "discovery",
     {MissionAnalysis, :schedule_selected, 9} => "candidate_scheduling",
