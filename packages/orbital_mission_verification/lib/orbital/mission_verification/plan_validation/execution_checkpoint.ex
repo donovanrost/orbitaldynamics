@@ -130,6 +130,10 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
                   do: ["wheel_momentum_nms"],
                   else: []
                 ) ++
+                if(Enum.any?(models, &(&1["model"] == "data_storage")),
+                  do: ["data_storage_bit"],
+                  else: []
+                ) ++
                 if(Enum.any?(models, &(&1["model"] == "thermal")),
                   do: ["thermal_temperature_k"],
                   else: []
@@ -150,6 +154,11 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
                   "reaction_wheels",
                   fn x, _ -> vector?(x, 3) end
                 ) and
+                resource_map?(Map.get(a, "data_storage_bit", %{}), models, "data_storage", fn x,
+                                                                                              c ->
+                  is_number(x) and is_number(c["capacity_bit"]) and x >= 0 and
+                    x <= c["capacity_bit"]
+                end) and
                 resource_map?(Map.get(a, "thermal_temperature_k", %{}), models, "thermal", fn x,
                                                                                               _ ->
                   is_number(x) and x >= 0.000001 and x <= 1.0e12

@@ -235,7 +235,21 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
       {thermal_issues, thermal} =
         Orbital.MissionVerification.PlanValidation.Thermal.check(i, r, label)
 
-      result = finish(issues ++ battery_issues ++ wheel_issues ++ thermal_issues, expected, label)
+      {storage_issues, storage} =
+        resource_check(
+          fn -> Orbital.MissionVerification.PlanValidation.DataStorage.check(i, r, label) end,
+          "storage_timeline",
+          label
+        )
+
+      result =
+        finish(
+          issues ++ battery_issues ++ wheel_issues ++ thermal_issues ++ storage_issues,
+          expected,
+          label
+        )
+
+      result = if storage == %{}, do: result, else: Map.put(result, "expected_storage", storage)
 
       result =
         if thermal == %{},
@@ -442,6 +456,15 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
                   "raw battery update differs from configured initial energy"
                 )
 
+              "data_storage" ->
+                check(
+                  is_number(a["data_storage_bit"][m["id"]]) and
+                    m["configuration"]["initial_bit"] == a["data_storage_bit"][m["id"]],
+                  "ledger_storage_binding",
+                  path,
+                  "recorder volume differs from configured initial state"
+                )
+
               "thermal" ->
                 check(
                   m["configuration"]["initial_temperature_k"] ==
@@ -617,7 +640,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
 
     Enum.reduce(configs, {[], %{}}, fn {asset, models}, {issues, expected} ->
       Enum.reduce(
-        Enum.reject(models, &(&1["model"] in ["reaction_wheels", "thermal"])),
+        Enum.reject(models, &(&1["model"] in ["reaction_wheels", "thermal", "data_storage"])),
         {issues, expected},
         fn model, {issues, expected} ->
           c = model["configuration"]

@@ -470,6 +470,7 @@ defmodule Orbital.MissionReference.Operations.Scenario do
           Enum.sort(Enum.map(models, & &1["id"])) ==
             Enum.sort(
               Map.keys(a["battery_energy_wh"]) ++
+                Map.keys(a["data_storage_bit"] || %{}) ++
                 Map.keys(a["wheel_momentum_nms"] || %{}) ++
                 Map.keys(a["thermal_temperature_k"] || %{})
             ) and
@@ -481,6 +482,9 @@ defmodule Orbital.MissionReference.Operations.Scenario do
                     Map.has_key?(a["battery_energy_wh"], m["id"]) ->
                       abs(level["initial_state"]["energy_wh"] - a["battery_energy_wh"][m["id"]]) <=
                         1.0e-9
+
+                    Map.has_key?(a["data_storage_bit"] || %{}, m["id"]) ->
+                      level["initial_state"]["stored_bit"] == a["data_storage_bit"][m["id"]]
 
                     Map.has_key?(a["thermal_temperature_k"] || %{}, m["id"]) ->
                       abs(

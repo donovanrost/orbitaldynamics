@@ -81,6 +81,12 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
               unless m["configuration"]["initial_wh"] == a["battery_energy_wh"][m["id"]],
                 do: raise(ArgumentError, "execution ledger battery does not match current inputs")
 
+            "data_storage" ->
+              unless m["configuration"]["initial_bit"] ==
+                       Map.fetch!(a["data_storage_bit"], m["id"]),
+                     do:
+                       raise(ArgumentError, "ledger recorder volume differs from planning input")
+
             "thermal" ->
               unless m["configuration"]["initial_temperature_k"] ==
                        a["thermal_temperature_k"][m["id"]],
@@ -284,12 +290,14 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
       models = get_in(source, ["study", "resources", "assets", id]) || []
       wheels = Enum.filter(models, &(&1["model"] == "reaction_wheels"))
       batteries = Enum.filter(models, &(&1["model"] == "battery"))
+      recorders = Enum.filter(models, &(&1["model"] == "data_storage"))
       thermals = Enum.filter(models, &(&1["model"] == "thermal"))
 
       S.fields!(
         a,
         ~w(quaternion_wxyz angular_velocity_inertial_deg_s battery_energy_wh resource_budgets) ++
           if(wheels != [], do: ["wheel_momentum_nms"], else: []) ++
+          if(recorders != [], do: ["data_storage_bit"], else: []) ++
           if(thermals != [], do: ["thermal_temperature_k"], else: []) ++
           if(Map.has_key?(a, "quality"), do: ["quality"], else: []),
         "asset state"
@@ -336,8 +344,26 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
                  "state requires every configured finite-capacity reference battery"
                )
 
-      unless length(models) == length(batteries) + length(wheels) + length(thermals),
-        do: raise(ArgumentError, "unsupported state resource model")
+      unless length(models) ==
+               length(batteries) + length(wheels) + length(thermals) + length(recorders),
+             do: raise(ArgumentError, "unsupported state resource model")
+
+      if recorders != [] do
+        values = a["data_storage_bit"]
+
+        unless is_map(values) and
+                 Enum.sort(Map.keys(values)) == Enum.sort(Enum.map(recorders, & &1["id"])),
+               do: raise(ArgumentError, "state requires every configured recorder")
+
+        Enum.each(recorders, fn m ->
+          Arguments.number!(
+            values[m["id"]],
+            "reported recorder volume",
+            0,
+            m["configuration"]["capacity_bit"]
+          )
+        end)
+      end
 
       if thermals != [] do
         values = a["thermal_temperature_k"]
@@ -467,7 +493,10 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
         end)
       )
 
-    study = put_in(source["study"], ["horizon", "starts_at_s"], t)
+    study =
+      source["study"]
+      |> Orbital.MissionReference.Design.Study.storage_operations!()
+      |> put_in(["horizon", "starts_at_s"], t)
 
     study =
       Enum.reduce(u["assets"], study, fn {id, a}, s ->
@@ -494,6 +523,9 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
               case m["model"] do
                 "battery" ->
                   put_in(m, ["configuration", "initial_wh"], a["battery_energy_wh"][m["id"]])
+
+                "data_storage" ->
+                  put_in(m, ["configuration", "initial_bit"], a["data_storage_bit"][m["id"]])
 
                 "thermal" ->
                   put_in(

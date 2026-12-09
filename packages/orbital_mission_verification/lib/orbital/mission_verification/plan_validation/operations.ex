@@ -752,7 +752,19 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
           )
         end)
 
+      recorder_issues =
+        Enum.flat_map(get_in(replay_result, ["expected_storage", asset["id"]]) || %{}, fn {id,
+                                                                                           stored} ->
+          C.check(
+            C.near?(get_in(a, ["data_storage_bit", id]), stored),
+            "execution_storage_handoff",
+            "step-#{n}/#{asset["id"]}/#{id}",
+            "recorder state differs from executed-only balance"
+          )
+        end)
+
       es ++
+        recorder_issues ++
         thermal_issues ++
         wheel_issues ++
         Enum.flat_map(expected_battery, fn {id, b} ->

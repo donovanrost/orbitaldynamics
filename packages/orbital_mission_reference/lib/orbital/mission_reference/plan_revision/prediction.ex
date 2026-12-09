@@ -82,6 +82,11 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
              |> Tuple.to_list()}
           end)
 
+        recorders =
+          Map.new(Enum.filter(models, &(&1["model"] == "data_storage")), fn model ->
+            {model["id"], Map.fetch!(sample_state!(report, id, model, t), "stored_bit")}
+          end)
+
         thermals =
           Map.new(Enum.filter(models, &(&1["model"] == "thermal")), fn model ->
             {model["id"], sample_state!(report, id, model, t)["temperature_k"]}
@@ -106,6 +111,9 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
 
         value =
           if thermals == %{}, do: value, else: Map.put(value, "thermal_temperature_k", thermals)
+
+        value =
+          if recorders == %{}, do: value, else: Map.put(value, "data_storage_bit", recorders)
 
         quality =
           Orbital.MissionReference.PlanRevision.StateQuality.stamp(

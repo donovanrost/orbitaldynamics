@@ -370,6 +370,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
 
     study =
       old["study"]
+      |> Orbital.MissionVerification.PlanValidation.DataStorage.with_operations!()
       |> put_in(["horizon", "starts_at_s"], t)
       |> modes(&Map.drop(&1, closed_ids))
       |> put_rows(rows)
@@ -396,6 +397,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
                       ["configuration", "initial_momentum_nms"],
                       a["wheel_momentum_nms"][m["id"]]
                     )
+
+                  "data_storage" ->
+                    put_in(m, ["configuration", "initial_bit"], a["data_storage_bit"][m["id"]])
 
                   "thermal" ->
                     put_in(
