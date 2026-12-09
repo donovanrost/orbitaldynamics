@@ -4,7 +4,9 @@ import argparse
 import json
 import os
 from pathlib import Path
+import resource
 import signal
+import sys
 import subprocess
 import tempfile
 import time
@@ -78,6 +80,8 @@ def main():
                 result = json.loads(output)
         result.update(
             assets=options.assets, sites=options.sites, duration_s=options.duration_s,
+            peak_child_rss_mib=round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss /
+                                     (1048576 if sys.platform == "darwin" else 1024), 1),
             wall_s=round(time.monotonic() - started, 3), deadline_s=options.timeout_s,
         )
     print(json.dumps(result))
