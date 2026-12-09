@@ -45,7 +45,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
             "end_s" => stop
           }
 
-    proposed = plan!(windows, sites, max(separation, transition), workers)
+    proposed = plan!(windows, sites, transition, workers, separation)
     chosen = MapSet.new(proposed["selected"])
     {selected, skipped} = Enum.split_with(opportunities, &MapSet.member?(chosen, &1["id"]))
 
@@ -92,11 +92,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   def schedule(_, _, _, _, _),
     do: raise(ArgumentError, "expected sites, site_change_s and workers for shared demand")
 
-  def plan!(windows, sites, transition_s, workers \\ 1) do
+  def plan!(windows, sites, transition_s, workers \\ 1, separation \\ 0) do
     Arguments.number!(transition_s, "site change time", 0, 1.0e12)
 
     unless is_integer(workers) and workers in 1..64,
       do: raise(ArgumentError, "invalid worker count")
+
+    gaps = {separation, max(separation, transition_s)}
 
     demand =
       Map.new(sites, fn {id, site} ->
@@ -131,7 +133,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
           end)
 
         plan = fn {rows, snapshot, local_sites} ->
-          {rows, snapshot, local_sites, route(rows, snapshot, local_sites, transition_s)}
+          {rows, snapshot, local_sites, route(rows, snapshot, local_sites, gaps)}
         end
 
         proposals =
@@ -152,7 +154,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
           path =
             if current == snapshot,
               do: path,
-              else: route(rows, current, local_sites, transition_s)
+              else: route(rows, current, local_sites, gaps)
 
           ledger =
             Enum.reduce(path, ledger, fn w, d ->
@@ -186,7 +188,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
   # Labels ending at the same window need distinct histories only for sites whose
   # total available service exceeds the remaining cap and which occur repeatedly.
-  defp route(rows, demand, sites, transition) do
+  defp route(rows, demand, sites, gaps) do
     rows =
       rows
       |> Enum.filter(&(demand[&1["site"]] > 0 and sites[&1["site"]]["priority"] > 0))
@@ -200,13 +202,21 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
       end)
       |> MapSet.new(&elem(&1, 0))
 
+    if length(rows) > 128 or MapSet.size(limited) > 8 do
+      sweep_route(rows, demand, sites, gaps)
+    else
+      exact_route(rows, demand, sites, limited, gaps)
+    end
+  end
+
+  defp exact_route(rows, demand, sites, limited, {same, transition}) do
     empty = {%{}, {0, []}}
 
     {_ends, {_score, reverse_path}} =
       Enum.reduce(rows, {[], {0, []}}, fn w, {ends, best} ->
         previous =
           for {last, labels} <- ends,
-              last["end_s"] + if(last["site"] == w["site"], do: 0, else: transition) <=
+              last["end_s"] + if(last["site"] == w["site"], do: same, else: transition) <=
                 w["start_s"],
               do: labels
 
@@ -235,6 +245,71 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
       end)
 
     Enum.reverse(reverse_path)
+  end
+
+  # Activate completed paths at the earliest legal same-site and cross-site
+  # starts. Large timelines retain the best four alternatives per frontier.
+  # The score and ledger on every retained path are exact.
+  defp sweep_route(rows, demand, sites, {same, change}) do
+    events =
+      Enum.flat_map(rows, fn w ->
+        [
+          {w["start_s"], 2, w["id"], w},
+          {w["end_s"] + same, 0, w["id"], w},
+          {w["end_s"] + change, 1, w["id"], w}
+        ]
+      end)
+      |> Enum.sort()
+
+    empty = {0, [], %{}}
+
+    {_, _, _, {_, path, _}} =
+      Enum.reduce(events, {%{}, %{}, [], empty}, fn {_, kind, id, w},
+                                                    {pending, local, global, best} ->
+        site = w["site"]
+
+        case kind do
+          2 ->
+            labels =
+              [empty | Map.get(local, site, []) ++ global]
+              |> Enum.flat_map(fn {score, path, used} ->
+                prior = Map.get(used, site, 0)
+                credit = min(duration(w), demand[site] - prior)
+
+                if credit > 0 do
+                  [
+                    {score + credit * sites[site]["priority"], [w | path],
+                     Map.put(used, site, prior + credit)}
+                  ]
+                else
+                  []
+                end
+              end)
+              |> top_paths()
+
+            candidate = List.first(labels, empty)
+
+            {Map.put(pending, id, labels), local, global,
+             if(elem(candidate, 0) > elem(best, 0), do: candidate, else: best)}
+
+          0 ->
+            labels = Map.fetch!(pending, id)
+            {pending, Map.update(local, site, labels, &top_paths(&1 ++ labels)), global, best}
+
+          1 ->
+            {labels, pending} = Map.pop!(pending, id)
+            {pending, local, top_paths(global ++ labels), best}
+        end
+      end)
+
+    Enum.reverse(path)
+  end
+
+  defp top_paths(paths) do
+    paths
+    |> Enum.sort_by(&elem(&1, 0), :desc)
+    |> Enum.uniq_by(fn {score, [w | _], _} -> {score, w["id"]} end)
+    |> Enum.take(4)
   end
 
   defp better({a, _} = x, {b, _}) when a > b, do: x
