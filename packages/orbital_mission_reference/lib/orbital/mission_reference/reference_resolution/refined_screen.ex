@@ -14,7 +14,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   alias Orbital.{MissionAnalysis.Path.Check, MissionReference.Path.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
   alias Orbital.MissionReference.ReferenceResolution.CoarseIllumination
-  alias Orbital.MissionReference.ReferenceResolution.{IdleBattery, SiteIndex}
+  alias Orbital.MissionReference.ReferenceResolution.{IdleBattery, SiteDarkness, SiteIndex}
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.{PairScreen, SampledScreen}
   alias Orbital.Astro.Environment.CachedEnvironment
@@ -62,6 +62,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     stride = if coarse_s, do: max(1, floor(coarse_s / step)), else: 16
     sun_rate = if coarse_s, do: CoarseIllumination.sun_rate(samples)
+
+    night =
+      SiteDarkness.build(assets, requests, scene, if(sun_rate, do: rotation_rate + sun_rate))
+
     sites = SiteIndex.new(requests)
 
     known =
@@ -142,7 +146,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
          if(deferred?, do: {:deferred, make_ref(), source, build}, else: build.(source))}
       end)
 
-    lookup = lookup(sampler, scene, bounds, radius, known)
+    lookup = lookup(sampler, scene, bounds, radius, known, night)
 
     limb_lookup =
       if limb? do
@@ -180,20 +184,23 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         shard_bounds =
           Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
 
-        {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known)}
+        {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known, night)}
       end
     end
 
     {sampler, lookup, limb_lookup, subset}
   end
 
-  defp lookup(sampler, scene, bounds, radius, known) do
+  defp lookup(sampler, scene, bounds, radius, known, night) do
     fn current_sampler, current_scene, asset, query ->
       if current_sampler === sampler and current_scene === scene do
         {rotating, _, sites, coarse} =
           TrajectoryBlocks.screen_bounds(Map.get(bounds, asset && asset.id, {[], nil, %{}, nil}))
 
         case query do
+          :night_spans ->
+            night
+
           :known_sites ->
             known
 
@@ -219,7 +226,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               if coarse && is_list(spans) &&
                    request.model == Orbital.Reflector.Models.Illumination &&
                    is_map_key(session, :min_irradiance) do
-                CoarseIllumination.intervals(coarse, spans, session)
+                key =
+                  SiteDarkness.key(
+                    request.subject.latitude_deg,
+                    request.subject.longitude_deg,
+                    session.max_sun_elevation
+                  )
+
+                CoarseIllumination.intervals(
+                  coarse,
+                  SiteDarkness.intersect(spans, night[key]),
+                  session
+                )
               else
                 spans
               end
@@ -261,6 +279,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               requests,
               scene,
               known,
+              lookup.(sampler, scene, nil, :night_spans),
               refinement.summarize_empty_intervals
             )
 

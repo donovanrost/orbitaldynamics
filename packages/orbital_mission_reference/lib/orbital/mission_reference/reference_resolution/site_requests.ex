@@ -3,9 +3,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
   alias Orbital.MissionReference.Models.Imaging
   alias Orbital.Reflector.Models.Illumination
 
-  alias Orbital.MissionReference.ReferenceResolution.CoarseIllumination
+  alias Orbital.MissionReference.ReferenceResolution.{CoarseIllumination, SiteDarkness}
 
-  def selector(assets, requests, scene, known, coarse?) do
+  def selector(assets, requests, scene, known, night, coarse?) do
     ordered = Enum.with_index(requests)
 
     {indexed, fallback} =
@@ -40,7 +40,15 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
             if MapSet.member?(valid, {Illumination, payload}) do
               Map.new(Map.get(by_model, Illumination, []), fn {r, _} ->
                 {:ok, session, _} = Illumination.prepare(r, payload, scene)
-                {r.id, CoarseIllumination.predicate(session)}
+
+                key =
+                  SiteDarkness.key(
+                    r.subject.latitude_deg,
+                    r.subject.longitude_deg,
+                    session.max_sun_elevation
+                  )
+
+                {r.id, {CoarseIllumination.predicate(session), night[key]}}
               end)
             end
 
@@ -94,9 +102,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
       nil ->
         true
 
-      predicate ->
+      {predicate, night} ->
         request.starts_at_s < first or request.ends_at_s > last or
-          CoarseIllumination.filter(levels, spans, predicate) != []
+          Enum.any?(SiteDarkness.intersect(spans, night), fn span ->
+            CoarseIllumination.filter(levels, [span], predicate) != []
+          end)
     end
   end
 

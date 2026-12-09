@@ -96,6 +96,79 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     assert result === expected
   end
 
+  test "daylight exclusions retain every sampled dark epoch across day boundaries and thresholds" do
+    alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
+    alias Orbital.Astro.SphericalScene
+    alias Orbital.Foundation.Vector3
+    alias Orbital.MissionReference.ReferenceResolution.SiteDarkness
+    {mission, study} = ConstellationScaling.distinct_inputs!(6, 1)
+    [q] = mission["requests"]
+    target = %{q["target"] | "latitude_deg" => 0, "longitude_deg" => 179.99}
+
+    requests =
+      for angle <- [-18, 0, 12],
+          do:
+            q
+            |> Map.put("target", target)
+            |> Map.put("id", "night#{angle}")
+            |> put_in(["parameters", "maximum_target_sun_elevation_deg"], angle)
+
+    mission = %{
+      mission
+      | "duration_s" => 86400,
+        "assets" => Enum.take(mission["assets"], 1),
+        "requests" => requests
+    }
+
+    TrajectoryBlocks.with_store(fn dir ->
+      {:ok, p} =
+        ReferenceResolution.prepare(
+          mission,
+          study["resolution_level"],
+          [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32],
+          true,
+          false,
+          true,
+          dir,
+          anchor_step_s: 30,
+          coarse_scan_s: 30
+        )
+
+      r = p.options[:window_refinement]
+      night = r.reference_screen.(r.state_at, p.context, nil, :night_spans)
+      [asset] = p.assets
+      start = hd(asset.trajectory.states).epoch
+      phi = SphericalScene.radians(target["longitude_deg"])
+
+      for angle <- [-18, 0, 12] do
+        spans = Map.fetch!(night, SiteDarkness.key(0, 179.99, angle))
+        assert Enum.sum(for {a, b} <- spans, do: b - a) < 80000
+
+        for delta <- 0..86400//137 do
+          epoch = Orbital.Foundation.Epoch.shift(start, delta)
+          {:ok, env} = p.context.environment_provider.at(epoch, p.context.environment_config)
+          theta = phi + env.rotation_angle_rad
+
+          elevation =
+            :math.asin(
+              Vector3.dot(
+                {:math.cos(theta), :math.sin(theta), 0},
+                Orbital.Foundation.Arguments.unit!(env.sun_direction, "sun")
+              )
+            ) *
+              180 / :math.pi()
+
+          if elevation <= angle do
+            assert SiteDarkness.intersect(
+                     [{epoch.seconds_since_j2000, epoch.seconds_since_j2000}],
+                     spans
+                   ) != []
+          end
+        end
+      end
+    end)
+  end
+
   test "summary admission charges the same certified intervals as the fine search" do
     alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
     alias Orbital.MissionReference.ReferenceResolution.RefinedScreen

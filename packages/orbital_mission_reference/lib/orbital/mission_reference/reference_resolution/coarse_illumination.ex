@@ -62,6 +62,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.CoarseIllumination do
     min_incidence_cos = :math.cos(SphericalScene.radians(session.max_incidence))
     max_power = session.solar_flux * session.area * session.reflectivity * session.transmission
 
+    target_diameter = 2000 * session.target_radius
+    dimension = session.dimension
+    min_irradiance = session.min_irradiance
+
     fn
       nil ->
         true
@@ -90,11 +94,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.CoarseIllumination do
         diameter_upper = slope * (distance + reach + 1.0e-6)
 
         incidence_cos + 1.0e-10 >= min_incidence_cos and
-          diameter_upper >= 2000 * session.target_radius - 1.0e-6 and
-          0.05 * diameter_upper >= session.dimension - 1.0e-6 and
+          diameter_upper >= target_diameter - 1.0e-6 and
+          0.05 * diameter_upper >= dimension - 1.0e-6 and
           upper >= min_elev * lower - 1.0e-7 and V.dot(up, sun) - sun_motion <= max_sun + 1.0e-11 and
           max_power * ground_cos * (incidence_cos + 1.0e-10) * (1 + 1.0e-10) >=
-            session.min_irradiance * :math.pi() * :math.pow(min_diameter / 2, 2)
+            min_irradiance * :math.pi() * :math.pow(min_diameter / 2, 2)
     end
   end
 
