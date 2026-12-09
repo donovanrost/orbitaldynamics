@@ -361,6 +361,13 @@ result =
         get_in(report, ["scheduling_search", "demand", "weighted_score"]) || :null,
       "proposed_bookings" => get_in(report, ["scheduling_search", "proposed_count"]) || :null,
       "booking_outcomes" => Enum.frequencies_by(report["selection_decisions"], & &1["reason"]),
+      "placement_failures" =>
+        Enum.frequencies(
+          for d <- report["selection_decisions"],
+              attempt <- get_in(d, ["attitude_assessment", "attempts"]) || [],
+              reason = attempt["reason"],
+              do: reason
+        ),
       "demand_per_site_s" => opts[:demand_seconds] || :null,
       "idle_battery_certificates" =>
         Enum.sum(
