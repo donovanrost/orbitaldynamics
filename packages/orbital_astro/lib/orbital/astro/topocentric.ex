@@ -90,13 +90,19 @@ defmodule Orbital.Astro.Topocentric do
   end
 
   @doc false
-  def fixed_elevation(fixed, {up, ground}) do
-    ray = Vector3.subtract(fixed, ground)
-    distance = Vector3.norm(ray)
+  def fixed_elevation({x, y, z}, {{ux, uy, uz}, {gx, gy, gz}}) do
+    # Scalar access scans only need the vertical projection and distance.
+    dx = x - gx
+    dy = y - gy
+    dz = z - gz
+    distance = :math.sqrt(dx * dx + dy * dy + dz * dz)
 
-    if distance == 0,
-      do: 90.0,
-      else: :math.asin(clamp_unit(Vector3.dot(ray, up) / distance)) * 180.0 / :math.pi()
+    if distance == 0 do
+      90.0
+    else
+      vertical = dx * ux + dy * uy + dz * uz
+      :math.asin(clamp_unit(vertical / distance)) * 180.0 / :math.pi()
+    end
   end
 
   defp clamp_unit(value) when value < -1.0, do: -1.0
