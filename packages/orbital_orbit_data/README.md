@@ -13,7 +13,7 @@ The orbit-data adapter boundary: accepted planning-state artifacts, TLE/OMM/OEM 
 
 ## Workspace dependencies
 
-`orbital_artifact`, `orbital_assurance`, `orbital_astro`, `orbital_foundation`
+`orbital_artifact`, `orbital_assurance`, `orbital_astro`, `orbital_ccsds`, `orbital_foundation`
 
 The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
 

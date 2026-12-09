@@ -19,6 +19,6 @@ run_exchange() {
   docker run --rm --platform=linux/arm64 -w /work -v "$work:/work" -v "$here/..:/fixtures" "$image" sh /fixtures/orekit/exchange.sh "$1"
 }
 run_exchange generate
-(cd "$pkg" && mix run test/fixtures/orekit/encode.exs)
+(cd "$pkg" && mix run dev/encode_orekit.exs)
 run_exchange verify
 (cd "$here" && shasum -a 256 -c source-manifest.sha256)

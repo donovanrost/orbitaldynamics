@@ -1,4 +1,4 @@
-root = __DIR__
+root = Path.expand("../test/fixtures/orekit", __DIR__)
 
 for {name, module} <- [
       {"g02", Orbital.Ccsds.Opm},

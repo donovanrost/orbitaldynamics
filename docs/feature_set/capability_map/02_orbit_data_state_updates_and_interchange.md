@@ -39,7 +39,7 @@
 ### CCSDS OPM KVN import/export
 
 `Orbital.OrbitData` also imports and exports a narrow single-object CCSDS
-OPM KVN subset for Earth-centered `EME2000`/`J2000`/`ICRF` Cartesian state
+OPM subset in KVN and XML for Earth-centered `EME2000`/`J2000`/`ICRF` Cartesian state
 handoff. Specifically, it:
 
 - Preserves OPM header/object/reference-frame metadata including CCSDS version,
@@ -66,7 +66,7 @@ onto metadata-derived maneuver deltas.
 
 ### CCSDS OEM KVN import/export
 
-- Imports a deliberately narrow single-object CCSDS OEM KVN Cartesian ephemeris
+- Imports a deliberately narrow single-object CCSDS OEM Cartesian ephemeris in KVN or XML
   by selecting one sample without interpolation, preserving CCSDS version,
   creation-date, and originator header metadata, and recording the
   sample-selection policy. This remains the default compatibility path.
@@ -94,7 +94,7 @@ onto metadata-derived maneuver deltas.
   time system, closed exact canonical covariance units, and the deterministic
   normalized principal-minor support check. It remains metadata only and is never
   propagated or interpolated.
-- Exports a single accepted state as single-sample OEM KVN with explicit
+- Exports a single accepted state as single-sample OEM in KVN or XML with explicit
   no-interpolation metadata.
 
 ### Validation and integrity (OPM/OEM)
