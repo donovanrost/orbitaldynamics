@@ -43,6 +43,12 @@ defmodule OrbitalDynamics.Sgp4ManifestTest do
 
     [scenario_input] = m.study.scenarios
 
+    wrong_scale =
+      update_in(scenario_input.initial_state.epoch, &Orbital.Foundation.Epoch.convert!(&1, :tai))
+
+    assert {:error, {:invalid_sgp4_element_age_epochs, "vanguard"}} =
+             Runner.run(%{m.study | scenarios: [wrong_scale]}, m.run_opts)
+
     earlier =
       update_in(scenario_input.initial_state.epoch, &Orbital.Foundation.Epoch.shift(&1, -60))
 

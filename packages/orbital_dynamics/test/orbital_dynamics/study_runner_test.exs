@@ -299,6 +299,11 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert lock["earth_orientation"]["dataset"]["sha256"] ==
              Orbital.Artifact.Encoding.sha256_hex(records)
 
+    ref = lock["earth_orientation"]["ref"]
+    findings = result_set.assumptions.reference_data_checks.findings
+    assert Enum.any?(findings, &match?(%{check: :coverage, ref: ^ref, outcome: :pass}, &1))
+    assert Enum.any?(findings, &match?(%{check: :predicted, ref: ^ref, outcome: :pass}, &1))
+
     assert lock["earth_orientation"]["selection"] == %{"column_set" => "bulletin_b"}
 
     assert lock["campaign_environment"]["dataset"]["sha256"] ==

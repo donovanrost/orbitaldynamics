@@ -7,6 +7,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
 
   def assess(study, source, input) do
     with {:ok, %Policy{settings: policy}} <- Policy.parse(input),
+         :ok <- validate_element_epochs(study.scenarios),
          {:ok, spans} <- utc_spans(study.scenarios, source),
          {:ok, eop} <- orientation(source, spans, policy) do
       findings = eop ++ leap(spans, policy) ++ elements(study.scenarios, policy)
@@ -19,11 +20,11 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
           relies_on_predicted:
             Enum.any?(findings, &(&1.check == :predicted and &1.outcome != :pass)),
           leap_table_extrapolated: Enum.any?(findings, &(&1.check == :leap_table_expiry)),
-          warning_count: Enum.count(findings, &(&1.outcome == "warn"))
+          warning_count: Enum.count(findings, &(&1.outcome == :warn))
         }
       }
 
-      if Enum.any?(findings, &(&1.outcome == "fail")),
+      if Enum.any?(findings, &(&1.outcome == :fail)),
         do: {:error, {:reference_data_check_failed, report}},
         else: {:ok, report}
     end
@@ -95,7 +96,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
            ref: ref,
            check: :predicted,
            measurement: counts,
-           outcome: if(predicted, do: config["predicted"], else: :pass)
+           outcome: if(predicted, do: Finding.action(config["predicted"]), else: :pass)
          },
          limited(
            :earth_orientation,
@@ -137,11 +138,30 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
           ref: Dataset.ref(LeapSeconds.dataset()),
           check: :leap_table_expiry,
           measurement: %{expires_at_tai_s: boundary, last_requested_tai_s: stop},
-          outcome: policy["leap_seconds"]["beyond_expiry"]
+          outcome: Finding.action(policy["leap_seconds"]["beyond_expiry"])
         }
       ]
     else
       []
+    end
+  end
+
+  defp validate_element_epochs(scenarios) do
+    case Enum.find(scenarios, fn
+           %{mean_elements: nil} ->
+             false
+
+           %{
+             mean_elements: %{epoch: %Epoch{scale: :utc}},
+             initial_state: %{epoch: %Epoch{scale: :utc}}
+           } ->
+             false
+
+           _ ->
+             true
+         end) do
+      nil -> :ok
+      scenario -> {:error, {:invalid_sgp4_element_age_epochs, scenario.id}}
     end
   end
 
@@ -170,7 +190,8 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
   end
 
   defp limited(kind, ref, check, measurement, value, limit) do
-    outcome = if limit && value > limit["max_days"], do: limit["on_exceed"], else: :pass
+    outcome =
+      if limit && value > limit["max_days"], do: Finding.action(limit["on_exceed"]), else: :pass
 
     %Finding{
       kind: kind,

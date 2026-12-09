@@ -186,7 +186,7 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
 
     assert Enum.any?(
              findings,
-             &match?(%{check: :snapshot_age, outcome: "fail", measurement: 2}, &1)
+             &match?(%{check: :snapshot_age, outcome: :fail, measurement: 2}, &1)
            )
   end
 
@@ -205,7 +205,7 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
     assert checks["summary"]["relies_on_predicted"]
     assert Enum.find(checks["findings"], &(&1["check"] == "predicted"))["measurement"]["ut1"] == 2
 
-    for {action, expected} <- [{"fail", "fail"}, {"allow", "allow"}] do
+    for {action, expected} <- [{"fail", :fail}, {"allow", :allow}] do
       options =
         Keyword.put(opts, :reference_data_policy, %{
           "earth_orientation" => %{"predicted" => action}
@@ -252,7 +252,7 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
                })
              )
 
-    assert [%{check: :leap_table_expiry, outcome: "fail"}] = checks.findings
+    assert [%{check: :leap_table_expiry, outcome: :fail}] = checks.findings
 
     for invalid <- [
           %{"bad" => 1},
