@@ -497,3 +497,74 @@ and 60 seconds were respectively 0.00000158, 0.0150, 1.34 and 25.0 m.
 The full-day generator uses the same pinned Java source and integration
 tolerances on the extended epoch grid. Its output CSV SHA-256 was
 `a63a02a990d3f34aef91285ed1e7333a7b5d4848e1e22e760dcead0cc4c6a759`.
+
+## Decision record — CPU and GPU discovery backends
+
+Use the fused Rust kernel for CPU illumination work when the caller enables the
+native backend. Keep the scalar Elixir evaluator as the reference for numerical
+parity, boundary refinement and evidence. Reserve EXLA for a GPU implementation
+that keeps state, site and margin arrays on the device across multiple stages.
+A resident GPU pipeline still needs an end-to-end benchmark on GPU hardware.
+
+The Rust kernel accepts up to 4,096 packed rows on a dirty CPU scheduler. Each
+row contains the inertial position, unit Sun direction and Earth rotation. Site
+and optical constants can be broadcast or vary by row. The outputs include
+shadow distance in km, elevation clearance in degrees, nominal irradiance,
+specular and incidence geometry, and the quantities used to build the original
+evidence. The coarse screen uses separate conservative bounds around intervals.
+A native row by itself describes one instant.
+
+Build the optional library and run a comparison from the repository root:
+
+```sh
+packages/orbital_reflector/native/illumination/build
+(cd packages/orbital_mission_reference && MIX_ENV=prod mix compile)
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 640 --duration-s 250 --demand-seconds 40
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 640 --duration-s 250 --demand-seconds 40 \
+  --illumination-nif packages/orbital_reflector/native/illumination/target/release/liborbital_illumination
+```
+
+The optional `--combine-workers` switch groups immediately available jobs from
+multiple workers into one NIF call. A six-spacecraft, 2,000-site, 250-second run
+combined 135 batches and used 1,772 native calls. All three evidence digests,
+97 opportunities and 2,259,019 charged evaluations matched the scalar run.
+The original one-margin microbenchmark excluded packing and dispatch. On the
+same six-spacecraft workload, separate runs measured 4.13 s discovery in Elixir
+and 5.01 s with direct Rust calls. These observations support keeping backend
+selection explicit. Obtaining the microbenchmark speedup in mission discovery
+requires removing additional per-sample work in the event and evidence path.
+
+## Shared demand and daily search controls
+
+The fixed-window scheduler credits delivered service up to each site's demand.
+Several spacecraft may serve one site. At most twelve windows are solved
+jointly, including cross-spacecraft contention. Larger problems use per-asset
+routes against a shared ledger. Workers propose routes concurrently, and the
+coordinator replans stale proposals in deterministic spacecraft order. Routes
+over 128 windows or with more than eight repeatedly visited demand-limited
+sites retain four alternatives at each eligible frontier. The physical evaluator
+checks the proposed service slots and the final ledger credits accepted bookings.
+The earliest service slot in each discovered window is the candidate. Rejected
+physical slots can leave demand unmet.
+
+On the 40-second demand profile at 2,000 sites over 250 seconds, measured
+scheduling times including replay were 1.35 s (32 spacecraft), 17.85 s (512)
+and 23.26 s (640), or 42, 35 and 36 ms per spacecraft. The fixture scheduled
+10, 97 and 98 activities respectively. These measurements cover this demand
+distribution and horizon.
+
+With sparse summary discovery, `--time-blocks` writes trajectory anchors in
+64-anchor blocks. When dense blocks exceed the three-million-anchor store
+budget, it persists one seed per block and reconstructs intermediate anchors
+on demand. Each reader caches at most 4 dense blocks or 64 reconstructed blocks.
+Long event searches retain the original epoch grid and tracking lookback and
+release per-scan evidence across certified gaps. The event evaluation limit
+applies to each connected search block. Reported evaluation counts sum all
+blocks. Output-grid and sparse admission limits apply independently.
+
+`--anchor-step-s 30` sets storage spacing independently of integration resolution.
+`--coarse-scan-s 15` through `30` enables outward-rounded visibility,
+Sun, incidence, footprint and irradiance bounds. Discarded intervals cannot
+satisfy the numerical model. Inconclusive intervals retain the original fine
+event search, including its finite-cadence limits. A coarse block cannot be
+shorter than the stored anchor interval.
