@@ -87,7 +87,12 @@ defmodule Orbital.MissionAnalysis.Screening do
         full
       )
 
-  @optional_callbacks projected_selector: 4,
+  @callback certified_interiors(struct(), struct(), term(), struct()) :: [{number(), number()}]
+  def certified_interiors(refinement, asset, session, request),
+    do: call(refinement, :certified_interiors, [refinement, asset, session, request], [])
+
+  @optional_callbacks certified_interiors: 4,
+                      projected_selector: 4,
                       indexed_samples: 6,
                       request_selector: 4,
                       exclusion: 4,

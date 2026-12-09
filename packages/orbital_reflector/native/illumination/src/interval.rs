@@ -206,7 +206,9 @@ impl Block {
             (
                 0.05 * slope * lo - dimension,
                 0.05 * slope * hi - dimension,
-                1e-6,
+                // The event search also requires the ratio margin to clear
+                // its 1e-12 zero tolerance, including for very large beams.
+                1e-6 + slope * hi * 1e-12,
             ),
             (
                 power * cos_lo * el_lo / area(hi) - required,

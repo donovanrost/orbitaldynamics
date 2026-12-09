@@ -10,6 +10,49 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
   end
 
   if System.get_env("ORBITAL_TEST_ILLUMINATION_NIF") do
+    test "native certified interiors preserve window edges and scheduling with fewer evaluations" do
+      alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
+      {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+
+      opts = [
+        include_samples: false,
+        refined_screen: true,
+        discovery_sink: :summary,
+        coarse_scan_s: 30,
+        anchor_step_s: 30,
+        discovery_workers: 2,
+        time_blocks: true,
+        sparse_grid_budget: 100_000_000
+      ]
+
+      dense = Reference.run!(mission, study, opts)
+      fast = Reference.run!(mission, study, Keyword.put(opts, :certified_interiors, true))
+
+      edges = fn report ->
+        Enum.map(
+          report["opportunities"],
+          &Map.take(&1, ~w(id asset_id request_id starts_at_s ends_at_s))
+        )
+      end
+
+      assert edges.(fast) == edges.(dense)
+
+      for key <- ~w(selection_decisions activities) do
+        without_counts = fn report ->
+          Enum.map(report[key], fn row ->
+            elem(pop_in(row, ["opportunity_evidence", "sample_count"]), 1)
+          end)
+        end
+
+        assert without_counts.(fast) == without_counts.(dense)
+      end
+
+      assert fast["remaining_resource_budgets"] == dense["remaining_resource_budgets"]
+
+      assert fast["sparse_discovery"]["opportunity_evaluation_count"] <
+               dense["sparse_discovery"]["opportunity_evaluation_count"]
+    end
+
     test "packed mixed spacecraft and site rows match independent broadcast calls" do
       pack = fn xs -> for x <- xs, into: <<>>, do: <<x::float-64>> end
       a = pack.([6900, 0, 0, 1, 0, 0, 0])

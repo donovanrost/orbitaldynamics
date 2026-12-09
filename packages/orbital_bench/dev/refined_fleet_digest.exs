@@ -1,6 +1,43 @@
 defmodule RefinedFleetDigest do
   @moduledoc false
 
+  # Sample counts describe work actually performed. Keep every other field
+  # of the opportunities, bookings, decisions, requests and resource balances.
+  def plan(report) do
+    tables = ~w(requests opportunities activities selection_decisions remaining_resource_budgets)
+
+    Enum.reduce(tables, :crypto.hash_init(:sha256), fn key, acc ->
+      rows = Map.fetch!(report, key)
+      rows = if is_map(rows), do: Enum.sort(rows), else: rows
+      acc = :crypto.hash_update(acc, :erlang.term_to_binary({key, length(rows)}))
+
+      Enum.reduce(rows, acc, fn row, acc ->
+        row =
+          case key do
+            "opportunities" ->
+              row |> Map.delete("sample_count") |> without_evidence_count("window_evidence")
+
+            k when k in ["activities", "selection_decisions"] ->
+              without_evidence_count(row, "opportunity_evidence")
+
+            _ ->
+              row
+          end
+
+        :crypto.hash_update(acc, :erlang.term_to_binary(row, [:deterministic]))
+      end)
+    end)
+    |> :crypto.hash_final()
+    |> Base.encode16(case: :lower)
+  end
+
+  defp without_evidence_count(row, key) do
+    case row[key] do
+      value when is_map(value) -> Map.put(row, key, Map.delete(value, "sample_count"))
+      _ -> row
+    end
+  end
+
   # Feed exactly the same bytes as term_to_binary(report, [:deterministic]).
   # The top three map levels reach the horizon and resource asset tables.
   # Bound each final binary to a group of at most 16 entries.

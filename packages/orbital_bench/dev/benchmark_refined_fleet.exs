@@ -32,6 +32,7 @@ size = String.to_integer(size_arg)
       profile_memory: :boolean,
       profile_discovery: :boolean,
       interval_shadow: :boolean,
+      certified_interiors: :boolean,
       limb_intervals: :boolean,
       beam_intervals: :boolean,
       beam_outcomes: :boolean,
@@ -134,7 +135,7 @@ controls =
   )
 
 controls =
-  Keyword.merge(controls, Keyword.take(opts, [:anchor_step_s, :coarse_scan_s, :time_blocks]))
+  Keyword.merge(controls, Keyword.take(opts, [:anchor_step_s, :coarse_scan_s, :time_blocks, :certified_interiors]))
 
 controls =
   if demand = opts[:demand_seconds] do
@@ -408,6 +409,14 @@ result =
             report["analyses"],
             &get_in(&1, ["opportunity_evidence", "refined_visibility_bound"])
           ),
+      "certified_interiors" => opts[:certified_interiors] == true,
+      "window_boundaries_sha256" =>
+        report["opportunities"]
+        |> Enum.map(&Map.take(&1, ~w(id asset_id request_id starts_at_s ends_at_s)))
+        |> :erlang.term_to_binary([:deterministic])
+        |> then(&:crypto.hash(:sha256, &1))
+        |> Base.encode16(case: :lower),
+      "plan_except_window_sample_counts_sha256" => RefinedFleetDigest.plan(report),
       "window_schedule_sha256" =>
         Base.encode16(
           :crypto.hash(

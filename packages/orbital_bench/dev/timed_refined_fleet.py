@@ -30,6 +30,7 @@ def main():
     parser.add_argument("--combine-workers", action="store_true")
     parser.add_argument("--profile-discovery", action="store_true")
     parser.add_argument("--interval-shadow", action="store_true")
+    parser.add_argument("--certified-interiors", action="store_true")
     options = parser.parse_args()
     if options.interval_shadow and not options.illumination_nif:
         parser.error("--interval-shadow requires --illumination-nif")
@@ -64,6 +65,8 @@ def main():
         value = getattr(options, name)
         if value is not None:
             command.extend(["--" + name.replace("_", "-"), str(value)])
+    if options.certified_interiors:
+        command.append("--certified-interiors")
     if options.interval_shadow:
         command.append("--interval-shadow")
     if options.profile_discovery:

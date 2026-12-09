@@ -83,7 +83,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             if(site_index?, do: p.requests, else: []),
             Map.get(p, :anchor_tables, %{}),
             controls[:coarse_scan_s],
-            deferred?
+            deferred?,
+            if(controls[:certified_interiors], do: refinement_options[:tracking_lookback_s])
           )
         else
           {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), anchor_step)

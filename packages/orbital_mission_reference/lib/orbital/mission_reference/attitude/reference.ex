@@ -41,6 +41,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :anchor_step_s,
                  :time_blocks,
                  :coarse_scan_s,
+                 :certified_interiors,
                  :verification_sink,
                  :refined_screen,
                  :batch_scan,
@@ -80,6 +81,16 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     if opts[:coarse_scan_s] && not site_index?,
       do: raise(ArgumentError, "coarse_scan_s requires indexed screening")
+
+    unless is_boolean(Keyword.get(opts, :certified_interiors, false)) and
+             (!opts[:certified_interiors] or
+                (opts[:discovery_sink] == :summary and is_integer(opts[:coarse_scan_s]) and
+                   Illumination.Native.available())),
+           do:
+             raise(
+               ArgumentError,
+               "certified_interiors requires native illumination, coarse screening and summary discovery"
+             )
 
     limb? = Keyword.get(opts, :limb_intervals, false)
 
@@ -161,6 +172,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         Keyword.take(opts, [
           :anchor_step_s,
           :coarse_scan_s,
+          :certified_interiors,
           :time_blocks,
           :sparse_grid_budget,
           :discovery_workers

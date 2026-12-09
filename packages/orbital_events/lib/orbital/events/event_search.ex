@@ -19,6 +19,12 @@ defmodule Orbital.Events.EventSearch do
   and window audits include prerequisite unknowns. The caller owns the proof
   that omitted cells are irrelevant. Results and unknowns describe the searched
   cells; gaps never form root brackets.
+
+  With `:certified_interiors`, the caller certifies that every searched
+  function and prerequisite stays known and strictly inside its passing
+  region, outside its zero tolerance, throughout each supplied span.
+  Consecutive grid cells inside a span can share one endpoint pair and one
+  midpoint check. Uncertain edge cells retain the original grid and solver.
   """
   def run(%Source{} = source, functions, opts) do
     previous_context = Context.current()
@@ -34,6 +40,7 @@ defmodule Orbital.Events.EventSearch do
                length(record_ids) == length(Enum.uniq(record_ids)),
              do: raise(ArgumentError, "bounded unique observation function IDs required")
 
+      {interiors, opts} = Keyword.pop(opts, :certified_interiors, [])
       {intervals, opts} = Keyword.pop(opts, :candidate_intervals)
       {check, opts} = Keyword.pop(opts, :sample_check)
       {start, stop, controls} = controls!(source, functions, opts)
@@ -46,6 +53,8 @@ defmodule Orbital.Events.EventSearch do
       Context.open(controls.max_evaluations)
       count = ceil((stop - start) / controls.max_check_step_s)
       {runs, full_grid?} = scan_grid(start, stop, controls.max_check_step_s, count, intervals)
+
+      {runs, certified_gap} = compact_runs(runs, interiors)
 
       runtime = %{
         source: source,
@@ -117,6 +126,11 @@ defmodule Orbital.Events.EventSearch do
         }
 
       report =
+        if certified_gap > 0,
+          do: Map.put(report, "certified_grid_gap_s", certified_gap),
+          else: report
+
+      report =
         if full_grid? do
           report
         else
@@ -146,6 +160,33 @@ defmodule Orbital.Events.EventSearch do
       {:event_search_failed, reason} -> {:error, reason}
     after
       Context.restore(previous_context)
+    end
+  end
+
+  # Keep both grid points adjacent to each certificate boundary. A long cell
+  # only replaces consecutive fine cells wholly inside the same certificate.
+  defp compact_runs(runs, []), do: {runs, 0}
+
+  defp compact_runs(runs, spans) do
+    validate_spans!(spans)
+    Enum.map_reduce(runs, 0, fn times, total -> compact(times, spans, [], total) end)
+  end
+
+  defp compact([], _, rev, total), do: {Enum.reverse(rev), total}
+  defp compact(times, [], rev, total), do: {Enum.reverse(rev, times), total}
+
+  defp compact(times, [{a, b} | rest], rev, total) do
+    {before, times} = Enum.split_while(times, &(&1 < a))
+    {inside, times} = Enum.split_while(times, &(&1 <= b))
+    rev = Enum.reverse(before, rev)
+
+    case inside do
+      [first, _, _ | _] ->
+        last = List.last(inside)
+        compact(times, rest, [last, first | rev], total + (last - first))
+
+      _ ->
+        compact(times, rest, Enum.reverse(inside, rev), total)
     end
   end
 

@@ -64,6 +64,27 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     assert result(empty)["condition_windows"] == []
   end
 
+  test "certified interior cells preserve both crossing brackets and the gap between scan runs" do
+    f =
+      function(
+        "margin",
+        fn state ->
+          t = state.epoch.seconds_since_j2000
+          {:ok, (t - 0.83) * (9.13 - t), nil, %{}}
+        end,
+        condition: :nonnegative
+      )
+
+    opts = [max_check_step_s: 0.25, candidate_intervals: [{0, 4}, {6, 10}]]
+    assert {:ok, reference} = search(f, opts)
+    assert {:ok, fast} = search(f, Keyword.put(opts, :certified_interiors, [{1.1, 8.9}]))
+    assert fast["searched_scan_intervals"] == reference["searched_scan_intervals"]
+    assert result(fast)["events"] == result(reference)["events"]
+    assert result(fast)["condition_windows"] == result(reference)["condition_windows"]
+    assert fast["scan_epoch_count"] < reference["scan_epoch_count"]
+    assert fast["certified_grid_gap_s"] > 0
+  end
+
   test "sparse day grids charge retained cells, including exact touches and a short final cell" do
     f = function("always", fn _ -> {:ok, 1, nil, %{}} end, condition: :nonnegative)
     src = source(fn t -> {:ok, state(t)} end, 0, 86401)

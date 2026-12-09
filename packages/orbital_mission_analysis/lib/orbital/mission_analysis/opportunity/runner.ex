@@ -93,6 +93,17 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
             request
           )
 
+    interiors =
+      if summary?,
+        do:
+          Orbital.MissionAnalysis.Screening.certified_interiors(
+            refinement,
+            asset,
+            session,
+            request
+          ),
+        else: []
+
     run = fn spans ->
       search_intervals(
         request,
@@ -104,7 +115,8 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
         stop,
         include_samples?,
         summary?,
-        spans
+        spans,
+        interiors
       )
     end
 
@@ -217,7 +229,8 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
          stop,
          include_samples?,
          summary?,
-         intervals
+         intervals,
+         interiors
        ) do
     with {:ok, evaluation, functions, lookup, decode, failures} <-
            observations(request.model, session, source, refinement, include_samples?),
@@ -230,6 +243,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
                {evaluation.id,
                 fn f, sample, value -> verify_margin!(f, lookup.(sample, f.id), value) end},
              candidate_intervals: intervals,
+             certified_interiors: interiors,
              starts_at: Epoch.new!(start, request.time_scale),
              ends_at: Epoch.new!(stop, request.time_scale),
              max_check_step_s: policy.max_check_step_s,
@@ -318,7 +332,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
              case Map.fetch(report, "searched_scan_intervals") do
                {:ok, spans} -> Enum.sum(for s <- spans, do: s["ends_at_s"] - s["starts_at_s"])
                :error -> stop - start
-             end,
+             end - (report["certified_grid_gap_s"] || 0),
            "event_search" => report,
            "diagnostic_retention" => retention(samples, include_samples?),
            "requested_window" => %{
