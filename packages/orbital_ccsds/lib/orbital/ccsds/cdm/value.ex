@@ -57,8 +57,12 @@ defmodule Orbital.Ccsds.Cdm.Value do
       end
 
     if v == "1.0" and
-         key in ~w(ORIGINATOR MESSAGE_ID OBJECT_DESIGNATOR CATALOG_NAME INTERNATIONAL_DESIGNATOR) and
-         not Regex.match?(~r/\A[A-Za-z0-9_-]+\z/, text),
+         key in ~w(ORIGINATOR MESSAGE_ID OBJECT_DESIGNATOR CATALOG_NAME) and
+         not Regex.match?(~r/\A[A-Za-z0-9_-]+(?: +[A-Za-z0-9_-]+)*\z/, text),
+       do: ParseError.fail(:invalid_value, line, key)
+
+    if v == "1.0" and key == "INTERNATIONAL_DESIGNATOR" and text != "UNKNOWN" and
+         not Regex.match?(~r/\A[0-9]{4}-[0-9]{3}[A-Z]{1,3}\z/, text),
        do: ParseError.fail(:invalid_value, line, key)
 
     value = if allowed || key == "SCREEN_TYPE", do: String.upcase(text), else: text

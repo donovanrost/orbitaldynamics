@@ -58,7 +58,7 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
         fun.({:comment, text}, acc, line)
 
       "COMMENT" ->
-        Orbital.Ccsds.ParseError.fail(:invalid_line, line, "COMMENT")
+        fun.({:comment, ""}, acc, line)
 
       text ->
         case :binary.split(text, "=") do

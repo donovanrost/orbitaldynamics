@@ -295,6 +295,58 @@ defmodule Orbital.Ccsds.CdmTest do
     assert msg.header.comments == [" preserve  spaces  "]
   end
 
+  test "identifier grammar and empty comments follow the declared edition" do
+    base = CdmExamples.repaired("b1c2-1.kvn")
+
+    for originator <- ["ESA SST", "ESA  SST"] do
+      bytes =
+        base
+        |> String.replace("JSPOC", originator)
+        |> String.replace("CREATION_DATE", "COMMENT\nCOMMENT \nCREATION_DATE")
+
+      assert {:ok, msg} = Cdm.decode(bytes)
+      assert msg.header.originator == originator
+      assert msg.header.comments == ["", ""]
+    end
+
+    for valid <- ["UNKNOWN", "2023-001A", "2023-001AB", "2023-001ABC"] do
+      assert {:ok, _} = Cdm.decode(String.replace(base, "1997-030E", valid))
+    end
+
+    for invalid <- ["1001", "2023-001", "2023-001a", "2023-001ABCD"] do
+      bytes = String.replace(base, "1997-030E", invalid)
+
+      assert {:error,
+              %ParseError{line: 11, keyword: "INTERNATIONAL_DESIGNATOR", reason: :invalid_value}} =
+               Cdm.decode(bytes)
+
+      assert {:ok, _} = Cdm.decode(String.replace(bytes, "= 1.0\n", "= 2.0\n", global: false))
+    end
+  end
+
+  test "KVN reports the first out-of-order field within and across sections" do
+    lines = CdmExamples.repaired("b1c2-2.kvn") |> String.split("\n")
+    tca = Enum.find_index(lines, &String.starts_with?(&1, "TCA "))
+    od = Enum.find_index(lines, &String.starts_with?(&1, "TIME_LASTOB_START "))
+    object = Enum.find_index(lines, &String.starts_with?(&1, "OBJECT "))
+
+    swapped =
+      lines
+      |> List.replace_at(tca, Enum.at(lines, tca + 1))
+      |> List.replace_at(tca + 1, Enum.at(lines, tca))
+
+    cases = [
+      {swapped, tca + 2, "TCA"},
+      {List.insert_at(lines, od, "X = 1 [km]"), od + 2, "TIME_LASTOB_START"},
+      {List.insert_at(lines, object + 1, "MISS_DISTANCE = 1 [m]"), object + 2, "MISS_DISTANCE"}
+    ]
+
+    for {mutated, line, key} <- cases do
+      assert {:error, %ParseError{line: ^line, keyword: ^key, reason: :unexpected_order}} =
+               Cdm.decode(Enum.join(mutated, "\n"))
+    end
+  end
+
   test "both XML profiles participate in mixed NDM collections and retain wrapper comments" do
     [one, two] =
       for name <- ~w(b1c2-4.xml p11-4.xml),

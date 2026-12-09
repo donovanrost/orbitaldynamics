@@ -25,7 +25,8 @@ defmodule Orbital.Ccsds.Cdm do
   @moduledoc """
   Conjunction Data Message reader for CCSDS 508.0-B-1 (TC2) and the pinned
   508.0-P-1.1 draft. Keyword maps retain CCSDS names and table units.
-  `objects` is the ordered pair {OBJECT1, OBJECT2}.
+  `objects` is the ordered pair {OBJECT1, OBJECT2}. COLLISION_PROBABILITY is
+  a float, or an ordered tuple when the draft message supplies COLLISION_PERCENTILE.
   """
   alias Orbital.Ccsds.{Epoch, Frame, ParseError}
   alias Orbital.Ccsds.Cdm.{Kvn, Xml, Covariance}
