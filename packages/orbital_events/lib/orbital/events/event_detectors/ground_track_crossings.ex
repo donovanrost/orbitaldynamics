@@ -1291,7 +1291,10 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   defp rotation_assumptions(:inertial, _rotation, _before, _after_sample), do: %{}
 
   defp rotation_assumptions(:body_fixed, %Timeline{} = timeline, _, _),
-    do: %{earth_orientation: Timeline.describe(timeline), earth_rotation_model: :iau_2006_2000a_cio}
+    do: %{
+      earth_orientation: Timeline.describe(timeline),
+      earth_rotation_model: :iau_2006_2000a_cio
+    }
 
   defp rotation_assumptions(
          :body_fixed,
