@@ -88,3 +88,13 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 tools/gate orbital_artifact
 cd packages/orbital_artifact && mix test
 ```
+
+## Reference dataset descriptors
+
+`Orbital.Artifact.Dataset.from_map/1` validates a JSON descriptor with a kind,
+lowercase SHA-256 digest, byte count, source and provenance object. A producer
+version label is optional. `to_map/1` returns the wire representation and
+`ref/1` returns the content reference, for example `iers.leap_seconds@sha256:<digest>`.
+The digest covers the exact file bytes. For collections, `collection!/2` takes
+metadata and named byte strings. It hashes a sorted GNU checksum manifest and
+records the size and digest of each member.

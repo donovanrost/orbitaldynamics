@@ -418,6 +418,30 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   def provenance(_dataset),
     do: {:error, {:invalid_campaign_environment_dataset, :invalid_container}}
 
+  @doc "Describe the exact admitted campaign table and the sources from which it was derived."
+  def dataset_descriptor(%Dataset{} = dataset) do
+    with :ok <- validate_dataset(dataset) do
+      {:ok,
+       Orbital.Artifact.Dataset.new!(%{
+         "kind" => "campaign.environment_table",
+         "sha256" => dataset.content_verification["actual_sha256"],
+         "byte_count" => dataset.content_verification["byte_count"],
+         "source" => dataset.table_id,
+         "version" => dataset.dataset_revision,
+         "provenance" => %{
+           "derived_from" =>
+             Enum.map(
+               dataset.sources,
+               &Map.take(
+                 &1,
+                 ~w(authority product_id source_revision source_url response_sha256 extracted_payload_sha256 retrieved_at)
+               )
+             )
+         }
+       })}
+    end
+  end
+
   defp dataset_provenance(dataset) do
     %{
       "provider_id" => dataset.provider_id,

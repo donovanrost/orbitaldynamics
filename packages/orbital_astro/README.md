@@ -117,3 +117,8 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 tools/gate orbital_astro
 cd packages/orbital_astro && mix test
 ```
+
+An Earth-orientation `Series` carries the dataset descriptor for the exact
+finals2000A bytes its parser consumed. Campaign orientation identifies the
+archived records used to build its timeline. The campaign table descriptor
+also names the upstream sources and their response hashes.

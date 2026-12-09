@@ -8,15 +8,19 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   alias Orbital.Foundation.{Epoch, LeapSeconds}
   @day 86_400
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [:dataset]
 
   def from_file(path, identity, opts \\ []) do
-    with {:ok, %{bytes: bytes}} <-
+    with {:ok, %{bytes: bytes, evidence: evidence}} <-
            InputIntegrity.verify_file(path, identity, consumer: "earth_orientation"),
-         do: parse(bytes, opts)
+         do: parse_snapshot(bytes, opts, evidence["actual_sha256"])
   end
 
   def parse(bytes, opts \\ []) when is_binary(bytes) and is_list(opts) do
+    parse_snapshot(bytes, opts, Orbital.Artifact.Encoding.sha256_hex(bytes))
+  end
+
+  defp parse_snapshot(bytes, opts, sha256) do
     set = Keyword.get(opts, :column_set, :bulletin_a)
     retrieved = Keyword.get(opts, :retrieved_on)
 
@@ -44,7 +48,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       provenance = %{
         format: :finals2000a,
         column_set: set,
-        sha256: Base.encode16(:crypto.hash(:sha256, bytes), case: :lower),
+        sha256: sha256,
         retrieved_on: retrieved,
         coverage_mjd: [first, last],
         groups: groups,
@@ -60,6 +64,21 @@ defmodule Orbital.Astro.EarthOrientation.Series do
        %__MODULE__{
          first_mjd: first,
          last_mjd: last,
+         dataset:
+           Orbital.Artifact.Dataset.new!(%{
+             "kind" => "iers.eop.finals2000a",
+             "sha256" => sha256,
+             "byte_count" => byte_size(bytes),
+             "source" => "IERS finals2000A",
+             "provenance" =>
+               Map.reject(
+                 %{
+                   "coverage_mjd" => [first, last],
+                   "retrieved_on" => retrieved && Date.to_iso8601(retrieved)
+                 },
+                 fn {_, v} -> is_nil(v) end
+               )
+           }),
          columns: List.to_tuple(columns),
          provenance: provenance
        }}
