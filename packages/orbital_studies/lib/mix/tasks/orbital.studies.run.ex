@@ -325,13 +325,30 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
 
   defp verify_recorded_datasets!(artifact, manifest) do
     with {:ok, expected} <- Orbital.Studies.DatasetLock.from_result(artifact),
-         {:ok, actual} <- StudyRunner.bound_datasets(manifest.study, manifest.run_opts),
-         :ok <- Orbital.Studies.DatasetLock.verify(expected, actual) do
+         {:ok, study} <- reuse_study(artifact, manifest.study),
+         {:ok, checks} <- StudyRunner.verify_reference_inputs(study, manifest.run_opts, expected),
+         true <-
+           artifact["assumptions"]["reference_data_checks"] ==
+             StudyResultArtifact.encode_value(checks) do
       artifact
     else
+      false -> Mix.raise("cannot reuse study result: reference-data checks differ or are missing")
       {:error, reason} -> Mix.raise("cannot reuse study result: " <> dataset_error(reason))
     end
   end
+
+  defp reuse_study(%{"assumptions" => %{"retry" => %{"scenario_indexes" => indexes}}}, study) do
+    scenarios = List.to_tuple(study.scenarios)
+
+    if is_list(indexes) and indexes != [] and indexes == Enum.sort(Enum.uniq(indexes)) and
+         Enum.all?(indexes, &(is_integer(&1) and &1 >= 0 and &1 < tuple_size(scenarios))) do
+      {:ok, %{study | scenarios: Enum.map(indexes, &elem(scenarios, &1))}}
+    else
+      {:error, :invalid_retry_scenario_indexes}
+    end
+  end
+
+  defp reuse_study(_, study), do: {:ok, study}
 
   defp dataset_error(:no_dataset_lock_recorded),
     do: "no dataset lock recorded. Start a fresh study run to record the current inputs."

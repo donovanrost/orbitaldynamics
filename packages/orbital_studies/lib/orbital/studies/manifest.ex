@@ -135,6 +135,8 @@ defmodule Orbital.Studies.Manifest do
 
   defp build(%{} = source, base) do
     with :ok <- validate_schema_version(source),
+         {:ok, policy} <-
+           Orbital.Astro.ReferenceData.Policy.parse(Map.get(source, "reference_data_policy", %{})),
          {:ok, lock_opts} <- dataset_options(Map.fetch(source, "datasets")),
          {:ok, eop_opts} <-
            Orbital.Studies.Manifest.EarthOrientationInput.parse(source["earth_orientation"], base),
@@ -183,7 +185,7 @@ defmodule Orbital.Studies.Manifest do
           targets: targets,
           ground_track_crossings: ground_track_crossings,
           sun_direction: sun_direction
-        ] ++ eop_opts ++ lock_opts ++ run_options
+        ] ++ [reference_data_policy: policy.settings] ++ eop_opts ++ lock_opts ++ run_options
 
       {:ok,
        %__MODULE__{

@@ -1,6 +1,5 @@
 defmodule Orbital.Studies.Manifest.EarthOrientationInput do
   @moduledoc false
-  alias Orbital.Astro.EarthOrientation.Series
 
   def parse(nil, _), do: {:ok, []}
 
@@ -8,7 +7,7 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
       when is_binary(path) and byte_size(path) > 0 do
     with true <-
            Map.keys(input) --
-             ~w(path sha256 format column_set predicted retrieved_on as_of max_age_days) ==
+             ~w(path sha256 format column_set retrieved_on) ==
              [],
          {:ok, format} <-
            select(
@@ -18,22 +17,13 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
              "finals2000a"
            ),
          {:ok, set} <- columns(input, format),
-         {:ok, predicted} <-
-           select(input, "predicted", %{"allow" => :allow, "reject" => :reject}, "allow"),
          {:ok, retrieved} <- date(input["retrieved_on"]),
-         {:ok, as_of} <- date(input["as_of"]),
          {:ok, s} <-
            load(format, Path.expand(path, base), %{"sha256" => sha},
              column_set: set,
              retrieved_on: retrieved
-           ),
-         :ok <- age(s, as_of, input["max_age_days"]) do
-      age_policy =
-        if input["max_age_days"] == nil,
-          do: [],
-          else: [max_age_days: input["max_age_days"], as_of: as_of]
-
-      {:ok, [earth_orientation: s, predicted: predicted] ++ age_policy}
+           ) do
+      {:ok, [earth_orientation: s]}
     else
       false -> {:error, {:invalid_field, "earth_orientation"}}
       error -> error
@@ -76,6 +66,4 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
   defp date(nil), do: {:ok, nil}
   defp date(value) when is_binary(value), do: Date.from_iso8601(value)
   defp date(_), do: {:error, :invalid_eop_date}
-  defp age(_, _, nil), do: :ok
-  defp age(s, as_of, limit), do: Series.check_age(s, as_of, limit)
 end

@@ -13,10 +13,7 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
     source = %{
       "path" => "eop.txt",
       "sha256" => sha,
-      "retrieved_on" => "2026-12-01",
-      "as_of" => "2026-12-03",
-      "max_age_days" => 2,
-      "predicted" => "reject"
+      "retrieved_on" => "2026-12-01"
     }
 
     manifest = %{
@@ -33,6 +30,13 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
         }
       ],
       "ground_stations" => [%{"id" => "equator", "latitude_deg" => 0, "longitude_deg" => 0}],
+      "reference_data_policy" => %{
+        "as_of" => "2026-12-03",
+        "earth_orientation" => %{
+          "predicted" => "fail",
+          "snapshot_age" => %{"max_days" => 2, "on_exceed" => "fail"}
+        }
+      },
       "earth_orientation" => source
     }
 
@@ -43,7 +47,10 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
     assert result.errors == []
     evidence = ResultArtifact.build(result).assumptions["earth_orientation"]
     assert evidence["sha256"] == sha
-    assert evidence["predicted"] == "reject"
+
+    assert result.assumptions.reference_data_checks.policy["earth_orientation"]["predicted"] ==
+             "fail"
+
     assert evidence["column_set"] == "bulletin_a"
     assert evidence["bracket_node_status_counts"]["ut1"] == %{"observed" => 2}
 
@@ -60,7 +67,8 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
 
     File.write!(path, :json.encode(locked))
     assert {:ok, moved} = Manifest.from_file(path)
-    assert {:ok, _} = Runner.run(moved.study, moved.run_opts)
+    assert {:ok, replay} = Runner.run(moved.study, moved.run_opts)
+    assert replay.assumptions.reference_data_checks == result.assumptions.reference_data_checks
 
     c04 = File.read!("../orbital_astro/test/fixtures/earth_orientation/c04.txt")
     File.write!(Path.join(dir, "c04.txt"), c04)
@@ -135,6 +143,17 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
                Keyword.put(m.run_opts, :checkpoint, %{path: checkpoint, mode: :create})
              )
 
+    equivalent_run = Keyword.put(m.run_opts, :checkpoint, %{path: checkpoint, mode: :resume})
+
+    changed_policy =
+      put_in(m.run_opts[:reference_data_policy], ["earth_orientation", "predicted"], "allow")
+
+    assert {:error, {:checkpoint_identity_mismatch, "run_options", _, _}} =
+             Runner.run(
+               m.study,
+               Keyword.put(equivalent_run, :reference_data_policy, changed_policy)
+             )
+
     {:ok, changed} =
       Orbital.Astro.EarthOrientation.Series.parse(records <> "\n", retrieved_on: ~D[2026-12-01])
 
@@ -149,8 +168,117 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
                Keyword.put(changed_opts, :checkpoint, %{path: checkpoint, mode: :resume})
              )
 
-    File.write!(path, :json.encode(put_in(manifest, ["earth_orientation", "max_age_days"], 1)))
-    assert {:error, {:stale_earth_orientation, 2}} = Manifest.from_file(path)
+    File.write!(
+      path,
+      :json.encode(
+        put_in(
+          manifest,
+          ["reference_data_policy", "earth_orientation", "snapshot_age", "max_days"],
+          1
+        )
+      )
+    )
+
+    assert {:ok, stale} = Manifest.from_file(path)
+
+    assert {:error, {:reference_data_check_failed, %{findings: findings}}} =
+             Runner.run(stale.study, stale.run_opts)
+
+    assert Enum.any?(
+             findings,
+             &match?(%{check: :snapshot_age, outcome: "fail", measurement: 2}, &1)
+           )
+  end
+
+  test "records the forecast inputs actually used and enforces strict lead limits" do
+    alias Orbital.Astro.EarthOrientation.Series
+
+    {:ok, s} =
+      Series.parse(File.read!("../orbital_astro/test/fixtures/earth_orientation/prediction.txt"))
+
+    epoch = (61378 - 51544.5) * 86400
+    {:ok, m} = manifest_at(epoch, :utc, 21600)
+    opts = Keyword.put(m.run_opts, :earth_orientation, s)
+    assert {:ok, result} = Runner.run(m.study, opts)
+    checks = ResultArtifact.build(result).assumptions["reference_data_checks"]
+    assert checks["summary"]["warning_count"] == 1
+    assert checks["summary"]["relies_on_predicted"]
+    assert Enum.find(checks["findings"], &(&1["check"] == "predicted"))["measurement"]["ut1"] == 2
+
+    for {action, expected} <- [{"fail", "fail"}, {"allow", "allow"}] do
+      options =
+        Keyword.put(opts, :reference_data_policy, %{
+          "earth_orientation" => %{"predicted" => action}
+        })
+
+      checks =
+        case Runner.run(m.study, options) do
+          {:ok, result} -> result.assumptions.reference_data_checks
+          {:error, {:reference_data_check_failed, checks}} -> checks
+        end
+
+      assert Enum.any?(checks.findings, &(&1.check == :predicted and &1.outcome == expected))
+      assert checks.summary.relies_on_predicted
+    end
+
+    for {limit, expected} <- [{9.25, :ok}, {9.24999, :error}] do
+      p = %{
+        "earth_orientation" => %{
+          "prediction_lead" => %{"max_days" => limit, "on_exceed" => "fail"}
+        }
+      }
+
+      assert elem(Runner.run(m.study, Keyword.put(opts, :reference_data_policy, p)), 0) ==
+               expected
+    end
+  end
+
+  test "UTC expiry uses the exact instant and nominal dynamical studies skip the check" do
+    expiry = Orbital.Foundation.LeapSeconds.provenance().expires_at_utc_s
+
+    for {scale, duration, expired} <- [{:utc, 9, false}, {:utc, 10, true}, {:tdb, 10, false}] do
+      {:ok, m} = manifest_at(expiry - 10, scale, duration)
+      assert {:ok, result} = Runner.run(m.study, m.run_opts)
+      assert result.assumptions.reference_data_checks.summary.leap_table_extrapolated == expired
+    end
+
+    {:ok, m} = manifest_at(expiry, :utc, 1)
+
+    assert {:error, {:reference_data_check_failed, checks}} =
+             Runner.run(
+               m.study,
+               Keyword.put(m.run_opts, :reference_data_policy, %{
+                 "leap_seconds" => %{"beyond_expiry" => "fail"}
+               })
+             )
+
+    assert [%{check: :leap_table_expiry, outcome: "fail"}] = checks.findings
+
+    for invalid <- [
+          %{"bad" => 1},
+          %{"earth_orientation" => %{"predicted" => "reject"}},
+          %{"sgp4_elements" => %{"element_age" => %{"max_days" => -1, "on_exceed" => "warn"}}}
+        ] do
+      assert {:error, {:invalid_field, _}} =
+               Runner.run(m.study, Keyword.put(m.run_opts, :reference_data_policy, invalid))
+    end
+  end
+
+  defp manifest_at(epoch, scale, duration) do
+    Manifest.from_map(%{
+      "schema_version" => 1,
+      "study_id" => "coverage",
+      "outputs" => ["trajectories"],
+      "scenarios" => [
+        %{
+          "generator" => "circular_leo",
+          "count" => 1,
+          "duration_s" => duration,
+          "output_step_s" => duration,
+          "epoch" => %{"seconds_since_j2000" => epoch, "scale" => to_string(scale)}
+        }
+      ]
+    })
   end
 
   test "distributed workers must supply the coordinator's compiled baseline" do

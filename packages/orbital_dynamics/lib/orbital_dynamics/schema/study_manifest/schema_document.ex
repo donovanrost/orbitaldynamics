@@ -102,6 +102,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
           "task_supervisor_nodes" => array_property(string_property())
         }),
       "datasets" => Orbital.Studies.DatasetLock.schema(:expected),
+      "reference_data_policy" => Orbital.Astro.ReferenceData.Policy.schema(),
       "earth_orientation" =>
         object_property(
           %{
@@ -109,10 +110,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
             "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
             "format" => enum_property(~w(finals2000a eop_c04)),
             "column_set" => enum_property(~w(bulletin_a bulletin_b c04)),
-            "predicted" => enum_property(~w(allow reject)),
-            "retrieved_on" => %{"type" => "string", "format" => "date"},
-            "as_of" => %{"type" => "string", "format" => "date"},
-            "max_age_days" => %{"type" => "integer", "minimum" => 0}
+            "retrieved_on" => %{"type" => "string", "format" => "date"}
           },
           ["path", "sha256"]
         ),

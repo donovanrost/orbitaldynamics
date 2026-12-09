@@ -51,3 +51,43 @@ dataset reference. A changed role set, content reference or selection stops the 
 before propagation. Local checkpoints bind a digest of those same fields.
 CLI resume and failed-scenario retry verify the recorded lock before reusing output.
 Older results remain readable. Verified replay requires a recorded lock.
+
+## Reference-data quality
+
+A study evaluates reference inputs before propagation and checkpoint reuse. The
+result records the effective policy, requested TAI intervals (seconds since
+J2000), measurements and dispositions in `assumptions.reference_data_checks`.
+Warnings are available in that section even when propagation succeeds.
+Pass a JSON-shaped map as the runner's `:reference_data_policy` option or set
+the same top-level field in a manifest.
+
+```json
+{
+  "reference_data_policy": {
+    "as_of": "2026-12-09",
+    "earth_orientation": {
+      "predicted": "warn",
+      "prediction_lead": {"max_days": 7, "on_exceed": "fail"},
+      "snapshot_age": {"max_days": 30, "on_exceed": "warn"}
+    },
+    "leap_seconds": {"beyond_expiry": "warn"},
+    "sgp4_elements": {"element_age": {"max_days": 3, "on_exceed": "warn"}}
+  }
+}
+```
+
+Predicted EOP and leap-table expiry default to `warn` and accept `allow` or
+`fail`. Outside EOP coverage, the runner returns the provider's coverage
+error. Forecast lead counts days since the start of each quantity's predicted
+run, including zero lead when interpolation first uses a future predicted
+node. Counts cover the union of scenario intervals and include UT1 nodes used
+to derive LOD. Direct EOP queries with `:reject` additionally require observed
+celestial-pole offsets. The orientation metadata's `beyond_leap_table_expiry`
+describes the EOP file end. The run's leap finding uses the actual UTC-consuming
+intervals, including the exact expiry instant.
+
+Age limits are optional and trigger only above the specified number of days.
+Snapshot age uses the declared analysis date and the snapshot's retrieval date.
+SGP4 reports signed offsets from each element epoch in nominal 86400-second
+UTC days and checks the largest absolute offset. Resume verifies the recorded
+checks against the inputs supplied for reuse.

@@ -65,6 +65,7 @@ defmodule Orbital.Studies.Runner do
     backend_selection_policy = backend_selection_policy(study.propagator, batch_propagation?)
 
     with {:ok, campaign_environment, source, datasets} <- prepare_datasets(study, opts),
+         {:ok, checks} <- reference_checks(study, source, opts),
          {:ok, orientation} <- prepare_orientation(study, source, opts),
          {:ok, ground_track_crossings} <-
            effective_ground_track_crossings(
@@ -119,6 +120,7 @@ defmodule Orbital.Studies.Runner do
             checkpoint_identity_inputs:
               checkpoint_identity_inputs(study, opts,
                 datasets: datasets,
+                reference_data_policy: checks.policy,
                 central_body: central_body,
                 ground_stations: ground_stations,
                 targets: targets,
@@ -178,6 +180,8 @@ defmodule Orbital.Studies.Runner do
             retry_plan,
             checkpoint_provenance
           )
+
+        assumptions = Map.put(assumptions, :reference_data_checks, checks)
 
         assumptions =
           if physical_orientation?(study.outputs, declared_ground_track_crossings) do
@@ -304,7 +308,8 @@ defmodule Orbital.Studies.Runner do
     targets = Keyword.get(opts, :targets, [])
     declared_ground_track_crossings = Keyword.get(opts, :ground_track_crossings, [])
 
-    with {:ok, campaign_environment, _orientation, _datasets} <- prepare_datasets(study, opts),
+    with {:ok, campaign_environment, source, _datasets} <- prepare_datasets(study, opts),
+         {:ok, _checks} <- reference_checks(study, source, opts),
          {:ok, ground_track_crossings} <-
            effective_ground_track_crossings(
              declared_ground_track_crossings,
@@ -323,6 +328,22 @@ defmodule Orbital.Studies.Runner do
   @doc "Resolve the datasets a study binds and check its optional expected lock."
   def bound_datasets(study, opts) do
     with {:ok, _campaign, _orientation, lock} <- prepare_datasets(study, opts), do: {:ok, lock}
+  end
+
+  @doc "Verify a recorded dataset lock and reevaluate the study's reference-data policy before reuse."
+  def verify_reference_inputs(study, opts, expected) do
+    with {:ok, _campaign, source, lock} <- prepare_datasets(study, opts),
+         :ok <- DatasetLock.verify(expected, lock),
+         {:ok, checks} <- reference_checks(study, source, opts),
+         do: {:ok, checks}
+  end
+
+  defp reference_checks(study, source, opts) do
+    __MODULE__.ReferenceDataChecks.assess(
+      study,
+      source,
+      Keyword.get(opts, :reference_data_policy, %{})
+    )
   end
 
   defp prepare_datasets(study, opts) do
@@ -1721,6 +1742,7 @@ defmodule Orbital.Studies.Runner do
         implementation_sha256: module_implementation_sha256(study.propagator)
       },
       run_options: %{
+        reference_data_policy: Keyword.fetch!(run_data, :reference_data_policy),
         central_body: Keyword.fetch!(run_data, :central_body),
         ground_stations: Keyword.fetch!(run_data, :ground_stations),
         targets: Keyword.fetch!(run_data, :targets),

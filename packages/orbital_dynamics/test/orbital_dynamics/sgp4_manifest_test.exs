@@ -27,6 +27,32 @@ defmodule OrbitalDynamics.Sgp4ManifestTest do
     assert result.errors == []
     assert length(result.trajectory_results) == 1
 
+    checks = result.assumptions.reference_data_checks
+    assert [%{check: :element_age, ref: "vanguard", measurement: age}] = checks.findings
+    assert age.min_days == 0 and age.max_days == 90 / 86400
+    assert age.catalog_number == 5
+
+    for {max_days, expected} <- [{90 / 86400, :ok}, {89 / 86400, :error}] do
+      policy = %{
+        "sgp4_elements" => %{"element_age" => %{"max_days" => max_days, "on_exceed" => "fail"}}
+      }
+
+      assert elem(Runner.run(m.study, Keyword.put(m.run_opts, :reference_data_policy, policy)), 0) ==
+               expected
+    end
+
+    [scenario_input] = m.study.scenarios
+
+    earlier =
+      update_in(scenario_input.initial_state.epoch, &Orbital.Foundation.Epoch.shift(&1, -60))
+
+    assert {:ok, back} =
+             Runner.ReferenceDataChecks.assess(%{m.study | scenarios: [earlier]}, :nominal, %{})
+
+    assert [%{measurement: %{min_days: before_epoch, max_days: after_epoch}}] = back.findings
+    assert before_epoch == -60 / 86400
+    assert_in_delta after_epoch, 30 / 86400, 1.0e-12
+
     assert {:error, {:ambiguous_field, "tle"}} =
              Manifest.from_map(%{
                input
