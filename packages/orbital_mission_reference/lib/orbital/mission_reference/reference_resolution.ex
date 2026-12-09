@@ -38,6 +38,18 @@ defmodule Orbital.MissionReference.ReferenceResolution do
           "anchor_step_s"
         )
 
+      # Reject a known output-grid overflow before generating any trajectories.
+      if screen? and is_list(config["assets"]) and is_number(config["duration_s"]) do
+        count = length(config["assets"]) * (ceil(config["duration_s"] / step) + 1)
+
+        if count > 3_000_000,
+          do:
+            raise(
+              ArgumentError,
+              "refined fleet exceeds 3000000 output states (requires #{count})"
+            )
+      end
+
       anchor_config = %{config | "sample_step_s" => anchor_step, "max_step_s" => h}
 
       p =
@@ -55,9 +67,6 @@ defmodule Orbital.MissionReference.ReferenceResolution do
           true ->
             ReferenceMission.prepare!(anchor_config)
         end
-
-      if screen? and length(p.assets) * (ceil(config["duration_s"] / step) + 1) > 3_000_000,
-        do: raise(ArgumentError, "refined fleet exceeds 3000000 output states")
 
       {state_at, screen, limb_lookup, subset} =
         if screen? do
