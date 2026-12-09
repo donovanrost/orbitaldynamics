@@ -380,6 +380,8 @@ result =
         Enum.frequencies_by(report["attitude_planning"]["horizon_coverage"]["assets"], fn {_, row} ->
           row["status"]
         end),
+      "fine_scanned_pair_s" => get_in(report, ["sparse_discovery", "fine_scanned_pair_s"]) || :null,
+      "window_pair_s" => Enum.sum(for w <- report["opportunities"], do: w["ends_at_s"] - w["starts_at_s"]),
       "opportunities" => summary["opportunity_count"],
       "scheduled" => summary["scheduled_count"],
       "screened_pairs" =>

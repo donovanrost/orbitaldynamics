@@ -80,7 +80,14 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         )
       end)
 
-    initial = %{opportunities: [], sessions: %{}, counts: %{}, reasons: %{}, evaluations: 0}
+    initial = %{
+      opportunities: [],
+      sessions: %{},
+      counts: %{},
+      reasons: %{},
+      evaluations: 0,
+      scanned_s: 0.0
+    }
 
     request_count = length(requests)
 
@@ -108,6 +115,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         excluded = Map.new(requests, &{&1.id, n - Map.get(acc.counts, &1.id, 0)})
 
         summary = %{
+          "fine_scanned_pair_s" => acc.scanned_s,
           "evaluated_pairs" => Enum.sum(Map.values(acc.counts)),
           "indexed_exclusions" => Enum.sum(Map.values(excluded)),
           "excluded_by_request" => excluded,
@@ -148,6 +156,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       |> Map.take(~w(asset_id request_id opportunities status))
       |> Map.put("opportunity_evidence", %{
         "total_evaluation_count" => evidence["total_evaluation_count"] || 0,
+        "fine_scanned_s" => evidence["fine_scanned_s"] || 0,
         "windows" => rejected
       })
 
@@ -204,6 +213,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
           ),
         counts: Map.update(acc.counts, id, 1, &(&1 + 1)),
         reasons: Map.update(acc.reasons, id, reasons, &MapSet.union(&1, reasons)),
+        scanned_s: acc.scanned_s + (get_in(row, ["opportunity_evidence", "fine_scanned_s"]) || 0),
         evaluations:
           acc.evaluations + (get_in(row, ["opportunity_evidence", "total_evaluation_count"]) || 0),
         sessions: retained

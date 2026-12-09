@@ -148,6 +148,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
       feasible: 0,
       failures: %{},
       count: 0,
+      scanned_s: 0.0,
       unknown: false
     }
 
@@ -162,6 +163,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
               acc
               | windows: [windows | acc.windows],
                 checked: [evidence["windows"] | acc.checked],
+                scanned_s: acc.scanned_s + evidence["fine_scanned_s"],
                 count: acc.count + evidence["total_evaluation_count"],
                 evaluated: acc.evaluated + length(samples),
                 feasible: acc.feasible + Enum.count(samples, & &1["feasible"]),
@@ -191,6 +193,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
            "status" => status,
            "windows" => acc.checked |> Enum.reverse() |> List.flatten(),
            "block_count" => length(groups),
+           "fine_scanned_s" => acc.scanned_s,
            "total_evaluation_count" => acc.count,
            "block_sample_counts" => %{
              "evaluated" => acc.evaluated,
@@ -311,6 +314,11 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
                do: "partial_under_search_policy",
                else: report["status"]
              ),
+           "fine_scanned_s" =>
+             case Map.fetch(report, "searched_scan_intervals") do
+               {:ok, spans} -> Enum.sum(for s <- spans, do: s["ends_at_s"] - s["starts_at_s"])
+               :error -> stop - start
+             end,
            "event_search" => report,
            "diagnostic_retention" => retention(samples, include_samples?),
            "requested_window" => %{
