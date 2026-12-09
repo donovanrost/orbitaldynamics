@@ -40,7 +40,7 @@ defmodule Orbital.MissionAnalysis.Request do
     duration = Arguments.positive!(Keyword.fetch!(opts, :duration_s), "duration_s")
     scale = Keyword.fetch!(opts, :time_scale)
 
-    if scale not in [:tdb, :tai, :utc],
+    if not Orbital.MissionAnalysis.Support.supported_time_scale?(scale),
       do: raise(ArgumentError, "explicit epoch time scale required")
 
     if stop <= start or duration > stop - start,

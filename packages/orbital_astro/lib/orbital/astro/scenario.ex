@@ -10,6 +10,9 @@ defmodule Orbital.Astro.Scenario do
 
   alias Orbital.Foundation.Maneuver.ImpulsiveBurn
 
+  @propagation_scales [:tdb, :tai, :utc]
+  def supported_time_scales, do: @propagation_scales
+
   @enforce_keys [:id, :spacecraft, :initial_state, :duration_s, :output_step_s, :central_body]
   defstruct [
     :id,
@@ -58,6 +61,9 @@ defmodule Orbital.Astro.Scenario do
 
       not Frame.compatible_with_central_body?(initial_state.frame, central_body) ->
         raise ArgumentError, "initial_state frame center must match central_body"
+
+      initial_state.epoch.scale not in @propagation_scales ->
+        raise ArgumentError, "unsupported scenario time scale"
 
       not is_map(metadata) ->
         raise ArgumentError, "metadata must be a map"

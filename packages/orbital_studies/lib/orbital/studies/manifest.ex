@@ -84,6 +84,11 @@ defmodule Orbital.Studies.Manifest do
   @search_objectives Report.supported_objectives()
 
   @enforce_keys [:study, :run_opts, :central_body, :ground_stations, :targets, :source]
+  @scenario_scale_labels Enum.map(
+                           Orbital.Astro.Scenario.supported_time_scales(),
+                           &Atom.to_string/1
+                         )
+
   defstruct [:study, :run_opts, :central_body, :ground_stations, :targets, :source]
 
   @type t :: %__MODULE__{
@@ -909,7 +914,7 @@ defmodule Orbital.Studies.Manifest do
   defp epoch(source) do
     with {:ok, epoch} <- required_map(source, "epoch"),
          {:ok, seconds_since_j2000} <- required_number(epoch, "seconds_since_j2000"),
-         {:ok, scale} <- optional_atom(epoch, "scale", :tdb, ["tdb", "tai", "utc"]) do
+         {:ok, scale} <- optional_atom(epoch, "scale", :tdb, @scenario_scale_labels) do
       {:ok, Epoch.new!(seconds_since_j2000, scale)}
     end
   end

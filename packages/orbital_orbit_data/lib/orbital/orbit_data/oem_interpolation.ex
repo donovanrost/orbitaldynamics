@@ -8,7 +8,8 @@ defmodule Orbital.OrbitData.OemInterpolation do
   @method "cubic_hermite_position_velocity"
   @method_version "1"
   @supported_frames ~w(EME2000 J2000 ICRF)
-  @supported_time_scales ~w(utc tai tdb)
+  @interpolation_scales [:utc, :tai, :tdb]
+  @supported_time_scales Enum.map(@interpolation_scales, &Atom.to_string/1)
   @assumptions [
     "OEM samples are Cartesian kilometers and kilometers per second",
     "endpoint velocities are position derivatives in the declared frame",
@@ -136,7 +137,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
   end
 
   defp normalize_strategy_epoch(seconds, scale)
-       when is_number(seconds) and scale in [:utc, :tai, :tdb] do
+       when is_number(seconds) and scale in @interpolation_scales do
     normalize_strategy_epoch(seconds, Atom.to_string(scale))
   end
 

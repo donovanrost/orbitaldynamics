@@ -98,7 +98,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
                 1.0e12
               )
 
-              unless epoch.scale in [:utc, :tai, :tdb],
+              unless Orbital.MissionAnalysis.Support.supported_time_scale?(epoch.scale),
                 do: raise(ArgumentError, "explicit initial attitude time scale required")
 
               %{

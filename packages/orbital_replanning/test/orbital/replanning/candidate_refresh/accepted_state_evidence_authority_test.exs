@@ -211,7 +211,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
           Map.put(valid_frame_binding(), "accepted_state_frame", "body_fixed")
       })
       |> put_state_container("provenance", %{
-        "covariance_epoch_binding" => Map.put(valid_epoch_binding(), "time_scale", "gps")
+        "covariance_epoch_binding" => Map.put(valid_epoch_binding(), "time_scale", "unknown")
       })
       |> refresh_with_accepted_state()
       |> build_artifact()

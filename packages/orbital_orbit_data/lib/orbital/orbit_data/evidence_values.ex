@@ -175,10 +175,9 @@ defmodule Orbital.OrbitData.EvidenceValues do
   def atom_value_token(:passed), do: "passed"
   def atom_value_token(:planning_accepted), do: "planning_accepted"
   def atom_value_token(:review_required), do: "review_required"
-  def atom_value_token(:tai), do: "tai"
-  def atom_value_token(:tdb), do: "tdb"
+  @epoch_scales Orbital.Foundation.Epoch.scales()
+  def atom_value_token(scale) when scale in @epoch_scales, do: Atom.to_string(scale)
   def atom_value_token(:unsupported), do: "unsupported"
-  def atom_value_token(:utc), do: "utc"
   def atom_value_token(:x_dot_km_s), do: "x_dot_km_s"
   def atom_value_token(:x_km), do: "x_km"
   def atom_value_token(:y_dot_km_s), do: "y_dot_km_s"

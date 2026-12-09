@@ -1,6 +1,8 @@
 defmodule Orbital.OrbitData.OmmMetadata do
   @moduledoc false
 
+  @scale_labels Orbital.OrbitData.EvidenceSpec.supported_time_scales()
+
   alias Orbital.OrbitData.TleMetadata
 
   @j2000 ~U[2000-01-01 12:00:00Z]
@@ -182,7 +184,7 @@ defmodule Orbital.OrbitData.OmmMetadata do
 
   defp time_scale(fields) do
     case fields |> Map.get("TIME_SYSTEM", "UTC") |> value() |> String.downcase() do
-      scale when scale in ["tdb", "tai", "utc"] -> {:ok, scale}
+      scale when scale in @scale_labels -> {:ok, scale}
       _scale -> {:error, {:invalid_field, "TIME_SYSTEM"}}
     end
   end

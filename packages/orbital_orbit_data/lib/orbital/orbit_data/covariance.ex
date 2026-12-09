@@ -1,6 +1,8 @@
 defmodule Orbital.OrbitData.Covariance do
   @moduledoc false
 
+  @scale_labels Orbital.OrbitData.EvidenceSpec.supported_time_scales()
+
   @j2000 ~U[2000-01-01 12:00:00Z]
   @finite_max_abs_component 1.0e30
   @numerical_support_relative_tolerance 1.0e-12
@@ -988,7 +990,7 @@ defmodule Orbital.OrbitData.Covariance do
     end
   end
 
-  defp supported_time_scale(scale) when scale in ["utc", "tai", "tdb"], do: :ok
+  defp supported_time_scale(scale) when scale in @scale_labels, do: :ok
   defp supported_time_scale(_scale), do: {:error, {:invalid_field, "covariance_epoch_binding"}}
 
   defp export_epoch_candidates(quality, metadata, opts, state_epoch) do

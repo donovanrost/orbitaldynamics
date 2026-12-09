@@ -995,7 +995,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
       not finite_vector?(velocity_km_s) ->
         {:error, {:invalid_state, field}}
 
-      scale not in [:tdb, :tai, :utc] or not Arguments.finite_number?(seconds_since_j2000) ->
+      scale not in EventTiming.supported_time_scales() or
+          not Arguments.finite_number?(seconds_since_j2000) ->
         {:error, {:invalid_state, field}}
 
       not (is_atom(name) and is_atom(center) and is_atom(orientation)) ->

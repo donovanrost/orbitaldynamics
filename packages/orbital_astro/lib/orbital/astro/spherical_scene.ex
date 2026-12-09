@@ -17,7 +17,7 @@ defmodule Orbital.Astro.SphericalScene do
     Arguments.positive!(body.equatorial_radius_km, "body radius")
 
     unless frame.center == body.name and frame.orientation != :body_fixed and
-             scale in [:tdb, :tai, :utc],
+             scale in Orbital.Astro.Scenario.supported_time_scales(),
            do:
              raise(
                ArgumentError,

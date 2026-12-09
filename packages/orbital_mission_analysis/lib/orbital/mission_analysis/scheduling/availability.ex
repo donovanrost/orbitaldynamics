@@ -7,7 +7,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Availability do
   def validate!(c) do
     S.fields!(c, ~w(time_scale outages), "availability")
 
-    unless c["time_scale"] in ~w(utc tai tdb) and is_list(c["outages"]) and
+    unless S.supported_time_scale_label?(c["time_scale"]) and is_list(c["outages"]) and
              length(c["outages"]) <= 128,
            do: raise(ArgumentError, "availability requires a time scale and at most 128 outages")
 

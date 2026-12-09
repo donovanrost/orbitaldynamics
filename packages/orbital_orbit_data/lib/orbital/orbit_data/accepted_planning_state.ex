@@ -1,6 +1,9 @@
 defmodule Orbital.OrbitData.AcceptedPlanningState do
   @moduledoc false
 
+  @scales Orbital.Foundation.Epoch.scales()
+  @scale_labels Orbital.OrbitData.EvidenceSpec.supported_time_scales()
+
   def build([], _opts), do: {:error, {:missing_field, "state_estimates"}}
 
   def build([_ | _] = estimates, opts) do
@@ -119,8 +122,8 @@ defmodule Orbital.OrbitData.AcceptedPlanningState do
 
   defp time_scale(source, _path) do
     case Map.get(source, "time_scale", Map.get(source, "scale", "tdb")) do
-      scale when scale in ["tdb", "tai", "utc"] -> {:ok, scale}
-      scale when scale in [:tdb, :tai, :utc] -> {:ok, Atom.to_string(scale)}
+      scale when scale in @scale_labels -> {:ok, scale}
+      scale when scale in @scales -> {:ok, Atom.to_string(scale)}
       _scale -> {:error, {:invalid_field, "time_scale"}}
     end
   end

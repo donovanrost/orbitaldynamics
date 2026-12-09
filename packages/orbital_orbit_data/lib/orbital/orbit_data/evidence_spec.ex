@@ -54,7 +54,7 @@ defmodule Orbital.OrbitData.EvidenceSpec do
 
   @supported_unit_declarations ~w(implicit_ccsds_units explicit_ccsds_units)
 
-  @supported_time_scales ~w(utc tai tdb)
+  @supported_time_scales Enum.map(Orbital.Foundation.Epoch.scales(), &Atom.to_string/1)
 
   @covariance_numerical_check_name "normalized_principal_minors_nonnegative_relative_symmetric_6x6_bounded_float"
 

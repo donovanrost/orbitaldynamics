@@ -18,7 +18,7 @@ defmodule Orbital.OrbitData do
   alias Orbital.OrbitData.TleMetadata
 
   @j2000 ~U[2000-01-01 12:00:00Z]
-  @export_time_scales ~w(utc tai tdb)
+  @export_time_scales Orbital.OrbitData.EvidenceSpec.supported_time_scales()
   @export_ref_frames ~w(EME2000 J2000 ICRF)
   @export_ref_frame_max_bytes 32
   @opm_spacecraft_metadata_fields [
@@ -1167,7 +1167,7 @@ defmodule Orbital.OrbitData do
 
   defp opm_time_scale(fields) do
     case fields |> Map.get("TIME_SYSTEM", "UTC") |> opm_value() |> String.downcase() do
-      scale when scale in ["tdb", "tai", "utc"] -> {:ok, scale}
+      scale when scale in @export_time_scales -> {:ok, scale}
       _scale -> {:error, {:invalid_field, "TIME_SYSTEM"}}
     end
   end

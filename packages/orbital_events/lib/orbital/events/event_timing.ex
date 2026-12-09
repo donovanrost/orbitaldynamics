@@ -25,6 +25,8 @@ defmodule Orbital.Events.EventTiming do
   @max_list_length 1_024
   @max_map_size 128
   @epoch_scales [:tdb, :tai, :utc]
+  def supported_time_scales, do: @epoch_scales
+
   @metadata_vector_keys [
     "sun_direction",
     "before_sun_direction",

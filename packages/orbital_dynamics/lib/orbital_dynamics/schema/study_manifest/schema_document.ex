@@ -8,6 +8,11 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
 
   alias Orbital.Studies.Manifest.{ActivityInput, ActivitySchema, RealizedActivitySchema}
 
+  @scenario_scale_labels Enum.map(
+                           Orbital.Astro.Scenario.supported_time_scales(),
+                           &Atom.to_string/1
+                         )
+
   def build(config) when is_map(config) do
     %{
       "$schema" => config.json_schema_draft,
@@ -377,8 +382,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
     object_property(
       %{
         "seconds_since_j2000" => number_property(),
-        "scale" => enum_property(["tdb", "tai", "utc"]),
-        "time_scale" => enum_property(["tdb", "tai", "utc"])
+        "scale" => enum_property(@scenario_scale_labels),
+        "time_scale" => enum_property(@scenario_scale_labels)
       },
       ["seconds_since_j2000"]
     )
@@ -505,8 +510,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         "dry_mass_kg" => number_property(),
         "epoch" => epoch_schema(),
         "seconds_since_j2000" => number_property(),
-        "time_scale" => enum_property(["tdb", "tai", "utc"]),
-        "scale" => enum_property(["tdb", "tai", "utc"]),
+        "time_scale" => enum_property(@scenario_scale_labels),
+        "scale" => enum_property(@scenario_scale_labels),
         "frame" => frame_schema(),
         "state_vector" =>
           object_property(

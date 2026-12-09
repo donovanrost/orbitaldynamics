@@ -13,7 +13,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     Arguments.number!(start.seconds_since_j2000, "horizon start", -1.0e12, 1.0e12)
     Arguments.number!(stop.seconds_since_j2000, "horizon stop", -1.0e12, 1.0e12)
 
-    unless start.scale in [:utc, :tai, :tdb] and start.scale == stop.scale and
+    unless Orbital.MissionAnalysis.Support.supported_time_scale?(start.scale) and
+             start.scale == stop.scale and
              stop.seconds_since_j2000 > start.seconds_since_j2000,
            do: raise(ArgumentError, "horizon requires ordered epochs in one explicit scale")
 

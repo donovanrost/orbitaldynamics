@@ -56,7 +56,7 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
   @target_source_keys [:target_id]
   @access_source_keys [:ground_station_id]
   @eclipse_source_keys [:shadow_model, :campaign_environment]
-  @epoch_scales [:tdb, :tai, :utc]
+  @epoch_scales Orbital.Events.EventTiming.supported_time_scales()
   @geometry_metadata_keys [
     :geometry_model,
     :earth_rotation_rate_rad_s,

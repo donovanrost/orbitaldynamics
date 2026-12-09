@@ -40,7 +40,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
         :ok
     end
 
-    unless c["time_scale"] in ~w(utc tai tdb),
+    unless S.supported_time_scale_label?(c["time_scale"]),
       do: raise(ArgumentError, "command time scale required")
 
     Arguments.id!(c["source_id"])

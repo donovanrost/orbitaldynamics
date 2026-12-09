@@ -7,6 +7,11 @@ defmodule Orbital.MissionAnalysis.Support do
   alias Orbital.Foundation.Arguments
   alias Orbital.Astro.SphericalScene
 
+  @time_scales [:tdb, :tai, :utc]
+  @time_scale_labels Enum.map(@time_scales, &Atom.to_string/1)
+  def supported_time_scale?(scale), do: scale in @time_scales
+  def supported_time_scale_label?(label), do: label in @time_scale_labels
+
   defdelegate fields!(map, fields, label), to: Arguments
 
   @doc "Key under which requests differing only in id, value and resource costs search identically."

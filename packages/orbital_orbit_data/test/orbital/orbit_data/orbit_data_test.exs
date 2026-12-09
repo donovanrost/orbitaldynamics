@@ -1765,13 +1765,30 @@ defmodule Orbital.OrbitData.OrbitDataTest do
       end
     end
 
-    for time_scale <- ["utc", "tai", "tdb"] do
+    for scale <- Orbital.Foundation.Epoch.scales() do
+      time_scale = Atom.to_string(scale)
       artifact = export_artifact_with_time_scale(time_scale)
 
       assert {:ok, opm} = OrbitData.export_ccsds_opm(artifact)
       assert {:ok, oem} = OrbitData.export_ccsds_oem(artifact)
       assert opm =~ "TIME_SYSTEM = #{String.upcase(time_scale)}"
       assert oem =~ "TIME_SYSTEM = #{String.upcase(time_scale)}"
+
+      for result <- [OrbitData.import_ccsds_opm(opm), OrbitData.import_ccsds_oem(oem)] do
+        assert {:ok, imported} = result
+
+        assert hd(imported["spacecraft_states"])["epoch"] ==
+                 hd(artifact["spacecraft_states"])["epoch"]
+      end
+
+      input =
+        String.replace(
+          omm_kvn(),
+          "TIME_SYSTEM = UTC",
+          "TIME_SYSTEM = #{String.upcase(time_scale)}"
+        )
+
+      assert {:ok, %{"time_system" => ^time_scale}} = OrbitData.inspect_ccsds_omm(input)
       refute opm =~ "COV_REF_FRAME"
       refute oem =~ "COVARIANCE_START"
     end
