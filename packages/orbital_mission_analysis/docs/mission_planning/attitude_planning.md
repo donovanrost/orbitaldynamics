@@ -230,6 +230,7 @@ rate limit is infeasible. Settling uses the declared dwell.
 
 The timing model assumes zero total angular momentum and zero external torque.
 The report records the body axis, effective limits and limiting wheel or controller
-cap. The stateful wheel resource checks actual momentum and torque, including
+cap. Tracking profiles still use the declared scalar rate and acceleration caps.
+The stateful wheel resource checks actual momentum and torque, including
 bias, disturbance and unloading. A configured rigid-body torque box adds its own
 independent check. See [wheel assumptions](reaction_wheels.md).

@@ -48,7 +48,11 @@ defmodule Orbital.MissionAnalysis.Path.Check do
             ) ::
               {:continuous, String.t()} | :sampled | {:error, term()}
 
-  @optional_callbacks phase_check: 4,
+  @doc "Whether this prepared session can assess a phase between samples."
+  @callback phase_check_applies?(session :: term()) :: boolean()
+
+  @optional_callbacks phase_check_applies?: 1,
+                      phase_check: 4,
                       interval_proof_applies?: 1,
                       shared_result_key: 4,
                       interval_proofs: 4

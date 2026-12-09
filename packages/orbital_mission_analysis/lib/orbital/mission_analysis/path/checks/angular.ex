@@ -106,6 +106,14 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
     end
   end
 
+  @impl true
+  def phase_check_applies?(%{kind: "inertial"}), do: true
+
+  def phase_check_applies?(%{kind: "sun", scene: scene}),
+    do: function_exported?(scene.environment_provider, :sun_direction_rate_bound, 2)
+
+  def phase_check_applies?(_), do: false
+
   @doc "Assess the full fixed-axis phase, or retain sampled coverage when no bound decides the rule."
   @impl true
   def phase_check(session, phase, origin, state_at) do
@@ -139,11 +147,17 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
     provider = scene.environment_provider
 
     if function_exported?(provider, :sun_direction_rate_bound, 2) do
+      mid = a + (b - a) / 2
+
       with {:ok, rate} when is_number(rate) and rate >= 0 <-
              provider.sun_direction_rate_bound(scene.environment_config, {a, b}),
-           {:ok, state} <- state_at.(a + (b - a) / 2),
+           {:ok, state} <- state_at.(mid),
            {:ok, env} <- SphericalScene.environment_at(scene, state) do
-        {:ok, env.sun_direction, SphericalScene.degrees(rate * (b - a) / 2)}
+        {:ok, env.sun_direction, SphericalScene.degrees(rate * max(mid - a, b - mid))}
+      else
+        :unknown -> :unknown
+        {:error, _} = error -> error
+        other -> raise ArgumentError, "invalid Sun angular rate bound: #{inspect(other)}"
       end
     else
       :unknown

@@ -199,6 +199,51 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
     )
   end
 
+  test "sampled limb rules use only the sample budget" do
+    alias Orbital.Astro.Environment.FixedEnvironment
+    alias Orbital.Astro.SphericalScene
+    alias Orbital.Foundation.CentralBody
+    body = CentralBody.new!(:toy, 1, equatorial_radius_km: 1, j2: 0)
+
+    environment =
+      FixedEnvironment.new!(frame(), Epoch.new!(0, :tai),
+        sun_direction: {1, 0, 0},
+        rotation_rate_rad_s: 0,
+        rotation_angle_rad: 0,
+        starts_at_s: 0,
+        ends_at_s: 100
+      )
+
+    scene = SphericalScene.new!(body, frame(), :tai, {FixedEnvironment, environment})
+    p = policy("pass", [100], budget: 2)
+
+    rule = %{
+      id: "limb",
+      module: Orbital.MissionAnalysis.Path.Checks.Angular,
+      configuration: %{
+        "body_axis" => [1, 0, 0],
+        "reference" => %{"kind" => "body_limb"},
+        "minimum_angle_deg" => -180,
+        "maximum_angle_deg" => 180
+      }
+    }
+
+    p = put_in(p.assets["a"].rules, [rule])
+    cache = %{path: Runner.prepare(p, %{"a" => asset()}, [request()], scene)}
+
+    assert {:ok, evidence, cache} =
+             Runner.transition(
+               asset(),
+               plan(),
+               "transition",
+               fn _, t -> {:ok, state(t)} end,
+               cache
+             )
+
+    assert cache.path.evaluations == 2
+    refute Map.has_key?(evidence, "angular_phase_checks")
+  end
+
   test "interior angular exclusion vetoes a sampled-supported slew in either screening mode" do
     alias Orbital.MissionAnalysis.Path.Checks.Angular
     p = policy("pass", [100])

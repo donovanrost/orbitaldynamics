@@ -75,6 +75,38 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
     end
   end
 
+  test "brake and tracking ramp resolve their own body axes and reject an excessive endpoint rate" do
+    alias Orbital.MissionAnalysis.Motion
+
+    hardware =
+      session(
+        Map.merge(config(), %{
+          "momentum_capacity_nms" => [0.2, 0.2, 0.2],
+          "max_motor_torque_nm" => [0.01, 0.02, 0.04]
+        })
+      )
+
+    limits = %{
+      agility: Motion.Agility.new(hardware),
+      max_rate_deg_s: 100,
+      max_accel_deg_s2: 100,
+      settling_s: 1
+    }
+
+    s = pose({1, 0, 0, 0}, [1, 0, 0])
+    # A 90 degree turn about Z makes inertial X equal to destination body -Y.
+    d = %{pose(Q.increment({0, 0, 90}), [1, 0, 0]) | "epoch_s" => 300}
+    {:ok, plan} = Motion.transition(s, d, limits)
+    evidence = plan["nominal_wheel_timing"]
+    assert evidence["brake"]["acceleration_binding"] == "motor_torque:1"
+    assert evidence["ramp_to_tracking"]["acceleration_binding"] == "motor_torque:2"
+    assert plan["terminal_orientation_residual_deg"] < 1.0e-9
+    assert plan["terminal_rate_residual_deg_s"] < 1.0e-9
+
+    assert {:infeasible, %{"reason" => "endpoint_rate_exceeds_limit"}} =
+             Motion.transition(s, %{d | "angular_velocity_inertial_deg_s" => [10, 0, 0]}, limits)
+  end
+
   test "seeded off-axis slews on a tilted triad pass wheel momentum and torque checks throughout" do
     alias Orbital.MissionAnalysis.Motion
     :rand.seed(:exsss, {13, 40, 71})
@@ -115,6 +147,27 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
 
       Enum.reduce(plan["phases"], Wheels.initial(hardware), fn phase, state ->
         dt = (phase["ends_after_s"] - phase["starts_after_s"]) / 100
+
+        if dt > 0 do
+          # Reconstruct wheel momentum from attitude differences alone. Its
+          # first difference gives average motor torque over each interior pair.
+          momenta =
+            for i <- 0..99 do
+              left = Motion.phase_at(phase, i * dt).quaternion
+              right = Motion.phase_at(phase, (i + 1) * dt).quaternion
+
+              {x, y, z} =
+                Q.rotate(Q.inverse(left), Q.delta(left, right))
+                |> V.scale(:math.pi() / (180 * dt))
+
+              for axis <- hardware.axes, do: -V.dot(axis, {2 * x, 3 * y, 4 * z})
+            end
+
+          for [a, b] <- Enum.chunk_every(momenta, 2, 1, :discard), i <- 0..2 do
+            assert abs(Enum.at(b, i)) <= elem(hardware.capacity, i) + 1.0e-9
+            assert abs(Enum.at(b, i) - Enum.at(a, i)) / dt <= elem(hardware.motor, i) + 1.0e-8
+          end
+        end
 
         Enum.reduce(0..99, state, fn i, state ->
           at = fn n ->

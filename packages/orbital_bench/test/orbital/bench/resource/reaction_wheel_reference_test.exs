@@ -19,6 +19,47 @@ defmodule Orbital.Bench.Resource.ReactionWheelReferenceTest do
       |> Enum.find(&(&1["id"] == "wheels"))
       |> Map.fetch!("levels")
 
+  test "JSON wheel timing controls acquisition, survives policy validation and passes independent wheel accounting" do
+    {mission, study} = ReactionWheelQualityCases.inputs("feasible_slew")
+    key = ["attitude", "assets", "demo-3", "wheel_timing_resource_id"]
+    scalar = Planner.run!(mission, study)
+    [baseline] = scalar["attitude_planning"]["transitions"]
+    refute Map.has_key?(baseline, "nominal_wheel_timing")
+
+    wheel_study =
+      study
+      |> put_in(key, "wheels")
+      |> put_in(
+        ["resources", "assets", "demo-3", Access.at(1), "configuration", "momentum_capacity_nms"],
+        [1.4, 1.4, 1.4]
+      )
+
+    report = Planner.run!(mission, wheel_study)
+
+    assert report["assumptions"]["attitude"]["assets"]["demo-3"]["wheel_timing"]["resource_id"] ==
+             "wheels"
+
+    [transition] = report["attitude_planning"]["transitions"]
+    slew = transition["nominal_wheel_timing"]["slew"]
+    assert slew["rate_binding"] == "wheel_momentum:3"
+    assert slew["rate_limit_deg_s"] < 2
+    assert transition["required_s"] > baseline["required_s"]
+    assert Enum.all?(wheel_levels(report), &(&1["status"] == "supported"))
+
+    assert {[], _} =
+             Orbital.MissionVerification.PlanValidation.Wheels.check(
+               %{"study" => wheel_study, "mission" => mission},
+               report,
+               "wheel_timing"
+             )
+
+    for id <- ["missing", "battery"] do
+      assert_raise ArgumentError, ~r/wheel timing requires/, fn ->
+        Planner.run!(mission, put_in(study, key, id))
+      end
+    end
+  end
+
   test "reference cases independently match slew conservation, disturbance saturation and actual external unloading",
        %{snapshot: s} do
     result = ReactionWheelQualityCases.run!()

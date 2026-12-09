@@ -38,7 +38,20 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         end)
       end)
 
+    phase_rules =
+      Map.new(p.assets, fn {id, asset} ->
+        rules =
+          Enum.filter(asset.rules, fn rule ->
+            function_exported?(rule.module, :phase_check, 4) and
+              (not function_exported?(rule.module, :phase_check_applies?, 1) or
+                 rule.module.phase_check_applies?(sessions[{id, rule.id}].session))
+          end)
+
+        {id, rules}
+      end)
+
     %{
+      phase_rules: phase_rules,
       policy: p,
       sessions: sessions,
       values: %{},
@@ -221,12 +234,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   end
 
   defp certify_transition(asset, plan, state_at, evidence, cache) do
-    rules =
-      Enum.filter(
-        cache.path.policy.assets[asset.id].rules,
-        &function_exported?(&1.module, :phase_check, 4)
-      )
-
+    rules = cache.path.phase_rules[asset.id]
     phases = Enum.filter(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"]))
     checks = for phase <- phases, rule <- rules, do: {phase, rule}
 
