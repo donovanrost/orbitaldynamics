@@ -576,7 +576,7 @@ defmodule Orbital.Astro.EnvironmentTest do
     assert record["model"] == "constant_earth_rotation"
     assert record["network_access"] == false
     assert record["parameters"]["earth_rotation_rate_rad_s"] == 7.2921150e-5
-    assert record["parameters"]["geometry_model"] == "simplified_spherical_earth_rotation"
+    assert record["parameters"]["geometry_model"] == "constant_earth_rotation"
     assert "no Earth orientation parameters" in record["known_limits"]
     assert :ok = Environment.validate_capability(record)
 

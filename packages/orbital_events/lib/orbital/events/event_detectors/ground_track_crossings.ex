@@ -1,17 +1,15 @@
 defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   @moduledoc """
-  Use search/6 for the canonical shared search engine and rotating-scene geometry.
-  Existing detect/refinement methods retain the historical reference algorithm;
-  the algorithm descriptions below refer to those paths.
+  Detect latitude and longitude crossings along a trajectory.
 
-  Sampled latitude and longitude crossing detection.
+  Canonical `search/6` uses the shared event search. Body-fixed projections use
+  geodetic latitude on the central body's reference ellipsoid. Inertial
+  projections and bodies without flattening use geocentric latitude.
 
-  This detector uses geocentric spherical coordinates from the trajectory's
-  Cartesian position. By default longitude is evaluated in the inertial frame.
-  Passing `frame: :body_fixed` applies the same constant Earth-rotation
-  approximation used by access geometry. Crossing epochs are linearly
-  interpolated between adjacent samples that bracket the requested latitude or
-  longitude.
+  Historical detect and refinement methods use geocentric spherical coordinates
+  and linearly interpolate crossings between bracketing trajectory samples.
+  Their default longitude is inertial. Body-fixed longitude uses the selected
+  rotation source.
   """
 
   alias Orbital.Foundation.{Arguments, CentralBody, Ellipsoid}
@@ -129,7 +127,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   def capabilities do
     %{
       detector: :ground_track_crossings,
-      model: :sampled_geocentric_ground_track_crossing,
+      model: :ground_track_crossing,
+      historical_model: :sampled_geocentric_ground_track_crossing,
       validation_level: :analysis,
       timing_policy: :sampled_state_linear_boundary,
       interpolation: :linear_sample_crossing,
@@ -137,6 +136,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
       supported_frames: [:inertial, :body_fixed],
       coordinate_models: [
         :wgs84_geodetic,
+        :ellipsoidal_geodetic,
         :geocentric_spherical_itrf,
         :geocentric_spherical_inertial,
         :geocentric_spherical_body_fixed_constant_rotation,
@@ -150,7 +150,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
         :rotation_angle_offset_rad,
         :earth_rotation_provider
       ],
-      known_limits: [
+      known_limits: [:sample_cadence_limited],
+      historical_known_limits: [
         :sample_cadence_limited,
         :geocentric_spherical_coordinates,
         :refinement_not_root_solved
@@ -180,7 +181,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
     with {:ok, rotation} <- rotation_model(frame, opts, states) do
       body = Keyword.get(opts, :central_body, CentralBody.earth())
-      limits = ground_track_known_limits(rotation) || capabilities().known_limits
+      limits = ground_track_known_limits(rotation) || capabilities().historical_known_limits
       spherical = %{coordinate_model: coordinate_model(frame, rotation), known_limits: limits}
       {surface, evidence} = search_surface(frame, body, spherical)
 
@@ -1645,7 +1646,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
   defp ground_track_known_limits(%{mode: :constant_rate}),
     do:
-      capabilities().known_limits ++
+      capabilities().historical_known_limits ++
         [
           :constant_earth_rotation_body_fixed,
           :configured_constant_rotation_only,

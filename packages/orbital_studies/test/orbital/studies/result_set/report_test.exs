@@ -402,7 +402,7 @@ defmodule Orbital.Studies.ResultSet.ReportTest do
       "ends_at_s" => ends_at_s,
       "assumptions" => %{
         "interpolation" => "linear_sample_crossing",
-        "geometry_model" => "simplified_spherical_earth_rotation"
+        "geometry_model" => "constant_earth_rotation"
       }
     }
   end

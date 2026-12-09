@@ -1779,7 +1779,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
         "sun_provider_distance_m" => 100_000_000_000.0,
         "network_data_used_during_propagation" => false
       },
-      "access_model" => observed_access_model(scenario, station, access_events, path),
+      "access_model" => observed_access_model(scenario, body, station, access_events, path),
       "eclipse_model" =>
         Map.put(
           @expected_eclipse_model,
@@ -1791,12 +1791,12 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
     }
   end
 
-  defp observed_access_model(scenario, station, access_events, path) do
-    geometry_model =
+  defp observed_access_model(scenario, body, station, access_events, path) do
+    shape =
       boundary_metadata(
         access_events,
-        :geometry_model,
-        :simplified_spherical_earth_rotation
+        :site_surface,
+        Orbital.Foundation.Ellipsoid.describe(Orbital.Foundation.CentralBody.surface(body))
       )
 
     earth_rotation_rate_rad_s =
@@ -1807,8 +1807,8 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
 
     Map.merge(reference_solver_fields, %{
       "detector" => access_detector_reference_name(path.access_detector),
-      "body_shape" => access_geometry_reference_shape(geometry_model),
-      "body_flattening" => access_geometry_flattening(geometry_model),
+      "body_shape" => access_geometry_reference_shape(shape),
+      "body_flattening" => access_geometry_flattening(shape),
       "earth_rotation_rate_rad_s" => earth_rotation_rate_rad_s,
       "earth_rotation_angle_at_epoch_rad" =>
         earth_rotation_rate_rad_s * scenario.initial_state.epoch.seconds_since_j2000,
@@ -1836,13 +1836,13 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
 
   defp access_detector_reference_name(value), do: {:unexpected_access_detector, value}
 
-  defp access_geometry_reference_shape(:simplified_spherical_earth_rotation),
+  defp access_geometry_flattening(%{"f" => f}), do: f
+  defp access_geometry_flattening(value), do: {:unexpected_access_geometry, value}
+
+  defp access_geometry_reference_shape(%{"f" => f}) when f == 0,
     do: "OneAxisEllipsoid_sphere"
 
   defp access_geometry_reference_shape(value), do: {:unexpected_access_geometry, value}
-
-  defp access_geometry_flattening(:simplified_spherical_earth_rotation), do: 0.0
-  defp access_geometry_flattening(value), do: {:unexpected_access_geometry, value}
 
   defp access_none_model_name(:none, _field), do: "none"
   defp access_none_model_name(value, field), do: {:unexpected_access_model, field, value}

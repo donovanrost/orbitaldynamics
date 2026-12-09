@@ -857,7 +857,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
         minimum_elevation_deg: station_policy["minimum_elevation_deg"]
       )
 
-    Orbital.Events.Events.Products.access(trajectory,
+    Orbital.Events.Events.Products.legacy_spherical_access(trajectory,
       earth_orientation: :synthetic,
       ground_station: station,
       central_body: central_body(policy),

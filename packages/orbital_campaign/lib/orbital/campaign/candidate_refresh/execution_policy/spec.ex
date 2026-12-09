@@ -70,7 +70,16 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @atmosphere_capability ExponentialAtmosphereProvider.capabilities()
 
+  # Preserve the serialized rotation record and fingerprint of the v1 execution policy.
   @earth_rotation_capability ConstantEarthRotationProvider.capabilities()
+                             |> put_in(
+                               ["parameters", "geometry_model"],
+                               "simplified_spherical_earth_rotation"
+                             )
+                             |> Map.put(
+                               "known_limits",
+                               Orbital.Astro.Environment.legacy_rotation_limits()
+                             )
 
   @fixed_sun_capability Environment.fixed_sun_direction(
                           {1.0, 0.0, 0.0},
@@ -88,7 +97,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
                         :cylindrical_central_body_shadow
                       )
 
-  @access_geometry AccessGeometry.assumptions(:synthetic)
+  @access_geometry AccessGeometry.legacy_sphere_assumptions()
 
   @central_body CentralBody.earth()
 

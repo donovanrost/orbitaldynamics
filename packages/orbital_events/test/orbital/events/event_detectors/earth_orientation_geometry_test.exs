@@ -6,6 +6,31 @@ defmodule Orbital.Events.EventDetectors.EarthOrientationGeometryTest do
   alias Orbital.Events.EventDetectors.GroundTrackCrossings
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, SurfaceSite, Vector3}
 
+  test "polar motion contributes to the terrestrial latitude margin rate" do
+    {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+    frame = Frame.earth_inertial_j2000()
+    scene = SphericalScene.new!(CentralBody.earth(), frame, :utc, {CachedEnvironment, dataset})
+
+    event =
+      Orbital.Events.EventDetectors.Geometry.latitude("latitude", scene, 0,
+        value_tolerance: 1.0e-10
+      )
+
+    sample = fn offset ->
+      epoch = Epoch.new!(820_550_849.5 + offset, :utc)
+      state = StateVector.new!({7000, 0, 1000}, {0, 0, 0}, epoch, frame)
+      event.evaluate.(state)
+    end
+
+    {:ok, _, rate, _} = sample.(0)
+    {:ok, before, _, _} = sample.(-0.5)
+    {:ok, later, _, _} = sample.(0.5)
+    # With zero inertial velocity the polar-motion correction supplies the entire
+    # analytic rate, about -1.16e-10/s (0.83 mm/s of northward speed in magnitude).
+    assert abs(rate) > 1.0e-10
+    assert_in_delta rate, later - before, 1.0e-11
+  end
+
   test "campaign ground coordinates, site range, elevation and inertial direction agree with ITRF" do
     {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
     {:ok, timeline} = SourceBoundProvider.timeline(dataset)

@@ -7,8 +7,6 @@ defmodule Orbital.Astro.Environment do
   ephemerides, Earth orientation parameters, or atmosphere data.
   """
 
-  alias Orbital.Astro.AccessGeometry
-
   alias Orbital.Astro.Environment.{
     ConstantEarthRotationProvider,
     ExponentialAtmosphereProvider,
@@ -193,7 +191,7 @@ defmodule Orbital.Astro.Environment do
   Describes the constant Earth-rotation model used by surface geometry.
   """
   def constant_earth_rotation(opts \\ []) do
-    assumptions = AccessGeometry.assumptions(:synthetic)
+    rotation = ConstantEarthRotationProvider.capabilities()
 
     %{
       "id" => @constant_earth_rotation_id,
@@ -207,15 +205,8 @@ defmodule Orbital.Astro.Environment do
       "time_span" => "study_horizon",
       "supported_bodies" => ["earth"],
       "network_access" => false,
-      "parameters" => %{
-        "earth_rotation_rate_rad_s" => Map.fetch!(assumptions, :earth_rotation_rate_rad_s),
-        "geometry_model" => Atom.to_string(Map.fetch!(assumptions, :geometry_model))
-      },
-      "known_limits" => [
-        "no Earth orientation parameters",
-        "no UT1 or polar-motion correction",
-        "spherical surface geometry"
-      ]
+      "parameters" => rotation["parameters"],
+      "known_limits" => rotation["known_limits"]
     }
   end
 
@@ -286,6 +277,12 @@ defmodule Orbital.Astro.Environment do
     end
   end
 
+  defp known_model_limits(%{
+         "id" => @constant_earth_rotation_id,
+         "parameters" => %{"geometry_model" => "simplified_spherical_earth_rotation"}
+       }),
+       do: legacy_rotation_limits()
+
   defp known_model_limits(%{"id" => id}) do
     model_capabilities()
     |> Enum.find(&(&1["id"] == id))
@@ -311,6 +308,12 @@ defmodule Orbital.Astro.Environment do
     end
   end
 
+  defp known_provider_limits(%{
+         "id" => "environment.provider.earth_rotation.constant_rate",
+         "parameters" => %{"geometry_model" => "simplified_spherical_earth_rotation"}
+       }),
+       do: legacy_rotation_limits()
+
   defp known_provider_limits(%{"id" => id}) do
     provider_capabilities()
     |> Enum.find(&(&1["id"] == id))
@@ -321,6 +324,14 @@ defmodule Orbital.Astro.Environment do
   end
 
   defp known_provider_limits(_record), do: nil
+
+  @doc "Known limits in archived constant-rotation capability records."
+  def legacy_rotation_limits,
+    do: [
+      "no Earth orientation parameters",
+      "no UT1 or polar-motion correction",
+      "spherical surface geometry"
+    ]
 
   defp normalize_limits(limits) when is_list(limits), do: limits |> Enum.uniq() |> Enum.sort()
 
@@ -464,7 +475,7 @@ defmodule Orbital.Astro.Environment do
             "supported_bodies" => ["earth"],
             "network_access" => false,
             "parameters" => source,
-            "known_limits" => ["spherical surface geometry", "no subdaily EOP corrections"]
+            "known_limits" => ["no subdaily EOP corrections"]
           }
 
           [record | records]

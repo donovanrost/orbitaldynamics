@@ -27,27 +27,16 @@ defmodule Orbital.Astro.AccessGeometry do
   # Include the inertial position: a different trajectory may visit the same epoch.
   defp position_key(state), do: {state.epoch, state.frame, state.position_km}
 
-  def assumptions(source \\ :nominal)
-  def assumptions(:synthetic), do: legacy_sphere_assumptions()
-  def assumptions(source), do: assumptions(source, CentralBody.earth())
-
   def assumptions(source, body) do
-    shape = CentralBody.surface(body)
-    orientation = orientation_assumptions(source)
-
-    if orientation.geometry_model == :constant_earth_rotation and shape.f == 0 do
-      legacy_sphere_assumptions()
-    else
-      Map.merge(orientation, %{
-        site_surface: Orbital.Foundation.Ellipsoid.describe(shape),
-        interpolation: :sample_based,
-        refraction: :none,
-        terrain_mask: :none
-      })
-    end
+    Map.merge(orientation_assumptions(source), %{
+      site_surface: Ellipsoid.describe(CentralBody.surface(body)),
+      interpolation: :sample_based,
+      refraction: :none,
+      terrain_mask: :none
+    })
   end
 
-  defp legacy_sphere_assumptions do
+  def legacy_sphere_assumptions do
     %{
       geometry_model: :simplified_spherical_earth_rotation,
       earth_rotation_rate_rad_s: 7.2921150e-5,

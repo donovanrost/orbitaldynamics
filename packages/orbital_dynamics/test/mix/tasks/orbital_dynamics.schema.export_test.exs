@@ -5119,8 +5119,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  get_in(&1, ["then", "properties", "known_limits", "const"]) ==
                    [
                      "no Earth orientation parameters",
-                     "no UT1 or polar-motion correction",
-                     "spherical surface geometry"
+                     "no UT1 or polar-motion correction"
                    ])
            )
 

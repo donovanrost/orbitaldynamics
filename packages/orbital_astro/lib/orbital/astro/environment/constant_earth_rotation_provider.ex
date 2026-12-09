@@ -9,7 +9,7 @@ defmodule Orbital.Astro.Environment.ConstantEarthRotationProvider do
   @behaviour Orbital.Astro.Environment.Provider
 
   alias Orbital.Foundation.Arguments
-  alias Orbital.Astro.AccessGeometry
+  @rate_rad_s 7.2921150e-5
 
   @impl Orbital.Astro.Environment.Provider
   def id, do: "constant_earth_rotation_provider"
@@ -23,8 +23,6 @@ defmodule Orbital.Astro.Environment.ConstantEarthRotationProvider do
 
   @impl Orbital.Astro.Environment.Provider
   def capabilities do
-    assumptions = AccessGeometry.assumptions(:synthetic)
-
     %{
       "id" => "environment.provider.earth_rotation.constant_rate",
       "schema_contract" => "environment_provider_capability.v1",
@@ -43,13 +41,12 @@ defmodule Orbital.Astro.Environment.ConstantEarthRotationProvider do
       "network_access" => false,
       "outputs" => ["earth_rotation", "earth_rotation_angle_rad", "earth_rotation_rate_rad_s"],
       "parameters" => %{
-        "earth_rotation_rate_rad_s" => Map.fetch!(assumptions, :earth_rotation_rate_rad_s),
-        "geometry_model" => Atom.to_string(Map.fetch!(assumptions, :geometry_model))
+        "earth_rotation_rate_rad_s" => @rate_rad_s,
+        "geometry_model" => "constant_earth_rotation"
       },
       "known_limits" => [
         "no Earth orientation parameters",
-        "no UT1 or polar-motion correction",
-        "spherical surface geometry"
+        "no UT1 or polar-motion correction"
       ]
     }
   end
@@ -64,7 +61,7 @@ defmodule Orbital.Astro.Environment.ConstantEarthRotationProvider do
   @spec rotation_angle_rad(number(), number(), number(), number()) :: number()
   def rotation_angle_rad(
         seconds_since_j2000,
-        rate_rad_s \\ AccessGeometry.assumptions(:synthetic).earth_rotation_rate_rad_s,
+        rate_rad_s \\ @rate_rad_s,
         reference_seconds \\ 0.0,
         reference_angle_rad \\ 0.0
       ) do

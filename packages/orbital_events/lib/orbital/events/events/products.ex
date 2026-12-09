@@ -65,9 +65,26 @@ defmodule Orbital.Events.Events.Products do
   def access(trajectory, opts),
     do: ground(trajectory, opts, :ground_station_access, :ground_station)
 
+  @doc "Spherical constant-rotation access with the original candidate-refresh evidence contract."
+  def legacy_spherical_access(trajectory, opts) do
+    body = Keyword.fetch!(opts, :central_body)
+
+    if Keyword.fetch!(opts, :earth_orientation) == :synthetic and CentralBody.surface(body).f == 0 do
+      ground(
+        trajectory,
+        opts,
+        :ground_station_access,
+        :ground_station,
+        AccessGeometry.legacy_sphere_assumptions()
+      )
+    else
+      {:error, :expected_spherical_constant_rotation}
+    end
+  end
+
   def visibility(trajectory, opts), do: ground(trajectory, opts, :target_visibility, :target)
 
-  defp ground(trajectory, opts, type, key) do
+  defp ground(trajectory, opts, type, key, legacy \\ nil) do
     object = Keyword.fetch!(opts, key)
     body = Keyword.get(opts, :central_body, CentralBody.earth())
     validate_frame!(trajectory, body)
@@ -85,15 +102,16 @@ defmodule Orbital.Events.Events.Products do
              trajectory.states,
              opts
            ) do
-      ground_product(trajectory, opts, type, key, object, body, timeline)
+      ground_product(trajectory, opts, type, key, object, body, timeline, legacy)
     end
   rescue
     e in [ArgumentError, KeyError, MatchError] ->
       {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
-  defp ground_product(trajectory, opts, type, key, object, body, timeline) do
+  defp ground_product(trajectory, opts, type, key, object, body, timeline, legacy) do
     site = AccessGeometry.site(object, body)
+    assumptions = legacy || AccessGeometry.assumptions(timeline, body)
 
     f =
       Function.new!(
@@ -111,7 +129,7 @@ defmodule Orbital.Events.Events.Products do
     run(trajectory, f, opts, type, fn samples ->
       elevations = Enum.map(samples, & &1["metadata"]["elevation_deg"])
 
-      AccessGeometry.assumptions(timeline, body)
+      assumptions
       |> Map.merge(%{
         minimum_elevation_deg: object.minimum_elevation_deg,
         max_elevation_deg: Enum.max(elevations, fn -> nil end)
@@ -270,7 +288,7 @@ defmodule Orbital.Events.Events.Products do
               detail[:coordinate_model] in [:wgs84_geodetic, :ellipsoidal_geodetic] ->
                 :geodetic_coordinates
 
-              detail[:site_surface] ->
+              detail[:site_surface] && detail.site_surface["f"] != 0 ->
                 :reference_ellipsoid
 
               true ->
