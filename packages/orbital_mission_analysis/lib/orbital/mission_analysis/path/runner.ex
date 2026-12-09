@@ -24,6 +24,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
             {:ok, session, assumptions} when is_map(assumptions) ->
               Map.put(sessions, {id, rule.id}, %{
                 module: rule.module,
+                validate_result: nil,
                 session: session,
                 assumptions: JsonSafety.normalize_input!(assumptions, "path assumptions")
               })
@@ -503,7 +504,14 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
     case captured.module.evaluate(state, point, mode, captured.session) do
       {:ok, %Result{} = r} ->
-        r = Result.validate!(r)
+        runtime =
+          if captured.validate_result do
+            captured.validate_result.(r)
+            runtime
+          else
+            validator = Result.validator_for!(r)
+            put_in(runtime.sessions[{asset.id, rule.id}].validate_result, validator)
+          end
 
         result = %{
           "rule_id" => rule.id,

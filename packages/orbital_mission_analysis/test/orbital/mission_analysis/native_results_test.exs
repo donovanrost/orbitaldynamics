@@ -67,6 +67,31 @@ defmodule Orbital.MissionAnalysis.NativeResultsTest do
         do: assert_raise(ArgumentError, fn -> Result.validate!(bad) end)
   end
 
+  test "repeated rule layouts validate fresh values and fully admit changed layouts" do
+    check = %CheckResult{id: "guard", status: :supported, margin: 1, margin_unit: "deg"}
+    first = Result.build([check], %{})
+    validate = Result.validator_for!(first)
+    changed = %{check | id: "other", margin_unit: "km", status: :unknown, margin: :unknown}
+    next = %{first | checks: [changed, check]}
+    assert validate.(next) === next
+
+    for checks <- [
+          [%{check | status: :invalid}],
+          [%{check | margin: nil}],
+          [%{check | details: %{"id" => "replacement"}}],
+          [%{check | margin_unit: <<255>>}],
+          [check, check],
+          [check | :improper],
+          []
+        ] do
+      assert_raise ArgumentError, fn -> validate.(%{first | checks: checks}) end
+    end
+
+    assert_raise ArgumentError, fn ->
+      validate.(%{first | metrics: %NativeData.Completed{value: :forged}})
+    end
+  end
+
   test "diagnostic payload checks are deferred and cannot be bypassed by internal report objects" do
     good = Result.new!([%CheckResult{id: "x", status: :supported}], %{})
 

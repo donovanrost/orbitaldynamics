@@ -46,13 +46,38 @@ defmodule Orbital.MissionAnalysis.Path.CheckResult do
   def build(_), do: raise(ArgumentError, "path check must be native check data")
 
   def validate!(%__MODULE__{} = check) do
-    unless is_binary(check.id) and byte_size(check.id) in 1..256 and String.valid?(check.id) and
-             check.status in [:supported, :violated, :unknown] and is_map(check.details),
-           do:
-             raise(
-               ArgumentError,
-               "path checks require unique names and supported/violated/unknown status"
-             )
+    unless is_binary(check.id) and byte_size(check.id) in 1..256 and String.valid?(check.id),
+      do:
+        raise(
+          ArgumentError,
+          "path checks require unique names and supported/violated/unknown status"
+        )
+
+    case check.margin_unit do
+      nil ->
+        :ok
+
+      unit when is_binary(unit) and byte_size(unit) in 1..64 ->
+        unless String.valid?(unit),
+          do: raise(ArgumentError, "path margin units must be valid text")
+
+      _ ->
+        raise ArgumentError, "path margins require a value and units"
+    end
+
+    validate_values!(check)
+  end
+
+  def validate!(_), do: raise(ArgumentError, "native CheckResult required")
+
+  @doc false
+  def validate_values!(%__MODULE__{} = check) do
+    unless check.status in [:supported, :violated, :unknown] and is_map(check.details),
+      do:
+        raise(
+          ArgumentError,
+          "path checks require unique names and supported/violated/unknown status"
+        )
 
     Orbital.MissionAnalysis.NativeData.container!(check.details, "check details")
 
@@ -60,26 +85,22 @@ defmodule Orbital.MissionAnalysis.Path.CheckResult do
       {nil, nil} ->
         :ok
 
-      {value, unit} when is_binary(unit) and byte_size(unit) in 1..64 ->
-        unless String.valid?(unit),
-          do: raise(ArgumentError, "path margin units must be valid text")
-
+      {value, unit} when is_binary(unit) ->
         unless value == :unknown, do: Arguments.number!(value, "path margin", -1.0e30, 1.0e30)
 
       _ ->
         raise ArgumentError, "path margins require a value and units"
     end
 
-    if Enum.any?(
-         [:id, :status, :margin, :margin_unit, "id", "status", "margin", "margin_unit"],
-         &Map.has_key?(check.details, &1)
-       ),
+    if map_size(check.details) > 0 and
+         Enum.any?(
+           [:id, :status, :margin, :margin_unit, "id", "status", "margin", "margin_unit"],
+           &Map.has_key?(check.details, &1)
+         ),
        do: raise(ArgumentError, "check details cannot replace domain fields")
 
     check
   end
-
-  def validate!(_), do: raise(ArgumentError, "native CheckResult required")
 
   @doc """
   Explicit projection at the reporting boundary; computational consumers use struct fields.

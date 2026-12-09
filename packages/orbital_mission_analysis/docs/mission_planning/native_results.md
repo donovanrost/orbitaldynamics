@@ -12,8 +12,11 @@ tuples and atoms remain native until report projection.
 
 Built-in path/resource callbacks now construct native checks directly and return
 raw `Result` values using `build/2` or struct construction. The runner admits each
-fresh callback return using `Result.validate!/1`, without reconstructing it or
-calling JSON normalization. Admitted internal cache hits are reused directly.
+fresh callback return. For each asset and path rule, the first valid result supplies
+the ordered check IDs and margin units. Subsequent results with those exact labels
+reuse their text and uniqueness checks. Outcomes, margin values, details and
+metric containers are checked on every fresh result. A different layout receives
+full admission. Admitted internal cache hits are reused directly.
 The optional `new!/2` convenience constructor admits immediately; callbacks can
 avoid that duplicate admission by returning a raw native result instead.
 

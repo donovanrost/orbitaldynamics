@@ -86,6 +86,33 @@ defmodule Orbital.MissionAnalysis.Path.Result do
 
   def validate!(_), do: raise(ArgumentError, "invalid native path/resource result")
 
+  @doc "Validate the first callback and build a validator that reuses its ordered IDs and margin units."
+  def validator_for!(result) do
+    validate!(result)
+    layout = Enum.map(result.checks, &{&1.id, &1.margin_unit})
+
+    fn
+      %__MODULE__{checks: checks, metrics: metrics} = next when is_map(metrics) ->
+        NativeData.container!(metrics, "result metrics")
+        unless validate_layout(checks, layout), do: admit_checks(checks, MapSet.new(), 0)
+        next
+
+      other ->
+        validate!(other)
+    end
+  end
+
+  defp validate_layout([], []), do: true
+
+  defp validate_layout([%CheckResult{id: id, margin_unit: unit} = check | rest], [
+         {id, unit} | layout
+       ]) do
+    CheckResult.validate_values!(check)
+    validate_layout(rest, layout)
+  end
+
+  defp validate_layout(_, _), do: false
+
   defp admit_checks([], _, count) when count > 0, do: :ok
 
   defp admit_checks([%CheckResult{} = check | rest], ids, count) when count < 2048 do
