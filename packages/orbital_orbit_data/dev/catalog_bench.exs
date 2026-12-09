@@ -60,22 +60,67 @@ defmodule CatalogBench do
     |> Enum.at(2)
   end
 
-  # Force GC after input and temporary structures have become unreachable.
-  def memory(members, n) do
-    Task.async(fn ->
-      {:ok, s} = Catalog.ingest(members, source: "benchmark")
-      retained(s, n)
-    end)
-    |> Task.await(:infinity)
+  # A fresh receiver sees only the copied snapshot and its referenced binaries.
+  def memory(snapshot) do
+    task =
+      Task.async(fn ->
+        receive do
+          {:snapshot, copy} -> retained(copy)
+        end
+      end)
+
+    send(task.pid, {:snapshot, snapshot})
+    Task.await(task, :infinity)
   end
 
-  defp retained(snapshot, n) do
+  defp retained(snapshot) do
     :erlang.garbage_collect()
     {:memory, heap} = Process.info(self(), :memory)
     {:binary, bins} = Process.info(self(), :binary)
-    size = Enum.sum_by(Enum.uniq_by(bins, &elem(&1, 0)), &elem(&1, 1))
-    ^n = tuple_size(snapshot.entries)
-    (heap + size) / n
+    binaries = Enum.sum_by(Enum.uniq_by(bins, &elem(&1, 0)), &elem(&1, 1))
+    n = tuple_size(snapshot.entries)
+
+    %{
+      receiver_bytes_per_entry: (heap + binaries) / n,
+      flat_bytes_per_entry: :erts_debug.flat_size(snapshot) * :erlang.system_info(:wordsize) / n
+    }
+  end
+
+  def ndm(n) do
+    alias Orbital.Ccsds.Omm
+
+    {:ok, msg} =
+      Application.app_dir(:orbital_orbit_data, "priv/catalog/mean.omm")
+      |> File.read!()
+      |> Omm.decode()
+
+    {:ok, xml} = Omm.encode(msg, format: :xml)
+    [_, root] = String.split(xml, "<omm", parts: 2)
+
+    doc =
+      IO.iodata_to_binary([
+        "<ndm>",
+        Enum.map(1..n, fn i ->
+          ["<omm", String.replace(root, "123456789", Integer.to_string(i))]
+        end),
+        "</ndm>"
+      ])
+
+    members = [{"mean.xml", doc, %{format: :omm, namespace: "SATCAT"}}]
+
+    raw =
+      median(fn ->
+        {:ok, msgs} = Orbital.Ccsds.decode_ndm(doc)
+        ^n = length(msgs)
+      end)
+
+    build =
+      median(fn ->
+        {:ok, s} = Catalog.ingest(members, source: "bench")
+        ^n = tuple_size(s.entries)
+      end)
+
+    IO.inspect(%{ndm_objects: n, raw_us_per_entry: raw / n, build_us_per_entry: build / n})
   end
 
   def lookups(s, fun) do
@@ -109,10 +154,9 @@ for arg <- System.argv() do
     end)
 
   build_us = CatalogBench.median(build)
-  bytes = CatalogBench.memory(members, n)
   s = build.()
   {:ok, p} = Policy.parse(%{})
-  epoch = elem(s.entries, 0).epoch
+  epoch = Catalog.Entry.epoch(elem(s.entries, 0))
 
   time =
     CatalogBench.median(fn ->
@@ -138,7 +182,7 @@ for arg <- System.argv() do
     n: n,
     raw_us_per_entry: raw / n,
     build_us_per_entry: build_us / n,
-    retained_bytes_per_entry: bytes,
+    memory: CatalogBench.memory(s),
     span_ms: time / 1000,
     assumed_us_per_entry: cost / n,
     primary_ns_p50_p99: CatalogBench.lookups(s, &Catalog.fetch(s, &1.id)),
@@ -146,6 +190,16 @@ for arg <- System.argv() do
   })
 
   if n == 50000 do
+    named =
+      for {name, b, d} <- members do
+        {name,
+         Regex.replace(~r/^1 /m, b, "0 " <> String.duplicate("SYNTHETIC-NAME-", 6) <> "\n1 "), d}
+      end
+
+    {:ok, named_snapshot} = Catalog.ingest(named, source: "benchmark")
+    IO.inspect(CatalogBench.memory(named_snapshot), label: "3-line long-name memory")
+    CatalogBench.ndm(1000)
+
     more =
       for {name, fmt} <- [{"mean.omm", :omm}, {"state.opm", :opm}] do
         {name, File.read!(Application.app_dir(:orbital_orbit_data, "priv/catalog/" <> name)),
@@ -155,6 +209,8 @@ for arg <- System.argv() do
     IO.inspect(
       CatalogBench.median(fn ->
         {:ok, _} = Catalog.ingest(members ++ more, source: "benchmark")
-      end) / 1000, label: "mixed build ms")
+      end) / 1000,
+      label: "mixed build ms"
+    )
   end
 end

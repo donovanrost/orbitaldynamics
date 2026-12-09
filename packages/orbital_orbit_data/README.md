@@ -105,3 +105,9 @@ constant with propagation age. The caller owns their calibration.
 `Catalog.bundled/0` loads three entirely synthetic offline records from
 `priv/catalog` and verifies their checksums. They illustrate the formats,
 namespaces and covariance policy. The values have no operational provenance.
+
+An OMM member accepts a single KVN or XML message, or an XML NDM collection.
+Each message in an NDM collection has its own zero-based record index. Split
+concatenated KVN messages into named members. A free-text CCSDS object identifier
+that does not match a COSPAR designator is retained in a report warning. Access
+the source epoch with `Catalog.Entry.epoch(entry)`.

@@ -54,7 +54,6 @@ defmodule Orbital.OrbitData.Catalog do
     fields = %{
       "kind" => "space_object_catalog",
       "source" => opts[:source],
-      "version" => Keyword.get(opts, :version, @version),
       "provenance" =>
         Map.reject(
           %{
@@ -66,6 +65,11 @@ defmodule Orbital.OrbitData.Catalog do
         )
     }
 
+    fields =
+      if Keyword.has_key?(opts, :version),
+        do: Map.put(fields, "version", opts[:version]),
+        else: fields
+
     {:ok, Dataset.collection!(fields, Enum.map(members, fn {n, b, _} -> {n, b} end))}
   rescue
     ArgumentError -> {:error, :invalid_dataset}
@@ -75,12 +79,13 @@ defmodule Orbital.OrbitData.Catalog do
     init = %{
       rows: [],
       primary: %{},
-      aliases: %{},
+      alias_pairs: [],
       errors: [],
       warnings: [],
       duplicate: false,
       count: 0,
-      counts: %{"sgp4" => 0, "state" => 0, "supplied" => 0, "absent" => 0},
+      sgp4_count: 0,
+      supplied_count: 0,
       min: nil,
       max: nil
     }
@@ -91,7 +96,17 @@ defmodule Orbital.OrbitData.Catalog do
       end)
 
     rows = acc.rows |> Enum.reverse() |> List.to_tuple()
-    aliases = Map.new(acc.aliases, fn {k, v} -> {k, Enum.reverse(v)} end)
+    # Construct the immutable multimap in bulk. Most identifiers have one
+    # match; only shared aliases need the grouping pass.
+    aliases = :maps.from_list(acc.alias_pairs)
+
+    aliases =
+      if map_size(aliases) == length(acc.alias_pairs),
+        do: aliases,
+        else:
+          Enum.reduce(acc.alias_pairs, %{}, fn {id, [i]}, map ->
+            Map.update(map, id, [i], &[i | &1])
+          end)
 
     collisions =
       for {id, [_, _ | _] = indices} <- aliases,
@@ -106,7 +121,12 @@ defmodule Orbital.OrbitData.Catalog do
       "contract_version" => @version,
       "members" =>
         Enum.map(dataset.members, &Map.put(&1, "declaration", declarations[&1["name"]])),
-      "counts" => acc.counts,
+      "counts" => %{
+        "sgp4" => acc.sgp4_count,
+        "state" => acc.count - acc.sgp4_count,
+        "supplied" => acc.supplied_count,
+        "absent" => acc.count - acc.supplied_count
+      },
       "accepted" => acc.count,
       "errors" => Enum.reverse(acc.errors),
       "warnings" => Enum.reverse(acc.warnings),
@@ -163,23 +183,19 @@ defmodule Orbital.OrbitData.Catalog do
 
       %{a | duplicate: true, errors: [error | a.errors]}
     else
-      form = elem(e.orbit, 0) |> Atom.to_string()
-      cov = if e.covariance == :absent, do: "absent", else: "supplied"
-
-      aliases =
-        Enum.reduce(e.aliases, a.aliases, fn id, map ->
-          Map.update(map, id, [a.count], &[a.count | &1])
-        end)
+      pairs = Enum.reduce(e.aliases, a.alias_pairs, fn id, pairs -> [{id, [a.count]} | pairs] end)
 
       %{
         a
         | rows: [e | a.rows],
           primary: Map.put(a.primary, e.id, a.count),
-          aliases: aliases,
+          alias_pairs: pairs,
           count: a.count + 1,
           min: min(a.min || e.tai_s, e.tai_s),
           max: max(a.max || e.tai_s, e.tai_s),
-          counts: %{a.counts | form => a.counts[form] + 1, cov => a.counts[cov] + 1}
+          sgp4_count: if(elem(e.orbit, 0) == :sgp4, do: a.sgp4_count + 1, else: a.sgp4_count),
+          supplied_count:
+            if(e.covariance == :absent, do: a.supplied_count, else: a.supplied_count + 1)
       }
     end
   end

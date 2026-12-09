@@ -51,7 +51,12 @@ defmodule Orbital.OrbitData.Catalog.Reader do
     |> Stream.with_index()
     |> Stream.map(fn
       {{:ok, r}, i} ->
-        case finish(gp(r.elements, d, []), name, i, d) do
+        elements =
+          if r.elements.object_name,
+            do: %{r.elements | object_name: :binary.copy(r.elements.object_name)},
+            else: r.elements
+
+        case finish(gp(elements, d, []), name, i, d) do
           {:ok, entry} when r.diagnostics != [] ->
             {:ok, entry, Enum.map(r.diagnostics, &checksum_note(&1, name, i))}
 
@@ -76,19 +81,45 @@ defmodule Orbital.OrbitData.Catalog.Reader do
   def records(name, bytes, d) do
     codec = if d.format == :omm, do: Ccsds.Omm, else: Ccsds.Opm
 
-    case if(String.valid?(bytes),
-           do: codec.decode(bytes),
-           else: {:error, %Ccsds.ParseError{reason: :invalid_encoding}}
-         ) do
-      {:ok, %{segments: segments}} when length(segments) != 1 and d.primary != nil ->
+    case decode(bytes, codec) do
+      {:ok, messages} when length(messages) != 1 and d.primary != nil ->
         [{:error, %{"level" => "member", "member" => name, "reason" => "ambiguous_primary"}}]
 
-      {:ok, %{segments: segments}} ->
-        segments
+      {:ok, messages} ->
+        messages
         |> Stream.with_index()
-        |> Stream.map(fn {s, i} -> finish(segment(s, d), name, i, d) end)
+        |> Stream.map(fn
+          {%{__struct__: ^codec, segments: [seg]}, i} ->
+            result = finish(segment(seg, d), name, i, d)
 
-      {:error, e} ->
+            case {result, seg.metadata["OBJECT_ID"]} do
+              {{:ok, %Entry{aliases: [], id: id} = entry}, value}
+              when value not in [nil, ""] and id != {"COSPAR", value} ->
+                {:ok, entry,
+                 [
+                   %{
+                     "member" => name,
+                     "record" => i,
+                     "reason" => "non_designator_object_id",
+                     "value" => value
+                   }
+                 ]}
+
+              _ ->
+                result
+            end
+
+          {_, i} ->
+            {:error,
+             %{
+               "level" => "record",
+               "record" => i,
+               "member" => name,
+               "reason" => "unexpected_message"
+             }}
+        end)
+
+      {:error, e, collection?} ->
         detail = %{
           "member" => name,
           "line" => e.line,
@@ -101,16 +132,17 @@ defmodule Orbital.OrbitData.Catalog.Reader do
         group = Ccsds.Odm.Fields.group(d.format, e.keyword)
 
         detail =
-          if group in [
-               :metadata,
-               :state,
-               :mean,
-               :tle,
-               :covariance,
-               :keplerian,
-               :spacecraft,
-               :maneuver
-             ] and
+          if not collection? and
+               group in [
+                 :metadata,
+                 :state,
+                 :mean,
+                 :tle,
+                 :covariance,
+                 :keplerian,
+                 :spacecraft,
+                 :maneuver
+               ] and
                e.reason in [
                  :invalid_unit,
                  :missing_keyword,
@@ -125,6 +157,27 @@ defmodule Orbital.OrbitData.Catalog.Reader do
           end
 
         [{:error, Map.reject(detail, fn {_, v} -> is_nil(v) end)}]
+    end
+  end
+
+  defp decode(bytes, codec) do
+    if String.valid?(bytes) do
+      case codec.decode(bytes) do
+        {:ok, msg} ->
+          {:ok, [msg]}
+
+        {:error, %Ccsds.ParseError{reason: :unsupported_message, keyword: "ndm"}}
+        when codec == Ccsds.Omm ->
+          case Ccsds.decode_ndm(bytes) do
+            {:ok, msgs} -> {:ok, msgs}
+            {:error, error} -> {:error, error, true}
+          end
+
+        {:error, error} ->
+          {:error, error, false}
+      end
+    else
+      {:error, %Ccsds.ParseError{reason: :invalid_encoding}, false}
     end
   end
 
@@ -150,7 +203,6 @@ defmodule Orbital.OrbitData.Catalog.Reader do
            aliases: aliases,
            orbit: orbit,
            covariance: cov,
-           epoch: data.epoch,
            tai_s: tai.seconds_since_j2000,
            format: d.format,
            member: name,
@@ -207,13 +259,7 @@ defmodule Orbital.OrbitData.Catalog.Reader do
           frame
         )
 
-      aliases =
-        case Identity.validate({"COSPAR", m["OBJECT_ID"]}) do
-          {:ok, alias_id} when alias_id != id -> [alias_id]
-          _ -> []
-        end
-
-      {:ok, id, aliases, {:state, state}, cov}
+      {:ok, id, aliases(m["OBJECT_ID"], id), {:state, state}, cov}
     end
   end
 
@@ -227,20 +273,32 @@ defmodule Orbital.OrbitData.Catalog.Reader do
   defp opm_value(_, s), do: s
 
   defp gp(e, d, covs) do
-    value =
-      if d.namespace == "SATCAT", do: e.catalog_number, else: Integer.to_string(e.catalog_number)
+    with {:ok, id} <- gp_id(d, e.catalog_number),
+         {:ok, cov} <- covariance(covs, "TEME", e.epoch, true, []) do
+      # The fixed-column reader already validated and expanded the TLE designator.
+      aliases =
+        if d.format == :tle and e.international_designator do
+          [{"COSPAR", e.international_designator}]
+        else
+          aliases(e.international_designator, id)
+        end
 
-    with {:ok, id} <- field(Identity.validate(d.primary || {d.namespace, value}), "NORAD_CAT_ID"),
-         {:ok, aliases} <- aliases(e.international_designator, id),
-         {:ok, cov} <- covariance(covs, "TEME", e.epoch, true, []),
-         do: {:ok, id, aliases, {:sgp4, e}, cov}
+      {:ok, id, aliases, {:sgp4, e}, cov}
+    end
   end
 
-  defp aliases(s, _) when s in [nil, ""], do: {:ok, []}
+  defp gp_id(%{primary: id}, _) when not is_nil(id), do: {:ok, id}
+  defp gp_id(%{namespace: "SATCAT"}, n), do: {:ok, {"SATCAT", n}}
+  defp gp_id(%{namespace: "COSPAR"}, _), do: {:error, "NORAD_CAT_ID", :invalid_designator}
+  defp gp_id(%{namespace: ns}, n), do: {:ok, {ns, Integer.to_string(n)}}
+
+  defp aliases(s, _) when s in [nil, ""], do: []
 
   defp aliases(s, id) do
-    with {:ok, a} <- field(Identity.validate({"COSPAR", s}), "OBJECT_ID"),
-         do: {:ok, if(a == id, do: [], else: [a])}
+    case Identity.validate({"COSPAR", s}) do
+      {:ok, a} when a != id -> [a]
+      _ -> []
+    end
   end
 
   defp covariance([], _, _, _, _), do: {:ok, :absent}

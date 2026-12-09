@@ -33,11 +33,28 @@ defmodule Orbital.OrbitData.CatalogTest do
   test "every absent input stays unavailable unless a model is declared" do
     {:ok, p} = CovariancePolicy.parse(%{"model" => "require_supplied"})
 
-    for i <- 1..64 do
-      assert {:ok, s} = load(String.replace(bytes("mean.omm"), "123456789", to_string(i)), :omm)
+    :rand.seed(:exsss, {19, 23, 31})
+
+    for _ <- 1..96 do
+      {fmt, b, cov?} =
+        Enum.random([
+          {:tle, bytes("alpha.tle"), false},
+          {:omm, bytes("mean.omm"), false},
+          {:opm, bytes("state.opm"), true},
+          {:opm, hd(String.split(bytes("state.opm"), "COV_REF_FRAME")), false}
+        ])
+
+      ns = if fmt == :opm, do: "EXAMPLE", else: "SATCAT"
+      assert {:ok, s} = load(b, fmt, %{namespace: ns})
       e = elem(s.entries, 0)
-      assert e.covariance == :absent
-      assert Catalog.covariance(e, p, e.epoch) == {:unavailable, :no_covariance}
+      query = Epoch.shift(Catalog.Entry.epoch(e), :rand.uniform(100_000) - 50000)
+
+      if cov? do
+        assert {:supplied, _} = Catalog.covariance(e, p, query)
+      else
+        assert e.covariance == :absent
+        assert Catalog.covariance(e, p, query) == {:unavailable, :no_covariance}
+      end
     end
   end
 
@@ -56,7 +73,7 @@ defmodule Orbital.OrbitData.CatalogTest do
 
     {:ok, s} = Catalog.bundled()
     e = elem(s.entries, 0)
-    q = Epoch.shift(e.epoch, -86400)
+    q = Epoch.shift(Catalog.Entry.epoch(e), -86400)
     assert {:assumed, a} = Catalog.covariance(e, p, q)
     assert a.matrix_km2 == [[1, 0, 0], [0, 4, 0], [0, 0, 9]]
     assert a.element_age_days == -1 and a.model_digest == p.digest and a.query_epoch == q
@@ -81,7 +98,10 @@ defmodule Orbital.OrbitData.CatalogTest do
       assert {:ok, s} = load(wire, :omm)
       e = elem(s.entries, 0)
       assert {:supplied, c} = e.covariance
-      assert c.attached_to_mean_elements and c.frame == "TEME" and c.epoch == e.epoch
+
+      assert c.attached_to_mean_elements and c.frame == "TEME" and
+               c.epoch == Catalog.Entry.epoch(e)
+
       assert Enum.at(c.matrix, 0) == [1, 0, 0, 0, 0, 0]
     end
   end
@@ -107,7 +127,6 @@ defmodule Orbital.OrbitData.CatalogTest do
     end
 
     for {from, to, field} <- [
-          {"2020-002B", "not-a-designator", "OBJECT_ID"},
           {"= SGP4", "= DSST", "MEAN_ELEMENT_THEORY"}
         ] do
       assert {:error, {:invalid_snapshot, r}} =
@@ -125,6 +144,69 @@ defmodule Orbital.OrbitData.CatalogTest do
 
     assert [%{"record" => 1, "line" => 4, "columns" => [1, 2], "field" => "line1"}] =
              s.report["errors"]
+  end
+
+  test "combined NDM assigns message indices and reports other message families" do
+    {:ok, mean} = Omm.decode(bytes("mean.omm"))
+    {:ok, state} = Opm.decode(bytes("state.opm"))
+
+    xml = fn codec, msg ->
+      {:ok, text} = codec.encode(msg, format: :xml)
+      Regex.replace(~r/<\?xml[^?]*\?>/, text, "")
+    end
+
+    a = xml.(Omm, mean)
+    b = String.replace(a, "123456789", "123456788")
+    doc = "<ndm>" <> a <> xml.(Opm, state) <> b <> "</ndm>"
+    assert {:error, {:invalid_snapshot, r}} = load(doc, :omm)
+    assert [%{"reason" => "unexpected_message", "record" => 1}] = r["errors"]
+
+    assert {:ok, s} =
+             Catalog.ingest([{"mixed", doc, %{format: :omm, namespace: "SATCAT"}}],
+               source: "test",
+               on_record_error: :exclude
+             )
+
+    assert {:ok, %{record: 2}} = Catalog.fetch(s, {"SATCAT", 123_456_788})
+
+    assert {:error, {:invalid_snapshot, r}} =
+             Catalog.ingest([{"mixed", doc, %{format: :omm, primary: {"EX", "1"}}}],
+               source: "test"
+             )
+
+    assert [%{"reason" => "ambiguous_primary"}] = r["errors"]
+  end
+
+  test "free-text CCSDS object ids produce located warnings and retain their primary" do
+    for {fmt, file, id} <- [{:opm, "state.opm", "2020-003C"}, {:omm, "mean.omm", "2020-002B"}] do
+      assert {:ok, s} =
+               load(String.replace(bytes(file), id, "UNKNOWN"), fmt, %{namespace: "EXAMPLE"})
+
+      assert [
+               %{
+                 "member" => "input",
+                 "record" => 0,
+                 "value" => "UNKNOWN",
+                 "reason" => "non_designator_object_id"
+               }
+             ] = s.report["warnings"]
+
+      assert elem(s.entries, 0).aliases == []
+    end
+  end
+
+  test "long TLE names do not retain the source member" do
+    name = String.duplicate("X", 192)
+
+    member =
+      String.replace(bytes("alpha.tle"), "SYNTHETIC A", name) <>
+        String.duplicate("# padding\n", 10000)
+
+    assert {:ok, s} = load(member, :tle)
+    {:sgp4, e} = elem(s.entries, 0).orbit
+    assert e.object_name == name
+    assert :binary.referenced_byte_size(e.object_name) == byte_size(name)
+    assert s.dataset.version == nil
   end
 
   test "Alpha-5 extremes and reserved letters follow the TLE reader" do
@@ -235,7 +317,7 @@ defmodule Orbital.OrbitData.CatalogTest do
   test "signed ages use TAI across UTC leaps, with strict exceedance in either direction" do
     {:ok, s} = load(bytes("mean.omm") |> String.replace("2024-01-02", "2016-12-31"), :omm)
     e = elem(s.entries, 0)
-    assert {:ok, days} = Catalog.age_days(e, Epoch.shift(e.epoch, 86400))
+    assert {:ok, days} = Catalog.age_days(e, Epoch.shift(Catalog.Entry.epoch(e), 86400))
     assert_in_delta days, 86401 / 86400, 1.0e-12
 
     for scale <- [:gps, :tt, :tai, :utc], action <- ["warn", "fail"] do
@@ -244,10 +326,15 @@ defmodule Orbital.OrbitData.CatalogTest do
           "catalog" => %{"element_age" => %{"max_days" => 1, "on_exceed" => action}}
         })
 
-      origin = Epoch.convert!(e.epoch, :tai)
+      origin = Epoch.convert!(Catalog.Entry.epoch(e), :tai)
       from = Epoch.convert!(Epoch.shift(origin, -86400), scale)
-      assert {:ok, %{outcome: :pass, min_days: -1.0}} = Catalog.assess(s, {from, e.epoch}, p)
-      assert {:ok, r} = Catalog.assess(s, {Epoch.shift(origin, -86401), e.epoch}, p)
+
+      assert {:ok, %{outcome: :pass, min_days: -1.0}} =
+               Catalog.assess(s, {from, Catalog.Entry.epoch(e)}, p)
+
+      assert {:ok, r} =
+               Catalog.assess(s, {Epoch.shift(origin, -86401), Catalog.Entry.epoch(e)}, p)
+
       assert to_string(r.outcome) == action and r.over_limit == 1
       assert [%{id: %{"namespace" => "SATCAT", "value" => 123_456_789}}] = r.exceedances
     end
