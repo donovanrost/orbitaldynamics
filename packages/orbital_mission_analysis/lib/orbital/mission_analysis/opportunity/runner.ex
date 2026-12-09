@@ -109,7 +109,8 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
     end
 
     cond do
-      intervals == [] and summary? and refinement.time_blocks ->
+      intervals == [] and summary? and
+          (refinement.time_blocks or refinement.summarize_empty_intervals) ->
         {:ok, [], [],
          %{
            "status" => "complete_under_search_policy",

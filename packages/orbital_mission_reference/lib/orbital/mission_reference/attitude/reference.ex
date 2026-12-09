@@ -298,6 +298,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           | beam_intervals: beam?,
             idle_battery_bounds: idle?,
             batch_scan: batch?,
+            summarize_empty_intervals:
+              opts[:discovery_sink] == :summary and is_integer(opts[:coarse_scan_s]),
             time_blocks:
               opts[:discovery_sink] == :summary and Keyword.get(opts, :time_blocks, false)
         }

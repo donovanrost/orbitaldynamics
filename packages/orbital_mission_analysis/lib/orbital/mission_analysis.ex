@@ -766,6 +766,7 @@ defmodule Orbital.MissionAnalysis do
             max_extra_evaluations: r.max_extra_evaluations
           )
           |> Map.put(:time_blocks, r.time_blocks)
+          |> Map.put(:summarize_empty_intervals, r.summarize_empty_intervals)
           |> Map.put(:batch_scan, r.batch_scan)
           |> Map.put(:minimum_sample_count, r.minimum_sample_count)
           |> Map.put(:screening, r.screening)

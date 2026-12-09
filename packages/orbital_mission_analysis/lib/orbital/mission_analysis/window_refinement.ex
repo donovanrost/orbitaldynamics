@@ -18,6 +18,7 @@ defmodule Orbital.MissionAnalysis.WindowRefinement do
               [
                 batch_scan: false,
                 time_blocks: false,
+                summarize_empty_intervals: false,
                 minimum_sample_count: 0,
                 screening: nil,
                 reference_screen: nil,
