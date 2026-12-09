@@ -40,3 +40,10 @@ None registered or consumed.
 tools/gate orbital_foundation
 cd packages/orbital_foundation && mix test
 ```
+
+`LeapSecondTable.parse(bytes, :leap_second_dat | :leap_seconds_list)` validates the
+IERS calendar or NTP publication and returns an immutable table with an expiry date.
+`LeapSecondTable.tai_minus_utc(table, seconds_since_j2000)` queries its transitions.
+`LeapSeconds.reconcile(table)` compares the entries and expiry with the compiled baseline,
+distinguishing identical tables, extended or older validity, and the first differing entry.
+`Epoch` conversions always use the compiled baseline.

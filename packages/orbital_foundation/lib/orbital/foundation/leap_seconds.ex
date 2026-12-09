@@ -13,39 +13,15 @@ defmodule Orbital.Foundation.LeapSeconds do
     raise "IERS leap-second file differs from the pinned digest"
   end
 
-  @rows (for line <- String.split(@bytes, "\n"),
-             String.trim(line) != "",
-             not String.starts_with?(line, "#") do
-           [mjd, day, month, year, offset] = String.split(line)
+  alias Orbital.Foundation.LeapSecondTable
+  {:ok, table} = LeapSecondTable.parse(@bytes, :leap_second_dat)
+  @rows table.rows
+  @start elem(hd(@rows), 0)
+  unless Enum.all?(Enum.chunk_every(@rows, 2, 1, :discard), fn [{_, a}, {_, b}] -> b == a + 1 end),
+         do: raise("compiled UTC conversion requires positive leap steps")
 
-           date =
-             Date.new!(String.to_integer(year), String.to_integer(month), String.to_integer(day))
-
-           unless String.to_float(mjd) == Date.diff(date, ~D[1858-11-17]),
-             do: raise("invalid IERS MJD")
-
-           {Date.diff(date, ~D[2000-01-01]) * 86_400 - 43_200, String.to_integer(offset)}
-         end)
-
-  @start Date.diff(~D[1972-01-01], ~D[2000-01-01]) * 86_400 - 43_200
-  unless hd(@rows) == {@start, 10}, do: raise("invalid first IERS offset")
-
-  for [{a, before}, {b, after_step}] <- Enum.chunk_every(@rows, 2, 1, :discard) do
-    unless a < b and after_step == before + 1, do: raise("unsupported IERS leap-second step")
-  end
-
-  [bulletin] =
-    Regex.run(~r/^#\s+Updated through IERS Bulletin (\d+) /m, @bytes, capture: :all_but_first)
-
-  [day, month, year] =
-    Regex.run(~r/^#\s+File expires on (\d+) (\w+) (\d{4})\s*$/m, @bytes, capture: :all_but_first)
-
-  months =
-    ~w(January February March April May June July August September October November December)
-
-  month_number = months |> Enum.with_index(1) |> Map.new() |> Map.fetch!(month)
-  @bulletin String.to_integer(bulletin)
-  @expires_on Date.new!(String.to_integer(year), month_number, String.to_integer(day))
+  @bulletin table.bulletin
+  @expires_on table.expires_on
   @expiry Date.diff(@expires_on, ~D[2000-01-01]) * 86_400 - 43_200
   @retrieved_on ~D[2026-12-08]
   @source "https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat"
@@ -62,6 +38,20 @@ defmodule Orbital.Foundation.LeapSeconds do
              }
            })
   def dataset, do: @dataset
+
+  @doc "Compare a caller-supplied table to the compiled UTC conversion baseline."
+  def reconcile(%LeapSecondTable{rows: rows, expires_on: expiry}) do
+    if rows == @rows do
+      case Date.compare(expiry, @expires_on) do
+        :eq -> :identical
+        :gt -> {:extends_validity, expiry}
+        :lt -> {:older_validity, expiry}
+      end
+    else
+      n = Enum.zip(@rows, rows) |> Enum.take_while(fn {a, b} -> a == b end) |> length()
+      {:error, {:leap_second_table_conflict, {Enum.at(@rows, n), Enum.at(rows, n)}}}
+    end
+  end
 
   def provenance do
     %{
