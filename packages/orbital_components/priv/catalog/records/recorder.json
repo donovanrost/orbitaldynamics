@@ -1,0 +1,82 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.recorder",
+  "record_revision": "1",
+  "kind": "mass_memory",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-R1"
+  },
+  "documents": {
+    "recorder_sheet": {
+      "title": "EX-R1 recorder ratings",
+      "revision": "A",
+      "publisher": "Example Space Instruments",
+      "origin": "synthetic_example",
+      "sha256": "b87c1f30b67652104656d9393fe2f35b1de04f181fadb2399e112c11431a9954"
+    }
+  },
+  "facts": {
+    "usable_capacity_bit": {
+      "type": "quantity",
+      "property": "usable_capacity_bit",
+      "unit": "bit",
+      "value": 8000000000,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal supply at 25 °C."
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "recorder_sheet",
+        "locator": {
+          "table": "1",
+          "row": "usable_capacity_bit"
+        }
+      }
+    },
+    "max_write_bit_s": {
+      "type": "quantity",
+      "property": "max_write_bit_s",
+      "unit": "bit/s",
+      "value": 40000000,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal supply at 25 °C."
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "recorder_sheet",
+        "locator": {
+          "table": "1",
+          "row": "max_write_bit_s"
+        }
+      }
+    },
+    "max_read_bit_s": {
+      "type": "quantity",
+      "property": "max_read_bit_s",
+      "unit": "bit/s",
+      "value": 80000000,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal supply at 25 °C."
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "recorder_sheet",
+        "locator": {
+          "table": "1",
+          "row": "max_read_bit_s"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

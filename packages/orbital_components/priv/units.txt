@@ -22,6 +22,7 @@ Cel
 K
 Hz
 MHz
+bit
 bit/s
 Mbit/s
 dB

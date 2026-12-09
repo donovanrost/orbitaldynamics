@@ -1,0 +1,23 @@
+{
+  "schema_contract": "spacecraft_design.v1",
+  "id": "example.recorder_spacecraft",
+  "design_revision": "1",
+  "instances": [
+    {
+      "id": "recorder",
+      "quantity": 1,
+      "component": {
+        "id": "example.recorder",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "example.recorder_binding",
+          "binding_revision": "1",
+          "sha256": "c7a2aaf8c0395abe78660905dbf8c4e599f43799aa495f19daae40bc3b5b92d5"
+        }
+      ]
+    }
+  ],
+  "parameters": {}
+}

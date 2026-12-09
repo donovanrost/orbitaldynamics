@@ -1,0 +1,31 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.recorder_binding",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.recorder",
+    "record_revision": "1",
+    "sha256": "9024cabcee9d2b9f527f2ce4bed23b746b4ae6e64163dd21e19bbac835d23b0b"
+  },
+  "model": {
+    "id": "data_storage",
+    "variant": "fluid_recorder_v1"
+  },
+  "parameters": {
+    "usable_capacity_bit": {
+      "fact": "usable_capacity_bit",
+      "statistic": "value",
+      "unit": "bit"
+    },
+    "max_write_bit_s": {
+      "fact": "max_write_bit_s",
+      "statistic": "value",
+      "unit": "bit/s"
+    },
+    "max_read_bit_s": {
+      "fact": "max_read_bit_s",
+      "statistic": "value",
+      "unit": "bit/s"
+    }
+  }
+}

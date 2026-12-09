@@ -116,3 +116,11 @@ in their respective manifests. The report records the source inputs and per-asse
 compilation evidence. Revision, operations and independent verification workflows
 currently require authored hardware. See [spacecraft designs](../orbital_components/README.md#spacecraft-designs)
 for the example and provenance format.
+
+### Onboard data storage
+
+Run `mix orbital.mission.attitude --study priv/studies/illumination_recorder.json --output-dir tmp/recorder` for an example of acquisition followed by downlink. The recorder uses bits of usable storage and sustained read and write rates in bit/s. Each mode supplies its post-compression `data_rate_bit_s`. Optional phase generation adds to that rate. A mode enables playback by declaring a positive `downlink_rate_cap_bit_s`.
+
+The study's `data_storage_operations` maps an asset to its initial volume and allocated contact intervals. Each half-open interval supplies a contact ID, start and end epochs, information rate after channel coding, protocol efficiency, and source. A segmented pass can repeat its ID. The model accepts up to 512 non-overlapping intervals per recorder. The single-recorder component design in `orbital_components/priv/examples/recorder_spacecraft_design.json` supplies the same hardware ratings as the study. Initial volume and contact allocation can change between runs of that design.
+
+The planner rejects candidates that exceed capacity, consume reserved headroom or exceed write bandwidth. Sample metrics separate overflow from write-rate losses. During an enabled contact the recorder limits playback to the available bits, transmitter cap and read bandwidth. Summing `downlinked_bit` from sample metrics for one cadence yields the delivered volume by contact ID. The state fields accumulate over the current planning horizon.

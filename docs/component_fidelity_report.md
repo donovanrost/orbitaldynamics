@@ -206,6 +206,33 @@ Binding layer `builtin` (public).
 
 - Part mass does not enter this model. No matching fact in this record.
 
+## example.recorder · revision 1
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `recorder_sheet` matches its cited SHA-256.
+
+### fluid_recorder_v1
+
+Binding `example.recorder_binding`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `max_read_bit_s` — 80000000 bit/s from `max_read_bit_s` (value).
+- `max_write_bit_s` — 40000000 bit/s from `max_write_bit_s` (value).
+- `usable_capacity_bit` — 8000000000 bit from `usable_capacity_bit` (value).
+
+#### Recorded facts
+
+- `max_read_bit_s` (quantity) — selected, selected by max_read_bit_s. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C..
+- `max_write_bit_s` (quantity) — selected, selected by max_write_bit_s. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C..
+- `usable_capacity_bit` (quantity) — selected, selected by usable_capacity_bit. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C..
+
+#### Effects outside the model
+
+- One volume tracks neither individual files, lost product identity nor data age. No matching fact in this record.
+- Read and write limits are independent. Compression is upstream and usable capacity stays fixed. No matching fact in this record.
+
 ## example.transceiver · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `transceiver_sheet` matches its cited SHA-256.

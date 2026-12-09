@@ -1,0 +1,233 @@
+defmodule Orbital.MissionAnalysis.Resource.DataStorage do
+  @moduledoc """
+  Single fluid recorder with independently limited simultaneous write and playback.
+  Rates are bits per second. Mode generation is measured after payload compression.
+  Allocated half-open contact intervals declare information rate after channel coding.
+  Their sourced efficiency accounts for framing and protocol overhead. Contact and
+  mode boundaries split the timeline, so the constant net flow needs one clamp.
+  """
+  @behaviour Orbital.MissionAnalysis.Resource.Model
+  alias Orbital.Foundation.Arguments
+  alias Orbital.MissionAnalysis.Path.{CheckResult, Result}
+
+  @required ~w(capacity_bit max_write_bit_s max_read_bit_s)
+  @optional ~w(initial_bit reserve_bit phase_data_rate_bit_s downlink_contacts)
+  @phases ~w(activity brake hold continuation slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
+  @max_contacts 512
+
+  def id, do: "data_storage"
+
+  def fidelity_declaration do
+    %{
+      "schema_contract" => "model_fidelity_declaration.v1",
+      "model" => %{"id" => id(), "variant" => "fluid_recorder_v1"},
+      "component_kinds" => ["mass_memory"],
+      "binding_parameters" =>
+        Map.new(
+          [
+            {"usable_capacity_bit", "bit",
+             "Usable capacity after formatting and spare allocation."},
+            {"max_write_bit_s", "bit/s", "Continuous recorder input bandwidth."},
+            {"max_read_bit_s", "bit/s", "Continuous recorder playback bandwidth."}
+          ],
+          fn {key, unit, description} ->
+            {key,
+             %{
+               "unit" => unit,
+               "required" => true,
+               "property" => key,
+               "description" => description
+             }}
+          end
+        ),
+      "not_represented" => [
+        %{
+          "id" => "data_management",
+          "properties" => ~w(partitions priorities deletion allocation_granularity),
+          "conditions" => [],
+          "description" =>
+            "One volume tracks neither individual files, lost product identity nor data age."
+        },
+        %{
+          "id" => "controller",
+          "properties" => ~w(shared_bandwidth compression capacity_fade),
+          "conditions" => [],
+          "description" =>
+            "Read and write limits are independent. Compression is upstream and usable capacity stays fixed."
+        }
+      ],
+      "out_of_scope" => []
+    }
+  end
+
+  def prepare(_asset, _context, config) do
+    Arguments.fields!(config, @required ++ Map.keys(Map.take(config, @optional)), "data storage")
+    capacity = Arguments.positive!(config["capacity_bit"], "capacity_bit")
+    phase = Map.get(config, "phase_data_rate_bit_s", %{})
+
+    unless is_map(phase) and Map.keys(phase) -- @phases == [],
+      do: raise(ArgumentError, "invalid storage phase rates")
+
+    Enum.each(phase, fn {_, rate} -> rate!(rate) end)
+    contacts = Map.get(config, "downlink_contacts", [])
+
+    unless is_list(contacts) and length(contacts) <= @max_contacts,
+      do: raise(ArgumentError, "expected at most #{@max_contacts} downlink intervals")
+
+    sorted = contacts |> Enum.map(&contact!/1) |> Enum.sort_by(& &1.start)
+
+    Enum.reduce(sorted, nil, fn interval, previous ->
+      if previous && interval.start < previous.stop,
+        do: raise(ArgumentError, "overlapping downlink intervals")
+
+      interval
+    end)
+
+    session = %{
+      capacity: capacity,
+      initial: Arguments.number!(Map.get(config, "initial_bit", 0), "initial_bit", 0, capacity),
+      reserve: Arguments.number!(Map.get(config, "reserve_bit", 0), "reserve_bit", 0, capacity),
+      write: rate!(config["max_write_bit_s"]),
+      read: rate!(config["max_read_bit_s"]),
+      phase: phase,
+      contacts: List.to_tuple(sorted),
+      edges: Enum.flat_map(sorted, &[&1.start, &1.stop]) |> Enum.dedup()
+    }
+
+    {:ok, session, Map.put(config, "model", "fluid_recorder_v1")}
+  end
+
+  defp contact!(row) do
+    Arguments.fields!(
+      row,
+      ~w(contact_id starts_at_s ends_at_s rate_bit_s efficiency source),
+      "downlink interval"
+    )
+
+    id = Arguments.id!(row["contact_id"])
+    start = Arguments.number!(row["starts_at_s"], "contact start", -1.0e12, 1.0e12)
+    stop = Arguments.number!(row["ends_at_s"], "contact end", -1.0e12, 1.0e12)
+    efficiency = Arguments.positive!(row["efficiency"], "contact efficiency")
+
+    unless stop > start and efficiency <= 1 and is_binary(row["source"]) and
+             String.trim(row["source"]) != "",
+           do:
+             raise(
+               ArgumentError,
+               "expected a positive downlink interval with sourced efficiency in (0,1]"
+             )
+
+    %{id: id, start: start, stop: stop, offer: rate!(row["rate_bit_s"]) * efficiency}
+  end
+
+  defp rate!(value), do: Arguments.number!(value, "data rate (bit/s)", 0, 1.0e15)
+
+  def initial(s),
+    do: %{
+      "stored_bit" => s.initial,
+      "generated_bit" => 0.0,
+      "written_bit" => 0.0,
+      "downlinked_bit" => 0.0,
+      "lost_bit" => 0.0,
+      "unused_downlink_bit" => 0.0
+    }
+
+  def boundaries(s), do: s.edges
+
+  def step(state, input, dt, session) do
+    params = input.mode["parameters"]
+    generation = params["data_rate_bit_s"]
+    tx = Map.get(params, "downlink_rate_cap_bit_s", 0)
+
+    if generation in [nil, :null] or tx == :null do
+      {:ok, state,
+       Result.build(
+         [
+           %CheckResult{
+             id: "data_storage_inputs",
+             status: :unknown,
+             details: %{"reason" => "mode_data_rate_unknown"}
+           }
+         ],
+         %{}
+       )}
+    else
+      g = rate!(generation) + Map.get(session.phase, input.phase, 0)
+      contact = lookup(session.contacts, input.epoch_s, 0, tuple_size(session.contacts))
+      balance(state, dt, session, g, rate!(tx), contact)
+    end
+  end
+
+  defp lookup(_, _, low, high) when low >= high, do: nil
+
+  defp lookup(intervals, t, low, high) do
+    mid = div(low + high, 2)
+    row = elem(intervals, mid)
+
+    cond do
+      t < row.start -> lookup(intervals, t, low, mid)
+      t >= row.stop -> lookup(intervals, t, mid + 1, high)
+      true -> row
+    end
+  end
+
+  defp balance(state, dt, s, generation, tx, contact) do
+    write = min(s.write, generation)
+    offer = if contact, do: contact.offer, else: 0.0
+    drain = min(min(offer, tx), s.read)
+    stored = state["stored_bit"]
+    raw = stored + (write - drain) * dt
+    next = min(s.capacity, max(0.0, raw))
+    overflow = max(0.0, raw - s.capacity)
+    rejected = (generation - write) * dt
+    unused = max(0.0, -raw)
+    delivered = min(drain * dt, stored + write * dt)
+    written = min(write * dt, s.capacity - stored + drain * dt)
+
+    updated = %{
+      "stored_bit" => next,
+      "generated_bit" => state["generated_bit"] + generation * dt,
+      "written_bit" => state["written_bit"] + written,
+      "downlinked_bit" => state["downlinked_bit"] + delivered,
+      "lost_bit" => state["lost_bit"] + rejected + overflow,
+      "unused_downlink_bit" => state["unused_downlink_bit"] + unused
+    }
+
+    checks = [
+      check("data_storage_capacity", s.capacity - max(stored, raw), "bit"),
+      check("data_storage_write_rate", s.write - generation, "bit/s")
+    ]
+
+    checks =
+      if s.reserve > 0,
+        do: [
+          check("data_storage_reserve", s.capacity - s.reserve - max(stored, next), "bit")
+          | checks
+        ],
+        else: checks
+
+    metrics = %{
+      "contact_id" => if(contact, do: contact.id, else: :null),
+      "offered_rate_bit_s" => offer,
+      "downlink_rate_bit_s" => drain,
+      "read_limit_bit_s" => s.read,
+      "mode_tx_cap_bit_s" => tx,
+      "generated_bit" => generation * dt,
+      "written_bit" => written,
+      "downlinked_bit" => delivered,
+      "overflow_bit" => overflow,
+      "write_rate_excess_bit" => rejected,
+      "unused_downlink_bit" => unused
+    }
+
+    {:ok, updated, Result.build(checks, metrics)}
+  end
+
+  defp check(id, margin, unit),
+    do: %CheckResult{
+      id: id,
+      margin: margin,
+      margin_unit: unit,
+      status: if(margin >= 0, do: :supported, else: :violated)
+    }
+end

@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "e35cbbb5a517431b970efb329875cb99d5cc3c7013e9187be53d4da4bb479c8f"
+        "sha256": "b39de8d3f334ce1ff14e2f71e08b762a03ddb14d3295d42d8d87f87ee8bf37c0"
       }
     ],
     "provenance": {},
-    "sha256": "05f7a1102370950d6e38e1a110bdcae7e8016722204da9c61f2890f21e125bac",
+    "sha256": "64b5846e57992b6ec5278894854417d0d9d5e612389e848149c37e911f75820b",
     "source": "composed"
   },
   "entries": [
@@ -1130,6 +1130,152 @@
         "curation": "unreviewed",
         "distribution": "public",
         "documents": { "reaction_wheel_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.recorder_binding",
+            "sha256": "c7a2aaf8c0395abe78660905dbf8c4e599f43799aa495f19daae40bc3b5b92d5"
+          },
+          "facts": {
+            "max_read_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." }
+              },
+              "effects": [],
+              "property": "max_read_bit_s",
+              "selected_by": [
+                "max_read_bit_s"
+              ],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_read_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_write_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." }
+              },
+              "effects": [],
+              "property": "max_write_bit_s",
+              "selected_by": [
+                "max_write_bit_s"
+              ],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_write_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "usable_capacity_bit": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." }
+              },
+              "effects": [],
+              "property": "usable_capacity_bit",
+              "selected_by": [
+                "usable_capacity_bit"
+              ],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "usable_capacity_bit",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "data_storage",
+            "variant": "fluid_recorder_v1"
+          },
+          "not_represented": [
+            {
+              "description": "One volume tracks neither individual files, lost product identity nor data age.",
+              "facts": [],
+              "id": "data_management"
+            },
+            {
+              "description": "Read and write limits are independent. Compression is upstream and usable capacity stays fixed.",
+              "facts": [],
+              "id": "controller"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [],
+          "parameters": {
+            "max_read_bit_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_read_bit_s",
+                "statistic": "value",
+                "unit": "bit/s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 80000000
+            },
+            "max_write_bit_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_write_bit_s",
+                "statistic": "value",
+                "unit": "bit/s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 40000000
+            },
+            "usable_capacity_bit": {
+              "ancestors": [],
+              "selection": {
+                "fact": "usable_capacity_bit",
+                "statistic": "value",
+                "unit": "bit"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 8000000000
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.recorder",
+        "record_revision": "1",
+        "sha256": "9024cabcee9d2b9f527f2ce4bed23b746b4ae6e64163dd21e19bbac835d23b0b"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "recorder_sheet": "verified" },
         "id": "builtin"
       }
     },

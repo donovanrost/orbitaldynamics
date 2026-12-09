@@ -48,7 +48,7 @@ defmodule Orbital.MissionReference.Design.Study do
         end
       end)
 
-    {Map.put(mission, "assets", assets), study, evidence}
+    {Map.put(mission, "assets", assets), storage_operations!(study), evidence}
   end
 
   def expand!(_, %{"spacecraft_designs" => _}, _),
@@ -58,8 +58,43 @@ defmodule Orbital.MissionReference.Design.Study do
     if Keyword.has_key?(opts, :catalog_snapshot),
       do: raise(ArgumentError, "catalog_snapshot requires spacecraft_designs")
 
-    {mission, study, nil}
+    {mission, storage_operations!(study), nil}
   end
+
+  def storage_operations!(%{"data_storage_operations" => operations} = study)
+      when is_map(operations) do
+    Enum.reduce(operations, Map.delete(study, "data_storage_operations"), fn {asset, values},
+                                                                             acc ->
+      models = get_in(acc, ["resources", "assets", asset]) || []
+
+      unless is_map(values) and Map.keys(values) -- ~w(initial_bit downlink_contacts) == [],
+        do: raise(ArgumentError, "invalid data storage operating inputs for #{asset}")
+
+      unless Enum.count(models, &(&1["model"] == "data_storage")) == 1,
+        do: raise(ArgumentError, "storage operating inputs require one recorder for #{asset}")
+
+      rows =
+        Enum.map(models, fn
+          %{"model" => "data_storage"} = row ->
+            update_in(
+              row["configuration"],
+              &Map.merge(&1, values, fn key, _, _ ->
+                raise ArgumentError, "storage operating input overlaps #{key} for #{asset}"
+              end)
+            )
+
+          row ->
+            row
+        end)
+
+      put_in(acc, ["resources", "assets", asset], rows)
+    end)
+  end
+
+  def storage_operations!(%{"data_storage_operations" => _}),
+    do: raise(ArgumentError, "data_storage_operations must map asset ids to inputs")
+
+  def storage_operations!(study), do: study
 
   def require_authored!(study, report \\ %{}) do
     if match?(%{"spacecraft_designs" => _}, study) or match?(%{"design_provenance" => _}, report),

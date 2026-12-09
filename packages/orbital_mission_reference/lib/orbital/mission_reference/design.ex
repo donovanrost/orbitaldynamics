@@ -2,7 +2,7 @@ defmodule Orbital.MissionReference.Design do
   @moduledoc "Compile a versioned spacecraft design into reference planner resource rows and payloads."
   alias Orbital.Artifact.{Dataset, Spec}
   alias Orbital.Components.{Compilation, Design, Fidelity, FidelityDeclaration}
-  alias Orbital.MissionAnalysis.Resource.{Battery, ReactionWheels, Thermal}
+  alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, ReactionWheels, Thermal}
   alias Orbital.MissionReference.Design.{Inputs, Power}
   alias Orbital.Reflector.Models.Illumination
 
@@ -15,6 +15,7 @@ defmodule Orbital.MissionReference.Design do
     Enum.map(
       [
         Battery,
+        DataStorage,
         Orbital.MissionAnalysis.Resource.Generation.SolarArray,
         ReactionWheels,
         Illumination
@@ -130,6 +131,7 @@ defmodule Orbital.MissionReference.Design do
     panels = Map.get(grouped, @panel, [])
     wheels = Map.get(grouped, @wheel, [])
     mirrors = Map.get(grouped, @mirror, [])
+    recorders = Map.get(grouped, DataStorage.id(), [])
     conditioners = Map.get(grouped, Power.id(), [])
     params = design["parameters"]
 
@@ -139,6 +141,7 @@ defmodule Orbital.MissionReference.Design do
       {count(conditioners) <= 1, "at most one power conditioner supported"},
       {conditioners == [] or panels != [],
        "power conditioner requires installed panels and battery"},
+      {count(recorders) <= 1, "at most one recorder supported"},
       {count(panels) <= 32, "at most 32 panels supported"},
       {count(wheels) in [0, 3], "exactly three wheels required"},
       {count(mirrors) <= 1, "at most one illumination payload supported"}
@@ -151,7 +154,8 @@ defmodule Orbital.MissionReference.Design do
         [
           battery_row(batteries, panels, List.first(conditioners), params),
           wheel_row(wheels, params),
-          thermal_row(params)
+          thermal_row(params),
+          recorder_row(recorders, params)
         ]
         |> Enum.reject(&is_nil/1)
 
@@ -165,6 +169,23 @@ defmodule Orbital.MissionReference.Design do
 
   defp battery_row([first | _] = entries, panels, conditioner, params),
     do: row("battery", "battery", battery(entries, panels, conditioner, params), first.path)
+
+  defp recorder_row([], _), do: nil
+
+  defp recorder_row([entry], params) do
+    optional =
+      Map.take(%{"reserve_bit" => "bit", "phase_data_rate_bit_s" => "bit/s"}, Map.keys(params))
+
+    config = facts(entry)
+    {capacity, config} = Map.pop!(config, "usable_capacity_bit")
+
+    row(
+      "recorder",
+      "data_storage",
+      config |> Map.put("capacity_bit", capacity) |> Map.merge(parameters(params, optional)),
+      entry.path
+    )
+  end
 
   defp wheel_row([], _), do: nil
 
@@ -350,7 +371,12 @@ defmodule Orbital.MissionReference.Design do
     resources =
       for {row, index} <- Enum.with_index(hardware["resources"]) do
         module =
-          %{"battery" => Battery, "thermal" => Thermal, "reaction_wheels" => ReactionWheels}[
+          %{
+            "battery" => Battery,
+            "data_storage" => DataStorage,
+            "thermal" => Thermal,
+            "reaction_wheels" => ReactionWheels
+          }[
             row["model"]
           ]
 
