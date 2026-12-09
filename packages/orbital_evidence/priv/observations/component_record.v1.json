@@ -1,0 +1,10 @@
+{
+  "contract": "component_record.v1",
+  "observations": {
+    "charge_source": "facts.rated_charge.source.document",
+    "charge_row": "facts.rated_charge.source.locator.row",
+    "source_revision": "documents.battery_sheet.revision",
+    "energy_transcription": "facts.nominal_energy.source.transcription",
+    "nominal_energy": "facts.nominal_energy.value"
+  }
+}

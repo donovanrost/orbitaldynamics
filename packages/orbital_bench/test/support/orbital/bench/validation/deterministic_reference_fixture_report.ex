@@ -395,6 +395,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
     {:ok, trajectory_report} = Orbital.Evidence.ExternalTruth.ItrfMissionBaseline.verify()
 
     {:ok, envelope} = Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope.trajectory_comparison()
+    catalog = Orbital.Components.Catalog.load!()
     screening = File.read!("study_results/conjunction_screening_report_v1.json") |> JSON.decode!()
     model_report = File.read!("study_results/model_validation_report.json") |> JSON.decode!()
 
@@ -434,6 +435,16 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         Evidence.artifact_observations("reference_trajectory_comparison.v1", envelope),
       "fixture.artifact.reference_trajectory_comparison.v2" =>
         Evidence.artifact_observations("reference_trajectory_comparison.v2", trajectory_report),
+      "fixture.artifact.component_record.v1" =>
+        Evidence.artifact_observations(
+          "component_record.v1",
+          Map.fetch!(catalog.records, "example.battery")
+        ),
+      "fixture.artifact.component_binding.v1" =>
+        Evidence.artifact_observations(
+          "component_binding.v1",
+          Map.fetch!(catalog.bindings, "example.battery_binding")
+        ),
       "fixture.artifact.conjunction_screening_report.v1" =>
         Evidence.artifact_observations("conjunction_screening_report.v1", screening),
       "fixture.artifact.model_validation_report.v1" =>

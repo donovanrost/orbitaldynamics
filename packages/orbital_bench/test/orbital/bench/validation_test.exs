@@ -142,7 +142,7 @@ defmodule Orbital.Bench.ValidationTest do
 
     expected_fixture_count = map_size(Evidence.reference_fixtures())
 
-    assert expected_fixture_count == 215
+    assert expected_fixture_count == 217
 
     assert %{
              "schema_contract" => "validation_reference_fixture_report.v1",

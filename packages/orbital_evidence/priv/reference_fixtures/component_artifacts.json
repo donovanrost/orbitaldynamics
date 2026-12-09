@@ -1,0 +1,55 @@
+{
+  "fixture.artifact.component_record.v1": {
+    "id": "fixture.artifact.component_record.v1",
+    "model_id": "artifact.component_record.v1",
+    "reference_case": "Bundled synthetic battery pack",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "component_record.v1",
+      "source": "orbital_components/priv/catalog/records/battery.json"
+    },
+    "expected": {
+      "charge_source": "battery_sheet",
+      "charge_row": "Rated charge",
+      "source_revision": "A",
+      "energy_transcription": "derived",
+      "nominal_energy": 48
+    },
+    "tolerances": {
+      "nominal_energy": 0
+    },
+    "evidence": [
+      "Read from the validated bundled battery catalog."
+    ],
+    "known_limits": [
+      "Synthetic catalog data covering one battery configuration."
+    ]
+  },
+  "fixture.artifact.component_binding.v1": {
+    "id": "fixture.artifact.component_binding.v1",
+    "model_id": "artifact.component_binding.v1",
+    "reference_case": "Bundled synthetic battery pack",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "component_binding.v1",
+      "source": "orbital_components/priv/catalog/bindings/battery.json"
+    },
+    "expected": {
+      "selected_fact": "nominal_energy",
+      "statistic": "value",
+      "target_unit": "Wh",
+      "record_id": "example.battery",
+      "record_revision": "1",
+      "model_variant": "ideal_energy_balance_v1"
+    },
+    "tolerances": {},
+    "evidence": [
+      "Read from the validated bundled battery catalog."
+    ],
+    "known_limits": [
+      "Synthetic catalog data covering one battery configuration."
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "contract": "component_binding.v1",
+  "observations": {
+    "selected_fact": "parameters.capacity_wh.fact",
+    "statistic": "parameters.capacity_wh.statistic",
+    "target_unit": "parameters.capacity_wh.unit",
+    "record_id": "component.id",
+    "record_revision": "component.record_revision",
+    "model_variant": "model.variant"
+  }
+}
