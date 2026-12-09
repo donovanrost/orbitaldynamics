@@ -12,7 +12,7 @@ V
 W
 N.m
 N.m.s
-[rpm]
+{rev}/min
 rad
 mrad
 deg

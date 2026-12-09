@@ -44,7 +44,8 @@ and generation when it prepares the model.
   relative tolerance is a fraction (0.02 means 2%). Text, booleans and two-axis
   curves can also be recorded. Curves have strictly ordered x coordinates.
 - The [unit vocabulary](priv/units.txt) lists accepted case-sensitive codes.
-  Add a code there to extend it. Preserve vendor notation in `printed_unit`.
+  Codes use UCUM syntax where applicable. Catalog-specific codes such as `dBi`
+  carry no declared UCUM equivalence. Add a code there to extend it. Preserve vendor notation in `printed_unit`.
   Bindings select a numeric statistic using exact unit agreement. Conversion,
   interpolation and applying tolerances are decisions for model authors.
 - Bindings have their own revision and name the target model id and variant.
@@ -55,7 +56,9 @@ and generation when it prepares the model.
 - `Catalog.dataset/0` identifies the collection of exact JSON and source
   document bytes. Formatting changes affect this collection digest. Bundled
   documents are synthetic and their recorded SHA-256 hashes are verified on
-  load. A hash on a caller-supplied document identifies the expected bytes;
+  load. Bundled document ids are catalog-wide file names under `documents/`.
+  Each file must be cited with its SHA-256 and may be shared by several parts.
+  A hash on a caller-supplied document identifies the expected bytes;
   checking those bytes requires access to the original document.
 
 ## Tests

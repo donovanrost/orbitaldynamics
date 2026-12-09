@@ -12,3 +12,10 @@ torque (N·m)
      +-------------------
        0      3000    6000    speed (rpm)
 ```
+
+## Table 1. Wheel ratings
+
+| Property | Rating |
+| --- | --- |
+| Momentum capacity | 0.20 N·m·s |
+| Maximum speed | 6000 rpm |

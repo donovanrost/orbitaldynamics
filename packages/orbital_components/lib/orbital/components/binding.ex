@@ -33,5 +33,11 @@ defmodule Orbital.Components.Binding do
   end
 
   field :parameters, map_of(nested(__MODULE__.Parameter), key_pattern: Fields.stem_pattern()),
-    required: true
+    required: true,
+    schema: %{"minProperties" => 1}
+
+  def semantic_checks(%{"parameters" => parameters}, path) when map_size(parameters) == 0,
+    do: [issue("#{path}.parameters", "at least one parameter is required")]
+
+  def semantic_checks(_, _), do: []
 end

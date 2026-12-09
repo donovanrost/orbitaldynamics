@@ -146,6 +146,7 @@ defmodule Orbital.ComponentsTest do
         ],
         do: assert(match?({:error, _}, Components.resolve(bad, r)))
 
+    assert {:error, _} = Components.resolve(%{b | "parameters" => %{}}, r)
     assert Binding.issues(put_in(b, ["parameters", "capacity_wh", "assume"], 5)) != []
   end
 

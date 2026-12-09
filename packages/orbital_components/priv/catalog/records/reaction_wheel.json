@@ -13,7 +13,7 @@
       "publisher": "Example Space Instruments",
       "revision": "A",
       "origin": "synthetic_example",
-      "sha256": "80f50bf7e3618108a594276ba7c364e056d90dc91b66dad06cf252ec9d557e25"
+      "sha256": "8b32d21b972dbe279ee0c420561ea2030a6d38a0c206c92d4fc08175a52d24cf"
     }
   },
   "facts": {
@@ -22,7 +22,7 @@
       "property": "available_torque",
       "x": {
         "quantity": "speed",
-        "unit": "[rpm]",
+        "unit": "{rev}/min",
         "printed_unit": "rpm"
       },
       "y": {
@@ -59,6 +59,36 @@
       "source": {
         "transcription": "assumed",
         "basis": "The example assumes symmetric drive capability. The source shows positive speeds only."
+      }
+    },
+    "momentum_capacity": {
+      "property": "momentum_capacity",
+      "type": "quantity",
+      "unit": "N.m.s",
+      "printed_unit": "N·m·s",
+      "value": 0.2,
+      "source": {
+        "transcription": "transcribed",
+        "document": "reaction_wheel_sheet",
+        "locator": {
+          "table": "1",
+          "row": "Momentum capacity"
+        }
+      }
+    },
+    "max_speed": {
+      "property": "max_speed",
+      "type": "quantity",
+      "unit": "{rev}/min",
+      "printed_unit": "rpm",
+      "value": 6000,
+      "source": {
+        "transcription": "transcribed",
+        "document": "reaction_wheel_sheet",
+        "locator": {
+          "table": "1",
+          "row": "Maximum speed"
+        }
       }
     }
   },

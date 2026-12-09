@@ -4,18 +4,30 @@ defmodule Orbital.Components.Catalog do
   alias Orbital.Components
   alias Orbital.Components.{Binding, Record}
 
-  @doc "Read the bundled catalog and verify its contracts, binding pins and document hashes."
+  @doc """
+  Read the bundled catalog and verify its contracts and binding pins. Bundled document ids
+  name shared files under `documents/`. Each file must be cited with its exact SHA-256.
+  """
   def load! do
     files = files()
     records = artifacts!(files, "records", Record)
     bindings = artifacts!(files, "bindings", Binding)
     documents = Map.filter(files, fn {path, _} -> String.starts_with?(path, "documents/") end)
 
-    for {_, record} <- records, {id, document} <- record["documents"] do
-      bytes = Map.fetch!(documents, "documents/#{id}.md")
+    cited_paths =
+      for {_, record} <- records, {id, document} <- record["documents"] do
+        path = "documents/#{id}.md"
+        bytes = Map.fetch!(documents, path)
 
-      unless Encoding.sha256_hex(bytes) == document["sha256"],
-        do: raise(ArgumentError, "document digest mismatch: #{id}")
+        unless Encoding.sha256_hex(bytes) == document["sha256"],
+          do: raise(ArgumentError, "document digest mismatch: #{id}")
+
+        path
+      end
+
+    case Map.keys(documents) -- Enum.uniq(cited_paths) do
+      [] -> :ok
+      paths -> raise ArgumentError, "uncited catalog documents: #{Enum.join(paths, ", ")}"
     end
 
     for {id, binding} <- bindings do
