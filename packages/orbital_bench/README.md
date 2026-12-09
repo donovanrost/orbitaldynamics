@@ -29,4 +29,4 @@ tools/gate orbital_bench
 cd packages/orbital_bench && mix test
 ```
 
-Measure CCSDS KVN and XML throughput with `MIX_ENV=test mix run dev/ccsds.exs` in this package. The benchmark reports median per-row cost for 10,000 and 100,000 states, separately for format I/O, accepted planning imports, epoch conversion and comparison rows.
+Measure CCSDS KVN and XML throughput with `MIX_ENV=test mix run dev/ccsds.exs` in this package. The benchmark reports median per-row cost for 10,000 and 100,000 states, separately for format I/O, accepted planning imports, epoch conversion and comparison rows. Run `MIX_ENV=test mix run dev/ccsds.exs cdm` for a batch of 10,000 conjunction messages per format, reported in µs/message and decoded heap words.

@@ -56,7 +56,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_foundation`](packages/orbital_foundation/README.md) | Domain-neutral primitives: vectors, quaternions, epochs, frames, state vectors, orbit elements, units. |
 | [`orbital_astro`](packages/orbital_astro/README.md) | Environment and frame providers, force models, propagator behaviours, scenarios and runner, access geometry. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
-| [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris and tracking data messages in KVN and XML. |
+| [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking and conjunction data messages in KVN and XML. |
 | [`orbital_sgp4`](packages/orbital_sgp4/README.md) | Vallado SGP4/SDP4 for TLE and OMM, including packed catalog propagation. Requires a C++17 compiler and OTP headers. |
 | [`orbital_orbit_data`](packages/orbital_orbit_data/README.md) | Orbit-data adapter boundary: TLE/OMM/OEM import, covariance rules, planning-state artifacts. |
 | [`orbital_optimization`](packages/orbital_optimization/README.md) | Pareto ranking, bounded local search with certificates, grid and Monte Carlo search. |

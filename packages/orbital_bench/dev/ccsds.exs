@@ -193,7 +193,35 @@ defmodule TdmBench do
       )
 end
 
+defmodule CdmBench do
+  def run do
+    directory = Path.expand("../../orbital_ccsds/test/fixtures/cdm", __DIR__)
+    Code.require_file("examples.ex", directory)
+
+    for name <- ["b1c2-2.kvn", "b1c2-4.xml"] do
+      bytes = apply(CdmExamples, :repaired, [name])
+      {:ok, msg} = Orbital.Ccsds.decode(bytes)
+      count = 10_000
+
+      {us, :ok} =
+        :timer.tc(fn ->
+          Enum.each(1..count, fn _ -> {:ok, _} = Orbital.Ccsds.decode(bytes) end)
+        end)
+
+      IO.inspect(%{
+        example: name,
+        count: count,
+        us_per_message: us / count,
+        words: :erts_debug.size(msg)
+      })
+    end
+  end
+end
+
 case System.argv() do
+  ["cdm"] ->
+    CdmBench.run()
+
   ["tdm", n, format] when format in ["kvn", "xml"] ->
     TdmBench.run(String.to_integer(n), String.to_existing_atom(format), "mixed")
 

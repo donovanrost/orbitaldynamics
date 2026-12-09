@@ -1,4 +1,4 @@
-"""Verify emitted unqualified TDM XML with pinned public SANA master schemas."""
+"""Verify unqualified NDM XML with pinned public SANA master schemas."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -18,7 +18,7 @@ def validate(master, inputs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("xml", nargs="+", help="TDM XML files of the same version")
+    parser.add_argument("xml", nargs="+", help="NDM XML files compatible with the selected masters")
     parser.add_argument("--v1-master", type=Path, help="Local NDM/XML 1.0 master with its includes")
     args = parser.parse_args()
     if args.v1_master:
