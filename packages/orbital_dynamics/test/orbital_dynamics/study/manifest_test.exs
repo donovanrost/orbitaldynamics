@@ -1802,8 +1802,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
               "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
               "frame" => "earth_inertial_j2000",
               "state_vector" => %{
-                "position_km" => [7000.0, 0.0, 0.0],
-                "velocity_km_s" => [0.0, 7.546053290107542, 0.0]
+                "position_km" => [1238.6857349954385, -6889.532469617863, 0.0],
+                "velocity_km_s" => [7.4269684513803735, 1.3353126522816583, 0.0]
               }
             }
           ],
@@ -2885,8 +2885,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
               "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
               "frame" => "earth_inertial_j2000",
               "state_vector" => %{
-                "position_km" => [7000.0, 0.0, 0.0],
-                "velocity_km_s" => [0.0, 7.546053290107542, 0.0]
+                "position_km" => [1238.6857349954385, -6889.532469617863, 0.0],
+                "velocity_km_s" => [7.4269684513803735, 1.3353126522816583, 0.0]
               },
               "source" => %{"system" => "operator_import", "source_id" => "estimate-1"},
               "quality" => %{"level" => "accepted"},
@@ -2973,8 +2973,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "seconds_since_j2000" => 0.0,
             "time_scale" => "tdb",
             "frame" => "earth_inertial_j2000",
-            "position_km" => [7000.0, 0.0, 0.0],
-            "velocity_km_s" => [0.0, 7.546053290107542, 0.0],
+            "position_km" => [1238.6857349954385, -6889.532469617863, 0.0],
+            "velocity_km_s" => [7.4269684513803735, 1.3353126522816583, 0.0],
             "source" => %{"system" => "simple_json", "source_id" => "estimate-1"},
             "quality" => %{"level" => "accepted"}
           }

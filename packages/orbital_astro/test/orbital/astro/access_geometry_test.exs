@@ -36,12 +36,21 @@ defmodule Orbital.Astro.AccessGeometryTest do
     refute AccessGeometry.visible?(state, station, earth)
   end
 
-  defp state(position_km) do
+  defp state(fixed_position) do
+    alias Orbital.Astro.EarthOrientation
+    epoch = Epoch.new!(0.0, :tdb)
+    frame = Frame.earth_inertial_j2000()
+
+    {:ok, rotation} =
+      EarthOrientation.Timeline.rotation_at(EarthOrientation.Timeline.nominal(), epoch, frame)
+
+    position_km = EarthOrientation.position(rotation, fixed_position, :inverse)
+
     StateVector.new!(
       position_km,
       {0.0, 0.0, 0.0},
-      Epoch.new!(0.0, :tdb),
-      Frame.earth_inertial_j2000()
+      epoch,
+      frame
     )
   end
 end

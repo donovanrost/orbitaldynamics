@@ -13,7 +13,7 @@ defmodule Orbital.MissionReference.SampledScreenTest do
       duration_s: 20
     }
 
-    geometry = fn xs -> {1000, Enum.map(xs, fn {t, x} -> {t, {x, 300, 0}, 0, 1.0e-6} end)} end
+    geometry = fn xs -> {1000, Enum.map(xs, fn {t, x} -> {t, {x, 300, 0}, 1.0e-6} end)} end
 
     borderline = geometry.([{0, 1000}, {10, 999.9999999}, {20, 1000}])
     assert SampledScreen.reject(borderline, r, 10) == nil

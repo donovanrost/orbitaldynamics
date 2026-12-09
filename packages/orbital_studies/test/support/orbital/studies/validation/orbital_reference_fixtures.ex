@@ -260,9 +260,9 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     trajectory = %Trajectory{
       scenario_id: :fixture_access_equator,
       states: [
-        access_state({earth.equatorial_radius_km + 500.0, 0.0, 0.0}, 0.0),
-        access_state({earth.equatorial_radius_km + 500.0, 0.0, 0.0}, 60.0),
-        access_state({-(earth.equatorial_radius_km + 500.0), 0.0, 0.0}, 120.0)
+        overhead_state({earth.equatorial_radius_km + 500.0, 0.0, 0.0}, 0.0),
+        overhead_state({earth.equatorial_radius_km + 500.0, 0.0, 0.0}, 60.0),
+        overhead_state({-(earth.equatorial_radius_km + 500.0), 0.0, 0.0}, 120.0)
       ],
       assumptions: %{force_model: :manual}
     }
@@ -323,9 +323,9 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     trajectory = %Trajectory{
       scenario_id: :fixture_target_visibility_equator,
       states: [
-        access_state({radius_km, 0.0, 0.0}, 0.0),
-        access_state({radius_km, 0.0, 0.0}, 60.0),
-        access_state({-radius_km, 0.0, 0.0}, 120.0)
+        overhead_state({radius_km, 0.0, 0.0}, 0.0),
+        overhead_state({radius_km, 0.0, 0.0}, 60.0),
+        overhead_state({-radius_km, 0.0, 0.0}, 120.0)
       ],
       assumptions: %{force_model: :manual}
     }
@@ -366,6 +366,21 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
       "first_crossing_target_deg" => event.metadata.target_deg,
       "first_crossing_direction" => Atom.to_string(event.metadata.crossing_direction)
     }
+  end
+
+  # All three samples share the inertial axis directly above the station at the first epoch.
+  defp overhead_state(position, seconds) do
+    alias Orbital.Astro.EarthOrientation
+    frame = Frame.earth_inertial_j2000()
+
+    {:ok, orientation} =
+      EarthOrientation.Timeline.rotation_at(
+        EarthOrientation.Timeline.nominal(),
+        Epoch.new!(0, :tdb),
+        frame
+      )
+
+    access_state(EarthOrientation.position(orientation, position, :inverse), seconds)
   end
 
   defp access_state(position_km, seconds_since_j2000) do

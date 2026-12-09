@@ -179,9 +179,9 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
     assert :rotation_angle_offset_rad in rotation_options
     assert :earth_rotation_provider in rotation_options
     assert :sample_cadence_limited in known_limits
-    assert :configured_constant_rotation_only in known_limits
+    assert :geocentric_spherical_itrf in coordinate_models
     assert :refinement_not_root_solved in known_limits
-    assert :no_earth_orientation_parameters in known_limits
+    assert :earth_orientation in rotation_options
   end
 
   test "detects latitude crossings with interpolated epochs and direction" do
@@ -253,6 +253,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
              GroundTrackCrossings.detect(trajectory,
                crossing: :longitude,
                longitude_deg: -5.0,
+               rotation_rate_rad_s: 7.2921150e-5,
                frame: :body_fixed
              )
 

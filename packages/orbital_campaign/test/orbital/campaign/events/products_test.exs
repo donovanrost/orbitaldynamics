@@ -18,8 +18,9 @@ defmodule Orbital.Campaign.Events.ProductsTest do
   end
 
   test "study access/visibility products retain accounted timing evidence and survive strict admission" do
-    station = SurfaceSite.new!("station", 0, 0)
-    target = SurfaceSite.new!("target", 0, 0)
+    # The inertial x-axis is over eastern longitudes at the J2000 TAI epoch.
+    station = SurfaceSite.new!("station", 0, 80)
+    target = SurfaceSite.new!("target", 0, 80)
 
     for {kind, source, result} <- [
           {:ground_station_access, %{ground_station_id: "station"},

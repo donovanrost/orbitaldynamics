@@ -625,7 +625,7 @@ defmodule Orbital.Astro.EnvironmentTest do
     assert [] = Environment.records_for_assumptions(%{outputs: [:trajectories]})
   end
 
-  test "archives constant rotation only when mixed campaign outputs consume AccessGeometry" do
+  test "archives the campaign CIO model for access and body-fixed crossings" do
     assert {:ok, dataset} =
              SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
 
@@ -639,7 +639,7 @@ defmodule Orbital.Astro.EnvironmentTest do
              & &1["id"]
            ) == [
              "environment.solar.campaign_tabular_geocentric_direction",
-             "environment.earth_rotation.constant_rate"
+             "environment.earth_rotation.campaign_cio"
            ]
 
     assert Enum.map(
@@ -648,7 +648,7 @@ defmodule Orbital.Astro.EnvironmentTest do
                campaign_environment: provenance
              }),
              & &1["id"]
-           ) == ["environment.earth_rotation.constant_rate"]
+           ) == ["environment.earth_rotation.campaign_cio"]
 
     assert Enum.map(
              Environment.records_for_assumptions(%{
@@ -657,7 +657,7 @@ defmodule Orbital.Astro.EnvironmentTest do
                campaign_environment: provenance
              }),
              & &1["id"]
-           ) == ["environment.earth_rotation.campaign_era_from_eci_j2000_approximation"]
+           ) == ["environment.earth_rotation.campaign_cio"]
   end
 
   test "public API accepts assumptions or result-set-like maps" do

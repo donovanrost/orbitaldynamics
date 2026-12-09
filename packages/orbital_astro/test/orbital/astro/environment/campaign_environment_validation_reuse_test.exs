@@ -90,7 +90,7 @@ defmodule Orbital.Astro.Environment.CampaignEnvironmentValidationReuseTest do
     assert count == 1
 
     assert provenance["dataset_semantic_sha256"] ==
-             "afb0c7252b0b2d2c7e987651e639e02b76bc9ac1ff19d0927b3bf3e6a9ebb5db"
+             "3bd0deb625795c697fa661368a5ad4059e8ddf81f8d1d651f0d10fa5dd5d0a83"
   end
 
   test "numeric equality is insufficient and failed admissions do not replace the valid entry" do

@@ -82,10 +82,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
       for dt <- [0, 15, 30] do
         {:ok, state} = sample.(asset, t + dt)
         {:ok, env} = SphericalScene.environment_at(p.context, state)
-        {x, y, z} = state.position_km
-        c = :math.cos(env.rotation_angle_rad)
-        s = :math.sin(env.rotation_angle_rad)
-        {c * x + s * y, -s * x + c * y, z}
+        SphericalScene.fixed(env, state.position_km)
       end
 
     tangent = unit(Vector3.subtract(b, a))

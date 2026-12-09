@@ -26,7 +26,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
       ends_at_s: @coverage_end_s,
       body: :earth,
       outputs: [:sun_direction, :earth_rotation],
-      frames: [:eci_j2000, :earth_fixed_era_from_eci_j2000_approximation],
+      frames: [:eci_j2000, :itrf],
       time_scale: :utc
     }
 
@@ -38,17 +38,17 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
 
     provenance = Provider.provenance(dataset)
 
-    assert provenance["provider_revision"] == "campaign_environment_provider.v2"
-    assert provenance["dataset_revision"] == "jpl_de441__iers_finals2000a_2026-08-13.v2"
+    assert provenance["provider_revision"] == "campaign_environment_provider.v3"
+    assert provenance["dataset_revision"] == "jpl_de441__iers_finals2000a_2026-08-13.v3"
 
     assert provenance["dataset_semantic_sha256"] ==
-             "afb0c7252b0b2d2c7e987651e639e02b76bc9ac1ff19d0927b3bf3e6a9ebb5db"
+             "3bd0deb625795c697fa661368a5ad4059e8ddf81f8d1d651f0d10fa5dd5d0a83"
 
     assert provenance["content_sha256"] ==
-             "757d8d4d1694d0a3cf3897b337cfd2ec818e3ab8715d7103df999d1a0a3697e9"
+             "f4c0e09d7176a207ec3db6961b3bd58b485513cc2e8812feb854795971b52ba3"
 
     assert provenance["earth_fixed_frame"] ==
-             "earth_fixed_era_from_eci_j2000_approximation"
+             "itrf"
 
     assert provenance["coverage"]["starts_at_s"] == @coverage_start_s
     assert provenance["coverage"]["ends_at_s"] == @coverage_end_s
@@ -97,14 +97,14 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
     assert {:ok, rotation_after} = earth_rotation(dataset, @coverage_start_s + 86_400.0)
     assert {:ok, rotation_midpoint} = earth_rotation(dataset, midpoint_s)
 
-    assert rotation_midpoint["interpolation"] == "linear_declared_rotation_sample"
-    assert rotation_midpoint["earth_orientation_interpolation"] == "linear_sample_bracket"
+    assert rotation_midpoint["interpolation"] == "linear"
+    assert rotation_midpoint["earth_orientation_interpolation"] == "linear"
 
     assert rotation_midpoint["dataset_revision"] ==
-             "jpl_de441__iers_finals2000a_2026-08-13.v2"
+             "jpl_de441__iers_finals2000a_2026-08-13.v3"
 
     assert rotation_midpoint["provenance"]["dataset_revision"] ==
-             "jpl_de441__iers_finals2000a_2026-08-13.v2"
+             "jpl_de441__iers_finals2000a_2026-08-13.v3"
 
     assert rotation_midpoint["provenance"] == provenance
 
@@ -120,8 +120,10 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
     assert :ok = Provider.validate_product_binding(rotation_midpoint, capability, provenance)
 
     assert_in_delta rotation_midpoint["earth_rotation_angle_rad"],
-                    (rotation_before["earth_rotation_angle_rad"] +
-                       rotation_after["earth_rotation_angle_rad"]) / 2.0,
+                    Orbital.Astro.EarthOrientation.Model.era(
+                      midpoint_s,
+                      (rotation_before["ut1_utc_s"] + rotation_after["ut1_utc_s"]) / 2.0
+                    ),
                     1.0e-12
 
     assert_in_delta rotation_midpoint["ut1_utc_s"], (0.0740869 + 0.0741827) / 2.0, 1.0e-12
@@ -161,7 +163,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
 
     assert {:error,
             {:campaign_environment_identity_mismatch, "dataset_revision", "stale_revision",
-             "jpl_de441__iers_finals2000a_2026-08-13.v2"}} = Provider.load(wrong_revision_opts)
+             "jpl_de441__iers_finals2000a_2026-08-13.v3"}} = Provider.load(wrong_revision_opts)
 
     table = checked_in_table()
 
@@ -380,7 +382,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
       dataset: dataset,
       seconds_since_j2000: seconds_since_j2000,
       body: :earth,
-      frame: :earth_fixed_era_from_eci_j2000_approximation,
+      frame: :itrf,
       time_scale: :utc,
       interpolation: :linear_sample_bracket
     )

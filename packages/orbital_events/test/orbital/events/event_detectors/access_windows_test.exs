@@ -59,7 +59,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
     assert event.ends_at.seconds_since_j2000 < 120.0
     assert event.metadata.ground_station_id == :equator
     assert event.metadata.sample_count == 2
-    assert event.metadata.geometry_model == :simplified_spherical_earth_rotation
+    assert event.metadata.geometry_model == :spherical_earth_iau_2006_2000a_cio
     assert event.metadata.interpolation == :linear_sample_crossing
     assert event.metadata.boundary_refinement == :aos_los_linear_margin_interpolation
     assert event.metadata.start_boundary == :clipped_start
@@ -677,14 +677,20 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
     )
   end
 
+  # Align the synthetic pass with the prime meridian at the J2000 TDB epoch.
+  defp rephase(vector) do
+    alias Orbital.Astro.EarthOrientation.Matrix
+    Matrix.rotate(Matrix.rz(1.3929044585588493), vector)
+  end
+
   defp state(position_km, seconds_since_j2000) do
     state(position_km, {0.0, 0.0, 0.0}, seconds_since_j2000)
   end
 
   defp state(position_km, velocity_km_s, seconds_since_j2000) do
     StateVector.new!(
-      position_km,
-      velocity_km_s,
+      rephase(position_km),
+      rephase(velocity_km_s),
       Epoch.new!(seconds_since_j2000, :tdb),
       Frame.earth_inertial_j2000()
     )

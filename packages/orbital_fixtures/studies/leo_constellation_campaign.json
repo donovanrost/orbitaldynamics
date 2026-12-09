@@ -21,8 +21,8 @@
         "id": "leo_1",
         "dry_mass_kg": 250.0,
         "initial_state": {
-          "position_km": [7000.0, 0.0, 0.0],
-          "velocity_km_s": [0.0, 7.5, 0.0],
+          "position_km": [1238.6857349954385,-6889.532469617863,0.0],
+          "velocity_km_s": [7.381641931733425,1.3271632874951127,0.0],
           "epoch": {
             "seconds_since_j2000": 0.0,
             "scale": "tdb"
@@ -34,8 +34,8 @@
         "id": "leo_2",
         "dry_mass_kg": 260.0,
         "initial_state": {
-          "position_km": [0.0, 7000.0, 0.0],
-          "velocity_km_s": [-7.5, 0.0, 0.0],
+          "position_km": [6889.532469617863,1238.6857349954385,0.0],
+          "velocity_km_s": [-1.3271632874951127,7.381641931733425,0.0],
           "epoch": {
             "seconds_since_j2000": 0.0,
             "scale": "tdb"

@@ -910,6 +910,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
       "scenarios" => [
         %{
           "generator" => "circular_leo",
+          "initial_phase_rad" => -1.3929044585588493,
           "count" => 1,
           "duration_s" => 600.0,
           "output_step_s" => 60.0,

@@ -48,7 +48,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
     assert event.metadata.target_id == :target_a
     assert event.metadata.target_priority == 4.0
     assert event.metadata.sample_count == 2
-    assert event.metadata.geometry_model == :simplified_spherical_earth_rotation
+    assert event.metadata.geometry_model == :spherical_earth_iau_2006_2000a_cio
     assert event.metadata.interpolation == :linear_sample_crossing
     assert event.metadata.boundary_refinement == :target_visibility_linear_margin_interpolation
     assert event.metadata.start_boundary == :clipped_start
@@ -356,9 +356,15 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
     state({-(earth.equatorial_radius_km + 500.0), 0.0, 0.0}, seconds_since_j2000)
   end
 
+  # Align the synthetic pass with the prime meridian at the J2000 TDB epoch.
+  defp rephase(vector) do
+    alias Orbital.Astro.EarthOrientation.Matrix
+    Matrix.rotate(Matrix.rz(1.3929044585588493), vector)
+  end
+
   defp state(position_km, seconds_since_j2000) do
     StateVector.new!(
-      position_km,
+      rephase(position_km),
       {0.0, 0.0, 0.0},
       Epoch.new!(seconds_since_j2000, :tdb),
       Frame.earth_inertial_j2000()

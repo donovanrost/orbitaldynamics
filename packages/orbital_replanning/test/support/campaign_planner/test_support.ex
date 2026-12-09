@@ -2,6 +2,16 @@ defmodule Orbital.Campaign.Planner.TestSupport do
   alias Orbital.Replanning
   alias Orbital.CampaignEvidence.MissionState
 
+  @external_resource Path.expand(
+                       "../../../../orbital_fixtures/studies/accepted_planning_state_simple.json",
+                       __DIR__
+                     )
+  @initial_state @external_resource
+                 |> File.read!()
+                 |> :json.decode()
+                 |> Map.fetch!("state_estimates")
+                 |> hd()
+
   def repair(plan_overrides, opts) do
     request =
       opts
@@ -168,8 +178,8 @@ defmodule Orbital.Campaign.Planner.TestSupport do
               "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
               "frame" => "earth_inertial_j2000",
               "state_vector" => %{
-                "position_km" => [7000.0, 0.0, 0.0],
-                "velocity_km_s" => [0.0, 7.546053290107542, 0.0]
+                "position_km" => @initial_state["position_km"],
+                "velocity_km_s" => @initial_state["velocity_km_s"]
               },
               "source" => %{"system" => "operator_import"},
               "quality" => %{"level" => "accepted"}
@@ -218,8 +228,8 @@ defmodule Orbital.Campaign.Planner.TestSupport do
           epoch: %{seconds_since_j2000: 0.0, time_scale: "tdb"},
           frame: "earth_inertial_j2000",
           state_vector: %{
-            position_km: [7000.0, 0.0, 0.0],
-            velocity_km_s: [0.0, 7.546053290107542, 0.0]
+            position_km: @initial_state["position_km"],
+            velocity_km_s: @initial_state["velocity_km_s"]
           },
           source: %{system: "mission_state"},
           quality: %{level: "accepted"}

@@ -496,7 +496,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
       {AtmosphericDrag, "def hot_reload_probe, do: :changed_drag_force"},
       {AccessWindows, "def hot_reload_probe, do: :changed_access_detector"},
       {AccessGeometry,
-       "def assumptions, do: %{geometry_model: :simplified_spherical_earth_rotation, " <>
+       "def assumptions(:synthetic), do: %{geometry_model: :simplified_spherical_earth_rotation, " <>
          "earth_rotation_rate_rad_s: 7.2921150e-5, interpolation: :sample_based, " <>
          "refraction: :none, terrain_mask: :none}\n" <>
          "def hot_reload_probe, do: :changed_access_geometry"},

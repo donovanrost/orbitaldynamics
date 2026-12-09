@@ -48,7 +48,7 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
 
     assert [
              %{"id" => "environment.solar.fixed_inertial_direction"},
-             %{"id" => "environment.earth_rotation.constant_rate"}
+             %{"id" => "environment.earth_rotation.cio"}
            ] = artifact.assumptions["environment_models"]
 
     assert artifact.run["status"] == "completed"
@@ -164,7 +164,7 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
                boundary_refinement: "shared_scalar_bisection",
                model_limits: access_model_limits,
                assumptions: %{
-                 "geometry_model" => "simplified_spherical_earth_rotation",
+                 "geometry_model" => "spherical_earth_iau_2006_2000a_cio",
                  "event_timing_policy" => "bounded_root_on_explicit_state_source",
                  "event_time_tolerance_s" => +0.0
                }
@@ -526,7 +526,7 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
     assert target_deg == 0.0
     assert starts_at_s == 0.0
     assert "geocentric_spherical_coordinates" in model_limits
-    assert "no_earth_orientation_parameters" in model_limits
+    refute "constant_earth_rotation_body_fixed" in model_limits
 
     assert [
              %{"id" => "propagator.two_body"},
@@ -824,7 +824,7 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
         metadata: metadata
       )
 
-    station = SurfaceSite.new!(:equator, 0.0, 0.0)
+    station = SurfaceSite.new!(:equator, 0.0, 80.0)
 
     assert {:ok, result_set} =
              Orbital.Studies.Runner.run(study,

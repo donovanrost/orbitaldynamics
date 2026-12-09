@@ -147,12 +147,12 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
         for delta <- 0..86400//137 do
           epoch = Orbital.Foundation.Epoch.shift(start, delta)
           {:ok, env} = p.context.environment_provider.at(epoch, p.context.environment_config)
-          theta = phi + env.rotation_angle_rad
+          up = SphericalScene.inertial(env, {:math.cos(phi), :math.sin(phi), 0})
 
           elevation =
             :math.asin(
               Vector3.dot(
-                {:math.cos(theta), :math.sin(theta), 0},
+                up,
                 Orbital.Foundation.Arguments.unit!(env.sun_direction, "sun")
               )
             ) *
