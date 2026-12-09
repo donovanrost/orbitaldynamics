@@ -69,8 +69,43 @@ defmodule Orbital.Astro.FrameTransform do
   Declares the supported transform envelope and fidelity limits.
   """
   def capabilities do
+    provider = provider_capabilities()
+    cio = EarthOrientation.capabilities()
+    bias = bias_capabilities()
+
     %{
-      iers: EarthOrientation.capabilities(),
+      supported_bodies: [:earth],
+      supported_time_scales: Epoch.scales(),
+      supported_frame_pairs:
+        provider.supported_frame_pairs ++ cio.supported_frame_pairs ++ bias.supported_frame_pairs,
+      supported_numeric_envelope: %{
+        state: provider.supported_numeric_envelope.state,
+        bound_policy: :inclusive
+      },
+      known_limits: [
+        :earth_only,
+        :input_envelope_not_closed_under_transform,
+        :not_flight_certified
+      ],
+      paths: %{provider_defined_rotation: provider, iers_cio: cio, frame_bias: bias}
+    }
+  end
+
+  defp bias_capabilities do
+    %{
+      model: :iau_2006_frame_bias,
+      validation_level: :analysis,
+      supported_time_scales: Epoch.scales(),
+      supported_frame_pairs: [
+        %{source: :gcrf, target: :eci_j2000},
+        %{source: :eci_j2000, target: :gcrf}
+      ],
+      known_limits: [:fixed_mean_j2000_bias_only]
+    }
+  end
+
+  defp provider_capabilities do
+    %{
       model: :earth_j2000_provider_defined_earth_fixed_state_transform,
       validation_level: :educational,
       supported_bodies: [:earth],
@@ -249,11 +284,18 @@ defmodule Orbital.Astro.FrameTransform do
       end
     end
   rescue
-    ArithmeticError -> {:error, :earth_orientation_out_of_range}
+    ArithmeticError -> {:error, {:unsupported_state, :earth_orientation_out_of_range}}
   end
 
   def transform(_state, _target_frame, _central_body, _provider_policy),
     do: {:error, {:invalid_input, :frame_transform}}
+
+  defp orientation(_, _, {:iers, eop, _}) when not is_struct(eop, Parameters),
+    do: {:error, {:invalid_input, :earth_orientation_parameters}}
+
+  defp orientation(_, _, {:iers, _, source})
+       when source != :exact and not is_struct(source, CIPTable),
+       do: {:error, {:invalid_input, :cip_source}}
 
   defp orientation(state, target, policy) do
     gcrf = Frame.gcrf()
@@ -281,7 +323,7 @@ defmodule Orbital.Astro.FrameTransform do
   defp bias_orientation(direction),
     do:
       {:ok, EarthOrientation.frame_bias(), direction,
-       %{model: :iau_2006_frame_bias, known_limits: []}}
+       Map.take(bias_capabilities(), [:model, :known_limits, :validation_level])}
 
   defp iers_orientation(epoch, celestial, eop, source, direction) do
     with {:ok, rotation} <- EarthOrientation.rotation(epoch, eop, source) do
@@ -298,6 +340,7 @@ defmodule Orbital.Astro.FrameTransform do
 
       {:ok, rotation, direction,
        %{
+         validation_level: EarthOrientation.capabilities().validation_level,
          model: :iau_2006_2000a_cio,
          eop: eop.supplied,
          cip_source: cip,
@@ -769,8 +812,8 @@ defmodule Orbital.Astro.FrameTransform do
       end
 
     %{
-      model: capabilities().model,
-      validation_level: capabilities().validation_level,
+      model: provider_capabilities().model,
+      validation_level: provider_capabilities().validation_level,
       direction: direction,
       central_body: central_body.name,
       epoch: %{
@@ -807,7 +850,7 @@ defmodule Orbital.Astro.FrameTransform do
         known_limits: policy.capability["known_limits"]
       },
       round_trip: round_trip,
-      known_limits: capabilities().known_limits
+      known_limits: provider_capabilities().known_limits
     }
   end
 

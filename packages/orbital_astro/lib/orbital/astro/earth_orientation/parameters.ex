@@ -14,8 +14,6 @@ defmodule Orbital.Astro.EarthOrientation.Parameters do
       )
       when map_size(inputs) == 6 and is_number(dut1) and abs(dut1) < 0.9 and is_number(xp) and
              is_number(yp) and is_number(dx) and is_number(dy) and is_number(lod) do
-    _ = lod / 86400
-
     {:ok,
      %__MODULE__{
        supplied: inputs,

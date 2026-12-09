@@ -200,7 +200,7 @@ defmodule Orbital.Astro.EarthOrientationTest do
     end
 
     for tt <- [-1, 366 * 86400 + 1],
-        do: assert({:error, :outside_cip_table} == CIPTable.lookup(t, tt))
+        do: assert({:error, {:unsupported_time, :outside_cip_table}} == CIPTable.lookup(t, tt))
 
     assert {:ok, short} = CIPTable.build(1, 1)
     assert {:ok, _} = CIPTable.lookup(short, 1)
@@ -213,6 +213,35 @@ defmodule Orbital.Astro.EarthOrientationTest do
                CentralBody.earth(),
                {:iers, params(@zero), short}
              )
+  end
+
+  test "facade capabilities distinguish path limits and cover each supported pair once" do
+    caps = FrameTransform.capabilities()
+    %{provider_defined_rotation: provider, iers_cio: cio, frame_bias: bias} = caps.paths
+    assert caps.supported_time_scales == Epoch.scales()
+    assert length(Enum.uniq(caps.supported_frame_pairs)) == 8
+
+    assert caps.supported_frame_pairs ==
+             provider.supported_frame_pairs ++
+               cio.supported_frame_pairs ++ bias.supported_frame_pairs
+
+    assert length(cio.supported_frame_pairs) == 4
+    assert Enum.all?(cio.supported_frame_pairs, fn p -> :itrf in [p.source, p.target] end)
+    assert :no_precession_nutation_or_polar_motion in provider.known_limits
+    refute :no_precession_nutation_or_polar_motion in caps.known_limits
+  end
+
+  test "malformed IERS inputs are distinguished from unsupported frame pairs" do
+    s = StateVector.new!({7000, 0, 0}, {0, 7, 0}, Epoch.new!(0, :tt), Frame.gcrf())
+
+    transform = fn policy ->
+      FrameTransform.transform(s, Frame.itrf(), CentralBody.earth(), policy)
+    end
+
+    assert {:error, {:invalid_input, :earth_orientation_parameters}} =
+             transform.({:iers, nil, :exact})
+
+    assert {:error, {:invalid_input, :cip_source}} = transform.({:iers, params(@zero), nil})
   end
 
   test "all EOP fields are required and DUT1 is in the UTC convention" do

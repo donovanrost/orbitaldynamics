@@ -142,7 +142,7 @@ defmodule Orbital.Astro.FrameTransformTest do
                relative_scale_factor: @round_trip_relative_scale_factor
              },
              known_limits: known_limits
-           } = FrameTransform.capabilities()
+           } = FrameTransform.capabilities().paths.provider_defined_rotation
 
     assert :no_authoritative_eop_source in known_limits
     assert :not_flight_certified in known_limits

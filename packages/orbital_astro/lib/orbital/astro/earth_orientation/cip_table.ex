@@ -45,7 +45,7 @@ defmodule Orbital.Astro.EarthOrientation.CIPTable do
     {:ok, weighted(samples, k, weights, {0.0, 0.0, 0.0})}
   end
 
-  def lookup(%__MODULE__{}, _), do: {:error, :outside_cip_table}
+  def lookup(%__MODULE__{}, _), do: {:error, {:unsupported_time, :outside_cip_table}}
   defp weighted(_, _, [], sum), do: sum
 
   defp weighted(samples, k, [w | rest], {x, y, s}) do

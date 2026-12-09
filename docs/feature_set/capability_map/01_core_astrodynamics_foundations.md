@@ -55,6 +55,9 @@
   It supports all eight epoch scales within the UTC conversion coverage. The fixed
   GCRF/EME2000 bias also works independently. The velocity model includes Earth spin
   and omits pole rates. The exact and interpolated paths share the same state transform.
+  The capability catalog lists supported frame pairs and time scales across the facade.
+  Its `paths` map describes the provider-defined rotation, IERS CIO and frame-bias models
+  with their individual limits and validation levels.
   See the [Earth orientation API](../../../packages/orbital_astro/README.md#earth-orientation).
 - `partial`: units and validation are enforced in constructors but not through a
   full units system. Ground geometry consumers still use their existing rotation models.

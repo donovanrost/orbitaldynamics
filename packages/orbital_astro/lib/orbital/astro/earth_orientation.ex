@@ -14,12 +14,13 @@ defmodule Orbital.Astro.EarthOrientation do
   def capabilities do
     %{
       model: :iau_2006_2000a_cio,
-      time_scales: Epoch.scales(),
-      frame_pairs:
+      validation_level: :analysis,
+      supported_time_scales: Epoch.scales(),
+      supported_frame_pairs:
         for(
           a <- [:gcrf, :eci_j2000, :itrf],
           b <- [:gcrf, :eci_j2000, :itrf],
-          a != b,
+          a == :itrf != (b == :itrf),
           do: %{source: a, target: b}
         ),
       eop_fields: Parameters.fields(),
@@ -57,11 +58,11 @@ defmodule Orbital.Astro.EarthOrientation do
            ut1: ut1
          }}
       else
-        {:error, :invalid_celestial_pole}
+        {:error, {:invalid_input, :celestial_pole}}
       end
     end
   rescue
-    ArithmeticError -> {:error, :earth_orientation_out_of_range}
+    ArithmeticError -> {:error, {:unsupported_state, :earth_orientation_out_of_range}}
   end
 
   def rotation(_, _, _), do: {:error, :invalid_earth_orientation_input}
@@ -73,7 +74,7 @@ defmodule Orbital.Astro.EarthOrientation do
 
   defp cip(:exact, tt), do: {:ok, Model.xys(tt)}
   defp cip(%CIPTable{} = table, tt), do: CIPTable.lookup(table, tt)
-  defp cip(_, _), do: {:error, :invalid_cip_source}
+  defp cip(_, _), do: {:error, {:invalid_input, :cip_source}}
 
   @doc "Compose the fixed EME2000 → GCRF bias before the celestial rotation."
   def from_eme2000(rotation),
