@@ -359,6 +359,8 @@ result =
       "resource_status" => summary["resource_status"],
       "weighted_service_score" =>
         get_in(report, ["scheduling_search", "demand", "weighted_score"]) || :null,
+      "proposed_bookings" => get_in(report, ["scheduling_search", "proposed_count"]) || :null,
+      "booking_outcomes" => Enum.frequencies_by(report["selection_decisions"], & &1["reason"]),
       "demand_per_site_s" => opts[:demand_seconds] || :null,
       "idle_battery_certificates" =>
         Enum.sum(
