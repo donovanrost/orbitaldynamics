@@ -31,6 +31,7 @@ size = String.to_integer(size_arg)
       profile_path: :boolean,
       profile_memory: :boolean,
       profile_discovery: :boolean,
+      interval_shadow: :boolean,
       limb_intervals: :boolean,
       beam_intervals: :boolean,
       beam_outcomes: :boolean,
@@ -418,6 +419,17 @@ result =
           case: :lower
         )
     }
+
+    result =
+      if opts[:interval_shadow] do
+        Code.require_file("refined_interval_shadow.exs", __DIR__)
+        stats = RefinedIntervalShadow.run(mission, study, opts[:anchor_step_s] || study["resolution_level"]["max_step_s"], report)
+        if stats["scalar_disagreements"] not in [0,nil] or (stats["excluded_window_s"] || 0)>1.0e-5 or abs(stats["uncovered_window_s"])>1.0e-5,
+          do: raise("interval classifier disagrees with reference: #{inspect(stats)}")
+        Map.put(result, "interval_shadow", stats)
+      else
+        result
+      end
 
     RefinedFleetMemory.phase(memory, "attitude_report_hash")
 
