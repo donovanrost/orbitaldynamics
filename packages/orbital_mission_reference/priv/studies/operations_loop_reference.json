@@ -12,7 +12,7 @@
       "id": "demo-1",
       "altitude_km": 600,
       "local_time_ascending_node_h": 18.0,
-      "initial_argument_of_latitude_deg": 356.0,
+      "initial_argument_of_latitude_deg": 355.6,
       "dry_mass_kg": 250,
       "payloads": {
         "illumination": {
