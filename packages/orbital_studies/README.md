@@ -31,7 +31,8 @@ cd packages/orbital_studies && mix test
 ## Replay with pinned reference data
 
 Each new result records its reference data in `run.datasets`. The leap-second and
-ERFA coefficient tables are the runtime baseline for every study. Earth-orientation
+ERFA coefficient tables are the runtime baseline for every study. Before dispatch,
+the coordinator checks the compiled baseline on each participating remote node. Earth-orientation
 and campaign table entries describe the snapshots bound during preparation. Each
 entry includes the role, content reference, loader selection and dataset descriptor.
 

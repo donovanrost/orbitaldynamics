@@ -16,21 +16,41 @@ defmodule Orbital.Artifact.Dataset do
 
   @doc "JSON Schema for the descriptor, including collection members."
   def schema do
-    %{
+    digest = %{"type" => "string", "pattern" => "^[0-9a-f]{64}(?![\\s\\S])"}
+    count = %{"type" => "integer", "minimum" => 0}
+    text = %{"type" => "string", "minLength" => 1, "pattern" => "\\S"}
+    component = "(?!\\.{1,2}(?:/|$))[A-Za-z0-9._-]+"
+
+    member = %{
       "type" => "object",
-      "required" => ~w(kind sha256 byte_count source provenance),
+      "required" => ~w(name sha256 byte_count),
       "additionalProperties" => false,
       "properties" => %{
-        "kind" => %{"type" => "string"},
-        "sha256" => %{"type" => "string", "pattern" => "^[0-9a-f]{64}$"},
-        "byte_count" => %{"type" => "integer", "minimum" => 0},
-        "source" => %{"type" => "string"},
-        "version" => %{"type" => "string"},
+        "name" => %{
+          "type" => "string",
+          "pattern" => "^#{component}(?:/#{component})*(?![\\s\\S])"
+        },
+        "sha256" => digest,
+        "byte_count" => count
+      }
+    }
+
+    %{
+      "type" => "object",
+      "required" => @required,
+      "additionalProperties" => false,
+      "properties" => %{
+        "kind" => %{"type" => "string", "pattern" => "^[a-z0-9][a-z0-9._-]*(?![\\s\\S])"},
+        "sha256" => digest,
+        "byte_count" => count,
+        "source" => text,
+        "version" => text,
         "provenance" => %{"type" => "object"},
         "members" => %{
           "type" => "array",
           "minItems" => 1,
-          "items" => %{"type" => "object", "required" => ~w(name sha256 byte_count)}
+          "uniqueItems" => true,
+          "items" => member
         }
       }
     }

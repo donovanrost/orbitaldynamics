@@ -96,6 +96,13 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
 
     assert {:error, :no_dataset_lock_recorded} = DatasetLock.from_result(%{"run" => %{}})
 
+    File.write!(
+      path,
+      :json.encode(Map.put(manifest, "datasets", [%{"role" => "missing_fields"}]))
+    )
+
+    assert {:error, :invalid_dataset_lock_entry} = Manifest.from_file(path)
+
     checkpoint = Path.join(dir, "checkpoint.json")
 
     assert {:ok, _} =
@@ -120,5 +127,16 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
 
     File.write!(path, :json.encode(put_in(manifest, ["earth_orientation", "max_age_days"], 1)))
     assert {:error, {:stale_earth_orientation, 2}} = Manifest.from_file(path)
+  end
+
+  test "distributed workers must supply the coordinator's compiled baseline" do
+    alias Orbital.Studies.DatasetLock
+    assert :ok = DatasetLock.verify_node(node())
+    [erfa, leap] = DatasetLock.baseline()
+    changed = "iers.leap_seconds@sha256:" <> String.duplicate("0", 64)
+    stale = leap |> Map.delete("dataset") |> Map.put("ref", changed)
+
+    assert {:error, {:node_dataset_mismatch, :worker, "leap_seconds", _, ^changed}} =
+             DatasetLock.compare_baseline(:worker, [erfa, stale])
   end
 end

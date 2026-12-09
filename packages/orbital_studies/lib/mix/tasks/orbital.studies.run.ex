@@ -329,9 +329,27 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
          :ok <- Orbital.Studies.DatasetLock.verify(expected, actual) do
       artifact
     else
-      {:error, reason} -> Mix.raise("cannot reuse study result: #{inspect(reason)}")
+      {:error, reason} -> Mix.raise("cannot reuse study result: " <> dataset_error(reason))
     end
   end
+
+  defp dataset_error(:no_dataset_lock_recorded),
+    do: "no dataset lock recorded. Start a fresh study run to record the current inputs."
+
+  defp dataset_error({:dataset_ref_mismatch, role, expected, actual}),
+    do: "dataset #{role} changed (expected #{expected}, found #{actual})"
+
+  defp dataset_error({:dataset_selection_mismatch, role, ref, expected, actual}),
+    do:
+      "dataset #{role} (#{ref}) uses a different selection (expected #{inspect(expected)}, found #{inspect(actual)})"
+
+  defp dataset_error({:extra_dataset, role, nil, actual}),
+    do: "unexpected dataset #{role} (#{actual})"
+
+  defp dataset_error({:missing_dataset, role, expected, nil}),
+    do: "missing dataset #{role} (expected #{expected})"
+
+  defp dataset_error(reason), do: inspect(reason)
 
   defp retry_error_message(:no_failed_scenarios),
     do: "cannot retry failed scenarios: source execution report has no failed scenarios"

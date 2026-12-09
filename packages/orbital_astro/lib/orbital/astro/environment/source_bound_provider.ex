@@ -316,16 +316,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
           {:ok, timeline}
 
         _ ->
-          records = Enum.map_join(dataset.samples, "\n", & &1.iers_source_record) <> "\n"
-
-          iers = Enum.find(dataset.sources, &String.starts_with?(&1["product_id"], "finals2000A"))
-
-          with {:ok, retrieved, _offset} <- DateTime.from_iso8601(iers["retrieved_at"]),
-               {:ok, s} <-
-                 Series.parse(records,
-                   column_set: :bulletin_b,
-                   retrieved_on: DateTime.to_date(retrieved)
-                 ),
+          with {:ok, s} <- parse_orientation_series(dataset),
                {:ok, timeline} <-
                  Timeline.prepare(
                    s,
@@ -336,6 +327,40 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
             {:ok, timeline}
           end
       end
+    end
+  end
+
+  @doc "Read the archived EOP records without building a CIP table."
+  def orientation_series(%Dataset{} = dataset) do
+    with :ok <- validate_dataset(dataset) do
+      case Process.get({__MODULE__, :earth_orientation}) do
+        {^dataset, timeline} -> {:ok, timeline.source}
+        _ -> parse_orientation_series(dataset)
+      end
+    end
+  end
+
+  defp parse_orientation_series(dataset) do
+    records = Enum.map_join(dataset.samples, "\n", & &1.iers_source_record) <> "\n"
+    iers = Enum.find(dataset.sources, &String.starts_with?(&1["product_id"], "finals2000A"))
+
+    with {:ok, retrieved, _} <- DateTime.from_iso8601(iers["retrieved_at"]),
+         {:ok, series} <-
+           Series.parse(records,
+             column_set: :bulletin_b,
+             retrieved_on: DateTime.to_date(retrieved)
+           ),
+         {:ok, table} <- dataset_descriptor(dataset) do
+      descriptor = %{
+        series.dataset
+        | source: "archived IERS finals2000A records",
+          provenance:
+            Map.put(series.dataset.provenance, "derived_from", [
+              Orbital.Artifact.Dataset.ref(table)
+            ])
+      }
+
+      {:ok, %{series | dataset: descriptor}}
     end
   end
 

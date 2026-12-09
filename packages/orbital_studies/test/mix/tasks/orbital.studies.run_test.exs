@@ -178,9 +178,9 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
       end)
 
     for {artifact, reason} <- [
-          {drifted, ~r/dataset_ref_mismatch/},
+          {drifted, ~r/dataset leap_seconds changed/},
           {update_in(original, ["run"], &Map.delete(&1, "datasets")),
-           ~r/no_dataset_lock_recorded/}
+           ~r/no dataset lock recorded/}
         ],
         mode <- [
           ["--resume", "--output", output_path],

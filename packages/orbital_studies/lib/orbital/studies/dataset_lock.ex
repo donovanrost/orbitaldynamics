@@ -1,33 +1,56 @@
 defmodule Orbital.Studies.DatasetLock do
   @moduledoc "The reference datasets bound during study preparation, keyed by their roles."
   alias Orbital.Artifact.{Dataset, Encoding}
-  alias Orbital.Astro.EarthOrientation.{Coefficients, Series, Timeline}
+  alias Orbital.Astro.EarthOrientation.{Coefficients, Series}
   alias Orbital.Astro.Environment.SourceBoundProvider
   alias Orbital.Foundation.LeapSeconds
 
   @role ~r/\A[a-z0-9][a-z0-9._-]*\z/
   @ref ~r/\A[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}\z/
-  def bind(orientation, campaign) do
-    baseline = [
+  @doc "Compiled reference tables supplied by this node."
+  def baseline do
+    [
       entry("erfa_iau2006_2000a", Coefficients.dataset(), %{}),
       entry("leap_seconds", LeapSeconds.dataset(), %{})
     ]
+  end
 
-    with {:ok, eop} <- orientation_entries(orientation),
-         {:ok, table} <- campaign_entries(campaign) do
-      {:ok, Enum.sort_by(baseline ++ eop ++ table, & &1["role"])}
+  @doc false
+  def verify_node(peer) do
+    remote = :erpc.call(peer, __MODULE__, :baseline, [], 5_000)
+    compare_baseline(peer, remote)
+  catch
+    :error, {:erpc, :noconnection} -> {:error, {:node_unavailable, peer}}
+    kind, reason -> {:error, {:node_dataset_check_failed, peer, {kind, reason}}}
+  end
+
+  @doc false
+  def compare_baseline(peer, actual) do
+    case verify(baseline(), actual) do
+      :ok ->
+        :ok
+
+      {:error, {reason, role, expected, observed}}
+      when reason in [:dataset_ref_mismatch, :missing_dataset, :extra_dataset] ->
+        {:error, {:node_dataset_mismatch, peer, role, expected, observed}}
+
+      {:error, reason} ->
+        {:error, {:node_dataset_check_failed, peer, reason}}
     end
   end
 
-  defp orientation_entries(%Timeline{
-         source: %Series{dataset: %Dataset{} = dataset, provenance: p}
-       }),
-       do:
-         {:ok,
-          [entry("earth_orientation", dataset, %{"column_set" => Atom.to_string(p.column_set)})]}
+  def bind(source, campaign) do
+    with {:ok, eop} <- orientation_entries(source),
+         {:ok, table} <- campaign_entries(campaign) do
+      {:ok, Enum.sort_by(baseline() ++ eop ++ table, & &1["role"])}
+    end
+  end
 
-  defp orientation_entries(%Timeline{source: %Series{}}),
-    do: {:error, :missing_earth_orientation_descriptor}
+  defp orientation_entries(%Series{dataset: %Dataset{} = dataset, provenance: p}) do
+    {:ok, [entry("earth_orientation", dataset, %{"column_set" => Atom.to_string(p.column_set)})]}
+  end
+
+  defp orientation_entries(%Series{}), do: {:error, :missing_earth_orientation_descriptor}
 
   defp orientation_entries(_), do: {:ok, []}
   defp campaign_entries(nil), do: {:ok, []}

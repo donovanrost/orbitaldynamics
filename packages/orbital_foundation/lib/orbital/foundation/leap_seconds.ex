@@ -47,6 +47,7 @@ defmodule Orbital.Foundation.LeapSeconds do
   @bulletin String.to_integer(bulletin)
   @expires_on Date.new!(String.to_integer(year), month_number, String.to_integer(day))
   @expiry Date.diff(@expires_on, ~D[2000-01-01]) * 86_400 - 43_200
+  @retrieved_on ~D[2026-12-08]
   @source "https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat"
   @dataset Orbital.Artifact.Dataset.new!(%{
              "kind" => "iers.leap_seconds",
@@ -55,7 +56,7 @@ defmodule Orbital.Foundation.LeapSeconds do
              "source" => @source,
              "version" => "Bulletin C #{@bulletin}",
              "provenance" => %{
-               "retrieved_on" => "2026-12-08",
+               "retrieved_on" => Date.to_iso8601(@retrieved_on),
                "expires_on" => Date.to_iso8601(@expires_on),
                "starts_at_utc_s" => @start
              }
@@ -65,7 +66,7 @@ defmodule Orbital.Foundation.LeapSeconds do
   def provenance do
     %{
       source: @source,
-      retrieved_on: ~D[2026-12-08],
+      retrieved_on: @retrieved_on,
       bulletin_c: @bulletin,
       expires_on: @expires_on,
       sha256: @sha256,

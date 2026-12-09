@@ -64,7 +64,8 @@ defmodule Orbital.Studies.Runner do
     batch_propagation? = batch_propagation?(study.propagator, opts, explicit_task_distribution?)
     backend_selection_policy = backend_selection_policy(study.propagator, batch_propagation?)
 
-    with {:ok, campaign_environment, orientation, datasets} <- prepare_datasets(study, opts),
+    with {:ok, campaign_environment, source, datasets} <- prepare_datasets(study, opts),
+         {:ok, orientation} <- prepare_orientation(study, source, opts),
          {:ok, ground_track_crossings} <-
            effective_ground_track_crossings(
              declared_ground_track_crossings,
@@ -80,6 +81,7 @@ defmodule Orbital.Studies.Runner do
            ),
          :ok <- validate_scenario_indexes(study, scenario_indexes),
          :ok <- validate_task_supervisor_config(task_supervisor, task_supervisors),
+         :ok <- verify_worker_datasets(task_supervisors || [task_supervisor]),
          :ok <-
            validate_checkpoint_execution(
              checkpoint_config,
@@ -325,10 +327,10 @@ defmodule Orbital.Studies.Runner do
 
   defp prepare_datasets(study, opts) do
     with {:ok, campaign} <- prepare_campaign_environment(study, opts),
-         {:ok, orientation} <- prepare_orientation(study, opts, campaign),
-         {:ok, lock} <- DatasetLock.bind(orientation, campaign),
+         {:ok, source} <- orientation_source(opts, campaign),
+         {:ok, lock} <- DatasetLock.bind(source, campaign),
          :ok <- DatasetLock.verify_option(opts, lock),
-         do: {:ok, campaign, orientation, lock}
+         do: {:ok, campaign, source, lock}
   end
 
   defp validate_prepared_run_inputs(
@@ -351,20 +353,18 @@ defmodule Orbital.Studies.Runner do
     end
   end
 
-  defp prepare_orientation(study, opts, %{provider_opts: provider_opts}) do
-    if Keyword.has_key?(opts, :earth_orientation) do
-      {:error, :conflicting_earth_orientation_sources}
-    else
-      with {:ok, timeline} <-
-             SourceBoundProvider.timeline(Keyword.fetch!(provider_opts, :dataset)),
-           do: prepare_study_orientation(study, timeline.source, opts)
-    end
+  defp orientation_source(opts, %{provider_opts: provider_opts}) do
+    if Keyword.has_key?(opts, :earth_orientation),
+      do: {:error, :conflicting_earth_orientation_sources},
+      else: SourceBoundProvider.orientation_series(Keyword.fetch!(provider_opts, :dataset))
   end
 
-  defp prepare_orientation(study, opts, nil) do
-    if Keyword.has_key?(opts, :earth_orientation) or
+  defp orientation_source(opts, nil), do: {:ok, Keyword.get(opts, :earth_orientation, :nominal)}
+
+  defp prepare_orientation(study, source, opts) do
+    if source != :nominal or Keyword.has_key?(opts, :earth_orientation) or
          physical_orientation?(study.outputs, Keyword.get(opts, :ground_track_crossings, [])) do
-      prepare_study_orientation(study, Keyword.get(opts, :earth_orientation, :nominal), opts)
+      prepare_study_orientation(study, source, opts)
     else
       {:ok, :nominal}
     end
@@ -863,6 +863,17 @@ defmodule Orbital.Studies.Runner do
       bodies: Enum.map(scenarios, & &1.central_body.name) |> Enum.uniq(),
       output: :earth_rotation
     }
+  end
+
+  defp verify_worker_datasets(supervisors) do
+    remote_nodes = for {_, peer} <- supervisors, peer != node(), uniq: true, do: peer
+
+    Enum.reduce_while(remote_nodes, :ok, fn peer, :ok ->
+      case DatasetLock.verify_node(peer) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
   end
 
   defp validate_task_supervisor(nil), do: :ok
