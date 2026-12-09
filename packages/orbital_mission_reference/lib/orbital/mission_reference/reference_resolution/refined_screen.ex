@@ -163,18 +163,20 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       end
 
     subset = fn selection ->
-      ids =
+      {ids, shard_sampler, packed} =
         case selection do
-          {:portable, ids} -> ids
-          ids -> ids
-        end
+          {:portable, ids} ->
+            {sampler, packed} = subset_sampler.({:portable_with_tables, ids})
+            {ids, sampler, packed}
 
-      shard_sampler = subset_sampler.(selection)
+          ids ->
+            {ids, subset_sampler.(ids), %{}}
+        end
 
       projected =
         Map.new(Map.take(bounds, ids), fn
-          {id, {:deferred, ref, %TrajectoryBlocks{} = table, build}} when is_tuple(selection) ->
-            {id, {:deferred, ref, TrajectoryBlocks.portable(table), build}}
+          {id, {:deferred, ref, _, build}} when is_map_key(packed, id) ->
+            {id, {:deferred, ref, Map.fetch!(packed, id), build}}
 
           entry ->
             entry

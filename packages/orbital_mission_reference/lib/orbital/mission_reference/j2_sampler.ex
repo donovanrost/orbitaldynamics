@@ -71,20 +71,29 @@ defmodule Orbital.MissionReference.J2Sampler do
     {sampler(tables, body, anchor_step_s),
      fn
        {:portable, ids} ->
-         local =
-           Map.new(Map.take(tables, ids), fn
-             {id, {%Orbital.MissionReference.TrajectoryBlocks{} = table, a, b}} ->
-               {id, {Orbital.MissionReference.TrajectoryBlocks.portable(table), a, b}}
+         {projected, _tables} = portable_sampler(tables, ids, body, anchor_step_s)
+         projected
 
-             entry ->
-               entry
-           end)
-
-         sampler(local, body, anchor_step_s)
+       {:portable_with_tables, ids} ->
+         portable_sampler(tables, ids, body, anchor_step_s)
 
        ids ->
          sampler(Map.take(tables, ids), body, anchor_step_s)
      end}
+  end
+
+  defp portable_sampler(tables, ids, body, step) do
+    {entries, packed} =
+      Enum.map_reduce(Map.take(tables, ids), %{}, fn
+        {id, {%Orbital.MissionReference.TrajectoryBlocks{} = table, a, b}}, packed ->
+          copy = Orbital.MissionReference.TrajectoryBlocks.portable(table)
+          {{id, {copy, a, b}}, Map.put(packed, id, copy)}
+
+        entry, packed ->
+          {entry, packed}
+      end)
+
+    {sampler(Map.new(entries), body, step), packed}
   end
 
   defp sampler(tables, body, anchor_step_s) do
