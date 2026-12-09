@@ -71,6 +71,10 @@ defmodule Orbital.MissionAnalysis.Screening do
   def projected_selector(refinement, assets, requests, scene),
     do: call(refinement, :projected_selector, [refinement, assets, requests, scene], nil)
 
+  @doc false
+  def valid_grid_budget?({:per_spacecraft, n}), do: is_integer(n) and n in 1..100_000_000
+  def valid_grid_budget?(n), do: is_integer(n) and n in 1..100_000_000
+
   @doc "Upper bound on retained grid samples for a selected pair, given its full-grid admission cost."
   @callback indexed_samples(struct(), struct(), struct(), term(), number(), pos_integer()) ::
               non_neg_integer()

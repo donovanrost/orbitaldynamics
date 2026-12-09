@@ -17,6 +17,7 @@ def main():
     parser.add_argument("assets", type=int)
     parser.add_argument("--sites", type=int, default=2000)
     parser.add_argument("--duration-s", type=int, default=86400)
+    parser.add_argument("--spacecraft-grid-budget", type=int)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout-s", type=int, default=600)
     parser.add_argument("--demand-seconds", type=int)
@@ -38,8 +39,12 @@ def main():
         str(options.assets), "--sites", str(options.sites), "--duration-s", str(options.duration_s),
         "--discovery-workers", str(options.workers), "--sparse", "--shared-sun",
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
-        "--pair-budget", "100000", "--path-cache-entries", "65536", "--sparse-grid-budget", "100000000",
+        "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.spacecraft_grid_budget is None:
+        command.extend(["--sparse-grid-budget", "100000000"])
+    else:
+        command.extend(["--spacecraft-grid-budget", str(options.spacecraft_grid_budget)])
     if options.demand_seconds is not None:
         command.extend(["--demand-seconds", str(options.demand_seconds)])
     if options.illumination_nif:

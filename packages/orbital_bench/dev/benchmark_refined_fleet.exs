@@ -23,6 +23,7 @@ size = String.to_integer(size_arg)
       time_blocks: :boolean,
       combine_workers: :boolean,
       sparse_grid_budget: :integer,
+      spacecraft_grid_budget: :integer,
       path_budget: :integer,
       pair_budget: :integer,
       path_cache_entries: :integer,
@@ -35,6 +36,8 @@ size = String.to_integer(size_arg)
       idle_battery_bounds: :boolean
     ]
   )
+
+if opts[:spacecraft_grid_budget] && opts[:sparse_grid_budget], do: raise(ArgumentError, "choose one grid budget scope")
 
 native_mfa = {Orbital.Reflector.Models.Illumination.Native, :evaluate, 2}
 fused_mfa = {Orbital.Reflector.Models.Illumination.Batch, :fused, 1}
@@ -112,7 +115,7 @@ controls =
   Keyword.merge(controls,
     discovery_workers: workers,
     batch_scan: batch_scan,
-    sparse_grid_budget: opts[:sparse_grid_budget]
+    sparse_grid_budget: if(opts[:spacecraft_grid_budget], do: {:per_spacecraft, opts[:spacecraft_grid_budget]}, else: opts[:sparse_grid_budget])
   )
 
 controls =
@@ -490,6 +493,7 @@ IO.puts(
           do: elem(:erlang.trace_info(native_mfa, :call_count), 1),
           else: 0
         ),
+      "spacecraft_grid_budget" => opts[:spacecraft_grid_budget] || :null,
       "sparse_grid_budget" => opts[:sparse_grid_budget] || :null,
       "pair_budget" => study["opportunity_search"]["max_evaluations"],
       "path_budget" => study["path_constraints"]["max_evaluations"],

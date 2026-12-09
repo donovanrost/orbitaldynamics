@@ -177,7 +177,11 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     |> Stream.zip(Stream.cycle(nodes))
     |> Stream.chunk_every(workers)
     |> Stream.transform(0, fn window, used ->
-      share = div(limit - used, length(window))
+      share =
+        case limit do
+          {:per_spacecraft, allowance} -> allowance
+          mission -> div(mission - used, length(window))
+        end
 
       jobs =
         Enum.map(window, fn {asset, worker} -> {{asset, project.(asset, worker)}, worker} end)
@@ -210,7 +214,14 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
                 "sparse discovery asset #{id} batch needs #{peak} grid samples; in-flight per-worker limit is #{shard_limit}"
               )
 
-          if acc + cost > limit,
+          if match?({:per_spacecraft, _}, limit) and cost > share,
+            do:
+              raise(
+                ArgumentError,
+                "sparse discovery asset #{id} needs #{cost} grid samples; spacecraft limit is #{share}"
+              )
+
+          if is_integer(limit) and acc + cost > limit,
             do:
               raise(
                 ArgumentError,

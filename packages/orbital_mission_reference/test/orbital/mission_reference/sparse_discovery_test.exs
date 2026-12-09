@@ -429,6 +429,21 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
              Reference.run_profiled(mission, study, Keyword.put(opts, :sparse_grid_budget, 1))
 
     assert reason =~ "mission limit is 1"
+
+    assert Reference.run!(
+             mission,
+             study,
+             Keyword.put(opts, :sparse_grid_budget, {:per_spacecraft, 100_000_000})
+           ) === baseline
+
+    assert {:error, {:invalid_mission_analysis, reason}} =
+             Reference.run_profiled(
+               mission,
+               study,
+               Keyword.put(opts, :sparse_grid_budget, {:per_spacecraft, 1})
+             )
+
+    assert reason =~ "spacecraft limit is 1"
   end
 
   test "a slow sink controls delivery and a rejected batch stops the run" do

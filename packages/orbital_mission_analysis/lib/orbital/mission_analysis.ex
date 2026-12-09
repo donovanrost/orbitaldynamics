@@ -141,12 +141,13 @@ defmodule Orbital.MissionAnalysis do
         end
 
       if grid_budget != nil do
-        unless select && is_integer(grid_budget) && grid_budget in 1..100_000_000,
-          do:
-            raise(
-              ArgumentError,
-              "sparse_grid_budget requires indexed streaming discovery and 1..100000000 grid samples"
-            )
+        unless select && Screening.valid_grid_budget?(grid_budget) &&
+                 (is_integer(grid_budget) or is_function(projected)),
+               do:
+                 raise(
+                   ArgumentError,
+                   "sparse_grid_budget requires indexed streaming discovery and 1..100000000 grid samples"
+                 )
 
         stored_samples =
           if sink == :summary and refinement.time_blocks,
