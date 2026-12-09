@@ -854,7 +854,7 @@ defmodule Orbital.Events.EventSearch do
 
       # Apply the same output budget as the former outer callback. Normalizing
       # caller-supplied atoms may have expanded the inner metadata.
-      {:ok, value, rate, Orbital.Artifact.JsonSafety.normalize_input!(metadata, "event metadata")}
+      {:ok, value, rate, Context.normalize_metadata!(metadata)}
     end
   end
 

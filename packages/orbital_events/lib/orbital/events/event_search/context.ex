@@ -80,6 +80,27 @@ defmodule Orbital.Events.EventSearch.Context do
     |> Enum.sort_by(&{&1["function_id"], &1["epoch_s"]})
   end
 
+  # Constraint scans usually emit the same one- or two-field metadata for
+  # hundreds of epochs. Cache only the last successful normalization for the
+  # current search. Exact input equality preserves normalization and limits.
+  def normalize_metadata!(metadata) when map_size(metadata) <= 2 do
+    case current() do
+      %{last_metadata: {^metadata, normalized}} ->
+        normalized
+
+      nil ->
+        Orbital.Artifact.JsonSafety.normalize_input!(metadata, "event metadata")
+
+      context ->
+        normalized = Orbital.Artifact.JsonSafety.normalize_input!(metadata, "event metadata")
+        Process.put(@key, Map.put(context, :last_metadata, {metadata, normalized}))
+        normalized
+    end
+  end
+
+  def normalize_metadata!(metadata),
+    do: Orbital.Artifact.JsonSafety.normalize_input!(metadata, "event metadata")
+
   def counts do
     c = current()
     %{source_queries: c.source_queries, function_evaluations: c.function_evaluations}

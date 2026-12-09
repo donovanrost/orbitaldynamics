@@ -88,7 +88,7 @@ defmodule Orbital.Events.EventSearch.Function do
         {:ok, value, rate, metadata} when is_map(metadata) ->
           Arguments.number!(value, "event function value", -1.0e30, 1.0e30)
           if rate != nil, do: Arguments.number!(rate, "event function rate", -1.0e30, 1.0e30)
-          {:ok, value, rate, JsonSafety.normalize_input!(metadata, "event metadata")}
+          {:ok, value, rate, Orbital.Events.EventSearch.Context.normalize_metadata!(metadata)}
 
         {:unknown, _} = unknown ->
           unknown
