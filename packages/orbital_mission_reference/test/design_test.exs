@@ -107,6 +107,34 @@ defmodule Orbital.MissionReference.DesignTest do
     refute Encoding.content_digest(c.evidence) == Encoding.content_digest(other.evidence)
   end
 
+  test "an authored binding parameter only belongs to its installed model", ctx do
+    {:ok, compiled} = Design.compile(ctx.design, ctx.snapshot)
+    {:ok, entries} = Orbital.Components.Design.resolve(ctx.design, ctx.snapshot)
+    [battery, panel | _] = entries
+    name = "charge_efficiency"
+    targets = Map.new(Design.fidelity_declarations(), &{&1["model"], &1})
+    slot = targets[battery.binding["model"]]["binding_parameters"][name]
+    targets = put_in(targets, [panel.binding["model"], "binding_parameters", name], slot)
+    paths = %{{battery.path, name} => ["$.resources[0].configuration.charge_efficiency"]}
+
+    report =
+      Orbital.Components.Fidelity.compiled(
+        ctx.design,
+        ctx.snapshot,
+        entries,
+        compiled.evidence,
+        targets,
+        paths
+      )
+
+    [battery_row, panel_row | _] = report["entries"]
+
+    assert hd(battery_row["bindings"])["parameters"][name]["hardware_paths"] ==
+             paths[{battery.path, name}]
+
+    assert hd(panel_row["bindings"])["parameters"][name] == %{"source" => "not_bound"}
+  end
+
   defp assert_origins(value, path, origins) do
     case Map.fetch(origins, path) do
       {:ok, origin} ->
@@ -158,6 +186,7 @@ defmodule Orbital.MissionReference.DesignTest do
     for name <- ~w(charge_efficiency discharge_efficiency) do
       assert battery["parameters"][name] == %{
                "source" => "design_parameter",
+               "hardware_paths" => ["$.resources[0].configuration.#{name}"],
                "parameter" => ctx.design["parameters"][name]
              }
     end

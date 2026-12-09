@@ -18,7 +18,7 @@ defmodule Mix.Tasks.Orbital.Mission.ComponentFidelity do
     {:ok, report} = Fidelity.catalog(Catalog.snapshot!(), Design.fidelity_declarations())
     {:ok, _} = FidelityReport.validate(report)
     File.mkdir_p!(dir)
-    File.write!(Path.join(dir, "component_fidelity_report.json"), [:json.format(report), "\n"])
+    File.write!(Path.join(dir, "component_fidelity_report.json"), :json.format(report))
     File.write!(Path.join(dir, "component_fidelity_report.md"), FidelityMarkdown.render(report))
   end
 end

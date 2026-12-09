@@ -43,7 +43,7 @@ Binding `example.mirror_binding`, revision 1. Validation evidence: no linked val
 
 - `mirror_area_m2` — 400 m2 from `mirror_area_m2` (value).
 - `mirror_max_dimension_m` — 20 m from `mirror_max_dimension_m` (value).
-- `reflectivity` — 0.9 1 from `reflectivity` (value).
+- `reflectivity` — 0.9 (dimensionless) from `reflectivity` (value).
 
 #### Recorded facts
 
@@ -71,7 +71,7 @@ Binding `example.panel_binding`, revision 1. Validation evidence: no linked vali
 #### Binding parameters
 
 - `area_m2` — 2 m2 from `area_m2` (value).
-- `efficiency` — 0.3 1 from `efficiency` (value).
+- `efficiency` — 0.3 (dimensionless) from `efficiency` (value).
 
 #### Recorded facts
 
@@ -125,5 +125,5 @@ No bound model. All recorded facts are unbound.
 
 - `frequency` (quantity) — unbound. Transcribed from `transceiver_sheet`. No conditions recorded.
 - `modulation` (text) — unbound. Transcribed from `transceiver_sheet`. No conditions recorded.
-- `output_ambient` (quantity) — unbound. Transcribed from `transceiver_sheet`. Conditions: {"temperature":{"unit":"Cel","value":25}}.
-- `output_hot` (quantity) — unbound. Transcribed from `transceiver_sheet`. Conditions: {"temperature":{"unit":"Cel","value":60}}.
+- `output_ambient` (quantity) — unbound. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 25 Cel.
+- `output_hot` (quantity) — unbound. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 60 Cel.

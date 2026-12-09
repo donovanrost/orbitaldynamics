@@ -24,6 +24,15 @@ defmodule Orbital.MissionReference.Design.Inputs do
     end
   end
 
+  # This input supplies a binding slot for these installed packs. Preserve that
+  # relationship while materializing the final hardware paths.
+  def binding_parameter(entries, params, name, unit) do
+    case parameter(params, name, unit) do
+      {:value, value, origin} -> {:binding_parameter, value, origin, Enum.map(entries, & &1.path)}
+      error -> error
+    end
+  end
+
   def fact(entry, name, unit_index \\ nil) do
     selection = entry.binding["parameters"][name]
 
@@ -41,9 +50,21 @@ defmodule Orbital.MissionReference.Design.Inputs do
   def derived(value, rule, inputs),
     do: {:value, value, %{"derived" => %{"rule" => rule, "inputs" => inputs}}}
 
-  def materialize(tree), do: walk(tree, "$", %{origins: %{}, errors: []})
+  def materialize(tree), do: walk(tree, "$", %{origins: %{}, binding_paths: %{}, errors: []})
 
   defp walk({:error, error}, _, acc), do: {nil, %{acc | errors: [error | acc.errors]}}
+
+  defp walk({:binding_parameter, value, origin, entries}, path, acc) do
+    name = origin["parameter"]["name"]
+
+    paths =
+      Enum.reduce(entries, acc.binding_paths, fn entry, paths ->
+        Map.update(paths, {entry, name}, [path], &[path | &1])
+      end)
+
+    walk({:value, value, origin}, path, %{acc | binding_paths: paths})
+  end
+
   defp walk({:value, value, origin}, path, acc), do: {value, put_in(acc.origins[path], origin)}
 
   defp walk(list, path, acc) when is_list(list) do

@@ -1,6 +1,5 @@
 defmodule Orbital.Components.FidelityMarkdown do
   @moduledoc "Render a component fidelity report as a human-readable Markdown index."
-  alias Orbital.Artifact.Encoding
 
   def render(report) do
     [
@@ -42,12 +41,12 @@ defmodule Orbital.Components.FidelityMarkdown do
   defp parameter(%{"source" => "not_bound"}), do: "No fact selected."
 
   defp parameter(%{"source" => "design_parameter", "parameter" => p}),
-    do: "Design input, #{p["value"]} #{p["unit"]}. " <> pedigree(p["source"])
+    do: "Design input, #{quantity(p["value"], p["unit"])}. " <> pedigree(p["source"])
 
   defp parameter(p) do
     s = p["selection"]
     spread = if p["spread_unused"], do: " Range or tolerance is unused.", else: ""
-    "#{p["value"]} #{s["unit"]} from `#{s["fact"]}` (#{s["statistic"]})." <> spread
+    "#{quantity(p["value"], s["unit"])} from `#{s["fact"]}` (#{s["statistic"]})." <> spread
   end
 
   defp facts(rows),
@@ -71,10 +70,22 @@ defmodule Orbital.Components.FidelityMarkdown do
         conds =
           if map_size(f["conditions"] || %{}) == 0,
             do: "No conditions recorded.",
-            else: "Conditions: #{Encoding.canonical_json(f["conditions"])}."
+            else: "Recorded conditions: #{condition_text(f["conditions"])}."
 
         "- `#{id}` (#{f["type"]}) — #{Enum.join([f["usage"] | uses ++ alternatives], ", ")}. #{pedigree(f["source"])} #{conds}"
       end)
+
+  defp quantity(value, "1"), do: "#{value} (dimensionless)"
+  defp quantity(value, unit), do: "#{value} #{unit}"
+
+  defp condition_text(conditions) do
+    conditions
+    |> Enum.sort()
+    |> Enum.map_join(", ", fn
+      {name, %{"text" => text}} -> "#{name} #{text}"
+      {name, %{"value" => value, "unit" => unit}} -> "#{name} #{quantity(value, unit)}"
+    end)
+  end
 
   defp pedigree(%{"method" => m}), do: "Derived. " <> m
   defp pedigree(%{"basis" => b}), do: "Assumed. " <> b

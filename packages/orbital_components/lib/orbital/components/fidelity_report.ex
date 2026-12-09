@@ -19,6 +19,7 @@ defmodule Orbital.Components.FidelityReport.Authored do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
   field :source, :string, required: true, const: "design_parameter"
+  field :hardware_paths, list_of(Orbital.Components.Fields.text(), min: 1), required: true
   field :parameter, nested(Orbital.Components.Design.Parameter), required: true
 end
 

@@ -89,12 +89,7 @@ defmodule Orbital.Components.Fidelity do
   end
 
   @doc false
-  def compiled(design, snapshot, entries, evidence, targets) do
-    authored =
-      for {_, %{"parameter" => %{"name" => name}}} <- evidence["provenance"],
-          into: %{},
-          do: {name, design["parameters"][name]}
-
+  def compiled(design, snapshot, entries, evidence, targets, binding_paths) do
     rows =
       for group <- Enum.chunk_by(entries, & &1.index) do
         first = hd(group)
@@ -102,7 +97,19 @@ defmodule Orbital.Components.Fidelity do
         facts = snapshot.records[component["id"]]["facts"]
 
         pairs =
-          for e <- group, do: pair(e.binding, e.pin, facts, targets[e.binding["model"]], authored)
+          for e <- group do
+            authored =
+              for {{path, name}, paths} <- binding_paths, path == e.path, into: %{} do
+                {name,
+                 %{
+                   "source" => "design_parameter",
+                   "parameter" => Map.fetch!(design["parameters"], name),
+                   "hardware_paths" => Enum.sort(paths)
+                 }}
+              end
+
+            pair(e.binding, e.pin, facts, targets[e.binding["model"]], authored)
+          end
 
         %{
           "instance" => first.instance["id"],
@@ -126,9 +133,7 @@ defmodule Orbital.Components.Fidelity do
         row =
           case binding["parameters"][name] do
             nil ->
-              if Map.has_key?(authored, name),
-                do: %{"source" => "design_parameter", "parameter" => authored[name]},
-                else: %{"source" => "not_bound"}
+              Map.get(authored, name, %{"source" => "not_bound"})
 
             selection ->
               fact = facts[selection["fact"]]
@@ -171,7 +176,7 @@ defmodule Orbital.Components.Fidelity do
         fact_rows(
           facts,
           params,
-          declaration["not_represented"] ++ declaration["out_of_scope"],
+          effects["not_represented"] ++ effects["out_of_scope"],
           false
         )
     })
@@ -193,13 +198,16 @@ defmodule Orbital.Components.Fidelity do
       for {name, %{"selection" => s, "ancestors" => ancestors}} <- Enum.sort(params),
           do: {name, s["fact"], ancestors}
 
+    used_ids =
+      Enum.flat_map(selected, fn {_, id, ancestors} -> [id | ancestors] end) |> Enum.uniq()
+
     Map.new(facts, fn {id, f} ->
       direct = for {name, ^id, _} <- selected, do: name
       indirect = for {name, _, ids} <- selected, id in ids, do: name
-      matching = for e <- effects, f["property"] in e["properties"], do: e["id"]
+      matching = for e <- effects, id in e["facts"], do: e["id"]
 
       alternatives =
-        for {_, other, _} <- selected,
+        for other <- used_ids,
             direct == [] and indirect == [],
             facts[other]["property"] == f["property"],
             into: %{},

@@ -79,11 +79,20 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
       "same" => sample,
       "different" => Map.put(sample, "conditions", cold),
       "missing" => Map.delete(sample, "conditions"),
-      "unknown" => Map.put(sample, "property", "other")
+      "unknown" => sample |> Map.put("property", "other") |> Map.delete("conditions"),
+      "condition_only" => Map.put(sample, "property", "other"),
+      "other_charge" => Map.put(r["facts"]["rated_charge"], "conditions", cold)
     }
 
     r = update_in(r, ["facts"], &Map.merge(&1, extras))
-    r = put_in(r, ["facts", "nominal_energy", "source", "inputs"], ["shared", "single"])
+
+    r =
+      put_in(r, ["facts", "nominal_energy", "source", "inputs"], [
+        "shared",
+        "single",
+        "rated_charge"
+      ])
+
     names = ~w(first second third fourth)
 
     selections =
@@ -109,6 +118,14 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
     assert {:ok, %{"entries" => [%{"bindings" => [pair]}]}} = Fidelity.catalog(snapshot, [d])
     assert pair["facts"]["shared"]["selected_by"] == ~w(first second)
     assert pair["facts"]["shared"]["ancestor_of"] == ["capacity_wh"]
+    assert pair["facts"]["other_charge"]["alternatives"] == %{"rated_charge" => "unrecorded"}
+    assert pair["facts"]["condition_only"]["effects"] == ["temperature"]
+    assert pair["facts"]["condition_only"]["usage"] == "unused"
+
+    assert "condition_only" in Enum.find(pair["not_represented"], &(&1["id"] == "temperature"))[
+             "facts"
+           ]
+
     assert pair["facts"]["unknown"]["usage"] == "unclassified"
 
     for {id, rel} <- [{"same", "equal"}, {"different", "different"}, {"missing", "unrecorded"}],

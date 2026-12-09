@@ -192,7 +192,10 @@ defmodule Orbital.MissionReference.Design do
 
     if issues == [] do
       evidence = Compilation.build(design, snapshot, entries, hardware, state.origins)
-      fidelity = Fidelity.compiled(design, snapshot, entries, evidence, targets)
+
+      fidelity =
+        Fidelity.compiled(design, snapshot, entries, evidence, targets, state.binding_paths)
+
       {:ok, %{hardware: hardware, evidence: evidence, fidelity: fidelity}}
     else
       {:error, Enum.uniq(issues)}
@@ -233,7 +236,7 @@ defmodule Orbital.MissionReference.Design do
         {name,
          if(Map.has_key?(first.values, name),
            do: Inputs.fact(first, name),
-           else: Inputs.parameter(params, name, "1")
+           else: Inputs.binding_parameter(batteries, params, name, "1")
          )}
       end)
 
