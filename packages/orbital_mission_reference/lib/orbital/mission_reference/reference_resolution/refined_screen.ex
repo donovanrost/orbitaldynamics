@@ -103,7 +103,20 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
              end), nil}
           end
 
-        {asset.id, {rotating, balls, SiteIndex.intervals(sites, rotating, radius), coarse}}
+        # On a dense anchor mesh, tighten only still-possible spans with smaller
+        # enclosures before starting an expensive fine event search.
+        finer =
+          if coarse_s && stride >= 4 do
+            for [a | _] = states <- blocks(anchors, max(1, div(stride, 4))) do
+              ball = centered_ball(states, step, radius, acceleration)
+              fixed = rotating_ball(ball, scene, a, rotation_rate)
+              CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+            end
+            |> List.to_tuple()
+          end
+
+        levels = if coarse, do: Enum.reject([coarse, finer], &is_nil/1)
+        {asset.id, {rotating, balls, SiteIndex.intervals(sites, rotating, radius), levels}}
       end)
 
     lookup = lookup(sampler, scene, bounds, radius, known)
