@@ -373,7 +373,7 @@
       "execution_report_scenario_count": 0,
       "execution_report_status": "completed",
       "has_campaign_plan": true,
-      "payload_metrics_artifact_body_bytes": 363686,
+      "payload_metrics_artifact_body_bytes": 364208,
       "payload_metrics_contract": "result_payload_metrics.v1",
       "payload_metrics_section_count": 15,
       "payload_metrics_top_level_key_count": 15,
