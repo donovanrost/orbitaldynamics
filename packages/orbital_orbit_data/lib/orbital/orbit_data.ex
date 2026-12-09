@@ -43,17 +43,22 @@ defmodule Orbital.OrbitData do
         :simple_json_state_estimate_batch,
         :verified_file_backed_simple_json_state_estimate_batch,
         :ccsds_opm_kvn_single_object_cartesian,
-        :ccsds_oem_kvn_single_object_cartesian_ephemeris
+        :ccsds_oem_kvn_single_object_cartesian_ephemeris,
+        :ccsds_opm_xml_single_object_cartesian,
+        :ccsds_oem_xml_single_object_cartesian_ephemeris
       ],
       file_input_integrity: InputIntegrity.capabilities(),
       metadata_formats: [
         :tle_two_line_element,
-        :ccsds_omm_kvn_mean_elements
+        :ccsds_omm_kvn_mean_elements,
+        :ccsds_omm_xml_mean_elements
       ],
       export_formats: [
         :simple_json_accepted_planning_state,
         :ccsds_opm_kvn_single_object_cartesian,
-        :ccsds_oem_kvn_single_object_cartesian_ephemeris
+        :ccsds_oem_kvn_single_object_cartesian_ephemeris,
+        :ccsds_opm_xml_single_object_cartesian,
+        :ccsds_oem_xml_single_object_cartesian_ephemeris
       ],
       supported_frames: ["earth_inertial_j2000"],
       supported_opm_reference_frames: ["EME2000", "J2000", "ICRF"],
@@ -73,7 +78,7 @@ defmodule Orbital.OrbitData do
         "SOLAR_RAD_AREA",
         "SOLAR_RAD_COEFF",
         "COV_REF_FRAME",
-        "MAN_EPOCH",
+        "MAN_EPOCH_IGNITION",
         "MAN_DURATION",
         "MAN_DELTA_MASS",
         "MAN_REF_FRAME",
@@ -303,7 +308,8 @@ defmodule Orbital.OrbitData do
     source = stringify_keys(source)
 
     case Map.get(source, "format") do
-      format when format in ["ccsds_opm_kvn", "ccsds_opm_kvn_single_object_cartesian"] ->
+      format
+      when format in ["ccsds_opm_xml", "ccsds_opm_kvn", "ccsds_opm_kvn_single_object_cartesian"] ->
         with {:ok, source_option} <- source_option_result do
           import_ccsds_opm(
             Map.get(source, "content"),
@@ -313,6 +319,7 @@ defmodule Orbital.OrbitData do
 
       format
       when format in [
+             "ccsds_oem_xml",
              "ccsds_oem_kvn",
              "ccsds_oem_kvn_single_object_cartesian_ephemeris"
            ] ->
@@ -328,7 +335,8 @@ defmodule Orbital.OrbitData do
           {:error, {:unsupported_field, "format", "tle_requires_separate_sgp4_regime", metadata}}
         end
 
-      format when format in ["ccsds_omm_kvn", "ccsds_omm_kvn_mean_elements", "omm"] ->
+      format
+      when format in ["ccsds_omm_xml", "ccsds_omm_kvn", "ccsds_omm_kvn_mean_elements", "omm"] ->
         with {:ok, metadata} <- inspect_ccsds_omm(Map.get(source, "content"), opts) do
           {:error,
            {:unsupported_field, "format", "omm_requires_separate_propagation_regime", metadata}}
@@ -454,11 +462,7 @@ defmodule Orbital.OrbitData do
   def import_ccsds_opm(kvn, opts \\ [])
 
   def import_ccsds_opm(kvn, opts) when is_binary(kvn) do
-    with :ok <-
-           reject_duplicate_kvn_single_value_fields(kvn, "ccsds_opm",
-             allow_duplicate_prefixes: ["MAN_"]
-           ),
-         {:ok, fields} <- parse_opm_kvn(kvn),
+    with {:ok, fields} <- Orbital.OrbitData.Ccsds.read(kvn, Orbital.Ccsds.Opm),
          source_identity = Covariance.source_identity("ccsds_opm", fields, kvn),
          {:ok, covariance_evidence} <- opm_covariance_evidence(fields),
          {:ok, accepted_at} <- opm_accepted_at(fields),
@@ -505,8 +509,7 @@ defmodule Orbital.OrbitData do
   def import_ccsds_oem(kvn, opts \\ [])
 
   def import_ccsds_oem(kvn, opts) when is_binary(kvn) do
-    with :ok <- reject_duplicate_kvn_single_value_fields(kvn, "ccsds_oem"),
-         {:ok, oem} <- parse_oem_kvn(kvn),
+    with {:ok, oem} <- Orbital.OrbitData.Ccsds.read(kvn, Orbital.Ccsds.Oem),
          source_identity = Covariance.source_identity("ccsds_oem", oem.fields, kvn),
          {:ok, selection} <- oem_selection(kvn, oem, opts),
          {:ok, covariance_evidence} <-
@@ -607,177 +610,6 @@ defmodule Orbital.OrbitData do
   def export_ccsds_oem(_artifact, _opts),
     do: {:error, {:invalid_field, "accepted_planning_state"}}
 
-  defp reject_duplicate_kvn_single_value_fields(kvn, namespace, opts \\ []) do
-    allowed_duplicate_prefixes = Keyword.get(opts, :allow_duplicate_prefixes, [])
-
-    duplicate =
-      kvn
-      |> String.split(~r/\R/)
-      |> Enum.map(&(&1 |> String.trim() |> String.trim_leading("\uFEFF")))
-      |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "#")))
-      |> Enum.reject(&String.starts_with?(&1, "COMMENT"))
-      |> Enum.filter(&String.contains?(&1, "="))
-      |> Enum.map(fn line ->
-        line |> String.split("=", parts: 2) |> List.first() |> String.trim() |> String.upcase()
-      end)
-      |> Enum.reject(fn key ->
-        Enum.any?(allowed_duplicate_prefixes, &String.starts_with?(key, &1))
-      end)
-      |> Enum.frequencies()
-      |> Enum.find(fn {_key, count} -> count > 1 end)
-
-    case duplicate do
-      nil ->
-        :ok
-
-      {key, _count} ->
-        {:error, {:unsupported_field, "#{namespace}.duplicate_single_value_field", key}}
-    end
-  end
-
-  defp parse_oem_kvn(kvn) do
-    lines =
-      kvn
-      |> String.split(~r/\R/)
-      |> Enum.map(&(&1 |> String.trim() |> String.trim_leading("\uFEFF")))
-      |> Enum.reject(
-        &(&1 == "" or String.starts_with?(&1, "#") or String.starts_with?(&1, "COMMENT"))
-      )
-
-    with {:ok, data_lines, covariance_fields} <- split_oem_covariance_lines(lines) do
-      parse_oem_kvn_lines(data_lines, covariance_fields)
-    end
-  end
-
-  defp split_oem_covariance_lines(lines) do
-    lines
-    |> Enum.reduce_while({:ok, [], [], nil}, fn
-      "COVARIANCE_START", {:ok, data_lines, covariance_blocks, nil} ->
-        {:cont, {:ok, data_lines, covariance_blocks, %{}}}
-
-      "COVARIANCE_START", {:ok, _data_lines, _covariance_blocks, _open_block} ->
-        {:halt, {:error, {:unsupported_field, "oem_covariance_segment"}}}
-
-      "COVARIANCE_STOP", {:ok, _data_lines, _covariance_blocks, nil} ->
-        {:halt, {:error, {:invalid_field, "covariance_matrix"}}}
-
-      "COVARIANCE_STOP", {:ok, data_lines, covariance_blocks, open_block} ->
-        {:cont, {:ok, data_lines, covariance_blocks ++ [open_block], nil}}
-
-      line, {:ok, data_lines, covariance_blocks, nil} ->
-        {:cont, {:ok, data_lines ++ [line], covariance_blocks, nil}}
-
-      line, {:ok, data_lines, covariance_blocks, open_block} ->
-        if String.contains?(line, "=") do
-          [key, value] = String.split(line, "=", parts: 2)
-          key = key |> String.trim() |> String.upcase()
-
-          {:cont,
-           {:ok, data_lines, covariance_blocks, Map.put(open_block, key, String.trim(value))}}
-        else
-          {:halt, {:error, {:invalid_field, "covariance_matrix"}}}
-        end
-    end)
-    |> case do
-      {:ok, _data_lines, _covariance_blocks, %{} = _open_block} ->
-        {:error, {:missing_field, "COVARIANCE_STOP"}}
-
-      {:ok, data_lines, [], nil} ->
-        {:ok, data_lines, %{}}
-
-      {:ok, data_lines, [covariance_fields], nil} ->
-        if map_size(covariance_fields) == 0 do
-          {:error, {:missing_field, "covariance_matrix.CX_X"}}
-        else
-          {:ok, data_lines, covariance_fields}
-        end
-
-      {:ok, _data_lines, _covariance_blocks, nil} ->
-        {:error, {:unsupported_field, "oem_covariance_segment"}}
-
-      {:error, reason} ->
-        {:error, reason}
-    end
-  end
-
-  defp parse_oem_kvn_lines(lines, covariance_fields) do
-    fields =
-      lines
-      |> Enum.filter(&String.contains?(&1, "="))
-      |> Enum.reduce(%{}, fn line, acc ->
-        [key, value] = String.split(line, "=", parts: 2)
-        key = key |> String.trim() |> String.upcase()
-
-        if key in ["META_START", "META_STOP"] do
-          acc
-        else
-          Map.put(acc, key, String.trim(value))
-        end
-      end)
-
-    samples =
-      lines
-      |> Enum.reject(&String.contains?(&1, "="))
-      |> Enum.reject(&(&1 in ["META_START", "META_STOP"]))
-      |> Enum.map(&parse_oem_sample/1)
-
-    cond do
-      map_size(fields) == 0 ->
-        {:error, {:invalid_field, "ccsds_oem"}}
-
-      Enum.count(lines, &(&1 == "META_START")) > 1 ->
-        {:error, {:unsupported_field, "oem_metadata_segment"}}
-
-      Enum.any?(samples, &match?({:error, _reason}, &1)) ->
-        {:error, {:invalid_field, "ephemeris_data"}}
-
-      samples == [] ->
-        {:error, {:missing_field, "ephemeris_data"}}
-
-      true ->
-        {:ok,
-         %{
-           fields: fields,
-           samples: Enum.map(samples, fn {:ok, sample} -> sample end),
-           covariance_fields: covariance_fields
-         }}
-    end
-  end
-
-  defp parse_oem_sample(line) do
-    case String.split(line) do
-      [epoch, x, y, z, x_dot, y_dot, z_dot] ->
-        with {:ok, x} <- parse_finite_float(x),
-             {:ok, y} <- parse_finite_float(y),
-             {:ok, z} <- parse_finite_float(z),
-             {:ok, x_dot} <- parse_finite_float(x_dot),
-             {:ok, y_dot} <- parse_finite_float(y_dot),
-             {:ok, z_dot} <- parse_finite_float(z_dot) do
-          {:ok,
-           %{
-             "epoch" => epoch,
-             "position_km" => [x, y, z],
-             "velocity_km_s" => [x_dot, y_dot, z_dot]
-           }}
-        else
-          _error -> {:error, :invalid_sample}
-        end
-
-      _tokens ->
-        {:error, :invalid_sample}
-    end
-  end
-
-  defp parse_finite_float(value) do
-    case Float.parse(value) do
-      {number, ""} when number == number and abs(number) <= 1.7976931348623157e308 ->
-        {:ok, number}
-
-      _result ->
-        {:error, :invalid_number}
-    end
-  end
-
   defp oem_selection(kvn, oem, opts) do
     if OemInterpolation.requested?(opts) do
       OemInterpolation.select(kvn, oem, opts)
@@ -821,7 +653,7 @@ defmodule Orbital.OrbitData do
          covariance_evidence
        ) do
     with {:ok, object_name} <- opm_object_name(fields),
-         {:ok, epoch_s} <- oem_epoch_seconds(sample),
+         {:ok, epoch_s} <- oem_epoch_seconds(sample, fields["TIME_SYSTEM"]),
          {:ok, time_scale} <- opm_time_scale(fields),
          {:ok, center_name} <- opm_center_name(fields),
          {:ok, frame} <- opm_frame(fields) do
@@ -857,13 +689,14 @@ defmodule Orbital.OrbitData do
     end
   end
 
-  defp oem_epoch_seconds(%{"seconds_since_j2000" => epoch_s}) when is_number(epoch_s),
+  defp oem_epoch_seconds(%{"seconds_since_j2000" => epoch_s}, _scale) when is_number(epoch_s),
     do: {:ok, epoch_s * 1.0}
 
-  defp oem_epoch_seconds(%{"epoch" => epoch}) do
-    with {:ok, datetime} <- parse_opm_datetime(epoch) do
-      {:ok, DateTime.diff(datetime, @j2000, :microsecond) / 1_000_000.0}
-    end
+  defp oem_epoch_seconds(%{"epoch" => epoch}, scale), do: epoch_seconds(epoch, scale)
+
+  defp epoch_seconds(text, scale) do
+    with {:ok, epoch} <- Orbital.Ccsds.Epoch.to_epoch(text, scale),
+         do: {:ok, epoch.seconds_since_j2000}
   end
 
   defp oem_accepted_at(fields, sample, opts, nil) do
@@ -908,7 +741,7 @@ defmodule Orbital.OrbitData do
   defp oem_source(fields, interpolation_evidence, source_identity) do
     source =
       %{
-        "format" => "ccsds_oem_kvn",
+        "format" => fields["__INPUT_FORMAT__"],
         "object_name" => opm_value(Map.get(fields, "OBJECT_NAME", "")),
         "object_id" => opm_value(Map.get(fields, "OBJECT_ID", "")),
         "originator" => opm_value(Map.get(fields, "ORIGINATOR", "unknown")),
@@ -947,7 +780,7 @@ defmodule Orbital.OrbitData do
        ) do
     optional_map(
       Keyword.get(opts, :provenance, %{
-        "format" => "ccsds_oem_kvn",
+        "format" => fields["__INPUT_FORMAT__"],
         "ccsds_oem_version" => opm_value(Map.get(fields, "CCSDS_OEM_VERS", "2.0")),
         "originator" => opm_value(Map.get(fields, "ORIGINATOR", "unknown"))
       }),
@@ -962,7 +795,7 @@ defmodule Orbital.OrbitData do
         provenance =
           provenance
           |> adapter_provenance(
-            "ccsds_oem_kvn",
+            fields["__INPUT_FORMAT__"],
             "orbit_data.import_ccsds_oem"
           )
           |> maybe_put("object_name", opm_optional_value(fields, "OBJECT_NAME"))
@@ -1004,7 +837,7 @@ defmodule Orbital.OrbitData do
         covariance_status(covariance_evidence)
 
     %{
-      "input_format" => "ccsds_oem_kvn",
+      "input_format" => fields["__INPUT_FORMAT__"],
       "ccsds_oem_version" => opm_optional_value(fields, "CCSDS_OEM_VERS") || "2.0",
       "creation_date" => opm_optional_value(fields, "CREATION_DATE"),
       "originator" => opm_optional_value(fields, "ORIGINATOR"),
@@ -1047,7 +880,7 @@ defmodule Orbital.OrbitData do
   defp covariance_status(_covariance_evidence), do: nil
 
   defp oem_covariance_evidence(covariance_fields, fields, sample) do
-    with {:ok, epoch_s} <- oem_epoch_seconds(sample),
+    with {:ok, epoch_s} <- oem_epoch_seconds(sample, fields["TIME_SYSTEM"]),
          {:ok, time_scale} <- opm_time_scale(fields),
          {:ok, frame} <- opm_frame(fields) do
       Covariance.from_oem_fields(covariance_fields, %{
@@ -1059,58 +892,6 @@ defmodule Orbital.OrbitData do
       })
     end
   end
-
-  defp parse_opm_kvn(kvn) do
-    {fields, maneuver_block, maneuver_blocks} =
-      kvn
-      |> String.split(~r/\R/)
-      |> Enum.reduce({%{}, %{}, []}, fn line, {fields, maneuver_block, maneuver_blocks} ->
-        line = line |> String.trim() |> String.trim_leading("\uFEFF")
-
-        cond do
-          line == "" or String.starts_with?(line, "#") or String.starts_with?(line, "COMMENT") ->
-            {fields, maneuver_block, maneuver_blocks}
-
-          String.contains?(line, "=") ->
-            [key, value] = String.split(line, "=", parts: 2)
-            key = key |> String.trim() |> String.upcase()
-            value = String.trim(value)
-
-            parse_opm_field(key, value, fields, maneuver_block, maneuver_blocks)
-
-          true ->
-            {fields, maneuver_block, maneuver_blocks}
-        end
-      end)
-
-    fields =
-      case maybe_append_opm_maneuver_block(maneuver_blocks, maneuver_block) do
-        [] -> fields
-        maneuver_blocks -> Map.put(fields, @opm_maneuver_blocks_key, maneuver_blocks)
-      end
-
-    if map_size(fields) == 0, do: {:error, {:invalid_field, "ccsds_opm"}}, else: {:ok, fields}
-  end
-
-  defp parse_opm_field("MAN_EPOCH" = key, value, fields, maneuver_block, maneuver_blocks)
-       when map_size(maneuver_block) > 0 do
-    {fields, %{key => value}, maneuver_blocks ++ [maneuver_block]}
-  end
-
-  defp parse_opm_field("MAN_" <> _rest = key, value, fields, maneuver_block, maneuver_blocks) do
-    {fields, Map.put(maneuver_block, key, value), maneuver_blocks}
-  end
-
-  defp parse_opm_field(key, value, fields, maneuver_block, maneuver_blocks) do
-    {Map.put(fields, key, value), maneuver_block, maneuver_blocks}
-  end
-
-  defp maybe_append_opm_maneuver_block(maneuver_blocks, maneuver_block)
-       when map_size(maneuver_block) == 0,
-       do: maneuver_blocks
-
-  defp maybe_append_opm_maneuver_block(maneuver_blocks, maneuver_block),
-    do: maneuver_blocks ++ [maneuver_block]
 
   defp opm_state_estimate(fields, source, covariance_evidence) do
     with {:ok, object_name} <- opm_object_name(fields),
@@ -1148,12 +929,7 @@ defmodule Orbital.OrbitData do
     end
   end
 
-  defp opm_epoch_seconds(fields) do
-    with {:ok, epoch} <- opm_required_value(fields, "EPOCH"),
-         {:ok, datetime} <- parse_opm_datetime(epoch) do
-      {:ok, DateTime.diff(datetime, @j2000, :microsecond) / 1_000_000.0}
-    end
-  end
+  defp opm_epoch_seconds(fields), do: epoch_seconds(fields["EPOCH"], fields["TIME_SYSTEM"])
 
   defp opm_accepted_at(fields) do
     case Map.get(fields, "CREATION_DATE") do
@@ -1241,28 +1017,10 @@ defmodule Orbital.OrbitData do
     |> hd()
   end
 
-  defp parse_opm_datetime(value) do
-    value = opm_value(value)
-
-    cond do
-      String.ends_with?(value, "Z") ->
-        case DateTime.from_iso8601(value) do
-          {:ok, datetime, _offset} -> {:ok, datetime}
-          {:error, _reason} -> {:error, {:invalid_field, "EPOCH"}}
-        end
-
-      true ->
-        case NaiveDateTime.from_iso8601(value) do
-          {:ok, naive} -> DateTime.from_naive(naive, "Etc/UTC")
-          {:error, _reason} -> {:error, {:invalid_field, "EPOCH"}}
-        end
-    end
-  end
-
   defp opm_source(fields, source_identity) do
     {:ok,
      %{
-       "format" => "ccsds_opm_kvn",
+       "format" => fields["__INPUT_FORMAT__"],
        "object_name" => opm_value(Map.get(fields, "OBJECT_NAME", "")),
        "object_id" => opm_value(Map.get(fields, "OBJECT_ID", "")),
        "originator" => opm_value(Map.get(fields, "ORIGINATOR", "unknown")),
@@ -1276,7 +1034,7 @@ defmodule Orbital.OrbitData do
   defp opm_provenance(fields, opts, source_identity, covariance_evidence) do
     optional_map(
       Keyword.get(opts, :provenance, %{
-        "format" => "ccsds_opm_kvn",
+        "format" => fields["__INPUT_FORMAT__"],
         "ccsds_opm_version" => opm_value(Map.get(fields, "CCSDS_OPM_VERS", "2.0")),
         "originator" => opm_value(Map.get(fields, "ORIGINATOR", "unknown"))
       }),
@@ -1287,7 +1045,7 @@ defmodule Orbital.OrbitData do
         {:ok,
          provenance
          |> adapter_provenance(
-           "ccsds_opm_kvn",
+           fields["__INPUT_FORMAT__"],
            "orbit_data.import_ccsds_opm"
          )
          |> maybe_put("object_name", opm_optional_value(fields, "OBJECT_NAME"))
@@ -1321,7 +1079,8 @@ defmodule Orbital.OrbitData do
     fields
     |> opm_maneuver_blocks()
     |> Enum.reduce_while({:ok, []}, fn maneuver_block, {:ok, deltas} ->
-      with {:ok, epoch_s} <- opm_maneuver_epoch_s(maneuver_block),
+      with {:ok, epoch_s} <-
+             epoch_seconds(maneuver_block["MAN_EPOCH_IGNITION"], fields["TIME_SYSTEM"]),
            {:ok, delta_v_km_s} <-
              opm_vector(
                maneuver_block,
@@ -1357,7 +1116,7 @@ defmodule Orbital.OrbitData do
       "delta_v_km_s" => delta_v_km_s,
       "source" =>
         %{
-          "format" => "ccsds_opm_kvn",
+          "format" => fields["__INPUT_FORMAT__"],
           "object_id" => object_id,
           "object_name" => opm_optional_value(fields, "OBJECT_NAME"),
           "maneuver_source" => "opm_man_fields",
@@ -1370,7 +1129,7 @@ defmodule Orbital.OrbitData do
       },
       "metadata" =>
         %{
-          "man_epoch" => opm_optional_value(maneuver_block, "MAN_EPOCH"),
+          "man_epoch" => opm_optional_value(maneuver_block, "MAN_EPOCH_IGNITION"),
           "man_duration_s" => opm_optional_number(maneuver_block, "MAN_DURATION"),
           "man_delta_mass_kg" => opm_optional_number(maneuver_block, "MAN_DELTA_MASS"),
           "man_ref_frame" => opm_optional_value(maneuver_block, "MAN_REF_FRAME"),
@@ -1379,13 +1138,6 @@ defmodule Orbital.OrbitData do
         |> compact_map(),
       "notes" => "CCSDS OPM maneuver metadata preserved; no maneuver propagation applied"
     }
-  end
-
-  defp opm_maneuver_epoch_s(fields) do
-    with {:ok, epoch} <- opm_required_value(fields, "MAN_EPOCH"),
-         {:ok, datetime} <- parse_opm_datetime(epoch) do
-      {:ok, DateTime.diff(datetime, @j2000, :microsecond) / 1_000_000.0}
-    end
   end
 
   defp opm_maneuver_metadata_count(fields) do
@@ -1488,39 +1240,69 @@ defmodule Orbital.OrbitData do
     with {:ok, ref_frame} <- export_ref_frame(metadata, opts),
          {:ok, covariance_evidence} <-
            opm_export_covariance_evidence(state, metadata, epoch, ref_frame, time_scale, opts) do
-      covariance_reference_frame =
-        if covariance_evidence, do: Map.fetch!(covariance_evidence, :reference_frame)
+      segment = %Orbital.Ccsds.Segment{
+        metadata: %{
+          "OBJECT_NAME" => object_name,
+          "OBJECT_ID" => object_id,
+          "CENTER_NAME" => center_name,
+          "REF_FRAME" => ref_frame,
+          "TIME_SYSTEM" => String.upcase(time_scale)
+        },
+        blocks: %{
+          state:
+            Map.new(
+              Enum.zip(~w(EPOCH X Y Z X_DOT Y_DOT Z_DOT), [
+                wire_epoch(epoch, time_scale) | position ++ velocity
+              ])
+            )
+        },
+        maneuvers: opm_export_maneuvers(artifact, opts),
+        covariances: export_covariance(covariance_evidence, nil)
+      }
 
-      kvn =
-        [
-          "CCSDS_OPM_VERS = 2.0",
-          "CREATION_DATE = #{export_creation_date(artifact, metadata, opts)}",
-          "ORIGINATOR = #{export_originator(metadata, opts)}",
-          "OBJECT_NAME = #{object_name}",
-          "OBJECT_ID = #{object_id}",
-          "CENTER_NAME = #{center_name}",
-          "REF_FRAME = #{ref_frame}",
-          "TIME_SYSTEM = #{String.upcase(time_scale)}",
-          mass_kg && "MASS = #{format_kvn_number(mass_kg)} [kg]",
-          opm_export_spacecraft_metadata_lines(metadata, opts),
-          covariance_reference_frame && "COV_REF_FRAME = #{covariance_reference_frame}",
-          "EPOCH = #{epoch}",
-          "X = #{format_kvn_number(Enum.at(position, 0))} [km]",
-          "Y = #{format_kvn_number(Enum.at(position, 1))} [km]",
-          "Z = #{format_kvn_number(Enum.at(position, 2))} [km]",
-          "X_DOT = #{format_kvn_number(Enum.at(velocity, 0))} [km/s]",
-          "Y_DOT = #{format_kvn_number(Enum.at(velocity, 1))} [km/s]",
-          "Z_DOT = #{format_kvn_number(Enum.at(velocity, 2))} [km/s]"
-        ]
-        |> List.flatten()
-        |> Kernel.++(opm_export_covariance_lines(covariance_evidence))
-        |> Kernel.++(opm_export_maneuver_lines(artifact, opts))
-        |> Enum.reject(&is_nil/1)
-        |> Enum.join("\n")
-        |> Kernel.<>("\n")
+      spacecraft =
+        for {field, key, opt, _} <- @opm_spacecraft_metadata_fields,
+            value = Keyword.get(opts, opt) || metadata[key],
+            is_number(value),
+            into: %{},
+            do: {field, value}
 
-      {:ok, kvn}
+      spacecraft = if mass_kg, do: Map.put(spacecraft, "MASS", mass_kg), else: spacecraft
+
+      segment =
+        if map_size(spacecraft) > 0,
+          do: put_in(segment.blocks[:spacecraft], spacecraft),
+          else: segment
+
+      Orbital.Ccsds.Opm.encode(
+        %Orbital.Ccsds.Opm{header: export_header(artifact, metadata, opts), segments: [segment]},
+        opts
+      )
     end
+  end
+
+  defp export_header(artifact, metadata, opts),
+    do: %Orbital.Ccsds.Header{
+      version: "2.0",
+      creation_date: export_creation_date(artifact, metadata, opts),
+      originator: export_originator(metadata, opts)
+    }
+
+  defp wire_epoch(epoch, "utc"), do: epoch
+  defp wire_epoch(epoch, _scale), do: String.trim_trailing(epoch, "Z")
+  defp export_covariance(nil, _epoch), do: []
+
+  defp export_covariance(c, epoch) do
+    values =
+      for {row, col, _} <- Covariance.components(), do: c.matrix |> Enum.at(row) |> Enum.at(col)
+
+    [
+      %Orbital.Ccsds.Covariance{
+        epoch: epoch,
+        cov_ref_frame: c.reference_frame,
+        values: List.to_tuple(values)
+      }
+    ]
   end
 
   defp opm_export_mass_kg(state, metadata, opts) do
@@ -1540,51 +1322,30 @@ defmodule Orbital.OrbitData do
     })
   end
 
-  defp opm_export_spacecraft_metadata_lines(metadata, opts) do
-    @opm_spacecraft_metadata_fields
-    |> Enum.map(fn {field, metadata_key, opt_key, unit_suffix} ->
-      case Keyword.get(opts, opt_key) || Map.get(metadata, metadata_key) do
-        value when is_number(value) -> "#{field} = #{format_kvn_number(value)}#{unit_suffix}"
-        _value -> nil
-      end
-    end)
-  end
-
-  defp opm_export_covariance_lines(nil), do: []
-
-  defp opm_export_covariance_lines(%{} = covariance_evidence),
-    do: covariance_evidence |> Map.fetch!(:matrix) |> covariance_component_lines()
-
-  defp opm_export_maneuver_lines(artifact, opts) do
-    artifact
-    |> Map.get("maneuver_execution_deltas", [])
-    |> Enum.flat_map(&opm_export_maneuver_delta_lines(&1, opts))
-  end
-
-  defp opm_export_maneuver_delta_lines(%{} = delta, opts) do
-    metadata = map_or_empty(Map.get(delta, "metadata"))
-    source = map_or_empty(Map.get(delta, "source"))
-    delta_v_km_s = Map.get(delta, "delta_v_km_s")
-
-    with epoch when is_binary(epoch) <- opm_export_maneuver_epoch(delta, metadata),
-         [dv_1, dv_2, dv_3] <- delta_v_km_s,
-         true <- Enum.all?(delta_v_km_s, &is_number/1) do
-      [
-        "MAN_EPOCH = #{epoch}",
-        opm_export_maneuver_duration_line(metadata),
-        opm_export_maneuver_delta_mass_line(metadata),
-        opm_export_maneuver_ref_frame_line(metadata, source, opts),
-        "MAN_DV_1 = #{format_kvn_number(dv_1)} [km/s]",
-        "MAN_DV_2 = #{format_kvn_number(dv_2)} [km/s]",
-        "MAN_DV_3 = #{format_kvn_number(dv_3)} [km/s]"
-      ]
-      |> Enum.reject(&is_nil/1)
-    else
-      _missing_or_invalid -> []
+  defp opm_export_maneuvers(artifact, opts) do
+    for delta <- Map.get(artifact, "maneuver_execution_deltas", []),
+        m = map_or_empty(delta["metadata"]),
+        source = map_or_empty(delta["source"]),
+        epoch = opm_export_maneuver_epoch(delta, m),
+        [x, y, z] <- [delta["delta_v_km_s"]] do
+      %{
+        comments: [],
+        fields:
+          %{
+            "MAN_EPOCH_IGNITION" => epoch,
+            "MAN_DV_1" => x,
+            "MAN_DV_2" => y,
+            "MAN_DV_3" => z,
+            "MAN_DURATION" => m["man_duration_s"] || m["duration_s"],
+            "MAN_DELTA_MASS" => m["man_delta_mass_kg"] || m["delta_mass_kg"],
+            "MAN_REF_FRAME" =>
+              opts[:maneuver_ref_frame] || m["man_ref_frame"] ||
+                source["maneuver_reference_frame"]
+          }
+          |> compact_map()
+      }
     end
   end
-
-  defp opm_export_maneuver_delta_lines(_delta, _opts), do: []
 
   defp map_or_empty(%{} = map), do: map
   defp map_or_empty(_value), do: %{}
@@ -1600,48 +1361,6 @@ defmodule Orbital.OrbitData do
   end
 
   defp opm_export_maneuver_epoch(_delta, _metadata), do: nil
-
-  defp opm_export_maneuver_duration_line(%{"man_duration_s" => duration_s})
-       when is_number(duration_s),
-       do: "MAN_DURATION = #{format_kvn_number(duration_s)} [s]"
-
-  defp opm_export_maneuver_duration_line(%{"duration_s" => duration_s})
-       when is_number(duration_s),
-       do: "MAN_DURATION = #{format_kvn_number(duration_s)} [s]"
-
-  defp opm_export_maneuver_duration_line(_metadata), do: nil
-
-  defp opm_export_maneuver_delta_mass_line(%{"man_delta_mass_kg" => delta_mass_kg})
-       when is_number(delta_mass_kg),
-       do: "MAN_DELTA_MASS = #{format_kvn_number(delta_mass_kg)} [kg]"
-
-  defp opm_export_maneuver_delta_mass_line(%{"delta_mass_kg" => delta_mass_kg})
-       when is_number(delta_mass_kg),
-       do: "MAN_DELTA_MASS = #{format_kvn_number(delta_mass_kg)} [kg]"
-
-  defp opm_export_maneuver_delta_mass_line(_metadata), do: nil
-
-  defp opm_export_maneuver_ref_frame_line(metadata, source, opts) do
-    ref_frame =
-      Keyword.get(opts, :maneuver_ref_frame) ||
-        Map.get(metadata, "man_ref_frame") ||
-        Map.get(source, "maneuver_reference_frame")
-
-    if is_binary(ref_frame) and ref_frame != "", do: "MAN_REF_FRAME = #{ref_frame}"
-  end
-
-  defp covariance_component_lines(matrix) do
-    Covariance.components()
-    |> Enum.map(fn {row, column, key} ->
-      with row_values when is_list(row_values) <- Enum.at(matrix, row),
-           value when is_number(value) <- Enum.at(row_values, column) do
-        "#{key} = #{format_kvn_number(value)}"
-      else
-        _value -> nil
-      end
-    end)
-    |> Enum.reject(&is_nil/1)
-  end
 
   defp oem_kvn(artifact, state, epoch, time_scale, opts) do
     position = get_in(state, ["state_vector", "position_km"])
@@ -1661,26 +1380,28 @@ defmodule Orbital.OrbitData do
       export_epoch =
         if covariance_evidence, do: Map.fetch!(covariance_evidence, :epoch), else: epoch
 
-      kvn =
-        ([
-           "CCSDS_OEM_VERS = 2.0",
-           "CREATION_DATE = #{export_creation_date(artifact, metadata, opts)}",
-           "ORIGINATOR = #{export_originator(metadata, opts)}",
-           "META_START",
-           "OBJECT_NAME = #{object_name}",
-           "OBJECT_ID = #{object_id}",
-           "CENTER_NAME = #{center_name}",
-           "REF_FRAME = #{ref_frame}",
-           "TIME_SYSTEM = #{String.upcase(time_scale)}",
-           "INTERPOLATION = NONE",
-           "INTERPOLATION_DEGREE = 0",
-           "META_STOP",
-           "#{export_epoch} #{format_kvn_number(Enum.at(position, 0))} #{format_kvn_number(Enum.at(position, 1))} #{format_kvn_number(Enum.at(position, 2))} #{format_kvn_number(Enum.at(velocity, 0))} #{format_kvn_number(Enum.at(velocity, 1))} #{format_kvn_number(Enum.at(velocity, 2))}"
-         ] ++ oem_export_covariance_lines(covariance_evidence))
-        |> Enum.join("\n")
-        |> Kernel.<>("\n")
+      text = wire_epoch(export_epoch, time_scale)
 
-      {:ok, kvn}
+      segment = %Orbital.Ccsds.Segment{
+        metadata: %{
+          "OBJECT_NAME" => object_name,
+          "OBJECT_ID" => object_id,
+          "CENTER_NAME" => center_name,
+          "REF_FRAME" => ref_frame,
+          "TIME_SYSTEM" => String.upcase(time_scale),
+          "START_TIME" => text,
+          "STOP_TIME" => text,
+          "INTERPOLATION" => "NONE",
+          "INTERPOLATION_DEGREE" => 0
+        },
+        samples: [List.to_tuple([text | position ++ velocity])],
+        covariances: export_covariance(covariance_evidence, text)
+      }
+
+      Orbital.Ccsds.Oem.encode(
+        %Orbital.Ccsds.Oem{header: export_header(artifact, metadata, opts), segments: [segment]},
+        opts
+      )
     end
   end
 
@@ -1705,27 +1426,9 @@ defmodule Orbital.OrbitData do
     })
   end
 
-  defp oem_export_covariance_lines(nil), do: []
-
-  defp oem_export_covariance_lines(%{} = covariance_evidence) do
-    [
-      "COVARIANCE_START",
-      "EPOCH = #{Map.fetch!(covariance_evidence, :epoch)}",
-      "COV_REF_FRAME = #{Map.fetch!(covariance_evidence, :reference_frame)}"
-      | covariance_evidence |> Map.fetch!(:matrix) |> covariance_component_lines()
-    ]
-    |> Kernel.++(["COVARIANCE_STOP"])
-  end
-
-  defp format_kvn_number(value) when is_float(value) do
-    :erlang.float_to_binary(value, [:compact, decimals: 12])
-  end
-
-  defp format_kvn_number(value), do: value
-
   defp opm_metadata(fields, center_name, covariance_evidence) do
     %{
-      "input_format" => "ccsds_opm_kvn",
+      "input_format" => fields["__INPUT_FORMAT__"],
       "ccsds_opm_version" => opm_optional_value(fields, "CCSDS_OPM_VERS") || "2.0",
       "creation_date" => opm_optional_value(fields, "CREATION_DATE"),
       "originator" => opm_optional_value(fields, "ORIGINATOR"),

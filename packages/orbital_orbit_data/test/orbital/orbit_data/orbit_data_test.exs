@@ -53,7 +53,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              "SOLAR_RAD_COEFF"
            ]
 
-    assert "MAN_EPOCH" in metadata_fields
+    assert "MAN_EPOCH_IGNITION" in metadata_fields
     assert "CCSDS_OEM_VERS" in oem_metadata_fields
     assert "CREATION_DATE" in oem_metadata_fields
     assert "ORIGINATOR" in oem_metadata_fields
@@ -609,8 +609,8 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              )
 
     assert kvn =~ "CX_X = 0.0001"
-    assert kvn =~ "CX_DOT_X = 0.0000004"
-    assert kvn =~ "CZ_DOT_Z_DOT = 0.000000021"
+    assert kvn =~ "CX_DOT_X = 4.0e-7"
+    assert kvn =~ "CZ_DOT_Z_DOT = 2.1e-8"
 
     assert {:ok, round_trip} = OrbitData.import_ccsds_opm(kvn)
 
@@ -917,39 +917,39 @@ defmodule Orbital.OrbitData.OrbitDataTest do
   end
 
   test "rejects invalid OPM covariance matrices at the public adapter boundary" do
-    assert {:error, {:missing_field, "covariance_matrix.CY_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "CY_X"}} =
              opm_covariance_kvn()
              |> without_kvn_line("CY_X")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:missing_field, "covariance_matrix.CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "CX_X"}} =
              opm_kvn()
              |> Kernel.<>("COV_REF_FRAME = EME2000\n")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:missing_field, "covariance_matrix.COV_REF_FRAME"}} =
+    assert {:ok, _} =
              opm_covariance_kvn()
              |> without_kvn_line("COV_REF_FRAME")
              |> OrbitData.import_ccsds_opm()
 
     # OPM KVN only declares lower-triangular covariance terms; an upper-triangular
     # term is the public adapter boundary for a nonsymmetric construction attempt.
-    assert {:error, {:unsupported_field, "covariance_matrix.CX_Y"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :unknown_keyword, keyword: "CX_Y"}} =
              opm_covariance_kvn()
              |> Kernel.<>("CX_Y = 1.0e-5 [km**2]\n")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:unsupported_field, "ccsds_opm.duplicate_single_value_field", "CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :duplicate_keyword, keyword: "CX_X"}} =
              opm_covariance_kvn()
              |> Kernel.<>("CX_X = 1.0e-4 [km**2]\n")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:invalid_field, "covariance_matrix.CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_number, keyword: "CX_X"}} =
              opm_covariance_kvn()
              |> replace_kvn_line("CX_X", "CX_X = NaN [km**2]")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:invalid_field, "covariance_matrix.CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_number, keyword: "CX_X"}} =
              opm_covariance_kvn()
              |> replace_kvn_line("CX_X", "CX_X = Infinity [km**2]")
              |> OrbitData.import_ccsds_opm()
@@ -969,22 +969,22 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              |> replace_kvn_line("REF_FRAME", "REF_FRAME = EME2000 suffix")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:invalid_field, "covariance_units.CY_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_unit, keyword: "CY_X"}} =
              opm_covariance_kvn()
              |> replace_kvn_line("CY_X", "CY_X = 1.0e-5 [m**2]")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:invalid_field, "covariance_units.CY_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_unit, keyword: "CY_X"}} =
              opm_covariance_kvn()
              |> replace_kvn_line("CY_X", "CY_X = 0 [km^2]")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:invalid_field, "covariance_units.CY_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_unit, keyword: "CY_X"}} =
              opm_covariance_kvn()
              |> replace_kvn_line("CY_X", "CY_X = 0 [KM**2]")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:invalid_field, "covariance_units.CY_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_unit, keyword: "CY_X"}} =
              opm_covariance_kvn()
              |> replace_kvn_line("CY_X", "CY_X = 0 [K M ^ 2]")
              |> OrbitData.import_ccsds_opm()
@@ -1192,11 +1192,11 @@ defmodule Orbital.OrbitData.OrbitDataTest do
                originator: "OrbitalDynamicsTest"
              )
 
-    assert kvn =~ "MAN_EPOCH = 2000-01-01T12:04:00.000"
+    assert kvn =~ "MAN_EPOCH_IGNITION = 2000-01-01T12:04:00.000"
     assert kvn =~ "MAN_DURATION = 12.0 [s]"
     assert kvn =~ "MAN_DELTA_MASS = -0.05 [kg]"
     assert kvn =~ "MAN_DV_2 = 0.001 [km/s]"
-    assert kvn =~ "MAN_EPOCH = 2000-01-01T12:06:30.000"
+    assert kvn =~ "MAN_EPOCH_IGNITION = 2000-01-01T12:06:30.000"
     assert kvn =~ "MAN_DURATION = 20.0 [s]"
     assert kvn =~ "MAN_DV_1 = 0.0005 [km/s]"
 
@@ -1345,7 +1345,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     assert source_identity["authority"] == "not_authenticated"
     assert state["source"]["content_identity"] == source_identity
     assert artifact["provenance"]["content_identity"] == source_identity
-    assert quality["covariance_unit_contract"]["declaration"] == "explicit_ccsds_units"
+    assert quality["covariance_unit_contract"]["declaration"] == "implicit_ccsds_units"
 
     assert quality["covariance_frame_binding"] == %{
              "source_ref_frame" => "EME2000",
@@ -1387,7 +1387,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     assert kvn =~ "2000-01-01T12:03:00.000000Z 6990.0 450.0 0.0 -0.5 7.49 0.0"
     assert kvn =~ "EPOCH = 2000-01-01T12:03:00.000000Z"
     assert kvn =~ "COV_REF_FRAME = EME2000"
-    assert kvn =~ "CX_DOT_X = 0.0000004"
+    assert kvn =~ "4.0e-7 0.0 0.0 7.0e-8"
     assert kvn =~ "COVARIANCE_STOP"
 
     assert {:ok, round_trip} = OrbitData.import_ccsds_oem(kvn)
@@ -1403,56 +1403,56 @@ defmodule Orbital.OrbitData.OrbitDataTest do
   end
 
   test "rejects invalid OEM covariance matrices at the public adapter boundary" do
-    assert {:error, {:missing_field, "covariance_matrix.CY_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_row}} =
              oem_covariance_kvn()
-             |> without_kvn_line("CY_X")
+             |> String.replace("0 2.0e-4", "2.0e-4")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:missing_field, "covariance_matrix.CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "CX_X"}} =
              oem_kvn()
              |> Kernel.<>("COVARIANCE_START\nEPOCH = 2000-01-01T12:03:00.000\nCOVARIANCE_STOP\n")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:missing_field, "covariance_matrix.CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "CX_X"}} =
              oem_kvn()
              |> Kernel.<>("COVARIANCE_START\nCOV_REF_FRAME = EME2000\nCOVARIANCE_STOP\n")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:missing_field, "covariance_matrix.CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "CX_X"}} =
              oem_kvn()
              |> Kernel.<>("COVARIANCE_START\nCOVARIANCE_STOP\n")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:missing_field, "covariance_matrix.COV_REF_FRAME"}} =
+    assert {:ok, _} =
              oem_covariance_kvn()
              |> without_kvn_line("COV_REF_FRAME")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:missing_field, "covariance_matrix.EPOCH"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_row}} =
              oem_covariance_kvn()
              |> without_kvn_line("EPOCH")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
     # OEM KVN only declares lower-triangular covariance terms; an upper-triangular
     # term is the public adapter boundary for a nonsymmetric construction attempt.
-    assert {:error, {:unsupported_field, "covariance_matrix.CX_Y"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :unexpected_block}} =
              oem_covariance_kvn()
              |> replace_kvn_line("COVARIANCE_STOP", "CX_Y = 1.0e-5 [km**2]\n    COVARIANCE_STOP")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:unsupported_field, "ccsds_oem.duplicate_single_value_field", "CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :unexpected_block}} =
              oem_covariance_kvn()
              |> replace_kvn_line("COVARIANCE_STOP", "CX_X = 1.0e-4 [km**2]\n    COVARIANCE_STOP")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:invalid_field, "covariance_matrix.CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_number}} =
              oem_covariance_kvn()
-             |> replace_kvn_line("CX_X", "CX_X = NaN [km**2]")
+             |> String.replace("\n1.0e-4\n", "\nNaN\n")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:invalid_field, "covariance_matrix.CX_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_number}} =
              oem_covariance_kvn()
-             |> replace_kvn_line("CX_X", "CX_X = Infinity [km**2]")
+             |> String.replace("\n1.0e-4\n", "\nInfinity\n")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
     assert {:error, {:invalid_field, "covariance_frame_binding"}} =
@@ -1478,44 +1478,26 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              |> replace_kvn_line("EPOCH", "EPOCH = 2000-01-01T12:03:00Z")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:invalid_field, "covariance_epoch_binding"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_epoch}} =
              oem_covariance_kvn()
              |> replace_kvn_line("EPOCH", "EPOCH = 2000-01-01T12:03:00.000 suffix")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:invalid_field, "covariance_units.CY_X"}} =
-             oem_covariance_kvn()
-             |> replace_kvn_line("CY_X", "CY_X = 1.0e-5 [m**2]")
-             |> OrbitData.import_ccsds_oem(sample: :last)
+    for unit <- ["km**2", "m**2", "km^2", "KM**2"] do
+      assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_row}} =
+               oem_covariance_kvn()
+               |> String.replace("0 2.0e-4", "0 [#{unit}] 2.0e-4")
+               |> OrbitData.import_ccsds_oem(sample: :last)
+    end
 
-    assert {:error, {:invalid_field, "covariance_units.CY_X"}} =
+    assert {:error, {:invalid_field, "covariance_matrix.numerical_support"}} =
              oem_covariance_kvn()
-             |> replace_kvn_line("CY_X", "CY_X = 0 [km^2]")
-             |> OrbitData.import_ccsds_oem(sample: :last)
-
-    assert {:error, {:invalid_field, "covariance_units.CY_X"}} =
-             oem_covariance_kvn()
-             |> replace_kvn_line("CY_X", "CY_X = 0 [KM**2]")
-             |> OrbitData.import_ccsds_oem(sample: :last)
-
-    assert {:error, {:invalid_field, "covariance_units.CY_X"}} =
-             oem_covariance_kvn()
-             |> replace_kvn_line("CY_X", "CY_X = 0 [K M ^ 2]")
-             |> OrbitData.import_ccsds_oem(sample: :last)
-
-    assert {:error, {:invalid_field, "covariance_units"}} =
-             oem_covariance_kvn()
-             |> replace_kvn_line("CY_X", "CY_X = 1.0e-5")
+             |> String.replace("\n1.0e-4\n", "\n-1.0e-4\n")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
     assert {:error, {:invalid_field, "covariance_matrix.numerical_support"}} =
              oem_covariance_kvn()
-             |> replace_kvn_line("CX_X", "CX_X = -1.0e-4 [km**2]")
-             |> OrbitData.import_ccsds_oem(sample: :last)
-
-    assert {:error, {:invalid_field, "covariance_matrix.numerical_support"}} =
-             oem_covariance_kvn()
-             |> replace_kvn_line("CY_X", "CY_X = 2.0e-2 [km**2]")
+             |> String.replace("0 2.0e-4", "2.0e-2 2.0e-4")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
     assert {:error, {:invalid_field, "covariance_matrix.numerical_support"}} =
@@ -1545,7 +1527,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              |> Kernel.<>(underflow_oem_covariance_block("2000-01-01T12:03:00.000"))
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:unsupported_field, "oem_covariance_segment"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :unexpected_block}} =
              oem_covariance_kvn()
              |> Kernel.<>("COVARIANCE_START\nCOVARIANCE_STOP\n")
              |> OrbitData.import_ccsds_oem(sample: :last)
@@ -1677,7 +1659,13 @@ defmodule Orbital.OrbitData.OrbitDataTest do
                source: %{"format" => "ccsds_oem_kvn"}
              )
 
-    same_semantics_different_bytes = "# ignored identity comment\n" <> opm_covariance_kvn()
+    same_semantics_different_bytes =
+      String.replace(
+        opm_covariance_kvn(),
+        "CREATION_DATE =",
+        "COMMENT identity variation\nCREATION_DATE ="
+      )
+
     assert {:ok, variant} = OrbitData.import_ccsds_opm(same_semantics_different_bytes)
 
     refute artifact["source"]["content_identity"]["sha256"] ==
@@ -1787,6 +1775,9 @@ defmodule Orbital.OrbitData.OrbitDataTest do
           "TIME_SYSTEM = UTC",
           "TIME_SYSTEM = #{String.upcase(time_scale)}"
         )
+
+      input =
+        if time_scale == "utc", do: input, else: String.replace(input, "59.800000Z", "59.800000")
 
       assert {:ok, %{"time_system" => ^time_scale}} = OrbitData.inspect_ccsds_omm(input)
       refute opm =~ "COV_REF_FRAME"
@@ -1974,23 +1965,13 @@ defmodule Orbital.OrbitData.OrbitDataTest do
   end
 
   test "rejects malformed CCSDS OMM metadata input" do
-    assert {:error, {:missing_field, "MEAN_ELEMENT_THEORY"}} =
-             OrbitData.inspect_ccsds_omm("""
-             CCSDS_OMM_VERS = 2.0
-             OBJECT_NAME = ISS
-             EPOCH = 2020-01-29T13:08:59.800000Z
-             INCLINATION = 51.6432 [deg]
-             RA_OF_ASC_NODE = 23.4361 [deg]
-             ECCENTRICITY = 0.0007417
-             ARG_OF_PERICENTER = 66.3690 [deg]
-             MEAN_ANOMALY = 60.5128 [deg]
-             MEAN_MOTION = 15.49147121 [rev/day]
-             """)
+    assert {:error,
+            %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "MEAN_ELEMENT_THEORY"}} =
+             omm_kvn() |> without_kvn_line("MEAN_ELEMENT_THEORY") |> OrbitData.inspect_ccsds_omm()
 
-    assert {:error, {:unsupported_field, "ccsds_omm.duplicate_single_value_field", "OBJECT_ID"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :duplicate_keyword, keyword: "OBJECT_ID"}} =
              OrbitData.inspect_ccsds_omm("""
-             #{omm_kvn()}
-             OBJECT_ID = 1998-067B
+             #{String.replace(omm_kvn(), "OBJECT_ID =", "OBJECT_ID = 1998-067B\nOBJECT_ID =")}
              """)
   end
 
@@ -2022,13 +2003,8 @@ defmodule Orbital.OrbitData.OrbitDataTest do
   end
 
   test "rejects incomplete CCSDS OPM KVN input" do
-    assert {:error, {:invalid_field, "position_km"}} =
-             OrbitData.import_ccsds_opm("""
-             CCSDS_OPM_VERS = 2.0
-             OBJECT_NAME = SAT-1
-             EPOCH = 2000-01-01T12:02:00.000
-             X = 7000 [km]
-             """)
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "Y"}} =
+             opm_kvn() |> without_kvn_line("Y") |> OrbitData.import_ccsds_opm()
   end
 
   test "rejects unsupported OPM centers and incomplete covariance matrices" do
@@ -2038,6 +2014,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              CREATION_DATE = 2026-05-14T00:00:00Z
              ORIGINATOR = OrbitalDynamicsTest
              OBJECT_NAME = MARS-SAT
+             OBJECT_ID = 1998-067A
              CENTER_NAME = MARS
              REF_FRAME = EME2000
              TIME_SYSTEM = UTC
@@ -2050,7 +2027,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              Z_DOT = 0 [km/s]
              """)
 
-    assert {:error, {:missing_field, "covariance_matrix.CY_X"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "CY_X"}} =
              OrbitData.import_ccsds_opm("""
              #{opm_kvn()}
              CX_X = 1.0 [km**2]
@@ -2058,41 +2035,31 @@ defmodule Orbital.OrbitData.OrbitDataTest do
   end
 
   test "rejects duplicate OPM single-value fields instead of using last write wins" do
-    assert {:error, {:unsupported_field, "ccsds_opm.duplicate_single_value_field", "OBJECT_ID"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :duplicate_keyword, keyword: "OBJECT_ID"}} =
              OrbitData.import_ccsds_opm("""
-             #{opm_kvn()}
-             OBJECT_ID = SECOND-OBJECT
+             #{String.replace(opm_kvn(), "OBJECT_ID =", "OBJECT_ID = SECOND-OBJECT\nOBJECT_ID =")}
              """)
   end
 
   test "rejects unsupported CCSDS OEM shapes" do
-    assert {:error, {:missing_field, "ephemeris_data"}} =
-             OrbitData.import_ccsds_oem("""
-             CCSDS_OEM_VERS = 2.0
-             OBJECT_NAME = ISS
-             OBJECT_ID = 1998-067A
-             CENTER_NAME = EARTH
-             REF_FRAME = EME2000
-             TIME_SYSTEM = UTC
-             """)
+    [metadata, _samples] = String.split(oem_kvn(), "META_STOP", parts: 2)
 
-    assert {:error, {:missing_field, "covariance_matrix.CY_X"}} =
-             OrbitData.import_ccsds_oem("""
-             #{oem_kvn()}
-             COVARIANCE_START
-             CX_X = 1.0e-4 [km**2]
-             COVARIANCE_STOP
-             """)
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "stateVector"}} =
+             OrbitData.import_ccsds_oem(metadata <> "META_STOP\n")
+
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :unexpected_block, keyword: "CX_X"}} =
+             OrbitData.import_ccsds_oem(
+               oem_kvn() <> "COVARIANCE_START\nCX_X = 1.0e-4\nCOVARIANCE_STOP\n"
+             )
 
     assert {:error, {:invalid_field, "sample"}} =
              OrbitData.import_ccsds_oem(oem_kvn(), sample: :middle)
   end
 
   test "rejects duplicate OEM single-value fields instead of using last write wins" do
-    assert {:error, {:unsupported_field, "ccsds_oem.duplicate_single_value_field", "OBJECT_ID"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :duplicate_keyword, keyword: "OBJECT_ID"}} =
              OrbitData.import_ccsds_oem("""
-             #{oem_kvn()}
-             OBJECT_ID = SECOND-OBJECT
+             #{String.replace(oem_kvn(), "OBJECT_ID =", "OBJECT_ID = SECOND-OBJECT\nOBJECT_ID =")}
              """)
   end
 
@@ -2243,7 +2210,13 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     """
     COVARIANCE_START
     EPOCH = #{epoch}
-    #{diagonal_opm_covariance_lines(diagonal, xy)}
+    COV_REF_FRAME = EME2000
+    #{diagonal}
+    #{xy} #{diagonal}
+    0 0 #{diagonal}
+    0 0 0 #{diagonal}
+    0 0 0 0 #{diagonal}
+    0 0 0 0 0 #{diagonal}
     COVARIANCE_STOP
     """
   end
@@ -2279,7 +2252,13 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     """
     COVARIANCE_START
     EPOCH = #{epoch}
-    #{underflow_opm_covariance_lines()}
+    COV_REF_FRAME = EME2000
+    1.0e-170
+    2.0e-170 1.0e-170
+    0 0 1
+    0 0 0 1
+    0 0 0 0 1
+    0 0 0 0 0 1
     COVARIANCE_STOP
     """
   end
@@ -2356,8 +2335,8 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
   defp opm_maneuver_kvn do
     """
-    #{opm_kvn()}
-    MAN_EPOCH = 2000-01-01T12:04:00.000
+    #{opm_mass_kvn()}
+    MAN_EPOCH_IGNITION = 2000-01-01T12:04:00.000
     MAN_DURATION = 12 [s]
     MAN_DELTA_MASS = -0.05 [kg]
     MAN_REF_FRAME = EME2000
@@ -2369,15 +2348,15 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
   defp opm_multiple_maneuver_kvn do
     """
-    #{opm_kvn()}
-    MAN_EPOCH = 2000-01-01T12:04:00.000
+    #{opm_mass_kvn()}
+    MAN_EPOCH_IGNITION = 2000-01-01T12:04:00.000
     MAN_DURATION = 12 [s]
     MAN_DELTA_MASS = -0.05 [kg]
     MAN_REF_FRAME = EME2000
     MAN_DV_1 = 0 [km/s]
     MAN_DV_2 = 0.001 [km/s]
     MAN_DV_3 = 0 [km/s]
-    MAN_EPOCH = 2000-01-01T12:06:30.000
+    MAN_EPOCH_IGNITION = 2000-01-01T12:06:30.000
     MAN_DURATION = 20 [s]
     MAN_DELTA_MASS = -0.03 [kg]
     MAN_REF_FRAME = EME2000
@@ -2398,6 +2377,8 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     CENTER_NAME = EARTH
     REF_FRAME = EME2000
     TIME_SYSTEM = UTC
+    START_TIME = 2000-01-01T12:02:00.000
+    STOP_TIME = 2000-01-01T12:03:00.000
     INTERPOLATION = LAGRANGE
     INTERPOLATION_DEGREE = 1
     META_STOP
@@ -2419,27 +2400,12 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     COVARIANCE_START
     EPOCH = 2000-01-01T12:03:00.000000Z
     COV_REF_FRAME = EME2000
-    CX_X = 1.0e-4 [km**2]
-    CY_X = 0 [km**2]
-    CY_Y = 2.0e-4 [km**2]
-    CZ_X = 0 [km**2]
-    CZ_Y = 0 [km**2]
-    CZ_Z = 3.0e-4 [km**2]
-    CX_DOT_X = 4.0e-7 [km**2/s]
-    CX_DOT_Y = 0 [km**2/s]
-    CX_DOT_Z = 0 [km**2/s]
-    CX_DOT_X_DOT = 7.0e-8 [km**2/s**2]
-    CY_DOT_X = 0 [km**2/s]
-    CY_DOT_Y = 0 [km**2/s]
-    CY_DOT_Z = 0 [km**2/s]
-    CY_DOT_X_DOT = 0 [km**2/s**2]
-    CY_DOT_Y_DOT = 1.2e-8 [km**2/s**2]
-    CZ_DOT_X = 0 [km**2/s]
-    CZ_DOT_Y = 0 [km**2/s]
-    CZ_DOT_Z = 0 [km**2/s]
-    CZ_DOT_X_DOT = 0 [km**2/s**2]
-    CZ_DOT_Y_DOT = 0 [km**2/s**2]
-    CZ_DOT_Z_DOT = 2.1e-8 [km**2/s**2]
+    1.0e-4
+    0 2.0e-4
+    0 0 3.0e-4
+    4.0e-7 0 0 7.0e-8
+    0 0 0 0 1.2e-8
+    0 0 0 0 0 2.1e-8
     COVARIANCE_STOP
     """
   end
@@ -2464,7 +2430,6 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     TIME_SYSTEM = UTC
     MEAN_ELEMENT_THEORY = SGP4
     EPOCH = 2020-01-29T13:08:59.800000Z
-    SEMI_MAJOR_AXIS = 6797.36 [km]
     INCLINATION = 51.6432 [deg]
     RA_OF_ASC_NODE = 23.4361 [deg]
     ECCENTRICITY = 0.0007417

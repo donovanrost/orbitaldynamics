@@ -112,7 +112,7 @@ defmodule Orbital.OrbitData.Covariance do
       "content_identity" => %{
         "algorithm" => "sha256",
         "sha256" => sha256,
-        "scope" => "exact_#{format}_kvn_bytes",
+        "scope" => "exact_#{fields["__INPUT_FORMAT__"]}_bytes",
         "authority" => "not_authenticated",
         "known_limits" => [@source_identity_limit]
       }

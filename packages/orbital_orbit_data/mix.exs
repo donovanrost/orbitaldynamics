@@ -30,6 +30,7 @@ defmodule OrbitalOrbitData.MixProject do
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_ccsds, path: "../orbital_ccsds"},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}

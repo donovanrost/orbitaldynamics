@@ -4,7 +4,6 @@ defmodule Orbital.OrbitData.OemInterpolation do
   alias Orbital.Foundation.Epoch
   alias Orbital.OrbitData.Covariance
 
-  @j2000 ~U[2000-01-01 12:00:00Z]
   @method "cubic_hermite_position_velocity"
   @method_version "1"
   @supported_frames ~w(EME2000 J2000 ICRF)
@@ -57,7 +56,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
          {:ok, source_metadata} <- source_metadata(fields),
          :ok <- matching_time_scale(strategy_epoch, source_metadata),
          {:ok, coverage} <- coverage(fields),
-         {:ok, samples} <- samples(source_samples),
+         {:ok, samples} <- samples(source_samples, fields["TIME_SYSTEM"]),
          :ok <- validate_samples_against_coverage(samples, coverage),
          :ok <- validate_requested_coverage(strategy_epoch, coverage),
          {:ok, max_bracket_s} <- max_bracket_s(opts),
@@ -255,22 +254,23 @@ defmodule Orbital.OrbitData.OemInterpolation do
   defp required_epoch(fields, key) do
     case value(fields, key) do
       nil -> {:error, {:missing_field, key}}
-      label -> parse_epoch(label, key)
+      label -> parse_epoch(label, key, fields["TIME_SYSTEM"])
     end
   end
 
   defp optional_epoch(fields, key) do
     case value(fields, key) do
       nil -> {:ok, nil}
-      label -> parse_epoch(label, key)
+      label -> parse_epoch(label, key, fields["TIME_SYSTEM"])
     end
   end
 
-  defp samples(source_samples) when is_list(source_samples) and length(source_samples) >= 2 do
+  defp samples(source_samples, scale)
+       when is_list(source_samples) and length(source_samples) >= 2 do
     source_samples
     |> Enum.with_index()
     |> Enum.reduce_while({:ok, []}, fn {sample, index}, {:ok, acc} ->
-      case normalize_sample(sample, index) do
+      case normalize_sample(sample, index, scale) do
         {:ok, normalized} -> {:cont, {:ok, [normalized | acc]}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
@@ -288,10 +288,10 @@ defmodule Orbital.OrbitData.OemInterpolation do
     end
   end
 
-  defp samples(_source_samples), do: {:error, {:missing_field, "ephemeris_data.bracket"}}
+  defp samples(_source_samples, _scale), do: {:error, {:missing_field, "ephemeris_data.bracket"}}
 
-  defp normalize_sample(%{} = sample, index) do
-    with {:ok, epoch} <- parse_epoch(Map.get(sample, "epoch"), "ephemeris_data.epoch"),
+  defp normalize_sample(%{} = sample, index, scale) do
+    with {:ok, epoch} <- parse_epoch(Map.get(sample, "epoch"), "ephemeris_data.epoch", scale),
          :ok <- finite_vector(Map.get(sample, "position_km"), "position_km"),
          :ok <- finite_vector(Map.get(sample, "velocity_km_s"), "velocity_km_s") do
       {:ok,
@@ -305,7 +305,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
     end
   end
 
-  defp normalize_sample(_sample, _index),
+  defp normalize_sample(_sample, _index, _scale),
     do: {:error, {:invalid_field, "ephemeris_data"}}
 
   defp finite_vector([x, y, z], _field) do
@@ -532,7 +532,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
         "content_identity" => %{
           "algorithm" => "sha256",
           "sha256" => source_sha256,
-          "scope" => "exact_ccsds_oem_kvn_bytes",
+          "scope" => "exact_#{fields["__INPUT_FORMAT__"]}_bytes",
           "authority" => "not_authenticated",
           "known_limits" => [Covariance.source_identity_limit()]
         }
@@ -597,41 +597,10 @@ defmodule Orbital.OrbitData.OemInterpolation do
 
   defp selected_epoch_label(_selection, epoch), do: strategy_epoch_label(epoch)
 
-  defp parse_epoch(value, field) when is_binary(value) do
-    label = first_token(value)
-
-    case parse_datetime(label) do
-      {:ok, datetime} ->
-        {:ok,
-         %{
-           label: label,
-           seconds_since_j2000: DateTime.diff(datetime, @j2000, :microsecond) / 1_000_000.0
-         }}
-
-      :error ->
-        {:error, {:invalid_field, field}}
-    end
-  end
-
-  defp parse_epoch(_value, field), do: {:error, {:invalid_field, field}}
-
-  defp parse_datetime(value) do
-    if String.ends_with?(value, "Z") do
-      case DateTime.from_iso8601(value) do
-        {:ok, datetime, _offset} -> {:ok, datetime}
-        {:error, _reason} -> :error
-      end
-    else
-      case NaiveDateTime.from_iso8601(value) do
-        {:ok, naive} ->
-          case DateTime.from_naive(naive, "Etc/UTC") do
-            {:ok, datetime} -> {:ok, datetime}
-            {:error, _reason} -> :error
-          end
-
-        {:error, _reason} ->
-          :error
-      end
+  defp parse_epoch(label, field, scale) do
+    case Orbital.Ccsds.Epoch.to_epoch(label, scale) do
+      {:ok, epoch} -> {:ok, %{label: label, seconds_since_j2000: epoch.seconds_since_j2000}}
+      _ -> {:error, {:invalid_field, field}}
     end
   end
 

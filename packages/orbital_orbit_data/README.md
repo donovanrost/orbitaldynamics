@@ -28,3 +28,7 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 tools/gate orbital_orbit_data
 cd packages/orbital_orbit_data && mix test
 ```
+
+## CCSDS interchange
+
+OPM and OEM planning imports and OMM metadata inspection accept KVN and XML through `orbital_ccsds`. Export accepts `format: :xml` or the default `:kvn`. The planning adapters still select one OEM segment and retain their covariance binding and interpolation policies. Input files must include the required CCSDS header and metadata. Migrate keyword-based OEM covariance blocks to the standard six numeric rows, and use `MAN_EPOCH_IGNITION` in OPM maneuvers. Format violations return `Orbital.Ccsds.ParseError`.

@@ -5,7 +5,6 @@ defmodule Orbital.OrbitData.OmmMetadata do
 
   alias Orbital.OrbitData.TleMetadata
 
-  @j2000 ~U[2000-01-01 12:00:00Z]
   @supported_metadata_fields [
     "CCSDS_OMM_VERS",
     "CREATION_DATE",
@@ -37,54 +36,13 @@ defmodule Orbital.OrbitData.OmmMetadata do
   def supported_metadata_fields, do: @supported_metadata_fields
 
   def inspect(source, opts) when is_binary(source) do
-    with :ok <- reject_duplicate_single_value_fields(source),
-         {:ok, fields} <- parse_kvn(source),
+    with {:ok, fields} <- Orbital.OrbitData.Ccsds.read(source, Orbital.Ccsds.Omm),
          {:ok, metadata} <- metadata(fields, opts) do
       {:ok, metadata}
     end
   end
 
   def inspect(_source, _opts), do: {:error, {:invalid_field, "ccsds_omm"}}
-
-  defp reject_duplicate_single_value_fields(kvn) do
-    duplicate =
-      kvn
-      |> kvn_lines()
-      |> Enum.map(fn line ->
-        line |> String.split("=", parts: 2) |> List.first() |> String.trim() |> String.upcase()
-      end)
-      |> Enum.frequencies()
-      |> Enum.find(fn {_key, count} -> count > 1 end)
-
-    case duplicate do
-      nil ->
-        :ok
-
-      {key, _count} ->
-        {:error, {:unsupported_field, "ccsds_omm.duplicate_single_value_field", key}}
-    end
-  end
-
-  defp parse_kvn(kvn) do
-    fields =
-      kvn
-      |> kvn_lines()
-      |> Enum.reduce(%{}, fn line, acc ->
-        [key, value] = String.split(line, "=", parts: 2)
-        Map.put(acc, key |> String.trim() |> String.upcase(), String.trim(value))
-      end)
-
-    if map_size(fields) == 0, do: {:error, {:invalid_field, "ccsds_omm"}}, else: {:ok, fields}
-  end
-
-  defp kvn_lines(kvn) do
-    kvn
-    |> String.split(~r/\R/)
-    |> Enum.map(&(&1 |> String.trim() |> String.trim_leading("\uFEFF")))
-    |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "#")))
-    |> Enum.reject(&String.starts_with?(&1, "COMMENT"))
-    |> Enum.filter(&String.contains?(&1, "="))
-  end
 
   defp metadata(fields, opts) do
     with {:ok, object_name} <- required_value(fields, "OBJECT_NAME"),
@@ -100,7 +58,7 @@ defmodule Orbital.OrbitData.OmmMetadata do
          {:ok, mean_motion_rev_per_day} <- number(fields, "MEAN_MOTION"),
          {:ok, source} <-
            optional_map(
-             Keyword.get(opts, :source, %{"format" => "ccsds_omm_kvn"}),
+             Keyword.get(opts, :source, %{"format" => fields["__INPUT_FORMAT__"]}),
              "source"
            ),
          {:ok, provenance} <- optional_map(Keyword.get(opts, :provenance, %{}), "provenance") do
@@ -110,13 +68,13 @@ defmodule Orbital.OrbitData.OmmMetadata do
       provenance =
         provenance
         |> adapter_provenance(
-          "ccsds_omm_kvn",
+          fields["__INPUT_FORMAT__"],
           "orbit_data.inspect_ccsds_omm"
         )
 
       {:ok,
        %{
-         "format" => "ccsds_omm_kvn",
+         "format" => fields["__INPUT_FORMAT__"],
          "ccsds_omm_version" => optional_value(fields, "CCSDS_OMM_VERS") || "2.0",
          "creation_date" => optional_value(fields, "CREATION_DATE"),
          "originator" => optional_value(fields, "ORIGINATOR"),
@@ -165,12 +123,11 @@ defmodule Orbital.OrbitData.OmmMetadata do
   end
 
   defp epoch(fields) do
-    with {:ok, epoch} <- required_value(fields, "EPOCH"),
-         {:ok, datetime} <- parse_datetime(epoch) do
+    with {:ok, epoch} <- Orbital.Ccsds.Epoch.to_epoch(fields["EPOCH"], fields["TIME_SYSTEM"]) do
       {:ok,
        %{
-         "iso8601" => DateTime.to_iso8601(datetime),
-         "seconds_since_j2000" => DateTime.diff(datetime, @j2000, :microsecond) / 1_000_000.0
+         "iso8601" => Orbital.Ccsds.Epoch.format(epoch),
+         "seconds_since_j2000" => epoch.seconds_since_j2000
        }}
     end
   end
@@ -234,22 +191,6 @@ defmodule Orbital.OrbitData.OmmMetadata do
     |> String.trim()
     |> String.split(~r/\s+/, parts: 2)
     |> hd()
-  end
-
-  defp parse_datetime(field_value) do
-    field_value = value(field_value)
-
-    if String.ends_with?(field_value, "Z") do
-      case DateTime.from_iso8601(field_value) do
-        {:ok, datetime, _offset} -> {:ok, datetime}
-        {:error, _reason} -> {:error, {:invalid_field, "EPOCH"}}
-      end
-    else
-      case NaiveDateTime.from_iso8601(field_value) do
-        {:ok, naive} -> DateTime.from_naive(naive, "Etc/UTC")
-        {:error, _reason} -> {:error, {:invalid_field, "EPOCH"}}
-      end
-    end
   end
 
   defp optional_map(%{} = map, _path), do: {:ok, stringify_keys(map)}

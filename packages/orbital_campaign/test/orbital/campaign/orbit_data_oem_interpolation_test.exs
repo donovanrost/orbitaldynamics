@@ -147,7 +147,7 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
     assert {:error, {:max_bracket_exceeded, 60.0, 30.0}} =
              interpolate(linear_oem(), 90.0, max_bracket_s: 30.0)
 
-    assert {:error, {:missing_field, "START_TIME"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :empty_value, keyword: "START_TIME"}} =
              linear_oem(start_time: nil)
              |> interpolate(90.0)
   end
@@ -188,18 +188,18 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
   end
 
   test "requires a valid creation date when interpolation has no explicit accepted time" do
-    assert {:error, {:missing_field, "CREATION_DATE"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :missing_keyword, keyword: "CREATION_DATE"}} =
              linear_oem(creation_date: nil)
              |> interpolate(90.0)
 
-    assert {:error, {:invalid_field, "CREATION_DATE"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_epoch, keyword: "CREATION_DATE"}} =
              linear_oem(creation_date: "not-a-date")
              |> interpolate(90.0)
   end
 
   test "accepts an explicit valid accepted time and downstream freshness has a known age" do
     assert {:ok, artifact} =
-             linear_oem(creation_date: nil)
+             linear_oem(creation_date: "2026-08-19T00:00:00Z")
              |> interpolate(90.0, accepted_at: "2026-08-20T00:00:00Z")
 
     assert artifact["accepted_at"] == "2026-08-20T00:00:00Z"
@@ -253,7 +253,7 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
   end
 
   test "rejects malformed, nonfinite, unsupported, and mixed metadata inputs" do
-    assert {:error, {:invalid_field, "ephemeris_data"}} =
+    assert {:error, %Orbital.Ccsds.ParseError{reason: :invalid_number, keyword: "stateVector"}} =
              linear_oem()
              |> String.replace("7060 120 180", "NaN 120 180")
              |> interpolate(90.0)
@@ -275,12 +275,14 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
         CENTER_NAME = EARTH
         REF_FRAME = J2000
         TIME_SYSTEM = TAI
+        START_TIME = 2000-01-01T12:03:00.000
+        STOP_TIME = 2000-01-01T12:03:00.000
         META_STOP
         2000-01-01T12:03:00.000 7180 360 540 1 2 3
         """
 
     assert {:error,
-            {:unsupported_field, "ccsds_oem.duplicate_single_value_field", _duplicate_key}} =
+            %Orbital.Ccsds.ParseError{reason: :time_system_mismatch, keyword: "TIME_SYSTEM"}} =
              interpolate(mixed_metadata, 90.0)
   end
 
@@ -326,8 +328,8 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
     refute Map.has_key?(state["metadata"], "oem_interpolation_evidence_id")
   end
 
-  test "interpolate false preserves the legacy result without a creation date" do
-    kvn = linear_oem(creation_date: nil)
+  test "interpolate false preserves the default sample selection" do
+    kvn = linear_oem()
 
     assert {:ok, default_artifact} = OrbitData.import_ccsds_oem(kvn, sample: :last)
 
@@ -335,7 +337,7 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
              OrbitData.import_ccsds_oem(kvn, sample: :last, interpolate: false)
 
     assert explicit_false_artifact == default_artifact
-    assert explicit_false_artifact["accepted_at"] == "2000-01-01T12:02:00.000"
+    assert explicit_false_artifact["accepted_at"] == "2026-08-20T00:00:00Z"
     refute Map.has_key?(explicit_false_artifact["provenance"], "oem_interpolation")
   end
 
@@ -460,27 +462,12 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
     COVARIANCE_START
     EPOCH = 2000-01-01T12:01:00.000
     COV_REF_FRAME = EME2000
-    CX_X = 1.0e-4
-    CY_X = 0
-    CY_Y = 2.0e-4
-    CZ_X = 0
-    CZ_Y = 0
-    CZ_Z = 3.0e-4
-    CX_DOT_X = 4.0e-7
-    CX_DOT_Y = 0
-    CX_DOT_Z = 0
-    CX_DOT_X_DOT = 7.0e-8
-    CY_DOT_X = 0
-    CY_DOT_Y = 0
-    CY_DOT_Z = 0
-    CY_DOT_X_DOT = 0
-    CY_DOT_Y_DOT = 1.2e-8
-    CZ_DOT_X = 0
-    CZ_DOT_Y = 0
-    CZ_DOT_Z = 0
-    CZ_DOT_X_DOT = 0
-    CZ_DOT_Y_DOT = 0
-    CZ_DOT_Z_DOT = 2.1e-8
+    1.0e-4
+    0 2.0e-4
+    0 0 3.0e-4
+    4.0e-7 0 0 7.0e-8
+    0 0 0 0 1.2e-8
+    0 0 0 0 0 2.1e-8
     COVARIANCE_STOP
     """
   end
