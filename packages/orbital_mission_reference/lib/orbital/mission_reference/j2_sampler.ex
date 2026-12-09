@@ -7,7 +7,7 @@ defmodule Orbital.MissionReference.J2Sampler do
   change the main integration mesh. This is an Earth reference-adapter utility;
   the generic refinement API accepts any caller-owned state sampler.
   """
-  alias Orbital.{Foundation.Epoch, Astro.Scenario, Foundation.Spacecraft, Foundation.StateVector}
+  alias Orbital.Foundation.Epoch
   alias Orbital.Astro.Propagators.J2
 
   @cache_key {__MODULE__, :sampled_states}
@@ -118,16 +118,8 @@ defmodule Orbital.MissionReference.J2Sampler do
           {:error, :state_sampler_anchor_mismatch}
 
         true ->
-          scenario =
-            Scenario.new!("j2-local-sample", Spacecraft.new!("sampler", 1), anchor,
-              duration_s: delta,
-              output_step_s: delta,
-              central_body: body
-            )
-
-          with {:ok, trajectory} <- J2.propagate(scenario, max_step_s: anchor_step_s) do
-            %StateVector{} = state = List.last(trajectory.states)
-            {:ok, %StateVector{state | epoch: Epoch.new!(t, anchor.epoch.scale)}}
+          with {:ok, state} <- J2.coast(anchor, body, delta, anchor_step_s) do
+            {:ok, %{state | epoch: Epoch.new!(t, anchor.epoch.scale)}}
           end
       end
     end

@@ -76,6 +76,26 @@ defmodule Orbital.Astro.Propagators.J2 do
     end
   end
 
+  @doc "Advance a single unforced coast from an anchor using the trajectory integrator's RK4 mesh."
+  def coast(%StateVector{} = state, %Orbital.Foundation.CentralBody{} = body, seconds, max_step)
+      when is_number(seconds) and seconds >= 0 do
+    unless Orbital.Foundation.Frame.compatible_with_central_body?(state.frame, body),
+      do: raise(ArgumentError, "initial_state frame center must match central_body")
+
+    with :ok <- validate_max_step(max_step),
+         :ok <- validate_initial_state(state, body) do
+      {:ok,
+       integrate_for(
+         state,
+         seconds * 1.0,
+         max_step,
+         body.mu_km3_s2,
+         body.equatorial_radius_km,
+         body.j2
+       )}
+    end
+  end
+
   defp collect_samples(scenario, max_step_s, consume) do
     sample_times = sample_times(scenario.duration_s, scenario.output_step_s, consume)
     elapsed_burns = ManeuverSupport.elapsed_burns(scenario)
@@ -307,21 +327,24 @@ defmodule Orbital.Astro.Propagators.J2 do
   defp validate_max_step(value),
     do: if(positive_number?(value), do: :ok, else: {:error, {:invalid_option, :max_step_s}})
 
-  defp validate_scenario(%Scenario{} = scenario) do
+  defp validate_scenario(%Scenario{} = scenario),
+    do: validate_initial_state(scenario.initial_state, scenario.central_body)
+
+  defp validate_initial_state(state, body) do
     cond do
-      not positive_number?(scenario.central_body.mu_km3_s2) ->
+      not positive_number?(body.mu_km3_s2) ->
         {:error, {:invalid_scenario, :central_body_mu_km3_s2}}
 
-      not positive_number?(scenario.central_body.equatorial_radius_km) ->
+      not positive_number?(body.equatorial_radius_km) ->
         {:error, {:invalid_scenario, :equatorial_radius_km}}
 
-      not non_negative_number?(scenario.central_body.j2) ->
+      not non_negative_number?(body.j2) ->
         {:error, {:invalid_scenario, :j2}}
 
-      scenario.central_body.name != :earth ->
+      body.name != :earth ->
         {:error, {:unsupported_scenario, :central_body}}
 
-      Vector3.norm(scenario.initial_state.position_km) <= 0.0 ->
+      Vector3.norm(state.position_km) <= 0.0 ->
         {:error, {:invalid_scenario, :initial_state_radius_km}}
 
       true ->

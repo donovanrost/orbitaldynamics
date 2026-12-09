@@ -31,6 +31,28 @@ defmodule Orbital.MissionReference.J2SamplerTest do
     assert {:error, :state_sampler_outside_coverage} = sample.(a, start - 1)
   end
 
+  test "single-state coast reproduces trajectory propagation between sparse anchors" do
+    alias Orbital.Astro.{Propagators.J2, Scenario}
+    alias Orbital.Foundation.Spacecraft
+
+    p = prepare(30)
+    anchor = hd(hd(p.assets).trajectory.states)
+
+    for duration <- [1.0e-13, 0.25, 15, 29.99, 65] do
+      scenario =
+        Scenario.new!("coast", Spacecraft.new!("sampler", 1), anchor,
+          duration_s: duration,
+          output_step_s: duration,
+          central_body: CentralBody.earth()
+        )
+
+      {:ok, trajectory} = J2.propagate(scenario, max_step_s: 30)
+
+      assert {:ok, List.last(trajectory.states)} ===
+               J2.coast(anchor, CentralBody.earth(), duration, 30)
+    end
+  end
+
   test "scoped state reuse isolates anchor sets and restores the outer cache after errors" do
     [asset] = prepare(10).assets
     [fine_asset] = prepare(1).assets
