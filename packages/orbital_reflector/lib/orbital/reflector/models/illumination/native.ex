@@ -22,6 +22,27 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
 
   def available, do: :persistent_term.get({__MODULE__, :loaded}, false)
   def abi_version, do: :erlang.nif_error(:nif_not_loaded)
+
+  @doc """
+  Classifies one fixed J2 anchor interval against packed zero-altitude sites.
+  Used by the shadow benchmark. All inputs are big-endian float64 values.
+
+  The block contains inertial position, velocity, endpoint position, midpoint
+  unit Sun vector, midpoint Earth angle, duration, Earth and Sun angular speed
+  bounds, exterior acceleration bound, body radius, tracking lookback, and a
+  position error bound for the preceding lookback (negative when unavailable).
+  Units are km, s and radians. Each site contains its Earth-fixed unit normal,
+  beam diameter in metres per km of range, minimum sine of elevation, maximum
+  sine of solar elevation, minimum incidence cosine, mirror dimension and
+  target diameter in metres, minimum irradiance, maximum reflected power,
+  and maximum tracking rate in degrees per second.
+
+  Each site returns a byte count followed by three-byte runs. A run contains
+  its exclusive ending tick (sixteenths of this anchor), classification and
+  limiting constraint. Code 0 excludes the run, 2 needs fine evaluation, and
+  3 certifies its interior. Code 1 certifies only the portion at or after the
+  anchor start plus lookback. The final run includes the stored right endpoint.
+  """
   def classify_interval(_block, _sites), do: :erlang.nif_error(:nif_not_loaded)
   def evaluate(_packed, _site), do: :erlang.nif_error(:nif_not_loaded)
 

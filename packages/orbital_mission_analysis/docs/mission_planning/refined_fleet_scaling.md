@@ -840,3 +840,72 @@ exclude pairs would require a conservative deviation bound throughout each
 interval. Reproduce the two experiments from the reference package with
 `mix run ../orbital_bench/dev/benchmark_anchor_accuracy.exs --day` and
 `mix run ../orbital_bench/dev/benchmark_shell_symmetry.exs`.
+
+## Native interval classifier in shadow mode
+
+Use the timed benchmark with the release illumination NIF and
+`--interval-shadow` to compare interval decisions with the completed
+planner report. Run the full-day reference fixture from the repository root.
+
+```sh
+packages/orbital_reflector/native/illumination/build
+(cd packages/orbital_mission_reference && MIX_ENV=prod mix compile)
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 6 \
+  --sites 2000 --duration-s 86400 --anchor-step-s 30 --coarse-scan-s 30 \
+  --workers 4 --time-blocks --spacecraft-grid-budget 3000000 --demand-seconds 40 \
+  --interval-shadow \
+  --illumination-nif packages/orbital_reflector/native/illumination/target/release/liborbital_illumination
+```
+
+The shadow pass uses the same RK4 anchors and rotating Earth and Sun
+environment as discovery. Each native call handles one anchor segment and the
+sites selected by the horizon index. The kernel bounds range by projecting
+the site onto the linear trajectory segment and expanding for curvature,
+the independently propagated endpoint and site rotation. It bounds the
+elevation numerator separately so along-track motion is retained. The
+remaining bounds cover daylight, cylindrical shadow, mirror incidence and
+the specular bisector, both beam size checks, irradiance and tracking.
+
+A feasible classification requires every check to pass throughout the
+interval. Proving tracking also requires the previous mirror normal. When
+the lookback crosses an anchor join, the bound includes the preceding
+segment's curvature error, its position mismatch at the join, and the
+velocity difference multiplied by the lookback. Unresolved 30-second
+intervals split down to 1.875 seconds. The classifier returns ordered
+runs and a limiting constraint. Scheduling, endpoint evidence, root
+brackets and all reported opportunities still come from the reference search.
+
+| Six spacecraft, 2,000 sites, 24 h | Pair-seconds |
+| --- | ---: |
+| Window time in the reference report | 6,170,461.03 |
+| Window time inside fully feasible runs | 5,893,000 |
+| Window time in unresolved runs, including tracking lookback | 277,461 |
+| Reference window time inside exclusions or outside the index | 0 |
+
+On this fixture, 30-second classifications alone covered 80.2% of reference
+window time. Subdivision and tighter range bounds increased coverage to
+92.7%. Covering the tracking lookback across joins raised it to 95.5%.
+The final classifier left 574,552 indexed pair-seconds unresolved, including
+both feasible and infeasible time. Elevation was the first unresolved margin
+for 366,917 pair-seconds. These counts precede any grid padding or window
+edge confirmation.
+
+For six spacecraft and 25 sites over two hours, the benchmark verified
+certified and excluded spans at both ends and at one-second spacing, recording
+53,710 scalar checks with zero disagreements. The full-day audit compared
+every returned interval with the 15,548 reference windows. It also checked
+excluded and feasible run midpoints with the independent scalar model and used one-second
+checks throughout feasible runs extending outside returned windows. All
+1,860,799 scalar checks agreed. Rust fixtures exercise two crossings inside a
+single block, a grazing threshold, displaced stored endpoints, and the
+tracking lookback. The shadow pass supplies no end-to-end speedup measurement
+because the planner still executes the complete fine search.
+
+The final combined run finished in 273.35 seconds at 1,512 MiB peak child
+RSS. The production discovery stage took 176.66 seconds. The additional
+shadow pass took 74.20 seconds including trajectory preparation, scalar audits
+and report comparison. Of that time, 2.25 seconds covered site index queries,
+packing, native classification and unpacking. Earlier validation overlapped
+part of the benchmark. The remaining performance test is end-to-end discovery
+with fine evaluation restricted to unresolved regions while preserving
+endpoint verification, unknown intervals and conservative boundary placement.
