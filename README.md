@@ -57,6 +57,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_astro`](packages/orbital_astro/README.md) | Environment and frame providers, force models, propagator behaviours, scenarios and runner, access geometry. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements and ephemeris messages in KVN and XML. |
+| [`orbital_sgp4`](packages/orbital_sgp4/README.md) | Vallado SGP4/SDP4 for TLE and OMM, including packed catalog propagation. Requires a C++17 compiler and OTP headers. |
 | [`orbital_orbit_data`](packages/orbital_orbit_data/README.md) | Orbit-data adapter boundary: TLE/OMM/OEM import, covariance rules, planning-state artifacts. |
 | [`orbital_optimization`](packages/orbital_optimization/README.md) | Pareto ranking, bounded local search with certificates, grid and Monte Carlo search. |
 | [`orbital_propagators_nx`](packages/orbital_propagators_nx/README.md) | Nx/EXLA batched two-body and J2 propagators. |
@@ -234,6 +235,9 @@ graph TD
   orbital_orbit_data --> orbital_astro
   orbital_orbit_data --> orbital_ccsds
   orbital_orbit_data --> orbital_foundation
+  orbital_sgp4 --> orbital_orbit_data
+  orbital_dynamics --> orbital_sgp4
+  orbital_evidence --> orbital_sgp4
   orbital_propagators_nx --> orbital_assurance
   orbital_propagators_nx --> orbital_astro
   orbital_reflector --> orbital_mission_analysis

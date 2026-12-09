@@ -138,9 +138,9 @@ defmodule Orbital.Studies.Manifest do
          {:ok, eop_opts} <-
            Orbital.Studies.Manifest.EarthOrientationInput.parse(source["earth_orientation"], base),
          {:ok, central_body} <- central_body(source),
-         {:ok, scenarios} <- scenarios(source, central_body),
-         {:ok, mission_plan_metadata} <- mission_plan_metadata(scenarios),
          {:ok, propagator} <- propagator(source),
+         {:ok, scenarios} <- scenarios(source, central_body, propagator),
+         {:ok, mission_plan_metadata} <- mission_plan_metadata(scenarios),
          {:ok, propagator_opts} <- propagator_opts(source, propagator),
          {:ok, outputs} <- outputs(source),
          {:ok, ground_stations} <- GroundStationCatalogInput.parse(source),
@@ -285,9 +285,9 @@ defmodule Orbital.Studies.Manifest do
     end
   end
 
-  defp scenarios(source, central_body) do
+  defp scenarios(source, central_body, propagator) do
     with {:ok, scenario_specs} <- optional_list(source, "scenarios"),
-         {:ok, explicit_scenarios} <- scenario_specs(scenario_specs, central_body),
+         {:ok, explicit_scenarios} <- scenario_specs(scenario_specs, central_body, propagator),
          {:ok, mission_plan_scenarios} <- mission_plan_scenarios(source, central_body),
          {:ok, campaign_scenarios} <- campaign_scenarios(source, central_body),
          {:ok, section_scenarios} <- Sections.scenarios(source, central_body),
@@ -303,15 +303,44 @@ defmodule Orbital.Studies.Manifest do
     end
   end
 
-  defp scenario_specs(scenario_specs, central_body) do
+  defp scenario_specs(scenario_specs, central_body, propagator) do
     scenario_specs
     |> Enum.reduce_while({:ok, []}, fn scenario_spec, {:ok, scenarios} ->
-      case scenario(scenario_spec, central_body) do
+      case explicit_scenario(scenario_spec, central_body, propagator) do
         {:ok, built} -> {:cont, {:ok, scenarios ++ built}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
   end
+
+  defp explicit_scenario(%{"tle" => text} = spec, body, propagator) do
+    cond do
+      Map.has_key?(spec, "initial_state") or Map.has_key?(spec, "generator") ->
+        {:error, {:ambiguous_field, "tle"}}
+
+      !is_binary(text) or !Code.ensure_loaded?(propagator) or
+          !function_exported?(propagator, :scenario_from_tle, 4) ->
+        {:error, {:unsupported_field, "tle"}}
+
+      true ->
+        with {:ok, id} <- required(spec, "id"),
+             {:ok, craft} <- spacecraft(spec),
+             {:ok, duration} <- required_number(spec, "duration_s"),
+             {:ok, step} <- required_number(spec, "output_step_s"),
+             {:ok, burns} <- maneuvers(spec),
+             {:ok, built} <-
+               propagator.scenario_from_tle(id, craft, text,
+                 central_body: body,
+                 duration_s: duration,
+                 output_step_s: step,
+                 maneuvers: burns
+               ) do
+          {:ok, [built]}
+        end
+    end
+  end
+
+  defp explicit_scenario(spec, body, _propagator), do: scenario(spec, body)
 
   defp validate_non_empty_scenarios([]), do: {:error, {:missing_field, "scenarios"}}
   defp validate_non_empty_scenarios(_scenarios), do: :ok

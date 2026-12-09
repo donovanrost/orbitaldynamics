@@ -31,6 +31,8 @@ defmodule OrbitalEvidence.MixProject do
       {:orbital_events, path: "../orbital_events"},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
+      {:orbital_sgp4, path: "../orbital_sgp4"},
+      {:orbital_orbit_data, path: "../orbital_orbit_data"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

@@ -4,7 +4,7 @@ Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_res
 
 | Model | Declared level | Evidence | Isolated external | Composite external | Curated checks |
 |---|---|---|---:|---:|---:|
-| `environment.earth_rotation.cio` | analysis | pass | 1 | 2 | 0 |
+| `environment.earth_rotation.cio` | analysis | pass | 1 | 8 | 0 |
 | `event.access_windows` | analysis | pass | 0 | 0 | 6 |
 | `event.access_windows.bracketed_bisection` | analysis | pass | 0 | 1 | 0 |
 | `event.eclipses` | analysis | pass | 0 | 1 | 7 |
@@ -18,6 +18,7 @@ Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_res
 | `orbit_data.tle_metadata` | artifact_contract | no_evidence | 0 | 0 | 0 |
 | `propagator.j2` | educational | pass | 1 | 2 | 4 |
 | `propagator.j2_drag` | educational | pass | 8 | 1 | 13 |
+| `propagator.sgp4` | validated | pass | 32 | 6 | 0 |
 | `propagator.two_body` | educational | pass | 0 | 0 | 4 |
 | `propagator.two_body_drag` | educational | pass | 0 | 0 | 10 |
 | `propagator.two_body_nx` | educational | no_evidence | 0 | 0 | 0 |

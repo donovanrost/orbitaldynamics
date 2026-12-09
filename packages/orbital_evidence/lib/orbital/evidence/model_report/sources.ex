@@ -13,13 +13,24 @@ defmodule Orbital.Evidence.ModelReport.Sources do
   }
 
   def generate(records, rollup) do
-    with {:ok, envelope} <- result(OrekitJ2DragEnvelope.trajectory_comparison()),
+    with {:ok, sgp4} <- Orbital.Evidence.ExternalTruth.Sgp4Vectors.compare(),
+         {:ok, envelope} <- result(OrekitJ2DragEnvelope.trajectory_comparison()),
          {:ok, mission} <- result(ItrfMissionBaseline.verify()),
          {:ok, native} <- result(OrekitLeoCase.verify()),
          {:ok, leo} <- ModelReport.FixtureSummary.from_native(native) do
       registration = OrekitLeoCase.registration()
 
       external = [
+        {"vallado.sgp4",
+         source("trajectory", "Published TEME vectors and PyERFA frame rotations.", sgp4),
+         Map.new(sgp4["cases"], fn c ->
+           models =
+             if String.starts_with?(c["id"], "teme."),
+               do: ["propagator.sgp4"],
+               else: ["propagator.sgp4", @cio]
+
+           {c["id"], models}
+         end)},
         {"orekit.j2_drag_envelope",
          source("trajectory", OrekitJ2DragEnvelope.registration()["covered_regime"], envelope),
          Map.new(envelope["cases"], &{&1["id"], ["propagator.j2_drag"]})},

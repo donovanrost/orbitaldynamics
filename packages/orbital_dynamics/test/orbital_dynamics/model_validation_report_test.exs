@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
   alias Orbital.Assurance.ModelValidation
   alias Orbital.Evidence.ModelReport
 
-  @ids ~w(environment.earth_rotation.cio event.access_windows event.access_windows.bracketed_bisection event.eclipses event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.two_body propagator.two_body_drag propagator.two_body_nx)
+  @ids ~w(environment.earth_rotation.cio event.access_windows event.access_windows.bracketed_bisection event.eclipses event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx)
 
   test "the published index covers the workspace registry and reproduces the measured sources" do
     records = ModelValidation.registry()
@@ -23,7 +23,8 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     [access] = models["event.access_windows.bracketed_bisection"]["evidence"]
     assert access["with"] == ~w(propagator.j2_drag event.eclipses)
     assert models["environment.earth_rotation.cio"]["isolated_external"] == 1
-    assert models["environment.earth_rotation.cio"]["composite_external"] == 2
+    assert models["environment.earth_rotation.cio"]["composite_external"] == 8
+    assert models["propagator.sgp4"]["isolated_external"] == 32
     summary = live["sources"][access["source"]]["artifact"]
     assert summary["check_count"] == 6524
     assert summary["groups"]["state.*.position_m"]["count"] == 2161
@@ -97,6 +98,12 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
   defp compare(%{"max_error" => peak, "tolerance" => bound} = a, b) when is_number(bound) do
     near(peak, b["max_error"], bound * 0.001)
     assert Map.delete(a, "max_error") == Map.delete(b, "max_error")
+  end
+
+  # Build identity records the compiler that executed each report.
+  defp compare(%{"compiler" => local, "flags" => _} = a, %{"compiler" => frozen} = b) do
+    assert is_binary(local) and byte_size(local) > 0 and is_binary(frozen)
+    assert Map.delete(a, "compiler") == Map.delete(b, "compiler")
   end
 
   defp compare(a, b) when is_map(a) and is_map(b) do

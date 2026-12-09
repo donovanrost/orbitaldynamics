@@ -147,7 +147,17 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
           "epoch" => epoch_schema(),
           "frame" => frame_schema()
         }),
-        explicit_scenario_schema()
+        explicit_scenario_schema(),
+        object_property(
+          %{
+            "id" => string_property(),
+            "spacecraft" => spacecraft_schema(),
+            "tle" => string_property(),
+            "duration_s" => number_property(),
+            "output_step_s" => number_property()
+          },
+          ["id", "spacecraft", "tle", "duration_s", "output_step_s"]
+        )
       ]
     }
   end

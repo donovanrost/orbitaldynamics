@@ -55,6 +55,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_mission_reference, path: "../orbital_mission_reference", only: [:dev, :test]},
       {:orbital_optimization, path: "../orbital_optimization"},
       {:orbital_orbit_data, path: "../orbital_orbit_data"},
+      {:orbital_sgp4, path: "../orbital_sgp4"},
       {:orbital_propagators_nx, path: "../orbital_propagators_nx"},
       {:orbital_replanning, path: "../orbital_replanning"},
       {:orbital_resources, path: "../orbital_resources"},
