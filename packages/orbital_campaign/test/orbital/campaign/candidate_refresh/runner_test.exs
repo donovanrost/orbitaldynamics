@@ -609,7 +609,11 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
       end)
 
     on_exit(fn ->
-      :erlang.trace_pattern({Orbital.Events.Events.Products, :access, 2}, false, [:local])
+      :erlang.trace_pattern(
+        {Orbital.Events.Events.Products, :legacy_spherical_access, 2},
+        false,
+        [:local]
+      )
 
       if Process.alive?(runner_pid) do
         :erlang.trace(runner_pid, false, [:all])
@@ -621,15 +625,19 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
     # trace_pattern only matches loaded modules; do not depend on test order.
     {:module, Orbital.Events.Events.Products} = Code.ensure_loaded(Orbital.Events.Events.Products)
 
-    assert :erlang.trace_pattern({Orbital.Events.Events.Products, :access, 2}, true, [
-             :local
-           ]) >= 1
+    assert :erlang.trace_pattern(
+             {Orbital.Events.Events.Products, :legacy_spherical_access, 2},
+             true,
+             [
+               :local
+             ]
+           ) >= 1
 
     assert 1 = :erlang.trace(runner_pid, true, [:call])
     send(runner_pid, :run)
 
     assert_receive {:trace, ^runner_pid, :call,
-                    {Orbital.Events.Events.Products, :access, _arguments}},
+                    {Orbital.Events.Events.Products, :legacy_spherical_access, _arguments}},
                    5_000
 
     assert true = :erlang.suspend_process(runner_pid)
