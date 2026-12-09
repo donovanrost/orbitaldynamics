@@ -25,9 +25,11 @@ defmodule Orbital.Astro.FrameTransform do
     Foundation.Vector3
   }
 
+  alias Orbital.Astro.FrameTransform.{Prepared, Tree}
   alias Orbital.Astro.EarthOrientation
   alias Orbital.Astro.EarthOrientation.{Parameters, CIPTable}
 
+  @cio EarthOrientation.capabilities()
   @position_absolute_tolerance_km 1.0e-9
   @velocity_absolute_tolerance_km_s 1.0e-12
   @round_trip_relative_scale_factor 1.0e-12
@@ -70,14 +72,27 @@ defmodule Orbital.Astro.FrameTransform do
   """
   def capabilities do
     provider = provider_capabilities()
-    cio = EarthOrientation.capabilities()
+    cio = @cio
     bias = bias_capabilities()
+
+    iers = %{
+      cio
+      | supported_frame_pairs: Tree.pairs(:iers),
+        model: :iers_frame_tree,
+        known_limits: [:no_precession_nutation_rates | cio.known_limits]
+    }
+
+    nominal = %{
+      bias
+      | supported_frame_pairs: Tree.pairs(:model_only),
+        model: :iau_2006_2000a_nominal,
+        known_limits: [:no_precession_nutation_rates]
+    }
 
     %{
       supported_bodies: [:earth],
       supported_time_scales: Epoch.scales(),
-      supported_frame_pairs:
-        provider.supported_frame_pairs ++ cio.supported_frame_pairs ++ bias.supported_frame_pairs,
+      supported_frame_pairs: provider.supported_frame_pairs ++ iers.supported_frame_pairs,
       supported_numeric_envelope: %{
         state: provider.supported_numeric_envelope.state,
         bound_policy: :inclusive
@@ -87,7 +102,13 @@ defmodule Orbital.Astro.FrameTransform do
         :input_envelope_not_closed_under_transform,
         :not_flight_certified
       ],
-      paths: %{provider_defined_rotation: provider, iers_cio: cio, frame_bias: bias}
+      paths: %{
+        provider_defined_rotation: provider,
+        iers_cio: cio,
+        frame_bias: bias,
+        iers: iers,
+        model_only: nominal
+      }
     }
   end
 
@@ -256,7 +277,7 @@ defmodule Orbital.Astro.FrameTransform do
   end
 
   def transform(%StateVector{} = state, target, body, %EarthOrientation.Timeline{} = timeline) do
-    with {:ok, params, source} <- EarthOrientation.Timeline.parameters(timeline, state.epoch),
+    with {:ok, params, source} <- Tree.timeline_parameters(timeline, state.epoch),
          {:ok, result} <- transform(state, target, body, {:iers, params, timeline.cip}) do
       {:ok, put_in(result, [:evidence, :eop_source], source)}
     end
@@ -266,25 +287,37 @@ defmodule Orbital.Astro.FrameTransform do
     do: transform(state, target, body, {:iers, eop, :exact})
 
   def transform(%StateVector{} = state, %Frame{} = target, %CentralBody{} = body, policy)
-      when policy == :frame_bias or
+      when policy in [:model_only, :frame_bias] or
              (is_tuple(policy) and tuple_size(policy) == 3 and elem(policy, 0) == :iers) do
     with :ok <- validate_state(state),
          :ok <- validate_central_body(body),
-         {:ok, rotation, direction, metadata} <- orientation(state, target, policy) do
-      transformed = oriented_state(state, target, rotation, direction)
-      inverse = if direction == :forward, do: :inverse, else: :forward
-      recovered = oriented_state(transformed, state.frame, rotation, inverse)
-      round_trip = compare_round_trip(state, transformed, recovered, rotation.rate)
+         {:ok, rotation} <- prepare(state.frame, target, state.epoch, policy) do
+      transformed =
+        oriented_state(
+          state,
+          target,
+          Prepared.apply(rotation, state.position_km, state.velocity_km_s)
+        )
+
+      recovered =
+        oriented_state(
+          transformed,
+          state.frame,
+          Prepared.unapply(rotation, transformed.position_km, transformed.velocity_km_s)
+        )
+
+      rate = Vector3.norm(rotation.omega)
+      round_trip = compare_round_trip(state, transformed, recovered, rate)
 
       with :ok <- validate_round_trip(round_trip) do
         evidence =
-          Map.merge(metadata, %{
+          Map.merge(metadata(policy, state.frame, target), %{
             source_frame: frame_evidence(state.frame),
             target_frame: frame_evidence(target),
             tt: rotation.tt,
             ut1: rotation.ut1,
             round_trip: round_trip,
-            rotation_rate_rad_s: rotation.rate
+            rotation_rate_rad_s: rate
           })
 
         {:ok, %{state: transformed, evidence: evidence}}
@@ -297,70 +330,56 @@ defmodule Orbital.Astro.FrameTransform do
   def transform(_state, _target_frame, _central_body, _provider_policy),
     do: {:error, {:invalid_input, :frame_transform}}
 
-  defp orientation(_, _, {:iers, eop, _}) when not is_struct(eop, Parameters),
-    do: {:error, {:invalid_input, :earth_orientation_parameters}}
+  @doc """
+  Prepare one source-to-target rotation at an epoch. Use :model_only for the nominal
+  TT equator/equinox frames or an IERS policy for paths through ITRF.
+  TEME follows Vallado et al., AIAA 2006-6753 Rev 2, Appendix C (GMST82 and polar
+  motion without s′). Rev 3's alternative kinematic equinox term is omitted.
+  MOD, TOD and TEME velocities use quasi-inertial axes; pole and precession-nutation
+  derivatives are omitted. Terrestrial velocities include the LOD-adjusted spin.
+  """
+  def prepare(%Frame{} = src, %Frame{} = dst, %Epoch{} = epoch, policy),
+    do: Tree.prepare(src, dst, epoch, policy)
 
-  defp orientation(_, _, {:iers, _, source})
-       when source != :exact and not is_struct(source, CIPTable),
-       do: {:error, {:invalid_input, :cip_source}}
+  def prepare(_, _, _, _), do: {:error, {:invalid_input, :frame_transform}}
+  defdelegate apply(rotation, r, v), to: Prepared
+  defdelegate position(rotation, r), to: Prepared
 
-  defp orientation(state, target, policy) do
-    gcrf = Frame.gcrf()
-    j2000 = Frame.earth_inertial_j2000()
-    itrf = Frame.itrf()
+  defp metadata(:frame_bias, _, _),
+    do: Map.take(bias_capabilities(), [:model, :known_limits, :validation_level])
 
-    case {state.frame, target, policy} do
-      {^gcrf, ^j2000, :frame_bias} ->
-        bias_orientation(:forward)
+  defp metadata(:model_only, _, _),
+    do: %{
+      model: :iau_2006_2000a_nominal,
+      known_limits: [:no_precession_nutation_rates],
+      validation_level: :analysis
+    }
 
-      {^j2000, ^gcrf, :frame_bias} ->
-        bias_orientation(:inverse)
+  defp metadata({:iers, p, source}, src, dst) do
+    cio = @cio
 
-      {src, ^itrf, {:iers, %Parameters{} = eop, source}} when src in [gcrf, j2000] ->
-        iers_orientation(state.epoch, src, eop, source, :forward)
+    classic =
+      src.name in [:gcrf, :eci_j2000, :itrf] and dst.name in [:gcrf, :eci_j2000, :itrf] and
+        :itrf in [src.name, dst.name]
 
-      {^itrf, dst, {:iers, %Parameters{} = eop, source}} when dst in [gcrf, j2000] ->
-        iers_orientation(state.epoch, dst, eop, source, :inverse)
-
-      _ ->
-        {:error, {:unsupported_frame_transform, {state.frame.name, target.name}}}
-    end
+    %{
+      model: if(classic, do: cio.model, else: :iers_frame_tree),
+      validation_level: cio.validation_level,
+      known_limits:
+        if(classic,
+          do: cio.known_limits,
+          else: [:no_precession_nutation_rates | cio.known_limits]
+        ),
+      eop: p.supplied,
+      cip_source: cip_evidence(source)
+    }
   end
 
-  defp bias_orientation(direction),
-    do:
-      {:ok, EarthOrientation.frame_bias(), direction,
-       Map.take(bias_capabilities(), [:model, :known_limits, :validation_level])}
+  defp cip_evidence(:exact), do: :exact
+  defp cip_evidence(%CIPTable{step_s: step}), do: %{method: :lagrange, degree: 5, step_s: step}
 
-  defp iers_orientation(epoch, celestial, eop, source, direction) do
-    with {:ok, rotation} <- EarthOrientation.rotation(epoch, eop, source) do
-      rotation =
-        if celestial == Frame.earth_inertial_j2000(),
-          do: EarthOrientation.from_eme2000(rotation),
-          else: rotation
-
-      cip =
-        case source do
-          :exact -> :exact
-          %CIPTable{step_s: step} -> %{method: :lagrange, degree: 5, step_s: step}
-        end
-
-      {:ok, rotation, direction,
-       %{
-         validation_level: EarthOrientation.capabilities().validation_level,
-         model: :iau_2006_2000a_cio,
-         eop: eop.supplied,
-         cip_source: cip,
-         known_limits: EarthOrientation.capabilities().known_limits
-       }}
-    end
-  end
-
-  defp oriented_state(state, target, rotation, direction) do
-    {position, velocity} =
-      EarthOrientation.state(rotation, state.position_km, state.velocity_km_s, direction)
-
-    %{state | frame: target, position_km: position, velocity_km_s: velocity}
+  defp oriented_state(state, target, {p, v}) do
+    %{state | frame: target, position_km: p, velocity_km_s: v}
   end
 
   defp validate_keyword_options(opts) do

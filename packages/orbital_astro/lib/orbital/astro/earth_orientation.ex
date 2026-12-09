@@ -11,6 +11,8 @@ defmodule Orbital.Astro.EarthOrientation do
   @enforce_keys [:to_tirs, :from_tirs, :rate, :tt, :ut1]
   defstruct @enforce_keys
 
+  def spin(%Parameters{} = eop), do: @spin * (1 - eop.supplied.lod_s / 86400)
+
   def capabilities do
     %{
       model: :iau_2006_2000a_cio,
@@ -53,7 +55,7 @@ defmodule Orbital.Astro.EarthOrientation do
          %__MODULE__{
            to_tirs: Matrix.multiply(r, q),
            from_tirs: w,
-           rate: @spin * (1 - eop.supplied.lod_s / 86400),
+           rate: spin(eop),
            tt: tt,
            ut1: ut1
          }}
