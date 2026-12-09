@@ -41,6 +41,23 @@ public class Exchange {
                             ",\"first_segment_samples\":" + first.getCoordinates().size() +
                             ",\"first_x_m\":" + first.getCoordinates().getFirst().getPosition().getX() + "}";
                 }
+                case "tdm" -> {
+                    var converter = new org.orekit.files.ccsds.ndm.tdm.IdentityConverter();
+                    var message = parser.withRangeUnitsConverter(converter).buildTdmParser().parseMessage(input);
+                    writer.withRangeUnitsConverter(converter).buildTdmWriter().writeMessage(gen, message);
+                    var segments = new java.util.StringJoiner(",", "[", "]");
+                    for (var segment : message.getSegments()) {
+                        var observations = new java.util.StringJoiner(",", "[", "]");
+                        for (var row : segment.getData().getObservations()) {
+                            observations.add("[\"" + row.getType() + "\",\"" +
+                                    row.getEpoch().toString(TimeScalesFactory.getUTC()) + "\"," +
+                                    row.getMeasurement() + "]");
+                        }
+                        segments.add("{\"mode\":\"" + segment.getMetadata().getMode() +
+                                "\",\"observations\":" + observations + "}");
+                    }
+                    summary = "{\"segments\":" + segments + "}";
+                }
                 default -> throw new IllegalArgumentException(type);
             }
         }

@@ -12,3 +12,17 @@ for {name, module} <- [
     File.write!(Path.join([root, "encoded", "#{name}.#{format}"]), bytes)
   end
 end
+
+{:ok, tdm} = Orbital.Ccsds.Tdm.decode(File.read!(Path.join(root, "../tdm/exchange.kvn")))
+
+for format <- [:kvn, :xml] do
+  {:ok, bytes} = Orbital.Ccsds.Tdm.encode(tdm, format: format)
+  File.write!(Path.join(root, "encoded/tdm.#{format}"), bytes)
+end
+
+{:ok, range_pass} = Orbital.Ccsds.Tdm.decode(File.read!(Path.join(root, "../tdm/e04.kvn")))
+
+for format <- [:kvn, :xml] do
+  {:ok, bytes} = Orbital.Ccsds.Tdm.encode(range_pass, version: "1.0", format: format)
+  File.write!(Path.join(root, "encoded/tdm1.#{format}"), bytes)
+end

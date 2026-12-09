@@ -93,4 +93,93 @@ defmodule CcsdsBench do
   end
 end
 
-CcsdsBench.run()
+defmodule TdmBench do
+  alias Orbital.Ccsds.{Epoch, Header, Tdm}
+  alias Orbital.Foundation.Epoch, as: FoundationEpoch
+
+  @channels {{"RECEIVE_FREQ_1", 8.4e9}, {"TRANSMIT_FREQ_2", 7.2e9},
+             {"TRANSMIT_FREQ_RATE_2", 1.25}, {"RANGE", 2500.0}, {"ANGLE_1", 172.0},
+             {"ANGLE_2", 14.0}, {"TRANSMIT_PHASE_CT_2", "21525520150.052719"},
+             {"DOPPLER_COUNT", 123_456_789}}
+  def run(n, format) do
+    observations =
+      for i <- 0..(n - 1) do
+        {key, value} = elem(@channels, rem(i, tuple_size(@channels)))
+        epoch = Epoch.format(FoundationEpoch.new!(div(i, 8), :utc), 3)
+        {key, epoch, value}
+      end
+
+    meta = %{
+      "TIME_SYSTEM" => "UTC",
+      "PARTICIPANT_1" => "STATION",
+      "PARTICIPANT_2" => "SATELLITE",
+      "MODE" => "SEQUENTIAL",
+      "PATH" => "1,2,1"
+    }
+
+    msg = %Tdm{
+      header: %Header{version: "2.0", creation_date: "2000-01-01T12:00:00Z", originator: "BENCH"},
+      segments: [%Tdm.Segment{metadata: meta, observations: observations}]
+    }
+
+    {enc, {:ok, bytes}} = :timer.tc(fn -> Tdm.encode(msg, format: format) end)
+    :erlang.garbage_collect()
+    {dec, {:ok, decoded}} = :timer.tc(fn -> Tdm.decode(bytes) end)
+
+    IO.inspect(%{
+      format: format,
+      observations: n,
+      encode_us_per_obs: enc / n,
+      decode_us_per_obs: dec / n,
+      decoded_flat_bytes_per_obs:
+        :erts_debug.flat_size(decoded) * :erlang.system_info(:wordsize) / n
+    })
+
+    if n == 100_000 and format == :kvn do
+      measure_layout("text triples", observations, n)
+
+      {us, compact} =
+        :timer.tc(fn ->
+          for {k, t, v} <- observations do
+            {:ok, parts} = Epoch.parts(t, "UTC")
+            {k, parts, v}
+          end
+        end)
+
+      measure_layout("parsed epoch triples", compact, n)
+
+      {group_us, columns} =
+        :timer.tc(fn ->
+          {Enum.group_by(observations, &elem(&1, 0), fn {_, t, v} -> {t, v} end),
+           Enum.map(observations, &elem(&1, 0))}
+        end)
+
+      measure_layout("series and source order", columns, n)
+
+      {lex, _} =
+        :timer.tc(fn ->
+          Orbital.Ccsds.Syntax.Kvn.reduce(bytes, 0, fn _, acc, _ -> acc + 1 end)
+        end)
+
+      IO.inspect(%{
+        epoch_parts_us_per_obs: us / n,
+        group_us_per_obs: group_us / n,
+        kvn_tokenizer_us_per_obs: lex / n
+      })
+    end
+  end
+
+  defp measure_layout(label, term, n),
+    do:
+      IO.puts(
+        "#{label} flat bytes/obs #{:erts_debug.flat_size(term) * :erlang.system_info(:wordsize) / n}"
+      )
+end
+
+case System.argv() do
+  ["tdm", n, format] when format in ["kvn", "xml"] ->
+    TdmBench.run(String.to_integer(n), if(format == "kvn", do: :kvn, else: :xml))
+
+  [] ->
+    CcsdsBench.run()
+end

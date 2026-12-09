@@ -10,9 +10,17 @@ for pair in 'opm g02' 'omm g09' 'oem g11' 'oem g12' 'oem g13' 'opm g04' 'oem phy
     java -cp '.:jars/*' Exchange "$1" "$src" "$base.$f" "$base.json"
   done
 done
+# Orekit outputs decimal KVN Doppler counts. Exercise this keyword in XML.
+sed '/^DOPPLER_COUNT = /d' /fixtures/tdm/exchange.kvn > /work/tdm.kvn
+for f in kvn xml; do
+  src=/fixtures/tdm/exchange.kvn
+  [ "$f" != kvn ] || src=/work/tdm.kvn
+  base=/fixtures/orekit/generated/tdm.$f
+  java -cp '.:jars/*' Exchange tdm "$src" "$base" "$base.json"
+done
 exit 0
 fi
-for pair in 'opm g02' 'omm g09' 'oem g13'; do
+for pair in 'opm g02' 'omm g09' 'oem g13' 'tdm tdm' 'tdm tdm1'; do
   set -- $pair
   for f in kvn xml; do
     base=/fixtures/orekit/encoded/$2
