@@ -33,7 +33,7 @@ defmodule Orbital.MissionReference.PhysicsTest do
   defp state(scene, altitude \\ 600, time \\ 0),
     do:
       StateVector.new!(
-        {scene.body.equatorial_radius_km + altitude, 0, 0},
+        {CentralBody.surface(scene.body).a_km + altitude, 0, 0},
         {0, 0, 0},
         Epoch.new!(time, :tai),
         scene.frame
@@ -174,7 +174,8 @@ defmodule Orbital.MissionReference.PhysicsTest do
     elevation = 5 * :math.pi() / 180
 
     position =
-      {s.body.equatorial_radius_km + 600 * :math.sin(elevation), 600 * :math.cos(elevation), 0}
+      {CentralBody.surface(s.body).a_km + 600 * :math.sin(elevation), 600 * :math.cos(elevation),
+       0}
 
     now = %{state(s) | position_km: position}
     previous = %{state(s, 600, -10) | position_km: position}
@@ -209,7 +210,10 @@ defmodule Orbital.MissionReference.PhysicsTest do
     # A 10-degree solar disk at 5-degree elevation touches the tangent horizon.
     # Use 0.1 degree elevation with the ordinary solar disk to avoid equality tolerances.
     angle = 0.1 * :math.pi() / 180
-    position = {s.body.equatorial_radius_km + 600 * :math.sin(angle), 600 * :math.cos(angle), 0}
+
+    position =
+      {CentralBody.surface(s.body).a_km + 600 * :math.sin(angle), 600 * :math.cos(angle), 0}
+
     r = %{request(Illumination, params()) | subject: r.subject}
     {:ok, session, _} = Illumination.prepare(r, payload(), s)
 
@@ -233,7 +237,7 @@ defmodule Orbital.MissionReference.PhysicsTest do
         s
       )
 
-    prior = %{state(s, 600, -1) | position_km: {s.body.equatorial_radius_km + 600, -10, 0}}
+    prior = %{state(s, 600, -1) | position_km: {CentralBody.surface(s.body).a_km + 600, -10, 0}}
     {:ok, e} = Illumination.evaluate(state(s), prior, session)
     assert passed?(e, "tracking_rate_known")
     refute passed?(e, "maximum_tracking_rate_deg_s")

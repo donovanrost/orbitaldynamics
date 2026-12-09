@@ -38,11 +38,12 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
       {0, 16, {-6900, 0, 0}, 20},
       {16, 32, {-6880, 10, 10}, 30},
       {32, 48, {0, 0, 6900}, 10},
-      {48, 64, {-6900, 0, 0}, 20}
+      {48, 64, {-6900, 0, 0}, 20},
+      {64, 80, {0, 0, 6360}, 0}
     ]
 
     index = SiteIndex.new(sites)
-    spans = SiteIndex.intervals(index, blocks, 6378)
+    spans = SiteIndex.intervals(index, blocks)
 
     for %{subject: target} <- sites, {a, b, center, reach} <- blocks do
       phi = SphericalScene.radians(target.latitude_deg)
@@ -55,11 +56,19 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
           fn {first, last} -> first <= a and b <= last end
         )
 
-      assert included == Vector3.dot(center, up) + reach >= 6378
+      origin =
+        Orbital.Foundation.Ellipsoid.to_cartesian(
+          Orbital.Foundation.Ellipsoid.wgs84(),
+          target.latitude_deg,
+          target.longitude_deg,
+          0
+        )
+
+      assert included == Vector3.dot(Vector3.subtract(center, origin), up) + reach >= 0
     end
 
     assert spans[{0, 180}] == [{0, 32}, {48, 64}]
-    assert SiteIndex.intervals(index, [{64, 80, :unknown, 0} | blocks], 6378) == %{}
+    assert SiteIndex.intervals(index, [{64, 80, :unknown, 0} | blocks]) == %{}
   end
 
   test "a grazing pass between two below-horizon anchors survives" do

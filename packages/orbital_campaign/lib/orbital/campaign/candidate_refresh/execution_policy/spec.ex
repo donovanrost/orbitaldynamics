@@ -79,7 +79,10 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @propagator_capability J2Drag.capabilities()
 
-  @access_capability Orbital.Events.Events.Products.capabilities(:ground_station_access)
+  @access_capability Orbital.Events.Events.Products.capabilities(
+                       :ground_station_access,
+                       :spherical_ground_geometry
+                     )
 
   @eclipse_capability Orbital.Events.Events.Products.capabilities(
                         :cylindrical_central_body_shadow

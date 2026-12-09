@@ -15,25 +15,19 @@ fn scale(a: V, k: f64) -> V {
 fn sub(a: V, b: V) -> V {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
-// Separate calls mirror the scalar reference. Darwin's combined sincos routine
-// can differ by an ulp and change margins exactly at a decision threshold.
-#[inline(never)]
-fn longitude_sine(x: f64) -> f64 {
-    x.sin()
-}
 fn degrees(x: f64) -> f64 {
     x * 180.0 / PI
 }
 
-// Rows hold position in km, unit Sun vector, Earth rotation angle in radians.
+// Rows hold position in km, unit Sun vector, both in the terrestrial frame.
 // The second binary holds the static site and optics fields documented by the packer.
 #[rustler::nif(schedule = "DirtyCpu")]
 fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifResult<Binary<'a>> {
-    const WIDTH: usize = 7 * 8;
+    const WIDTH: usize = 6 * 8;
     const OUTPUT: usize = 20;
     if states.len() % WIDTH != 0
         || states.len() / WIDTH > 4096
-        || (constants.len() != 13 * 8 && constants.len() != states.len() / WIDTH * 13 * 8)
+        || (constants.len() != 15 * 8 && constants.len() != states.len() / WIDTH * 15 * 8)
     {
         return Err(Error::BadArg);
     }
@@ -44,23 +38,18 @@ fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifR
         .zip(out.as_mut_slice().chunks_exact_mut(OUTPUT * 8))
         .enumerate()
     {
-        let offset = if constants.len() == 13 * 8 {
+        let offset = if constants.len() == 15 * 8 {
             0
         } else {
-            idx * 13
+            idx * 15
         };
-        let c: [f64; 13] = std::array::from_fn(|i| read(&constants, offset + i));
-        let [coslat, sinlat, longitude, ground_radius, radius, diameter_factor, flux, area, reflectivity, transmission, min_elev, solar_half, min_irradiance] =
+        let c: [f64; 15] = std::array::from_fn(|i| read(&constants, offset + i));
+        let [ux, uy, uz, gx, gy, gz, radius, diameter_factor, flux, area, reflectivity, transmission, min_elev, solar_half, min_irradiance] =
             c;
         let p = [read(row, 0), read(row, 1), read(row, 2)];
         let sun = [read(row, 3), read(row, 4), read(row, 5)];
-        let lambda = longitude + read(row, 6);
-        let up = [
-            coslat * lambda.cos(),
-            coslat * longitude_sine(lambda),
-            sinlat,
-        ];
-        let v = sub(p, scale(up, ground_radius));
+        let up = [ux, uy, uz];
+        let v = sub(p, [gx, gy, gz]);
         let range = norm(v);
         if range <= 0.0 {
             return Err(Error::BadArg);
@@ -127,7 +116,7 @@ fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifR
 
 #[rustler::nif]
 fn abi_version() -> u32 {
-    2
+    3
 }
 
-rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native");
+rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV3");

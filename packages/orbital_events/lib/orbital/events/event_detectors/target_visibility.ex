@@ -59,7 +59,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
       timing_policy: :sampled_state_linear_boundary,
       interpolation: :linear_sample_crossing,
       boundary_refinement: :target_visibility_linear_margin_interpolation,
-      coordinate_model: :spherical_earth_access_geometry,
+      coordinate_model: :geodetic_site_geometry,
       known_limits: [
         :sample_cadence_limited,
         :refinement_not_root_solved,
@@ -92,7 +92,13 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
              AccessGeometry.site(target, central_body),
              timeline
            ),
-         {:ok, events} <- events_from_groups(samples, target, trajectory, timeline),
+         {:ok, events} <-
+           events_from_groups(
+             samples,
+             target,
+             trajectory,
+             AccessGeometry.assumptions(timeline, central_body)
+           ),
          {:ok, annotated_events} <- annotate_events(events, trajectory) do
       {:ok, annotated_events}
     end
@@ -207,11 +213,11 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     end
   end
 
-  defp events_from_groups(samples, target, trajectory, timeline) do
+  defp events_from_groups(samples, target, trajectory, assumptions) do
     samples
     |> visible_groups()
     |> Enum.reduce_while({:ok, []}, fn group, {:ok, events} ->
-      {:cont, {:ok, [event_from_group(group, samples, target, trajectory, timeline) | events]}}
+      {:cont, {:ok, [event_from_group(group, samples, target, trajectory, assumptions) | events]}}
     end)
     |> case do
       {:ok, events} -> {:ok, Enum.reverse(events)}
@@ -406,15 +412,21 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
         {:invalid_option, :target}
       )
 
-  defp preflight_option_value(:central_body, %CentralBody{} = central_body),
-    do:
+  defp preflight_option_value(:central_body, %CentralBody{} = body) do
+    shape = Map.get(body, :reference_ellipsoid)
+
+    if is_nil(shape) or Orbital.Foundation.Ellipsoid.valid?(shape) do
       preflight_exact_struct(
-        central_body,
+        Map.delete(body, :reference_ellipsoid),
         CentralBody,
         @central_body_fields,
         :opts,
         {:invalid_central_body, :equatorial_radius_km}
       )
+    else
+      {:error, {:invalid_container, :opts}}
+    end
+  end
 
   defp preflight_option_value(_key, value), do: preflight_container(value, :opts)
 
@@ -597,7 +609,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     Enum.reverse(groups)
   end
 
-  defp event_from_group(group, samples, target, trajectory, timeline) do
+  defp event_from_group(group, samples, target, trajectory, assumptions) do
     first = List.first(group)
     last = List.last(group)
     max_elevation_deg = group |> Enum.map(& &1.elevation_deg) |> Enum.max()
@@ -609,7 +621,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
       starts_at: starts_at,
       ends_at: ends_at,
       metadata:
-        Map.merge(AccessGeometry.assumptions(timeline), %{
+        Map.merge(assumptions, %{
           scenario_id: trajectory.scenario_id,
           target_id: target.id,
           target_priority: target.priority,

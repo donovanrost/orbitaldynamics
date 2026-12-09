@@ -640,7 +640,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              }
            ] = result_set.event_results
 
-    assert metadata.coordinate_model == :geocentric_spherical_body_fixed_provider_rotation
+    assert metadata.coordinate_model == :wgs84_geodetic
 
     assert metadata.earth_rotation_provider_id ==
              "environment.provider.earth_rotation.constant_rate"

@@ -5,6 +5,11 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
   alias Orbital.Reflector.Models.Illumination
 
   setup_all do
+    if stale = System.get_env("ORBITAL_TEST_STALE_ILLUMINATION_NIF") do
+      assert_raise MatchError, fn -> Illumination.Native.load!(stale) end
+      refute Illumination.Native.available()
+    end
+
     if path = System.get_env("ORBITAL_TEST_ILLUMINATION_NIF"), do: Illumination.Native.load!(path)
     :ok
   end
@@ -55,9 +60,29 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
 
     test "packed mixed spacecraft and site rows match independent broadcast calls" do
       pack = fn xs -> for x <- xs, into: <<>>, do: <<x::float-64>> end
-      a = pack.([6900, 0, 0, 1, 0, 0, 0])
-      b = pack.([0, 7100, 0, 0, 1, 0, 0.25])
-      site = fn lon -> pack.([1, 0, lon, 6378, 6378, 0.005, 1361, 5, 0.8, 0.9, 3, 0.25, 2]) end
+      a = pack.([6900, 0, 0, 1, 0, 0])
+      b = pack.([0, 7100, 0, 0, 1, 0])
+
+      site = fn lon ->
+        pack.([
+          :math.cos(lon),
+          :math.sin(lon),
+          0,
+          6378 * :math.cos(lon),
+          6378 * :math.sin(lon),
+          0,
+          6378,
+          0.005,
+          1361,
+          5,
+          0.8,
+          0.9,
+          3,
+          0.25,
+          2
+        ])
+      end
+
       x = site.(0)
       y = site.(1.2)
       expected = Illumination.Native.evaluate(a, x) <> Illumination.Native.evaluate(b, y)

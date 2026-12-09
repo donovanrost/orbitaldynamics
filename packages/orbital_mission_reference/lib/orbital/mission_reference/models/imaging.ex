@@ -58,6 +58,7 @@ defmodule Orbital.MissionReference.Models.Imaging do
 
     session = %{
       scene: scene,
+      prepared_site: SphericalScene.site_constants(scene, request.subject),
       target: request.subject,
       fov: Support.number!(payload, "field_of_view_deg", 0.001, 10),
       pixels: pixels,
@@ -92,7 +93,7 @@ defmodule Orbital.MissionReference.Models.Imaging do
 
   @impl true
   def evaluate(state, previous, session) do
-    with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target),
+    with {:ok, scene} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site),
          {:ok, rate} <- Support.rate(scene, state, previous, session, & &1.target_direction) do
       cosine = max(0.0, :math.sin(SphericalScene.radians(scene.elevation_deg)))
 
@@ -203,7 +204,7 @@ defmodule Orbital.MissionReference.Models.Imaging do
 
   @impl true
   def pointing(state, session, configuration) do
-    with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target) do
+    with {:ok, scene} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site) do
       Orbital.Foundation.Pointing.from_direction(
         scene.target_direction,
         state.frame,

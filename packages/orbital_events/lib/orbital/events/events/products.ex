@@ -14,7 +14,7 @@ defmodule Orbital.Events.Events.Products do
 
   alias Orbital.Events.EventSearch.{Function, Source}
 
-  def capabilities(kind) do
+  def capabilities(kind, surface_model \\ :reference_ellipsoid) do
     %{
       detector: :shared_event_search,
       model: kind,
@@ -23,18 +23,19 @@ defmodule Orbital.Events.Events.Products do
       boundary_refinement: :shared_scalar_bisection,
       timing_policy: :bounded_root_on_explicit_state_source,
       known_limits:
-        physics_limits(kind) ++
+        physics_limits(kind, surface_model) ++
           [:interpolated_state_source, :search_policy_limited, :analysis_only]
     }
   end
 
-  defp physics_limits(:cylindrical_central_body_shadow),
+  defp physics_limits(:cylindrical_central_body_shadow, _),
     do: [:cylindrical_shadow, :no_penumbra_model]
 
-  defp physics_limits(kind) when kind in [:ground_station_access, :target_visibility],
-    do: [:spherical_ground_geometry, :earth_orientation_source, :no_refraction, :no_terrain_mask]
+  defp physics_limits(kind, shape) when kind in [:ground_station_access, :target_visibility],
+    do: [shape, :earth_orientation_source, :no_refraction, :no_terrain_mask]
 
-  defp physics_limits(_), do: [:geocentric_spherical_coordinates]
+  defp physics_limits(_, :wgs84_geodetic), do: []
+  defp physics_limits(_, _), do: [:geocentric_spherical_coordinates]
 
   @doc "Prepare terrestrial positions on the event scan grid for all sites of this trajectory."
   def surface_samples(trajectory, orientation) do
@@ -110,7 +111,7 @@ defmodule Orbital.Events.Events.Products do
     run(trajectory, f, opts, type, fn samples ->
       elevations = Enum.map(samples, & &1["metadata"]["elevation_deg"])
 
-      AccessGeometry.assumptions(timeline)
+      AccessGeometry.assumptions(timeline, body)
       |> Map.merge(%{
         minimum_elevation_deg: object.minimum_elevation_deg,
         max_elevation_deg: Enum.max(elevations, fn -> nil end)
@@ -262,8 +263,16 @@ defmodule Orbital.Events.Events.Products do
         evidence = Map.drop(report, ["results"])
 
         metadata = fn item, samples ->
-          details.(samples)
-          |> Map.merge(%{
+          detail = details.(samples)
+
+          shape =
+            cond do
+              detail[:site_surface] -> :reference_ellipsoid
+              detail[:coordinate_model] == :wgs84_geodetic -> :wgs84_geodetic
+              true -> :spherical_ground_geometry
+            end
+
+          Map.merge(detail, %{
             scenario_id: trajectory.scenario_id,
             sample_count: length(samples),
             interpolation: :cubic_hermite,
@@ -283,8 +292,9 @@ defmodule Orbital.Events.Events.Products do
             known_limits:
               Enum.reject(
                 physics_limits(
-                  if(type == :eclipse, do: :cylindrical_central_body_shadow, else: type)
-                ) ++ Map.get(details.(samples), :known_limits, []),
+                  if(type == :eclipse, do: :cylindrical_central_body_shadow, else: type),
+                  shape
+                ) ++ Map.get(detail, :known_limits, []),
                 &(&1 in [
                     "sample_cadence_limited",
                     "refinement_not_root_solved",

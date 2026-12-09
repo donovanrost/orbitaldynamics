@@ -136,6 +136,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
       boundary_refinement: :ground_track_linear_margin_interpolation,
       supported_frames: [:inertial, :body_fixed],
       coordinate_models: [
+        :wgs84_geodetic,
         :geocentric_spherical_itrf,
         :geocentric_spherical_inertial,
         :geocentric_spherical_body_fixed_constant_rotation,
@@ -181,20 +182,26 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
       {:ok,
        fn state ->
          with {:ok, lat, lon, m} <-
-                geocentric_lat_lon(
+                search_lat_lon(
                   state,
                   frame,
                   rotation
                 ) do
            sample = %{rotation_metadata: m}
+           limits = ground_track_known_limits(rotation) || capabilities().known_limits
+
+           {model, limits} =
+             if frame == :body_fixed and state.frame.center == :earth do
+               {:wgs84_geodetic,
+                limits -- [:geocentric_spherical_coordinates, :spherical_ground_geometry]}
+             else
+               {coordinate_model(frame, rotation), limits}
+             end
 
            {:ok, lat, lon,
             Map.merge(
               rotation_assumptions(frame, rotation, sample, sample),
-              %{
-                coordinate_model: coordinate_model(frame, rotation),
-                known_limits: ground_track_known_limits(rotation) || capabilities().known_limits
-              }
+              %{coordinate_model: model, known_limits: limits}
             )}
          end
        end}
@@ -1112,6 +1119,24 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
        }}
     end
   end
+
+  defp search_lat_lon(%{frame: %{center: :earth}} = state, :body_fixed, rotation) do
+    with {:ok, position, metadata} <- position_for_frame(state, :body_fixed, rotation) do
+      if position == {0, 0, 0} do
+        {:error, {:invalid_trajectory, :zero_position}}
+      else
+        {lat, lon, _h} =
+          Orbital.Foundation.Ellipsoid.from_cartesian(
+            Orbital.Foundation.Ellipsoid.wgs84(),
+            position
+          )
+
+        {:ok, lat, normalize_longitude(lon), metadata}
+      end
+    end
+  end
+
+  defp search_lat_lon(state, frame, rotation), do: geocentric_lat_lon(state, frame, rotation)
 
   defp geocentric_lat_lon(state, frame, rotation) do
     with {:ok, {x, y, z}, rotation_metadata} <-

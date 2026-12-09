@@ -67,7 +67,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     night =
       SiteDarkness.build(assets, requests, scene, if(sun_rate, do: rotation_rate + sun_rate))
 
-    sites = SiteIndex.new(requests)
+    sites = SiteIndex.new(requests, scene.body)
 
     known =
       MapSet.new(
@@ -169,7 +169,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               )
             end
 
-          {rotating, balls, SiteIndex.intervals(sites, rotating, radius), levels,
+          {rotating, balls, SiteIndex.intervals(sites, rotating), levels,
            {interior_lookback, interiors}}
         end
 
@@ -177,7 +177,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
          if(deferred?, do: {:deferred, make_ref(), source, build}, else: build.(source))}
       end)
 
-    lookup = lookup(sampler, scene, bounds, radius, known, night)
+    lookup = lookup(sampler, scene, bounds, known, night)
 
     limb_lookup =
       if limb? do
@@ -217,14 +217,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         shard_bounds =
           Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
 
-        {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known, night)}
+        {shard_sampler, lookup(shard_sampler, scene, shard_bounds, known, night)}
       end
     end
 
     {sampler, lookup, limb_lookup, subset}
   end
 
-  defp lookup(sampler, scene, bounds, radius, known, night) do
+  defp lookup(sampler, scene, bounds, known, night) do
     fn current_sampler, current_scene, asset, query ->
       if current_sampler === sampler and current_scene === scene do
         {rotating, _, sites, coarse, certificates} =
@@ -294,7 +294,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             states = asset.trajectory.states
             start = max(hd(states).epoch.seconds_since_j2000, request.starts_at_s)
             stop = min(List.last(states).epoch.seconds_since_j2000, request.ends_at_s)
-            exclude(rotating, radius, request, start, stop)
+            exclude(rotating, scene.body, request, start, stop)
         end
       end
     end
@@ -630,10 +630,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   defp exclude([], _, _, _, _), do: nil
 
-  defp exclude(balls, radius, request, start, stop) do
-    phi = SphericalScene.radians(request.subject.latitude_deg)
-    lon = SphericalScene.radians(request.subject.longitude_deg)
-    up = {:math.cos(phi) * :math.cos(lon), :math.cos(phi) * :math.sin(lon), :math.sin(phi)}
+  defp exclude(balls, body, request, start, stop) do
+    {up, origin} = Orbital.Astro.AccessGeometry.site(request.subject, body)
+    offset = Vector3.dot(up, origin)
 
     if start < stop and start >= elem(hd(balls), 0) and stop <= elem(List.last(balls), 1) do
       Enum.reduce_while(balls, {nil, 0}, fn {a, b, center, reach}, {upper, n} ->
@@ -648,7 +647,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             {:halt, nil}
 
           true ->
-            bound = Vector3.dot(center, up) + reach - radius
+            bound = Vector3.dot(center, up) + reach - offset
 
             if bound >= 0,
               do: {:halt, nil},

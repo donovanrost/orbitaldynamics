@@ -93,7 +93,7 @@ RTN/RIC, CCSDS LVLH (Z nadir), VNC or TNW axes. Use `:inertial` to freeze the ax
 at the chief epoch. `LocalOrbitalFrame.relative(frame, deputy)` returns displacement
 and relative velocity in those axes. [CCSDS orbit-relative frames](https://sanaregistry.org/r/orbit_relative_reference_frames/)
 
-`Topocentric.prepare(site, body)` constructs a spherical station frame.
+`Topocentric.prepare(site, body)` constructs an east-north-up station frame using the body’s reference ellipsoid. Earth sites use WGS-84 geodetic latitude and ellipsoidal height in kilometers. Convert catalogue heights measured above mean sea level before use. Custom bodies without a reference ellipsoid use their declared radius as a sphere.
 `Topocentric.enu/2` and `sez/2` project an ITRF position relative to the station.
 `look_angles/3` takes ITRF position and velocity and returns geometric range in km,
 azimuth east of north, elevation in degrees, and their rates per second. Azimuth and

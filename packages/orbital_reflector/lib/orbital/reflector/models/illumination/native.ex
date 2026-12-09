@@ -3,16 +3,16 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   Optional CPU kernel for bounded illumination scans. Load the compiled cdylib
   using its absolute path without the platform extension before starting workers.
   The Elixir wrapper checks frame, epoch, radius and environment coverage before
-  handing the kernel big-endian f64 positions, Sun directions and rotation angles.
+  handing the kernel big-endian f64 positions, Sun directions in terrestrial coordinates.
   """
   alias Orbital.Astro.SphericalScene
 
-  @nifs [evaluate: 2, classify_interval: 2, abi_version: 0]
+  alias __MODULE__.KernelV3
 
   def load!(path, options \\ []) do
-    :ok = :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
+    :ok = KernelV3.load(path)
 
-    2 = abi_version()
+    3 = abi_version()
 
     if Keyword.get(options, :combine_workers, false),
       do: Orbital.Reflector.Models.Illumination.Batch.start()
@@ -21,7 +21,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   end
 
   def available, do: :persistent_term.get({__MODULE__, :loaded}, false)
-  def abi_version, do: :erlang.nif_error(:nif_not_loaded)
+  defdelegate abi_version(), to: KernelV3
 
   @doc """
   Classifies one fixed J2 anchor interval against packed zero-altitude sites.
@@ -35,7 +35,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   beam diameter in metres per km of range, minimum sine of elevation, maximum
   sine of solar elevation, minimum incidence cosine, mirror dimension and
   target diameter in metres, minimum irradiance, maximum reflected power,
-  and maximum tracking rate in degrees per second.
+  maximum tracking rate in degrees per second, and the ITRF site origin in km.
 
   Each site returns a byte count followed by three-byte runs. A run contains
   its exclusive ending tick (sixteenths of this anchor), classification and
@@ -43,8 +43,8 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   3 certifies its interior. Code 1 certifies only the portion at or after the
   anchor start plus lookback. The final run includes the stored right endpoint.
   """
-  def classify_interval(_block, _sites), do: :erlang.nif_error(:nif_not_loaded)
-  def evaluate(_packed, _site), do: :erlang.nif_error(:nif_not_loaded)
+  defdelegate classify_interval(block, sites), to: KernelV3
+  defdelegate evaluate(packed, site), to: KernelV3
 
   def states(states, session) do
     Enum.reduce_while(states, {:ok, []}, fn state, {:ok, acc} ->
@@ -54,8 +54,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
           {sx, sy, sz} = SphericalScene.fixed(env, env.sun_direction)
 
           row =
-            <<x::float-64, y::float-64, z::float-64, sx::float-64, sy::float-64, sz::float-64,
-              0.0::float-64>>
+            <<x::float-64, y::float-64, z::float-64, sx::float-64, sy::float-64, sz::float-64>>
 
           {:cont, {:ok, [{row, env} | acc]}}
 
@@ -66,14 +65,16 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
     |> case do
       {:ok, rows} ->
         {packed, environments} = rows |> Enum.reverse() |> Enum.unzip()
-        phi = SphericalScene.radians(session.target.latitude_deg)
-        radius = session.scene.body.equatorial_radius_km
+
+        {{ux, uy, uz}, {gx, gy, gz}, radius} = session.prepared_site
 
         constants = [
-          :math.cos(phi),
-          :math.sin(phi),
-          SphericalScene.radians(session.target.longitude_deg),
-          radius + session.target.altitude_km,
+          ux,
+          uy,
+          uz,
+          gx,
+          gy,
+          gz,
           radius,
           :math.tan(SphericalScene.radians(session.solar_angle) / 2),
           session.solar_flux,

@@ -36,8 +36,13 @@ defmodule Orbital.Foundation.Ellipsoid do
     {cp * :math.cos(lon), cp * :math.sin(lon), :math.sin(phi)}
   end
 
+  def site(ellipsoid, lat, lon, height) do
+    up = normal(lat, lon)
+    {up, origin(ellipsoid, up, height)}
+  end
+
   def to_cartesian(ellipsoid, lat, lon, height),
-    do: origin(ellipsoid, normal(lat, lon), height)
+    do: elem(site(ellipsoid, lat, lon, height), 1)
 
   @doc "Terrestrial position for a unit geodetic normal and ellipsoidal height."
   def origin(%__MODULE__{a_km: a, f: f}, {x, y, z}, h) do

@@ -1,8 +1,8 @@
 defmodule Orbital.Astro.AccessGeometry do
-  @moduledoc "Spherical surface-site elevation in terrestrial coordinates."
+  @moduledoc "Geodetic surface-site elevation in terrestrial coordinates."
   alias Orbital.Astro.{EarthOrientation, Topocentric}
   alias EarthOrientation.{Timeline, Matrix}
-  alias Orbital.Foundation.{CentralBody, SurfaceSite, StateVector}
+  alias Orbital.Foundation.{CentralBody, Ellipsoid, SurfaceSite, StateVector}
 
   defmodule Samples do
     @moduledoc "Terrestrial positions for trajectory anchors, paired with their orientation source."
@@ -27,30 +27,57 @@ defmodule Orbital.Astro.AccessGeometry do
   # Include the inertial position: a different trajectory may visit the same epoch.
   defp position_key(state), do: {state.epoch, state.frame, state.position_km}
 
-  def assumptions(source \\ :nominal) do
-    Map.merge(
-      %{interpolation: :sample_based, refraction: :none, terrain_mask: :none},
-      orientation_assumptions(source)
-    )
+  def assumptions(source \\ :nominal)
+  def assumptions(:synthetic), do: legacy_sphere_assumptions()
+  def assumptions(source), do: assumptions(source, CentralBody.earth())
+
+  def assumptions(source, body) do
+    shape = CentralBody.surface(body)
+    orientation = orientation_assumptions(source)
+
+    if orientation.geometry_model == :constant_earth_rotation and shape.f == 0 do
+      legacy_sphere_assumptions()
+    else
+      Map.merge(orientation, %{
+        site_surface: Orbital.Foundation.Ellipsoid.describe(shape),
+        interpolation: :sample_based,
+        refraction: :none,
+        terrain_mask: :none
+      })
+    end
+  end
+
+  defp legacy_sphere_assumptions do
+    %{
+      geometry_model: :simplified_spherical_earth_rotation,
+      earth_rotation_rate_rad_s: 7.2921150e-5,
+      interpolation: :sample_based,
+      refraction: :none,
+      terrain_mask: :none
+    }
   end
 
   defp orientation_assumptions(%Samples{orientation: source}), do: orientation_assumptions(source)
 
   defp orientation_assumptions(:synthetic),
     do: %{
-      geometry_model: :simplified_spherical_earth_rotation,
+      geometry_model: :constant_earth_rotation,
       earth_rotation_rate_rad_s: 7.2921150e-5
     }
 
   defp orientation_assumptions(source),
     do: %{
-      geometry_model: :spherical_earth_iau_2006_2000a_cio,
+      geometry_model: :iau_2006_2000a_cio,
       earth_orientation: Timeline.describe(source)
     }
 
   def site(%SurfaceSite{} = site, %CentralBody{} = body) do
-    prepared = Topocentric.prepare(site, body)
-    {elem(prepared.basis, 2), prepared.origin}
+    Ellipsoid.site(
+      CentralBody.surface(body),
+      site.latitude_deg,
+      site.longitude_deg,
+      site.altitude_km
+    )
   end
 
   def elevation(%StateVector{} = state, constants, source) do

@@ -98,7 +98,7 @@ impl Block {
         child
     }
 
-    fn runs(&self, site: [f64; 12], first: u8, last: u8, out: &mut Vec<[u8; 3]>) {
+    fn runs(&self, site: [f64; 15], first: u8, last: u8, out: &mut Vec<[u8; 3]>) {
         let u = self.duration * f64::from(first) / 16.;
         let v = self.duration * f64::from(last) / 16.;
         let mut decision = self.slice(u, v).classify(site);
@@ -134,11 +134,18 @@ impl Block {
         }
     }
 
-    fn classify(&self, s: [f64; 12]) -> [u8; 2] {
-        let [ux, uy, uz, slope, min_el, max_sun, min_cos, dimension, target, required, power, max_rate] =
+    fn classify(&self, s: [f64; 15]) -> [u8; 2] {
+        let [ux, uy, uz, slope, min_el, max_sun, min_cos, dimension, target, required, power, max_rate, gx, gy, gz] =
             s;
-        let (sn, cs) = self.angle.sin_cos();
-        let up = [cs * ux - sn * uy, sn * ux + cs * uy, uz];
+        let (up, ground) = if self.angle == 0. {
+            ([ux, uy, uz], [gx, gy, gz])
+        } else {
+            let (sn, cs) = self.angle.sin_cos();
+            (
+                [cs * ux - sn * uy, sn * ux + cs * uy, uz],
+                [cs * gx - sn * gy, sn * gx + cs * gy, gz],
+            )
+        };
         if (norm(up) - 1.).abs() > 1e-12
             || slope <= 0.
             || min_el < 0.
@@ -155,10 +162,13 @@ impl Block {
         }
         let du = self.omega * self.environment_half_span + PAD;
         let ds = self.sun_rate * self.environment_half_span + PAD;
-        let ground = scale(up, self.radius);
+        let ground_radius = norm(ground);
+        // Origin displacement under a rotation is bounded by its radius times
+        // the angular displacement. Its projection on the co-rotating normal is invariant.
+        let offset = dot(ground, up);
         let ray = sub(ground, self.mid);
         let r = norm(ray);
-        let dr = self.reach + self.radius * du;
+        let dr = self.reach + ground_radius * du;
         let ray0 = sub(ground, self.start);
         let ray1 = sub(ground, self.end);
         let displacement = sub(self.end, self.start);
@@ -168,7 +178,7 @@ impl Block {
         } else {
             0.
         };
-        let transverse_error = self.error + self.radius * du;
+        let transverse_error = self.error + ground_radius * du;
         let lo = norm(sub(ray0, scale(displacement, fraction))) - transverse_error;
         let hi = norm(ray0).max(norm(ray1)) + transverse_error;
         if lo <= 1e-6 {
@@ -177,8 +187,8 @@ impl Block {
         let d = scale(ray, 1. / r);
         // Keep the along-track line for the tangent-plane projection. Only
         // curvature and Earth rotation enter the uncertainty in that projection.
-        let a = dot(self.start, up) - self.radius;
-        let b = dot(self.end, up) - self.radius;
+        let a = dot(self.start, up) - offset;
+        let b = dot(self.end, up) - offset;
         let dp = self.error + (norm(self.mid) + self.reach) * du;
         let el_lo = ((a.min(b) - dp) / hi).max(0.);
         let el_hi = ((a.max(b) + dp) / lo).max(0.);
@@ -232,7 +242,7 @@ impl Block {
         // For nonzero vectors, |unit(x)-unit(y)| <= |x-y|/min(|x|,|y|).
         // The bisector's unnormalized norm is 2*cos(incidence).
         let l = self.lookback;
-        let motion = (self.speed + self.radius * self.omega) * l + 2. * self.error;
+        let motion = (self.speed + ground_radius * self.omega) * l + 2. * self.error;
         let chord = (motion / lo + self.sun_rate * l + PAD) / (2. * cos_lo);
         let rate = 2. * (chord / 2.).min(1.).asin().to_degrees() / l;
         if l >= self.duration || !(rate + 1e-7 < max_rate) {
@@ -258,13 +268,13 @@ fn classify_interval<'a>(
         b.history_error = (history >= 0.).then_some(history);
         b
     });
-    if sites.len() % (12 * 8) != 0 || sites.len() / (12 * 8) > 4096 {
+    if sites.len() % (15 * 8) != 0 || sites.len() / (15 * 8) > 4096 {
         return Err(Error::BadArg);
     }
     // Per site: count, then (end sixteenth, class, reason) for each run.
     let mut packed = Vec::new();
     let mut runs = Vec::with_capacity(16);
-    for src in sites.chunks_exact(12 * 8) {
+    for src in sites.chunks_exact(15 * 8) {
         runs.clear();
         let site = fields(src)?;
         match &block {
@@ -286,14 +296,40 @@ mod tests {
     use super::*;
 
     // Overhead, stationary, sun perpendicular to the spacecraft radius.
-    fn inputs() -> ([f64; 19], [f64; 12]) {
+    fn inputs() -> ([f64; 19], [f64; 15]) {
         (
             [
                 7000., 0., 0., 0., 0., 0., 7000., 0., 0., 0., 1., 0., 0., 30., 0., 0., 0.01, 6378.,
                 1.,
             ],
-            [1., 0., 0., 10., 0.1, 0.2, 0.5, 1., 0., 1e-8, 1e5, 10.],
+            [
+                1., 0., 0., 10., 0.1, 0.2, 0.5, 1., 0., 1e-8, 1e5, 10., 6378., 0., 0.,
+            ],
         )
+    }
+
+    #[test]
+    fn retains_a_high_latitude_pass_below_the_old_spherical_horizon() {
+        let (mut block, mut site) = inputs();
+        let phi = 78_f64.to_radians();
+        let (sin, cos) = phi.sin_cos();
+        let e2 = 0.0066943799901413165;
+        let n = 6378.137 / (1. - e2 * sin * sin).sqrt();
+        let ground = [n * cos, 0., n * (1. - e2) * sin];
+        let up = [cos, 0., sin];
+        // A nearly tangent ray with a 7 km positive vertical component.
+        let p = [ground[0] + 7. * cos, 3000., ground[2] + 7. * sin];
+        assert!(dot(p, up) < block[17]);
+        block[..3].copy_from_slice(&p);
+        block[6..9].copy_from_slice(&p);
+        site[..3].copy_from_slice(&up);
+        site[12..].copy_from_slice(&ground);
+        site[4] = 0.001;
+        site[5] = 1.;
+        site[6] = 0.;
+        site[9] = 1e-12;
+        let result = Block::new(block).unwrap().classify(site);
+        assert_ne!(result, [EXCLUDED, 1]);
     }
 
     #[test]

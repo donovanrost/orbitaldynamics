@@ -23,9 +23,10 @@ defmodule OrbitalWorkbench.ResultProjectionTest do
     {:ok, %{state: fixed}} = FrameTransform.transform(state, Frame.itrf(), body, timeline)
     {x, y, z} = fixed.position_km
 
-    assert_in_delta point["lat"],
-                    SphericalScene.degrees(:math.atan2(z, :math.sqrt(x * x + y * y))),
-                    1.0e-9
+    {latitude, _, _} =
+      Orbital.Foundation.Ellipsoid.from_cartesian(CentralBody.surface(body), {x, y, z})
+
+    assert_in_delta point["lat"], latitude, 1.0e-9
 
     assert_in_delta point["lon"], SphericalScene.degrees(:math.atan2(y, x)), 1.0e-9
   end

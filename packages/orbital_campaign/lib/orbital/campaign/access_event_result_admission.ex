@@ -59,6 +59,7 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
   @epoch_scales Orbital.Events.EventTiming.supported_time_scales()
   @geometry_metadata_keys [
     :earth_orientation,
+    :site_surface,
     :geometry_model,
     :earth_rotation_rate_rad_s,
     :refraction,
@@ -215,6 +216,7 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
   ]
   @metadata_json_map_keys [
     :earth_orientation,
+    :site_surface,
     :event_search,
     :activity_context,
     :campaign_environment,

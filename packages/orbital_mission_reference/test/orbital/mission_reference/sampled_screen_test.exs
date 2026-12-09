@@ -7,13 +7,14 @@ defmodule Orbital.MissionReference.SampledScreenTest do
     r = %{
       model: Imaging,
       segment: nil,
-      subject: %{altitude_km: 0, latitude_deg: 0, longitude_deg: 0},
+      subject: Orbital.Foundation.SurfaceSite.new!(:sample, 0, 0),
       starts_at_s: 0,
       ends_at_s: 20,
       duration_s: 20
     }
 
-    geometry = fn xs -> {1000, Enum.map(xs, fn {t, x} -> {t, {x, 300, 0}, 1.0e-6} end)} end
+    body = Orbital.Foundation.CentralBody.new!(:toy, 1, equatorial_radius_km: 1000)
+    geometry = fn xs -> {body, Enum.map(xs, fn {t, x} -> {t, {x, 300, 0}, 1.0e-6} end)} end
 
     borderline = geometry.([{0, 1000}, {10, 999.9999999}, {20, 1000}])
     assert SampledScreen.reject(borderline, r, 10) == nil

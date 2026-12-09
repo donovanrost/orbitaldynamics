@@ -45,11 +45,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.CoarseIllumination do
   def intervals(levels, spans, session), do: filter(levels, spans, predicate(session))
 
   def predicate(session) do
-    target = session.target
-    phi = SphericalScene.radians(target.latitude_deg)
-    lon = SphericalScene.radians(target.longitude_deg)
-    up = {:math.cos(phi) * :math.cos(lon), :math.cos(phi) * :math.sin(lon), :math.sin(phi)}
-    ground = V.scale(up, session.scene.body.equatorial_radius_km)
+    {up, ground, _} = session.prepared_site
 
     min_elev =
       :math.sin(SphericalScene.radians(max(session.solar_angle / 2, session.min_elevation)))

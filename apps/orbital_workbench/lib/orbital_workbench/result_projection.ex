@@ -7,9 +7,15 @@ defmodule OrbitalWorkbench.ResultProjection do
       points =
         Enum.map(asset.trajectory.states, fn state ->
           {:ok, env} = SphericalScene.environment_at(prepared.context, state)
-          {x, y, z} = SphericalScene.fixed(env, state.position_km)
-          longitude = wrap(deg(:math.atan2(y, x)))
-          latitude = deg(:math.atan2(z, :math.sqrt(x * x + y * y)))
+          position = SphericalScene.fixed(env, state.position_km)
+
+          {latitude, lon, _height} =
+            Orbital.Foundation.Ellipsoid.from_cartesian(
+              Orbital.Foundation.CentralBody.surface(prepared.context.body),
+              position
+            )
+
+          longitude = wrap(lon)
           {sx, sy, sz} = SphericalScene.fixed(env, env.sun_direction)
 
           %{

@@ -28,8 +28,8 @@ defmodule Mix.Tasks.Orbital.Mission.ResourceTest do
     assert Enum.map(report["activities"], & &1["request_id"]) == ["illumination-north"]
 
     for level <- hd(resources["assets"]["demo-1"]["models"])["levels"] do
-      assert_in_delta level["state_extrema"]["energy_wh"]["min"], 9.1708808019, 1.0e-8
-      assert_in_delta level["final_state"]["energy_wh"], 9.8708808019, 1.0e-8
+      assert_in_delta level["state_extrema"]["energy_wh"]["min"], 9.1467834755, 1.0e-8
+      assert_in_delta level["final_state"]["energy_wh"], 9.8467834755, 1.0e-8
       assert length(level["samples"]) > 10
       assert level["evaluated_through_s"] == 820_497_850
     end

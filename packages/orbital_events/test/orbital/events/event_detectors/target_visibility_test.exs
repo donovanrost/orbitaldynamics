@@ -18,7 +18,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
              timing_policy: :sampled_state_linear_boundary,
              interpolation: :linear_sample_crossing,
              boundary_refinement: :target_visibility_linear_margin_interpolation,
-             coordinate_model: :spherical_earth_access_geometry,
+             coordinate_model: :geodetic_site_geometry,
              known_limits: known_limits
            } = TargetVisibility.capabilities()
 
@@ -48,7 +48,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
     assert event.metadata.target_id == :target_a
     assert event.metadata.target_priority == 4.0
     assert event.metadata.sample_count == 2
-    assert event.metadata.geometry_model == :spherical_earth_iau_2006_2000a_cio
+    assert event.metadata.geometry_model == :iau_2006_2000a_cio
     assert event.metadata.interpolation == :linear_sample_crossing
     assert event.metadata.boundary_refinement == :target_visibility_linear_margin_interpolation
     assert event.metadata.start_boundary == :clipped_start

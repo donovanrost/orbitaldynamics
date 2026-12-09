@@ -494,7 +494,13 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   @doc false
   def observations do
     try do
-      body = CentralBody.earth()
+      earth = CentralBody.earth()
+
+      body = %{
+        earth
+        | reference_ellipsoid: Orbital.Foundation.Ellipsoid.sphere(earth.equatorial_radius_km)
+      }
+
       station = access_station()
 
       scenario =

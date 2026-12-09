@@ -99,6 +99,28 @@ defmodule Orbital.Events.Events.CatalogTest do
     assert times(r) == []
   end
 
+  test "geodetic latitude margin has the terrestrial latitude derivative" do
+    scene = %{scene() | body: CentralBody.earth()}
+    f = Geometry.latitude("latitude", scene, 64, value_tolerance: 1.0e-10)
+    position = {3000.0, 900.0, 6300.0}
+    velocity = {-2.5, 3.0, 1.2}
+
+    sample = fn t ->
+      p = Orbital.Foundation.Vector3.add(position, Orbital.Foundation.Vector3.scale(velocity, t))
+      f.evaluate.(state(t, p, velocity))
+    end
+
+    {:ok, value, rate, %{"latitude_deg" => lat}} = sample.(0)
+    {:ok, before, _, _} = sample.(-0.01)
+    {:ok, later, _, _} = sample.(0.01)
+
+    assert_in_delta value,
+                    :math.sin(lat * :math.pi() / 180) - :math.sin(64 * :math.pi() / 180),
+                    1.0e-14
+
+    assert_in_delta rate, (later - before) / 0.02, 1.0e-11
+  end
+
   test "latitude finds an equatorial graze between samples from the fixed z rate" do
     orbit =
       source(fn t ->

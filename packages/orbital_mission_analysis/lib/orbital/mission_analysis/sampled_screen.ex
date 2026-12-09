@@ -39,17 +39,15 @@ defmodule Orbital.MissionAnalysis.SampledScreen do
     end)
     |> case do
       nil -> nil
-      rows -> {radius, Enum.reverse(rows)}
+      rows -> {scene.body, Enum.reverse(rows)}
     end
   end
 
   @impl true
-  def reject({radius, rows}, %{segment: nil, subject: target} = request, gap) do
+  def reject({body, rows}, %{segment: nil, subject: target} = request, gap) do
     if PairScreen.module_for(request) == __MODULE__ and target.altitude_km == 0 do
-      phi = SphericalScene.radians(target.latitude_deg)
-
-      projection =
-        {:math.cos(phi), :math.sin(phi), SphericalScene.radians(target.longitude_deg), radius}
+      {up, origin} = Orbital.Astro.AccessGeometry.site(target, body)
+      projection = {up, Vector3.dot(up, origin)}
 
       scan(rows, request, gap, projection, nil, nil, 0)
     end
@@ -84,11 +82,6 @@ defmodule Orbital.MissionAnalysis.SampledScreen do
       "samples_in_request_window" => count
     }
 
-  defp above_horizon?({x, y, z}, guard_km, {cos_phi, sin_phi, longitude, radius}) do
-    lambda = longitude
-    # Both built-in models require positive elevation. Slant-range division
-    # cannot change its sign. Evaluate the numerator with outward slack.
-    x * (cos_phi * :math.cos(lambda)) + y * (cos_phi * :math.sin(lambda)) + z * sin_phi >=
-      radius - guard_km
-  end
+  defp above_horizon?(position, guard_km, {up, offset}),
+    do: Vector3.dot(position, up) >= offset - guard_km
 end

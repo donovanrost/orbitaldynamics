@@ -108,7 +108,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
         root_tolerance_s: @default_root_tolerance_s,
         root_max_iterations: @default_root_max_iterations
       },
-      coordinate_model: :spherical_earth_access_geometry,
+      coordinate_model: :geodetic_site_geometry,
       known_limits: @capability_known_limits
     }
   end
@@ -145,7 +145,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
              samples,
              station,
              trajectory,
-             Map.put(refinement, :timeline, timeline)
+             Map.merge(refinement, %{timeline: timeline, central_body: central_body})
            ),
          {:ok, annotated_events} <- annotate_events(events, trajectory) do
       {:ok, annotated_events}
@@ -831,15 +831,21 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
         {:invalid_option, :ground_station}
       )
 
-  defp preflight_option_value(:central_body, %CentralBody{} = central_body),
-    do:
+  defp preflight_option_value(:central_body, %CentralBody{} = body) do
+    shape = Map.get(body, :reference_ellipsoid)
+
+    if is_nil(shape) or Orbital.Foundation.Ellipsoid.valid?(shape) do
       preflight_exact_struct(
-        central_body,
+        Map.delete(body, :reference_ellipsoid),
         CentralBody,
         @central_body_fields,
         :opts,
         {:invalid_central_body, :equatorial_radius_km}
       )
+    else
+      {:error, {:invalid_container, :opts}}
+    end
+  end
 
   defp preflight_option_value(key, value) when key in [:root_tolerance_s, :root_max_iterations],
     do: preflight_numeric_option(key, value)
@@ -1063,7 +1069,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          starts_at: starts_at,
          ends_at: ends_at,
          metadata:
-           AccessGeometry.assumptions(refinement.timeline)
+           AccessGeometry.assumptions(refinement.timeline, refinement.central_body)
            |> Map.merge(%{
              scenario_id: trajectory.scenario_id,
              ground_station_id: station.id,
@@ -1295,7 +1301,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     end
   end
 
-  @doc "Recommended shared search path with explicit state source, spherical scene and station."
+  @doc "Recommended shared search path with explicit state source, terrestrial scene and station."
   def search(source, scene, %SurfaceSite{} = station, value_tolerance, controls) do
     target =
       Orbital.Foundation.SurfaceSite.new!(station.id, station.latitude_deg, station.longitude_deg,

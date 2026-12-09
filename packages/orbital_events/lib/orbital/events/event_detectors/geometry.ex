@@ -1,5 +1,5 @@
 defmodule Orbital.Events.EventDetectors.Geometry do
-  @moduledoc "Opt-in event functions for spherical ground geometry, circular FOV and relative spacecraft geometry."
+  @moduledoc "Opt-in event functions for geodetic ground geometry, circular FOV and relative spacecraft geometry."
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Foundation.{Frame, SurfaceSite}
   alias Orbital.Events.EventSearch.{Function, Source}
@@ -11,10 +11,12 @@ defmodule Orbital.Events.EventDetectors.Geometry do
   def access(id, %SphericalScene{} = scene, %SurfaceSite{} = target, min_elevation_deg, opts) do
     Arguments.number!(min_elevation_deg, "minimum elevation", -90, 90)
 
+    site = SphericalScene.site_constants(scene, target)
+
     Function.new!(
       id,
       fn state ->
-        case SphericalScene.at(scene, state, target) do
+        case SphericalScene.at_prepared(scene, state, site) do
           {:ok, g} ->
             {:ok, g.elevation_deg - min_elevation_deg, nil,
              %{"elevation_deg" => g.elevation_deg, "slant_range_km" => g.slant_range_km}}
@@ -37,10 +39,12 @@ defmodule Orbital.Events.EventDetectors.Geometry do
       ) do
     Arguments.number!(max_sun_elevation_deg, "ground lighting threshold", -90, 90)
 
+    site = SphericalScene.site_constants(scene, target)
+
     Function.new!(
       id,
       fn state ->
-        case SphericalScene.at(scene, state, target) do
+        case SphericalScene.at_prepared(scene, state, site) do
           {:ok, g} ->
             {:ok, max_sun_elevation_deg - g.target_sun_elevation_deg, nil,
              %{"target_sun_elevation_deg" => g.target_sun_elevation_deg}}
@@ -58,18 +62,40 @@ defmodule Orbital.Events.EventDetectors.Geometry do
     Arguments.number!(latitude_deg, "latitude", -90, 90)
     sine = :math.sin(latitude_deg * :math.pi() / 180)
 
+    shape = Orbital.Foundation.CentralBody.surface(scene.body)
+    e2 = shape.f * (2 - shape.f)
+
     Function.new!(
       id,
       fn state ->
         with {:ok, env} <- SphericalScene.environment_at(scene, state) do
-          r = V.norm(state.position_km)
-          {_, _, z} = SphericalScene.fixed(env, state.position_km)
+          p = SphericalScene.fixed(env, state.position_km)
+          {lat, lon, height} = Orbital.Foundation.Ellipsoid.from_cartesian(shape, p)
+          phi = SphericalScene.radians(lat)
+          lambda = SphericalScene.radians(lon)
+          sp = :math.sin(phi)
+          cp = :math.cos(phi)
+          w = 1 - e2 * sp * sp
+          meridian_radius = shape.a_km * (1 - e2) / (w * :math.sqrt(w))
+          north = {-sp * :math.cos(lambda), -sp * :math.sin(lambda), cp}
 
-          {_, _, vz} = SphericalScene.fixed(env, state.velocity_km_s)
-          rate = vz / r - z * V.dot(state.position_km, state.velocity_km_s) / (r * r * r)
+          # A rotation about terrestrial z contributes no north velocity.
+          velocity = SphericalScene.fixed(env, state.velocity_km_s)
 
-          {:ok, z / r - sine, rate,
-           %{"latitude_deg" => :math.asin(max(-1.0, min(1.0, z / r))) * 180 / :math.pi()}}
+          rate =
+            case env do
+              %{fixed_spin: spin} ->
+                cp * V.dot(north, V.subtract(velocity, V.cross(spin, p))) /
+                  (meridian_radius + height)
+
+              %{rotation_angle_rad: _} ->
+                cp * V.dot(north, velocity) / (meridian_radius + height)
+
+              _ ->
+                nil
+            end
+
+          {:ok, sp - sine, rate, %{"latitude_deg" => lat}}
         else
           other -> environment_result(other)
         end
@@ -404,7 +430,9 @@ defmodule Orbital.Events.EventDetectors.Geometry do
 
   defp scene_description(scene),
     do: %{
-      "model" => "spherical_geocentric_z_axis_rotation",
+      "model" => "terrestrial_geometry",
+      "site_surface" =>
+        Orbital.Foundation.Ellipsoid.describe(Orbital.Foundation.CentralBody.surface(scene.body)),
       "body" => Atom.to_string(scene.body.name),
       "radius_km" => scene.body.equatorial_radius_km,
       "environment" => scene.environment_provider.describe(scene.environment_config)

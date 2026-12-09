@@ -409,9 +409,19 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
     object_property(
       %{
         "id" => string_property(),
-        "latitude_deg" => number_property(),
+        "latitude_deg" =>
+          Map.put(
+            number_property(),
+            "description",
+            "Geodetic latitude in degrees on the central body reference ellipsoid."
+          ),
         "longitude_deg" => number_property(),
-        "altitude_km" => number_property(),
+        "altitude_km" =>
+          Map.put(
+            number_property(),
+            "description",
+            "Ellipsoidal height in kilometers above the reference surface."
+          ),
         "minimum_elevation_deg" => number_property()
       },
       ["id", "latitude_deg", "longitude_deg"]
@@ -422,9 +432,19 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
     object_property(
       %{
         "id" => string_property(),
-        "latitude_deg" => number_property(),
+        "latitude_deg" =>
+          Map.put(
+            number_property(),
+            "description",
+            "Geodetic latitude in degrees on the central body reference ellipsoid."
+          ),
         "longitude_deg" => number_property(),
-        "altitude_km" => number_property(),
+        "altitude_km" =>
+          Map.put(
+            number_property(),
+            "description",
+            "Ellipsoidal height in kilometers above the reference surface."
+          ),
         "minimum_elevation_deg" => number_property(),
         "priority" => number_property()
       },

@@ -5,20 +5,17 @@ defmodule Orbital.Astro.Topocentric do
   Look angles are geometric; azimuth increases clockwise from north.
   """
   alias Orbital.Astro.EarthOrientation.Matrix
-  alias Orbital.Foundation.{SurfaceSite, CentralBody, Vector3}
+  alias Orbital.Foundation.{SurfaceSite, CentralBody, Ellipsoid, Vector3}
   @rad :math.pi() / 180
   @epsilon 2.220446049250313e-16
   @enforce_keys [:origin, :basis]
   defstruct @enforce_keys
 
-  @doc "Build a spherical site from its geocentric latitude and longitude."
+  @doc "Build the terrestrial station frame from geodetic coordinates."
   def prepare(%SurfaceSite{} = site, %CentralBody{} = body) do
-    basis = basis(site.latitude_deg, site.longitude_deg)
-
-    %__MODULE__{
-      basis: basis,
-      origin: Vector3.scale(elem(basis, 2), body.equatorial_radius_km + site.altitude_km)
-    }
+    axes = basis(site.latitude_deg, site.longitude_deg)
+    origin = Ellipsoid.origin(CentralBody.surface(body), elem(axes, 2), site.altitude_km)
+    %__MODULE__{basis: axes, origin: origin}
   end
 
   @doc "Build from an ITRF station position and the latitude and longitude of its surface normal in degrees."
@@ -33,12 +30,10 @@ defmodule Orbital.Astro.Topocentric do
   end
 
   defp basis(lat, lon) do
-    lon = lon * :math.pi() / 180.0
-    lat = lat * :math.pi() / 180.0
-    sl = :math.sin(lon)
-    cl = :math.cos(lon)
-    sp = :math.sin(lat)
-    cp = :math.cos(lat)
+    sl = :math.sin(lon * @rad)
+    cl = :math.cos(lon * @rad)
+    sp = :math.sin(lat * @rad)
+    cp = :math.cos(lat * @rad)
     {{-sl, cl, 0}, {-sp * cl, -sp * sl, cp}, {cp * cl, cp * sl, sp}}
   end
 

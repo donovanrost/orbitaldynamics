@@ -884,6 +884,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
 
     CentralBody.new!(:earth, captured["mu_km3_s2"],
       equatorial_radius_km: captured["equatorial_radius_km"],
+      reference_ellipsoid: Orbital.Foundation.Ellipsoid.sphere(captured["equatorial_radius_km"]),
       j2: captured["j2"]
     )
   end

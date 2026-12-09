@@ -78,6 +78,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       min_irradiance: Support.positive!(p, "minimum_irradiance_w_m2"),
       target_radius: Support.number!(p, "target_radius_km", 0, 1.0e6),
       scene: scene,
+      prepared_site: SphericalScene.site_constants(scene, request.subject),
       target: request.subject
     }
 
@@ -133,13 +134,13 @@ defmodule Orbital.Reflector.Models.Illumination do
   defp prior_normal(nil, _), do: {:ok, nil}
 
   defp prior_normal(state, session) do
-    SphericalScene.at_fixed(session.scene, state, session.target, fn scene, env ->
+    SphericalScene.at_site(session.scene, state, session.prepared_site, fn scene, env ->
       if n = normal(scene), do: SphericalScene.inertial(env, n)
     end)
   end
 
   defp scalar_state(state, session) do
-    SphericalScene.at_fixed(session.scene, state, session.target, fn scene, env ->
+    SphericalScene.at_site(session.scene, state, session.prepared_site, fn scene, env ->
       n = normal(scene)
       optics = optics(scene, n, session)
       direction = SphericalScene.inertial(env, scene.target_direction)
@@ -419,7 +420,7 @@ defmodule Orbital.Reflector.Models.Illumination do
           {:ok, margin, nil, %{}}
 
         state, _, _ ->
-          with {:ok, g} <- SphericalScene.at(session.scene, state, session.target) do
+          with {:ok, g} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site) do
             {:ok, Vector3.norm(Vector3.add(g.sun_direction, g.target_direction)) - 1.0e-12, nil,
              %{}}
           end

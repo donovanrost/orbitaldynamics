@@ -371,6 +371,7 @@ defmodule Orbital.Studies.ResultArtifact do
                 event.metadata,
                 [
                   :geometry_model,
+                  :site_surface,
                   :earth_orientation,
                   :refraction,
                   :terrain_mask
@@ -482,6 +483,7 @@ defmodule Orbital.Studies.ResultArtifact do
                 event.metadata,
                 [
                   :geometry_model,
+                  :site_surface,
                   :earth_orientation,
                   :interpolation,
                   :refraction,
@@ -581,26 +583,21 @@ defmodule Orbital.Studies.ResultArtifact do
     )
     |> Map.put(
       :event_model,
-      encode_value(
-        if(module == Eclipses,
-          do: :cylindrical_central_body_shadow,
-          else:
-            if(module == AccessWindows,
-              do: :spherical_ground_access,
-              else:
-                if(module == TargetVisibility,
-                  do: :spherical_target_visibility,
-                  else: :geocentric_spherical_ground_track_crossing
-                )
-            )
-        )
-      )
+      encode_value(product_model(module, metadata))
     )
     |> Map.put(:timing_policy, encode_value(metadata.event_timing_policy))
     |> Map.put(:event_detector, "shared_event_search")
   end
 
   defp product_capability_fields(module, _event), do: detector_capability_fields(module)
+
+  defp product_model(Eclipses, _), do: :cylindrical_central_body_shadow
+  defp product_model(AccessWindows, %{site_surface: _}), do: :geodetic_ground_access
+  defp product_model(AccessWindows, _), do: :spherical_ground_access
+  defp product_model(TargetVisibility, %{site_surface: _}), do: :geodetic_target_visibility
+  defp product_model(TargetVisibility, _), do: :spherical_target_visibility
+  defp product_model(_, %{coordinate_model: :wgs84_geodetic}), do: :geodetic_ground_track_crossing
+  defp product_model(_, _), do: :geocentric_spherical_ground_track_crossing
 
   defp detector_capability_fields(module) do
     capabilities = module.capabilities()

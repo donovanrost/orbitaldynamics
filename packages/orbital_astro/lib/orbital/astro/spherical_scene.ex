@@ -3,9 +3,9 @@ defmodule Orbital.Astro.SphericalScene do
   Shared spherical-body surface geometry for illumination and imaging models.
 
   The central body, inertial frame, time scale, and environment provider are
-  explicit. Target coordinates are spherical/geocentric latitude and longitude.
+  explicit. Target coordinates are geodetic on the body’s reference ellipsoid.
   Solar directions are treated as parallel rays; eclipse is a cylindrical
-  point-Sun approximation. No terrain, refraction, ellipsoid, or penumbra model.
+  point-Sun approximation. The shadow uses a spherical occulting body.
   """
   alias Orbital.Foundation.{CentralBody, Frame, StateVector, SurfaceSite, Vector3}
   alias Orbital.Astro.EarthOrientation.Matrix
@@ -84,7 +84,10 @@ defmodule Orbital.Astro.SphericalScene do
   def at_fixed(scene, state, target, evaluate),
     do: at_site(scene, state, site_constants(scene, target), evaluate)
 
-  defp at_site(scene, state, constants, evaluate) do
+  def at_prepared(scene, state, constants),
+    do: at_site(scene, state, constants, &inertial_geometry/2)
+
+  def at_site(scene, state, constants, evaluate) do
     with {:ok, env} <- environment_at(scene, state),
          {:ok, g} <-
            geometry(fixed(env, state.position_km), fixed(env, env.sun_direction), constants) do
@@ -111,25 +114,12 @@ defmodule Orbital.Astro.SphericalScene do
     end
   end
 
-  defp site_constants(scene, target) do
-    phi = radians(target.latitude_deg)
-    radius = scene.body.equatorial_radius_km
-
-    {:math.cos(phi), :math.sin(phi), radians(target.longitude_deg), radius + target.altitude_km,
-     radius}
+  def site_constants(scene, target) do
+    {up, origin} = Orbital.Astro.AccessGeometry.site(target, scene.body)
+    {up, origin, scene.body.equatorial_radius_km}
   end
 
-  defp geometry(
-         position,
-         sun,
-         {cos_lat, sin_lat, longitude, ground_radius, body_radius}
-       ) do
-    lambda = longitude
-
-    up =
-      {cos_lat * :math.cos(lambda), cos_lat * :math.sin(lambda), sin_lat}
-
-    ground = Vector3.scale(up, ground_radius)
+  defp geometry(position, sun, {up, ground, body_radius}) do
     to_spacecraft = Vector3.subtract(position, ground)
     range = Vector3.norm(to_spacecraft)
     if range <= 0, do: raise(ArgumentError, "zero target slant range")
@@ -157,10 +147,16 @@ defmodule Orbital.Astro.SphericalScene do
       minimum_elevation_deg: target.minimum_elevation_deg
     )
 
-    Arguments.number!(target.altitude_km, "target altitude", 0, 1.0e6)
+    Arguments.number!(
+      target.altitude_km,
+      "target altitude",
+      -scene.body.equatorial_radius_km,
+      1.0e6
+    )
 
     %{
-      "geometry_model" => "spherical_rotating_body_parallel_sun_cylindrical_shadow",
+      "geometry_model" => "rotating_body_parallel_sun_cylindrical_shadow",
+      "site_surface" => Orbital.Foundation.Ellipsoid.describe(CentralBody.surface(scene.body)),
       "body" => Atom.to_string(scene.body.name),
       "radius_km" => scene.body.equatorial_radius_km,
       "frame" => Atom.to_string(scene.frame.name),
@@ -175,7 +171,7 @@ defmodule Orbital.Astro.SphericalScene do
       },
       "environment" => scene.environment_provider.describe(scene.environment_config),
       "known_limits" => [
-        "spherical surface",
+        "spherical occulting body",
         "no terrain or refraction",
         "parallel solar rays",
         "no penumbra",

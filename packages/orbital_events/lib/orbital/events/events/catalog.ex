@@ -37,7 +37,7 @@ defmodule Orbital.Events.Events.Catalog do
     {"longitude", "coordinates", Geometry, :longitude, 4,
      "explicit z-axis rotation; meridian antipode filtered"},
     {"ground_access", "ground_geometry", Geometry, :access, 5,
-     "spherical ground point, constant elevation limit"},
+     "geodetic ground site, constant elevation limit"},
     {"ground_lighting", "ground_geometry", Geometry, :ground_night, 5,
      "explicit target solar-elevation threshold including twilight"},
     {"quantity_extrema", "extrema", Extrema, :function, 5,

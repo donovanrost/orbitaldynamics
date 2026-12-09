@@ -27,7 +27,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
                root_tolerance_s: 1.0e-3,
                root_max_iterations: 64
              },
-             coordinate_model: :spherical_earth_access_geometry,
+             coordinate_model: :geodetic_site_geometry,
              known_limits: known_limits
            } = AccessWindows.capabilities()
 
@@ -59,7 +59,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
     assert event.ends_at.seconds_since_j2000 < 120.0
     assert event.metadata.ground_station_id == :equator
     assert event.metadata.sample_count == 2
-    assert event.metadata.geometry_model == :spherical_earth_iau_2006_2000a_cio
+    assert event.metadata.geometry_model == :iau_2006_2000a_cio
     assert event.metadata.interpolation == :linear_sample_crossing
     assert event.metadata.boundary_refinement == :aos_los_linear_margin_interpolation
     assert event.metadata.start_boundary == :clipped_start

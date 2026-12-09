@@ -77,7 +77,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
     candidates =
       if Vector3.norm(a.position_km) - h * (Vector3.norm(a.velocity_km_s) + h * accel) >
            radius + 1.0e-6 do
-        SiteIndex.intervals(tree, [{t, t + h, fixed, reach}], radius) |> Map.keys()
+        SiteIndex.intervals(tree, [{t, t + h, fixed, reach}]) |> Map.keys()
       else
         Map.keys(by_site)
       end
@@ -126,13 +126,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
   defp radians(x), do: x * :math.pi() / 180
 
   def pack_site(s) do
-    lat = radians(s.target.latitude_deg)
-    lon = radians(s.target.longitude_deg)
+    {{ux, uy, uz}, {gx, gy, gz}, _} = s.prepared_site
 
     pack([
-      :math.cos(lat) * :math.cos(lon),
-      :math.cos(lat) * :math.sin(lon),
-      :math.sin(lat),
+      ux,
+      uy,
+      uz,
       2000 * :math.tan(radians(s.solar_angle / 2)),
       :math.sin(radians(max(s.min_elevation, s.solar_angle / 2))),
       :math.sin(radians(s.max_sun_elevation)),
@@ -141,7 +140,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
       2000 * s.target_radius,
       s.min_irradiance,
       s.solar_flux * s.area * s.reflectivity * s.transmission,
-      s.max_rate
+      s.max_rate,
+      gx,
+      gy,
+      gz
     ])
   end
 end

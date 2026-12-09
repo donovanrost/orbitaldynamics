@@ -24,7 +24,7 @@ defmodule Orbital.Reflector.Models.Illumination.Batch do
 
   @impl true
   def handle_call({states, site}, from, {pending, count}) do
-    rows = div(byte_size(states), 56)
+    rows = div(byte_size(states), 48)
 
     {pending, count} =
       if count + rows > 4096 do

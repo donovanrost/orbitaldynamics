@@ -37,11 +37,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteDarkness do
         end
 
       Map.new(keys, fn {lat, lon, angle} = key ->
-        phi = SphericalScene.radians(lat)
-        lambda = SphericalScene.radians(lon)
-
-        up =
-          {:math.cos(phi) * :math.cos(lambda), :math.cos(phi) * :math.sin(lambda), :math.sin(phi)}
+        up = Orbital.Foundation.Ellipsoid.normal(lat, lon)
 
         threshold = :math.sin(SphericalScene.radians(angle))
         # The site normal is fixed in this frame. The unit Sun direction moves

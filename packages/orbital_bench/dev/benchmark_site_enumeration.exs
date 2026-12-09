@@ -34,7 +34,7 @@ trace.({SiteIndex, :query, 5})
     RefinedScreen.projectable!(prepared.assets, 1, prepared.context, false, requests)
   end)
 
-policy = %{reference_screen: lookup, state_at: sampler}
+policy = %{summarize_empty_intervals: false, reference_screen: lookup, state_at: sampler}
 
 {indexed_us, indexed} =
   :timer.tc(fn ->

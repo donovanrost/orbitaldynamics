@@ -684,15 +684,21 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
     end)
   end
 
-  defp preflight_option_value(:central_body, %CentralBody{} = central_body),
-    do:
+  defp preflight_option_value(:central_body, %CentralBody{} = body) do
+    shape = Map.get(body, :reference_ellipsoid)
+
+    if is_nil(shape) or Orbital.Foundation.Ellipsoid.valid?(shape) do
       preflight_exact_struct(
-        central_body,
+        Map.delete(body, :reference_ellipsoid),
         CentralBody,
         @central_body_fields,
         :opts,
         {:invalid_central_body, :equatorial_radius_km}
       )
+    else
+      {:error, {:invalid_container, :opts}}
+    end
+  end
 
   defp preflight_option_value(:sun_direction, {x, y, z}),
     do: preflight_vector_components([x, y, z], :sun_direction)

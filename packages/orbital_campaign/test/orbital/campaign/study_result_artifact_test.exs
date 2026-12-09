@@ -157,14 +157,14 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
                ground_station_id: "equator",
                sample_count: sample_count,
                event_detector: "shared_event_search",
-               event_model: "spherical_ground_access",
+               event_model: "geodetic_ground_access",
                validation_level: "analysis",
                timing_policy: "bounded_root_on_explicit_state_source",
                interpolation: "cubic_hermite",
                boundary_refinement: "shared_scalar_bisection",
                model_limits: access_model_limits,
                assumptions: %{
-                 "geometry_model" => "spherical_earth_iau_2006_2000a_cio",
+                 "geometry_model" => "iau_2006_2000a_cio",
                  "event_timing_policy" => "bounded_root_on_explicit_state_source",
                  "event_time_tolerance_s" => +0.0
                }
@@ -602,7 +602,7 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
                request_id: "provider_prime_meridian",
                frame: "body_fixed",
                assumptions: %{
-                 "coordinate_model" => "geocentric_spherical_body_fixed_provider_rotation",
+                 "coordinate_model" => "wgs84_geodetic",
                  "earth_rotation_provider" => "constant_earth_rotation_provider",
                  "earth_rotation_provider_id" =>
                    "environment.provider.earth_rotation.constant_rate",
