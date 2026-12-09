@@ -175,47 +175,49 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   end
 
   defp plan_assets(windows, sites, gaps, workers, demand) do
+    # A site's daily demand couples even non-overlapping service windows.
+    # Preserve spacecraft order at each site. Assets in the same wave have
+    # disjoint ledgers, so proposals never require a second dynamic program.
     groups = windows |> Enum.group_by(& &1["asset"]) |> Enum.sort()
 
+    {waves, _} =
+      Enum.reduce(groups, {%{}, %{}}, fn {_asset, rows}, {waves, last} ->
+        ids = rows |> Enum.map(& &1["site"]) |> Enum.uniq()
+        wave = 1 + Enum.reduce(ids, 0, fn site, depth -> max(depth, Map.get(last, site, 0)) end)
+        updated = Enum.reduce(ids, last, &Map.put(&2, &1, wave))
+        {Map.update(waves, wave, [{rows, ids}], &[{rows, ids} | &1]), updated}
+      end)
+
     {bookings, _remaining} =
-      Enum.reduce(Enum.chunk_every(groups, workers), {[], demand}, fn batch,
-                                                                      {bookings, remaining} ->
+      waves
+      |> Enum.sort()
+      |> Enum.reduce({[], demand}, fn {_wave, group}, {acc, remaining} ->
         jobs =
-          Enum.map(batch, fn {_, rows} ->
-            local = Map.take(remaining, Enum.map(rows, & &1["site"]))
-            {rows, local, Map.take(sites, Map.keys(local))}
+          Enum.map(group, fn {rows, ids} ->
+            {rows, Map.take(remaining, ids), Map.take(sites, ids)}
           end)
 
-        plan = fn {rows, snapshot, local_sites} ->
-          {rows, snapshot, local_sites, route(rows, snapshot, local_sites, gaps)}
-        end
+        plan = fn {rows, local, specs} -> route(rows, local, specs, gaps) end
 
-        proposals =
-          if workers == 1,
-            do: Enum.map(jobs, plan),
-            else:
-              Task.async_stream(jobs, plan,
-                ordered: true,
-                max_concurrency: workers,
-                timeout: :infinity
-              )
-              |> Enum.map(fn {:ok, result} -> result end)
+        paths =
+          if workers == 1 or length(jobs) == 1 do
+            Enum.map(jobs, plan)
+          else
+            Task.async_stream(jobs, plan,
+              ordered: true,
+              max_concurrency: workers,
+              timeout: :infinity
+            )
+            |> Enum.map(fn {:ok, path} -> path end)
+          end
 
-        Enum.reduce(proposals, {bookings, remaining}, fn {rows, snapshot, local_sites, path},
-                                                         {acc, ledger} ->
-          current = Map.take(ledger, Map.keys(snapshot))
-
-          path =
-            if current == snapshot,
-              do: path,
-              else: route(rows, current, local_sites, gaps)
-
+        Enum.reduce(paths, {acc, remaining}, fn path, {chosen, ledger} ->
           ledger =
             Enum.reduce(path, ledger, fn w, d ->
               Map.update!(d, w["site"], &max(0, &1 - duration(w)))
             end)
 
-          {Enum.reverse(path, acc), ledger}
+          {Enum.reverse(path, chosen), ledger}
         end)
       end)
 

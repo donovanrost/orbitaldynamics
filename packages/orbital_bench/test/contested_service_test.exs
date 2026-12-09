@@ -101,6 +101,36 @@ defmodule Orbital.Bench.ContestedServiceTest do
     assert result["selected"] == Enum.sort(for i <- 0..198//2, do: "w-#{i}")
   end
 
+  test "non-overlapping opportunities still compete for daily demand across worker groups" do
+    sites = Map.new(~w(a b c), &{&1, %{"demand_s" => 2, "priority" => 1}})
+
+    windows =
+      for i <- 0..14 do
+        id = "sat-#{i |> Integer.to_string() |> String.pad_leading(2, "0")}"
+
+        %{
+          "asset" => id,
+          "id" => id,
+          "site" => Enum.at(~w(a b c), rem(i, 3)),
+          "start_s" => i * 10,
+          "end_s" => i * 10 + 2
+        }
+      end
+
+    for workers <- [1, 2, 4] do
+      result =
+        Orbital.MissionAnalysis.Scheduling.SharedDemand.plan!(
+          Enum.reverse(windows),
+          sites,
+          1,
+          workers
+        )
+
+      assert result["selected"] == ~w(sat-00 sat-01 sat-02)
+      assert result["weighted_score"] == 6
+    end
+  end
+
   defp feasible?(windows, transition_s) do
     windows
     |> Enum.group_by(& &1["asset"])
