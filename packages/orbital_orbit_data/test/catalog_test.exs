@@ -127,6 +127,26 @@ defmodule Orbital.OrbitData.CatalogTest do
              s.report["errors"]
   end
 
+  test "Alpha-5 extremes and reserved letters follow the TLE reader" do
+    for {token, id} <- [{"A0000", 100_000}, {"Z9999", 339_999}] do
+      assert {:ok, s} =
+               load(String.replace(bytes("alpha.tle"), "A0000", token), :tle, %{
+                 options: [checksum: :record]
+               })
+
+      assert {:ok, _} = Catalog.fetch(s, {"SATCAT", id})
+    end
+
+    for token <- ["I0000", "O0000"] do
+      assert {:error, {:invalid_snapshot, r}} =
+               load(String.replace(bytes("alpha.tle"), "A0000", token), :tle, %{
+                 options: [checksum: :record]
+               })
+
+      assert [%{"field" => "catalog_number", "line" => 2}] = r["errors"]
+    end
+  end
+
   test "declarations, collisions and replay are deterministic" do
     b = bytes("mean.omm")
     d = %{format: :omm, namespace: "EXAMPLE"}
@@ -179,6 +199,37 @@ defmodule Orbital.OrbitData.CatalogTest do
                [source: "test"],
                s.lock
              )
+  end
+
+  test "collections of single-object OMMs exceed the descriptor provenance map limit" do
+    b = bytes("mean.omm")
+
+    members =
+      for i <- 1..2050 do
+        id = Integer.to_string(i)
+        {id <> ".omm", b, %{format: :omm, primary: {"PROVIDER", id}}}
+      end
+
+    assert {:ok, s} = Catalog.ingest(members, source: "test")
+    assert s.report["accepted"] == 2050 and length(s.report["members"]) == 2050
+
+    assert s.dataset.provenance["declarations_sha256"] ==
+             s.lock["selection"]["declarations_sha256"]
+  end
+
+  test "permitted TLE checksum mismatches retain their diagnostics" do
+    bad = bytes("alpha.tle") |> String.replace("    13\n", "    19\n")
+    assert {:ok, s} = load(bad, :tle, %{options: [checksum: :record]})
+
+    assert [
+             %{
+               "record" => 0,
+               "line" => 2,
+               "reason" => "checksum_mismatch",
+               "expected" => 3,
+               "actual" => 9
+             }
+           ] = s.report["warnings"]
   end
 
   test "signed ages use TAI across UTC leaps, with strict exceedance in either direction" do

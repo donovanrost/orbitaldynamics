@@ -13,14 +13,16 @@ defmodule Orbital.OrbitData.Catalog do
 
   @doc "Build from {relative_name, bytes, declaration} members and caller-reported provenance."
   def ingest(members, opts) when is_list(members) and members != [] and is_list(opts) do
-    with {:ok, opts} <-
+    with true <- Keyword.keyword?(opts) and Enum.uniq(Keyword.keys(opts)) == Keyword.keys(opts),
+         {:ok, opts} <-
            Keyword.validate(opts, [:source, :retrieved_at, :version, on_record_error: :fail]),
          true <- is_nil(opts[:retrieved_at]) or is_struct(opts[:retrieved_at], DateTime),
          mode when mode in [:exclude, :fail] <- opts[:on_record_error],
          {:ok, members} <- prepare(members),
          declarations = Map.new(members, fn {n, _, d} -> {n, Reader.json(d)} end),
-         {:ok, dataset} <- dataset(members, declarations, opts) do
-      build(members, declarations, dataset, mode)
+         declaration_digest = Encoding.content_digest(declarations),
+         {:ok, dataset} <- dataset(members, declaration_digest, opts) do
+      build(members, declarations, declaration_digest, dataset, mode)
     else
       {:error, _} = error -> error
       _ -> {:error, :invalid_catalog_options}
@@ -32,8 +34,10 @@ defmodule Orbital.OrbitData.Catalog do
   defp prepare(members) do
     Enum.reduce_while(members, {:ok, []}, fn
       {n, b, d}, {:ok, acc} when is_binary(n) and is_binary(b) ->
-        case Reader.declaration(d) do
-          {:ok, d} -> {:cont, {:ok, [{n, b, d} | acc]}}
+        with true <- String.valid?(n), {:ok, d} <- Reader.declaration(d) do
+          {:cont, {:ok, [{n, b, d} | acc]}}
+        else
+          false -> {:halt, {:error, :invalid_member_name}}
           {:error, r} -> {:halt, {:error, {r, n}}}
         end
 
@@ -46,7 +50,7 @@ defmodule Orbital.OrbitData.Catalog do
     end
   end
 
-  defp dataset(members, declarations, opts) do
+  defp dataset(members, declaration_digest, opts) do
     fields = %{
       "kind" => "space_object_catalog",
       "source" => opts[:source],
@@ -55,7 +59,8 @@ defmodule Orbital.OrbitData.Catalog do
         Map.reject(
           %{
             "retrieved_at" => opts[:retrieved_at] && DateTime.to_iso8601(opts[:retrieved_at]),
-            "declarations" => declarations
+            "declarations_sha256" => declaration_digest,
+            "declarations_location" => "report.members[].declaration"
           },
           fn {_, v} -> is_nil(v) end
         )
@@ -66,7 +71,7 @@ defmodule Orbital.OrbitData.Catalog do
     ArgumentError -> {:error, :invalid_dataset}
   end
 
-  defp build(members, declarations, dataset, mode) do
+  defp build(members, declarations, declaration_digest, dataset, mode) do
     init = %{
       rows: [],
       primary: %{},
@@ -108,7 +113,7 @@ defmodule Orbital.OrbitData.Catalog do
       "error_count" => length(acc.errors),
       "excluded_count" => if(mode == :exclude, do: length(acc.errors), else: 0),
       "on_record_error" => to_string(mode),
-      "epoch_range_tai_s" => if(acc.count > 0, do: [acc.min, acc.max]),
+      "epoch_range_tai_s" => if(acc.count > 0, do: [acc.min, acc.max], else: :null),
       "alias_collisions" => collisions
     }
 
@@ -117,7 +122,7 @@ defmodule Orbital.OrbitData.Catalog do
     else
       selection = %{
         "contract_version" => @version,
-        "declarations_sha256" => Encoding.content_digest(declarations),
+        "declarations_sha256" => declaration_digest,
         "report_sha256" => Encoding.content_digest(report),
         "on_record_error" => to_string(mode)
       }
@@ -187,13 +192,15 @@ defmodule Orbital.OrbitData.Catalog do
     do: Enum.map(Map.get(snapshot.aliases, id, []), &elem(snapshot.entries, &1))
 
   @doc "Rebuild and check exact bytes, interpretation and report against a recorded lock entry."
-  def replay(members, opts, expected) do
+  def replay(members, opts, expected) when is_map(expected) do
     with {:ok, s} <- ingest(members, opts) do
       if Map.take(s.lock, ~w(role ref selection)) == Map.take(expected, ~w(role ref selection)),
         do: {:ok, s},
         else: {:error, :catalog_lock_mismatch}
     end
   end
+
+  def replay(_, _, _), do: {:error, :invalid_catalog_lock}
 
   def age_days(entry, ref) do
     with {:ok, tai} <- Epoch.convert(ref, :tai),
