@@ -27,6 +27,7 @@ defmodule OrbitalEvidence.MixProject do
     [
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_conjunction, path: "../orbital_conjunction"},
       {:orbital_ccsds, path: "../orbital_ccsds"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_foundation, path: "../orbital_foundation"},

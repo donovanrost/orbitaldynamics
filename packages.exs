@@ -26,6 +26,7 @@
   {:orbital_campaign_evidence,
    deps: [:orbital_contacts, :orbital_lineage, :orbital_orbit_data, :orbital_timeline]},
   {:orbital_ccsds, deps: [:orbital_foundation]},
+  {:orbital_conjunction, deps: [:orbital_astro, :orbital_ccsds]},
   {:orbital_contacts, deps: [:orbital_resources]},
   {:orbital_dynamics,
    deps: [
@@ -37,6 +38,7 @@
      :orbital_cadence,
      :orbital_campaign,
      :orbital_ccsds,
+     :orbital_conjunction,
      :orbital_contacts,
      :orbital_events,
      :orbital_evidence,

@@ -55,6 +55,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 |---|---|
 | [`orbital_foundation`](packages/orbital_foundation/README.md) | Domain-neutral primitives: vectors, quaternions, epochs, frames, state vectors, orbit elements, units. |
 | [`orbital_astro`](packages/orbital_astro/README.md) | Environment and frame providers, force models, propagator behaviours, scenarios and runner, access geometry. |
+| [`orbital_conjunction`](packages/orbital_conjunction/README.md) | Short-encounter collision probability at closest approach. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking, conjunction and attitude data messages in KVN and XML. |
 | [`orbital_sgp4`](packages/orbital_sgp4/README.md) | Vallado SGP4/SDP4 for TLE and OMM, including packed catalog propagation. Requires a C++17 compiler and OTP headers. |
@@ -128,6 +129,7 @@ graph TD
   orbital_campaign[orbital_campaign]
   orbital_campaign_evidence[orbital_campaign_evidence]
   orbital_ccsds[orbital_ccsds]
+  orbital_conjunction[orbital_conjunction]
   orbital_contacts[orbital_contacts]
   orbital_dynamics[orbital_dynamics]
   orbital_events[orbital_events]
@@ -183,6 +185,10 @@ graph TD
   orbital_campaign_evidence --> orbital_orbit_data
   orbital_campaign_evidence --> orbital_timeline
   orbital_ccsds --> orbital_foundation
+  orbital_conjunction --> orbital_assurance
+  orbital_conjunction --> orbital_astro
+  orbital_conjunction --> orbital_ccsds
+  orbital_conjunction --> orbital_foundation
   orbital_contacts -.-> orbital_evidence
   orbital_contacts --> orbital_resources
   orbital_dynamics --> orbital_activity
@@ -193,6 +199,7 @@ graph TD
   orbital_dynamics --> orbital_cadence
   orbital_dynamics --> orbital_campaign
   orbital_dynamics --> orbital_ccsds
+  orbital_dynamics --> orbital_conjunction
   orbital_dynamics --> orbital_contacts
   orbital_dynamics --> orbital_events
   orbital_dynamics -.-> orbital_evidence
@@ -215,6 +222,7 @@ graph TD
   orbital_evidence --> orbital_artifact
   orbital_evidence --> orbital_astro
   orbital_evidence --> orbital_ccsds
+  orbital_evidence --> orbital_conjunction
   orbital_evidence --> orbital_events
   orbital_evidence --> orbital_foundation
   orbital_evidence --> orbital_mission_analysis

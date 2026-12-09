@@ -21,6 +21,7 @@ defmodule Orbital.Evidence.ModelReport.Sources do
       registration = OrekitLeoCase.registration()
 
       external = [
+        Orbital.Evidence.ExternalTruth.CaraProbability.source(),
         {"vallado.sgp4",
          source("trajectory", "Published TEME vectors and PyERFA frame rotations.", sgp4),
          Map.new(sgp4["cases"], fn c ->

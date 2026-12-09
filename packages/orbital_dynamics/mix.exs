@@ -45,6 +45,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_bench, path: "../orbital_bench", only: [:dev, :test]},
       {:orbital_cadence, path: "../orbital_cadence"},
       {:orbital_campaign, path: "../orbital_campaign"},
+      {:orbital_conjunction, path: "../orbital_conjunction"},
       {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},

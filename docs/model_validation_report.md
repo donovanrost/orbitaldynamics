@@ -4,6 +4,7 @@ Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_res
 
 | Model | Declared level | Evidence | Isolated external | Composite external | Curated checks |
 |---|---|---|---:|---:|---:|
+| `conjunction.collision_probability_2d` | validated | pass | 1 | 0 | 0 |
 | `environment.earth_rotation.cio` | analysis | pass | 1 | 5 | 0 |
 | `event.access_windows` | analysis | pass | 0 | 0 | 6 |
 | `event.access_windows.bracketed_bisection` | analysis | pass | 0 | 1 | 0 |
