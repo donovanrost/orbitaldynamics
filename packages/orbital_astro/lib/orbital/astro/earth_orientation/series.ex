@@ -28,14 +28,14 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       columns = for i <- 0..9, do: List.to_tuple(Enum.map(rows, fn {_, row} -> elem(row, i) end))
 
       groups =
-        for {name, i} <- [ut1: 6, polar_motion: 7, celestial_pole: 8], into: %{} do
+        for {name, i} <- [ut1: 6, polar_motion: 7, celestial_pole: 8, lod: 5], into: %{} do
           runs =
             rows
-            |> Enum.chunk_by(fn {_, r} -> elem(r, i) end)
+            |> Enum.chunk_by(fn {_, r} -> group_status(r, i) end)
             |> Enum.map(fn group ->
               {start, r} = hd(group)
               {stop, _} = List.last(group)
-              %{status: elem(r, i), first_mjd: start, last_mjd: stop}
+              %{status: group_status(r, i), first_mjd: start, last_mjd: stop}
             end)
 
           {name, runs}
@@ -48,6 +48,9 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         retrieved_on: retrieved,
         coverage_mjd: [first, last],
         groups: groups,
+        forecast_start_mjd:
+          Map.new(groups, fn {group, runs} -> {group, forecast_start(runs)} end),
+        derivations: %{missing_lod: :negative_ut1_tai_slope, absent_celestial_pole: :zero_offset},
         leap_table: LeapSeconds.provenance(),
         beyond_leap_table_expiry: LeapSeconds.beyond_table?(utc_day(last)),
         interpolation: :centered_lagrange_or_linear
@@ -66,6 +69,16 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     end
   end
 
+  defp group_status(row, 5), do: if(is_nil(elem(row, 5)), do: :derived, else: elem(row, 6))
+  defp group_status(row, index), do: elem(row, index)
+
+  defp forecast_start(runs) do
+    case runs |> Enum.reject(&(&1.status == :absent)) |> List.last() do
+      %{status: :predicted, first_mjd: day} -> day
+      _ -> nil
+    end
+  end
+
   def check_age(
         %__MODULE__{provenance: %{retrieved_on: %Date{} = retrieved}},
         %Date{} = as_of,
@@ -80,6 +93,50 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   end
 
   def check_age(_, _, _), do: {:error, :invalid_snapshot_age_policy}
+
+  @doc "Summarize the published samples bracketing a closed request span, without sampling the trajectory."
+  def span(%__MODULE__{} = series, first, last) do
+    with {:ok, start_tai} <- to_tai(series, first),
+         {:ok, stop_tai} <- to_tai(series, last),
+         {:ok, start_utc} <- Epoch.convert(start_tai, :utc),
+         {:ok, stop_utc} <- Epoch.convert(stop_tai, :utc) do
+      start = start_utc.seconds_since_j2000 / @day + 51544.5
+      stop = stop_utc.seconds_since_j2000 / @day + 51544.5
+
+      cond do
+        start > stop ->
+          {:error, :invalid_orientation_span}
+
+        start < series.first_mjd or stop > series.last_mjd ->
+          outside(series)
+
+        true ->
+          counts =
+            Map.new(series.provenance.groups, fn {group, runs} ->
+              by_status =
+                Enum.reduce(runs, %{}, fn run, acc ->
+                  n = min(ceil(stop), run.last_mjd) - max(floor(start), run.first_mjd) + 1
+                  if n > 0, do: Map.update(acc, run.status, n, &(&1 + n)), else: acc
+                end)
+
+              {group, by_status}
+            end)
+
+          leads =
+            for {_, forecast} <- series.provenance.forecast_start_mjd,
+                is_integer(forecast),
+                stop >= forecast,
+                do: stop - forecast
+
+          {:ok,
+           %{
+             requested_utc_mjd: [start, stop],
+             bracket_node_status_counts: counts,
+             max_prediction_lead_days: Enum.max(leads, fn -> 0.0 end)
+           }}
+      end
+    end
+  end
 
   @doc "Resolve an epoch on the continuous TAI axis. UT1 uses the interpolated UT1−TAI."
   def to_tai(%__MODULE__{} = s, %Epoch{scale: :ut1, seconds_since_j2000: ut}) do
@@ -108,6 +165,16 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   def sample(s, epoch, policy \\ :allow)
 
   def sample(%__MODULE__{} = s, %Epoch{} = epoch, policy) when policy in [:allow, :reject] do
+    lookup(s, epoch, policy, true)
+  end
+
+  def sample(_, _, _), do: {:error, :invalid_eop_query}
+
+  @doc "Query the rotation parameters without allocating a diagnostic record."
+  def parameters(%__MODULE__{} = s, %Epoch{} = epoch, policy) when policy in [:allow, :reject],
+    do: lookup(s, epoch, policy, false)
+
+  defp lookup(s, epoch, policy, evidence?) do
     with {:ok, tai} <- to_tai(s, epoch),
          {:ok, utc} <- Epoch.convert(tai, :utc),
          t = tai.seconds_since_j2000,
@@ -120,11 +187,10 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       {dx, cs, cm} = interpolate(s, 3, 8, a, b, w)
       {dy, _, _} = interpolate(s, 4, 8, a, b, w)
       {lod, ls} = lod(s, a, b, t)
-      statuses = %{ut1: us, polar_motion: ps, celestial_pole: cs, lod: ls}
-      quality = statuses |> Map.values() |> Enum.uniq()
 
-      if policy == :reject and quality != [:observed] do
-        {:error, {:observed_eop_required, statuses}}
+      if policy == :reject and {us, ps, cs, ls} != {:observed, :observed, :observed, :observed} do
+        {:error,
+         {:observed_eop_required, %{ut1: us, polar_motion: ps, celestial_pole: cs, lod: ls}}}
       else
         with {:ok, params} <-
                Parameters.new(%{
@@ -135,14 +201,18 @@ defmodule Orbital.Astro.EarthOrientation.Series do
                  dy_mas: dy,
                  lod_s: lod
                }) do
-          {:ok, params,
-           %{
-             dataset_id: s.provenance.sha256,
-             status: statuses,
-             quality: if(length(quality) == 1, do: hd(quality), else: :mixed),
-             bracket_mjd: {s.first_mjd + a, s.first_mjd + b},
-             stencil: %{ut1: um, polar_motion: pm, celestial_pole: cm}
-           }}
+          if evidence? do
+            {:ok, params,
+             %{
+               dataset_id: s.provenance.sha256,
+               status: %{ut1: us, polar_motion: ps, celestial_pole: cs, lod: ls},
+               quality: if(us == ps and us == cs and us == ls, do: us, else: :mixed),
+               bracket_mjd: {s.first_mjd + a, s.first_mjd + b},
+               stencil: %{ut1: um, polar_motion: pm, celestial_pole: cm}
+             }}
+          else
+            {:ok, params}
+          end
         end
       end
     else
@@ -150,8 +220,6 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       error -> error
     end
   end
-
-  def sample(_, _, _), do: {:error, :invalid_eop_query}
 
   defp utc_day(day), do: (day - 51544.5) * @day
   defp at(s, column, i), do: elem(elem(s.columns, column), i)

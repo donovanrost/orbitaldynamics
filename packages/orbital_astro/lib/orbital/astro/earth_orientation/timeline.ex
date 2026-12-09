@@ -8,7 +8,7 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   alias EarthOrientation.{Parameters, Series, CIPTable}
   alias Orbital.Foundation.{Epoch, Frame}
   @enforce_keys [:source, :cip, :predicted]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [span_evidence: nil]
 
   {:ok, zero} =
     Parameters.new(%{
@@ -22,6 +22,39 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   @zero zero
 
+  def describe(%__MODULE__{source: source, span_evidence: nil}), do: describe(source)
+
+  def describe(%__MODULE__{source: source, span_evidence: evidence}),
+    do: Map.merge(describe(source), evidence)
+
+  def describe(:nominal), do: %{"quality" => "nominal"}
+
+  def describe(%Series{provenance: p}) do
+    %{
+      format: p.format,
+      column_set: p.column_set,
+      sha256: p.sha256,
+      retrieved_on: p.retrieved_on && Date.to_iso8601(p.retrieved_on),
+      coverage_mjd: p.coverage_mjd,
+      interpolation: p.interpolation,
+      derivations: p.derivations,
+      forecast_start_mjd: p.forecast_start_mjd,
+      leap_table_sha256: p.leap_table.sha256,
+      beyond_leap_table_expiry: p.beyond_leap_table_expiry
+    }
+  end
+
+  def describe(%Parameters{} = p), do: %{fixed: p.supplied}
+
+  def for_states(source, states, opts \\ [])
+  def for_states(%__MODULE__{} = timeline, _, _), do: {:ok, timeline}
+  def for_states(:synthetic, _, _), do: {:ok, :synthetic}
+
+  def for_states(source, [first | _] = states, opts),
+    do: prepare(source, first.epoch, List.last(states).epoch, opts)
+
+  def for_states(_, _, _), do: {:error, :empty_orientation_span}
+
   def nominal, do: %__MODULE__{source: :nominal, cip: :exact, predicted: :allow}
 
   def prepare(source, first, last, opts \\ []) do
@@ -29,15 +62,55 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
     with true <- predicted in [:allow, :reject],
          :ok <- freshness(source, opts),
+         {:ok, evidence} <- span_evidence(source, first, last),
          {:ok, a} <- tt(source, first),
          {:ok, b} <- tt(source, last),
          {:ok, cip} <- CIPTable.build(a.seconds_since_j2000, b.seconds_since_j2000) do
-      {:ok, %__MODULE__{source: source, cip: cip, predicted: predicted}}
+      evidence =
+        if evidence && is_struct(opts[:as_of], Date),
+          do:
+            Map.merge(evidence, %{
+              as_of: Date.to_iso8601(opts[:as_of]),
+              max_age_days: opts[:max_age_days]
+            }),
+          else: evidence
+
+      {:ok, %__MODULE__{source: source, cip: cip, predicted: predicted, span_evidence: evidence}}
     else
       false -> {:error, :invalid_prediction_policy}
       error -> error
     end
   end
+
+  @doc "Prepare one orientation spanning endpoints expressed in different time scales."
+  def prepare_epochs(source, epochs, opts) do
+    bounds =
+      Enum.reduce_while(epochs, nil, fn epoch, bounds ->
+        case tt(source, epoch) do
+          {:ok, time} ->
+            seconds = time.seconds_since_j2000
+            {first, last} = bounds || {seconds, seconds}
+            {:cont, {min(first, seconds), max(last, seconds)}}
+
+          error ->
+            {:halt, error}
+        end
+      end)
+
+    case bounds do
+      {first, last} when is_number(first) ->
+        prepare(source, Epoch.new!(first, :tt), Epoch.new!(last, :tt), opts)
+
+      nil ->
+        {:error, :empty_orientation_span}
+
+      error ->
+        error
+    end
+  end
+
+  defp span_evidence(%Series{} = series, first, last), do: Series.span(series, first, last)
+  defp span_evidence(_, _, _), do: {:ok, nil}
 
   defp freshness(source, opts) do
     case Keyword.fetch(opts, :max_age_days) do
@@ -60,8 +133,14 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   def parameters(%__MODULE__{source: %Series{} = s, predicted: policy}, epoch),
     do: Series.sample(s, epoch, policy)
 
+  defp rotation_parameters(%__MODULE__{source: %Series{} = s, predicted: policy}, epoch),
+    do: Series.parameters(s, epoch, policy)
+
+  defp rotation_parameters(%__MODULE__{source: :nominal}, _), do: {:ok, @zero}
+  defp rotation_parameters(%__MODULE__{source: %Parameters{} = p}, _), do: {:ok, p}
+
   def rotation_at(%__MODULE__{} = timeline, epoch, frame) do
-    with {:ok, p, _} <- parameters(timeline, epoch),
+    with {:ok, p} <- rotation_parameters(timeline, epoch),
          {:ok, r} <- EarthOrientation.rotation(epoch, p, timeline.cip) do
       cond do
         frame == Frame.earth_inertial_j2000() -> {:ok, EarthOrientation.from_eme2000(r)}

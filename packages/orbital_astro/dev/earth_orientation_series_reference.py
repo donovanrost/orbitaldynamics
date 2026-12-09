@@ -41,3 +41,13 @@ position = erfa.c2tcio(q, era, w) @ [7000, -500, 1100]
 result = dict(ut1_utc_s=dut, xp_arcsec=xp, yp_arcsec=yp, dx_mas=dx, dy_mas=dy,
               position_km=position.tolist(), erfa=erfa.version.erfa_version)
 (directory / "reference.json").write_text(json.dumps(result, indent=2) + "\n")
+
+# The four-point midpoint weights on the uniform 2024 TAI grid are (-1, 9, 9, -1)/16.
+year = (directory / "observed_2024.txt").read_text().splitlines()
+for label, start, stop in [("DUT1 seconds", 58, 68), ("xp arcsec", 18, 27), ("yp arcsec", 37, 46)]:
+    values = [F(line[start:stop]) for line in year]
+    deviations = []
+    for a, b, c, d in zip(values, values[1:], values[2:], values[3:]):
+        cubic = (-a + 9*b + 9*c - d) / 16
+        deviations.append(abs(cubic - (b+c)/2))
+    print(label, "maximum midpoint cubic-linear difference", float(max(deviations)))

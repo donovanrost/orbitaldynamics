@@ -42,6 +42,28 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
     assert {:error, :unrepresentable_utc_leap_second} = Series.sample(s, gap)
   end
 
+  test "published leap midnights retain the leap offset after subtracting UT1 drift" do
+    series = series("leap")
+
+    for day <- [57753, 57754] do
+      assert {:ok, params, %{stencil: %{ut1: :node}}} = Series.sample(series, utc(day))
+      record = Enum.at(String.split(bytes("leap.txt"), "\n"), day - series.first_mjd)
+      {published, ""} = Float.parse(String.trim(binary_part(record, 58, 10)))
+      assert_in_delta params.supplied.ut1_utc_s, published, 4.0e-15
+    end
+
+    {:ok, before, _} = Series.sample(series, utc(57753))
+    {:ok, after_leap, _} = Series.sample(series, utc(57754))
+    offsets = elem(series.columns, 0)
+
+    continuous_drift =
+      elem(offsets, 57754 - series.first_mjd) - elem(offsets, 57753 - series.first_mjd)
+
+    assert_in_delta after_leap.supplied.ut1_utc_s - before.supplied.ut1_utc_s - continuous_drift,
+                    1.0,
+                    1.0e-14
+  end
+
   test "quality follows each quantity and selects the interpolation stencil" do
     s = series("historical")
     assert {:ok, _, %{status: %{celestial_pole: :predicted}}} = Series.sample(s, utc(44508))
@@ -60,6 +82,25 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
              Series.sample(series("absent"), utc(61460))
 
     assert p.dx_rad == 0
+  end
+
+  test "span evidence separates the historical predicted pole from the trailing forecast" do
+    assert {:ok, %{max_prediction_lead_days: +0.0, bracket_node_status_counts: counts}} =
+             Series.span(series("historical"), utc(44507.5), utc(44509))
+
+    assert counts.celestial_pole == %{predicted: 2, observed: 1}
+
+    assert {:ok, timeline} = Timeline.prepare(series("prediction"), utc(61377), utc(61379.5))
+
+    assert %{max_prediction_lead_days: 10.5, requested_utc_mjd: [61377.0, 61379.5]} =
+             Timeline.describe(timeline)
+  end
+
+  test "future Bulletin A samples disclose the pinned leap-table expiry" do
+    s = series("expiry")
+    assert s.provenance.beyond_leap_table_expiry
+    assert Timeline.describe(s).leap_table_sha256 == s.provenance.leap_table.sha256
+    assert {:ok, _, %{status: %{ut1: :predicted}}} = Series.sample(s, utc(s.first_mjd))
   end
 
   test "column coverage, snapshot age, content identity and malformed grids" do

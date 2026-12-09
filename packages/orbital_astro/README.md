@@ -15,7 +15,7 @@ Astrodynamics: environment and frame providers, force models, the propagator beh
 
 `EarthOrientation` implements the CIO-based GCRF to ITRF chain using IAU 2006 precession,
 IAU 2000A nutation adjusted for IAU 2006, observed celestial pole offsets, Earth rotation
-angle and polar motion. Supply EOP at the instant of the state. All six values are required.
+angle and polar motion. A fixed parameter set supplies all six values at the state epoch.
 `eci_j2000` denotes EME2000 and includes the fixed frame bias when transformed to ITRF.
 The provider-defined body-fixed frame retains its own rotation policy.
 
@@ -42,6 +42,27 @@ GCRF ↔ EME2000 bias pass `:frame_bias`. State epochs retain their input scale.
 TT drives precession and nutation. UT1 drives Earth rotation. Substituting TDB for TT
 introduces a periodic time difference of up to about 1.7 ms. Substituting TT for UT1 in
 recent decades introduces about 69 seconds, or roughly 32 km of equatorial rotation.
+
+Access and visibility on Earth use the CIO chain with zero EOP when no source is configured.
+For measured orientation, supply a local finals2000A snapshot with its SHA-256 identity.
+Bulletin A includes forecasts. Bulletin B carries final observations and derives LOD from
+the slope of UT1−TAI. Coverage ends at the last published sample for the selected bulletin.
+
+```elixir
+alias Orbital.Astro.EarthOrientation.{Series, Timeline}
+
+{:ok, series} = Series.from_file(path, %{"sha256" => sha256},
+  column_set: :bulletin_a, retrieved_on: retrieved_date)
+{:ok, timeline} = Timeline.prepare(series, first_epoch, last_epoch,
+  as_of: analysis_date, max_age_days: 7, predicted: :allow)
+{:ok, result} = FrameTransform.transform(state, Frame.itrf(), CentralBody.earth(), timeline)
+```
+
+Interpolation uses four daily nodes with matching status, or a linear bracket at an edge or
+status transition. Interpolating UT1−TAI keeps the time offset continuous across leap seconds.
+`predicted: :reject` requires observed values in all groups, including LOD. A missing celestial
+pole observation contributes zero offset and carries an absent status. The retrieval age check
+uses the supplied calendar dates. The pinned leap-table expiry is recorded separately.
 
 The default table interpolates nominal X, Y and s on a four-hour TT grid. In a 366-day
 comparison the observed maximum component error was 3.4e-15 rad across 1,468 epochs.

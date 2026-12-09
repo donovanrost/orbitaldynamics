@@ -104,7 +104,7 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
         s ->
           s = String.replace(s, ~r/^([+-]?)\./, "\\g{1}0.")
 
-          case Float.parse(s) do
+          case Regex.match?(~r/^[+-]?[0-9]+\.[0-9]+$/, s) && Float.parse(s) do
             {v, ""} -> {:cont, [v | acc]}
             _ -> {:halt, :invalid}
           end
