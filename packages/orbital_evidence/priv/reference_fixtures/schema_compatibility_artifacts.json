@@ -147,22 +147,22 @@
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "artifact_count": 159,
+      "artifact_count": 160,
       "error_count": 0,
       "fail_report_count": 0,
-      "file_count": 159,
+      "file_count": 160,
       "input_dir": "study_results",
       "model": "executable_artifact_contract_batch_validation",
       "model_limit_count": 3,
-      "pass_report_count": 159,
+      "pass_report_count": 160,
       "remediation_count": 0,
-      "report_count": 159,
+      "report_count": 160,
       "schema_contract": "schema_validation_batch_report.v1",
       "skipped_artifact_count": 0,
       "skipped_count": 0,
       "status": "pass",
       "status_counts": {
-        "pass": 159
+        "pass": 160
       },
       "validation_mode": "artifact_directory",
       "warning_count": 0
