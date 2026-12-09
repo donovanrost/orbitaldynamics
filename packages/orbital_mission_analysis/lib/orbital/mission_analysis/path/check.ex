@@ -39,7 +39,19 @@ defmodule Orbital.MissionAnalysis.Path.Check do
   @callback interval_proofs(cache :: map(), asset :: struct(), plan :: map(), mode :: term()) ::
               [{String.t(), String.t(), [map()]}]
 
-  @optional_callbacks interval_proof_applies?: 1, shared_result_key: 4, interval_proofs: 4
+  @doc "Optional continuous check of a generated transition phase, after its requested samples pass."
+  @callback phase_check(
+              session :: term(),
+              phase :: map(),
+              origin :: number(),
+              state_at :: function()
+            ) ::
+              {:continuous, String.t()} | :sampled | {:error, term()}
+
+  @optional_callbacks phase_check: 4,
+                      interval_proof_applies?: 1,
+                      shared_result_key: 4,
+                      interval_proofs: 4
 
   @doc "Calls the optional `interval_proof_applies?/1` of `module`; true when it has none."
   def interval_proof_applies?(module, mode) do

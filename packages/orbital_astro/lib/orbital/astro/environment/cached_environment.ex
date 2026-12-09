@@ -20,6 +20,30 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
   # Conservative bound for the four-day pinned campaign (ERA dominates at 7.293e-5 rad/s).
   def angular_speed_bound, do: 7.4e-5
 
+  @impl true
+  def sun_direction_rate_bound(%Dataset{} = dataset, {a, b}) do
+    if a <= b and a >= dataset.coverage["starts_at_s"] and b <= dataset.coverage["ends_at_s"] do
+      dataset.samples
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.filter(fn [p, q] -> p.seconds_since_j2000 <= b and q.seconds_since_j2000 >= a end)
+      |> Enum.reduce_while({:ok, 0.0}, fn [p, q], {:ok, bound} ->
+        # Normalizing a linear position gives angular speed at most |p'| / |p|.
+        # Every point on this chord is within its length of either endpoint.
+        alias Orbital.Foundation.Vector3, as: V
+        chord = V.norm(V.subtract(q.sun_position_km, p.sun_position_km))
+        radius = max(V.norm(p.sun_position_km), V.norm(q.sun_position_km)) - chord
+
+        if radius > 0,
+          do:
+            {:cont,
+             {:ok, max(bound, chord / ((q.seconds_since_j2000 - p.seconds_since_j2000) * radius))}},
+          else: {:halt, :unknown}
+      end)
+    else
+      :unknown
+    end
+  end
+
   @cache_key {__MODULE__, :epochs}
   @max_epochs 4096
 

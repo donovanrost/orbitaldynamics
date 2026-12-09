@@ -165,49 +165,140 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
     at = fn t, cache -> {:ok, Motion.at_epoch(plan, t).quaternion, cache} end
 
-    if Enum.any?(plan["phases"], &Map.has_key?(&1, "mode_name")) do
-      Enum.reduce_while(
-        Enum.filter(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"])),
-        {:ok, [], cache},
-        fn p, {:ok, rows, cache} ->
-          a = origin + p["starts_after_s"]
-          b = origin + p["ends_after_s"]
+    sampled =
+      if Enum.any?(plan["phases"], &Map.has_key?(&1, "mode_name")) do
+        Enum.reduce_while(
+          Enum.filter(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"])),
+          {:ok, [], cache},
+          fn p, {:ok, rows, cache} ->
+            a = origin + p["starts_after_s"]
+            b = origin + p["ends_after_s"]
 
-          case evaluate_path(
-                 asset,
-                 a,
-                 b,
-                 [a, b],
-                 scope,
-                 Map.get(p, "mode_name", mode),
-                 at,
-                 state_at,
-                 cache
-               ) do
-            {:ok, e, cache} -> {:cont, {:ok, rows ++ [e], cache}}
-            other -> {:halt, other}
+            case evaluate_path(
+                   asset,
+                   a,
+                   b,
+                   [a, b],
+                   scope,
+                   Map.get(p, "mode_name", mode),
+                   at,
+                   state_at,
+                   cache
+                 ) do
+              {:ok, e, cache} -> {:cont, {:ok, rows ++ [e], cache}}
+              other -> {:halt, other}
+            end
           end
-        end
-      )
-      |> case do
-        {:ok, rows, cache} ->
-          {:ok, %{"status" => "supported", "saved_motion_sections" => rows}, cache}
+        )
+        |> case do
+          {:ok, rows, cache} ->
+            {:ok, %{"status" => "supported", "saved_motion_sections" => rows}, cache}
 
-        other ->
-          other
+          other ->
+            other
+        end
+      else
+        evaluate_path(
+          asset,
+          origin,
+          plan["destination_epoch_s"],
+          boundaries,
+          scope,
+          mode,
+          at,
+          state_at,
+          cache
+        )
       end
-    else
-      evaluate_path(
-        asset,
-        origin,
-        plan["destination_epoch_s"],
-        boundaries,
-        scope,
-        mode,
-        at,
-        state_at,
-        cache
+
+    case sampled do
+      {:ok, evidence, %{path: runtime} = cache} when not is_nil(runtime) ->
+        certify_transition(asset, plan, state_at, evidence, cache)
+
+      other ->
+        other
+    end
+  end
+
+  defp certify_transition(asset, plan, state_at, evidence, cache) do
+    rules =
+      Enum.filter(
+        cache.path.policy.assets[asset.id].rules,
+        &function_exported?(&1.module, :phase_check, 4)
       )
+
+    phases = Enum.filter(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"]))
+    checks = for phase <- phases, rule <- rules, do: {phase, rule}
+
+    {rows, cache} =
+      Enum.map_reduce(checks, cache, fn {phase, rule}, cache ->
+        {result, cache} =
+          phase_result(asset, plan["source_epoch_s"], phase, rule, state_at, cache)
+
+        {coverage, status} =
+          case result do
+            {:continuous, status} -> {"continuous_fixed_axis_phase", status}
+            :sampled -> {"sampled", "supported"}
+          end
+
+        {%{
+           "phase" => phase["kind"],
+           "starts_after_s" => phase["starts_after_s"],
+           "ends_after_s" => phase["ends_after_s"],
+           "rule_id" => rule.id,
+           "coverage" => coverage,
+           "status" => status
+         }, cache}
+      end)
+
+    if rows == [] do
+      {:ok, evidence, cache}
+    else
+      evidence =
+        evidence
+        |> Map.put("angular_phase_checks", rows)
+        |> Map.put(
+          "limits",
+          "Continuous angular coverage where indicated. Other path checks use the requested samples."
+        )
+
+      if Enum.any?(rows, &(&1["status"] == "violated")),
+        do:
+          {:infeasible, :path_constraint_violated, Map.put(evidence, "status", "violated"), cache},
+        else: {:ok, evidence, cache}
+    end
+  catch
+    {:path_evaluation_failed, reason, failed_cache} -> {:error, reason, failed_cache}
+  end
+
+  defp phase_result(asset, origin, phase, rule, state_at, cache) do
+    runtime = cache.path
+    key = {:phase, rule.id, origin, phase}
+
+    case cached(runtime, asset.id, key) do
+      {:ok, result} ->
+        {result, cache}
+
+      :error ->
+        if runtime.evaluations >= runtime.policy.max_evaluations,
+          do: throw({:path_evaluation_failed, :path_evaluation_budget_exhausted, cache})
+
+        Orbital.MissionAnalysis.Budget.charge!("path")
+        captured = runtime.sessions[{asset.id, rule.id}]
+
+        case captured.module.phase_check(captured.session, phase, origin, &state_at.(asset, &1)) do
+          {:error, reason} ->
+            throw({:path_evaluation_failed, reason, cache})
+
+          result ->
+            runtime = %{
+              runtime
+              | values: put_cached(runtime, asset.id, key, result),
+                evaluations: runtime.evaluations + 1
+            }
+
+            {result, %{cache | path: runtime}}
+        end
     end
   end
 

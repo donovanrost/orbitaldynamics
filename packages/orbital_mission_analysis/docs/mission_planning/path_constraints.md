@@ -200,3 +200,20 @@ suites were not rerun.
 The [frozen numerical baseline](verification_baseline.md) adds separately scoped
 independent attitude/beam comparisons and frozen internal planner scenarios.
 Its finite cases do not promote these results to continuous or flight validation.
+
+## Angular coverage between transition samples
+
+After the sample grids pass, each constructed transition phase is checked
+against inertial angular rules over its full swept angle. The extrema include
+any alignment or closest approach inside acceleration, cruise, braking and
+tracking ramps. Saved phases use their original motion clocks. The same check
+runs when interval screening is enabled.
+
+For a Sun rule, the provider can bound its direction's angular speed over the
+phase. The planner expands the angle extrema against the midpoint Sun by that
+rate times half the phase duration. It records continuous support or violation
+only when the bound decides the outcome. Fixed Sun has zero drift. The tabular
+provider bounds angular speed using the length and minimum guaranteed radius
+of each intersected position chord. An inconclusive bound retains sampled
+coverage. Inspect `angular_phase_checks` for the rule, interval, status and
+coverage. Limb and activity checks retain their sampled coverage.

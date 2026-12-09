@@ -47,7 +47,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
       "transition phases construct an ideal bounded motion. No actuator or achieved-attitude validation. " <>
       if(is_map(get_in(report, ["attitude_planning", "path_constraints"])),
         do:
-          "Declared path rules gate all tested cadences; unspecified constraints and continuous feasibility remain unassessed.\n\n",
+          "Declared path rules gate all tested cadences. Angular phase evidence identifies continuously checked transition intervals.\n\n",
         else:
           "Intermediate transitions are not screened for Sun/keep-out, unintended ground illumination or communications constraints.\n\n"
       ) <>
@@ -185,6 +185,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
                   else
                     "step #{l["sample_step_s"]} s: #{l["status"]} #{Map.get(l, "reason", "")}"
                   end
+                end)
+
+              issues =
+                Enum.reduce(Map.get(e, "angular_phase_checks", []), issues, fn check, text ->
+                  if check["status"] == "violated",
+                    do:
+                      text <>
+                        " #{check["rule_id"]} violated during #{check["phase"]} (#{check["starts_after_s"]}–#{check["ends_after_s"]} s after transition start)",
+                    else: text
                 end)
 
               [

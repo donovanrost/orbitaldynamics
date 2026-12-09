@@ -199,6 +199,62 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
     )
   end
 
+  test "interior angular exclusion vetoes a sampled-supported slew in either screening mode" do
+    alias Orbital.MissionAnalysis.Path.Checks.Angular
+    p = policy("pass", [100])
+    direction = Quaternion.rotate(Quaternion.increment({0, 0, 23}), {1, 0, 0})
+
+    rule = %{
+      module: Angular,
+      id: "guard",
+      configuration: %{
+        "body_axis" => [1, 0, 0],
+        "minimum_angle_deg" => 1,
+        "maximum_angle_deg" => 180,
+        "reference" => %{"kind" => "inertial", "direction" => Tuple.to_list(direction)}
+      }
+    }
+
+    p = put_in(p.assets["a"].rules, [rule])
+
+    s = %{
+      "epoch_s" => 0,
+      "quaternion_wxyz" => [1, 0, 0, 0],
+      "angular_velocity_inertial_deg_s" => [0, 0, 0]
+    }
+
+    d = %{
+      s
+      | "epoch_s" => 16,
+        "quaternion_wxyz" => Tuple.to_list(Quaternion.increment({0, 0, 90}))
+    }
+
+    {:ok, path} =
+      Motion.transition(s, d, %{max_rate_deg_s: 10, max_accel_deg_s2: 10, settling_s: 0})
+
+    clipped =
+      Motion.SavedMotion.clip(%{
+        "starts_at_s" => 8,
+        "ends_at_s" => 11,
+        "source_plan" => path,
+        "mode" => "on"
+      })
+
+    for path <- [path, clipped],
+        cache <- [runtime(p), Map.put(runtime(p), :limb_intervals, %{})] do
+      assert {:infeasible, :path_constraint_violated, row, _} =
+               Runner.transition(asset(), path, "test", fn _, t -> {:ok, state(t)} end, cache)
+
+      assert Enum.any?(
+               row["angular_phase_checks"],
+               &(&1["status"] == "violated" and &1["coverage"] == "continuous_fixed_axis_phase")
+             )
+    end
+
+    assert {:ok, result} = run(p, [request("r", angle: 90)])
+    assert result["activities"] == []
+  end
+
   test "coarse support and fine violation are both retained and any observed violation vetoes the path" do
     p = policy("dip")
 

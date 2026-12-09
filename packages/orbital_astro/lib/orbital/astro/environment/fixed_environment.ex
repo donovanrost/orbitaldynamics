@@ -89,6 +89,12 @@ defmodule Orbital.Astro.Environment.FixedEnvironment do
   end
 
   @impl true
+  def sun_direction_rate_bound(config, {a, b})
+      when a >= config.starts_at_s and b <= config.ends_at_s and a <= b, do: {:ok, 0.0}
+
+  def sun_direction_rate_bound(_, _), do: :unknown
+
+  @impl true
   def describe(config) do
     %{
       "model" => "fixed_sun_constant_body_rotation",

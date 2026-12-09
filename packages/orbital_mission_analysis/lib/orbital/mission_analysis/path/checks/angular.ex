@@ -106,6 +106,52 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
     end
   end
 
+  @doc "Assess the full fixed-axis phase, or retain sampled coverage when no bound decides the rule."
+  @impl true
+  def phase_check(session, phase, origin, state_at) do
+    a = origin + phase["starts_after_s"]
+    b = origin + phase["ends_after_s"]
+
+    with {:ok, ref, drift} <- phase_reference(session, a, b, state_at),
+         {low, high} <-
+           Orbital.MissionAnalysis.Motion.Cone.extrema(phase, origin, session.axis, ref) do
+      # All angles are between 0 and 180. Only the frozen-reference extrema
+      # have known attaining witnesses, hence opposite signs for violation tests.
+      cond do
+        max(0.0, low - drift) >= session.low and min(180.0, high + drift) <= session.high ->
+          {:continuous, "supported"}
+
+        low + drift < session.low or high - drift > session.high ->
+          {:continuous, "violated"}
+
+        true ->
+          :sampled
+      end
+    else
+      :unknown -> :sampled
+      {:error, _} = error -> error
+    end
+  end
+
+  defp phase_reference(%{kind: "inertial", direction: ref}, _, _, _), do: {:ok, ref, 0.0}
+
+  defp phase_reference(%{kind: "sun", scene: scene}, a, b, state_at) do
+    provider = scene.environment_provider
+
+    if function_exported?(provider, :sun_direction_rate_bound, 2) do
+      with {:ok, rate} when is_number(rate) and rate >= 0 <-
+             provider.sun_direction_rate_bound(scene.environment_config, {a, b}),
+           {:ok, state} <- state_at.(a + (b - a) / 2),
+           {:ok, env} <- SphericalScene.environment_at(scene, state) do
+        {:ok, env.sun_direction, SphericalScene.degrees(rate * (b - a) / 2)}
+      end
+    else
+      :unknown
+    end
+  end
+
+  defp phase_reference(_, _, _, _), do: :unknown
+
   # The Sun reference depends only on the epoch (for a deterministic environment
   # provider) once the spacecraft domain is validated, so equal keys share results.
   @impl true

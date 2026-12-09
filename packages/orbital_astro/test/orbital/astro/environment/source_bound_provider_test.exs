@@ -61,6 +61,27 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
     assert Enum.all?(provenance["source_products"], &is_binary(&1["response_sha256"]))
   end
 
+  test "Sun rate bound covers adjacent normalized position chords and rejects uncovered intervals" do
+    alias Orbital.Astro.Environment.CachedEnvironment
+    alias Orbital.Foundation.Vector3, as: V
+    {:ok, dataset} = Provider.load(Provider.checked_in_options())
+    assert :unknown = CachedEnvironment.sun_direction_rate_bound(dataset, {0, 1})
+
+    {:ok, bound} =
+      CachedEnvironment.sun_direction_rate_bound(dataset, {@coverage_start_s, @coverage_end_s})
+
+    samples =
+      for i <- 0..60 do
+        t = @coverage_start_s + (@coverage_end_s - @coverage_start_s) * i / 60
+        {:ok, sample} = Provider.fetch(:sun_direction, dataset: dataset, seconds_since_j2000: t)
+        {t, List.to_tuple(sample["sun_direction"])}
+      end
+
+    for [{a, p}, {b, q}] <- Enum.chunk_every(samples, 2, 1, :discard) do
+      assert :math.atan2(V.norm(V.cross(p, q)), V.dot(p, q)) <= bound * (b - a)
+    end
+  end
+
   test "interpolates both products only within the declared adjacent bracket" do
     assert {:ok, dataset} = Provider.load(Provider.checked_in_options())
     assert {:ok, capability} = Provider.configured_capability(dataset: dataset)
