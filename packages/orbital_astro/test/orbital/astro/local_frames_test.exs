@@ -94,7 +94,7 @@ defmodule Orbital.Astro.LocalFramesTest do
   test "ERFA 2.0.1 hd2ae and geometric range and angle rates" do
     deg = 180 / :math.pi()
     origin = {6021, 0, 1870}
-    cases = File.read!("../orbital_fixtures/standard_suites/erfa/cases.json") |> JSON.decode!()
+    cases = File.read!("standard_suites/erfa/cases.json") |> JSON.decode!()
     %{"inputs" => [ha, dec, lat], "checks" => [az, el]} = cases["hd2ae"]
     site = Topocentric.prepare(origin, lat * deg, 0)
     ray = {:math.cos(dec) * :math.cos(ha), -:math.cos(dec) * :math.sin(ha), :math.sin(dec)}

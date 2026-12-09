@@ -1,7 +1,7 @@
 defmodule Orbital.Evidence.StandardSuite do
   @moduledoc "Read and verify the exact fixture bytes used by the offline evidence runners."
   alias Orbital.Artifact.{Dataset, Encoding}
-  @root Path.expand("../../../../orbital_fixtures/standard_suites", __DIR__)
+  @root Path.expand("../../../standard_suites", __DIR__)
 
   def load!(id) when id in ~w(erfa frames cara vallado), do: read!(Path.join(@root, id))
 

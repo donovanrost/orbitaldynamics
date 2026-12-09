@@ -145,7 +145,7 @@ defmodule Orbital.Astro.EarthOrientationTest do
       FrameTransform.transform(g, Frame.earth_inertial_j2000(), body, :frame_bias)
 
     # Independent ERFA bp06 first row dotted with a non-axis-aligned vector.
-    cases = File.read!("../orbital_fixtures/standard_suites/erfa/cases.json") |> JSON.decode!()
+    cases = File.read!("standard_suites/erfa/cases.json") |> JSON.decode!()
     [xx, xy, xz | _] = Enum.map(cases["bp06"]["checks"], & &1["expected"])
     assert_in_delta elem(j.position_km, 0), xx * 7000 + xy * -200 + xz * 300, 1.0e-12
 

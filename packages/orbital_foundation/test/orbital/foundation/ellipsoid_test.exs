@@ -24,7 +24,7 @@ defmodule Orbital.Foundation.EllipsoidTest do
   end
 
   test "ERFA t_erfa_c published WGS84 and general ellipsoid cases" do
-    cases = File.read!("../orbital_fixtures/standard_suites/erfa/cases.json") |> JSON.decode!()
+    cases = File.read!("standard_suites/erfa/cases.json") |> JSON.decode!()
 
     for {direct, inverse} <- [{"gd2gc", "gc2gd"}, {"gd2gce", "gc2gde"}] do
       {shape, [lon, lat, height]} = shape(cases[direct]["inputs"])

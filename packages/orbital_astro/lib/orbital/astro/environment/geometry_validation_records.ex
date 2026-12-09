@@ -1,5 +1,5 @@
 defmodule Orbital.Astro.Environment.GeometryValidationRecords do
-  @moduledoc "Bounded model claims for the physical terrestrial-frame and station comparisons."
+  @moduledoc "Bounded validation claims for Earth frames, station geometry and time scales."
   @behaviour Orbital.Assurance.ModelValidation.Provider
   @impl true
   def records do
@@ -16,7 +16,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           "Isolated ERFA CIO routines, a PyERFA transformed state and the Orekit frame-only comparison with the same inertial states"
         ],
         "known_limits" => [
-          "One EOP interval; the velocity transform omits polar-motion and precession-nutation matrix rates."
+          "ERFA routine checks cover fixed epochs. The Orekit comparison covers one EOP interval; the velocity transform omits polar-motion and precession-nutation matrix rates."
         ]
       },
       %{
