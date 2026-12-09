@@ -2,7 +2,8 @@ defmodule Orbital.MissionReference.BaselineCheck do
   @moduledoc """
   Offline, content-bound comparison of one reference orbit with Orekit 13.1.7.
 
-  Evidence covers one matched-input J2 trajectory and sampled spherical geometry.
+  Evidence covers one matched-input J2 trajectory and sampled spherical geometry
+  driven by the frozen scalar Earth rotation and Sun vectors in the verified bundle.
   This experimental check is separate from the external-truth registry; it does
   not change any propagator's validation level or validate illumination service.
   """
@@ -22,6 +23,23 @@ defmodule Orbital.MissionReference.BaselineCheck do
     "off_nadir_deg" => 0.0001
   }
 
+  defmodule FrozenEnvironment do
+    @moduledoc false
+
+    def at(epoch, config) do
+      case Map.fetch(config.samples, epoch.seconds_since_j2000 - config.start) do
+        {:ok, {angle, sun}} ->
+          {:ok,
+           %{epoch: epoch, frame: config.frame, rotation_angle_rad: angle, sun_direction: sun}}
+
+        :error ->
+          {:error, :missing_frozen_environment_sample}
+      end
+    end
+
+    def describe(config), do: config.identity
+  end
+
   def bundle_path,
     do: Application.app_dir(:orbital_mission_reference, "priv/validation/mission_analysis_orekit")
 
@@ -35,23 +53,25 @@ defmodule Orbital.MissionReference.BaselineCheck do
       [asset] = p.assets
       [request] = p.requests
 
-      environment =
-        p.context.environment_provider.describe(p.context.environment_config)
-        |> Orbital.Artifact.JsonSafety.normalize_input!("baseline environment")
-        |> Map.update!("content_verification", &Map.delete(&1, "path"))
+      samples = read_environment!(Path.join(directory, "environment.csv"))
 
-      unless inputs["environment"] == environment and
-               inputs["orbit_estimates"] == p.metadata["orbit_estimates"],
-             do:
-               raise(
-                 ArgumentError,
-                 "baseline environment/orbit design no longer matches pinned inputs"
-               )
+      frozen = %{
+        samples: samples,
+        start: config["epoch_s"],
+        frame: p.context.frame,
+        identity:
+          Map.put(inputs["environment"], "frozen_samples_sha256", identity["environment.csv"])
+      }
+
+      context = %{p.context | environment_provider: FrozenEnvironment, environment_config: frozen}
+
+      unless inputs["orbit_estimates"] == p.metadata["orbit_estimates"],
+        do: raise(ArgumentError, "baseline orbit design no longer matches pinned inputs")
 
       rows = read_rows!(Path.join(directory, "reference-output.csv"))
       states = asset.trajectory.states
 
-      unless length(rows) == length(states),
+      unless length(rows) == length(states) and map_size(samples) == length(states),
         do: raise(ArgumentError, "baseline sample count mismatch")
 
       errors =
@@ -62,7 +82,7 @@ defmodule Orbital.MissionReference.BaselineCheck do
           unless state.epoch.seconds_since_j2000 - config["epoch_s"] == t,
             do: raise(ArgumentError, "baseline sample epoch mismatch")
 
-          {:ok, scene} = SphericalScene.at(p.context, state, request.subject)
+          {:ok, scene} = SphericalScene.at(context, state, request.subject)
 
           %{
             "position_m" =>
@@ -109,6 +129,9 @@ defmodule Orbital.MissionReference.BaselineCheck do
          "verified_file_sha256" => identity,
          "baseline_configuration" => config,
          "comparison_policy" => %{
+           "earth_orientation" =>
+             "frozen scalar Earth rotation; validates spherical geometry, not Earth orientation",
+           "environment_csv_sha256" => identity["environment.csv"],
            "production_integrator" => "RK4, 10 s maximum step",
            "reference_integrator" =>
              "Dormand-Prince 8(5,3), adaptive 0.001..30 s, Cartesian state",
@@ -158,6 +181,16 @@ defmodule Orbital.MissionReference.BaselineCheck do
   end
 
   defp sha(bytes), do: :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
+
+  defp read_environment!(path) do
+    ["elapsed_s,rotation_angle_rad,sun_x,sun_y,sun_z" | rows] =
+      path |> File.read!() |> String.split("\n", trim: true)
+
+    Map.new(rows, fn row ->
+      [elapsed, angle, x, y, z] = row |> String.split(",") |> Enum.map(&String.to_float/1)
+      {elapsed, {angle, {x, y, z}}}
+    end)
+  end
 
   defp read_rows!(path) do
     [header | rows] = path |> File.read!() |> String.split("\n", trim: true)
