@@ -93,8 +93,69 @@ defmodule Orbital.Evidence.TrajectoryComparisonTest do
 
     assert {:error, _} =
              Catalog.validate(
-               put_in(r, ["cases", Access.at(0), "quantities", "position_norm", "margin"], 999)
+               put_in(r, ["cases", Access.at(0), "quantities", "position_norm", "max_ratio"], 999)
              )
+  end
+
+  test "a growing bound separates the limiting ratio from the raw peak" do
+    reference = %{coordinates: @coordinates, rows: [{0, 0, 0}, {10, 0, 0}]}
+    observed = %{reference | rows: [{0, 2, 0}, {10, 5, 0}]}
+
+    policy = %{
+      "kind" => "linear_in_elapsed_time",
+      "origin_s" => 0,
+      "rationale" => "Short elapsed-time budget",
+      "limits" => %{
+        "range" => %{"floor" => 1, "rate" => 1, "unit" => "m", "rate_unit" => "m/s"},
+        "elevation" => %{"floor" => 0, "rate" => 0, "unit" => "deg", "rate_unit" => "deg/s"}
+      }
+    }
+
+    run = fn p -> C.compare("station", reference, observed, %{}, p, version: 2) end
+
+    assert {:ok, %{"status" => "fail", "quantities" => %{"range" => q, "elevation" => e}}} =
+             run.(policy)
+
+    assert %{
+             "worst_epoch_s" => 10,
+             "max" => 5,
+             "limiting_epoch_s" => 0,
+             "limiting_residual" => 2,
+             "limiting_bound" => 1,
+             "max_ratio" => 2.0
+           } = q
+
+    assert e["status"] == "pass"
+    assert e["max_ratio"] == 0
+
+    assert {:ok, %{"quantities" => %{"range" => %{"status" => "fail", "max_ratio" => nil}}}} =
+             run.(put_in(policy, ["limits", "range", "floor"], 0))
+
+    for field <- ~w(floor rate) do
+      assert {:error, :invalid_policy} = run.(put_in(policy, ["limits", "range", field], -1))
+    end
+
+    for field <- ~w(unit rate_unit) do
+      assert {:error, :invalid_policy} =
+               run.(update_in(policy, ["limits", "range"], &Map.delete(&1, field)))
+    end
+
+    assert {:error, :before_policy_origin} = run.(Map.put(policy, "origin_s", 1))
+  end
+
+  test "the two-hour combined budget covers the growing propagation and constant orientation budgets" do
+    for step <- [10, 5] do
+      {:ok, %{"cases" => [prop, frame, combined, _]}} = ItrfMissionBaseline.verify(step_s: step)
+
+      for q <- ~w(position_norm velocity_norm) do
+        limit = prop["policy"]["limits"][q]
+        assert prop["quantities"][q]["count"] == 25
+        assert prop["quantities"][q]["max_ratio"] <= 1
+
+        assert combined["policy"]["limits"][q]["bound"] >=
+                 limit["floor"] + 7200 * limit["rate"] + frame["policy"]["limits"][q]["bound"]
+      end
+    end
   end
 
   test "the matched envelope comparison emits its policy and run parameters for every case" do

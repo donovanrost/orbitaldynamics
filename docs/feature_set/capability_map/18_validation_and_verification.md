@@ -1200,3 +1200,5 @@ Status: **partial**.
   additional continuous combinations/providers/models, continuous benchmark
   trend tracking, and backend acceptance criteria.
 - **Out of scope** — flight certification.
+
+The [model validation index](../../model_validation_report.md) links each registered numerical claim to measured external comparisons and curated fixture checks.

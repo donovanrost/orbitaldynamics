@@ -6,6 +6,7 @@ defmodule Orbital.Evidence.TrajectoryComparison do
   in metres and metres per second. Station rows are `{seconds, range_m, elevation_deg}`.
   The caller identifies the executed model and the independent reference.
   """
+  alias Orbital.Evidence.TrajectoryComparison.ElapsedPolicy
   alias Orbital.Astro.LocalOrbitalFrame
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Vector3}
 
@@ -47,24 +48,36 @@ defmodule Orbital.Evidence.TrajectoryComparison do
     ric = Keyword.get(opts, :ric, false)
     c = reference.coordinates
 
+    version = Keyword.get(opts, :version, 1)
+
     with :ok <- validate_coordinates(c, observed.coordinates),
-         :ok <- validate_policy(policy),
+         :ok <- validate_policy(policy, version),
+         :ok <- ElapsedPolicy.validate_origin(policy, reference.rows),
          :ok <- validate_ric(ric, c),
-         {:ok, acc} <- pairs(reference.rows, observed.rows, nil, %{}, ric && c["frame"]) do
+         {:ok, acc} <-
+           pairs(
+             reference.rows,
+             observed.rows,
+             nil,
+             %{},
+             ric && c["frame"],
+             growing_limits(policy)
+           ) do
       summary =
-        Map.new(acc, fn {key, {n, peak, epoch, squares}} ->
+        Map.new(acc, fn {key, {n, peak, epoch, squares, limiting}} ->
           limit = get_in(policy, ["limits", key, "bound"])
 
-          {key,
-           %{
-             "unit" => @units[key],
-             "count" => n,
-             "max" => peak,
-             "worst_epoch_s" => epoch,
-             "rms" => :math.sqrt(squares / n),
-             "margin" => limit && peak / limit,
-             "status" => status(peak, limit)
-           }}
+          raw = %{
+            "unit" => @units[key],
+            "count" => n,
+            "max" => peak,
+            "worst_epoch_s" => epoch,
+            "rms" => :math.sqrt(squares / n),
+            "margin" => limit && peak / limit,
+            "status" => status(peak, limit)
+          }
+
+          {key, if(version == 2, do: ElapsedPolicy.summary(raw, limiting, limit), else: raw)}
         end)
 
       if valid_quantities?(summary, policy) do
@@ -106,6 +119,17 @@ defmodule Orbital.Evidence.TrajectoryComparison do
   defp validate_ric(true, %{"frame" => f}) when f in ["EME2000", "GCRF"], do: :ok
   defp validate_ric(_, _), do: {:error, :unsupported_ric_frame}
 
+  defp validate_policy(p, 1), do: validate_policy(p)
+
+  defp validate_policy(%{"kind" => "linear_in_elapsed_time"} = p, 2),
+    do: ElapsedPolicy.validate(p)
+
+  defp validate_policy(p, 2), do: validate_policy(p)
+  defp validate_policy(_, _), do: {:error, :invalid_version}
+
+  defp growing_limits(%{"kind" => "linear_in_elapsed_time"} = p), do: p
+  defp growing_limits(_), do: nil
+
   def validate_policy(%{"kind" => "constant", "rationale" => reason, "limits" => limits})
       when is_binary(reason) and byte_size(reason) > 0 and is_map(limits) and map_size(limits) > 0 do
     if Enum.all?(limits, fn
@@ -137,10 +161,10 @@ defmodule Orbital.Evidence.TrajectoryComparison do
     end
   end
 
-  defp pairs([], [], nil, _, _), do: {:error, :empty_series}
-  defp pairs([], [], _, acc, _), do: {:ok, acc}
+  defp pairs([], [], nil, _, _, _), do: {:error, :empty_series}
+  defp pairs([], [], _, acc, _, _), do: {:ok, acc}
 
-  defp pairs([{t, r, v} | refs], [{s, p, w} | obs], prev, acc, ric) do
+  defp pairs([{t, r, v} | refs], [{s, p, w} | obs], prev, acc, ric, policy) do
     cond do
       not is_number(t) or t != s ->
         {:error, {:epoch_mismatch, t, s}}
@@ -152,17 +176,27 @@ defmodule Orbital.Evidence.TrajectoryComparison do
         with {:ok, values} <- residuals(r, v, p, w, ric) do
           updated =
             Enum.reduce(values, acc, fn {key, n}, sums ->
-              Map.update(sums, key, {1, n, t, n * n}, fn {count, m, at, sq} ->
-                {count + 1, max(m, n), if(n > m, do: t, else: at), sq + n * n}
-              end)
+              limiting = policy && ElapsedPolicy.sample(policy, key, t, n)
+
+              next =
+                case sums do
+                  %{^key => {count, m, at, sq, prior}} ->
+                    {count + 1, max(m, n), if(n > m, do: t, else: at), sq + n * n,
+                     ElapsedPolicy.worse(prior, limiting)}
+
+                  _ ->
+                    {1, n, t, n * n, limiting}
+                end
+
+              Map.put(sums, key, next)
             end)
 
-          pairs(refs, obs, t, updated, ric)
+          pairs(refs, obs, t, updated, ric, policy)
         end
     end
   end
 
-  defp pairs(_, _, _, _, _), do: {:error, :sample_mismatch}
+  defp pairs(_, _, _, _, _, _), do: {:error, :sample_mismatch}
 
   defp residuals(r, v, p, w, false)
        when is_number(r) and is_number(v) and is_number(p) and is_number(w),
@@ -218,7 +252,7 @@ defmodule Orbital.Evidence.TrajectoryComparison do
   def overall(records),
     do: if(Enum.any?(records, &(&1["status"] == "fail")), do: "fail", else: "pass")
 
-  def bundle_report(bundle, tool, cases) do
+  def bundle_report(bundle, tool, cases, version \\ 1) do
     sha = fn bytes -> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower) end
 
     identity = %{
@@ -228,13 +262,13 @@ defmodule Orbital.Evidence.TrajectoryComparison do
     }
 
     files = Map.new(bundle.source_manifest_entries, &{&1.path, &1.sha256})
-    report(identity, Map.put(tool, "source_files", files), cases)
+    report(identity, Map.put(tool, "source_files", files), cases, version)
   end
 
-  def report(bundle, tool, cases),
+  def report(bundle, tool, cases, version \\ 1),
     do: %{
-      "schema_version" => 1,
-      "schema_contract" => "reference_trajectory_comparison.v1",
+      "schema_version" => version,
+      "schema_contract" => "reference_trajectory_comparison.v#{version}",
       "bundle" => bundle,
       "reference_tool" => tool,
       "cases" => cases,

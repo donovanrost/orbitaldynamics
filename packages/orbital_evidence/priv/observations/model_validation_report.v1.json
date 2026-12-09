@@ -1,0 +1,8 @@
+{
+  "contract": "model_validation_report.v1",
+  "observations": {
+    "status": "status",
+    "model_count": {"map_size": ["$.models"]},
+    "source_count": {"map_size": ["$.sources"]}
+  }
+}

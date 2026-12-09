@@ -1,0 +1,25 @@
+# Model validation evidence
+
+Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_results/model_validation_report.json) contains each model’s declared regime and the source cases, policies and residuals.
+
+| Model | Declared level | Evidence | External cases | Curated checks |
+|---|---|---|---:|---:|
+| `environment.earth_rotation.cio` | analysis | pass | 3 | 0 |
+| `event.access_windows` | analysis | pass | 1 | 6 |
+| `event.access_windows.bracketed_bisection` | analysis | no_evidence | 0 | 0 |
+| `event.eclipses` | analysis | pass | 1 | 7 |
+| `event.ground_track_crossings` | analysis | pass | 0 | 4 |
+| `event.target_visibility` | analysis | pass | 0 | 7 |
+| `force_model.atmospheric_drag` | educational | pass | 0 | 11 |
+| `geometry.wgs84_station` | analysis | pass | 1 | 0 |
+| `orbit_data.ccsds_oem_kvn` | artifact_contract | no_evidence | 0 | 0 |
+| `orbit_data.ccsds_opm_kvn` | artifact_contract | no_evidence | 0 | 0 |
+| `orbit_data.simple_json` | artifact_contract | no_evidence | 0 | 0 |
+| `orbit_data.tle_metadata` | artifact_contract | no_evidence | 0 | 0 |
+| `propagator.j2` | educational | pass | 3 | 4 |
+| `propagator.j2_drag` | educational | pass | 9 | 13 |
+| `propagator.two_body` | educational | pass | 0 | 4 |
+| `propagator.two_body_drag` | educational | pass | 0 | 10 |
+| `propagator.two_body_nx` | educational | no_evidence | 0 | 0 |
+
+Each comparison covers only its declared configuration and sampled regime. Coverage of the model's declared regime requires human review. Numerical agreement is not certification.

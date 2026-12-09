@@ -118,13 +118,26 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
     station_ref = Enum.map(rows, &{&1["elapsed_s"], &1["range_m"], &1["elevation_deg"]})
 
     propagation =
-      Comparison.policy(
-        "Matched J2 over two hours. Halving the 10 s step reduced peak errors from 15.6 to 0.94 mm and from 18.5 to 1.12 micrometres/s.",
-        %{
-          "position_norm" => 0.05,
-          "velocity_norm" => 0.00005
+      %{
+        "kind" => "linear_in_elapsed_time",
+        "origin_s" => 0,
+        "rationale" =>
+          "For this near-circular orbit the RK4 oscillator phase lag per step is approximately (n h)^5/120. Accumulating over t/h steps gives a position scale a (n h)^5 t/(120 h), about 0.9 micrometres per second at h=10 s; multiplying by n gives the velocity scale. A rounded engineering allowance of 5 micrometres/s and 5 nanometres/s² covers orbital coupling, with initial numerical floors of 1 micrometre and 1 nanometre/s. Against Orekit DP853 at all 25 epochs, 10 s and 5 s steps give peak errors of 15.62 and 0.94 mm, and 18.54 and 1.12 micrometres/s. Applies only to the tabulated two hours; no longer-horizon drift bound is implied.",
+        "limits" => %{
+          "position_norm" => %{
+            "unit" => "m",
+            "floor" => 1.0e-6,
+            "rate" => 5.0e-6,
+            "rate_unit" => "m/s"
+          },
+          "velocity_norm" => %{
+            "unit" => "m/s",
+            "floor" => 1.0e-9,
+            "rate" => 5.0e-9,
+            "rate_unit" => "m/s/s"
+          }
         }
-      )
+      }
 
     orientation =
       Comparison.policy(
@@ -136,10 +149,13 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
       )
 
     combined =
-      Comparison.policy("Sum of propagation and orientation budgets.", %{
-        "position_norm" => 0.052,
-        "velocity_norm" => 0.00015
-      })
+      Comparison.policy(
+        "Rounded envelope covering the propagation budget at 7200 s plus the independent orientation budget.",
+        %{
+          "position_norm" => 0.052,
+          "velocity_norm" => 0.00015
+        }
+      )
 
     geometry =
       Comparison.policy("Combined position budget projected onto the station line of sight.", %{
@@ -153,7 +169,11 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
     compare = fn id, frame, reference, observed, policy, ric, identity ->
       c = Comparison.coordinates(frame, "UTC", utc)
       series = fn rows -> %{coordinates: c, rows: rows} end
-      Comparison.compare(id, series.(reference), series.(observed), identity, policy, ric: ric)
+
+      Comparison.compare(id, series.(reference), series.(observed), identity, policy,
+        ric: ric,
+        version: 2
+      )
     end
 
     with {:ok, a} <-
@@ -188,7 +208,12 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
              Map.put(run, "ellipsoid", "WGS-84")
            ) do
       report =
-        Comparison.bundle_report(b, %{"name" => "Orekit", "version" => "13.1.7"}, [a, b1, c, d])
+        Comparison.bundle_report(
+          b,
+          %{"name" => "Orekit", "version" => "13.1.7"},
+          [a, b1, c, d],
+          2
+        )
 
       if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
     end

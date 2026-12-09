@@ -1,0 +1,15 @@
+{
+  "contract": "reference_trajectory_comparison.v2",
+  "observations": {
+    "status": "status",
+    "case_count": {
+      "count": [
+        "$.",
+        "cases"
+      ]
+    },
+    "reference_tool": "reference_tool.name",
+    "reference_version": "reference_tool.version",
+    "manifest_sha256": "bundle.manifest_sha256"
+  }
+}

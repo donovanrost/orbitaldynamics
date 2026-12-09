@@ -2,11 +2,42 @@
   "fixture.artifact.reference_trajectory_comparison.v1": {
     "id": "fixture.artifact.reference_trajectory_comparison.v1",
     "model_id": "artifact.reference_trajectory_comparison.v1",
-    "reference_case": "Verified physical ITRF mission trajectory",
+    "reference_case": "Verified eight-case Orekit J2-drag envelope",
     "validation_level": "artifact_contract",
     "fixture_type": "curated_internal_artifact_regression",
     "inputs": {
       "contract": "reference_trajectory_comparison.v1",
+      "runner": "Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope.trajectory_comparison/0"
+    },
+    "expected": {
+      "status": "pass",
+      "case_count": 8,
+      "reference_tool": "Apache Orekit",
+      "reference_version": "13.1.7",
+      "manifest_sha256": "7397a8b365d1db80916104fac7829ab05e505a52b35e92df4c7bb5fb4c070774"
+    },
+    "tolerances": {
+      "status": 0,
+      "case_count": 0,
+      "reference_tool": 0,
+      "reference_version": 0,
+      "manifest_sha256": 0
+    },
+    "evidence": [
+      "Live comparison against the pinned Orekit 13.1.7 J2-drag envelope."
+    ],
+    "known_limits": [
+      "Eight bounded sample cases over the fixed exponential-atmosphere envelope."
+    ]
+  },
+  "fixture.artifact.reference_trajectory_comparison.v2": {
+    "id": "fixture.artifact.reference_trajectory_comparison.v2",
+    "model_id": "artifact.reference_trajectory_comparison.v2",
+    "reference_case": "Verified physical ITRF mission trajectory",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "reference_trajectory_comparison.v2",
       "runner": "Orbital.Evidence.ExternalTruth.ItrfMissionBaseline.verify/0"
     },
     "expected": {
@@ -28,6 +59,32 @@
     ],
     "known_limits": [
       "One matched J2 trajectory, one observed EOP interval and one WGS-84 station."
+    ]
+  },
+  "fixture.artifact.model_validation_report.v1": {
+    "id": "fixture.artifact.model_validation_report.v1",
+    "model_id": "artifact.model_validation_report.v1",
+    "reference_case": "Model evidence index",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "model_validation_report.v1"
+    },
+    "expected": {
+      "status": "pass",
+      "model_count": 17,
+      "source_count": 12
+    },
+    "tolerances": {
+      "status": 0,
+      "model_count": 0,
+      "source_count": 0
+    },
+    "evidence": [
+      "Checked-in model report with live source regeneration checked in the distribution package."
+    ],
+    "known_limits": [
+      "Report structure and counts only."
     ]
   }
 }
