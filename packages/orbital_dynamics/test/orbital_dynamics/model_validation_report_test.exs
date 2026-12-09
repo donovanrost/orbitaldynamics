@@ -42,14 +42,13 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     assert r["status"] == "fail"
     assert r["models"][id]["evidence_status"] == "no_evidence"
     report = Enum.find(read("validation_reference_fixtures")["reports"], &(&1["model_id"] == id))
-    checks = List.update_at(report["checks"], 0, &Map.put(&1, "status", "fail"))
+    observations = Map.new(report["checks"], &{&1["field"], &1["observed"]})
 
-    artifact = %{
-      report
-      | "checks" => checks,
-        "status_counts" => Enum.frequencies_by(checks, & &1["status"]),
-        "status" => "fail"
-    }
+    {:ok, artifact} =
+      Orbital.Evidence.verify_reference_fixture(
+        report["fixture_id"],
+        Map.update!(observations, "final_epoch_s", &(&1 + 1))
+      )
 
     sources = %{"fixture" => %{"kind" => "curated", "scope" => "test", "artifact" => artifact}}
     links = %{"fixture" => %{report["fixture_id"] => [id]}}

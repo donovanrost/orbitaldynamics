@@ -24,7 +24,13 @@ defmodule Orbital.Evidence.ModelReport.FixtureSummary do
   end
 
   defp group(checks) do
-    [tolerance] = Enum.map(checks, & &1["tolerance"]) |> Enum.uniq()
+    case Enum.uniq_by(checks, & &1["tolerance"]) do
+      [%{"tolerance" => tolerance}] -> group(checks, tolerance)
+      _ -> :mixed_tolerances
+    end
+  end
+
+  defp group(checks, tolerance) do
     errors = for c <- checks, e = c["error"] || c["max_abs_error"], is_number(e), do: e
 
     %{
