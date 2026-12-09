@@ -34,7 +34,7 @@ defmodule Orbital.Sgp4.Propagator do
          {:ok, m} <-
            Sgp4.init(
              s.mean_elements,
-             Keyword.merge(Map.get(s.metadata, :sgp4, []), Keyword.take(opts, [:gravity, :mode]))
+             model_options(s.metadata, opts)
            ),
          {:ok, initial} <- Sgp4.state_at(m, s.mean_elements.epoch),
          true <- s.initial_state == initial,
@@ -51,7 +51,7 @@ defmodule Orbital.Sgp4.Propagator do
            epoch_scale: :utc,
            position_unit: :kilometer,
            velocity_unit: :kilometer_per_second,
-           implementation: Sgp4.build_info()
+           implementation: m.build
          }
        }}
     else
@@ -60,16 +60,36 @@ defmodule Orbital.Sgp4.Propagator do
     end
   end
 
+  defp model_options(metadata, opts) do
+    settings = Map.get(metadata, "sgp4", %{})
+
+    gravity =
+      Enum.find(
+        [:wgs72, :wgs72old, :wgs84],
+        &(Atom.to_string(&1) == Map.get(settings, "gravity", "wgs72"))
+      )
+
+    mode =
+      Enum.find(
+        [:improved, :afspc],
+        &(Atom.to_string(&1) == Map.get(settings, "mode", "improved"))
+      )
+
+    Keyword.merge([gravity: gravity, mode: mode], Keyword.take(opts, [:gravity, :mode]))
+  end
+
+  defp validate(%{metadata: %{"sgp4" => settings}}) when not is_map(settings),
+    do: Error.invalid(:invalid_sgp4_settings)
+
   defp validate(%{mean_elements: nil}), do: Error.invalid(:missing_mean_elements)
   defp validate(%{maneuvers: [_ | _]}), do: Error.invalid(:unsupported_maneuvers)
   defp validate(%{central_body: %{name: :earth}}), do: :ok
   defp validate(_), do: Error.invalid(:unsupported_central_body)
 
   defp states(s, m, opts) do
-    last = ceil(s.duration_s / s.output_step_s)
-
-    Enum.reduce_while(0..last, {:ok, []}, fn i, {:ok, acc} ->
-      epoch = Epoch.shift(s.initial_state.epoch, min(s.duration_s, i * s.output_step_s))
+    Scenario.sample_times(s.duration_s, s.output_step_s, :stream)
+    |> Enum.reduce_while({:ok, []}, fn seconds, {:ok, acc} ->
+      epoch = Epoch.shift(s.initial_state.epoch, seconds)
 
       case Sgp4.state_at(m, epoch, opts) do
         {:ok, state} -> {:cont, {:ok, [state | acc]}}

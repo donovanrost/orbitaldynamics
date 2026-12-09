@@ -32,7 +32,9 @@ defmodule Orbital.Sgp4.VerificationTest do
 
     for {{e, rows}, i} <- Enum.zip(elements, blocks) |> Enum.with_index() do
       if e.catalog_number == 33334 do
-        assert {:error, %{code: 3, tsince_min: +0.0}} = Sgp4.init(e)
+        {:ok, model} = Sgp4.init(e)
+        assert model.epoch_status == 3
+        assert {:error, %{code: 3}} = Sgp4.propagate(model, 0)
       else
         {:ok, m} = Sgp4.init(e)
 

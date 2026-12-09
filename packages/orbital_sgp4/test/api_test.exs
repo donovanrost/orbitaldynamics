@@ -48,6 +48,39 @@ defmodule Orbital.Sgp4.ApiTest do
     end
   end
 
+  test "a sub-surface epoch preserves valid samples before and after perigee" do
+    {:ok, r} =
+      Tle.decode_many(File.read!(@source), checksum: :record, trailing: :keep)
+      |> Enum.find(fn {:ok, r} -> r.elements.catalog_number == 28872 end)
+
+    {:ok, m} = Sgp4.init(%{r.elements | mean_anomaly_deg: 0.0})
+    assert m.epoch_status == 6
+    assert {:error, %{code: 6}} = Sgp4.propagate(m, 0)
+    assert {:ok, _} = Sgp4.propagate(m, -30)
+    assert {:ok, _} = Sgp4.propagate(m, 30)
+    epochs = Enum.map([0, -1800, 1800], &Epoch.shift(m.elements.epoch, &1))
+    assert {:ok, %{status: <<6, 0, 0>>}} = Batch.propagate([m], epochs)
+  end
+
+  test "fractional sampling and nondefault model settings survive scenario construction", %{
+    models: [m | _]
+  } do
+    opts = [duration_s: 0.1 * 3, output_step_s: 0.1, gravity: :wgs84, mode: :afspc]
+    {:ok, s} = Sgp4.scenario("test", Spacecraft.new!("test", 100), m.elements, opts)
+    assert s.metadata["sgp4"] == %{"gravity" => "wgs84", "mode" => "afspc"}
+    assert JSON.decode!(JSON.encode!(s.metadata)) == s.metadata
+    {:ok, gp} = Propagator.propagate(s, [])
+    {:ok, twobody} = Orbital.Astro.Propagators.TwoBody.propagate(s, [])
+    epochs = Enum.map(gp.states, & &1.epoch)
+    assert length(Enum.uniq(epochs)) == 4
+    assert length(epochs) == length(twobody.states)
+
+    for {epoch, state} <- Enum.zip(epochs, twobody.states) do
+      # The integrator accumulates step durations; the GP grid uses absolute offsets.
+      assert_in_delta epoch.seconds_since_j2000, state.epoch.seconds_since_j2000, 4.0e-9
+    end
+  end
+
   test "scenario consistency and unsupported inputs", %{models: [m | _]} do
     craft = Spacecraft.new!("test", 100)
     {:ok, s} = Sgp4.scenario("test", craft, m.elements, duration_s: 61, output_step_s: 30)

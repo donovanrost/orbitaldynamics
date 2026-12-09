@@ -87,7 +87,7 @@ defmodule Orbital.Astro.Propagators.TwoBody do
   end
 
   defp do_propagate(%Scenario{} = scenario, integration) do
-    sample_times = sample_times(scenario.duration_s, scenario.output_step_s)
+    sample_times = Scenario.sample_times(scenario.duration_s, scenario.output_step_s)
     elapsed_burns = ManeuverSupport.elapsed_burns(scenario)
 
     {states, integration_stats} =
@@ -155,18 +155,6 @@ defmodule Orbital.Astro.Propagators.TwoBody do
         delta_s = sample_time_s - elapsed_s
         {next_state, stats} = integrate_for(state, delta_s, integration, mu_km3_s2)
         {next_state, sample_time_s, burns, stats}
-    end
-  end
-
-  defp sample_times(duration_s, output_step_s) do
-    full_steps = trunc(Float.floor(duration_s / output_step_s))
-    samples = Enum.map(0..full_steps, &(&1 * output_step_s))
-    final_sample = List.last(samples)
-
-    if close?(final_sample, duration_s) do
-      List.replace_at(samples, -1, duration_s * 1.0)
-    else
-      samples ++ [duration_s * 1.0]
     end
   end
 
@@ -505,8 +493,6 @@ defmodule Orbital.Astro.Propagators.TwoBody do
         :ok
     end
   end
-
-  defp close?(left, right), do: abs(left - right) <= @time_epsilon_s
 
   defp positive_number?(value), do: (is_integer(value) or is_float(value)) and value > 0
 end

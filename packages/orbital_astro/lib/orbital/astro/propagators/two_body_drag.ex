@@ -105,7 +105,7 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
   end
 
   defp propagate_samples(%Scenario{} = scenario, max_step_s, drag_opts) do
-    sample_times = sample_times(scenario.duration_s, scenario.output_step_s)
+    sample_times = Scenario.sample_times(scenario.duration_s, scenario.output_step_s)
     elapsed_burns = ManeuverSupport.elapsed_burns(scenario)
 
     result =
@@ -314,16 +314,6 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
     }
   end
 
-  defp sample_times(duration_s, output_step_s) do
-    full_steps = trunc(Float.floor(duration_s / output_step_s))
-    samples = Enum.map(0..full_steps, &(&1 * output_step_s))
-    final_sample = List.last(samples)
-
-    if close?(final_sample, duration_s),
-      do: List.replace_at(samples, -1, duration_s * 1.0),
-      else: samples ++ [duration_s * 1.0]
-  end
-
   defp validate_options(opts) do
     if Keyword.keyword?(opts) do
       case Keyword.keys(opts) -- [:max_step_s, :atmosphere_provider] do
@@ -380,7 +370,6 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
   defp maybe_merge_scenario_metadata(assumptions, metadata),
     do: Map.put(assumptions, :scenario_metadata, metadata)
 
-  defp close?(left, right), do: abs(left - right) <= @time_epsilon_s
   defp positive_number?(value), do: (is_integer(value) or is_float(value)) and value > 0
 
   defp non_negative_number?(value),

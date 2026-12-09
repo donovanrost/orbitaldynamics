@@ -38,8 +38,9 @@ Scalar errors carry the failing offset and reason. Batch status 0 means success.
 The Vallado codes are 1 (mean eccentricity), 2 (mean motion), 3 (perturbed
 eccentricity), 4 (semilatus rectum) and 6 (decay). Code 5 is reserved. Status
 254 indicates a non-finite computed state and 255 an out-of-range time.
-Every failed slot contains six quiet NaNs, including decay. Prepared models
-are immutable process-local VM resources and can be shared between BEAM processes.
+Every failed slot contains six quiet NaNs, including decay. A model retains its
+epoch sample code in `epoch_status` and can still propagate at other offsets. Prepared models
+are immutable VM-local resources and can be shared between BEAM processes.
 
 The registry name is `sgp4`. Use `Orbital.Sgp4.scenario/4` for a programmatic
 scenario. An ordinary study manifest with `"propagator": "sgp4"` accepts a
@@ -60,7 +61,7 @@ The pinned distribution is python-sgp4 2.25. SHA-256 values are
 `2a5ec44e059a52b3173d78d9a28bda8142b4f6497c1eb16febc2cea4b5006b0c` (SGP4.h)
 and `687bf28dbe52df86e8e60ab5cb4a08d1aa3dbcaf4e63b1f7ab95f044fbe3833b`
 (tcppver.out). All 33 TLE blocks are checked by position in the file, including
-the repeated catalog ID, the stale row where initialization fails and the seven
+the repeated catalog ID, the stale row where the epoch sample fails and the seven
 first failing offsets. The 3.5-year high-eccentricity arc needs 2e-7 km per
 position component. The other published bounds are 1e-8 km and 1e-9 km/s.
 

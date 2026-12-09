@@ -14,7 +14,17 @@ defmodule Orbital.Sgp4 do
   alias Orbital.Astro.{FrameTransform, Scenario}
   alias Orbital.Sgp4.{Error, Native}
 
-  defstruct [:handle, :elements, :gravity, :mode, :epoch_days, :diagnostics, :build]
+  defstruct [
+    :handle,
+    :elements,
+    :gravity,
+    :mode,
+    :epoch_days,
+    :diagnostics,
+    :epoch_status,
+    :build
+  ]
+
   @rad :math.pi() / 180.0
   @xpdotp 1440.0 / (2.0 * :math.pi())
   @gravity %{wgs72old: 0, wgs72: 1, wgs84: 2}
@@ -38,7 +48,7 @@ defmodule Orbital.Sgp4 do
          e.mean_motion_rev_per_day / @xpdotp, e.raan_deg * @rad}
 
       case Native.init(gravity, mode, utc, args) do
-        {:ok, handle, diagnostics} ->
+        {:ok, handle, diagnostics, epoch_status} ->
           {:ok,
            %__MODULE__{
              handle: handle,
@@ -47,6 +57,7 @@ defmodule Orbital.Sgp4 do
              mode: options[:mode],
              build: build_info(),
              epoch_days: days,
+             epoch_status: epoch_status,
              diagnostics: diagnostics
            }}
 
@@ -148,12 +159,16 @@ defmodule Orbital.Sgp4 do
   def scenario(id, spacecraft, elements, opts) do
     with {:ok, model} <- init(elements, Keyword.take(opts, [:gravity, :mode])),
          {:ok, initial} <- state_at(model, elements.epoch) do
-      settings = Keyword.take(opts, [:gravity, :mode])
+      settings =
+        Map.new(Keyword.take(opts, [:gravity, :mode]), fn {key, value} ->
+          {Atom.to_string(key), Atom.to_string(value)}
+        end)
 
       opts =
-        if settings == [],
+        if settings == %{},
           do: opts,
-          else: Keyword.update(opts, :metadata, %{sgp4: settings}, &Map.put(&1, :sgp4, settings))
+          else:
+            Keyword.update(opts, :metadata, %{"sgp4" => settings}, &Map.put(&1, "sgp4", settings))
 
       {:ok, Scenario.new!(id, spacecraft, initial, Keyword.put(opts, :mean_elements, elements))}
     end

@@ -54,8 +54,7 @@ Term init(ErlNifEnv *env, int, const Term args[]) {
   SGP4Funcs::sgp4init(static_cast<gravconsttype>(gravity), mode, "00000", x[0],
                       x[1], x[2], x[3], x[4], x[5], x[6], x[7], x[8], x[9],
                       rec);
-  if (rec.error)
-    return error(env, rec.error);
+  // Initialization evaluates t=0. That sample can fail even when other epochs succeed.
   if (!std::isfinite(rec.no_unkozai) || !std::isfinite(rec.gsto))
     return error(env, numerical_error);
   auto *ptr = static_cast<Model *>(enif_alloc_resource(type, sizeof(Model)));
@@ -69,7 +68,7 @@ Term init(ErlNifEnv *env, int, const Term args[]) {
       enif_make_double(env, rec.gsto),
       atom(env, rec.method == 'd' ? "deep_space" : "near_earth"),
       enif_make_int(env, rec.irez), enif_make_int(env, rec.isimp));
-  return enif_make_tuple3(env, atom(env, "ok"), handle, diagnostics);
+  return enif_make_tuple4(env, atom(env, "ok"), handle, diagnostics, enif_make_int(env, rec.error));
 }
 unsigned evaluate(elsetrec &rec, double minutes, double state[6]) {
   if (!(std::abs(minutes) <= max_minutes))
