@@ -97,5 +97,49 @@
     "known_limits": [
       "Synthetic spacecraft with an orthogonal wheel triad and one lumped thermal node."
     ]
+  },
+  "fixture.artifact.model_fidelity_declaration.v1": {
+    "id": "fixture.artifact.model_fidelity_declaration.v1",
+    "model_id": "artifact.model_fidelity_declaration.v1",
+    "reference_case": "Reference design component fidelity",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "model_fidelity_declaration.v1",
+      "source": "orbital_components/priv/examples/spacecraft_design.json"
+    },
+    "expected": {
+      "variant": "ideal_energy_balance_v1",
+      "model": "mission_analysis.resource.battery"
+    },
+    "tolerances": {},
+    "evidence": [
+      "Inspect the reference variant declaration and installed component report."
+    ],
+    "known_limits": [
+      "Synthetic reference design with four component types."
+    ]
+  },
+  "fixture.artifact.component_fidelity_report.v1": {
+    "id": "fixture.artifact.component_fidelity_report.v1",
+    "model_id": "artifact.component_fidelity_report.v1",
+    "reference_case": "Reference design component fidelity",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "component_fidelity_report.v1",
+      "source": "orbital_components/priv/examples/spacecraft_design.json"
+    },
+    "expected": {
+      "scope": "design",
+      "entries": 4
+    },
+    "tolerances": {},
+    "evidence": [
+      "Inspect the reference variant declaration and installed component report."
+    ],
+    "known_limits": [
+      "Synthetic reference design with four component types."
+    ]
   }
 }

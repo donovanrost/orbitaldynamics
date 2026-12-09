@@ -1,0 +1,7 @@
+{
+  "contract": "model_fidelity_declaration.v1",
+  "observations": {
+    "variant": "model.variant",
+    "model": "model.id"
+  }
+}

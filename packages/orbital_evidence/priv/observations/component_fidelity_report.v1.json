@@ -1,0 +1,11 @@
+{
+  "contract": "component_fidelity_report.v1",
+  "observations": {
+    "scope": "scope",
+    "entries": {
+      "length": [
+        "$.entries"
+      ]
+    }
+  }
+}

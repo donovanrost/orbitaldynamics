@@ -442,6 +442,13 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         Evidence.artifact_observations("reference_trajectory_comparison.v1", envelope),
       "fixture.artifact.reference_trajectory_comparison.v2" =>
         Evidence.artifact_observations("reference_trajectory_comparison.v2", trajectory_report),
+      "fixture.artifact.model_fidelity_declaration.v1" =>
+        Evidence.artifact_observations(
+          "model_fidelity_declaration.v1",
+          Orbital.MissionAnalysis.Resource.Battery.fidelity_declaration()
+        ),
+      "fixture.artifact.component_fidelity_report.v1" =>
+        Evidence.artifact_observations("component_fidelity_report.v1", compilation.fidelity),
       "fixture.artifact.spacecraft_design.v1" =>
         Evidence.artifact_observations("spacecraft_design.v1", design),
       "fixture.artifact.spacecraft_design_compilation.v1" =>
