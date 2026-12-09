@@ -129,7 +129,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     end)
   end
 
-  @phases ~w(activity brake hold slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
+  # Continuation marks a zero-duration motion boundary. Retain the battery
+  # configuration vocabulary for its positive-duration integration phases.
+  @phases Orbital.MissionAnalysis.Resource.Model.phases() -- ["continuation"]
 
   defmodule Session do
     @moduledoc false

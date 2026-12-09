@@ -8,7 +8,7 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
 
   def id, do: "mission_analysis.resource.thermal"
 
-  @phases ~w(activity brake hold continuation slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
+  @phases Orbital.MissionAnalysis.Resource.Model.phases()
 
   def prepare(_asset, _context, c) do
     Support.fields!(

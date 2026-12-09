@@ -58,6 +58,8 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
       if quality && quality["status"] != "supported",
         do: raise(ArgumentError, "saved state quality violates declared policy")
 
+      study = Orbital.MissionReference.Design.Study.storage_operations!(source["study"])
+
       Enum.each(source["mission"]["assets"], fn asset ->
         id = asset["id"]
         a = e["last_update"]["assets"][id]
@@ -75,14 +77,14 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
                    "execution ledger initial state does not match current inputs"
                  )
 
-        for m <- get_in(source, ["study", "resources", "assets", id]) || [] do
+        for m <- get_in(study, ["resources", "assets", id]) || [] do
           case m["model"] do
             "battery" ->
               unless m["configuration"]["initial_wh"] == a["battery_energy_wh"][m["id"]],
                 do: raise(ArgumentError, "execution ledger battery does not match current inputs")
 
             "data_storage" ->
-              unless m["configuration"]["initial_bit"] ==
+              unless Map.get(m["configuration"], "initial_bit", 0) ==
                        Map.fetch!(a["data_storage_bit"], m["id"]),
                      do:
                        raise(ArgumentError, "ledger recorder volume differs from planning input")

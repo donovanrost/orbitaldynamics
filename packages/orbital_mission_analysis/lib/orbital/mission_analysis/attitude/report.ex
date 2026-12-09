@@ -249,6 +249,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
 
               models ->
                 Enum.flat_map(models, fn
+                  %{"reserve_certificate" => %{"upper_stored_bit" => upper}} = m ->
+                    [
+                      "| #{asset} | #{m["id"]} | idle storage ≤ #{upper} bit | #{m["status"]} | — | — | — | — |"
+                    ]
+
                   %{"reserve_certificate" => cert} = m ->
                     [
                       "| #{asset} | #{m["id"]} | idle bound | #{m["status"]} | ≥ #{cert["lower_energy_wh"]} | #{cert["lower_energy_wh"]} to #{cert["upper_energy_wh"]} | ≥ #{cert["lower_reserve_margin_wh"]} | — |"
@@ -297,7 +302,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
               Enum.any?(r["models"] || [], &Map.has_key?(&1, "reserve_certificate"))
             end),
             do:
-              "\n\nIdle bound rows give conservative energy bounds over the horizon. Exact extrema and final charge require sampled replay.",
+              "\n\nIdle bound rows give conservative resource bounds over the horizon. Exact extrema and final states require sampled replay.",
             else: ""
           ) <>
           "\n\nEach cadence replays the complete timeline from the declared initial state, including idle and terminal behavior. Battery columns apply to the ideal battery model; report.json contains all model states, margins and uncovered intervals. Charging and loads are declared assumptions."

@@ -3,7 +3,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
   alias Orbital.Foundation.{Frame, Vector3}
   alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
   alias Orbital.Astro.Environment.CachedEnvironment
-  alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
+  alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, Generation.SolarArray}
 
   @roundoff 64 * 2.220446049250313e-16
 
@@ -80,7 +80,59 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
     end
   end
 
+  # A battery certificate on this same grid establishes the idle motion and
+  # state-source coverage. The recorder then needs only a bound on writes.
+  def certify(
+        %{module: DataStorage, boundary_status: :complete, session: recorder},
+        _asset,
+        segments,
+        _grids,
+        policy,
+        _state_at,
+        cache
+      ) do
+    with {:ok, peak} <- storage_write_bound(segments, recorder),
+         start = policy.horizon.start.seconds_since_j2000,
+         stop = policy.horizon.stop.seconds_since_j2000,
+         generated = peak * (stop - start),
+         padding =
+           @roundoff * (policy.resources.max_intervals_per_asset + 1) *
+             (1 + recorder.capacity + generated),
+         upper = recorder.initial + generated + padding,
+         true <- upper < recorder.capacity - recorder.reserve,
+         true <- Map.get(cache, :idle_energy_certified, false) do
+      %{
+        "method" => "zero_downlink_idle_storage_bound",
+        "starts_at_s" => start,
+        "ends_at_s" => stop,
+        "maximum_write_bit_s" => peak,
+        "upper_stored_bit" => upper,
+        "roundoff_allowance_bit" => padding,
+        "lower_headroom_above_reserve_bit" => recorder.capacity - recorder.reserve - upper
+      }
+    else
+      _ -> nil
+    end
+  end
+
   def certify(_, _, _, _, _, _, _), do: nil
+
+  defp storage_write_bound(segments, recorder) do
+    Enum.reduce_while(segments, {:ok, 0}, fn segment, {:ok, peak} ->
+      params = segment.mode["parameters"] || %{}
+      generation = params["data_rate_bit_s"]
+      tx = Map.get(params, "downlink_rate_cap_bit_s", 0)
+
+      if segment.scope == "terminal" and segment.phase in ["hold", "settle"] and
+           is_number(generation) and generation >= 0 and generation <= 1.0e15 and
+           is_number(tx) and tx >= 0 and tx <= 1.0e15 do
+        write = generation + Map.get(recorder.phase, segment.phase, 0)
+        if write <= recorder.write, do: {:cont, {:ok, max(write, peak)}}, else: {:halt, :unknown}
+      else
+        {:halt, :unknown}
+      end
+    end)
+  end
 
   defp maximum_load(segments, c) do
     Enum.reduce_while(segments, {:ok, 0.0}, fn seg, {:ok, prev} ->

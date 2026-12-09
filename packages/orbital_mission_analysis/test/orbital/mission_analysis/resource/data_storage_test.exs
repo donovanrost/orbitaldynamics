@@ -69,6 +69,14 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorageTest do
              {0, 30, 10}
   end
 
+  test "a small write to a large full recorder still violates capacity" do
+    s = session(%{"capacity_bit" => 1.0e15, "initial_bit" => 1.0e15})
+    {state, result} = step(s, Recorder.initial(s), 0, 0.01, 1, 0)
+    assert state["lost_bit"] == 0.01
+    assert state["written_bit"] == 0
+    assert hd(result.checks).margin == -0.01
+  end
+
   test "half-open service boundaries, mode gating, missing generation and conflicting allocations" do
     s = session(%{})
     assert Recorder.boundaries(s) == [2.5, 5, 20]

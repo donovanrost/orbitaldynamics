@@ -324,20 +324,43 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         {step, intervals(segments, boundaries, step, policy.resources.max_intervals_per_asset)}
       end)
 
+    proofs =
+      if idle? and cache[:idle_battery_source] do
+        {recorders, others} =
+          Enum.split_with(models, &(&1.module == Orbital.MissionAnalysis.Resource.DataStorage))
+
+        certify = fn model, ctx ->
+          {model.id,
+           Orbital.MissionAnalysis.Screening.reserve_certificate(
+             model,
+             asset,
+             segments,
+             grids,
+             policy,
+             state_at,
+             ctx
+           )}
+        end
+
+        proofs = Map.new(others, &certify.(&1, cache))
+
+        covered =
+          Enum.any?(others, fn model ->
+            model.module == Orbital.MissionAnalysis.Resource.Battery and
+              match?(%{"method" => "zero_generation_idle_reserve_bound"}, proofs[model.id])
+          end)
+
+        Map.merge(
+          proofs,
+          Map.new(recorders, &certify.(&1, Map.put(cache, :idle_energy_certified, covered)))
+        )
+      else
+        %{}
+      end
+
     {reports, cache} =
       Enum.map_reduce(models, cache, fn model, cache ->
-        proof =
-          if idle?,
-            do:
-              Orbital.MissionAnalysis.Screening.reserve_certificate(
-                model,
-                asset,
-                segments,
-                grids,
-                policy,
-                state_at,
-                cache
-              )
+        proof = proofs[model.id]
 
         if proof do
           {%{
@@ -346,7 +369,11 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
              "assumptions" => model.assumptions,
              "reserve_certificate" => proof,
              "levels" => [],
-             "resolution_status" => "certified_by_energy_bound",
+             "resolution_status" =>
+               if(proof["method"] == "zero_downlink_idle_storage_bound",
+                 do: "certified_by_storage_bound",
+                 else: "certified_by_energy_bound"
+               ),
              "state_comparison" => %{
                "status" => "bounded_only",
                "final_state_range" => :null,

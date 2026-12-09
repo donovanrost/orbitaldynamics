@@ -406,6 +406,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
   end
 
   defp ledger_state(i, e, path) do
+    study = Orbital.MissionVerification.PlanValidation.DataStorage.with_operations!(i["study"])
     u = e["last_update"]
     ensure(is_map(u) and is_map(u["assets"]), path, "raw state asset map required")
 
@@ -446,7 +447,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           path <> "/" <> asset["id"],
           "raw state attitude or budgets differ from planning initial conditions"
         ) ++
-          Enum.flat_map(get_in(i, ["study", "resources", "assets", asset["id"]]) || [], fn m ->
+          Enum.flat_map(get_in(study, ["resources", "assets", asset["id"]]) || [], fn m ->
             case m["model"] do
               "battery" ->
                 check(
@@ -459,7 +460,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
               "data_storage" ->
                 check(
                   is_number(a["data_storage_bit"][m["id"]]) and
-                    m["configuration"]["initial_bit"] == a["data_storage_bit"][m["id"]],
+                    Map.get(m["configuration"], "initial_bit", 0) ==
+                      a["data_storage_bit"][m["id"]],
                   "ledger_storage_binding",
                   path,
                   "recorder volume differs from configured initial state"

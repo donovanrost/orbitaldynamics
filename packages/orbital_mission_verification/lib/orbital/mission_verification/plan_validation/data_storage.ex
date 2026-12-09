@@ -57,6 +57,17 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
         rescue
           e in [ArgumentError, KeyError, BadMapError, MatchError, ArithmeticError] ->
             {[Checker.issue("storage_timeline", path, Exception.message(e)) | issues], expected}
+        catch
+          :storage_bound_only ->
+            {[
+               Checker.issue(
+                 "storage_certificate_unsupported",
+                 path,
+                 "idle storage certificate has no exact volume history for independent replay",
+                 "unsupported"
+               )
+               | issues
+             ], expected}
         end
     end
   end
@@ -90,7 +101,6 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
       row["ends_at_s"]
     end)
 
-    phases = ResourceTimeline.segments(inputs, report, asset)
     modes = study["path_constraints"]["assets"][asset]["modes"]
 
     [saved] =
@@ -100,9 +110,16 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
         &(&1["id"] == model["id"])
       )
 
+    if saved["levels"] == [] and saved["resolution_status"] == "certified_by_storage_bound" and
+         saved["reserve_certificate"]["method"] == "zero_downlink_idle_storage_bound",
+       do: throw(:storage_bound_only)
+
+    phases = ResourceTimeline.segments(inputs, report, asset)
+
     require!(
       saved["status"] == "supported" and
-        Enum.map(saved["levels"], & &1["sample_step_s"]) == study["resources"]["sample_steps_s"],
+        Enum.map(saved["levels"], & &1["sample_step_s"]) ==
+          Enum.sort(study["resources"]["sample_steps_s"], :desc),
       "recorder status or cadence mismatch"
     )
 

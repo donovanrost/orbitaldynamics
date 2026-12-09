@@ -47,6 +47,80 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
     end
   end
 
+  test "idle recorder bound covers exact storage in either model order and falls back on overload" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    id = "demo-2"
+
+    row = %{
+      "id" => "recorder",
+      "model" => "data_storage",
+      "configuration" => %{
+        "initial_bit" => 100,
+        "capacity_bit" => 1_000_000,
+        "max_write_bit_s" => 200,
+        "max_read_bit_s" => 150
+      }
+    }
+
+    study =
+      study
+      |> update_in(["resources", "assets", id], &[row | &1])
+      |> update_in(
+        ["path_constraints", "assets", id, "modes"],
+        &Map.new(&1, fn {k, v} -> {k, Map.put(v, "data_rate_bit_s", 10)} end)
+      )
+
+    opts = Keyword.put(@opts, :service_unavailable_asset_ids, [id])
+
+    recorder = fn s, o ->
+      report = Reference.run!(mission, s, o)
+      hd(report["attitude_planning"]["resource_feasibility"]["assets"][id]["models"])
+    end
+
+    exact = recorder.(study, opts)
+    certified = Keyword.put(opts, :idle_battery_bounds, true)
+    bounded = recorder.(study, certified)
+    assert bounded["levels"] == []
+    assert bounded["resolution_status"] == "certified_by_storage_bound"
+
+    for level <- exact["levels"],
+        do:
+          assert(
+            level["state_extrema"]["stored_bit"]["max"] <=
+              bounded["reserve_certificate"]["upper_stored_bit"]
+          )
+
+    overloaded =
+      put_in(
+        study,
+        ["resources", "assets", id, Access.at(0), "configuration", "max_write_bit_s"],
+        5
+      )
+
+    assert recorder.(overloaded, certified)["status"] == "violated"
+
+    standby = ["path_constraints", "assets", id, "modes", "standby"]
+
+    for params <- [
+          Map.delete(get_in(study, standby), "data_rate_bit_s"),
+          Map.put(get_in(study, standby), "data_rate_bit_s", :null),
+          Map.put(get_in(study, standby), "downlink_rate_cap_bit_s", :null)
+        ] do
+      replay = recorder.(put_in(study, standby, params), certified)
+      assert replay["status"] == "unknown"
+      refute replay["reserve_certificate"]
+    end
+
+    tight =
+      put_in(
+        study,
+        ["resources", "assets", id, Access.at(0), "configuration", "reserve_bit"],
+        999_900
+      )
+
+    assert recorder.(tight, certified)["status"] == "violated"
+  end
+
   test "each certificate consumes one evaluation from the configured resource budget" do
     {mission, study} = ConstellationScaling.distinct_inputs!(6)
     opts = Keyword.put(@opts, :idle_battery_bounds, true)

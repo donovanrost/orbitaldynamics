@@ -67,6 +67,41 @@ defmodule Orbital.Bench.PlanRevision.DataStorageTest do
     end
   end
 
+  test "independent verifier reports an idle storage certificate without inventing a handoff",
+       c do
+    path = [
+      "payload",
+      "report",
+      "attitude_planning",
+      "resource_feasibility",
+      "assets",
+      "demo-1",
+      "models",
+      Access.at(0)
+    ]
+
+    compact =
+      update_in(
+        c.root,
+        path,
+        &Map.merge(&1, %{
+          "levels" => [],
+          "resolution_status" => "certified_by_storage_bound",
+          "reserve_certificate" => %{"method" => "zero_downlink_idle_storage_bound"}
+        })
+      )
+      |> Fixture.rehash()
+
+    result = Checker.snapshot(compact)
+
+    assert Enum.any?(
+             result["issues"],
+             &(&1["code"] == "storage_certificate_unsupported" and &1["severity"] == "unsupported")
+           )
+
+    refute result["expected_storage"]
+  end
+
   test "capacity alone removes service and study operations are separate from catalog hardware",
        c do
     p = ["resources", "assets", "demo-1", Access.at(0), "configuration", "capacity_bit"]
@@ -139,5 +174,24 @@ defmodule Orbital.Bench.PlanRevision.DataStorageTest do
     [row] = child["payload"]["inputs"]["study"]["resources"]["assets"]["demo-1"]
     assert row["configuration"]["initial_bit"] == stored
     assert Checker.snapshot(child)["status"] == "passed"
+
+    # A persisted study can keep the equivalent operating input in its overlay.
+    equivalent =
+      child
+      |> update_in(["payload", "inputs", "study"], fn study ->
+        study
+        |> update_in(
+          ["resources", "assets", "demo-1", Access.at(0), "configuration"],
+          &Map.delete(&1, "initial_bit")
+        )
+        |> Map.put("data_storage_operations", %{"demo-1" => %{"initial_bit" => stored}})
+      end)
+      |> Fixture.bind()
+
+    Orbital.MissionReference.PlanRevision.ExecutionState.validate_source!(
+      equivalent["payload"]["inputs"]
+    )
+
+    assert Checker.snapshot(equivalent)["status"] == "passed"
   end
 end

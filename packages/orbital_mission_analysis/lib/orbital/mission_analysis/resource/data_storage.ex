@@ -3,6 +3,7 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
   Single fluid recorder with independently limited simultaneous write and playback.
   Rates are bits per second. Mode generation is measured after payload compression.
   Allocated half-open contact intervals declare information rate after channel coding.
+  Contact epochs are seconds since J2000 on the planning horizon’s time scale.
   Their sourced efficiency accounts for framing and protocol overhead. Contact and
   mode boundaries split the timeline, so the constant net flow needs one clamp.
   """
@@ -12,7 +13,7 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
 
   @required ~w(capacity_bit max_write_bit_s max_read_bit_s)
   @optional ~w(initial_bit reserve_bit phase_data_rate_bit_s downlink_contacts)
-  @phases ~w(activity brake hold continuation slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
+  @phases Orbital.MissionAnalysis.Resource.Model.phases()
   @max_contacts 512
 
   def id, do: "data_storage"
@@ -176,9 +177,12 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
     offer = if contact, do: contact.offer, else: 0.0
     drain = min(min(offer, tx), s.read)
     stored = state["stored_bit"]
-    raw = stored + (write - drain) * dt
+    net = (write - drain) * dt
+    raw = stored + net
     next = min(s.capacity, max(0.0, raw))
-    overflow = max(0.0, raw - s.capacity)
+    # Evaluate headroom first so even a sub-ULP write to a full store is detected.
+    capacity_margin = s.capacity - stored - max(0.0, net)
+    overflow = max(0.0, -capacity_margin)
     rejected = (generation - write) * dt
     unused = max(0.0, -raw)
     delivered = min(drain * dt, stored + write * dt)
@@ -194,7 +198,7 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
     }
 
     checks = [
-      check("data_storage_capacity", s.capacity - max(stored, raw), "bit"),
+      check("data_storage_capacity", capacity_margin, "bit"),
       check("data_storage_write_rate", s.write - generation, "bit/s")
     ]
 
