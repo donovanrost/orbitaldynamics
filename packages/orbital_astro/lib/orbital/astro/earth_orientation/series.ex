@@ -168,6 +168,74 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     end
   end
 
+  @doc "Count predicted bracketing nodes needed by a union of closed TAI spans."
+  def prediction_support(%__MODULE__{} = s, spans) do
+    first_t = tai_day(s, 0)
+    final = s.last_mjd - s.first_mjd
+    last_t = tai_day(s, final)
+
+    if Enum.all?(spans, fn {a, b} -> first_t <= a and a <= b and b <= last_t end) do
+      brackets =
+        Enum.map(Enum.sort(spans), fn {start, stop} ->
+          {left, _} = bracket(s, start)
+          {a, b} = bracket(s, stop)
+
+          mjd =
+            s.first_mjd + a +
+              if(a == b, do: 0, else: (stop - tai_day(s, a)) / (tai_day(s, b) - tai_day(s, a)))
+
+          # At an exact missing LOD node the sampler differentiates adjacent UT1 samples.
+          lod_left = if left == final and is_nil(at(s, 5, left)), do: left - 1, else: left
+          lod_right = if a == b and b < final and is_nil(at(s, 5, b)), do: b + 1, else: b
+
+          {{left + s.first_mjd, b + s.first_mjd},
+           {lod_left + s.first_mjd, lod_right + s.first_mjd}, mjd}
+        end)
+
+      {:ok,
+       Map.new(s.provenance.groups, fn {group, runs} ->
+         # Published LOD uses the UT1 flag; a derived LOD uses both slope nodes' UT1 flags.
+         runs = if group == :lod, do: s.provenance.groups.ut1, else: runs
+
+         intervals =
+           Enum.map(brackets, fn {regular, lod, stop} ->
+             {a, b} = if group == :lod, do: lod, else: regular
+             {a, b, stop}
+           end)
+
+         {group, predicted_runs(runs, intervals)}
+       end)}
+    else
+      outside(s)
+    end
+  end
+
+  defp predicted_runs(runs, intervals) do
+    for %{status: :predicted} = run <- runs, reduce: %{count: 0, max_lead_days: 0.0} do
+      total ->
+        {count, lead, _} =
+          Enum.reduce(intervals, {0, 0.0, run.first_mjd - 1}, fn interval, acc ->
+            count_support(run, interval, acc)
+          end)
+
+        %{count: total.count + count, max_lead_days: max(total.max_lead_days, lead)}
+    end
+  end
+
+  defp count_support(run, {first, last, stop_mjd}, {count, lead, counted_through} = acc) do
+    left = max(first, run.first_mjd)
+    right = min(last, run.last_mjd)
+
+    if left <= right do
+      new_nodes = max(0, right - max(counted_through, left - 1))
+      # The open interval after the last predicted node still interpolates from it.
+      last_use = min(stop_mjd, run.last_mjd + 1)
+      {count + new_nodes, max(lead, last_use - run.first_mjd), max(right, counted_through)}
+    else
+      acc
+    end
+  end
+
   @doc "Resolve an epoch on the continuous TAI axis. UT1 uses the interpolated UT1−TAI."
   def to_tai(%__MODULE__{} = s, %Epoch{scale: :ut1, seconds_since_j2000: ut}) do
     last = s.last_mjd - s.first_mjd
