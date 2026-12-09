@@ -38,6 +38,8 @@ OPM and OEM planning imports and OMM metadata inspection accept KVN and XML thro
 `Orbital.OrbitData.Tle.decode/1` reads one two- or three-line record.
 `Tle.decode_many/1` returns a result per record. For a large catalog, pass
 `File.stream!(path)` to `Tle.stream/1` and consume results as they arrive.
+When all records must be retained, running eager decoding in a separate worker
+with a larger minimum heap can reduce garbage collection.
 A successful record carries its source lines, diagnostics and typed
 `Sgp4Elements`. Errors identify the physical line and inclusive byte columns.
 The default reader verifies checksums. Use `checksum: :record` to retain
