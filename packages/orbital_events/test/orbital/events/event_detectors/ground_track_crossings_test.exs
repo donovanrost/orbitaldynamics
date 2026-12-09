@@ -183,6 +183,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
              interpolation: :linear_sample_crossing,
              boundary_refinement: :ground_track_linear_margin_interpolation,
              supported_frames: [:inertial, :body_fixed],
+             historical_known_limits: historical_limits,
              coordinate_models: coordinate_models,
              supported_body_fixed_rotation_options: rotation_options,
              known_limits: known_limits
@@ -197,7 +198,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
     assert :earth_rotation_provider in rotation_options
     assert :sample_cadence_limited in known_limits
     assert :geocentric_spherical_itrf in coordinate_models
-    assert :refinement_not_root_solved in known_limits
+    assert :geocentric_spherical_coordinates in historical_limits
+    assert :refinement_not_root_solved in historical_limits
     assert :earth_orientation in rotation_options
   end
 
