@@ -1073,7 +1073,7 @@
               "id": "motor_power"
             },
             {
-              "description": "The torque limit is constant throughout the speed range.",
+              "description": "The torque limit is constant throughout the speed range. Optional slew timing uses this limit and momentum capacity for a nominal zero-total-momentum eigenaxis maneuver. Its duration is an upper bound on the fastest unconstrained reorientation under those assumptions.",
               "facts": [
                 "motor_torque",
                 "torque_speed"

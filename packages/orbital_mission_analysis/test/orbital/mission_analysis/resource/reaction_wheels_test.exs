@@ -39,6 +39,104 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
 
   defp failed(r, id), do: Enum.any?(r.checks, &(&1.id == id and &1.status == :violated))
 
+  test "nominal slew time follows wheel momentum and torque, with optional headroom" do
+    alias Orbital.MissionAnalysis.Motion
+
+    config =
+      Map.merge(config(), %{
+        "momentum_capacity_nms" => [0.2, 0.2, 0.2],
+        "torque_headroom_fraction" => 0.5
+      })
+
+    model = Motion.Agility.new(session(config))
+    limits = %{max_rate_deg_s: 100, max_accel_deg_s2: 100, settling_s: 0, agility: model}
+    s = pose()
+
+    for {axis, inertia} <- [{{1, 0, 0}, 2}, {{0, 0, 1}, 4}], radians <- [0.001, 0.5] do
+      d = %{
+        s
+        | "epoch_s" => 100,
+          "quaternion_wxyz" =>
+            Tuple.to_list(Q.increment(V.scale(axis, radians * 180 / :math.pi())))
+      }
+
+      {:ok, plan} = Motion.transition(s, d, limits)
+      v = 0.2 / inertia
+      a = 0.5 / inertia
+
+      expected =
+        if radians <= v * v / a, do: 2 * :math.sqrt(radians / a), else: radians / v + v / a
+
+      assert_in_delta plan["required_s"], expected, 1.0e-11
+      evidence = plan["nominal_wheel_timing"]["slew"]
+      wheel = if inertia == 2, do: 1, else: 3
+      assert evidence["rate_binding"] == "wheel_momentum:#{wheel}"
+      assert evidence["acceleration_binding"] == "motor_torque:#{wheel}"
+    end
+  end
+
+  test "seeded off-axis slews on a tilted triad pass wheel momentum and torque checks throughout" do
+    alias Orbital.MissionAnalysis.Motion
+    :rand.seed(:exsss, {13, 40, 71})
+
+    for _ <- 1..8 do
+      mount = Q.increment({31, -18, :rand.uniform() * 180})
+
+      axes =
+        Enum.map([{1, 0, 0}, {0, 1, 0}, {0, 0, 1}], &(Q.rotate(mount, &1) |> Tuple.to_list()))
+
+      hardware =
+        session(
+          Map.merge(config(), %{
+            "wheel_axes_body" => axes,
+            "disturbance_torque_body_nm" => [0, 0, 0],
+            "momentum_capacity_nms" => [0.1, 0.12, 0.18],
+            "max_motor_torque_nm" => [0.01, 0.03, 0.04]
+          })
+        )
+
+      limits = %{
+        agility: Motion.Agility.new(hardware),
+        max_rate_deg_s: 100,
+        max_accel_deg_s2: 100,
+        settling_s: 0
+      }
+
+      s = pose()
+
+      dest = %{
+        s
+        | "epoch_s" => 200,
+          "quaternion_wxyz" => Tuple.to_list(Q.increment({:rand.uniform() * 35, 28, -50}))
+      }
+
+      assert {:ok, plan} = Motion.transition(s, dest, limits)
+      assert plan["terminal_orientation_residual_deg"] < 1.0e-10
+
+      Enum.reduce(plan["phases"], Wheels.initial(hardware), fn phase, state ->
+        dt = (phase["ends_after_s"] - phase["starts_after_s"]) / 100
+
+        Enum.reduce(0..99, state, fn i, state ->
+          at = fn n ->
+            k = Motion.phase_at(phase, n * dt)
+
+            %{
+              "quaternion_wxyz" => Tuple.to_list(k.quaternion),
+              "angular_velocity_inertial_deg_s" => Tuple.to_list(k.angular_velocity_deg_s),
+              "angular_acceleration_inertial_deg_s2" =>
+                Tuple.to_list(k.angular_acceleration_deg_s2)
+            }
+          end
+
+          one = %{input(at.(i)) | kinematics_mid: at.(i + 0.5), kinematics_end: at.(i + 1)}
+          {:ok, next, result} = Wheels.step(state, one, dt, hardware)
+          assert Enum.all?(result.checks, &(&1.status == :supported))
+          next
+        end)
+      end)
+    end
+  end
+
   test "constant disturbance accumulates signed rotor momentum independently of zero body momentum" do
     s = session(config())
     state = Wheels.initial(s)

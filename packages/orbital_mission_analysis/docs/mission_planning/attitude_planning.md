@@ -132,10 +132,10 @@ settling behavior are outside the model. The settling dwell occurs at rest
 before ramping into tracking; it is not a dynamics prediction of settling while
 following the target.
 
-**Intermediate transition paths are not screened against Sun/keep-out constraints,
-unintended ground illumination, occultation or communication requirements.** In
-particular, a mirror could illuminate other locations during a kinematically
-supported slew. The motion result supplies no optical safing or execution authority.
+The [path constraint policy](path_constraints.md) adds Sun and inertial
+pointing checks along intermediate transitions. The configured rules and their
+reported coverage determine which constraints the planner screened. A motion
+result alone supplies no optical safing or execution authority.
 
 ## Scheduling and explanations
 
@@ -218,3 +218,18 @@ initial-through-last-activity scope.
 
 The optional [rigid-body torque model](rigid_body_torque.md) supplements kinematic
 limits with declared inertia and net body torque capacity.
+
+## Wheel-derived transition timing
+
+Set an attitude asset's `wheel_timing_resource_id` to the ID of its reaction-wheel
+resource, for example `"wheels"`. The planner projects principal-axis inertia
+onto the three mounted wheel axes separately for braking, the central slew and
+the ramp to tracking. Each phase uses the lower of its wheel-derived limit and
+the declared controller limit. An endpoint that already exceeds its directional
+rate limit is infeasible. Settling uses the declared dwell.
+
+The timing model assumes zero total angular momentum and zero external torque.
+The report records the body axis, effective limits and limiting wheel or controller
+cap. The stateful wheel resource checks actual momentum and torque, including
+bias, disturbance and unloading. A configured rigid-body torque box adds its own
+independent check. See [wheel assumptions](reaction_wheels.md).

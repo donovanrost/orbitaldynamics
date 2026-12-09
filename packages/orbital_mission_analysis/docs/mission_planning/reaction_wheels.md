@@ -135,3 +135,19 @@ Independent numerical verification is now available with
 See the [frozen reference bundle](../../priv/validation/reaction_wheels/README.md)
 and [recorded comparison](wheel_verification_observation.json). This verifies
 finite declared dynamics cases, separately from saved-plan accounting checks.
+
+## Wheel capacity used for slew timing
+
+An attitude asset can name this resource in `wheel_timing_resource_id`.
+For unit body slew axis **e**, principal inertia **J** and wheel axis **a**,
+the nominal rotor momentum magnitude is |**a**·**Je**| times angular speed
+in radians per second. Motor torque uses the same coefficient times angular
+acceleration. Dividing each wheel's available capacity by that coefficient
+yields a directional rate or acceleration cap. A perpendicular wheel with
+zero coefficient imposes no cap.
+
+Optional wheel configuration fields `momentum_headroom_fraction` and
+`torque_headroom_fraction` each reserve a fraction in [0, 1) for timing.
+Both default to zero. In catalog designs, declare them as sourced parameters
+with unit `1`. The resource still verifies against the full bound wheel
+capacities. Headroom is a planning allowance for bias or other loads.

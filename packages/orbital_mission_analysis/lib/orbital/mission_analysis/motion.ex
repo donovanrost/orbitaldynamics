@@ -29,12 +29,16 @@ defmodule Orbital.MissionAnalysis.Motion do
     speed1 = V.norm(w1)
     vmax = limits.max_rate_deg_s
     accel = limits.max_accel_deg_s2
-    brake = speed0 / accel
-    ramp = speed1 / accel
+    agility = limits[:agility]
+    {v0, a0, brake_limits} = phase_limits(agility, q0, w0, speed0, vmax, accel)
+    {v1, a1, ramp_limits} = phase_limits(agility, q1, w1, speed1, vmax, accel)
+    brake = speed0 / a0
+    ramp = speed1 / a1
     stopped = Q.multiply(Q.increment(V.scale(w0, brake / 2)), q0)
     preramp = Q.multiply(Q.increment(V.scale(w1, -ramp / 2)), q1)
     rotation = Q.delta(stopped, preramp)
     angle = V.norm(rotation)
+    {vmax, accel, slew_limits} = phase_limits(agility, stopped, rotation, angle, vmax, accel)
     peak = min(vmax, :math.sqrt(angle * accel))
     accelerate = peak / accel
     cruise = if peak == 0, do: 0.0, else: max(0.0, (angle - peak * peak / accel) / peak)
@@ -56,8 +60,21 @@ defmodule Orbital.MissionAnalysis.Motion do
       "max_accel_deg_s2" => accel
     }
 
+    evidence =
+      if agility do
+        Map.put(evidence, "nominal_wheel_timing", %{
+          "brake" => brake_limits,
+          "slew" => slew_limits,
+          "ramp_to_tracking" => ramp_limits,
+          "momentum_headroom_fraction" => agility.momentum_headroom_fraction,
+          "torque_headroom_fraction" => agility.torque_headroom_fraction
+        })
+      else
+        evidence
+      end
+
     cond do
-      speed0 > vmax or speed1 > vmax ->
+      speed0 > v0 or speed1 > v1 ->
         {:infeasible, Map.merge(evidence, %{"reason" => "endpoint_rate_exceeds_limit"})}
 
       gap < duration ->
@@ -67,14 +84,13 @@ defmodule Orbital.MissionAnalysis.Motion do
         axis = if angle > 0, do: V.scale(rotation, 1 / angle), else: {0.0, 0.0, 0.0}
 
         commands = [
-          {brake, if(speed0 > 0, do: V.scale(w0, -accel / speed0), else: {0.0, 0.0, 0.0}),
-           "brake"},
+          {brake, if(speed0 > 0, do: V.scale(w0, -a0 / speed0), else: {0.0, 0.0, 0.0}), "brake"},
           {gap - duration, {0.0, 0.0, 0.0}, "hold"},
           {accelerate, V.scale(axis, accel), "slew_accelerate"},
           {cruise, {0.0, 0.0, 0.0}, "slew_cruise"},
           {accelerate, V.scale(axis, -accel), "slew_decelerate"},
           {limits.settling_s, {0.0, 0.0, 0.0}, "settle"},
-          {ramp, if(speed1 > 0, do: V.scale(w1, accel / speed1), else: {0.0, 0.0, 0.0}),
+          {ramp, if(speed1 > 0, do: V.scale(w1, a1 / speed1), else: {0.0, 0.0, 0.0}),
            "ramp_to_tracking"}
         ]
 
@@ -144,6 +160,23 @@ defmodule Orbital.MissionAnalysis.Motion do
           {:ok, plan}
         end
     end
+  end
+
+  defp phase_limits(nil, _, _, _, v, a), do: {v, a, nil}
+  defp phase_limits(_, _, _, speed, v, a) when speed == 0, do: {v, a, :null}
+
+  defp phase_limits(model, q, rotation, speed, v, a) do
+    axis = Q.rotate(Q.inverse(q), V.scale(rotation, 1 / speed))
+    {v, a, vb, ab} = Orbital.MissionAnalysis.Motion.Agility.limits_for_axis(model, axis, v, a)
+
+    {v, a,
+     %{
+       "axis_body" => Tuple.to_list(axis),
+       "rate_limit_deg_s" => v,
+       "acceleration_limit_deg_s2" => a,
+       "rate_binding" => vb,
+       "acceleration_binding" => ab
+     }}
   end
 
   @doc "Join an already running activity without reacquiring it at the same epoch."

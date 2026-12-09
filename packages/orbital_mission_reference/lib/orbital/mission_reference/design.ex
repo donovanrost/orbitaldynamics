@@ -323,6 +323,14 @@ defmodule Orbital.MissionReference.Design do
         "unload_modes" => "N.m"
       })
 
+    headroom = Map.take(params, ~w(momentum_headroom_fraction torque_headroom_fraction))
+
+    config =
+      Map.merge(
+        config,
+        Map.new(headroom, fn {key, _} -> {key, Inputs.parameter(params, key, "1")} end)
+      )
+
     units = for e <- entries, n <- 1..e.instance["quantity"], do: {e, n}
 
     Map.merge(config, %{

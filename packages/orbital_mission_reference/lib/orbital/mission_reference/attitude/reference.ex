@@ -213,7 +213,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         Support.fields!(
           a,
           ~w(max_rate_deg_s max_accel_deg_s2 settling_s initial pointing_configurations) ++
-            if(Map.has_key?(a, "rigid_body"), do: ["rigid_body"], else: []),
+            Map.keys(Map.take(a, ~w(rigid_body wheel_timing_resource_id))),
           "asset attitude"
         )
 
@@ -257,6 +257,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         value =
           if get_in(study, ["saved_motion", "assets", id]),
             do: Map.put(value, :saved_motion, get_in(study, ["saved_motion", "assets", id])),
+            else: value
+
+        value =
+          if Map.has_key?(a, "wheel_timing_resource_id"),
+            do: Map.put(value, :wheel_timing_resource_id, a["wheel_timing_resource_id"]),
             else: value
 
         value = if joins[id], do: Map.put(value, :continuation_request_id, joins[id]), else: value

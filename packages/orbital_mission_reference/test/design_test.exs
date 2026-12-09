@@ -50,6 +50,19 @@ defmodule Orbital.MissionReference.DesignTest do
     %{"resources" => [battery, wheels, node], "payloads" => hd(ctx.mission["assets"])["payloads"]}
   end
 
+  test "wheel headroom appears in compiled hardware and points back to the design", ctx do
+    param = %{ctx.design["parameters"]["bus_efficiency"] | "value" => 0.125}
+    design = put_in(ctx.design, ["parameters", "torque_headroom_fraction"], param)
+    {:ok, c} = Design.compile(design, ctx.snapshot)
+
+    assert Enum.at(c.hardware["resources"], 1)["configuration"]["torque_headroom_fraction"] ==
+             0.125
+
+    assert c.evidence["provenance"]["$.resources[1].configuration.torque_headroom_fraction"][
+             "parameter"
+           ]["name"] == "torque_headroom_fraction"
+  end
+
   test "all hardware values match the independent planning configuration and have a traceable origin",
        ctx do
     assert {:ok, c} = Design.compile(ctx.design, ctx.snapshot)

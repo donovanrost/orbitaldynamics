@@ -21,13 +21,15 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
           "unit" => "N.m.s",
           "required" => true,
           "property" => "momentum_capacity",
-          "description" => "Signed rotor momentum capacity magnitude."
+          "description" =>
+            "Signed rotor momentum capacity and optional nominal eigenaxis slew rate limit."
         },
         "max_motor_torque_nm" => %{
           "unit" => "N.m",
           "required" => true,
           "property" => "available_torque",
-          "description" => "Constant motor torque limit magnitude."
+          "description" =>
+            "Constant motor torque capacity and optional nominal eigenaxis acceleration limit at zero total system momentum."
         }
       },
       "not_represented" => [
@@ -58,7 +60,8 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
         },
         %{
           "id" => "torque_speed",
-          "description" => "The torque limit is constant throughout the speed range.",
+          "description" =>
+            "The torque limit is constant throughout the speed range. Optional slew timing uses this limit and momentum capacity for a nominal zero-total-momentum eigenaxis maneuver. Its duration is an upper bound on the fastest unconstrained reorientation under those assumptions.",
           "properties" => ["available_torque"],
           "conditions" => ["speed"]
         }
@@ -79,7 +82,8 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
   def prepare(_, _, c) do
     Support.fields!(
       c,
-      ~w(frame wheel_axes_body principal_moments_kg_m2 initial_momentum_nms momentum_capacity_nms max_motor_torque_nm disturbance_torque_body_nm max_unload_torque_body_nm unload_modes),
+      ~w(frame wheel_axes_body principal_moments_kg_m2 initial_momentum_nms momentum_capacity_nms max_motor_torque_nm disturbance_torque_body_nm max_unload_torque_body_nm unload_modes) ++
+        Map.keys(Map.take(c, ~w(momentum_headroom_fraction torque_headroom_fraction))),
       "reaction wheels"
     )
 
@@ -142,6 +146,8 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
     {:ok,
      %{
        axes: axes,
+       momentum_headroom_fraction: fraction!(c, "momentum_headroom_fraction"),
+       torque_headroom_fraction: fraction!(c, "torque_headroom_fraction"),
        inertia: inertia,
        capacity: capacity,
        motor: motor,
@@ -166,6 +172,12 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
          "violated prescribed-path demand is retained for diagnostics, not achievable execution"
        ]
      }}
+  end
+
+  defp fraction!(config, key) do
+    value = Arguments.number!(Map.get(config, key, 0), key, 0, 1)
+    if value == 1, do: raise(ArgumentError, "#{key} must be less than one")
+    value
   end
 
   def initial(s), do: state(s.initial)

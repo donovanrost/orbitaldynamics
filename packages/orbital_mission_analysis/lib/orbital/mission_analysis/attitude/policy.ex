@@ -58,7 +58,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
       Map.new(assets, fn {id, a} ->
         Arguments.id!(id)
 
-        unless Enum.sort(Map.keys(a) -- [:rigid_body, :continuation_request_id, :saved_motion]) ==
+        unless Enum.sort(
+                 Map.keys(a) --
+                   [
+                     :wheel_timing_resource_id,
+                     :rigid_body,
+                     :continuation_request_id,
+                     :saved_motion
+                   ]
+               ) ==
                  Enum.sort(
                    ~w(max_rate_deg_s max_accel_deg_s2 settling_s initial pointing_configurations)a
                  ),
@@ -150,6 +158,29 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
               ),
             else: normalized
 
+        normalized =
+          if Map.has_key?(a, :wheel_timing_resource_id) do
+            model_id = Arguments.id!(a.wheel_timing_resource_id)
+            model = resources && Enum.find(resources.assets[id] || [], &(&1.id == model_id))
+            wheels = Orbital.MissionAnalysis.Resource.ReactionWheels
+
+            unless model && model.module == wheels,
+              do:
+                raise(
+                  ArgumentError,
+                  "wheel timing requires a reaction wheel resource on this asset"
+                )
+
+            {:ok, hardware, _} = wheels.prepare(nil, nil, model.configuration)
+
+            Map.merge(normalized, %{
+              wheel_timing_resource_id: model_id,
+              agility: Orbital.MissionAnalysis.Motion.Agility.new(hardware)
+            })
+          else
+            normalized
+          end
+
         {id, normalized}
       end)
 
@@ -168,7 +199,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
 
   def validate!(%__MODULE__{} = p),
     do:
-      new!(p.assets,
+      new!(Map.new(p.assets, fn {id, a} -> {id, Map.delete(a, :agility)} end),
         profile_step_s: p.profile_step_s,
         derivative_step_s: p.derivative_step_s,
         search_step_s: p.search_step_s,
@@ -249,6 +280,19 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
             if a[:continuation_request_id],
               do: Map.put(described, "continuation_request_id", a.continuation_request_id),
               else: described
+
+          described =
+            if a[:agility] do
+              Map.put(described, "wheel_timing", %{
+                "resource_id" => a.wheel_timing_resource_id,
+                "model" => "nominal_zero_total_momentum_zero_external_torque",
+                "verification" => "stateful_reaction_wheel_resource",
+                "momentum_headroom_fraction" => a.agility.momentum_headroom_fraction,
+                "torque_headroom_fraction" => a.agility.torque_headroom_fraction
+              })
+            else
+              described
+            end
 
           {id, described}
         end),

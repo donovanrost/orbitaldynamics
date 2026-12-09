@@ -200,7 +200,7 @@ Binding layer `builtin` (public).
 - Bearing friction is omitted. No matching fact in this record.
 - Imbalance and wheel-induced jitter are omitted. No matching fact in this record.
 - Motor power consumption is omitted. No matching fact in this record.
-- The torque limit is constant throughout the speed range. Matching facts: motor_torque, torque_speed.
+- The torque limit is constant throughout the speed range. Optional slew timing uses this limit and momentum capacity for a nominal zero-total-momentum eigenaxis maneuver. Its duration is an upper bound on the fastest unconstrained reorientation under those assumptions. Matching facts: motor_torque, torque_speed.
 
 #### Other out-of-scope properties
 
