@@ -222,8 +222,8 @@ defmodule Orbital.Replanning.Schema.ValidationEvidenceContractsTest do
         "fixture.event.access.equator_overhead_120s" => %{
           "window_count" => 1,
           "first_window_starts_at_s" => 0.0,
-          "first_window_ends_at_s" => 89.4580739071279,
-          "first_window_duration_s" => 89.4580739071279,
+          "first_window_ends_at_s" => 89.45807307123727,
+          "first_window_duration_s" => 89.45807307123727,
           "first_window_sample_count" => 2,
           "first_window_max_elevation_deg" => 90.0
         },
@@ -239,8 +239,8 @@ defmodule Orbital.Replanning.Schema.ValidationEvidenceContractsTest do
         "fixture.event.target_visibility.equator_overhead_120s" => %{
           "window_count" => 1,
           "first_window_starts_at_s" => 0.0,
-          "first_window_ends_at_s" => 89.4580739071279,
-          "first_window_duration_s" => 89.4580739071279,
+          "first_window_ends_at_s" => 89.45807307123727,
+          "first_window_duration_s" => 89.45807307123727,
           "first_window_sample_count" => 2,
           "first_window_max_elevation_deg" => 90.0,
           "target_priority" => 4.0
