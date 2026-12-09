@@ -380,25 +380,15 @@ defmodule Orbital.Campaign.CandidateRefresh.ManifestSection do
     end
   end
 
-  @time_scales Enum.map(Scenario.supported_time_scales(), &Atom.to_string/1)
-
   defp planning_state_epoch(%{"epoch" => %{} = epoch}) do
     with {:ok, seconds_since_j2000} <- required_number(epoch, "seconds_since_j2000"),
-         {:ok, scale} <- planning_state_time_scale(epoch) do
+         {:ok, scale} <- InputField.scenario_time_scale(epoch) do
       {:ok, Epoch.new!(seconds_since_j2000, scale)}
     end
   end
 
   defp planning_state_epoch(_state),
     do: {:error, {:missing_field, "candidate_refresh.spacecraft_states.epoch"}}
-
-  defp planning_state_time_scale(%{"time_scale" => scale}) when scale in @time_scales,
-    do: Epoch.parse_scale(scale)
-
-  defp planning_state_time_scale(%{"scale" => scale}) when scale in @time_scales,
-    do: Epoch.parse_scale(scale)
-
-  defp planning_state_time_scale(_epoch), do: {:ok, :tdb}
 
   defp spacecraft_dry_mass(%{"dry_mass_kg" => value}) when is_integer(value) or is_float(value),
     do: {:ok, value * 1.0}

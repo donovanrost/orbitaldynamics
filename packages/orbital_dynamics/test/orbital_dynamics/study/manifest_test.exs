@@ -2402,6 +2402,38 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            } = artifact.candidate_refresh["refresh_budget_report"]
   end
 
+  test "candidate refresh rejects an explicit GPS state before propagation" do
+    path = [
+      "candidate_refresh",
+      "accepted_planning_state",
+      "spacecraft_states",
+      Access.at(0),
+      "epoch",
+      "time_scale"
+    ]
+
+    source = put_in(candidate_refresh_manifest(), path, "gps")
+    assert {:error, {:invalid_field, "time_scale"}} = Manifest.from_map(source)
+  end
+
+  test "scenario epoch aliases use the same propagation scale policy" do
+    path = ["scenarios", Access.at(0), "initial_state", "epoch"]
+    source = explicit_scenario_manifest()
+
+    for {fields, expected} <- [{%{}, :tdb}, {%{"time_scale" => "tai"}, :tai}] do
+      epoch = Map.put(fields, "seconds_since_j2000", 0)
+      assert {:ok, manifest} = Manifest.from_map(put_in(source, path, epoch))
+      assert hd(manifest.study.scenarios).initial_state.epoch.scale == expected
+    end
+
+    for fields <- [%{"time_scale" => "gps"}, %{"scale" => "tdb", "time_scale" => "gps"}] do
+      epoch = Map.put(fields, "seconds_since_j2000", 0)
+
+      assert {:error, {:invalid_field, "time_scale"}} =
+               Manifest.from_map(put_in(source, path, epoch))
+    end
+  end
+
   test "runs candidate refresh manifests from simple orbit-data state estimates" do
     manifest_source =
       candidate_refresh_manifest()

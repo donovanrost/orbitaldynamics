@@ -6,7 +6,9 @@ defmodule Orbital.Foundation.TimeScale do
 
   TT/TCG and TDB/TCB use the IAU defining linear relations (IERS Conventions
   2010, chapter 10). TT/TDB uses the geocentric seven-term approximation in
-  USNO Circular 179, equation 2.6 (about 10 microseconds over 1600–2200).
+  USNO Circular 179, equation 2.6 (maximum error about 10 microseconds over 1600–2200).
+  Daily comparisons with geocentric ERFA dtdb over 1972–2100 gave a maximum
+  difference of 9.29 microseconds.
   """
 
   alias Orbital.Foundation.LeapSeconds

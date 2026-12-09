@@ -34,13 +34,25 @@ defmodule Orbital.Foundation.LeapSeconds do
     unless a < b and after_step == before + 1, do: raise("unsupported IERS leap-second step")
   end
 
-  @expiry Date.diff(~D[2027-06-28], ~D[2000-01-01]) * 86_400 - 43_200
+  [bulletin] =
+    Regex.run(~r/^#\s+Updated through IERS Bulletin (\d+) /m, @bytes, capture: :all_but_first)
+
+  [day, month, year] =
+    Regex.run(~r/^#\s+File expires on (\d+) (\w+) (\d{4})\s*$/m, @bytes, capture: :all_but_first)
+
+  months =
+    ~w(January February March April May June July August September October November December)
+
+  month_number = months |> Enum.with_index(1) |> Map.new() |> Map.fetch!(month)
+  @bulletin String.to_integer(bulletin)
+  @expires_on Date.new!(String.to_integer(year), month_number, String.to_integer(day))
+  @expiry Date.diff(@expires_on, ~D[2000-01-01]) * 86_400 - 43_200
   def provenance do
     %{
       source: "https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat",
       retrieved_on: ~D[2026-12-08],
-      bulletin_c: 72,
-      expires_on: ~D[2027-06-28],
+      bulletin_c: @bulletin,
+      expires_on: @expires_on,
       sha256: @sha256,
       starts_at_utc_s: @start,
       expires_at_utc_s: @expiry,

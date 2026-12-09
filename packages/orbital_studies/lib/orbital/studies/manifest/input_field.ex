@@ -141,6 +141,20 @@ defmodule Orbital.Studies.Manifest.InputField do
     end
   end
 
+  @scenario_scale_labels Enum.map(
+                           Orbital.Astro.Scenario.supported_time_scales(),
+                           &Atom.to_string/1
+                         )
+
+  def scenario_time_scale(%{"time_scale" => primary, "scale" => other}) when primary != other,
+    do: {:error, {:invalid_field, "time_scale"}}
+
+  def scenario_time_scale(%{"time_scale" => _} = epoch),
+    do: optional_atom(epoch, "time_scale", :tdb, @scenario_scale_labels)
+
+  def scenario_time_scale(epoch),
+    do: optional_atom(epoch, "scale", :tdb, @scenario_scale_labels)
+
   def optional_atom(map, key, default, allowed) do
     case Map.fetch(map, key) do
       {:ok, value} when is_binary(value) ->
