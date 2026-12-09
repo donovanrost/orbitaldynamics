@@ -15,7 +15,8 @@ defmodule Orbital.Evidence.ModelReport.Sources do
   def generate(records, rollup) do
     with {:ok, envelope} <- result(OrekitJ2DragEnvelope.trajectory_comparison()),
          {:ok, mission} <- result(ItrfMissionBaseline.verify()),
-         {:ok, leo} <- result(OrekitLeoCase.verify()) do
+         {:ok, native} <- result(OrekitLeoCase.verify()),
+         {:ok, leo} <- ModelReport.FixtureSummary.from_native(native) do
       registration = OrekitLeoCase.registration()
 
       external = [
@@ -32,7 +33,11 @@ defmodule Orbital.Evidence.ModelReport.Sources do
          Map.merge(source("external_fixture", registration["covered_regime"], leo), %{
            "reference_tool" => %{"name" => "Orekit", "version" => "13.1.7"},
            "tolerances" => registration["tolerances"]
-         }), %{leo["fixture_id"] => ~w(propagator.j2_drag event.access_windows event.eclipses)}}
+         }),
+         %{
+           leo["fixture_id"] =>
+             ~w(propagator.j2_drag event.access_windows.bracketed_bisection event.eclipses)
+         }}
       ]
 
       curated =

@@ -48,8 +48,9 @@ documents regeneration, error budgets and the zero-EOP sensitivity check.
 From `packages/orbital_dynamics`, run `MIX_ENV=test mix orbital.evidence.validation_report`
 to load every workspace model provider and regenerate the [model index](../../docs/model_validation_report.md)
 and its linked JSON. The generator runs the pinned Orekit comparisons offline and reads the
-model checks from the curated fixture rollup. Each source embeds one copy of its artifact
-and its canonical JSON SHA-256. Case associations list all participating models for composite
+model checks from the curated fixture rollup. Trajectory and curated sources embed one copy of their artifact
+and its canonical JSON SHA-256. The scalar access/eclipse source carries grouped check counts,
+maximum errors and tolerances plus the SHA-256 of the full native verifier output. Case associations list all participating models for composite
 comparisons. Declared levels come from the registry. An observed failure or a validated claim
 without a passing external comparison fails the report.
 

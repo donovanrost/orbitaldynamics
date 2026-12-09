@@ -54,7 +54,7 @@ defmodule Orbital.Evidence.ModelReport do
         links =
           for {case_id, status} <- cases, model <- associations[id][case_id], reduce: acc do
             acc ->
-              entry = link(id, case_id, status, source)
+              entry = link(id, case_id, status, source, associations[id][case_id] -- [model])
               Map.update(acc, model, [entry], &[entry | &1])
           end
 
@@ -65,15 +65,23 @@ defmodule Orbital.Evidence.ModelReport do
     end)
   end
 
+  defp source_cases(%{
+         "kind" => "external_fixture",
+         "artifact" => summary,
+         "reference_tool" => %{"name" => name, "version" => version}
+       })
+       when is_binary(name) and name != "" and is_binary(version) and version != "" do
+    if Orbital.Evidence.ModelReport.FixtureSummary.valid?(summary),
+      do: {:ok, [{summary["fixture_id"], summary["status"]}]},
+      else: {:error, :invalid_external_fixture}
+  end
+
   defp source_cases(%{"kind" => kind, "artifact" => %{"schema_contract" => contract} = artifact})
        when contract in @trajectories or contract == "validation_reference_report.v1" do
     with {:ok, _} <- Catalog.validate(artifact) do
       case {kind, contract} do
         {"trajectory", c} when c in @trajectories ->
           {:ok, Enum.map(artifact["cases"], &{&1["id"], &1["status"]})}
-
-        {"external_fixture", "validation_reference_report.v1"} ->
-          external_fixture_cases(artifact)
 
         {"curated", "validation_reference_report.v1"} ->
           {:ok, [{artifact["fixture_id"], artifact["status"]}]}
@@ -85,17 +93,6 @@ defmodule Orbital.Evidence.ModelReport do
   end
 
   defp source_cases(_), do: {:error, :invalid_source}
-
-  defp external_fixture_cases(%{"bundle_identity" => identity, "checks" => [_ | _]} = artifact)
-       when is_map(identity) do
-    if Enum.all?(~w(manifest_sha256 source_identity_sha256 result_sha256), fn key ->
-         is_binary(identity[key]) and Regex.match?(~r/^[0-9a-f]{64}$/, identity[key])
-       end),
-       do: {:ok, [{artifact["fixture_id"], artifact["status"]}]},
-       else: {:error, :invalid_bundle_identity}
-  end
-
-  defp external_fixture_cases(_), do: {:error, :invalid_external_fixture}
 
   defp validate_links(cases, associations, records, source) when is_map(associations) do
     ids = Enum.map(cases, &elem(&1, 0)) |> Enum.sort()
@@ -121,15 +118,18 @@ defmodule Orbital.Evidence.ModelReport do
 
   defp validate_links(_, _, _, _), do: {:error, :invalid_associations}
 
-  defp link(id, case_id, status, source) do
-    %{
+  defp link(id, case_id, status, source, others) do
+    entry = %{
       "source" => id,
       "case" => case_id,
       "status" => status,
       "kind" => source["kind"],
-      "fixture_checks" =>
-        if(source["kind"] == "curated", do: length(source["artifact"]["checks"]), else: 0)
+      "with" => others
     }
+
+    if source["kind"] == "curated",
+      do: Map.put(entry, "fixture_checks", length(source["artifact"]["checks"])),
+      else: entry
   end
 
   defp model(claim, evidence) do
@@ -140,12 +140,17 @@ defmodule Orbital.Evidence.ModelReport do
         true -> "pass"
       end
 
+    external = Enum.reject(evidence, &(&1["kind"] == "curated"))
+    isolated = Enum.count(external, &(&1["with"] == []))
+
     %{
       "claim" => Map.put(claim, "schema_contract", "validation_record.v1"),
       "evidence" => evidence,
       "evidence_status" => status,
-      "external_comparisons" => Enum.count(evidence, &(&1["kind"] != "curated")),
-      "curated_checks" => Enum.sum(Enum.map(evidence, & &1["fixture_checks"]))
+      "external_comparisons" => length(external),
+      "isolated_external" => isolated,
+      "composite_external" => length(external) - isolated,
+      "curated_checks" => Enum.sum(Enum.map(evidence, &Map.get(&1, "fixture_checks", 0)))
     }
   end
 
@@ -157,7 +162,7 @@ defmodule Orbital.Evidence.ModelReport do
   def markdown(report) do
     rows =
       for {id, row} <- Enum.sort(report["models"]) do
-        "| `#{id}` | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["external_comparisons"]} | #{row["curated_checks"]} |"
+        "| `#{id}` | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} |"
       end
 
     Enum.join(
@@ -166,8 +171,8 @@ defmodule Orbital.Evidence.ModelReport do
         "",
         "Report status **#{report["status"]}**. The [JSON report](../packages/orbital_fixtures/study_results/model_validation_report.json) contains each model’s declared regime and the source cases, policies and residuals.",
         "",
-        "| Model | Declared level | Evidence | External cases | Curated checks |",
-        "|---|---|---|---:|---:|"
+        "| Model | Declared level | Evidence | Isolated external | Composite external | Curated checks |",
+        "|---|---|---|---:|---:|---:|"
       ] ++ rows ++ ["", Enum.join(report["known_limits"], " "), ""],
       "\n"
     )

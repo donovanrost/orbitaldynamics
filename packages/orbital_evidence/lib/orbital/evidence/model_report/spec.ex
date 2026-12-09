@@ -15,9 +15,20 @@ defmodule Orbital.Evidence.ModelReport.Spec do
 
   field :models, map_of(:object), required: true do
     field(:claim, :map, required: true)
-    field(:evidence, list_of(:map), required: true)
+
+    field :evidence, list_of(:object), required: true do
+      field(:source, :string, required: true)
+      field(:case, :string, required: true)
+      field(:kind, enum(~w(trajectory external_fixture curated)), required: true)
+      field(:status, enum(~w(pass fail)), required: true)
+      field(:with, list_of(:string), required: true)
+      field(:fixture_checks, :integer, min: 0)
+    end
+
     field(:evidence_status, enum(~w(pass fail no_evidence)), required: true)
     field(:external_comparisons, :integer, min: 0, required: true)
+    field(:isolated_external, :integer, min: 0, required: true)
+    field(:composite_external, :integer, min: 0, required: true)
     field(:curated_checks, :integer, min: 0, required: true)
   end
 
