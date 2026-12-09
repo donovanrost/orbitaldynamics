@@ -763,6 +763,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
       model["model"] != "battery" or not is_map(c) ->
         {:unsupported, "only the declared ideal battery is checked"}
 
+      Map.has_key?(c, "max_charge_bus_w") or Map.has_key?(c, "max_discharge_bus_w") ->
+        {:unsupported, "battery power limits require rate-limited replay"}
+
       not is_map(c["generation"]) or c["generation"]["kind"] != "constant" or
           not nonnegative?(c["generation"]["power_w"]) ->
         {:unsupported, "constant known bus generation required; source geometry is outside scope"}

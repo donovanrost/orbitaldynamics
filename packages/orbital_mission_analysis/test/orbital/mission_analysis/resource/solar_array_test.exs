@@ -83,6 +83,23 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     assert_in_delta watts, 400, 1.0e-10
   end
 
+  test "regulator caps the sum of panel terminal powers before bus conversion" do
+    [panel] = config()["panels"]
+    c = Map.put(config(), "panels", [panel, %{panel | "id" => "second"}])
+
+    for {limit, expected} <- [{700, 560}, {0, 0}] do
+      assert {:ok, watts, e} =
+               SolarArray.evaluate(input(), session(Map.put(c, "max_array_input_w", limit)))
+
+      assert watts == expected and e["bus_w"] == watts
+      assert e["array_terminal_w"] == 1000 and e["array_clipped_w"] == 1000 - limit
+      assert Enum.map(e["panels"], & &1["array_terminal_w"]) == [500, 500]
+    end
+
+    assert {:unknown, :solar_configuration_unknown} =
+             SolarArray.evaluate(input(), session(Map.put(c, "max_array_input_w", :null)))
+  end
+
   test "opposed panels remain single-sided and do not count a back face twice" do
     [p] = config()["panels"]
     c = %{config() | "panels" => [p, %{p | "id" => "rear", "normal_body" => [-1, 0, 0]}]}

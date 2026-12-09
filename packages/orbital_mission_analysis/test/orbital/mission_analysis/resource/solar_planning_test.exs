@@ -135,7 +135,7 @@ defmodule Orbital.MissionAnalysis.Resource.SolarPlanningTest do
             %{
               id: "battery",
               module: Battery,
-              configuration: config,
+              configuration: Map.merge(config, Keyword.get(opts, :battery, %{})),
               exclusive_cost_keys: ["energy_wh"]
             }
           ]
@@ -223,6 +223,24 @@ defmodule Orbital.MissionAnalysis.Resource.SolarPlanningTest do
       assert exit["earlier_sample_s"] <= 70 and exit["later_sample_s"] >= 70
       assert level["observed_power_range_w"] == %{"min" => 0.0, "max" => 400.0}
     end
+  end
+
+  test "a bus discharge rating below eclipse demand changes planning feasibility with ample energy" do
+    assert {:ok, supported} = run([], steps: [1], battery: %{"max_discharge_bus_w" => 100})
+    assert model(supported)["status"] == "supported"
+    assert {:ok, limited} = run([], steps: [1], battery: %{"max_discharge_bus_w" => 90})
+    assert model(limited)["status"] == "violated"
+    [level] = model(limited)["levels"]
+    assert level["final_state"]["energy_wh"] > 90
+    # Each of the two analytic contacts lies between adjacent one-second midpoints.
+    assert_in_delta level["final_state"]["unserved_wh"], 10 * 20 / 3600, 2 * 10 / 3600
+
+    assert Enum.any?(level["samples"], fn sample ->
+             Enum.any?(
+               sample["checks"],
+               &(&1["id"] == "battery_discharge_power" and &1["margin"] == -10)
+             )
+           end)
   end
 
   test "terminal pointing changes generation during the maneuver and the entire hold" do

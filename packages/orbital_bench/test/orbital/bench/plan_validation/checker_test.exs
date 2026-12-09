@@ -327,6 +327,9 @@ defmodule Orbital.Bench.PlanValidation.CheckerTest do
       |> Checker.snapshot()
 
     assert solar["status"] == "partial" and "battery_model_unsupported" in codes(solar)
+    limited = put_in(s, base ++ ["max_charge_bus_w"], 12) |> F.bind() |> Checker.snapshot()
+    assert limited["status"] == "partial" and "battery_model_unsupported" in codes(limited)
+
     dynamic = put_in(s, base ++ ["phase_load_w", "brake"], 10) |> F.bind() |> Checker.snapshot()
     assert dynamic["status"] == "failed"
     refute "battery_model_unsupported" in codes(dynamic)

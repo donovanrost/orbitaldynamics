@@ -234,3 +234,28 @@ now compare catalog contacts, visible fractions and the actual solar-array
 consumer with frozen Orekit angular geometry and independently integrated disk
 areas. These are matched-model geometry and power checks; they do not validate
 array hardware, the radiance approximation or integrated battery-energy error.
+
+## Power conditioning and storage limits
+
+Panel efficiency is referenced to the declared assembly area. When only a cell
+efficiency is available, account for active cell coverage before binding it.
+An optional `max_array_input_w` clips the sum of the illuminated panels'
+terminal watts before bus conversion. With this rating, per-panel evidence
+reports `array_terminal_w`, and the total reports the available array power,
+`array_clipped_w` and delivered `bus_w`.
+
+Battery configuration accepts `max_charge_bus_w` and `max_discharge_bus_w`.
+An omitted rating leaves that transfer unconstrained, zero prohibits it, and
+JSON null makes the model result unknown. Charge surplus beyond the bus rating
+or storage capacity accumulates as curtailed Wh. Demand above the discharge
+rating produces a power check in W. Rate and stored-energy shortages both
+contribute to unserved Wh. Array clipping occurs upstream of battery curtailment.
+
+The conditioned spacecraft example composes a pinned regulator and balanced
+identical packs. Cell and regulator efficiencies multiply. Installed terminal
+charge watts divided by charge-regulator efficiency give the bus charge
+ceiling. Installed terminal discharge watts times discharge-regulator
+efficiency give the bus discharge ceiling. The model assumes the panels and
+packs can operate at their specified electrical conditions. Voltage matching,
+converter operating-point tracking and individual channel limits require
+separate hardware analysis.

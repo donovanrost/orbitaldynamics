@@ -69,6 +69,10 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
         ["path_constraints", "assets", "demo-2", "modes", "standby", "power_load_w"],
         5000
       )
+      |> put_in(
+        ["resources", "assets", "demo-4", Access.at(0), "configuration", "max_discharge_bus_w"],
+        0
+      )
       |> update_in(["resources", "assets", "demo-3"], fn [battery] ->
         [
           put_in(
@@ -79,7 +83,7 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
         ]
       end)
 
-    opts = Keyword.put(@opts, :service_unavailable_asset_ids, ["demo-2", "demo-3"])
+    opts = Keyword.put(@opts, :service_unavailable_asset_ids, ["demo-2", "demo-3", "demo-4"])
 
     assets = fn options ->
       Reference.run!(mission, study, options)["attitude_planning"]["resource_feasibility"][
@@ -89,6 +93,9 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
 
     exact = assets.(opts)
     bounded = assets.(Keyword.put(opts, :idle_battery_bounds, true))
+
+    assert exact["demo-4"] == bounded["demo-4"]
+    refute hd(bounded["demo-4"]["models"])["reserve_certificate"]
 
     for {id, status} <- [{"demo-2", "violated"}, {"demo-3", "unknown"}] do
       assert exact[id] == bounded[id]

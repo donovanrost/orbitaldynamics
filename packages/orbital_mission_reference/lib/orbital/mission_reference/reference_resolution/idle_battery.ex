@@ -36,6 +36,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
            ),
          true <- valid_grids?(grids, start, stop),
          {:ok, load} <- maximum_load(segments, config),
+         true <-
+           session.known_parameters and
+             (is_nil(session.discharge_limit) or load <= session.discharge_limit),
+         true <- solar.input_limit != :null,
          %{environment_provider: CachedEnvironment} = scene <- solar.scene,
          {a, b} <- solar.coverage,
          true <- a <= start and b >= stop,

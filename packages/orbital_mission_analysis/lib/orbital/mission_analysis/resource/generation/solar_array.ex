@@ -65,6 +65,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     Support.fields!(
       c,
       ~w(kind panels solar_irradiance_w_m2 bus_efficiency shadow_model) ++
+        Map.keys(Map.take(c, ["max_array_input_w"])) ++
         if(c["shadow_model"] == "finite_sun",
           do: ~w(solar_radius_km solar_distance_km event_search),
           else: []
@@ -100,6 +101,9 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     nullable!(c["solar_irradiance_w_m2"], "solar irradiance", 0, 1.0e8)
     nullable!(c["bus_efficiency"], "solar bus efficiency", 0, 1)
+
+    if Map.has_key?(c, "max_array_input_w"),
+      do: nullable!(c["max_array_input_w"], "array input limit", 0, 1.0e12)
 
     unless is_list(c["panels"]) and length(c["panels"]) in 1..32,
       do: raise(ArgumentError, "1..32 explicit solar panels required")
@@ -156,11 +160,16 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
        scene: scene,
        coverage: coverage,
        panels: panels,
+       input_limit: c["max_array_input_w"],
        irradiance: c["solar_irradiance_w_m2"],
        bus_efficiency: c["bus_efficiency"]
      },
      %{
-       "model" => "body_fixed_solar_array_v1",
+       "model" =>
+         if(Map.has_key?(c, "max_array_input_w"),
+           do: "conditioned_solar_array_v2",
+           else: "body_fixed_solar_array_v1"
+         ),
        "configuration" => c,
        "body" => if(scene, do: Atom.to_string(scene.body.name), else: :null),
        "radius_km" => if(scene, do: scene.body.equatorial_radius_km, else: :null),
@@ -207,7 +216,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       outside_coverage?(input, session.coverage) ->
         {:unknown, :solar_environment_outside_coverage}
 
-      session.irradiance == :null or session.bus_efficiency == :null or
+      session.input_limit == :null or session.irradiance == :null or
+        session.bus_efficiency == :null or
           Enum.any?(
             session.panels,
             &(&1.area == :null or &1.efficiency == :null or &1.normal == :unknown)
@@ -267,28 +277,47 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   defp panel_power(input, s, sun, fraction, regime, margin) do
     sunlit = fraction > 0
 
-    panels =
-      Enum.map(s.panels, fn p ->
+    {power_key, panel_to_output} =
+      if is_nil(s.input_limit),
+        do: {"generation_w", s.bus_efficiency},
+        else: {"array_terminal_w", 1}
+
+    {panels, total} =
+      Enum.map_reduce(s.panels, 0, fn p, sum ->
         normal = Q.rotate(input.pointing.quaternion, p.normal)
         cosine = max(-1.0, min(1.0, V.dot(normal, sun)))
         incident = s.irradiance * p.area * max(0.0, cosine)
-        power = fraction * incident * p.efficiency * s.bus_efficiency
+        power = fraction * incident * p.efficiency * panel_to_output
 
-        %{
-          "id" => p.id,
-          "normal_inertial" => Tuple.to_list(normal),
-          "incidence_cosine" => cosine,
-          "unshadowed_incident_w" => incident,
-          "generation_w" => power
-        }
+        {%{
+           "id" => p.id,
+           "normal_inertial" => Tuple.to_list(normal),
+           "incidence_cosine" => cosine,
+           "unshadowed_incident_w" => incident,
+           power_key => power
+         }, sum + power}
       end)
 
-    watts = Enum.sum(Enum.map(panels, & &1["generation_w"]))
+    {watts, electrical} =
+      if s.input_limit == nil do
+        {total, %{"model" => "body_fixed_solar_array_v1"}}
+      else
+        accepted = min(total, s.input_limit)
+        bus = accepted * s.bus_efficiency
+
+        {bus,
+         %{
+           "model" => "conditioned_solar_array_v2",
+           "array_terminal_w" => total,
+           "array_clipped_w" => total - accepted,
+           "bus_w" => bus
+         }}
+      end
+
     Arguments.number!(watts, "solar bus generation", 0, 1.0e12)
 
     {:ok, watts,
-     %{
-       "model" => "body_fixed_solar_array_v1",
+     Map.merge(electrical, %{
        "spacecraft_sunlit" => sunlit,
        "visible_fraction" => fraction,
        "occultation_regime" => regime,
@@ -296,7 +325,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
        "shadow_margin_km" => margin,
        "sun_direction_inertial" => Tuple.to_list(sun),
        "panels" => panels
-     }}
+     })}
   end
 
   @doc false

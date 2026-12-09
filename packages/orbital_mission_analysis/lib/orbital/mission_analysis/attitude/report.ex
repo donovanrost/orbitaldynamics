@@ -247,7 +247,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
 
                   m ->
                     Enum.map(m["levels"], fn level ->
-                      battery? = get_in(m, ["assumptions", "model"]) == "ideal_energy_balance_v1"
+                      battery? =
+                        get_in(m, ["assumptions", "model"]) in ~w(ideal_energy_balance_v1 rate_limited_energy_balance_v2)
 
                       minimum =
                         if battery?,
@@ -325,7 +326,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
             fn {id, a} ->
               for m <- Map.get(a, "models", []),
                   match?(
-                    %{"generation_assumptions" => %{"model" => "body_fixed_solar_array_v1"}},
+                    %{"generation_assumptions" => %{"model" => variant}}
+                    when variant in ~w(body_fixed_solar_array_v1 conditioned_solar_array_v2),
                     m["assumptions"]
                   ) do
                 c = m["state_comparison"]

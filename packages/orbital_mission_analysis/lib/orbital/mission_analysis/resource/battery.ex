@@ -83,12 +83,46 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
       ]
     }
 
+  @rate_keys ~w(max_charge_bus_w max_discharge_bus_w)
+
+  def rated_fidelity_declaration do
+    slots =
+      for direction <- ~w(charge discharge), into: %{} do
+        name = "max_#{direction}_terminal_w"
+
+        {name,
+         %{
+           "unit" => "W",
+           "property" => name,
+           "required" => false,
+           "description" => "Continuous pack-terminal #{direction} power at the rated conditions."
+         }}
+      end
+
+    fidelity_declaration()
+    |> put_in(["model", "variant"], "rate_limited_energy_balance_v2")
+    |> update_in(["binding_parameters"], fn parameters ->
+      Map.merge(Map.drop(parameters, ~w(charge_efficiency discharge_efficiency)), slots)
+      |> Map.merge(
+        Map.new(~w(charge discharge), fn direction ->
+          name = direction <> "_efficiency"
+
+          {"cell_" <> name,
+           %{
+             parameters[name]
+             | "description" => "Cell-side #{direction} efficiency behind the pack terminals."
+           }}
+        end)
+      )
+    end)
+  end
+
   @phases ~w(activity brake hold slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
 
   defmodule Session do
     @moduledoc false
     @enforce_keys [:configuration, :generation_module, :generation_session]
-    defstruct @enforce_keys
+    defstruct @enforce_keys ++ [:known_parameters, :charge_limit, :discharge_limit]
   end
 
   def prepare(asset, context, c) do
@@ -114,7 +148,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   def prepare_with_generation(asset, context, c, {provider, provider_config}) do
     Support.fields!(
       c,
-      ~w(initial_wh capacity_wh reserve_wh charge_efficiency discharge_efficiency phase_load_w generation),
+      ~w(initial_wh capacity_wh reserve_wh charge_efficiency discharge_efficiency phase_load_w generation) ++
+        Map.keys(Map.take(c, @rate_keys)),
       "battery"
     )
 
@@ -132,6 +167,16 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     for key <- ~w(charge_efficiency discharge_efficiency) do
       unless c[key] == :null, do: Arguments.number!(c[key], key, 1.0e-12, 1)
     end
+
+    limits = Map.take(c, @rate_keys)
+    Enum.each(limits, fn {_, value} -> power!(value) end)
+
+    known =
+      Enum.all?(
+        ~w(capacity_wh initial_wh reserve_wh charge_efficiency discharge_efficiency),
+        &(c[&1] != :null)
+      ) and
+        Enum.all?(limits, fn {_, value} -> value != :null end)
 
     unless is_map(c["phase_load_w"]) and Enum.all?(Map.keys(c["phase_load_w"]), &(&1 in @phases)),
       do: raise(ArgumentError, "invalid battery motion phase loads")
@@ -155,11 +200,18 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
       {:ok,
        %Session{
          configuration: c,
+         known_parameters: known,
+         charge_limit: c["max_charge_bus_w"],
+         discharge_limit: c["max_discharge_bus_w"],
          generation_module: provider,
          generation_session: generation_session
        },
        Map.merge(c, %{
-         "model" => "ideal_energy_balance_v1",
+         "model" =>
+           if(map_size(limits) == 0,
+             do: "ideal_energy_balance_v1",
+             else: "rate_limited_energy_balance_v2"
+           ),
          "mode_load_field" => "power_load_w",
          "state_units" => %{
            "energy_wh" => "battery-side Wh",
@@ -199,10 +251,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     phase = c["phase_load_w"][input.phase]
 
     cond do
-      Enum.any?(
-        ~w(capacity_wh initial_wh reserve_wh charge_efficiency discharge_efficiency),
-        &(c[&1] == :null)
-      ) ->
+      not session.known_parameters ->
         {:ok, state,
          Result.build(
            [
@@ -237,7 +286,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         case session.generation_module.evaluate(input, session.generation_session) do
           {:ok, generation, metrics} when is_map(metrics) ->
             Arguments.number!(generation, "generation bus power", 0, 1.0e12)
-            balance(state, load, phase, generation, metrics, dt, c)
+            balance(state, load, phase, generation, metrics, dt, session)
 
           {:unknown, reason} ->
             {:ok, state,
@@ -261,20 +310,38 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     end
   end
 
-  defp balance(state, load, phase, generation, generation_metrics, dt, c) do
+  defp balance(state, load, phase, generation, generation_metrics, dt, session) do
+    c = session.configuration
     net = generation - load - phase
 
+    available =
+      cond do
+        is_number(session.charge_limit) and net > session.charge_limit ->
+          session.charge_limit
+
+        is_number(session.discharge_limit) and -net > session.discharge_limit ->
+          -session.discharge_limit
+
+        true ->
+          net
+      end
+
     battery_power =
-      if net >= 0, do: net * c["charge_efficiency"], else: net / c["discharge_efficiency"]
+      if available >= 0,
+        do: available * c["charge_efficiency"],
+        else: available / c["discharge_efficiency"]
 
     raw = state["energy_wh"] + battery_power * dt / 3600
     energy = max(0.0, min(c["capacity_wh"], raw))
 
     next = %{
       "energy_wh" => energy,
-      "unserved_wh" => state["unserved_wh"] + max(0.0, -raw) * c["discharge_efficiency"],
+      "unserved_wh" =>
+        state["unserved_wh"] + max(0.0, available - net) * dt / 3600 +
+          max(0.0, -raw) * c["discharge_efficiency"],
       "curtailed_wh" =>
-        state["curtailed_wh"] + max(0.0, raw - c["capacity_wh"]) / c["charge_efficiency"]
+        state["curtailed_wh"] + max(0.0, net - available) * dt / 3600 +
+          max(0.0, raw - c["capacity_wh"]) / c["charge_efficiency"]
     }
 
     crossing =
@@ -300,11 +367,27 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         "battery_power_w" => battery_power,
         "reserve_crossing_offset_s" => crossing
       },
-      c
+      c,
+      discharge_check(session.discharge_limit, net)
     )
   end
 
-  defp result(next, lowest, supply, metrics, c) do
+  defp discharge_check(nil, _), do: []
+
+  defp discharge_check(limit, net) do
+    margin = limit - max(0, -net)
+
+    [
+      %CheckResult{
+        id: "battery_discharge_power",
+        status: if(margin >= 0, do: :supported, else: :violated),
+        margin: margin,
+        margin_unit: "W"
+      }
+    ]
+  end
+
+  defp result(next, lowest, supply, metrics, c, extra \\ []) do
     checks =
       for {id, margin} <- [
             {"battery_reserve", lowest - c["reserve_wh"]},
@@ -323,7 +406,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         }
       end
 
-    {:ok, next, Result.build(checks, metrics)}
+    {:ok, next, Result.build(checks ++ extra, metrics)}
   end
 
   defp power!(:null), do: :null

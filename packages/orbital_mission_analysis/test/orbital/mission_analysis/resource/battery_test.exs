@@ -56,6 +56,73 @@ defmodule Orbital.MissionAnalysis.Resource.BatteryTest do
     assert Result.status(result) == "violated"
   end
 
+  test "piecewise sunlight and eclipse conserve energy across charge and discharge rate limits" do
+    generation = %{
+      "kind" => "piecewise_constant",
+      "intervals" => [
+        %{"starts_at_s" => 0, "ends_at_s" => 1800, "power_w" => 200},
+        %{"starts_at_s" => 1800, "ends_at_s" => 5400, "power_w" => 0}
+      ]
+    }
+
+    session =
+      config()
+      |> Map.merge(%{
+        "generation" => generation,
+        "max_charge_bus_w" => 60,
+        "max_discharge_bus_w" => 45
+      })
+      |> prepared()
+
+    {:ok, lit, _} =
+      Battery.step(Battery.initial(session), %{input(100) | epoch_s: 900}, 1800, session)
+
+    assert lit == %{"energy_wh" => 224.0, "curtailed_wh" => 20.0, "unserved_wh" => 0.0}
+    {:ok, dark, result} = Battery.step(lit, %{input(100) | epoch_s: 3600}, 3600, session)
+    assert dark == %{"energy_wh" => 174.0, "curtailed_wh" => 20.0, "unserved_wh" => 55.0}
+
+    assert Enum.any?(
+             result.checks,
+             &(&1.id == "battery_discharge_power" and &1.margin == -55 and &1.margin_unit == "W")
+           )
+  end
+
+  test "seeded intervals balance delivered bus energy and actual storage across both clips" do
+    :rand.seed(:exsss, {51, 18, 20})
+    c = config() |> Map.merge(%{"max_charge_bus_w" => 70, "max_discharge_bus_w" => 55})
+
+    Enum.reduce(1..250, Battery.initial(prepared(c)), fn _, previous ->
+      load = :rand.uniform(200)
+      gen = :rand.uniform(200)
+      hours = :rand.uniform(5)
+      session = prepared(put_in(c, ["generation", "power_w"], gen))
+      {:ok, state, _} = Battery.step(previous, input(load), hours * 3600, session)
+      charge = min(min(max(0, gen - load), 70) * hours, (300 - previous["energy_wh"]) / 0.8)
+      discharge = min(min(max(0, load - gen), 55) * hours, previous["energy_wh"] * 0.9)
+      unmet = state["unserved_wh"] - previous["unserved_wh"]
+      curtailed = state["curtailed_wh"] - previous["curtailed_wh"]
+      assert_in_delta gen * hours + discharge + unmet, load * hours + charge + curtailed, 1.0e-10
+
+      assert_in_delta state["energy_wh"] - previous["energy_wh"],
+                      0.8 * charge - discharge / 0.9,
+                      1.0e-10
+
+      state
+    end)
+  end
+
+  test "zero bus ratings prohibit transfer and explicit unknown ratings propagate" do
+    for name <- ~w(max_charge_bus_w max_discharge_bus_w) do
+      s = prepared(Map.put(config(), name, :null))
+      assert {:ok, _, result} = Battery.step(Battery.initial(s), input(10), 1, s)
+      assert Result.status(result) == "unknown"
+    end
+
+    s = prepared(Map.put(config(), "max_discharge_bus_w", 0))
+    assert {:ok, state, _} = Battery.step(Battery.initial(s), input(10), 3600, s)
+    assert state["unserved_wh"] == 10 and state["energy_wh"] == 200
+  end
+
   test "missing inputs are unknown and malformed charging declarations are rejected" do
     for c <- [
           config() |> put_in(["generation", "power_w"], :null),
