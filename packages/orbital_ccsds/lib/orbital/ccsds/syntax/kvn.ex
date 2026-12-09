@@ -1,6 +1,27 @@
 defmodule Orbital.Ccsds.Syntax.Kvn do
   @moduledoc false
   def reduce(bytes, acc, fun, max_length \\ :unlimited), do: lines(bytes, acc, fun, 1, max_length)
+  # CDM permits CR, LF and either two-character pair. Validate before trimming
+  # so controls in padding and overlength blank lines retain their locations.
+  def reduce_cdm(bytes, acc, fun) do
+    bytes =
+      if :binary.match(bytes, "\r") == :nomatch,
+        do: bytes,
+        else: String.replace(bytes, ["\r\n", "\n\r", "\r"], "\n")
+
+    case Regex.run(~r/[^ -~\n]/, bytes, return: :index) do
+      [{offset, _}] ->
+        prefix = binary_part(bytes, 0, offset)
+        line = length(:binary.matches(prefix, "\n")) + 1
+        raw = Enum.at(:binary.split(bytes, "\n", [:global]), line - 1)
+        key = raw |> :binary.split("=") |> hd() |> String.trim()
+        Orbital.Ccsds.ParseError.fail(:invalid_character, line, key)
+
+      nil ->
+        lines(bytes, acc, fun, 1, :cdm)
+    end
+  end
+
   defp lines("", acc, _fun, n, _), do: {acc, n - 1}
 
   defp lines(bytes, acc, fun, n, max_length) do
@@ -13,9 +34,54 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
     if is_integer(max_length) and byte_size(text) > max_length,
       do: Orbital.Ccsds.ParseError.fail(:invalid_line, n, "KVN")
 
-    text = String.trim(text)
-    acc = if text == "", do: acc, else: fun.(token(text), acc, n)
+    acc =
+      case max_length do
+        :cdm ->
+          cdm_line(text, acc, fun, n)
+
+        _ ->
+          text = String.trim(text)
+          if text == "", do: acc, else: fun.(token(text), acc, n)
+      end
+
     lines(rest, acc, fun, n + 1, max_length)
+  end
+
+  defp cdm_line(raw, acc, fun, line) do
+    if byte_size(raw) > 254, do: Orbital.Ccsds.ParseError.fail(:invalid_line, line, "KVN")
+
+    case trim_left(raw) do
+      "" ->
+        acc
+
+      "COMMENT " <> text ->
+        fun.({:comment, text}, acc, line)
+
+      "COMMENT" ->
+        Orbital.Ccsds.ParseError.fail(:invalid_line, line, "COMMENT")
+
+      text ->
+        case :binary.split(text, "=") do
+          [key, value] ->
+            fun.({:field, trim_padding(key), trim_padding(trim_left(value))}, acc, line)
+
+          [_] ->
+            fun.({:raw, text}, acc, line)
+        end
+    end
+  end
+
+  defp trim_left(" " <> rest), do: trim_left(rest)
+  defp trim_left(text), do: text
+  def trim_padding(text), do: trim_right(text, byte_size(text))
+  defp trim_right(_, 0), do: ""
+
+  defp trim_right(text, n) do
+    cond do
+      n >= 8 and binary_part(text, n - 8, 8) == "        " -> trim_right(text, n - 8)
+      :binary.at(text, n - 1) == 32 -> trim_right(text, n - 1)
+      true -> binary_part(text, 0, n)
+    end
   end
 
   defp token("COMMENT"), do: {:comment, ""}

@@ -5,7 +5,8 @@ defmodule Orbital.Ccsds.Header do
             classification: nil,
             creation_date: nil,
             originator: nil,
-            message_id: nil
+            message_id: nil,
+            message_for: nil
 end
 
 defmodule Orbital.Ccsds.Covariance do

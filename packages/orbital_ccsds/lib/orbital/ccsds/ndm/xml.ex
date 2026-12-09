@@ -105,7 +105,7 @@ defmodule Orbital.Ccsds.Ndm.Xml do
   end
 
   defp start(s, "body", "segment", _, line) do
-    if "segment" in s.seen and s.builder.type not in [:oem, :tdm],
+    if "segment" in s.seen and s.builder.type not in [:oem, :tdm, :cdm],
       do: ParseError.fail(:unexpected_block, line, "segment")
 
     %{
