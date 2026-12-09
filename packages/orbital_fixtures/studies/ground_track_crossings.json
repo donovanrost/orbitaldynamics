@@ -8,12 +8,16 @@
   "outputs": ["trajectories", "ground_track_crossings"],
   "scenarios": [
     {
-      "generator": "circular_leo",
-      "count": 1,
+      "id": "ground_track_1",
+      "spacecraft": {"id": "ground_track_sat_1", "dry_mass_kg": 250.0},
+      "initial_state": {
+        "position_km": [6893.6542710854565, -1174.1188164756443, -314.60418869283444],
+        "velocity_km_s": [1.3103584024047186, 7.178192568670451, 1.9233909018903335],
+        "epoch": {"seconds_since_j2000": 0.0, "scale": "tdb"},
+        "frame": "earth_inertial_j2000"
+      },
       "duration_s": 600.0,
-      "output_step_s": 60.0,
-      "radius_km": 7000.0,
-      "id_prefix": "ground_track"
+      "output_step_s": 60.0
     }
   ],
   "ground_track_crossings": [
