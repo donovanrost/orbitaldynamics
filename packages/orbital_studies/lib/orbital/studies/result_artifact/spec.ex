@@ -26,7 +26,8 @@ defmodule Orbital.Studies.ResultArtifact.Spec do
   schema_version_field()
   field :generated_at, :string, required: true
   field :study_id, :stable_id, required: true
-  field :run, :map, required: true
+  @run_schema %{"properties" => %{"datasets" => Orbital.Studies.DatasetLock.schema(:recorded)}}
+  field :run, :map, required: true, schema: @run_schema
   field :assumptions, :map, required: true
   field :metadata, :map, required: true
 
@@ -125,9 +126,19 @@ defmodule Orbital.Studies.ResultArtifact.Spec do
 
   def semantic_checks(artifact, path) do
     []
+    |> dataset_checks(artifact, path)
     |> payload_metric_checks(path <> ".payload_metrics", artifact)
     |> trajectory_checks(path <> ".trajectories", artifact["trajectories"])
   end
+
+  defp dataset_checks(issues, %{"run" => %{"datasets" => _}} = artifact, path) do
+    case Orbital.Studies.DatasetLock.from_result(artifact) do
+      {:ok, _} -> issues
+      {:error, reason} -> [error(path <> ".run.datasets", inspect(reason)) | issues]
+    end
+  end
+
+  defp dataset_checks(issues, _, _), do: issues
 
   defp payload_metric_checks(issues, path, artifact) do
     metrics = artifact["payload_metrics"]

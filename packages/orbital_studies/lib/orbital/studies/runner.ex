@@ -32,6 +32,8 @@ defmodule Orbital.Studies.Runner do
     :ground_track_crossings
   ]
 
+  alias Orbital.Studies.DatasetLock
+
   @doc """
   Runs a study and returns a result set.
   """
@@ -62,8 +64,7 @@ defmodule Orbital.Studies.Runner do
     batch_propagation? = batch_propagation?(study.propagator, opts, explicit_task_distribution?)
     backend_selection_policy = backend_selection_policy(study.propagator, batch_propagation?)
 
-    with {:ok, campaign_environment} <- prepare_campaign_environment(study, opts),
-         {:ok, orientation} <- prepare_orientation(study, opts, campaign_environment),
+    with {:ok, campaign_environment, orientation, datasets} <- prepare_datasets(study, opts),
          {:ok, ground_track_crossings} <-
            effective_ground_track_crossings(
              declared_ground_track_crossings,
@@ -115,6 +116,7 @@ defmodule Orbital.Studies.Runner do
             checkpoint: checkpoint_config,
             checkpoint_identity_inputs:
               checkpoint_identity_inputs(study, opts,
+                datasets: datasets,
                 central_body: central_body,
                 ground_stations: ground_stations,
                 targets: targets,
@@ -195,6 +197,7 @@ defmodule Orbital.Studies.Runner do
            assumptions: assumptions,
            metadata:
              metadata(study, opts,
+               datasets: datasets,
                started_at: started_at,
                completed_at: completed_at,
                duration_ms: duration_ms,
@@ -299,7 +302,7 @@ defmodule Orbital.Studies.Runner do
     targets = Keyword.get(opts, :targets, [])
     declared_ground_track_crossings = Keyword.get(opts, :ground_track_crossings, [])
 
-    with {:ok, campaign_environment} <- prepare_campaign_environment(study, opts),
+    with {:ok, campaign_environment, _orientation, _datasets} <- prepare_datasets(study, opts),
          {:ok, ground_track_crossings} <-
            effective_ground_track_crossings(
              declared_ground_track_crossings,
@@ -313,6 +316,19 @@ defmodule Orbital.Studies.Runner do
         campaign_environment
       )
     end
+  end
+
+  @doc "Resolve the datasets a study binds and check its optional expected lock."
+  def bound_datasets(study, opts) do
+    with {:ok, _campaign, _orientation, lock} <- prepare_datasets(study, opts), do: {:ok, lock}
+  end
+
+  defp prepare_datasets(study, opts) do
+    with {:ok, campaign} <- prepare_campaign_environment(study, opts),
+         {:ok, orientation} <- prepare_orientation(study, opts, campaign),
+         {:ok, lock} <- DatasetLock.bind(orientation, campaign),
+         :ok <- DatasetLock.verify_option(opts, lock),
+         do: {:ok, campaign, orientation, lock}
   end
 
   defp validate_prepared_run_inputs(
@@ -1491,7 +1507,7 @@ defmodule Orbital.Studies.Runner do
         event_results: length(event_results),
         errors: length(errors)
       },
-      run: StudyRun.to_map(run)
+      run: Map.put(StudyRun.to_map(run), "datasets", Keyword.fetch!(run_data, :datasets))
     }
   end
 
@@ -1687,6 +1703,7 @@ defmodule Orbital.Studies.Runner do
   defp checkpoint_identity_inputs(%Study{} = study, opts, run_data) do
     %{
       manifest: Keyword.get(opts, :manifest),
+      datasets: Keyword.fetch!(run_data, :datasets),
       model: %{
         propagator: study.propagator,
         propagator_opts: study.propagator_opts,

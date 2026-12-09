@@ -308,7 +308,7 @@
       "execution_report_status": "completed",
       "ground_track_crossing_count": 0,
       "maneuver_recommendation_count": 0,
-      "payload_metrics_artifact_body_bytes": 33057,
+      "payload_metrics_artifact_body_bytes": 34736,
       "payload_metrics_contract": "result_payload_metrics.v1",
       "payload_metrics_section_count": 14,
       "payload_metrics_top_level_key_count": 14,

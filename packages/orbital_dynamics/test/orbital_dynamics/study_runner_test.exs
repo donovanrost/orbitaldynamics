@@ -281,6 +281,29 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert {:ok, result_set} = StudyRunner.run(study, opts)
     assert result_set.errors == []
 
+    lock = Map.new(result_set.metadata.run["datasets"], &{&1["role"], &1})
+    assert map_size(lock) == 4
+
+    assert lock["leap_seconds"]["dataset"]["sha256"] ==
+             Orbital.Artifact.Encoding.sha256_hex(
+               File.read!("../orbital_foundation/priv/Leap_Second.dat")
+             )
+
+    # LC_ALL=C sha256sum *.txt | sha256sum, in the ERFA table directory
+    assert lock["erfa_iau2006_2000a"]["dataset"]["sha256"] ==
+             "59bdff8154c0230b57e78ede7357b4cc280696d51335c51d562801d01513f299"
+
+    {:ok, table} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+    records = Enum.map_join(table.samples, "\n", & &1.iers_source_record) <> "\n"
+
+    assert lock["earth_orientation"]["dataset"]["sha256"] ==
+             Orbital.Artifact.Encoding.sha256_hex(records)
+
+    assert lock["earth_orientation"]["selection"] == %{"column_set" => "bulletin_b"}
+
+    assert lock["campaign_environment"]["dataset"]["sha256"] ==
+             table.content_verification["actual_sha256"]
+
     provenance = result_set.assumptions.campaign_environment
 
     assert provenance["provider_id"] ==

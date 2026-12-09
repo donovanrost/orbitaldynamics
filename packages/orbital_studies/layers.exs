@@ -7,6 +7,7 @@
   {:records,
    [
      paths: [
+       "orbital/studies/dataset_lock",
        "orbital/studies/checkpoint",
        "orbital/studies/checkpoint_spec",
        "orbital/studies/mission_plan",

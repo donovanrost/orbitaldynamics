@@ -173,6 +173,12 @@ defmodule Orbital.Studies.Checkpoint do
            "propagator" => identity(study.propagator),
            "sha256" => Encoding.term_digest(model)
          },
+         "datasets" => %{
+           "sha256" =>
+             Orbital.Studies.DatasetLock.digest(
+               Map.get(identity_inputs, :datasets, Map.get(identity_inputs, "datasets", []))
+             )
+         },
          "run_options" => %{"sha256" => Encoding.term_digest(run_options)},
          "scenario_manifest" => scenario_manifest
        }}
@@ -445,7 +451,7 @@ defmodule Orbital.Studies.Checkpoint do
   defp validate_checkpoint_identity(checkpoint, expected_identity) do
     actual_identity = Map.fetch!(checkpoint, "identity")
 
-    ["manifest", "model", "study", "run_options", "scenario_manifest"]
+    ["manifest", "model", "study", "datasets", "run_options", "scenario_manifest"]
     |> Enum.find(&(Map.get(actual_identity, &1) != Map.get(expected_identity, &1)))
     |> case do
       nil ->

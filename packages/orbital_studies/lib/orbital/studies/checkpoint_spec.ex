@@ -40,6 +40,10 @@ defmodule Orbital.Studies.CheckpointSpec do
       field :sha256, :string, required: true, pattern: @sha256
     end
 
+    field :datasets, :object do
+      field :sha256, :string, required: true, pattern: @sha256
+    end
+
     field :run_options, :object, required: true do
       field :sha256, :string, required: true, pattern: @sha256
     end

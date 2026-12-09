@@ -159,6 +159,42 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
            } = output |> String.trim() |> :json.decode()
 
     assert output_path |> File.read!() |> :json.decode() == original
+
+    drifted =
+      update_in(original, ["run", "datasets"], fn entries ->
+        Enum.map(entries, fn
+          %{"role" => "leap_seconds", "dataset" => ds} = e ->
+            digest = String.duplicate("0", 64)
+
+            %{
+              e
+              | "ref" => ds["kind"] <> "@sha256:" <> digest,
+                "dataset" => %{ds | "sha256" => digest}
+            }
+
+          other ->
+            other
+        end)
+      end)
+
+    for {artifact, reason} <- [
+          {drifted, ~r/dataset_ref_mismatch/},
+          {update_in(original, ["run"], &Map.delete(&1, "datasets")),
+           ~r/no_dataset_lock_recorded/}
+        ],
+        mode <- [
+          ["--resume", "--output", output_path],
+          ["--retry-failed-from", output_path, "--output", output_path <> ".retry"]
+        ] do
+      File.write!(output_path, :json.encode(artifact))
+      Mix.Task.reenable("orbital.studies.run")
+
+      assert_raise Mix.Error, reason, fn ->
+        Mix.Task.run("orbital.studies.run", ["--manifest", manifest_path] ++ mode)
+      end
+
+      refute File.exists?(output_path <> ".retry")
+    end
   end
 
   test "resume rejects an existing artifact with the wrong requested run id" do

@@ -303,7 +303,7 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
            run_id: Keyword.get(opts, :run_id)
          ) do
       {:ok, artifact} ->
-        artifact
+        verify_recorded_datasets!(artifact, manifest)
 
       {:error, reason} ->
         Mix.raise(resume_error_message(reason))
@@ -316,10 +316,20 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
            manifest_path: manifest_path
          ) do
       {:ok, artifact} ->
-        artifact
+        verify_recorded_datasets!(artifact, manifest)
 
       {:error, reason} ->
         Mix.raise("cannot retry failed scenarios: #{retry_source_error_message(reason)}")
+    end
+  end
+
+  defp verify_recorded_datasets!(artifact, manifest) do
+    with {:ok, expected} <- Orbital.Studies.DatasetLock.from_result(artifact),
+         {:ok, actual} <- StudyRunner.bound_datasets(manifest.study, manifest.run_opts),
+         :ok <- Orbital.Studies.DatasetLock.verify(expected, actual) do
+      artifact
+    else
+      {:error, reason} -> Mix.raise("cannot reuse study result: #{inspect(reason)}")
     end
   end
 

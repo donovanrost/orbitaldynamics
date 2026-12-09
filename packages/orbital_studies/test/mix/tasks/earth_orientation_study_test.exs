@@ -47,6 +47,77 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
     assert evidence["column_set"] == "bulletin_a"
     assert evidence["bracket_node_status_counts"]["ut1"] == %{"observed" => 2}
 
+    alias Orbital.Studies.DatasetLock
+    assert {:ok, lock} = DatasetLock.from_result(ResultArtifact.build(result))
+    assert Enum.map(lock, & &1["role"]) == ~w(earth_orientation erfa_iau2006_2000a leap_seconds)
+    compact = Enum.map(lock, &Map.delete(&1, "dataset"))
+    File.write!(Path.join(dir, "moved.txt"), records)
+
+    locked =
+      manifest
+      |> put_in(["earth_orientation", "path"], "moved.txt")
+      |> Map.put("datasets", compact)
+
+    File.write!(path, :json.encode(locked))
+    assert {:ok, moved} = Manifest.from_file(path)
+    assert {:ok, _} = Runner.run(moved.study, moved.run_opts)
+
+    [eop | baseline] = compact
+
+    {:ok, bulletin_b} =
+      Orbital.Astro.EarthOrientation.Series.parse(records,
+        column_set: :bulletin_b,
+        retrieved_on: ~D[2026-12-01]
+      )
+
+    assert {:error, {:dataset_selection_mismatch, "earth_orientation", _, _, _}} =
+             Runner.run(
+               m.study,
+               Keyword.merge(m.run_opts,
+                 earth_orientation: bulletin_b,
+                 expected_datasets: compact
+               )
+             )
+
+    [erfa, leap] = baseline
+    stale = "iers.leap_seconds@sha256:" <> String.duplicate("0", 64)
+
+    assert {:error, {:dataset_ref_mismatch, "leap_seconds", ^stale, _}} =
+             DatasetLock.verify([eop, erfa, Map.put(leap, "ref", stale)], lock)
+
+    assert {:error, {:extra_dataset, "earth_orientation", nil, _}} =
+             DatasetLock.verify(baseline, lock)
+
+    assert {:error, {:missing_dataset, "earth_orientation", _, nil}} =
+             DatasetLock.verify(lock, baseline)
+
+    assert {:error, {:duplicate_dataset_role, "earth_orientation"}} =
+             DatasetLock.verify([eop | compact], lock)
+
+    assert {:error, :no_dataset_lock_recorded} = DatasetLock.from_result(%{"run" => %{}})
+
+    checkpoint = Path.join(dir, "checkpoint.json")
+
+    assert {:ok, _} =
+             Runner.run(
+               m.study,
+               Keyword.put(m.run_opts, :checkpoint, %{path: checkpoint, mode: :create})
+             )
+
+    {:ok, changed} =
+      Orbital.Astro.EarthOrientation.Series.parse(records <> "\n", retrieved_on: ~D[2026-12-01])
+
+    changed_opts = Keyword.put(m.run_opts, :earth_orientation, changed)
+
+    assert {:error, {:dataset_ref_mismatch, "earth_orientation", _, _}} =
+             Runner.run(m.study, Keyword.put(changed_opts, :expected_datasets, lock))
+
+    assert {:error, {:checkpoint_identity_mismatch, "datasets", _, _}} =
+             Runner.run(
+               m.study,
+               Keyword.put(changed_opts, :checkpoint, %{path: checkpoint, mode: :resume})
+             )
+
     File.write!(path, :json.encode(put_in(manifest, ["earth_orientation", "max_age_days"], 1)))
     assert {:error, {:stale_earth_orientation, 2}} = Manifest.from_file(path)
   end

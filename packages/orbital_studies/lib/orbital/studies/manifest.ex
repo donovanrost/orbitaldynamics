@@ -135,6 +135,7 @@ defmodule Orbital.Studies.Manifest do
 
   defp build(%{} = source, base) do
     with :ok <- validate_schema_version(source),
+         {:ok, lock_opts} <- dataset_options(Map.fetch(source, "datasets")),
          {:ok, eop_opts} <-
            Orbital.Studies.Manifest.EarthOrientationInput.parse(source["earth_orientation"], base),
          {:ok, central_body} <- central_body(source),
@@ -182,7 +183,7 @@ defmodule Orbital.Studies.Manifest do
           targets: targets,
           ground_track_crossings: ground_track_crossings,
           sun_direction: sun_direction
-        ] ++ eop_opts ++ run_options
+        ] ++ eop_opts ++ lock_opts ++ run_options
 
       {:ok,
        %__MODULE__{
@@ -1041,6 +1042,12 @@ defmodule Orbital.Studies.Manifest do
       {:ok, value} -> vector(value, "sun_direction")
       :error -> {:ok, {1.0, 0.0, 0.0}}
     end
+  end
+
+  defp dataset_options(:error), do: {:ok, []}
+
+  defp dataset_options({:ok, lock}) do
+    with {:ok, _} <- Orbital.Studies.DatasetLock.index(lock), do: {:ok, [expected_datasets: lock]}
   end
 
   defp run_options(source) do

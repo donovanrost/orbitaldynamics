@@ -101,6 +101,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
           "task_supervisor_node" => string_property(),
           "task_supervisor_nodes" => array_property(string_property())
         }),
+      "datasets" => Orbital.Studies.DatasetLock.schema(:expected),
       "earth_orientation" =>
         object_property(
           %{
