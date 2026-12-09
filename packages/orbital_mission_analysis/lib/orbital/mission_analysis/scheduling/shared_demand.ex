@@ -10,6 +10,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   """
 
   alias Orbital.Foundation.Arguments
+  @max_exact_labels 256
 
   @doc false
   def schedule(
@@ -287,6 +288,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
                     else: usage
 
                 next = {score + credit * sites[id]["priority"], [w | path]}
+
+                if map_size(frontier) >= @max_exact_labels and not Map.has_key?(frontier, usage),
+                  do: throw(:route_label_limit)
+
                 Map.update(frontier, usage, next, &better(&1, next))
               else
                 frontier
@@ -298,6 +303,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
       end)
 
     Enum.reverse(reverse_path)
+  catch
+    :route_label_limit -> sweep_route(rows, demand, sites, {same, transition})
   end
 
   # Activate completed paths at the earliest legal same-site and cross-site

@@ -542,7 +542,8 @@ jointly, including cross-spacecraft contention. Larger problems use per-asset
 routes against a shared ledger. Workers propose routes concurrently, and the
 coordinator replans stale proposals in deterministic spacecraft order. Routes
 over 128 windows or with more than eight repeatedly visited demand-limited
-sites retain four alternatives at each eligible frontier. The physical evaluator
+sites retain four alternatives at each eligible frontier. The same bounded sweep
+applies if an exact window would require over 256 distinct demand histories. The physical evaluator
 checks the proposed service slots and the final ledger credits accepted bookings.
 The earliest service slot in each discovered window is the candidate. Rejected
 physical slots can leave demand unmet.
