@@ -43,6 +43,10 @@ defmodule Orbital.Astro.FrameTreeTest do
       [want_r, want_v] = Enum.map(truth[Atom.to_string(dst.name)], &List.to_tuple/1)
       state = StateVector.new!(r, v, utc, src)
       {:ok, result} = F.transform(state, dst, CentralBody.earth(), {:iers, p, source})
+
+      assert :teme_vallado_rev2_gmst82 in result.evidence.known_limits ==
+               :teme in [src.name, dst.name]
+
       assert result.evidence.round_trip.within_tolerance
       close(result.state.position_km, want_r, 2.0e-8)
       close(result.state.velocity_km_s, want_v, 2.0e-11)
@@ -100,7 +104,9 @@ defmodule Orbital.Astro.FrameTreeTest do
         {-4.746131487, 0.785818041, 5.531931288}
       )
 
-    # The paper rounds UTC to milliseconds and omits LOD.
+    # Independent GMST82 reductions give a 13.3 mm residual at the printed inputs
+    # and about 8 mm even with the more precise epoch and DUT1. The 20 mm
+    # bound reflects the published example. Its velocity also omits LOD.
     close(r, {-1033.47938300, 7901.29527540, 6380.35659580}, 2.0e-5)
     close(v, {-3.225636520, -2.872451450, 5.531924446}, 3.0e-8)
   end

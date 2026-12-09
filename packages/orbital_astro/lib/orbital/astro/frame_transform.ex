@@ -362,14 +362,22 @@ defmodule Orbital.Astro.FrameTransform do
       src.name in [:gcrf, :eci_j2000, :itrf] and dst.name in [:gcrf, :eci_j2000, :itrf] and
         :itrf in [src.name, dst.name]
 
+    limits =
+      cond do
+        classic ->
+          cio.known_limits
+
+        :teme in [src.name, dst.name] ->
+          [:teme_vallado_rev2_gmst82, :no_precession_nutation_rates | cio.known_limits]
+
+        true ->
+          [:no_precession_nutation_rates | cio.known_limits]
+      end
+
     %{
       model: if(classic, do: cio.model, else: :iers_frame_tree),
       validation_level: cio.validation_level,
-      known_limits:
-        if(classic,
-          do: cio.known_limits,
-          else: [:no_precession_nutation_rates | cio.known_limits]
-        ),
+      known_limits: limits,
       eop: p.supplied,
       cip_source: cip_evidence(source)
     }

@@ -22,7 +22,13 @@ defmodule Orbital.Astro.Topocentric do
   end
 
   @doc "Build from an ITRF station position and the latitude and longitude of its surface normal in degrees."
-  def prepare(origin, lat, lon) when lat >= -90 and lat <= 90 and lon >= -180 and lon <= 180 do
+  def prepare(origin, lat, lon) do
+    unless Vector3.valid?(origin) and is_number(lat) and lat >= -90 and lat <= 90 and
+             is_number(lon) and lon >= -180 and lon <= 180 do
+      raise ArgumentError,
+            "expected an ITRF position in km, latitude in [-90, 90] and longitude in [-180, 180] degrees"
+    end
+
     %__MODULE__{origin: origin, basis: basis(lat, lon)}
   end
 
