@@ -10,7 +10,6 @@ defmodule Orbital.OrbitData.Covariance do
   @source_identity_limit "SHA-256 content identity records exact bytes only; " <>
                            "it does not authenticate source authority"
   @supported_ref_frames ~w(EME2000 J2000 ICRF)
-  @canonical_units ~w(km**2 km**2/s km**2/s**2)
 
   @components [
     {0, 0, "CX_X"},
@@ -44,7 +43,6 @@ defmodule Orbital.OrbitData.Covariance do
     y_dot_km_s
     z_dot_km_s
   )
-  @allowed_oem_keys ["EPOCH", "COV_REF_FRAME" | @component_keys]
   @covariance_partial_fields ~w(
     covariance_reference_frame
     covariance_epoch
@@ -103,38 +101,63 @@ defmodule Orbital.OrbitData.Covariance do
     end
   end
 
-  def source_identity(format, fields, bytes) when is_binary(format) and is_binary(bytes) do
+  def source_identity(format, input_format, fields, bytes)
+      when is_binary(format) and is_binary(bytes) do
     sha256 = :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
-    object_identity = value(fields, "OBJECT_ID") || value(fields, "OBJECT_NAME") || "unknown"
+
+    object_identity =
+      field_value(fields, "OBJECT_ID") || field_value(fields, "OBJECT_NAME") || "unknown"
 
     %{
       "source_id" => "#{format}:#{object_identity}:sha256:#{sha256}",
       "content_identity" => %{
         "algorithm" => "sha256",
         "sha256" => sha256,
-        "scope" => "exact_#{fields["__INPUT_FORMAT__"]}_bytes",
+        "scope" => "exact_#{input_format}_bytes",
         "authority" => "not_authenticated",
         "known_limits" => [@source_identity_limit]
       }
     }
   end
 
-  def present?(fields) when is_map(fields),
-    do: Enum.any?(@component_keys, &Map.has_key?(fields, &1))
+  def from_message(_type, nil, _context), do: {:ok, nil}
 
-  def from_opm_fields(fields, context) when is_map(fields) and is_map(context) do
-    with :ok <- reject_unsupported_opm_covariance_keys(fields),
-         {:ok, matrix_evidence} <- matrix_evidence(fields) do
-      build_evidence(:opm, fields, context, matrix_evidence)
+  def from_message(type, %Orbital.Ccsds.Covariance{} = cov, context) do
+    fields = %{
+      "COV_REF_FRAME" => cov.cov_ref_frame || context["source_ref_frame"],
+      "EPOCH" => cov.epoch
+    }
+
+    with {:ok, declaration} <- unit_declaration(map_size(cov.units)),
+         :ok <- check_component_bounds(cov.values),
+         matrix =
+           for(row <- 0..5, do: for(col <- 0..5, do: elem(cov.values, packed_index(row, col)))),
+         {:ok, check} <- numerical_support_check(matrix) do
+      build_evidence(type, fields, context, %{
+        matrix: matrix,
+        numerical_check: check,
+        unit_contract: unit_contract(declaration)
+      })
     end
   end
 
-  def from_oem_fields(fields, context) when is_map(fields) and is_map(context) do
-    with :ok <- reject_unsupported_oem_covariance_keys(fields),
-         {:ok, matrix_evidence} <- matrix_evidence(fields) do
-      build_evidence(:oem, fields, context, matrix_evidence)
+  defp packed_index(row, col) do
+    hi = max(row, col)
+    div(hi * (hi + 1), 2) + min(row, col)
+  end
+
+  defp check_component_bounds(values) do
+    case Enum.find(@components, fn {r, c, _} ->
+           abs(elem(values, packed_index(r, c))) > @finite_max_abs_component
+         end) do
+      nil -> :ok
+      {_, _, key} -> {:error, {:invalid_field, "covariance_matrix.#{key}"}}
     end
   end
+
+  defp unit_declaration(0), do: {:ok, "implicit_ccsds_units"}
+  defp unit_declaration(21), do: {:ok, "explicit_ccsds_units"}
+  defp unit_declaration(_), do: {:error, {:invalid_field, "covariance_units"}}
 
   def quality_fields(evidence, status_override \\ nil)
 
@@ -162,18 +185,6 @@ defmodule Orbital.OrbitData.Covariance do
   def provenance_fields(evidence, status_override \\ nil),
     do: metadata_fields(evidence, status_override)
 
-  defp build_evidence(:opm, fields, _context, nil) do
-    if Map.has_key?(fields, "COV_REF_FRAME"),
-      do: {:error, {:missing_field, "covariance_matrix.CX_X"}},
-      else: {:ok, nil}
-  end
-
-  defp build_evidence(:oem, fields, _context, nil) do
-    if map_size(fields) == 0,
-      do: {:ok, nil},
-      else: {:error, {:missing_field, "covariance_matrix.CX_X"}}
-  end
-
   defp build_evidence(format, fields, context, %{} = matrix_evidence) do
     with {:ok, frame_binding} <- frame_binding(fields, context),
          {:ok, epoch_binding} <- epoch_binding(format, fields, context) do
@@ -195,118 +206,6 @@ defmodule Orbital.OrbitData.Covariance do
     end
   end
 
-  defp matrix_evidence(fields) do
-    if present?(fields) do
-      with :ok <- require_complete_components(fields),
-           {:ok, parsed_components} <- parsed_components(fields),
-           {:ok, unit_contract} <- unit_contract(parsed_components),
-           {:ok, matrix} <- matrix_from_components(parsed_components),
-           :ok <- exact_symmetric_6x6(matrix),
-           {:ok, numerical_check} <- numerical_support_check(matrix) do
-        {:ok,
-         %{
-           matrix: matrix,
-           unit_contract: unit_contract,
-           numerical_check: numerical_check
-         }}
-      end
-    else
-      {:ok, nil}
-    end
-  end
-
-  defp require_complete_components(fields) do
-    case Enum.reject(@component_keys, &Map.has_key?(fields, &1)) do
-      [] -> :ok
-      [missing | _rest] -> {:error, {:missing_field, "covariance_matrix.#{missing}"}}
-    end
-  end
-
-  defp parsed_components(fields) do
-    Enum.reduce_while(@components, {:ok, []}, fn {row, column, key}, {:ok, acc} ->
-      case parse_component(Map.fetch!(fields, key), row, column, key) do
-        {:ok, parsed} -> {:cont, {:ok, [parsed | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
-    end)
-    |> case do
-      {:ok, parsed} -> {:ok, Enum.reverse(parsed)}
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
-  defp parse_component(raw, row, column, key) when is_binary(raw) do
-    case Regex.run(
-           ~r/^\s*([+-]?(?:(?:\d+(?:\.\d*)?)|(?:\.\d+))(?:[eE][+-]?\d+)?)\s*(?:\[([^\]]+)\])?\s*$/,
-           raw,
-           capture: :all_but_first
-         ) do
-      [number_text] ->
-        parsed_component(number_text, nil, row, column, key)
-
-      [number_text, unit_text] ->
-        parsed_component(number_text, unit_text, row, column, key)
-
-      _captures ->
-        {:error, {:invalid_field, "covariance_matrix.#{key}"}}
-    end
-  end
-
-  defp parse_component(_raw, _row, _column, key),
-    do: {:error, {:invalid_field, "covariance_matrix.#{key}"}}
-
-  defp parsed_component(number_text, unit_text, row, column, key) do
-    with {:ok, number} <- finite_float(number_text, key),
-         {:ok, unit} <- normalize_unit(unit_text, key) do
-      {:ok,
-       %{
-         row: row,
-         column: column,
-         key: key,
-         value: number,
-         unit: unit,
-         expected_unit: expected_unit(row, column)
-       }}
-    end
-  end
-
-  defp finite_float(number_text, key) do
-    case Float.parse(number_text) do
-      {number, ""} when number == number and abs(number) <= @finite_max_abs_component ->
-        {:ok, number}
-
-      _result ->
-        {:error, {:invalid_field, "covariance_matrix.#{key}"}}
-    end
-  end
-
-  defp normalize_unit(nil, _key), do: {:ok, nil}
-  defp normalize_unit("", _key), do: {:ok, nil}
-
-  defp normalize_unit(unit_text, key) do
-    if unit_text in @canonical_units do
-      {:ok, unit_text}
-    else
-      {:error, {:invalid_field, "covariance_units.#{key}"}}
-    end
-  end
-
-  defp unit_contract(components) when is_list(components) do
-    cond do
-      Enum.all?(components, &is_nil(&1.unit)) ->
-        {:ok, unit_contract("implicit_ccsds_units")}
-
-      Enum.any?(components, &is_nil(&1.unit)) ->
-        {:error, {:invalid_field, "covariance_units"}}
-
-      true ->
-        case Enum.find(components, &(&1.unit != &1.expected_unit)) do
-          nil -> {:ok, unit_contract("explicit_ccsds_units")}
-          component -> {:error, {:invalid_field, "covariance_units.#{component.key}"}}
-        end
-    end
-  end
-
   defp unit_contract(declaration) do
     %{
       "declaration" => declaration,
@@ -316,33 +215,6 @@ defmodule Orbital.OrbitData.Covariance do
       "velocity_velocity" => "km**2/s**2",
       "mixed_unit_declarations" => false
     }
-  end
-
-  defp expected_unit(row, column) do
-    cond do
-      row < 3 and column < 3 -> "km**2"
-      row >= 3 and column >= 3 -> "km**2/s**2"
-      true -> "km**2/s"
-    end
-  end
-
-  defp matrix_from_components(components) do
-    matrix = List.duplicate(List.duplicate(0.0, 6), 6)
-
-    matrix =
-      Enum.reduce(components, matrix, fn %{row: row, column: column, value: value}, acc ->
-        acc
-        |> put_matrix_value(row, column, value)
-        |> put_matrix_value(column, row, value)
-      end)
-
-    {:ok, matrix}
-  end
-
-  defp put_matrix_value(matrix, row, column, value) do
-    List.update_at(matrix, row, fn row_values ->
-      List.replace_at(row_values, column, value)
-    end)
   end
 
   defp exact_symmetric_6x6(matrix) do
@@ -584,25 +456,6 @@ defmodule Orbital.OrbitData.Covariance do
     end
   end
 
-  defp reject_unsupported_oem_covariance_keys(fields) do
-    case Enum.find(Map.keys(fields), &(&1 not in @allowed_oem_keys)) do
-      nil -> :ok
-      key -> {:error, {:unsupported_field, "covariance_matrix.#{key}"}}
-    end
-  end
-
-  defp reject_unsupported_opm_covariance_keys(fields) do
-    case Enum.find(Map.keys(fields), &unsupported_opm_covariance_key?/1) do
-      nil -> :ok
-      key -> {:error, {:unsupported_field, "covariance_matrix.#{key}"}}
-    end
-  end
-
-  defp unsupported_opm_covariance_key?(key) do
-    String.match?(key, ~r/^C(?:X|Y|Z)(?:_DOT)?_(?:X|Y|Z)(?:_DOT)?$/) and
-      key not in @component_keys
-  end
-
   defp required_value(fields, key) do
     case field_value(fields, key) do
       nil -> {:error, {:missing_field, "covariance_matrix.#{key}"}}
@@ -630,24 +483,6 @@ defmodule Orbital.OrbitData.Covariance do
     map
     |> Enum.reject(fn {_key, value} -> value in [nil, ""] end)
     |> Map.new()
-  end
-
-  defp value(fields, key, default \\ nil)
-
-  defp value(%{} = fields, key, default) do
-    case Map.get(fields, key) do
-      value when is_binary(value) and value != "" -> value(value)
-      _value -> default
-    end
-  end
-
-  defp value(value, _key, _default) when is_binary(value), do: value(value)
-
-  defp value(value) when is_binary(value) do
-    value
-    |> String.trim()
-    |> String.split(~r/\s+/, parts: 2)
-    |> hd()
   end
 
   defp field_value(fields, key, default \\ nil)

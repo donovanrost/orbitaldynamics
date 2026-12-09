@@ -46,7 +46,7 @@ defmodule Orbital.Ccsds.ValidationTest do
   end
 
   test "covariance order and consecutive segment coverage" do
-    input = read("g13.kvn") |> String.replace("2019-12-29T21:00:00", "2019-12-27T21:00:00")
+    input = read("g13.kvn") |> String.replace("2019-12-29T21:00:00", "2019-12-28T21:29:07.267")
     assert {:error, %ParseError{reason: :epoch_order}} = Oem.decode(input)
     input = read("g11.kvn") |> String.replace("2019-12-28T22:08:02.5", "2019-12-28T20:00:00")
     assert {:error, %ParseError{reason: :epoch_order}} = Oem.decode(input)

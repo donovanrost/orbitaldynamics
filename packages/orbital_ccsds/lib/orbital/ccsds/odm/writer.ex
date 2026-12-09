@@ -79,14 +79,7 @@ defmodule Orbital.Ccsds.Odm.Writer do
     [
       comments(s.comments[:samples] || [], format),
       Enum.map(s.samples, fn sample ->
-        unless is_tuple(sample) and tuple_size(sample) in [7, 10],
-          do: ParseError.fail(:invalid_row, nil, "stateVector")
-
         [epoch | ns] = Tuple.to_list(sample)
-
-        unless is_binary(epoch) and
-                 match?({:ok, _}, Orbital.Ccsds.Epoch.parts(epoch, s.metadata["TIME_SYSTEM"])),
-               do: ParseError.fail(:invalid_epoch, nil, "EPOCH")
 
         unless Enum.all?(ns, &is_number/1),
           do: ParseError.fail(:invalid_number, nil, "stateVector")

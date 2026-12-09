@@ -47,7 +47,11 @@ defmodule Orbital.OrbitData.OemInterpolation do
       not is_nil(Keyword.get(opts, :interpolation))
   end
 
-  def select(kvn, %{fields: fields, samples: source_samples, covariance_fields: covariance}, opts)
+  def select(
+        kvn,
+        %{fields: fields, samples: source_samples, covariance: covariance, format: format},
+        opts
+      )
       when is_binary(kvn) and is_list(opts) do
     with :ok <- interpolation_request(opts),
          :ok <- reject_sample_selector(opts),
@@ -65,6 +69,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
          evidence <-
            evidence(
              kvn,
+             format,
              fields,
              source_revision,
              strategy_epoch,
@@ -474,6 +479,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
 
   defp evidence(
          kvn,
+         format,
          fields,
          source_revision,
          strategy_epoch,
@@ -495,7 +501,8 @@ defmodule Orbital.OrbitData.OemInterpolation do
         "selection" => if(selection.exact_index, do: "exact_sample", else: "interpolated"),
         "fraction" => selection.fraction,
         "source_declared_method" => value(fields, "INTERPOLATION"),
-        "source_declared_degree" => value(fields, "INTERPOLATION_DEGREE")
+        "source_declared_degree" =>
+          fields["INTERPOLATION_DEGREE"] && to_string(fields["INTERPOLATION_DEGREE"])
       }
       |> compact_map()
 
@@ -532,12 +539,12 @@ defmodule Orbital.OrbitData.OemInterpolation do
         "content_identity" => %{
           "algorithm" => "sha256",
           "sha256" => source_sha256,
-          "scope" => "exact_#{fields["__INPUT_FORMAT__"]}_bytes",
+          "scope" => "exact_#{format}_bytes",
           "authority" => "not_authenticated",
           "known_limits" => [Covariance.source_identity_limit()]
         }
       },
-      "covariance" => covariance_evidence(covariance),
+      "covariance" => covariance_evidence(covariance, fields["REF_FRAME"]),
       "result" => %{
         "position_km" => result["position_km"],
         "velocity_km_s" => result["velocity_km_s"]
@@ -549,23 +556,17 @@ defmodule Orbital.OrbitData.OemInterpolation do
     Map.put(core, "id", "oem_interpolation:sha256:#{digest(core)}")
   end
 
-  defp covariance_evidence(covariance) when map_size(covariance) == 0 do
+  defp covariance_evidence(nil, _) do
     %{"present" => false, "matrix_present" => false, "status" => "not_present"}
   end
 
-  defp covariance_evidence(covariance) do
-    matrix_present = Enum.any?(Covariance.component_keys(), &Map.has_key?(covariance, &1))
-
+  defp covariance_evidence(covariance, frame) do
     %{
       "present" => true,
-      "matrix_present" => matrix_present,
-      "epoch" => value(covariance, "EPOCH"),
-      "reference_frame" => value(covariance, "COV_REF_FRAME"),
-      "status" =>
-        if(matrix_present,
-          do: "source_matrix_preserved_not_interpolated",
-          else: "source_covariance_metadata_preserved_not_interpolated"
-        )
+      "matrix_present" => true,
+      "epoch" => covariance.epoch,
+      "reference_frame" => covariance.cov_ref_frame || frame,
+      "status" => "source_matrix_preserved_not_interpolated"
     }
     |> compact_map()
   end
@@ -606,16 +607,9 @@ defmodule Orbital.OrbitData.OemInterpolation do
 
   defp value(fields, key, default \\ nil) do
     case Map.get(fields, key) do
-      value when is_binary(value) and value != "" -> first_token(value)
+      value when is_binary(value) and value != "" -> value
       _value -> default
     end
-  end
-
-  defp first_token(value) do
-    value
-    |> String.trim()
-    |> String.split(~r/\s+/, parts: 2)
-    |> hd()
   end
 
   defp blank?(value), do: not (is_binary(value) and value != "")

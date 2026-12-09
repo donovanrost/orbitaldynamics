@@ -20,18 +20,14 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
   defp token(text) do
     case :binary.split(text, "=") do
       [key, value] ->
-        key = String.trim(key)
-        {v, u} = unit(key, String.trim(value))
-        {:field, key, v, u}
+        {:field, String.trim(key), String.trim(value)}
 
       [_] ->
         {:raw, text}
     end
   end
 
-  defp unit("USER_DEFINED_" <> _, value), do: {value, nil}
-
-  defp unit(_, value) do
+  def split_unit(value) do
     case Regex.run(~r/^(.*?)\s*\[([^\[\]]+)\]\z/, value, capture: :all_but_first) do
       [v, u] -> {String.trim_trailing(v), u}
       nil -> {value, nil}

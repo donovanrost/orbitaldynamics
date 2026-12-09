@@ -964,7 +964,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              |> replace_kvn_line("COV_REF_FRAME", "COV_REF_FRAME = eme2000")
              |> OrbitData.import_ccsds_opm()
 
-    assert {:error, {:invalid_field, "covariance_frame_binding"}} =
+    assert {:error, {:invalid_field, "REF_FRAME"}} =
              opm_covariance_kvn()
              |> replace_kvn_line("REF_FRAME", "REF_FRAME = EME2000 suffix")
              |> OrbitData.import_ccsds_opm()
@@ -1465,7 +1465,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              |> replace_kvn_line("COV_REF_FRAME", "COV_REF_FRAME = eme2000")
              |> OrbitData.import_ccsds_oem(sample: :last)
 
-    assert {:error, {:invalid_field, "covariance_frame_binding"}} =
+    assert {:error, {:invalid_field, "REF_FRAME"}} =
              oem_covariance_kvn()
              |> replace_kvn_line("REF_FRAME", "REF_FRAME = EME2000 suffix")
              |> OrbitData.import_ccsds_oem(sample: :last)
@@ -2079,6 +2079,27 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
   test "rejects non-object simple JSON input" do
     assert {:error, :invalid_json_object} = OrbitData.import_simple_json("[1,2,3]")
+  end
+
+  test "XML imports retain exact source identity, syntax and complete object names" do
+    for {module, kvn, importer, format} <- [
+          {Orbital.Ccsds.Opm, opm_kvn(), :import_ccsds_opm, "ccsds_opm_xml"},
+          {Orbital.Ccsds.Oem, oem_kvn(), :import_ccsds_oem, "ccsds_oem_xml"}
+        ] do
+      {:ok, m} =
+        module.decode(String.replace(kvn, "OBJECT_NAME = ISS", "OBJECT_NAME = SPACE STATION"))
+
+      {:ok, xml} = module.encode(m, format: :xml)
+      assert {:ok, artifact} = apply(OrbitData, importer, [xml])
+      assert artifact["source"]["format"] == format
+      assert artifact["source"]["object_name"] == "SPACE STATION"
+      assert artifact["source"]["content_identity"]["scope"] == "exact_#{format}_bytes"
+      assert artifact["source"]["content_identity"]["sha256"] == sha256(xml)
+    end
+
+    {:ok, m} = Orbital.Ccsds.Omm.decode(omm_kvn())
+    {:ok, xml} = Orbital.Ccsds.Omm.encode(m, format: :xml)
+    assert {:ok, %{"format" => "ccsds_omm_xml"}} = OrbitData.inspect_ccsds_omm(xml)
   end
 
   defp state_estimate do

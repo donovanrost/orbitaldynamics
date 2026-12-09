@@ -10,7 +10,7 @@ defmodule Orbital.Ccsds.Odm.Kvn do
     end
   end
 
-  defp consume({:field, key, v, nil}, nil, line) do
+  defp consume({:field, key, v}, nil, line) do
     type =
       case key do
         "CCSDS_OPM_VERS" -> :opm
@@ -30,9 +30,14 @@ defmodule Orbital.Ccsds.Odm.Kvn do
   defp consume({:raw, "COVARIANCE_STOP"}, s, line), do: Builder.stop_cov(s, line)
   defp consume({:raw, row}, s, line), do: Builder.raw(s, row, line)
 
-  defp consume({:field, key, v, unit}, s, line) do
+  defp consume({:field, key, value}, s, line) do
     if s.mode == :cov and key not in ["EPOCH", "COV_REF_FRAME"],
       do: ParseError.fail(:unexpected_block, line, key)
+
+    {v, unit} =
+      if Orbital.Ccsds.Odm.Fields.unit(key),
+        do: Orbital.Ccsds.Syntax.Kvn.split_unit(value),
+        else: {value, nil}
 
     Builder.put(s, key, v, unit, line)
   end

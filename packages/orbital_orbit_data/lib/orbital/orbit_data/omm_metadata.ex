@@ -36,72 +36,68 @@ defmodule Orbital.OrbitData.OmmMetadata do
   def supported_metadata_fields, do: @supported_metadata_fields
 
   def inspect(source, opts) when is_binary(source) do
-    with {:ok, fields} <- Orbital.OrbitData.Ccsds.read(source, Orbital.Ccsds.Omm),
-         {:ok, metadata} <- metadata(fields, opts) do
+    with {:ok, %{fields: fields, format: format}} <-
+           Orbital.OrbitData.Ccsds.read(source, Orbital.Ccsds.Omm),
+         {:ok, metadata} <- metadata(fields, format, opts) do
       {:ok, metadata}
     end
   end
 
   def inspect(_source, _opts), do: {:error, {:invalid_field, "ccsds_omm"}}
 
-  defp metadata(fields, opts) do
+  defp metadata(fields, format, opts) do
     with {:ok, object_name} <- required_value(fields, "OBJECT_NAME"),
          {:ok, epoch} <- epoch(fields),
          {:ok, center_name} <- center_name(fields),
          {:ok, time_system} <- time_scale(fields),
          {:ok, mean_element_theory} <- required_value(fields, "MEAN_ELEMENT_THEORY"),
-         {:ok, inclination_deg} <- number(fields, "INCLINATION"),
-         {:ok, raan_deg} <- number(fields, "RA_OF_ASC_NODE"),
-         {:ok, eccentricity} <- number(fields, "ECCENTRICITY"),
-         {:ok, argument_of_pericenter_deg} <- number(fields, "ARG_OF_PERICENTER"),
-         {:ok, mean_anomaly_deg} <- number(fields, "MEAN_ANOMALY"),
-         {:ok, mean_motion_rev_per_day} <- number(fields, "MEAN_MOTION"),
+         {:ok, mean_motion_rev_per_day} <- Map.fetch(fields, "MEAN_MOTION"),
          {:ok, source} <-
            optional_map(
-             Keyword.get(opts, :source, %{"format" => fields["__INPUT_FORMAT__"]}),
+             Keyword.get(opts, :source, %{"format" => format}),
              "source"
            ),
          {:ok, provenance} <- optional_map(Keyword.get(opts, :provenance, %{}), "provenance") do
-      regime = TleMetadata.mean_element_regime(mean_motion_rev_per_day, eccentricity)
-      object_id = optional_value(fields, "OBJECT_ID") || object_name
+      regime = TleMetadata.mean_element_regime(mean_motion_rev_per_day, fields["ECCENTRICITY"])
+      object_id = fields["OBJECT_ID"] || object_name
 
       provenance =
         provenance
         |> adapter_provenance(
-          fields["__INPUT_FORMAT__"],
+          format,
           "orbit_data.inspect_ccsds_omm"
         )
 
       {:ok,
        %{
-         "format" => fields["__INPUT_FORMAT__"],
-         "ccsds_omm_version" => optional_value(fields, "CCSDS_OMM_VERS") || "2.0",
-         "creation_date" => optional_value(fields, "CREATION_DATE"),
-         "originator" => optional_value(fields, "ORIGINATOR"),
+         "format" => format,
+         "ccsds_omm_version" => fields["CCSDS_OMM_VERS"] || "2.0",
+         "creation_date" => fields["CREATION_DATE"],
+         "originator" => fields["ORIGINATOR"],
          "object_name" => object_name,
          "object_id" => object_id,
          "center_name" => center_name,
-         "ref_frame" => optional_value(fields, "REF_FRAME"),
+         "ref_frame" => fields["REF_FRAME"],
          "time_system" => time_system,
          "mean_element_theory" => mean_element_theory,
          "epoch" => epoch,
          "semi_major_axis_km" => regime["semi_major_axis_km"],
-         "imported_semi_major_axis_km" => optional_number(fields, "SEMI_MAJOR_AXIS"),
-         "inclination_deg" => inclination_deg,
-         "raan_deg" => raan_deg,
-         "eccentricity" => eccentricity,
-         "argument_of_pericenter_deg" => argument_of_pericenter_deg,
-         "mean_anomaly_deg" => mean_anomaly_deg,
+         "imported_semi_major_axis_km" => fields["SEMI_MAJOR_AXIS"],
+         "inclination_deg" => fields["INCLINATION"],
+         "raan_deg" => fields["RA_OF_ASC_NODE"],
+         "eccentricity" => fields["ECCENTRICITY"],
+         "argument_of_pericenter_deg" => fields["ARG_OF_PERICENTER"],
+         "mean_anomaly_deg" => fields["MEAN_ANOMALY"],
          "mean_motion_rev_per_day" => mean_motion_rev_per_day,
          "mean_motion_rad_per_s" => regime["mean_motion_rad_per_s"],
-         "mean_motion_first_derivative" => optional_number(fields, "MEAN_MOTION_DOT"),
-         "mean_motion_second_derivative" => optional_number(fields, "MEAN_MOTION_DDOT"),
-         "bstar" => optional_number(fields, "BSTAR"),
-         "ephemeris_type" => optional_number(fields, "EPHEMERIS_TYPE"),
-         "classification_type" => optional_value(fields, "CLASSIFICATION_TYPE"),
-         "norad_catalog_id" => optional_value(fields, "NORAD_CAT_ID"),
-         "element_set_number" => optional_number(fields, "ELEMENT_SET_NO"),
-         "revolution_number_at_epoch" => optional_number(fields, "REV_AT_EPOCH"),
+         "mean_motion_first_derivative" => fields["MEAN_MOTION_DOT"],
+         "mean_motion_second_derivative" => fields["MEAN_MOTION_DDOT"],
+         "bstar" => fields["BSTAR"],
+         "ephemeris_type" => fields["EPHEMERIS_TYPE"],
+         "classification_type" => fields["CLASSIFICATION_TYPE"],
+         "norad_catalog_id" => fields["NORAD_CAT_ID"] && to_string(fields["NORAD_CAT_ID"]),
+         "element_set_number" => fields["ELEMENT_SET_NO"],
+         "revolution_number_at_epoch" => fields["REV_AT_EPOCH"],
          "orbital_period_min" => regime["orbital_period_min"],
          "perigee_altitude_km" => regime["perigee_altitude_km"],
          "apogee_altitude_km" => regime["apogee_altitude_km"],
@@ -119,6 +115,9 @@ defmodule Orbital.OrbitData.OmmMetadata do
          "provenance" => provenance
        }
        |> compact_map()}
+    else
+      :error -> {:error, {:missing_field, "MEAN_MOTION"}}
+      error -> error
     end
   end
 
@@ -133,14 +132,14 @@ defmodule Orbital.OrbitData.OmmMetadata do
   end
 
   defp center_name(fields) do
-    case fields |> Map.get("CENTER_NAME", "EARTH") |> value() |> String.upcase() do
+    case fields |> Map.get("CENTER_NAME", "EARTH") |> String.upcase() do
       "EARTH" -> {:ok, "EARTH"}
       _center -> {:error, {:unsupported_field, "CENTER_NAME"}}
     end
   end
 
   defp time_scale(fields) do
-    case fields |> Map.get("TIME_SYSTEM", "UTC") |> value() |> String.downcase() do
+    case fields |> Map.get("TIME_SYSTEM", "UTC") |> String.downcase() do
       scale when scale in @scale_labels -> {:ok, scale}
       _scale -> {:error, {:invalid_field, "TIME_SYSTEM"}}
     end
@@ -150,47 +149,17 @@ defmodule Orbital.OrbitData.OmmMetadata do
     theory = mean_element_theory |> to_string() |> String.trim() |> String.downcase()
 
     cond do
-      theory in ["sgp", "sgp4", "sdp4", "sgp4-xp"] -> "sgp4"
+      theory in ["sgp", "sgp4", "sgp/sgp4", "sdp4", "sgp4-xp"] -> "sgp4"
       theory == "" -> "declared_mean_element_theory"
       true -> theory
     end
   end
 
-  defp number(fields, key) do
-    with {:ok, field_value} <- required_value(fields, key),
-         {number, ""} <- Float.parse(field_value) do
-      {:ok, number}
-    else
-      _error -> {:error, {:invalid_field, key}}
-    end
-  end
-
-  defp optional_number(fields, key) do
-    case number(fields, key) do
-      {:ok, number} -> number
-      {:error, _reason} -> nil
-    end
-  end
-
-  defp optional_value(fields, key) do
-    case Map.get(fields, key) do
-      field_value when is_binary(field_value) and field_value != "" -> value(field_value)
-      _value -> nil
-    end
-  end
-
   defp required_value(fields, key) do
     case Map.get(fields, key) do
-      field_value when is_binary(field_value) and field_value != "" -> {:ok, value(field_value)}
+      field_value when is_binary(field_value) and field_value != "" -> {:ok, field_value}
       _value -> {:error, {:missing_field, key}}
     end
-  end
-
-  defp value(field_value) do
-    field_value
-    |> String.trim()
-    |> String.split(~r/\s+/, parts: 2)
-    |> hd()
   end
 
   defp optional_map(%{} = map, _path), do: {:ok, stringify_keys(map)}

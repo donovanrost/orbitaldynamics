@@ -26,15 +26,16 @@ end
 
 defmodule Orbital.Ccsds.Frame do
   @moduledoc "Explicit geocentric frame resolution. Realization-specific ITRF names and local frames retain their labels."
+  alias Orbital.Foundation.Frame
   def resolve(frame, center, opts \\ [])
-  def resolve("EME2000", "EARTH", _), do: {:ok, :earth_inertial_j2000}
-  def resolve("GCRF", "EARTH", _), do: {:ok, :gcrf}
-  def resolve("TEME", "EARTH", _), do: {:ok, :teme}
-  def resolve("ITRF", "EARTH", _), do: {:ok, :itrf}
+  def resolve("EME2000", "EARTH", _), do: {:ok, Frame.earth_inertial_j2000()}
+  def resolve("GCRF", "EARTH", _), do: {:ok, Frame.gcrf()}
+  def resolve("TEME", "EARTH", _), do: {:ok, Frame.teme()}
+  def resolve("ITRF", "EARTH", _), do: {:ok, Frame.itrf()}
 
   def resolve(frame, "EARTH", opts) when frame in ["MOD", "TOD"] do
     if opts[:convention] == :iau_2006_2000a,
-      do: {:ok, if(frame == "MOD", do: :mod, else: :tod)},
+      do: {:ok, if(frame == "MOD", do: Frame.mod(), else: Frame.tod())},
       else: {:error, :ambiguous_frame}
   end
 

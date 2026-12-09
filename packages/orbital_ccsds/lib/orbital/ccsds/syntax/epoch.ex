@@ -13,6 +13,8 @@ defmodule Orbital.Ccsds.Epoch do
     end
   end
 
+  def parts(_, scale) when scale in ["MET", "MRT"], do: {:error, :invalid_epoch}
+
   def parts(text, scale) when is_binary(text) do
     with {:ok, days, clock} <- date(text),
          <<hh::binary-size(2), ":", mm::binary-size(2), ":", ss::binary-size(2), tail::binary>> <-
@@ -119,23 +121,24 @@ defmodule Orbital.Ccsds.Epoch do
          {:ok, b} <- parts(origin, scale),
          {:ok, aw} <- continuous(a, scale),
          {:ok, bw} <- continuous(b, scale) do
-      {:ok, aw - bw + fraction_difference(elem(a, 1), elem(b, 1))}
+      {:ok, decimal_difference(aw - bw, elem(a, 1), elem(b, 1))}
     end
   end
 
-  defp fraction_difference(a, b) do
-    size = max(byte_size(a), byte_size(b))
+  defp decimal_difference(whole, "", ""), do: whole * 1.0
 
-    if size == 0 do
-      0.0
-    else
-      diff =
-        String.to_integer(String.pad_trailing(a, size, "0")) -
-          String.to_integer(String.pad_trailing(b, size, "0"))
+  defp decimal_difference(whole, a, b) do
+    digits = max(byte_size(a), byte_size(b))
+    base = Integer.pow(10, digits)
 
-      sign = if diff < 0, do: -1, else: 1
-      sign * fractional(Integer.to_string(abs(diff)) |> String.pad_leading(size, "0"))
-    end
+    ticks =
+      whole * base + String.to_integer(String.pad_trailing(a, digits, "0")) -
+        String.to_integer(String.pad_trailing(b, digits, "0"))
+
+    magnitude = abs(ticks)
+    fraction = Integer.to_string(rem(magnitude, base)) |> String.pad_leading(digits, "0")
+    sign = if ticks < 0, do: "-", else: ""
+    String.to_float(sign <> Integer.to_string(div(magnitude, base)) <> "." <> fraction)
   end
 
   defp continuous({whole, _, leap}, "UTC") do

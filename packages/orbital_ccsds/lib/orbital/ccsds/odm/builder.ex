@@ -11,6 +11,7 @@ defmodule Orbital.Ccsds.Odm.Builder do
     :group,
     :line,
     :scale,
+    :span,
     segments: [],
     values: %{},
     pending: [],
@@ -80,6 +81,7 @@ defmodule Orbital.Ccsds.Odm.Builder do
 
     if group == :user do
       name = String.replace_prefix(key, "USER_DEFINED_", "")
+      validate_user_name(name, line)
       if unit || text == "", do: ParseError.fail(:invalid_value, line, key)
       update_in(attach_comments(s).segment.user_defined, &[{name, :binary.copy(text)} | &1])
     else
@@ -88,6 +90,11 @@ defmodule Orbital.Ccsds.Odm.Builder do
       s = if unit && group == :covariance, do: put_in(s.units[key], unit), else: s
       %{attach_comments(s) | values: Map.put(s.values, key, val)}
     end
+  end
+
+  defp validate_user_name(name, line) do
+    unless is_binary(name) and Regex.match?(~r/\A[A-Z0-9_]+\z/, name),
+      do: ParseError.fail(:invalid_value, line, "USER_DEFINED")
   end
 
   defp transition(s, group, line) do
@@ -132,7 +139,7 @@ defmodule Orbital.Ccsds.Odm.Builder do
   def raw(_, _, line), do: ParseError.fail(:unexpected_block, line, "data row")
 
   def sample(s, epoch, numbers, line) do
-    check_epoch(epoch, s.scale, line, "EPOCH")
+    check_span(s, epoch, line)
     row = List.to_tuple([:binary.copy(epoch) | numbers])
     update_in(attach_comments(s).segment.samples, &[row | &1])
   end
@@ -163,12 +170,30 @@ defmodule Orbital.Ccsds.Odm.Builder do
 
   defp save(s, :metadata, v, comments) do
     require_fields(v, @required_meta ++ required_meta(s.type), s.line)
-    for {key, text} <- v, Fields.epoch?(key), do: check_epoch(text, v["TIME_SYSTEM"], s.line, key)
+
+    epochs =
+      for {key, text} <- v,
+          Fields.epoch?(key),
+          into: %{},
+          do: {key, check_epoch(text, v["TIME_SYSTEM"], s.line, key)}
+
+    span =
+      if s.type == :oem do
+        start = epochs["START_TIME"]
+        stop = epochs["STOP_TIME"]
+        first = epochs["USEABLE_START_TIME"] || start
+        last = epochs["USEABLE_STOP_TIME"] || stop
+
+        unless start <= first and first <= last and last <= stop,
+          do: ParseError.fail(:epoch_order, s.line, "USEABLE span")
+
+        {start, stop}
+      end
 
     if (s.type == :oem and s.scale) && s.scale != v["TIME_SYSTEM"],
       do: ParseError.fail(:time_system_mismatch, s.line, "TIME_SYSTEM")
 
-    %{s | scale: v["TIME_SYSTEM"], segment: %{s.segment | metadata: v}}
+    %{s | span: span, scale: v["TIME_SYSTEM"], segment: %{s.segment | metadata: v}}
     |> save_comments(:metadata, comments)
   end
 
@@ -181,7 +206,7 @@ defmodule Orbital.Ccsds.Odm.Builder do
 
     if s.type == :oem do
       require_fields(v, ["EPOCH"], s.line)
-      check_epoch(v["EPOCH"], s.scale, s.line, "EPOCH")
+      check_span(s, v["EPOCH"], s.line)
 
       case s.segment.covariances do
         [previous | _] ->
@@ -263,15 +288,22 @@ defmodule Orbital.Ccsds.Odm.Builder do
   end
 
   defp check_epoch(text, scale, line, key) do
-    unless is_binary(text) and match?({:ok, _}, Epoch.parts(text, scale)),
-      do: ParseError.fail(:invalid_epoch, line, key)
+    case is_binary(text) && Epoch.parts(text, scale) do
+      {:ok, {whole, fraction, leap}} -> {whole, !leap, String.trim_trailing(fraction, "0")}
+      _ -> ParseError.fail(:invalid_epoch, line, key)
+    end
+  end
+
+  defp check_span(%{span: {first, last}, scale: scale}, epoch, line) do
+    point = check_epoch(epoch, scale, line, "EPOCH")
+
+    unless first <= point and point <= last,
+      do: ParseError.fail(:epoch_out_of_span, line, "EPOCH")
   end
 
   defp compare(a, b, scale) do
-    {:ok, {wa, fa, la}} = Epoch.parts(a, scale)
-    {:ok, {wb, fb, lb}} = Epoch.parts(b, scale)
-    ka = {wa, !la, String.trim_trailing(fa, "0")}
-    kb = {wb, !lb, String.trim_trailing(fb, "0")}
+    ka = check_epoch(a, scale, nil, "EPOCH")
+    kb = check_epoch(b, scale, nil, "EPOCH")
 
     cond do
       ka < kb -> :lt
@@ -313,7 +345,9 @@ defmodule Orbital.Ccsds.Odm.Builder do
     case s.type do
       :opm ->
         require_fields(seg.blocks, [:state], line)
-        if seg.maneuvers != [], do: require_fields(seg.blocks[:spacecraft] || %{}, ["MASS"], line)
+
+        if seg.maneuvers != [] and is_nil(get_in(seg.blocks, [:spacecraft, "MASS"])),
+          do: ParseError.fail(:invalid_combination, line, "MASS")
 
       :omm ->
         require_fields(seg.blocks, [:mean], line)
@@ -322,10 +356,6 @@ defmodule Orbital.Ccsds.Odm.Builder do
       :oem ->
         if seg.samples == [], do: ParseError.fail(:missing_keyword, line, "stateVector")
         first = seg.metadata["USEABLE_START_TIME"] || seg.metadata["START_TIME"]
-        last = seg.metadata["USEABLE_STOP_TIME"] || seg.metadata["STOP_TIME"]
-
-        if compare(first, last, s.scale) == :gt,
-          do: ParseError.fail(:epoch_order, line, "STOP_TIME")
 
         case s.segments do
           [prev | _] ->
@@ -382,6 +412,15 @@ defmodule Orbital.Ccsds.Odm.Builder do
       if type == :oem and seg.user_defined != [],
         do: ParseError.fail(:unexpected_block, nil, "USER_DEFINED")
 
+      for {name, _} <- seg.user_defined, do: validate_user_name(name, nil)
+
+      for sample <- seg.samples do
+        unless is_tuple(sample) and tuple_size(sample) in [7, 10],
+          do: ParseError.fail(:invalid_row, nil, "stateVector")
+
+        check_span(s, elem(sample, 0), nil)
+      end
+
       for m <- seg.maneuvers, do: save(s, :maneuver, m.fields, m.comments)
 
       if type != :oem and length(seg.covariances) > 1,
@@ -392,7 +431,7 @@ defmodule Orbital.Ccsds.Odm.Builder do
           do: ParseError.fail(:invalid_row, nil, "covarianceMatrix")
 
         if type == :oem do
-          check_epoch(cov.epoch, s.scale, nil, "EPOCH")
+          check_span(s, cov.epoch, nil)
 
           if prior && compare(cov.epoch, prior, s.scale) != :gt,
             do: ParseError.fail(:epoch_order, nil, "covarianceMatrix")

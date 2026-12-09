@@ -30,7 +30,6 @@ defmodule Orbital.OrbitData do
      :solar_radiation_pressure_coefficient, ""}
   ]
   @opm_spacecraft_metadata_keys Enum.map(@opm_spacecraft_metadata_fields, &elem(&1, 0))
-  @opm_maneuver_blocks_key "__OPM_MANEUVER_BLOCKS__"
   @doc """
   Declares the orbit-data adapter formats and known limits.
   """
@@ -462,17 +461,28 @@ defmodule Orbital.OrbitData do
   def import_ccsds_opm(kvn, opts \\ [])
 
   def import_ccsds_opm(kvn, opts) when is_binary(kvn) do
-    with {:ok, fields} <- Orbital.OrbitData.Ccsds.read(kvn, Orbital.Ccsds.Opm),
-         source_identity = Covariance.source_identity("ccsds_opm", fields, kvn),
-         {:ok, covariance_evidence} <- opm_covariance_evidence(fields),
+    with {:ok, %{fields: fields, format: format, segment: segment, covariance: covariance}} <-
+           Orbital.OrbitData.Ccsds.read(kvn, Orbital.Ccsds.Opm),
+         source_identity = Covariance.source_identity("ccsds_opm", format, fields, kvn),
+         {:ok, covariance_evidence} <- opm_covariance_evidence(fields, covariance),
          {:ok, accepted_at} <- opm_accepted_at(fields),
-         {:ok, source} <- opm_source(fields, source_identity),
+         {:ok, source} <- opm_source(format, fields, source_identity),
          {:ok, source} <- import_source_option(Keyword.get_values(opts, :source), source),
-         {:ok, estimate} <- opm_state_estimate(fields, source, covariance_evidence),
+         {:ok, estimate} <-
+           opm_state_estimate(format, segment, fields, source, covariance_evidence),
          {:ok, quality} <-
            quality_map(Keyword.get(opts, :quality, %{"level" => "accepted"}), "quality"),
-         {:ok, provenance} <- opm_provenance(fields, opts, source_identity, covariance_evidence),
-         {:ok, opm_maneuver_execution_deltas} <- opm_maneuver_execution_deltas(fields, estimate),
+         {:ok, provenance} <-
+           opm_provenance(
+             format,
+             segment.maneuvers,
+             fields,
+             opts,
+             source_identity,
+             covariance_evidence
+           ),
+         {:ok, opm_maneuver_execution_deltas} <-
+           opm_maneuver_execution_deltas(format, segment.maneuvers, fields, estimate),
          {:ok, opt_maneuver_execution_deltas} <-
            maneuver_execution_deltas(
              Keyword.get(opts, :maneuver_execution_deltas, []),
@@ -510,14 +520,15 @@ defmodule Orbital.OrbitData do
 
   def import_ccsds_oem(kvn, opts) when is_binary(kvn) do
     with {:ok, oem} <- Orbital.OrbitData.Ccsds.read(kvn, Orbital.Ccsds.Oem),
-         source_identity = Covariance.source_identity("ccsds_oem", oem.fields, kvn),
+         source_identity = Covariance.source_identity("ccsds_oem", oem.format, oem.fields, kvn),
          {:ok, selection} <- oem_selection(kvn, oem, opts),
          {:ok, covariance_evidence} <-
-           oem_covariance_evidence(oem.covariance_fields, oem.fields, selection.sample),
-         {:ok, source} <- oem_source(oem.fields, selection.evidence, source_identity),
+           oem_covariance_evidence(oem.covariance, oem.fields, selection.sample),
+         {:ok, source} <- oem_source(oem.format, oem.fields, selection.evidence, source_identity),
          {:ok, source} <- import_source_option(Keyword.get_values(opts, :source), source),
          {:ok, estimate} <-
            oem_state_estimate(
+             oem.format,
              oem.fields,
              selection.sample,
              selection.sample_index,
@@ -531,6 +542,7 @@ defmodule Orbital.OrbitData do
            quality_map(Keyword.get(opts, :quality, %{"level" => "accepted"}), "quality"),
          {:ok, provenance} <-
            oem_provenance(
+             oem.format,
              oem.fields,
              selection.sample,
              selection.sample_index,
@@ -645,6 +657,7 @@ defmodule Orbital.OrbitData do
   end
 
   defp oem_state_estimate(
+         format,
          fields,
          sample,
          sample_index,
@@ -678,6 +691,7 @@ defmodule Orbital.OrbitData do
          "quality" => quality,
          "metadata" =>
            oem_metadata(
+             format,
              fields,
              center_name,
              sample,
@@ -715,14 +729,14 @@ defmodule Orbital.OrbitData do
   defp legacy_oem_accepted_at(fields, sample) do
     case Map.get(fields, "CREATION_DATE") do
       nil -> {:ok, Map.fetch!(sample, "epoch")}
-      value -> {:ok, opm_value(value)}
+      value -> {:ok, value}
     end
   end
 
   defp oem_creation_accepted_at(fields) do
     case Map.get(fields, "CREATION_DATE") do
       nil -> {:error, {:missing_field, "CREATION_DATE"}}
-      value -> value |> opm_value() |> validate_oem_accepted_at(:field)
+      value -> value |> validate_oem_accepted_at(:field)
     end
   end
 
@@ -738,16 +752,16 @@ defmodule Orbital.OrbitData do
   defp invalid_oem_accepted_at(:option), do: {:error, {:invalid_option, :accepted_at}}
   defp invalid_oem_accepted_at(:field), do: {:error, {:invalid_field, "CREATION_DATE"}}
 
-  defp oem_source(fields, interpolation_evidence, source_identity) do
+  defp oem_source(format, fields, interpolation_evidence, source_identity) do
     source =
       %{
-        "format" => fields["__INPUT_FORMAT__"],
-        "object_name" => opm_value(Map.get(fields, "OBJECT_NAME", "")),
-        "object_id" => opm_value(Map.get(fields, "OBJECT_ID", "")),
-        "originator" => opm_value(Map.get(fields, "ORIGINATOR", "unknown")),
-        "center_name" => opm_value(Map.get(fields, "CENTER_NAME", "EARTH")),
-        "ref_frame" => opm_value(Map.get(fields, "REF_FRAME", "EME2000")),
-        "time_system" => opm_value(Map.get(fields, "TIME_SYSTEM", "UTC"))
+        "format" => format,
+        "object_name" => Map.get(fields, "OBJECT_NAME", ""),
+        "object_id" => Map.get(fields, "OBJECT_ID", ""),
+        "originator" => Map.get(fields, "ORIGINATOR", "unknown"),
+        "center_name" => Map.get(fields, "CENTER_NAME", "EARTH"),
+        "ref_frame" => Map.get(fields, "REF_FRAME", "EME2000"),
+        "time_system" => Map.get(fields, "TIME_SYSTEM", "UTC")
       }
 
     source =
@@ -770,6 +784,7 @@ defmodule Orbital.OrbitData do
   end
 
   defp oem_provenance(
+         format,
          fields,
          sample,
          sample_index,
@@ -780,9 +795,9 @@ defmodule Orbital.OrbitData do
        ) do
     optional_map(
       Keyword.get(opts, :provenance, %{
-        "format" => fields["__INPUT_FORMAT__"],
-        "ccsds_oem_version" => opm_value(Map.get(fields, "CCSDS_OEM_VERS", "2.0")),
-        "originator" => opm_value(Map.get(fields, "ORIGINATOR", "unknown"))
+        "format" => format,
+        "ccsds_oem_version" => Map.get(fields, "CCSDS_OEM_VERS", "2.0"),
+        "originator" => Map.get(fields, "ORIGINATOR", "unknown")
       }),
       "provenance"
     )
@@ -795,14 +810,14 @@ defmodule Orbital.OrbitData do
         provenance =
           provenance
           |> adapter_provenance(
-            fields["__INPUT_FORMAT__"],
+            format,
             "orbit_data.import_ccsds_oem"
           )
-          |> maybe_put("object_name", opm_optional_value(fields, "OBJECT_NAME"))
-          |> maybe_put("object_id", opm_optional_value(fields, "OBJECT_ID"))
-          |> maybe_put("center_name", opm_optional_value(fields, "CENTER_NAME") || "EARTH")
-          |> maybe_put("ref_frame", opm_optional_value(fields, "REF_FRAME") || "EME2000")
-          |> maybe_put("time_system", opm_optional_value(fields, "TIME_SYSTEM") || "UTC")
+          |> maybe_put("object_name", fields["OBJECT_NAME"])
+          |> maybe_put("object_id", fields["OBJECT_ID"])
+          |> maybe_put("center_name", fields["CENTER_NAME"] || "EARTH")
+          |> maybe_put("ref_frame", fields["REF_FRAME"] || "EME2000")
+          |> maybe_put("time_system", fields["TIME_SYSTEM"] || "UTC")
           |> Map.merge(source_identity)
           |> maybe_put(
             "sample_selection",
@@ -821,10 +836,11 @@ defmodule Orbital.OrbitData do
 
   defp oem_snapshot_id(fields, estimate) do
     object_id = Map.get(fields, "OBJECT_ID") || Map.fetch!(estimate, "spacecraft_id")
-    "ccsds_oem:#{opm_value(object_id)}:#{Map.fetch!(estimate, "seconds_since_j2000")}"
+    "ccsds_oem:#{object_id}:#{Map.fetch!(estimate, "seconds_since_j2000")}"
   end
 
   defp oem_metadata(
+         format,
          fields,
          center_name,
          sample,
@@ -837,17 +853,18 @@ defmodule Orbital.OrbitData do
         covariance_status(covariance_evidence)
 
     %{
-      "input_format" => fields["__INPUT_FORMAT__"],
-      "ccsds_oem_version" => opm_optional_value(fields, "CCSDS_OEM_VERS") || "2.0",
-      "creation_date" => opm_optional_value(fields, "CREATION_DATE"),
-      "originator" => opm_optional_value(fields, "ORIGINATOR"),
-      "object_name" => opm_optional_value(fields, "OBJECT_NAME"),
-      "object_id" => opm_optional_value(fields, "OBJECT_ID"),
+      "input_format" => format,
+      "ccsds_oem_version" => fields["CCSDS_OEM_VERS"] || "2.0",
+      "creation_date" => fields["CREATION_DATE"],
+      "originator" => fields["ORIGINATOR"],
+      "object_name" => fields["OBJECT_NAME"],
+      "object_id" => fields["OBJECT_ID"],
       "center_name" => center_name,
-      "ref_frame" => opm_optional_value(fields, "REF_FRAME") || "EME2000",
-      "time_system" => opm_optional_value(fields, "TIME_SYSTEM") || "UTC",
-      "interpolation" => opm_optional_value(fields, "INTERPOLATION"),
-      "interpolation_degree" => opm_optional_value(fields, "INTERPOLATION_DEGREE"),
+      "ref_frame" => fields["REF_FRAME"] || "EME2000",
+      "time_system" => fields["TIME_SYSTEM"] || "UTC",
+      "interpolation" => fields["INTERPOLATION"],
+      "interpolation_degree" =>
+        fields["INTERPOLATION_DEGREE"] && to_string(fields["INTERPOLATION_DEGREE"]),
       "sample_index" => sample_index,
       "sample_epoch" => Map.fetch!(sample, "epoch"),
       "oem_interpolation_evidence_id" =>
@@ -883,8 +900,8 @@ defmodule Orbital.OrbitData do
     with {:ok, epoch_s} <- oem_epoch_seconds(sample, fields["TIME_SYSTEM"]),
          {:ok, time_scale} <- opm_time_scale(fields),
          {:ok, frame} <- opm_frame(fields) do
-      Covariance.from_oem_fields(covariance_fields, %{
-        "source_ref_frame" => opm_optional_exact_value(fields, "REF_FRAME") || "EME2000",
+      Covariance.from_message(:oem, covariance_fields, %{
+        "source_ref_frame" => fields["REF_FRAME"] || "EME2000",
         "accepted_state_frame" => frame,
         "state_epoch" => Map.fetch!(sample, "epoch"),
         "state_epoch_s" => epoch_s,
@@ -893,14 +910,16 @@ defmodule Orbital.OrbitData do
     end
   end
 
-  defp opm_state_estimate(fields, source, covariance_evidence) do
+  defp opm_state_estimate(format, segment, fields, source, covariance_evidence) do
     with {:ok, object_name} <- opm_object_name(fields),
          {:ok, epoch_s} <- opm_epoch_seconds(fields),
          {:ok, time_scale} <- opm_time_scale(fields),
          {:ok, center_name} <- opm_center_name(fields),
-         {:ok, frame} <- opm_frame(fields),
-         {:ok, position_km} <- opm_vector(fields, ["X", "Y", "Z"], "position_km"),
-         {:ok, velocity_km_s} <- opm_vector(fields, ["X_DOT", "Y_DOT", "Z_DOT"], "velocity_km_s") do
+         {:ok, frame} <- opm_frame(fields) do
+      state = segment.blocks.state
+      position_km = Enum.map(~w(X Y Z), &Map.fetch!(state, &1))
+      velocity_km_s = Enum.map(~w(X_DOT Y_DOT Z_DOT), &Map.fetch!(state, &1))
+
       quality =
         %{"level" => "accepted"}
         |> Map.merge(Covariance.quality_fields(covariance_evidence))
@@ -916,15 +935,16 @@ defmodule Orbital.OrbitData do
          "velocity_km_s" => velocity_km_s,
          "source" => source,
          "quality" => quality,
-         "metadata" => opm_metadata(fields, center_name, covariance_evidence)
+         "metadata" =>
+           opm_metadata(format, segment.maneuvers, fields, center_name, covariance_evidence)
        }
-       |> maybe_put("dry_mass_kg", opm_optional_number(fields, "MASS"))}
+       |> maybe_put("dry_mass_kg", fields["MASS"])}
     end
   end
 
   defp opm_object_name(fields) do
     case Map.get(fields, "OBJECT_ID") || Map.get(fields, "OBJECT_NAME") do
-      value when is_binary(value) and value != "" -> {:ok, opm_value(value)}
+      value when is_binary(value) and value != "" -> {:ok, value}
       _value -> {:error, {:missing_field, "OBJECT_NAME"}}
     end
   end
@@ -937,106 +957,58 @@ defmodule Orbital.OrbitData do
         opm_required_value(fields, "EPOCH")
 
       value ->
-        {:ok, opm_value(value)}
+        {:ok, value}
     end
   end
 
   defp opm_time_scale(fields) do
-    case fields |> Map.get("TIME_SYSTEM", "UTC") |> opm_value() |> String.downcase() do
+    case fields |> Map.get("TIME_SYSTEM", "UTC") |> String.downcase() do
       scale when scale in @export_time_scales -> {:ok, scale}
       _scale -> {:error, {:invalid_field, "TIME_SYSTEM"}}
     end
   end
 
   defp opm_center_name(fields) do
-    case fields |> Map.get("CENTER_NAME", "EARTH") |> opm_value() |> String.upcase() do
+    case fields |> Map.get("CENTER_NAME", "EARTH") |> String.upcase() do
       "EARTH" -> {:ok, "EARTH"}
       _center -> {:error, {:unsupported_field, "CENTER_NAME"}}
     end
   end
 
   defp opm_frame(fields) do
-    case fields |> Map.get("REF_FRAME", "EME2000") |> opm_value() |> String.upcase() do
+    case fields |> Map.get("REF_FRAME", "EME2000") |> String.upcase() do
       frame when frame in ["EME2000", "J2000", "ICRF"] -> {:ok, "earth_inertial_j2000"}
       _frame -> {:error, {:invalid_field, "REF_FRAME"}}
     end
   end
 
-  defp opm_vector(fields, keys, field_name) do
-    values =
-      keys
-      |> Enum.map(&opm_number(fields, &1))
-
-    case values do
-      [{:ok, x}, {:ok, y}, {:ok, z}] -> {:ok, [x, y, z]}
-      _values -> {:error, {:invalid_field, field_name}}
-    end
-  end
-
-  defp opm_number(fields, key) do
-    with {:ok, value} <- opm_required_value(fields, key),
-         {number, ""} <- Float.parse(value) do
-      {:ok, number}
-    else
-      _error -> {:error, {:invalid_field, key}}
-    end
-  end
-
-  defp opm_optional_number(fields, key) do
-    case opm_number(fields, key) do
-      {:ok, number} -> number
-      {:error, _reason} -> nil
-    end
-  end
-
-  defp opm_optional_value(fields, key) do
-    case Map.get(fields, key) do
-      value when is_binary(value) and value != "" -> opm_value(value)
-      _value -> nil
-    end
-  end
-
-  defp opm_optional_exact_value(fields, key) do
-    case Map.get(fields, key) do
-      value when is_binary(value) and value != "" -> String.trim(value)
-      _value -> nil
-    end
-  end
-
   defp opm_required_value(fields, key) do
     case Map.get(fields, key) do
-      value when is_binary(value) and value != "" -> {:ok, opm_value(value)}
+      value when is_binary(value) and value != "" -> {:ok, value}
       _value -> {:error, {:missing_field, key}}
     end
   end
 
-  defp opm_value(value) do
-    value
-    |> String.trim()
-    |> String.split(~r/\s+/, parts: 2)
-    |> hd()
-  end
-
-  defp opm_source(fields, source_identity) do
+  defp opm_source(format, fields, source_identity) do
     {:ok,
      %{
-       "format" => fields["__INPUT_FORMAT__"],
-       "object_name" => opm_value(Map.get(fields, "OBJECT_NAME", "")),
-       "object_id" => opm_value(Map.get(fields, "OBJECT_ID", "")),
-       "originator" => opm_value(Map.get(fields, "ORIGINATOR", "unknown")),
-       "center_name" => opm_value(Map.get(fields, "CENTER_NAME", "EARTH")),
-       "ref_frame" => opm_value(Map.get(fields, "REF_FRAME", "EME2000")),
-       "time_system" => opm_value(Map.get(fields, "TIME_SYSTEM", "UTC"))
+       "format" => format,
+       "object_name" => Map.get(fields, "OBJECT_NAME", ""),
+       "object_id" => Map.get(fields, "OBJECT_ID", ""),
+       "originator" => Map.get(fields, "ORIGINATOR", "unknown"),
+       "center_name" => Map.get(fields, "CENTER_NAME", "EARTH"),
+       "ref_frame" => Map.get(fields, "REF_FRAME", "EME2000"),
+       "time_system" => Map.get(fields, "TIME_SYSTEM", "UTC")
      }
      |> Map.merge(source_identity)}
   end
 
-  defp opm_provenance(fields, opts, source_identity, covariance_evidence) do
+  defp opm_provenance(format, maneuvers, fields, opts, source_identity, covariance_evidence) do
     optional_map(
       Keyword.get(opts, :provenance, %{
-        "format" => fields["__INPUT_FORMAT__"],
-        "ccsds_opm_version" => opm_value(Map.get(fields, "CCSDS_OPM_VERS", "2.0")),
-        "originator" => opm_value(Map.get(fields, "ORIGINATOR", "unknown"))
+        "format" => format,
+        "ccsds_opm_version" => Map.get(fields, "CCSDS_OPM_VERS", "2.0"),
+        "originator" => Map.get(fields, "ORIGINATOR", "unknown")
       }),
       "provenance"
     )
@@ -1045,24 +1017,24 @@ defmodule Orbital.OrbitData do
         {:ok,
          provenance
          |> adapter_provenance(
-           fields["__INPUT_FORMAT__"],
+           format,
            "orbit_data.import_ccsds_opm"
          )
-         |> maybe_put("object_name", opm_optional_value(fields, "OBJECT_NAME"))
-         |> maybe_put("object_id", opm_optional_value(fields, "OBJECT_ID"))
-         |> maybe_put("center_name", opm_optional_value(fields, "CENTER_NAME") || "EARTH")
-         |> maybe_put("ref_frame", opm_optional_value(fields, "REF_FRAME") || "EME2000")
-         |> maybe_put("time_system", opm_optional_value(fields, "TIME_SYSTEM") || "UTC")
+         |> maybe_put("object_name", fields["OBJECT_NAME"])
+         |> maybe_put("object_id", fields["OBJECT_ID"])
+         |> maybe_put("center_name", fields["CENTER_NAME"] || "EARTH")
+         |> maybe_put("ref_frame", fields["REF_FRAME"] || "EME2000")
+         |> maybe_put("time_system", fields["TIME_SYSTEM"] || "UTC")
          |> Map.merge(source_identity)
          |> maybe_put(
            "opm_spacecraft_metadata_status",
            opm_spacecraft_metadata_status(fields)
          )
          |> Map.merge(Covariance.provenance_fields(covariance_evidence))
-         |> maybe_put("opm_maneuver_metadata_count", opm_maneuver_metadata_count(fields))
+         |> maybe_put("opm_maneuver_metadata_count", length(maneuvers))
          |> maybe_put(
            "opm_maneuver_metadata_status",
-           opm_maneuver_metadata_status(fields)
+           opm_maneuver_metadata_status(maneuvers)
          )}
 
       {:error, reason} ->
@@ -1072,26 +1044,22 @@ defmodule Orbital.OrbitData do
 
   defp opm_snapshot_id(fields, estimate) do
     object_id = Map.get(fields, "OBJECT_ID") || Map.fetch!(estimate, "spacecraft_id")
-    "ccsds_opm:#{opm_value(object_id)}:#{Map.fetch!(estimate, "seconds_since_j2000")}"
+    "ccsds_opm:#{object_id}:#{Map.fetch!(estimate, "seconds_since_j2000")}"
   end
 
-  defp opm_maneuver_execution_deltas(fields, estimate) do
-    fields
-    |> opm_maneuver_blocks()
-    |> Enum.reduce_while({:ok, []}, fn maneuver_block, {:ok, deltas} ->
+  defp opm_maneuver_execution_deltas(format, maneuvers, fields, estimate) do
+    maneuvers
+    |> Enum.reduce_while({:ok, []}, fn %{fields: maneuver_block}, {:ok, deltas} ->
       with {:ok, epoch_s} <-
-             epoch_seconds(maneuver_block["MAN_EPOCH_IGNITION"], fields["TIME_SYSTEM"]),
-           {:ok, delta_v_km_s} <-
-             opm_vector(
-               maneuver_block,
-               ["MAN_DV_1", "MAN_DV_2", "MAN_DV_3"],
-               "maneuver_delta_v_km_s"
-             ) do
+             epoch_seconds(maneuver_block["MAN_EPOCH_IGNITION"], fields["TIME_SYSTEM"]) do
+        delta_v_km_s = Enum.map(~w(MAN_DV_1 MAN_DV_2 MAN_DV_3), &Map.fetch!(maneuver_block, &1))
+
         {:cont,
          {:ok,
           deltas ++
             [
               opm_maneuver_execution_delta(
+                format,
                 fields,
                 maneuver_block,
                 estimate,
@@ -1105,8 +1073,15 @@ defmodule Orbital.OrbitData do
     end)
   end
 
-  defp opm_maneuver_execution_delta(fields, maneuver_block, estimate, epoch_s, delta_v_km_s) do
-    object_id = opm_optional_value(fields, "OBJECT_ID") || Map.fetch!(estimate, "spacecraft_id")
+  defp opm_maneuver_execution_delta(
+         format,
+         fields,
+         maneuver_block,
+         estimate,
+         epoch_s,
+         delta_v_km_s
+       ) do
+    object_id = fields["OBJECT_ID"] || Map.fetch!(estimate, "spacecraft_id")
     activity_id = "ccsds_opm_maneuver:#{object_id}:#{epoch_s}"
 
     %{
@@ -1116,11 +1091,11 @@ defmodule Orbital.OrbitData do
       "delta_v_km_s" => delta_v_km_s,
       "source" =>
         %{
-          "format" => fields["__INPUT_FORMAT__"],
+          "format" => format,
           "object_id" => object_id,
-          "object_name" => opm_optional_value(fields, "OBJECT_NAME"),
+          "object_name" => fields["OBJECT_NAME"],
           "maneuver_source" => "opm_man_fields",
-          "maneuver_reference_frame" => opm_optional_value(maneuver_block, "MAN_REF_FRAME")
+          "maneuver_reference_frame" => maneuver_block["MAN_REF_FRAME"]
         }
         |> compact_map(),
       "quality" => %{
@@ -1129,10 +1104,10 @@ defmodule Orbital.OrbitData do
       },
       "metadata" =>
         %{
-          "man_epoch" => opm_optional_value(maneuver_block, "MAN_EPOCH_IGNITION"),
-          "man_duration_s" => opm_optional_number(maneuver_block, "MAN_DURATION"),
-          "man_delta_mass_kg" => opm_optional_number(maneuver_block, "MAN_DELTA_MASS"),
-          "man_ref_frame" => opm_optional_value(maneuver_block, "MAN_REF_FRAME"),
+          "man_epoch" => maneuver_block["MAN_EPOCH_IGNITION"],
+          "man_duration_s" => maneuver_block["MAN_DURATION"],
+          "man_delta_mass_kg" => maneuver_block["MAN_DELTA_MASS"],
+          "man_ref_frame" => maneuver_block["MAN_REF_FRAME"],
           "model_limit" => "maneuver_metadata_preserved_without_propagation"
         }
         |> compact_map(),
@@ -1140,18 +1115,8 @@ defmodule Orbital.OrbitData do
     }
   end
 
-  defp opm_maneuver_metadata_count(fields) do
-    fields
-    |> opm_maneuver_blocks()
-    |> length()
-  end
-
-  defp opm_maneuver_metadata_status(fields) do
-    if opm_maneuver_metadata_count(fields) > 0, do: "metadata_only_no_propagation"
-  end
-
-  defp opm_maneuver_blocks(fields) do
-    Map.get(fields, @opm_maneuver_blocks_key, [])
+  defp opm_maneuver_metadata_status(maneuvers) do
+    if maneuvers != [], do: "metadata_only_no_propagation"
   end
 
   defp single_spacecraft_state(%{"spacecraft_states" => [state]}), do: {:ok, state}
@@ -1164,14 +1129,14 @@ defmodule Orbital.OrbitData do
 
   defp single_spacecraft_state(_artifact), do: {:error, {:missing_field, "spacecraft_states"}}
 
-  defp opm_covariance_evidence(fields) do
+  defp opm_covariance_evidence(fields, covariance) do
     with {:ok, epoch_s} <- opm_epoch_seconds(fields),
          {:ok, time_scale} <- opm_time_scale(fields),
          {:ok, frame} <- opm_frame(fields) do
-      Covariance.from_opm_fields(fields, %{
-        "source_ref_frame" => opm_optional_exact_value(fields, "REF_FRAME") || "EME2000",
+      Covariance.from_message(:opm, covariance, %{
+        "source_ref_frame" => fields["REF_FRAME"] || "EME2000",
         "accepted_state_frame" => frame,
-        "state_epoch" => opm_optional_exact_value(fields, "EPOCH"),
+        "state_epoch" => fields["EPOCH"],
         "state_epoch_s" => epoch_s,
         "time_scale" => time_scale
       })
@@ -1426,21 +1391,21 @@ defmodule Orbital.OrbitData do
     })
   end
 
-  defp opm_metadata(fields, center_name, covariance_evidence) do
+  defp opm_metadata(format, maneuvers, fields, center_name, covariance_evidence) do
     %{
-      "input_format" => fields["__INPUT_FORMAT__"],
-      "ccsds_opm_version" => opm_optional_value(fields, "CCSDS_OPM_VERS") || "2.0",
-      "creation_date" => opm_optional_value(fields, "CREATION_DATE"),
-      "originator" => opm_optional_value(fields, "ORIGINATOR"),
-      "object_name" => opm_optional_value(fields, "OBJECT_NAME"),
-      "object_id" => opm_optional_value(fields, "OBJECT_ID"),
+      "input_format" => format,
+      "ccsds_opm_version" => fields["CCSDS_OPM_VERS"] || "2.0",
+      "creation_date" => fields["CREATION_DATE"],
+      "originator" => fields["ORIGINATOR"],
+      "object_name" => fields["OBJECT_NAME"],
+      "object_id" => fields["OBJECT_ID"],
       "center_name" => center_name,
-      "ref_frame" => opm_optional_value(fields, "REF_FRAME") || "EME2000",
-      "time_system" => opm_optional_value(fields, "TIME_SYSTEM") || "UTC",
-      "spacecraft_mass_kg" => opm_optional_number(fields, "MASS"),
+      "ref_frame" => fields["REF_FRAME"] || "EME2000",
+      "time_system" => fields["TIME_SYSTEM"] || "UTC",
+      "spacecraft_mass_kg" => fields["MASS"],
       "opm_spacecraft_metadata_status" => opm_spacecraft_metadata_status(fields),
-      "opm_maneuver_metadata_count" => opm_maneuver_metadata_count(fields),
-      "opm_maneuver_metadata_status" => opm_maneuver_metadata_status(fields)
+      "opm_maneuver_metadata_count" => length(maneuvers),
+      "opm_maneuver_metadata_status" => opm_maneuver_metadata_status(maneuvers)
     }
     |> Map.merge(Covariance.metadata_fields(covariance_evidence))
     |> Map.merge(opm_spacecraft_metadata(fields))
@@ -1451,7 +1416,7 @@ defmodule Orbital.OrbitData do
   defp opm_spacecraft_metadata(fields) do
     @opm_spacecraft_metadata_fields
     |> Enum.reduce(%{}, fn {field, metadata_key, _opt_key, _unit_suffix}, acc ->
-      maybe_put(acc, metadata_key, opm_optional_number(fields, field))
+      maybe_put(acc, metadata_key, fields[field])
     end)
   end
 

@@ -7,7 +7,7 @@ defmodule Orbital.Ccsds.CodecTest do
   defp fixture(file), do: File.read!(Path.join(@fixtures, file))
 
   for filename <-
-        ~w(g01.kvn g02.kvn g03.kvn g04.kvn g05.xml g07.kvn g08.kvn g09.kvn g10.xml g11.kvn g12.kvn g13.kvn g14.xml) do
+        ~w(g01.kvn g02.kvn g03.kvn g04.kvn g05.xml g07.kvn g08.kvn g09.kvn g10.xml g11.kvn g12.kvn g13.kvn) do
     test "Annex G #{filename} round trips in both encodings" do
       {:ok, msg} = Ccsds.decode(fixture(unquote(filename)))
 
@@ -15,6 +15,19 @@ defmodule Orbital.Ccsds.CodecTest do
         {:ok, bytes} = msg.__struct__.encode(msg, format: format)
         assert {:ok, ^msg} = Ccsds.decode(bytes)
       end
+    end
+  end
+
+  test "Annex G-14 covariance follows the declared stop by one hour" do
+    bytes = fixture("g14.xml")
+    assert {:error, %ParseError{reason: :epoch_out_of_span, line: line}} = Oem.decode(bytes)
+    assert line > 0
+    extended = String.replace(bytes, "<STOP_TIME>2019-12-28T21", "<STOP_TIME>2019-12-28T22")
+    assert {:ok, msg} = Oem.decode(extended)
+
+    for format <- [:kvn, :xml] do
+      assert {:ok, encoded} = Oem.encode(msg, format: format)
+      assert {:ok, ^msg} = Oem.decode(encoded)
     end
   end
 
@@ -95,6 +108,78 @@ defmodule Orbital.Ccsds.CodecTest do
              Opm.decode(String.replace(fixture("g01.kvn"), "3.0\n", "1.0\n", global: false))
   end
 
+  test "mandatory fields, conditional elements and OEM coverage report source locations" do
+    remove = fn data, key -> Regex.replace(~r/^#{key}\s*=.*$\n?/m, data, "") end
+    opm = fixture("g04.kvn")
+    omm = fixture("g09.kvn")
+    oem = fixture("g13.kvn")
+    [_, segment] = String.split(oem, "META_START", parts: 2)
+    xp = String.replace(omm, "SGP/SGP4", "SGP4-XP")
+
+    for {bytes, reason} <- [
+          {remove.(opm, "ORIGINATOR"), :missing_keyword},
+          {remove.(opm, "OBJECT_ID"), :missing_keyword},
+          {remove.(opm, "CZ_DOT_Z_DOT"), :missing_keyword},
+          {String.replace(omm, "BSTAR ", "BTERM = 1.0\nBSTAR "), :invalid_combination},
+          {String.replace(xp, "BSTAR ", "BTERM = 1.0\nAGOM = 0.2\nBSTAR "), :invalid_combination},
+          {String.replace(omm, "MEAN_MOTION ", "SEMI_MAJOR_AXIS = 6500\nMEAN_MOTION "),
+           :invalid_combination},
+          {remove.(omm, "MEAN_MOTION"), :invalid_combination},
+          {String.replace(opm, "TRUE_ANOMALY ", "MEAN_ANOMALY = 20.0\nTRUE_ANOMALY "),
+           :invalid_combination},
+          {remove.(fixture("g02.kvn"), "MASS"), :invalid_combination},
+          {oem <> "\nMETA_START" <> String.replace(segment, "UTC", "TAI"), :time_system_mismatch},
+          {String.replace(oem, ~r/^2019-12-28/m, "2019-12-27", global: false),
+           :epoch_out_of_span},
+          {String.replace(oem, "EPOCH = 2019-12-29", "EPOCH = 2019-12-31"), :epoch_out_of_span},
+          {String.replace(oem, "22:08:02.5", "20:08:02.5"), :epoch_order},
+          {String.replace(oem, "01:18:02.5", "02:18:02.5"), :epoch_order}
+        ] do
+      assert {:error, %ParseError{reason: ^reason, line: line}} = Ccsds.decode(bytes)
+      assert is_integer(line) and line > 0
+    end
+  end
+
+  test "bracketed free text and user-defined parameter names" do
+    bytes = String.replace(fixture("g09.kvn"), "GOES 9", "GOES 9 [A]")
+    assert {:ok, msg} = Omm.decode(bytes)
+    assert [seg] = msg.segments
+    assert seg.metadata["OBJECT_NAME"] == "GOES 9 [A]"
+
+    assert {:error, %ParseError{reason: :invalid_value}} =
+             Omm.decode(String.replace(bytes, "EARTH_MODEL", "EARTH MODEL"))
+
+    for name <- ["", "A B", "A=B"], format <- [:kvn, :xml] do
+      assert {:error, %ParseError{reason: :invalid_value}} =
+               Omm.encode(%{msg | segments: [%{seg | user_defined: [{name, "value"}]}]},
+                 format: format
+               )
+    end
+  end
+
+  test "decoders return structured results for truncated and altered fixture bytes" do
+    :rand.seed(:exsss, {318, 270, 139})
+
+    for file <- ~w(g04.kvn g05.xml g09.kvn g10.xml g12.kvn g14.xml g21.xml) do
+      data = fixture(file)
+      size = byte_size(data)
+      decode = if file == "g21.xml", do: &Ccsds.decode_ndm/1, else: &Ccsds.decode/1
+      truncated = for n <- 0..size//max(1, div(size, 45)), do: binary_part(data, 0, n)
+
+      altered =
+        for _ <- 1..64 do
+          n = :rand.uniform(size) - 1
+          <<head::binary-size(^n), _, tail::binary>> = data
+          head <> <<:rand.uniform(256) - 1>> <> tail
+        end
+
+      for bytes <- truncated ++ altered do
+        result = decode.(bytes)
+        assert match?({:ok, _}, result) or match?({:error, %ParseError{}}, result)
+      end
+    end
+  end
+
   test "XML rejects document types and unexpected structure" do
     assert {:error, %ParseError{reason: :invalid_xml}} = Ccsds.decode("<!DOCTYPE opm><opm/>")
 
@@ -116,6 +201,9 @@ defmodule Orbital.Ccsds.CodecTest do
                "TAI"
              )
 
+    assert {:ok, 1.0e-18} =
+             Epoch.elapsed("2024-001T00:00:01", "2024-001T00:00:00.999999999999999999", "UTC")
+
     assert {:error, :invalid_epoch} = Epoch.parts("2024-001T23:59:60", "UTC")
     assert {:ok, _} = Epoch.parts("002T12:00:00", "MET")
     assert {:error, {:unconvertible_time_system, "MET"}} = Epoch.to_epoch("002T12:00:00", "MET")
@@ -125,9 +213,13 @@ defmodule Orbital.Ccsds.CodecTest do
   end
 
   test "frame resolution respects center and convention" do
-    assert {:ok, :earth_inertial_j2000} = Frame.resolve("EME2000", "EARTH")
+    assert {:ok, %Orbital.Foundation.Frame{name: :eci_j2000}} = Frame.resolve("EME2000", "EARTH")
     assert {:error, :unresolved_frame} = Frame.resolve("EME2000", "MARS")
     assert {:error, :ambiguous_frame} = Frame.resolve("TOD", "EARTH")
-    assert {:ok, :tod} = Frame.resolve("TOD", "EARTH", convention: :iau_2006_2000a)
+
+    assert {:ok, %Orbital.Foundation.Frame{} = tod} =
+             Frame.resolve("TOD", "EARTH", convention: :iau_2006_2000a)
+
+    assert tod == Orbital.Foundation.Frame.tod()
   end
 end
