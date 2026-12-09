@@ -3,7 +3,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
   alias Orbital.MissionReference.Models.Imaging
   alias Orbital.Reflector.Models.Illumination
 
-  def selector(assets, requests, scene, known, hits) do
+  alias Orbital.MissionReference.ReferenceResolution.CoarseIllumination
+
+  def selector(assets, requests, scene, known, hits, coarse_lookup) do
     ordered = Enum.with_index(requests)
 
     {indexed, fallback} =
@@ -27,6 +29,26 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
     by_end = Enum.sort_by(indexed, fn {r, _} -> r.ends_at_s end)
     valid = validated_payloads(assets, by_model, scene)
 
+    # A homogeneous payload lets all assets share a bounded table of site
+    # predicates. Heterogeneous payloads use the ordinary per-pair check.
+    predicates =
+      if coarse_lookup do
+        payloads = assets |> Enum.map(& &1.capabilities[Illumination]) |> Enum.uniq()
+
+        case payloads do
+          [payload] when not is_nil(payload) ->
+            if MapSet.member?(valid, {Illumination, payload}) do
+              Map.new(Map.get(by_model, Illumination, []), fn {r, _} ->
+                {:ok, session, _} = Illumination.prepare(r, payload, scene)
+                {r.id, CoarseIllumination.predicate(session)}
+              end)
+            end
+
+          _ ->
+            nil
+        end
+      end
+
     fn asset ->
       case hits.(asset) do
         nil ->
@@ -48,10 +70,13 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
             Enum.take_while(by_start, fn {r, _} -> r.starts_at_s >= last end) ++
               Enum.take_while(by_end, fn {r, _} -> r.ends_at_s <= first end)
 
+          levels = if predicates, do: coarse_lookup.(asset)
+
           selected =
             for {site, intervals} <- spans,
                 {r, _} = row <- Map.get(by_site, site, []),
                 Enum.any?(intervals, fn {a, b} -> a <= r.ends_at_s and b >= r.starts_at_s end),
+                possible?(levels, predicates, r, intervals, first, last),
                 do: row
 
           (selected ++ missing ++ outside ++ fallback)
@@ -59,6 +84,19 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
           |> Enum.sort_by(&elem(&1, 1))
           |> Enum.map(&elem(&1, 0))
       end
+    end
+  end
+
+  defp possible?(nil, _, _, _, _, _), do: true
+
+  defp possible?(levels, predicates, request, spans, first, last) do
+    case predicates[request.id] do
+      nil ->
+        true
+
+      predicate ->
+        request.starts_at_s < first or request.ends_at_s > last or
+          CoarseIllumination.filter(levels, spans, predicate) != []
     end
   end
 

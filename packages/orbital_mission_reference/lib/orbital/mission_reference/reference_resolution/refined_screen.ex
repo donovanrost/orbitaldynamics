@@ -151,6 +151,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           :known_sites ->
             known
 
+          :coarse_levels ->
+            coarse
+
           :site_hits ->
             states = asset.trajectory.states
 
@@ -189,7 +192,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   @impl true
-  def request_selector(%{reference_screen: lookup, state_at: sampler}, assets, requests, scene)
+  def request_selector(
+        %{reference_screen: lookup, state_at: sampler} = refinement,
+        assets,
+        requests,
+        scene
+      )
       when is_function(lookup, 4) do
     if Function.info(lookup, :module) == {:module, __MODULE__} do
       case lookup.(sampler, scene, nil, :known_sites) do
@@ -199,7 +207,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             requests,
             scene,
             known,
-            &lookup.(sampler, scene, &1, :site_hits)
+            &lookup.(sampler, scene, &1, :site_hits),
+            if(refinement.summarize_empty_intervals,
+              do: &lookup.(sampler, scene, &1, :coarse_levels)
+            )
           )
 
         _ ->

@@ -45,7 +45,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.CoarseIllumination do
 
   def block({a, b, _, _}, _, _, _, _, _), do: {a, b, nil}
 
-  def intervals(levels, spans, session) do
+  def intervals(levels, spans, session), do: filter(levels, spans, predicate(session))
+
+  def predicate(session) do
     target = session.target
     phi = SphericalScene.radians(target.latitude_deg)
     lon = SphericalScene.radians(target.longitude_deg)
@@ -60,7 +62,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.CoarseIllumination do
     min_incidence_cos = :math.cos(SphericalScene.radians(session.max_incidence))
     max_power = session.solar_flux * session.area * session.reflectivity * session.transmission
 
-    possible = fn
+    fn
       nil ->
         true
 
@@ -94,7 +96,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.CoarseIllumination do
           max_power * ground_cos * (incidence_cos + 1.0e-10) * (1 + 1.0e-10) >=
             session.min_irradiance * :math.pi() * :math.pow(min_diameter / 2, 2)
     end
+  end
 
+  def filter(levels, spans, possible) do
     Enum.reduce(levels, spans, fn blocks, candidates ->
       Enum.reduce(candidates, [], fn {a, b}, acc ->
         collect(blocks, first(blocks, a, 0, tuple_size(blocks)), a, b, possible, acc)

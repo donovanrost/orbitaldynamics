@@ -139,6 +139,34 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     assert sparse["sparse_discovery"]["evaluated_pairs"] + excluded == map_size(rows)
   end
 
+  test "coarse summary pruning preserves windows when colocated customers have different requirements" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    [first, second | rest] = mission["requests"]
+
+    second =
+      second
+      |> Map.put("target", first["target"])
+      |> put_in(["parameters", "minimum_irradiance_w_m2"], 1.0e5)
+
+    mission = %{mission | "requests" => [first, second | rest]}
+
+    opts = [
+      include_samples: false,
+      refined_screen: true,
+      discovery_workers: 2,
+      discovery_sink: :summary
+    ]
+
+    fine = Reference.run!(mission, study, opts)
+    coarse = Reference.run!(mission, study, Keyword.put(opts, :coarse_scan_s, 16))
+
+    for key <- ~w(opportunities activities selection_decisions attitude_planning),
+        do: assert(fine[key] == coarse[key])
+
+    assert coarse["sparse_discovery"]["indexed_exclusions"] >=
+             fine["sparse_discovery"]["indexed_exclusions"]
+  end
+
   test "verification partitions reconstruct the chosen horizon and resources, including search trials" do
     {m, base} = ConstellationScaling.distinct_inputs!(6)
 
