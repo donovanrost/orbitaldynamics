@@ -23,7 +23,6 @@ defmodule Orbital.Ccsds.TdmTest do
     errors = %{
       7 => {:invalid_epoch, "CREATION_DATE"},
       10 => {:invalid_epoch, "TRANSMIT_FREQ_1"},
-      11 => {:epoch_out_of_span, "TRANSMIT_FREQ_1"},
       16 => {:invalid_epoch, "CREATION_DATE"},
       17 => {:unknown_keyword, "EPHEMERIS_NAME"}
     }
@@ -58,7 +57,6 @@ defmodule Orbital.Ccsds.TdmTest do
     corrected =
       read("tdm/e10.kvn")
       |> String.replace("04:10:0000", "04:10:00.0000")
-      |> String.replace("START_TIME = 2003-07-08T04:45:25", "START_TIME = 2003-07-08T04:10:00")
 
     assert {:ok, %{segments: [s]}} = Tdm.decode(corrected)
     assert %{mode: :single_diff, path_1: [1, 2], path_2: [1, 3]} = Tdm.tracking(s)
@@ -104,6 +102,13 @@ defmodule Orbital.Ccsds.TdmTest do
 
     {:ok, xml} = Tdm.encode(m, format: :xml)
     assert {:ok, ^m} = Tdm.decode(String.replace(xml, to_string(count), "#{count}00.0E-2"))
+
+    for lexeme <- [".7E1", "+7.", "70.0E-1"] do
+      assert {:ok, %{segments: [segment]}} =
+               Tdm.decode(String.replace(xml, to_string(count), lexeme))
+
+      assert [{^t, 7}] = Tdm.series(segment, "DOPPLER_COUNT")
+    end
 
     assert {:error, %ParseError{reason: :invalid_number}} =
              Tdm.decode(String.replace(xml, to_string(count), "#{count}.00000001"))
@@ -164,6 +169,67 @@ defmodule Orbital.Ccsds.TdmTest do
         ] do
       assert {:error, %ParseError{reason: ^reason, line: ^line}} = Tdm.decode(text)
     end
+  end
+
+  test "unqualified paths retain their shape and transmit epochs can precede reception" do
+    for path <- ["PATH = 1,2", "PATH_1 = 1,2\nPATH_2 = 2,1"] do
+      assert {:ok, _} = Tdm.decode(basic("PARTICIPANT_2 = OTHER\n" <> path))
+    end
+
+    for path <- ["PATH_1 = 1,2", "PATH_2 = 1,2", "PATH = 1,2\nPATH_1 = 1,2\nPATH_2 = 2,1"] do
+      assert {:error, %ParseError{reason: :invalid_path, line: line}} =
+               Tdm.decode(basic("PARTICIPANT_2 = OTHER\n" <> path))
+
+      assert is_integer(line)
+    end
+
+    for key <- ~w(TRANSMIT_FREQ_1 TRANSMIT_FREQ_RATE_1 TRANSMIT_PHASE_CT_1) do
+      assert {:ok, _} = Tdm.decode(basic("START_TIME = 2020-002T00:00:00", "#{key} = #{@t} 1.0"))
+    end
+
+    assert {:error, %ParseError{reason: :epoch_out_of_span, line: 10}} =
+             Tdm.decode(basic("START_TIME = 2020-002T00:00:00"))
+  end
+
+  test "ordinary doubles are written with the standard's sixteen-digit precision" do
+    {:ok, msg} = Tdm.decode(basic())
+    value = 0.1 + 0.2
+    msg = %{msg | segments: [%{hd(msg.segments) | observations: [{"RANGE", @t, value}]}]}
+
+    for format <- [:xml, :kvn] do
+      {:ok, out} = Tdm.encode(msg, format: format)
+      assert out =~ "3.000000000000000e-01"
+      {:ok, %{segments: [segment]}} = Tdm.decode(out)
+      [{_, _, rounded}] = segment.observations
+      assert_in_delta rounded, value, :math.pow(2, -54)
+    end
+  end
+
+  test "version and observation domains are checked in both syntaxes" do
+    {:ok, msg} = Tdm.decode(basic("", "DOPPLER_COUNT = #{@t} 7"))
+
+    for format <- [:kvn, :xml] do
+      {:ok, out} = Tdm.encode(msg, format: format)
+
+      assert {:error, %ParseError{reason: :unsupported_version, line: line}} =
+               Tdm.decode(String.replace(out, "2.0", "1.0", global: false))
+
+      assert is_integer(line)
+    end
+
+    {:ok, msg} = Tdm.decode(basic("", "RECEIVE_FREQ_1 = #{@t} 7"))
+    {:ok, out} = Tdm.encode(msg, format: :xml)
+
+    assert {:error, %ParseError{reason: :unknown_participant, line: line}} =
+             Tdm.decode(String.replace(out, "RECEIVE_FREQ_1", "RECEIVE_FREQ_2"))
+
+    assert is_integer(line)
+
+    assert {:error, %ParseError{reason: :invalid_value, line: 9}} =
+             Tdm.decode(basic("", "TROPO_DRY = #{@t} -1"))
+
+    assert {:error, %ParseError{reason: :invalid_value, line: 7}} =
+             Tdm.decode(basic("DOPPLER_COUNT_BIAS = 0"))
   end
 
   test "XML collection dispatch, qualified elements, attributes and observation cardinality" do

@@ -53,17 +53,29 @@ defmodule Orbital.Ccsds.Epoch do
 
   defp date(_), do: :error
 
-  defp digits(bytes), do: digits(bytes, 0)
-  defp digits("", n), do: n
-  defp digits(<<d, rest::binary>>, n) when d in ?0..?9, do: digits(rest, n * 10 + d - ?0)
-  defp digits(_, _), do: -1
+  # Calendar fields are fixed-width ASCII decimal numbers.
+  defp digits(<<a, b>>) when a in ?0..?9 and b in ?0..?9, do: (a - ?0) * 10 + b - ?0
+
+  defp digits(<<a, b, c>>) when a in ?0..?9 and b in ?0..?9 and c in ?0..?9,
+    do: (a - ?0) * 100 + (b - ?0) * 10 + c - ?0
+
+  defp digits(<<a, b, c, d>>) when a in ?0..?9 and b in ?0..?9 and c in ?0..?9 and d in ?0..?9,
+    do: (a - ?0) * 1000 + (b - ?0) * 100 + (c - ?0) * 10 + d - ?0
+
+  defp digits(_), do: -1
 
   defp fraction("", _), do: {:ok, ""}
   defp fraction("Z", "UTC"), do: {:ok, ""}
 
-  defp fraction("." <> rest, scale) do
-    ds = if scale == "UTC", do: String.trim_trailing(rest, "Z"), else: rest
-    if ds != "" and (rest == ds or rest == ds <> "Z") and decimal?(ds), do: {:ok, ds}
+  defp fraction("." <> tail, scale) when byte_size(tail) > 0 do
+    size = byte_size(tail)
+
+    digits =
+      if scale == "UTC" and :binary.last(tail) == ?Z,
+        do: binary_part(tail, 0, size - 1),
+        else: tail
+
+    if digits != "" and decimal?(digits), do: {:ok, digits}, else: :error
   end
 
   defp fraction(_, _), do: :error

@@ -2,13 +2,12 @@
 
 The e01 through e23 fixtures transcribe Figures E-1 through E-23 of the [Tracking Data Message Blue Book, Issue 2 including Technical Corrigendum 1](https://ccsds.org/Pubs/503x0b2c1.pdf). Printable data, comments, ordering and precision follow the figures. Typesetting indentation and blank lines have been removed, and wrapped schema URLs rejoined. E-21 retains the quotation marks in the first participant name. E-23 retains five participant indices, including repeated names.
 
-Five printed examples are negative fixtures.
+Four printed examples are negative fixtures.
 
 | Figure | First violation |
 | --- | --- |
 | E-7 | CREATION_DATE ends at minutes. Seconds are mandatory. |
-| E-10 | The transmit time has four digits in the seconds field. The transmit observation also precedes START_TIME. A test repairs both fields to exercise the intended differenced Doppler pass. |
-| E-11 | Both differenced segments contain a transmit observation earlier than their declared start. |
+| E-10 | The transmit time has four digits in the seconds field. A test repairs the seconds field to exercise the intended differenced Doppler pass. |
 | E-16 | CREATION_DATE ends at minutes. |
 | E-17 | EPHEMERIS_NAME lacks its required participant index. The last RCS observation also repeats the previous RCS epoch. |
 

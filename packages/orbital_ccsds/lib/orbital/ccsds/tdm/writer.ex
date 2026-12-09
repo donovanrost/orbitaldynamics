@@ -97,7 +97,7 @@ defmodule Orbital.Ccsds.Tdm.Writer do
     end
   end
 
-  defp printable(x) when is_float(x), do: :erlang.float_to_binary(x, [:short])
+  defp printable(x) when is_float(x), do: Orbital.Ccsds.Number.format(x)
   defp printable(x), do: to_string(x)
 
   defp comments(values, format) when is_list(values),

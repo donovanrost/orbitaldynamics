@@ -91,14 +91,15 @@ defmodule Orbital.Ccsds.Tdm.Builder do
     mode = String.upcase(metadata["MODE"] || "")
     paths = Map.take(metadata, ~w(PATH PATH_1 PATH_2))
 
-    expected =
+    allowed_paths =
       case mode do
-        "SEQUENTIAL" -> ["PATH"]
-        "SINGLE_DIFF" -> ["PATH_1", "PATH_2"]
-        _ -> []
+        "SEQUENTIAL" -> [["PATH"]]
+        "SINGLE_DIFF" -> [["PATH_1", "PATH_2"]]
+        _ -> [[], ["PATH"], ["PATH_1", "PATH_2"]]
       end
 
-    if Enum.sort(Map.keys(paths)) != expected, do: ParseError.fail(:invalid_path, line, "PATH")
+    unless Enum.sort(Map.keys(paths)) in allowed_paths,
+      do: ParseError.fail(:invalid_path, line, "PATH")
 
     Enum.each(paths, fn {key, path} ->
       unless Regex.match?(~r/\A[1-5](?:,[1-5])+\z/, path),
@@ -190,7 +191,11 @@ defmodule Orbital.Ccsds.Tdm.Builder do
         _ -> Common.check_epoch(epoch, config.scale, line, key)
       end
 
-    if (config.first && point < config.first) || (config.last && point > config.last),
+    # Transmit epochs may precede the reception span by the one-way light time
+    # (Tracking Data Message §3.4.9 and Annex E-10/E-11).
+    outside_span = (config.first && point < config.first) || (config.last && point > config.last)
+
+    if outside_span && not String.starts_with?(key, "TRANSMIT_"),
       do: ParseError.fail(:epoch_out_of_span, line, key)
 
     case last[key] do

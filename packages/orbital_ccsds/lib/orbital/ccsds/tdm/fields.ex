@@ -91,7 +91,7 @@ defmodule Orbital.Ccsds.Tdm.Fields do
         n
 
       _ ->
-        case Regex.run(~r/\A([+-]?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?\z/, value,
+        case Regex.run(~r/\A([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?\z/, value,
                capture: :all_but_first
              ) do
           nil ->
@@ -100,6 +100,8 @@ defmodule Orbital.Ccsds.Tdm.Fields do
           parts ->
             [sign, whole, fraction, exponent] = Enum.take(parts ++ ["", "", ""], 4)
             digits = whole <> fraction
+
+            if digits == "", do: ParseError.fail(:invalid_number, line, key)
 
             shift =
               if(exponent == "", do: 0, else: String.to_integer(exponent)) - byte_size(fraction)

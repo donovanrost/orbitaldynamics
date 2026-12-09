@@ -101,11 +101,13 @@ defmodule TdmBench do
              {"TRANSMIT_FREQ_RATE_2", 1.25}, {"RANGE", 2500.0}, {"ANGLE_1", 172.0},
              {"ANGLE_2", 14.0}, {"TRANSMIT_PHASE_CT_2", "21525520150.052719"},
              {"DOPPLER_COUNT", 123_456_789}}
-  def run(n, format) do
+  def run(n, format, mix) do
+    channels = if mix == "single", do: {elem(@channels, 0)}, else: @channels
+
     observations =
       for i <- 0..(n - 1) do
-        {key, value} = elem(@channels, rem(i, tuple_size(@channels)))
-        epoch = Epoch.format(FoundationEpoch.new!(div(i, 8), :utc), 3)
+        {key, value} = elem(channels, rem(i, tuple_size(channels)))
+        epoch = Epoch.format(FoundationEpoch.new!(div(i, tuple_size(channels)), :utc), 3)
         {key, epoch, value}
       end
 
@@ -123,19 +125,21 @@ defmodule TdmBench do
     }
 
     {enc, {:ok, bytes}} = :timer.tc(fn -> Tdm.encode(msg, format: format) end)
+    if path = System.get_env("TDM_BENCH_OUTPUT"), do: File.write!(path, bytes)
     :erlang.garbage_collect()
     {dec, {:ok, decoded}} = :timer.tc(fn -> Tdm.decode(bytes) end)
 
     IO.inspect(%{
       format: format,
       observations: n,
+      mix: mix,
       encode_us_per_obs: enc / n,
       decode_us_per_obs: dec / n,
       decoded_flat_bytes_per_obs:
         :erts_debug.flat_size(decoded) * :erlang.system_info(:wordsize) / n
     })
 
-    if n == 100_000 and format == :kvn do
+    if n == 100_000 and format == :kvn and mix == "mixed" do
       measure_layout("text triples", observations, n)
 
       {us, compact} =
@@ -169,6 +173,19 @@ defmodule TdmBench do
     end
   end
 
+  def decode_file(path) do
+    bytes = File.read!(path)
+    {us, {:ok, msg}} = :timer.tc(fn -> Tdm.decode(bytes) end)
+    n = Enum.sum(Enum.map(msg.segments, &length(&1.observations)))
+
+    IO.inspect(%{
+      input_bytes: byte_size(bytes),
+      observations: n,
+      decode_us_per_obs: us / n,
+      decoded_flat_bytes_per_obs: :erts_debug.flat_size(msg) * :erlang.system_info(:wordsize) / n
+    })
+  end
+
   defp measure_layout(label, term, n),
     do:
       IO.puts(
@@ -178,7 +195,13 @@ end
 
 case System.argv() do
   ["tdm", n, format] when format in ["kvn", "xml"] ->
-    TdmBench.run(String.to_integer(n), if(format == "kvn", do: :kvn, else: :xml))
+    TdmBench.run(String.to_integer(n), String.to_existing_atom(format), "mixed")
+
+  ["tdm", n, format, mix] when format in ["kvn", "xml"] and mix in ["mixed", "single"] ->
+    TdmBench.run(String.to_integer(n), String.to_existing_atom(format), mix)
+
+  ["tdm-decode", path] ->
+    TdmBench.decode_file(path)
 
   [] ->
     CcsdsBench.run()
