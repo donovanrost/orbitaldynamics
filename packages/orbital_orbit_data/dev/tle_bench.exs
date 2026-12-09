@@ -15,6 +15,21 @@ defmodule TleBench do
     IO.puts("#{label}: #{Float.round(Enum.at(Enum.sort(times), 2), 3)} µs/record")
   end
 
+  # Compare identical inputs in fresh workers. VM-wide GC counters include any
+  # runtime background work, so run this diagnostic in an otherwise idle VM.
+  def profile_eager(text, count, heap_words) do
+    Task.async(fn ->
+      :erlang.process_flag(:min_heap_size, heap_words)
+      :erlang.garbage_collect()
+      {before_gc, _, _} = :erlang.statistics(:garbage_collection)
+      {us, rows} = :timer.tc(fn -> Tle.decode_many(text) end)
+      {after_gc, _, _} = :erlang.statistics(:garbage_collection)
+      ^count = length(rows)
+      {us / count, after_gc - before_gc}
+    end)
+    |> Task.await(:infinity)
+  end
+
   def renumber(line, id) do
     body = binary_part(line, 0, 2) <> id <> binary_part(line, 7, 61)
 
@@ -55,6 +70,18 @@ unless "--baseline" in System.argv() do
   text = Enum.join(records, "\n")
   TleBench.measure("single decode", count, fn -> each.(&Tle.decode/1) end)
   TleBench.measure("eager catalog", count, fn -> ^count = length(Tle.decode_many(text)) end)
+
+  if "--gc" in System.argv() do
+    for heap_words <- [233, 8_000_000] do
+      samples = for _ <- 1..5, do: TleBench.profile_eager(text, count, heap_words)
+      {time, collections} = samples |> Enum.sort() |> Enum.at(2)
+
+      IO.puts(
+        "eager fresh worker (min #{heap_words} words): #{Float.round(time, 3)} µs/record; #{collections} collections in median timing run"
+      )
+    end
+  end
+
   path = Path.join(System.tmp_dir!(), "tle-bench-#{System.pid()}")
   File.write!(path, text)
 

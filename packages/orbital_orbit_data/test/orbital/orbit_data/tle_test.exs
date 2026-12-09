@@ -96,6 +96,21 @@ defmodule Orbital.OrbitData.TleTest do
     assert {:ok, _} = Tle.decode([replace(@first, 3, "A0005"), replace(@second, 3, "A0005")])
   end
 
+  test "space padding retains the implied decimal place and numeric catalog identity" do
+    first = @first |> replace(45, "- 1234-5") |> replace(54, "  1234+2")
+    second = @second |> replace(3, "    5") |> replace(27, "   1765")
+    assert {:ok, %{elements: e}} = Tle.decode([first, second], checksum: :record)
+
+    assert {e.catalog_number, e.eccentricity, e.mean_motion_ddot_over_6, e.bstar} ==
+             {5, 0.0001765, -0.0000001234, 1.234}
+
+    assert {:error, %{line: 2, columns: 3..7, reason: :expected_digits}} =
+             Tle.decode([first, replace(second, 3, "I0000")], checksum: :record)
+
+    assert {:error, %{line: 2, field: :eccentricity, reason: :expected_digits}} =
+             Tle.decode([first, replace(second, 27, "       ")], checksum: :record)
+  end
+
   test "invalid fields report physical positions, including skipped lines" do
     for {which, pos, bad, cols, key, reason} <- [
           {1, 2, "X", 2..2, :separator, :expected_space},
@@ -229,6 +244,31 @@ defmodule Orbital.OrbitData.TleTest do
 
     assert {:error, {:invalid_field, "MEAN_MOTION"}} =
              Sgp4Elements.from_omm(%{msg | segments: [sma]})
+
+    xp = put_in(seg.blocks[:tle]["EPHEMERIS_TYPE"], 4)
+
+    assert {:error, {:invalid_field, "EPHEMERIS_TYPE"}} =
+             Sgp4Elements.from_omm(%{msg | segments: [xp]})
+
+    optional =
+      update_in(
+        seg.blocks[:tle],
+        &Map.drop(
+          &1,
+          ~w(CLASSIFICATION_TYPE EPHEMERIS_TYPE ELEMENT_SET_NO REV_AT_EPOCH MEAN_MOTION_DOT MEAN_MOTION_DDOT)
+        )
+      )
+
+    assert {:ok,
+            %{
+              classification: "U",
+              ephemeris_type: 0,
+              element_set_number: nil,
+              revolution_number: nil,
+              mean_motion_dot_over_2: nil,
+              mean_motion_ddot_over_6: nil
+            }} =
+             Sgp4Elements.from_omm(%{msg | segments: [optional]})
 
     large = put_in(seg.blocks[:tle]["NORAD_CAT_ID"], 999_999_999)
 

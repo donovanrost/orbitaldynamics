@@ -122,7 +122,7 @@ defmodule Orbital.OrbitData.Tle do
     ensure_width(second, b)
     id = field(first, 3, 7)
     number = catalog(id, a)
-    if field(second, 3, 7) != id, do: fail(b, 3..7, :catalog_number, :mismatch)
+    if catalog(field(second, 3, 7), b) != number, do: fail(b, 3..7, :catalog_number, :mismatch)
     {da, ta} = trailer(first, a, checksum, trailing)
     {db, tb} = trailer(second, b, checksum, trailing)
     separators(first, a, [2, 9, 18, 33, 44, 53, 62, 64])
@@ -145,7 +145,7 @@ defmodule Orbital.OrbitData.Tle do
       raan_deg: angle(second, b, 18..25, :raan_deg, 360),
       argument_of_perigee_deg: angle(second, b, 35..42, :argument_of_perigee_deg, 360),
       mean_anomaly_deg: angle(second, b, 44..51, :mean_anomaly_deg, 360),
-      eccentricity: digits(field(second, 27, 33), b, 27..33, :eccentricity) / 10_000_000,
+      eccentricity: digits(unpad(field(second, 27, 33)), b, 27..33, :eccentricity) / 10_000_000,
       mean_motion_rev_per_day: motion(second, b),
       bstar: compact(first, a, 54..61, :bstar),
       mean_motion_dot_over_2: derivative(first, a),
@@ -333,7 +333,7 @@ defmodule Orbital.OrbitData.Tle do
         0.0
 
       <<s, m::binary-size(5), e, d>> when s in [32, ?+, ?-] and e in [?+, ?-] and d in ?0..?9 ->
-        mantissa = sign(s) * digits(m, n, cols, key)
+        mantissa = sign(s) * digits(unpad(m), n, cols, key)
         # Five implied decimal places, followed by a signed power of ten.
         power = sign(e) * (d - ?0) - 5
 

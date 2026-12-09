@@ -33,6 +33,34 @@ defmodule Orbital.OrbitData.Sgp4Elements do
     frame: Frame.teme()
   ]
 
+  @typedoc """
+  The name and international designator can be absent in the source. The
+  element set number may be blank in a TLE or absent from an OMM. An OMM can
+  also omit the revolution number or the published derivative coefficients.
+  Optional values are preserved as `nil`; the CCSDS defaults for classification
+  and ephemeris type are `"U"` and `0`.
+  """
+  @type t :: %__MODULE__{
+          catalog_number: 0..999_999_999,
+          international_designator: String.t() | nil,
+          object_name: String.t() | nil,
+          classification: String.t(),
+          element_set_number: non_neg_integer() | nil,
+          revolution_number: non_neg_integer() | nil,
+          ephemeris_type: 0 | 2,
+          epoch: Orbital.Foundation.Epoch.t(),
+          inclination_deg: number(),
+          raan_deg: number(),
+          eccentricity: number(),
+          argument_of_perigee_deg: number(),
+          mean_anomaly_deg: number(),
+          mean_motion_rev_per_day: number(),
+          bstar: number(),
+          mean_motion_dot_over_2: number() | nil,
+          mean_motion_ddot_over_6: number() | nil,
+          frame: Frame.t()
+        }
+
   @doc "Reads a decoded OMM segment by zero-based index. OMM precision is retained up to Foundation.Epoch resolution."
   def from_omm(message, index \\ 0)
 
@@ -76,7 +104,7 @@ defmodule Orbital.OrbitData.Sgp4Elements do
          catalog_number: tle["NORAD_CAT_ID"],
          international_designator: meta["OBJECT_ID"],
          object_name: meta["OBJECT_NAME"],
-         classification: tle["CLASSIFICATION_TYPE"],
+         classification: Map.get(tle, "CLASSIFICATION_TYPE", "U"),
          element_set_number: tle["ELEMENT_SET_NO"],
          revolution_number: tle["REV_AT_EPOCH"],
          ephemeris_type: type,
