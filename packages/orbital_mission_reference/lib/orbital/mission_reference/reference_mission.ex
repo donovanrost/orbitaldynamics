@@ -97,6 +97,14 @@ defmodule Orbital.MissionReference.ReferenceMission do
     # The refined screen charges surviving pairs after building the anchor mesh.
     multiplier = if admission == :anchors, do: 1, else: max(length(config["requests"]), 1)
 
+    # Dense blocks are cheaper to read. Reserve seed-only replay for fleets
+    # whose full anchor stream would actually exceed the durable store budget.
+    checkpoints? =
+      case checkpoints? do
+        :bounded -> length(config["assets"]) * (ceil(duration / step) + 1) > 3_000_000
+        flag when is_boolean(flag) -> flag
+      end
+
     # Replaying a block from its seed must reproduce the original integration grid.
     if checkpoints? and (trunc(step) != step or trunc(max_step) != max_step),
       do: raise(ArgumentError, "checkpoint replay requires integer-second anchor and RK4 steps")
