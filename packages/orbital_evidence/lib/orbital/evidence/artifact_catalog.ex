@@ -1,0 +1,8 @@
+defmodule Orbital.Evidence.ArtifactCatalog do
+  @moduledoc "Contracts for independently generated comparison evidence."
+  @behaviour Orbital.Artifact.Catalog
+  @impl true
+  def contract_modules, do: [Orbital.Evidence.TrajectoryComparison.Spec]
+  @impl true
+  def infer(_, _), do: :pass
+end

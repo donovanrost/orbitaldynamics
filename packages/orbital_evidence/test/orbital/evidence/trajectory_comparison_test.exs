@@ -1,0 +1,88 @@
+defmodule Orbital.Evidence.TrajectoryComparisonTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Artifact.Catalog
+  alias Orbital.Evidence.TrajectoryComparison, as: C
+  alias Orbital.Evidence.ExternalTruth.{ItrfMissionBaseline, OrekitJ2DragEnvelope}
+
+  @coordinates C.coordinates("EME2000", "UTC", "2024-04-12T12:00:00")
+  @policy C.policy("Matched Cartesian states.", %{"position_norm" => 5, "velocity_norm" => 1})
+  @reference [{0, [100, 0, 0], [0, 2, 0]}, {1, [100, 0, 0], [0, 2, 0]}]
+
+  defp compare(rows, coordinates \\ @coordinates) do
+    C.compare(
+      "test",
+      %{coordinates: @coordinates, rows: @reference},
+      %{coordinates: coordinates, rows: rows},
+      %{"model" => "test"},
+      @policy,
+      ric: true
+    )
+  end
+
+  test "position norms, worst epoch, RMS and absolute frozen-chief RIC components" do
+    assert {:ok, c} = compare([hd(@reference), {1, [103, -4, 0], [0, 2, 0]}])
+    assert c["status"] == "pass"
+    q = c["quantities"]
+    assert q["position_norm"]["count"] == 2
+    assert q["position_norm"]["max"] == 5
+    assert q["position_norm"]["worst_epoch_s"] == 1
+    assert q["position_norm"]["margin"] == 1
+    assert q["position_norm"]["rms"] == :math.sqrt(12.5)
+    assert q["position_component"]["max"] == 4
+    assert Enum.map(~w(radial in_track cross_track), &q[&1]["max"]) == [3, 4, 0]
+    assert q["in_track"]["status"] == "diagnostic"
+    assert {:ok, %{"status" => "fail"}} = compare([hd(@reference), {1, [103, -4, 1], [0, 2, 0]}])
+  end
+
+  test "coordinate and epoch mismatches fail before a summary is emitted" do
+    for {field, other} <- %{
+          "frame" => "ITRF",
+          "time_scale" => "TAI",
+          "position_unit" => "km",
+          "epoch_origin" => "yesterday"
+        } do
+      assert {:error, :coordinate_mismatch} =
+               compare(@reference, Map.put(@coordinates, field, other))
+    end
+
+    assert {:error, :sample_mismatch} = compare(tl(@reference) |> Enum.map(&put_elem(&1, 0, 0)))
+    assert {:error, :sample_mismatch} = compare(@reference ++ [{2, [1, 0, 0], [0, 1, 0]}])
+
+    assert {:error, {:epoch_mismatch, 1, 1.000001}} =
+             compare([hd(@reference), {1.000001, [100, 0, 0], [0, 2, 0]}])
+
+    assert {:error, :invalid_policy} =
+             C.validate_policy(put_in(@policy, ["limits", "position_norm", "unit"], "km"))
+  end
+
+  test "physical ITRF and station evidence passes with EOP and fails without observed orientation" do
+    assert {:ok, r} = ItrfMissionBaseline.verify()
+    assert {:ok, _} = Catalog.validate(r)
+    assert Enum.map(r["cases"], & &1["id"]) == ~w(propagation frame_only end_to_end station)
+    assert Enum.all?(r["cases"], &(&1["status"] == "pass"))
+    assert {:error, control} = ItrfMissionBaseline.verify(zero_eop: true)
+    assert {:ok, _} = Catalog.validate(control)
+    [prop, frame | _] = control["cases"]
+    assert prop["status"] == "pass"
+    assert frame["quantities"]["position_norm"]["max"] > 10
+    assert frame["quantities"]["velocity_norm"]["max"] > 0.01
+    assert {:error, _} = Catalog.validate(Map.put(control, "status", "pass"))
+
+    assert {:error, _} =
+             Catalog.validate(
+               put_in(r, ["cases", Access.at(0), "quantities", "position_norm", "margin"], 999)
+             )
+  end
+
+  test "the matched envelope comparison emits its policy and run parameters for every case" do
+    assert {:ok, r} = OrekitJ2DragEnvelope.trajectory_comparison()
+    assert {:ok, _} = Catalog.validate(r)
+    assert length(r["cases"]) == 8
+
+    for c <- r["cases"] do
+      assert c["quantities"]["position_component"]["count"] == 25
+      assert c["policy"]["limits"]["position_component"]["bound"] == 0.01
+      assert c["run"]["parameters"]["integrator_step_s"] in [5.0, 10.0, 15.0, 20.0, 30.0]
+    end
+  end
+end

@@ -9,6 +9,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   """
 
   alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
+  alias Orbital.Evidence.TrajectoryComparison, as: Comparison
   alias Orbital.Astro.Propagators.J2Drag
   alias Orbital.Evidence.ExternalTruth.StrictBundle
 
@@ -349,6 +350,67 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   end
 
   def verify(_opts), do: {:error, failure_report(:invalid_verifier_options)}
+
+  @doc "Emit the trajectory comparison artifact for the verified eight-case corpus."
+  def trajectory_comparison(opts \\ []) do
+    root = Keyword.get(opts, :bundle_path, bundle_path())
+
+    with {:ok, bundle} <- StrictBundle.load(root, expectations()),
+         {:ok, checks, cases} <- validate_bundle(bundle),
+         {:ok, observations} <- execute_cases(cases),
+         {:ok, _identities} <-
+           report_result(
+             checks ++
+               comparison_checks(bundle.reference, cases, observations.cases, fn _, _, _ -> [] end)
+           ) do
+      coordinates = Comparison.coordinates("EME2000", "TDB", "2000-01-01T12:00:00")
+
+      policy =
+        Comparison.policy(
+          "Matched fixed-step J2 and exponential drag; legacy Cartesian component bounds.",
+          %{
+            "position_component" => @position_tolerance_m,
+            "velocity_component" => @velocity_tolerance_m_s
+          }
+        )
+
+      summaries =
+        Enum.zip(bundle.reference["cases"], observations.cases)
+        |> Enum.reduce_while({:ok, []}, fn {ref, obs}, {:ok, summaries} ->
+          expected =
+            Enum.map(ref["states"], &{&1["epoch_s"], &1["position_m"], &1["velocity_m_s"]})
+
+          actual = Enum.map(obs.states, &{&1.epoch_s, &1.position_m, &1.velocity_m_s})
+
+          run = %{
+            "propagator" => "j2_drag",
+            "parameters" => obs.inputs,
+            "path" => json_safe(obs.path_identity)
+          }
+
+          result =
+            Comparison.compare(
+              obs.id,
+              %{coordinates: coordinates, rows: expected},
+              %{coordinates: coordinates, rows: actual},
+              run,
+              policy
+            )
+
+          case result do
+            {:ok, summary} -> {:cont, {:ok, [summary | summaries]}}
+            error -> {:halt, error}
+          end
+        end)
+
+      with {:ok, summaries} <- summaries do
+        report =
+          Comparison.bundle_report(bundle, bundle.reference["tool"], Enum.reverse(summaries))
+
+        if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
+      end
+    end
+  end
 
   @doc false
   def observations(opts \\ [])
@@ -767,7 +829,9 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
     }
   end
 
-  defp comparison_checks(reference, cases, observed_cases)
+  defp comparison_checks(reference, cases, observed_cases, states \\ &state_checks/3)
+
+  defp comparison_checks(reference, cases, observed_cases, states)
        when is_list(observed_cases) do
     reference_cases = reference["cases"]
 
@@ -795,13 +859,13 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
             expected_path_identity(case_config),
             observed_case[:path_identity]
           )
-        ] ++ state_checks(prefix, reference_case["states"], observed_case[:states])
+        ] ++ states.(prefix, reference_case["states"], observed_case[:states])
       end)
 
     order_checks ++ case_checks
   end
 
-  defp comparison_checks(_reference, _cases, observed_cases),
+  defp comparison_checks(_reference, _cases, observed_cases, _states),
     do: [exact_check("orbital_dynamics.cases", :case_list, observed_cases)]
 
   defp state_checks(prefix, reference_states, observed_states)
@@ -1077,7 +1141,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   defp numeric_check(field, expected, observed, tolerance)
        when is_number(expected) and is_number(observed) and is_number(tolerance) do
     error = abs(expected - observed)
-    status = if error <= tolerance, do: "pass", else: "fail"
+    status = Comparison.status(error, tolerance)
 
     %{
       "field" => field,
@@ -1096,9 +1160,9 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   defp vector_check(field, expected, observed, tolerance)
        when is_list(expected) and is_list(observed) and length(expected) == 3 and
               length(observed) == 3 do
-    errors = Enum.zip_with(expected, observed, fn left, right -> abs(left - right) end)
-    max_error = Enum.max(errors)
-    status = if max_error <= tolerance, do: "pass", else: "fail"
+    errors = Comparison.component_errors(expected, observed)
+    max_error = Comparison.largest_component(List.to_tuple(errors))
+    status = Comparison.status(max_error, tolerance)
 
     %{
       "field" => field,

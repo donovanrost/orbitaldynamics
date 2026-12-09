@@ -1,0 +1,233 @@
+defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
+  @moduledoc "Matched J2 propagation, CIO Earth orientation and WGS-84 station checks against Orekit."
+  alias Orbital.Astro.{EarthOrientation, Scenario, Topocentric}
+  alias Orbital.Astro.EarthOrientation.{Parameters, Series}
+  alias Orbital.Astro.Propagators.J2
+
+  alias Orbital.Foundation.{
+    CentralBody,
+    Epoch,
+    Frame,
+    OrbitElements,
+    Spacecraft,
+    SurfaceSite,
+    Vector3
+  }
+
+  alias Orbital.Evidence.TrajectoryComparison, as: Comparison
+  alias Orbital.Evidence.ExternalTruth.StrictBundle
+
+  @sha "4fe336747058d5c6b5c21c3d60f0ff0c40d073170672bead6d3d106cdfe22496"
+  def bundle_path,
+    do:
+      Application.app_dir(
+        :orbital_evidence,
+        "priv/validation/external_truth/orekit_13_1_7_itrf_eop_mission_baseline"
+      )
+
+  @doc "Verify the pinned run. Use zero_eop: true for the orientation counterfactual."
+  def verify(opts \\ []) do
+    with {:ok, b} <-
+           StrictBundle.load_pinned(Keyword.get(opts, :bundle_path, bundle_path()), 1707, @sha),
+         {:ok, series} <- Series.parse(b.source_bytes["finals2000A.all"], column_set: :bulletin_b) do
+      run(b, series, opts)
+    end
+  end
+
+  defp run(b, series, opts) do
+    config = b.config
+    utc = config["epoch_utc"]
+
+    epoch =
+      Epoch.new!(
+        NaiveDateTime.diff(NaiveDateTime.from_iso8601!(utc), ~N[2000-01-01 12:00:00]),
+        :utc
+      )
+
+    true =
+      Epoch.convert!(epoch, :tai).seconds_since_j2000 - epoch.seconds_since_j2000 ==
+        number(config, "tai_minus_utc_s")
+
+    step = Keyword.get(opts, :step_s, number(config, "integrator_step_s"))
+    zero = Keyword.get(opts, :zero_eop, false)
+
+    run = %{
+      "propagator" => "j2",
+      "integrator" => "RK4",
+      "step_s" => step,
+      "eop" => if(zero, do: "zero", else: "finals2000A Bulletin B"),
+      "frame_model" => "IAU 2006/2000A CIO",
+      "case_properties_sha256" => digest(b.config_bytes)
+    }
+
+    orbit = propagate(config, epoch, step)
+
+    site =
+      SurfaceSite.new!(
+        "station",
+        number(config, "target_latitude_deg"),
+        number(config, "target_longitude_deg"),
+        altitude_km: number(config, "target_altitude_m") / 1000
+      )
+      |> Topocentric.prepare(CentralBody.earth())
+
+    rows = b.reference["samples"]
+
+    ref = fn key ->
+      Enum.map(rows, fn row ->
+        [r, v] = row[key]
+        {row["elapsed_s"], r, v}
+      end)
+    end
+
+    inertial = ref.("eme2000")
+    fixed = ref.("itrf")
+
+    obs =
+      Enum.map(orbit.states, fn s ->
+        to_row(
+          s.epoch.seconds_since_j2000 - epoch.seconds_since_j2000,
+          s.position_km,
+          s.velocity_km_s
+        )
+      end)
+
+    apply_frame = fn states -> Enum.map(states, &terrestrial(&1, epoch, series, zero)) end
+    observed_fixed = apply_frame.(obs)
+
+    station =
+      Enum.map(observed_fixed, fn {t, r, v} ->
+        {:ok, a} = Topocentric.look_angles(site, km(r), km(v))
+        {t, a.range_km * 1000, a.elevation_deg}
+      end)
+
+    station_ref = Enum.map(rows, &{&1["elapsed_s"], &1["range_m"], &1["elevation_deg"]})
+
+    propagation =
+      Comparison.policy(
+        "Matched J2 over two hours. Halving the 10 s step reduced peak errors from 15.6 to 0.94 mm and from 18.5 to 1.12 micrometres/s.",
+        %{
+          "position_norm" => 0.05,
+          "velocity_norm" => 0.00005
+        }
+      )
+
+    orientation =
+      Comparison.policy(
+        "CIO and LOD-adjusted spin. The independent frame comparison measured 0.49 mm and 41 micrometres/s with pole rates omitted.",
+        %{
+          "position_norm" => 0.002,
+          "velocity_norm" => 0.0001
+        }
+      )
+
+    combined =
+      Comparison.policy("Sum of propagation and orientation budgets.", %{
+        "position_norm" => 0.052,
+        "velocity_norm" => 0.00015
+      })
+
+    geometry =
+      Comparison.policy("Combined position budget projected onto the station line of sight.", %{
+        "range" => 0.052,
+        "elevation" => 0.00001
+      })
+
+    frame_run =
+      Map.drop(run, ~w(propagator integrator step_s)) |> Map.put("state_source", "Orekit EME2000")
+
+    compare = fn id, frame, reference, observed, policy, ric, identity ->
+      c = Comparison.coordinates(frame, "UTC", utc)
+      series = fn rows -> %{coordinates: c, rows: rows} end
+      Comparison.compare(id, series.(reference), series.(observed), identity, policy, ric: ric)
+    end
+
+    with {:ok, a} <-
+           compare.(
+             "propagation",
+             "EME2000",
+             inertial,
+             obs,
+             propagation,
+             true,
+             Map.drop(run, ~w(eop frame_model))
+           ),
+         {:ok, b1} <-
+           compare.(
+             "frame_only",
+             "ITRF",
+             fixed,
+             apply_frame.(inertial),
+             orientation,
+             false,
+             frame_run
+           ),
+         {:ok, c} <- compare.("end_to_end", "ITRF", fixed, observed_fixed, combined, false, run),
+         {:ok, d} <-
+           compare.(
+             "station",
+             "ITRF",
+             station_ref,
+             station,
+             geometry,
+             false,
+             Map.put(run, "ellipsoid", "WGS-84")
+           ) do
+      report =
+        Comparison.bundle_report(b, %{"name" => "Orekit", "version" => "13.1.7"}, [a, b1, c, d])
+
+      if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
+    end
+  end
+
+  defp propagate(config, epoch, step) do
+    body =
+      CentralBody.new!(:earth, number(config, "mu_m3_s2") / 1.0e9,
+        equatorial_radius_km: number(config, "radius_m") / 1000,
+        j2: number(config, "j2")
+      )
+
+    elements = %{
+      semi_major_axis_km: number(config, "semi_major_axis_m") / 1000,
+      inclination_deg: number(config, "inclination_deg"),
+      raan_deg: number(config, "raan_deg"),
+      argument_of_latitude_deg: number(config, "argument_of_latitude_deg"),
+      eccentricity: 0
+    }
+
+    state =
+      OrbitElements.to_state!(elements, body, epoch: epoch, frame: Frame.earth_inertial_j2000())
+
+    Scenario.new!("j2_mission", Spacecraft.new!("spacecraft", 1), state,
+      duration_s: number(config, "duration_s"),
+      output_step_s: number(config, "sample_step_s"),
+      central_body: body
+    )
+    |> J2.propagate!(step)
+  end
+
+  defp terrestrial({t, r, v}, start, series, zero) do
+    epoch = Epoch.shift(start, t)
+
+    {:ok, eop} =
+      if zero,
+        do: Parameters.new(Map.new(Parameters.fields(), &{&1, 0})),
+        else: Series.parameters(series, epoch, :reject)
+
+    {:ok, rot} = EarthOrientation.rotation(epoch, eop)
+    {p, w} = EarthOrientation.state(EarthOrientation.from_eme2000(rot), km(r), km(v), :forward)
+    to_row(t, p, w)
+  end
+
+  defp km(list), do: Vector3.scale(List.to_tuple(list), 0.001)
+
+  defp to_row(t, r, v),
+    do: {t, Tuple.to_list(Vector3.scale(r, 1000)), Tuple.to_list(Vector3.scale(v, 1000))}
+
+  defp number(config, key) do
+    {value, ""} = Float.parse(Map.fetch!(config, key))
+    value
+  end
+
+  defp digest(bytes), do: Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
+end

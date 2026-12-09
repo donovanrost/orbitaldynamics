@@ -18,6 +18,40 @@ defmodule Orbital.Evidence.ExternalTruth.StrictBundle do
     source_total_max_byte_count: 2_097_152
   }
 
+  @doc "Load a bundle using the pinned size and digest of its identity manifest."
+  def load_pinned(root, size, sha) do
+    with {:ok, root} <- validate_root(root),
+         {:ok, bytes} <-
+           read_verified_file(
+             root,
+             "manifest.json",
+             sha,
+             size,
+             @read_limits.manifest_max_byte_count,
+             nil
+           ),
+         {:ok, manifest} <- decode_json_strict(bytes) do
+      source = manifest["source_identity"]
+      result = manifest["result_identity"]
+
+      files =
+        Enum.map(source["files"], fn file ->
+          %{path: file["path"], sha256: file["sha256"], byte_count: file["byte_count"]}
+        end)
+
+      expectations = %{
+        source_manifest_sha256: source["sha256"],
+        source_manifest_byte_count: source["manifest_byte_count"],
+        source_files: files,
+        source_total_byte_count: source["total_source_byte_count"],
+        result_sha256: result["sha256"],
+        result_byte_count: result["byte_count"]
+      }
+
+      load_contents(root, expectations, nil, bytes, manifest)
+    end
+  end
+
   def load(root, expectations, opts \\ [])
 
   def load(root, expectations, opts)
@@ -34,8 +68,16 @@ defmodule Orbital.Evidence.ExternalTruth.StrictBundle do
              @read_limits.manifest_max_byte_count,
              read_seam
            ),
-         {:ok, manifest} <- decode_json_strict(manifest_bytes),
-         :ok <- validate_identity_declarations(manifest, expectations),
+         {:ok, manifest} <- decode_json_strict(manifest_bytes) do
+      load_contents(root, expectations, read_seam, manifest_bytes, manifest)
+    end
+  end
+
+  def load(_root, _expectations, _opts),
+    do: {:error, {:invalid_bundle, :invalid_load_arguments}}
+
+  defp load_contents(root, expectations, read_seam, manifest_bytes, manifest) do
+    with :ok <- validate_identity_declarations(manifest, expectations),
          {:ok, source_manifest_bytes} <-
            read_verified_file(
              root,
@@ -80,9 +122,6 @@ defmodule Orbital.Evidence.ExternalTruth.StrictBundle do
        }}
     end
   end
-
-  def load(_root, _expectations, _opts),
-    do: {:error, {:invalid_bundle, :invalid_load_arguments}}
 
   @doc false
   def decode_json_strict(bytes) when is_binary(bytes) do

@@ -1,0 +1,54 @@
+{
+  "bundle_read_limits": {
+    "manifest_max_byte_count": 131072,
+    "result_max_byte_count": 8388608,
+    "source_manifest_max_byte_count": 65536,
+    "source_file_max_byte_count": 1048576,
+    "source_total_max_byte_count": 2097152
+  },
+  "source_identity": {
+    "algorithm": "sha256",
+    "files": [
+      {
+        "path": "MissionBaseline.java",
+        "byte_count": 3944,
+        "sha256": "a3ed9800047dda52b5d4be757bee211c7aab6df2c715e44dec7e7a5fef73d2a1"
+      },
+      {
+        "path": "case.properties",
+        "byte_count": 364,
+        "sha256": "a38d9eda8932c9c686168a39f39e62c9aff4a01652c7a97b506992e8de8186cd"
+      },
+      {
+        "path": "dependencies.lock",
+        "byte_count": 1536,
+        "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+      },
+      {
+        "path": "export_inputs.exs",
+        "byte_count": 1284,
+        "sha256": "9317bbf9f5af5c0ca2a6cdebde7921997a70037a7ab32ceff289216f7d1dfb0d"
+      },
+      {
+        "path": "finals2000A.all",
+        "byte_count": 2068,
+        "sha256": "f0fab29c3cebc7464b5b845a3bf12a2ec969bc6baa8205c1019d3da5d1476138"
+      },
+      {
+        "path": "generate.sh",
+        "byte_count": 1003,
+        "sha256": "a302b46e82fadc93b672a01f9133ad287ea8d0ec6331a6ef52eb46e9b37968fb"
+      }
+    ],
+    "manifest_byte_count": 497,
+    "manifest_path": "source-manifest.sha256",
+    "sha256": "0842e7398f6c4e65d3961582951346db947c85355426ec74e6409839a3d8d3ac",
+    "total_source_byte_count": 10199
+  },
+  "result_identity": {
+    "algorithm": "sha256",
+    "path": "reference-output.json",
+    "byte_count": 8710,
+    "sha256": "6fd74000b3e49dd8e12b1f3b6d6b1d0f541ed9ff383b7821202767007f86e40d"
+  }
+}
