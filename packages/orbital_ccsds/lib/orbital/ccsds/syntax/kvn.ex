@@ -1,17 +1,21 @@
 defmodule Orbital.Ccsds.Syntax.Kvn do
   @moduledoc false
-  def reduce(bytes, acc, fun), do: lines(bytes, acc, fun, 1)
-  defp lines("", acc, _fun, n), do: {acc, n - 1}
+  def reduce(bytes, acc, fun, max_length \\ :unlimited), do: lines(bytes, acc, fun, 1, max_length)
+  defp lines("", acc, _fun, n, _), do: {acc, n - 1}
 
-  defp lines(bytes, acc, fun, n) do
+  defp lines(bytes, acc, fun, n, max_length) do
     {text, rest} =
       case :binary.split(bytes, "\n") do
-        [head, tail] -> {String.trim(head), tail}
-        [head] -> {String.trim(head), ""}
+        [head, tail] -> {head, tail}
+        [head] -> {head, ""}
       end
 
+    if is_integer(max_length) and byte_size(text) > max_length,
+      do: Orbital.Ccsds.ParseError.fail(:invalid_line, n, "KVN")
+
+    text = String.trim(text)
     acc = if text == "", do: acc, else: fun.(token(text), acc, n)
-    lines(rest, acc, fun, n + 1)
+    lines(rest, acc, fun, n + 1, max_length)
   end
 
   defp token("COMMENT"), do: {:comment, ""}

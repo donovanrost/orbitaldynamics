@@ -1,6 +1,6 @@
 defmodule Orbital.Ccsds.Odm.Builder do
   @moduledoc false
-  alias Orbital.Ccsds.{Epoch, Header, Segment, Covariance, ParseError, Number}
+  alias Orbital.Ccsds.{Segment, Covariance, ParseError, Number}
   alias Orbital.Ccsds.Odm.Fields
 
   defstruct [
@@ -152,20 +152,7 @@ defmodule Orbital.Ccsds.Odm.Builder do
   end
 
   defp save(s, :header, v, comments) do
-    require_fields(v, ~w(CREATION_DATE ORIGINATOR), s.line)
-    check_epoch(v["CREATION_DATE"], "UTC", s.line, "CREATION_DATE")
-
-    %{
-      s
-      | header: %Header{
-          version: s.version,
-          creation_date: v["CREATION_DATE"],
-          originator: v["ORIGINATOR"],
-          classification: v["CLASSIFICATION"],
-          message_id: v["MESSAGE_ID"],
-          comments: comments
-        }
-    }
+    %{s | header: Orbital.Ccsds.Ndm.Fields.header(v, s.version, comments, s.line)}
   end
 
   defp save(s, :metadata, v, comments) do
@@ -281,18 +268,8 @@ defmodule Orbital.Ccsds.Odm.Builder do
       do: ParseError.fail(:invalid_combination, line, "#{a} / #{b}")
   end
 
-  def require_fields(values, keys, line) do
-    Enum.each(keys, fn key ->
-      if is_nil(values[key]), do: ParseError.fail(:missing_keyword, line, key)
-    end)
-  end
-
-  defp check_epoch(text, scale, line, key) do
-    case is_binary(text) && Epoch.parts(text, scale) do
-      {:ok, {whole, fraction, leap}} -> {whole, !leap, String.trim_trailing(fraction, "0")}
-      _ -> ParseError.fail(:invalid_epoch, line, key)
-    end
-  end
+  defdelegate require_fields(values, keys, line), to: Orbital.Ccsds.Ndm.Fields
+  defdelegate check_epoch(text, scale, line, key), to: Orbital.Ccsds.Ndm.Fields
 
   defp check_span(%{span: {first, last}, scale: scale}, epoch, line) do
     point = check_epoch(epoch, scale, line, "EPOCH")

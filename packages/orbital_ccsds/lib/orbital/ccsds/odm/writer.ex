@@ -26,35 +26,10 @@ defmodule Orbital.Ccsds.Odm.Writer do
     Orbital.Ccsds.Odm.Builder.validate_model(type, msg.segments, %{msg.header | version: version})
     h = msg.header
 
-    header =
-      Map.new(
-        Enum.zip(@header_keys, [h.classification, h.creation_date, h.originator, h.message_id])
-      )
-
+    header = Orbital.Ccsds.Ndm.Fields.header_fields(h)
     head = [comments(h.comments, format), fields(header, @header_keys, format, version)]
     segments = Enum.map(msg.segments, &segment(type, &1, format, version))
-    id = "CCSDS_#{type |> Atom.to_string() |> String.upcase()}_VERS"
-
-    if format == :kvn do
-      [kvn_line([id, " = ", version]), head, segments]
-    else
-      tag = Atom.to_string(type)
-
-      [
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<",
-        tag,
-        " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" id=\"",
-        id,
-        "\" version=\"",
-        version,
-        "\">\n",
-        wrap("header", head),
-        wrap("body", segments),
-        "</",
-        tag,
-        ">\n"
-      ]
-    end
+    Orbital.Ccsds.Ndm.Envelope.write(type, version, format, head, segments)
   end
 
   defp segment(type, s, format, v) do
