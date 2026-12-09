@@ -10,7 +10,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   """
   @behaviour Orbital.MissionAnalysis.Screening
   alias Orbital.Foundation.{CentralBody, Vector3}
-  alias Orbital.MissionReference.J2Sampler
+  alias Orbital.MissionReference.{J2Sampler, TrajectoryBlocks}
   alias Orbital.{MissionAnalysis.Path.Check, MissionReference.Path.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
   alias Orbital.MissionReference.ReferenceResolution.CoarseIllumination
@@ -147,7 +147,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       if limb? do
         fn current_sampler, current_scene, id ->
           if current_sampler === sampler and current_scene === scene do
-            {_, balls, _, _} = resolve(Map.get(bounds, id, {[], [], %{}, nil}))
+            {_, balls, _, _} =
+              TrajectoryBlocks.screen_bounds(Map.get(bounds, id, {[], [], %{}, nil}))
+
             balls
           else
             []
@@ -163,35 +165,23 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         end
 
       shard_sampler = subset_sampler.(selection)
-      shard_bounds = Map.new(Map.take(bounds, ids), fn {id, value} -> {id, resolve(value)} end)
+
+      shard_bounds =
+        Map.new(Map.take(bounds, ids), fn {id, value} ->
+          {id, TrajectoryBlocks.screen_bounds(value)}
+        end)
+
       fn -> {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known)} end
     end
 
     {sampler, lookup, limb_lookup, subset}
   end
 
-  # Each reader keeps the current spacecraft across site and interval lookups.
-  defp resolve({:deferred, ref, build}) do
-    key = {__MODULE__, :bounds}
-
-    case Process.get(key) do
-      {^ref, value} ->
-        value
-
-      _ ->
-        value = build.()
-        Process.put(key, {ref, value})
-        value
-    end
-  end
-
-  defp resolve(value), do: value
-
   defp lookup(sampler, scene, bounds, radius, known) do
     fn current_sampler, current_scene, asset, query ->
       if current_sampler === sampler and current_scene === scene do
         {rotating, _, sites, coarse} =
-          resolve(Map.get(bounds, asset && asset.id, {[], nil, %{}, nil}))
+          TrajectoryBlocks.screen_bounds(Map.get(bounds, asset && asset.id, {[], nil, %{}, nil}))
 
         case query do
           :known_sites ->

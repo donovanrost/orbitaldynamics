@@ -26,10 +26,27 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
       fun.(path)
     after
       for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
-      Process.delete({Orbital.MissionReference.ReferenceResolution.RefinedScreen, :bounds})
+      Process.delete({__MODULE__, :bounds})
       File.rm_rf!(path)
     end
   end
+
+  # Each reader keeps the current spacecraft across site and interval lookups.
+  def screen_bounds({:deferred, ref, build}) do
+    key = {__MODULE__, :bounds}
+
+    case Process.get(key) do
+      {^ref, value} ->
+        value
+
+      _ ->
+        value = build.()
+        Process.put(key, {ref, value})
+        value
+    end
+  end
+
+  def screen_bounds(value), do: value
 
   def propagate!(directory, scenario, step, checkpoints? \\ false) do
     replay = if checkpoints?, do: {scenario, step}
