@@ -29,7 +29,7 @@ defmodule Orbital.MissionAnalysis.SampledScreen do
            r = Vector3.norm(state.position_km),
            true <- r > radius + 1.0e-6 do
         row =
-          {state.epoch.seconds_since_j2000, state.position_km, env.rotation_angle_rad,
+          {state.epoch.seconds_since_j2000, SphericalScene.fixed(env, state.position_km),
            (r + radius) * 1.0e-10}
 
         {:cont, [row | acc]}
@@ -60,13 +60,13 @@ defmodule Orbital.MissionAnalysis.SampledScreen do
   # A sampled window can only span consecutive possibly visible samples.
   # Keep tangent/borderline points. The gap and duration comparisons match
   # the planner exactly, including acceptance at equality.
-  defp scan([{t, position, rotation, guard_km} | rest], r, gap, projection, first, last, count)
+  defp scan([{t, position, guard_km} | rest], r, gap, projection, first, last, count)
        when t <= r.ends_at_s do
     cond do
       t < r.starts_at_s ->
         scan(rest, r, gap, projection, nil, nil, count)
 
-      above_horizon?(position, rotation, guard_km, projection) ->
+      above_horizon?(position, guard_km, projection) ->
         start = if last != nil and t - last <= gap, do: first, else: t
 
         if t - start >= r.duration_s,
@@ -84,8 +84,8 @@ defmodule Orbital.MissionAnalysis.SampledScreen do
       "samples_in_request_window" => count
     }
 
-  defp above_horizon?({x, y, z}, rotation, guard_km, {cos_phi, sin_phi, longitude, radius}) do
-    lambda = longitude + rotation
+  defp above_horizon?({x, y, z}, guard_km, {cos_phi, sin_phi, longitude, radius}) do
+    lambda = longitude
     # Both built-in models require positive elevation. Slant-range division
     # cannot change its sign. Evaluate the numerator with outward slack.
     x * (cos_phi * :math.cos(lambda)) + y * (cos_phi * :math.sin(lambda)) + z * sin_phi >=

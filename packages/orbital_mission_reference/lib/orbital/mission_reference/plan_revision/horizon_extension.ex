@@ -71,7 +71,7 @@ defmodule Orbital.MissionReference.PlanRevision.HorizonExtension do
             %{
               "epoch_s" => t,
               "sun_direction" => e.sun_direction,
-              "rotation_angle_rad" => e.rotation_angle_rad
+              "inertial_to_itrf" => Enum.map(Tuple.to_list(e.to_fixed), &Tuple.to_list/1)
             }
           end)
 

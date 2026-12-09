@@ -193,7 +193,7 @@ defmodule Orbital.Astro.Environment do
   Describes the constant Earth-rotation model used by surface geometry.
   """
   def constant_earth_rotation(opts \\ []) do
-    assumptions = AccessGeometry.assumptions()
+    assumptions = AccessGeometry.assumptions(:synthetic)
 
     %{
       "id" => @constant_earth_rotation_id,
@@ -344,7 +344,6 @@ defmodule Orbital.Astro.Environment do
     []
     |> maybe_add_campaign_sun(outputs, provenance)
     |> maybe_add_campaign_earth_rotation(outputs, assumptions, provenance)
-    |> maybe_add_campaign_constant_earth_rotation(outputs)
     |> Enum.reverse()
   end
 
@@ -357,18 +356,21 @@ defmodule Orbital.Astro.Environment do
   end
 
   defp maybe_add_campaign_earth_rotation(records, outputs, assumptions, provenance) do
-    if body_fixed_ground_track?(outputs, assumptions) do
-      [campaign_environment_model(:earth_rotation, provenance) | records]
-    else
-      records
-    end
-  end
+    access? = output?(outputs, :access_windows) or output?(outputs, :target_visibility)
+    crossings? = body_fixed_ground_track?(outputs, assumptions)
 
-  defp maybe_add_campaign_constant_earth_rotation(records, outputs) do
-    if output?(outputs, :access_windows) or output?(outputs, :target_visibility) do
-      [constant_earth_rotation() | records]
+    if provenance_value(provenance, "earth_fixed_frame") == "itrf" do
+      if access? or crossings?,
+        do: [campaign_environment_model(:earth_rotation, provenance) | records],
+        else: records
     else
-      records
+      # Earlier archives used ERA for ground tracks and a separate constant-rate model for access.
+      records =
+        if crossings?,
+          do: [campaign_environment_model(:earth_rotation, provenance) | records],
+          else: records
+
+      if access?, do: [constant_earth_rotation() | records], else: records
     end
   end
 
@@ -391,11 +393,18 @@ defmodule Orbital.Astro.Environment do
   end
 
   defp campaign_environment_model(:earth_rotation, provenance) do
+    cio? = provenance_value(provenance, "earth_fixed_frame") == "itrf"
+
     %{
-      "id" => "environment.earth_rotation.campaign_era_from_eci_j2000_approximation",
+      "id" =>
+        if(cio?,
+          do: "environment.earth_rotation.campaign_cio",
+          else: "environment.earth_rotation.campaign_era_from_eci_j2000_approximation"
+        ),
       "schema_contract" => "environment_model_capability.v1",
       "category" => "body_rotation",
-      "model" => "earth_fixed_era_from_eci_j2000_approximation",
+      "model" =>
+        if(cio?, do: "iau_2006_2000a_cio", else: "earth_fixed_era_from_eci_j2000_approximation"),
       "source" => provenance_value(provenance, "source_table_id"),
       "validation_level" => "analysis",
       "coordinate_frame" => provenance_value(provenance, "earth_fixed_frame"),
@@ -405,7 +414,7 @@ defmodule Orbital.Astro.Environment do
       "network_access" => false,
       "parameters" =>
         campaign_environment_parameters(provenance)
-        |> Map.put("polar_motion_applied", false),
+        |> Map.put("polar_motion_applied", cio?),
       "known_limits" => provenance_value(provenance, "known_limits")
     }
   end
@@ -437,7 +446,29 @@ defmodule Orbital.Astro.Environment do
   defp maybe_add_constant_earth_rotation(records, outputs, assumptions) do
     if output?(outputs, :access_windows) or output?(outputs, :target_visibility) or
          body_fixed_ground_track?(outputs, assumptions) do
-      [constant_earth_rotation() | records]
+      case Map.get(assumptions, :earth_orientation) || Map.get(assumptions, "earth_orientation") do
+        nil ->
+          [constant_earth_rotation() | records]
+
+        source ->
+          record = %{
+            "id" => "environment.earth_rotation.cio",
+            "schema_contract" => "environment_model_capability.v1",
+            "category" => "body_rotation",
+            "model" => "iau_2006_2000a_cio",
+            "source" => Map.get(source, "quality", "finals2000a"),
+            "validation_level" => "analysis",
+            "coordinate_frame" => "itrf",
+            "interpolation" => "source_dependent",
+            "time_span" => "study_horizon",
+            "supported_bodies" => ["earth"],
+            "network_access" => false,
+            "parameters" => source,
+            "known_limits" => ["spherical surface geometry", "no subdaily EOP corrections"]
+          }
+
+          [record | records]
+      end
     else
       records
     end

@@ -32,7 +32,7 @@ defmodule Orbital.Events.Events.Products do
     do: [:cylindrical_shadow, :no_penumbra_model]
 
   defp physics_limits(kind) when kind in [:ground_station_access, :target_visibility],
-    do: [:spherical_ground_geometry, :constant_earth_rotation, :no_refraction, :no_terrain_mask]
+    do: [:spherical_ground_geometry, :earth_orientation_source, :no_refraction, :no_terrain_mask]
 
   defp physics_limits(_), do: [:geocentric_spherical_coordinates]
 
@@ -53,12 +53,29 @@ defmodule Orbital.Events.Events.Products do
           "surface products require terrestrial rotation; use explicit scene for other bodies"
         )
 
+    with {:ok, timeline} <-
+           Orbital.Astro.EarthOrientation.Timeline.for_states(
+             Keyword.get(opts, :earth_orientation, :nominal),
+             trajectory.states,
+             opts
+           ) do
+      ground_product(trajectory, opts, type, key, object, body, timeline)
+    end
+  rescue
+    e in [ArgumentError, KeyError, MatchError] ->
+      {:error, {:invalid_event_search, Exception.message(e)}}
+  end
+
+  defp ground_product(trajectory, opts, type, key, object, body, timeline) do
+    site = AccessGeometry.site(object, body)
+
     f =
       Function.new!(
         Atom.to_string(type),
         fn state ->
-          elevation = AccessGeometry.elevation_deg(state, object, body)
-          {:ok, elevation - object.minimum_elevation_deg, nil, %{"elevation_deg" => elevation}}
+          with {:ok, elevation} <- AccessGeometry.elevation(state, site, timeline) do
+            {:ok, elevation - object.minimum_elevation_deg, nil, %{"elevation_deg" => elevation}}
+          end
         end,
         units: "deg",
         value_tolerance: 1.0e-9,
@@ -68,7 +85,7 @@ defmodule Orbital.Events.Events.Products do
     run(trajectory, f, opts, type, fn samples ->
       elevations = Enum.map(samples, & &1["metadata"]["elevation_deg"])
 
-      AccessGeometry.assumptions()
+      AccessGeometry.assumptions(timeline)
       |> Map.merge(%{
         minimum_elevation_deg: object.minimum_elevation_deg,
         max_elevation_deg: Enum.max(elevations, fn -> nil end)
@@ -79,9 +96,6 @@ defmodule Orbital.Events.Events.Products do
           else: %{target_id: object.id, target_priority: object.priority}
       )
     end)
-  rescue
-    e in [ArgumentError, KeyError, MatchError] ->
-      {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
   def eclipse(trajectory, opts) do

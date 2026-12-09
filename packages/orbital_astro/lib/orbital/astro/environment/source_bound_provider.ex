@@ -9,18 +9,14 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   a network service.
 
   Sun direction is derived by linearly interpolating the adjacent geocentric
-  Cartesian source vectors and normalizing the result. Earth rotation delegates
-  its angle interpolation to `TabularEarthOrientationProvider`; the angle samples
-  are derived from IERS UT1-UTC using the IERS ERA relation. Polar motion and
-  UT1-UTC are interpolated and archived. This path applies ERA directly to
-  repository ECI J2000 as an explicitly named approximation: it does not apply
-  the CIRS/precession-nutation transform or polar motion and does not claim a
-  TIRS output.
+  Cartesian source vectors and normalizing the result. Earth orientation uses
+  the IAU 2006/2000A CIO transformation and the archived Bulletin B records.
   """
 
   @behaviour Orbital.Astro.Environment.Provider
 
-  alias Orbital.Astro.Environment.TabularEarthOrientationProvider
+  alias Orbital.Astro.EarthOrientation.{Series, Timeline, Model}
+  alias Orbital.Foundation.{Frame, Epoch}
   alias Orbital.{Astro.InputIntegrity, Foundation.Vector3}
 
   @impl Orbital.Astro.Environment.Provider
@@ -28,13 +24,13 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
 
   @schema_contract "campaign_environment_table.v1"
   @provider_id "environment.provider.campaign.jpl_de441_iers_finals2000a"
-  @table_id "campaign_environment:jpl_de441_iers_finals2000a:2026-01-01_2026-01-04:v2"
-  @provider_revision "campaign_environment_provider.v2"
-  @dataset_revision "jpl_de441__iers_finals2000a_2026-08-13.v2"
-  @earth_fixed_frame "earth_fixed_era_from_eci_j2000_approximation"
-  @table_sha256 "757d8d4d1694d0a3cf3897b337cfd2ec818e3ab8715d7103df999d1a0a3697e9"
+  @table_id "campaign_environment:jpl_de441_iers_finals2000a:2026-01-01_2026-01-04:v3"
+  @provider_revision "campaign_environment_provider.v3"
+  @dataset_revision "jpl_de441__iers_finals2000a_2026-08-13.v3"
+  @earth_fixed_frame "itrf"
+  @table_sha256 "f4c0e09d7176a207ec3db6961b3bd58b485513cc2e8812feb854795971b52ba3"
   @horizons_extracted_payload_sha256 "b8daa37d9404d73f7eb5551bfe8f71f6561c85f9972b96aab807a83a67c3c9ca"
-  @dataset_semantic_sha256 "afb0c7252b0b2d2c7e987651e639e02b76bc9ac1ff19d0927b3bf3e6a9ebb5db"
+  @dataset_semantic_sha256 "3bd0deb625795c697fa661368a5ad4059e8ddf81f8d1d651f0d10fa5dd5d0a83"
   @validated_dataset_key {__MODULE__, :validated_dataset}
 
   @j2000_mjd_utc 51_544.5
@@ -70,12 +66,11 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
 
   @known_limits [
     "finite four-day campaign table only",
-    "daily source cadence with linear interpolation only inside an adjacent sample bracket",
+    "Daily Sun vectors use linear interpolation; Earth orientation uses daily Bulletin B records.",
     "JPL ICRF axes are treated separately as an approximation to repository ECI J2000 with the documented approximately 0.02 arcsecond alignment limit",
     "geometric Sun direction only; no light-time, aberration, solar range, or penumbra model",
-    "Earth rotation applies IERS ERA directly to repository ECI J2000 only as earth_fixed_era_from_eci_j2000_approximation",
-    "no CIRS or precession-nutation transform is applied and the Earth-fixed output does not claim TIRS",
-    "IERS polar motion is archived and interpolated but not applied by current spherical ground-track geometry",
+    "Excess length of day is derived from UT1 minus TAI.",
+    "Subdaily Earth orientation and pole rates are omitted.",
     "source binding is not the Domain 18 external numerical acceptance case"
   ]
 
@@ -164,7 +159,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   def validate_product_binding(%{} = product, %{} = capability, %{} = provenance) do
     bindings = [
       {"provider_id", product["provider_id"], capability["id"]},
-      {"model", product["model"], "earth_fixed_era_from_eci_j2000_approximation"},
+      {"model", product["model"], "iau_2006_2000a_cio"},
       {"provider_revision", product["provider_revision"], provenance["provider_revision"]},
       {"dataset_revision", product["dataset_revision"], provenance["dataset_revision"]},
       {"dataset_semantic_sha256", product["dataset_semantic_sha256"],
@@ -311,6 +306,33 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   def configured_capability(_opts),
     do: {:error, {:invalid_campaign_environment_dataset, :invalid_container}}
 
+  @doc "Prepare the campaign CIO timeline from the validated, source-bound Bulletin B records."
+  def timeline(%Dataset{} = dataset) do
+    with :ok <- validate_dataset(dataset) do
+      cache_key = {__MODULE__, :earth_orientation}
+
+      case Process.get(cache_key) do
+        {^dataset, timeline} ->
+          {:ok, timeline}
+
+        _ ->
+          records = Enum.map_join(dataset.samples, "\n", & &1.iers_source_record) <> "\n"
+
+          with {:ok, s} <-
+                 Series.parse(records, column_set: :bulletin_b, retrieved_on: ~D[2026-08-20]),
+               {:ok, timeline} <-
+                 Timeline.prepare(
+                   s,
+                   Epoch.new!(dataset.coverage["starts_at_s"], :utc),
+                   Epoch.new!(dataset.coverage["ends_at_s"], :utc)
+                 ) do
+            Process.put(cache_key, {dataset, timeline})
+            {:ok, timeline}
+          end
+      end
+    end
+  end
+
   def fetch(kind, opts \\ [])
 
   @impl Orbital.Astro.Environment.Provider
@@ -340,27 +362,34 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
          :ok <- validate_request_context(dataset, :earth_rotation, opts),
          {:ok, before, after_sample} <-
            bracketing_samples(dataset.samples, seconds_since_j2000),
-         {:ok, orientation} <-
-           interpolated_earth_orientation(before, after_sample, seconds_since_j2000),
-         {:ok, rotation} <-
-           TabularEarthOrientationProvider.fetch(:earth_rotation,
-             seconds_since_j2000: seconds_since_j2000,
-             samples: earth_rotation_samples(dataset.samples),
-             provider_id: dataset.provider_id,
-             source: dataset.table_id,
-             body: dataset.body,
-             frame: dataset.earth_fixed_frame,
-             time_scale: dataset.time_scale,
-             interpolation: dataset.interpolation
-           ) do
+         {:ok, timeline} <- timeline(dataset),
+         epoch = Epoch.new!(seconds_since_j2000, :utc),
+         {:ok, p, quality} <- Timeline.parameters(timeline, epoch),
+         {:ok, r} <- Timeline.rotation_at(timeline, epoch, Frame.earth_inertial_j2000()) do
       {:ok,
-       rotation
-       |> Map.merge(common_product(dataset, seconds_since_j2000))
-       |> Map.merge(orientation)
-       |> Map.merge(%{
-         "model" => "earth_fixed_era_from_eci_j2000_approximation",
+       Map.merge(common_product(dataset, seconds_since_j2000), %{
+         "model" => "iau_2006_2000a_cio",
          "frame" => dataset.earth_fixed_frame,
-         "polar_motion_applied" => false
+         "earth_rotation_angle_rad" => Model.era(seconds_since_j2000, p.supplied.ut1_utc_s),
+         "earth_rotation_rate_rad_s" => r.rate,
+         "polar_motion_applied" => true,
+         "polar_motion_x_arcsec" => p.supplied.xp_arcsec,
+         "polar_motion_y_arcsec" => p.supplied.yp_arcsec,
+         "dx_mas" => p.supplied.dx_mas,
+         "dy_mas" => p.supplied.dy_mas,
+         "lod_s" => p.supplied.lod_s,
+         "ut1_utc_s" => p.supplied.ut1_utc_s,
+         "earth_orientation_interpolation" => Atom.to_string(quality.stencil.ut1),
+         "interpolation" => Atom.to_string(quality.stencil.ut1),
+         "orientation_before_epoch_s" => before.seconds_since_j2000,
+         "orientation_after_epoch_s" => after_sample.seconds_since_j2000,
+         "orientation_interpolation_fraction" =>
+           if(before == after_sample,
+             do: 0.0,
+             else: interpolation_fraction(before, after_sample, seconds_since_j2000)
+           ),
+         "eop_status" =>
+           Map.new(quality.status, fn {k, v} -> {Atom.to_string(k), Atom.to_string(v)} end)
        })}
     end
   end
@@ -1135,51 +1164,9 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     end
   end
 
-  defp interpolated_earth_orientation(sample, sample, _seconds_since_j2000) do
-    {:ok,
-     %{
-       "earth_orientation_interpolation" => "source_sample_exact",
-       "polar_motion_x_arcsec" => sample.polar_motion_x_arcsec,
-       "polar_motion_y_arcsec" => sample.polar_motion_y_arcsec,
-       "ut1_utc_s" => sample.ut1_utc_s,
-       "orientation_before_epoch_s" => sample.seconds_since_j2000,
-       "orientation_after_epoch_s" => sample.seconds_since_j2000,
-       "orientation_interpolation_fraction" => 0.0
-     }}
-  end
-
-  defp interpolated_earth_orientation(before, after_sample, seconds_since_j2000) do
-    fraction = interpolation_fraction(before, after_sample, seconds_since_j2000)
-
-    {:ok,
-     %{
-       "earth_orientation_interpolation" => "linear_sample_bracket",
-       "polar_motion_x_arcsec" =>
-         lerp(before.polar_motion_x_arcsec, after_sample.polar_motion_x_arcsec, fraction),
-       "polar_motion_y_arcsec" =>
-         lerp(before.polar_motion_y_arcsec, after_sample.polar_motion_y_arcsec, fraction),
-       "ut1_utc_s" => lerp(before.ut1_utc_s, after_sample.ut1_utc_s, fraction),
-       "orientation_before_epoch_s" => before.seconds_since_j2000,
-       "orientation_after_epoch_s" => after_sample.seconds_since_j2000,
-       "orientation_interpolation_fraction" => fraction
-     }}
-  end
-
   defp interpolation_fraction(before, after_sample, seconds_since_j2000) do
     (seconds_since_j2000 - before.seconds_since_j2000) /
       (after_sample.seconds_since_j2000 - before.seconds_since_j2000)
-  end
-
-  defp lerp(before, after_value, fraction), do: before + fraction * (after_value - before)
-
-  defp earth_rotation_samples(samples) do
-    Enum.map(samples, fn sample ->
-      %{
-        seconds_since_j2000: sample.seconds_since_j2000,
-        earth_rotation_angle_rad: sample.earth_rotation_angle_rad,
-        earth_rotation_rate_rad_s: sample.earth_rotation_rate_rad_s
-      }
-    end)
   end
 
   defp common_product(dataset, seconds_since_j2000) do

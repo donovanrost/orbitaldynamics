@@ -371,6 +371,7 @@ defmodule Orbital.Studies.ResultArtifact do
                 event.metadata,
                 [
                   :geometry_model,
+                  :earth_orientation,
                   :refraction,
                   :terrain_mask
                 ] ++ @event_timing_keys
@@ -481,6 +482,7 @@ defmodule Orbital.Studies.ResultArtifact do
                 event.metadata,
                 [
                   :geometry_model,
+                  :earth_orientation,
                   :interpolation,
                   :refraction,
                   :terrain_mask
@@ -529,6 +531,7 @@ defmodule Orbital.Studies.ResultArtifact do
                   :earth_rotation_provider_sample_count,
                   :earth_rotation_provider_provenance,
                   :earth_rotation_frame,
+                  :earth_orientation,
                   :polar_motion_applied,
                   :earth_rotation_model,
                   :earth_rotation_rate_rad_s,

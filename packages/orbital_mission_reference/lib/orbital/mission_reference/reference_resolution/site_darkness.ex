@@ -66,12 +66,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteDarkness do
   defp fixed_sun(scene, t) do
     case scene.environment_provider.at(Epoch.new!(t, scene.time_scale), scene.environment_config) do
       {:ok, env} ->
-        {x, y, z} =
+        sun =
           Orbital.Foundation.Arguments.unit!(env.sun_direction, "environment sun direction")
 
-        c = :math.cos(env.rotation_angle_rad)
-        s = :math.sin(env.rotation_angle_rad)
-        {c * x + s * y, -s * x + c * y, z}
+        SphericalScene.fixed(env, sun)
 
       _ ->
         nil

@@ -165,6 +165,7 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
   defp path(trajectory, body, station, reference, tolerance) do
     {:ok, access} =
       Products.access(trajectory,
+        earth_orientation: :synthetic,
         central_body: body,
         ground_station: station,
         root_tolerance_s: tolerance,

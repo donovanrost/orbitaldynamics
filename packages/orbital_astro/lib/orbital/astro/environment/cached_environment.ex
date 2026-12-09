@@ -3,7 +3,7 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
   Sample provider over the source-bound JPL/IERS environment dataset, with an epoch cache.
 
   This adapter is explicitly Earth/J2000/UTC and inherits the dataset's finite
-  coverage and ERA-to-J2000 approximation. No UTC/TDB conversion is performed.
+  coverage and Bulletin B Earth orientation. No UTC/TDB conversion is performed.
 
   `with_epoch_cache/2` memoises `at/2` per epoch (bounded) for one dataset while a
   caller-supplied function runs; use `Orbital.Astro.Environment.Provider.with_epoch_cache/2`
@@ -16,6 +16,9 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
   alias Orbital.Astro.Environment.SourceBoundProvider.Dataset
+
+  # Conservative bound for the four-day pinned campaign (ERA dominates at 7.293e-5 rad/s).
+  def angular_speed_bound, do: 7.4e-5
 
   @cache_key {__MODULE__, :epochs}
   @max_epochs 4096
@@ -67,13 +70,19 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
     opts = [dataset: dataset, seconds_since_j2000: epoch.seconds_since_j2000]
 
     with {:ok, sun} <- Provider.fetch(:sun_direction, opts),
-         {:ok, rotation} <- Provider.fetch(:earth_rotation, opts) do
+         {:ok, timeline} <- Provider.timeline(dataset),
+         {:ok, r} <-
+           Orbital.Astro.EarthOrientation.Timeline.rotation_at(
+             timeline,
+             epoch,
+             Frame.earth_inertial_j2000()
+           ) do
       {:ok,
        %{
          frame: Frame.earth_inertial_j2000(),
          epoch: epoch,
          sun_direction: sun["sun_direction"],
-         rotation_angle_rad: rotation["earth_rotation_angle_rad"]
+         to_fixed: Orbital.Astro.EarthOrientation.Matrix.multiply(r.from_tirs, r.to_tirs)
        }}
     end
   end

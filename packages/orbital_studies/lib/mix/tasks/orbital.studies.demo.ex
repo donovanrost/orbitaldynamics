@@ -31,6 +31,7 @@ defmodule Mix.Tasks.Orbital.Studies.Demo do
     scenarios =
       Fixture.circular_leo(
         count: 2,
+        initial_phase_rad: -1.3929044585588493,
         duration_s: 3_600.0,
         output_step_s: 60.0,
         id_prefix: "leo_access_demo"

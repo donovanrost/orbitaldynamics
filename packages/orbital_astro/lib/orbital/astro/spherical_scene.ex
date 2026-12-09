@@ -8,6 +8,7 @@ defmodule Orbital.Astro.SphericalScene do
   point-Sun approximation. No terrain, refraction, ellipsoid, or penumbra model.
   """
   alias Orbital.Foundation.{CentralBody, Frame, StateVector, SurfaceSite, Vector3}
+  alias Orbital.Astro.EarthOrientation.Matrix
   alias Orbital.Foundation.Arguments
 
   @enforce_keys [:body, :frame, :time_scale, :environment_provider, :environment_config]
@@ -58,68 +59,55 @@ defmodule Orbital.Astro.SphericalScene do
                    raise(ArgumentError, "environment frame/epoch does not match requested scene")
 
           {:ok,
-           %{
-             environment
-             | sun_direction:
-                 Arguments.unit!(environment.sun_direction, "environment sun direction"),
-               rotation_angle_rad:
-                 Arguments.number!(
-                   environment.rotation_angle_rad,
-                   "environment rotation angle",
-                   -1.0e15,
-                   1.0e15
-                 )
-           }}
+           environment
+           |> Map.put(
+             :sun_direction,
+             Arguments.unit!(environment.sun_direction, "environment sun direction")
+           )
+           |> Map.put(:to_fixed, orientation(environment))}
         end
     end
   end
 
-  def at(%__MODULE__{} = scene, %StateVector{} = state, %SurfaceSite{} = target) do
-    with {:ok, env} <- environment_at(scene, state) do
-      geometry(
-        state.position_km,
-        env.sun_direction,
-        env.rotation_angle_rad,
-        site_constants(scene, target)
-      )
+  def orientation(%{to_fixed: matrix}), do: matrix
+
+  def orientation(%{rotation_angle_rad: angle}),
+    do: Matrix.rz(Arguments.number!(angle, "environment rotation angle", -1.0e15, 1.0e15))
+
+  def fixed(env, v), do: Matrix.rotate(orientation(env), v)
+  def inertial(env, v), do: Matrix.rotate(Matrix.transpose(orientation(env)), v)
+
+  def at(%__MODULE__{} = scene, %StateVector{} = state, %SurfaceSite{} = target),
+    do: at_site(scene, state, site_constants(scene, target), &inertial_geometry/2)
+
+  @doc "Evaluate a surface model in terrestrial coordinates using the sample orientation."
+  def at_fixed(scene, state, target, evaluate),
+    do: at_site(scene, state, site_constants(scene, target), evaluate)
+
+  defp at_site(scene, state, constants, evaluate) do
+    with {:ok, env} <- environment_at(scene, state),
+         {:ok, g} <-
+           geometry(fixed(env, state.position_km), fixed(env, env.sun_direction), constants) do
+      {:ok, evaluate.(g, env)}
     end
   end
 
-  @doc "Evaluate up to 64 ordered states at one site. The packed rows use km, unit Sun vectors and radians."
+  defp inertial_geometry(g, env) do
+    %{g | target_direction: inertial(env, g.target_direction), sun_direction: env.sun_direction}
+  end
+
   def at_many(%__MODULE__{} = scene, states, %SurfaceSite{} = target) when length(states) <= 64 do
-    constants = site_constants(scene, target)
+    site = site_constants(scene, target)
 
     Enum.reduce_while(states, {:ok, []}, fn state, {:ok, rows} ->
-      case environment_at(scene, state) do
-        {:ok, env} ->
-          {x, y, z} = state.position_km
-          {sx, sy, sz} = env.sun_direction
-
-          row =
-            <<x::float-64, y::float-64, z::float-64, sx::float-64, sy::float-64, sz::float-64,
-              env.rotation_angle_rad::float-64>>
-
-          {:cont, {:ok, [row | rows]}}
-
-        error ->
-          {:halt, error}
+      case at_site(scene, state, site, &inertial_geometry/2) do
+        {:ok, g} -> {:cont, {:ok, [g | rows]}}
+        error -> {:halt, error}
       end
     end)
     |> case do
-      {:ok, rows} ->
-        packed = rows |> Enum.reverse() |> IO.iodata_to_binary()
-
-        scenes =
-          for <<x::float-64, y::float-64, z::float-64, sx::float-64, sy::float-64, sz::float-64,
-                rotation::float-64 <- packed>> do
-            {:ok, value} = geometry({x, y, z}, {sx, sy, sz}, rotation, constants)
-            value
-          end
-
-        {:ok, scenes}
-
-      error ->
-        error
+      {:ok, rows} -> {:ok, Enum.reverse(rows)}
+      error -> error
     end
   end
 
@@ -134,10 +122,9 @@ defmodule Orbital.Astro.SphericalScene do
   defp geometry(
          position,
          sun,
-         rotation,
          {cos_lat, sin_lat, longitude, ground_radius, body_radius}
        ) do
-    lambda = longitude + rotation
+    lambda = longitude
 
     up =
       {cos_lat * :math.cos(lambda), cos_lat * :math.sin(lambda), sin_lat}

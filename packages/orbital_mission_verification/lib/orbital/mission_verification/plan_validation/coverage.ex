@@ -43,7 +43,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Coverage do
             e["environment_identity"]["coverage"]["ends_at_s"] >= List.last(times) and
             Enum.all?(
               e["environment_samples"],
-              &(vector?(&1["sun_direction"]) and is_number(&1["rotation_angle_rad"]))
+              &(vector?(&1["sun_direction"]) and orientation?(&1))
             ) and
             Enum.all?(e["assets"], fn {_, rows} ->
               Enum.map(rows, & &1["epoch_s"]) == times and
@@ -133,6 +133,10 @@ defmodule Orbital.MissionVerification.PlanValidation.Coverage do
       "study" => put_in(study, ["horizon", "ends_at_s"], e["ends_at_s"])
     })
   end
+
+  defp orientation?(%{"inertial_to_itrf" => [a, b, c]}), do: Enum.all?([a, b, c], &vector?/1)
+  defp orientation?(%{"rotation_angle_rad" => angle}), do: is_number(angle)
+  defp orientation?(_), do: false
 
   defp vector?(v), do: is_list(v) and length(v) == 3 and Enum.all?(v, &is_number/1)
 

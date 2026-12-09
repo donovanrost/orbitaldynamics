@@ -33,6 +33,8 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
 
   @behaviour Orbital.Events.EventDetector
 
+  alias Orbital.Astro.EarthOrientation.Timeline
+
   @impl Orbital.Events.EventDetector
   def id, do: "access_windows"
 
@@ -46,6 +48,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   @max_list_length 1_024
   @max_map_size 128
   @allowed_options [
+    :earth_orientation,
     :ground_station,
     :central_body,
     :boundary_refinement,
@@ -125,8 +128,22 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          :ok <- validate_trajectory(trajectory),
          :ok <- validate_inputs(station, central_body),
          {:ok, refinement} <- boundary_refinement_options(opts),
-         {:ok, samples} <- access_samples(trajectory.states, station, central_body),
-         {:ok, events} <- events_from_groups(samples, station, trajectory, refinement),
+         {:ok, timeline} <-
+           Timeline.for_states(Keyword.get(opts, :earth_orientation, :nominal), trajectory.states),
+         {:ok, samples} <-
+           access_samples(
+             trajectory.states,
+             station,
+             AccessGeometry.site(station, central_body),
+             timeline
+           ),
+         {:ok, events} <-
+           events_from_groups(
+             samples,
+             station,
+             trajectory,
+             Map.put(refinement, :timeline, timeline)
+           ),
          {:ok, annotated_events} <- annotate_events(events, trajectory) do
       {:ok, annotated_events}
     end
@@ -161,9 +178,15 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          central_body = Keyword.get(opts, :central_body, CentralBody.earth()),
          :ok <- validate_state_pair(before_state, after_state),
          :ok <- validate_inputs(station, central_body),
-         {:ok, refinement} <- boundary_refinement_options(opts) do
-      before_elevation_deg = AccessGeometry.elevation_deg(before_state, station, central_body)
-      after_elevation_deg = AccessGeometry.elevation_deg(after_state, station, central_body)
+         {:ok, refinement} <- boundary_refinement_options(opts),
+         {:ok, timeline} <-
+           Timeline.for_states(Keyword.get(opts, :earth_orientation, :nominal), [
+             before_state,
+             after_state
+           ]),
+         site = AccessGeometry.site(station, central_body),
+         {:ok, before_elevation_deg} <- AccessGeometry.elevation(before_state, site, timeline),
+         {:ok, after_elevation_deg} <- AccessGeometry.elevation(after_state, site, timeline) do
       before_margin = before_elevation_deg - station.minimum_elevation_deg
       after_margin = after_elevation_deg - station.minimum_elevation_deg
 
@@ -187,7 +210,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
             before_state,
             after_state,
             station,
-            central_body,
+            {site, timeline},
             before_elevation_deg,
             after_elevation_deg,
             before_margin,
@@ -234,7 +257,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          before_state,
          after_state,
          station,
-         central_body,
+         geometry,
          before_elevation_deg,
          after_elevation_deg,
          before_margin,
@@ -247,7 +270,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
              before_state,
              after_state,
              station,
-             central_body,
+             geometry,
              before_margin,
              after_margin,
              refinement
@@ -369,7 +392,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          before_state,
          after_state,
          station,
-         central_body,
+         geometry,
          before_margin,
          after_margin,
          refinement
@@ -388,7 +411,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
           before_state,
           after_state,
           station,
-          central_body,
+          geometry,
           0.0,
           before_margin,
           1.0,
@@ -421,7 +444,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          before_state,
          after_state,
          station,
-         central_body,
+         geometry,
          before_fraction,
          before_margin,
          after_fraction,
@@ -437,27 +460,27 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
       half_bracket_s <= refinement.root_tolerance_s ->
         fraction = (before_fraction + after_fraction) / 2.0
 
-        margin =
-          interpolated_elevation_margin(
-            before_state,
-            after_state,
-            station,
-            central_body,
-            fraction
-          )
-
-        {:ok,
-         %{
-           fraction: fraction,
-           margin_deg: margin,
-           before_fraction: before_fraction,
-           after_fraction: after_fraction,
-           before_margin_deg: before_margin,
-           after_margin_deg: after_margin,
-           iterations: iterations,
-           function_evaluations: function_evaluations + 1,
-           convergence: :time_bracket
-         }}
+        with {:ok, margin} <-
+               interpolated_elevation_margin(
+                 before_state,
+                 after_state,
+                 station,
+                 geometry,
+                 fraction
+               ) do
+          {:ok,
+           %{
+             fraction: fraction,
+             margin_deg: margin,
+             before_fraction: before_fraction,
+             after_fraction: after_fraction,
+             before_margin_deg: before_margin,
+             after_margin_deg: after_margin,
+             iterations: iterations,
+             function_evaluations: function_evaluations + 1,
+             convergence: :time_bracket
+           }}
+        end
 
       iterations >= refinement.root_max_iterations ->
         {:error,
@@ -472,61 +495,61 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
       true ->
         fraction = (before_fraction + after_fraction) / 2.0
 
-        margin =
-          interpolated_elevation_margin(
-            before_state,
-            after_state,
-            station,
-            central_body,
-            fraction
-          )
+        with {:ok, margin} <-
+               interpolated_elevation_margin(
+                 before_state,
+                 after_state,
+                 station,
+                 geometry,
+                 fraction
+               ) do
+          cond do
+            margin == 0.0 ->
+              {:ok,
+               %{
+                 fraction: fraction,
+                 margin_deg: margin,
+                 before_fraction: fraction,
+                 after_fraction: fraction,
+                 before_margin_deg: margin,
+                 after_margin_deg: margin,
+                 iterations: iterations + 1,
+                 function_evaluations: function_evaluations + 1,
+                 convergence: :exact_interpolated_root
+               }}
 
-        cond do
-          margin == 0.0 ->
-            {:ok,
-             %{
-               fraction: fraction,
-               margin_deg: margin,
-               before_fraction: fraction,
-               after_fraction: fraction,
-               before_margin_deg: margin,
-               after_margin_deg: margin,
-               iterations: iterations + 1,
-               function_evaluations: function_evaluations + 1,
-               convergence: :exact_interpolated_root
-             }}
+            same_sign?(before_margin, margin) ->
+              bisect_root(
+                before_state,
+                after_state,
+                station,
+                geometry,
+                fraction,
+                margin,
+                after_fraction,
+                after_margin,
+                duration_s,
+                refinement,
+                iterations + 1,
+                function_evaluations + 1
+              )
 
-          same_sign?(before_margin, margin) ->
-            bisect_root(
-              before_state,
-              after_state,
-              station,
-              central_body,
-              fraction,
-              margin,
-              after_fraction,
-              after_margin,
-              duration_s,
-              refinement,
-              iterations + 1,
-              function_evaluations + 1
-            )
-
-          true ->
-            bisect_root(
-              before_state,
-              after_state,
-              station,
-              central_body,
-              before_fraction,
-              before_margin,
-              fraction,
-              margin,
-              duration_s,
-              refinement,
-              iterations + 1,
-              function_evaluations + 1
-            )
+            true ->
+              bisect_root(
+                before_state,
+                after_state,
+                station,
+                geometry,
+                before_fraction,
+                before_margin,
+                fraction,
+                margin,
+                duration_s,
+                refinement,
+                iterations + 1,
+                function_evaluations + 1
+              )
+          end
         end
     end
   end
@@ -535,13 +558,14 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          before_state,
          after_state,
          station,
-         central_body,
+         geometry,
          fraction
        ) do
-    before_state
-    |> cubic_hermite_state(after_state, fraction)
-    |> AccessGeometry.elevation_deg(station, central_body)
-    |> Kernel.-(station.minimum_elevation_deg)
+    {site, timeline} = geometry
+    state = cubic_hermite_state(before_state, after_state, fraction)
+
+    with {:ok, elevation} <- AccessGeometry.elevation(state, site, timeline),
+         do: {:ok, elevation - station.minimum_elevation_deg}
   end
 
   defp cubic_hermite_state(before_state, after_state, fraction) do
@@ -604,24 +628,24 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
 
   defp validate_inputs(_station, _central_body), do: {:error, {:invalid_option, :ground_station}}
 
-  defp access_samples(states, station, central_body) do
+  defp access_samples(states, station, site, timeline) do
     states
     |> Enum.with_index()
     |> Enum.reduce_while({:ok, []}, fn {state, index}, {:ok, acc} ->
-      elevation_deg = AccessGeometry.elevation_deg(state, station, central_body)
+      case AccessGeometry.elevation(state, site, timeline) do
+        {:ok, elevation_deg} ->
+          sample = %{
+            index: index,
+            state: state,
+            visible: elevation_deg >= station.minimum_elevation_deg,
+            elevation_deg: elevation_deg,
+            elevation_margin_deg: elevation_deg - station.minimum_elevation_deg
+          }
 
-      if Arguments.finite_number?(elevation_deg) do
-        sample = %{
-          index: index,
-          state: state,
-          visible: elevation_deg >= station.minimum_elevation_deg,
-          elevation_deg: elevation_deg,
-          elevation_margin_deg: elevation_deg - station.minimum_elevation_deg
-        }
+          {:cont, {:ok, [sample | acc]}}
 
-        {:cont, {:ok, [sample | acc]}}
-      else
-        {:halt, {:error, {:invalid_geometry_result, :elevation_deg}}}
+        {:error, _} = error ->
+          {:halt, error}
       end
     end)
     |> case do
@@ -784,6 +808,14 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
       end
     end)
   end
+
+  defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok
+
+  defp preflight_option_value(:earth_orientation, source) when source in [:nominal, :synthetic],
+    do: :ok
+
+  defp preflight_option_value(:earth_orientation, _),
+    do: {:error, {:invalid_option, :earth_orientation}}
 
   defp preflight_option_value(:ground_station, %SurfaceSite{} = station),
     do:
@@ -1027,7 +1059,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          starts_at: starts_at,
          ends_at: ends_at,
          metadata:
-           AccessGeometry.assumptions()
+           AccessGeometry.assumptions(refinement.timeline)
            |> Map.merge(%{
              scenario_id: trajectory.scenario_id,
              ground_station_id: station.id,
@@ -1081,6 +1113,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   defp refined_boundary(before_sample, after_sample, station, edge, refinement) do
     opts = [
       central_body: refinement.central_body,
+      earth_orientation: refinement.timeline,
       boundary_refinement: :bracketed_bisection,
       root_tolerance_s: refinement.root_tolerance_s,
       root_max_iterations: refinement.root_max_iterations

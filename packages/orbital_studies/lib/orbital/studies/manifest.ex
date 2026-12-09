@@ -102,7 +102,7 @@ defmodule Orbital.Studies.Manifest do
   def from_file(path) when is_binary(path) do
     with {:ok, content} <- File.read(path),
          {:ok, source} <- decode_json(content),
-         {:ok, manifest} <- from_map(source) do
+         {:ok, manifest} <- build(source, Path.dirname(Path.expand(path))) do
       manifest_metadata = %{
         path: path,
         sha256: Encoding.sha256_hex(content)
@@ -130,8 +130,13 @@ defmodule Orbital.Studies.Manifest do
   @doc """
   Builds a runnable study manifest from a decoded JSON map.
   """
-  def from_map(%{} = source) do
+  def from_map(%{} = source), do: build(source, File.cwd!())
+  def from_map(_source), do: {:error, {:invalid_manifest, :expected_object}}
+
+  defp build(%{} = source, base) do
     with :ok <- validate_schema_version(source),
+         {:ok, eop_opts} <-
+           Orbital.Studies.Manifest.EarthOrientationInput.parse(source["earth_orientation"], base),
          {:ok, central_body} <- central_body(source),
          {:ok, scenarios} <- scenarios(source, central_body),
          {:ok, mission_plan_metadata} <- mission_plan_metadata(scenarios),
@@ -177,7 +182,7 @@ defmodule Orbital.Studies.Manifest do
           targets: targets,
           ground_track_crossings: ground_track_crossings,
           sun_direction: sun_direction
-        ] ++ run_options
+        ] ++ eop_opts ++ run_options
 
       {:ok,
        %__MODULE__{
@@ -192,8 +197,6 @@ defmodule Orbital.Studies.Manifest do
   rescue
     error in ArgumentError -> {:error, {:invalid_manifest, Exception.message(error)}}
   end
-
-  def from_map(_source), do: {:error, {:invalid_manifest, :expected_object}}
 
   @doc false
   # Inputs for the central schema exporter in orbital_dynamics, which exports the manifest JSON Schema.
@@ -798,6 +801,7 @@ defmodule Orbital.Studies.Manifest do
     with {:ok, count} <- required_positive_integer(spec, "count"),
          {:ok, duration_s} <- required_number(spec, "duration_s"),
          {:ok, output_step_s} <- required_number(spec, "output_step_s"),
+         {:ok, phase} <- optional_number(spec, "initial_phase_rad"),
          {:ok, radius_km} <- optional_number(spec, "radius_km"),
          {:ok, dry_mass_kg} <- optional_number(spec, "dry_mass_kg"),
          {:ok, propellant_mass_kg} <- optional_number(spec, "propellant_mass_kg"),
@@ -811,6 +815,7 @@ defmodule Orbital.Studies.Manifest do
          count: count,
          duration_s: duration_s,
          output_step_s: output_step_s,
+         initial_phase_rad: phase,
          radius_km: radius_km,
          dry_mass_kg: dry_mass_kg,
          propellant_mass_kg: propellant_mass_kg,

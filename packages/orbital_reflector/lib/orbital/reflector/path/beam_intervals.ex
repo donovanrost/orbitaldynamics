@@ -74,12 +74,14 @@ defmodule Orbital.Reflector.Path.BeamIntervals do
     end
   end
 
-  defp region_cap(region, rotation, radius) do
+  defp region_cap(region, env, radius) do
     lat = SphericalScene.radians(region.lat)
-    lon = SphericalScene.radians(region.lon) + rotation
+    lon = SphericalScene.radians(region.lon)
 
-    {{:math.cos(lat) * :math.cos(lon), :math.cos(lat) * :math.sin(lon), :math.sin(lat)},
-     region.radius / radius}
+    {SphericalScene.inertial(
+       env,
+       {:math.cos(lat) * :math.cos(lon), :math.cos(lat) * :math.sin(lon), :math.sin(lat)}
+     ), region.radius / radius}
   end
 
   # Triangle inequality on the unit sphere: subtract spacecraft direction
@@ -128,10 +130,8 @@ defmodule Orbital.Reflector.Path.BeamIntervals do
          y = List.to_tuple(last.sun_direction),
          dot = Vector3.dot(x, y),
          true <- dot > 0 do
-      # The provider linearly interpolates unwrapped Earth rotation in this
-      # same bracket. The full endpoint difference bounds every cap's drift.
       {x, SphericalScene.degrees(:math.atan2(Vector3.norm(Vector3.cross(x, y)), dot)) + 1.0e-8,
-       first.rotation_angle_rad, abs(last.rotation_angle_rad - first.rotation_angle_rad)}
+       first, CachedEnvironment.angular_speed_bound() * (b - a)}
     else
       _ -> nil
     end

@@ -85,7 +85,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
                         :cylindrical_central_body_shadow
                       )
 
-  @access_geometry AccessGeometry.assumptions()
+  @access_geometry AccessGeometry.assumptions(:synthetic)
 
   @central_body CentralBody.earth()
 

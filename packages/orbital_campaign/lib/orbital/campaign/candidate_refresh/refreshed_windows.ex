@@ -105,6 +105,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RefreshedWindows do
                 event.metadata,
                 [
                   :geometry_model,
+                  :earth_orientation,
                   :interpolation,
                   :refraction,
                   :terrain_mask
@@ -142,6 +143,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RefreshedWindows do
                 event.metadata,
                 [
                   :geometry_model,
+                  :earth_orientation,
                   :interpolation,
                   :refraction,
                   :terrain_mask

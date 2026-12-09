@@ -1,78 +1,64 @@
 defmodule Orbital.Astro.AccessGeometry do
-  @moduledoc """
-  Simplified surface-site (ground station or target) access geometry.
-
-  The initial model assumes a spherical Earth and a constant Earth rotation
-  angle from J2000 seconds. It is intentionally explicit so later frame/time
-  systems can replace it without hiding assumptions.
-  """
-
+  @moduledoc "Spherical surface-site elevation in terrestrial coordinates."
+  alias Orbital.Astro.EarthOrientation
+  alias EarthOrientation.{Timeline, Matrix}
   alias Orbital.Foundation.{CentralBody, SurfaceSite, StateVector, Vector3}
 
-  @earth_rotation_rate_rad_s 7.2921150e-5
-
-  @doc """
-  Returns the assumptions used by this geometry model.
-  """
-  def assumptions do
-    %{
-      geometry_model: :simplified_spherical_earth_rotation,
-      earth_rotation_rate_rad_s: @earth_rotation_rate_rad_s,
-      interpolation: :sample_based,
-      refraction: :none,
-      terrain_mask: :none
-    }
-  end
-
-  @doc """
-  Computes sample elevation in degrees above the site local horizon.
-  """
-  def elevation_deg(
-        %StateVector{} = state,
-        %SurfaceSite{} = site,
-        %CentralBody{} = central_body
-      ) do
-    site_position = surface_point_inertial_km(site, central_body, state.epoch.seconds_since_j2000)
-    line_of_sight = Vector3.subtract(state.position_km, site_position)
-    up = surface_point_up_inertial(site, state.epoch.seconds_since_j2000)
-
-    line_of_sight_norm = Vector3.norm(line_of_sight)
-
-    if line_of_sight_norm <= 0.0 do
-      90.0
-    else
-      sin_elevation =
-        line_of_sight
-        |> Vector3.dot(up)
-        |> Kernel./(line_of_sight_norm)
-        |> clamp(-1.0, 1.0)
-
-      radians_to_degrees(:math.asin(sin_elevation))
-    end
-  end
-
-  @doc """
-  Returns true when the state is above the site minimum elevation.
-  """
-  def visible?(%StateVector{} = state, %SurfaceSite{} = site, %CentralBody{} = central_body) do
-    elevation_deg(state, site, central_body) >= site.minimum_elevation_deg
-  end
-
-  defp surface_point_inertial_km(point, central_body, seconds_since_j2000) do
-    radius_km = central_body.equatorial_radius_km + point.altitude_km
-    {x, y, z} = geodetic_unit_vector(point)
-
-    rotate_z(
-      {x * radius_km, y * radius_km, z * radius_km},
-      earth_rotation_angle(seconds_since_j2000)
+  def assumptions(source \\ :nominal) do
+    Map.merge(
+      %{interpolation: :sample_based, refraction: :none, terrain_mask: :none},
+      orientation_assumptions(source)
     )
   end
 
-  defp surface_point_up_inertial(point, seconds_since_j2000) do
-    point
-    |> geodetic_unit_vector()
-    |> rotate_z(earth_rotation_angle(seconds_since_j2000))
+  defp orientation_assumptions(:synthetic),
+    do: %{
+      geometry_model: :simplified_spherical_earth_rotation,
+      earth_rotation_rate_rad_s: 7.2921150e-5
+    }
+
+  defp orientation_assumptions(%Timeline{source: source}), do: orientation_assumptions(source)
+
+  defp orientation_assumptions(source),
+    do: %{
+      geometry_model: :spherical_earth_iau_2006_2000a_cio,
+      earth_orientation: Timeline.describe(source)
+    }
+
+  def site(%SurfaceSite{} = site, %CentralBody{} = body) do
+    up = geodetic_unit_vector(site)
+    {up, Vector3.scale(up, body.equatorial_radius_km + site.altitude_km)}
   end
+
+  def elevation_deg(%StateVector{} = state, %SurfaceSite{} = site, %CentralBody{} = body) do
+    {:ok, elevation} = elevation(state, site(site, body), Timeline.nominal())
+    elevation
+  end
+
+  def elevation(%StateVector{} = state, constants, :synthetic) do
+    fixed =
+      Matrix.rotate(Matrix.rz(7.2921150e-5 * state.epoch.seconds_since_j2000), state.position_km)
+
+    {:ok, fixed_elevation(fixed, constants)}
+  end
+
+  def elevation(%StateVector{} = state, constants, %Timeline{} = timeline) do
+    with {:ok, r} <- Timeline.rotation_at(timeline, state.epoch, state.frame) do
+      {:ok, fixed_elevation(EarthOrientation.position(r, state.position_km, :forward), constants)}
+    end
+  end
+
+  defp fixed_elevation(fixed, {up, ground}) do
+    ray = Vector3.subtract(fixed, ground)
+    distance = Vector3.norm(ray)
+
+    if distance == 0,
+      do: 90.0,
+      else: radians_to_degrees(:math.asin(clamp(Vector3.dot(ray, up) / distance, -1.0, 1.0)))
+  end
+
+  def visible?(state, site, body),
+    do: elevation_deg(state, site, body) >= site.minimum_elevation_deg
 
   defp geodetic_unit_vector(station) do
     latitude_rad = degrees_to_radians(station.latitude_deg)
@@ -83,21 +69,6 @@ defmodule Orbital.Astro.AccessGeometry do
       cos_latitude * :math.cos(longitude_rad),
       cos_latitude * :math.sin(longitude_rad),
       :math.sin(latitude_rad)
-    }
-  end
-
-  defp earth_rotation_angle(seconds_since_j2000) do
-    @earth_rotation_rate_rad_s * seconds_since_j2000
-  end
-
-  defp rotate_z({x, y, z}, angle_rad) do
-    cos_angle = :math.cos(angle_rad)
-    sin_angle = :math.sin(angle_rad)
-
-    {
-      cos_angle * x - sin_angle * y,
-      sin_angle * x + cos_angle * y,
-      z
     }
   end
 

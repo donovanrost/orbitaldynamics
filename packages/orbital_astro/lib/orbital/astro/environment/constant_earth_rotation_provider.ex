@@ -23,7 +23,7 @@ defmodule Orbital.Astro.Environment.ConstantEarthRotationProvider do
 
   @impl Orbital.Astro.Environment.Provider
   def capabilities do
-    assumptions = AccessGeometry.assumptions()
+    assumptions = AccessGeometry.assumptions(:synthetic)
 
     %{
       "id" => "environment.provider.earth_rotation.constant_rate",
@@ -64,7 +64,7 @@ defmodule Orbital.Astro.Environment.ConstantEarthRotationProvider do
   @spec rotation_angle_rad(number(), number(), number(), number()) :: number()
   def rotation_angle_rad(
         seconds_since_j2000,
-        rate_rad_s \\ AccessGeometry.assumptions().earth_rotation_rate_rad_s,
+        rate_rad_s \\ AccessGeometry.assumptions(:synthetic).earth_rotation_rate_rad_s,
         reference_seconds \\ 0.0,
         reference_angle_rad \\ 0.0
       ) do

@@ -1,13 +1,13 @@
 {
   "schema_contract": "campaign_environment_table.v1",
-  "table_id": "campaign_environment:jpl_de441_iers_finals2000a:2026-01-01_2026-01-04:v2",
+  "table_id": "campaign_environment:jpl_de441_iers_finals2000a:2026-01-01_2026-01-04:v3",
   "provider_id": "environment.provider.campaign.jpl_de441_iers_finals2000a",
-  "provider_revision": "campaign_environment_provider.v2",
-  "dataset_revision": "jpl_de441__iers_finals2000a_2026-08-13.v2",
+  "provider_revision": "campaign_environment_provider.v3",
+  "dataset_revision": "jpl_de441__iers_finals2000a_2026-08-13.v3",
   "body": "earth",
   "source_inertial_frame": "icrf",
   "provider_inertial_frame": "eci_j2000",
-  "earth_fixed_frame": "earth_fixed_era_from_eci_j2000_approximation",
+  "earth_fixed_frame": "itrf",
   "time_scale": "utc",
   "epoch_origin": "2000-01-01T12:00:00Z",
   "sample_interval_s": 86400.0,
@@ -20,8 +20,8 @@
     "seconds_since_j2000": "(mjd_utc - 51544.5) * 86400; no time-scale conversion",
     "sun_direction": "linearly interpolate the geocentric geometric ICRF Sun position components within one adjacent daily bracket, then normalize the vector",
     "frame_mapping": "the JPL ICRF vector axes are treated separately as an approximation to the repository eci_j2000 axes; Horizons documents alignment at approximately 0.02 arcsecond but not identity",
-    "earth_rotation_angle": "ERA = 2*pi*(0.7790572732640 + 1.00273781191135448*(JD_UT1 - 2451545.0)); JD_UT1 = mjd_utc + 2400000.5 + ut1_utc_s/86400; retain whole turns from the first sample for linear interpolation; apply ERA directly to repository eci_j2000 only as the declared earth_fixed_era_from_eci_j2000_approximation",
-    "earth_orientation": "linearly interpolate IERS Bulletin B polar-motion x/y and UT1-UTC values within one adjacent daily bracket; no CIRS or precession-nutation transform is applied, polar motion is not applied, and the output does not claim TIRS"
+    "earth_rotation_angle": "ERA at the requested UT1 epoch, measured in radians.",
+    "earth_orientation": "IAU 2006/2000A CIO transformation with EME2000 frame bias, Bulletin B UT1-UTC, polar motion, and celestial pole offsets."
   },
   "sources": [
     {
@@ -115,12 +115,11 @@
   ],
   "known_limits": [
     "finite four-day campaign table only",
-    "daily source cadence with linear interpolation only inside an adjacent sample bracket",
+    "Daily Sun vectors use linear interpolation; Earth orientation uses daily Bulletin B records.",
     "JPL ICRF axes are treated separately as an approximation to repository ECI J2000 with the documented approximately 0.02 arcsecond alignment limit",
     "geometric Sun direction only; no light-time, aberration, solar range, or penumbra model",
-    "Earth rotation applies IERS ERA directly to repository ECI J2000 only as earth_fixed_era_from_eci_j2000_approximation",
-    "no CIRS or precession-nutation transform is applied and the Earth-fixed output does not claim TIRS",
-    "IERS polar motion is archived and interpolated but not applied by current spherical ground-track geometry",
+    "Excess length of day is derived from UT1 minus TAI.",
+    "Subdaily Earth orientation and pole rates are omitted.",
     "source binding is not the Domain 18 external numerical acceptance case"
   ]
 }

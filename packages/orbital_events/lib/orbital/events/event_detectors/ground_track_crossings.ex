@@ -30,6 +30,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
   @behaviour Orbital.Events.EventDetector
 
+  alias Orbital.Astro.EarthOrientation
+  alias EarthOrientation.Timeline
   @impl Orbital.Events.EventDetector
   def id, do: "ground_track_crossings"
   @earth_rotation_rate_rad_s 7.2921150e-5
@@ -79,11 +81,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   @campaign_ground_track_known_limits [
     :sample_cadence_limited,
     :geocentric_spherical_coordinates,
-    :earth_rotation_from_era_and_tabular_ut1_utc,
-    :direct_era_rotation_from_eci_j2000_approximation,
-    :no_cirs_or_precession_nutation_transform,
-    :no_polar_motion_application,
-    :no_tirs_claim,
+    :no_subdaily_eop_corrections,
     :refinement_not_root_solved
   ]
   @allowed_options [
@@ -94,6 +92,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     :rotation_rate_rad_s,
     :rotation_epoch_s,
     :rotation_angle_offset_rad,
+    :earth_orientation,
     :earth_rotation_provider,
     :campaign_environment
   ]
@@ -137,12 +136,14 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
       boundary_refinement: :ground_track_linear_margin_interpolation,
       supported_frames: [:inertial, :body_fixed],
       coordinate_models: [
+        :geocentric_spherical_itrf,
         :geocentric_spherical_inertial,
         :geocentric_spherical_body_fixed_constant_rotation,
         :geocentric_spherical_body_fixed_configured_constant_rotation,
         :geocentric_spherical_body_fixed_provider_rotation
       ],
       supported_body_fixed_rotation_options: [
+        :earth_orientation,
         :rotation_rate_rad_s,
         :rotation_epoch_s,
         :rotation_angle_offset_rad,
@@ -151,10 +152,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
       known_limits: [
         :sample_cadence_limited,
         :geocentric_spherical_coordinates,
-        :constant_earth_rotation_body_fixed,
-        :configured_constant_rotation_only,
-        :refinement_not_root_solved,
-        :no_earth_orientation_parameters
+        :refinement_not_root_solved
       ]
     }
   end
@@ -184,8 +182,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
        fn state ->
          with {:ok, lat, lon, m} <-
                 geocentric_lat_lon(
-                  state.position_km,
-                  state.epoch.seconds_since_j2000,
+                  state,
                   frame,
                   rotation
                 ) do
@@ -335,6 +332,26 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   defp rotation_model(:inertial, _opts), do: {:ok, nil}
 
   defp rotation_model(:body_fixed, opts) do
+    scalar? =
+      Enum.any?(
+        [
+          :earth_rotation_provider,
+          :rotation_epoch_s,
+          :rotation_rate_rad_s,
+          :rotation_angle_offset_rad
+        ],
+        &Keyword.has_key?(opts, &1)
+      )
+
+    case {Keyword.fetch(opts, :earth_orientation), scalar?} do
+      {{:ok, %Timeline{} = timeline}, false} -> {:ok, timeline}
+      {:error, false} -> {:ok, Timeline.nominal()}
+      {:error, true} -> scalar_rotation_model(opts)
+      _ -> {:error, {:invalid_option, :earth_orientation}}
+    end
+  end
+
+  defp scalar_rotation_model(opts) do
     case Keyword.fetch(opts, :earth_rotation_provider) do
       {:ok, provider} ->
         provider_rotation_model(provider)
@@ -380,11 +397,13 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
   defp configured_provider_rotation_model(SourceBoundProvider, provider_opts) do
     with {:ok, configuration} <-
-           safe_campaign_trusted_configuration(provider_opts) do
+           safe_campaign_trusted_configuration(provider_opts),
+         {:ok, timeline} <- SourceBoundProvider.timeline(configuration.dataset) do
       {:ok,
        %{
          mode: :provider,
          provider: SourceBoundProvider,
+         timeline: timeline,
          provider_opts: configuration.provider_opts,
          provider_capability: configuration.capability,
          provider_provenance: configuration.provenance,
@@ -734,6 +753,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     end)
   end
 
+  defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok
+
   defp preflight_option_value(:earth_rotation_provider, provider),
     do: preflight_provider_spec(provider, :earth_rotation_provider)
 
@@ -1069,8 +1090,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   defp ground_track_sample(state, index, crossing, target_deg, frame, rotation) do
     with {:ok, latitude_deg, longitude_deg, rotation_metadata} <-
            geocentric_lat_lon(
-             state.position_km,
-             state.epoch.seconds_since_j2000,
+             state,
              frame,
              rotation
            ) do
@@ -1093,9 +1113,9 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     end
   end
 
-  defp geocentric_lat_lon(position_km, seconds_since_j2000, frame, rotation) do
+  defp geocentric_lat_lon(state, frame, rotation) do
     with {:ok, {x, y, z}, rotation_metadata} <-
-           position_for_frame(position_km, seconds_since_j2000, frame, rotation) do
+           position_for_frame(state, frame, rotation) do
       radius = :math.sqrt(x * x + y * y + z * z)
 
       if radius > 0.0 do
@@ -1108,12 +1128,30 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     end
   end
 
-  defp position_for_frame(position_km, _seconds_since_j2000, :inertial, _rotation),
-    do: {:ok, position_km, %{}}
+  defp position_for_frame(state, :inertial, _), do: {:ok, state.position_km, %{}}
+
+  defp position_for_frame(state, :body_fixed, %Timeline{} = timeline) do
+    with {:ok, r} <- Timeline.rotation_at(timeline, state.epoch, state.frame) do
+      {:ok, EarthOrientation.position(r, state.position_km, :forward), %{}}
+    end
+  end
 
   defp position_for_frame(
-         position_km,
-         seconds_since_j2000,
+         %{epoch: %Epoch{scale: :utc} = epoch} = state,
+         :body_fixed,
+         %{trusted_campaign?: true, timeline: timeline} = rotation
+       ) do
+    with {:ok, _, meta} <- provider_rotation_angle(rotation, epoch.seconds_since_j2000),
+         {:ok, r} <- Timeline.rotation_at(timeline, epoch, state.frame) do
+      {:ok, EarthOrientation.position(r, state.position_km, :forward), meta}
+    end
+  end
+
+  defp position_for_frame(_, :body_fixed, %{trusted_campaign?: true}),
+    do: {:error, :campaign_environment_requires_utc}
+
+  defp position_for_frame(
+         %{position_km: position_km, epoch: %{seconds_since_j2000: seconds_since_j2000}},
          :body_fixed,
          %{mode: :constant_rate} = rotation
        ) do
@@ -1128,8 +1166,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   end
 
   defp position_for_frame(
-         position_km,
-         seconds_since_j2000,
+         %{position_km: position_km, epoch: %{seconds_since_j2000: seconds_since_j2000}},
          :body_fixed,
          %{mode: :provider} = rotation
        ) do
@@ -1238,6 +1275,10 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
   defp coordinate_model(:inertial, _rotation), do: :geocentric_spherical_inertial
 
+  defp coordinate_model(:body_fixed, %Timeline{}), do: :geocentric_spherical_itrf
+
+  defp coordinate_model(:body_fixed, %{trusted_campaign?: true}), do: :geocentric_spherical_itrf
+
   defp coordinate_model(:body_fixed, %{mode: :provider}),
     do: :geocentric_spherical_body_fixed_provider_rotation
 
@@ -1248,6 +1289,9 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     do: :geocentric_spherical_body_fixed_constant_rotation
 
   defp rotation_assumptions(:inertial, _rotation, _before, _after_sample), do: %{}
+
+  defp rotation_assumptions(:body_fixed, %Timeline{source: source}, _, _),
+    do: %{earth_orientation: Timeline.describe(source), earth_rotation_model: :iau_2006_2000a_cio}
 
   defp rotation_assumptions(
          :body_fixed,
@@ -1555,6 +1599,18 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
   defp ground_track_known_limits(%{trusted_campaign?: true}),
     do: @campaign_ground_track_known_limits
+
+  defp ground_track_known_limits(%Timeline{}),
+    do: [:spherical_ground_geometry, :no_subdaily_eop_corrections]
+
+  defp ground_track_known_limits(%{mode: :constant_rate}),
+    do:
+      capabilities().known_limits ++
+        [
+          :constant_earth_rotation_body_fixed,
+          :configured_constant_rotation_only,
+          :no_earth_orientation_parameters
+        ]
 
   defp ground_track_known_limits(_rotation), do: nil
 

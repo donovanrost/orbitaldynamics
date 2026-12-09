@@ -50,14 +50,14 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
     Enum.reduce_while(states, {:ok, []}, fn state, {:ok, acc} ->
       case SphericalScene.environment_at(session.scene, state) do
         {:ok, env} ->
-          {x, y, z} = state.position_km
-          {sx, sy, sz} = env.sun_direction
+          {x, y, z} = SphericalScene.fixed(env, state.position_km)
+          {sx, sy, sz} = SphericalScene.fixed(env, env.sun_direction)
 
           row =
             <<x::float-64, y::float-64, z::float-64, sx::float-64, sy::float-64, sz::float-64,
-              env.rotation_angle_rad::float-64>>
+              0.0::float-64>>
 
-          {:cont, {:ok, [row | acc]}}
+          {:cont, {:ok, [{row, env} | acc]}}
 
         error ->
           {:halt, error}
@@ -65,6 +65,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
     end)
     |> case do
       {:ok, rows} ->
+        {packed, environments} = rows |> Enum.reverse() |> Enum.unzip()
         phi = SphericalScene.radians(session.target.latitude_deg)
         radius = session.scene.body.equatorial_radius_km
 
@@ -88,7 +89,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
 
         result =
           Orbital.Reflector.Models.Illumination.Batch.run(
-            rows |> Enum.reverse() |> IO.iodata_to_binary(),
+            IO.iodata_to_binary(packed),
             site
           )
 
@@ -122,7 +123,13 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
              }}
           end
 
-        {:ok, Map.new(Enum.zip(states, decoded))}
+        transformed =
+          Enum.zip_with(decoded, environments, fn {scene, normal, metrics, margins}, env ->
+            {%{scene | target_direction: SphericalScene.inertial(env, scene.target_direction)},
+             normal && SphericalScene.inertial(env, normal), metrics, margins}
+          end)
+
+        {:ok, Map.new(Enum.zip(states, transformed))}
 
       error ->
         error

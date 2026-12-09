@@ -6,7 +6,7 @@ defmodule Orbital.Astro.FrameTransform do
   `{:iers, parameters, cip_table}` for table interpolation. Use `:frame_bias`
   for the fixed GCRF/EME2000 pair.
 
-  The original provider policy selects an educational transform between the existing Earth J2000
+  The explicit scalar provider policy selects a synthetic transform between the existing Earth J2000
   inertial label and the provider-defined Earth-fixed label. Callers must build
   and pass one immutable provider policy; there is no default or globally
   configured Earth-rotation provider.
@@ -820,6 +820,7 @@ defmodule Orbital.Astro.FrameTransform do
 
     %{
       model: provider_capabilities().model,
+      orientation_kind: :synthetic_scalar_rotation,
       validation_level: provider_capabilities().validation_level,
       direction: direction,
       central_body: central_body.name,

@@ -1577,6 +1577,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
 
   defp detect_access(trajectory, body, station) do
     AccessWindows.detect(trajectory,
+      earth_orientation: :synthetic,
       ground_station: station,
       central_body: body,
       boundary_refinement: :bracketed_bisection,

@@ -114,10 +114,39 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   defp numerical_row(state, previous, session) do
-    with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target),
-         {:ok, rate} <- Support.rate(scene, state, previous, session, &normal/1) do
-      {:ok, row(scene, normal(scene), rate, session)}
+    with {:ok, {scene, n, optics, _}} <- scalar_state(state, session),
+         {:ok, prior_normal} <- prior_normal(previous, session) do
+      rate =
+        if previous && n,
+          do:
+            SphericalScene.tracking_rate(
+              prior_normal,
+              n,
+              state.epoch.seconds_since_j2000,
+              previous.epoch.seconds_since_j2000
+            )
+
+      {:ok, finish_row(scene, n, rate, session, optics)}
     end
+  end
+
+  defp prior_normal(nil, _), do: {:ok, nil}
+
+  defp prior_normal(state, session) do
+    SphericalScene.at_fixed(session.scene, state, session.target, fn scene, env ->
+      if n = normal(scene), do: SphericalScene.inertial(env, n)
+    end)
+  end
+
+  defp scalar_state(state, session) do
+    SphericalScene.at_fixed(session.scene, state, session.target, fn scene, env ->
+      n = normal(scene)
+      optics = optics(scene, n, session)
+      direction = SphericalScene.inertial(env, scene.target_direction)
+
+      {%{scene | target_direction: direction, sun_direction: env.sun_direction},
+       n && SphericalScene.inertial(env, n), optics, nil}
+    end)
   end
 
   @impl true
@@ -148,11 +177,8 @@ defmodule Orbital.Reflector.Models.Illumination do
              )
            end
 
-         if optics do
-           finish_row(scene, n, rate, session, optics) |> Map.put("native_margins", margins)
-         else
-           row(scene, n, rate, session)
-         end
+         row = finish_row(scene, n, rate, session, optics)
+         if margins, do: Map.put(row, "native_margins", margins), else: row
        end)}
     end
   end
@@ -161,16 +187,16 @@ defmodule Orbital.Reflector.Models.Illumination do
     if __MODULE__.Native.available() do
       __MODULE__.Native.states(states, session)
     else
-      with {:ok, scenes} <- SphericalScene.at_many(session.scene, states, session.target) do
-        {:ok,
-         Map.new(Enum.zip(states, scenes), fn {state, scene} ->
-           {state, {scene, normal(scene), nil, nil}}
-         end)}
-      end
+      Enum.reduce_while(states, {:ok, %{}}, fn state, {:ok, acc} ->
+        case scalar_state(state, session) do
+          {:ok, sample} -> {:cont, {:ok, Map.put(acc, state, sample)}}
+          error -> {:halt, error}
+        end
+      end)
     end
   end
 
-  defp row(scene, n, rate, session) do
+  defp optics(scene, n, session) do
     cosine = if n, do: max(0, Vector3.dot(n, scene.sun_direction)), else: 0.0
     incidence = SphericalScene.degrees(:math.acos(SphericalScene.clamp(cosine)))
     ground_cosine = max(0.0, :math.sin(SphericalScene.radians(scene.elevation_deg)))
@@ -188,13 +214,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     power_w = if scene.spacecraft_sunlit?, do: power_w, else: 0.0
     irradiance = power_w * ground_cosine / beam_area_m2
 
-    finish_row(
-      scene,
-      n,
-      rate,
-      session,
-      {incidence, ground_cosine, diameter_m, power_w, irradiance}
-    )
+    {incidence, ground_cosine, diameter_m, power_w, irradiance}
   end
 
   defp finish_row(
@@ -430,9 +450,7 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   @impl true
   def pointing(state, session, configuration) do
-    with {:ok, scene} <- SphericalScene.at(session.scene, state, session.target) do
-      direction = normal(scene)
-
+    with {:ok, direction} <- prior_normal(state, session) do
       if direction == nil,
         do: {:unknown, :pointing_direction_undefined},
         else:

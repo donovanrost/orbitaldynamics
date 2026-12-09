@@ -1,5 +1,6 @@
 defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
   @moduledoc false
+  alias Orbital.Astro.SphericalScene
   alias Orbital.Foundation.{Epoch, Vector3}
   alias Orbital.MissionReference.ReferenceResolution.SiteIndex
   alias Orbital.Reflector.Models.Illumination
@@ -57,18 +58,15 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
 
     block =
       pack(
-        Tuple.to_list(a.position_km) ++
-          Tuple.to_list(a.velocity_km_s) ++
-          Tuple.to_list(b.position_km) ++
-          Tuple.to_list(sun) ++
-          [env.rotation_angle_rad, h, omega, rate, accel, radius, l, history]
+        Tuple.to_list(SphericalScene.fixed(env, a.position_km)) ++
+          Tuple.to_list(SphericalScene.fixed(env, a.velocity_km_s)) ++
+          Tuple.to_list(SphericalScene.fixed(env, b.position_km)) ++
+          Tuple.to_list(SphericalScene.fixed(env, sun)) ++
+          [0.0, h, omega, rate, accel, radius, l, history]
       )
 
     center = Vector3.add(a.position_km, Vector3.scale(a.velocity_km_s, h / 2))
-    {x, y, z} = center
-    sn = :math.sin(env.rotation_angle_rad)
-    cs = :math.cos(env.rotation_angle_rad)
-    fixed = {cs * x + sn * y, -sn * x + cs * y, z}
+    fixed = SphericalScene.fixed(env, center)
 
     reach =
       max(

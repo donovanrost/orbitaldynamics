@@ -56,14 +56,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     acceleration = body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(body.j2))
     samples = scene.environment_config.samples
 
-    rotation_rate =
-      samples
-      |> Enum.chunk_every(2, 1, :discard)
-      |> Enum.map(fn [a, b] ->
-        abs(b.earth_rotation_angle_rad - a.earth_rotation_angle_rad) /
-          (b.seconds_since_j2000 - a.seconds_since_j2000)
-      end)
-      |> Enum.max()
+    rotation_rate = CachedEnvironment.angular_speed_bound()
 
     if coarse_s && not (is_integer(coarse_s) and coarse_s in 15..30),
       do: raise(ArgumentError, "coarse illumination block must be in 15..30 seconds")
@@ -629,10 +622,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       # A rotation through theta moves a vector by at most |vector|*|theta|.
       # The campaign rotation angle is piecewise linear between dataset knots.
       reach = d + r * omega * (stop - start) + 1.0e-6
-      c = :math.cos(env.rotation_angle_rad)
-      s = :math.sin(env.rotation_angle_rad)
-      {x, y, z} = center
-      {start, stop, {c * x + s * y, -s * x + c * y, z}, reach}
+      {start, stop, SphericalScene.fixed(env, center), reach}
     else
       _ -> {start, stop, :unknown, 0}
     end

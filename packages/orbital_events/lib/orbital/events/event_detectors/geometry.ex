@@ -61,13 +61,11 @@ defmodule Orbital.Events.EventDetectors.Geometry do
     Function.new!(
       id,
       fn state ->
-        with {:ok, _env} <- SphericalScene.environment_at(scene, state) do
+        with {:ok, env} <- SphericalScene.environment_at(scene, state) do
           r = V.norm(state.position_km)
-          {_, _, z} = state.position_km
-          {_, _, vz} = state.velocity_km_s
-          rate = vz / r - z * V.dot(state.position_km, state.velocity_km_s) / (r * r * r)
+          {_, _, z} = SphericalScene.fixed(env, state.position_km)
 
-          {:ok, z / r - sine, rate,
+          {:ok, z / r - sine, nil,
            %{"latitude_deg" => :math.asin(max(-1.0, min(1.0, z / r))) * 180 / :math.pi()}}
         else
           other -> environment_result(other)
@@ -85,7 +83,7 @@ defmodule Orbital.Events.EventDetectors.Geometry do
       id,
       fn state ->
         with {:ok, env} <- SphericalScene.environment_at(scene, state) do
-          {x, y, _} = fixed(state.position_km, env.rotation_angle_rad)
+          {x, y, _} = SphericalScene.fixed(env, state.position_km)
           rho = :math.sqrt(x * x + y * y)
 
           if rho == 0,
@@ -120,7 +118,7 @@ defmodule Orbital.Events.EventDetectors.Geometry do
         with {:ok, env} <- SphericalScene.environment_at(scene, state) do
           unit =
             V.scale(
-              fixed(state.position_km, env.rotation_angle_rad),
+              SphericalScene.fixed(env, state.position_km),
               1 / V.norm(state.position_km)
             )
 
@@ -400,11 +398,6 @@ defmodule Orbital.Events.EventDetectors.Geometry do
 
     Source.at(source, state.epoch.seconds_since_j2000)
   end
-
-  defp fixed({x, y, z}, angle),
-    do:
-      {x * :math.cos(angle) + y * :math.sin(angle), -x * :math.sin(angle) + y * :math.cos(angle),
-       z}
 
   defp scene_description(scene),
     do: %{

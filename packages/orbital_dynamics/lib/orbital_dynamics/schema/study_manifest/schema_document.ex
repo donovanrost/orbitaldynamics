@@ -101,6 +101,19 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
           "task_supervisor_node" => string_property(),
           "task_supervisor_nodes" => array_property(string_property())
         }),
+      "earth_orientation" =>
+        object_property(
+          %{
+            "path" => string_property(),
+            "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
+            "column_set" => enum_property(~w(bulletin_a bulletin_b)),
+            "predicted" => enum_property(~w(allow reject)),
+            "retrieved_on" => %{"type" => "string", "format" => "date"},
+            "as_of" => %{"type" => "string", "format" => "date"},
+            "max_age_days" => %{"type" => "integer", "minimum" => 0}
+          },
+          ["path", "sha256"]
+        ),
       "ground_stations" => array_property(ground_station_schema()),
       "ground_track_crossings" => array_property(ground_track_crossing_schema()),
       "sun_direction" => vector3_schema(),
@@ -124,6 +137,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
           "count" => integer_property(),
           "duration_s" => number_property(),
           "output_step_s" => number_property(),
+          "initial_phase_rad" => number_property(),
           "radius_km" => number_property(),
           "dry_mass_kg" => number_property(),
           "propellant_mass_kg" => non_negative_number_property(),

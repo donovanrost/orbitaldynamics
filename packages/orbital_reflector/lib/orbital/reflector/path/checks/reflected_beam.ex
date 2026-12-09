@@ -194,7 +194,14 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
 
               regions ->
                 Enum.map(regions, fn region ->
-                  region_check(r, beam, radius, e.rotation_angle_rad, s.cone, misses, region)
+                  region_check(
+                    SphericalScene.fixed(e, r),
+                    SphericalScene.fixed(e, beam),
+                    radius,
+                    s.cone,
+                    misses,
+                    region
+                  )
                 end)
             end
 
@@ -205,12 +212,11 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
 
               p ->
                 u = Arguments.unit!(p, "ray hit")
-                {x, y, z} = u
+                {x, y, z} = SphericalScene.fixed(e, u)
 
                 %{
                   "latitude_deg" => SphericalScene.degrees(:math.asin(SphericalScene.clamp(z))),
-                  "longitude_deg" =>
-                    wrap(SphericalScene.degrees(:math.atan2(y, x) - e.rotation_angle_rad))
+                  "longitude_deg" => wrap(SphericalScene.degrees(:math.atan2(y, x)))
                 }
             end
 
@@ -238,9 +244,9 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
          }
        )}
 
-  defp region_check(r, beam, radius, rotation, cone, misses, region) do
+  defp region_check(r, beam, radius, cone, misses, region) do
     phi = SphericalScene.radians(region.lat)
-    lambda = SphericalScene.radians(region.lon) + rotation
+    lambda = SphericalScene.radians(region.lon)
 
     center =
       {:math.cos(phi) * :math.cos(lambda), :math.cos(phi) * :math.sin(lambda), :math.sin(phi)}

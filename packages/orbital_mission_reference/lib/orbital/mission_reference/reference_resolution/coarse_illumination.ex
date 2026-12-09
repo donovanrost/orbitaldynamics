@@ -23,10 +23,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.CoarseIllumination do
     case SphericalScene.environment_at(scene, state) do
       {:ok, env} ->
         sun = env.sun_direction
-        {x, y, z} = sun
-        c = :math.cos(env.rotation_angle_rad)
-        s = :math.sin(env.rotation_angle_rad)
-        sun_fixed = {c * x + s * y, -s * x + c * y, z}
+        sun_fixed = SphericalScene.fixed(env, sun)
         sun_motion = sun_rate * (b - a) + 1.0e-12
         # Both the axial projection and perpendicular distance can change by
         # at most |delta p| + |p_at_start|*|delta sun| for unit Sun directions.

@@ -11,6 +11,7 @@ defmodule Orbital.Studies.Runner do
   alias Orbital.Artifact.Encoding
   alias Orbital.Events.EventDetectors.GroundTrackCrossings
 
+  alias Orbital.Astro.EarthOrientation.Timeline
   alias Orbital.Astro.Environment.SourceBoundProvider
   alias Orbital.Artifact.CollectionValidation
 
@@ -62,6 +63,7 @@ defmodule Orbital.Studies.Runner do
     backend_selection_policy = backend_selection_policy(study.propagator, batch_propagation?)
 
     with {:ok, campaign_environment} <- prepare_campaign_environment(study, opts),
+         {:ok, orientation} <- prepare_orientation(study, opts, campaign_environment),
          {:ok, ground_track_crossings} <-
            effective_ground_track_crossings(
              declared_ground_track_crossings,
@@ -149,7 +151,8 @@ defmodule Orbital.Studies.Runner do
               ground_track_crossings,
               central_body,
               sun_direction,
-              campaign_environment
+              campaign_environment,
+              orientation
             )
           end)
 
@@ -171,6 +174,17 @@ defmodule Orbital.Studies.Runner do
             retry_plan,
             checkpoint_provenance
           )
+
+        assumptions =
+          if physical_orientation?(study.outputs, declared_ground_track_crossings) do
+            Map.put(
+              assumptions,
+              :earth_orientation,
+              Orbital.Astro.EarthOrientation.Timeline.describe(orientation)
+            )
+          else
+            assumptions
+          end
 
         {:ok,
          ResultSet.new!(%{
@@ -321,6 +335,55 @@ defmodule Orbital.Studies.Runner do
     end
   end
 
+  defp prepare_orientation(study, opts, %{provider_opts: provider_opts}) do
+    if Keyword.has_key?(opts, :earth_orientation) do
+      {:error, :conflicting_earth_orientation_sources}
+    else
+      with {:ok, timeline} <-
+             SourceBoundProvider.timeline(Keyword.fetch!(provider_opts, :dataset)),
+           do: prepare_study_orientation(study, timeline.source, opts)
+    end
+  end
+
+  defp prepare_orientation(study, opts, nil) do
+    if Keyword.has_key?(opts, :earth_orientation) or
+         physical_orientation?(study.outputs, Keyword.get(opts, :ground_track_crossings, [])) do
+      prepare_study_orientation(study, Keyword.get(opts, :earth_orientation, :nominal), opts)
+    else
+      {:ok, :nominal}
+    end
+  end
+
+  defp prepare_study_orientation(study, source, opts) do
+    endpoints =
+      Enum.flat_map(study.scenarios, fn scenario ->
+        first = scenario.initial_state.epoch
+        [first, Orbital.Foundation.Epoch.shift(first, scenario.duration_s)]
+      end)
+
+    Timeline.prepare_epochs(source, endpoints, opts)
+  end
+
+  defp physical_orientation?(outputs, crossings) do
+    :access_windows in outputs or :target_visibility in outputs or
+      (:ground_track_crossings in outputs and is_list(crossings) and
+         Enum.any?(crossings, &physical_crossing?/1))
+  end
+
+  defp physical_crossing?(%{frame: :body_fixed} = crossing) do
+    not Enum.any?(
+      [
+        :earth_rotation_provider,
+        :rotation_rate_rad_s,
+        :rotation_epoch_s,
+        :rotation_angle_offset_rad
+      ],
+      &Map.has_key?(crossing, &1)
+    )
+  end
+
+  defp physical_crossing?(_), do: false
+
   defp prepare_campaign_environment(%Study{} = study, opts) do
     case Keyword.get(opts, :campaign_environment) do
       nil ->
@@ -379,7 +442,7 @@ defmodule Orbital.Studies.Runner do
       outputs: [:sun_direction, :earth_rotation],
       frames:
         (Enum.map(scenarios, & &1.initial_state.frame.name) ++
-           [:earth_fixed_era_from_eci_j2000_approximation])
+           [:itrf])
         |> Enum.uniq(),
       time_scales: Enum.map(scenarios, & &1.initial_state.epoch.scale) |> Enum.uniq()
     }
@@ -439,7 +502,7 @@ defmodule Orbital.Studies.Runner do
         provider_opts =
           campaign_environment.provider_opts
           |> Keyword.put(:body, :earth)
-          |> Keyword.put(:frame, :earth_fixed_era_from_eci_j2000_approximation)
+          |> Keyword.put(:frame, :itrf)
           |> Keyword.put(:time_scale, :utc)
 
         {:ok,
@@ -1014,10 +1077,17 @@ defmodule Orbital.Studies.Runner do
          ground_track_crossings,
          central_body,
          sun_direction,
-         campaign_environment
+         campaign_environment,
+         orientation
        ) do
     []
-    |> maybe_add_access_window_results(outputs, trajectory_results, ground_stations, central_body)
+    |> maybe_add_access_window_results(
+      outputs,
+      trajectory_results,
+      ground_stations,
+      central_body,
+      orientation
+    )
     |> maybe_add_eclipse_results(
       outputs,
       trajectory_results,
@@ -1025,11 +1095,18 @@ defmodule Orbital.Studies.Runner do
       sun_direction,
       campaign_environment
     )
-    |> maybe_add_target_visibility_results(outputs, trajectory_results, targets, central_body)
+    |> maybe_add_target_visibility_results(
+      outputs,
+      trajectory_results,
+      targets,
+      central_body,
+      orientation
+    )
     |> maybe_add_ground_track_crossing_results(
       outputs,
       trajectory_results,
-      ground_track_crossings
+      ground_track_crossings,
+      orientation
     )
     |> split_results()
   end
@@ -1039,10 +1116,12 @@ defmodule Orbital.Studies.Runner do
          outputs,
          trajectory_results,
          ground_stations,
-         central_body
+         central_body,
+         orientation
        ) do
     if :access_windows in outputs do
-      results ++ access_window_results(trajectory_results, ground_stations, central_body)
+      results ++
+        access_window_results(trajectory_results, ground_stations, central_body, orientation)
     else
       results
     end
@@ -1074,20 +1153,22 @@ defmodule Orbital.Studies.Runner do
          outputs,
          trajectory_results,
          targets,
-         central_body
+         central_body,
+         orientation
        ) do
     if :target_visibility in outputs do
-      results ++ target_visibility_results(trajectory_results, targets, central_body)
+      results ++ target_visibility_results(trajectory_results, targets, central_body, orientation)
     else
       results
     end
   end
 
-  defp access_window_results(trajectory_results, ground_stations, central_body) do
+  defp access_window_results(trajectory_results, ground_stations, central_body, orientation) do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(ground_stations, fn station ->
         case Orbital.Events.Events.Products.access(trajectory_result.trajectory,
+               earth_orientation: orientation,
                ground_station: station,
                central_body: central_body
              ) do
@@ -1163,11 +1244,12 @@ defmodule Orbital.Studies.Runner do
     ]
   end
 
-  defp target_visibility_results(trajectory_results, targets, central_body) do
+  defp target_visibility_results(trajectory_results, targets, central_body, orientation) do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(targets, fn target ->
         case Orbital.Events.Events.Products.visibility(trajectory_result.trajectory,
+               earth_orientation: orientation,
                target: target,
                central_body: central_body
              ) do
@@ -1198,22 +1280,24 @@ defmodule Orbital.Studies.Runner do
          results,
          outputs,
          trajectory_results,
-         ground_track_crossings
+         ground_track_crossings,
+         orientation
        ) do
     if :ground_track_crossings in outputs do
-      results ++ ground_track_crossing_results(trajectory_results, ground_track_crossings)
+      results ++
+        ground_track_crossing_results(trajectory_results, ground_track_crossings, orientation)
     else
       results
     end
   end
 
-  defp ground_track_crossing_results(trajectory_results, ground_track_crossings) do
+  defp ground_track_crossing_results(trajectory_results, ground_track_crossings, orientation) do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(ground_track_crossings, fn request ->
         case Orbital.Events.Events.Products.crossing(
                trajectory_result.trajectory,
-               ground_track_detector_opts(request)
+               crossing_orientation_opts(request, orientation)
              ) do
           {:ok, events} ->
             {:ok,
@@ -1236,6 +1320,16 @@ defmodule Orbital.Studies.Runner do
         end
       end)
     end)
+  end
+
+  defp crossing_orientation_opts(request, orientation) do
+    opts = ground_track_detector_opts(request)
+
+    if orientation != :nominal and physical_crossing?(request) do
+      Keyword.put(opts, :earth_orientation, orientation)
+    else
+      opts
+    end
   end
 
   defp ground_track_detector_opts(%{crossing: :latitude, latitude_deg: latitude_deg} = request) do

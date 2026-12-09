@@ -7,16 +7,16 @@ defmodule OrbitalWorkbench.ResultProjection do
       points =
         Enum.map(asset.trajectory.states, fn state ->
           {:ok, env} = SphericalScene.environment_at(prepared.context, state)
-          {x, y, z} = state.position_km
-          longitude = wrap(deg(:math.atan2(y, x) - env.rotation_angle_rad))
+          {x, y, z} = SphericalScene.fixed(env, state.position_km)
+          longitude = wrap(deg(:math.atan2(y, x)))
           latitude = deg(:math.atan2(z, :math.sqrt(x * x + y * y)))
-          {sx, sy, sz} = env.sun_direction
+          {sx, sy, sz} = SphericalScene.fixed(env, env.sun_direction)
 
           %{
             "t" => state.epoch.seconds_since_j2000,
             "lon" => longitude,
             "lat" => latitude,
-            "sun_lon" => wrap(deg(:math.atan2(sy, sx) - env.rotation_angle_rad)),
+            "sun_lon" => wrap(deg(:math.atan2(sy, sx))),
             "sun_lat" => deg(:math.asin(sz))
           }
         end)

@@ -858,6 +858,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
       )
 
     Orbital.Events.Events.Products.access(trajectory,
+      earth_orientation: :synthetic,
       ground_station: station,
       central_body: central_body(policy),
       root_tolerance_s: access_policy["root_tolerance_s"],

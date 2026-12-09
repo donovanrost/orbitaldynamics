@@ -84,7 +84,9 @@ defmodule Orbital.Astro.Environment.Provider do
   @callback fetch(atom(), keyword()) :: {:ok, map()} | {:error, term()}
 
   @doc """
-  Environment sample for an epoch: `%{frame, epoch, sun_direction, rotation_angle_rad}`.
+  Each sample carries the frame, epoch and inertial Sun direction. Physical Earth
+  providers return the terrestrial rotation matrix in `:to_fixed`. Synthetic
+  scalar providers return `:rotation_angle_rad`.
   """
   @callback at(Orbital.Foundation.Epoch.t(), config :: term()) :: {:ok, map()} | {:error, term()}
 

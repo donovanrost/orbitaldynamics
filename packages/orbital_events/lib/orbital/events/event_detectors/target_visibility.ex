@@ -26,6 +26,8 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
 
   @behaviour Orbital.Events.EventDetector
 
+  alias Orbital.Astro.EarthOrientation.Timeline
+
   @impl Orbital.Events.EventDetector
   def id, do: "target_visibility"
   @max_states 10_000
@@ -34,7 +36,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
   @max_container_entries 2_048
   @max_list_length 1_024
   @max_map_size 128
-  @allowed_options [:target, :central_body]
+  @allowed_options [:earth_orientation, :target, :central_body]
   @central_body_fields [:name, :mu_km3_s2, :equatorial_radius_km, :j2]
   @target_fields [
     :id,
@@ -78,8 +80,16 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
          central_body = Keyword.get(opts, :central_body, CentralBody.earth()),
          :ok <- validate_trajectory(trajectory),
          :ok <- validate_inputs(target, central_body),
-         {:ok, samples} <- visibility_samples(trajectory.states, target, central_body),
-         {:ok, events} <- events_from_groups(samples, target, trajectory),
+         {:ok, timeline} <-
+           Timeline.for_states(Keyword.get(opts, :earth_orientation, :nominal), trajectory.states),
+         {:ok, samples} <-
+           visibility_samples(
+             trajectory.states,
+             target,
+             AccessGeometry.site(target, central_body),
+             timeline
+           ),
+         {:ok, events} <- events_from_groups(samples, target, trajectory, timeline),
          {:ok, annotated_events} <- annotate_events(events, trajectory) do
       {:ok, annotated_events}
     end
@@ -106,9 +116,15 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     with :ok <- validate_opts(opts),
          central_body = Keyword.get(opts, :central_body, CentralBody.earth()),
          :ok <- validate_state_pair(before_state, after_state),
-         :ok <- validate_inputs(target, central_body) do
-      before_elevation_deg = AccessGeometry.elevation_deg(before_state, target, central_body)
-      after_elevation_deg = AccessGeometry.elevation_deg(after_state, target, central_body)
+         :ok <- validate_inputs(target, central_body),
+         {:ok, timeline} <-
+           Timeline.for_states(Keyword.get(opts, :earth_orientation, :nominal), [
+             before_state,
+             after_state
+           ]),
+         site = AccessGeometry.site(target, central_body),
+         {:ok, before_elevation_deg} <- AccessGeometry.elevation(before_state, site, timeline),
+         {:ok, after_elevation_deg} <- AccessGeometry.elevation(after_state, site, timeline) do
       before_margin = before_elevation_deg - target.minimum_elevation_deg
       after_margin = after_elevation_deg - target.minimum_elevation_deg
 
@@ -162,24 +178,24 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
 
   defp validate_inputs(_target, _central_body), do: {:error, {:invalid_option, :target}}
 
-  defp visibility_samples(states, target, central_body) do
+  defp visibility_samples(states, target, site, timeline) do
     states
     |> Enum.with_index()
     |> Enum.reduce_while({:ok, []}, fn {state, index}, {:ok, acc} ->
-      elevation_deg = AccessGeometry.elevation_deg(state, target, central_body)
+      case AccessGeometry.elevation(state, site, timeline) do
+        {:ok, elevation_deg} ->
+          sample = %{
+            index: index,
+            state: state,
+            visible: elevation_deg >= target.minimum_elevation_deg,
+            elevation_deg: elevation_deg,
+            elevation_margin_deg: elevation_deg - target.minimum_elevation_deg
+          }
 
-      if Arguments.finite_number?(elevation_deg) do
-        sample = %{
-          index: index,
-          state: state,
-          visible: elevation_deg >= target.minimum_elevation_deg,
-          elevation_deg: elevation_deg,
-          elevation_margin_deg: elevation_deg - target.minimum_elevation_deg
-        }
+          {:cont, {:ok, [sample | acc]}}
 
-        {:cont, {:ok, [sample | acc]}}
-      else
-        {:halt, {:error, {:invalid_geometry_result, :elevation_deg}}}
+        {:error, _} = error ->
+          {:halt, error}
       end
     end)
     |> case do
@@ -188,11 +204,11 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     end
   end
 
-  defp events_from_groups(samples, target, trajectory) do
+  defp events_from_groups(samples, target, trajectory, timeline) do
     samples
     |> visible_groups()
     |> Enum.reduce_while({:ok, []}, fn group, {:ok, events} ->
-      {:cont, {:ok, [event_from_group(group, samples, target, trajectory) | events]}}
+      {:cont, {:ok, [event_from_group(group, samples, target, trajectory, timeline) | events]}}
     end)
     |> case do
       {:ok, events} -> {:ok, Enum.reverse(events)}
@@ -367,6 +383,14 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
       end
     end)
   end
+
+  defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok
+
+  defp preflight_option_value(:earth_orientation, source) when source in [:nominal, :synthetic],
+    do: :ok
+
+  defp preflight_option_value(:earth_orientation, _),
+    do: {:error, {:invalid_option, :earth_orientation}}
 
   defp preflight_option_value(:target, %SurfaceSite{} = target),
     do:
@@ -569,7 +593,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     Enum.reverse(groups)
   end
 
-  defp event_from_group(group, samples, target, trajectory) do
+  defp event_from_group(group, samples, target, trajectory, timeline) do
     first = List.first(group)
     last = List.last(group)
     max_elevation_deg = group |> Enum.map(& &1.elevation_deg) |> Enum.max()
@@ -581,7 +605,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
       starts_at: starts_at,
       ends_at: ends_at,
       metadata:
-        Map.merge(AccessGeometry.assumptions(), %{
+        Map.merge(AccessGeometry.assumptions(timeline), %{
           scenario_id: trajectory.scenario_id,
           target_id: target.id,
           target_priority: target.priority,

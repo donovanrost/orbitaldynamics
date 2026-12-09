@@ -54,8 +54,11 @@ defmodule Orbital.Astro.Scenario.Fixture do
 
     velocity_km_s = :math.sqrt(central_body.mu_km3_s2 / radius_km)
 
+    initial_phase = Keyword.get(opts, :initial_phase_rad, 0.0)
+    unless is_number(initial_phase), do: raise(ArgumentError, "initial phase must be numeric")
+
     for index <- 1..count do
-      phase_rad = 2.0 * :math.pi() * (index - 1) / count
+      phase_rad = initial_phase + 2.0 * :math.pi() * (index - 1) / count
 
       position_km = {
         radius_km * :math.cos(phase_rad),
