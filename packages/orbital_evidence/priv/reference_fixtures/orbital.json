@@ -5,8 +5,8 @@
       "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
-      "first_window_duration_s": 89.4580739071279,
-      "first_window_ends_at_s": 89.4580739071279,
+      "first_window_duration_s": 89.45807307123727,
+      "first_window_ends_at_s": 89.45807307123727,
       "first_window_max_elevation_deg": 90.0,
       "first_window_sample_count": 2,
       "first_window_starts_at_s": 0.0,
@@ -27,7 +27,7 @@
     },
     "known_limits": [
       "internal regression fixture, not an external truth model",
-      "covers simple spherical Earth access geometry only"
+      "covers equatorial WGS-84 access geometry only"
     ],
     "model_id": "event.access_windows",
     "reference_case": "manual three-sample equatorial overhead access window",
@@ -116,8 +116,8 @@
       "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
-      "first_window_duration_s": 89.4580739071279,
-      "first_window_ends_at_s": 89.4580739071279,
+      "first_window_duration_s": 89.45807307123727,
+      "first_window_ends_at_s": 89.45807307123727,
       "first_window_max_elevation_deg": 90.0,
       "first_window_sample_count": 2,
       "first_window_starts_at_s": 0.0,
@@ -140,7 +140,7 @@
     },
     "known_limits": [
       "internal regression fixture, not an external truth model",
-      "covers simple spherical Earth target geometry only"
+      "covers equatorial WGS-84 target geometry only"
     ],
     "model_id": "event.target_visibility",
     "reference_case": "manual three-sample equatorial target visibility window",
