@@ -17,6 +17,10 @@ size = String.to_integer(size_arg)
       discovery_workers: :integer,
       shared_sun: :boolean,
       demand_seconds: :integer,
+      illumination_nif: :string,
+      anchor_step_s: :integer,
+      coarse_scan_s: :integer,
+      time_blocks: :boolean,
       sparse_grid_budget: :integer,
       path_budget: :integer,
       pair_budget: :integer,
@@ -30,6 +34,13 @@ size = String.to_integer(size_arg)
       idle_battery_bounds: :boolean
     ]
   )
+
+native_mfa = {Orbital.Reflector.Models.Illumination.Native, :states, 2}
+
+if path = opts[:illumination_nif] do
+  Orbital.Reflector.Models.Illumination.Native.load!(path)
+  1 = :erlang.trace_pattern(native_mfa, true, [:call_count])
+end
 
 Code.require_file("refined_fleet_memory.exs", __DIR__)
 Code.require_file("refined_fleet_digest.exs", __DIR__)
@@ -98,6 +109,9 @@ controls =
   )
 
 controls =
+  Keyword.merge(controls, Keyword.take(opts, [:anchor_step_s, :coarse_scan_s, :time_blocks]))
+
+controls =
   if demand = opts[:demand_seconds] do
     sites =
       Map.new(mission["requests"], fn r ->
@@ -114,7 +128,7 @@ controls =
 # nested traced callees separately from their caller.
 probes = [
   if(opts[:sparse],
-    do: {Orbital.MissionReference.TrajectoryBlocks, :propagate!, 3},
+    do: {Orbital.MissionReference.TrajectoryBlocks, :propagate!, 4},
     else: {ReferenceMission, :propagate_reference!, 2}
   ),
   if(opts[:sparse],
@@ -445,6 +459,13 @@ IO.puts(
   :json.encode(
     Map.merge(result, %{
       "assets" => size,
+      "anchor_step_s" => opts[:anchor_step_s] || study["resolution_level"]["max_step_s"],
+      "coarse_scan_s" => opts[:coarse_scan_s] || :null,
+      "native_batches" =>
+        if(opts[:illumination_nif],
+          do: elem(:erlang.trace_info(native_mfa, :call_count), 1),
+          else: 0
+        ),
       "sparse_grid_budget" => opts[:sparse_grid_budget] || :null,
       "pair_budget" => study["opportunity_search"]["max_evaluations"],
       "path_budget" => study["path_constraints"]["max_evaluations"],

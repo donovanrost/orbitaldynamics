@@ -73,9 +73,10 @@ defmodule Orbital.MissionReference.ReferenceMission do
   @doc false
   def prepare_anchors!(config), do: prepare(config, :anchors)
 
-  def prepare_anchors!(config, directory), do: prepare(config, :anchors, directory)
+  def prepare_anchors!(config, directory, checkpoints? \\ false),
+    do: prepare(config, :anchors, directory, checkpoints?)
 
-  defp prepare(config, admission, directory \\ nil) do
+  defp prepare(config, admission, directory \\ nil, checkpoints? \\ false) do
     fields!(
       config,
       ~w(mission_id epoch_s duration_s sample_step_s max_step_s solar_year_s max_sample_gap_s asset_separation_s assets requests) ++
@@ -96,7 +97,16 @@ defmodule Orbital.MissionReference.ReferenceMission do
     # The refined screen charges surviving pairs after building the anchor mesh.
     multiplier = if admission == :anchors, do: 1, else: max(length(config["requests"]), 1)
 
-    anchor_count = length(config["assets"]) * (ceil(duration / step) + 1)
+    # Replaying a block from its seed must reproduce the original integration grid.
+    if checkpoints? and (trunc(step) != step or trunc(max_step) != max_step),
+      do: raise(ArgumentError, "checkpoint replay requires integer-second anchor and RK4 steps")
+
+    anchor_count =
+      length(config["assets"]) *
+        Orbital.MissionReference.TrajectoryBlocks.stored_anchors(
+          ceil(duration / step) + 1,
+          checkpoints?
+        )
 
     if directory != nil and anchor_count > 3_000_000,
       do:
@@ -105,7 +115,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
           "streamed mission requires #{anchor_count} trajectory anchors; store budget is 3000000"
         )
 
-    if length(config["assets"]) > 100 and
+    if not checkpoints? and length(config["assets"]) > 100 and
          length(config["assets"]) * (ceil(duration / step) + 1) *
            multiplier > 3_000_000,
        do:
@@ -170,7 +180,12 @@ defmodule Orbital.MissionReference.ReferenceMission do
         {trajectory, table} =
           if directory,
             do:
-              Orbital.MissionReference.TrajectoryBlocks.propagate!(directory, scenario, max_step),
+              Orbital.MissionReference.TrajectoryBlocks.propagate!(
+                directory,
+                scenario,
+                max_step,
+                checkpoints?
+              ),
             else: {propagate_reference!(scenario, max_step), nil}
 
         unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,

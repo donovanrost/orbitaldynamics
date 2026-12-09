@@ -37,6 +37,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :discovery_sink,
                  :sparse_grid_budget,
                  :shared_demand,
+                 :anchor_step_s,
+                 :time_blocks,
+                 :coarse_scan_s,
                  :verification_sink,
                  :refined_screen,
                  :batch_scan,
@@ -146,7 +149,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         screen,
         limb?,
         site_index?,
-        directory
+        directory,
+        Keyword.take(opts, [:anchor_step_s, :coarse_scan_s, :time_blocks])
       )
 
     coverage =
@@ -282,7 +286,14 @@ defmodule Orbital.MissionReference.Attitude.Reference do
       p.options
       |> Keyword.update!(
         :window_refinement,
-        &%{&1 | beam_intervals: beam?, idle_battery_bounds: idle?, batch_scan: batch?}
+        &%{
+          &1
+          | beam_intervals: beam?,
+            idle_battery_bounds: idle?,
+            batch_scan: batch?,
+            time_blocks:
+              opts[:discovery_sink] == :summary and Keyword.get(opts, :time_blocks, false)
+        }
       )
       |> Keyword.put(:shared_demand, opts[:shared_demand])
       |> Keyword.put(:verification_sink, opts[:verification_sink])

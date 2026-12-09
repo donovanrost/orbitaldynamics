@@ -764,6 +764,8 @@ defmodule Orbital.MissionAnalysis do
             time_tolerance_s: r.time_tolerance_s,
             max_extra_evaluations: r.max_extra_evaluations
           )
+          |> Map.put(:time_blocks, r.time_blocks)
+          |> Map.put(:batch_scan, r.batch_scan)
           |> Map.put(:minimum_sample_count, r.minimum_sample_count)
           |> Map.put(:screening, r.screening)
           |> Map.put(:reference_screen, r.reference_screen)
@@ -1251,6 +1253,8 @@ defmodule Orbital.MissionAnalysis do
         |> Enum.reject(& &1["passed"])
         |> Enum.frequencies_by(& &1["id"])
 
+      totals = if event_evidence, do: event_evidence["block_sample_counts"]
+
       status =
         cond do
           event_evidence &&
@@ -1269,7 +1273,7 @@ defmodule Orbital.MissionAnalysis do
           event_evidence && opportunities == [] ->
             "no_conservative_opportunity"
 
-          samples == [] ->
+          samples == [] and opportunities == [] ->
             "no_ephemeris_samples_in_request_window"
 
           opportunities == [] ->
@@ -1283,9 +1287,10 @@ defmodule Orbital.MissionAnalysis do
         Map.merge(base, %{
           "status" => status,
           "assumptions" => JsonSafety.normalize_input!(assumptions, "model assumptions"),
-          "evaluated_sample_count" => length(samples),
-          "feasible_sample_count" => Enum.count(samples, & &1["feasible"]),
-          "failed_check_counts" => failures,
+          "evaluated_sample_count" => if(totals, do: totals["evaluated"], else: length(samples)),
+          "feasible_sample_count" =>
+            if(totals, do: totals["feasible"], else: Enum.count(samples, & &1["feasible"])),
+          "failed_check_counts" => if(totals, do: totals["failures"], else: failures),
           "opportunities" => opportunities
         })
 

@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=int)
@@ -17,6 +18,10 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout-s", type=int, default=600)
     parser.add_argument("--demand-seconds", type=int)
+    parser.add_argument("--illumination-nif", type=Path)
+    parser.add_argument("--anchor-step-s", type=int)
+    parser.add_argument("--coarse-scan-s", type=int, choices=range(15, 31))
+    parser.add_argument("--time-blocks", action="store_true")
     options = parser.parse_args()
     if not 1 <= options.timeout_s <= 600:
         parser.error("--timeout-s must be in 1..600")
@@ -31,6 +36,14 @@ def main():
     ]
     if options.demand_seconds is not None:
         command.extend(["--demand-seconds", str(options.demand_seconds)])
+    if options.illumination_nif:
+        command.extend(["--illumination-nif", str(options.illumination_nif.resolve())])
+    for name in ("anchor_step_s", "coarse_scan_s"):
+        value = getattr(options, name)
+        if value is not None:
+            command.extend(["--" + name.replace("_", "-"), str(value)])
+    if options.time_blocks:
+        command.append("--time-blocks")
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="timed-refined-fleet-") as scratch:
         progress = Path(scratch) / "phase"
@@ -64,6 +77,7 @@ def main():
         )
     print(json.dumps(result))
     return 0 if result["status"] == "completed" else 124 if result["status"] == "timed_out" else 1
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

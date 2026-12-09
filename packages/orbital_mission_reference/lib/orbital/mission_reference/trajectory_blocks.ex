@@ -5,7 +5,10 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
 
   @block_size 64
   @cache_slots 4
-  defstruct [:path, :blocks, :size]
+  defstruct [:path, :blocks, :size, :replay]
+
+  def stored_anchors(count, true), do: div(count + @block_size - 1, @block_size)
+  def stored_anchors(count, false), do: count
 
   def with_store(fun) do
     path =
@@ -24,7 +27,8 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     end
   end
 
-  def propagate!(directory, scenario, step) do
+  def propagate!(directory, scenario, step, checkpoints? \\ false) do
+    replay = if checkpoints?, do: {scenario, step}
     path = Path.join(directory, Integer.to_string(System.unique_integer([:positive])))
 
     {:ok, {table, endpoints}, assumptions} =
@@ -34,7 +38,15 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
             states
             |> Stream.chunk_every(@block_size)
             |> Enum.reduce({[], 0, 0, nil, nil}, fn batch, {blocks, offset, count, first, _} ->
-              bytes = :erlang.term_to_binary(List.to_tuple(batch))
+              payload =
+                if checkpoints? do
+                  # Store a seed and length. The last batch can end on a shortened cadence.
+                  {hd(batch), length(batch), count}
+                else
+                  List.to_tuple(batch)
+                end
+
+              bytes = :erlang.term_to_binary(payload)
               :ok = IO.binwrite(file, bytes)
               len = byte_size(bytes)
 
@@ -42,8 +54,12 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
                List.last(batch)}
             end)
 
-          {%__MODULE__{path: path, size: count, blocks: List.to_tuple(Enum.reverse(blocks))},
-           [first, last]}
+          {%__MODULE__{
+             path: path,
+             size: count,
+             replay: replay,
+             blocks: List.to_tuple(Enum.reverse(blocks))
+           }, [first, last]}
         end)
       end)
 
@@ -66,7 +82,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
           states =
             File.open!(table.path, [:read, :raw, :binary], fn file ->
               {:ok, bytes} = :file.pread(file, offset, length)
-              :erlang.binary_to_term(bytes, [:safe])
+              restore(:erlang.binary_to_term(bytes, [:safe]), table.replay)
             end)
 
           Process.put(cache_key, {key, states})
@@ -74,6 +90,18 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
       end
 
     elem(states, rem(index, @block_size))
+  end
+
+  defp restore(states, nil), do: states
+  defp restore({first, 1, _}, _), do: {first}
+
+  defp restore({first, count, start_index}, {scenario, step}) do
+    offset = start_index * scenario.output_step_s
+    stop = min(scenario.duration_s, (start_index + count - 1) * scenario.output_step_s)
+    local = %{scenario | initial_state: first, duration_s: stop - offset}
+    {:ok, trajectory} = J2.propagate(local, max_step_s: step)
+    ^count = length(trajectory.states)
+    List.to_tuple(trajectory.states)
   end
 
   def states(table), do: Stream.map(0..(table.size - 1), &fetch(table, &1))

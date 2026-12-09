@@ -93,6 +93,128 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
             request
           )
 
+    run = fn spans ->
+      search_intervals(
+        request,
+        session,
+        refinement,
+        policy,
+        source,
+        start,
+        stop,
+        include_samples?,
+        summary?,
+        spans
+      )
+    end
+
+    cond do
+      intervals == [] and summary? ->
+        {:ok, [], [],
+         %{
+           "status" => "complete_under_search_policy",
+           "windows" => [],
+           "searched_scan_intervals" => [],
+           "total_evaluation_count" => 0
+         }}
+
+      refinement.time_blocks and summary? and is_list(intervals) and stop - start > 1800 ->
+        search_blocks(intervals, start, stop, policy.max_check_step_s, run)
+
+      true ->
+        run.(intervals)
+    end
+  end
+
+  # Retain the original cadence origin, full source and lookback. Only split in
+  # certified gaps wider than two grid cells; no bracket or window spans that gap.
+  defp search_blocks(intervals, start, stop, step, run) do
+    groups = for {a, b} <- intervals, b >= start and a <= stop, do: {max(a, start), min(b, stop)}
+
+    groups =
+      Enum.reduce(groups, [], fn {a, b}, acc ->
+        case acc do
+          [[{_, r} | _] = group | tail] when a - r <= 3 * step -> [[{a, b} | group] | tail]
+          _ -> [[{a, b}] | acc]
+        end
+      end)
+      |> Enum.reverse()
+
+    initial = %{
+      windows: [],
+      checked: [],
+      evaluated: 0,
+      feasible: 0,
+      failures: %{},
+      count: 0,
+      unknown: false
+    }
+
+    Enum.reduce_while(groups, {:ok, initial}, fn group, {:ok, acc} ->
+      case run.(Enum.reverse(group)) do
+        {:ok, windows, samples, evidence} ->
+          failures = for s <- samples, c <- s["checks"], not c["passed"], do: c["id"]
+
+          {:cont,
+           {:ok,
+            %{
+              acc
+              | windows: [windows | acc.windows],
+                checked: [evidence["windows"] | acc.checked],
+                count: acc.count + evidence["total_evaluation_count"],
+                evaluated: acc.evaluated + length(samples),
+                feasible: acc.feasible + Enum.count(samples, & &1["feasible"]),
+                failures:
+                  Map.merge(acc.failures, Enum.frequencies(failures), fn _, a, b -> a + b end),
+                unknown:
+                  acc.unknown or evidence["status"] in ["unknown", "partial_under_search_policy"]
+            }}}
+
+        error ->
+          {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, acc} ->
+        windows = acc.windows |> Enum.reverse() |> List.flatten()
+
+        status =
+          cond do
+            not acc.unknown -> "complete_under_search_policy"
+            windows == [] -> "unknown"
+            true -> "partial_under_search_policy"
+          end
+
+        {:ok, windows, [],
+         %{
+           "status" => status,
+           "windows" => acc.checked |> Enum.reverse() |> List.flatten(),
+           "block_count" => length(groups),
+           "total_evaluation_count" => acc.count,
+           "block_sample_counts" => %{
+             "evaluated" => acc.evaluated,
+             "feasible" => acc.feasible,
+             "failures" => acc.failures
+           }
+         }}
+
+      error ->
+        error
+    end
+  end
+
+  defp search_intervals(
+         request,
+         session,
+         refinement,
+         policy,
+         source,
+         start,
+         stop,
+         include_samples?,
+         summary?,
+         intervals
+       ) do
     with {:ok, evaluation, functions, lookup, decode, failures} <-
            observations(request.model, session, source, refinement, include_samples?),
          :ok <- validate_functions(functions),

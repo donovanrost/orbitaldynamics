@@ -35,6 +35,29 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     refute File.exists?(path)
   end
 
+  test "checkpoint replay exactly reproduces dense anchors including a shortened last step" do
+    alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
+    {mission, _} = ConstellationScaling.distinct_inputs!(6, 1)
+
+    mission = %{
+      mission
+      | "assets" => Enum.take(mission["assets"], 1),
+        "duration_s" => 407,
+        "sample_step_s" => 3,
+        "max_step_s" => 1
+    }
+
+    TrajectoryBlocks.with_store(fn dir ->
+      dense = ReferenceMission.prepare_anchors!(mission, dir)
+      compact = ReferenceMission.prepare_anchors!(mission, dir, true)
+      [asset] = dense.assets
+      a = dense.anchor_tables[asset.id]
+      b = compact.anchor_tables[asset.id]
+      assert File.stat!(b.path).size < File.stat!(a.path).size
+      assert Enum.to_list(TrajectoryBlocks.states(a)) === Enum.to_list(TrajectoryBlocks.states(b))
+    end)
+  end
+
   test "one-day streamed reference trajectories retain their exact terminal epoch" do
     alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
     {mission, _study} = ConstellationScaling.distinct_inputs!(6, 1)

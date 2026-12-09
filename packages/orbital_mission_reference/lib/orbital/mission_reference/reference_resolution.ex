@@ -23,7 +23,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
         screen? \\ false,
         limb? \\ false,
         site_index? \\ true,
-        directory \\ nil
+        directory \\ nil,
+        controls \\ []
       ) do
     try do
       h = Orbital.Foundation.Arguments.positive!(level["max_step_s"], "max_step_s")
@@ -31,13 +32,28 @@ defmodule Orbital.MissionReference.ReferenceResolution do
       step =
         Orbital.Foundation.Arguments.positive!(level["sample_step_s"], "sample_step_s")
 
-      anchor_config = %{config | "sample_step_s" => h, "max_step_s" => h}
+      anchor_step =
+        Orbital.Foundation.Arguments.positive!(
+          Keyword.get(controls, :anchor_step_s, h),
+          "anchor_step_s"
+        )
+
+      anchor_config = %{config | "sample_step_s" => anchor_step, "max_step_s" => h}
 
       p =
         cond do
-          directory -> ReferenceMission.prepare_anchors!(anchor_config, directory)
-          screen? -> ReferenceMission.prepare_anchors!(anchor_config)
-          true -> ReferenceMission.prepare!(anchor_config)
+          directory ->
+            ReferenceMission.prepare_anchors!(
+              anchor_config,
+              directory,
+              Keyword.get(controls, :time_blocks, false)
+            )
+
+          screen? ->
+            ReferenceMission.prepare_anchors!(anchor_config)
+
+          true ->
+            ReferenceMission.prepare!(anchor_config)
         end
 
       if screen? and length(p.assets) * (ceil(config["duration_s"] / step) + 1) > 3_000_000,
@@ -47,14 +63,15 @@ defmodule Orbital.MissionReference.ReferenceResolution do
         if screen? do
           Orbital.MissionReference.ReferenceResolution.RefinedScreen.projectable!(
             p.assets,
-            h,
+            anchor_step,
             p.context,
             limb?,
             if(site_index?, do: p.requests, else: []),
-            Map.get(p, :anchor_tables, %{})
+            Map.get(p, :anchor_tables, %{}),
+            controls[:coarse_scan_s]
           )
         else
-          {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), h)
+          {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), anchor_step)
 
           {sampler, nil, nil,
            fn ids ->
@@ -89,7 +106,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
           assumptions =
             Map.merge(asset.trajectory.assumptions, %{
               "state_sampling_model" => "local_RK4_from_fixed_J2_anchors",
-              "integration_anchor_step_s" => h,
+              "integration_anchor_step_s" => anchor_step,
               "requested_sample_step_s" => step
             })
 
