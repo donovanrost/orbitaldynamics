@@ -9,10 +9,17 @@
   },
   "documents": {
     "battery_sheet": {
-      "title": "EX-B1 specification",
-      "publisher": "Example Space Instruments",
+      "title": "PACK-A electrical specification",
+      "publisher": "Synthetic engineering team",
       "revision": "A",
       "origin": "synthetic_example"
+    },
+    "acceptance_test": {
+      "title": "PACK-A acceptance test report",
+      "publisher": "Synthetic engineering team",
+      "origin": "synthetic_example",
+      "revision": "A",
+      "sha256": "ac9b508542ee3a5f29403a4c23a816dabd2d8551d086a62ceaf019895247a616"
     }
   },
   "facts": {
@@ -21,12 +28,11 @@
       "property": "rated_charge",
       "unit": "A.h",
       "source": {
-        "transcription": "transcribed",
+        "transcription": "digitized",
         "locator": {
-          "table": "1",
-          "row": "Rated charge"
+          "figure": "2"
         },
-        "document": "battery_sheet",
+        "document": "acceptance_test",
         "measurement": {
           "article": "Synthetic engineering model A",
           "method": "test"

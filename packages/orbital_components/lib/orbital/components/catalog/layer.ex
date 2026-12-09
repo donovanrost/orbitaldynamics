@@ -7,11 +7,14 @@ defmodule Orbital.Components.Catalog.Layer do
     :declaration,
     :dataset,
     records: %{},
+    record_digests: %{},
     bindings: %{},
     record_origins: %{},
     binding_origins: %{},
     binding_paths: %{}
   ]
+
+  @opaque t :: %__MODULE__{}
 
   @max_json 1_048_576
   @max_document 67_108_864
@@ -25,7 +28,28 @@ defmodule Orbital.Components.Catalog.Layer do
   def issue(layer, file, path, message),
     do: %{"layer" => layer, "file" => file, "path" => path, "message" => message}
 
-  def build(files, declaration, mode) do
+  def builtin! do
+    root = Application.app_dir(:orbital_components, "priv/catalog")
+
+    files =
+      Map.new(Path.wildcard(Path.join(root, "*/*")), fn path ->
+        {Path.relative_to(path, root), File.read!(path)}
+      end)
+
+    {:ok, layer} =
+      build(
+        files,
+        %{"id" => "builtin", "namespaces" => ["example"], "distribution" => "public"},
+        :builtin
+      )
+
+    layer
+  end
+
+  def from_bytes(files, declaration), do: build(files, declaration, :caller)
+  def caller_declaration(decl), do: declaration(decl, :caller)
+
+  defp build(files, declaration, mode) do
     with {:ok, decl} <- declaration(declaration, mode),
          :ok <- check_files(files, decl["id"]),
          {:ok, docs} <- documents(files, decl["id"]),
@@ -144,7 +168,7 @@ defmodule Orbital.Components.Catalog.Layer do
             {:cont, {next, Enum.reduce(ids, cited, &MapSet.put(&2, &1)), issues}}
 
           {:error, errors} ->
-            errors = Enum.take(errors, 100 - length(issues)) ++ issues
+            errors = issues ++ Enum.take(errors, 100 - length(issues))
 
             if length(errors) >= 100,
               do: {:halt, {layer, cited, errors}},
@@ -250,6 +274,7 @@ defmodule Orbital.Components.Catalog.Layer do
            %{
              layer
              | records: Map.put(layer.records, key, item),
+               record_digests: Map.put(layer.record_digests, key, Record.digest(item)),
                record_origins: Map.put(layer.record_origins, key, origin)
            }, Map.keys(statuses)}
         else

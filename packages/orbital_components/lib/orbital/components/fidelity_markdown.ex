@@ -25,12 +25,12 @@ defmodule Orbital.Components.FidelityMarkdown do
         info ->
           docs =
             Enum.map_join(Enum.sort(info["documents"]), ", ", fn {id, status} ->
-              "`#{id}` (#{status})"
+              "`#{id}` " <> document_status(status)
             end)
 
           [
             "Record layer `#{info["id"]}` (#{info["distribution"]}). Curation is #{info["curation"]}." <>
-              if(docs == "", do: "", else: " Document checks: #{docs}.")
+              if(docs == "", do: "", else: " Document bytes: #{docs}.")
           ]
       end
 
@@ -43,6 +43,10 @@ defmodule Orbital.Components.FidelityMarkdown do
         end
     ]
   end
+
+  defp document_status("verified"), do: "matches its cited SHA-256"
+  defp document_status("not_supplied"), do: "not supplied (SHA-256 pinned)"
+  defp document_status("unpinned"), do: "not supplied, no SHA-256 pinned"
 
   defp binding_section(b) do
     [

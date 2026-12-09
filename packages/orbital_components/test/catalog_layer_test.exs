@@ -46,7 +46,8 @@ defmodule Orbital.Components.CatalogLayerTest do
       {:ok, s} = Catalog.compose([layer])
 
       assert s.record_origins[{"sample.battery", "1"}]["documents"] == %{
-               "battery_sheet" => status
+               "battery_sheet" => status,
+               "acceptance_test" => "not_supplied"
              }
 
       assert s.record_origins[{"sample.battery", "1"}]["curation"] == "unreviewed"
@@ -90,7 +91,7 @@ defmodule Orbital.Components.CatalogLayerTest do
     {:ok, other} = Catalog.layer(ctx.files, %{@decl | "id" => "other"})
     assert {:error, [%{"path" => "$.namespaces"}]} = Catalog.compose([team, other])
     assert {:error, [%{"path" => "$.id"}]} = Catalog.compose([team, team])
-    builtin = ctx.builtin.bindings[{"example.battery_binding", "1"}]
+    builtin = Catalog.binding(Catalog.snapshot!(), "example.battery_binding", "1")
     custom = Map.put(builtin, "id", "sample.custom")
     {:ok, binding_layer} = Catalog.layer(%{@binding => json(custom)}, @decl)
 
@@ -126,9 +127,25 @@ defmodule Orbital.Components.CatalogLayerTest do
     assert capture_io(fn -> run.(dir) end) =~ "sample.battery 1 #{Record.digest(ctx.record)}"
     File.write!(Path.join(dir, @binding), "{")
     assert capture_io(:stderr, fn -> assert_raise Mix.Error, fn -> run.(dir) end end) =~ @binding
-    outside = Path.join(dir, "link")
-    File.ln_s!(dir, outside)
-    assert_raise Mix.Error, fn -> run.(Path.join(outside, "records")) end
+    File.write!(Path.join(dir, @binding), ctx.files[@binding])
+    File.write!(Path.join(dir, ".DS_Store"), "ignored")
+    link = dir <> "-alias"
+    File.ln_s!(Path.dirname(dir), link)
+    on_exit(fn -> File.rm!(link) end)
+    assert capture_io(fn -> run.(Path.join(link, Path.basename(dir))) end) =~ "Validated"
+    inside = Path.join(dir, "records/linked.json")
+    File.ln_s!(Path.join(dir, @record), inside)
     assert_raise Mix.Error, fn -> run.(dir) end
+    assert_raise Mix.Error, fn -> run.(link) end
+  end
+
+  test "a caller cannot construct a layer claiming the shipped identity", ctx do
+    {:ok, layer} = Catalog.layer(ctx.files, @decl)
+
+    for decl <- [%{@decl | "id" => "builtin"}, %{@decl | "namespaces" => ["example"]}],
+        prefix <- [[], [Catalog.builtin()]] do
+      forged = %{layer | declaration: decl, dataset: Catalog.dataset()}
+      assert {:error, [_ | _]} = Catalog.compose(prefix ++ [forged])
+    end
   end
 end

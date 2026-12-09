@@ -4,28 +4,12 @@ defmodule Orbital.Components.Catalog do
   alias Orbital.Components.Catalog.Layer
   alias Orbital.Components
 
-  @doc "Read and validate the bundled layer."
-  def builtin do
-    root = Application.app_dir(:orbital_components, "priv/catalog")
-
-    files =
-      Map.new(Path.wildcard(Path.join(root, "*/*")), fn path ->
-        {Path.relative_to(path, root), File.read!(path)}
-      end)
-
-    {:ok, layer} =
-      Layer.build(
-        files,
-        %{"id" => "builtin", "namespaces" => ["example"], "distribution" => "public"},
-        :builtin
-      )
-
-    layer
-  end
+  @doc "Reference the layer supplied by the installed package."
+  def builtin, do: :builtin
 
   @doc "Validate a caller-owned layer before resolving its cross-layer binding pins."
-  def layer(files, declaration), do: Layer.build(files, declaration, :caller)
-  def dataset, do: builtin().dataset
+  defdelegate layer(files, declaration), to: Layer, as: :from_bytes
+  def dataset, do: Layer.builtin!().dataset
   def load!, do: snapshot!()
 
   def snapshot! do
@@ -43,6 +27,7 @@ defmodule Orbital.Components.Catalog do
     initial = %{
       records: %{},
       bindings: %{},
+      record_digests: %{},
       record_origins: %{},
       binding_origins: %{},
       layers: [],
@@ -50,27 +35,29 @@ defmodule Orbital.Components.Catalog do
       ids: MapSet.new()
     }
 
-    Enum.reduce_while(layers, {:ok, initial}, fn
-      %Layer{} = layer, {:ok, state} ->
-        case append(state, layer) do
-          {:ok, next} -> {:cont, {:ok, next}}
-          error -> {:halt, error}
-        end
-
-      _, _ ->
-        {:halt, {:error, [Layer.issue(nil, nil, "$", "expected a validated layer")]}}
+    Enum.reduce_while(layers, {:ok, initial}, fn reference, {:ok, state} ->
+      with {:ok, layer} <- materialize(reference),
+           {:ok, next} <- append(state, layer) do
+        {:cont, {:ok, next}}
+      else
+        error -> {:halt, error}
+      end
     end)
     |> case do
       {:ok, state} ->
+        layers = Enum.reverse(state.layers)
+
         members =
           for {layer, i} <- Enum.with_index(layers), into: %{} do
-            {Integer.to_string(i) <> ".json",
-             IO.iodata_to_binary(
-               Encoding.canonical_json(%{
-                 "declaration" => layer.declaration,
-                 "sha256" => layer.dataset.sha256
-               })
-             )}
+            name = String.pad_leading(Integer.to_string(i), 4, "0") <> ".json"
+
+            bytes =
+              Encoding.canonical_json(%{
+                "declaration" => layer.declaration,
+                "sha256" => layer.dataset.sha256
+              })
+
+            {name, IO.iodata_to_binary(bytes)}
           end
 
         dataset =
@@ -82,7 +69,7 @@ defmodule Orbital.Components.Catalog do
         {:ok,
          state
          |> Map.drop([:namespaces, :ids])
-         |> Map.put(:layers, Enum.reverse(state.layers))
+         |> Map.put(:layers, layers)
          |> Map.put(:dataset, dataset)}
 
       error ->
@@ -93,10 +80,35 @@ defmodule Orbital.Components.Catalog do
   def compose(_),
     do: {:error, [Layer.issue(nil, nil, "$", "expected 1 to 1024 validated layers")]}
 
+  defp materialize(:builtin), do: {:ok, Layer.builtin!()}
+
+  defp materialize(%Layer{declaration: decl} = layer) do
+    with {:ok, declaration} <- Layer.caller_declaration(decl) do
+      namespaces = MapSet.new(declaration["namespaces"])
+
+      owned? = fn
+        {{id, _}, %{"id" => id}} when is_binary(id) ->
+          MapSet.member?(namespaces, hd(:binary.split(id, ".")))
+
+        _ ->
+          false
+      end
+
+      if Enum.all?(layer.records, owned?) and Enum.all?(layer.bindings, owned?) do
+        {:ok, layer}
+      else
+        {:error, [Layer.issue(declaration["id"], nil, "$.id", "namespace is not owned by layer")]}
+      end
+    end
+  end
+
+  defp materialize(_), do: {:error, [Layer.issue(nil, nil, "$", "expected a validated layer")]}
+
   defp append(state, layer) do
     id = layer.declaration["id"]
     namespaces = MapSet.new(layer.declaration["namespaces"])
     records = Map.merge(state.records, layer.records)
+    digests = Map.merge(state.record_digests, layer.record_digests)
 
     cond do
       MapSet.member?(state.ids, id) ->
@@ -106,11 +118,12 @@ defmodule Orbital.Components.Catalog do
         {:error, [Layer.issue(id, nil, "$.namespaces", "namespace already owned")]}
 
       true ->
-        with [] <- resolve(layer, records) do
+        with [] <- resolve(layer, records, digests) do
           {:ok,
            %{
              state
              | records: records,
+               record_digests: digests,
                bindings: Map.merge(state.bindings, layer.bindings),
                record_origins: Map.merge(state.record_origins, layer.record_origins),
                binding_origins: Map.merge(state.binding_origins, layer.binding_origins),
@@ -124,12 +137,14 @@ defmodule Orbital.Components.Catalog do
     end
   end
 
-  defp resolve(layer, records) do
+  defp resolve(layer, records, digests) do
     layer.bindings
     |> Stream.flat_map(fn {key, binding} ->
       pin = binding["component"]
 
-      case records[{pin["id"], pin["record_revision"]}] do
+      key_record = {pin["id"], pin["record_revision"]}
+
+      case records[key_record] do
         nil ->
           [
             Layer.issue(
@@ -141,7 +156,7 @@ defmodule Orbital.Components.Catalog do
           ]
 
         record ->
-          case Components.resolve(binding, record) do
+          case Components.resolve_validated(binding, record, Map.fetch!(digests, key_record)) do
             {:ok, _} ->
               []
 

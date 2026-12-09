@@ -6,8 +6,16 @@ defmodule Orbital.Components do
   @doc "Validate the binding and record, verify the pin and return its selected numeric parameters."
   def resolve(binding, record) do
     with [] <- Binding.issues(binding),
-         [] <- Record.issues(record),
-         [] <- pin_issues(binding["component"], record) do
+         [] <- Record.issues(record) do
+      resolve_validated(binding, record, Record.digest(record))
+    else
+      issues -> {:error, issues}
+    end
+  end
+
+  @doc false
+  def resolve_validated(binding, record, digest) do
+    with [] <- pin_issues(binding["component"], record, digest) do
       Enum.reduce_while(binding["parameters"], {:ok, %{}}, fn {name, selection}, {:ok, values} ->
         fact = record["facts"][selection["fact"]]
 
@@ -33,11 +41,11 @@ defmodule Orbital.Components do
     end
   end
 
-  defp pin_issues(pin, record) do
+  defp pin_issues(pin, record, digest) do
     expected = %{
       "id" => record["id"],
       "record_revision" => record["record_revision"],
-      "sha256" => Record.digest(record)
+      "sha256" => digest
     }
 
     for {key, value} <- expected,

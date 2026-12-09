@@ -79,7 +79,8 @@ mix orbital.components.validate priv/examples/team_catalog --layer team --namesp
 Pass the same files from any caller-owned store as a map of relative names to binary
 contents. Paths have the form `records/*.json`, `bindings/*.json`, or
 `documents/<document_id>.<extension>`. Documents may contain arbitrary bytes.
-Use plain directories and regular files for the command-line validator.
+The command-line validator accepts ordinary paths through system directory aliases. It
+rejects a symlink at the catalog root or inside the tree and skips dot-prefixed entries.
 
 ```elixir
 declaration = %{"id" => "team", "namespaces" => ["sample"]}
@@ -88,7 +89,8 @@ declaration = %{"id" => "team", "namespaces" => ["sample"]}
 record = Catalog.record(snapshot, "sample.battery", "1")
 ```
 
-Layer ids and namespace segments use lowercase snake case. Each namespace belongs to
+Treat returned layers as opaque values. Obtain them through `Catalog.builtin/0` or
+`Catalog.layer/2`. Layer ids and namespace segments use lowercase snake case. Each namespace belongs to
 one layer, and the built-in layer owns `example`. Bindings can select records from
 their own layer or an earlier one. Each record or binding id and revision must be
 unique. Retain released bytes and issue a new revision when editing a published item.

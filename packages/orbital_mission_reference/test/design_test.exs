@@ -162,7 +162,12 @@ defmodule Orbital.MissionReference.DesignTest do
       assert [] == Orbital.Components.FidelityReport.issues(result.fidelity)
       [battery, panel | _] = result.evidence["selections"]
       assert battery["component"]["record_revision"] == b["binding_revision"]
-      assert battery["origin"]["component"]["documents"] == %{"battery_sheet" => "unpinned"}
+
+      assert battery["origin"]["component"]["documents"] == %{
+               "battery_sheet" => "unpinned",
+               "acceptance_test" => "not_supplied"
+             }
+
       assert panel["origin"]["binding"]["id"] == "team"
       assert panel["origin"]["component"]["id"] == "builtin"
       [battery_row, panel_row | _] = result.fidelity["entries"]

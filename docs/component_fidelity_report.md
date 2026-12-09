@@ -4,7 +4,7 @@ Coverage includes facts present in each pinned component record. Each binding se
 
 ## example.battery · revision 1
 
-Record layer `builtin` (public). Curation is unreviewed. Document checks: `battery_sheet` (verified).
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `battery_sheet` matches its cited SHA-256.
 
 ### ideal_energy_balance_v1
 
@@ -39,7 +39,7 @@ Binding layer `builtin` (public).
 
 ## example.mirror · revision 1
 
-Record layer `builtin` (public). Curation is unreviewed. Document checks: `mirror_sheet` (verified).
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `mirror_sheet` matches its cited SHA-256.
 
 ### flat_mirror_illumination.v1
 
@@ -72,7 +72,7 @@ Binding layer `builtin` (public).
 
 ## example.panel · revision 1
 
-Record layer `builtin` (public). Curation is unreviewed. Document checks: `panel_sheet` (verified).
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `panel_sheet` matches its cited SHA-256.
 
 ### body_fixed_solar_array_v1
 
@@ -102,7 +102,7 @@ Binding layer `builtin` (public).
 
 ## example.reaction_wheel · revision 2
 
-Record layer `builtin` (public). Curation is unreviewed. Document checks: `reaction_wheel_sheet` (verified).
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `reaction_wheel_sheet` matches its cited SHA-256.
 
 ### orthogonal_three_wheel_momentum.v1
 
@@ -137,7 +137,7 @@ Binding layer `builtin` (public).
 
 ## example.transceiver · revision 1
 
-Record layer `builtin` (public). Curation is unreviewed. Document checks: `transceiver_sheet` (verified).
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `transceiver_sheet` matches its cited SHA-256.
 
 No bound model. All recorded facts are unbound.
 
