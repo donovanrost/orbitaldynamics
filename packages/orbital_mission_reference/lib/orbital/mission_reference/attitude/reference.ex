@@ -73,6 +73,13 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     if opts[:discovery_sink] != nil and not site_index?,
       do: raise(ArgumentError, "discovery_sink requires site_index")
 
+    unless is_boolean(Keyword.get(opts, :time_blocks, false)) and
+             (not Keyword.get(opts, :time_blocks, false) or opts[:discovery_sink] == :summary),
+           do: raise(ArgumentError, "time_blocks requires summary discovery")
+
+    if opts[:coarse_scan_s] && not site_index?,
+      do: raise(ArgumentError, "coarse_scan_s requires indexed screening")
+
     limb? = Keyword.get(opts, :limb_intervals, false)
 
     unless is_boolean(limb?) and (not limb? or screen),

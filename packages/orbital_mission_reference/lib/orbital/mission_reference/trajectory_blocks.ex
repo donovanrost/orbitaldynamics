@@ -5,6 +5,9 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
 
   @block_size 64
   @cache_slots 4
+  # 64 blocks cover a full day at 30-second spacing and bound reconstructed
+  # anchors to 4096 per reader regardless of the number of spacecraft or sites.
+  @checkpoint_slots 64
   defstruct [:path, :blocks, :size, :replay]
 
   def stored_anchors(count, true), do: div(count + @block_size - 1, @block_size)
@@ -22,7 +25,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     try do
       fun.(path)
     after
-      for slot <- 0..(@cache_slots - 1), do: Process.delete({__MODULE__, :block, slot})
+      for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
       File.rm_rf!(path)
     end
   end
@@ -69,7 +72,8 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   def fetch(table, index) do
     block = div(index, @block_size)
     key = {table.path, block}
-    cache_key = {__MODULE__, :block, rem(block, @cache_slots)}
+    slots = if table.replay, do: @checkpoint_slots, else: @cache_slots
+    cache_key = {__MODULE__, :block, rem(block, slots)}
 
     states =
       case Process.get(cache_key) do
