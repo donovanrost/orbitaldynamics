@@ -5,6 +5,37 @@ defmodule Orbital.Astro.EarthOrientationModelTest do
   defp sec(mjd), do: (mjd - 51544.5) * 86400
   defp century(mjd), do: Model.centuries(sec(mjd))
 
+  test "sidereal time and equation of origins at MJD 53736" do
+    t = sec(53736)
+    assert_in_delta Model.gmst82(t), 1.754174981860675096, 1.0e-12
+    assert_in_delta Model.gmst06(t, t), 1.754174971870091203, 1.0e-12
+    assert_in_delta Model.gst06(t, t), 1.754166137675019159, 1.0e-12
+    assert_in_delta Model.eo06(t), -0.1332882371941833644e-2, 1.0e-15
+    assert_in_delta Model.ee06(t), -0.8834195072043790156e-5, 1.0e-15
+  end
+
+  test "eors" do
+    m =
+      {{0.9999989440476103608, -0.1332881761240011518e-2, -0.5790767434730085097e-3},
+       {0.1332858254308954453e-2, 0.9999991109044505944, -0.4097782710401555759e-4},
+       {0.5791308472168153320e-3, 0.4020595661593994396e-4, 0.9999998314954572365}}
+
+    assert_in_delta Model.eors(m, -0.1220040848472271978e-7), -0.1332882715130744606e-2, 1.0e-14
+  end
+
+  test "pmat06" do
+    m = Model.pmat06(century(50123.9999))
+    assert_in_delta elem(elem(m, 0), 0), 0.9999995505176007047, 1.0e-12
+    assert_in_delta elem(elem(m, 0), 1), 0.8695404617348208406e-3, 1.0e-14
+    assert_in_delta elem(elem(m, 0), 2), 0.3779735201865589104e-3, 1.0e-14
+    assert_in_delta elem(elem(m, 1), 0), -0.8695404723772031414e-3, 1.0e-14
+    assert_in_delta elem(elem(m, 1), 1), 0.9999996219496027161, 1.0e-12
+    assert_in_delta elem(elem(m, 1), 2), -0.1361752497080270143e-6, 1.0e-14
+    assert_in_delta elem(elem(m, 2), 0), -0.3779734957034089490e-3, 1.0e-14
+    assert_in_delta elem(elem(m, 2), 1), -0.1924880847894457113e-6, 1.0e-14
+    assert_in_delta elem(elem(m, 2), 2), 0.9999999285679971958, 1.0e-12
+  end
+
   test "pfw06" do
     actual = Model.pfw06(century(50123.9999))
     assert_in_delta elem(actual, 0), -0.2243387670997995690e-5, 1.0e-16

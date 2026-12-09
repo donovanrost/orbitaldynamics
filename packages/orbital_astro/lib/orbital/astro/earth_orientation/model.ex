@@ -93,7 +93,8 @@ defmodule Orbital.Astro.EarthOrientation.Model do
     |> Matrix.multiply(Matrix.rz(gamma))
   end
 
-  def bias, do: fw_matrix(pfw06(0))
+  def pmat06(t), do: fw_matrix(pfw06(t))
+  def bias, do: pmat06(0)
 
   def pnm06a(t) do
     {gamma, phi, psi, eps} = pfw06(t)
@@ -135,6 +136,62 @@ defmodule Orbital.Astro.EarthOrientation.Model do
     t = centuries(tt_seconds)
     {x, y} = xy(pnm06a(t))
     {x, y, s06(t, x, y)}
+  end
+
+  @doc "Nominal X,Y,s and equation of origins at TT seconds since J2000."
+  def xys_eo(tt_seconds) do
+    t = centuries(tt_seconds)
+    matrix = pnm06a(t)
+    {x, y} = xy(matrix)
+    s = s06(t, x, y)
+    {{x, y, s}, eors(matrix, s)}
+  end
+
+  @doc "Equation of the origins in radians from the equinox matrix and CIO locator."
+  def eors({first, second, {x, y, z}}, s) do
+    a = x / (1 + z)
+    direction = {1 - a * x, -a * y, -x}
+    p = Orbital.Foundation.Vector3.dot(first, direction)
+    q = Orbital.Foundation.Vector3.dot(second, direction)
+    if p == 0 and q == 0, do: s, else: s - :math.atan2(q, p)
+  end
+
+  def eo06(tt_seconds), do: elem(xys_eo(tt_seconds), 1)
+
+  defp wrapped(angle) do
+    reduced = :math.fmod(angle, @tau)
+    if reduced < 0, do: reduced + @tau, else: reduced
+  end
+
+  @doc "IAU 1982 GMST in radians, from UT1 seconds since J2000 or UTC seconds and DUT1."
+  def gmst82(seconds, offset_s \\ 0) do
+    t = (seconds + offset_s) / 3_155_760_000
+    fraction_s = :math.fmod(seconds, 86400) + offset_s
+
+    wrapped(
+      (fraction_s + poly(t, [-6.2e-6, 0.093104, 8_640_184.812866, 67310.54841])) * (@tau / 86400)
+    )
+  end
+
+  defp precession_ra(tt_seconds) do
+    @as2r *
+      poly(centuries(tt_seconds), [
+        -0.0000000368,
+        -0.000029956,
+        -0.00000044,
+        1.3915817,
+        4612.156534,
+        0.014506
+      ])
+  end
+
+  @doc "IAU 2006 GMST; both arguments are seconds since J2000 in the indicated scales."
+  def gmst06(ut1_seconds, tt_seconds), do: wrapped(era(ut1_seconds) + precession_ra(tt_seconds))
+  def gst06(ut1_seconds, tt_seconds), do: wrapped(era(ut1_seconds) - eo06(tt_seconds))
+
+  def ee06(tt_seconds) do
+    angle = -eo06(tt_seconds) - precession_ra(tt_seconds)
+    angle - @tau * round(angle / @tau)
   end
 
   # Use a midnight JD and a small day fraction as in SOFA era00. Keeping

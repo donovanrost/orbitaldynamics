@@ -46,6 +46,15 @@ defmodule Orbital.Foundation.Frame do
   @doc "Geocentric Celestial Reference Frame."
   def gcrf, do: new!(:gcrf, :earth, :gcrs)
 
+  @doc "Mean equator and equinox of date (nominal IAU 2006)."
+  def mod, do: new!(:mod, :earth, :mod_iau2006)
+
+  @doc "True equator and equinox of date (nominal IAU 2006/2000A)."
+  def tod, do: new!(:tod, :earth, :tod_iau2006_2000a)
+
+  @doc "True equator, mean equinox of date (Vallado GMST82 convention)."
+  def teme, do: new!(:teme, :earth, :teme_vallado)
+
   @doc "International Terrestrial Reference Frame selected by the supplied EOP."
   def itrf, do: new!(:itrf, :earth, :itrs)
 
