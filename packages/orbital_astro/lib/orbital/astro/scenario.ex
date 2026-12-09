@@ -21,6 +21,7 @@ defmodule Orbital.Astro.Scenario do
     :duration_s,
     :output_step_s,
     :central_body,
+    :mean_elements,
     metadata: %{},
     maneuvers: []
   ]
@@ -32,6 +33,7 @@ defmodule Orbital.Astro.Scenario do
           duration_s: number(),
           output_step_s: pos_integer() | float(),
           central_body: CentralBody.t(),
+          mean_elements: struct() | nil,
           metadata: map(),
           maneuvers: [ImpulsiveBurn.t()]
         }
@@ -80,6 +82,7 @@ defmodule Orbital.Astro.Scenario do
           duration_s: duration_s,
           output_step_s: output_step_s,
           central_body: central_body,
+          mean_elements: Keyword.get(opts, :mean_elements),
           metadata: metadata,
           maneuvers: maneuvers
         }

@@ -1,0 +1,133 @@
+defmodule Orbital.Sgp4.ApiTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Sgp4
+  alias Orbital.Sgp4.{Batch, Propagator}
+  alias Orbital.OrbitData.Tle
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft}
+  alias Orbital.Astro.EarthOrientation.Parameters
+  @source Path.expand("../../orbital_orbit_data/test/fixtures/tle/SGP4-VER.TLE", __DIR__)
+  setup_all do
+    models =
+      for {:ok, r} <-
+            Tle.decode_many(File.read!(@source), checksum: :record, trailing: :keep)
+            |> Enum.take(4) do
+        {:ok, m} = Sgp4.init(r.elements)
+        m
+      end
+
+    {:ok, models: models}
+  end
+
+  test "bounds, modes and Vallado error codes", %{models: [m | _]} do
+    assert {:error, %{reason: :time_out_of_range}} = Sgp4.propagate(m, 2_000_001)
+    assert {:error, %{code: 2}} = Sgp4.init(%{m.elements | mean_motion_rev_per_day: 0})
+    assert {:error, %{code: 1}} = Sgp4.init(%{m.elements | eccentricity: 1})
+    assert {:error, %{reason: {:invalid_option, :mode}}} = Sgp4.init(m.elements, mode: :other)
+
+    assert {:error, %{reason: {:invalid_option, :gravity}}} =
+             Sgp4.init(m.elements, gravity: :other)
+
+    assert {:error, _} = Sgp4.init(%{m.elements | frame: Frame.gcrf()})
+    assert {:error, _} = Sgp4.init(%{m.elements | bstar: nil})
+    assert {:ok, s} = Sgp4.state_at(m, m.elements.epoch)
+    assert {:ok, ^s} = Sgp4.state_at(m, Epoch.convert!(s.epoch, :tai))
+  end
+
+  test "microsecond OMM epoch agrees with the Python OMM initializer" do
+    read = fn name -> File.read!(Path.join([__DIR__, "fixtures", name])) end
+    {:ok, message} = Orbital.Ccsds.Omm.decode(read.("deep_space.kvn"))
+    {:ok, elements} = Orbital.OrbitData.Sgp4Elements.from_omm(message)
+    {:ok, model} = Sgp4.init(elements)
+
+    for [minutes | reference] <- JSON.decode!(read.("omm.json")) do
+      {:ok, {r, v}} = Sgp4.propagate(model, minutes)
+
+      for {{actual, expected}, i} <-
+            Enum.zip(Tuple.to_list(r) ++ Tuple.to_list(v), reference) |> Enum.with_index(),
+          do: assert_in_delta(actual, expected, if(i < 3, do: 1.0e-7, else: 1.0e-11))
+    end
+  end
+
+  test "scenario consistency and unsupported inputs", %{models: [m | _]} do
+    craft = Spacecraft.new!("test", 100)
+    {:ok, s} = Sgp4.scenario("test", craft, m.elements, duration_s: 61, output_step_s: 30)
+    assert {:ok, trajectory} = Propagator.propagate(s, [])
+    assert length(trajectory.states) == 4
+    assert List.last(trajectory.states).epoch == Epoch.shift(s.initial_state.epoch, 61)
+
+    for {changed, reason} <- [
+          {%{s | mean_elements: nil}, :missing_mean_elements},
+          {%{s | initial_state: %{s.initial_state | position_km: {0, 0, 0}}},
+           :inconsistent_initial_state},
+          {%{s | central_body: CentralBody.new!(:moon, 4902)}, :unsupported_central_body},
+          {%{s | maneuvers: [:burn]}, :unsupported_maneuvers}
+        ] do
+      assert {:error, %{reason: ^reason}} = Propagator.propagate(changed, [])
+    end
+  end
+
+  test "absolute unsorted grids, repeated queries, empty dimensions and failure slots", %{
+    models: models
+  } do
+    m = List.last(models)
+    epoch = m.elements.epoch
+    models = [m, hd(models)]
+
+    epochs = [
+      Epoch.shift(epoch, 86400),
+      Epoch.shift(epoch, -600),
+      epoch,
+      epoch,
+      Epoch.shift(epoch, 2_500_000 * 60)
+    ]
+
+    {:ok, packed} = Batch.propagate(models, epochs)
+    assert packed.shape == {2, 5, 6}
+
+    for {model, i} <- Enum.with_index(models), {t, j} <- Enum.with_index(epochs) do
+      k = i * length(epochs) + j
+      bytes = binary_part(packed.states, 48 * k, 48)
+
+      case Sgp4.state_at(model, t) do
+        {:ok, s} ->
+          assert :binary.at(packed.status, k) == 0
+          values = for <<f::float-little-64 <- bytes>>, do: f
+          assert values == Tuple.to_list(s.position_km) ++ Tuple.to_list(s.velocity_km_s)
+
+        {:error, e} ->
+          assert :binary.at(packed.status, k) == e.code
+          assert bytes == :binary.copy(<<0x7FF8000000000000::little-64>>, 6)
+      end
+    end
+
+    assert {:ok, %{shape: {0, 5, 6}, states: <<>>}} = Batch.propagate([], epochs)
+    assert {:ok, %{shape: {2, 0, 6}, status: <<>>}} = Batch.propagate(models, [])
+
+    assert Enum.all?(
+             Task.async_stream(1..8, fn _ -> Batch.propagate(models, epochs) end),
+             &(&1 == {:ok, {:ok, packed}})
+           )
+  end
+
+  test "prepared batch rotations agree with independent PyERFA states", %{models: models} do
+    fixture = File.read!(Path.join(__DIR__, "fixtures/frames.json")) |> JSON.decode!()
+
+    {:ok, p} =
+      Parameters.new(
+        Map.new(Parameters.fields(), fn k ->
+          {k, Map.fetch!(fixture["eop"], Atom.to_string(k))}
+        end)
+      )
+
+    for row <- fixture["rows"], frame <- [Frame.gcrf(), Frame.itrf()] do
+      m = Enum.at(models, row["index"])
+      t = Epoch.shift(m.elements.epoch, row["minutes"] * 60)
+      {:ok, %{states: bytes, status: <<0>>}} = Batch.propagate([m], [t], frame: frame, policy: p)
+      values = for <<f::float-little-64 <- bytes>>, do: f
+      ref = row[Atom.to_string(frame.name)]
+
+      for {{a, b}, i} <- Enum.zip(values, ref) |> Enum.with_index(),
+          do: assert_in_delta(a, b, if(i < 3, do: 2.0e-8, else: 2.0e-9))
+    end
+  end
+end

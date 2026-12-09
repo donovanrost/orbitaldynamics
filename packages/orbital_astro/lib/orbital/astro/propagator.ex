@@ -20,5 +20,9 @@ defmodule Orbital.Astro.Propagator do
   @doc "Stable artifact identifier of this propagator (lower_snake, dotted); never a module name."
   @callback id() :: String.t()
   @callback propagate(Scenario.t(), keyword()) :: {:ok, Trajectory.t()} | {:error, term()}
+  @doc "Construct a study scenario from a two- or three-line GP element set."
+  @callback scenario_from_tle(term(), Orbital.Foundation.Spacecraft.t(), String.t(), keyword()) ::
+              {:ok, Scenario.t()} | {:error, term()}
+  @optional_callbacks scenario_from_tle: 4
   @callback capabilities() :: %{optional(atom()) => capability_value()}
 end

@@ -51,6 +51,7 @@
      :orbital_replanning,
      :orbital_resources,
      :orbital_review,
+     :orbital_sgp4,
      :orbital_studies,
      :orbital_timeline
    ]},
@@ -73,6 +74,7 @@
    deps: [:orbital_campaign_evidence, :orbital_contacts, :orbital_lineage]},
   {:orbital_resources, deps: [:orbital_activity, :orbital_governance, :orbital_link]},
   {:orbital_review, deps: [:orbital_campaign_evidence, :orbital_optimization]},
+  {:orbital_sgp4, deps: [:orbital_orbit_data]},
   {:orbital_studies,
    deps: [
      :orbital_activity,

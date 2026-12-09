@@ -12,3 +12,7 @@ retains extra B* digits and has empty mandatory header fields. The test supplies
 its own header and prepends a zero to decimal fractions for the strict CCSDS
 decoder. These substitutions preserve every published element value.
 [CelesTrak GP formats](https://celestrak.org/NORAD/documentation/gp-data-formats.php)
+
+The companion tcppver.out contains the original TEME position and velocity
+vectors. Its SHA-256 is 687bf28dbe52df86e8e60ab5cb4a08d1aa3dbcaf4e63b1f7ab95f044fbe3833b.
+The [SGP4 package](../../../../orbital_sgp4/README.md) describes the comparison and error cases.

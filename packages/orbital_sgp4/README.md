@@ -1,0 +1,85 @@
+# Orbital SGP4
+
+Propagate Earth-centered TLE and SGP4 OMM mean elements using Vallado's March 2020
+SGP4/SDP4 implementation. Both readers produce `Orbital.OrbitData.Sgp4Elements`.
+Building this package or the distribution requires a C++17 compiler (`CXX` or `c++`)
+and the Erlang development headers. Mix builds the native library on Linux and macOS.
+
+```elixir
+{:ok, record} = Orbital.OrbitData.Tle.decode(tle_text)
+{:ok, model} = Orbital.Sgp4.init(record.elements)
+{:ok, {r_km, v_km_s}} = Orbital.Sgp4.propagate(model, 90.0)
+{:ok, state} = Orbital.Sgp4.state_at(model, epoch, frame: Orbital.Foundation.Frame.itrf(), policy: eop)
+{:ok, tile} = Orbital.Sgp4.Batch.propagate([model], utc_epochs)
+```
+
+Raw output is in TEME of date. Supply Earth-orientation parameters or an IERS
+timeline for transformations to GCRF or ITRF. The batch prepares one transform
+per absolute UTC epoch and applies it to every object, including the velocity
+term. The returned shape is {objects, epochs, 6}. The states binary contains
+little-endian float64 x, y, z, vx, vy, vz with epoch varying fastest within each
+object. The companion status binary contains one byte per state in the same
+order. Size object tiles for the caller's memory budget at 49 bytes per sample.
+
+The default gravity model is WGS-72 with improved operational mode, as in the
+published verification output. Options are `:gravity` (`:wgs72`, `:wgs72old`,
+`:wgs84`) and `:mode` (`:improved`, `:afspc`). The AFSPC node wrap matters for
+low-inclination deep-space orbits. CelesTrak recommends AFSPC and WGS-72 for
+JSPOC compatibility. [CelesTrak FAQ](https://celestrak.org/publications/AIAA/2006-6753/faq.php)
+
+Initialization combines the UTC Julian day and its fraction before subtracting
+2433281.5, reproducing the reference decoder's rounding. Propagation subtracts
+the original UTC epoch seconds before converting to minutes. UTC days have
+86,400 coordinate seconds. The ±2,000,000-minute range bounds resonant
+integration to 2778 steps and keeps the 720-minute increments exactly representable.
+The range bounds computation. Prediction accuracy depends on element quality and age.
+
+Scalar errors carry the failing offset and reason. Batch status 0 means success.
+The Vallado codes are 1 (mean eccentricity), 2 (mean motion), 3 (perturbed
+eccentricity), 4 (semilatus rectum) and 6 (decay). Code 5 is reserved. Status
+254 indicates a non-finite computed state and 255 an out-of-range time.
+Every failed slot contains six quiet NaNs, including decay. Prepared models
+are immutable process-local VM resources and can be shared between BEAM processes.
+
+The registry name is `sgp4`. Use `Orbital.Sgp4.scenario/4` for a programmatic
+scenario. An ordinary study manifest with `"propagator": "sgp4"` accepts a
+two- or three-line string in the scenario's `tle` field. It derives the starting
+Cartesian state from those elements. Maneuvers are unsupported.
+
+## Reference and verification
+
+Vallado, Crawford, Hujsak and Kelso describe the near-Earth and deep-space
+branches, resonances, and published verification cases. The original source
+headers and the distribution notice accompany the unmodified sources under
+`native/vallado`. CelesTrak permits commercial and personal use.
+[Paper and verification suite](https://celestrak.org/publications/AIAA/2006-6753/)
+· [Source terms](https://celestrak.org/publications/AIAA/2006-6753/faq.php)
+
+The pinned distribution is python-sgp4 2.25. SHA-256 values are
+`2ee7ad0e8f201e8251894083fe21e33a7aace2f43c871bf04357eb44a891b06e` (SGP4.cpp),
+`2a5ec44e059a52b3173d78d9a28bda8142b4f6497c1eb16febc2cea4b5006b0c` (SGP4.h)
+and `687bf28dbe52df86e8e60ab5cb4a08d1aa3dbcaf4e63b1f7ab95f044fbe3833b`
+(tcppver.out). All 33 TLE blocks are checked by position in the file, including
+the repeated catalog ID, the stale row where initialization fails and the seven
+first failing offsets. The 3.5-year high-eccentricity arc needs 2e-7 km per
+position component. The other published bounds are 1e-8 km and 1e-9 km/s.
+
+Run `tools/test orbital_sgp4 --jobs 1` from the workspace root. To regenerate the
+parity fixtures, install python-sgp4 2.25 from source with CFLAGS and CXXFLAGS
+set to `-O2 -ffp-contract=off`, then run `python dev/parity.py` and `python dev/omm.py`.
+For all four mode/gravity grids use `python dev/parity.py --full /tmp/sgp4-full.json`
+and set `SGP4_PARITY_FIXTURE=/tmp/sgp4-full.json` for the tests. The Python
+wrapper uses the same C++ source. Its full-precision outputs test interface and
+compiler parity. The microsecond-epoch deep-space OMM agrees with the Python
+OMM initializer within 5.3e-8 km and 4.8e-12 km/s at the three sampled epochs.
+
+`python dev/frames.py` regenerates the independent PyERFA 2.0.1.5 frame
+fixture from printed TEME vectors. It applies GMST82, polar motion, the CIO
+chain, and the LOD-adjusted velocity rotation. Observed component differences
+on macOS arm64 reached 5.2e-9 km and 5.3e-10 km/s. The test bounds of 2e-8 km
+and 2e-9 km/s allow for rotation of the three rounded printed components
+and platform math-library differences.
+
+The catalog benchmark and Python comparator live in
+[orbital_bench](../orbital_bench/dev/benchmark_sgp4.exs). The benchmark script
+runs from this package, with one output frame argument (TEME, GCRF or ITRF).
