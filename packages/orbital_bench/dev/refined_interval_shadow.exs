@@ -53,12 +53,13 @@ defmodule RefinedIntervalShadow do
             Enum.all?(row.checks, & &1["passed"])
           end
 
-          p.anchor_tables[asset.id]
-          |> TrajectoryBlocks.states()
-          |> Stream.chunk_every(2, 1, :discard)
-          |> Enum.reduce(totals, fn [a, b], acc ->
+          Stream.concat([nil], TrajectoryBlocks.states(p.anchor_tables[asset.id]))
+          |> Stream.chunk_every(3, 1, :discard)
+          |> Enum.reduce(totals, fn [prev, a, b], acc ->
             {us, runs} =
-              :timer.tc(fn -> classify(a, b, p.context, {omega, rate, l}, tree, by_site) end)
+              :timer.tc(fn ->
+                classify(prev, a, b, p.context, {omega, rate, l}, tree, by_site)
+              end)
 
             Enum.reduce(runs, add(acc, "index_pack_classify_unpack_us", us), fn {row, from, until,
                                                                                  flag, why},
@@ -103,7 +104,7 @@ defmodule RefinedIntervalShadow do
     )
   end
 
-  defp classify(a, b, scene, {omega, rate, l}, tree, by_site) do
+  defp classify(prev, a, b, scene, {omega, rate, l}, tree, by_site) do
     t = a.epoch.seconds_since_j2000
     h = b.epoch.seconds_since_j2000 - t
 
@@ -115,12 +116,15 @@ defmodule RefinedIntervalShadow do
 
     sun = Orbital.Foundation.Arguments.unit!(env.sun_direction, "Sun")
 
+    history = history_error(prev, a, l, accel, radius)
+
     block =
       pack(
         Tuple.to_list(a.position_km) ++
           Tuple.to_list(a.velocity_km_s) ++
           Tuple.to_list(b.position_km) ++
-          Tuple.to_list(sun) ++ [env.rotation_angle_rad, h, omega, rate, accel, radius, l]
+          Tuple.to_list(sun) ++
+          [env.rotation_angle_rad, h, omega, rate, accel, radius, l, history]
       )
 
     center = Vector3.add(a.position_km, Vector3.scale(a.velocity_km_s, h / 2))
@@ -166,6 +170,23 @@ defmodule RefinedIntervalShadow do
     List.flatten(runs)
   end
 
+  defp history_error(nil, _, _, _, _), do: -1.0
+
+  defp history_error(prev, anchor, lookback, accel, radius) do
+    h = anchor.epoch.seconds_since_j2000 - prev.epoch.seconds_since_j2000
+
+    if h >= lookback and
+         Vector3.norm(prev.position_km) - h * (Vector3.norm(prev.velocity_km_s) + h * accel) >
+           radius + 1.0e-6 do
+      line_end = Vector3.add(prev.position_km, Vector3.scale(prev.velocity_km_s, h))
+      join = Vector3.norm(Vector3.subtract(line_end, anchor.position_km))
+      dv = Vector3.norm(Vector3.subtract(prev.velocity_km_s, anchor.velocity_km_s))
+      accel * h * h / 2 + join + lookback * dv + 1.0e-6
+    else
+      -1.0
+    end
+  end
+
   defp spans(q, t, stop, history_start, flag) do
     left = max(q.starts_at_s, t)
     right = min(q.ends_at_s, stop)
@@ -183,6 +204,9 @@ defmodule RefinedIntervalShadow do
 
         2 ->
           [{:unresolved, left, right}]
+
+        3 ->
+          [{:interior, left, right}]
       end
     else
       []

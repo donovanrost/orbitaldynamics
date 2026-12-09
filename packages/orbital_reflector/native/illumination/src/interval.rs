@@ -5,7 +5,8 @@ use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 
 const UNKNOWN: u8 = 2;
 const EXCLUDED: u8 = 0;
-const INTERIOR: u8 = 1;
+const INTERIOR: u8 = 1; // Starts once the lookback lies on this anchor.
+const INTERIOR_WITH_HISTORY: u8 = 3;
 const PAD: f64 = 1e-10;
 
 fn fields<const N: usize>(bytes: &[u8]) -> NifResult<[f64; N]> {
@@ -23,6 +24,7 @@ fn fields<const N: usize>(bytes: &[u8]) -> NifResult<[f64; N]> {
 
 #[derive(Clone)]
 struct Block {
+    history_error: Option<f64>,
     velocity: V,
     environment_half_span: f64,
     start: V,
@@ -65,6 +67,7 @@ impl Block {
         // Include the independently integrated right-hand anchor.
         let error = (acc * h * h / 2.).max(norm(sub(end, [ex, ey, ez]))) + 1e-6;
         Some(Self {
+            history_error: None,
             velocity: v,
             environment_half_span: h / 2.,
             start: p,
@@ -105,6 +108,19 @@ impl Block {
             let extended = self.slice((u - self.lookback).max(0.), v);
             if extended.classify(site)[0] != INTERIOR {
                 decision = [UNKNOWN, 8];
+            }
+        }
+        if decision[0] == INTERIOR && u < self.lookback {
+            if let Some(history_error) = self.history_error {
+                // One line now covers both sides of the join. Its negative-time
+                // deviation includes the previous anchor and velocity mismatch.
+                let mut both = self.slice(u - self.lookback, v);
+                both.environment_half_span += self.lookback;
+                both.error = both.error.max(history_error);
+                both.reach = both.speed * both.duration / 2. + both.error;
+                if both.classify(site)[0] == INTERIOR {
+                    decision = [INTERIOR_WITH_HISTORY, 0];
+                }
             }
         }
         if decision[0] == UNKNOWN && last - first > 1 && v - u > 2. {
@@ -232,7 +248,14 @@ fn classify_interval<'a>(
     block: Binary<'a>,
     sites: Binary<'a>,
 ) -> NifResult<Binary<'a>> {
-    let block = Block::new(fields(&block)?);
+    if block.len() != 20 * 8 {
+        return Err(Error::BadArg);
+    }
+    let [history] = fields(&block[19 * 8..])?;
+    let block = Block::new(fields(&block[..19 * 8])?).map(|mut b| {
+        b.history_error = (history >= 0.).then_some(history);
+        b
+    });
     if sites.len() % (12 * 8) != 0 || sites.len() / (12 * 8) > 4096 {
         return Err(Error::BadArg);
     }
@@ -282,6 +305,22 @@ mod tests {
         site[5] = 0.2;
         block[18] = 30.;
         assert_eq!(Block::new(block).unwrap().classify(site), [UNKNOWN, 8]);
+    }
+
+    #[test]
+    fn across_anchor_tracking_requires_a_bounded_prior_segment() {
+        let (block, site) = inputs();
+        let mut model = Block::new(block).unwrap();
+        for (history, expected) in [
+            (None, INTERIOR),
+            (Some(5.), INTERIOR_WITH_HISTORY),
+            (Some(900.), INTERIOR),
+        ] {
+            model.history_error = history;
+            let mut runs = Vec::new();
+            model.runs(site, 0, 16, &mut runs);
+            assert_eq!(runs, vec![[16, expected, 0]]);
+        }
     }
 
     #[test]
