@@ -233,18 +233,19 @@ defmodule Orbital.Reflector.Models.Illumination do
       [irradiance >= session.min_irradiance, irradiance, session.min_irradiance]
     ]
 
-    metrics =
-      Map.merge(SphericalScene.metrics(scene), %{
-        "mirror_normal" => if(n, do: Tuple.to_list(n), else: nil),
-        "mirror_incidence_deg" => incidence,
-        "required_tracking_rate_deg_s" => rate,
-        "reflected_transmitted_power_w" => power_w,
-        "nominal_irradiance_w_m2" => irradiance,
-        "nominal_footprint_minor_km" => minor_km,
-        "nominal_footprint_major_km" => major_km
-      })
+    # The named checks already hold elevation, Sun angle, incidence, tracking,
+    # irradiance and minor diameter. Keep only independent evidence fields on
+    # the scan grid. Expand their names when a caller actually retains a row.
+    extra = [
+      scene.slant_range_km,
+      scene.off_nadir_deg,
+      Tuple.to_list(scene.target_direction),
+      if(n, do: Tuple.to_list(n)),
+      power_w,
+      major_km
+    ]
 
-    %{"values" => values, "metrics" => metrics, "feasible" => Enum.all?(values, &hd/1)}
+    %{"values" => values, "extra" => extra, "feasible" => Enum.all?(values, &hd/1)}
   end
 
   @layout [
@@ -263,7 +264,39 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   defp full_row(row) do
     checks = Enum.zip_with(@layout, row["values"], &check/2)
-    %Evaluation{checks: checks, metrics: row["metrics"]}
+    [range, off_nadir, direction, normal, power, major] = row["extra"]
+
+    [
+      [_, elevation, _],
+      _,
+      [_, sun, _],
+      [lit, _, _],
+      _,
+      [_, incidence, _],
+      _,
+      [_, rate, _],
+      _,
+      [_, _, minor],
+      [_, irradiance, _]
+    ] = row["values"]
+
+    metrics = %{
+      "slant_range_km" => range,
+      "off_nadir_deg" => off_nadir,
+      "target_direction" => direction,
+      "mirror_normal" => normal,
+      "reflected_transmitted_power_w" => power,
+      "nominal_footprint_major_km" => major,
+      "elevation_deg" => elevation,
+      "target_sun_elevation_deg" => sun,
+      "spacecraft_sunlit" => lit,
+      "mirror_incidence_deg" => incidence,
+      "required_tracking_rate_deg_s" => rate,
+      "nominal_footprint_minor_km" => minor,
+      "nominal_irradiance_w_m2" => irradiance
+    }
+
+    %Evaluation{checks: checks, metrics: metrics}
   end
 
   defp check({id, nil, nil}, [passed, actual, limit]),
@@ -376,7 +409,7 @@ defmodule Orbital.Reflector.Models.Illumination do
         # branch as outside this scalar's known domain; the separate continuous
         # sunlight constraint handles its boundary without inventing a zero of
         # a discontinuous irradiance margin.
-        if sample["metrics"]["spacecraft_sunlit"],
+        if sunlit?(sample),
           do:
             {:ok, get_in(sample, ["native_margins", "irradiance"]) || check["margin"], nil, %{}},
           else: {:unknown, :irradiance_shadow_branch}
@@ -385,6 +418,9 @@ defmodule Orbital.Reflector.Models.Illumination do
 
     {specs, overrides}
   end
+
+  defp sunlit?(%{"values" => [_, _, _, [lit, _, _] | _]}), do: lit
+  defp sunlit?(%{"metrics" => metrics}), do: metrics["spacecraft_sunlit"]
 
   def normal(scene) do
     vector = Vector3.add(scene.sun_direction, scene.target_direction)
