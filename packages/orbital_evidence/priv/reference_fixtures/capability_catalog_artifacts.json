@@ -5,8 +5,8 @@
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "artifact_contract_count": 135,
-      "artifact_contract_list_count": 135,
+      "artifact_contract_count": 137,
+      "artifact_contract_list_count": 137,
       "scheduler_handoff_contract": "scheduler_handoff_manifest.v2",
       "candidate_refresh_input_count": 81,
       "candidate_refresh_source_report_helper_count": 40,

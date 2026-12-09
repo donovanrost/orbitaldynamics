@@ -51,5 +51,51 @@
     "known_limits": [
       "Synthetic catalog data covering one battery configuration."
     ]
+  },
+  "fixture.artifact.spacecraft_design.v1": {
+    "id": "fixture.artifact.spacecraft_design.v1",
+    "model_id": "artifact.spacecraft_design.v1",
+    "reference_case": "Synthetic reference spacecraft design",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "spacecraft_design.v1",
+      "source": "orbital_components/priv/examples/spacecraft_design.json"
+    },
+    "expected": {
+      "design_revision": "1",
+      "instances": 4,
+      "solar_irradiance": 1361
+    },
+    "tolerances": {},
+    "evidence": [
+      "Resolve the example design against the verified catalog."
+    ],
+    "known_limits": [
+      "Synthetic spacecraft with an orthogonal wheel triad and one lumped thermal node."
+    ]
+  },
+  "fixture.artifact.spacecraft_design_compilation.v1": {
+    "id": "fixture.artifact.spacecraft_design_compilation.v1",
+    "model_id": "artifact.spacecraft_design_compilation.v1",
+    "reference_case": "Synthetic reference spacecraft design",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "spacecraft_design_compilation.v1",
+      "source": "orbital_components/priv/examples/spacecraft_design.json"
+    },
+    "expected": {
+      "design_revision": "1",
+      "catalog_kind": "component.catalog",
+      "selections": 4
+    },
+    "tolerances": {},
+    "evidence": [
+      "Resolve the example design against the verified catalog."
+    ],
+    "known_limits": [
+      "Synthetic spacecraft with an orthogonal wheel triad and one lumped thermal node."
+    ]
   }
 }

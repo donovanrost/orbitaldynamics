@@ -1,0 +1,12 @@
+{
+  "contract": "spacecraft_design.v1",
+  "observations": {
+    "design_revision": "design_revision",
+    "instances": {
+      "length": [
+        "$.instances"
+      ]
+    },
+    "solar_irradiance": "parameters.solar_irradiance_w_m2.value"
+  }
+}
