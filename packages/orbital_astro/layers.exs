@@ -9,6 +9,7 @@
        "orbital/astro/scenario_supervisor"
      ]
    ]},
+  {:earth_orientation, [paths: ["orbital/astro/earth_orientation"]]},
   # Environment models, propagation and scenarios.
   {:dynamics,
    [
