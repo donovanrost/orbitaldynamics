@@ -1,0 +1,33 @@
+{
+  "id": "cara",
+  "title": "NASA CARA CDM and Alfano collision probabilities",
+  "upstream": "NASA CARA Analysis Tools",
+  "version": "2026.12",
+  "url": "https://github.com/nasa/CARA_Analysis_Tools/tree/4d1d54e69f8c425084c6b9dba0ff76ed9201badd",
+  "verified_on": "2026-12-09",
+  "license": {
+    "NASA-1.3": [
+      "NOSA_GSC-19374-1.pdf",
+      "NOSA_GSC-18593-1.pdf"
+    ]
+  },
+  "members": {
+    "NOSA_GSC-18593-1.pdf": "6e6d6f9a129a2a7a85233e18b69fc812cecc832be0d5679bda7bb3730fc1d751",
+    "NOSA_GSC-19374-1.pdf": "3d13830fba5a2ef9a43c487e7ba0c20cefe91effd57e94f6ee7326e021df8ca2",
+    "alfano.json": "0faa02daf8f540894b52c0d0ce67003bbba5244a977fa772ae5e98a582a25c3f",
+    "cara.py": "3d5d46503191edb92396807105ba68fde361ee9aa84d54960718fb27eb3fa3d5",
+    "cdms.json": "e8fab8f62a311348d7dd9affe884d9ee71f784e90df0110334f22c3defc431a5",
+    "messages.json.gz": "d46e2e35e11c755c983de89512f01560d120995f9bb3332d4aaae7c64f3d9837",
+    "sha256.json": "cbec45f13f24cd93eaea1320f91e4306e4d33ade5e16d9731026e8ca0e93e1e4"
+  },
+  "generators": [
+    "cara.py"
+  ],
+  "environment": {
+    "python": "3.11",
+    "openpyxl": "3.1.5",
+    "xlrd": "2.0.2"
+  },
+  "tolerance_rationale": "Relative error of 1e-6 across finite nonzero probabilities; the equal-velocity case requires the exact error.",
+  "commit": "4d1d54e69f8c425084c6b9dba0ff76ed9201badd"
+}

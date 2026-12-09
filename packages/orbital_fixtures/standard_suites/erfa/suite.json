@@ -1,0 +1,29 @@
+{
+  "id": "erfa",
+  "title": "ERFA C routine checks",
+  "upstream": "ERFA 2.0.1 (built from SOFA 20231011)",
+  "version": "2.0.1",
+  "url": "https://github.com/liberfa/erfa/tree/v2.0.1",
+  "verified_on": "2026-12-09",
+  "license": {
+    "BSD-3-Clause": [
+      "LICENSE"
+    ]
+  },
+  "members": {
+    "LICENSE": "b1858f9a263f22c438a455a32945da51a31a0ae25a21055da13bb7ed57cc3b51",
+    "cases.json": "75d846904d535fe27cabc43dc5711722a82b79b0fd91ec6c2b46d80ac2b6c3ff",
+    "extract.py": "a210a99be8ea453358d1152d21a30e8e8522d96a1f7e8401b5a6de36535d4109"
+  },
+  "generators": [
+    "extract.py"
+  ],
+  "environment": {
+    "python": "3.11.0"
+  },
+  "tolerance_rationale": "ERFA routine tolerances; the conversion to a scalar epoch in seconds has its own documented rounding budget.",
+  "upstream_files": {
+    "https://raw.githubusercontent.com/liberfa/erfa/v2.0.1/src/t_erfa_c.c": "8a92d0099c48df31ca566bea881c19497dc295dba58dba7136cc2f8443c31f15"
+  },
+  "retrieved_on": "2026-12-09"
+}

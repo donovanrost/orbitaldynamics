@@ -5,6 +5,9 @@ from pathlib import Path
 import erfa
 import numpy as np
 
+assert erfa.__version__ == "2.0.1.5" and erfa.version.erfa_version == "2.0.1"
+assert np.__version__ == "2.4.6"
+
 utc = 800_000_000
 day, sec = divmod(utc, 86400)
 jd = 2451545.0 + day

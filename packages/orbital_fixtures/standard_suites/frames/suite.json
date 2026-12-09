@@ -1,0 +1,33 @@
+{
+  "id": "frames",
+  "title": "PyERFA frame states and geocentric time samples",
+  "upstream": "PyERFA",
+  "version": "2.0.1.5",
+  "url": "https://github.com/liberfa/pyerfa/tree/v2.0.1.5",
+  "verified_on": "2026-12-09",
+  "license": {
+    "BSD-3-Clause": [
+      "LICENSE",
+      "LICENSE.pyerfa"
+    ]
+  },
+  "members": {
+    "LICENSE": "b1858f9a263f22c438a455a32945da51a31a0ae25a21055da13bb7ed57cc3b51",
+    "LICENSE.pyerfa": "0d404371a5d7d1478307ab142962091ec258b92a71f8cab3736fdb46b03cc716",
+    "frame_reference.py": "e0778f5f8e610e5f5f29b228d279c109b7adfaa43094374ce0f0be28ae0c166c",
+    "frames.json": "4f4a064615b20226d51fbd4bdba47b505e81580c5190f348280a679b3586272c",
+    "tdb.json": "f717d3816d9acb7daa5fe751c70fde840cbad7bfef629763e6de7eda4e13a1fb",
+    "tdb.py": "2b368a1c4fc663626cba4aa24e22f74300d836eaad7b4ca487a6114ceda00fb9"
+  },
+  "generators": [
+    "frame_reference.py",
+    "tdb.py"
+  ],
+  "environment": {
+    "python": "3.11.0",
+    "pyerfa": "2.0.1.5",
+    "erfa": "2.0.1",
+    "numpy": "2.4.6"
+  },
+  "tolerance_rationale": "State vector norms use the existing frame-tree bounds. TT/TDB uses the existing geocentric approximation bound."
+}

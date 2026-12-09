@@ -6,7 +6,9 @@ from pathlib import Path
 import erfa
 import numpy as np
 
-assert erfa.__version__ == "2.0.1.5"
+assert erfa.__version__ == "2.0.1.5" and erfa.version.erfa_version == "2.0.1"
+assert np.__version__ == "2.4.6"
+
 root = Path(__file__).resolve().parents[1]
 fixtures = root.parent/"orbital_orbit_data/test/fixtures/tle"
 blocks = re.split(r"^\s*\d+ xx\s*$", (fixtures/"tcppver.out").read_text(), flags=re.M)[1:]
