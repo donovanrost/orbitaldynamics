@@ -32,9 +32,8 @@ defmodule Orbital.MissionAnalysis.DiscoveryBatch do
         {table, shared} = share_evidence(table, shared)
 
         retained =
-          Enum.reduce(sessions, retained, fn
-            {id, {:scene, fields}}, acc -> Map.put(acc, id, Map.put(fields, :scene, scene))
-            {id, {:value, value}}, acc -> Map.put(acc, id, value)
+          Enum.reduce(sessions, retained, fn {id, value}, acc ->
+            Map.put(acc, id, restore_session(value, scene))
           end)
 
         {:cont, {:ok, [unpack(refs, table) | chunks], shared, retained}}
@@ -84,14 +83,21 @@ defmodule Orbital.MissionAnalysis.DiscoveryBatch do
 
     # The campaign dataset is shared by all surface-model sessions. Reattach
     # the coordinator's identical scene after crossing the process boundary.
-    sessions =
-      Enum.map(sessions, fn
-        {id, %{scene: ^scene} = value} -> {id, {:scene, Map.delete(value, :scene)}}
-        {id, value} -> {id, {:value, value}}
-      end)
-
-    {:ok, references, Map.new(index, fn {evidence, id} -> {id, evidence} end), sessions}
+    {:ok, references, Map.new(index, fn {evidence, id} -> {id, evidence} end),
+     pack_sessions(sessions, scene)}
   end
+
+  @doc false
+  def pack_sessions(sessions, scene) do
+    Map.new(sessions, fn
+      {id, %{scene: ^scene} = value} -> {id, {:scene, Map.delete(value, :scene)}}
+      {id, value} -> {id, {:value, value}}
+    end)
+  end
+
+  @doc false
+  def restore_session({:scene, fields}, scene), do: Map.put(fields, :scene, scene)
+  def restore_session({:value, value}, _scene), do: value
 
   # The same provenance often arrives from hundreds of workers. Reuse exact
   # terms on the receiving heap; cap the lookup table for heterogeneous fleets.

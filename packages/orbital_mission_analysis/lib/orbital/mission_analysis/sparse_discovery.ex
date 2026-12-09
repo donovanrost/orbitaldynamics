@@ -1,6 +1,6 @@
 defmodule Orbital.MissionAnalysis.SparseDiscovery do
   @moduledoc false
-  alias Orbital.MissionAnalysis.ReportData
+  alias Orbital.MissionAnalysis.{DiscoveryBatch, ReportData}
 
   def run(
         assets,
@@ -51,8 +51,11 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         local = %{template | state_at: sampler, reference_screen: lookup}
 
         case analyze.(asset, candidates, local) do
-          {:ok, rows, sessions} -> {:ok, asset.id, rows, sessions}
-          error -> error
+          {:ok, rows, sessions} ->
+            {:ok, asset.id, rows, DiscoveryBatch.pack_sessions(sessions, scene)}
+
+          error ->
+            error
         end
       rescue
         error -> {:raised, error, __STACKTRACE__}
@@ -69,7 +72,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         Task.async_stream(
           window,
           fn {job, worker} ->
-            Orbital.MissionAnalysis.DiscoveryBatch.on_node(worker, fn -> work.(job) end)
+            DiscoveryBatch.on_node(worker, fn -> work.(job) end)
           end,
           max_concurrency: workers,
           ordered: true,
@@ -188,14 +191,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       if opportunities == [] do
         acc.sessions
       else
-        session = Map.fetch!(sessions, key)
-
-        session =
-          case session do
-            %{scene: ^scene} -> %{session | scene: scene}
-            other -> other
-          end
-
+        session = DiscoveryBatch.restore_session(Map.fetch!(sessions, key), scene)
         Map.put(acc.sessions, key, session)
       end
 
