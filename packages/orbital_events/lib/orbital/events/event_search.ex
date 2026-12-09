@@ -190,12 +190,18 @@ defmodule Orbital.Events.EventSearch do
     end
   end
 
-  defp scan_grid(start, stop, step, count, intervals) when count <= 10_000 do
+  @doc false
+  def scan_epochs(start, stop, step, count) when count in 1..10_000 do
     times = [start | for(i <- 1..count, do: min(stop, start + i * step))]
 
     unless length(Enum.dedup_by(times, &(&1 * 1.0))) == count + 1 and List.last(times) == stop,
       do: raise(ArgumentError, "event scan epochs cannot resolve the requested cadence")
 
+    times
+  end
+
+  defp scan_grid(start, stop, step, count, intervals) when count <= 10_000 do
+    times = scan_epochs(start, stop, step, count)
     runs = scan_runs(times, intervals)
     {runs, runs == [times]}
   end

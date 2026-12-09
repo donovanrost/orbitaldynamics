@@ -857,8 +857,10 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
         minimum_elevation_deg: station_policy["minimum_elevation_deg"]
       )
 
+    samples = Orbital.Events.Events.Products.surface_samples(trajectory, :synthetic)
+
     Orbital.Events.Events.Products.access(trajectory,
-      earth_orientation: :synthetic,
+      earth_orientation: samples,
       ground_station: station,
       central_body: central_body(policy),
       root_tolerance_s: access_policy["root_tolerance_s"],

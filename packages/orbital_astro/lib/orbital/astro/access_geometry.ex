@@ -4,12 +4,37 @@ defmodule Orbital.Astro.AccessGeometry do
   alias EarthOrientation.{Timeline, Matrix}
   alias Orbital.Foundation.{CentralBody, SurfaceSite, StateVector, Vector3}
 
+  defmodule Samples do
+    @moduledoc "Terrestrial positions for trajectory anchors, paired with their orientation source."
+    @enforce_keys [:orientation, :positions]
+    defstruct @enforce_keys
+  end
+
+  @doc "Rotate trajectory anchors once for use by any number of surface sites."
+  def prepare_samples(orientation, states) do
+    with {:ok, source} <- Timeline.for_states(orientation, states) do
+      positions =
+        Map.new(states, fn state -> {position_key(state), fixed_position(state, source)} end)
+
+      {:ok, %Samples{orientation: source, positions: positions}}
+    end
+  end
+
+  def for_states(source, states, opts \\ [])
+  def for_states(%Samples{} = samples, _, _), do: {:ok, samples}
+  def for_states(source, states, opts), do: Timeline.for_states(source, states, opts)
+
+  # Include the inertial position: a different trajectory may visit the same epoch.
+  defp position_key(state), do: {state.epoch, state.frame, state.position_km}
+
   def assumptions(source \\ :nominal) do
     Map.merge(
       %{interpolation: :sample_based, refraction: :none, terrain_mask: :none},
       orientation_assumptions(source)
     )
   end
+
+  defp orientation_assumptions(%Samples{orientation: source}), do: orientation_assumptions(source)
 
   defp orientation_assumptions(:synthetic),
     do: %{
@@ -28,17 +53,26 @@ defmodule Orbital.Astro.AccessGeometry do
     {up, Vector3.scale(up, body.equatorial_radius_km + site.altitude_km)}
   end
 
-  def elevation(%StateVector{} = state, constants, :synthetic) do
-    fixed =
-      Matrix.rotate(Matrix.rz(7.2921150e-5 * state.epoch.seconds_since_j2000), state.position_km)
-
-    {:ok, fixed_elevation(fixed, constants)}
+  def elevation(%StateVector{} = state, constants, source) do
+    with {:ok, fixed} <- fixed_position(state, source),
+         do: {:ok, fixed_elevation(fixed, constants)}
   end
 
-  def elevation(%StateVector{} = state, constants, %Timeline{} = timeline) do
-    with {:ok, r} <- Timeline.rotation_at(timeline, state.epoch, state.frame) do
-      {:ok, fixed_elevation(EarthOrientation.position(r, state.position_km, :forward), constants)}
+  defp fixed_position(state, %Samples{} = samples) do
+    case Map.fetch(samples.positions, position_key(state)) do
+      {:ok, result} -> result
+      :error -> fixed_position(state, samples.orientation)
     end
+  end
+
+  defp fixed_position(state, :synthetic) do
+    {:ok,
+     Matrix.rotate(Matrix.rz(7.2921150e-5 * state.epoch.seconds_since_j2000), state.position_km)}
+  end
+
+  defp fixed_position(state, %Timeline{} = timeline) do
+    with {:ok, r} <- Timeline.rotation_at(timeline, state.epoch, state.frame),
+         do: {:ok, EarthOrientation.position(r, state.position_km, :forward)}
   end
 
   def fixed_elevation(fixed, {up, ground}) do

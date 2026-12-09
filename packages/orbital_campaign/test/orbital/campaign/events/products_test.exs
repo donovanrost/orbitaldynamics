@@ -44,6 +44,42 @@ defmodule Orbital.Campaign.Events.ProductsTest do
     end
   end
 
+  test "prepared access and visibility share scan and midpoint geometry on a coarse trajectory" do
+    alias Orbital.Astro.AccessGeometry
+    alias Orbital.Astro.EarthOrientation.Timeline
+    alias Orbital.Events.EventDetectors.{AccessWindows, TargetVisibility}
+
+    trajectory = trajectory()
+    trajectory = %{trajectory | states: [hd(trajectory.states), List.last(trajectory.states)]}
+    {:ok, timeline} = Timeline.for_states(:nominal, trajectory.states)
+    samples = Products.surface_samples(trajectory, timeline)
+    assert %AccessGeometry.Samples{} = samples
+    assert map_size(samples.positions) == 5
+    site = SurfaceSite.new!("station", 0, 80)
+
+    for {detector, operation, key} <- [
+          {Products, :access, :ground_station},
+          {Products, :visibility, :target},
+          {AccessWindows, :detect, :ground_station},
+          {TargetVisibility, :detect, :target}
+        ] do
+      opts = [{key, site}, {:central_body, CentralBody.earth()}]
+
+      assert {:ok, expected} =
+               apply(detector, operation, [trajectory, [{:earth_orientation, timeline} | opts]])
+
+      assert {:ok, ^expected} =
+               apply(detector, operation, [trajectory, [{:earth_orientation, samples} | opts]])
+    end
+
+    # A different spacecraft can occupy the same frame and epoch.
+    other = %{hd(trajectory.states) | position_km: {-7000, 0, 0}}
+    constants = AccessGeometry.site(site, CentralBody.earth())
+
+    assert AccessGeometry.elevation(other, constants, timeline) ==
+             AccessGeometry.elevation(other, constants, samples)
+  end
+
   test "invalid frame, body and angular inputs fail before producing event products" do
     station = SurfaceSite.new!("station", 0, 0)
     assert {:error, _} = Products.access(trajectory(Frame.earth_fixed()), ground_station: station)

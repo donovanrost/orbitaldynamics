@@ -129,7 +129,10 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          :ok <- validate_inputs(station, central_body),
          {:ok, refinement} <- boundary_refinement_options(opts),
          {:ok, timeline} <-
-           Timeline.for_states(Keyword.get(opts, :earth_orientation, :nominal), trajectory.states),
+           AccessGeometry.for_states(
+             Keyword.get(opts, :earth_orientation, :nominal),
+             trajectory.states
+           ),
          {:ok, samples} <-
            access_samples(
              trajectory.states,
@@ -180,7 +183,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          :ok <- validate_inputs(station, central_body),
          {:ok, refinement} <- boundary_refinement_options(opts),
          {:ok, timeline} <-
-           Timeline.for_states(Keyword.get(opts, :earth_orientation, :nominal), [
+           AccessGeometry.for_states(Keyword.get(opts, :earth_orientation, :nominal), [
              before_state,
              after_state
            ]),
@@ -809,6 +812,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     end)
   end
 
+  defp preflight_option_value(:earth_orientation, %AccessGeometry.Samples{}), do: :ok
   defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok
 
   defp preflight_option_value(:earth_orientation, source) when source in [:nominal, :synthetic],

@@ -1080,13 +1080,23 @@ defmodule Orbital.Studies.Runner do
          campaign_environment,
          orientation
        ) do
+    surface_results =
+      if :access_windows in outputs or :target_visibility in outputs do
+        Enum.map(trajectory_results, fn result ->
+          samples = Orbital.Events.Events.Products.surface_samples(result.trajectory, orientation)
+
+          Map.put(result, :surface_samples, samples)
+        end)
+      else
+        []
+      end
+
     []
     |> maybe_add_access_window_results(
       outputs,
-      trajectory_results,
+      surface_results,
       ground_stations,
-      central_body,
-      orientation
+      central_body
     )
     |> maybe_add_eclipse_results(
       outputs,
@@ -1097,10 +1107,9 @@ defmodule Orbital.Studies.Runner do
     )
     |> maybe_add_target_visibility_results(
       outputs,
-      trajectory_results,
+      surface_results,
       targets,
-      central_body,
-      orientation
+      central_body
     )
     |> maybe_add_ground_track_crossing_results(
       outputs,
@@ -1116,12 +1125,11 @@ defmodule Orbital.Studies.Runner do
          outputs,
          trajectory_results,
          ground_stations,
-         central_body,
-         orientation
+         central_body
        ) do
     if :access_windows in outputs do
       results ++
-        access_window_results(trajectory_results, ground_stations, central_body, orientation)
+        access_window_results(trajectory_results, ground_stations, central_body)
     else
       results
     end
@@ -1153,22 +1161,21 @@ defmodule Orbital.Studies.Runner do
          outputs,
          trajectory_results,
          targets,
-         central_body,
-         orientation
+         central_body
        ) do
     if :target_visibility in outputs do
-      results ++ target_visibility_results(trajectory_results, targets, central_body, orientation)
+      results ++ target_visibility_results(trajectory_results, targets, central_body)
     else
       results
     end
   end
 
-  defp access_window_results(trajectory_results, ground_stations, central_body, orientation) do
+  defp access_window_results(trajectory_results, ground_stations, central_body) do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(ground_stations, fn station ->
         case Orbital.Events.Events.Products.access(trajectory_result.trajectory,
-               earth_orientation: orientation,
+               earth_orientation: trajectory_result.surface_samples,
                ground_station: station,
                central_body: central_body
              ) do
@@ -1244,12 +1251,12 @@ defmodule Orbital.Studies.Runner do
     ]
   end
 
-  defp target_visibility_results(trajectory_results, targets, central_body, orientation) do
+  defp target_visibility_results(trajectory_results, targets, central_body) do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(targets, fn target ->
         case Orbital.Events.Events.Products.visibility(trajectory_result.trajectory,
-               earth_orientation: orientation,
+               earth_orientation: trajectory_result.surface_samples,
                target: target,
                central_body: central_body
              ) do

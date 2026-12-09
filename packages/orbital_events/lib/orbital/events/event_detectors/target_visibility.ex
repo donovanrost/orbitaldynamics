@@ -81,7 +81,10 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
          :ok <- validate_trajectory(trajectory),
          :ok <- validate_inputs(target, central_body),
          {:ok, timeline} <-
-           Timeline.for_states(Keyword.get(opts, :earth_orientation, :nominal), trajectory.states),
+           AccessGeometry.for_states(
+             Keyword.get(opts, :earth_orientation, :nominal),
+             trajectory.states
+           ),
          {:ok, samples} <-
            visibility_samples(
              trajectory.states,
@@ -118,7 +121,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
          :ok <- validate_state_pair(before_state, after_state),
          :ok <- validate_inputs(target, central_body),
          {:ok, timeline} <-
-           Timeline.for_states(Keyword.get(opts, :earth_orientation, :nominal), [
+           AccessGeometry.for_states(Keyword.get(opts, :earth_orientation, :nominal), [
              before_state,
              after_state
            ]),
@@ -384,6 +387,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     end)
   end
 
+  defp preflight_option_value(:earth_orientation, %AccessGeometry.Samples{}), do: :ok
   defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok
 
   defp preflight_option_value(:earth_orientation, source) when source in [:nominal, :synthetic],

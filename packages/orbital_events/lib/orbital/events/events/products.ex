@@ -36,6 +36,31 @@ defmodule Orbital.Events.Events.Products do
 
   defp physics_limits(_), do: [:geocentric_spherical_coordinates]
 
+  @doc "Prepare terrestrial positions on the event scan grid for all sites of this trajectory."
+  def surface_samples(trajectory, orientation) do
+    source = Source.from_trajectory!(trajectory, interpolation: :cubic_hermite)
+    step = controls(source, trajectory, [])[:max_check_step_s]
+    first = source.start.seconds_since_j2000
+    last = source.stop.seconds_since_j2000
+    epochs = EventSearch.scan_epochs(first, last, step, ceil((last - first) / step))
+
+    # Window classification also samples the midpoint of each unsplit scan interval.
+    midpoints = Enum.zip_with(epochs, tl(epochs), fn a, b -> a + (b - a) / 2 end)
+    evaluation_epochs = Enum.sort(epochs ++ midpoints)
+
+    states =
+      Enum.map(evaluation_epochs, fn t ->
+        {:ok, state} = source.sampler.(t)
+        state
+      end)
+
+    {:ok, samples} = AccessGeometry.prepare_samples(orientation, states)
+    samples
+  rescue
+    # Invalid trajectories retain the individual product's normal error reporting.
+    _ in [ArgumentError, MatchError, FunctionClauseError] -> orientation
+  end
+
   def access(trajectory, opts),
     do: ground(trajectory, opts, :ground_station_access, :ground_station)
 
@@ -54,7 +79,7 @@ defmodule Orbital.Events.Events.Products do
         )
 
     with {:ok, timeline} <-
-           Orbital.Astro.EarthOrientation.Timeline.for_states(
+           AccessGeometry.for_states(
              Keyword.get(opts, :earth_orientation, :nominal),
              trajectory.states,
              opts
