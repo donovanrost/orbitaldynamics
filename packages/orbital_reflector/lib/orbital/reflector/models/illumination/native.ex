@@ -9,8 +9,12 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
 
   @nifs [evaluate: 2]
 
-  def load!(path) do
+  def load!(path, options \\ []) do
     :ok = :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
+
+    if Keyword.get(options, :combine_workers, false),
+      do: Orbital.Reflector.Models.Illumination.Batch.start()
+
     :persistent_term.put({__MODULE__, :loaded}, true)
   end
 
@@ -54,7 +58,15 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
         ]
 
         site = for value <- constants, into: <<>>, do: <<value::float-64>>
-        result = evaluate(rows |> Enum.reverse() |> IO.iodata_to_binary(), site)
+
+        result =
+          Orbital.Reflector.Models.Illumination.Batch.run(
+            rows |> Enum.reverse() |> IO.iodata_to_binary(),
+            site
+          )
+
+        if match?({:error, _}, result),
+          do: raise(ArgumentError, "invalid native illumination geometry")
 
         decoded =
           for <<range::float-64, elevation::float-64, target_sun::float-64, off_nadir::float-64,

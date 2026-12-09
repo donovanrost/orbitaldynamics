@@ -21,6 +21,7 @@ size = String.to_integer(size_arg)
       anchor_step_s: :integer,
       coarse_scan_s: :integer,
       time_blocks: :boolean,
+      combine_workers: :boolean,
       sparse_grid_budget: :integer,
       path_budget: :integer,
       pair_budget: :integer,
@@ -35,10 +36,16 @@ size = String.to_integer(size_arg)
     ]
   )
 
-native_mfa = {Orbital.Reflector.Models.Illumination.Native, :states, 2}
+native_mfa = {Orbital.Reflector.Models.Illumination.Native, :evaluate, 2}
+fused_mfa = {Orbital.Reflector.Models.Illumination.Batch, :fused, 1}
 
 if path = opts[:illumination_nif] do
-  Orbital.Reflector.Models.Illumination.Native.load!(path)
+  Orbital.Reflector.Models.Illumination.Native.load!(path,
+    combine_workers: opts[:combine_workers]
+  )
+
+  Code.ensure_loaded!(Orbital.Reflector.Models.Illumination.Batch)
+  1 = :erlang.trace_pattern(fused_mfa, true, [:call_count])
   1 = :erlang.trace_pattern(native_mfa, true, [:call_count])
 end
 
@@ -461,6 +468,12 @@ IO.puts(
       "assets" => size,
       "anchor_step_s" => opts[:anchor_step_s] || study["resolution_level"]["max_step_s"],
       "coarse_scan_s" => opts[:coarse_scan_s] || :null,
+      "time_blocks" => opts[:time_blocks] == true,
+      "combined_batches" =>
+        if(opts[:combine_workers],
+          do: elem(:erlang.trace_info(fused_mfa, :call_count), 1),
+          else: 0
+        ),
       "native_batches" =>
         if(opts[:illumination_nif],
           do: elem(:erlang.trace_info(native_mfa, :call_count), 1),

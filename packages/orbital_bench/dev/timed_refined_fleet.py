@@ -22,7 +22,10 @@ def main():
     parser.add_argument("--anchor-step-s", type=int)
     parser.add_argument("--coarse-scan-s", type=int, choices=range(15, 31))
     parser.add_argument("--time-blocks", action="store_true")
+    parser.add_argument("--combine-workers", action="store_true")
     options = parser.parse_args()
+    if options.combine_workers and not options.illumination_nif:
+        parser.error("--combine-workers requires --illumination-nif")
     if not 1 <= options.timeout_s <= 600:
         parser.error("--timeout-s must be in 1..600")
 
@@ -42,6 +45,8 @@ def main():
         value = getattr(options, name)
         if value is not None:
             command.extend(["--" + name.replace("_", "-"), str(value)])
+    if options.combine_workers:
+        command.append("--combine-workers")
     if options.time_blocks:
         command.append("--time-blocks")
     started = time.monotonic()
