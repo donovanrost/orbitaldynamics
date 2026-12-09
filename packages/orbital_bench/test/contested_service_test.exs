@@ -30,6 +30,34 @@ defmodule Orbital.Bench.ContestedServiceTest do
                workers
              ) == optimum
     end
+
+    # Also exercise the production worker/merge path with the same contested
+    # component, embedded in a larger fleet with no demand for its other slots.
+    padding =
+      for i <- 1..12,
+          do: %{
+            "id" => "unused-#{i}",
+            "asset" => "unused-#{i}",
+            "site" => "idle",
+            "start_s" => 0,
+            "end_s" => 1
+          }
+
+    sites = Map.put(fixture["sites"], "idle", %{"demand_s" => 0, "priority" => 0})
+
+    for workers <- [1, 2, 4] do
+      result =
+        Orbital.MissionAnalysis.Scheduling.SharedDemand.plan!(
+          padding ++ fixture["windows"],
+          sites,
+          2,
+          workers
+        )
+
+      assert result["selected"] == optimum["selected"]
+      assert result["weighted_score"] == optimum["weighted_score"]
+      assert Map.take(result["credited_s"], ["red", "blue"]) == optimum["credited_s"]
+    end
   end
 
   test "a flexible spacecraft leaves the higher-priority booking for the only other provider" do
