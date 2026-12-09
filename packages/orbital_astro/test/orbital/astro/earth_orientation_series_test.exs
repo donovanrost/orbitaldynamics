@@ -16,20 +16,27 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
 
   test "leap-day interpolation agrees with an independent rational polynomial and ERFA" do
     s = series("leap")
-    ref = :json.decode(bytes("reference.json"))
-    e = utc(57753.5)
-    assert {:ok, p, %{stencil: %{ut1: :cubic}, quality: :observed}} = Series.sample(s, e)
 
-    for k <- [:ut1_utc_s, :xp_arcsec, :yp_arcsec, :dx_mas, :dy_mas] do
-      assert_in_delta p.supplied[k], ref[Atom.to_string(k)], 1.0e-10
+    for ref <- :json.decode(bytes("reference.json")) do
+      source = series(ref["excerpt"])
+      epoch = Epoch.shift(utc(ref["mjd"]), ref["seconds"])
+      {:ok, p, %{stencil: stencil}} = Series.sample(source, epoch)
+
+      for group <- [:ut1, :polar_motion],
+          do: assert(Atom.to_string(stencil[group]) == ref["stencil"])
+
+      for k <- [:ut1_utc_s, :xp_arcsec, :yp_arcsec, :dx_mas, :dy_mas],
+          Map.has_key?(ref, Atom.to_string(k)) do
+        assert_in_delta p.supplied[k], ref[Atom.to_string(k)], 1.0e-10
+      end
+
+      if expected = ref["position_km"] do
+        {:ok, tl} = Timeline.prepare(source, utc(ref["mjd"]), utc(ref["mjd"] + 1))
+        {:ok, r} = Timeline.rotation_at(tl, epoch, Frame.gcrf())
+        pos = EarthOrientation.position(r, {7000, -500, 1100}, :forward)
+        for {x, y} <- Enum.zip(Tuple.to_list(pos), expected), do: assert_in_delta(x, y, 0.000001)
+      end
     end
-
-    {:ok, tl} = Timeline.prepare(s, utc(57751), utc(57756))
-    {:ok, r} = Timeline.rotation_at(tl, e, Frame.gcrf())
-    pos = EarthOrientation.position(r, {7000, -500, 1100}, :forward)
-
-    for {actual, expected} <- Enum.zip(Tuple.to_list(pos), ref["position_km"]),
-        do: assert_in_delta(actual, expected, 0.000001)
 
     for e <- [utc(57751), Epoch.shift(utc(57754), -0.05), utc(57754), utc(57756)] do
       {:ok, p, _} = Series.sample(s, e)
@@ -107,7 +114,10 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
     s = series("b_end", column_set: :bulletin_b, retrieved_on: ~D[2026-12-01])
     assert {s.first_mjd, s.last_mjd} == {61344, 61345}
     assert {:error, {:outside_coverage, :earth_orientation, _}} = Series.sample(s, utc(61346))
-    assert {:ok, _, %{status: %{lod: :derived}}} = Series.sample(s, utc(61345))
+
+    assert {:ok, _, %{status: %{lod: :derived, lod_source: :observed}}} =
+             Series.sample(s, utc(61345), :reject)
+
     assert :ok = Series.check_age(s, ~D[2026-12-02], 1)
     assert {:error, {:stale_earth_orientation, 2}} = Series.check_age(s, ~D[2026-12-03], 1)
 

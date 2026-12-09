@@ -43,6 +43,7 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
     assert result.errors == []
     evidence = ResultArtifact.build(result).assumptions["earth_orientation"]
     assert evidence["sha256"] == sha
+    assert evidence["predicted"] == "reject"
     assert evidence["column_set"] == "bulletin_a"
     assert evidence["bracket_node_status_counts"]["ut1"] == %{"observed" => 2}
 

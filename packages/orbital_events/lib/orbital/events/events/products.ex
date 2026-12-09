@@ -169,7 +169,9 @@ defmodule Orbital.Events.Events.Products do
          not Keyword.has_key?(opts, :earth_rotation_provider),
        do: raise(ArgumentError, "non-Earth rotation must be explicit")
 
-    {:ok, coordinates} = Orbital.Events.EventDetectors.GroundTrackCrossings.search_geometry(opts)
+    {:ok, coordinates} =
+      Orbital.Events.EventDetectors.GroundTrackCrossings.search_geometry(opts, trajectory.states)
+
     angle = target * :math.pi() / 180
     frame = Keyword.get(opts, :frame, :inertial)
 

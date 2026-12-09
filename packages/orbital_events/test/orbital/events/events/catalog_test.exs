@@ -99,6 +99,20 @@ defmodule Orbital.Events.Events.CatalogTest do
     assert times(r) == []
   end
 
+  test "latitude finds an equatorial graze between samples from the fixed z rate" do
+    orbit =
+      source(fn t ->
+        dt = t - 4.3
+        {:ok, state(t, {2, 0, dt * dt}, {0, 0, 2 * dt})}
+      end)
+
+    latitude = Geometry.latitude("equator", scene(), 0, value_tolerance: 1.0e-10)
+    assert {:ok, r} = run(latitude, orbit)
+    [event] = hd(r["results"])["events"]
+    assert event["direction"] == "touching"
+    assert_in_delta event["epoch_s"], 4.3, 1.0e-7
+  end
+
   test "generic extrema find maximum elevation with explicit derivative-source padding and model scope" do
     observer = fixed({2, 0, 0})
     target = SurfaceSite.new!("station", 0, 0, minimum_elevation_deg: 0)

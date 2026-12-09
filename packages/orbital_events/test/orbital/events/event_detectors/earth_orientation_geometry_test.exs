@@ -16,8 +16,8 @@ defmodule Orbital.Events.EventDetectors.EarthOrientationGeometryTest do
 
     {:ok, crossing} =
       GroundTrackCrossings.search_geometry(
-        frame: :body_fixed,
-        earth_rotation_provider: {SourceBoundProvider, [dataset: dataset]}
+        [frame: :body_fixed, earth_rotation_provider: {SourceBoundProvider, [dataset: dataset]}],
+        []
       )
 
     for t <- [820_497_600.0, 820_550_849.5, 820_756_800.0] do

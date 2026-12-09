@@ -22,10 +22,13 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   @zero zero
 
-  def describe(%__MODULE__{source: source, span_evidence: nil}), do: describe(source)
+  def describe(%__MODULE__{source: %Series{} = source} = timeline),
+    do:
+      describe(source)
+      |> Map.merge(timeline.span_evidence || %{})
+      |> Map.put(:predicted, timeline.predicted)
 
-  def describe(%__MODULE__{source: source, span_evidence: evidence}),
-    do: Map.merge(describe(source), evidence)
+  def describe(%__MODULE__{source: source}), do: describe(source)
 
   def describe(:nominal), do: %{"quality" => "nominal"}
 

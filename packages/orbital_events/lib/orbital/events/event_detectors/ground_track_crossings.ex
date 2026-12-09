@@ -174,10 +174,10 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     do: {:error, {:invalid_option, :earth_rotation_provider}}
 
   @doc false
-  def search_geometry(opts) do
+  def search_geometry(opts, states) do
     frame = Keyword.get(opts, :frame, :inertial)
 
-    with {:ok, rotation} <- rotation_model(frame, opts) do
+    with {:ok, rotation} <- rotation_model(frame, opts, states) do
       {:ok,
        fn state ->
          with {:ok, lat, lon, m} <-
@@ -211,7 +211,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
          {:ok, target_deg} <- target_deg(crossing, opts),
          :ok <- validate_target(crossing, target_deg),
          {:ok, frame} <- reference_frame(opts),
-         {:ok, rotation} <- rotation_model(frame, opts),
+         {:ok, rotation} <- rotation_model(frame, opts, trajectory.states),
          :ok <- validate_campaign_evidence_option(opts, rotation),
          {:ok, samples} <- samples(trajectory, crossing, target_deg, frame, rotation),
          {:ok, events} <-
@@ -245,7 +245,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
          {:ok, target_deg} <- target_deg(crossing, opts),
          :ok <- validate_target(crossing, target_deg),
          {:ok, frame} <- reference_frame(opts),
-         {:ok, rotation} <- rotation_model(frame, opts),
+         {:ok, rotation} <- rotation_model(frame, opts, [before_state, after_state]),
          :ok <- validate_campaign_evidence_option(opts, rotation),
          {:ok, before} <-
            ground_track_sample(before_state, 0, crossing, target_deg, frame, rotation),
@@ -329,9 +329,9 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     end
   end
 
-  defp rotation_model(:inertial, _opts), do: {:ok, nil}
+  defp rotation_model(:inertial, _opts, _states), do: {:ok, nil}
 
-  defp rotation_model(:body_fixed, opts) do
+  defp rotation_model(:body_fixed, opts, states) do
     scalar? =
       Enum.any?(
         [
@@ -345,7 +345,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
     case {Keyword.fetch(opts, :earth_orientation), scalar?} do
       {{:ok, %Timeline{} = timeline}, false} -> {:ok, timeline}
-      {:error, false} -> {:ok, Timeline.nominal()}
+      {:error, false} -> Timeline.for_states(:nominal, states)
       {:error, true} -> scalar_rotation_model(opts)
       _ -> {:error, {:invalid_option, :earth_orientation}}
     end
@@ -1290,8 +1290,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
   defp rotation_assumptions(:inertial, _rotation, _before, _after_sample), do: %{}
 
-  defp rotation_assumptions(:body_fixed, %Timeline{source: source}, _, _),
-    do: %{earth_orientation: Timeline.describe(source), earth_rotation_model: :iau_2006_2000a_cio}
+  defp rotation_assumptions(:body_fixed, %Timeline{} = timeline, _, _),
+    do: %{earth_orientation: Timeline.describe(timeline), earth_rotation_model: :iau_2006_2000a_cio}
 
   defp rotation_assumptions(
          :body_fixed,

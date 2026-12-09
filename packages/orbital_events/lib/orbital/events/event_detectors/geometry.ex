@@ -65,7 +65,10 @@ defmodule Orbital.Events.EventDetectors.Geometry do
           r = V.norm(state.position_km)
           {_, _, z} = SphericalScene.fixed(env, state.position_km)
 
-          {:ok, z / r - sine, nil,
+          {_, _, vz} = SphericalScene.fixed(env, state.velocity_km_s)
+          rate = vz / r - z * V.dot(state.position_km, state.velocity_km_s) / (r * r * r)
+
+          {:ok, z / r - sine, rate,
            %{"latitude_deg" => :math.asin(max(-1.0, min(1.0, z / r))) * 180 / :math.pi()}}
         else
           other -> environment_result(other)

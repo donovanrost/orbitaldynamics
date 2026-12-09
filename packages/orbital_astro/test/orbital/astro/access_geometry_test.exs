@@ -15,8 +15,8 @@ defmodule Orbital.Astro.AccessGeometryTest do
     station = SurfaceSite.new!(:equator, 0.0, 0.0)
     state = state({earth.equatorial_radius_km + 500.0, 0.0, 0.0})
 
-    assert_in_delta AccessGeometry.elevation_deg(state, station, earth), 90.0, 1.0e-9
-    assert AccessGeometry.visible?(state, station, earth)
+    assert_in_delta elevation(state, station, earth), 90.0, 1.0e-9
+    assert elevation(state, station, earth) >= station.minimum_elevation_deg
   end
 
   test "computes negative elevation for a spacecraft on the opposite side of Earth" do
@@ -24,8 +24,8 @@ defmodule Orbital.Astro.AccessGeometryTest do
     station = SurfaceSite.new!(:equator, 0.0, 0.0)
     state = state({-(earth.equatorial_radius_km + 500.0), 0.0, 0.0})
 
-    assert AccessGeometry.elevation_deg(state, station, earth) < 0.0
-    refute AccessGeometry.visible?(state, station, earth)
+    assert elevation(state, station, earth) < 0.0
+    refute elevation(state, station, earth) >= station.minimum_elevation_deg
   end
 
   test "respects minimum elevation threshold" do
@@ -33,7 +33,16 @@ defmodule Orbital.Astro.AccessGeometryTest do
     station = SurfaceSite.new!(:equator, 0.0, 0.0, minimum_elevation_deg: 80.0)
     state = state({earth.equatorial_radius_km + 500.0, 1_000.0, 0.0})
 
-    refute AccessGeometry.visible?(state, station, earth)
+    refute elevation(state, station, earth) >= station.minimum_elevation_deg
+  end
+
+  defp elevation(state, station, earth) do
+    {:ok, timeline} = Orbital.Astro.EarthOrientation.Timeline.for_states(:nominal, [state])
+
+    {:ok, elevation} =
+      AccessGeometry.elevation(state, AccessGeometry.site(station, earth), timeline)
+
+    elevation
   end
 
   defp state(fixed_position) do

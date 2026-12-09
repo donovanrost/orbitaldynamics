@@ -318,8 +318,14 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
         _ ->
           records = Enum.map_join(dataset.samples, "\n", & &1.iers_source_record) <> "\n"
 
-          with {:ok, s} <-
-                 Series.parse(records, column_set: :bulletin_b, retrieved_on: ~D[2026-08-20]),
+          iers = Enum.find(dataset.sources, &String.starts_with?(&1["product_id"], "finals2000A"))
+
+          with {:ok, retrieved, _offset} <- DateTime.from_iso8601(iers["retrieved_at"]),
+               {:ok, s} <-
+                 Series.parse(records,
+                   column_set: :bulletin_b,
+                   retrieved_on: DateTime.to_date(retrieved)
+                 ),
                {:ok, timeline} <-
                  Timeline.prepare(
                    s,

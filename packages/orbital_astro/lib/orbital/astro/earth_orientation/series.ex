@@ -186,11 +186,13 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       {yp, _, _} = interpolate(s, 2, 7, a, b, w)
       {dx, cs, cm} = interpolate(s, 3, 8, a, b, w)
       {dy, _, _} = interpolate(s, 4, 8, a, b, w)
-      {lod, ls} = lod(s, a, b, t)
+      {lod, ls, lod_source} = lod(s, a, b, t)
 
-      if policy == :reject and {us, ps, cs, ls} != {:observed, :observed, :observed, :observed} do
+      if policy == :reject and
+           {us, ps, cs, lod_source} != {:observed, :observed, :observed, :observed} do
         {:error,
-         {:observed_eop_required, %{ut1: us, polar_motion: ps, celestial_pole: cs, lod: ls}}}
+         {:observed_eop_required,
+          %{ut1: us, polar_motion: ps, celestial_pole: cs, lod: ls, lod_source: lod_source}}}
       else
         with {:ok, params} <-
                Parameters.new(%{
@@ -205,7 +207,13 @@ defmodule Orbital.Astro.EarthOrientation.Series do
             {:ok, params,
              %{
                dataset_id: s.provenance.sha256,
-               status: %{ut1: us, polar_motion: ps, celestial_pole: cs, lod: ls},
+               status: %{
+                 ut1: us,
+                 polar_motion: ps,
+                 celestial_pole: cs,
+                 lod: ls,
+                 lod_source: lod_source
+               },
                quality: if(us == ps and us == cs and us == ls, do: us, else: :mixed),
                bracket_mjd: {s.first_mjd + a, s.first_mjd + b},
                stencil: %{ut1: um, polar_motion: pm, celestial_pole: cm}
@@ -288,15 +296,18 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   defp lod(s, a, b, t) do
     case {at(s, 5, a), at(s, 5, b)} do
       {x, _} when a == b and is_number(x) ->
-        {x, at(s, 6, a)}
+        {x, at(s, 6, a), at(s, 6, a)}
 
       {x, y} when is_number(x) and is_number(y) ->
-        {x + (y - x) * (t - tai_day(s, a)) / (tai_day(s, b) - tai_day(s, a)),
-         if(at(s, 6, a) == at(s, 6, b), do: at(s, 6, a), else: :mixed)}
+        status = if(at(s, 6, a) == at(s, 6, b), do: at(s, 6, a), else: :mixed)
+        {x + (y - x) * (t - tai_day(s, a)) / (tai_day(s, b) - tai_day(s, a)), status, status}
 
       _ ->
         i = min(a, s.last_mjd - s.first_mjd - 1)
-        {-(at(s, 0, i + 1) - at(s, 0, i)) * @day / (tai_day(s, i + 1) - tai_day(s, i)), :derived}
+        status = if at(s, 6, i) == at(s, 6, i + 1), do: at(s, 6, i), else: :mixed
+
+        {-(at(s, 0, i + 1) - at(s, 0, i)) * @day / (tai_day(s, i + 1) - tai_day(s, i)), :derived,
+         status}
     end
   end
 end
