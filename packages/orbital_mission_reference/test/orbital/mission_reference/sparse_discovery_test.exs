@@ -35,6 +35,86 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     refute File.exists?(path)
   end
 
+  test "deferred certificates and portable anchors reproduce eager shards after the store closes" do
+    alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
+    {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+    opts = [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32]
+    controls = [anchor_step_s: 30, coarse_scan_s: 30, time_blocks: true]
+    level = study["resolution_level"]
+
+    {asset, scene, query, expected, restore} =
+      TrajectoryBlocks.with_store(fn dir ->
+        prepare = fn step, controls ->
+          ReferenceResolution.prepare(
+            mission,
+            Map.put(level, "sample_step_s", step),
+            opts,
+            true,
+            true,
+            true,
+            dir,
+            controls
+          )
+        end
+
+        assert {:error, msg} = prepare.(0.0004, controls)
+        assert msg =~ "3000000 output states"
+        {:ok, eager} = prepare.(1, controls)
+
+        {:ok, deferred} =
+          prepare.(0.0004, Keyword.put(controls, :sparse_grid_budget, 100_000_000))
+
+        asset = hd(deferred.assets)
+        scene = deferred.context
+        query = hd(asset.trajectory.states).epoch.seconds_since_j2000 + 47.125
+        policy = deferred.options[:window_refinement]
+        base = eager.options[:window_refinement]
+        assert length(asset.trajectory.states) == 2
+
+        expected =
+          {base.state_at.(asset, query),
+           base.reference_screen.(base.state_at, scene, asset, :coarse_levels)}
+
+        restore =
+          policy.discovery_shard.(
+            policy.state_at,
+            policy.reference_screen,
+            scene,
+            {:portable, [asset.id]}
+          )
+
+        {asset, scene, query, expected, restore}
+      end)
+
+    result =
+      Task.async(fn ->
+        {sampler, screen} = restore.()
+        {sampler.(asset, query), screen.(sampler, scene, asset, :coarse_levels)}
+      end)
+      |> Task.await()
+
+    assert result === expected
+  end
+
+  test "subinterval certificates at 30-second anchors preserve fine scan opportunities" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+
+    opts = [
+      anchor_step_s: 30,
+      time_blocks: true,
+      discovery_sink: :summary,
+      refined_screen: true,
+      include_samples: false
+    ]
+
+    fine = Reference.run!(mission, study, opts)
+    coarse = Reference.run!(mission, study, Keyword.put(opts, :coarse_scan_s, 30))
+    assert fine["opportunities"] != []
+
+    for key <- ~w(opportunities activities selection_decisions attitude_planning),
+        do: assert(fine[key] === coarse[key])
+  end
+
   test "checkpoint replay exactly reproduces dense anchors including a shortened last step" do
     alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
     {mission, _} = ConstellationScaling.distinct_inputs!(6, 1)

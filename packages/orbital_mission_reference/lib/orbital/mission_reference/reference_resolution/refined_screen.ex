@@ -38,7 +38,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         limb?,
         requests \\ [],
         tables \\ %{},
-        coarse_s \\ nil
+        coarse_s \\ nil,
+        deferred? \\ false
       ) do
     body = CentralBody.earth()
     unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
@@ -72,63 +73,72 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     bounds =
       Map.new(assets, fn asset ->
-        anchors =
-          if(table = tables[asset.id],
-            do: Orbital.MissionReference.TrajectoryBlocks.states(table),
-            else: asset.trajectory.states
-          )
+        source = Map.get(tables, asset.id, asset.trajectory.states)
 
-        legacy_balls =
-          if limb? or is_nil(coarse_s) do
-            for states <- blocks(anchors, 16),
-                do: {hd(states), ball(states, step, radius, acceleration)}
-          else
-            []
-          end
+        build = fn ->
+          anchors =
+            case source do
+              %Orbital.MissionReference.TrajectoryBlocks{} ->
+                Orbital.MissionReference.TrajectoryBlocks.states(source)
 
-        balls = if limb?, do: Enum.map(legacy_balls, &elem(&1, 1))
-
-        {rotating, coarse} =
-          if coarse_s do
-            for [a | _] = states <- blocks(anchors, stride) do
-              ball = centered_ball(states, step, radius, acceleration)
-              fixed = rotating_ball(ball, scene, a, rotation_rate)
-              {fixed, CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)}
+              states ->
+                states
             end
-            |> Enum.unzip()
-            |> then(fn {fixed, certificates} -> {fixed, List.to_tuple(certificates)} end)
-          else
-            {Enum.map(legacy_balls, fn {a, ball} ->
-               rotating_ball(ball, scene, a, rotation_rate)
-             end), nil}
-          end
 
-        # On a dense anchor mesh, tighten only still-possible spans with smaller
-        # enclosures before starting an expensive fine event search.
-        finer =
-          cond do
-            coarse_s && stride >= 4 ->
-              for [a | _] = states <- blocks(anchors, max(1, div(stride, 4))) do
+          legacy_balls =
+            if limb? or is_nil(coarse_s) do
+              for states <- blocks(anchors, 16),
+                  do: {hd(states), ball(states, step, radius, acceleration)}
+            else
+              []
+            end
+
+          balls = if limb?, do: Enum.map(legacy_balls, &elem(&1, 1))
+
+          {rotating, coarse} =
+            if coarse_s do
+              for [a | _] = states <- blocks(anchors, stride) do
                 ball = centered_ball(states, step, radius, acceleration)
                 fixed = rotating_ball(ball, scene, a, rotation_rate)
-                CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+                {fixed, CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)}
               end
-              |> List.to_tuple()
+              |> Enum.unzip()
+              |> then(fn {fixed, certificates} -> {fixed, List.to_tuple(certificates)} end)
+            else
+              {Enum.map(legacy_balls, fn {a, ball} ->
+                 rotating_ball(ball, scene, a, rotation_rate)
+               end), nil}
+            end
 
-            coarse_s && step >= 15 ->
-              for [a, b] <- blocks(anchors, 1),
-                  {state, ball} <- subinterval_balls(a, b, step, radius, acceleration) do
-                fixed = rotating_ball(ball, scene, state, rotation_rate)
-                CoarseIllumination.block(fixed, ball, scene, state, rotation_rate, sun_rate)
-              end
-              |> List.to_tuple()
+          # On a dense anchor mesh, tighten only still-possible spans with smaller
+          # enclosures before starting an expensive fine event search.
+          finer =
+            cond do
+              coarse_s && stride >= 4 ->
+                for [a | _] = states <- blocks(anchors, max(1, div(stride, 4))) do
+                  ball = centered_ball(states, step, radius, acceleration)
+                  fixed = rotating_ball(ball, scene, a, rotation_rate)
+                  CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+                end
+                |> List.to_tuple()
 
-            true ->
-              nil
-          end
+              coarse_s && step >= 15 ->
+                for [a, b] <- blocks(anchors, 1),
+                    {state, ball} <- subinterval_balls(a, b, step, radius, acceleration) do
+                  fixed = rotating_ball(ball, scene, state, rotation_rate)
+                  CoarseIllumination.block(fixed, ball, scene, state, rotation_rate, sun_rate)
+                end
+                |> List.to_tuple()
 
-        levels = if coarse, do: Enum.reject([coarse, finer], &is_nil/1)
-        {asset.id, {rotating, balls, SiteIndex.intervals(sites, rotating, radius), levels}}
+              true ->
+                nil
+            end
+
+          levels = if coarse, do: Enum.reject([coarse, finer], &is_nil/1)
+          {rotating, balls, SiteIndex.intervals(sites, rotating, radius), levels}
+        end
+
+        {asset.id, if(deferred?, do: {:deferred, make_ref(), build}, else: build.())}
       end)
 
     lookup = lookup(sampler, scene, bounds, radius, known)
@@ -137,7 +147,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       if limb? do
         fn current_sampler, current_scene, id ->
           if current_sampler === sampler and current_scene === scene do
-            {_, balls, _, _} = Map.get(bounds, id, {[], [], %{}, nil})
+            {_, balls, _, _} = resolve(Map.get(bounds, id, {[], [], %{}, nil}))
             balls
           else
             []
@@ -153,17 +163,35 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         end
 
       shard_sampler = subset_sampler.(selection)
-      shard_bounds = Map.take(bounds, ids)
+      shard_bounds = Map.new(Map.take(bounds, ids), fn {id, value} -> {id, resolve(value)} end)
       fn -> {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known)} end
     end
 
     {sampler, lookup, limb_lookup, subset}
   end
 
+  # Each reader keeps the current spacecraft across site and interval lookups.
+  defp resolve({:deferred, ref, build}) do
+    key = {__MODULE__, :bounds}
+
+    case Process.get(key) do
+      {^ref, value} ->
+        value
+
+      _ ->
+        value = build.()
+        Process.put(key, {ref, value})
+        value
+    end
+  end
+
+  defp resolve(value), do: value
+
   defp lookup(sampler, scene, bounds, radius, known) do
     fn current_sampler, current_scene, asset, query ->
       if current_sampler === sampler and current_scene === scene do
-        {rotating, _, sites, coarse} = Map.get(bounds, asset && asset.id, {[], nil, %{}, nil})
+        {rotating, _, sites, coarse} =
+          resolve(Map.get(bounds, asset && asset.id, {[], nil, %{}, nil}))
 
         case query do
           :known_sites ->

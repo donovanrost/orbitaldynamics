@@ -142,11 +142,16 @@ defmodule Orbital.MissionAnalysis do
               "sparse_grid_budget requires indexed streaming discovery and 1..100000000 grid samples"
             )
 
-        if samples > 3_000_000,
+        stored_samples =
+          if sink == :summary and refinement.time_blocks,
+            do: Enum.sum(Enum.map(assets, &length(&1.trajectory.states))),
+            else: samples
+
+        if stored_samples > 3_000_000,
           do:
             raise(
               ArgumentError,
-              "sparse discovery requires #{samples} output samples; limit is 3000000"
+              "sparse discovery requires #{stored_samples} output samples; limit is 3000000"
             )
 
         case indexed_grid_budget(

@@ -38,17 +38,22 @@ defmodule Orbital.MissionReference.ReferenceResolution do
           "anchor_step_s"
         )
 
-      # Reject a known output-grid overflow before generating any trajectories.
-      if screen? and is_list(config["assets"]) and is_number(config["duration_s"]) do
-        count = length(config["assets"]) * (ceil(config["duration_s"] / step) + 1)
+      logical_count =
+        if screen? and is_list(config["assets"]) and is_number(config["duration_s"]),
+          do: length(config["assets"]) * (ceil(config["duration_s"] / step) + 1),
+          else: 0
 
-        if count > 3_000_000,
-          do:
-            raise(
-              ArgumentError,
-              "refined fleet exceeds 3000000 output states (requires #{count})"
-            )
-      end
+      deferred? =
+        logical_count > 3_000_000 and not is_nil(directory) and controls[:time_blocks] == true and
+          is_integer(controls[:sparse_grid_budget]) and
+          controls[:sparse_grid_budget] in 1..100_000_000
+
+      if logical_count > 3_000_000 and not deferred?,
+        do:
+          raise(
+            ArgumentError,
+            "refined fleet exceeds 3000000 output states (requires #{logical_count})"
+          )
 
       anchor_config = %{config | "sample_step_s" => anchor_step, "max_step_s" => h}
 
@@ -77,7 +82,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             limb?,
             if(site_index?, do: p.requests, else: []),
             Map.get(p, :anchor_tables, %{}),
-            controls[:coarse_scan_s]
+            controls[:coarse_scan_s],
+            deferred?
           )
         else
           {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), anchor_step)

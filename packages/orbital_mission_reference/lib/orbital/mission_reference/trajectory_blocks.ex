@@ -26,6 +26,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
       fun.(path)
     after
       for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
+      Process.delete({Orbital.MissionReference.ReferenceResolution.RefinedScreen, :bounds})
       File.rm_rf!(path)
     end
   end
