@@ -1,14 +1,14 @@
 defmodule Orbital.Astro.EarthOrientation.Series do
   @moduledoc """
-  An immutable finals2000A snapshot. Query times are bracketed in elapsed TAI
+  An immutable daily Earth-orientation snapshot. Query times are bracketed in elapsed TAI
   seconds, including the extra SI second on a positive UTC leap day.
   """
-  alias Orbital.Astro.EarthOrientation.{Finals2000A, Parameters}
+  alias Orbital.Astro.EarthOrientation.{C04, Finals2000A, Parameters}
   alias Orbital.Astro.InputIntegrity
   alias Orbital.Foundation.{Epoch, LeapSeconds}
   @day 86_400
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
-  defstruct @enforce_keys ++ [:dataset]
+  defstruct @enforce_keys ++ [:dataset, :formal_errors]
 
   def from_file(path, identity, opts \\ []) do
     with {:ok, %{bytes: bytes, evidence: evidence}} <-
@@ -20,13 +20,15 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     parse_snapshot(bytes, opts, Orbital.Artifact.Encoding.sha256_hex(bytes))
   end
 
-  defp parse_snapshot(bytes, opts, sha256) do
-    set = Keyword.get(opts, :column_set, :bulletin_a)
+  @doc false
+  def parse_snapshot(bytes, opts, sha256) do
+    format = Keyword.get(opts, :format, :finals2000a)
+    set = Keyword.get(opts, :column_set, if(format == :eop_c04, do: :c04, else: :bulletin_a))
     retrieved = Keyword.get(opts, :retrieved_on)
 
     with true <-
-           set in [:bulletin_a, :bulletin_b] and (is_nil(retrieved) or is_struct(retrieved, Date)),
-         {:ok, rows} <- Finals2000A.parse(bytes, set) do
+           is_nil(retrieved) or is_struct(retrieved, Date),
+         {:ok, rows, extra} <- read_rows(bytes, format, set) do
       {first, _} = hd(rows)
       {last, _} = List.last(rows)
       columns = for i <- 0..9, do: List.to_tuple(Enum.map(rows, fn {_, row} -> elem(row, i) end))
@@ -46,7 +48,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         end
 
       provenance = %{
-        format: :finals2000a,
+        format: format,
         column_set: set,
         sha256: sha256,
         retrieved_on: retrieved,
@@ -62,18 +64,20 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
       {:ok,
        %__MODULE__{
+         formal_errors: extra[:formal_errors],
          first_mjd: first,
          last_mjd: last,
          dataset:
            Orbital.Artifact.Dataset.new!(%{
-             "kind" => "iers.eop.finals2000a",
+             "kind" => if(format == :eop_c04, do: "iers.eop.c04", else: "iers.eop.finals2000a"),
              "sha256" => sha256,
              "byte_count" => byte_size(bytes),
-             "source" => "IERS finals2000A",
+             "source" => if(format == :eop_c04, do: "IERS EOP 20 C04", else: "IERS finals2000A"),
              "provenance" =>
                Map.reject(
                  %{
                    "coverage_mjd" => [first, last],
+                   "file_span" => extra[:file_span],
                    "retrieved_on" => retrieved && Date.to_iso8601(retrieved)
                  },
                  fn {_, v} -> is_nil(v) end
@@ -87,6 +91,13 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       error -> error
     end
   end
+
+  defp read_rows(bytes, :finals2000a, set) when set in [:bulletin_a, :bulletin_b] do
+    with {:ok, rows} <- Finals2000A.parse(bytes, set), do: {:ok, rows, %{}}
+  end
+
+  defp read_rows(bytes, :eop_c04, :c04), do: C04.parse(bytes)
+  defp read_rows(_, _, _), do: {:error, :invalid_series_options}
 
   defp group_status(row, 5), do: if(is_nil(elem(row, 5)), do: :derived, else: elem(row, 6))
   defp group_status(row, index), do: elem(row, index)
@@ -223,20 +234,26 @@ defmodule Orbital.Astro.EarthOrientation.Series do
                  lod_s: lod
                }) do
           if evidence? do
-            {:ok, params,
-             %{
-               dataset_id: s.provenance.sha256,
-               status: %{
-                 ut1: us,
-                 polar_motion: ps,
-                 celestial_pole: cs,
-                 lod: ls,
-                 lod_source: lod_source
-               },
-               quality: if(us == ps and us == cs and us == ls, do: us, else: :mixed),
-               bracket_mjd: {s.first_mjd + a, s.first_mjd + b},
-               stencil: %{ut1: um, polar_motion: pm, celestial_pole: cm}
-             }}
+            evidence = %{
+              dataset_id: s.provenance.sha256,
+              status: %{
+                ut1: us,
+                polar_motion: ps,
+                celestial_pole: cs,
+                lod: ls,
+                lod_source: lod_source
+              },
+              quality: if(us == ps and us == cs and us == ls, do: us, else: :mixed),
+              bracket_mjd: {s.first_mjd + a, s.first_mjd + b},
+              stencil: %{ut1: um, polar_motion: pm, celestial_pole: cm}
+            }
+
+            if a == b and s.formal_errors do
+              {:ok, params,
+               Map.put(evidence, :formal_errors, C04.errors(elem(s.formal_errors, a)))}
+            else
+              {:ok, params, evidence}
+            end
           else
             {:ok, params}
           end

@@ -10,6 +10,7 @@
      ]
    ]},
   {:earth_orientation, [paths: ["orbital/astro/earth_orientation"]]},
+  {:reference_data, [paths: ["orbital/astro/reference_data"]]},
   # Environment models, propagation and scenarios.
   {:dynamics,
    [

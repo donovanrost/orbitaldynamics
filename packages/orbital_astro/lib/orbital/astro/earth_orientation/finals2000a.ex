@@ -102,10 +102,8 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
           {:cont, [nil | acc]}
 
         s ->
-          s = String.replace(s, ~r/^([+-]?)\./, "\\g{1}0.")
-
-          case Regex.match?(~r/^[+-]?[0-9]+\.[0-9]+$/, s) && Float.parse(s) do
-            {v, ""} -> {:cont, [v | acc]}
+          case decimal(s) do
+            v when is_float(v) -> {:cont, [v | acc]}
             _ -> {:halt, :invalid}
           end
       end
@@ -114,5 +112,16 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
       :invalid -> {:error, :invalid_number}
       values -> {:ok, Enum.reverse(values)}
     end
+  end
+
+  # The fixed-width grammar allows an omitted leading zero but no exponent.
+  defp decimal("." <> rest), do: decimal("0." <> rest)
+  defp decimal("-." <> rest), do: decimal("-0." <> rest)
+  defp decimal("+." <> rest), do: decimal("+0." <> rest)
+
+  defp decimal(s) do
+    if :binary.match(s, ["e", "E"]) == :nomatch, do: :erlang.binary_to_float(s)
+  rescue
+    ArgumentError -> :invalid
   end
 end

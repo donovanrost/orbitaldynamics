@@ -122,3 +122,31 @@ An Earth-orientation `Series` carries the dataset descriptor for the exact
 finals2000A bytes its parser consumed. Campaign orientation identifies the
 archived records used to build its timeline. The campaign table descriptor
 also names the upstream sources and their response hashes.
+
+## Offline reference-data ingestion
+
+`Orbital.Astro.ReferenceData.ingest(format, bytes, source: source)` returns
+`{:ok, %Ingested{dataset: descriptor, value: value, report: report}}` or an error.
+`ingest_file(format, path, %{"sha256" => digest}, opts)` verifies the exact bytes before parsing.
+Supply `retrieved_at: datetime` for a caller-reported instant or `retrieved_on: date` for day precision.
+Applications own retrieval. For a local example, run
+`{:ok, snapshot} = Orbital.Astro.ReferenceData.bundled(:earth_orientation)` and inspect
+`snapshot.report["segments"]["ut1"]`. The bundle also contains `:leap_seconds`.
+Other kinds return `{:error, :not_bundled}`. C04 has no official short snapshot and space-weather
+redistribution involves multiple data providers.
+
+| Format | Typed value and selection |
+|---|---|
+| `:finals2000a` | EarthOrientation.Series, Bulletin A (default) or `column_set: :bulletin_b`. |
+| `:eop_c04` | EarthOrientation.Series, daily 0h IAU 2000 dX/dY EOP 20 C04. Formal errors are available at exact nodes through `Series.sample/3`. The file is validated across its full span. Building a series requires two usable samples from 1972 onward. |
+| `:leap_second_dat`, `:leap_seconds_list` | Foundation.LeapSecondTable. The NTP list requires its published SHA-1 line. |
+| `:celestrak_sw_csv` | ReferenceData.SpaceWeather. `lookup(series, date)` returns the published fields and flux and geomagnetic quality. The forecast boundary for geomagnetic data uses the caller's retrieval instant. |
+
+The report uses UTC modified Julian days. Each coverage interval and quantity segment has
+`first_mjd`, `last_mjd`, `bounds` and `cadence`. Closed intervals include both endpoints,
+half-open intervals exclude the last endpoint, and a node covers its exact epoch.
+EOP quality segments describe published nodes. C04 also reports the span usable for conversion
+with the compiled leap table. Daily weather samples cover UTC days and monthly forecasts cover
+discrete nodes. The report lists gaps at that transition. Leap coverage ends at the declared expiry.
+To ingest another format, pass a module implementing `Orbital.Astro.ReferenceData.Format`,
+returning the typed value and the same coverage and segment fields.

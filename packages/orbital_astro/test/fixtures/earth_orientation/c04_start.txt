@@ -1,0 +1,9 @@
+# EARTH ORIENTATION PARAMETER (EOP) PRODUCT CENTER CENTER (PARIS OBSERVATORY) - INTERNATIONAL EARTH ROTATION AND REFERENCE SYSTEMS SERVICE  
+# EOP (IERS) 20 C04 TIME SERIES  consistent with ITRF 2020 - sampled at 0h UTC     
+# Description: https://hpiers.obspm.fr/eoppc/eop/eopc04/readme        Contact: christian.bizouard@obspm.fr                              
+# Reference Precession-Nutation Model: IAU 2000
+# format(4(i4),f10.2,2(f12.6),f12.7,2(f12.6),2(f12.6),f12.7,2(f12.6),f12.7,2(f12.6),2(f12.6),f12.7)
+# YR  MM  DD  HH       MJD        x(")        y(")  UT1-UTC(s)       dX(")       dY(")  xrt("/day)  yrt("/day)      LOD(s)        x Er        y Er  UT1-UTC Er       dX Er       dY Er      xrt Er      yrt Er      LOD Er
+1971  12  31   0  41316.00    0.033899    0.019499  -0.1533590    0.000000    0.000000    0.000000    0.000000   0.0024410    0.020000    0.020000   0.0015000    0.003580    0.002000    0.000000    0.000000   0.0010000
+1972   1   1   0  41317.00    0.030400    0.018700  -0.0454859    0.000000    0.000000    0.000000    0.000000   0.0025390    0.015000    0.015000   0.0019000    0.001989    0.002000    0.000000    0.000000   0.0007000
+1972   1   2   0  41318.00    0.026900    0.017900  -0.0481008    0.000000    0.000000    0.000000    0.000000   0.0027080    0.015000    0.015000   0.0019000    0.001989    0.002000    0.000000    0.000000   0.0007000
