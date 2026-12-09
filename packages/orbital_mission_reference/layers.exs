@@ -5,6 +5,7 @@
   {:reference_adapters,
    [
      paths: [
+       "orbital/mission_reference/design",
        "orbital/mission_reference/j2_sampler",
        "orbital/mission_reference/trajectory_blocks",
        "orbital/mission_reference/models",

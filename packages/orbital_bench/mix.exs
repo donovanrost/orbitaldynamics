@@ -29,7 +29,7 @@ defmodule OrbitalBench.MixProject do
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_ccsds, path: "../orbital_ccsds"},
       {:orbital_campaign, path: "../orbital_campaign", only: :test},
-      {:orbital_components, path: "../orbital_components", only: :test},
+      {:orbital_components, path: "../orbital_components"},
       {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},

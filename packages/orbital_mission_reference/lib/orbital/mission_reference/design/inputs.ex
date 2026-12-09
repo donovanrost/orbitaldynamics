@@ -1,0 +1,58 @@
+defmodule Orbital.MissionReference.Design.Inputs do
+  @moduledoc false
+  alias Orbital.Artifact.Spec
+
+  # Keep a value and its origin together through assembly, including structured
+  # inputs such as phase maps. Split them only when the hardware paths are known.
+  def parameter(params, name, unit) do
+    case params[name] do
+      %{"unit" => ^unit, "value" => value} ->
+        {:value, value,
+         %{"parameter" => %{"name" => name, "subtree_path" => "$.parameters.#{name}.value"}}}
+
+      nil ->
+        {:error, Spec.issue("$.parameters.#{name}", "required parameter")}
+
+      _ ->
+        {:error, Spec.issue("$.parameters.#{name}.unit", "expected #{unit}")}
+    end
+  end
+
+  def fact(entry, name, unit_index \\ nil) do
+    selection = entry.binding["parameters"][name]
+
+    reference =
+      Map.merge(selection, %{
+        "instance" => entry.instance["id"],
+        "binding" => entry.pin["id"],
+        "parameter" => name
+      })
+
+    reference = if unit_index, do: Map.put(reference, "unit_index", unit_index), else: reference
+    {:value, entry.values[name], %{"fact" => reference}}
+  end
+
+  def derived(value, rule, inputs),
+    do: {:value, value, %{"derived" => %{"rule" => rule, "inputs" => inputs}}}
+
+  def materialize(tree), do: walk(tree, "$", %{origins: %{}, errors: []})
+
+  defp walk({:error, error}, _, acc), do: {nil, %{acc | errors: [error | acc.errors]}}
+  defp walk({:value, value, origin}, path, acc), do: {value, put_in(acc.origins[path], origin)}
+
+  defp walk(list, path, acc) when is_list(list) do
+    Enum.map_reduce(Enum.with_index(list), acc, fn {item, index}, state ->
+      walk(item, "#{path}[#{index}]", state)
+    end)
+  end
+
+  defp walk(map, path, acc) when is_map(map) do
+    {pairs, acc} =
+      Enum.map_reduce(map, acc, fn {key, item}, state ->
+        {value, state} = walk(item, "#{path}.#{key}", state)
+        {{key, value}, state}
+      end)
+
+    {Map.new(pairs), acc}
+  end
+end

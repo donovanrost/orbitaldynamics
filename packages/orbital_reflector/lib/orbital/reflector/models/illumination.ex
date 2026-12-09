@@ -47,20 +47,16 @@ defmodule Orbital.Reflector.Models.Illumination do
     }
   end
 
-  @impl true
-  def prepare(request, payload, %SphericalScene{} = scene) do
-    geometry = Support.context!(request, scene)
+  @doc "Validate a mirror configuration and return its numerical model inputs."
+  def payload!(payload) do
     Support.fields!(payload, @payload_fields, "mirror payload")
-    Support.fields!(request.parameters, @request_fields, "illumination parameters")
     area = Support.positive!(payload, "mirror_area_m2")
     dimension = Support.positive!(payload, "mirror_max_dimension_m")
 
     if area > dimension * dimension,
       do: raise(ArgumentError, "mirror area exceeds bounding square")
 
-    p = request.parameters
-
-    values = %{
+    %{
       area: area,
       dimension: dimension,
       reflectivity: Support.number!(payload, "reflectivity", 0, 1),
@@ -68,19 +64,31 @@ defmodule Orbital.Reflector.Models.Illumination do
       solar_flux: Support.positive!(payload, "solar_irradiance_w_m2"),
       solar_angle: Support.number!(payload, "solar_angular_diameter_deg", 0.001, 10),
       max_incidence: Support.number!(payload, "max_mirror_incidence_deg", 0, 89.9),
-      max_rate: Support.positive!(payload, "max_tracking_rate_deg_s"),
-      min_elevation:
-        max(
-          request.subject.minimum_elevation_deg,
-          Support.number!(p, "minimum_elevation_deg", 0, 89.9)
-        ),
-      max_sun_elevation: Support.number!(p, "maximum_target_sun_elevation_deg", -90, 90),
-      min_irradiance: Support.positive!(p, "minimum_irradiance_w_m2"),
-      target_radius: Support.number!(p, "target_radius_km", 0, 1.0e6),
-      scene: scene,
-      prepared_site: SphericalScene.site_constants(scene, request.subject),
-      target: request.subject
+      max_rate: Support.positive!(payload, "max_tracking_rate_deg_s")
     }
+  end
+
+  @impl true
+  def prepare(request, payload, %SphericalScene{} = scene) do
+    geometry = Support.context!(request, scene)
+    optics = payload!(payload)
+    Support.fields!(request.parameters, @request_fields, "illumination parameters")
+    p = request.parameters
+
+    values =
+      Map.merge(optics, %{
+        min_elevation:
+          max(
+            request.subject.minimum_elevation_deg,
+            Support.number!(p, "minimum_elevation_deg", 0, 89.9)
+          ),
+        max_sun_elevation: Support.number!(p, "maximum_target_sun_elevation_deg", -90, 90),
+        min_irradiance: Support.positive!(p, "minimum_irradiance_w_m2"),
+        target_radius: Support.number!(p, "target_radius_km", 0, 1.0e6),
+        scene: scene,
+        prepared_site: SphericalScene.site_constants(scene, request.subject),
+        target: request.subject
+      })
 
     {:ok, values,
      %{

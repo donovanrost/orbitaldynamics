@@ -67,7 +67,7 @@
   {:orbital_lineage, deps: [:orbital_artifact]},
   {:orbital_link, deps: [:orbital_foundation]},
   {:orbital_mission_analysis, deps: [:orbital_artifact, :orbital_events]},
-  {:orbital_mission_reference, deps: [:orbital_mission_analysis, :orbital_reflector]},
+  {:orbital_mission_reference, deps: [:orbital_components, :orbital_mission_analysis, :orbital_reflector]},
   {:orbital_mission_verification, deps: [:orbital_foundation]},
   {:orbital_optimization, deps: [:orbital_artifact, :orbital_astro, :orbital_foundation]},
   {:orbital_orbit_data, deps: [:orbital_astro, :orbital_ccsds]},

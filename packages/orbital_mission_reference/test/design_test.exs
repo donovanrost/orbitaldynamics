@@ -1,0 +1,250 @@
+defmodule Orbital.MissionReference.DesignTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Artifact.{Dataset, Encoding}
+  alias Orbital.Components.{Binding, Catalog, Compilation}
+  alias Orbital.MissionReference.{Attitude.Reference, Design}
+
+  setup_all do
+    %{
+      snapshot: Catalog.snapshot!(),
+      design: read(:orbital_components, "priv/examples/spacecraft_design.json"),
+      mission:
+        read(:orbital_mission_reference, "priv/studies/reflect_like_assessment_reference.json"),
+      study:
+        read(:orbital_mission_reference, "priv/studies/reflect_like_assessment_planning.json")
+    }
+  end
+
+  defp read(app, path), do: Application.app_dir(app, path) |> File.read!() |> Catalog.decode!()
+
+  defp expected_hardware(ctx) do
+    [battery, wheels, node] = ctx.study["resources"]["assets"]["demo-1"]
+
+    generation = %{
+      "kind" => "solar_array",
+      "solar_irradiance_w_m2" => 1361,
+      "bus_efficiency" => 0.9,
+      "shadow_model" => "cylindrical_point_sun",
+      "panels" => [
+        %{"id" => "panel-1", "area_m2" => 2, "efficiency" => 0.3, "normal_body" => [1, 0, 0]}
+      ]
+    }
+
+    battery =
+      update_in(
+        battery,
+        ["configuration"],
+        &Map.merge(&1, %{"capacity_wh" => 96, "generation" => generation})
+      )
+
+    wheels =
+      update_in(
+        wheels,
+        ["configuration"],
+        &Map.merge(&1, %{
+          "momentum_capacity_nms" => [0.2, 0.2, 0.2],
+          "max_motor_torque_nm" => [0.02, 0.02, 0.02]
+        })
+      )
+
+    %{"resources" => [battery, wheels, node], "payloads" => hd(ctx.mission["assets"])["payloads"]}
+  end
+
+  test "all hardware values match the independent planning configuration and have a traceable origin",
+       ctx do
+    assert {:ok, c} = Design.compile(ctx.design, ctx.snapshot)
+    assert c.hardware == expected_hardware(ctx)
+    assert [] == Compilation.issues(c.evidence)
+    origins = c.evidence["provenance"]
+    assert_origins(c.hardware, "$", origins)
+    irradiance = origins["$.payloads.illumination.solar_irradiance_w_m2"]
+    assert irradiance == origins["$.resources[0].configuration.generation.solar_irradiance_w_m2"]
+    assert irradiance["parameter"]["name"] == "solar_irradiance_w_m2"
+
+    assert origins["$.resources[1].configuration.max_motor_torque_nm[1]"]["fact"] == %{
+             "instance" => "wheels",
+             "unit_index" => 2,
+             "binding" => "example.wheel_binding",
+             "parameter" => "max_motor_torque_nm",
+             "fact" => "motor_torque",
+             "unit" => "N.m",
+             "statistic" => "value"
+           }
+
+    assert origins["$.resources[1].configuration.wheel_axes_body[1]"]["derived"]["inputs"] == [
+             "$.instances[2].mounting[1].axis_body"
+           ]
+
+    for {entry, inst} <- Enum.zip(c.evidence["selections"], ctx.design["instances"]) do
+      assert entry["binding"] == hd(inst["bindings"])
+      assert entry["component"] == ctx.snapshot.bindings[entry["binding"]["id"]]["component"]
+    end
+
+    reordered = ctx.design |> Enum.reverse() |> Map.new()
+    assert {:ok, ^c} = Design.compile(reordered, ctx.snapshot)
+    root = Application.app_dir(:orbital_components, "priv/catalog")
+
+    files =
+      Map.new(ctx.snapshot.dataset.members, fn m ->
+        {m["name"], File.read!(Path.join(root, m["name"]))}
+      end)
+
+    record = Map.put(ctx.snapshot.records["example.battery"], "id", "example.spare")
+    files = Map.put(files, "records/spare.json", IO.iodata_to_binary(:json.encode(record)))
+
+    extended = %{
+      ctx.snapshot
+      | records: Map.put(ctx.snapshot.records, "example.spare", record),
+        dataset:
+          Dataset.collection!(
+            Map.take(Dataset.to_map(ctx.snapshot.dataset), ~w(kind source provenance)),
+            files
+          )
+    }
+
+    assert {:ok, other} = Design.compile(ctx.design, extended)
+    assert c.evidence["hardware_sha256"] == other.evidence["hardware_sha256"]
+    refute Encoding.content_digest(c.evidence) == Encoding.content_digest(other.evidence)
+  end
+
+  defp assert_origins(value, path, origins) do
+    case Map.fetch(origins, path) do
+      {:ok, origin} ->
+        assert Map.keys(origin) in [["fact"], ["derived"], ["parameter"]]
+
+      :error when is_map(value) ->
+        Enum.each(value, fn {k, v} -> assert_origins(v, path <> "." <> k, origins) end)
+
+      :error when is_list(value) ->
+        Enum.each(Enum.with_index(value), fn {v, n} ->
+          assert_origins(v, "#{path}[#{n}]", origins)
+        end)
+
+      :error ->
+        flunk("missing origin for #{path}")
+    end
+  end
+
+  test "planning results and resource traces match the hand-authored solar, thermal, wheel and payload inputs",
+       ctx do
+    id = "demo-1"
+    hardware = expected_hardware(ctx)
+    handwritten = put_in(ctx.study, ["resources", "assets", id], hardware["resources"])
+    expected = Reference.run!(ctx.mission, handwritten)
+
+    study =
+      ctx.study
+      |> update_in(["resources", "assets"], &Map.delete(&1, id))
+      |> Map.put("spacecraft_designs", %{id => ctx.design})
+
+    mission = update_in(ctx.mission, ["assets", Access.at(0)], &Map.delete(&1, "payloads"))
+    actual = Reference.run!(mission, study, catalog_snapshot: ctx.snapshot)
+    assert actual["attitude_study_configuration"] == study
+    assert actual["baseline_configuration"] == mission
+
+    assert actual["design_provenance"][id]["compilation"]["catalog"] ==
+             Dataset.to_map(ctx.snapshot.dataset)
+
+    assert Map.drop(
+             actual,
+             ~w(design_provenance baseline_configuration attitude_study_configuration)
+           ) == Map.drop(expected, ~w(baseline_configuration attitude_study_configuration))
+  end
+
+  test "independent missing parameters and closed-world violations have paths", ctx do
+    d = update_in(ctx.design, ["parameters"], &Map.drop(&1, ~w(reserve_wh initial_wh)))
+    assert {:error, issues} = Design.compile(d, ctx.snapshot)
+
+    assert Enum.sort(Enum.map(issues, & &1["path"])) ==
+             ~w($.parameters.initial_wh $.parameters.reserve_wh)
+
+    for name <- ~w(capacity_wh surplus) do
+      d = put_in(ctx.design, ["parameters", name], ctx.design["parameters"]["reserve_wh"])
+      assert {:error, [%{"path" => path}]} = Design.compile(d, ctx.snapshot)
+      assert path == "$.parameters.#{name}"
+    end
+  end
+
+  test "rejects invalid pins, orientations and unsupported installations", ctx do
+    d = ctx.design
+
+    for {index, path, value} <- [
+          {0, ["bindings", Access.at(0), "sha256"], String.duplicate("0", 64)},
+          {0, ["bindings", Access.at(0), "binding_revision"], "stale"},
+          {0, ["component", "record_revision"], "stale"},
+          {0, ["mounting"], []},
+          {2, ["mounting", Access.at(0), "axis_body"], [2, 0, 0]},
+          {2, ["mounting", Access.at(0), "axis_body"], [0, 1, 0]},
+          {2, ["quantity"], 2},
+          {3, ["quantity"], 2}
+        ] do
+      assert {:error, [_ | _]} =
+               Design.compile(
+                 put_in(d, ["instances", Access.at(index) | path], value),
+                 ctx.snapshot
+               )
+    end
+
+    d =
+      update_in(
+        d,
+        ["instances", Access.at(1)],
+        &Map.merge(&1, %{"quantity" => 33, "mounting" => List.duplicate(hd(&1["mounting"]), 33)})
+      )
+
+    assert {:error, [%{"message" => "at most 32 panels supported"}]} =
+             Design.compile(d, ctx.snapshot)
+  end
+
+  test "a valid pin cannot route unsupported parameters, units or variants", ctx do
+    for transform <- [
+          &put_in(&1, ["model", "id"], "unsupported.model"),
+          &put_in(&1, ["model", "variant"], "unsupported"),
+          &put_in(&1, ["parameters", "unexpected"], &1["parameters"]["capacity_wh"]),
+          &put_in(&1, ["parameters", "capacity_wh"], %{
+            "fact" => "rated_charge",
+            "statistic" => "value",
+            "unit" => "A.h"
+          })
+        ] do
+      {design, snapshot} = rebind(ctx, transform)
+      assert {:error, [_ | _]} = Design.compile(design, snapshot)
+    end
+
+    {changed, snapshot} = rebind(ctx, &Map.put(&1, "id", "example.other_battery"))
+    duplicate = hd(changed["instances"]) |> Map.put("id", "spare")
+    d = update_in(ctx.design, ["instances"], &(&1 ++ [duplicate]))
+
+    assert {:error, [%{"message" => "battery packs must share one binding"}]} =
+             Design.compile(d, snapshot)
+  end
+
+  defp rebind(ctx, transform) do
+    binding = transform.(ctx.snapshot.bindings["example.battery_binding"])
+    pin = Map.take(binding, ~w(id binding_revision)) |> Map.put("sha256", Binding.digest(binding))
+
+    {put_in(ctx.design, ["instances", Access.at(0), "bindings"], [pin]),
+     put_in(ctx.snapshot, [:bindings, binding["id"]], binding)}
+  end
+
+  test "study integration rejects unknown assets, ownership collisions and missing integration settings",
+       ctx do
+    run = fn mission, study ->
+      Design.Study.expand!(mission, study, catalog_snapshot: ctx.snapshot)
+    end
+
+    study = Map.put(ctx.study, "spacecraft_designs", %{"demo-1" => ctx.design})
+
+    assert_raise ArgumentError, ~r/unknown asset/, fn ->
+      run.(ctx.mission, Map.put(study, "spacecraft_designs", %{"unknown" => ctx.design}))
+    end
+
+    assert_raise ArgumentError, ~r/overlaps authored payload/, fn -> run.(ctx.mission, study) end
+    mission = update_in(ctx.mission, ["assets", Access.at(0)], &Map.delete(&1, "payloads"))
+    assert_raise ArgumentError, ~r/overlaps authored resource/, fn -> run.(mission, study) end
+
+    assert_raise ArgumentError, ~r/integration settings/, fn ->
+      run.(mission, Map.delete(study, "resources"))
+    end
+  end
+end

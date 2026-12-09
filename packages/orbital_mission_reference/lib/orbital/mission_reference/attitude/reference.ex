@@ -27,10 +27,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     end
   end
 
-  defp plan(mission, study, opts, directory) do
+  defp plan(source_mission, source_study, opts, directory) do
     unless Keyword.keyword?(opts) and
              Keyword.keys(opts) --
                [
+                 :catalog_snapshot,
                  :service_unavailable_asset_ids,
                  :include_samples,
                  :discovery_workers,
@@ -52,6 +53,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                ] == [] and
              length(Keyword.keys(opts)) == length(Enum.uniq(Keyword.keys(opts))),
            do: raise(ArgumentError, "invalid reference planner options")
+
+    {mission, study, designs} =
+      Orbital.MissionReference.Design.Study.expand!(source_mission, source_study, opts)
 
     include_samples = Keyword.get(opts, :include_samples, true)
 
@@ -340,11 +344,12 @@ defmodule Orbital.MissionReference.Attitude.Reference do
       {:ok, report, timings} ->
         report =
           Map.merge(report, %{
-            "attitude_study_configuration" => study,
-            "baseline_configuration" => mission
+            "attitude_study_configuration" => source_study,
+            "baseline_configuration" => source_mission
           })
           |> Orbital.MissionAnalysis.Resource.SolarDiagnostics.annotate()
 
+        report = if designs, do: Map.put(report, "design_provenance", designs), else: report
         report = if coverage, do: Map.put(report, "trajectory_coverage", coverage), else: report
 
         report =
