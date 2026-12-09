@@ -57,11 +57,15 @@ defmodule RefinedIntervalShadow do
           |> TrajectoryBlocks.states()
           |> Stream.chunk_every(2, 1, :discard)
           |> Enum.reduce(totals, fn [a, b], acc ->
-            classify(a, b, p.context, {omega, rate, l}, tree, by_site)
-            |> Enum.reduce(acc, fn {row, flag, why}, acc ->
+            {us, runs} =
+              :timer.tc(fn -> classify(a, b, p.context, {omega, rate, l}, tree, by_site) end)
+
+            Enum.reduce(runs, add(acc, "index_pack_classify_unpack_us", us), fn {row, from, until,
+                                                                                 flag, why},
+                                                                                acc ->
               {q, session, _, wins} = row
 
-              spans(q, a.epoch.seconds_since_j2000, b.epoch.seconds_since_j2000, l, flag)
+              spans(q, from, until, a.epoch.seconds_since_j2000 + l, flag)
               |> Enum.reduce(acc, fn span, acc ->
                 audit(span, why, wins, session, verify, dense?, acc)
               end)
@@ -144,12 +148,25 @@ defmodule RefinedIntervalShadow do
     flags =
       Native.classify_interval(block, IO.iodata_to_binary(Enum.map(rows, &elem(&1, 2))))
 
-    Enum.zip_with(rows, for(<<flag, why <- flags>>, do: {flag, why}), fn row, {flag, why} ->
-      {row, flag, why}
-    end)
+    {runs, <<>>} =
+      Enum.map_reduce(rows, flags, fn row, <<n, rest::binary>> ->
+        <<entries::binary-size(^n * 3), tail::binary>> = rest
+
+        {runs, 16} =
+          Enum.map_reduce(for(<<last, flag, why <- entries>>, do: {last, flag, why}), 0, fn {last,
+                                                                                             flag,
+                                                                                             why},
+                                                                                            first ->
+            {{row, t + h * first / 16, t + h * last / 16, flag, why}, last}
+          end)
+
+        {runs, tail}
+      end)
+
+    List.flatten(runs)
   end
 
-  defp spans(q, t, stop, l, flag) do
+  defp spans(q, t, stop, history_start, flag) do
     left = max(q.starts_at_s, t)
     right = min(q.ends_at_s, stop)
 
@@ -160,8 +177,8 @@ defmodule RefinedIntervalShadow do
 
         1 ->
           [
-            {:tracking_prefix, left, min(right, t + l)},
-            {:interior, max(left, t + l), right}
+            {:tracking_prefix, left, min(right, history_start)},
+            {:interior, max(left, history_start), right}
           ]
 
         2 ->

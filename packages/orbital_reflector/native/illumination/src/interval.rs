@@ -21,7 +21,10 @@ fn fields<const N: usize>(bytes: &[u8]) -> NifResult<[f64; N]> {
     }
 }
 
+#[derive(Clone)]
 struct Block {
+    velocity: V,
+    environment_half_span: f64,
     start: V,
     end: V,
     mid: V,
@@ -62,6 +65,8 @@ impl Block {
         // Include the independently integrated right-hand anchor.
         let error = (acc * h * h / 2.).max(norm(sub(end, [ex, ey, ez]))) + 1e-6;
         Some(Self {
+            velocity: v,
+            environment_half_span: h / 2.,
             start: p,
             end,
             mid,
@@ -76,6 +81,41 @@ impl Block {
             radius,
             lookback,
         })
+    }
+
+    // Keep the original anchor residual and environment bounds when bisecting.
+    // Changing the origin of the linear segment must never reset its error.
+    fn slice(&self, u: f64, v: f64) -> Self {
+        let mut child = self.clone();
+        child.start = sub(self.start, scale(self.velocity, -u));
+        child.end = sub(self.start, scale(self.velocity, -v));
+        child.mid = sub(self.start, scale(self.velocity, -(u + v) / 2.));
+        child.duration = v - u;
+        child.reach = self.speed * child.duration / 2. + self.error;
+        child
+    }
+
+    fn runs(&self, site: [f64; 12], first: u8, last: u8, out: &mut Vec<[u8; 3]>) {
+        let u = self.duration * f64::from(first) / 16.;
+        let v = self.duration * f64::from(last) / 16.;
+        let mut decision = self.slice(u, v).classify(site);
+        if decision[0] == INTERIOR && first != 0 {
+            // Recheck the longer interval so both normals used in the tracking
+            // secant have the same range and bisector lower bounds.
+            let extended = self.slice((u - self.lookback).max(0.), v);
+            if extended.classify(site)[0] != INTERIOR {
+                decision = [UNKNOWN, 8];
+            }
+        }
+        if decision[0] == UNKNOWN && last - first > 1 && v - u > 2. {
+            let mid = first + (last - first) / 2;
+            self.runs(site, first, mid, out);
+            self.runs(site, mid, last, out);
+        } else if let Some(prev) = out.last_mut().filter(|p| p[1..] == decision) {
+            prev[0] = last;
+        } else {
+            out.push([last, decision[0], decision[1]]);
+        }
     }
 
     fn classify(&self, s: [f64; 12]) -> [u8; 2] {
@@ -97,13 +137,24 @@ impl Block {
         {
             return [UNKNOWN, 0];
         }
-        let du = self.omega * self.duration / 2. + PAD;
-        let ds = self.sun_rate * self.duration / 2. + PAD;
-        let ray = sub(scale(up, self.radius), self.mid);
+        let du = self.omega * self.environment_half_span + PAD;
+        let ds = self.sun_rate * self.environment_half_span + PAD;
+        let ground = scale(up, self.radius);
+        let ray = sub(ground, self.mid);
         let r = norm(ray);
         let dr = self.reach + self.radius * du;
-        let lo = r - dr;
-        let hi = r + dr;
+        let ray0 = sub(ground, self.start);
+        let ray1 = sub(ground, self.end);
+        let displacement = sub(self.end, self.start);
+        let length_squared = dot(displacement, displacement);
+        let fraction = if length_squared > 0. {
+            (dot(ray0, displacement) / length_squared).clamp(0., 1.)
+        } else {
+            0.
+        };
+        let transverse_error = self.error + self.radius * du;
+        let lo = norm(sub(ray0, scale(displacement, fraction))) - transverse_error;
+        let hi = norm(ray0).max(norm(ray1)) + transverse_error;
         if lo <= 1e-6 {
             return [UNKNOWN, 0];
         }
@@ -185,14 +236,23 @@ fn classify_interval<'a>(
     if sites.len() % (12 * 8) != 0 || sites.len() / (12 * 8) > 4096 {
         return Err(Error::BadArg);
     }
-    let mut out = OwnedBinary::new(2 * (sites.len() / (12 * 8))).ok_or(Error::BadArg)?;
-    for (src, dst) in sites
-        .chunks_exact(12 * 8)
-        .zip(out.as_mut_slice().chunks_exact_mut(2))
-    {
+    // Per site: count, then (end sixteenth, class, reason) for each run.
+    let mut packed = Vec::new();
+    let mut runs = Vec::with_capacity(16);
+    for src in sites.chunks_exact(12 * 8) {
+        runs.clear();
         let site = fields(src)?;
-        dst.copy_from_slice(&block.as_ref().map_or([UNKNOWN, 0], |b| b.classify(site)));
+        match &block {
+            Some(b) => b.runs(site, 0, 16, &mut runs),
+            None => runs.push([16, UNKNOWN, 0]),
+        }
+        packed.push(runs.len() as u8);
+        for run in &runs {
+            packed.extend_from_slice(run);
+        }
     }
+    let mut out = OwnedBinary::new(packed.len()).ok_or(Error::BadArg)?;
+    out.as_mut_slice().copy_from_slice(&packed);
     Ok(Binary::from_owned(out, env))
 }
 
@@ -222,6 +282,45 @@ mod tests {
         site[5] = 0.2;
         block[18] = 30.;
         assert_eq!(Block::new(block).unwrap().classify(site), [UNKNOWN, 8]);
+    }
+
+    #[test]
+    fn retains_two_crossings_and_a_grazing_peak_with_same_sign_endpoints() {
+        let (mut block, mut site) = inputs();
+        block[1] = -111.;
+        block[4] = 7.4;
+        block[7] = 111.;
+        block[16] = 0.000001;
+        let model = Block::new(block).unwrap();
+        site[4] = 0.994;
+        let mut runs = Vec::new();
+        model.runs(site, 0, 16, &mut runs);
+        assert_eq!(runs.first().unwrap()[1], EXCLUDED);
+        assert_eq!(runs.last().unwrap()[1], EXCLUDED);
+        assert!(runs.iter().any(|r| r[1] == INTERIOR));
+        assert!(runs.iter().any(|r| r[1] == UNKNOWN));
+        let mut first = 0;
+        for [last, class, _] in runs {
+            assert!(last > first);
+            for i in 0..=100 {
+                let t = (first as f64 + (last - first) as f64 * i as f64 / 100.) * 30. / 16.;
+                let y = -111. + 7.4 * t;
+                let sin_elevation = 622. / 622_f64.hypot(y);
+                if class == EXCLUDED {
+                    assert!(sin_elevation < site[4]);
+                }
+                if class == INTERIOR {
+                    assert!(sin_elevation > site[4]);
+                }
+            }
+            first = last;
+        }
+        assert_eq!(first, 16);
+        site[4] = 1.;
+        let mut tangent = Vec::new();
+        model.runs(site, 0, 16, &mut tangent);
+        assert!(tangent.iter().any(|r| r[1] == UNKNOWN));
+        assert!(tangent.iter().all(|r| r[1] != INTERIOR));
     }
 
     #[test]
