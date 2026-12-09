@@ -18,7 +18,7 @@ defmodule Orbital.ComponentsTest do
   end
 
   test "all bundled records and bindings validate through the registry", %{catalog: c} do
-    assert map_size(c.records) == 3
+    assert map_size(c.records) == 5
     Enum.each(Map.values(c.records) ++ Map.values(c.bindings), &assert_valid_artifact/1)
 
     for {_, record} <- c.records, {doc, meta} <- record["documents"] do
@@ -36,7 +36,7 @@ defmodule Orbital.ComponentsTest do
           do: {Path.relative_to(path, root), File.read!(path)}
 
     meta = Map.take(Dataset.to_map(d), ~w(kind source provenance))
-    assert length(d.members) == 7
+    assert length(d.members) == 14
     assert Dataset.collection!(meta, files) == d
 
     assert Dataset.collection!(meta, Map.update!(files, "records/battery.json", &(&1 <> " "))).sha256 !=

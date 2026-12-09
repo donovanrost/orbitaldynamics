@@ -1,0 +1,53 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.panel",
+  "record_revision": "1",
+  "kind": "solar_panel",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-P1"
+  },
+  "documents": {
+    "panel_sheet": {
+      "title": "EX-P1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "268797c28179776fb611c9cc58be1fe67352ac6691041a3a1b5b7feb82433543"
+    }
+  },
+  "facts": {
+    "area_m2": {
+      "type": "quantity",
+      "property": "area_m2",
+      "unit": "m2",
+      "value": 2,
+      "source": {
+        "transcription": "transcribed",
+        "document": "panel_sheet",
+        "locator": {
+          "table": "1",
+          "row": "area_m2"
+        }
+      }
+    },
+    "efficiency": {
+      "type": "quantity",
+      "property": "efficiency",
+      "unit": "1",
+      "value": 0.3,
+      "source": {
+        "transcription": "transcribed",
+        "document": "panel_sheet",
+        "locator": {
+          "table": "1",
+          "row": "efficiency"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

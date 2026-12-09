@@ -1,7 +1,7 @@
 {
   "schema_contract": "component_record.v1",
   "id": "example.reaction_wheel",
-  "record_revision": "1",
+  "record_revision": "2",
   "kind": "reaction_wheel",
   "part": {
     "manufacturer": "Example Space Instruments",
@@ -89,6 +89,20 @@
           "table": "1",
           "row": "Maximum speed"
         }
+      }
+    },
+    "motor_torque": {
+      "property": "available_torque",
+      "type": "quantity",
+      "value": 0.02,
+      "unit": "N.m",
+      "source": {
+        "transcription": "derived",
+        "inputs": [
+          "torque_speed",
+          "bidirectional"
+        ],
+        "method": "Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range."
       }
     }
   },

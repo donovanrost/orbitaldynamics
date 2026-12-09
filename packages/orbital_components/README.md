@@ -65,3 +65,42 @@ and generation when it prepares the model.
 
 From the repository root, run `tools/test --jobs 1 orbital_components` and
 `tools/gate --affected`.
+
+## Spacecraft designs
+
+A [complete example](priv/examples/spacecraft_design.json) installs two identical battery
+packs, a body-mounted solar panel, three orthogonal wheels and an illumination mirror.
+Instance order fixes the ordering of wheel axes, capacities and torque limits. Each binding
+pin includes its revision and canonical JSON SHA-256. The binding identifies the exact
+component revision and record digest. The compiler rejects unsupported variants, incorrect
+units, repeated or unused inputs, and parameters that shadow a bound value. Use a sourced
+parameter for operating state or a model assumption. Its unit applies to the supplied
+scalar or homogeneous subtree. For choice strings and structured model configurations
+with self-describing field units, supply the code `1`. Mounting vectors use body
+coordinates and must have unit length within 1e-10.
+
+From an application that includes the reference planner:
+
+```elixir
+alias Orbital.Components.Catalog
+snapshot = Catalog.snapshot!()
+design = :orbital_components |> Application.app_dir("priv/examples/spacecraft_design.json")
+         |> File.read!() |> Catalog.decode!()
+{:ok, %{hardware: hardware, evidence: evidence}} =
+  Orbital.MissionReference.Design.compile(design, snapshot)
+```
+
+The hardware map contains reference planning resource rows and payload configurations.
+The compilation artifact records the design digest, catalog dataset descriptor, selected
+records and bindings, and the origin of each configuration value. Provenance keys address
+hardware paths. Source paths starting with `$` address the input design, and `$snapshot`
+addresses its resolved catalog. Fact unit indices are one-based. The hardware digest
+stays stable when an unrelated component is added. The compilation digest changes because
+it includes the exact catalog dataset.
+
+To consume a design, add it under the asset id in the attitude study's `spacecraft_designs`
+map and pass `catalog_snapshot: snapshot` to `Orbital.MissionReference.Attitude.Reference.run!/3`.
+Omit that asset's authored resource row list and any payload entries supplied by the design.
+The study supplies the integration settings and the mission supplies dry mass and scheduling
+budgets. The report retains both source manifests and embeds the compilation in
+`design_provenance` for each designated asset.

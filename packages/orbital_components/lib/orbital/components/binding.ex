@@ -36,6 +36,8 @@ defmodule Orbital.Components.Binding do
     required: true,
     schema: %{"minProperties" => 1}
 
+  def digest(binding), do: Orbital.Artifact.Encoding.content_digest(binding)
+
   def semantic_checks(%{"parameters" => parameters}, path) when map_size(parameters) == 0,
     do: [issue("#{path}.parameters", "at least one parameter is required")]
 

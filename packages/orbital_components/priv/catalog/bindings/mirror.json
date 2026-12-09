@@ -1,0 +1,31 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.mirror_binding",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.mirror",
+    "record_revision": "1",
+    "sha256": "61452b91a33ab8686a7fcb39735d029b2396a609f2130805d0ac1d0b59ffab6f"
+  },
+  "model": {
+    "id": "mission_analysis.model.illumination",
+    "variant": "flat_mirror_illumination.v1"
+  },
+  "parameters": {
+    "mirror_area_m2": {
+      "fact": "mirror_area_m2",
+      "statistic": "value",
+      "unit": "m2"
+    },
+    "mirror_max_dimension_m": {
+      "fact": "mirror_max_dimension_m",
+      "statistic": "value",
+      "unit": "m"
+    },
+    "reflectivity": {
+      "fact": "reflectivity",
+      "statistic": "value",
+      "unit": "1"
+    }
+  }
+}

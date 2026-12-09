@@ -1,0 +1,67 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.mirror",
+  "record_revision": "1",
+  "kind": "flat_mirror",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-M1"
+  },
+  "documents": {
+    "mirror_sheet": {
+      "title": "EX-M1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "482db61bf4b8f1a256877dbbe31d959b25dfeb963b43cdad9e840db914e9931c"
+    }
+  },
+  "facts": {
+    "mirror_area_m2": {
+      "type": "quantity",
+      "property": "mirror_area_m2",
+      "unit": "m2",
+      "value": 400,
+      "source": {
+        "transcription": "transcribed",
+        "document": "mirror_sheet",
+        "locator": {
+          "table": "1",
+          "row": "mirror_area_m2"
+        }
+      }
+    },
+    "mirror_max_dimension_m": {
+      "type": "quantity",
+      "property": "mirror_max_dimension_m",
+      "unit": "m",
+      "value": 20,
+      "source": {
+        "transcription": "transcribed",
+        "document": "mirror_sheet",
+        "locator": {
+          "table": "1",
+          "row": "mirror_max_dimension_m"
+        }
+      }
+    },
+    "reflectivity": {
+      "type": "quantity",
+      "property": "reflectivity",
+      "unit": "1",
+      "value": 0.9,
+      "source": {
+        "transcription": "transcribed",
+        "document": "mirror_sheet",
+        "locator": {
+          "table": "1",
+          "row": "reflectivity"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

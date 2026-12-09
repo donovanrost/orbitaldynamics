@@ -8,8 +8,15 @@ defmodule Orbital.Components.Catalog do
   Read the bundled catalog and verify its contracts and binding pins. Bundled document ids
   name shared files under `documents/`. Each file must be cited with its exact SHA-256.
   """
-  def load! do
+  def load!, do: load(files())
+
+  @doc "Verify one read of the bundled files and attach their exact-byte dataset descriptor."
+  def snapshot! do
     files = files()
+    Map.put(load(files), :dataset, descriptor(files))
+  end
+
+  defp load(files) do
     records = artifacts!(files, "records", Record)
     bindings = artifacts!(files, "bindings", Binding)
     documents = Map.filter(files, fn {path, _} -> String.starts_with?(path, "documents/") end)
@@ -43,14 +50,16 @@ defmodule Orbital.Components.Catalog do
   end
 
   @doc "Exact-byte collection descriptor for the bundled JSON and source documents."
-  def dataset do
+  def dataset, do: descriptor(files())
+
+  defp descriptor(files) do
     Dataset.collection!(
       %{
         "kind" => "component.catalog",
         "source" => "orbital_components/priv/catalog",
         "provenance" => %{"origin" => "synthetic_example"}
       },
-      files()
+      files
     )
   end
 
