@@ -4,7 +4,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   Windows on different assets may serve the same site simultaneously. Moving to a
   different site requires the declared slew and settling time. Each spacecraft
   optimizes its route against the remaining demand in deterministic asset order.
-  Proposals for independent assets can be calculated concurrently.
+  Proposals for independent assets can be calculated concurrently. Up to twelve
+  windows are optimized jointly. Larger fleets merge asset routes in asset-ID
+  order. Long routes retain four alternatives per eligible frontier.
   """
 
   alias Orbital.Foundation.Arguments
@@ -98,6 +100,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     unless is_integer(workers) and workers in 1..64,
       do: raise(ArgumentError, "invalid worker count")
 
+    Arguments.number!(separation, "asset separation", 0, 1.0e12)
     gaps = {separation, max(separation, transition_s)}
 
     demand =
@@ -121,6 +124,51 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
       MapSet.put(seen, id)
     end)
 
+    if length(windows) <= 12 do
+      sorted = Enum.sort_by(windows, &{&1["start_s"], &1["id"]})
+      {_, path} = joint(sorted, demand, sites, gaps, %{}, {0, []})
+      summary(path, sites)
+    else
+      plan_assets(windows, sites, gaps, workers, demand)
+    end
+  end
+
+  # On small contested fixtures an earlier spacecraft may need to give up a
+  # locally better slot to a spacecraft with no alternative.
+  defp joint([], _, _, _, _, best), do: best
+
+  defp joint([w | rest], demand, sites, {same, change} = gaps, last, {score, path} = prefix) do
+    skipped = joint(rest, demand, sites, gaps, last, prefix)
+    site = w["site"]
+    asset = w["asset"]
+
+    ready =
+      case last[asset] do
+        nil -> true
+        {stop, prior} -> stop + if(prior == site, do: same, else: change) <= w["start_s"]
+      end
+
+    if ready do
+      credit = min(demand[site], duration(w))
+      next = {score + credit * sites[site]["priority"], [w | path]}
+
+      take =
+        joint(
+          rest,
+          Map.update!(demand, site, &(&1 - credit)),
+          sites,
+          gaps,
+          Map.put(last, asset, {w["end_s"], site}),
+          next
+        )
+
+      better(skipped, take)
+    else
+      skipped
+    end
+  end
+
+  defp plan_assets(windows, sites, gaps, workers, demand) do
     groups = windows |> Enum.group_by(& &1["asset"]) |> Enum.sort()
 
     {bookings, _remaining} =

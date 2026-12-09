@@ -32,6 +32,45 @@ defmodule Orbital.Bench.ContestedServiceTest do
     end
   end
 
+  test "a flexible spacecraft leaves the higher-priority booking for the only other provider" do
+    sites = %{
+      "red" => %{"demand_s" => 4, "priority" => 2},
+      "blue" => %{"demand_s" => 4, "priority" => 1}
+    }
+
+    rows =
+      for {asset, site} <- [{"a", "red"}, {"a", "blue"}, {"b", "red"}],
+          do: %{
+            "id" => asset <> site,
+            "asset" => asset,
+            "site" => site,
+            "start_s" => 0,
+            "end_s" => 4
+          }
+
+    result = Orbital.MissionAnalysis.Scheduling.SharedDemand.plan!(rows, sites, 2, 2)
+    assert result["selected"] == ["ablue", "bred"]
+    assert result["weighted_score"] == 12
+  end
+
+  test "long schedules respect the same-site separation at equal event epochs" do
+    sites = %{"s" => %{"demand_s" => 200, "priority" => 1}}
+
+    windows =
+      for i <- 0..199,
+          do: %{
+            "id" => "w-#{i}",
+            "site" => "s",
+            "asset" => "sat",
+            "start_s" => i,
+            "end_s" => i + 1
+          }
+
+    result = Orbital.MissionAnalysis.Scheduling.SharedDemand.plan!(windows, sites, 2, 2, 1)
+    assert result["credited_s"]["s"] == 100
+    assert result["selected"] == Enum.sort(for i <- 0..198//2, do: "w-#{i}")
+  end
+
   defp feasible?(windows, transition_s) do
     windows
     |> Enum.group_by(& &1["asset"])
