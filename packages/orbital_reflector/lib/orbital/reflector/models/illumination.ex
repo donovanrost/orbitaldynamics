@@ -131,17 +131,14 @@ defmodule Orbital.Reflector.Models.Illumination do
       |> Enum.flat_map(fn {state, prior} -> if prior, do: [state, prior], else: [state] end)
       |> Enum.uniq()
 
-    with {:ok, scenes} <- SphericalScene.at_many(session.scene, states, session.target) do
-      indexed =
-        Map.new(Enum.zip(states, scenes), fn {state, scene} -> {state, {scene, normal(scene)}} end)
-
+    with {:ok, indexed} <- batch_states(states, session) do
       {:ok,
        Enum.map(pairs, fn {state, prior} ->
-         {scene, n} = Map.fetch!(indexed, state)
+         {scene, n, optics, margins} = Map.fetch!(indexed, state)
 
          rate =
            if prior && n do
-             {_, before} = Map.fetch!(indexed, prior)
+             {_, before, _, _} = Map.fetch!(indexed, prior)
 
              SphericalScene.tracking_rate(
                before,
@@ -151,8 +148,25 @@ defmodule Orbital.Reflector.Models.Illumination do
              )
            end
 
-         row(scene, n, rate, session)
+         if optics do
+           finish_row(scene, n, rate, session, optics) |> Map.put("native_margins", margins)
+         else
+           row(scene, n, rate, session)
+         end
        end)}
+    end
+  end
+
+  defp batch_states(states, session) do
+    if __MODULE__.Native.available() do
+      __MODULE__.Native.states(states, session)
+    else
+      with {:ok, scenes} <- SphericalScene.at_many(session.scene, states, session.target) do
+        {:ok,
+         Map.new(Enum.zip(states, scenes), fn {state, scene} ->
+           {state, {scene, normal(scene), nil, nil}}
+         end)}
+      end
     end
   end
 
@@ -173,6 +187,23 @@ defmodule Orbital.Reflector.Models.Illumination do
     # Report physically available power only while the ideal point-Sun is visible.
     power_w = if scene.spacecraft_sunlit?, do: power_w, else: 0.0
     irradiance = power_w * ground_cosine / beam_area_m2
+
+    finish_row(
+      scene,
+      n,
+      rate,
+      session,
+      {incidence, ground_cosine, diameter_m, power_w, irradiance}
+    )
+  end
+
+  defp finish_row(
+         scene,
+         n,
+         rate,
+         session,
+         {incidence, ground_cosine, diameter_m, power_w, irradiance}
+       ) do
     minor_km = diameter_m / 1000
     major_km = if ground_cosine > 1.0e-9, do: minor_km / ground_cosine, else: nil
 
@@ -302,24 +333,35 @@ defmodule Orbital.Reflector.Models.Illumination do
     ]
 
     overrides = %{
-      "spacecraft_sunlit" => fn state, _, _ ->
-        with {:ok, environment} <- SphericalScene.environment_at(session.scene, state) do
-          axial = Vector3.dot(state.position_km, environment.sun_direction)
+      "spacecraft_sunlit" => fn
+        _, %{"native_margins" => %{"shadow" => margin}}, _ ->
+          {:ok, margin, nil, %{"model" => "point_sun_cylindrical_shadow_margin"}}
 
-          perpendicular =
-            Vector3.norm(
-              Vector3.subtract(state.position_km, Vector3.scale(environment.sun_direction, axial))
-            )
+        state, _, _ ->
+          with {:ok, environment} <- SphericalScene.environment_at(session.scene, state) do
+            axial = Vector3.dot(state.position_km, environment.sun_direction)
 
-          {:ok, max(axial, perpendicular - session.scene.body.equatorial_radius_km), nil,
-           %{"model" => "point_sun_cylindrical_shadow_margin"}}
-        end
+            perpendicular =
+              Vector3.norm(
+                Vector3.subtract(
+                  state.position_km,
+                  Vector3.scale(environment.sun_direction, axial)
+                )
+              )
+
+            {:ok, max(axial, perpendicular - session.scene.body.equatorial_radius_km), nil,
+             %{"model" => "point_sun_cylindrical_shadow_margin"}}
+          end
       end,
-      "specular_geometry" => fn state, _, _ ->
-        with {:ok, g} <- SphericalScene.at(session.scene, state, session.target) do
-          {:ok, Vector3.norm(Vector3.add(g.sun_direction, g.target_direction)) - 1.0e-12, nil,
-           %{}}
-        end
+      "specular_geometry" => fn
+        _, %{"native_margins" => %{"specular" => margin}}, _ ->
+          {:ok, margin, nil, %{}}
+
+        state, _, _ ->
+          with {:ok, g} <- SphericalScene.at(session.scene, state, session.target) do
+            {:ok, Vector3.norm(Vector3.add(g.sun_direction, g.target_direction)) - 1.0e-12, nil,
+             %{}}
+          end
       end,
       "minimum_nominal_irradiance_w_m2" => fn _, sample, check ->
         # The existing service model switches power off in shadow. Treat that

@@ -4,6 +4,11 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
   alias Orbital.MissionAnalysis.Evaluation
   alias Orbital.Reflector.Models.Illumination
 
+  setup_all do
+    if path = System.get_env("ORBITAL_TEST_ILLUMINATION_NIF"), do: Illumination.Native.load!(path)
+    :ok
+  end
+
   test "summary search preserves windows, failure evidence and every observation count" do
     alias Orbital.MissionAnalysis.Opportunity.{Policy, Runner}
     alias Orbital.MissionReference.{ConstellationScaling, ReferenceResolution}

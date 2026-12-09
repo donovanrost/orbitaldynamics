@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+cargo build --release --locked --target-dir target
+if [ "$(uname -s)" = Darwin ]; then
+  link=$(mktemp target/release/liborbital_illumination.XXXXXX)
+  trap 'rm -f "$link"' EXIT
+  cp target/release/liborbital_illumination.dylib "$link"
+  mv -f "$link" target/release/liborbital_illumination.so
+fi
