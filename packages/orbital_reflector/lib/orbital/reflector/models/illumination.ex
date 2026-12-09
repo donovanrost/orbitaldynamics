@@ -332,7 +332,15 @@ defmodule Orbital.Reflector.Models.Illumination do
       {"minimum_nominal_irradiance_w_m2", "W/m2", 1.0e-12}
     ]
 
+    signed = fn name ->
+      fn _, sample, check ->
+        {:ok, get_in(sample, ["native_margins", name]) || check["margin"], nil, %{}}
+      end
+    end
+
     overrides = %{
+      "solar_image_above_tangent_horizon" => signed.("limb"),
+      "minimum_elevation_deg" => signed.("elevation"),
       "spacecraft_sunlit" => fn
         _, %{"native_margins" => %{"shadow" => margin}}, _ ->
           {:ok, margin, nil, %{"model" => "point_sun_cylindrical_shadow_margin"}}
@@ -369,7 +377,8 @@ defmodule Orbital.Reflector.Models.Illumination do
         # sunlight constraint handles its boundary without inventing a zero of
         # a discontinuous irradiance margin.
         if sample["metrics"]["spacecraft_sunlit"],
-          do: {:ok, check["margin"], nil, %{}},
+          do:
+            {:ok, get_in(sample, ["native_margins", "irradiance"]) || check["margin"], nil, %{}},
           else: {:unknown, :irradiance_shadow_branch}
       end
     }

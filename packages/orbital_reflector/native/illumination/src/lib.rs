@@ -29,10 +29,10 @@ fn degrees(x: f64) -> f64 {
 #[rustler::nif(schedule = "DirtyCpu")]
 fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifResult<Binary<'a>> {
     const WIDTH: usize = 7 * 8;
-    const OUTPUT: usize = 18;
+    const OUTPUT: usize = 20;
     if states.len() % WIDTH != 0
         || states.len() / WIDTH > 4096
-        || (constants.len() != 11 * 8 && constants.len() != states.len() / WIDTH * 11 * 8)
+        || (constants.len() != 13 * 8 && constants.len() != states.len() / WIDTH * 13 * 8)
     {
         return Err(Error::BadArg);
     }
@@ -43,13 +43,13 @@ fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifR
         .zip(out.as_mut_slice().chunks_exact_mut(OUTPUT * 8))
         .enumerate()
     {
-        let offset = if constants.len() == 11 * 8 {
+        let offset = if constants.len() == 13 * 8 {
             0
         } else {
-            idx * 11
+            idx * 13
         };
-        let c: [f64; 11] = std::array::from_fn(|i| read(&constants, offset + i));
-        let [coslat, sinlat, longitude, ground_radius, radius, diameter_factor, flux, area, reflectivity, transmission, min_elev] =
+        let c: [f64; 13] = std::array::from_fn(|i| read(&constants, offset + i));
+        let [coslat, sinlat, longitude, ground_radius, radius, diameter_factor, flux, area, reflectivity, transmission, min_elev, solar_half, min_irradiance] =
             c;
         let p = [read(row, 0), read(row, 1), read(row, 2)];
         let sun = [read(row, 3), read(row, 4), read(row, 5)];
@@ -111,6 +111,8 @@ fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifR
             power,
             irradiance,
             elevation - min_elev,
+            elevation - solar_half,
+            irradiance - min_irradiance,
         ];
         for (bytes, val) in dst.chunks_exact_mut(8).zip(output) {
             if !val.is_finite() {
@@ -120,6 +122,11 @@ fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifR
         }
     }
     Ok(Binary::from_owned(out, env))
+}
+
+#[rustler::nif]
+fn abi_version() -> u32 {
+    2
 }
 
 rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native");

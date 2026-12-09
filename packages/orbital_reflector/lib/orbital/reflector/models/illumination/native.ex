@@ -7,10 +7,12 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   """
   alias Orbital.Astro.SphericalScene
 
-  @nifs [evaluate: 2]
+  @nifs [evaluate: 2, abi_version: 0]
 
   def load!(path, options \\ []) do
     :ok = :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
+
+    2 = abi_version()
 
     if Keyword.get(options, :combine_workers, false),
       do: Orbital.Reflector.Models.Illumination.Batch.start()
@@ -19,6 +21,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   end
 
   def available, do: :persistent_term.get({__MODULE__, :loaded}, false)
+  def abi_version, do: :erlang.nif_error(:nif_not_loaded)
   def evaluate(_packed, _site), do: :erlang.nif_error(:nif_not_loaded)
 
   def states(states, session) do
@@ -54,7 +57,9 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
           session.area,
           session.reflectivity,
           session.transmission,
-          session.min_elevation
+          session.min_elevation,
+          session.solar_angle / 2,
+          session.min_irradiance
         ]
 
         site = for value <- constants, into: <<>>, do: <<value::float-64>>
@@ -73,7 +78,8 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
                 dx::float-64, dy::float-64, dz::float-64, nx::float-64, ny::float-64,
                 nz::float-64, specular::float-64, shadow::float-64, incidence::float-64,
                 ground_cosine::float-64, diameter::float-64, power::float-64,
-                irradiance::float-64, _limb::float-64 <- result>> do
+                irradiance::float-64, elevation_margin::float-64, limb::float-64,
+                irradiance_margin::float-64 <- result>> do
             scene = %{
               slant_range_km: range,
               elevation_deg: elevation,
@@ -85,7 +91,13 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
 
             {scene, if(specular >= 0, do: {nx, ny, nz}),
              {incidence, ground_cosine, diameter, power, irradiance},
-             %{"shadow" => shadow, "specular" => specular}}
+             %{
+               "shadow" => shadow,
+               "specular" => specular,
+               "elevation" => elevation_margin,
+               "limb" => limb,
+               "irradiance" => irradiance_margin
+             }}
           end
 
         {:ok, Map.new(Enum.zip(states, decoded))}

@@ -57,7 +57,7 @@ defmodule Orbital.Reflector.Models.Illumination.Batch do
 
       output ->
         Enum.reduce(pending, 0, fn {from, _, _, n}, offset ->
-          size = n * 18 * 8
+          size = n * 20 * 8
           GenServer.reply(from, binary_part(output, offset, size))
           offset + size
         end)
