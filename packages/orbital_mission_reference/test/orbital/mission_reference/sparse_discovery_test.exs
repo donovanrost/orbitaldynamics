@@ -111,7 +111,10 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
           true,
           true,
           true,
-          dir, anchor_step_s: 30, coarse_scan_s: 30)
+          dir,
+          anchor_step_s: 30,
+          coarse_scan_s: 30
+        )
 
       raw = p.options[:window_refinement]
       policy = %{raw | summarize_empty_intervals: true}
