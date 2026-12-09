@@ -145,6 +145,23 @@ defmodule Orbital.MissionReference.DesignTest do
     assert actual["design_provenance"][id]["compilation"]["catalog"] ==
              Dataset.to_map(ctx.snapshot.dataset)
 
+    ref = actual["design_provenance"][id]
+    assert ref["fidelity_sha256"] == Encoding.content_digest(ref["fidelity"])
+    assert ref["fidelity"]["compilation_sha256"] == Encoding.content_digest(ref["compilation"])
+    assert [] == Orbital.Components.FidelityReport.issues(ref["fidelity"])
+
+    assert Enum.map(ref["fidelity"]["entries"], &{&1["instance"], &1["quantity"]}) ==
+             Enum.map(ctx.design["instances"], &{&1["id"], &1["quantity"]})
+
+    [battery | _] = hd(ref["fidelity"]["entries"])["bindings"]
+
+    for name <- ~w(charge_efficiency discharge_efficiency) do
+      assert battery["parameters"][name] == %{
+               "source" => "design_parameter",
+               "parameter" => ctx.design["parameters"][name]
+             }
+    end
+
     assert Map.drop(
              actual,
              ~w(design_provenance baseline_configuration attitude_study_configuration)

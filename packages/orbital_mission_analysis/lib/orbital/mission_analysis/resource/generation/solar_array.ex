@@ -10,6 +10,57 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
   def id, do: "mission_analysis.resource_generation.solar_array"
 
+  @doc "Binding inputs and limits of this model for component fidelity reports."
+  def fidelity_declaration,
+    do: %{
+      "schema_contract" => "model_fidelity_declaration.v1",
+      "model" => %{"id" => id(), "variant" => "body_fixed_solar_array_v1"},
+      "component_kinds" => ["solar_panel"],
+      "binding_parameters" => %{
+        "area_m2" => %{
+          "unit" => "m2",
+          "required" => true,
+          "property" => "area_m2",
+          "description" => "Illuminated panel area."
+        },
+        "efficiency" => %{
+          "unit" => "1",
+          "required" => true,
+          "property" => "efficiency",
+          "description" => "Constant panel conversion efficiency."
+        }
+      },
+      "not_represented" => [
+        %{
+          "id" => "temperature",
+          "description" => "Panel efficiency is constant with temperature.",
+          "properties" => ["temperature_coefficient"],
+          "conditions" => ["temperature"]
+        },
+        %{
+          "id" => "degradation",
+          "description" => "Panel characteristics do not vary with age.",
+          "properties" => ["degradation_rate"],
+          "conditions" => []
+        },
+        %{
+          "id" => "electrical",
+          "description" =>
+            "The power calculation omits current-voltage curves and maximum power point tracking.",
+          "properties" => ["iv_curve", "mppt_efficiency"],
+          "conditions" => []
+        }
+      ],
+      "out_of_scope" => [
+        %{
+          "id" => "mass",
+          "description" => "Part mass does not enter this model.",
+          "properties" => ["mass"],
+          "conditions" => []
+        }
+      ]
+    }
+
   def prepare(asset, context, c) do
     Support.fields!(
       c,

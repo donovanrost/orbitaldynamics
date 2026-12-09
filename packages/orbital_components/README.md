@@ -104,3 +104,20 @@ Omit that asset's authored resource row list and any payload entries supplied by
 The study supplies the integration settings and the mission supplies dry mass and scheduling
 budgets. The report retains both source manifests and embeds the compilation in
 `design_provenance` for each designated asset.
+
+## Component fidelity reports
+
+The [catalog report](../../docs/component_fidelity_report.md) lists each pinned part's selected
+facts, derivation inputs, measurement conditions and unused facts. Each model variant declares
+its binding parameters and omissions. A match on a property or condition identifies related
+record data. Model accuracy is assessed separately in the
+[model validation report](../../docs/model_validation_report.md).
+
+Use `Orbital.Components.Fidelity.catalog(snapshot, declarations)` with model declarations from
+`Orbital.MissionReference.Design.fidelity_declarations/0` or your own integration. A successful
+reference design compilation also returns `:fidelity`, with installed quantities, a digest of
+the compilation and sources for authored binding parameters. Study results embed this report
+and its digest under each asset in `design_provenance`.
+
+Run `mix orbital.mission.component_fidelity` from `packages/orbital_mission_reference` to
+regenerate the catalog index and its [JSON artifact](../../docs/component_fidelity_report.json).

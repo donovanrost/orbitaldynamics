@@ -15,6 +15,74 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
   def id, do: "mission_analysis.resource.battery"
 
+  @doc "Binding inputs and limits of this model for component fidelity reports."
+  def fidelity_declaration,
+    do: %{
+      "schema_contract" => "model_fidelity_declaration.v1",
+      "model" => %{"id" => id(), "variant" => "ideal_energy_balance_v1"},
+      "component_kinds" => ["battery"],
+      "binding_parameters" => %{
+        "capacity_wh" => %{
+          "unit" => "Wh",
+          "required" => true,
+          "property" => "energy",
+          "description" => "Energy stored at full charge."
+        },
+        "charge_efficiency" => %{
+          "unit" => "1",
+          "required" => false,
+          "property" => "charge_efficiency",
+          "description" => "Fraction of surplus bus energy stored."
+        },
+        "discharge_efficiency" => %{
+          "unit" => "1",
+          "required" => false,
+          "property" => "discharge_efficiency",
+          "description" => "Fraction of discharged energy delivered to the bus."
+        }
+      },
+      "not_represented" => [
+        %{
+          "id" => "temperature",
+          "description" => "Capacity and efficiencies are constant with temperature.",
+          "properties" => ["temperature_coefficient"],
+          "conditions" => ["temperature"]
+        },
+        %{
+          "id" => "ageing",
+          "description" => "Capacity does not fade with age or cycles.",
+          "properties" => ["cycle_life", "capacity_fade"],
+          "conditions" => []
+        },
+        %{
+          "id" => "voltage",
+          "description" => "The energy balance has no terminal voltage state.",
+          "properties" => ["internal_resistance", "discharge_curve"],
+          "conditions" => []
+        },
+        %{
+          "id" => "rate",
+          "description" => "Capacity does not vary with discharge rate.",
+          "properties" => ["rate_capacity"],
+          "conditions" => ["discharge_rate"]
+        },
+        %{
+          "id" => "self_discharge",
+          "description" => "Stored energy has no passive self-discharge term.",
+          "properties" => ["self_discharge_rate"],
+          "conditions" => []
+        }
+      ],
+      "out_of_scope" => [
+        %{
+          "id" => "mass",
+          "description" => "Part mass does not enter this model.",
+          "properties" => ["mass"],
+          "conditions" => []
+        }
+      ]
+    }
+
   @phases ~w(activity brake hold slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
 
   defmodule Session do

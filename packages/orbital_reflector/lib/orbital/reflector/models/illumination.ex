@@ -21,6 +21,68 @@ defmodule Orbital.Reflector.Models.Illumination do
   @impl Orbital.MissionAnalysis.Model
   def id, do: "mission_analysis.model.illumination"
 
+  @doc "Binding inputs and limits of this model for component fidelity reports."
+  def fidelity_declaration,
+    do: %{
+      "schema_contract" => "model_fidelity_declaration.v1",
+      "model" => %{"id" => id(), "variant" => "flat_mirror_illumination.v1"},
+      "component_kinds" => ["flat_mirror"],
+      "binding_parameters" => %{
+        "mirror_area_m2" => %{
+          "unit" => "m2",
+          "required" => true,
+          "property" => "mirror_area_m2",
+          "description" => "Reflecting surface area."
+        },
+        "mirror_max_dimension_m" => %{
+          "unit" => "m",
+          "required" => true,
+          "property" => "mirror_max_dimension_m",
+          "description" => "Maximum mirror dimension used for the geometric validity check."
+        },
+        "reflectivity" => %{
+          "unit" => "1",
+          "required" => true,
+          "property" => "reflectivity",
+          "description" => "Scalar reflected fraction."
+        }
+      },
+      "not_represented" => [
+        %{
+          "id" => "surface",
+          "description" => "Ideal flat specular reflection omits surface figure and scatter.",
+          "properties" => ["surface_figure", "specularity"],
+          "conditions" => []
+        },
+        %{
+          "id" => "reflectance",
+          "description" => "Reflectivity is independent of wavelength and incidence angle.",
+          "properties" => ["spectral_reflectivity", "angular_reflectivity"],
+          "conditions" => ["wavelength", "incidence_angle"]
+        },
+        %{
+          "id" => "degradation",
+          "description" => "Reflectivity is constant over time.",
+          "properties" => ["degradation_rate"],
+          "conditions" => []
+        },
+        %{
+          "id" => "diffraction",
+          "description" => "The geometric footprint omits aperture diffraction.",
+          "properties" => ["diffraction"],
+          "conditions" => []
+        }
+      ],
+      "out_of_scope" => [
+        %{
+          "id" => "mass",
+          "description" => "Part mass does not enter this model.",
+          "properties" => ["mass"],
+          "conditions" => []
+        }
+      ]
+    }
+
   @payload_fields ~w(mirror_area_m2 mirror_max_dimension_m reflectivity atmospheric_transmission
     solar_irradiance_w_m2 solar_angular_diameter_deg max_mirror_incidence_deg max_tracking_rate_deg_s)
   @request_fields ~w(minimum_elevation_deg maximum_target_sun_elevation_deg minimum_irradiance_w_m2 target_radius_km)

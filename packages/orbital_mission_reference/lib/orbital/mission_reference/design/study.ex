@@ -23,7 +23,7 @@ defmodule Orbital.MissionReference.Design.Study do
 
           {:ok, design} ->
             case Design.compile(design, snapshot) do
-              {:ok, %{hardware: hardware, evidence: evidence}} ->
+              {:ok, %{hardware: hardware, evidence: evidence, fidelity: fidelity}} ->
                 payloads = Map.get(asset, "payloads", %{})
 
                 merged =
@@ -32,7 +32,14 @@ defmodule Orbital.MissionReference.Design.Study do
                   end)
 
                 study = install_resources!(study, id, hardware["resources"])
-                ref = %{"sha256" => Encoding.content_digest(evidence), "compilation" => evidence}
+
+                ref = %{
+                  "sha256" => fidelity["compilation_sha256"],
+                  "compilation" => evidence,
+                  "fidelity" => fidelity,
+                  "fidelity_sha256" => Encoding.content_digest(fidelity)
+                }
+
                 {Map.put(asset, "payloads", merged), {study, Map.put(refs, id, ref)}}
 
               {:error, issues} ->

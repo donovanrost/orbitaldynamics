@@ -1,7 +1,7 @@
 defmodule Orbital.MissionReference.Design do
   @moduledoc "Compile a versioned spacecraft design into reference planner resource rows and payloads."
   alias Orbital.Artifact.{Dataset, Spec}
-  alias Orbital.Components.{Compilation, Design}
+  alias Orbital.Components.{Compilation, Design, Fidelity, FidelityDeclaration}
   alias Orbital.MissionAnalysis.Resource.{Battery, ReactionWheels, Thermal}
   alias Orbital.MissionReference.Design.Inputs
   alias Orbital.Reflector.Models.Illumination
@@ -10,19 +10,21 @@ defmodule Orbital.MissionReference.Design do
   @panel "mission_analysis.resource_generation.solar_array"
   @wheel "mission_analysis.resource.reaction_wheels"
   @mirror "mission_analysis.model.illumination"
-  # Required and optional binding parameters, in the exact model units.
-  @targets %{
-    @battery =>
-      {"ideal_energy_balance_v1", %{"capacity_wh" => "Wh"},
-       %{"charge_efficiency" => "1", "discharge_efficiency" => "1"}},
-    @panel => {"body_fixed_solar_array_v1", %{"area_m2" => "m2", "efficiency" => "1"}, %{}},
-    @wheel =>
-      {"orthogonal_three_wheel_momentum.v1",
-       %{"momentum_capacity_nms" => "N.m.s", "max_motor_torque_nm" => "N.m"}, %{}},
-    @mirror =>
-      {"flat_mirror_illumination.v1",
-       %{"mirror_area_m2" => "m2", "mirror_max_dimension_m" => "m", "reflectivity" => "1"}, %{}}
-  }
+  @doc "Component fidelity declarations for the variants supported by this compiler."
+  def fidelity_declarations do
+    Enum.map(
+      [
+        Battery,
+        Orbital.MissionAnalysis.Resource.Generation.SolarArray,
+        ReactionWheels,
+        Illumination
+      ],
+      & &1.fidelity_declaration()
+    )
+  end
+
+  defp targets, do: Map.new(fidelity_declarations(), &{&1["model"], &1})
+
   @thermal %{
     "initial_temperature_k" => "K",
     "heat_capacity_j_k" => "J/K",
@@ -44,8 +46,9 @@ defmodule Orbital.MissionReference.Design do
       when is_map(bindings) and is_map(records) do
     with {:ok, _} <- Dataset.from_map(Dataset.to_map(dataset)),
          {:ok, entries} <- Design.resolve(design, snapshot),
-         [] <- selection_issues(entries) do
-      assemble(design, snapshot, entries)
+         targets = targets(),
+         [] <- selection_issues(entries, snapshot, targets) do
+      assemble(design, snapshot, entries, targets)
     else
       {:error, :invalid_dataset} -> {:error, [Spec.issue("$.catalog", "invalid catalog dataset")]}
       {:error, _} = error -> error
@@ -56,31 +59,11 @@ defmodule Orbital.MissionReference.Design do
   def compile(_, _),
     do: {:error, [Spec.issue("$.catalog", "expected a verified catalog snapshot")]}
 
-  defp selection_issues(entries) do
+  defp selection_issues(entries, snapshot, targets) do
     fields =
       Enum.flat_map(entries, fn e ->
-        model = e.binding["model"]
-
-        variant = model["variant"]
-
-        case @targets[model["id"]] do
-          {^variant, required, optional} ->
-            allowed = Map.merge(required, optional)
-
-            missing =
-              for key <- Map.keys(required) -- Map.keys(e.values),
-                  do: Spec.issue(e.path, "missing bound parameter #{key}")
-
-            extra =
-              for {key, s} <- e.binding["parameters"],
-                  allowed[key] != s["unit"],
-                  do: Spec.issue(e.path, "unsupported parameter or incorrect unit for #{key}")
-
-            missing ++ extra
-
-          _ ->
-            [Spec.issue(e.path, "unsupported model or variant")]
-        end
+        kind = snapshot.records[e.binding["component"]["id"]]["kind"]
+        FidelityDeclaration.selection_issues(targets[e.binding["model"]], e.binding, kind, e.path)
       end)
 
     mounts =
@@ -131,7 +114,7 @@ defmodule Orbital.MissionReference.Design do
       Enum.all?(v, &(abs(&1) <= 1.0000000001)) and
         abs(:math.sqrt(Enum.sum_by(v, &(&1 * &1))) - 1) <= 1.0e-10
 
-  defp assemble(design, snapshot, entries) do
+  defp assemble(design, snapshot, entries, targets) do
     grouped = Enum.group_by(entries, & &1.binding["model"]["id"])
     batteries = Map.get(grouped, @battery, [])
     panels = Map.get(grouped, @panel, [])
@@ -158,7 +141,7 @@ defmodule Orbital.MissionReference.Design do
         ]
         |> Enum.reject(&is_nil/1)
 
-      finish(design, snapshot, entries, rows, payloads(mirrors, params))
+      finish(design, snapshot, entries, rows, payloads(mirrors, params), targets)
     else
       {:error, issues}
     end
@@ -194,7 +177,7 @@ defmodule Orbital.MissionReference.Design do
     %{"illumination" => Map.merge(facts(mirror), operating)}
   end
 
-  defp finish(design, snapshot, entries, rows, payloads) do
+  defp finish(design, snapshot, entries, rows, payloads, targets) do
     params = design["parameters"]
     {hardware, state} = Inputs.materialize(%{"resources" => rows, "payloads" => payloads})
     used = for {_, %{"parameter" => p}} <- state.origins, do: p["name"]
@@ -207,14 +190,13 @@ defmodule Orbital.MissionReference.Design do
     issues = state.errors ++ unused
     issues = if issues == [], do: model_issues(hardware), else: issues
 
-    if issues == [],
-      do:
-        {:ok,
-         %{
-           hardware: hardware,
-           evidence: Compilation.build(design, snapshot, entries, hardware, state.origins)
-         }},
-      else: {:error, Enum.uniq(issues)}
+    if issues == [] do
+      evidence = Compilation.build(design, snapshot, entries, hardware, state.origins)
+      fidelity = Fidelity.compiled(design, snapshot, entries, evidence, targets)
+      {:ok, %{hardware: hardware, evidence: evidence, fidelity: fidelity}}
+    else
+      {:error, Enum.uniq(issues)}
+    end
   end
 
   defp count(entries), do: Enum.sum_by(entries, & &1.instance["quantity"])

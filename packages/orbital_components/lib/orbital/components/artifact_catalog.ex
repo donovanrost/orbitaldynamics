@@ -7,6 +7,8 @@ defmodule Orbital.Components.ArtifactCatalog do
       Orbital.Components.Record,
       Orbital.Components.Binding,
       Orbital.Components.Design,
-      Orbital.Components.Compilation
+      Orbital.Components.Compilation,
+      Orbital.Components.FidelityDeclaration,
+      Orbital.Components.FidelityReport
     ]
 end

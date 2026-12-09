@@ -1,0 +1,759 @@
+{
+  "catalog": {
+    "byte_count": 13812,
+    "kind": "component.catalog",
+    "members": [
+      {
+        "byte_count": 505,
+        "name": "bindings/battery.json",
+        "sha256": "7cd991c4093e2a7fd83f111c85c098754fd954e91e0996ca9281f43e76b6f2c6"
+      },
+      {
+        "byte_count": 742,
+        "name": "bindings/mirror.json",
+        "sha256": "3dcb1da250abc06473c56cd84dce341e946368b984f5de7b311a04184efca918"
+      },
+      {
+        "byte_count": 608,
+        "name": "bindings/panel.json",
+        "sha256": "7b8c887e95d3c6b730c8f37366b9b977ece6b34822e0a7dafbb317461bf0aca1"
+      },
+      {
+        "byte_count": 659,
+        "name": "bindings/wheel.json",
+        "sha256": "b2ab0339d516daf160a26dfcba65205822116df32022858a25b580fea11a5f5f"
+      },
+      {
+        "byte_count": 259,
+        "name": "documents/battery_sheet.md",
+        "sha256": "843a558f70d05f10aef2d193ccff1ebef6b1556b1f332f48d8b7e5dcdf2bbddd"
+      },
+      {
+        "byte_count": 208,
+        "name": "documents/mirror_sheet.md",
+        "sha256": "482db61bf4b8f1a256877dbbe31d959b25dfeb963b43cdad9e840db914e9931c"
+      },
+      {
+        "byte_count": 161,
+        "name": "documents/panel_sheet.md",
+        "sha256": "268797c28179776fb611c9cc58be1fe67352ac6691041a3a1b5b7feb82433543"
+      },
+      {
+        "byte_count": 442,
+        "name": "documents/reaction_wheel_sheet.md",
+        "sha256": "8b32d21b972dbe279ee0c420561ea2030a6d38a0c206c92d4fc08175a52d24cf"
+      },
+      {
+        "byte_count": 340,
+        "name": "documents/transceiver_sheet.md",
+        "sha256": "8750fd2914c0979fd8237e3bb4308ea291e7e3678a8a07f6a2dd88b25c6f9fc6"
+      },
+      {
+        "byte_count": 2052,
+        "name": "records/battery.json",
+        "sha256": "53b3854d6cce577d464495921266c1acecd931e2edb3288142480080227f7df7"
+      },
+      {
+        "byte_count": 1614,
+        "name": "records/mirror.json",
+        "sha256": "88c83a47642402d42603e0a12d17d2a9ca8745565bdddad74d0f0971e0be4853"
+      },
+      {
+        "byte_count": 1235,
+        "name": "records/panel.json",
+        "sha256": "7dfc0dfd01b4da000903e22873c962e00baa61a5c18311c43090f4ac731a5b6d"
+      },
+      {
+        "byte_count": 2736,
+        "name": "records/reaction_wheel.json",
+        "sha256": "c6f53d3f44e7b997b7ac59329fd0470d8dcd4dc38531eafe61082c3118e9ccc3"
+      },
+      {
+        "byte_count": 2251,
+        "name": "records/transceiver.json",
+        "sha256": "87b0979e62068ddc9c808308e9b21a23fc924a4f1613134859665a8779a4c180"
+      }
+    ],
+    "provenance": { "origin": "synthetic_example" },
+    "sha256": "c3e8541671261c4ae1064b5a18a7b5a79258eebfae0c7d44d14c715fb3dea1d0",
+    "source": "orbital_components/priv/catalog"
+  },
+  "entries": [
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.battery_binding",
+            "sha256": "ce8fea12cab51db032d470487979fbc4d1bb1b0a9bd9311555862c3340047a00"
+          },
+          "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Pack mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "nominal_energy": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "energy",
+              "selected_by": [
+                "capacity_wh"
+              ],
+              "source": {
+                "inputs": [
+                  "rated_charge",
+                  "nominal_voltage"
+                ],
+                "method": "Multiply rated charge in A.h by nominal pack voltage in V.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "nominal_voltage": {
+              "alternatives": {},
+              "ancestor_of": [
+                "capacity_wh"
+              ],
+              "effects": [],
+              "property": "nominal_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Nominal voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            },
+            "rated_charge": {
+              "alternatives": {},
+              "ancestor_of": [
+                "capacity_wh"
+              ],
+              "effects": [],
+              "property": "rated_charge",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Rated charge",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource.battery",
+            "variant": "ideal_energy_balance_v1"
+          },
+          "not_represented": [
+            {
+              "description": "Capacity and efficiencies are constant with temperature.",
+              "facts": [],
+              "id": "temperature"
+            },
+            {
+              "description": "Capacity does not fade with age or cycles.",
+              "facts": [],
+              "id": "ageing"
+            },
+            {
+              "description": "The energy balance has no terminal voltage state.",
+              "facts": [],
+              "id": "voltage"
+            },
+            {
+              "description": "Capacity does not vary with discharge rate.",
+              "facts": [],
+              "id": "rate"
+            },
+            {
+              "description": "Stored energy has no passive self-discharge term.",
+              "facts": [],
+              "id": "self_discharge"
+            }
+          ],
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "capacity_wh": {
+              "ancestors": [
+                "nominal_voltage",
+                "rated_charge"
+              ],
+              "selection": {
+                "fact": "nominal_energy",
+                "statistic": "value",
+                "unit": "Wh"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 48
+            },
+            "charge_efficiency": { "source": "not_bound" },
+            "discharge_efficiency": { "source": "not_bound" }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.battery",
+        "record_revision": "1",
+        "sha256": "d4be5abf43c18e8a46ab8903627c4c7621ce202c5ebdb355a35cf99596d620a1"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.mirror_binding",
+            "sha256": "55c86b2b9e2893e90d2ae825c788ccaf205aa18099a10dc105d4aec1ac5ce092"
+          },
+          "facts": {
+            "mirror_area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mirror_area_m2",
+              "selected_by": [
+                "mirror_area_m2"
+              ],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "mirror_max_dimension_m": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mirror_max_dimension_m",
+              "selected_by": [
+                "mirror_max_dimension_m"
+              ],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_max_dimension_m",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "reflectivity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "reflectivity",
+              "selected_by": [
+                "reflectivity"
+              ],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "reflectivity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.model.illumination",
+            "variant": "flat_mirror_illumination.v1"
+          },
+          "not_represented": [
+            {
+              "description": "Ideal flat specular reflection omits surface figure and scatter.",
+              "facts": [],
+              "id": "surface"
+            },
+            {
+              "description": "Reflectivity is independent of wavelength and incidence angle.",
+              "facts": [],
+              "id": "reflectance"
+            },
+            {
+              "description": "Reflectivity is constant over time.",
+              "facts": [],
+              "id": "degradation"
+            },
+            {
+              "description": "The geometric footprint omits aperture diffraction.",
+              "facts": [],
+              "id": "diffraction"
+            }
+          ],
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "mirror_area_m2": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mirror_area_m2",
+                "statistic": "value",
+                "unit": "m2"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 400
+            },
+            "mirror_max_dimension_m": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mirror_max_dimension_m",
+                "statistic": "value",
+                "unit": "m"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 20
+            },
+            "reflectivity": {
+              "ancestors": [],
+              "selection": {
+                "fact": "reflectivity",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.9
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.mirror",
+        "record_revision": "1",
+        "sha256": "61452b91a33ab8686a7fcb39735d029b2396a609f2130805d0ac1d0b59ffab6f"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.panel_binding",
+            "sha256": "575a20d7b9bfc8fa730fa021324e736273b9857f4f9ccfda718a997c2704dcd9"
+          },
+          "facts": {
+            "area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "area_m2",
+              "selected_by": [
+                "area_m2"
+              ],
+              "source": {
+                "document": "panel_sheet",
+                "locator": {
+                  "row": "area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "efficiency",
+              "selected_by": [
+                "efficiency"
+              ],
+              "source": {
+                "document": "panel_sheet",
+                "locator": {
+                  "row": "efficiency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource_generation.solar_array",
+            "variant": "body_fixed_solar_array_v1"
+          },
+          "not_represented": [
+            {
+              "description": "Panel efficiency is constant with temperature.",
+              "facts": [],
+              "id": "temperature"
+            },
+            {
+              "description": "Panel characteristics do not vary with age.",
+              "facts": [],
+              "id": "degradation"
+            },
+            {
+              "description": "The power calculation omits current-voltage curves and maximum power point tracking.",
+              "facts": [],
+              "id": "electrical"
+            }
+          ],
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "area_m2": {
+              "ancestors": [],
+              "selection": {
+                "fact": "area_m2",
+                "statistic": "value",
+                "unit": "m2"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 2
+            },
+            "efficiency": {
+              "ancestors": [],
+              "selection": {
+                "fact": "efficiency",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.3
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.panel",
+        "record_revision": "1",
+        "sha256": "202601bcef911337da9d010beccb063838f91ff2375f387f684f5ccf29ef2a03"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.wheel_binding",
+            "sha256": "6f838d84a0726dac5fe35ed15f3cb268662453f66c98f227ca0bfa5786d771e3"
+          },
+          "facts": {
+            "bidirectional": {
+              "alternatives": {},
+              "ancestor_of": [
+                "max_motor_torque_nm"
+              ],
+              "effects": [],
+              "property": "bidirectional",
+              "selected_by": [],
+              "source": {
+                "basis": "The example assumes symmetric drive capability. The source shows positive speeds only.",
+                "transcription": "assumed"
+              },
+              "type": "boolean",
+              "usage": "ancestor"
+            },
+            "max_speed": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "speed"
+              ],
+              "property": "max_speed",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Maximum speed",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "momentum_capacity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "momentum_capacity",
+              "selected_by": [
+                "momentum_capacity_nms"
+              ],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Momentum capacity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "motor_torque": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "torque_speed"
+              ],
+              "property": "available_torque",
+              "selected_by": [
+                "max_motor_torque_nm"
+              ],
+              "source": {
+                "inputs": [
+                  "torque_speed",
+                  "bidirectional"
+                ],
+                "method": "Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "torque_speed": {
+              "alternatives": {},
+              "ancestor_of": [
+                "max_motor_torque_nm"
+              ],
+              "effects": [
+                "torque_speed"
+              ],
+              "property": "available_torque",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "figure": "1" },
+                "transcription": "digitized"
+              },
+              "type": "curve",
+              "usage": "ancestor"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource.reaction_wheels",
+            "variant": "orthogonal_three_wheel_momentum.v1"
+          },
+          "not_represented": [
+            {
+              "description": "Momentum is checked directly, without rotor speed conversion or a separate speed limit.",
+              "facts": [
+                "max_speed"
+              ],
+              "id": "speed"
+            },
+            {
+              "description": "Bearing friction is omitted.",
+              "facts": [],
+              "id": "friction"
+            },
+            {
+              "description": "Imbalance and wheel-induced jitter are omitted.",
+              "facts": [],
+              "id": "jitter"
+            },
+            {
+              "description": "Motor power consumption is omitted.",
+              "facts": [],
+              "id": "motor_power"
+            },
+            {
+              "description": "The torque limit is constant throughout the speed range.",
+              "facts": [
+                "motor_torque",
+                "torque_speed"
+              ],
+              "id": "torque_speed"
+            }
+          ],
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "max_motor_torque_nm": {
+              "ancestors": [
+                "bidirectional",
+                "torque_speed"
+              ],
+              "selection": {
+                "fact": "motor_torque",
+                "statistic": "value",
+                "unit": "N.m"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.02
+            },
+            "momentum_capacity_nms": {
+              "ancestors": [],
+              "selection": {
+                "fact": "momentum_capacity",
+                "statistic": "value",
+                "unit": "N.m.s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.2
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.reaction_wheel",
+        "record_revision": "2",
+        "sha256": "b9a8f96e60e1d730962423c7046fda6f32ab92b04d6945886be194d33ecc6a76"
+      }
+    },
+    {
+      "bindings": [],
+      "component": {
+        "id": "example.transceiver",
+        "record_revision": "1",
+        "sha256": "7c2205e80ea9da1b50fbf01743fbb5fa847665b718217e30f3da15d9636577ad"
+      },
+      "unbound_facts": {
+        "frequency": {
+          "alternatives": {},
+          "ancestor_of": [],
+          "effects": [],
+          "property": "frequency",
+          "selected_by": [],
+          "source": {
+            "document": "transceiver_sheet",
+            "locator": {
+              "row": "Operating frequency",
+              "table": "1"
+            },
+            "transcription": "transcribed"
+          },
+          "type": "quantity",
+          "usage": "unbound"
+        },
+        "modulation": {
+          "alternatives": {},
+          "ancestor_of": [],
+          "effects": [],
+          "property": "modulation",
+          "selected_by": [],
+          "source": {
+            "document": "transceiver_sheet",
+            "locator": {
+              "row": "Modulation",
+              "table": "1"
+            },
+            "transcription": "transcribed"
+          },
+          "type": "text",
+          "usage": "unbound"
+        },
+        "output_ambient": {
+          "alternatives": {},
+          "ancestor_of": [],
+          "conditions": {
+            "temperature": {
+              "unit": "Cel",
+              "value": 25
+            }
+          },
+          "effects": [],
+          "property": "rf_output_power",
+          "selected_by": [],
+          "source": {
+            "document": "transceiver_sheet",
+            "locator": {
+              "row": "RF output at 25 °C",
+              "table": "1"
+            },
+            "transcription": "transcribed"
+          },
+          "type": "quantity",
+          "usage": "unbound"
+        },
+        "output_hot": {
+          "alternatives": {},
+          "ancestor_of": [],
+          "conditions": {
+            "temperature": {
+              "unit": "Cel",
+              "value": 60
+            }
+          },
+          "effects": [],
+          "property": "rf_output_power",
+          "selected_by": [],
+          "source": {
+            "document": "transceiver_sheet",
+            "locator": {
+              "row": "RF output at 60 °C",
+              "table": "1"
+            },
+            "transcription": "transcribed"
+          },
+          "type": "quantity",
+          "usage": "unbound"
+        }
+      }
+    }
+  ],
+  "schema_contract": "component_fidelity_report.v1",
+  "scope": "catalog"
+}
+

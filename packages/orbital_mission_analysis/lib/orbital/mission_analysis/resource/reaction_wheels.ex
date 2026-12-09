@@ -9,6 +9,70 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
   alias Orbital.Foundation.Vector3, as: V
 
   def id, do: "mission_analysis.resource.reaction_wheels"
+
+  @doc "Binding inputs and limits of this model for component fidelity reports."
+  def fidelity_declaration,
+    do: %{
+      "schema_contract" => "model_fidelity_declaration.v1",
+      "model" => %{"id" => id(), "variant" => "orthogonal_three_wheel_momentum.v1"},
+      "component_kinds" => ["reaction_wheel"],
+      "binding_parameters" => %{
+        "momentum_capacity_nms" => %{
+          "unit" => "N.m.s",
+          "required" => true,
+          "property" => "momentum_capacity",
+          "description" => "Signed rotor momentum capacity magnitude."
+        },
+        "max_motor_torque_nm" => %{
+          "unit" => "N.m",
+          "required" => true,
+          "property" => "available_torque",
+          "description" => "Constant motor torque limit magnitude."
+        }
+      },
+      "not_represented" => [
+        %{
+          "id" => "speed",
+          "description" =>
+            "Momentum is checked directly, without rotor speed conversion or a separate speed limit.",
+          "properties" => ["max_speed", "rotor_inertia"],
+          "conditions" => []
+        },
+        %{
+          "id" => "friction",
+          "description" => "Bearing friction is omitted.",
+          "properties" => ["bearing_friction"],
+          "conditions" => []
+        },
+        %{
+          "id" => "jitter",
+          "description" => "Imbalance and wheel-induced jitter are omitted.",
+          "properties" => ["imbalance", "jitter"],
+          "conditions" => []
+        },
+        %{
+          "id" => "motor_power",
+          "description" => "Motor power consumption is omitted.",
+          "properties" => ["motor_power"],
+          "conditions" => []
+        },
+        %{
+          "id" => "torque_speed",
+          "description" => "The torque limit is constant throughout the speed range.",
+          "properties" => ["available_torque"],
+          "conditions" => ["speed"]
+        }
+      ],
+      "out_of_scope" => [
+        %{
+          "id" => "mass",
+          "description" => "Part mass does not enter this model.",
+          "properties" => ["mass"],
+          "conditions" => []
+        }
+      ]
+    }
+
   @rad :math.pi() / 180
   @keys ~w(wheel_1_momentum_nms wheel_2_momentum_nms wheel_3_momentum_nms)
 
