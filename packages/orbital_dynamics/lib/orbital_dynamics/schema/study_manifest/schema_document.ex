@@ -132,21 +132,25 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
   defp scenario_schema do
     %{
       "oneOf" => [
-        object_property(%{
-          "generator" => %{"type" => "string", "const" => "circular_leo"},
-          "count" => integer_property(),
-          "duration_s" => number_property(),
-          "output_step_s" => number_property(),
-          "initial_phase_rad" => number_property(),
-          "radius_km" => number_property(),
-          "dry_mass_kg" => number_property(),
-          "propellant_mass_kg" => non_negative_number_property(),
-          "area_m2" => non_negative_number_property(),
-          "drag_coefficient" => non_negative_number_property(),
-          "id_prefix" => string_property(),
-          "epoch" => epoch_schema(),
-          "frame" => frame_schema()
-        }),
+        object_property(
+          %{
+            "generator" => %{"type" => "string", "const" => "circular_leo"},
+            "count" => integer_property(),
+            "duration_s" => number_property(),
+            "output_step_s" => number_property(),
+            "initial_phase_rad" => number_property(),
+            "radius_km" => number_property(),
+            "dry_mass_kg" => number_property(),
+            "propellant_mass_kg" => non_negative_number_property(),
+            "area_m2" => non_negative_number_property(),
+            "drag_coefficient" => non_negative_number_property(),
+            "id_prefix" => string_property(),
+            "epoch" => epoch_schema(),
+            "frame" => frame_schema()
+          },
+          ["generator"]
+        )
+        |> Map.put("not", %{"required" => ["tle"]}),
         explicit_scenario_schema(),
         object_property(
           %{

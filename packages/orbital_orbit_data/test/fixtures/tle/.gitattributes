@@ -1,2 +1,5 @@
-SGP4-VER.TLE -text
+# Preserve fixed columns, original line endings and upstream file hashes.
+*.TLE -text whitespace=-trailing-space
+*.tle -text whitespace=-trailing-space
+*.kvn -text whitespace=-trailing-space
 tcppver.out -text whitespace=-trailing-space

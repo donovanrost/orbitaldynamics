@@ -127,6 +127,7 @@ graph TD
   orbital_cadence[orbital_cadence]
   orbital_campaign[orbital_campaign]
   orbital_campaign_evidence[orbital_campaign_evidence]
+  orbital_ccsds[orbital_ccsds]
   orbital_contacts[orbital_contacts]
   orbital_dynamics[orbital_dynamics]
   orbital_events[orbital_events]
@@ -147,6 +148,7 @@ graph TD
   orbital_replanning_evidence[orbital_replanning_evidence]
   orbital_resources[orbital_resources]
   orbital_review[orbital_review]
+  orbital_sgp4[orbital_sgp4]
   orbital_studies[orbital_studies]
   orbital_timeline[orbital_timeline]
   orbital_workbench([orbital_workbench])
@@ -157,8 +159,8 @@ graph TD
   orbital_astro --> orbital_foundation
   orbital_bench --> orbital_artifact
   orbital_bench --> orbital_astro
-  orbital_bench --> orbital_ccsds
   orbital_bench -.-> orbital_campaign
+  orbital_bench --> orbital_ccsds
   orbital_bench --> orbital_contacts
   orbital_bench -.-> orbital_evidence
   orbital_bench --> orbital_foundation
@@ -180,17 +182,17 @@ graph TD
   orbital_campaign_evidence --> orbital_lineage
   orbital_campaign_evidence --> orbital_orbit_data
   orbital_campaign_evidence --> orbital_timeline
-  orbital_contacts -.-> orbital_evidence
   orbital_ccsds --> orbital_foundation
+  orbital_contacts -.-> orbital_evidence
   orbital_contacts --> orbital_resources
   orbital_dynamics --> orbital_activity
   orbital_dynamics --> orbital_artifact
   orbital_dynamics --> orbital_assurance
   orbital_dynamics --> orbital_astro
-  orbital_dynamics --> orbital_ccsds
   orbital_dynamics -.-> orbital_bench
   orbital_dynamics --> orbital_cadence
   orbital_dynamics --> orbital_campaign
+  orbital_dynamics --> orbital_ccsds
   orbital_dynamics --> orbital_contacts
   orbital_dynamics --> orbital_events
   orbital_dynamics -.-> orbital_evidence
@@ -205,6 +207,7 @@ graph TD
   orbital_dynamics --> orbital_replanning
   orbital_dynamics --> orbital_resources
   orbital_dynamics --> orbital_review
+  orbital_dynamics --> orbital_sgp4
   orbital_dynamics --> orbital_studies
   orbital_dynamics --> orbital_timeline
   orbital_events --> orbital_assurance
@@ -215,6 +218,8 @@ graph TD
   orbital_evidence --> orbital_events
   orbital_evidence --> orbital_foundation
   orbital_evidence --> orbital_mission_analysis
+  orbital_evidence --> orbital_orbit_data
+  orbital_evidence --> orbital_sgp4
   orbital_foundation --> orbital_artifact
   orbital_governance --> orbital_activity
   orbital_governance -.-> orbital_evidence
@@ -235,9 +240,6 @@ graph TD
   orbital_orbit_data --> orbital_astro
   orbital_orbit_data --> orbital_ccsds
   orbital_orbit_data --> orbital_foundation
-  orbital_sgp4 --> orbital_orbit_data
-  orbital_dynamics --> orbital_sgp4
-  orbital_evidence --> orbital_sgp4
   orbital_propagators_nx --> orbital_assurance
   orbital_propagators_nx --> orbital_astro
   orbital_reflector --> orbital_mission_analysis
@@ -253,6 +255,10 @@ graph TD
   orbital_resources --> orbital_link
   orbital_review --> orbital_campaign_evidence
   orbital_review --> orbital_optimization
+  orbital_sgp4 --> orbital_assurance
+  orbital_sgp4 --> orbital_astro
+  orbital_sgp4 --> orbital_foundation
+  orbital_sgp4 --> orbital_orbit_data
   orbital_studies --> orbital_activity
   orbital_studies --> orbital_artifact
   orbital_studies --> orbital_assurance

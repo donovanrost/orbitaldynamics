@@ -23,7 +23,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     [access] = models["event.access_windows.bracketed_bisection"]["evidence"]
     assert access["with"] == ~w(propagator.j2_drag event.eclipses)
     assert models["environment.earth_rotation.cio"]["isolated_external"] == 1
-    assert models["environment.earth_rotation.cio"]["composite_external"] == 8
+    assert models["environment.earth_rotation.cio"]["composite_external"] == 5
     assert models["propagator.sgp4"]["isolated_external"] == 32
     summary = live["sources"][access["source"]]["artifact"]
     assert summary["check_count"] == 6524

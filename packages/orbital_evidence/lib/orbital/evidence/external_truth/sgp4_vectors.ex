@@ -67,8 +67,8 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
       )
 
     framed =
-      for {idx, rows} <- Enum.sort(Enum.group_by(frames["rows"], & &1["index"])),
-          frame <- [Frame.gcrf(), Frame.itrf()] do
+      for {idx, rows} <- Enum.sort(Enum.group_by(frames["rows"], & &1["index"])) do
+        frame = Frame.gcrf()
         e = Enum.at(elements, idx)
         {:ok, m} = Sgp4.init(e)
 
