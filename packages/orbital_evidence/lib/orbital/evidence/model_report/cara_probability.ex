@@ -1,4 +1,4 @@
-defmodule Orbital.Evidence.ExternalTruth.CaraProbability do
+defmodule Orbital.Evidence.ModelReport.CaraProbability do
   @moduledoc "Replay the pinned CARA CDM suite through the production decoder and collision assessment."
   alias Orbital.Artifact.Encoding
   alias Orbital.Evidence.ModelReport.FixtureSummary
