@@ -41,6 +41,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_assurance, path: "../orbital_assurance"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_ccsds, path: "../orbital_ccsds"},
       {:orbital_bench, path: "../orbital_bench", only: [:dev, :test]},
       {:orbital_cadence, path: "../orbital_cadence"},
       {:orbital_campaign, path: "../orbital_campaign"},

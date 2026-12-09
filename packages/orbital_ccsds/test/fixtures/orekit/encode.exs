@@ -1,0 +1,14 @@
+root = __DIR__
+
+for {name, module} <- [
+      {"g02", Orbital.Ccsds.Opm},
+      {"g09", Orbital.Ccsds.Omm},
+      {"g13", Orbital.Ccsds.Oem}
+    ] do
+  {:ok, msg} = module.decode(File.read!(Path.join([root, "generated", name <> ".kvn"])))
+
+  for format <- [:kvn, :xml] do
+    {:ok, bytes} = module.encode(msg, format: format)
+    File.write!(Path.join([root, "encoded", "#{name}.#{format}"]), bytes)
+  end
+end

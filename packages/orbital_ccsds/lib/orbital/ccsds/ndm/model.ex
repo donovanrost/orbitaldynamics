@@ -1,0 +1,42 @@
+defmodule Orbital.Ccsds.Header do
+  @moduledoc "Common Navigation Data Message header."
+  defstruct version: "3.0",
+            comments: [],
+            classification: nil,
+            creation_date: nil,
+            originator: nil,
+            message_id: nil
+end
+
+defmodule Orbital.Ccsds.Covariance do
+  @moduledoc "Cartesian covariance in CCSDS units, packed by lower-triangular rows."
+  defstruct [:epoch, :cov_ref_frame, :values, units: %{}, comments: []]
+end
+
+defmodule Orbital.Ccsds.Segment do
+  @moduledoc "An ODM segment. Field maps use the CCSDS keyword spelling and native units."
+  defstruct metadata: %{},
+            blocks: %{},
+            comments: %{},
+            samples: [],
+            covariances: [],
+            maneuvers: [],
+            user_defined: []
+end
+
+defmodule Orbital.Ccsds.Frame do
+  @moduledoc "Explicit geocentric frame resolution. Realization-specific ITRF names and local frames retain their labels."
+  def resolve(frame, center, opts \\ [])
+  def resolve("EME2000", "EARTH", _), do: {:ok, :earth_inertial_j2000}
+  def resolve("GCRF", "EARTH", _), do: {:ok, :gcrf}
+  def resolve("TEME", "EARTH", _), do: {:ok, :teme}
+  def resolve("ITRF", "EARTH", _), do: {:ok, :itrf}
+
+  def resolve(frame, "EARTH", opts) when frame in ["MOD", "TOD"] do
+    if opts[:convention] == :iau_2006_2000a,
+      do: {:ok, if(frame == "MOD", do: :mod, else: :tod)},
+      else: {:error, :ambiguous_frame}
+  end
+
+  def resolve(_, _, _), do: {:error, :unresolved_frame}
+end

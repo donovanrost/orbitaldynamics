@@ -1,0 +1,50 @@
+import java.nio.file.*;
+import java.util.List;
+import org.orekit.data.DataSource;
+import org.orekit.files.ccsds.ndm.*;
+import org.orekit.files.ccsds.utils.generation.*;
+import org.orekit.time.*;
+
+/** Convert through Orekit's independent ODM object model and report selected SI values. */
+public class Exchange {
+    public static void main(String[] args) throws Exception {
+        org.orekit.data.DataContext.getDefault().getDataProvidersManager()
+                .addProvider(new org.orekit.data.DirectoryCrawler(Path.of("data").toFile()));
+        String type = args[0];
+        DataSource input = new DataSource(Path.of(args[1]).toFile());
+        ParserBuilder parser = new ParserBuilder().withMu(3.986004418e14);
+        WriterBuilder writer = new WriterBuilder();
+        StringBuilder text = new StringBuilder();
+        String target = args[2];
+        String summary;
+        try (Generator gen = target.endsWith(".xml") ?
+                new XmlGenerator(text, 2, target, 0, false, null) :
+                new KvnGenerator(text, 20, target, 0, 0)) {
+            switch (type) {
+                case "opm" -> {
+                    var message = parser.buildOpmParser().parseMessage(input);
+                    writer.buildOpmWriter().writeMessage(gen, message);
+                    summary = "{\"x_m\":" + message.getPVCoordinates().getPosition().getX() +
+                            ",\"maneuvers\":" + message.getNbManeuvers() + "}";
+                }
+                case "omm" -> {
+                    var message = parser.buildOmmParser().parseMessage(input);
+                    writer.buildOmmWriter().writeMessage(gen, message);
+                    summary = "{\"eccentricity\":" + message.getData().getKeplerianElementsBlock().getE() +
+                            ",\"inclination_rad\":" + message.getData().getKeplerianElementsBlock().getI() + "}";
+                }
+                case "oem" -> {
+                    var message = parser.buildOemParser().parseMessage(input);
+                    writer.buildOemWriter().writeMessage(gen, message);
+                    var first = message.getSegments().getFirst();
+                    summary = "{\"segments\":" + message.getSegments().size() +
+                            ",\"first_segment_samples\":" + first.getCoordinates().size() +
+                            ",\"first_x_m\":" + first.getCoordinates().getFirst().getPosition().getX() + "}";
+                }
+                default -> throw new IllegalArgumentException(type);
+            }
+        }
+        Files.writeString(Path.of(target), text.toString());
+        Files.writeString(Path.of(args[3]), summary + "\n");
+    }
+}

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oem id="CCSDS_OEM_VERS" version="3.0">
+  <header>
+    <CREATION_DATE>2019-11-04T17:22:31.000</CREATION_DATE>
+    <ORIGINATOR>NASA/JPL</ORIGINATOR>
+    <MESSAGE_ID>OEM 201113719185</MESSAGE_ID>
+  </header>
+
+  <body>
+    <segment>
+
+      <metadata>
+        <OBJECT_NAME>MARS GLOBAL SURVEYOR</OBJECT_NAME>
+        <OBJECT_ID>1996-062A</OBJECT_ID>
+        <CENTER_NAME>MARS BARYCENTER</CENTER_NAME>
+        <REF_FRAME>EME2000</REF_FRAME>
+        <TIME_SYSTEM>UTC</TIME_SYSTEM>
+        <START_TIME>2019-12-28T21:29:07.267</START_TIME>
+        <USEABLE_START_TIME>2019-12-28T22:08:02.500</USEABLE_START_TIME>
+        <USEABLE_STOP_TIME>2019-12-30T01:18:02.500</USEABLE_STOP_TIME>
+        <STOP_TIME>2019-12-30T01:28:02.267</STOP_TIME>
+        <INTERPOLATION>HERMITE</INTERPOLATION>
+        <INTERPOLATION_DEGREE>7</INTERPOLATION_DEGREE>
+      </metadata>
+
+      <data>
+        <COMMENT>This block begins after trajectory correction maneuver TCM-3.</COMMENT>
+        <stateVector>
+          <EPOCH>2019-12-28T21:29:07.267</EPOCH>
+          <X>-2432.166</X>
+          <Y>-63.042</Y>
+          <Z>1742.754</Z>
+          <X_DOT>7.33702</X_DOT>
+          <Y_DOT>-3.495867</Y_DOT>
+          <Z_DOT>-1.041945</Z_DOT>
+        </stateVector>
+        <stateVector>
+          <EPOCH>2019-12-28T21:59:02.267</EPOCH>
+          <X>-2445.234</X>
+          <Y>-878.141</Y>
+          <Z>1873.073</Z>
+          <X_DOT>1.86043</X_DOT>
+          <Y_DOT>-3.421256</Y_DOT>
+          <Z_DOT>-0.996366</Z_DOT>
+        </stateVector>
+        <stateVector>
+          <EPOCH>2019-12-28T22:00:02.267</EPOCH>
+          <X>-2458.079</X>
+          <Y>-683.858</Y>
+          <Z>2007.684</Z>
+          <X_DOT>6.36786</X_DOT>
+          <Y_DOT>-3.339563</Y_DOT>
+          <Z_DOT>-0.946654</Z_DOT>
+        </stateVector>
+        <stateVector>
+          <EPOCH>2019-12-30T01:28:02.267</EPOCH>
+          <X>2164.375</X>
+          <Y>1115.811</Y>
+          <Z>-688.131</Z>
+          <X_DOT>-3.5332800000000004</X_DOT>
+          <Y_DOT>-2.88452</Y_DOT>
+          <Z_DOT>0.88535</Z_DOT>
+        </stateVector>
+        <covarianceMatrix>
+          <EPOCH>2019-12-28T21:29:07.267</EPOCH>
+          <COV_REF_FRAME>EME2000</COV_REF_FRAME>
+          <CX_X>3.3313494E-4</CX_X>
+          <CY_X>4.6189273E-4</CY_X>
+          <CY_Y>6.7824216E-4</CY_Y>
+          <CZ_X>-3.0700078E-4</CZ_X>
+          <CZ_Y>-4.2212341E-4</CZ_Y>
+          <CZ_Z>3.2319319E-4</CZ_Z>
+          <CX_DOT_X>-3.349365E-7</CX_DOT_X>
+          <CX_DOT_Y>-4.6860842000000005E-7</CX_DOT_Y>
+          <CX_DOT_Z>2.4849495E-7</CX_DOT_Z>
+          <CX_DOT_X_DOT>4.2960228E-10</CX_DOT_X_DOT>
+          <CY_DOT_X>-2.2118325E-7</CY_DOT_X>
+          <CY_DOT_Y>-2.8641868E-7</CY_DOT_Y>
+          <CY_DOT_Z>1.7980986E-7</CY_DOT_Z>
+          <CY_DOT_X_DOT>2.6088992E-10</CY_DOT_X_DOT>
+          <CY_DOT_Y_DOT>1.7675147E-10</CY_DOT_Y_DOT>
+          <CZ_DOT_X>-3.041346E-7</CZ_DOT_X>
+          <CZ_DOT_Y>-4.9894969E-7</CZ_DOT_Y>
+          <CZ_DOT_Z>3.5403109E-7</CZ_DOT_Z>
+          <CZ_DOT_X_DOT>1.8692631E-10</CZ_DOT_X_DOT>
+          <CZ_DOT_Y_DOT>1.0088625E-10</CZ_DOT_Y_DOT>
+          <CZ_DOT_Z_DOT>6.2244443E-10</CZ_DOT_Z_DOT>
+        </covarianceMatrix>
+        <covarianceMatrix>
+          <EPOCH>2019-12-29T21:00:00.000</EPOCH>
+          <COV_REF_FRAME>EME2000</COV_REF_FRAME>
+          <CX_X>3.4424505E-4</CX_X>
+          <CY_X>4.5078162E-4</CY_X>
+          <CY_Y>6.8935327E-4</CY_Y>
+          <CZ_X>-3.0600067E-4</CZ_X>
+          <CZ_Y>-4.110123E-4</CZ_Y>
+          <CZ_Z>3.342042E-4</CZ_Z>
+          <CX_DOT_X>-3.2382549E-7</CX_DOT_X>
+          <CX_DOT_Y>-4.5750731E-7</CX_DOT_Y>
+          <CX_DOT_Z>2.3738384E-7</CX_DOT_Z>
+          <CX_DOT_X_DOT>4.3071339E-10</CX_DOT_X_DOT>
+          <CY_DOT_X>-2.1007214E-7</CY_DOT_X>
+          <CY_DOT_Y>-2.7530757E-7</CY_DOT_Y>
+          <CY_DOT_Z>1.6870875E-7</CY_DOT_Z>
+          <CY_DOT_X_DOT>2.5077881E-10</CY_DOT_X_DOT>
+          <CY_DOT_Y_DOT>1.8786258E-10</CY_DOT_Y_DOT>
+          <CZ_DOT_X>-3.030235E-7</CZ_DOT_X>
+          <CZ_DOT_Y>-4.8783858E-7</CZ_DOT_Y>
+          <CZ_DOT_Z>3.4302008E-7</CZ_DOT_Z>
+          <CZ_DOT_X_DOT>1.758152E-10</CZ_DOT_X_DOT>
+          <CZ_DOT_Y_DOT>1.0077514E-10</CZ_DOT_Y_DOT>
+          <CZ_DOT_Z_DOT>6.2244443E-10</CZ_DOT_Z_DOT>
+        </covarianceMatrix>
+      </data>
+    </segment>
+  </body>
+</oem>
