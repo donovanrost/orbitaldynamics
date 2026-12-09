@@ -15,6 +15,7 @@ size = String.to_integer(size_arg)
       sites: :integer,
       duration_s: :integer,
       discovery_workers: :integer,
+      discovery_node: :keep,
       shared_sun: :boolean,
       demand_seconds: :integer,
       illumination_nif: :string,
@@ -38,6 +39,15 @@ size = String.to_integer(size_arg)
   )
 
 if opts[:spacecraft_grid_budget] && opts[:sparse_grid_budget], do: raise(ArgumentError, "choose one grid budget scope")
+
+worker_names = Keyword.get_values(opts, :discovery_node)
+if length(worker_names) > 64, do: raise(ArgumentError, "at most 64 discovery nodes")
+nodes = if worker_names == [], do: [node()], else: Enum.map(worker_names, &String.to_atom/1)
+for remote <- Enum.uniq(nodes), remote != node() do
+  unless Node.connect(remote) == true, do: raise(ArgumentError, "unreachable discovery node #{remote}")
+  if opts[:illumination_nif] && :erpc.call(remote, Orbital.Reflector.Models.Illumination.Native, :available, []) != true,
+    do: raise(ArgumentError, "load the illumination NIF on #{remote} before starting the benchmark")
+end
 
 native_mfa = {Orbital.Reflector.Models.Illumination.Native, :evaluate, 2}
 fused_mfa = {Orbital.Reflector.Models.Illumination.Batch, :fused, 1}
@@ -114,6 +124,7 @@ batch_scan = Keyword.get(opts, :batch_scan, true)
 controls =
   Keyword.merge(controls,
     discovery_workers: workers,
+    discovery_nodes: nodes,
     batch_scan: batch_scan,
     sparse_grid_budget: if(opts[:spacecraft_grid_budget], do: {:per_spacecraft, opts[:spacecraft_grid_budget]}, else: opts[:sparse_grid_budget])
   )
@@ -483,6 +494,7 @@ IO.puts(
       "anchor_step_s" => opts[:anchor_step_s] || study["resolution_level"]["max_step_s"],
       "coarse_scan_s" => opts[:coarse_scan_s] || :null,
       "time_blocks" => opts[:time_blocks] == true,
+      "batch_counter_scope" => "coordinator_vm",
       "combined_batches" =>
         if(opts[:combine_workers],
           do: elem(:erlang.trace_info(fused_mfa, :call_count), 1),
@@ -502,6 +514,7 @@ IO.puts(
       "sites" => length(mission["requests"]),
       "duration_s" => duration,
       "discovery_workers" => workers,
+      "discovery_nodes" => Enum.map(nodes, &Atom.to_string/1),
       "screen" => screen,
       "sparse" => opts[:sparse] == true,
       "site_index" => screen and Keyword.get(opts, :site_index, true),

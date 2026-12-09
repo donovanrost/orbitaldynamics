@@ -18,6 +18,8 @@ def main():
     parser.add_argument("--sites", type=int, default=2000)
     parser.add_argument("--duration-s", type=int, default=86400)
     parser.add_argument("--spacecraft-grid-budget", type=int)
+    parser.add_argument("--coordinator-name", help="long BEAM node name for this benchmark")
+    parser.add_argument("--discovery-node", action="append", default=[], help="worker node, repeatable")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout-s", type=int, default=600)
     parser.add_argument("--demand-seconds", type=int)
@@ -28,6 +30,8 @@ def main():
     parser.add_argument("--combine-workers", action="store_true")
     parser.add_argument("--profile-discovery", action="store_true")
     options = parser.parse_args()
+    if options.discovery_node and not options.coordinator_name:
+        parser.error("--discovery-node requires --coordinator-name")
     if options.combine_workers and not options.illumination_nif:
         parser.error("--combine-workers requires --illumination-nif")
     if not 1 <= options.timeout_s <= 600:
@@ -41,6 +45,10 @@ def main():
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.coordinator_name:
+        command = ["elixir", "--name", options.coordinator_name, "-S", *command]
+    for node in options.discovery_node:
+        command.extend(["--discovery-node", node])
     if options.spacecraft_grid_budget is None:
         command.extend(["--sparse-grid-budget", "100000000"])
     else:
