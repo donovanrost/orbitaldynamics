@@ -255,6 +255,13 @@ defmodule Orbital.Astro.FrameTransform do
     end
   end
 
+  def transform(%StateVector{} = state, target, body, %EarthOrientation.Timeline{} = timeline) do
+    with {:ok, params, source} <- EarthOrientation.Timeline.parameters(timeline, state.epoch),
+         {:ok, result} <- transform(state, target, body, {:iers, params, timeline.cip}) do
+      {:ok, put_in(result, [:evidence, :eop_source], source)}
+    end
+  end
+
   def transform(state, target, body, %Parameters{} = eop),
     do: transform(state, target, body, {:iers, eop, :exact})
 

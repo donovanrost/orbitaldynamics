@@ -1,0 +1,84 @@
+defmodule Orbital.Astro.EarthOrientationSeriesTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Astro.EarthOrientation
+  alias EarthOrientation.{Series, Timeline}
+  alias Orbital.Foundation.{Frame, Epoch}
+
+  @fixtures Path.expand("../../fixtures/earth_orientation", __DIR__)
+  defp bytes(name), do: File.read!(Path.join(@fixtures, name))
+
+  defp series(name, opts \\ []) do
+    {:ok, s} = Series.parse(bytes(name <> ".txt"), opts)
+    s
+  end
+
+  defp utc(mjd), do: Epoch.new!((mjd - 51544.5) * 86400, :utc)
+
+  test "leap-day interpolation agrees with an independent rational polynomial and ERFA" do
+    s = series("leap")
+    ref = :json.decode(bytes("reference.json"))
+    e = utc(57753.5)
+    assert {:ok, p, %{stencil: %{ut1: :cubic}, quality: :observed}} = Series.sample(s, e)
+
+    for k <- [:ut1_utc_s, :xp_arcsec, :yp_arcsec, :dx_mas, :dy_mas] do
+      assert_in_delta p.supplied[k], ref[Atom.to_string(k)], 1.0e-10
+    end
+
+    {:ok, tl} = Timeline.prepare(s, utc(57751), utc(57756))
+    {:ok, r} = Timeline.rotation_at(tl, e, Frame.gcrf())
+    pos = EarthOrientation.position(r, {7000, -500, 1100}, :forward)
+
+    for {actual, expected} <- Enum.zip(Tuple.to_list(pos), ref["position_km"]),
+        do: assert_in_delta(actual, expected, 0.000001)
+
+    for e <- [utc(57751), Epoch.shift(utc(57754), -0.05), utc(57754), utc(57756)] do
+      {:ok, p, _} = Series.sample(s, e)
+      ut = Epoch.convert!(e, :ut1, ut1_utc: p.supplied.ut1_utc_s)
+      {:ok, tai} = Series.to_tai(s, ut)
+      assert_in_delta tai.seconds_since_j2000, Epoch.convert!(e, :tai).seconds_since_j2000, 6.0e-8
+    end
+
+    gap = Epoch.shift(Epoch.convert!(utc(57754), :tai), -0.5)
+    assert {:error, :unrepresentable_utc_leap_second} = Series.sample(s, gap)
+  end
+
+  test "quality follows each quantity and selects the interpolation stencil" do
+    s = series("historical")
+    assert {:ok, _, %{status: %{celestial_pole: :predicted}}} = Series.sample(s, utc(44508))
+
+    assert {:ok, _, %{status: %{celestial_pole: :observed}}} =
+             Series.sample(s, utc(44509), :reject)
+
+    assert {:ok, _, %{stencil: %{celestial_pole: :linear}, status: %{celestial_pole: :mixed}}} =
+             Series.sample(s, utc(44508.5))
+
+    s = series("prediction")
+    assert {:ok, _, %{status: %{ut1: :mixed, lod: :derived}}} = Series.sample(s, utc(61377.5))
+    assert {:error, {:observed_eop_required, _}} = Series.sample(s, utc(61377.5), :reject)
+
+    assert {:ok, p, %{status: %{celestial_pole: :absent}}} =
+             Series.sample(series("absent"), utc(61460))
+
+    assert p.dx_rad == 0
+  end
+
+  test "column coverage, snapshot age, content identity and malformed grids" do
+    s = series("b_end", column_set: :bulletin_b, retrieved_on: ~D[2026-12-01])
+    assert {s.first_mjd, s.last_mjd} == {61344, 61345}
+    assert {:error, {:outside_coverage, :earth_orientation, _}} = Series.sample(s, utc(61346))
+    assert {:ok, _, %{status: %{lod: :derived}}} = Series.sample(s, utc(61345))
+    assert :ok = Series.check_age(s, ~D[2026-12-02], 1)
+    assert {:error, {:stale_earth_orientation, 2}} = Series.check_age(s, ~D[2026-12-03], 1)
+
+    assert {:error, _} =
+             Series.from_file(Path.join(@fixtures, "leap.txt"), %{
+               "sha256" => String.duplicate("0", 64)
+             })
+
+    [first, second, third | _] = String.split(bytes("leap.txt"), "\n", trim: true)
+
+    for lines <- [[first, first], [first, third], [second, first]] do
+      assert {:error, {:nonconsecutive_mjd, 2}} = Series.parse(Enum.join(lines, "\n"))
+    end
+  end
+end
