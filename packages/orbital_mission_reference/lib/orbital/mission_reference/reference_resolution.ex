@@ -106,18 +106,25 @@ defmodule Orbital.MissionReference.ReferenceResolution do
           if directory == nil and count > 9998,
             do: raise(ArgumentError, "too many resolution samples")
 
-          times =
-            if directory do
-              [start, stop]
-            else
-              (Enum.map(0..count, &(start + &1 * step)) ++ [stop]) |> Enum.uniq() |> Enum.sort()
-            end
-
           states =
-            Enum.map(times, fn t ->
-              {:ok, state} = state_at.(asset, t)
-              %{state | epoch: Epoch.new!(t, first.epoch.scale)}
-            end)
+            if directory do
+              # Streamed trajectories already carry both exact propagated endpoints.
+              # Sampling them again would reconstruct two checkpoint blocks per asset.
+              Enum.map(asset.trajectory.states, fn state ->
+                %{
+                  state
+                  | epoch: Epoch.new!(state.epoch.seconds_since_j2000 * 1.0, first.epoch.scale)
+                }
+              end)
+            else
+              (Enum.map(0..count, &(start + &1 * step)) ++ [stop])
+              |> Enum.uniq()
+              |> Enum.sort()
+              |> Enum.map(fn t ->
+                {:ok, state} = state_at.(asset, t)
+                %{state | epoch: Epoch.new!(t, first.epoch.scale)}
+              end)
+            end
 
           assumptions =
             Map.merge(asset.trajectory.assumptions, %{
