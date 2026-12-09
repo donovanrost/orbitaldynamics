@@ -292,7 +292,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     # Charge the very same certified spans the compact event search will scan.
     # Other models and non-summary runs retain their horizon-only estimate.
     session =
-      with true <- refinement.summarize_empty_intervals,
+      with true <- Map.get(refinement, :summarize_empty_intervals, false),
            Orbital.Reflector.Models.Illumination = model <- request.model,
            {:ok, payload} <- Map.fetch(asset.capabilities, model),
            {:ok, prepared, _} <- model.prepare(request, payload, scene) do
