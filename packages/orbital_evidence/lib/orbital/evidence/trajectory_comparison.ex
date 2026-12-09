@@ -6,7 +6,7 @@ defmodule Orbital.Evidence.TrajectoryComparison do
   in metres and metres per second. Station rows are `{seconds, range_m, elevation_deg}`.
   The caller identifies the executed model and the independent reference.
   """
-  alias Orbital.Astro.{EarthOrientation.Matrix, LocalOrbitalFrame}
+  alias Orbital.Astro.LocalOrbitalFrame
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Vector3}
 
   @units %{
@@ -205,7 +205,7 @@ defmodule Orbital.Evidence.TrajectoryComparison do
       )
 
     with {:ok, axes} <- LocalOrbitalFrame.prepare(chief, :ric, :inertial) do
-      {a, b, c} = Matrix.rotate(axes.matrix, dr)
+      {{a, b, c}, _} = LocalOrbitalFrame.to_local(axes, dr, {0, 0, 0})
       {:ok, [{"radial", abs(a)}, {"in_track", abs(b)}, {"cross_track", abs(c)}]}
     end
   end

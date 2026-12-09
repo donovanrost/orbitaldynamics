@@ -351,17 +351,23 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
 
   def verify(_opts), do: {:error, failure_report(:invalid_verifier_options)}
 
-  @doc "Emit the trajectory comparison artifact for the verified eight-case corpus."
+  @doc """
+  Emit the comparison artifact for the eight-case corpus. Pass previously
+  captured `:observations` to compare a replay. Run identity and case order
+  are checked against the pinned reference in either mode.
+  """
   def trajectory_comparison(opts \\ []) do
     root = Keyword.get(opts, :bundle_path, bundle_path())
 
     with {:ok, bundle} <- StrictBundle.load(root, expectations()),
          {:ok, checks, cases} <- validate_bundle(bundle),
-         {:ok, observations} <- execute_cases(cases),
+         {:ok, observations} <- trajectory_observations(cases, opts),
          {:ok, _identities} <-
            report_result(
              checks ++
-               comparison_checks(bundle.reference, cases, observations.cases, fn _, _, _ -> [] end)
+               comparison_checks(bundle.reference, cases, observations[:cases], fn _, _, _ ->
+                 []
+               end)
            ) do
       coordinates = Comparison.coordinates("EME2000", "TDB", "2000-01-01T12:00:00")
 
@@ -411,6 +417,27 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
       end
     end
   end
+
+  defp trajectory_observations(cases, opts) do
+    case Keyword.fetch(opts, :observations) do
+      :error ->
+        execute_cases(cases)
+
+      {:ok, %{cases: rows} = observations} when is_list(rows) ->
+        if Enum.all?(rows, &valid_observation_case?/1),
+          do: {:ok, observations},
+          else: {:error, :invalid_observations}
+
+      _ ->
+        {:error, :invalid_observations}
+    end
+  end
+
+  defp valid_observation_case?(%{states: states}) when is_list(states) do
+    Enum.all?(states, &match?(%{epoch_s: _, position_m: _, velocity_m_s: _}, &1))
+  end
+
+  defp valid_observation_case?(_), do: false
 
   @doc false
   def observations(opts \\ [])

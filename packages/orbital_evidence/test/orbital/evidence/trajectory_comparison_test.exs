@@ -34,6 +34,29 @@ defmodule Orbital.Evidence.TrajectoryComparisonTest do
     assert {:ok, %{"status" => "fail"}} = compare([hd(@reference), {1, [103, -4, 1], [0, 2, 0]}])
   end
 
+  test "inclined chief projects displacement onto a tilted orthonormal triad" do
+    # R=(3,4,0)/5, N=(4,-3,5)/sqrt(50), I=N cross R.
+    ref = %{coordinates: @coordinates, rows: [{0, [3, 4, 0], [-4, 3, 5]}]}
+    obs = %{ref | rows: [{0, [5, 3, 4], [-4, 3, 5]}]}
+    {:ok, result} = C.compare("inclined", ref, obs, %{"model" => "test"}, @policy, ric: true)
+    q = result["quantities"]
+    assert_in_delta q["radial"]["max"], 0.4, 1.0e-12
+    assert_in_delta q["in_track"]["max"], 9 / :math.sqrt(50), 1.0e-12
+    assert_in_delta q["cross_track"]["max"], 31 / :math.sqrt(50), 1.0e-12
+  end
+
+  test "coarse propagation breaches the integration budget while the isolated frame check passes" do
+    assert {:error, r} = ItrfMissionBaseline.verify(step_s: 60)
+    statuses = Map.new(r["cases"], &{&1["id"], &1["status"]})
+    assert %{"propagation" => "fail", "frame_only" => "pass", "end_to_end" => "fail"} = statuses
+    assert {:ok, _} = Catalog.validate(r)
+
+    for invalid <- [0, -1, 7, nil] do
+      assert {:error, {:invalid_integrator_step, ^invalid}} =
+               ItrfMissionBaseline.verify(step_s: invalid)
+    end
+  end
+
   test "coordinate and epoch mismatches fail before a summary is emitted" do
     for {field, other} <- %{
           "frame" => "ITRF",
@@ -75,14 +98,33 @@ defmodule Orbital.Evidence.TrajectoryComparisonTest do
   end
 
   test "the matched envelope comparison emits its policy and run parameters for every case" do
-    assert {:ok, r} = OrekitJ2DragEnvelope.trajectory_comparison()
+    assert {:ok, observations} = OrekitJ2DragEnvelope.observations()
+    assert {:ok, legacy} = OrekitJ2DragEnvelope.compare_observations(observations)
+    assert {:ok, r} = OrekitJ2DragEnvelope.trajectory_comparison(observations: observations)
     assert {:ok, _} = Catalog.validate(r)
     assert length(r["cases"]) == 8
 
     for c <- r["cases"] do
+      prefix = "case.#{c["id"]}.state."
+      checks = Enum.filter(legacy["checks"], &String.starts_with?(&1["field"], prefix))
+      assert length(checks) == 75
+      assert c["status"] == C.overall(checks)
       assert c["quantities"]["position_component"]["count"] == 25
       assert c["policy"]["limits"]["position_component"]["bound"] == 0.01
       assert c["run"]["parameters"]["integrator_step_s"] in [5.0, 10.0, 15.0, 20.0, 30.0]
     end
+
+    mutated =
+      update_in(
+        observations,
+        [:cases, Access.at(2), :states, Access.at(12), :position_m, Access.at(0)],
+        &(&1 + 0.02)
+      )
+
+    assert {:error, failed} = OrekitJ2DragEnvelope.trajectory_comparison(observations: mutated)
+    assert {:ok, _} = Catalog.validate(failed)
+
+    assert Enum.map(Enum.filter(failed["cases"], &(&1["status"] == "fail")), & &1["id"]) ==
+             [Enum.at(observations.cases, 2).id]
   end
 end

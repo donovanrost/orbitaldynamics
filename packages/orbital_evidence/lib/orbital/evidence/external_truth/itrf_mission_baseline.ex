@@ -44,12 +44,26 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
         :utc
       )
 
-    true =
-      Epoch.convert!(epoch, :tai).seconds_since_j2000 - epoch.seconds_since_j2000 ==
-        number(config, "tai_minus_utc_s")
-
+    expected_offset = number(config, "tai_minus_utc_s")
+    actual_offset = Epoch.convert!(epoch, :tai).seconds_since_j2000 - epoch.seconds_since_j2000
     step = Keyword.get(opts, :step_s, number(config, "integrator_step_s"))
-    zero = Keyword.get(opts, :zero_eop, false)
+    output = number(config, "sample_step_s")
+
+    cond do
+      expected_offset != actual_offset ->
+        {:error, {:leap_offset_mismatch, expected_offset, actual_offset}}
+
+      not is_number(step) or step <= 0 or step > output or :math.fmod(output, step) != 0 ->
+        {:error, {:invalid_integrator_step, step}}
+
+      true ->
+        compare_mission(b, series, epoch, step, Keyword.get(opts, :zero_eop, false))
+    end
+  end
+
+  defp compare_mission(b, series, epoch, step, zero) do
+    config = b.config
+    utc = config["epoch_utc"]
 
     run = %{
       "propagator" => "j2",
@@ -114,7 +128,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
 
     orientation =
       Comparison.policy(
-        "CIO and LOD-adjusted spin. The independent frame comparison measured 0.49 mm and 41 micrometres/s with pole rates omitted.",
+        "CIO and LOD-adjusted spin. The independent frame comparison measured 0.49 mm and 41 micrometres/s with only the LOD-adjusted TIRS spin in the velocity transform; the CIP precession-nutation and polar-motion matrix rates are omitted.",
         %{
           "position_norm" => 0.002,
           "velocity_norm" => 0.0001

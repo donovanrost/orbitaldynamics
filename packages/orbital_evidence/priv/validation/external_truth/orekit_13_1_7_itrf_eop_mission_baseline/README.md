@@ -12,7 +12,12 @@ Both implementations use the same eleven daily records from the astro package's 
 2024 finals2000A snapshot (lines 98–108), final Bulletin B pole coordinates and UT1,
 and TAI minus UTC of 37 s. The short UTC offset table is applicable only to this arc.
 Orekit uses IERS 2010 simple EOP (subdaily tides disabled). The Elixir CIO velocity
-transform uses LOD-adjusted spin and omits pole rates.
+transform includes the LOD-adjusted TIRS spin. It omits the time derivatives of the
+precession-nutation and polar-motion matrices. At this radius, CIP motion of a few
+picoradians per second contributes tens of µm/s, consistent with the observed
+velocity floor. Polar-motion rates are smaller. The April 12 Bulletin A and B UT1
+values differ by 28.6 µs (about 15 mm at this radius), well above the 0.49 mm
+frame-only position residual obtained using Bulletin B.
 
 | Comparison | Peak position or range | Peak velocity or elevation | Acceptance bounds |
 | --- | ---: | ---: | --- |
