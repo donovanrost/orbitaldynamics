@@ -655,3 +655,88 @@ With the certified scan, scheduling including physical evaluation and replay
 took 1.36 s at 32 spacecraft, 16.71 s at 512 and 18.90 s at 640. The
 corresponding per-spacecraft costs were 42.4, 32.6 and 29.5 ms. These were
 local-worker runs.
+
+### Full-day indexed discovery across BEAM nodes
+
+The reference planner accepts connected BEAM node names in `discovery_nodes`
+for compact, indexed summary discovery. For example, with the same release and
+model modules loaded on each node, the following distributes up to four
+concurrent batches over the coordinator and the connected workers. Load the
+illumination NIF on each worker when measuring the native backend.
+
+```elixir
+Orbital.MissionReference.Attitude.Reference.run!(mission, study,
+  include_samples: false, refined_screen: true, discovery_sink: :summary,
+  discovery_nodes: [node() | Node.list()], discovery_workers: 4,
+  anchor_step_s: 30, coarse_scan_s: 30, time_blocks: true,
+  sparse_grid_budget: 100_000_000
+)
+```
+
+The coordinator propagates independent spacecraft concurrently, then sends
+selected anchors and their screening bounds with each remote job. Workers can
+reconstruct states without access to the coordinator's temporary directory.
+Request batches merge in input order before shared-demand scheduling and
+physical verification on the coordinator. In a 250-second test with six spacecraft, 25 sites
+and two local BEAM VMs, the remote VM evaluated illumination and the entire
+report matched the local result. Network throughput across hosts is unmeasured.
+
+With an explicit indexed grid budget, time-block summary discovery counts
+the endpoint states it actually retains. A fleet exceeding three million
+logical output states builds its visibility and illumination bounds on demand
+for each spacecraft. Durable checkpoints, in-flight grid work, total admitted
+grid work and event-search budgets still have independent limits. On a
+32-spacecraft propagation-only test over a day, serial checkpoint preparation
+took 5.37 seconds and four workers took 1.75 seconds. The ordered endpoints
+matched exactly at one-second RK4 fidelity and 30-second anchor spacing.
+
+Indexed admission uses the same certified intervals as compact illumination
+discovery, including the allowance for touching grid cells. On the first
+spacecraft of the full-day fixture, 1,111 site requests survived the screen.
+Charging the horizon spans alone gave 4,970,266 grid samples. Charging the
+illumination spans gave 1,134,957. These counts measure admission work units.
+Event evaluation and physical verification use separate counters.
+
+Remote result batches also omit repeated copies of the shared environment.
+For 25 reference illumination sessions, the uncompressed Erlang external term
+size fell from 225,587 to 12,737 bytes, and restoring the coordinator's scene
+reproduced every session exactly.
+
+A paired two-hour run at six spacecraft and 2,000 sites kept the same dataset
+path, fleet, one-second RK4, 30-second anchors, and two-second confirmation
+grid. Splitting each 30-second certificate into four conservative enclosures
+reduced event evaluations from 17,503,196 to 13,858,673. Discovery took 36.34
+and 31.32 seconds respectively, while peak child RSS rose from 730 to 781 MiB.
+Both runs found 1,362 windows and matched the window/schedule, decisions and
+physical evidence digests. The timings overlapped a separate fleet preparation
+run, so the work counts are the more reproducible comparison.
+
+At **6,000 spacecraft × 2,000 sites × 24 hours** the former one-second output
+grid check rejected 518,406,000 logical states before propagation. The streamed
+run with deferred bounds prepared all 6,000 checkpoint files (99,288,000 bytes
+of payload on disk), and the ten-minute watchdog stopped it in indexed grid
+admission. Wall time including shutdown was 600.01 seconds and peak child RSS
+was 460 MiB. There was no discovery or schedule result. Other benchmarks and
+validation shared the machine during part of this run.
+
+On the earlier 12-spacecraft full-day baseline, 31,069 opportunities reached
+the scheduler. The run took 466.18 seconds, including 432.57 seconds in
+discovery, and peaked at 1,860 MiB. It proposed 2,720 bookings. Path
+feasibility was unknown for 1,881 and the start-grid checks rejected the
+other 839. Verified service was zero. A repeat with tighter sparse-anchor
+certificates that ran concurrently with fleet preparation timed out during
+discovery. It produced no digest or end-to-end speedup measurement.
+
+A separate 16-spacecraft full-day run at all 2,000 sites completed in **484.04
+seconds** and peaked at **2,547 MiB**. Discovery took 440.67 seconds and
+scheduling took 23.33 seconds. The planner found 41,457 opportunities over
+444,292,381 charged event evaluations. Of 2,743 proposed bookings, 1,898 had
+unknown path feasibility and 845 failed placement checks. All verified service
+totals were zero. This run used four local workers and did not overlap the
+6,000-spacecraft benchmark.
+
+The subsequent 20-spacecraft run used the same controls on its own. It
+entered discovery 15.63 seconds after preparation began and remained there
+when the watchdog stopped the VM at 600.02 seconds. Peak child RSS was
+1,372 MiB through termination. The largest measured completion under the
+deadline is 16 spacecraft. Fleet sizes 17 through 19 were not timed.
