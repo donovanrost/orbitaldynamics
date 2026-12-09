@@ -170,7 +170,7 @@ defmodule Orbital.Ccsds.Adm.Fields do
   end
 
   # Cross-scale comparisons are rare. Convert the exact decimal boundary to integer ticks.
-  def tai_key(scale, {whole, normal_second, fraction}, line) do
+  def tai_key(scale, {whole, normal_second, fraction}) do
     offset_ms =
       case scale do
         "TAI" ->
@@ -187,19 +187,20 @@ defmodule Orbital.Ccsds.Adm.Fields do
 
           case Orbital.Foundation.LeapSeconds.tai_minus_utc(instant) do
             n when is_integer(n) ->
-              if Orbital.Foundation.LeapSeconds.beyond_table?(instant),
-                do: ParseError.fail(:incomparable_time_system, line, "TIME_SYSTEM")
-
-              n * 1000
+              unless Orbital.Foundation.LeapSeconds.beyond_table?(instant), do: n * 1000
 
             _ ->
-              ParseError.fail(:incomparable_time_system, line, "TIME_SYSTEM")
+              nil
           end
 
         _ ->
-          ParseError.fail(:incomparable_time_system, line, "TIME_SYSTEM")
+          nil
       end
 
+    if offset_ms, do: decimal_key(whole, fraction, offset_ms)
+  end
+
+  defp decimal_key(whole, fraction, offset_ms) do
     places = max(byte_size(fraction), 3)
     base = Integer.pow(10, places)
 

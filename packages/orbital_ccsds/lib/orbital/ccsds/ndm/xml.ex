@@ -65,7 +65,12 @@ defmodule Orbital.Ccsds.Ndm.Xml do
   end
 
   defp handle({:endElement, _, _, _}, line, %{stack: [tag | rest]} = s) do
-    text = s.text |> Enum.reverse() |> IO.iodata_to_binary() |> String.trim()
+    raw = s.text |> Enum.reverse() |> IO.iodata_to_binary()
+
+    text =
+      if tag == "COMMENT" and s.builder != nil and s.builder.type in [:apm, :aem],
+        do: raw,
+        else: String.trim(raw)
 
     if text != "" and
          (tag in ["ndm", "body", "data", "segment"] or

@@ -134,6 +134,67 @@ defmodule Orbital.Ccsds.AdmTest do
     end
   end
 
+  test "Annex F3.2 passive XYZ matrix maps A coordinates into B" do
+    angles = [23.0, -37.0, 71.0]
+    [x, y, z] = Enum.map(angles, &(&1 * :math.pi() / 180))
+
+    {sx, cx, sy, cy, sz, cz} =
+      {:math.sin(x), :math.cos(x), :math.sin(y), :math.cos(y), :math.sin(z), :math.cos(z)}
+
+    # Columns of Rz(passive) Ry(passive) Rx(passive) in Annex F3.2.
+    columns = [
+      {cy * cz, -cy * sz, sy},
+      {sx * sy * cz + cx * sz, cx * cz - sx * sy * sz, -sx * cy},
+      {sx * sz - cx * sy * cz, sx * cz + cx * sy * sz, cx * cy}
+    ]
+
+    {q, _} = view("EULER_ANGLE", angles, %{"EULER_ROT_SEQ" => "XYZ"})
+
+    for {axis, column} <- Enum.zip([{1, 0, 0}, {0, 1, 0}, {0, 0, 1}], columns),
+        do: assert_vector(Quaternion.rotate(Quaternion.inverse(q), axis), column)
+  end
+
+  test "v1 Euler angles remain usable with a RATE_FRAME and no rate components" do
+    input = Regex.replace(~r/^[XYZ]_RATE.*\n/m, fixture("v1-apm6.kvn"), "")
+    {:ok, msg} = Apm.decode(input)
+    {:ok, %{blocks: [_, b]}} = Apm.attitude(hd(msg.segments))
+    assert b.rate == :unavailable
+
+    assert_vector(
+      Quaternion.rotate(b.q_b_to_a, {1, 0, 0}),
+      Quaternion.rotate(Quaternion.from_euler("YXY", {-26.78, 46.26, 144.10}), {1, 0, 0})
+    )
+  end
+
+  test "legacy frame labels and comment whitespace survive format exchange" do
+    for k <- ~w(ITRF-93 ITRF-97 TOD J2000 GTOD ICRF EME2000 TEME MOD),
+        do: assert(Orbital.Ccsds.Adm.Attitude.classify(k) == :celestial)
+
+    for k <- ~w(LVLH RTN QSW TNW NTW RSW),
+        do: assert(Orbital.Ccsds.Adm.Attitude.classify(k) == :orbit_relative)
+
+    input =
+      String.replace(
+        fixture("g10.xml"),
+        "Attitude state quaternion",
+        "  Attitude state quaternion  "
+      )
+
+    {:ok, msg} = Apm.decode(input)
+    assert "  Attitude state quaternion  " in hd(msg.segments).data_comments
+    {:ok, kvn} = Apm.encode(msg)
+    assert {:ok, ^msg} = Apm.decode(kvn)
+  end
+
+  test "version-specific cross-segment time scale checks" do
+    for {v, expected} <- [{"1", :error}, {"2", :ok}] do
+      [first, second] = String.split(fixture("v#{v}-aem1.kvn"), "DATA_STOP", parts: 2)
+
+      assert {^expected, _} =
+               Aem.decode(first <> "DATA_STOP" <> String.replace(second, "UTC", "TDB"))
+    end
+  end
+
   test "Annex F spin axis and momentum model at epoch" do
     {q, {:derived, "EME2000", omega}} = view("SPIN/NUTATION_MOM", [0, 80, 45, 1, 0, 70, 0.01])
 
@@ -200,6 +261,18 @@ defmodule Orbital.Ccsds.AdmTest do
 
     assert {:ok, %{interpolation_method: "hermite", interpolation_degree: "7"}} =
              Aem.attitude(%{hd(read!("v2-aem1.kvn").segments) | samples: []})
+  end
+
+  test "reported angular velocity components depend on the declared frame" do
+    q = [0.5, -0.5, 0.5, 0.5]
+
+    {rotation, {:reported, "SC_BODY_1", body}} =
+      view("QUATERNION/ANGVEL", q ++ [0.12, -0.34, 0.56], %{"ANGVEL_FRAME" => "REF_FRAME_B"})
+
+    {^rotation, {:reported, "EME2000", external}} =
+      view("QUATERNION/ANGVEL", q ++ [0.34, -0.56, 0.12], %{"ANGVEL_FRAME" => "REF_FRAME_A"})
+
+    assert_vector(Quaternion.rotate(rotation, body), external)
   end
 
   test "invalid norm is limited to the view" do

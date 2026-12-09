@@ -3,8 +3,8 @@ defmodule Orbital.Ccsds.Adm.Attitude do
   alias Orbital.Ccsds.{Adm.Fields, ParseError}
   alias Orbital.Foundation.{Quaternion, Vector3}
   @rad :math.pi() / 180
-  @orbit ~w(EQW_INERTIAL LVLH_INERTIAL LVLH_ROTATING NSW_INERTIAL NSW_ROTATING NTW_INERTIAL NTW_ROTATING PQW_INERTIAL RSW_INERTIAL RSW_ROTATING SEZ_INERTIAL SEZ_ROTATING TNW_INERTIAL TNW_ROTATING VNC_INERTIAL VNC_ROTATING)
-  @celestial ~w(ALIGN_CB ALIGN_EARTH B1950 CIRS EFG EME2000 FIXED_CB FIXED_EARTH GCRF GTOD ICRF INERTIAL_CB ITRF J2000 J2000A J2000_ECLIPTIC MOD_CB MOD_EARTH MOD_MOON MOE_CB MOE_EARTH MOON_ME MOON_MEIAUE TEMEOFDATE TEMEOFEPOCH TIRS TOD_CB TOD_EARTH TOD_MOON TOE_CB TOE_EARTH TOE_MOON TRUE_ECLIPTIC UVW_GO_INERTIAL WGS84)
+  @orbit ~w(LVLH RTN QSW TNW NTW RSW EQW_INERTIAL LVLH_INERTIAL LVLH_ROTATING NSW_INERTIAL NSW_ROTATING NTW_INERTIAL NTW_ROTATING PQW_INERTIAL RSW_INERTIAL RSW_ROTATING SEZ_INERTIAL SEZ_ROTATING TNW_INERTIAL TNW_ROTATING VNC_INERTIAL VNC_ROTATING)
+  @celestial ~w(ITRF-93 ITRF-97 TOD TEME MOD ALIGN_CB ALIGN_EARTH B1950 CIRS EFG EME2000 FIXED_CB FIXED_EARTH GCRF GTOD ICRF INERTIAL_CB ITRF J2000 J2000A J2000_ECLIPTIC MOD_CB MOD_EARTH MOD_MOON MOE_CB MOE_EARTH MOON_ME MOON_MEIAUE TEMEOFDATE TEMEOFEPOCH TIRS TOD_CB TOD_EARTH TOD_MOON TOE_CB TOE_EARTH TOE_MOON TRUE_ECLIPTIC UVW_GO_INERTIAL WGS84)
   def classify(label) when label in @orbit, do: :orbit_relative
   def classify(label) when label in @celestial, do: :celestial
 
@@ -88,11 +88,10 @@ defmodule Orbital.Ccsds.Adm.Attitude do
 
         "EULER" ->
           cond do
-            m["RATE_FRAME"] ||
-                Enum.any?(block.fields, fn {k, _} -> String.ends_with?(k, "_RATE") end) ->
+            Enum.any?(block.fields, fn {k, _} -> String.ends_with?(k, "_RATE") end) ->
               "EULER_ANGLE/RATE"
 
-            length(nums) == 6 ->
+            m["ANGLE_1_DOT"] ->
               "EULER_ANGLE/DERIVATIVE"
 
             true ->
@@ -119,9 +118,16 @@ defmodule Orbital.Ccsds.Adm.Attitude do
 
     {q, r} =
       case {type, nums} do
-        {"ANGVEL", [x, y, z]} -> {nil, {:reported, c.rate_frame, {x, y, z}}}
-        {"EULER_ANGLE/RATE", [_, _, _]} -> {nil, :ambiguous}
-        _ -> sample(c, nums)
+        {"ANGVEL", [x, y, z]} ->
+          {nil, {:reported, c.rate_frame, {x, y, z}}}
+
+        {"EULER_ANGLE/RATE", _}
+        when not is_map_key(m, "X_ANGLE") and not is_map_key(m, "Y_ANGLE") and
+               not is_map_key(m, "Z_ANGLE") ->
+          {nil, :ambiguous}
+
+        _ ->
+          sample(c, nums)
       end
 
     Map.merge(endpoints(c), %{type: block.type, q_b_to_a: q, rate: r, block: block})

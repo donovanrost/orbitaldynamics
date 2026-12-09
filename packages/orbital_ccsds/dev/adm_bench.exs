@@ -2,19 +2,15 @@ alias Orbital.Ccsds.{Aem, Epoch, Header, Adm.Segment}
 
 defmodule AdmBench do
   def run(fun, n) do
-    t =
-      for _ <- 1..3 do
-        :erlang.garbage_collect()
-        {t, {:ok, _}} = :timer.tc(fun)
-        t / n
-      end
-
-    Enum.at(Enum.sort(t), 1)
+    {:ok, _} = fun.()
+    :erlang.garbage_collect()
+    {t, {:ok, _}} = :timer.tc(fun)
+    t / n
   end
 end
 
 n = String.to_integer(System.get_env("ADM_ROWS", "100000"))
-IO.puts("type, format, rows, encoded bytes, median decode/encode/view microseconds per row")
+IO.puts("type, format, rows, encoded bytes, decode/encode/view microseconds per row")
 
 for type <-
       String.split(

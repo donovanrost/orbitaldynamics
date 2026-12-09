@@ -33,6 +33,7 @@ Z_RATE           = 0.02156 [deg/s]
 X_RATE           = 0.1045   [deg/s]
 Y_RATE           = 0.03214 [deg/s]
 COMMENT            Spacecraft Parameters
+INERTIA_REF_FRAME = INSTRUMENT_A
 I11              = 6080.0   [kg*m**2]
 I22              = 5245.5   [kg*m**2]
 I33              = 8067.3   [kg*m**2]

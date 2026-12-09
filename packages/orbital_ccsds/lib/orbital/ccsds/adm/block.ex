@@ -12,6 +12,7 @@ defmodule Orbital.Ccsds.Adm.Block do
       do: ParseError.fail(:invalid_block, line, "data")
 
     if version == "1.0" do
+      # ADM edition 1, Table 3-3 requires the initial quaternion. Section 3.2.6.6 requires inertia with maneuvers.
       unique = Enum.reject(types, &(&1 == "MAN"))
 
       unless List.first(types) == "QUAT" and unique == Enum.uniq(unique) and
@@ -83,8 +84,7 @@ defmodule Orbital.Ccsds.Adm.Block do
 
   defp grammar("INERTIA", "2.0", _, _, _), do: {~w(INERTIA_REF_FRAME IXX IYY IZZ IXY IXZ IYZ), []}
 
-  defp grammar("INERTIA", "1.0", keys, _, _),
-    do: {group(keys, ["INERTIA_REF_FRAME"]) ++ ~w(I11 I22 I33 I12 I13 I23), []}
+  defp grammar("INERTIA", "1.0", _, _, _), do: {~w(INERTIA_REF_FRAME I11 I22 I33 I12 I13 I23), []}
 
   defp grammar("MAN", v, keys, _, _) do
     torque =

@@ -19,9 +19,9 @@ defmodule Orbital.Ccsds.Adm.Kvn do
   end
 
   defp token({:comment, v}, {%{type: :apm} = b, pending}, line),
-    do: {b, [{String.trim(v), line} | pending]}
+    do: {b, [{v, line} | pending]}
 
-  defp token({:comment, v}, {b, []}, line), do: {Builder.comment(b, String.trim(v), line), []}
+  defp token({:comment, v}, {b, []}, line), do: {Builder.comment(b, v, line), []}
 
   defp token({:raw, text}, {%{type: :aem} = b, []}, line) do
     b =

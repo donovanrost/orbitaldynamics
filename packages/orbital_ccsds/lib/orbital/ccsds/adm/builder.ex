@@ -106,8 +106,14 @@ defmodule Orbital.Ccsds.Adm.Builder do
         {^scale, prior} when prior > left ->
           ParseError.fail(:invalid_span, line, "START_TIME")
 
+        {other, _} when other != scale and b.version == "1.0" ->
+          ParseError.fail(:inconsistent_time_system, line, "TIME_SYSTEM")
+
         {other, prior} when other != scale ->
-          if Fields.tai_key(other, prior, line) > Fields.tai_key(scale, left, line),
+          previous_key = Fields.tai_key(other, prior)
+          current_key = Fields.tai_key(scale, left)
+
+          if previous_key && current_key && previous_key > current_key,
             do: ParseError.fail(:invalid_span, line, "START_TIME")
 
         _ ->
