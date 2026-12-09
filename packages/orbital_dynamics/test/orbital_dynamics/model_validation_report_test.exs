@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
   alias Orbital.Assurance.ModelValidation
   alias Orbital.Evidence.ModelReport
 
-  @ids ~w(conjunction.collision_probability_2d environment.earth_rotation.cio event.access_windows event.access_windows.bracketed_bisection event.eclipses event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx)
+  @ids ~w(conjunction.collision_probability_2d environment.earth_rotation.cio environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
 
   test "the published index covers the workspace registry and reproduces the measured sources" do
     records = ModelValidation.registry()
@@ -22,10 +22,45 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     assert models["event.access_windows"]["external_comparisons"] == 0
     [access] = models["event.access_windows.bracketed_bisection"]["evidence"]
     assert access["with"] == ~w(propagator.j2_drag event.eclipses)
-    assert models["environment.earth_rotation.cio"]["isolated_external"] == 1
+    assert models["environment.earth_rotation.cio"]["isolated_external"] == 3
     assert models["environment.earth_rotation.cio"]["composite_external"] == 5
     assert models["conjunction.collision_probability_2d"]["isolated_external"] == 2
     assert models["propagator.sgp4"]["isolated_external"] == 32
+    assert models["environment.earth_rotation.teme"]["isolated_external"] == 2
+    assert models["environment.frames.equinox"]["isolated_external"] == 2
+    assert models["time.scales"]["isolated_external"] == 2
+    assert models["geometry.wgs84_station"]["isolated_external"] == 1
+    cases = live["sources"]["vallado.sgp4"]["case_models"]
+
+    for {prefix, expected} <- [
+          {"itrf.", ~w(propagator.sgp4 environment.earth_rotation.teme)},
+          {"gcrf.",
+           ~w(propagator.sgp4 environment.earth_rotation.teme environment.earth_rotation.cio)}
+        ] do
+      rows = Enum.filter(cases, fn {id, _} -> String.starts_with?(id, prefix) end)
+      assert length(rows) == 3
+      assert Enum.all?(rows, fn {_, models} -> models == expected end)
+    end
+
+    for {id, source} <- live["sources"],
+        String.starts_with?(id, ~w(erfa. frames. vallado. cara.)) do
+      assert %{"ref" => "standard_suite." <> _, "version" => version} = source["dataset"]
+      assert version != ""
+    end
+
+    id = "erfa.environment.earth_rotation.teme"
+    bad = put_in(frozen, ["sources", id, "case_models", id], ["environment.earth_rotation.cio"])
+    assert {:error, _} = Catalog.validate(bad)
+
+    assert {:error, _} =
+             Catalog.validate(
+               put_in(
+                 frozen,
+                 ["sources", id, "dataset", "ref"],
+                 "standard_suite.erfa@sha256:" <> String.duplicate("0", 64)
+               )
+             )
+
     summary = live["sources"][access["source"]]["artifact"]
     assert summary["check_count"] == 6524
     assert summary["groups"]["state.*.position_m"]["count"] == 2161

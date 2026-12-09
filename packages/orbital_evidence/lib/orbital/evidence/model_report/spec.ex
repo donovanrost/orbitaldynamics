@@ -35,6 +35,16 @@ defmodule Orbital.Evidence.ModelReport.Spec do
   field :sources, map_of(:object), required: true do
     field(:kind, enum(~w(trajectory external_fixture curated)), required: true)
     field(:scope, :string, required: true, min: 1)
+
+    field :dataset, :object do
+      field(:ref, :string,
+        required: true,
+        pattern: "^standard_suite[.][a-z0-9_]+@sha256:[0-9a-f]{64}$"
+      )
+
+      field(:version, :string, required: true, min: 1)
+    end
+
     field(:artifact, :map, required: true)
     field(:artifact_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
     field(:case_models, map_of(list_of(:string)), required: true)

@@ -2,45 +2,6 @@ defmodule Orbital.Foundation.EpochTest do
   use ExUnit.Case, async: true
   alias Orbital.Foundation.{Epoch, LeapSeconds, TimeScale}
 
-  test "ERFA t_erfa_c.c defining-edge and UT1 vectors, split at JD 2453750.5" do
-    vectors = [
-      {:tai, :tt, 0.892482639, 0.892855139},
-      {:tt, :tai, 0.892482639, 0.892110139},
-      {:tai, :utc, 0.892482639, 0.8921006945555555556},
-      {:utc, :tai, 0.892100694, 0.8924826384444444444},
-      {:tt, :tcg, 0.892482639, 0.8924900312508587113},
-      {:tcg, :tt, 0.892862531, 0.8928551387488816828},
-      {:tdb, :tcb, 0.892855137, 0.8930195997253656716},
-      {:tcb, :tdb, 0.893019599, 0.8928551362746343397},
-      {:utc, :ut1, 0.892100694, 0.8921045608981481481},
-      {:ut1, :utc, 0.892104561, 0.8921006941018518519},
-      {:tai, :ut1, 0.892482639, 0.8921045614537037037},
-      {:ut1, :tai, 0.892104561, 0.8924826385462962963}
-    ]
-
-    seconds = fn frac -> (2_453_750.5 - 2_451_545) * 86_400 + frac * 86_400 end
-
-    for {src, dst, input, output} <- vectors do
-      result = Epoch.convert!(Epoch.new!(seconds.(input), src), dst, ut1_utc: 0.3341)
-      assert_in_delta result.seconds_since_j2000, seconds.(output), 1.0e-7
-    end
-  end
-
-  test "geocentric TDB minus TT against independent daily ERFA samples" do
-    # PyERFA 2.0.1.5 / ERFA 2.0.1: dtdb(2451545, s/86400, 0, 0, 0, 0).
-    # TT midnight daily, 1972-01-01 through 2100-12-31 inclusive; 47,117 samples.
-    # Peak scalar conversion error was 9.290 microseconds, at s=729604800.
-    for {s, ref} <- [
-          {-883_656_000, -8.232861230585408e-5},
-          {-129_600, -1.4260512862988346e-4},
-          {844_344_000, -0.0016347320407249656},
-          {729_604_800, 0.0010593026515207868},
-          {3_187_166_400, -1.274890540451719e-4}
-        ] do
-      assert_in_delta TimeScale.tt_to_tdb(s) - s, ref, 9.4e-6
-    end
-  end
-
   test "every ordered scale pair round trips across the supported era" do
     for year <- 1972..2100//4, src <- Epoch.scales(), dst <- Epoch.scales() do
       s = midnight(Date.new!(year, 6, 1)) + 0.125

@@ -94,13 +94,15 @@ defmodule Orbital.Astro.LocalFramesTest do
   test "ERFA 2.0.1 hd2ae and geometric range and angle rates" do
     deg = 180 / :math.pi()
     origin = {6021, 0, 1870}
-    site = Topocentric.prepare(origin, 0.3 * deg, 0)
-    ray = {:math.cos(1.2) * :math.cos(1.1), -:math.cos(1.2) * :math.sin(1.1), :math.sin(1.2)}
+    cases = File.read!("../orbital_fixtures/standard_suites/erfa/cases.json") |> JSON.decode!()
+    %{"inputs" => [ha, dec, lat], "checks" => [az, el]} = cases["hd2ae"]
+    site = Topocentric.prepare(origin, lat * deg, 0)
+    ray = {:math.cos(dec) * :math.cos(ha), -:math.cos(dec) * :math.sin(ha), :math.sin(dec)}
     r = V.add(origin, V.scale(ray, 2000))
     v = {-1, 2, 3}
     {:ok, look} = Topocentric.look_angles(site, r, v)
-    assert_in_delta look.azimuth_deg, 5.916889243730066194 * deg, 1.0e-11
-    assert_in_delta look.elevation_deg, 0.4472186304990486228 * deg, 1.0e-12
+    assert_in_delta look.azimuth_deg, az["expected"] * deg, 1.0e-11
+    assert_in_delta look.elevation_deg, el["expected"] * deg, 1.0e-12
     assert_in_delta look.range_km, 2000, 2.0e-12
     {east, north, up} = Topocentric.enu(site, r)
     assert Topocentric.sez(site, r) == {-north, east, up}

@@ -24,21 +24,26 @@ defmodule Orbital.Foundation.EllipsoidTest do
   end
 
   test "ERFA t_erfa_c published WGS84 and general ellipsoid cases" do
-    for {shape, x, y, z, phi, h} <- [
-          {Ellipsoid.wgs84(), -5_599_000.5577049947, 233_011.67223479203, -3_040_909.4706983363,
-           0.97160184819075459, 331.4172461426059892},
-          {Ellipsoid.new!(:custom, 6378.136, 0.0033528), -5_598_999.6665116328,
-           233_011.6351463057189, -3_040_909.0517314132, 0.9716018377570411532,
-           332.36862495764397}
-        ] do
-      {a, b, c} = Ellipsoid.to_cartesian(shape, -0.5 / @rad, 3.1 / @rad, 2.5)
-      for {got, want} <- [{a, x}, {b, y}, {c, z}], do: assert_in_delta(got * 1000, want, 1.0e-7)
-      {lat, lon, height} = Ellipsoid.from_cartesian(shape, {2000, 3000, 5244})
-      assert_in_delta lat * @rad, phi, 1.0e-14
-      assert_in_delta lon * @rad, 0.9827937232473290680, 1.0e-14
-      assert_in_delta height * 1000, h, 1.0e-8
+    cases = File.read!("../orbital_fixtures/standard_suites/erfa/cases.json") |> JSON.decode!()
+
+    for {direct, inverse} <- [{"gd2gc", "gc2gd"}, {"gd2gce", "gc2gde"}] do
+      {shape, [lon, lat, height]} = shape(cases[direct]["inputs"])
+      {^shape, [xyz]} = shape(cases[inverse]["inputs"])
+      position = Ellipsoid.to_cartesian(shape, lat / @rad, lon / @rad, height / 1000)
+
+      for {v, ref} <- Enum.zip(Tuple.to_list(position), cases[direct]["checks"]),
+          do: assert_in_delta(v * 1000, ref["expected"], ref["tolerance"])
+
+      [x, y, z] = xyz
+      {lat, lon, h} = Ellipsoid.from_cartesian(shape, {x / 1000, y / 1000, z / 1000})
+
+      for {v, ref} <- Enum.zip([lon * @rad, lat * @rad, h * 1000], cases[inverse]["checks"]),
+          do: assert_in_delta(v, ref["expected"], ref["tolerance"])
     end
   end
+
+  defp shape(["WGS84" | rest]), do: {Ellipsoid.wgs84(), rest}
+  defp shape([a, f | rest]), do: {Ellipsoid.new!(:custom, a / 1000, f), rest}
 
   test "polar axis, center and gradient normal" do
     shape = Ellipsoid.wgs84()

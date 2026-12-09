@@ -4,6 +4,7 @@ defmodule Orbital.Evidence.ModelReport.Sources do
   alias Orbital.Evidence.ModelReport
 
   @cio "environment.earth_rotation.cio"
+  @teme "environment.earth_rotation.teme"
   @station "geometry.wgs84_station"
   @mission %{
     "propagation" => ["propagator.j2"],
@@ -13,7 +14,9 @@ defmodule Orbital.Evidence.ModelReport.Sources do
   }
 
   def generate(records, rollup) do
-    with {:ok, sgp4} <- Orbital.Evidence.ExternalTruth.Sgp4Vectors.compare(),
+    vallado = Orbital.Evidence.StandardSuite.load!("vallado")
+
+    with {:ok, sgp4} <- Orbital.Evidence.ExternalTruth.Sgp4Vectors.compare(vallado),
          {:ok, envelope} <- result(OrekitJ2DragEnvelope.trajectory_comparison()),
          {:ok, mission} <- result(ItrfMissionBaseline.verify()),
          {:ok, native} <- result(OrekitLeoCase.verify()),
@@ -22,12 +25,19 @@ defmodule Orbital.Evidence.ModelReport.Sources do
 
       external = [
         {"vallado.sgp4",
-         source("trajectory", "Published TEME vectors and PyERFA frame rotations.", sgp4),
+         source(
+           "trajectory",
+           "Published TEME states and PyERFA frame rotations. Error offsets and the epoch error for catalog 33334 are checked separately in SGP4 behaviour tests.",
+           sgp4
+         )
+         |> Map.put("dataset", Orbital.Evidence.StandardSuite.reference(vallado)),
          Map.new(sgp4["cases"], fn c ->
            models =
-             if String.starts_with?(c["id"], "teme."),
-               do: ["propagator.sgp4"],
-               else: ["propagator.sgp4", @cio]
+             case String.split(c["id"], ".", parts: 2) do
+               ["teme", _] -> ["propagator.sgp4"]
+               ["itrf", _] -> ["propagator.sgp4", @teme]
+               ["gcrf", _] -> ["propagator.sgp4", @teme, @cio]
+             end
 
            {c["id"], models}
          end)},
@@ -65,7 +75,9 @@ defmodule Orbital.Evidence.ModelReport.Sources do
            ), %{id => [row["model_id"]]}}
         end
 
-      entries = ModelReport.CaraProbability.sources() ++ external ++ curated
+      entries =
+        ModelReport.AstronomySuites.sources() ++
+          ModelReport.CaraProbability.sources() ++ external ++ curated
 
       ModelReport.build(
         records,

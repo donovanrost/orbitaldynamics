@@ -5,18 +5,10 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
   alias Orbital.Sgp4
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Astro.EarthOrientation.Parameters
-  @packages Path.expand("../../../../..", __DIR__)
-  @tle Path.join(@packages, "orbital_orbit_data/test/fixtures/tle")
-  @sgp4 Path.join(@packages, "orbital_sgp4")
-  @inputs %{
-    "SGP4-VER.TLE" => Path.join(@tle, "SGP4-VER.TLE"),
-    "tcppver.out" => Path.join(@tle, "tcppver.out"),
-    "frames.json" => Path.join(@sgp4, "test/fixtures/frames.json"),
-    "frames.py" => Path.join(@sgp4, "dev/frames.py"),
-    "SGP4.cpp" => Path.join(@sgp4, "native/vallado/SGP4.cpp")
-  }
-  def compare do
-    inputs = Map.new(@inputs, fn {key, path} -> {key, File.read!(path)} end)
+  alias Orbital.Evidence.StandardSuite
+
+  def compare(suite \\ StandardSuite.load!("vallado")) do
+    inputs = suite.members
 
     hashes =
       Map.new(inputs, fn {key, data} ->
@@ -67,8 +59,8 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
       )
 
     framed =
-      for {idx, rows} <- Enum.sort(Enum.group_by(frames["rows"], & &1["index"])) do
-        frame = Frame.gcrf()
+      for {idx, rows} <- Enum.sort(Enum.group_by(frames["rows"], & &1["index"])),
+          frame <- [Frame.itrf(), Frame.gcrf()] do
         e = Enum.at(elements, idx)
         {:ok, m} = Sgp4.init(e)
 
@@ -92,7 +84,7 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
       end
 
     identity = %{
-      "manifest_sha256" => hashes["SGP4-VER.TLE"],
+      "manifest_sha256" => suite.descriptor.sha256,
       "source_sha256" => hashes["SGP4.cpp"],
       "reference_sha256" => hashes["tcppver.out"]
     }

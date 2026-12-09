@@ -98,6 +98,9 @@ defmodule Orbital.Evidence.ModelReport do
     ids = Enum.map(cases, &elem(&1, 0)) |> Enum.sort()
 
     cond do
+      not dataset_matches?(source) ->
+        {:error, :invalid_dataset_reference}
+
       ids == [] or ids != Enum.sort(Map.keys(associations)) ->
         {:error, :case_association_mismatch}
 
@@ -107,7 +110,8 @@ defmodule Orbital.Evidence.ModelReport do
       end) ->
         {:error, :invalid_model_association}
 
-      source["kind"] == "curated" and
+      (source["kind"] == "curated" or
+         (source["kind"] == "external_fixture" and Map.has_key?(source, "dataset"))) and
           Map.values(associations) != [[source["artifact"]["model_id"]]] ->
         {:error, :fixture_model_mismatch}
 
@@ -117,6 +121,24 @@ defmodule Orbital.Evidence.ModelReport do
   end
 
   defp validate_links(_, _, _, _), do: {:error, :invalid_associations}
+
+  defp dataset_matches?(%{
+         "dataset" => %{"ref" => ref, "version" => version},
+         "artifact" => artifact
+       })
+       when is_binary(ref) and is_binary(version) and version != "" do
+    bundle = artifact["bundle"] || artifact["bundle_identity"] || %{}
+
+    case String.split(ref, "@sha256:", parts: 2) do
+      ["standard_suite." <> kind, digest] ->
+        kind != "" and digest == bundle["manifest_sha256"]
+
+      _ ->
+        false
+    end
+  end
+
+  defp dataset_matches?(source), do: not Map.has_key?(source, "dataset")
 
   defp link(id, case_id, status, source, others) do
     entry = %{
