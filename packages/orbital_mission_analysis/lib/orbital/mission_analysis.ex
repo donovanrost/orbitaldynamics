@@ -211,6 +211,7 @@ defmodule Orbital.MissionAnalysis do
                        fn a ->
                          fn r ->
                            analyze_pair(a, r, context, gap, false, local, opportunity_search, nil)
+                           |> Orbital.MissionAnalysis.SparseDiscovery.retain(sink)
                          end
                        end,
                        true

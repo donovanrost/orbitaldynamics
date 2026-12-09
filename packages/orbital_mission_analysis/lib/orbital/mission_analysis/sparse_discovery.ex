@@ -106,6 +106,30 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     end
   end
 
+  # A summary worker owns the full pair audit until search completes. The
+  # coordinator only consumes opportunities, rejected reasons and total work.
+  def retain({:ok, row, session}, :summary) do
+    evidence = row["opportunity_evidence"] || %{}
+
+    rejected =
+      for w <- evidence["windows"] || [],
+          w["status"] == "rejected",
+          uniq: true,
+          do: Map.take(w, ["status", "reason"])
+
+    row =
+      row
+      |> Map.take(~w(asset_id request_id opportunities status))
+      |> Map.put("opportunity_evidence", %{
+        "total_evaluation_count" => evidence["total_evaluation_count"] || 0,
+        "windows" => rejected
+      })
+
+    {:ok, row, if(row["opportunities"] != [], do: session)}
+  end
+
+  def retain(result, _sink), do: result
+
   @doc false
   def request_batches(requests, _asset, nil), do: [requests]
   def request_batches([], _asset, _size), do: [[]]
