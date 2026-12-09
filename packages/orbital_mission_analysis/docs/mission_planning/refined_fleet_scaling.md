@@ -909,3 +909,49 @@ packing, native classification and unpacking. Earlier validation overlapped
 part of the benchmark. The remaining performance test is end-to-end discovery
 with fine evaluation restricted to unresolved regions while preserving
 endpoint verification, unknown intervals and conservative boundary placement.
+
+
+## Production discovery with certified interiors
+
+The reference planner accepts `certified_interiors: true` for compact, indexed
+summary discovery with a coarse scan and the illumination NIF loaded. Add
+`--certified-interiors` to the timed benchmark command above and omit
+`--interval-shadow` to measure production skipping. Run the same command
+without either flag for the baseline. The default continues to use the full
+fine scan within candidate intervals.
+
+The planner computes source-bound certificates on the original J2 anchors
+and matches each certificate to its prepared optics, site and tracking
+lookback. Within each certified span it retains the first and last fine-grid
+epochs and checks the resulting cell's midpoint. Uncertain cells, bracket
+refinement, eligibility margins, endpoints and post-schedule verification
+use the existing evaluator. Separate candidate runs keep their gaps. The
+sample count records evaluations actually made, so reports from the two
+modes can legitimately differ in that field. The comparison digest omits
+only those window sample counts when comparing the plan.
+
+Six spacecraft, 2,000 sites and 24 hours on the eight-core Apple M1 with
+four local discovery workers produced the following back-to-back measurements.
+Each run started a fresh production VM after compilation and validation
+finished. The enabled run went first. Both used one-second J2 integration,
+30-second anchors and coarse blocks, a two-second fine cadence, and the
+same site demand and budgets.
+
+| Measure | Baseline | Certified interiors |
+| --- | ---: | ---: |
+| Preparation | 2.97 s | 4.85 s |
+| Discovery | 171.82 s | 32.35 s |
+| Preparation and discovery | 174.79 s | 37.20 s |
+| Scheduling | 15.85 s | 16.17 s |
+| Whole benchmark wall time | 194.92 s | 57.68 s |
+| Peak child RSS | 1,705 MiB | 1,566 MiB |
+| Fine-scanned pair-seconds | 6,828,942 | 989,038 |
+| Charged opportunity evaluations | 166,268,124 | 28,019,578 |
+
+Discovery was 5.31× faster. Including preparation, where this fixture builds
+the certificates, the speedup was 4.70×. End-to-end wall time improved 3.38×.
+All 15,548 window identities and boundary times matched exactly, as did
+the physical verification digest and the entire plan after omitting window
+sample counts. Both runs proposed 2,588 bookings and credited zero verified
+service. Peak RSS varied between runs, so this pair alone cannot establish
+a general memory reduction.
