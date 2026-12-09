@@ -99,3 +99,60 @@ IO.inspect(%{
   end
 
 IO.inspect(%{break_even_states_for_span: ceil(build_us / (exact - interpolated))})
+
+alias Orbital.Astro.{AccessGeometry, LocalOrbitalFrame, Topocentric}
+alias Orbital.Astro.EarthOrientation.Timeline
+alias Orbital.Foundation.SurfaceSite
+
+site = SurfaceSite.new!(:station, 38, -71)
+topo = Topocentric.prepare(site, body)
+constants = AccessGeometry.site(site, body)
+
+timeline = %Timeline{source: p, cip: table, predicted: :allow}
+
+{:ok, local} = LocalOrbitalFrame.prepare(sat, :vnc, :rotating, {-0.008, 0, 0})
+
+for {name, src, dst, policy} <- [
+      {:mod, Frame.gcrf(), Frame.mod(), :model_only},
+      {:tod_exact, Frame.gcrf(), Frame.tod(), :model_only},
+      {:tod_table, Frame.gcrf(), Frame.tod(), {:iers, p, table}},
+      {:teme_fixed, Frame.teme(), Frame.itrf(), p}
+    ] do
+  {:ok, r} = FrameTransform.prepare(src, dst, sat.epoch, policy)
+
+  IO.inspect(%{
+    path: name,
+    prepare_us:
+      measure.(fn s -> {:ok, _} = FrameTransform.prepare(src, dst, s.epoch, policy) end),
+    apply_us: measure.(fn s -> FrameTransform.apply(r, s.position_km, s.velocity_km_s) end)
+  })
+end
+
+IO.inspect(%{
+  timeline_position_us:
+    measure.(fn s ->
+      {:ok, r} = Timeline.rotation_at(timeline, s.epoch, s.frame)
+      EarthOrientation.position(r, s.position_km, :forward)
+    end),
+  elevation_us: measure.(fn s -> AccessGeometry.fixed_elevation(s.position_km, constants) end),
+  local_prepare_us:
+    measure.(fn s -> LocalOrbitalFrame.prepare(s, :vnc, :rotating, {-0.008, 0, 0}) end),
+  local_apply_us:
+    measure.(fn s -> LocalOrbitalFrame.to_local(local, s.position_km, s.velocity_km_s) end),
+  look_angles_us:
+    measure.(fn s -> Topocentric.look_angles(topo, s.position_km, s.velocity_km_s) end)
+})
+
+max_tod_error =
+  Enum.reduce(times, 0.0, fn tt, max_error ->
+    exact = Model.pnm06a(Model.centuries(tt))
+    {:ok, m} = CIPTable.tod(table, tt)
+
+    Enum.reduce(0..2, max_error, fn i, acc ->
+      Enum.reduce(0..2, acc, fn j, bound ->
+        max(bound, abs(elem(elem(m, i), j) - elem(elem(exact, i), j)))
+      end)
+    end)
+  end)
+
+IO.inspect(%{max_tod_component_error: max_tod_error})

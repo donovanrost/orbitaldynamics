@@ -77,6 +77,28 @@ The extractor checks the source hashes. The ERFA notice accompanies the rows. Ru
 `mix run dev/earth_orientation_bench.exs` in this package to repeat the accuracy sweep and timings.
 [ERFA v2.0.1](https://github.com/liberfa/erfa/tree/v2.0.1), [SOFA Earth attitude cookbook](https://www.iausofa.org/cookbooks).
 
+## Equinox, orbit-relative and station frames
+
+Use `FrameTransform.prepare(source, target, epoch, policy)` to reuse a rotation across
+states at one epoch. `FrameTransform.apply(rotation, position_km, velocity_km_s)`
+returns the transformed pair. The `:model_only` policy connects GCRF, EME2000, nominal
+IAU 2006 MOD and nominal IAU 2006/2000A TOD. Their orientations depend on TT.
+An EOP policy also connects ITRF and TEME. The latter uses GMST82 and polar motion
+without the TIO locator, following Vallado's Rev 2 convention for SGP4 interchange.
+Velocity includes terrestrial spin and treats the equinox frames as quasi-inertial.
+[Vallado et al., Appendix C](https://celestrak.org/publications/AIAA/2006-6753/AIAA-2006-6753-Rev2.pdf)
+
+`LocalOrbitalFrame.prepare(chief, axes, :rotating, acceleration_km_s2)` constructs
+RTN/RIC, CCSDS LVLH (Z nadir), VNC or TNW axes. Use `:inertial` to freeze the axes
+at the chief epoch. `LocalOrbitalFrame.relative(frame, deputy)` returns displacement
+and relative velocity in those axes. [CCSDS orbit-relative frames](https://sanaregistry.org/r/orbit_relative_reference_frames/)
+
+`Topocentric.prepare(site, body)` constructs a spherical station frame.
+`Topocentric.enu/2` and `sez/2` project an ITRF position relative to the station.
+`look_angles/3` takes ITRF position and velocity and returns geometric range in km,
+azimuth east of north, elevation in degrees, and their rates per second. Azimuth and
+both angular rates are undefined at zenith and nadir.
+
 ## Workspace dependencies
 
 `orbital_assurance`, `orbital_foundation`
