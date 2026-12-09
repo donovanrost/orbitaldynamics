@@ -595,3 +595,31 @@ evaluations and all three digests with and without block splitting. On the
 16-site full-day diagnostic, 22 proposed bookings produced 15 unknown path
 checks, six path violations and one infeasible incoming transition. This
 diagnostic identifies physical checks that prevented delivery on that fixture.
+
+### Discovery timing and parity at 640 spacecraft
+
+A sequential comparison used 2,000 sites, a 250 s horizon, four discovery
+workers and 40 s demand per site. All three configurations found 10,328
+opportunities, produced 98 activities and credited a weighted score of 58,800.
+The two fine runs matched all three digests. Coarse screening matched the
+window/schedule and physical digests. Its per-request diagnostic digest changed
+because certified exclusions omit individual rejection diagnostics.
+
+| Scan and backend | Discovery (s) | End to end (s) | Peak child RSS (MiB) | Charged event evaluations |
+|---|---:|---:|---:|---:|
+| 2 s fine, Elixir | 179.41 | 206.61 | 1,792 | 249,995,413 |
+| 2 s fine, direct Rust | 185.06 | 212.31 | 1,850 | 249,995,413 |
+| 16 s certified, direct Rust | 47.84 | 77.03 | 2,143 | 31,684,178 |
+
+The fine Rust run dispatched 212,310 native calls. It missed the tenfold
+discovery target. The certified run reduced event evaluations by 7.89× and
+Rust discovery time by 3.87×. The peak RSS includes scheduling, evidence and
+hashing. These measurements preceded moving shared payload exclusions into
+admission and indexing event callback identities by constraint ID.
+
+A separate profiled 32-spacecraft run using the certified scan recorded 718
+discovery-worker stack samples. Event cache and accounting accounted for
+27.9%, illumination geometry and model operations for 26.3%, event search for
+24.7%, and evidence validation for 12.8%. The profile includes Elixir model
+projections and scalar refinement. It is a sampled worker breakdown, not a
+timing of Rust arithmetic.
