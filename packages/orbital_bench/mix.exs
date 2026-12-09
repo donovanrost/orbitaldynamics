@@ -27,6 +27,7 @@ defmodule OrbitalBench.MixProject do
       {:exla, "~> 0.11", optional: true},
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_astro, path: "../orbital_astro"},
+      {:orbital_ccsds, path: "../orbital_ccsds"},
       {:orbital_campaign, path: "../orbital_campaign", only: :test},
       {:orbital_contacts, path: "../orbital_contacts"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
