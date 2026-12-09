@@ -112,7 +112,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
       end)
 
     Enum.reduce(windows, MapSet.new(), fn w, seen ->
-      id = Arguments.id!(w["id"])
+      # Opportunity IDs contain both the asset and request identifiers.
+      id = w["id"]
+
+      unless Orbital.Artifact.StableIdValidation.valid?(id),
+        do: raise(ArgumentError, "invalid service window identifier")
+
       Arguments.id!(w["asset"])
       Arguments.number!(w["start_s"], "window start", -1.0e12, 1.0e12)
       Arguments.number!(w["end_s"], "window end", -1.0e12, 1.0e12)

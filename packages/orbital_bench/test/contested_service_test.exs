@@ -48,8 +48,10 @@ defmodule Orbital.Bench.ContestedServiceTest do
             "end_s" => 4
           }
 
+    suffix = String.duplicate("x", 256)
+    rows = Enum.map(rows, &Map.update!(&1, "id", fn id -> id <> suffix end))
     result = Orbital.MissionAnalysis.Scheduling.SharedDemand.plan!(rows, sites, 2, 2)
-    assert result["selected"] == ["ablue", "bred"]
+    assert result["selected"] == ["ablue" <> suffix, "bred" <> suffix]
     assert result["weighted_score"] == 12
   end
 
