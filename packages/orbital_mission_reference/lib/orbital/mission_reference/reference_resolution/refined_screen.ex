@@ -72,29 +72,31 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     bounds =
       Map.new(assets, fn asset ->
-        blocks =
+        anchors =
           if(table = tables[asset.id],
             do: Orbital.MissionReference.TrajectoryBlocks.states(table),
             else: asset.trajectory.states
           )
-          |> Stream.chunk_every(stride + 1, stride, [])
-          |> Stream.reject(&(length(&1) < 2))
 
-        triples =
-          Enum.map(blocks, fn [a | _] = states ->
+        pairs =
+          for [a | _] = states <- blocks(anchors, 16) do
             ball = ball(states, step, radius, acceleration)
-            fixed = rotating_ball(ball, scene, a, rotation_rate)
+            {rotating_ball(ball, scene, a, rotation_rate), ball}
+          end
 
-            coarse =
-              if coarse_s,
-                do: CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+        rotating = Enum.map(pairs, &elem(&1, 0))
+        balls = if limb?, do: Enum.map(pairs, &elem(&1, 1))
 
-            {fixed, ball, coarse}
-          end)
+        coarse =
+          if coarse_s do
+            for [a | _] = states <- blocks(anchors, stride) do
+              ball = centered_ball(states, step, radius, acceleration)
+              fixed = rotating_ball(ball, scene, a, rotation_rate)
+              CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+            end
+            |> List.to_tuple()
+          end
 
-        rotating = Enum.map(triples, &elem(&1, 0))
-        balls = if limb?, do: Enum.map(triples, &elem(&1, 1))
-        coarse = if coarse_s, do: triples |> Enum.map(&elem(&1, 2)) |> List.to_tuple()
         {asset.id, {rotating, balls, SiteIndex.intervals(sites, rotating, radius), coarse}}
       end)
 
@@ -319,6 +321,41 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
       if used > limit, do: {:halt, used}, else: {:cont, used}
     end) <= limit
+  end
+
+  defp blocks(anchors, stride) do
+    anchors |> Stream.chunk_every(stride + 1, stride, []) |> Stream.reject(&(length(&1) < 2))
+  end
+
+  # For any local RK4 query after an anchor, r(t) = p + t*v +
+  # t²*(a1+a2+a3)/6. Once the exterior-stage test succeeds, the residual
+  # is bounded by A*t²/2. A Euclidean ball enclosing both endpoints of
+  # the straight segment encloses every interpolation point on it.
+  defp centered_ball([a | _] = states, step, radius, accel) do
+    b = List.last(states)
+    center = Vector3.scale(Vector3.add(a.position_km, b.position_km), 0.5)
+    start = a.epoch.seconds_since_j2000
+    stop = b.epoch.seconds_since_j2000
+
+    d =
+      states
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.reduce_while(Vector3.norm(Vector3.subtract(b.position_km, center)), fn [p, q],
+                                                                                     reach ->
+        h = q.epoch.seconds_since_j2000 - p.epoch.seconds_since_j2000
+        stage_reach = h * (Vector3.norm(p.velocity_km_s) + h * accel) + 1.0e-6
+
+        if h > 0 and h <= step and Vector3.norm(p.position_km) - stage_reach > radius do
+          v0 = Vector3.subtract(p.position_km, center)
+          v1 = Vector3.add(v0, Vector3.scale(p.velocity_km_s, h))
+          line = max(Vector3.norm(v0), Vector3.norm(v1))
+          {:cont, max(reach, line + 0.5 * accel * h * h + 1.0e-6)}
+        else
+          {:halt, nil}
+        end
+      end)
+
+    if d, do: {start, stop, center, d}, else: {start, stop, :unknown, 0}
   end
 
   defp ball([a | _] = states, step, radius, accel) do
