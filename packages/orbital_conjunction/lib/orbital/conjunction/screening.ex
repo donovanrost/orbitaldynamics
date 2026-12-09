@@ -91,7 +91,7 @@ defmodule Orbital.Conjunction.Screening do
         "counts" => ReportSpec.counts(rows, events)
       }
 
-      digest = Encoding.content_digest(report)
+      digest = ReportSpec.digest(report)
       report = Map.put(report, "report_sha256", digest)
 
       lock = %{

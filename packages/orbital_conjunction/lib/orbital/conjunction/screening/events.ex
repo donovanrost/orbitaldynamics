@@ -1,5 +1,6 @@
 defmodule Orbital.Conjunction.Screening.Events do
   @moduledoc false
+  alias Orbital.Conjunction.Screening.Assessment
   alias Orbital.Artifact.Encoding
 
   def group(updates, tolerance, analysis) do
@@ -120,8 +121,7 @@ defmodule Orbital.Conjunction.Screening.Events do
       "originator" => latest["originator"],
       "flags" => flags,
       "updates" => updates,
-      "review_required" =>
-        flags != [] or latest["quality"] != "checks_passed" or latest["tier"] == "indeterminate",
+      "review_required" => flags != [] or Assessment.review?(latest),
       "tca_span_tai_s" => [lo["tca_tai_s"], hi["tca_tai_s"]],
       "tca_passed" => latest["tca_tai_s"] <= analysis,
       "change" => delta(previous, latest)
@@ -141,6 +141,8 @@ defmodule Orbital.Conjunction.Screening.Events do
       "first_member" => hd(updates)["member"],
       "latest_member" => latest["member"],
       "tier" => latest["tier"],
+      "tier_floor" => latest["tier_floor"],
+      "latest_quality" => latest["quality"],
       "latest_pc" => latest["selected_pc"],
       "max_pc" => peak["selected_pc"],
       "max_member" => peak["member"]

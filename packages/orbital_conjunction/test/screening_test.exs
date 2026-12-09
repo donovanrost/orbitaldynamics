@@ -50,6 +50,8 @@ defmodule Orbital.Conjunction.ScreeningTest do
   test "CARA workbook, profile evidence, JSON round trip and content binding", c do
     r = run(c.files, c.fields)
     assert length(r.report["events"]) == 53
+    assert r.report["counts"]["quality"] == %{"insufficient_evidence" => 53}
+    assert r.report["counts"]["review_required"] == 0
 
     for e <- r.report["events"] do
       [u] = e["updates"]
@@ -68,6 +70,40 @@ defmodule Orbital.Conjunction.ScreeningTest do
              r.report["events"],
              &("radius_sources_disagree" in hd(&1["updates"])["flags"])
            ) == 52
+
+    assert Enum.any?(r.report["events"], fn e ->
+             "radius_sources_disagree" in hd(e["updates"])["flags"] and not e["review_required"]
+           end)
+
+    for event <- r.report["events"],
+        hd(event["updates"])["flags"] == ["radius_sources_disagree"],
+        event["latest_quality"] == "insufficient_evidence" do
+      refute event["review_required"]
+    end
+
+    for mutate <- [
+          fn [e | es] -> [Map.update!(e, "review_required", &(!&1)) | es] end,
+          fn [e | es] ->
+            [
+              update_in(e, ["updates"], fn [u] -> [Map.put(u, "quality", "checks_passed")] end)
+              | es
+            ]
+          end
+        ] do
+      altered = Map.update!(r.report, "events", mutate)
+
+      altered =
+        Map.put(
+          altered,
+          "report_sha256",
+          Orbital.Artifact.Encoding.content_digest(Map.delete(altered, "report_sha256"))
+        )
+
+      assert ReportSpec.issues(altered, "$") != []
+    end
+
+    assert ReportSpec.digest(r.report) ==
+             Orbital.Artifact.Encoding.content_digest(Map.delete(r.report, "report_sha256"))
 
     assert [] == ReportSpec.issues(JSON.decode!(JSON.encode!(r.report)), "$")
     assert ReportSpec.issues(put_in(r.report, ["counts", "events"], 0), "$") != []
@@ -168,9 +204,28 @@ defmodule Orbital.Conjunction.ScreeningTest do
     end
 
     policy = Map.put(fields, "pc_metric", "max_of_both")
-    assert {nil, "indeterminate"} = Policy.selection(policy, nil, 0, 10, nil)
-    assert {nil, "high"} = Policy.selection(policy, 0.1, nil, 10, nil)
-    assert {nil, "indeterminate"} = Policy.selection(fields, {0.1, 0.2}, 0.3, 10, nil)
+
+    assert %{"tier" => "indeterminate", "tier_floor" => "low", "selected_pc_lower_bound" => 0} =
+             Policy.selection(policy, nil, 0, 10, nil)
+
+    assert %{
+             "tier" => "indeterminate",
+             "tier_floor" => "elevated",
+             "selected_pc_lower_bound" => 0.000001
+           } = Policy.selection(policy, 0.000001, nil, 10, nil)
+
+    assert %{"tier" => "indeterminate", "tier_floor" => nil, "selected_pc_lower_bound" => nil} =
+             Policy.selection(policy, nil, nil, 10, nil)
+
+    assert %{"tier" => "indeterminate", "tier_floor" => "low", "selected_pc" => 0} =
+             Policy.selection(Map.put(fields, "miss_le_radius_escalates", true), 0, nil, 10, nil)
+
+    assert %{"tier" => "high", "selected_pc_lower_bound" => 0.1} =
+             Policy.selection(policy, 0.1, nil, 10, nil)
+
+    assert %{"tier" => "indeterminate", "tier_floor" => nil} =
+             Policy.selection(fields, {0.1, 0.2}, 0.3, 10, nil)
+
     assert {:error, _} = Policy.parse(Map.put(c.fields, "pc_metric", "percentile"))
   end
 
@@ -193,8 +248,12 @@ defmodule Orbital.Conjunction.ScreeningTest do
     assert hd(u["objects"])["checks"]["positive_definite"]["status"] == "failed"
     assert u["quality"] == "review_required"
 
+    mean_radius_marker = (10 * 6_371_000.0) ** 2
+
     default =
-      Enum.reduce(~w(CR_R CT_T CN_N), bytes, fn key, b -> field(b, key, "4.06806E15 [m**2]") end)
+      Enum.reduce(~w(CR_R CT_T CN_N), bytes, fn key, b ->
+        field(b, key, "#{mean_radius_marker} [m**2]")
+      end)
 
     assert row(run([{"a", default}], c.fields))["recomputed"]["error"] ==
              "covariance_not_credible"
@@ -261,6 +320,8 @@ defmodule Orbital.Conjunction.ScreeningTest do
     files = [{"leap", fixed}]
     r = run(files, c.fields, earth_orientation: timeline)
     assert row(r)["time_to_tca_s"] == 2
+    {:ok, leap} = Screening.Assessment.tai("2016-12-31T23:59:60")
+    assert row(r)["tca_tai_s"] - leap == 1
     assert is_number(row(r)["recomputed"]["probability"])
     binding = r.lock["selection"]["earth_orientation"]
     assert binding["dataset_ref"] == Orbital.Artifact.Dataset.ref(series.dataset)

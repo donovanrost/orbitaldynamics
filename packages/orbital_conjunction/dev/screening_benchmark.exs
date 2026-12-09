@@ -1,18 +1,22 @@
-# Run from the package with /usr/bin/time -l mix run dev/screening_benchmark.exs 1000
+# Each invocation measures one stage. Use /usr/bin/time -l for the build stage.
 alias Orbital.Conjunction.{Cdm, Screening}
-alias Orbital.Conjunction.Screening.{Assessment, Events, ReportSpec}
-alias Orbital.Artifact.Encoding
+alias Screening.{Assessment, Events, ReportSpec}
 alias Orbital.Foundation.Epoch
 
-[n] = System.argv()
-n = String.to_integer(n)
+[stage, count] = System.argv()
+n = String.to_integer(count)
 
 template =
   :json.decode(:zlib.gunzip(File.read!("test/fixtures/cara/messages.json.gz")))
   |> Enum.min()
   |> elem(1)
 
-files =
+{:ok, p} =
+  Screening.Policy.parse(JSON.decode!(File.read!("test/fixtures/example_screening_policy.json")))
+
+opts = [source: "synthetic CARA-derived benchmark", analysis_epoch: Epoch.new!(0, :tai)]
+
+files = fn ->
   for i <- 0..(n - 1) do
     name = Integer.to_string(i)
 
@@ -21,56 +25,88 @@ files =
       |> DateTime.add(div(i, 8) * 3600 + rem(i, 8))
       |> DateTime.to_iso8601()
 
-    bytes =
-      template
-      |> String.replace(~r/^MESSAGE_ID\s*=.*$/m, "MESSAGE_ID = " <> name)
-      |> String.replace(~r/^TCA\s*=.*$/m, "TCA = " <> tca)
-
-    {name, bytes}
+    {name,
+     template
+     |> String.replace(~r/^MESSAGE_ID\s*=.*$/m, "MESSAGE_ID = " <> name)
+     |> String.replace(~r/^TCA\s*=.*$/m, "TCA = " <> tca)}
   end
-
-{:ok, p} =
-  Screening.Policy.parse(:json.decode(File.read!("test/fixtures/example_screening_policy.json")))
-
-opts = [source: "synthetic CARA-derived benchmark", analysis_epoch: Epoch.new!(0, :tai)]
-
-measure = fn label, func ->
-  :erlang.garbage_collect()
-  {us, value} = :timer.tc(func)
-  IO.puts("#{label}: #{Float.round(us / n, 2)} us/CDM")
-  value
 end
 
-measure.("decode", fn ->
-  Enum.each(files, fn {_, b} -> {:ok, _} = Orbital.Ccsds.Cdm.decode(b) end)
-end)
+task =
+  case stage do
+    "assess" ->
+      {:ok, msg} = Orbital.Ccsds.Cdm.decode(template)
+      {:ok, tca} = Assessment.tai(msg.relative["TCA"])
+      {:ok, created} = Assessment.tai(msg.header.creation_date)
 
-measure.("decode + Pc", fn ->
-  Enum.each(files, fn {_, b} ->
-    {:ok, m} = Orbital.Ccsds.Cdm.decode(b)
-    {:ok, _} = Cdm.assess(m, radius_km: 0.01)
-  end)
-end)
+      fn ->
+        Enum.each(1..n, fn _ ->
+          Assessment.build("sample", msg, created, tca, 0, p.fields, nil)
+        end)
+      end
 
-{:ok, r} = measure.("complete build including digest", fn -> Screening.run(files, p, opts) end)
-events = r.report["events"]
-rows = Enum.flat_map(events, & &1["updates"])
-{:ok, msg} = Orbital.Ccsds.Cdm.decode(template)
-{:ok, tca} = Assessment.tai(msg.relative["TCA"])
-{:ok, created} = Assessment.tai(msg.header.creation_date)
+    "decode" ->
+      input = files.()
+      fn -> Enum.each(input, fn {_, b} -> {:ok, _} = Orbital.Ccsds.Cdm.decode(b) end) end
 
-measure.("assessment from decoded input", fn ->
-  for _ <- 1..n, reduce: :ok do
-    :ok ->
-      Assessment.build("sample", msg, created, tca, 0, p.fields, nil)
-      :ok
+    "adapter" ->
+      input = files.()
+
+      fn ->
+        Enum.each(input, fn {_, b} ->
+          {:ok, msg} = Orbital.Ccsds.Cdm.decode(b)
+          {:ok, _} = Cdm.assess(msg, radius_km: 0.01)
+        end)
+      end
+
+    "build" ->
+      input = files.()
+
+      fn ->
+        {:ok, _run} = Screening.run(input, p, opts)
+        :ok
+      end
+
+    other ->
+      {:ok, %{report: report}} = Screening.run(files.(), p, opts)
+
+      case other do
+        "group" ->
+          rows = Enum.flat_map(report["events"], & &1["updates"])
+          fn -> length(Events.group(rows, p.fields["tca_tolerance_s"], 0)) end
+
+        "digest" ->
+          unsigned = Map.delete(report, "report_sha256")
+          fn -> ReportSpec.digest(unsigned) end
+
+        "validate" ->
+          fn -> [] = ReportSpec.issues(report, "$") end
+
+        "json" ->
+          fn -> byte_size(JSON.encode!(report)) end
+
+        "size" ->
+          fn -> :erts_debug.flat_size(report) * :erlang.system_info(:wordsize) end
+      end
   end
-end)
 
-measure.("group, one pair", fn -> length(Events.group(rows, p.fields["tca_tolerance_s"], 0)) end)
+samples = if stage == "build", do: 1, else: 3
 
-measure.("report digest", fn -> Encoding.content_digest(Map.delete(r.report, "report_sha256")) end)
+trials =
+  for _ <- 1..samples do
+    :erlang.garbage_collect()
+    {_, words0, _} = :erlang.statistics(:garbage_collection)
+    {us, value} = :timer.tc(task)
+    {_, words1, _} = :erlang.statistics(:garbage_collection)
+    {us, value, div(words1 - words0, n)}
+  end
 
-[] = measure.("contract validation including digest", fn -> ReportSpec.issues(r.report, "$") end)
-bytes = measure.("JSON serialization", fn -> byte_size(JSON.encode!(r.report)) end)
-IO.inspect(%{messages: n, events: length(events), bytes: bytes})
+{us, value, reclaimed} = trials |> Enum.sort() |> Enum.at(div(samples, 2))
+
+IO.inspect(%{
+  stage: stage,
+  n: n,
+  us_per_message: Float.round(us / n, 2),
+  reclaimed_words_per_message: reclaimed,
+  value: value
+})

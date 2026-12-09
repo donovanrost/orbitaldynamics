@@ -6,9 +6,9 @@ defmodule Orbital.Conjunction.Screening.Assessment do
   alias Orbital.Ccsds.Epoch
 
   def tai(text) do
-    # TAI minus UTC at the reference UTC noon is 32 s.
+    # elapsed/3 preserves UTC leap-second labels that a Foundation UTC epoch cannot represent.
     with {:ok, elapsed} <- Epoch.elapsed(text, "2000-01-01T12:00:00", "UTC"),
-         do: {:ok, elapsed + 32}
+         do: {:ok, elapsed + Orbital.Foundation.LeapSeconds.tai_minus_utc(0)}
   end
 
   def build(name, msg, created, tca, analysis, p, eop) do
@@ -47,7 +47,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
         (is_number(comparison["log10_delta"]) and
            abs(comparison["log10_delta"]) > p["pc_disagreement_log10_tolerance"])
 
-    {metric, tier} = Policy.selection(p, rep, pc, msg.relative["MISS_DISTANCE"], radius)
+    selection = Policy.selection(p, rep, pc, msg.relative["MISS_DISTANCE"], radius)
 
     flags =
       flags ++
@@ -59,15 +59,6 @@ defmodule Orbital.Conjunction.Screening.Assessment do
               {"radius_sources_disagree", disagree?(candidates)}
             ],
             do: f
-
-    checks = Enum.flat_map([a, b], &Map.values(&1["checks"]))
-
-    quality =
-      cond do
-        flags != [] or Enum.any?(checks, &(&1["status"] == "failed")) -> "review_required"
-        Enum.any?(checks, &(&1["status"] == "not_evaluated")) -> "insufficient_evidence"
-        true -> "checks_passed"
-      end
 
     %{
       "member" => name,
@@ -89,11 +80,31 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       "radius" => %{"source" => source, "m" => radius, "candidates_m" => candidates},
       "recomputed" => result,
       "comparison" => comparison,
-      "quality" => quality,
-      "flags" => Enum.sort(Enum.uniq(flags)),
-      "selected_pc" => metric,
-      "tier" => tier
+      "quality" => quality([a, b]),
+      "flags" => Enum.sort(Enum.uniq(flags))
     }
+    |> Map.merge(selection)
+  end
+
+  @quality_checks ~w(position_covariance_present nonzero_covariance nondefault_covariance propagation_within_fit accepted_residuals weighted_rms)
+  def quality(objects) do
+    statuses =
+      for obj <- objects, check <- @quality_checks, do: get_in(obj, ["checks", check, "status"])
+
+    cond do
+      "failed" in statuses -> "review_required"
+      Enum.all?(statuses, &(&1 == "passed")) -> "checks_passed"
+      true -> "insufficient_evidence"
+    end
+  end
+
+  def review?(update) do
+    update["quality"] == "review_required" or update["tier"] == "indeterminate" or
+      is_binary(update["recomputed"]["error"]) or
+      Enum.any?(
+        update["flags"],
+        &(&1 in ~w(pc_disagreement malformed_comment conflicting_comment))
+      )
   end
 
   defp disagree?(candidates) do
@@ -172,7 +183,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
   defp default?([a, _, b, _, _, c]) do
     marker = (10 * 6_378_137.0) ** 2
-    Enum.all?([a, b, c], &(abs(&1 / marker - 1) <= 0.001))
+    Enum.all?([a, b, c], &(abs(&1 / marker - 1) <= 0.02))
   end
 
   defp check(value, inputs),

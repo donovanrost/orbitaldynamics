@@ -6,7 +6,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     version: 1,
     nested_contracts: []
 
-  alias Orbital.Conjunction.Screening.{Events, Policy}
+  alias Orbital.Conjunction.Screening.{Assessment, Events, Policy}
   alias Orbital.Artifact.{Dataset, Encoding}
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
@@ -32,9 +32,15 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
   field :events, list_of(:object), required: true do
     field(:event_id, :string, required: true)
     field(:originator, :string, required: true)
+
+    field(:latest_quality, enum(~w(checks_passed review_required insufficient_evidence)),
+      required: true
+    )
+
     field(:identity_method, enum(~w(explicit fallback)), required: true)
     field(:flags, list_of(:string), required: true)
     field(:review_required, :boolean, required: true)
+    field(:tier_floor, enum(~w(elevated low)), required: true, nullable: true)
     field(:tier, enum(~w(high elevated low indeterminate)), required: true)
 
     field :updates, list_of(:object), required: true do
@@ -59,7 +65,9 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
       )
 
       field(:flags, list_of(:string), required: true)
+      field(:selected_pc_lower_bound, :number, required: true, nullable: true)
       field(:selected_pc, :number, required: true, nullable: true)
+      field(:tier_floor, enum(~w(elevated low)), required: true, nullable: true)
       field(:tier, enum(~w(high elevated low indeterminate)), required: true)
     end
 
@@ -78,9 +86,35 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     do: %{
       "members" => Enum.frequencies_by(members, & &1["status"]),
       "events" => length(events),
+      "quality" => Enum.frequencies_by(events, & &1["latest_quality"]),
       "tiers" => Enum.frequencies_by(events, & &1["tier"]),
       "review_required" => Enum.count(events, & &1["review_required"])
     }
+
+  @doc "Canonical JSON SHA-256, excluding the digest field. Hash each event before encoding the next."
+  def digest(report) do
+    fields = report |> Map.delete("report_sha256") |> Enum.sort_by(&elem(&1, 0))
+    hash = :crypto.hash_update(:crypto.hash_init(:sha256), "{")
+
+    {hash, _} =
+      Enum.reduce(fields, {hash, ""}, fn {key, value}, {hash, separator} ->
+        hash = :crypto.hash_update(hash, [separator, Encoding.canonical_json(key), ":"])
+        {hash_field(hash, key, value), ","}
+      end)
+
+    hash |> :crypto.hash_update("}") |> :crypto.hash_final() |> Base.encode16(case: :lower)
+  end
+
+  defp hash_field(hash, key, rows) when key in ["events", "members"] do
+    {hash, _} =
+      Enum.reduce(rows, {:crypto.hash_update(hash, "["), ""}, fn row, {hash, separator} ->
+        {:crypto.hash_update(hash, [separator, Encoding.canonical_json(row)]), ","}
+      end)
+
+    :crypto.hash_update(hash, "]")
+  end
+
+  defp hash_field(hash, _, value), do: :crypto.hash_update(hash, Encoding.canonical_json(value))
 
   def semantic_checks(r, path) do
     members = r["members"]
@@ -92,7 +126,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     issues =
       []
       |> equal(path, r, "counts", counts(members, events))
-      |> equal(path, r, "report_sha256", Encoding.content_digest(Map.delete(r, "report_sha256")))
+      |> equal(path, r, "report_sha256", digest(r))
       |> equal(
         path <> ".selection",
         r["selection"],
@@ -144,7 +178,6 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     miss = u["reported"]["MISS_DISTANCE"]
     radius = u["radius"]["m"]
     radius = if radius == :null, do: nil, else: radius
-    metric = u["selected_pc"]
 
     with true <- is_number(miss) and length(u["objects"]) == 2,
          true <-
@@ -153,7 +186,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
              &match?([a, b] when is_binary(a) and is_binary(b), &1["identity"])
            ),
          true <- member_keys[u["member"]] == {u["originator"], u["message_id"]},
-         {pc, tier} <-
+         selection <-
            Policy.selection(
              p,
              u["reported"]["COLLISION_PROBABILITY"],
@@ -161,7 +194,8 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
              miss,
              radius
            ) do
-      tier == u["tier"] and (metric == pc or (metric == :null and is_nil(pc)))
+      Assessment.quality(u["objects"]) == u["quality"] and
+        Encoding.stringify_keys(Map.take(u, Map.keys(selection))) == selection
     else
       _ -> false
     end

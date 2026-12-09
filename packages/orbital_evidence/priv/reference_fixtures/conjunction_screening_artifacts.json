@@ -13,7 +13,7 @@
       "accepted": 1,
       "event_count": 1,
       "elevated": 1,
-      "review_required": 1
+      "review_required": 0
     },
     "tolerances": {
       "accepted": 0,

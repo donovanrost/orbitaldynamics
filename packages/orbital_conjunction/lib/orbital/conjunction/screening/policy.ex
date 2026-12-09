@@ -74,6 +74,16 @@ defmodule Orbital.Conjunction.Screening.Policy do
         true -> "low"
       end
 
-    {if(complete, do: lower_bound), tier}
+    floor =
+      if tier == "indeterminate" and is_number(lower_bound) do
+        if lower_bound >= p["pc_thresholds"]["elevated"], do: "elevated", else: "low"
+      end
+
+    %{
+      "selected_pc" => if(complete, do: lower_bound),
+      "tier" => tier,
+      "tier_floor" => floor,
+      "selected_pc_lower_bound" => if(not complete, do: lower_bound)
+    }
   end
 end
