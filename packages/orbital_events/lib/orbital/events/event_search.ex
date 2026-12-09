@@ -674,13 +674,25 @@ defmodule Orbital.Events.EventSearch do
   end
 
   defp audit(report, f, observations) do
+    # Only unknown observations can invalidate a bracket. For a condition
+    # window, a known sample on the allowed side cannot contradict any edge.
+    {unknown, violations} =
+      Enum.reduce(observations, {[], []}, fn
+        %{status: :unknown, t: t}, {unknown, bad} ->
+          {[t | unknown], bad}
+
+        %{value: v, t: t}, {unknown, bad}
+        when (f.condition == :nonnegative and v < 0) or
+               (f.condition == :nonpositive and v > 0) ->
+          {unknown, [t | bad]}
+
+        _, acc ->
+          acc
+      end)
+
     {events, event_gaps} =
       Enum.reduce(report["events"], {[], []}, fn e, {events, gaps} ->
-        if Enum.any?(
-             observations,
-             &(&1.status == :unknown and &1.t >= e["bracket_start_s"] and
-                 &1.t <= e["bracket_end_s"])
-           ) do
+        if Enum.any?(unknown, &(&1 >= e["bracket_start_s"] and &1 <= e["bracket_end_s"])) do
           {events,
            [
              issue(
@@ -697,22 +709,22 @@ defmodule Orbital.Events.EventSearch do
 
     {windows, window_gaps} =
       Enum.reduce(report["condition_windows"], {[], []}, fn w, {windows, gaps} ->
+        left = w["starts_at_s"]
+        right = w["ends_at_s"]
+
+        edges =
+          Enum.filter(
+            [w["start_boundary"], w["end_boundary"]],
+            &(&1["kind"] == "estimated_event")
+          )
+
+        uncertain = fn t ->
+          Enum.any?(edges, &(t >= &1["bracket_start_s"] and t <= &1["bracket_end_s"]))
+        end
+
         contradiction =
-          Enum.any?(observations, fn s ->
-            inside = s.t >= w["starts_at_s"] and s.t <= w["ends_at_s"]
-
-            uncertain =
-              Enum.any?([w["start_boundary"], w["end_boundary"]], fn edge ->
-                edge["kind"] == "estimated_event" and s.t >= edge["bracket_start_s"] and
-                  s.t <= edge["bracket_end_s"]
-              end)
-
-            (inside or uncertain) and
-              (s.status == :unknown or
-                 (inside and not uncertain and
-                    ((f.condition == :nonnegative and s.value < 0) or
-                       (f.condition == :nonpositive and s.value > 0))))
-          end)
+          Enum.any?(unknown, &((&1 >= left and &1 <= right) or uncertain.(&1))) or
+            Enum.any?(violations, &(&1 >= left and &1 <= right and not uncertain.(&1)))
 
         if contradiction,
           do:
