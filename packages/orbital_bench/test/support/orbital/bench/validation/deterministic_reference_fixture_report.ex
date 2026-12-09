@@ -392,6 +392,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
     ]
 
   def build do
+    {:ok, trajectory_report} = Orbital.Evidence.ExternalTruth.ItrfMissionBaseline.verify()
+
     Evidence.reference_fixture_report(%{
       "fixture.event.access.equator_overhead_120s" => access_fixture_observations(),
       "fixture.event.eclipse.cylindrical_shadow_120s" => eclipse_fixture_observations(),
@@ -424,6 +426,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.campaign_request_lint.v1" => campaign_request_lint_fixture_observations(),
       "fixture.artifact.campaign_strategy.leo_constellation_v3" =>
         campaign_strategy_fixture_observations(),
+      "fixture.artifact.reference_trajectory_comparison.v1" =>
+        Evidence.artifact_observations("reference_trajectory_comparison.v1", trajectory_report),
       "fixture.artifact.capability_catalog.v1" => capability_catalog_fixture_observations(),
       "fixture.artifact.candidate_activity.v2" => candidate_activity_fixture_observations(),
       "fixture.artifact.candidate_diff_report.v1" => candidate_diff_report_fixture_observations(),

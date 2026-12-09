@@ -1,0 +1,33 @@
+{
+  "fixture.artifact.reference_trajectory_comparison.v1": {
+    "id": "fixture.artifact.reference_trajectory_comparison.v1",
+    "model_id": "artifact.reference_trajectory_comparison.v1",
+    "reference_case": "Verified physical ITRF mission trajectory",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "reference_trajectory_comparison.v1",
+      "runner": "Orbital.Evidence.ExternalTruth.ItrfMissionBaseline.verify/0"
+    },
+    "expected": {
+      "status": "pass",
+      "case_count": 4,
+      "reference_tool": "Orekit",
+      "reference_version": "13.1.7",
+      "manifest_sha256": "4fe336747058d5c6b5c21c3d60f0ff0c40d073170672bead6d3d106cdfe22496"
+    },
+    "tolerances": {
+      "status": 0,
+      "case_count": 0,
+      "reference_tool": 0,
+      "reference_version": 0,
+      "manifest_sha256": 0
+    },
+    "evidence": [
+      "Live comparison against the pinned Orekit 13.1.7 mission baseline."
+    ],
+    "known_limits": [
+      "One matched J2 trajectory, one observed EOP interval and one WGS-84 station."
+    ]
+  }
+}
