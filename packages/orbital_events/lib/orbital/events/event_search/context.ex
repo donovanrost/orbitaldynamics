@@ -15,7 +15,7 @@ defmodule Orbital.Events.EventSearch.Context do
       function_evaluations: 0,
       states: %{},
       functions: %{},
-      identities: %{states: [], functions: []}
+      identities: %{states: [], functions: %{}}
     })
   end
 
@@ -27,7 +27,8 @@ defmodule Orbital.Events.EventSearch.Context do
 
     # Auditing historically includes numerically equal coverage bounds, even
     # when integer/float representations occupy different exact cache entries.
-    function_ids = matching_identities(context.identities.functions, {f.id, f.evaluate})
+    function_ids =
+      matching_identities(Map.get(context.identities.functions, f.id, []), {f.id, f.evaluate})
 
     values =
       for {{id, token, state}, result} <- context.functions,
@@ -127,6 +128,29 @@ defmodule Orbital.Events.EventSearch.Context do
 
   defp matching_identities(entries, identity),
     do: for({original, token} <- entries, original == identity, do: token)
+
+  # Function cache keys already contain the string ID. Keep identity tokens
+  # local to that ID, while preserving exact callback comparison for nested
+  # functions that reuse a name. The normal grid lookup examines one entry.
+  defp intern(context, :functions, {id, _} = identity) do
+    entries = Map.get(context.identities.functions, id, [])
+
+    case entries do
+      [{^identity, token} | _] ->
+        {token, context}
+
+      _ ->
+        case find_identity(entries, identity) do
+          nil ->
+            token = length(entries) + 1
+            updated = [{identity, token} | entries]
+            {token, put_in(context, [:identities, :functions, id], updated)}
+
+          token ->
+            {token, context}
+        end
+    end
+  end
 
   defp intern(context, cache, identity) do
     entries = context.identities[cache]
