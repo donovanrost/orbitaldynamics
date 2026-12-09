@@ -63,7 +63,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             ReferenceMission.prepare_anchors!(
               anchor_config,
               directory,
-              if(controls[:time_blocks], do: :bounded, else: false)
+              if(controls[:time_blocks], do: :bounded, else: false),
+              Keyword.get(controls, :discovery_workers, 1)
             )
 
           screen? ->

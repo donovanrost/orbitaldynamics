@@ -158,7 +158,13 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         limb?,
         site_index?,
         directory,
-        Keyword.take(opts, [:anchor_step_s, :coarse_scan_s, :time_blocks, :sparse_grid_budget])
+        Keyword.take(opts, [
+          :anchor_step_s,
+          :coarse_scan_s,
+          :time_blocks,
+          :sparse_grid_budget,
+          :discovery_workers
+        ])
       )
 
     coverage =

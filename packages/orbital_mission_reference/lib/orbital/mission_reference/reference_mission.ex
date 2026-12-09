@@ -73,10 +73,13 @@ defmodule Orbital.MissionReference.ReferenceMission do
   @doc false
   def prepare_anchors!(config), do: prepare(config, :anchors)
 
-  def prepare_anchors!(config, directory, checkpoints? \\ false),
-    do: prepare(config, :anchors, directory, checkpoints?)
+  def prepare_anchors!(config, directory, checkpoints? \\ false, workers \\ 1),
+    do: prepare(config, :anchors, directory, checkpoints?, workers)
 
-  defp prepare(config, admission, directory \\ nil, checkpoints? \\ false) do
+  defp prepare(config, admission, directory \\ nil, checkpoints? \\ false, workers \\ 1) do
+    unless is_integer(workers) and workers in 1..64,
+      do: raise(ArgumentError, "discovery_workers must be in 1..64")
+
     fields!(
       config,
       ~w(mission_id epoch_s duration_s sample_step_s max_step_s solar_year_s max_sample_gap_s asset_separation_s assets requests) ++
@@ -138,75 +141,96 @@ defmodule Orbital.MissionReference.ReferenceMission do
     {:ok, _} = CachedEnvironment.at(Epoch.shift(epoch, duration), dataset)
     scene = SphericalScene.new!(body, frame, :utc, {CachedEnvironment, dataset})
 
-    pairs =
-      Enum.map(config["assets"], fn spec ->
-        fields!(
-          spec,
-          ~w(id altitude_km local_time_ascending_node_h initial_argument_of_latitude_deg dry_mass_kg payloads resource_budgets)
+    solar_year = config["solar_year_s"]
+
+    propagate = fn spec ->
+      fields!(
+        spec,
+        ~w(id altitude_km local_time_ascending_node_h initial_argument_of_latitude_deg dry_mass_kg payloads resource_budgets)
+      )
+
+      altitude = Arguments.number!(spec["altitude_km"], "altitude_km", 150, 2000)
+
+      inclination =
+        OrbitDesign.sun_synchronous_inclination_deg!(body, altitude, solar_year)
+
+      raan =
+        OrbitDesign.raan_deg!(environment.sun_direction, spec["local_time_ascending_node_h"])
+
+      phase =
+        Arguments.number!(
+          spec["initial_argument_of_latitude_deg"],
+          "initial_argument_of_latitude_deg",
+          0,
+          360
         )
 
-        altitude = Arguments.number!(spec["altitude_km"], "altitude_km", 150, 2000)
+      state =
+        OrbitElements.to_state!(
+          %{
+            semi_major_axis_km: body.equatorial_radius_km + altitude,
+            eccentricity: 0.0,
+            inclination_deg: inclination,
+            raan_deg: raan,
+            argument_of_latitude_deg: phase
+          },
+          body,
+          epoch: epoch,
+          frame: frame
+        )
 
-        inclination =
-          OrbitDesign.sun_synchronous_inclination_deg!(body, altitude, config["solar_year_s"])
+      spacecraft =
+        Spacecraft.new!(spec["id"], Arguments.positive!(spec["dry_mass_kg"], "dry_mass_kg"))
 
-        raan =
-          OrbitDesign.raan_deg!(environment.sun_direction, spec["local_time_ascending_node_h"])
+      scenario =
+        Scenario.new!(spec["id"], spacecraft, state,
+          duration_s: duration,
+          output_step_s: step,
+          central_body: body
+        )
 
-        phase =
-          Arguments.number!(
-            spec["initial_argument_of_latitude_deg"],
-            "initial_argument_of_latitude_deg",
-            0,
-            360
-          )
+      {trajectory, table} =
+        if directory,
+          do:
+            Orbital.MissionReference.TrajectoryBlocks.propagate!(
+              directory,
+              scenario,
+              max_step,
+              checkpoints?
+            ),
+          else: {propagate_reference!(scenario, max_step), nil}
 
-        state =
-          OrbitElements.to_state!(
-            %{
-              semi_major_axis_km: body.equatorial_radius_km + altitude,
-              eccentricity: 0.0,
-              inclination_deg: inclination,
-              raan_deg: raan,
-              argument_of_latitude_deg: phase
-            },
-            body,
-            epoch: epoch,
-            frame: frame
-          )
+      unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,
+        do: raise(ArgumentError, "payloads must be a nonempty object")
 
-        spacecraft =
-          Spacecraft.new!(spec["id"], Arguments.positive!(spec["dry_mass_kg"], "dry_mass_kg"))
+      capabilities =
+        Map.new(spec["payloads"], fn {name, payload} -> {model!(name), payload} end)
 
-        scenario =
-          Scenario.new!(spec["id"], spacecraft, state,
-            duration_s: duration,
-            output_step_s: step,
-            central_body: body
-          )
+      asset = Asset.new!(spec["id"], trajectory, capabilities, spec["resource_budgets"])
 
-        {trajectory, table} =
-          if directory,
-            do:
-              Orbital.MissionReference.TrajectoryBlocks.propagate!(
-                directory,
-                scenario,
-                max_step,
-                checkpoints?
-              ),
-            else: {propagate_reference!(scenario, max_step), nil}
+      {asset, %{"asset_id" => asset.id, "inclination_deg" => inclination, "raan_deg" => raan},
+       table}
+    end
 
-        unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,
-          do: raise(ArgumentError, "payloads must be a nonempty object")
-
-        capabilities =
-          Map.new(spec["payloads"], fn {name, payload} -> {model!(name), payload} end)
-
-        asset = Asset.new!(spec["id"], trajectory, capabilities, spec["resource_budgets"])
-
-        {asset, %{"asset_id" => asset.id, "inclination_deg" => inclination, "raan_deg" => raan},
-         table}
-      end)
+    pairs =
+      if workers == 1 do
+        Enum.map(config["assets"], propagate)
+      else
+        config["assets"]
+        |> Task.async_stream(
+          fn spec ->
+            try do
+              {:ok, propagate.(spec)}
+            rescue
+              e -> {:error, e, __STACKTRACE__}
+            end
+          end, max_concurrency: workers, ordered: true, timeout: :infinity)
+        |> Enum.map(fn
+          {:ok, {:ok, row}} -> row
+          {:ok, {:error, e, stack}} -> reraise e, stack
+          {:exit, reason} -> exit(reason)
+        end)
+      end
 
     requests = Enum.map(config["requests"], &request!/1)
 
