@@ -40,7 +40,8 @@ defmodule Orbital.Evidence.ModelReport.Spec do
     field(:case_models, map_of(list_of(:string)), required: true)
   end
 
-  def semantic_checks(r, path) do
+  def semantic_checks(report, path) do
+    r = Orbital.Artifact.Encoding.stringify_keys(report)
     records = Map.new(r["models"], fn {id, row} -> {id, row["claim"]} end)
 
     sources =

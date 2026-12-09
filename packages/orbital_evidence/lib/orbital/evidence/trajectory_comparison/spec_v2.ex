@@ -70,7 +70,7 @@ defmodule Orbital.Evidence.TrajectoryComparison.SpecV2 do
   field(:status, :string, required: true)
 
   def semantic_checks(artifact, path) do
-    cases = artifact["cases"]
+    cases = Orbital.Artifact.Encoding.stringify_keys(artifact["cases"])
 
     if is_list(cases) and cases != [] and Enum.all?(cases, &valid_case?/1) and
          artifact["status"] == Comparison.overall(cases) do
