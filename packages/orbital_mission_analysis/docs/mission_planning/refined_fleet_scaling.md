@@ -568,3 +568,29 @@ Sun, incidence, footprint and irradiance bounds. Discarded intervals cannot
 satisfy the numerical model. Inconclusive intervals retain the original fine
 event search, including its finite-cadence limits. A coarse block cannot be
 shorter than the stored anchor interval.
+
+### Full-day reference run
+
+The 6-spacecraft, 2,000-site, 86,400-second run completed in 580.46 s wall
+time under the 600 s driver deadline. Discovery took 551.74 s and found
+15,548 windows. Scheduling and replay took 18.04 s. The run used 30 s anchor
+spacing, 1 s integration, 30 s coarse enclosures and 2 s confirmation.
+Discovery charged 263,933,223 evaluations across connected search blocks and
+made 179,266 native batches. The admission cap of 100 million applies to
+indexed grid samples, while the event counter includes multiple functions per
+sample and refinement queries. All six final horizon assessments and the
+resource assessment were unknown. The scheduler credited zero service.
+
+```sh
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 6 --duration-s 86400 \
+  --sites 2000 --demand-seconds 40 --time-blocks --anchor-step-s 30 --coarse-scan-s 30 \
+  --illumination-nif packages/orbital_reflector/native/illumination/target/release/liborbital_illumination
+```
+
+The full-day measurement includes competing local development work. It predates
+the tighter centered enclosures and named-metric allocation changes. A separate
+one-hour, 6-spacecraft, 32-site check gave the same 14 opportunities, 179,836
+evaluations and all three digests with and without block splitting. On the
+16-site full-day diagnostic, 22 proposed bookings produced 15 unknown path
+checks, six path violations and one infeasible incoming transition. This
+diagnostic identifies physical checks that prevented delivery on that fixture.
