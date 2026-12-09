@@ -18,3 +18,5 @@ Run `python dev/cara.py /path/to/pinned/checkout` from this package with Python 
 | Sweep | 3 | 0.0191788465746 | 0.0191735565280 |
 | Sweep | 10 | 0.0638982163465 | 0.0639051525580 |
 | Sweep | 30 | 0.190066342251 | 0.190100862079 |
+
+The screening regression ingests the same 53 message texts with the example originator policy. The combined CARA HBR comment agrees with the workbook in all 53 cases. The sum of the two exclusion radii agrees in one case. Run `mix run dev/screening_example.exs` from `orbital_conjunction` to regenerate the distribution's single-update screening report from the first message in lexicographic key order.

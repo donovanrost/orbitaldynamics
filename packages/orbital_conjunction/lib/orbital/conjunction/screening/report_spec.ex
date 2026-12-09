@@ -1,0 +1,202 @@
+defmodule Orbital.Conjunction.Screening.ReportSpec do
+  @moduledoc "Contract for source-scoped triage of received conjunction data messages."
+  use Orbital.Artifact.Spec,
+    contract: "conjunction_screening_report.v1",
+    family: "conjunction_screening_report",
+    version: 1,
+    nested_contracts: []
+
+  alias Orbital.Conjunction.Screening.{Events, Policy}
+  alias Orbital.Artifact.{Dataset, Encoding}
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
+
+  @scope "Received CDMs only. Input-quality checks cover a subset of CARA Appendix P. Passing the evaluated checks does not certify actionability."
+  def assessment_scope, do: @scope
+  schema_contract_field()
+  field(:assessment_scope, :string, required: true, const: @scope)
+  field(:dataset, :map, required: true)
+  field(:policy, :map, required: true)
+  field(:selection, :map, required: true)
+  field(:counts, :map, required: true)
+  field(:report_sha256, :string, required: true)
+
+  field :members, list_of(:object), required: true do
+    field(:name, :string, required: true)
+    field(:status, enum(~w(accepted rejected duplicate conflict)), required: true)
+    field(:duplicate_of, :string)
+    field(:error, :map)
+    field(:message_id, :string)
+    field(:originator, :string)
+  end
+
+  field :events, list_of(:object), required: true do
+    field(:event_id, :string, required: true)
+    field(:originator, :string, required: true)
+    field(:identity_method, enum(~w(explicit fallback)), required: true)
+    field(:flags, list_of(:string), required: true)
+    field(:review_required, :boolean, required: true)
+    field(:tier, enum(~w(high elevated low indeterminate)), required: true)
+
+    field :updates, list_of(:object), required: true do
+      field(:member, :string, required: true)
+      field(:message_id, :string, required: true)
+      field(:originator, :string, required: true)
+      field(:creation_date, :string, required: true)
+      field(:creation_tai_s, :number, required: true)
+      field(:tca_tai_s, :number, required: true)
+      field(:time_to_tca_s, :number, required: true)
+      field(:age_s, :number, required: true)
+      field(:reported, :map, required: true)
+      field(:objects, list_of(:map), required: true)
+      field(:comments, :map, required: true)
+      field(:comment_evidence, list_of(:map), required: true)
+      field(:radius, :map, required: true)
+      field(:recomputed, :map, required: true)
+      field(:comparison, :map, required: true)
+
+      field(:quality, enum(~w(checks_passed review_required insufficient_evidence)),
+        required: true
+      )
+
+      field(:flags, list_of(:string), required: true)
+      field(:selected_pc, :number, required: true, nullable: true)
+      field(:tier, enum(~w(high elevated low indeterminate)), required: true)
+    end
+
+    field(:update_count, :integer, required: true, min: 1)
+    field(:first_member, :string, required: true)
+    field(:latest_member, :string, required: true)
+    field(:max_member, :string, required: true, nullable: true)
+    field(:latest_pc, :number, required: true, nullable: true)
+    field(:max_pc, :number, required: true, nullable: true)
+    field(:tca_span_tai_s, list_of(:number), required: true)
+    field(:tca_passed, :boolean, required: true)
+    field(:change, :map, required: true, nullable: true)
+  end
+
+  def counts(members, events),
+    do: %{
+      "members" => Enum.frequencies_by(members, & &1["status"]),
+      "events" => length(events),
+      "tiers" => Enum.frequencies_by(events, & &1["tier"]),
+      "review_required" => Enum.count(events, & &1["review_required"])
+    }
+
+  def semantic_checks(r, path) do
+    members = r["members"]
+    events = r["events"]
+    names = Enum.map(members, & &1["name"])
+    accepted = for m <- members, m["status"] == "accepted", do: m["name"]
+    referenced = for e <- events, u <- e["updates"], do: u["member"]
+
+    issues =
+      []
+      |> equal(path, r, "counts", counts(members, events))
+      |> equal(path, r, "report_sha256", Encoding.content_digest(Map.delete(r, "report_sha256")))
+      |> equal(
+        path <> ".selection",
+        r["selection"],
+        "policy_sha256",
+        Encoding.content_digest(r["policy"])
+      )
+
+    manifest = r["dataset"]["members"]
+
+    ledger_ok =
+      match?({:ok, _}, Dataset.from_map(r["dataset"])) and is_list(manifest) and
+        names == Enum.map(manifest, & &1["name"]) and Enum.sort(accepted) == Enum.sort(referenced) and
+        valid_ledger?(members, manifest)
+
+    issues =
+      if ledger_ok,
+        do: issues,
+        else: [
+          error(path <> ".members", "inconsistent with the input manifest or event history")
+          | issues
+        ]
+
+    analysis = r["selection"]["analysis_tai_s"]
+
+    updates = Enum.flat_map(events, & &1["updates"])
+    member_keys = Map.new(members, &{&1["name"], {&1["originator"], &1["message_id"]}})
+
+    with {:ok, policy} <- Policy.parse(r["policy"]),
+         true <- is_number(analysis),
+         true <- Enum.all?(updates, &valid_update?(&1, policy.fields, member_keys)) do
+      expected = Events.group(updates, policy.fields["tca_tolerance_s"], analysis)
+      # OTP's JSON decoder represents null as :null; both forms have the same wire meaning.
+      if Enum.map(events, &summary_fields/1) == Enum.map(expected, &summary_fields/1),
+        do: issues,
+        else: [
+          error(path <> ".events", "grouping, ordering or summaries disagree with the histories")
+          | issues
+        ]
+    else
+      _ ->
+        [
+          error(path <> ".selection", "invalid policy, analysis epoch or update assessment")
+          | issues
+        ]
+    end
+  end
+
+  defp valid_update?(u, p, member_keys) do
+    miss = u["reported"]["MISS_DISTANCE"]
+    radius = u["radius"]["m"]
+    radius = if radius == :null, do: nil, else: radius
+    metric = u["selected_pc"]
+
+    with true <- is_number(miss) and length(u["objects"]) == 2,
+         true <-
+           Enum.all?(
+             u["objects"],
+             &match?([a, b] when is_binary(a) and is_binary(b), &1["identity"])
+           ),
+         true <- member_keys[u["member"]] == {u["originator"], u["message_id"]},
+         {pc, tier} <-
+           Policy.selection(
+             p,
+             u["reported"]["COLLISION_PROBABILITY"],
+             u["recomputed"]["probability"],
+             miss,
+             radius
+           ) do
+      tier == u["tier"] and (metric == pc or (metric == :null and is_nil(pc)))
+    else
+      _ -> false
+    end
+  end
+
+  defp summary_fields(event) do
+    event
+    |> Map.put("updates", Enum.map(event["updates"], & &1["member"]))
+    |> Encoding.stringify_keys()
+  end
+
+  defp valid_ledger?(members, manifest) do
+    digests = Map.new(manifest, &{&1["name"], &1["sha256"]})
+    {rejected, decoded} = Enum.split_with(members, &(&1["status"] == "rejected"))
+
+    Enum.all?(rejected, &is_map(&1["error"])) and
+      decoded
+      |> Enum.group_by(&{&1["originator"], &1["message_id"]})
+      |> Enum.all?(fn {{origin, id}, [first | others] = group} ->
+        is_binary(origin) and is_binary(id) and
+          if Enum.any?(others, &(digests[&1["name"]] != digests[first["name"]])) do
+            Enum.all?(group, &(&1["status"] == "conflict"))
+          else
+            first["status"] == "accepted" and
+              Enum.all?(
+                others,
+                &(&1["status"] == "duplicate" and &1["duplicate_of"] == first["name"])
+              )
+          end
+      end)
+  end
+
+  defp equal(issues, path, map, key, value) do
+    if Map.fetch(map, key) == {:ok, value},
+      do: issues,
+      else: [error(path <> "." <> key, "must match the underlying evidence") | issues]
+  end
+end

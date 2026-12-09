@@ -1,0 +1,11 @@
+{
+  "pc_metric": "recomputed",
+  "pc_thresholds": {"high": 0.0001, "elevated": 0.0000001},
+  "miss_le_radius_escalates": true,
+  "tca_tolerance_s": 120,
+  "pc_disagreement_log10_tolerance": 1,
+  "profiles": {"CARA": "cara", "CSpOC": "sds_annex_c", "JSPOC": "sds_annex_c"},
+  "radius_sources": ["cara_relative_hbr", "ccsds_hbr_pair", "operator_hbr_pair", "exclusion_radius_pair"],
+  "residuals_min_pct": 80,
+  "rms_max": {"PAYLOAD": 1.5, "ROCKET BODY": 2, "DEBRIS": 5, "UNKNOWN": 5}
+}
