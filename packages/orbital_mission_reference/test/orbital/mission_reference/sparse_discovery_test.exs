@@ -96,6 +96,47 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     assert result === expected
   end
 
+  test "summary admission charges the same certified intervals as the fine search" do
+    alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
+    alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
+    {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+    opts = [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32]
+
+    TrajectoryBlocks.with_store(fn dir ->
+      {:ok, p} =
+        ReferenceResolution.prepare(
+          mission,
+          study["resolution_level"],
+          opts,
+          true,
+          true,
+          true,
+          dir, anchor_step_s: 30, coarse_scan_s: 30)
+
+      raw = p.options[:window_refinement]
+      policy = %{raw | summarize_empty_intervals: true}
+      n = policy.minimum_sample_count
+
+      costs =
+        for asset <- p.assets, q <- p.requests do
+          {:ok, session, _} = q.model.prepare(q, asset.capabilities[q.model], p.context)
+          spans = RefinedScreen.candidate_intervals(policy, asset, session, q)
+
+          expected =
+            if is_list(spans),
+              do: min(n, Enum.sum(for {a, b} <- spans, do: ceil(b - a) + 4)),
+              else: n
+
+          charged = RefinedScreen.indexed_samples(policy, asset, q, p.context, 2, n)
+          horizon = RefinedScreen.indexed_samples(raw, asset, q, p.context, 2, n)
+          assert expected == charged
+          {charged, horizon}
+        end
+
+      assert Enum.any?(costs, fn {charged, horizon} -> charged < horizon end)
+    end)
+  end
+
   test "subinterval certificates at 30-second anchors preserve fine scan opportunities" do
     {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
 

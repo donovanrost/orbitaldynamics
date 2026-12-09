@@ -289,7 +289,19 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         full
       )
       when n > 1 do
-    case candidate_intervals(refinement, asset, %{scene: scene}, request) do
+    # Charge the very same certified spans the compact event search will scan.
+    # Other models and non-summary runs retain their horizon-only estimate.
+    session =
+      with true <- refinement.summarize_empty_intervals,
+           Orbital.Reflector.Models.Illumination = model <- request.model,
+           {:ok, payload} <- Map.fetch(asset.capabilities, model),
+           {:ok, prepared, _} <- model.prepare(request, payload, scene) do
+        prepared
+      else
+        _ -> %{scene: scene}
+      end
+
+    case candidate_intervals(refinement, asset, session, request) do
       spans when is_list(spans) ->
         first = hd(asset.trajectory.states).epoch.seconds_since_j2000
         last = List.last(asset.trajectory.states).epoch.seconds_since_j2000
