@@ -111,8 +111,8 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
 
     fixture_observations = capability_catalog_fixture_observations()
 
-    assert fixture_observations["artifact_contract_count"] == 129
-    assert fixture_observations["artifact_contract_list_count"] == 129
+    assert fixture_observations["artifact_contract_count"] == 130
+    assert fixture_observations["artifact_contract_list_count"] == 130
 
     assert fixture_observations["optimizer_public_facades"] ==
              "explainable_local_search|certified_local_search|verify_local_search_certificate"
