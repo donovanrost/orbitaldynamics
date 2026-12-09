@@ -81,6 +81,18 @@ def main():
                 result = {"status": "failed", "exit_code": proc.returncode}
             else:
                 result = json.loads(output)
+        timeline = progress.with_suffix(".timeline")
+        if timeline.is_file():
+            phases = []
+            for line in timeline.read_text().splitlines(keepends=True):
+                if line.endswith("\n"):
+                    stamp, phase = line.split()
+                    phases.append((int(stamp), phase))
+            if phases:
+                result["phase_transitions"] = [
+                    {"phase": phase, "since_preparation_s": (stamp - phases[0][0]) / 1000}
+                    for stamp, phase in phases
+                ]
         result.update(
             assets=options.assets, sites=options.sites, duration_s=options.duration_s,
             peak_child_rss_mib=round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss /

@@ -55,6 +55,10 @@ defmodule RefinedFleetMemory do
   defp record_phase(file, phase) do
     File.write!(file <> ".new", phase)
     File.rename!(file <> ".new", file)
+
+    File.write!(file <> ".timeline", "#{System.monotonic_time(:millisecond)} #{phase}\n", [
+      :append
+    ])
   end
 
   def start do

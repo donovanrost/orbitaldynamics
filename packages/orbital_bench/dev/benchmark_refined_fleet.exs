@@ -503,7 +503,7 @@ IO.puts(
       "limb_intervals" => limb?,
       "beam_intervals" => beam?,
       "idle_battery_bounds" => idle?,
-      "propagation_ms" => propagation,
+      "propagation_ms" => if(opts[:sparse] && workers > 1, do: :null, else: propagation),
       # Only the coordinator is traced. Use opportunity_generation_ms for parallel wall time.
       "discovery_probe_ms" => if(workers == 1, do: discovery, else: :null),
       "schedule_except_replay_ms" => scheduling,
