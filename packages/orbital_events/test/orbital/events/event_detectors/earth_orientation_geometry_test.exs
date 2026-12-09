@@ -28,6 +28,8 @@ defmodule Orbital.Events.EventDetectors.EarthOrientationGeometryTest do
     # With zero inertial velocity the polar-motion correction supplies the entire
     # analytic rate, about -1.16e-10/s (0.83 mm/s of northward speed in magnitude).
     assert abs(rate) > 1.0e-10
+    # The rate omits celestial intermediate pole motion; the tolerance covers its
+    # contribution to the finite difference (about 8e-12/s at this epoch).
     assert_in_delta rate, later - before, 1.0e-11
   end
 
