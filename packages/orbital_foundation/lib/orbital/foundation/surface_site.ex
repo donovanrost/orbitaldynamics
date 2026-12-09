@@ -2,9 +2,8 @@ defmodule Orbital.Foundation.SurfaceSite do
   @moduledoc """
   A fixed site on the central-body surface: a ground station or an observation target.
 
-  The model mirrors the simplified spherical-Earth geometry used by access
-  analysis. Latitude and longitude are stored in degrees, altitude is kilometers
-  above the reference central-body radius, and `minimum_elevation_deg` is the
+  Latitude and longitude are geodetic degrees. Altitude is the ellipsoidal
+  height in kilometers above the central body’s reference surface, and `minimum_elevation_deg` is the
   required spacecraft elevation above the site local horizon. `priority` is the
   non-negative planning weight of the site (default `1.0`); stations ignore it.
   """
