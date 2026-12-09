@@ -13,6 +13,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   alias Orbital.MissionReference.J2Sampler
   alias Orbital.{MissionAnalysis.Path.Check, MissionReference.Path.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
+  alias Orbital.MissionReference.ReferenceResolution.CoarseIllumination
   alias Orbital.MissionReference.ReferenceResolution.{IdleBattery, SiteIndex}
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.{PairScreen, SampledScreen}
@@ -36,7 +37,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         %SphericalScene{environment_provider: CachedEnvironment} = scene,
         limb?,
         requests \\ [],
-        tables \\ %{}
+        tables \\ %{},
+        coarse_s \\ nil
       ) do
     body = CentralBody.earth()
     unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
@@ -54,6 +56,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       end)
       |> Enum.max()
 
+    if coarse_s && not (is_integer(coarse_s) and coarse_s in 15..30),
+      do: raise(ArgumentError, "coarse illumination block must be in 15..30 seconds")
+
+    stride = if coarse_s, do: max(1, floor(coarse_s / step)), else: 16
+    sun_rate = if coarse_s, do: CoarseIllumination.sun_rate(samples)
     sites = SiteIndex.new(requests)
 
     known =
@@ -70,18 +77,25 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             do: Orbital.MissionReference.TrajectoryBlocks.states(table),
             else: asset.trajectory.states
           )
-          |> Stream.chunk_every(17, 16, [])
+          |> Stream.chunk_every(stride + 1, stride, [])
           |> Stream.reject(&(length(&1) < 2))
 
-        {rotating, balls} =
-          blocks
-          |> Enum.map(fn [a | _] = states ->
+        triples =
+          Enum.map(blocks, fn [a | _] = states ->
             ball = ball(states, step, radius, acceleration)
-            {rotating_ball(ball, scene, a, rotation_rate), ball}
-          end)
-          |> Enum.unzip()
+            fixed = rotating_ball(ball, scene, a, rotation_rate)
 
-        {asset.id, {rotating, if(limb?, do: balls), SiteIndex.intervals(sites, rotating, radius)}}
+            coarse =
+              if coarse_s,
+                do: CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+
+            {fixed, ball, coarse}
+          end)
+
+        rotating = Enum.map(triples, &elem(&1, 0))
+        balls = if limb?, do: Enum.map(triples, &elem(&1, 1))
+        coarse = if coarse_s, do: triples |> Enum.map(&elem(&1, 2)) |> List.to_tuple()
+        {asset.id, {rotating, balls, SiteIndex.intervals(sites, rotating, radius), coarse}}
       end)
 
     lookup = lookup(sampler, scene, bounds, radius, known)
@@ -90,7 +104,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       if limb? do
         fn current_sampler, current_scene, id ->
           if current_sampler === sampler and current_scene === scene do
-            {_, balls, _} = Map.get(bounds, id, {[], [], %{}})
+            {_, balls, _, _} = Map.get(bounds, id, {[], [], %{}, nil})
             balls
           else
             []
@@ -110,7 +124,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defp lookup(sampler, scene, bounds, radius, known) do
     fn current_sampler, current_scene, asset, query ->
       if current_sampler === sampler and current_scene === scene do
-        {rotating, _, sites} = Map.get(bounds, asset && asset.id, {[], nil, %{}})
+        {rotating, _, sites, coarse} = Map.get(bounds, asset && asset.id, {[], nil, %{}, nil})
 
         case query do
           :known_sites ->
@@ -124,12 +138,21 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
                  Enum.all?(rotating, fn {_, _, center, _} -> center != :unknown end),
                do: sites
 
-          {:candidate_intervals, request} ->
+          {:candidate_intervals, request, session} ->
             with [{first, _, _, _} | _] <- rotating,
                  true <-
                    request.starts_at_s >= first and
                      request.ends_at_s <= elem(List.last(rotating), 1) do
-              Map.get(sites, {request.subject.latitude_deg, request.subject.longitude_deg})
+              spans =
+                Map.get(sites, {request.subject.latitude_deg, request.subject.longitude_deg})
+
+              if coarse && is_list(spans) &&
+                   request.model == Orbital.Reflector.Models.Illumination &&
+                   is_map_key(session, :min_irradiance) do
+                CoarseIllumination.intervals(coarse, spans, session)
+              else
+                spans
+              end
             else
               _ -> nil
             end
@@ -171,13 +194,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     do: exclusion(refinement.reference_screen, refinement.state_at, asset, session, request)
 
   @impl true
-  def candidate_intervals(refinement, asset, %{scene: scene}, %{subject: target} = request)
+  def candidate_intervals(
+        refinement,
+        asset,
+        %{scene: scene} = session,
+        %{subject: target} = request
+      )
       when target.altitude_km == 0 do
     lookup = refinement.reference_screen
 
     if is_function(lookup, 4) and Function.info(lookup, :module) == {:module, __MODULE__} and
          PairScreen.module_for(request) == SampledScreen do
-      lookup.(refinement.state_at, scene, asset, {:candidate_intervals, request})
+      lookup.(refinement.state_at, scene, asset, {:candidate_intervals, request, session})
     end
   end
 

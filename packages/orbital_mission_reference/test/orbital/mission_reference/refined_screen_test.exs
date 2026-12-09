@@ -327,6 +327,14 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
           ~w(opportunities activities selection_decisions remaining_resource_budgets attitude_planning),
         do: assert(first[k] == second[k])
 
+    for seconds <- [15, 30] do
+      coarse =
+        Reference.run!(m, s, include_samples: false, refined_screen: true, coarse_scan_s: seconds)
+
+      for key <- ~w(opportunities activities attitude_planning),
+          do: assert(first[key] == coarse[key])
+    end
+
     assert first["opportunities"] != []
 
     assert Enum.any?(second["analyses"], fn row ->
