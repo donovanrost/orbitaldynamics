@@ -621,5 +621,16 @@ A separate profiled 32-spacecraft run using the certified scan recorded 718
 discovery-worker stack samples. Event cache and accounting accounted for
 27.9%, illumination geometry and model operations for 26.3%, event search for
 24.7%, and evidence validation for 12.8%. The profile includes Elixir model
-projections and scalar refinement. It is a sampled worker breakdown, not a
-timing of Rust arithmetic.
+projections and scalar refinement. The percentages describe sampled worker stacks across the discovery phase.
+
+On the later full-day repeat, tighter enclosures, upstream pair pruning and
+event-cache changes brought wall time to **287.57 s**, including 265.75 s
+discovery and 15.91 s scheduling. Peak child RSS was 1,316 MiB. The run
+excluded 4,761 asset–site pairs in the index and charged 210,490,887 event
+evaluations. Both full-day runs found the same 15,548 opportunities and
+matched the window/schedule and decision digests. The later run used the
+original physical-proof mesh and produced a different physical evidence
+digest. All six horizon assessments and resource status remained unknown.
+Of 2,588 proposed service slots, 1,788 had unknown path checks, 768 violated
+a path constraint, 28 failed an incoming or outgoing transition and four
+exceeded tracking acceleration limits. No delivered service was credited.
