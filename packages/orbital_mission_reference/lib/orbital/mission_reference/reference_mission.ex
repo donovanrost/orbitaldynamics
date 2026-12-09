@@ -224,7 +224,11 @@ defmodule Orbital.MissionReference.ReferenceMission do
             rescue
               e -> {:error, e, __STACKTRACE__}
             end
-          end, max_concurrency: workers, ordered: true, timeout: :infinity)
+          end,
+          max_concurrency: workers,
+          ordered: true,
+          timeout: :infinity
+        )
         |> Enum.map(fn
           {:ok, {:ok, row}} -> row
           {:ok, {:error, e, stack}} -> reraise e, stack
