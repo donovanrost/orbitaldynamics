@@ -111,3 +111,9 @@ Each message in an NDM collection has its own zero-based record index. Split
 concatenated KVN messages into named members. A free-text CCSDS object identifier
 that does not match a COSPAR designator is retained in a report warning. Access
 the source epoch with `Catalog.Entry.epoch(entry)`.
+
+On the [50,000-object benchmark workload](../orbital_orbit_data/dev/catalog_bench.exs)
+on an Apple M1, a dedicated build process with a pre-sized heap took 7.3 µs per
+entry versus 20.8 µs with its default heap. When passing a snapshot between
+processes, budget for copying the term. Its measured flat size was 1.47 kB per
+entry, including repeated values and literals.
