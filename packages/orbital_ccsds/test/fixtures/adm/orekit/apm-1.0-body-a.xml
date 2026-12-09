@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<apm id="CCSDS_APM_VERS" version="1.0">
+  <header>
+    <CREATION_DATE>2000-01-01T12:00:00.000</CREATION_DATE>
+    <ORIGINATOR>EXCHANGE</ORIGINATOR>
+  </header>
+
+  <body>
+    <segment>
+      <metadata>
+        <OBJECT_NAME>EXCHANGE</OBJECT_NAME>
+        <OBJECT_ID>1999-001A</OBJECT_ID>
+        <CENTER_NAME>EARTH</CENTER_NAME>
+        <TIME_SYSTEM>UTC</TIME_SYSTEM>
+      </metadata>
+      <data>
+        <quaternionState>
+          <EPOCH>2000-01-01T12:00:00.000</EPOCH>
+          <Q_FRAME_A>SC_BODY_1</Q_FRAME_A>
+          <Q_FRAME_B>EME2000</Q_FRAME_B>
+          <Q_DIR>A2B</Q_DIR>
+          <quaternion>
+            <Q1>0.0</Q1>
+            <Q2>0.0</Q2>
+            <Q3>0.6</Q3>
+            <QC>0.8</QC>
+          </quaternion>
+          <quaternionRate>
+            <Q1_DOT>0.0</Q1_DOT>
+            <Q2_DOT>0.0</Q2_DOT>
+            <Q3_DOT>0.008</Q3_DOT>
+            <QC_DOT>-0.006</QC_DOT>
+          </quaternionRate>
+        </quaternionState>
+      </data>
+    </segment>
+  </body>
+</apm>

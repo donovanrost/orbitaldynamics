@@ -31,6 +31,9 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     tag = List.to_string(name)
     unless List.to_string(ns) in @xmlns, do: ParseError.fail(:unexpected_namespace, line, tag)
 
+    if List.first(s.stack) == "ndm" and tag != "COMMENT" and not is_map_key(s.families, tag),
+      do: ParseError.fail(:unsupported_message, line, tag)
+
     attrs =
       Map.new(attrs, fn {uri, _, k, v} ->
         key = List.to_string(k)
@@ -85,6 +88,8 @@ defmodule Orbital.Ccsds.Ndm.Xml do
 
   defp start(%{collection: true} = s, nil, "ndm", _, _), do: s
 
+  defp start(%{messages: []} = s, "ndm", "COMMENT", _, _), do: s
+
   defp start(s, parent, tag, attrs, line) when parent in [nil, "ndm"] do
     unless Map.has_key?(s.families, tag) and parent == "ndm" == s.collection,
       do: ParseError.fail(:unsupported_message, line, tag)
@@ -105,7 +110,7 @@ defmodule Orbital.Ccsds.Ndm.Xml do
   end
 
   defp start(s, "body", "segment", _, line) do
-    if "segment" in s.seen and s.builder.type not in [:oem, :tdm, :cdm],
+    if "segment" in s.seen and s.builder.type not in [:oem, :tdm, :cdm, :aem],
       do: ParseError.fail(:unexpected_block, line, "segment")
 
     %{
@@ -128,6 +133,7 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     %{s | builder: b, seen: MapSet.put(s.seen, tag)}
   end
 
+  defp start(%{family: nil}, _, tag, _, line), do: ParseError.fail(:unexpected_block, line, tag)
   defp start(s, parent, tag, attrs, line), do: s.family.start(s, parent, tag, attrs, line)
 
   defp stop(s, _, tag, _, line) when is_map_key(s.families, tag) do
@@ -143,6 +149,7 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     s
   end
 
+  defp stop(s, "ndm", "COMMENT", _, _), do: s
   defp stop(s, _, "ndm", _, _), do: s
   defp stop(s, parent, tag, val, line), do: s.family.stop(s, parent, tag, val, line)
 end

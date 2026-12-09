@@ -1,9 +1,9 @@
 defmodule Orbital.Ccsds.Syntax.Kvn do
   @moduledoc false
   def reduce(bytes, acc, fun, max_length \\ :unlimited), do: lines(bytes, acc, fun, 1, max_length)
-  # CDM permits CR, LF and either two-character pair. Validate before trimming
+  # ADM and CDM permit CR, LF and either two-character pair. Validate before trimming
   # so controls in padding and overlength blank lines retain their locations.
-  def reduce_cdm(bytes, acc, fun) do
+  def reduce_ascii(bytes, acc, fun) do
     bytes =
       if :binary.match(bytes, "\r") == :nomatch,
         do: bytes,
@@ -18,7 +18,7 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
         Orbital.Ccsds.ParseError.fail(:invalid_character, line, key)
 
       nil ->
-        lines(bytes, acc, fun, 1, :cdm)
+        lines(bytes, acc, fun, 1, :ascii)
     end
   end
 
@@ -36,8 +36,8 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
 
     acc =
       case max_length do
-        :cdm ->
-          cdm_line(text, acc, fun, n)
+        :ascii ->
+          ascii_line(text, acc, fun, n)
 
         _ ->
           text = String.trim(text)
@@ -47,7 +47,7 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
     lines(rest, acc, fun, n + 1, max_length)
   end
 
-  defp cdm_line(raw, acc, fun, line) do
+  defp ascii_line(raw, acc, fun, line) do
     if byte_size(raw) > 254, do: Orbital.Ccsds.ParseError.fail(:invalid_line, line, "KVN")
 
     case trim_left(raw) do

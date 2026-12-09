@@ -1,0 +1,21 @@
+CCSDS_APM_VERS       = 2.0
+CREATION_DATE        = 2000-01-01T12:00:00.000
+ORIGINATOR           = EXCHANGE
+
+OBJECT_NAME          = EXCHANGE
+OBJECT_ID            = 1999-001A
+CENTER_NAME          = EARTH
+TIME_SYSTEM          = UTC
+EPOCH                = 2000-01-01T12:00:00.000
+QUAT_START
+REF_FRAME_A          = SC_BODY_1
+REF_FRAME_B          = EME2000
+Q1                   = 0.0
+Q2                   = 0.0
+Q3                   = 0.6
+QC                   = 0.8
+Q1_DOT               = 0.0
+Q2_DOT               = 0.0
+Q3_DOT               = 0.008
+QC_DOT               = -0.006
+QUAT_STOP

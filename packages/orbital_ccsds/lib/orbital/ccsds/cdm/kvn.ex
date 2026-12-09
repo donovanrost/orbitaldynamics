@@ -4,7 +4,7 @@ defmodule Orbital.Ccsds.Cdm.Kvn do
   alias Orbital.Ccsds.Cdm.Builder
 
   def decode(bytes) do
-    {s, line} = Kvn.reduce_cdm(bytes, nil, &token/3)
+    {s, line} = Kvn.reduce_ascii(bytes, nil, &token/3)
     if is_nil(s), do: ParseError.fail(:missing_keyword, 1, "CCSDS_CDM_VERS")
     Builder.finish(s, line)
   end

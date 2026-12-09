@@ -1,9 +1,27 @@
 defmodule Orbital.Ccsds do
-  @moduledoc "Reads orbit, tracking and conjunction data messages in KVN or XML, including XML NDM collections."
-  alias Orbital.Ccsds.{Cdm, Odm, Tdm, ParseError, Ndm}
-  @models %{opm: Orbital.Ccsds.Opm, omm: Orbital.Ccsds.Omm, oem: Orbital.Ccsds.Oem, tdm: Tdm}
-  @families Map.merge(Odm.Xml.families(), %{"tdm" => {:tdm, Tdm.Xml}, "cdm" => {:cdm, Cdm.Xml}})
-  @kvn_decoders [{"CCSDS_TDM_VERS", Tdm}, {"CCSDS_CDM_VERS", Cdm}]
+  @moduledoc "Reads orbit, tracking, conjunction and attitude data messages in KVN or XML, including XML NDM collections."
+  alias Orbital.Ccsds.{Adm, Aem, Apm, Cdm, Odm, Tdm, ParseError, Ndm}
+
+  @models %{
+    aem: Aem,
+    apm: Apm,
+    opm: Orbital.Ccsds.Opm,
+    omm: Orbital.Ccsds.Omm,
+    oem: Orbital.Ccsds.Oem,
+    tdm: Tdm
+  }
+  @families Map.merge(Odm.Xml.families(), %{
+              "aem" => {:aem, Adm.Xml},
+              "apm" => {:apm, Adm.Xml},
+              "tdm" => {:tdm, Tdm.Xml},
+              "cdm" => {:cdm, Cdm.Xml}
+            })
+  @kvn_decoders [
+    {"CCSDS_AEM_VERS", Aem},
+    {"CCSDS_APM_VERS", Apm},
+    {"CCSDS_TDM_VERS", Tdm},
+    {"CCSDS_CDM_VERS", Cdm}
+  ]
   def decode(bytes, opts \\ []) do
     bytes = String.trim_leading(bytes, "\uFEFF")
     input = String.trim_leading(bytes)

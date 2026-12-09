@@ -1,6 +1,6 @@
 # orbital_ccsds
 
-`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, and Conjunction Data Messages (CDM). It depends on `orbital_foundation` and uses OTP xmerl for XML.
+`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and uses OTP xmerl for XML.
 
 ```elixir
 {:ok, message} = Orbital.Ccsds.decode(File.read!("trajectory.oem"))
@@ -14,9 +14,25 @@ Segment metadata and data-block maps use CCSDS keywords. Numeric values use the 
 
 Epoch strings retain their original precision and scale. `Epoch.to_epoch/2` explicitly converts supported calendar labels to Foundation coordinates. `Epoch.elapsed/3` accepts an origin in the same scale and accounts for known UTC leap seconds. `Epoch.format/2` formats a Foundation epoch with six fractional digits by default. UTC elapsed-time calculations return `:utc_beyond_table` past the leap-second table expiry. Integer identifiers are represented as numbers and written in decimal without leading zeros. Mission-relative clocks retain their text. Frame and centre names remain available verbatim. `Frame.resolve/3` maps Earth-centred EME2000, GCRF, TEME and generic ITRF to `Orbital.Foundation.Frame` structs. MOD and TOD require the IAU 2006/2000A convention option.
 
-The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order and enforce the 254-byte KVN line-length limit. Writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Blank mandatory catalogue headers and leading-decimal numbers produce validation errors. Combined XML writing, propagation and covariance frame transformations are outside this package.
+The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order and enforce the 254-byte KVN line-length limit. Orbit and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Blank mandatory catalogue headers and leading-decimal numbers produce validation errors. Combined XML writing, propagation and covariance frame transformations are outside this package.
 
 The syntax and NDM modules contain the number and epoch handling, structured errors and common header, segment and covariance representations. The ODM grammar and its KVN and XML readers and writers live under `odm/`. Annex examples and pinned Orekit exchanges are in the test fixtures. [Orbit Data Messages](https://ccsds.org/Pubs/502x0b3e1.pdf)
+
+## Attitude data
+
+```elixir
+alias Orbital.Ccsds.Aem
+{:ok, message} = Aem.decode(File.read!("attitude.aem"))
+{:ok, segment} = Aem.attitude(hd(message.segments))
+[{epoch_text, q_b_to_a, rate} | _] = segment.samples
+{:ok, xml} = Aem.encode(message, format: :xml)
+```
+
+`Aem` and `Apm` read and write KVN and XML. Encoding uses the header version and defaults to KVN. New attitude messages default to 2.0. AEM samples store the epoch text followed by numeric columns in KVN wire order. Segment boundaries delimit interpolation. The attitude view includes the time system, start/stop and useable times, the original interpolation recommendation and both frame labels. APM keeps a single epoch and an ordered list of logical blocks. Its field pairs retain repeated Euler axes. `Apm.attitude/1` returns each block independently, including inertia, maneuvers and standalone angular velocity.
+
+A Foundation quaternion uses Hamilton order `{w,x,y,z}`. Applying `Quaternion.rotate(q_b_to_a, v_b)` expresses the same vector in frame A. For A2B this requires scalar-first reordering of scalar-last input. For B2A the view also conjugates. Euler sequences are intrinsic and applied left to right. The wire model preserves the input quaternion. The view normalizes within an absolute norm tolerance of 0.001 and reports an error outside it. Frame classification follows the SANA celestial-body, orbit-relative and spacecraft-body registries. Unrecognized labels remain available for external resolution. [Attitude Data Messages, Annex F](https://ccsds.org/Pubs/504x0b2.pdf)
+
+Angular velocity describes B relative to A in degrees per second. A rate tuple contains `:reported` or `:derived`, its component frame, and a three-vector. An omitted AEM angular-velocity frame is `:unspecified`. Derivatives and spin models yield instantaneous rates expressed in A. A sample with orientation alone has rate `:unavailable`. Legacy Euler-rate fields yield `:ambiguous` because the v1 rate wording admits different interpretations. KVN enforces section order, printable ASCII, line lengths and the unit for each supplied dimensional field. Schema and third-party reader differences are recorded alongside the fixtures. [Attitude examples and exchange checks](test/fixtures/adm/README.md)
 
 ## Tracking data
 
