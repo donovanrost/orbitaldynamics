@@ -145,8 +145,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         end
       end
 
-    subset = fn ids ->
-      shard_sampler = subset_sampler.(ids)
+    subset = fn selection ->
+      ids =
+        case selection do
+          {:portable, ids} -> ids
+          ids -> ids
+        end
+
+      shard_sampler = subset_sampler.(selection)
       shard_bounds = Map.take(bounds, ids)
       fn -> {shard_sampler, lookup(shard_sampler, scene, shard_bounds, radius, known)} end
     end
@@ -323,6 +329,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defdelegate reserve_certificate(model, asset, segments, grids, policy, state_at, cache),
     to: IdleBattery,
     as: :certify
+
+  @impl true
+  def portable_discovery?(refinement), do: local_discovery?(refinement)
 
   @impl true
   def local_discovery?(%{discovery_shard: shard}),

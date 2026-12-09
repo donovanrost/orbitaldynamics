@@ -58,6 +58,7 @@ defmodule Orbital.MissionAnalysis.Screening do
             ) :: map() | nil
 
   @doc "True when the refinement can build per-shard samplers for local discovery workers."
+  @callback portable_discovery?(refinement :: struct()) :: boolean()
   @callback local_discovery?(refinement :: struct()) :: boolean()
 
   @doc "Build a selector returning candidate requests in original order per spacecraft."
@@ -84,6 +85,7 @@ defmodule Orbital.MissionAnalysis.Screening do
                       within_budget?: 5,
                       interval_proofs: 4,
                       reserve_certificate: 7,
+                      portable_discovery?: 1,
                       local_discovery?: 1
 
   @doc "See `c:exclusion/4`."
@@ -97,6 +99,10 @@ defmodule Orbital.MissionAnalysis.Screening do
   @doc "See `c:within_budget?/5`."
   def within_budget?(assets, requests, context, refinement, limit),
     do: call(refinement, :within_budget?, [assets, requests, context, refinement, limit], false)
+
+  @doc "Whether the reference adapter can build a self-contained remote worker input."
+  def portable_discovery?(refinement),
+    do: call(refinement, :portable_discovery?, [refinement], false)
 
   @doc "See `c:local_discovery?/1`."
   def local_discovery?(refinement),

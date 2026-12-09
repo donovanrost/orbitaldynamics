@@ -85,8 +85,12 @@ defmodule Orbital.MissionAnalysis do
       unless is_list(nodes) and nodes != [] and Enum.all?(nodes, &is_atom/1),
         do: raise(ArgumentError, "discovery_nodes must contain BEAM node names")
 
+      portable? =
+        opts[:discovery_sink] == :summary and not is_nil(refinement) and
+          Screening.portable_discovery?(refinement)
+
       if refinement && (workers > 1 or nodes != [node()]) do
-        unless nodes == [node()] and Screening.local_discovery?(refinement),
+        unless (nodes == [node()] or portable?) and Screening.local_discovery?(refinement),
           do:
             raise(
               ArgumentError,
@@ -107,7 +111,8 @@ defmodule Orbital.MissionAnalysis do
       select =
         if sink != nil do
           unless (sink == :summary or is_function(sink, 1)) and not include_samples? and
-                   not is_nil(refinement) and not is_nil(opportunity_search) and nodes == [node()] and
+                   not is_nil(refinement) and not is_nil(opportunity_search) and
+                   (nodes == [node()] or portable?) and
                    Screening.local_discovery?(refinement),
                  do:
                    raise(ArgumentError, "discovery_sink requires compact local indexed discovery")
@@ -228,7 +233,8 @@ defmodule Orbital.MissionAnalysis do
                    workers,
                    if(batch_size, do: {:summary, batch_size}, else: sink),
                    analyze,
-                   filter
+                   filter,
+                   nodes
                  )
                else
                  with {:ok, reports, sessions} <-

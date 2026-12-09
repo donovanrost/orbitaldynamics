@@ -2,7 +2,18 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
   @moduledoc false
   alias Orbital.MissionAnalysis.ReportData
 
-  def run(assets, requests, select, policy, scene, workers, sink, analyze, filter) do
+  def run(
+        assets,
+        requests,
+        select,
+        policy,
+        scene,
+        workers,
+        sink,
+        analyze,
+        filter,
+        nodes \\ [node()]
+      ) do
     template = %{
       policy
       | state_at: nil,
@@ -17,10 +28,17 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         other -> {other, nil}
       end
 
+    remote? = Enum.any?(nodes, &(&1 != node()))
+
     jobs =
       Stream.flat_map(assets, fn asset ->
+        ids = [asset.id]
+        # Materialize one spacecraft's anchor file once, shared by its request
+        # batches on the coordinator. Remote workers never open the original path.
+        selection = if remote?, do: {:portable, ids}, else: ids
+
         shard =
-          policy.discovery_shard.(policy.state_at, policy.reference_screen, scene, [asset.id])
+          policy.discovery_shard.(policy.state_at, policy.reference_screen, scene, selection)
 
         select.(asset)
         |> request_batches(asset, batch_size)
@@ -45,9 +63,14 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     # ordered worker window. An acknowledged prefix can be replayed by asset ID.
     results =
       jobs
+      |> Stream.zip(Stream.cycle(nodes))
       |> Stream.chunk_every(workers)
       |> Stream.flat_map(fn window ->
-        Task.async_stream(window, work,
+        Task.async_stream(
+          window,
+          fn {job, worker} ->
+            Orbital.MissionAnalysis.DiscoveryBatch.on_node(worker, fn -> work.(job) end)
+          end,
           max_concurrency: workers,
           ordered: true,
           timeout: :infinity

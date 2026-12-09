@@ -69,7 +69,22 @@ defmodule Orbital.MissionReference.J2Sampler do
       end)
 
     {sampler(tables, body, anchor_step_s),
-     fn ids -> sampler(Map.take(tables, ids), body, anchor_step_s) end}
+     fn
+       {:portable, ids} ->
+         local =
+           Map.new(Map.take(tables, ids), fn
+             {id, {%Orbital.MissionReference.TrajectoryBlocks{} = table, a, b}} ->
+               {id, {Orbital.MissionReference.TrajectoryBlocks.portable(table), a, b}}
+
+             entry ->
+               entry
+           end)
+
+         sampler(local, body, anchor_step_s)
+
+       ids ->
+         sampler(Map.take(tables, ids), body, anchor_step_s)
+     end}
   end
 
   defp sampler(tables, body, anchor_step_s) do

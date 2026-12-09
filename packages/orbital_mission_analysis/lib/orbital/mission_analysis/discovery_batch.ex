@@ -57,9 +57,9 @@ defmodule Orbital.MissionAnalysis.DiscoveryBatch do
     end
   end
 
-  defp on_node(worker, work) when worker == node(), do: work.()
+  def on_node(worker, work) when worker == node(), do: work.()
 
-  defp on_node(worker, work) do
+  def on_node(worker, work) do
     :erpc.call(worker, work)
   catch
     :error, {:erpc, reason} -> {:error, {:discovery_node_failure, worker, reason}}

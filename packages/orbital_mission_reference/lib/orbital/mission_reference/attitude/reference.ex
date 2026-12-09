@@ -34,6 +34,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :service_unavailable_asset_ids,
                  :include_samples,
                  :discovery_workers,
+                 :discovery_nodes,
                  :discovery_sink,
                  :sparse_grid_budget,
                  :shared_demand,
@@ -309,6 +310,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
       |> Keyword.put(:sparse_grid_budget, opts[:sparse_grid_budget])
       |> Keyword.put(:discovery_sink, opts[:discovery_sink])
       |> Keyword.put(:include_samples, include_samples)
+      |> Keyword.put(:discovery_nodes, Keyword.get(opts, :discovery_nodes, [node()]))
       |> Keyword.put(:discovery_workers, Keyword.get(opts, :discovery_workers, 1))
       |> Keyword.put(:attitude, policy)
       |> opportunity_options(study)

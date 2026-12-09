@@ -139,7 +139,7 @@ probes = [
     else: {ReferenceMission, :propagate_reference!, 2}
   ),
   if(opts[:sparse],
-    do: {Orbital.MissionAnalysis.SparseDiscovery, :run, 9},
+    do: {Orbital.MissionAnalysis.SparseDiscovery, :run, 10},
     else: {Orbital.MissionAnalysis, :analyze_pairs, 10}
   ),
   {Orbital.MissionAnalysis, :schedule_selected, 9},

@@ -69,9 +69,18 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     {%Trajectory{states: endpoints, scenario_id: scenario.id, assumptions: assumptions}, table}
   end
 
+  def portable(table), do: %{table | path: {:packed, make_ref(), File.read!(table.path)}}
+
   def fetch(table, index) do
     block = div(index, @block_size)
-    key = {table.path, block}
+
+    id =
+      case table.path do
+        {:packed, ref, _} -> ref
+        path -> path
+      end
+
+    key = {id, block}
     slots = if table.replay, do: @checkpoint_slots, else: @cache_slots
     cache_key = {__MODULE__, :block, rem(block, slots)}
 
@@ -83,11 +92,19 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
         _ ->
           {offset, length} = elem(table.blocks, block)
 
-          states =
-            File.open!(table.path, [:read, :raw, :binary], fn file ->
-              {:ok, bytes} = :file.pread(file, offset, length)
-              restore(:erlang.binary_to_term(bytes, [:safe]), table.replay)
-            end)
+          bytes =
+            case table.path do
+              {:packed, _, data} ->
+                binary_part(data, offset, length)
+
+              path ->
+                File.open!(path, [:read, :raw, :binary], fn file ->
+                  {:ok, bytes} = :file.pread(file, offset, length)
+                  bytes
+                end)
+            end
+
+          states = restore(:erlang.binary_to_term(bytes, [:safe]), table.replay)
 
           Process.put(cache_key, {key, states})
           states
