@@ -68,18 +68,18 @@ The budget requires and preserves:
 - Source-bound, revisioned spacecraft and ground terminal IDs with exact owner,
   downlink mode, and carrier-frequency agreement, transmit power/gain, receive
   gain, and system noise temperature.
-- Carrier frequency, occupied bandwidth, explicit aggregate loss, coding
-  efficiency, modulation efficiency, minimum elevation, required `Eb/N0`, and
-  required margin with explicit units.
+- Carrier frequency, allocated bandwidth, explicit losses and a sourced transmission
+  declaration with a receiver error target, net information bits per symbol, SRRC
+  roll-off and selectable symbol rates. Policy specifies minimum elevation and RF margin.
 - Caller source/revision, access-window source/revision, constants, equations,
   assumptions, deterministic content ID, and exact model limits.
 
 Free-space path loss plus the supplied aggregate loss produces received power.
-The declared receiver noise temperature produces `C/N0`; the fixed waveform
-rate produces `Eb/N0` and the pass/fail margin. The mode is supported only when
-both minimum elevation and required RF margin pass. A failed mode yields zero
-supported rate and volume; the implementation does not lower the rate, change
-coding/modulation, or select another mode.
+The declared receiver noise temperature produces `C/N0`. The budget selects
+the fastest declared symbol rate within the allocated bandwidth that meets the
+receiver threshold after implementation loss, modulation loss and policy margin.
+An RF or elevation failure yields zero supported rate and volume. Supported
+volume extrapolates this sample over the contact. [Rate calculation and example](../../../../packages/orbital_link/README.md#select-a-symbol-rate).
 
 When valid evidence is attached to a contact, its supported volume takes
 precedence over explicit/fixed-rate estimates in `link_capacity_report.v2` and

@@ -1,0 +1,56 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "radio.modem_binding",
+  "binding_revision": "1",
+  "component": {
+    "id": "radio.modem",
+    "record_revision": "1",
+    "sha256": "33a1313bbbc04c0c8c9e98fd9858bf97817869b6f7c52c3397d7258b0ad9561f"
+  },
+  "model": {
+    "id": "link.transmission",
+    "variant": "qpsk_two_clocks_v1"
+  },
+  "parameters": {
+    "low_clock_hz": {
+      "fact": "low_clock_hz",
+      "statistic": "value",
+      "unit": "Hz"
+    },
+    "high_clock_hz": {
+      "fact": "high_clock_hz",
+      "statistic": "value",
+      "unit": "Hz"
+    },
+    "net_bits_per_symbol": {
+      "fact": "net_bits_per_symbol",
+      "statistic": "value",
+      "unit": "1"
+    },
+    "roll_off": {
+      "fact": "roll_off",
+      "statistic": "value",
+      "unit": "1"
+    },
+    "required_es_n0_db": {
+      "fact": "required_es_n0_db",
+      "statistic": "value",
+      "unit": "dB"
+    },
+    "packet_error_probability": {
+      "fact": "packet_error_probability",
+      "statistic": "value",
+      "unit": "1"
+    },
+    "implementation_loss_db": {
+      "fact": "implementation_loss_db",
+      "statistic": "value",
+      "unit": "dB"
+    },
+    "modulation_loss_db": {
+      "fact": "modulation_loss_db",
+      "statistic": "value",
+      "unit": "dB"
+    }
+  }
+}

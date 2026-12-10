@@ -2,6 +2,48 @@
 
 Compute reciprocal antenna gain, polarization coupling and point-geometry budgets for a fixed one-way downlink mode. Gain is absolute in dBi. A pointing or polarization loss is a positive quantity in dB.
 
+## Select a symbol rate
+
+Declare one modulation and coding scheme and the symbol clocks the radio supports.
+For this QPSK rate-half example the receiver threshold and net information bits
+per channel symbol come from ETSI EN 302 307-1 V1.4.1, clause 6, Table 13
+(normal frame, no pilots). The clocks and loss allowances are example inputs.
+
+```elixir
+mode = %{
+  "id" => "dvbs2_qpsk_half", "source" => "ETSI EN 302 307-1 V1.4.1 §6 Table 13, normal frame, no pilots",
+  "symbol_rates_sps" => [250_000, 1_000_000], "roll_off" => 0.25,
+  "net_bits_per_symbol" => 0.988858, "implementation_loss_db" => 1.0,
+  "modulation_loss_db" => 0.0, "threshold" => %{"basis" => "es_n0", "value_db" => 1.0,
+    "target" => %{"metric" => "per", "probability" => 1.0e-7}}
+}
+frontier = Orbital.Link.Transmission.prepare(mode, 1_250_000, 2.0)
+{1, margin_db} = Orbital.Link.Transmission.evaluate(frontier, 64.0)
+```
+
+The result identifies the fastest eligible clock and remaining margin in dB.
+Here the 1 Msymbol/s clock delivers 988,858 information bit/s. Nominal SRRC
+bandwidth is symbol rate times one plus roll-off. An empty allocation raises an
+error. Below the first closure threshold the evaluator returns
+`{:below_threshold, negative_margin_db}`. For an Eb/N0 source, use
+`"basis" => "eb_n0"` and supply `reference_bits_per_symbol` inside the threshold.
+This counts the bits used to define the published Eb. Net bits per symbol
+already includes framing, headers, pilots and channel coding.
+
+For a point budget set `rf_link.transmission` to the declaration and
+`rf_link.allocated_bandwidth` to a quantity in Hz. The policy specifies minimum
+elevation and required margin. Each declared receiver or modulation loss is
+charged once after received Es/N0. The derived fields give the evaluated clock
+(the slowest eligible clock on RF failure), its required C/N0 including policy,
+delivered-bit Eb/N0, supported information rate and volume. Volume extrapolates
+the sampled rate across the declared duration. A failed RF or elevation check
+yields zero supported rate and volume. Historical efficiency-based inputs remain
+available for replay of existing v1 evidence.
+
+The [synthetic radio catalog](priv/examples/radio_catalog) binds two symbol
+clocks and the scalar performance facts to a QPSK modem. Pass the binding variant, resolved
+parameters and document locator to `Orbital.Link.Transmission.Component.mode/3`.
+
 ## Sample an antenna
 
 ```elixir

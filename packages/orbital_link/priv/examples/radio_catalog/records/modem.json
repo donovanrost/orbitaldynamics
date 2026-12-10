@@ -1,0 +1,137 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "radio.modem",
+  "record_revision": "1",
+  "kind": "radio",
+  "part": {
+    "manufacturer": "Synthetic engineering team",
+    "part_number": "MODEM"
+  },
+  "documents": {
+    "modem": {
+      "title": "Synthetic QPSK modem specification",
+      "publisher": "Orbital Dynamics example authors",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "97d35356745e4b2dc787b986cb7895f497980c18ad49c07c8eee3970ff5b6189"
+    }
+  },
+  "facts": {
+    "low_clock_hz": {
+      "property": "low_clock_hz",
+      "type": "quantity",
+      "unit": "Hz",
+      "value": 250000,
+      "source": {
+        "document": "modem",
+        "locator": {
+          "table": "1",
+          "row": "low_clock_hz"
+        },
+        "transcription": "transcribed"
+      }
+    },
+    "high_clock_hz": {
+      "property": "high_clock_hz",
+      "type": "quantity",
+      "unit": "Hz",
+      "value": 1000000,
+      "source": {
+        "document": "modem",
+        "locator": {
+          "table": "1",
+          "row": "high_clock_hz"
+        },
+        "transcription": "transcribed"
+      }
+    },
+    "net_bits_per_symbol": {
+      "property": "net_bits_per_symbol",
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.95,
+      "source": {
+        "document": "modem",
+        "locator": {
+          "table": "1",
+          "row": "net_bits_per_symbol"
+        },
+        "transcription": "transcribed"
+      }
+    },
+    "roll_off": {
+      "property": "roll_off",
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.25,
+      "source": {
+        "document": "modem",
+        "locator": {
+          "table": "1",
+          "row": "roll_off"
+        },
+        "transcription": "transcribed"
+      }
+    },
+    "required_es_n0_db": {
+      "property": "required_es_n0_db",
+      "type": "quantity",
+      "unit": "dB",
+      "value": 2,
+      "source": {
+        "document": "modem",
+        "locator": {
+          "table": "1",
+          "row": "required_es_n0_db"
+        },
+        "transcription": "transcribed"
+      }
+    },
+    "packet_error_probability": {
+      "property": "packet_error_probability",
+      "type": "quantity",
+      "unit": "1",
+      "value": 1e-05,
+      "source": {
+        "document": "modem",
+        "locator": {
+          "table": "1",
+          "row": "packet_error_probability"
+        },
+        "transcription": "transcribed"
+      }
+    },
+    "implementation_loss_db": {
+      "property": "implementation_loss_db",
+      "type": "quantity",
+      "unit": "dB",
+      "value": 1,
+      "source": {
+        "document": "modem",
+        "locator": {
+          "table": "1",
+          "row": "implementation_loss_db"
+        },
+        "transcription": "transcribed"
+      }
+    },
+    "modulation_loss_db": {
+      "property": "modulation_loss_db",
+      "type": "quantity",
+      "unit": "dB",
+      "value": 0,
+      "source": {
+        "document": "modem",
+        "locator": {
+          "table": "1",
+          "row": "modulation_loss_db"
+        },
+        "transcription": "transcribed"
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

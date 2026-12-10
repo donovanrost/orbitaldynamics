@@ -11,7 +11,9 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
 
   alias Orbital.Link.DownlinkLinkBudget
 
-  @assumptions {DownlinkLinkBudget, :assumptions, []}
+  @legacy_rf ~w(occupied_bandwidth coding_efficiency modulation_efficiency)
+  @mode_rf ~w(allocated_bandwidth transmission)
+  @mode_terms ~w(mode_id evaluated_symbol_rate_sps occupied_bandwidth_hz received_es_n0_db effective_es_n0_db required_es_n0_db closure_c_n0_db_hz implementation_loss_db modulation_loss_db)
 
   schema_contract_field()
   field(:id, :stable_id, required: true)
@@ -167,7 +169,52 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
       )
     end
 
-    field :occupied_bandwidth, :object, required: true, closed: true do
+    field :allocated_bandwidth, :object, closed: true do
+      field(:value, :number, required: true, min: 1, max: 1_000_000_000)
+      field(:unit, :string, required: true, const: "Hz")
+    end
+
+    field :transmission, :object, closed: true do
+      field(:id, :stable_id, required: true)
+      field(:source, :string, required: true, min: 1)
+      field(:net_bits_per_symbol, :number, required: true, schema: %{"exclusiveMinimum" => 0})
+      field(:roll_off, :number, required: true, min: 0, max: 1)
+      field(:implementation_loss_db, :number, required: true, min: 0, max: 300)
+      field(:modulation_loss_db, :number, required: true, min: 0, max: 300)
+
+      field(:symbol_rates_sps, list_of(:number),
+        required: true,
+        min: 1,
+        schema: %{
+          "uniqueItems" => true,
+          "items" => %{"type" => "number", "exclusiveMinimum" => 0}
+        }
+      )
+
+      field :threshold, :object,
+        required: true,
+        closed: true,
+        schema: %{
+          "if" => %{"properties" => %{"basis" => %{"const" => "eb_n0"}}},
+          "then" => %{"required" => ["reference_bits_per_symbol"]},
+          "else" => %{"not" => %{"required" => ["reference_bits_per_symbol"]}}
+        } do
+        field(:basis, enum(["es_n0", "eb_n0"]), required: true)
+        field(:value_db, :number, required: true, min: -300, max: 300)
+        field(:reference_bits_per_symbol, :number, schema: %{"exclusiveMinimum" => 0})
+
+        field :target, :object, required: true, closed: true do
+          field(:metric, enum(["ber", "fer", "per"]), required: true)
+
+          field(:probability, :number,
+            required: true,
+            schema: %{"exclusiveMinimum" => 0, "exclusiveMaximum" => 1}
+          )
+        end
+      end
+    end
+
+    field :occupied_bandwidth, :object, closed: true do
       field(:value, :number, required: true, min: 1.0, max: 1_000_000_000.0)
 
       field(:unit, enum(["km", "deg", "s", "Hz", "W", "dBi", "K", "dB", "ratio", "bit/s/Hz"]),
@@ -219,7 +266,7 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
       )
     end
 
-    field :coding_efficiency, :object, required: true, closed: true do
+    field :coding_efficiency, :object, closed: true do
       field(:value, :number, required: true, min: 0.01, max: 1.0)
 
       field(:unit, enum(["km", "deg", "s", "Hz", "W", "dBi", "K", "dB", "ratio", "bit/s/Hz"]),
@@ -228,7 +275,7 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
       )
     end
 
-    field :modulation_efficiency, :object, required: true, closed: true do
+    field :modulation_efficiency, :object, closed: true do
       field(:value, :number, required: true, min: 0.01, max: 16.0)
 
       field(:unit, enum(["km", "deg", "s", "Hz", "W", "dBi", "K", "dB", "ratio", "bit/s/Hz"]),
@@ -248,7 +295,7 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
       )
     end
 
-    field :required_eb_n0, :object, required: true, closed: true do
+    field :required_eb_n0, :object, closed: true do
       field(:value, :number, required: true, min: 0.0, max: 100.0)
 
       field(:unit, enum(["km", "deg", "s", "Hz", "W", "dBi", "K", "dB", "ratio", "bit/s/Hz"]),
@@ -274,6 +321,15 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
     field(:received_power_dbw, :number, required: true)
     field(:noise_spectral_density_dbw_per_hz, :number, required: true)
     field(:c_n0_db_hz, :number, required: true)
+    field(:mode_id, :stable_id)
+    field(:evaluated_symbol_rate_sps, :number)
+    field(:occupied_bandwidth_hz, :number)
+    field(:received_es_n0_db, :number)
+    field(:effective_es_n0_db, :number)
+    field(:required_es_n0_db, :number)
+    field(:closure_c_n0_db_hz, :number)
+    field(:implementation_loss_db, :number)
+    field(:modulation_loss_db, :number)
     field(:configured_data_rate_bps, :number, required: true, min: 0.0)
     field(:configured_data_rate_mbps, :number, required: true, min: 0.0)
     field(:eb_n0_db, :number, required: true)
@@ -286,11 +342,7 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
     field(:supported_volume_mb, :number, required: true, min: 0.0)
   end
 
-  field(:assumptions, :map,
-    required: true,
-    const: {:source, @assumptions},
-    const_message: "must equal the declared downlink link budget assumptions"
-  )
+  field(:assumptions, :map, required: true)
 
   field :provenance, :object, required: true, closed: true do
     field(:source, :string, required: true, min: 1)
@@ -308,12 +360,13 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
 
   @doc false
   def limits_schema do
-    base = DownlinkLinkBudget.model_limits()
+    mode = %{"properties" => %{"rf_link" => %{"required" => ["transmission"]}}}
+    branch = %{"if" => mode, "then" => rate_branch(true), "else" => rate_branch(false)}
 
     limits =
-      for mode <- ~w(caller_supplied_system_temperature coupled_sky_brightness),
+      for noise_mode <- ~w(caller_supplied_system_temperature coupled_sky_brightness),
           status <- ~w(modelled omitted_below_model_range) do
-        evidence = %{"noise_mode" => mode, "scintillation_status" => status}
+        evidence = %{"noise_mode" => noise_mode, "scintillation_status" => status}
 
         condition = %{
           "required" => ["rf_link"],
@@ -329,21 +382,49 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
           }
         }
 
-        declared = DownlinkLinkBudget.AtmosphericTerms.limits(base, %{"atmosphere" => evidence})
-
-        %{
-          "if" => condition,
-          "then" => %{"properties" => %{"model_limits" => %{"const" => declared}}}
-        }
+        %{"if" => condition, "then" => limits_for(mode, %{"atmosphere" => evidence})}
       end
 
-    legacy = %{
+    clear = %{
       "if" => %{"properties" => %{"rf_link" => %{"not" => %{"required" => ["atmosphere"]}}}},
-      "then" => %{"properties" => %{"model_limits" => %{"const" => base}}}
+      "then" => limits_for(mode, %{})
     }
 
-    %{"allOf" => [legacy | limits]}
+    %{"allOf" => [branch, clear | limits]}
   end
+
+  defp limits_for(mode, rf) do
+    constraint = fn rf ->
+      %{"properties" => %{"model_limits" => %{"const" => DownlinkLinkBudget.limits(rf)}}}
+    end
+
+    %{
+      "if" => mode,
+      "then" => constraint.(Map.put(rf, "transmission", %{})),
+      "else" => constraint.(rf)
+    }
+  end
+
+  defp rate_branch(transmission?) do
+    {rf, required, forbidden, policy, terms} =
+      if transmission?,
+        do:
+          {%{"transmission" => %{}}, @mode_rf, @legacy_rf, exclude(["required_eb_n0"]),
+           %{"required" => @mode_terms}},
+        else:
+          {%{}, @legacy_rf, @mode_rf, %{"required" => ["required_eb_n0"]}, exclude(@mode_terms)}
+
+    %{
+      "properties" => %{
+        "rf_link" => Map.put(exclude(forbidden), "required", required),
+        "margin_policy" => policy,
+        "derived" => terms,
+        "assumptions" => %{"const" => DownlinkLinkBudget.assumptions(rf)}
+      }
+    }
+  end
+
+  defp exclude(fields), do: %{"not" => %{"anyOf" => Enum.map(fields, &%{"required" => [&1]})}}
 
   # The producer's replay: the derived values must be reproducible from the declared inputs.
   def semantic_checks(artifact, path) do

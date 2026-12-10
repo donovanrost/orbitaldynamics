@@ -4,13 +4,14 @@ defmodule Orbital.Link.DownlinkLinkBudget do
 
   The caller supplies the contact/access-window binding, one slant-range and
   elevation sample, both terminal definitions, RF/noise/loss inputs, bandwidth,
-  coding/modulation efficiency, and margin policy within the published finite
+  a sourced transmission mode with selectable symbol rates, and margin policy within the published finite
   LEO ground-downlink engineering envelopes. The resulting artifact is
   evidence only: it does not recompute access geometry, select another mode,
   reserve a provider contact, calibrate hidden losses, or mutate a schedule.
   """
 
   alias Orbital.Link.DownlinkLinkBudget.AtmosphericTerms
+  alias Orbital.Link.Transmission
   alias Orbital.Artifact.Encoding
 
   @schema_contract "downlink_link_budget.v1"
@@ -59,6 +60,11 @@ defmodule Orbital.Link.DownlinkLinkBudget do
       public_facades: [:downlink_link_budget],
       supported_direction: :downlink,
       supported_mode: String.to_atom(@supported_mode),
+      transmission: %{
+        threshold_bases: [:es_n0, :eb_n0],
+        bandwidth_model: :nominal_srrc,
+        rate_selection: :fastest_declared_symbol_rate_within_allocation_and_margin
+      },
       input_geometry: [:slant_range_km, :elevation_deg, :sample_at_s],
       input_envelopes: @input_envelopes,
       output_metrics: [
@@ -110,6 +116,41 @@ defmodule Orbital.Link.DownlinkLinkBudget do
     }
   end
 
+  @doc false
+  def assumptions(%{"transmission" => _}) do
+    assumptions()
+    |> Map.merge(%{
+      "configured_data_rate_model" =>
+        "candidate_symbol_rate_times_net_information_bits_per_symbol",
+      "supported_rate_model" =>
+        "fastest_declared_rate_within_allocation_and_closure_threshold_else_zero",
+      "pass_threshold" => "minimum_elevation_and_c_n0_at_or_above_candidate_closure_threshold",
+      "occupied_bandwidth_model" => "nominal_srrc_symbol_rate_times_one_plus_roll_off",
+      "input_envelopes" =>
+        Map.drop(
+          @input_envelopes,
+          ~w(coding_efficiency_ratio modulation_efficiency_bit_s_hz required_eb_n0_db occupied_bandwidth_hz)
+        )
+        |> Map.put("allocated_bandwidth_hz", @input_envelopes["occupied_bandwidth_hz"])
+    })
+  end
+
+  def assumptions(_rf), do: assumptions()
+
+  @doc false
+  def limits(rf) do
+    base =
+      if Map.has_key?(rf, "transmission"),
+        do:
+          Enum.sort([
+            "single_declared_modcod",
+            "point_rate_extrapolated_over_contact" | @model_limits
+          ]),
+        else: @model_limits
+
+    AtmosphericTerms.limits(base, rf)
+  end
+
   @doc """
   Builds one schema-backed downlink budget for a contact.
 
@@ -131,7 +172,8 @@ defmodule Orbital.Link.DownlinkLinkBudget do
         normalize_spacecraft_terminal!(required_map!(params, "spacecraft_terminal")),
       ground_terminal: normalize_ground_terminal!(required_map!(params, "ground_terminal")),
       rf_link: normalize_rf_link!(required_map!(params, "rf_link")),
-      margin_policy: normalize_margin_policy!(required_map!(params, "margin_policy")),
+      margin_policy:
+        normalize_margin_policy!(required_map!(params, "margin_policy"), params["rf_link"]),
       source: required_text!(params, "source"),
       source_revision: required_text!(params, "source_revision")
     }
@@ -153,9 +195,9 @@ defmodule Orbital.Link.DownlinkLinkBudget do
       "rf_link" => normalized.rf_link,
       "margin_policy" => normalized.margin_policy,
       "derived" => Map.drop(derived, ["status", "pass"]),
-      "assumptions" => assumptions(),
+      "assumptions" => assumptions(normalized.rf_link),
       "provenance" => provenance(normalized),
-      "model_limits" => AtmosphericTerms.limits(@model_limits, normalized.rf_link)
+      "model_limits" => limits(normalized.rf_link)
     }
 
     Map.put(core, "id", artifact_id(core))
@@ -255,11 +297,11 @@ defmodule Orbital.Link.DownlinkLinkBudget do
 
     require_equal!(
       artifact["model_limits"],
-      AtmosphericTerms.limits(@model_limits, artifact["rf_link"]),
+      limits(artifact["rf_link"]),
       "model_limits"
     )
 
-    require_equal!(artifact["assumptions"], assumptions(), "assumptions")
+    require_equal!(artifact["assumptions"], assumptions(artifact["rf_link"]), "assumptions")
     stable_id!(artifact["id"], "id")
 
     normalized = %{
@@ -269,7 +311,8 @@ defmodule Orbital.Link.DownlinkLinkBudget do
       spacecraft_terminal: validate_spacecraft_terminal!(artifact["spacecraft_terminal"]),
       ground_terminal: validate_ground_terminal!(artifact["ground_terminal"]),
       rf_link: validate_rf_link!(artifact["rf_link"]),
-      margin_policy: validate_margin_policy!(artifact["margin_policy"]),
+      margin_policy:
+        normalize_margin_policy!(required_map!(artifact, "margin_policy"), artifact["rf_link"]),
       source: required_text!(artifact["provenance"], "source"),
       source_revision: required_text!(artifact["provenance"], "source_revision")
     }
@@ -417,42 +460,87 @@ defmodule Orbital.Link.DownlinkLinkBudget do
     carrier_frequency =
       quantity!(rf_link, "carrier_frequency", "Hz", envelope(:carrier_frequency_hz))
 
-    occupied_bandwidth =
-      quantity!(rf_link, "occupied_bandwidth", "Hz", envelope(:occupied_bandwidth_hz))
-
-    if occupied_bandwidth["value"] > carrier_frequency["value"] do
-      raise ArgumentError, "occupied_bandwidth must not exceed carrier_frequency"
-    end
-
-    %{
+    common = %{
       "direction" => required_text!(rf_link, "direction"),
       "mode" => required_text!(rf_link, "mode"),
       "carrier_frequency" => carrier_frequency,
-      "occupied_bandwidth" => occupied_bandwidth,
       "explicit_losses" =>
-        quantity!(rf_link, "explicit_losses", "dB", envelope(:explicit_losses_db)),
-      "coding_efficiency" =>
-        quantity!(rf_link, "coding_efficiency", "ratio", envelope(:coding_efficiency_ratio)),
-      "modulation_efficiency" =>
-        quantity!(
-          rf_link,
-          "modulation_efficiency",
-          "bit/s/Hz",
-          envelope(:modulation_efficiency_bit_s_hz)
-        )
+        quantity!(rf_link, "explicit_losses", "dB", envelope(:explicit_losses_db))
     }
-    |> Map.merge(Map.take(rf_link, ["atmosphere"]))
+
+    rates =
+      if Map.has_key?(rf_link, "transmission") do
+        reject_fields!(rf_link, ~w(occupied_bandwidth coding_efficiency modulation_efficiency))
+
+        %{
+          "allocated_bandwidth" => bandwidth!(rf_link, "allocated_bandwidth", carrier_frequency),
+          "transmission" => canonical_transmission!(rf_link)
+        }
+      else
+        reject_fields!(rf_link, ["allocated_bandwidth"])
+
+        %{
+          "occupied_bandwidth" => bandwidth!(rf_link, "occupied_bandwidth", carrier_frequency),
+          "coding_efficiency" =>
+            quantity!(rf_link, "coding_efficiency", "ratio", envelope(:coding_efficiency_ratio)),
+          "modulation_efficiency" =>
+            quantity!(
+              rf_link,
+              "modulation_efficiency",
+              "bit/s/Hz",
+              envelope(:modulation_efficiency_bit_s_hz)
+            )
+        }
+      end
+
+    common |> Map.merge(rates) |> Map.merge(Map.take(rf_link, ["atmosphere"]))
   end
 
-  defp normalize_margin_policy!(margin_policy) do
-    %{
+  # Symbol clock settings are a set. Equivalent declarations have one artifact identity.
+  defp canonical_transmission!(rf) do
+    mode = required_map!(rf, "transmission")
+
+    case mode do
+      %{"symbol_rates_sps" => rates} when is_list(rates) ->
+        Map.put(mode, "symbol_rates_sps", Enum.sort(rates))
+
+      _ ->
+        mode
+    end
+  end
+
+  defp bandwidth!(rf, field, carrier) do
+    bandwidth = quantity!(rf, field, "Hz", envelope(:occupied_bandwidth_hz))
+
+    if bandwidth["value"] > carrier["value"],
+      do: raise(ArgumentError, "#{field} must not exceed carrier_frequency")
+
+    bandwidth
+  end
+
+  defp reject_fields!(map, fields) do
+    if field = Enum.find(fields, &Map.has_key?(map, &1)),
+      do: raise(ArgumentError, "incompatible rate inputs: #{field}")
+  end
+
+  defp normalize_margin_policy!(margin_policy, rf) do
+    threshold =
+      if Map.has_key?(rf, "transmission") do
+        reject_fields!(margin_policy, ["required_eb_n0"])
+        %{}
+      else
+        %{
+          "required_eb_n0" =>
+            quantity!(margin_policy, "required_eb_n0", "dB", envelope(:required_eb_n0_db))
+        }
+      end
+
+    Map.merge(threshold, %{
       "minimum_elevation" =>
         quantity!(margin_policy, "minimum_elevation", "deg", envelope(:elevation_deg)),
-      "required_eb_n0" =>
-        quantity!(margin_policy, "required_eb_n0", "dB", envelope(:required_eb_n0_db)),
       "required_margin" =>
         quantity!(margin_policy, "required_margin", "dB", envelope(:required_margin_db))
-    }
+    })
   end
 
   defp validate_contact_binding!(binding) do
@@ -497,9 +585,6 @@ defmodule Orbital.Link.DownlinkLinkBudget do
     do: normalize_ground_terminal!(required_map_value!(terminal, "ground_terminal"))
 
   defp validate_rf_link!(rf_link), do: normalize_rf_link!(required_map_value!(rf_link, "rf_link"))
-
-  defp validate_margin_policy!(margin_policy),
-    do: normalize_margin_policy!(required_map_value!(margin_policy, "margin_policy"))
 
   defp validate_bindings!(normalized) do
     binding = normalized.contact_binding
@@ -618,13 +703,8 @@ defmodule Orbital.Link.DownlinkLinkBudget do
 
     c_n0_db_hz = received_power_dbw - noise_spectral_density_dbw_per_hz
 
-    configured_data_rate_bps =
-      rf_link["occupied_bandwidth"]["value"] * rf_link["coding_efficiency"]["value"] *
-        rf_link["modulation_efficiency"]["value"]
-
-    eb_n0_db = c_n0_db_hz - 10.0 * :math.log10(configured_data_rate_bps)
-    eb_n0_margin_db = eb_n0_db - margin_policy["required_eb_n0"]["value"]
-    pass_fail_margin_db = eb_n0_margin_db - margin_policy["required_margin"]["value"]
+    {configured_data_rate_bps, eb_n0_db, eb_n0_margin_db, pass_fail_margin_db, mode_terms} =
+      rate_terms(rf_link, margin_policy, c_n0_db_hz)
 
     geometry_margin_deg =
       geometry["elevation"]["value"] - margin_policy["minimum_elevation"]["value"]
@@ -661,6 +741,8 @@ defmodule Orbital.Link.DownlinkLinkBudget do
       "supported_volume_mb" => supported_volume_mb
     }
 
+    derived = Map.merge(derived, mode_terms)
+
     Enum.each(derived, fn
       {_field, value} when is_boolean(value) or is_binary(value) -> :ok
       {field, value} -> finite_number!(value, "derived.#{field}")
@@ -670,6 +752,49 @@ defmodule Orbital.Link.DownlinkLinkBudget do
   rescue
     _error in ArithmeticError ->
       raise ArgumentError, "link-budget arithmetic must remain finite"
+  end
+
+  defp rate_terms(%{"transmission" => mode} = rf, policy, cn0) do
+    frontier =
+      Transmission.prepare(
+        mode,
+        rf["allocated_bandwidth"]["value"],
+        policy["required_margin"]["value"]
+      )
+
+    {selected, remaining} = Transmission.evaluate(frontier, cn0)
+    index = if selected == :below_threshold, do: 0, else: selected
+    {closure, rs, rate, occupied, log_rs} = elem(frontier.rows, index)
+    received = cn0 - log_rs
+    effective = received - mode["implementation_loss_db"] - mode["modulation_loss_db"]
+    margin = effective - frontier.required_es_n0_db
+
+    terms = %{
+      "mode_id" => mode["id"],
+      "evaluated_symbol_rate_sps" => rs,
+      "occupied_bandwidth_hz" => occupied,
+      "received_es_n0_db" => received,
+      "effective_es_n0_db" => effective,
+      "required_es_n0_db" => frontier.required_es_n0_db,
+      "closure_c_n0_db_hz" => closure,
+      "implementation_loss_db" => mode["implementation_loss_db"],
+      "modulation_loss_db" => mode["modulation_loss_db"]
+    }
+
+    {rate, cn0 - 10 * :math.log10(rate), margin, remaining, terms}
+  end
+
+  # Retain the operation order used by historical v1 evidence, including at the policy boundary.
+  defp rate_terms(rf_link, margin_policy, c_n0_db_hz) do
+    configured_data_rate_bps =
+      rf_link["occupied_bandwidth"]["value"] * rf_link["coding_efficiency"]["value"] *
+        rf_link["modulation_efficiency"]["value"]
+
+    eb_n0_db = c_n0_db_hz - 10.0 * :math.log10(configured_data_rate_bps)
+    eb_n0_margin_db = eb_n0_db - margin_policy["required_eb_n0"]["value"]
+    pass_fail_margin_db = eb_n0_margin_db - margin_policy["required_margin"]["value"]
+
+    {configured_data_rate_bps, eb_n0_db, eb_n0_margin_db, pass_fail_margin_db, %{}}
   end
 
   defp provenance(normalized) do

@@ -79,6 +79,136 @@ defmodule Orbital.Link.DownlinkLinkBudgetTest do
     )
   end
 
+  defp transmission_params do
+    legacy = params()
+
+    mode = %{
+      id: "test_mode",
+      source: "Synthetic radio, revision A, table 1",
+      net_bits_per_symbol: 0.5,
+      roll_off: 0,
+      symbol_rates_sps: [1_000_000],
+      implementation_loss_db: 0,
+      modulation_loss_db: 0,
+      threshold: %{
+        basis: "eb_n0",
+        value_db: 3,
+        reference_bits_per_symbol: 0.5,
+        target: %{metric: "ber", probability: 1.0e-5}
+      }
+    }
+
+    rf =
+      legacy.rf_link
+      |> Map.drop([:occupied_bandwidth, :coding_efficiency, :modulation_efficiency])
+      |> Map.merge(%{transmission: mode, allocated_bandwidth: legacy.rf_link.occupied_bandwidth})
+
+    %{legacy | rf_link: rf, margin_policy: Map.delete(legacy.margin_policy, :required_eb_n0)}
+  end
+
+  test "equivalent sourced and historical declarations give the same closure and delivered rate" do
+    for loss <- [3.0, 150.0] do
+      build = fn p ->
+        DownlinkLinkBudget.build(contact(), put_in(p, [:rf_link, :explicit_losses, :value], loss))
+      end
+
+      old = build.(params())
+      new = build.(transmission_params())
+      assert new["status"] == old["status"]
+
+      assert new["derived"]["supported_data_rate_bps"] ==
+               old["derived"]["supported_data_rate_bps"]
+
+      assert_in_delta new["derived"]["eb_n0_db"], old["derived"]["eb_n0_db"], 1.0e-12
+      assert :ok = DownlinkLinkBudget.validate_artifact(new)
+
+      assert new ==
+               DownlinkLinkBudget.evidence_for_contact(
+                 Map.put(contact(), :downlink_link_budget, new)
+               )
+
+      for field <- Map.keys(new["derived"]) -- Map.keys(old["derived"]) do
+        modified = put_in(new, ["derived", field], "changed")
+
+        revised =
+          Map.put(modified, "id", DownlinkLinkBudget.artifact_id(Map.delete(modified, "id")))
+
+        assert {:error, _} = DownlinkLinkBudget.validate_artifact(revised)
+      end
+
+      for field <- Map.keys(new["rf_link"]["transmission"]) do
+        assert {:error, _} =
+                 DownlinkLinkBudget.validate_artifact(
+                   put_in(new, ["rf_link", "transmission", field], nil)
+                 )
+      end
+    end
+  end
+
+  test "rate closure, RF shortfall and geometry precedence include both losses" do
+    p =
+      transmission_params()
+      |> put_in([:rf_link, :transmission, :symbol_rates_sps], [1000, 10000, 100_000])
+      |> put_in([:rf_link, :transmission, :implementation_loss_db], 1.5)
+      |> put_in([:rf_link, :transmission, :modulation_loss_db], 0.5)
+
+    cn0 = DownlinkLinkBudget.build(contact(), p)["derived"]["c_n0_db_hz"]
+    p = put_in(p, [:rf_link, :explicit_losses, :value], 3 + cn0 - 47)
+    b = DownlinkLinkBudget.build(contact(), p)
+    d = b["derived"]
+    assert d["evaluated_symbol_rate_sps"] == 10000
+    assert d["supported_data_rate_bps"] == 5000
+    assert_in_delta d["received_es_n0_db"], 7, 1.0e-12
+    assert_in_delta d["effective_es_n0_db"], 5, 1.0e-12
+    assert_in_delta d["eb_n0_db"], 47 - 10 * :math.log10(5000), 1.0e-12
+    p = put_in(p, [:rf_link, :explicit_losses, :value], 150)
+    b = DownlinkLinkBudget.build(contact(), p)
+    assert b["status"] == "insufficient_link_margin"
+    assert b["derived"]["evaluated_symbol_rate_sps"] == 1000
+    assert b["derived"]["supported_volume_mb"] == 0
+    assert b["derived"]["pass_fail_margin_db"] < 0
+
+    assert DownlinkLinkBudget.build(contact(), put_in(p, [:geometry, :elevation, :value], 1))[
+             "status"
+           ] == "below_minimum_elevation"
+  end
+
+  test "declared clock order has one identity with atmospheric evidence" do
+    p =
+      transmission_params()
+      |> put_in([:rf_link, :atmosphere], Map.put(atmosphere(), "other_losses_db", 3.0))
+      |> update_in([:rf_link], &Map.delete(&1, :explicit_losses))
+      |> put_in([:rf_link, :transmission, :symbol_rates_sps], [10000, 1000])
+
+    budget = DownlinkLinkBudget.build(contact(), p)
+
+    assert budget ==
+             DownlinkLinkBudget.build(
+               contact(),
+               put_in(p, [:rf_link, :transmission, :symbol_rates_sps], [1000, 10000])
+             )
+
+    assert :ok = DownlinkLinkBudget.validate_artifact(budget)
+    assert [] = DownlinkLinkBudget.Spec.issues(budget, "$")
+  end
+
+  test "mixed rate declarations are rejected before building evidence" do
+    p = transmission_params()
+
+    for field <- [:coding_efficiency, :occupied_bandwidth, :modulation_efficiency] do
+      assert_raise ArgumentError, ~r/incompatible/, fn ->
+        DownlinkLinkBudget.build(contact(), put_in(p, [:rf_link, field], params().rf_link[field]))
+      end
+    end
+
+    assert_raise ArgumentError, ~r/incompatible/, fn ->
+      DownlinkLinkBudget.build(
+        contact(),
+        put_in(p, [:margin_policy, :required_eb_n0], %{value: 3, unit: "dB"})
+      )
+    end
+  end
+
   # Synthetic S-band sample with explicit omission of out-of-range scintillation.
   defp atmosphere do
     Map.merge(
