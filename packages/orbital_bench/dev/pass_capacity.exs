@@ -88,19 +88,11 @@ defmodule PassCapacityBench do
       isotropic = PassCapacity.prepare(d, PassExample.policy())
       sample = geometry.(250)
       measure("isotropic kernel", 50000, fn -> PassCapacity.sample(isotropic, sample) end)
-      d = %{d | frequency_hz: hz, transmit_power_w: 0.8}
-      d = put_in(d.spacecraft.pattern, Antenna.gaussian(gain, beam, -25))
-      d = put_in(d.ground.pattern, Antenna.gaussian(12, 30, -20))
-      d = put_in(d.spacecraft.polarization, 0.6)
-      d = put_in(d.ground.polarization, 0.4)
+      d = declaration(hz, gain, beam)
       p = PassCapacity.prepare(d, PassExample.policy())
       measure("#{label} polarized", 20000, fn -> PassCapacity.sample(p, sample) end)
 
-      p =
-        PassCapacity.prepare(
-          Map.merge(d, %{atmosphere: profile(hz), noise: {:sky, 150, 0.8}}),
-          PassExample.policy()
-        )
+      p = with_atmosphere(d)
 
       measure("#{label} polarized + atmosphere", 20000, fn -> PassCapacity.sample(p, sample) end)
 
@@ -138,6 +130,22 @@ defmodule PassCapacityBench do
         measure("complete pass", if(step < 1, do: 2, else: 20), pass)
       end
     end
+  end
+
+  def declaration(hz, gain, beam) do
+    d = PassExample.declaration()
+    d = %{d | frequency_hz: hz, transmit_power_w: 0.8}
+    d = put_in(d.spacecraft.pattern, Antenna.gaussian(gain, beam, -25))
+    d = put_in(d.ground.pattern, Antenna.gaussian(12, 30, -20))
+    d = put_in(d.spacecraft.polarization, 0.6)
+    put_in(d.ground.polarization, 0.4)
+  end
+
+  def with_atmosphere(d) do
+    PassCapacity.prepare(
+      Map.merge(d, %{atmosphere: profile(d.frequency_hz), noise: {:sky, 150, 0.8}}),
+      PassExample.policy()
+    )
   end
 
   defp profile(hz) do
@@ -186,4 +194,10 @@ defmodule PassCapacityBench do
   end
 end
 
-PassCapacityBench.run()
+if "--physical" in System.argv() do
+  Code.require_file("../test/support/orbital/bench/physical_pass.ex", __DIR__)
+  Code.require_file("physical_pass_capacity.exs", __DIR__)
+  PhysicalPassCapacityBench.run()
+else
+  PassCapacityBench.run()
+end

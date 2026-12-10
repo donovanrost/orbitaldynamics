@@ -8,6 +8,25 @@ defmodule Orbital.Bench.PassCapacityTest do
   alias Orbital.Campaign.Planner.{HardFeasibility, LocalSearchSupport}
   alias Orbital.MissionAnalysis.Resource.DataStorage
 
+  test "shared daily orientation preserves physical pass crossings and capacity" do
+    alias Orbital.Bench.PhysicalPass
+    timeline = PhysicalPass.timeline(PhysicalPass.series())
+    exact = %{timeline | cip: :exact}
+    site = PhysicalPass.reference_site(exact)
+    at = PhysicalPass.orbit(0, 0, 0)
+    config = PassCapacity.prepare(PassExample.declaration(), PassExample.policy())
+
+    [a, b] =
+      for source <- [exact, timeline] do
+        geometry = PhysicalPass.geometry(site, at, source, :nadir_fixed)
+        PhysicalPass.build(PassExample.contact(), config, geometry, source, :nadir_fixed, 10)
+      end
+
+    assert a["supported_bits"] > 0
+    assert a["geometry_source"]["state"] != b["geometry_source"]["state"]
+    assert PhysicalPass.differences(a, b).crossing_s <= 0.001
+  end
+
   test "propagated geometry supplies planning, trusted feasibility and allocated playback" do
     radius = 6878
     omega = :math.sqrt(398_600.4418 / radius ** 3)
