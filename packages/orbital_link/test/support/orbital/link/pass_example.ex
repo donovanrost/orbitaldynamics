@@ -67,4 +67,30 @@ defmodule Orbital.Link.PassExample do
       ground_axes: axes
     }
   end
+
+  # Independent rectangle rule for the reference 600-second contacts.
+  def dense_capacity(prepared, geometry, step) do
+    samples =
+      for i <- 0..(round(600 / step) - 1) do
+        Orbital.Link.PassCapacity.sample(prepared, geometry.((i + 0.5) * step))
+      end
+
+    Enum.map(0..(tuple_size(prepared.frontier.rows) - 1), fn index ->
+      row = Orbital.Link.Transmission.row(prepared.frontier, index)
+
+      duration =
+        samples
+        |> Enum.map(fn
+          {:ok, cn0} -> cn0 >= row.closure_c_n0_db_hz
+          _ -> false
+        end)
+        |> Enum.chunk_by(& &1)
+        |> Enum.filter(&hd/1)
+        |> Enum.map(&max(length(&1) * step - prepared.policy["acquisition_s"], 0))
+        |> Enum.sum()
+
+      {duration * row.information_rate_bps, row.symbol_rate_sps}
+    end)
+    |> Enum.max_by(&elem(&1, 0))
+  end
 end

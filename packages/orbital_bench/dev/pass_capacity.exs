@@ -54,7 +54,9 @@ defmodule PassCapacityBench do
       {state, %Prepared{matrix: earth.(t)}}
     end
 
-    site = Topocentric.prepare({6378, 0, 0}, 0, 0)
+    # Keep the reference continuous through culmination, clear of the az-el keyhole.
+    lat = :math.pi() / 180
+    site = Topocentric.prepare({6378 * :math.cos(lat), 0, 6378 * :math.sin(lat)}, 1, 0)
 
     for {label, attitude, hz, gain, beam} <- [
           {"S", :nadir_fixed, 2.2e9, 6, 80},
@@ -82,6 +84,12 @@ defmodule PassCapacityBench do
 
       measure("#{label} polarized + atmosphere", 20000, fn -> PassCapacity.sample(p, sample) end)
 
+      {reference_bits, reference_clock} = PassExample.dense_capacity(p, geometry, 0.05)
+
+      IO.puts(
+        "#{label} midpoint reference: #{reference_bits} bits at #{reference_clock} symbols/s"
+      )
+
       for step <- [10, 1, 0.05] do
         controls = Map.put(PassExample.controls(), "max_step_s", step)
 
@@ -96,6 +104,12 @@ defmodule PassCapacityBench do
         end
 
         a = pass.()
+        [segment | _] = a["segments"]
+        bound = length(a["segments"]) * 2 * 0.051 * segment["information_rate_bps"]
+
+        unless a["symbol_rate_sps"] == reference_clock and
+                 abs(a["supported_bits"] - reference_bits) <= bound,
+               do: raise("capacity differs from midpoint reference")
 
         IO.puts(
           "#{label} step #{step}: #{a["evaluation_count"]} samples, #{a["supported_bits"]} bits"

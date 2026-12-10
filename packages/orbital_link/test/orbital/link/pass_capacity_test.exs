@@ -191,6 +191,9 @@ defmodule Orbital.Link.PassCapacityTest do
 
     coarse = PassCapacity.build(contact(), p, g, source(), controls())
     dense = PassCapacity.build(contact(), p, g, source(), %{controls() | "max_step_s" => 0.05})
+    {reference_bits, reference_clock} = PassExample.dense_capacity(p, g, 0.05)
+    assert coarse["symbol_rate_sps"] == reference_clock
+    assert_in_delta coarse["supported_bits"], reference_bits, 4 * reference_clock * 0.051
     assert length(coarse["segments"]) == 2
     assert length(dense["segments"]) == 2
     assert coarse["symbol_rate_sps"] == dense["symbol_rate_sps"]
