@@ -108,8 +108,8 @@ end
 
 [dir] = System.argv()
 
-matrix = fn file, width ->
-  values = for <<v::float-64 <- File.read!(Path.join(dir, file))>>, do: v
+matrix = fn bytes, width ->
+  values = for <<v::float-64 <- bytes>>, do: v
   Nx.tensor(values, type: :f64) |> Nx.reshape({:auto, width})
 end
 
@@ -132,16 +132,21 @@ compiled = Nx.Defn.jit(&IndexedIlluminationNx.kernel/3, compiler: EXLA, client: 
 for fixture <- [1, 8, 32, 64, 256, 1024, 4096, "threshold", "domain"] do
   state_file = if fixture == "domain", do: "states-domain.bin", else: "states.bin"
   source = File.read!(Path.join(dir, state_file))
-  states = matrix.(state_file, 16)
-  sites = matrix.(if(fixture == "threshold", do: "sites-threshold.bin", else: "sites.bin"), 20)
-  sessions = for fields <- Nx.to_list(sites), do: %{session | min_elevation: Enum.at(fields, 12)}
+  site_file = if fixture == "threshold", do: "sites-threshold.bin", else: "sites.bin"
+  site_bytes = File.read!(Path.join(dir, site_file))
+  work_bytes = File.read!(Path.join(dir, "work-#{fixture}.bin"))
 
-  indices =
-    for <<s::32, c::32, p::32 <- File.read!(Path.join(dir, "work-#{fixture}.bin"))>>,
-      do: [s, c, if(p == 0xFFFFFFFF, do: -1, else: p)]
+  {pack_us, {states, sites, work, indices}} =
+    :timer.tc(fn ->
+      indices =
+        for <<s::32, c::32, p::32 <- work_bytes>>,
+          do: [s, c, if(p == 0xFFFFFFFF, do: -1, else: p)]
+
+      {matrix.(source, 16), matrix.(site_bytes, 20), Nx.tensor(indices, type: :s64), indices}
+    end)
 
   size = length(indices)
-  work = Nx.tensor(indices, type: :s64)
+  sessions = for fields <- Nx.to_list(sites), do: %{session | min_elevation: Enum.at(fields, 12)}
 
   run = fn [s, c, w] ->
     {m, k, status} = compiled.(s, c, w)
@@ -228,6 +233,7 @@ for fixture <- [1, 8, 32, 64, 256, 1024, 4096, "threshold", "domain"] do
       fixture: fixture,
       rows: size,
       cold_us: cold,
+      input_pack_us: pack_us,
       output_decode_us: decode_us,
       host_classification_us: fallback_us,
       adjudicated_rows: Enum.count(results, &(elem(&1, 3) == :reference)),
