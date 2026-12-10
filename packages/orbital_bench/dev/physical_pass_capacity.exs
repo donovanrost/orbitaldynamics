@@ -146,7 +146,7 @@ defmodule PhysicalPassCapacityBench do
 
               contact = %{
                 PassExample.contact()
-                | "id" => "#{id}/#{site}/#{a}",
+                | "id" => "contact_#{id}_#{site}_#{round(a * 1_000_000)}",
                   "spacecraft_id" => id,
                   "ground_station_id" => site,
                   "starts_at_s" => a,

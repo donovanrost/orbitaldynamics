@@ -153,10 +153,25 @@ returning the typed value and the same coverage and segment fields.
 
 ## Downlink pass geometry
 
-`Orbital.Astro.PassGeometry.sampler(site, state_at, attitude, ground, mounts)`
-returns a time-indexed geometry function. Prepare the terrestrial station with
-`Topocentric.prepare`. At each time in seconds, return the inertial spacecraft
-state and its matching inertial-to-ITRF `FrameTransform.Prepared` as a pair.
+Prepare one Earth-orientation timeline for the entire analysis span. Pass it to
+access detection as `earth_orientation: timeline` and reuse it for every
+spacecraft and station when building pass capacities.
+
+```elixir
+{:ok, timeline} = Timeline.prepare(eop_series, first_epoch, last_epoch)
+site = Topocentric.prepare(station, CentralBody.earth())
+geometry = PassGeometry.oriented_sampler(site, state_at, timeline, :nadir_fixed, :tracking)
+```
+
+Here `state_at.(t)` returns an inertial spacecraft state at contact time `t`.
+Its epoch and frame determine the transform. Each query applies the EOP series
+at that epoch and interpolates nominal celestial pole coordinates and CIO locator
+from the shared four-hour table. Out-of-span queries and rejected EOP predictions
+raise an error. For replay, include the orbit identity, EOP dataset identity,
+prediction policy and CIP method, step and grid origin in `geometry_source.state`.
+For an ephemeris with its own transforms, `PassGeometry.sampler/5` accepts a
+callback returning `{state, prepared_transform}`.
+
 The sampler computes range, geometric elevation and the transmit-to-receive unit
 direction in ITRF. Each antenna frame is an ordered triple of unit axes in ITRF.
 
@@ -172,7 +187,37 @@ into antenna coordinates, matching `Orbital.Link.Antenna.Mount.prepare/1`. Both 
 Near zenith the azimuth can change rapidly. For linear or elliptical feeds, choose
 a time step that resolves the roll swing.
 
-The supplied transform can dominate fleet planning cost. In the serial benchmark,
-exact Earth orientation took about 179 µs per epoch, versus about 3 µs for a
-polarized link with atmosphere. Reuse transforms across states at shared epochs
-or use the Earth orientation model’s interpolated CIP table with a verified error budget.
+The four-hour table's largest measured X, Y or s interpolation error over the
+year-long validation sample was 3.33e-15 rad. An estimated rotation perturbation
+of 1e-14 rad corresponds to about 70 nm at a radius of 7000 km and about
+8e-12 degrees of elevation at 500 km range. Across 601 one-second samples on the
+reference pass, the largest terrestrial position and elevation differences
+from exact evaluation were 0.93 nm and 2.85e-14 degrees. Crossing sensitivity
+also depends on the local slope at the threshold.
+
+Run the physical comparison from `packages/orbital_bench` with
+`ERL_FLAGS='+S 1:1' mix run dev/pass_capacity.exs --physical`.
+On an Apple M1 (OTP 29, one scheduler, median of five warmed runs), one day of
+table preparation took 2.05 ms. With the same finals2000A series, a GCRF-to-ITRF
+transform took about 175 µs with exact CIP and 4.0 µs with the table.
+
+| 600 s physical pass | Grid step | Geometry evaluations | Exact CIP | Prepared table |
+|---|---:|---:|---:|---:|
+| S-band, nadir-fixed | 10 s | 145 | 26.68 ms | 1.41 ms |
+| X-band, station-tracking | 10 s | 201 | 36.85 ms | 2.32 ms |
+| S-band, nadir-fixed | 1 s | 661 | 124.47 ms | 6.84 ms |
+| X-band, station-tracking | 1 s | 701 | 132.78 ms | 8.38 ms |
+| S-band, nadir-fixed | 0.05 s | 12037 | 2240.38 ms | 134.44 ms |
+| X-band, station-tracking | 0.05 s | 12061 | 2296.92 ms | 156.34 ms |
+
+Both paths selected the same clock, crossings and supported bits at every step.
+
+In the one-day synthetic fleet (24 spacecraft, four planes, five stations),
+the detector found 521 contacts with identical acquisition and loss times.
+Capacity on those same windows took 4.924 s with exact CIP and 0.379 s with the
+table. Median/p95 capacity time per contact fell from 7.90/13.72 ms to
+0.60/1.79 ms. Access detection took 6.172 s and 0.290 s respectively.
+Including table preparation once, access plus capacity took 11.096 s and
+0.671 s. Every contact retained its clock, segment crossings and bit count.
+The largest dwell-bin change was 1.32e-11 s and the largest margin change
+was 8.53e-14 dB.
