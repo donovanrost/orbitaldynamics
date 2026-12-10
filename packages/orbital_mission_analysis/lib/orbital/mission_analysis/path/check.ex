@@ -39,19 +39,29 @@ defmodule Orbital.MissionAnalysis.Path.Check do
   @callback interval_proofs(cache :: map(), asset :: struct(), plan :: map(), mode :: term()) ::
               [{String.t(), String.t(), [map()]}]
 
-  @doc "Optional continuous check of a generated transition phase, after its requested samples pass."
+  @doc "Assess a generated transition phase. A bounds-bearing supported proof may cover admitted samples in any mode. Legacy results supplement sampling."
   @callback phase_check(
               session :: term(),
               phase :: map(),
               origin :: number(),
               state_at :: function()
             ) ::
-              {:continuous, String.t()} | :sampled | {:error, term()}
+              {:continuous, String.t(), map()}
+              | {:continuous, String.t()}
+              | :sampled
+              | {:error, term()}
 
   @doc "Whether this prepared session can assess a phase between samples."
   @callback phase_check_applies?(session :: term()) :: boolean()
 
-  @optional_callbacks phase_check_applies?: 1,
+  @doc "Return a domain check for samples eligible for phase proof reuse, or nil to keep sampling."
+  @callback phase_admission(session :: term()) ::
+              (Orbital.Foundation.StateVector.t(), Orbital.Foundation.Pointing.t() ->
+                 :ok | :sampled | {:error, term()})
+              | nil
+
+  @optional_callbacks phase_admission: 1,
+                      phase_check_applies?: 1,
                       phase_check: 4,
                       interval_proof_applies?: 1,
                       shared_result_key: 4,

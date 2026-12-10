@@ -25,6 +25,10 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
               Map.put(sessions, {id, rule.id}, %{
                 module: rule.module,
                 validate_result: nil,
+                admission:
+                  if(function_exported?(rule.module, :phase_admission, 1),
+                    do: rule.module.phase_admission(session)
+                  ),
                 session: session,
                 assumptions: JsonSafety.normalize_input!(assumptions, "path assumptions")
               })
@@ -176,7 +180,40 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
       plan["phases"]
       |> Enum.flat_map(&[origin + &1["starts_after_s"], origin + &1["ends_after_s"]])
 
-    at = fn t, cache -> {:ok, Motion.at_epoch(plan, t).quaternion, cache} end
+    rules = if cache.path, do: Map.get(cache.path.phase_rules, asset.id, []), else: []
+
+    cache =
+      if rules == [],
+        do: cache,
+        else:
+          Map.put(cache, :phase_checks, %{
+            origin: origin,
+            state_at: state_at,
+            rows: [],
+            entries: %{},
+            failure: nil,
+            owner: nil,
+            reusable:
+              Map.new(rules, fn rule ->
+                {rule.id, cache.path.sessions[{asset.id, rule.id}].admission}
+              end)
+          })
+
+    at = fn t, cache ->
+      phase = Motion.phase_at_epoch(plan, t)
+
+      cache =
+        if rules != [] do
+          start = phase["starts_after_s"]
+          stop = phase["ends_after_s"]
+          owner = if stop > start and t >= origin + start and t <= origin + stop, do: phase
+          put_in(cache.phase_checks.owner, owner)
+        else
+          cache
+        end
+
+      {:ok, Motion.kinematics_at_phase(phase, origin, t).quaternion, cache}
+    end
 
     sampled =
       if Enum.any?(plan["phases"], &Map.has_key?(&1, "mode_name")) do
@@ -224,59 +261,110 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         )
       end
 
-    case sampled do
-      {:ok, evidence, %{path: runtime} = cache} when not is_nil(runtime) ->
-        certify_transition(asset, plan, state_at, evidence, cache)
-
-      other ->
-        other
-    end
+    finish_transition(sampled, asset, plan, rules)
   end
 
-  defp certify_transition(asset, plan, state_at, evidence, cache) do
-    rules = cache.path.phase_rules[asset.id]
-    phases = Enum.filter(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"]))
-    checks = for phase <- phases, rule <- rules, do: {phase, rule}
+  defp finish_transition(result, _, _, []), do: result
 
-    {rows, cache} =
-      Enum.map_reduce(checks, cache, fn {phase, rule}, cache ->
-        {result, cache} =
-          phase_result(asset, plan["source_epoch_s"], phase, rule, state_at, cache)
+  defp finish_transition({:error, reason, cache}, _, _, _),
+    do: {:error, reason, Map.delete(cache, :phase_checks)}
 
-        {coverage, status} =
-          case result do
-            {:continuous, status} -> {"continuous_fixed_axis_phase", status}
-            :sampled -> {"sampled", "supported"}
-          end
-
-        {%{
-           "phase" => phase["kind"],
-           "starts_after_s" => phase["starts_after_s"],
-           "ends_after_s" => phase["ends_after_s"],
-           "rule_id" => rule.id,
-           "coverage" => coverage,
-           "status" => status
-         }, cache}
+  defp finish_transition({:ok, evidence, cache}, asset, plan, rules) do
+    cache =
+      Enum.reduce(plan["phases"], cache, fn phase, cache ->
+        if phase["ends_after_s"] > phase["starts_after_s"] do
+          Enum.reduce(rules, cache, fn rule, cache ->
+            elem(assess_phase(asset, phase, rule, cache), 1)
+          end)
+        else
+          cache
+        end
       end)
 
-    if rows == [] do
-      {:ok, evidence, cache}
-    else
-      evidence =
-        evidence
-        |> Map.put("angular_phase_checks", rows)
-        |> Map.put(
-          "limits",
-          "Continuous angular coverage where indicated. Other path checks use the requested samples."
-        )
+    if cache.phase_checks.failure,
+      do: throw({:path_evaluation_failed, elem(cache.phase_checks.failure, 1), cache})
 
-      if Enum.any?(rows, &(&1["status"] == "violated")),
-        do:
-          {:infeasible, :path_constraint_violated, Map.put(evidence, "status", "violated"), cache},
-        else: {:ok, evidence, cache}
-    end
+    {rows, cache} = take_phase_rows(cache)
+    evidence = attach_phase_rows(evidence, rows)
+
+    if Enum.any?(rows, &(&1["status"] == "violated")),
+      do:
+        {:infeasible, :path_constraint_violated, Map.put(evidence, "status", "violated"), cache},
+      else: {:ok, evidence, cache}
   catch
-    {:path_evaluation_failed, reason, failed_cache} -> {:error, reason, failed_cache}
+    {:path_evaluation_failed, reason, cache} -> {:error, reason, Map.delete(cache, :phase_checks)}
+  end
+
+  defp finish_transition({status, reason, evidence, cache}, _, _, _) do
+    {rows, cache} = take_phase_rows(cache)
+    {status, reason, attach_phase_rows(evidence, rows), cache}
+  end
+
+  defp take_phase_rows(cache) do
+    {checks, cache} = Map.pop!(cache, :phase_checks)
+    {Enum.reverse(checks.rows), cache}
+  end
+
+  defp attach_phase_rows(evidence, []), do: evidence
+
+  defp attach_phase_rows(evidence, rows) do
+    Map.merge(evidence, %{
+      "angular_phase_checks" => rows,
+      "limits" =>
+        "Phase proof indices identify continuous coverage. Other rule rows retain their requested sample evidence."
+    })
+  end
+
+  defp assess_phase(asset, phase, rule, cache) do
+    checks = cache.phase_checks
+    key = {phase, rule.id}
+
+    case checks.entries do
+      %{^key => marker} ->
+        {marker, cache}
+
+      _ ->
+        {result, cache} = phase_result(asset, checks.origin, phase, rule, checks.state_at, cache)
+
+        {coverage, status, bounds} =
+          case result do
+            {:continuous, status, bounds} -> {"continuous_fixed_axis_phase", status, bounds}
+            {:continuous, status} -> {"continuous_fixed_axis_phase", status, nil}
+            :sampled -> {"inconclusive", "unknown", nil}
+            {:error, _} -> {"inconclusive", "unknown", nil}
+          end
+
+        row = %{
+          "phase" => phase["kind"],
+          "starts_after_s" => phase["starts_after_s"],
+          "ends_after_s" => phase["ends_after_s"],
+          "rule_id" => rule.id,
+          "coverage" => coverage,
+          "status" => status
+        }
+
+        row = if bounds, do: Map.put(row, "bounds", bounds), else: row
+
+        marker =
+          if bounds && status == "supported",
+            do: %{
+              "rule_id" => rule.id,
+              "status" => status,
+              "phase_proof_index" => map_size(checks.entries)
+            }
+
+        failure =
+          if match?({:error, _}, result), do: checks.failure || result, else: checks.failure
+
+        checks = %{
+          checks
+          | failure: failure,
+            rows: [row | checks.rows],
+            entries: Map.put(checks.entries, key, marker)
+        }
+
+        {marker, %{cache | phase_checks: checks}}
+    end
   end
 
   defp phase_result(asset, origin, phase, rule, state_at, cache) do
@@ -295,8 +383,10 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         captured = runtime.sessions[{asset.id, rule.id}]
 
         case captured.module.phase_check(captured.session, phase, origin, &state_at.(asset, &1)) do
-          {:error, reason} ->
-            throw({:path_evaluation_failed, reason, cache})
+          {:error, _} = error ->
+            # Preserve sampled domain errors and first-issue witnesses. A midpoint
+            # failure still aborts a transition if its requested samples all pass.
+            {error, %{cache | path: %{runtime | evaluations: runtime.evaluations + 1}}}
 
           result ->
             runtime = %{
@@ -460,7 +550,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
                   {rules, cache} =
                     Enum.map_reduce(cache.path.policy.assets[asset.id].rules, cache, fn rule,
                                                                                         cache ->
-                      sample_rule(asset, sample, rule, cache)
+                      transition_sample_rule(asset, sample, rule, t, cache)
                     end)
 
                   statuses = Enum.map(rules, & &1["status"])
@@ -473,10 +563,13 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
                     end
 
                   {rules, cache} =
-                    if status != "supported" and Map.has_key?(cache, :limb_intervals) do
+                    if status != "supported" and
+                         (Map.has_key?(cache, :limb_intervals) or
+                            Map.has_key?(cache, :phase_checks)) do
                       Enum.zip(rules, cache.path.policy.assets[asset.id].rules)
                       |> Enum.map_reduce(cache, fn {row, rule}, c ->
-                        if Map.has_key?(row, "interval_proof_index") or
+                        if Map.has_key?(row, "phase_proof_index") or
+                             Map.has_key?(row, "interval_proof_index") or
                              Map.has_key?(row, "beam_interval_proof_index"),
                            do: evaluate_rule(asset, sample, rule, c),
                            else: {row, c}
@@ -544,6 +637,27 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         end
     end
   end
+
+  defp transition_sample_rule(
+         asset,
+         {state, point, _, _} = sample,
+         %{id: id} = rule,
+         t,
+         %{phase_checks: %{reusable: reusable, owner: phase}} = cache
+       )
+       when is_function(:erlang.map_get(id, reusable), 2) and is_map(phase) and
+              state.epoch.seconds_since_j2000 == t do
+    {marker, cache} = assess_phase(asset, phase, rule, cache)
+
+    case marker && reusable[id].(state, point) do
+      :ok -> {marker, cache}
+      {:error, reason} -> throw({:path_evaluation_failed, {:path_rule_error, id, reason}, cache})
+      _ -> sample_rule(asset, sample, rule, cache)
+    end
+  end
+
+  defp transition_sample_rule(asset, sample, rule, _t, cache),
+    do: sample_rule(asset, sample, rule, cache)
 
   defp sample_rule(
          asset,

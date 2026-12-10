@@ -9,8 +9,10 @@ defmodule Orbital.MissionAnalysis.Motion.Cone do
   def extrema(phase, origin, body_axis, ref) do
     a = phase["starts_after_s"]
     b = phase["ends_after_s"]
-    start = Motion.kinematics_at_phase(phase, origin, origin + a)
-    stop = Motion.kinematics_at_phase(phase, origin, origin + b)
+    {source, first} = Motion.phase_clock(phase, origin, origin + a)
+    {^source, last} = Motion.phase_clock(phase, origin, origin + b)
+    start = Motion.phase_at(source, first)
+    stop = Motion.phase_at(source, last)
     axis = Q.rotate(start.quaternion, body_axis)
 
     # Only monotone fixed-axis phases admit this angular interval. Serialized
@@ -18,10 +20,21 @@ defmodule Orbital.MissionAnalysis.Motion.Cone do
     w = start.angular_velocity_deg_s
     u = stop.angular_velocity_deg_s
 
-    if V.dot(w, u) < -1.0e-14 or V.norm(V.cross(w, u)) > 1.0e-12 * max(1, V.norm(w) * V.norm(u)) do
+    duration = last - first
+    # Bound off-axis travel in degrees, including the original motion before a clipped phase.
+    source_duration = source["ends_after_s"] - source["starts_after_s"]
+    initial = List.to_tuple(source["angular_velocity_inertial_deg_s"])
+    acceleration = List.to_tuple(source["angular_acceleration_inertial_deg_s2"])
+    speed = V.norm(initial)
+
+    off_axis =
+      if speed == 0, do: 0.0, else: V.norm(V.cross(V.scale(initial, 1 / speed), acceleration))
+
+    if duration <= 0 or V.dot(w, u) < 0 or off_axis * source_duration * source_duration > 1.0e-11 or
+         (speed + V.norm(acceleration) * source_duration) * source_duration > 1.0e5 do
       :unknown
     else
-      arc(axis, ref, w, u, b - a, Q.rotate(stop.quaternion, body_axis))
+      arc(axis, ref, w, u, duration, Q.rotate(stop.quaternion, body_axis))
     end
   end
 

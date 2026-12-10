@@ -272,12 +272,18 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
   test "final Sun reuse preserves all physical samples, including different angle limits" do
     {m, s} = ConstellationScaling.distinct_inputs!(6)
 
+    # The two idle assets need a real sampled failure to exercise cross-asset
+    # result sharing when supported transition samples can use phase proofs.
     s =
-      update_in(s, ["path_constraints", "assets", "demo-2", "rules"], fn rules ->
-        Enum.map(rules, fn rule ->
-          if rule["id"] == "sun_axis",
-            do: put_in(rule, ["configuration", "minimum_angle_deg"], 110),
-            else: rule
+      Enum.reduce([{"demo-2", 110}, {"demo-3", 180}, {"demo-5", 180}], s, fn {id, limit}, study ->
+        update_in(study, ["path_constraints", "assets", id, "rules"], fn rules ->
+          Enum.map(rules, fn
+            %{"id" => "sun_axis"} = rule ->
+              put_in(rule, ["configuration", "minimum_angle_deg"], limit)
+
+            rule ->
+              rule
+          end)
         end)
       end)
 

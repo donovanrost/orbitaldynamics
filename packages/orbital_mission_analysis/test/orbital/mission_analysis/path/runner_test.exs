@@ -199,7 +199,159 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
     )
   end
 
-  test "sampled limb rules use only the sample budget" do
+  defmodule Supplement do
+    defdelegate prepare(asset, context, config), to: Check
+    defdelegate evaluate(state, point, mode, session), to: Check
+    def phase_check(_, _, _, _), do: {:continuous, "supported"}
+    def phase_admission(_), do: fn _, _ -> :ok end
+  end
+
+  defp angular(reference) do
+    %{
+      id: "angular",
+      module: Orbital.MissionAnalysis.Path.Checks.Angular,
+      configuration: %{
+        "body_axis" => [1, 0, 0],
+        "reference" => reference,
+        "minimum_angle_deg" => 0,
+        "maximum_angle_deg" => 180
+      }
+    }
+  end
+
+  defp evaluate_transition(p, plan, scene \\ nil, state_at \\ nil) do
+    cache = %{path: Runner.prepare(p, %{"a" => asset()}, [request()], scene)}
+
+    Runner.transition(
+      asset(),
+      plan,
+      "transition",
+      state_at || fn _, t -> {:ok, state(t)} end,
+      cache
+    )
+  end
+
+  defp assert_proof_references(evidence) do
+    proofs = evidence["angular_phase_checks"]
+    sections = Map.get(evidence, "saved_motion_sections", [evidence])
+
+    for section <- sections,
+        level <- section["levels"],
+        sample <- [level["first_issue"] | Map.get(level, "samples", [])],
+        is_map(sample),
+        %{"phase_proof_index" => index} = marker <- sample["rules"] do
+      assert index >= 0
+
+      assert %{"rule_id" => id, "status" => "supported", "bounds" => %{}} =
+               Enum.fetch!(proofs, index)
+
+      assert marker["rule_id"] == id
+    end
+
+    assert Runner.brief(evidence)["angular_phase_checks"] == proofs
+  end
+
+  test "proofs follow right-sided ownership at discontinuous saved-mode joins" do
+    rule = angular(%{"kind" => "inertial", "direction" => [1, 0, 0]})
+    p = put_in(policy("pass", [1, 0.5]).assets["a"].rules, [rule])
+    base = plan()
+    hold = Enum.find(base["phases"], &(&1["kind"] == "hold"))
+    left = Map.merge(hold, %{"mode_name" => "on", "ends_after_s" => 5})
+
+    right =
+      Map.merge(hold, %{
+        "mode_name" => "off",
+        "starts_after_s" => 5,
+        "quaternion_wxyz" => [0, 0, 0, 1]
+      })
+
+    motion = %{base | "phases" => [left, right]}
+    assert {:ok, evidence, cache} = evaluate_transition(p, motion)
+    assert cache.path.evaluations == 2
+    assert_proof_references(evidence)
+
+    for section <- evidence["saved_motion_sections"],
+        level <- section["levels"],
+        sample <- level["samples"] do
+      [marker] = sample["rules"]
+      proof = Enum.fetch!(evidence["angular_phase_checks"], marker["phase_proof_index"])
+
+      if sample["epoch_s"] < 15 do
+        assert proof["bounds"]["upper_angle_deg"] < 0.001
+      else
+        assert proof["bounds"]["lower_angle_deg"] > 179.999
+      end
+    end
+
+    [dip] = policy("dip").assets["a"].rules
+    mixed = put_in(p.assets["a"].rules, [rule, dip])
+    assert {:infeasible, _, failed_section, _} = evaluate_transition(mixed, motion)
+    assert failed_section["levels"] && failed_section["angular_phase_checks"]
+    assert_proof_references(failed_section)
+
+    assert {:error, :path_evaluation_budget_exhausted, _} =
+             evaluate_transition(%{p | max_evaluations: 1}, motion)
+  end
+
+  test "a rejected prefix retains proof references and full first-issue details for mixed rules" do
+    p = policy("dip", [0.25])
+    [other] = p.assets["a"].rules
+    rule = angular(%{"kind" => "inertial", "direction" => [0, 1, 0]})
+    assert {:infeasible, _, baseline, _} = evaluate_transition(p, plan())
+    Process.delete(:path_prepare_count)
+
+    assert {:infeasible, _, evidence, _} =
+             evaluate_transition(put_in(p.assets["a"].rules, [rule, other]), plan())
+
+    assert_proof_references(evidence)
+    [level] = evidence["levels"]
+    [orig] = baseline["levels"]
+
+    for {row, old} <- Enum.zip(level["samples"], orig["samples"]) do
+      [angular, measured] = row["rules"]
+      assert measured == hd(old["rules"])
+
+      if row["status"] == "supported",
+        do:
+          assert(
+            Enum.at(evidence["angular_phase_checks"], angular["phase_proof_index"])["rule_id"] ==
+              "angular"
+          )
+    end
+
+    assert hd(level["first_issue"]["rules"])["checks"]
+    assert level["first_issue"]["epoch_s"] == orig["first_issue"]["epoch_s"]
+  end
+
+  test "legacy continuous verdicts remain supplementary" do
+    p = policy("pass", [1])
+    [rule] = p.assets["a"].rules
+    p = put_in(p.assets["a"].rules, [%{rule | module: Supplement}])
+    assert {:ok, e, _} = evaluate_transition(p, plan())
+    assert Enum.all?(hd(e["levels"])["samples"], &hd(&1["rules"])["checks"])
+  end
+
+  defmodule MutableSun do
+    alias Orbital.Astro.Environment.FixedEnvironment
+    defdelegate at(epoch, config), to: FixedEnvironment
+    defdelegate describe(config), to: FixedEnvironment
+    defdelegate sun_direction_rate_bound(config, interval), to: FixedEnvironment
+  end
+
+  test "inconclusive and violated phases keep point measurements" do
+    base = angular(%{"kind" => "inertial", "direction" => [0, 1, 0]})
+
+    for {minimum, verdict} <- [{90, "inconclusive"}, {91, "continuous_fixed_axis_phase"}] do
+      rule = put_in(base.configuration["minimum_angle_deg"], minimum)
+      p = put_in(policy("pass", [1]).assets["a"].rules, [rule])
+      result = evaluate_transition(p, plan())
+      evidence = if minimum == 90, do: elem(result, 1), else: elem(result, 2)
+      assert hd(evidence["angular_phase_checks"])["coverage"] == verdict
+      for sample <- hd(evidence["levels"])["samples"], do: assert(hd(sample["rules"])["checks"])
+    end
+  end
+
+  defp sun_scene do
     alias Orbital.Astro.Environment.FixedEnvironment
     alias Orbital.Astro.SphericalScene
     alias Orbital.Foundation.CentralBody
@@ -215,6 +367,46 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
       )
 
     scene = SphericalScene.new!(body, frame(), :tai, {FixedEnvironment, environment})
+    {scene, body, environment}
+  end
+
+  test "Sun proof reuse preserves sample domain failures and requires deterministic provider coverage" do
+    {scene, body, environment} = sun_scene()
+    alias Orbital.Astro.SphericalScene
+    sun = angular(%{"kind" => "sun"})
+    sp = put_in(policy("pass", [1]).assets["a"].rules, [sun])
+
+    assert {:error, {:path_rule_error, "angular", :spacecraft_inside_reference_body}, _} =
+             evaluate_transition(sp, plan(), scene, fn _, t ->
+               {:ok, if(t == 11, do: %{state(t) | position_km: {0, 0, 0}}, else: state(t))}
+             end)
+
+    mutable = SphericalScene.new!(body, frame(), :tai, {MutableSun, environment})
+    assert {:ok, evidence, _} = evaluate_transition(sp, plan(), mutable)
+    assert Enum.all?(hd(evidence["levels"])["samples"], &hd(&1["rules"])["checks"])
+
+    assert Enum.any?(
+             evidence["angular_phase_checks"],
+             &(&1["coverage"] == "continuous_fixed_axis_phase")
+           )
+
+    assert {:error, {:path_rule_error, "angular", :spacecraft_inside_reference_body}, _} =
+             evaluate_transition(sp, plan(), scene, fn _, t ->
+               {:ok, %{state(t) | position_km: {0, 0, 0}}}
+             end)
+
+    assert {:ok, evidence, cache} = evaluate_transition(sp, plan(), scene)
+
+    assert Enum.any?(
+             hd(evidence["levels"])["samples"],
+             &Map.has_key?(hd(&1["rules"]), "phase_proof_index")
+           )
+
+    assert cache.path.evaluations == 2
+  end
+
+  test "sampled limb rules use only the sample budget" do
+    {scene, _, _} = sun_scene()
     p = policy("pass", [100], budget: 2)
 
     rule = %{

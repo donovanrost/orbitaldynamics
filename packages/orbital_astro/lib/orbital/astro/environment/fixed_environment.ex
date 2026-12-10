@@ -95,6 +95,10 @@ defmodule Orbital.Astro.Environment.FixedEnvironment do
   def sun_direction_rate_bound(_, _), do: :unknown
 
   @impl true
+  def deterministic?(%__MODULE__{}), do: true
+  def deterministic?(_), do: false
+
+  @impl true
   def describe(config) do
     %{
       "model" => "fixed_sun_constant_body_rotation",

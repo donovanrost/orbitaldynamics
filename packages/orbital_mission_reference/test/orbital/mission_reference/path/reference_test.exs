@@ -21,6 +21,8 @@ defmodule Orbital.MissionReference.Path.ReferenceTest do
              &(&1["path_evidence"]["status"] == "supported")
            )
 
+    verify_phase_bounds(report, mission, study)
+
     rejected = Enum.find(report["requests"], &(&1["request_id"] == "illumination-primary"))
     assert rejected["opportunity_count"] > 0
     assert rejected["status"] == "unfulfilled"
@@ -35,6 +37,48 @@ defmodule Orbital.MissionReference.Path.ReferenceTest do
     assert report == report |> :json.encode() |> IO.iodata_to_binary() |> :json.decode()
     captured = report["attitude_planning"]["path_constraints"]["captured_rules"]
     assert Enum.any?(captured, &(&1["rule_id"] == "reflected_beam"))
+  end
+
+  defp verify_phase_bounds(report, mission, study) do
+    alias Orbital.MissionAnalysis.Motion
+    alias Orbital.MissionAnalysis.Path.Checks.Angular
+    alias Orbital.Foundation.{CentralBody, Pointing}
+    alias Orbital.MissionReference.J2Sampler
+
+    step = study["resolution_level"]["sample_step_s"]
+    prepared = ReferenceMission.prepare!(Map.merge(mission, study["resolution_level"]))
+    sampler = J2Sampler.new!(prepared.assets, CentralBody.earth(), step)
+
+    for plan <- report["attitude_planning"]["transitions"] do
+      asset = Enum.find(prepared.assets, &(&1.id == plan["asset_id"]))
+      rules = study["path_constraints"]["assets"][asset.id]["rules"]
+      origin = plan["source_epoch_s"]
+
+      for row <- plan["path_evidence"]["angular_phase_checks"], row["bounds"] do
+        phase =
+          Enum.find(
+            plan["phases"],
+            &(&1["kind"] == row["phase"] and &1["starts_after_s"] == row["starts_after_s"])
+          )
+
+        rule = Enum.find(rules, &(&1["id"] == row["rule_id"]))
+        {:ok, session, _} = Angular.prepare(asset, prepared.context, rule["configuration"])
+
+        for i <- 0..512 do
+          t =
+            origin + phase["starts_after_s"] +
+              (phase["ends_after_s"] - phase["starts_after_s"]) * i / 512
+
+          {:ok, state} = sampler.(asset, t)
+          q = Motion.kinematics_at_phase(phase, origin, t).quaternion
+          {:ok, measured} = Angular.evaluate(state, Pointing.new!(state.frame, q), %{}, session)
+          angle = measured.metrics["angle_deg"]
+
+          assert angle >= row["bounds"]["lower_angle_deg"] and
+                   angle <= row["bounds"]["upper_angle_deg"]
+        end
+      end
+    end
   end
 
   test "a reflected-beam rule with no exclusion regions states that nothing is kept out" do

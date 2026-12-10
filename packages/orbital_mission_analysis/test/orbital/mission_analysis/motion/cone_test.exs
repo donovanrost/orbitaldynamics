@@ -80,15 +80,92 @@ defmodule Orbital.MissionAnalysis.Motion.ConeTest do
 
       for low <- [30, 90, 145] do
         case Angular.phase_check(%{session | low: low}, p, 0, sampler) do
-          {:continuous, "supported"} -> assert Enum.min(angles) >= low
-          {:continuous, "violated"} -> assert Enum.min(angles) < low
-          :sampled -> :ok
+          {:continuous, "supported", bounds} ->
+            assert Enum.min(angles) >= bounds["lower_angle_deg"]
+            assert Enum.max(angles) <= bounds["upper_angle_deg"]
+            assert bounds["lower_angle_deg"] >= low
+
+          {:continuous, "violated", _} ->
+            assert Enum.min(angles) < low
+
+          :sampled ->
+            :ok
         end
       end
 
       # At phase start the separation is exactly 90 degrees; a symmetric
       # bound around the frozen reference cannot prove this inclusive threshold.
       assert :sampled == Angular.phase_check(%{session | low: 90}, p, 0, sampler)
+    end
+  end
+
+  test "a guard band filters threshold roundoff and physical angle bounds remain closed" do
+    session = %{
+      axis: {1, 0, 0},
+      direction: {0, 1, 0},
+      kind: "inertial",
+      low: 90 - 1.0e-11,
+      high: 180
+    }
+
+    assert :sampled = Angular.phase_check(session, phase(0, 0, 1), 0, nil)
+
+    assert {:continuous, "supported", bounds} =
+             Angular.phase_check(
+               %{session | low: 0, direction: {1, 0, 0}},
+               phase(0, 0, 1),
+               0,
+               nil
+             )
+
+    assert bounds["lower_angle_deg"] == 0
+  end
+
+  test "long, slowly reversing or noncollinear motion cannot acquire a fixed-axis certificate" do
+    for p <- [
+          phase(1.0e-8, -2.0e-16, 1.0e8),
+          Map.put(phase(1.0e-8, 0, 1.0e8), "angular_acceleration_inertial_deg_s2", [1.0e-16, 0, 0]),
+          phase(1, 0, 0)
+        ] do
+      assert :unknown = Motion.Cone.extrema(p, 0, {1, 0, 0}, {0, 1, 0})
+    end
+  end
+
+  test "generated transition bounds enclose independent sampled rule evaluations" do
+    :rand.seed(:exsss, {71, 54, 19})
+    frame = Frame.new!(:toy, :toy, :inertial)
+    state = StateVector.new!({2, 0, 0}, {0, 0, 0}, Epoch.new!(0, :tai), frame)
+    axis = {0.6, 0, 0.8}
+    session = %{kind: "inertial", axis: axis, direction: {0, 0.8, 0.6}, low: 0, high: 180}
+
+    for _ <- 1..16 do
+      q = Q.increment({:rand.uniform() * 180, :rand.uniform() * 90, :rand.uniform() * 360})
+
+      source = %{
+        "epoch_s" => 0,
+        "quaternion_wxyz" => [1, 0, 0, 0],
+        "angular_velocity_inertial_deg_s" => [0, 0, 0]
+      }
+
+      dest = %{source | "epoch_s" => 300, "quaternion_wxyz" => Tuple.to_list(q)}
+
+      {:ok, plan} =
+        Motion.transition(source, dest, %{max_rate_deg_s: 2, max_accel_deg_s2: 0.5, settling_s: 1})
+
+      for phase <- plan["phases"],
+          phase["ends_after_s"] > phase["starts_after_s"],
+          {:continuous, "supported", bounds} <- [Angular.phase_check(session, phase, 0, nil)] do
+        for i <- 0..256 do
+          elapsed = (phase["ends_after_s"] - phase["starts_after_s"]) * i / 256
+
+          pose =
+            Orbital.Foundation.Pointing.new!(frame, Motion.phase_at(phase, elapsed).quaternion)
+
+          {:ok, result} = Angular.evaluate(state, pose, %{}, session)
+          angle = result.metrics["angle_deg"]
+          assert angle >= bounds["lower_angle_deg"] and angle <= bounds["upper_angle_deg"]
+        end
+      end
     end
   end
 end

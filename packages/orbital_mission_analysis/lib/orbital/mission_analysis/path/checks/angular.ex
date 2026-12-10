@@ -66,8 +66,7 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
 
   @impl true
   def evaluate(state, pointing, _mode, s) do
-    unless Orbital.Foundation.Frame.compatible?(state.frame, pointing.frame),
-      do: raise(ArgumentError, "path orientation frame must match state frame")
+    validate_frame!(state, pointing)
 
     with {:ok, reference, offset} <- reference(state, s) do
       axis = Q.rotate(pointing.quaternion, s.axis)
@@ -114,26 +113,74 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
 
   def phase_check_applies?(_), do: false
 
+  @impl true
+  def phase_admission(%{kind: "inertial"}), do: &validate_frame!/2
+
+  def phase_admission(%{kind: "sun", scene: scene}) do
+    if Provider.deterministic?(scene) do
+      fn state, point ->
+        validate_frame!(state, point)
+        SphericalScene.validate_state(scene, state)
+      end
+    end
+  end
+
+  def phase_admission(_), do: nil
+
+  defp validate_frame!(state, pointing) do
+    unless Frame.compatible?(state.frame, pointing.frame),
+      do: raise(ArgumentError, "path orientation frame must match state frame")
+
+    :ok
+  end
+
+  # Filter marginal floating-point decisions before substituting an analytic
+  # extremum for a sampled angle, including nearly parallel vectors.
+  @roundoff_deg 1.0e-9
+
   @doc "Assess the full fixed-axis phase, or retain sampled coverage when no bound decides the rule."
   @impl true
   def phase_check(session, phase, origin, state_at) do
     a = origin + phase["starts_after_s"]
     b = origin + phase["ends_after_s"]
 
-    with {:ok, ref, drift} <- phase_reference(session, a, b, state_at),
+    with {:ok, ref, drift, metadata} <- phase_reference(session, a, b, state_at),
          {low, high} <-
            Orbital.MissionAnalysis.Motion.Cone.extrema(phase, origin, session.axis, ref) do
       # All angles are between 0 and 180. Only the frozen-reference extrema
       # have known attaining witnesses, hence opposite signs for violation tests.
-      cond do
-        max(0.0, low - drift) >= session.low and min(180.0, high + drift) <= session.high ->
-          {:continuous, "supported"}
+      lower = max(0.0, low - drift - @roundoff_deg)
+      upper = min(180.0, high + drift + @roundoff_deg)
 
-        low + drift < session.low or high - drift > session.high ->
-          {:continuous, "violated"}
+      status =
+        cond do
+          lower >= session.low and upper <= session.high ->
+            "supported"
 
-        true ->
-          :sampled
+          low + drift + @roundoff_deg < session.low or high - drift - @roundoff_deg > session.high ->
+            "violated"
+
+          true ->
+            nil
+        end
+
+      if status do
+        {:continuous, status,
+         Map.merge(metadata, %{
+           "reference" => session.kind,
+           "drift_deg" => drift,
+           "roundoff_deg" => @roundoff_deg,
+           "frozen_minimum_deg" => low,
+           "frozen_maximum_deg" => high,
+           "lower_angle_deg" => lower,
+           "upper_angle_deg" => upper,
+           "minimum_angle_deg" => session.low,
+           "maximum_angle_deg" => session.high,
+           "minimum_margin_deg" => lower - session.low,
+           "maximum_margin_deg" => session.high - upper
+         })}
+      else
+        :sampled
       end
     else
       :unknown -> :sampled
@@ -141,7 +188,7 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
     end
   end
 
-  defp phase_reference(%{kind: "inertial", direction: ref}, _, _, _), do: {:ok, ref, 0.0}
+  defp phase_reference(%{kind: "inertial", direction: ref}, _, _, _), do: {:ok, ref, 0.0, %{}}
 
   defp phase_reference(%{kind: "sun", scene: scene}, a, b, state_at) do
     provider = scene.environment_provider
@@ -152,9 +199,16 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
       with {:ok, rate} when is_number(rate) and rate >= 0 <-
              provider.sun_direction_rate_bound(scene.environment_config, {a, b}),
            {:ok, state} <- state_at.(mid),
+           true <- state.epoch.seconds_since_j2000 == mid,
            {:ok, env} <- SphericalScene.environment_at(scene, state) do
-        {:ok, env.sun_direction, SphericalScene.degrees(rate * max(mid - a, b - mid))}
+        {:ok, env.sun_direction, SphericalScene.degrees(rate * max(mid - a, b - mid)),
+         %{
+           "reference_epoch_s" => mid,
+           "rate_bound_rad_s" => rate,
+           "reference_direction" => Tuple.to_list(env.sun_direction)
+         }}
       else
+        false -> :unknown
         :unknown -> :unknown
         {:error, _} = error -> error
         other -> raise ArgumentError, "invalid Sun angular rate bound: #{inspect(other)}"

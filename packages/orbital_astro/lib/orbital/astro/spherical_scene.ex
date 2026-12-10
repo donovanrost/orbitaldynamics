@@ -40,6 +40,25 @@ defmodule Orbital.Astro.SphericalScene do
 
   @doc "Validates a state and returns normalized Sun and body-rotation inputs without a target."
   def environment_at(%__MODULE__{} = scene, %StateVector{} = state) do
+    with :ok <- validate_state(scene, state),
+         {:ok, environment} <-
+           scene.environment_provider.at(state.epoch, scene.environment_config) do
+      unless Frame.compatible?(environment.frame, scene.frame) and
+               environment.epoch == state.epoch,
+             do: raise(ArgumentError, "environment frame/epoch does not match requested scene")
+
+      {:ok,
+       environment
+       |> Map.put(
+         :sun_direction,
+         Arguments.unit!(environment.sun_direction, "environment sun direction")
+       )
+       |> Map.put(:to_fixed, orientation(environment))}
+    end
+  end
+
+  @doc "Check the spacecraft domain shared by sampled and bounded environment queries."
+  def validate_state(%__MODULE__{} = scene, %StateVector{} = state) do
     cond do
       not Frame.compatible?(state.frame, scene.frame) ->
         {:error, :scene_frame_mismatch}
@@ -51,21 +70,7 @@ defmodule Orbital.Astro.SphericalScene do
         {:error, :spacecraft_inside_reference_body}
 
       true ->
-        with {:ok, environment} <-
-               scene.environment_provider.at(state.epoch, scene.environment_config) do
-          unless Frame.compatible?(environment.frame, scene.frame) and
-                   environment.epoch == state.epoch,
-                 do:
-                   raise(ArgumentError, "environment frame/epoch does not match requested scene")
-
-          {:ok,
-           environment
-           |> Map.put(
-             :sun_direction,
-             Arguments.unit!(environment.sun_direction, "environment sun direction")
-           )
-           |> Map.put(:to_fixed, orientation(environment))}
-        end
+        :ok
     end
   end
 

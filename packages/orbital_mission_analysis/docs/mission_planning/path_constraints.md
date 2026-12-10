@@ -203,17 +203,27 @@ Its finite cases do not promote these results to continuous or flight validation
 
 ## Angular coverage between transition samples
 
-After the sample grids pass, each constructed transition phase is checked
-against inertial angular rules over its full swept angle. The extrema include
-any alignment or closest approach inside acceleration, cruise, braking and
-tracking ramps. Saved phases use their original motion clocks. The same check
-runs when interval screening is enabled.
+For each nonempty fixed-axis transition phase the planner bounds the angle
+between a declared body axis and its reference. The extrema include the endpoints
+and any interior stationary points. Saved phases retain their original clocks.
+A supported bound can satisfy the rule at every requested sample owned by the
+phase. At a shared boundary, ownership follows the right-sided attitude query,
+including its terminal fallback. Zero-duration phases contribute no proof.
 
-For a Sun rule, the provider can bound its direction's angular speed over the
-phase. The planner expands the angle extrema against the midpoint Sun by that
-rate times half the phase duration. It records continuous support or violation
-only when the bound decides the outcome. Fixed Sun has zero drift. The tabular
-provider bounds angular speed using the length and minimum guaranteed radius
-of each intersected position chord. An inconclusive bound retains sampled
-coverage. Inspect `angular_phase_checks` for the rule, interval, status and
-coverage. Limb and activity checks retain their sampled coverage.
+For a deterministic Sun provider with coverage throughout the interval, the
+planner evaluates the midpoint Sun direction and expands the frozen-direction
+extrema by the provider's angular speed bound times the larger half-interval.
+Both Sun and inertial bounds include a 1e-9 degree numerical allowance and are
+clipped to the physical range of 0 to 180 degrees. Samples still validate the
+spacecraft state. Inconclusive assessments retain point evaluations, as do
+violated phases so the first failing sample keeps its measured evidence.
+A continuous interior violation can veto a transition whose samples all pass.
+
+A covered rule row carries a zero-based `phase_proof_index` into the transition's
+`angular_phase_checks`. The indexed row records the rule, phase interval,
+classification, thresholds and certified bounds in degrees. Saved-mode sections
+share the table on the returned transition. A rejected section returned on its
+own carries its table directly. Sun rows also
+record the reference epoch, direction and rate bound in radians per second.
+Uncached phase checks consume the path evaluation budget. Every cadence keeps its
+sample limit, and other rules retain their own coverage.

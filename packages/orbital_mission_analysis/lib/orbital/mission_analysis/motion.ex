@@ -272,16 +272,28 @@ defmodule Orbital.MissionAnalysis.Motion do
   @doc "Right-sided mission-epoch motion query with translated phase-boundary clamping."
   def at_epoch(plan, epoch_s) do
     origin = plan["source_epoch_s"]
-    phases = Enum.filter(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"]))
-
-    phase =
-      Enum.find(phases, &(epoch_s < origin + &1["ends_after_s"])) || List.last(plan["phases"])
-
+    phase = phase_at_epoch(plan, epoch_s)
     kinematics_at_phase(phase, origin, epoch_s)
+  end
+
+  @doc "Select the phase owning a right-sided mission-epoch attitude query."
+  def phase_at_epoch(plan, epoch_s) do
+    origin = plan["source_epoch_s"]
+    phases = plan["phases"]
+
+    Enum.find(phases, fn phase ->
+      phase["ends_after_s"] > phase["starts_after_s"] and epoch_s < origin + phase["ends_after_s"]
+    end) || List.last(phases)
   end
 
   @doc "Original-clock phase evaluation, including clipped saved phases."
   def kinematics_at_phase(phase, origin, epoch_s) do
+    {source, elapsed} = phase_clock(phase, origin, epoch_s)
+    phase_at(source, elapsed)
+  end
+
+  @doc "Resolve a saved phase and mission epoch to its original command and elapsed seconds."
+  def phase_clock(phase, origin, epoch_s) do
     case phase["source_phase"] do
       nil ->
         duration = phase["ends_after_s"] - phase["starts_after_s"]
@@ -293,11 +305,11 @@ defmodule Orbital.MissionAnalysis.Motion do
             true -> epoch_s - origin - phase["starts_after_s"]
           end
 
-        phase_at(phase, elapsed)
+        {phase, elapsed}
 
       clock ->
         time = max(origin + phase["starts_after_s"], min(epoch_s, origin + phase["ends_after_s"]))
-        kinematics_at_phase(clock["phase"], clock["source_epoch_s"], time)
+        phase_clock(clock["phase"], clock["source_epoch_s"], time)
     end
   end
 

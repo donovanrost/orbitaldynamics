@@ -110,7 +110,7 @@ defmodule Orbital.Astro.Environment.Provider do
   """
   @callback deterministic?(config :: term()) :: boolean()
 
-  @doc "Upper bound in radians/second on geocentric Sun direction motion throughout a covered interval in provider epoch seconds."
+  @doc "Upper bound in radians/second on geocentric Sun direction motion throughout an interval in provider epoch seconds. A reported bound guarantees provider coverage at every epoch in the interval."
   @callback sun_direction_rate_bound(config :: term(), {number(), number()}) ::
               {:ok, number()} | :unknown
 
