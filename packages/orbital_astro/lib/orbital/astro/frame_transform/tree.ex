@@ -43,6 +43,11 @@ defmodule Orbital.Astro.FrameTransform.Tree do
 
   defp route(_, _), do: []
 
+  def prepare(src, @itrf, %Epoch{} = epoch, %Timeline{} = timeline) when src in [@root, @bias] do
+    with {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, src),
+         do: {:ok, prepared_rotation(rotation)}
+  end
+
   def prepare(src, dst, %Epoch{} = epoch, %Timeline{} = timeline) do
     with {:ok, p, _} <- timeline_parameters(timeline, epoch),
          do: prepare(src, dst, epoch, {:iers, p, timeline.cip})
@@ -111,15 +116,7 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   end
 
   defp edge(@itrf, epoch, p, cip) do
-    with {:ok, r} <- EarthOrientation.rotation(epoch, p, cip) do
-      {:ok,
-       %Prepared{
-         matrix: Matrix.multiply(r.from_tirs, r.to_tirs),
-         omega: Matrix.rotate(r.from_tirs, {0, 0, r.rate}),
-         tt: r.tt,
-         ut1: r.ut1
-       }}
-    end
+    with {:ok, r} <- EarthOrientation.rotation(epoch, p, cip), do: {:ok, prepared_rotation(r)}
   end
 
   # The stored tree edge runs ITRF → TEME. Vallado's forward reduction runs in reverse.
@@ -136,6 +133,15 @@ defmodule Orbital.Astro.FrameTransform.Tree do
       m = Matrix.transpose(Matrix.multiply(w, Matrix.rz(gmst)))
       {:ok, %Prepared{matrix: m, omega: {0, 0, -EarthOrientation.spin(p)}, ut1: ut1}}
     end
+  end
+
+  defp prepared_rotation(r) do
+    %Prepared{
+      matrix: Matrix.multiply(r.from_tirs, r.to_tirs),
+      omega: Matrix.rotate(r.from_tirs, {0, 0, r.rate}),
+      tt: r.tt,
+      ut1: r.ut1
+    }
   end
 
   defp celestial(@mod_frame, t, _), do: {:ok, Model.pmat06(Model.centuries(t))}

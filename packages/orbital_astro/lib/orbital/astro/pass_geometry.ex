@@ -1,17 +1,34 @@
 defmodule Orbital.Astro.PassGeometry do
   @moduledoc """
-  Downlink geometry in terrestrial axes. The state callback supplies an inertial
-  StateVector and a matching inertial-to-ITRF prepared transform at each time.
+  Downlink geometry in terrestrial axes. Use a shared orientation timeline with
+  inertial spacecraft states, or supply a prepared transform alongside each state.
   Spacecraft tracking points body +Z at the station and +X toward the projected
   orbital normal. Ground tracking points +Z at the spacecraft and aligns +X
   horizontally with increasing azimuth (east at north). At the zenith keyhole
   +X is station east. Mount quaternions map parent coordinates into antenna coordinates.
   """
-  alias Orbital.Astro.{LocalOrbitalFrame, Topocentric}
-  alias Orbital.Astro.EarthOrientation.Matrix
+  alias Orbital.Astro.{FrameTransform, LocalOrbitalFrame, Topocentric}
+  alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
   alias Orbital.Astro.FrameTransform.Prepared
-  alias Orbital.Foundation.{Quaternion, Vector3}
+  alias Orbital.Foundation.{Frame, Quaternion, Vector3}
   @axes {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+
+  @doc """
+  Sample inertial states using the same Earth-orientation timeline as access detection.
+  Each state supplies its own frame and epoch. A rejected transform raises ArgumentError.
+  """
+  def oriented_sampler(site, state_at, %Timeline{} = timeline, attitude, ground, mounts \\ %{}) do
+    oriented = fn t ->
+      state = state_at.(t)
+
+      case FrameTransform.prepare(state.frame, Frame.itrf(), state.epoch, timeline) do
+        {:ok, transform} -> {state, transform}
+        {:error, reason} -> raise ArgumentError, "pass orientation failed: #{inspect(reason)}"
+      end
+    end
+
+    sampler(site, oriented, attitude, ground, mounts)
+  end
 
   def sampler(%Topocentric{} = site, state_at, attitude, ground, mounts \\ %{}) do
     tx_mount = mount_axes(Map.get(mounts, :spacecraft, {1, 0, 0, 0}))

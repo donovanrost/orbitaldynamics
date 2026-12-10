@@ -58,6 +58,7 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   def for_states(_, _, _), do: {:error, :empty_orientation_span}
 
+  @doc "Nominal zero EOP with exact CIP evaluation at each epoch."
   def nominal, do: %__MODULE__{source: :nominal, cip: :exact, predicted: :allow}
 
   def prepare(source, first, last, opts \\ []) do

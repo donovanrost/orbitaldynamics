@@ -74,5 +74,60 @@ defmodule Orbital.Astro.PassGeometryTest do
     assert_vector(elem(tracked.spacecraft_axes, 2), tracked.los)
   end
 
+  test "prepared pass geometry follows the state frame and enforces the shared span" do
+    alias Orbital.Astro.{EarthOrientation.Timeline, FrameTransform}
+    site = Topocentric.prepare({6378, 0, 0}, 0, 0)
+    {:ok, timeline} = Timeline.prepare(:nominal, Epoch.new!(0, :tt), Epoch.new!(86400, :tt))
+
+    for frame <- [Frame.gcrf(), Frame.earth_inertial_j2000()] do
+      at = fn t -> StateVector.new!({6878, 0, 0}, {0, 7.6, 0}, Epoch.new!(t, :tt), frame) end
+      geometry = PassGeometry.oriented_sampler(site, at, timeline, :nadir_fixed, :tracking)
+
+      exact = fn t ->
+        state = at.(t)
+        {:ok, p, _} = Timeline.parameters(timeline, state.epoch)
+        {:ok, transform} = FrameTransform.prepare(frame, Frame.itrf(), state.epoch, p)
+        {state, transform}
+      end
+
+      a = geometry.(12345)
+      b = PassGeometry.sampler(site, exact, :nadir_fixed, :tracking).(12345)
+      assert_in_delta a.range_km, b.range_km, 7.0e-11
+      assert_in_delta a.elevation_deg, b.elevation_deg, 8.0e-12
+
+      for key <- [:ground_axes, :spacecraft_axes], i <- 0..2 do
+        assert_in_delta Vector3.norm(Vector3.subtract(elem(a[key], i), elem(b[key], i))),
+                        0,
+                        1.0e-14
+      end
+
+      assert_raise ArgumentError, ~r/outside_cip_table/, fn -> geometry.(86401) end
+    end
+  end
+
+  test "physical sampler reports prediction, frame and epoch errors at the queried state" do
+    alias Orbital.Astro.EarthOrientation.{Series, Timeline}
+    path = Path.expand("../../fixtures/earth_orientation/prediction.txt", __DIR__)
+    {:ok, series} = Series.parse(File.read!(path))
+    epoch = Epoch.new!((61377.5 - 51544.5) * 86400, :utc)
+    {:ok, timeline} = Timeline.prepare(series, epoch, epoch, predicted: :reject)
+    site = Topocentric.prepare({6378, 0, 0}, 0, 0)
+    state = StateVector.new!({6800, 0, 0}, {0, 7.6, 0}, epoch, Frame.gcrf())
+
+    geometry = fn state, source ->
+      PassGeometry.oriented_sampler(site, fn _ -> state end, source, :nadir_fixed, :tracking).(0)
+    end
+
+    assert_raise ArgumentError, ~r/observed_eop_required/, fn -> geometry.(state, timeline) end
+
+    assert_raise ArgumentError, ~r/unsupported_frame_transform/, fn ->
+      geometry.(%{state | frame: Frame.itrf()}, Timeline.nominal())
+    end
+
+    assert_raise ArgumentError, ~r/invalid_input/, fn ->
+      geometry.(%{state | epoch: nil}, timeline)
+    end
+  end
+
   defp assert_vector(a, b), do: assert_in_delta(Vector3.norm(Vector3.subtract(a, b)), 0, 1.0e-12)
 end
