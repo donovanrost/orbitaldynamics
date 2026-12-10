@@ -30,6 +30,7 @@ defmodule Orbital.Bench.RadioCatalogTest do
       Component.mode(
         binding["model"]["variant"],
         values,
+        record["id"],
         "#{doc["title"]}, #{doc["revision"]}, Table 1; sha256=#{doc["sha256"]}"
       )
 

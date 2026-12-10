@@ -14,10 +14,10 @@ defmodule Orbital.Link.Transmission.Component do
   ]
 
   @doc "Build a QPSK declaration from an exact resolved parameter map and its source locator."
-  def mode("qpsk_two_clocks_v1", params, source) do
+  def mode("qpsk_two_clocks_v1", params, mode_id, source) do
     Map.take(params, ~w(net_bits_per_symbol roll_off implementation_loss_db modulation_loss_db))
     |> Map.merge(%{
-      "id" => "qpsk_two_clocks_v1",
+      "id" => mode_id,
       "source" => source,
       "symbol_rates_sps" => [
         Map.fetch!(params, "low_clock_hz"),
@@ -53,7 +53,27 @@ defmodule Orbital.Link.Transmission.Component do
             "description" => "The mode carries one receiver performance point."
           }
         ],
-        "out_of_scope" => []
+        "out_of_scope" => [
+          %{
+            "id" => "receiver_effects",
+            "properties" => ~w(phase_noise doppler synchronization),
+            "conditions" => [],
+            "description" => "Receiver effects enter through one declared implementation loss."
+          },
+          %{
+            "id" => "spectrum",
+            "properties" => ~w(non_srrc_spectrum spectral_mask),
+            "conditions" => [],
+            "description" => "The bandwidth calculation covers the nominal SRRC spectrum."
+          },
+          %{
+            "id" => "rate_settings",
+            "properties" => ~w(other_clocks adaptive_modcod),
+            "conditions" => [],
+            "description" =>
+              "The radio exposes two bound clocks for one modulation and coding scheme."
+          }
+        ]
       }
     ]
   end

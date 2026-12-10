@@ -29,8 +29,15 @@ defmodule Orbital.Link.TransmissionTest do
           {5, 58192, 4.453027, 16.05}
         ] do
       assert Float.round((k_bch - 80) / (64800 / m + 90), 6) == eta
-      frontier = Transmission.prepare(mode(eta, es), 1.25e6, 0)
-      assert {closure, rs, rate, 1.25e6, _} = elem(frontier.rows, 0)
+      {:ok, frontier} = Transmission.prepare(mode(eta, es), 1.25e6, 0)
+
+      assert %{
+               closure_c_n0_db_hz: closure,
+               symbol_rate_sps: rs,
+               information_rate_bps: rate,
+               occupied_bandwidth_hz: 1.25e6
+             } = Transmission.row(frontier, 0)
+
       assert closure == es + 60
       assert Transmission.evaluate(frontier, closure) == {0, 0.0}
       <<bits::64>> = <<closure::float>>
@@ -65,10 +72,10 @@ defmodule Orbital.Link.TransmissionTest do
         "modulation_loss_db" => 0.5
     }
 
-    f = Transmission.prepare(m, 3.0e6, 3)
+    {:ok, f} = Transmission.prepare(m, 3.0e6, 3)
     assert {0, margin} = Transmission.evaluate(f, 79)
     assert_in_delta margin, 79 - (eb + 10 * :math.log10(2.0e6) + 5), 1.0e-12
-    {_, _, rate, _, _} = elem(f.rows, 0)
+    %{information_rate_bps: rate} = Transmission.row(f, 0)
     assert_in_delta 79 - 10 * :math.log10(rate), 16.44727495, 1.0e-8
   end
 
@@ -77,7 +84,7 @@ defmodule Orbital.Link.TransmissionTest do
 
     for _ <- 1..40 do
       rates = Enum.take_random(1..200, 16) ++ [201]
-      f = Transmission.prepare(%{mode(1.25, 1) | "symbol_rates_sps" => rates}, 250, 2)
+      {:ok, f} = Transmission.prepare(%{mode(1.25, 1) | "symbol_rates_sps" => rates}, 250, 2)
 
       selected =
         for cn0 <- 0..30 do
@@ -93,7 +100,7 @@ defmodule Orbital.Link.TransmissionTest do
 
             {i, margin} ->
               assert margin >= 0
-              assert expected == elem(elem(f.rows, i), 1)
+              assert expected == Transmission.row(f, i).symbol_rate_sps
           end
 
           expected
@@ -106,18 +113,26 @@ defmodule Orbital.Link.TransmissionTest do
   test "invalid rate, threshold, loss and allocation declarations are diagnosed" do
     m = mode(1, 1)
 
-    for {field, value, message} <- [
-          {"symbol_rates_sps", [1, 1.0], ~r/duplicate/},
-          {"symbol_rates_sps", [0], ~r/positive/},
-          {"symbol_rates_sps", [1000], ~r/no symbol rate fits/},
-          {"net_bits_per_symbol", Integer.pow(10, 400), ~r/finite/},
-          {"modulation_loss_db", -1, ~r/modulation_loss_db/},
-          {"implementation_loss_db", -1, ~r/implementation_loss_db/},
-          {"threshold", Map.put(m["threshold"], "basis", "eb_n0"), ~r/reference_bits_per_symbol/}
+    # A finite but ineligible setting must not overflow the bandwidth product and hide a usable clock.
+    assert {:ok, f} = Transmission.prepare(%{m | "symbol_rates_sps" => [1, 1.7e308]}, 10, 0)
+    assert Transmission.row(f, 0).symbol_rate_sps == 1
+
+    for {field, value, reason} <- [
+          {"symbol_rates_sps", [1, 1.0], :duplicate_symbol_rate},
+          {"id", "bad id", :invalid_id},
+          {"source", " ", :invalid_source},
+          {"threshold", put_in(m["threshold"], ["target", "probability"], 1),
+           :invalid_target_probability},
+          {"symbol_rates_sps", [Integer.pow(10, 400)], :invalid_symbol_rate},
+          {"symbol_rates_sps", [0], :invalid_symbol_rate},
+          {"symbol_rates_sps", [1000], :no_rate_fits_allocation},
+          {"net_bits_per_symbol", Integer.pow(10, 400), :invalid_net_bits_per_symbol},
+          {"modulation_loss_db", -1, :invalid_modulation_loss_db},
+          {"implementation_loss_db", -1, :invalid_implementation_loss_db},
+          {"threshold", Map.put(m["threshold"], "basis", "eb_n0"),
+           :missing_reference_bits_per_symbol}
         ] do
-      assert_raise ArgumentError, message, fn ->
-        Transmission.prepare(Map.put(m, field, value), 10, 0)
-      end
+      assert {:error, ^reason} = Transmission.prepare(Map.put(m, field, value), 10, 0)
     end
   end
 end

@@ -17,14 +17,15 @@ mode = %{
   "modulation_loss_db" => 0.0, "threshold" => %{"basis" => "es_n0", "value_db" => 1.0,
     "target" => %{"metric" => "per", "probability" => 1.0e-7}}
 }
-frontier = Orbital.Link.Transmission.prepare(mode, 1_250_000, 2.0)
-{1, margin_db} = Orbital.Link.Transmission.evaluate(frontier, 64.0)
+{:ok, frontier} = Orbital.Link.Transmission.prepare(mode, 1_250_000, 2.0)
+{index, margin_db} = Orbital.Link.Transmission.evaluate(frontier, 64.0)
+%{symbol_rate_sps: clock, information_rate_bps: rate} = Orbital.Link.Transmission.row(frontier, index)
 ```
 
 The result identifies the fastest eligible clock and remaining margin in dB.
 Here the 1 Msymbol/s clock delivers 988,858 information bit/s. Nominal SRRC
-bandwidth is symbol rate times one plus roll-off. An empty allocation raises an
-error. Below the first closure threshold the evaluator returns
+bandwidth is symbol rate times one plus roll-off. When no clock fits the allocation, preparation returns
+`{:error, :no_rate_fits_allocation}`. Below the first closure threshold the evaluator returns
 `{:below_threshold, negative_margin_db}`. For an Eb/N0 source, use
 `"basis" => "eb_n0"` and supply `reference_bits_per_symbol` inside the threshold.
 This counts the bits used to define the published Eb. Net bits per symbol
@@ -42,7 +43,7 @@ available for replay of existing v1 evidence.
 
 The [synthetic radio catalog](priv/examples/radio_catalog) binds two symbol
 clocks and the scalar performance facts to a QPSK modem. Pass the binding variant, resolved
-parameters and document locator to `Orbital.Link.Transmission.Component.mode/3`.
+parameters, mode identifier and document locator to `Orbital.Link.Transmission.Component.mode/4`.
 
 ## Sample an antenna
 

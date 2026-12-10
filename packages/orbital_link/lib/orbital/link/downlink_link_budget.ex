@@ -755,28 +755,35 @@ defmodule Orbital.Link.DownlinkLinkBudget do
   end
 
   defp rate_terms(%{"transmission" => mode} = rf, policy, cn0) do
-    frontier =
+    prepared =
       Transmission.prepare(
         mode,
         rf["allocated_bandwidth"]["value"],
         policy["required_margin"]["value"]
       )
 
+    frontier =
+      case prepared do
+        {:ok, frontier} -> frontier
+        {:error, reason} -> raise ArgumentError, "invalid transmission: #{inspect(reason)}"
+      end
+
     {selected, remaining} = Transmission.evaluate(frontier, cn0)
     index = if selected == :below_threshold, do: 0, else: selected
-    {closure, rs, rate, occupied, log_rs} = elem(frontier.rows, index)
-    received = cn0 - log_rs
+    row = Transmission.row(frontier, index)
+    rate = row.information_rate_bps
+    received = cn0 - row.log_symbol_rate_db
     effective = received - mode["implementation_loss_db"] - mode["modulation_loss_db"]
-    margin = effective - frontier.required_es_n0_db
+    margin = effective - row.required_es_n0_db
 
     terms = %{
       "mode_id" => mode["id"],
-      "evaluated_symbol_rate_sps" => rs,
-      "occupied_bandwidth_hz" => occupied,
+      "evaluated_symbol_rate_sps" => row.symbol_rate_sps,
+      "occupied_bandwidth_hz" => row.occupied_bandwidth_hz,
       "received_es_n0_db" => received,
       "effective_es_n0_db" => effective,
-      "required_es_n0_db" => frontier.required_es_n0_db,
-      "closure_c_n0_db_hz" => closure,
+      "required_es_n0_db" => row.required_es_n0_db,
+      "closure_c_n0_db_hz" => row.closure_c_n0_db_hz,
       "implementation_loss_db" => mode["implementation_loss_db"],
       "modulation_loss_db" => mode["modulation_loss_db"]
     }

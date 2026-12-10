@@ -57,7 +57,7 @@ defmodule TransmissionBench do
     for n <- [1, 16, 64] do
       declaration = Map.put(mode, "symbol_rates_sps", Enum.map(1..n, &(&1 * 10000)))
       prepare = fn -> Transmission.prepare(declaration, 1.25e6, 2) end
-      f = prepare.()
+      {:ok, f} = prepare.()
       measure("prepare #{n}", 5000, prepare)
       measure("evaluate #{n}", 200_000, fn -> Transmission.evaluate(f, 55) end)
     end
