@@ -10,6 +10,9 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   alias __MODULE__.{KernelV3, KernelV4}
 
   def load!(path, options \\ []) do
+    points = Keyword.get(options, :point_backend, :native)
+    unless points in [:native, :elixir], do: raise(ArgumentError, "invalid point backend")
+
     kernel =
       case KernelV4.load(path) do
         :ok ->
@@ -24,12 +27,25 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
     ^expected = kernel.abi_version()
     :persistent_term.put({__MODULE__, :kernel}, kernel)
 
-    if Keyword.get(options, :combine_workers, false),
-      do: Orbital.Reflector.Models.Illumination.Batch.start()
+    if Keyword.get(options, :combine_workers, false) do
+      Orbital.Reflector.Models.Illumination.Batch.start()
+
+      if expected == 4,
+        do:
+          Orbital.Reflector.Models.Illumination.Batch.start(
+            Orbital.Reflector.Models.Illumination.Batch.Indexed
+          )
+    end
+
+    :persistent_term.put(
+      {__MODULE__, :point_backend},
+      if(points == :elixir, do: :elixir, else: {:native, expected})
+    )
 
     :persistent_term.put({__MODULE__, :loaded}, true)
   end
 
+  def point_backend, do: :persistent_term.get({__MODULE__, :point_backend}, :elixir)
   def available, do: :persistent_term.get({__MODULE__, :loaded}, false)
   defp kernel, do: :persistent_term.get({__MODULE__, :kernel}, KernelV3)
   def abi_version, do: kernel().abi_version()

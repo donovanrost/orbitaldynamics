@@ -11,6 +11,7 @@ defmodule Orbital.Events.EventSearch.Function do
   defstruct @enforce_keys ++
               [
                 scan_batch: nil,
+                observation_projection: nil,
                 labels: %{},
                 condition: :none,
                 direction: :any,

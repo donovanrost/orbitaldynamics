@@ -69,6 +69,12 @@ fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut [u8]) {
         }
         None => None,
     };
+    let dimension = read(site, 18);
+    let limit = 0.05 * g[14];
+    let mut ratio_margin = 0.05 - dimension / g[14];
+    if (ratio_margin >= 0.0) != (dimension <= limit) {
+        ratio_margin = (limit - dimension) / g[14];
+    }
     let margins = [
         g[18],
         g[17],
@@ -78,7 +84,7 @@ fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut [u8]) {
         read(site, 16) - g[12],
         if rate.is_some() { 1.0 } else { 0.0 },
         rate.map_or(0.0, |v| read(site, 17) - v),
-        0.05 - read(site, 18) / g[14],
+        ratio_margin,
         g[14] / 1000.0 - 2.0 * read(site, 19),
         g[19],
     ];
@@ -101,11 +107,6 @@ fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut [u8]) {
         if known & (1 << i) != 0 && (if i == 0 { *m > 0.0 } else { *m >= 0.0 }) {
             passed |= 1 << i;
         }
-    }
-    // The small-mirror evidence uses the original dimensional inequality.
-    passed &= !(1 << 8);
-    if read(site, 18) <= 0.05 * g[14] {
-        passed |= 1 << 8;
     }
     dst[1..3].copy_from_slice(&known.to_be_bytes());
     dst[3..5].copy_from_slice(&passed.to_be_bytes());

@@ -907,7 +907,17 @@ defmodule Orbital.Events.EventSearch do
     Context.charge_sample_check!()
 
     with {:ok, _, _, evidence} <- Function.call(prerequisite, state),
-         {:ok, value, rate, metadata} <- Function.call_using(f, state, callback) do
+         {:ok, value, rate, metadata} <-
+           Function.call_using(f, state, fn ->
+             case f.observation_projection do
+               {id, evaluator, project}
+               when id == prerequisite.id and evaluator === prerequisite.evaluate ->
+                 project.(evidence)
+
+               _ ->
+                 callback.()
+             end
+           end) do
       unless verify.(f, evidence, value) == :ok,
         do: raise(ArgumentError, "sample check must return :ok")
 

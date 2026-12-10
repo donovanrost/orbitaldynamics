@@ -124,7 +124,8 @@ defmodule Orbital.Astro.SphericalScene do
     {up, origin, scene.body.equatorial_radius_km}
   end
 
-  defp geometry(position, sun, {up, ground, body_radius}) do
+  @doc "Surface geometry for a prepared terrestrial position (km), unit Sun vector and site constants."
+  def geometry(position, sun, {up, ground, body_radius}) do
     to_spacecraft = Vector3.subtract(position, ground)
     range = Vector3.norm(to_spacecraft)
     if range <= 0, do: raise(ArgumentError, "zero target slant range")

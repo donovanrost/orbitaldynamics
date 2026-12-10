@@ -58,6 +58,50 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
                dense["sparse_discovery"]["opportunity_evaluation_count"]
     end
 
+    test "indexed wire bounds and fused callers preserve isolated table indices" do
+      alias Illumination.{Batch, Indexed, Native.KernelV4}
+
+      mission =
+        ReferenceMission.load!("priv/studies/reference_illumination.json")
+        |> ReferenceMission.prepare!()
+
+      [asset] = mission.assets
+      [request] = mission.requests
+
+      {:ok, session, _} =
+        Illumination.prepare(request, asset.capabilities[Illumination], mission.context)
+
+      [s, p | _] = asset.trajectory.states
+      {:ok, a} = Indexed.pack_state(s, session.scene)
+      {:ok, b} = Indexed.pack_state(p, session.scene)
+      site = Indexed.pack_site(session)
+      work = <<1::32, 0::32, 0::32>>
+
+      assert KernelV4.evaluate_one(a <> b, site, work) ===
+               KernelV4.evaluate_indexed(a <> b, site, work)
+
+      first = {self(), a <> b, site, work, 1}
+      second_site = Indexed.pack_site(%{session | min_elevation: 12.0})
+      second = {self(), b, second_site, <<0::32, 0::32, 0xFFFFFFFF::32>>, 1}
+
+      assert Batch.fused([first, second]) ===
+               KernelV4.evaluate_one(a <> b, site, work) <>
+                 KernelV4.evaluate_one(b, second_site, elem(second, 3))
+
+      assert {:error, :invalid_native_geometry} ==
+               Batch.fused([put_elem(first, 3, <<2::32, 0::32, 0::32>>), second])
+
+      for {states, sites, items} <- [
+            {a <> <<0>>, site, work},
+            {a, site <> <<0>>, work},
+            {a, site, work <> <<0>>},
+            {a, site, work},
+            {a, site, :binary.copy(<<0::32, 0::32, 0xFFFFFFFF::32>>, 4097)}
+          ] do
+        assert_raise ArgumentError, fn -> KernelV4.evaluate_indexed(states, sites, items) end
+      end
+    end
+
     test "packed mixed spacecraft and site rows match independent broadcast calls" do
       pack = fn xs -> for x <- xs, into: <<>>, do: <<x::float-64>> end
       a = pack.([6900, 0, 0, 1, 0, 0])
@@ -89,6 +133,106 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
       assert expected == Illumination.Native.evaluate(a <> b, x <> y)
       assert byte_size(expected) == 2 * 20 * 8
       assert_raise ArgumentError, fn -> Illumination.Native.evaluate(a, y <> x) end
+    end
+  end
+
+  test "indexed batches preserve positions, row-local errors, masks, and selected evidence" do
+    p =
+      ReferenceMission.load!("priv/studies/reference_illumination.json")
+      |> ReferenceMission.prepare!()
+
+    [asset] = p.assets
+    [request] = p.requests
+    {:ok, session, _} = Illumination.prepare(request, asset.capabilities[Illumination], p.context)
+    [first, second | _] = asset.trajectory.states
+    bad = %{first | position_km: {0, 0, 0}}
+    descriptor = Illumination.batch_descriptor(session)
+    work = [{0, 0, nil}, {2, 0, nil}, {1, 0, 0}, {1, 0, 2}, {0, 0, nil}]
+    states = [first, second, bad]
+    rows = Illumination.evaluate_indexed(descriptor, states, [session], work, [0, 2, 4])
+    assert Enum.map(rows, & &1.index) == Enum.to_list(0..4)
+
+    assert Enum.map(rows, & &1.status) == [
+             :ok,
+             :spacecraft_inside_reference_body,
+             :ok,
+             :spacecraft_inside_reference_body,
+             :ok
+           ]
+
+    [a, b, c, d, e] = rows
+    assert Map.delete(a, :index) === Map.delete(e, :index)
+    assert b.known == 0 and d.passed == 0
+    assert Bitwise.band(a.known, 192) == 0
+    assert Bitwise.band(c.known, 192) == 192
+    assert [a.evidence] === elem(Illumination.evaluate_batch([{first, nil}], session), 1)
+    assert byte_size(c.margins) == length(Illumination.margin_columns()) * 8
+
+    assert_raise ArgumentError, fn ->
+      Illumination.evaluate_indexed(
+        %{descriptor | time_system: :invalid},
+        states,
+        [session],
+        work
+      )
+    end
+
+    for invalid <- [
+          [{3, 0, nil}],
+          [{-1, 0, nil}],
+          [{0, 1, nil}],
+          [{0, 0, 3}],
+          List.duplicate({0, 0, nil}, 4097)
+        ] do
+      assert_raise ArgumentError, fn ->
+        Illumination.evaluate_indexed(descriptor, states, [session], invalid)
+      end
+    end
+
+    # A parameter threshold and each adjacent representable value exercise both comparisons.
+    measured = c.evidence.metrics
+
+    limits = [
+      {:min_elevation, measured["elevation_deg"]},
+      {:max_incidence, measured["mirror_incidence_deg"]},
+      {:max_sun_elevation, measured["target_sun_elevation_deg"]},
+      {:max_rate, measured["required_tracking_rate_deg_s"]},
+      {:min_irradiance, measured["nominal_irradiance_w_m2"]},
+      {:dimension, 0.05 * 1000 * measured["nominal_footprint_minor_km"]},
+      {:target_radius, measured["nominal_footprint_minor_km"] / 2}
+    ]
+
+    for {field, value} <- limits, value != nil, threshold <- adjacent(value) do
+      configured = Map.put(session, field, threshold)
+      [actual] = Illumination.evaluate_indexed(descriptor, states, [configured], [{1, 0, 0}])
+
+      [expected] =
+        Illumination.evaluate_indexed(descriptor, states, [%{configured | backend: :elixir}], [
+          {1, 0, 0}
+        ])
+
+      assert {actual.status, actual.known, actual.passed} ===
+               {expected.status, expected.known, expected.passed}
+
+      for {{left, right}, {_, _, tol}} <-
+            Enum.zip(
+              Enum.zip(unpack(actual.margins), unpack(expected.margins)),
+              Illumination.margin_columns()
+            ) do
+        assert abs(left - right) <= tol
+      end
+    end
+  end
+
+  defp unpack(binary), do: for(<<v::float-64 <- binary>>, do: v)
+  defp adjacent(value) when value == 0, do: [0.0, 5.0e-324, -5.0e-324]
+
+  defp adjacent(value) do
+    <<bits::64>> = <<value::float-64>>
+
+    for b <- [bits - 1, bits, bits + 1] do
+      <<v::float-64>> = <<b::64>>
+      v
     end
   end
 

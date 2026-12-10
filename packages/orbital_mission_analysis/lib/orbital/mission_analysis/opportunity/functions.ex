@@ -109,8 +109,18 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
           pairs = Enum.map(pairs, fn {state, {:ok, prior}} -> {state, prior} end)
 
           case batch_evaluate.(pairs, session) do
-            {:ok, results} -> {:ok, Enum.map(results, project)}
-            {:error, _} -> :scalar
+            {:items, results} ->
+              {:ok,
+               Enum.map(results, fn
+                 {:ok, row} -> project.(row)
+                 error -> error
+               end)}
+
+            {:ok, results} ->
+              {:ok, Enum.map(results, project)}
+
+            {:error, _} ->
+              :scalar
           end
         else
           :scalar

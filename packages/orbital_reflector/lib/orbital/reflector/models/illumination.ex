@@ -17,6 +17,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   alias Orbital.MissionAnalysis.Evaluation
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.Support
+  alias __MODULE__.{Indexed, Native}
 
   @impl Orbital.MissionAnalysis.Model
   def id, do: "mission_analysis.model.illumination"
@@ -148,6 +149,7 @@ defmodule Orbital.Reflector.Models.Illumination do
         min_irradiance: Support.positive!(p, "minimum_irradiance_w_m2"),
         target_radius: Support.number!(p, "target_radius_km", 0, 1.0e6),
         scene: scene,
+        backend: Native.point_backend(),
         prepared_site: SphericalScene.site_constants(scene, request.subject),
         target: request.subject
       })
@@ -182,6 +184,10 @@ defmodule Orbital.Reflector.Models.Illumination do
   @impl true
   def evaluate_raw(state, previous, session) do
     with {:ok, row} <- numerical_row(state, previous, session), do: {:ok, full_row(row)}
+  end
+
+  defp numerical_row(state, prior, %{backend: {:native, 4}} = session) do
+    native_row(Indexed.one(state, prior, session), session)
   end
 
   defp numerical_row(state, previous, session) do
@@ -225,6 +231,15 @@ defmodule Orbital.Reflector.Models.Illumination do
     with {:ok, rows} <- numerical_batch(pairs, session), do: {:ok, Enum.map(rows, &full_row/1)}
   end
 
+  defp numerical_batch(pairs, %{backend: {:native, 4}} = session) do
+    results = Enum.map(native_pairs(pairs, session), &native_row(&1, session))
+
+    case Enum.find(results, &match?({:error, _}, &1)) do
+      nil -> {:ok, Enum.map(results, &elem(&1, 1))}
+      error -> error
+    end
+  end
+
   defp numerical_batch(pairs, session) do
     states =
       pairs
@@ -255,7 +270,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   defp batch_states(states, session) do
-    if __MODULE__.Native.available() do
+    if session.backend == {:native, 3} do
       __MODULE__.Native.states(states, session)
     else
       Enum.reduce_while(states, {:ok, %{}}, fn state, {:ok, acc} ->
@@ -265,6 +280,49 @@ defmodule Orbital.Reflector.Models.Illumination do
         end
       end)
     end
+  end
+
+  defp native_pairs(pairs, session) do
+    states = pairs |> Enum.flat_map(fn {s, p} -> if p, do: [s, p], else: [s] end) |> Enum.uniq()
+    index = states |> Enum.with_index() |> Map.new()
+    work = for {s, p} <- pairs, do: {Map.fetch!(index, s), 0, p && Map.fetch!(index, p)}
+    Indexed.evaluate(states, [session], work)
+  end
+
+  defp native_row({:error, _} = error, _), do: error
+
+  defp native_row({:ok, packed, rate, _known, _passed, _margins}, session) do
+    <<range::float-64, elevation::float-64, sun::float-64, off::float-64, dx::float-64,
+      dy::float-64, dz::float-64, nx::float-64, ny::float-64, nz::float-64, specular::float-64,
+      shadow::float-64, incidence::float-64, ground::float-64, diameter::float-64,
+      power::float-64, irradiance::float-64, em::float-64, limb::float-64, im::float-64>> = packed
+
+    scene = %{
+      slant_range_km: range,
+      elevation_deg: elevation,
+      target_sun_elevation_deg: sun,
+      off_nadir_deg: off,
+      target_direction: {dx, dy, dz},
+      spacecraft_sunlit?: shadow >= 0
+    }
+
+    row =
+      finish_row(
+        scene,
+        if(specular >= 0, do: {nx, ny, nz}),
+        rate,
+        session,
+        {incidence, ground, diameter, power, irradiance}
+      )
+
+    {:ok,
+     Map.put(row, "native_margins", %{
+       "specular" => specular,
+       "shadow" => shadow,
+       "elevation" => em,
+       "limb" => limb,
+       "irradiance" => im
+     })}
   end
 
   defp optics(scene, n, session) do
@@ -336,7 +394,13 @@ defmodule Orbital.Reflector.Models.Illumination do
       major_km
     ]
 
-    %{"values" => values, "extra" => extra, "feasible" => Enum.all?(values, &hd/1)}
+    row = %{"values" => values, "extra" => extra, "feasible" => Enum.all?(values, &hd/1)}
+    # Division can round a ratio across the limit even at exact dimensional equality.
+    limit = 0.05 * diameter_m
+
+    if session.dimension <= limit != session.dimension / diameter_m <= 0.05,
+      do: Map.put(row, "small_mirror_margin", (limit - session.dimension) / diameter_m),
+      else: row
   end
 
   @layout [
@@ -353,8 +417,135 @@ defmodule Orbital.Reflector.Models.Illumination do
     {"minimum_nominal_irradiance_w_m2", :min, "W/m2"}
   ]
 
+  @event_specs [
+    {"solar_image_above_tangent_horizon", "deg", 1.0e-9, true},
+    {"minimum_elevation_deg", "deg", 1.0e-9},
+    {"maximum_target_sun_elevation_deg", "deg", 1.0e-9},
+    {"spacecraft_sunlit", "km", 1.0e-8},
+    {"specular_geometry", "1", 1.0e-14},
+    {"maximum_mirror_incidence_deg", "deg", 1.0e-9},
+    {"tracking_rate_known", "1", 0},
+    {"maximum_tracking_rate_deg_s", "deg/s", 1.0e-9},
+    {"small_mirror_approximation", "ratio", 1.0e-12},
+    {"target_contained_in_nominal_footprint", "km", 1.0e-9},
+    {"minimum_nominal_irradiance_w_m2", "W/m2", 1.0e-12}
+  ]
+
+  @doc "Column names, units and event tolerances, in mask-bit and margin-buffer order."
+  def margin_columns do
+    Enum.map(@event_specs, fn spec -> {elem(spec, 0), elem(spec, 1), elem(spec, 2)} end)
+  end
+
+  @doc "Coordinate and layout identity for an indexed illumination evaluation."
+  defdelegate batch_descriptor(session), to: Indexed
+
+  @doc """
+  Evaluates up to 4096 ordered {state, site, previous_state_or_nil} index triples.
+  States and prepared site sessions share a descriptor. Each result carries its work-list
+  index, status, producing backend and two bitmasks. Margins are big-endian f64 values
+  in margin_columns/0 order. Request detailed evidence with a list of work indices.
+  """
+  def evaluate_indexed(descriptor, states, sessions, work, evidence_indices \\ []) do
+    Indexed.run(
+      descriptor,
+      states,
+      sessions,
+      work,
+      evidence_indices,
+      &reference_prepared/3,
+      fn result, session ->
+        {:ok, row} = native_row(result, session)
+        full_row(row)
+      end
+    )
+  end
+
+  @doc false
+  def reference_prepared(current, previous, session) do
+    with {:ok, {scene, normal, epoch, optics, shadow, specular}} <-
+           prepared_geometry(current, session),
+         {:ok, rate} <- prepared_rate(previous, normal, epoch, session) do
+      row = finish_row(scene, normal, rate, session, optics)
+      reference_margins(row, shadow, specular)
+    end
+  end
+
+  defp prepared_rate(nil, _, _, _), do: {:ok, nil}
+
+  defp prepared_rate(previous, n, epoch, session) do
+    with {:ok, {_, old, prior_epoch, _, _, _}} <- prepared_geometry(previous, session) do
+      if epoch > prior_epoch,
+        do: {:ok, if(n, do: SphericalScene.tracking_rate(old, n, epoch, prior_epoch))},
+        else: {:error, :invalid_prior_geometry}
+    end
+  end
+
+  defp prepared_geometry(
+         <<x::float-64, y::float-64, z::float-64, sx::float-64, sy::float-64, sz::float-64,
+           epoch::float-64, a::float-64, b::float-64, c::float-64, d::float-64, e::float-64,
+           f::float-64, g::float-64, h::float-64, i::float-64>>,
+         session
+       ) do
+    p = {x, y, z}
+    sun = {sx, sy, sz}
+    env = %{to_fixed: {{a, b, c}, {d, e, f}, {g, h, i}}}
+    {_, origin, radius} = session.prepared_site
+
+    if p == origin or Vector3.norm(p) <= radius do
+      {:error, :invalid_current_geometry}
+    else
+      {:ok, scene} = SphericalScene.geometry(p, sun, session.prepared_site)
+      n = normal(scene)
+      metrics = optics(scene, n, session)
+      axial = Vector3.dot(p, sun)
+      shadow = max(axial, Vector3.norm(Vector3.subtract(p, Vector3.scale(sun, axial))) - radius)
+      specular = Vector3.norm(Vector3.add(sun, scene.target_direction)) - 1.0e-12
+      scene = %{scene | target_direction: SphericalScene.inertial(env, scene.target_direction)}
+      {:ok, {scene, n && SphericalScene.inertial(env, n), epoch, metrics, shadow, specular}}
+    end
+  end
+
+  defp reference_margins(row, shadow, specular) do
+    {known, passed, values} =
+      Enum.zip(@layout, row["values"])
+      |> Enum.with_index()
+      |> Enum.reduce({0, 0, []}, fn {{{_, sense, _}, [pass, actual, limit]}, i}, {k, b, ms} ->
+        value =
+          case i do
+            3 ->
+              shadow
+
+            4 ->
+              specular
+
+            6 ->
+              if pass, do: 1.0
+
+            8 ->
+              Map.get(row, "small_mirror_margin", limit - actual)
+
+            10 when shadow < 0 ->
+              nil
+
+            _ when is_number(actual) and is_number(limit) ->
+              if sense == :max, do: limit - actual, else: actual - limit
+
+            _ ->
+              nil
+          end
+
+        bit = Bitwise.bsl(1, i)
+
+        {if(is_nil(value), do: k, else: k + bit), if(pass and value != nil, do: b + bit, else: b),
+         [value || 0.0 | ms]}
+      end)
+
+    margins = for v <- Enum.reverse(values), into: <<>>, do: <<v::float-64>>
+    {:ok, known, passed, margins, fn -> full_row(row) end}
+  end
+
   defp full_row(row) do
-    checks = Enum.zip_with(@layout, row["values"], &check/2)
+    checks = Enum.zip_with(@layout, row["values"], &row_check(&1, &2, row))
     [range, off_nadir, direction, normal, power, major] = row["extra"]
 
     [
@@ -390,6 +581,13 @@ defmodule Orbital.Reflector.Models.Illumination do
     %Evaluation{checks: checks, metrics: metrics}
   end
 
+  defp row_check({"small_mirror_approximation", _, _} = column, values, %{
+         "small_mirror_margin" => margin
+       }),
+       do: Map.put(check(column, values), "margin", margin)
+
+  defp row_check(column, values, _row), do: check(column, values)
+
   defp check({id, nil, nil}, [passed, actual, limit]),
     do: Support.check(id, passed, actual, limit)
 
@@ -398,7 +596,12 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   for {descriptor, index} <- Enum.with_index(@layout) do
     defp lookup(sample, unquote(elem(descriptor, 0))) do
-      check = check(unquote(Macro.escape(descriptor)), Enum.at(sample["values"], unquote(index)))
+      check =
+        row_check(
+          unquote(Macro.escape(descriptor)),
+          Enum.at(sample["values"], unquote(index)),
+          sample
+        )
 
       if Map.has_key?(check, "margin") and is_nil(check["margin"]),
         do: %{check | "margin" => :null},
@@ -425,6 +628,59 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   @impl true
+  def compact_opportunity(%{backend: {:native, 4}} = session, source, lookback, batch?) do
+    scalar = fn state, prior, session -> compact_native(Indexed.one(state, prior, session)) end
+
+    batch = fn pairs, session ->
+      {:items, Enum.map(native_pairs(pairs, session), &compact_native/1)}
+    end
+
+    evaluation =
+      Functions.observation_function(
+        session,
+        source,
+        lookback,
+        scalar,
+        if(batch?, do: batch),
+        fn row -> {:ok, 1, nil, row} end
+      )
+
+    {specs, _} = constraints(session)
+    lookup = fn row, id -> indexed_check(row, id, session) end
+    # Supply signed margins from the same row to nested calls and guarded grid checks.
+    functions =
+      for {spec, i} <- Enum.with_index(specs) do
+        id = elem(spec, 0)
+        project = &indexed_margin(&1, id, i)
+
+        [function] =
+          Functions.from_observation(
+            evaluation,
+            lookback,
+            [spec],
+            %{
+              id => fn _, row, _ -> project.(row) end
+            },
+            lookup
+          )
+
+        %{function | observation_projection: {evaluation.id, evaluation.evaluate, project}}
+      end
+
+    decode = fn row ->
+      geometry = for v <- row["geometry"], into: <<>>, do: <<v::float-64>>
+      rate = if is_number(row["rate"]), do: row["rate"]
+      {:ok, full} = native_row({:ok, geometry, rate, row["known"], row["passed"], <<>>}, session)
+      decode(full)
+    end
+
+    failures = fn row ->
+      for {{id, _, _}, i} <- Enum.with_index(@layout), not bit?(row["passed"], i), do: id
+    end
+
+    {:ok, evaluation, functions, lookup, decode, failures}
+  end
+
   def compact_opportunity(session, source, lookback, batch?) do
     evaluation =
       Functions.observation_function(
@@ -441,21 +697,74 @@ defmodule Orbital.Reflector.Models.Illumination do
     {:ok, evaluation, functions, &lookup/2, &decode/1, &failed_ids/1}
   end
 
-  defp constraints(session) do
-    specs = [
-      {"solar_image_above_tangent_horizon", "deg", 1.0e-9, true},
-      {"minimum_elevation_deg", "deg", 1.0e-9},
-      {"maximum_target_sun_elevation_deg", "deg", 1.0e-9},
-      {"spacecraft_sunlit", "km", 1.0e-8},
-      {"specular_geometry", "1", 1.0e-14},
-      {"maximum_mirror_incidence_deg", "deg", 1.0e-9},
-      {"tracking_rate_known", "1", 0},
-      {"maximum_tracking_rate_deg_s", "deg/s", 1.0e-9},
-      {"small_mirror_approximation", "ratio", 1.0e-12},
-      {"target_contained_in_nominal_footprint", "km", 1.0e-9},
-      {"minimum_nominal_irradiance_w_m2", "W/m2", 1.0e-12}
-    ]
+  defp compact_native({:error, _} = error), do: error
 
+  defp compact_native({:ok, geometry, rate, known, passed, margins}) do
+    {:ok,
+     %{
+       "geometry" => for(<<v::float-64 <- geometry>>, do: v),
+       "margins" => for(<<v::float-64 <- margins>>, do: v),
+       "rate" => rate,
+       "known" => known,
+       "passed" => passed,
+       "feasible" => passed == 0x7FF
+     }}
+  end
+
+  defp bit?(mask, index), do: Bitwise.band(mask, Bitwise.bsl(1, index)) != 0
+
+  defp indexed_margin(row, id, i) do
+    if bit?(row["known"], i) do
+      metadata =
+        case i do
+          3 -> %{"model" => "point_sun_cylindrical_shadow_margin"}
+          6 -> %{"guard" => "prerequisite_known"}
+          _ -> %{}
+        end
+
+      {:ok, Enum.at(row["margins"], i), nil, Map.put(metadata, "check_id", id)}
+    else
+      reason =
+        case i do
+          6 -> :constraint_prerequisite_unavailable
+          10 -> :irradiance_shadow_branch
+          _ -> :constraint_margin_unavailable
+        end
+
+      {:unknown, reason}
+    end
+  end
+
+  for {descriptor, i} <- Enum.with_index(@layout) do
+    defp indexed_check(row, unquote(elem(descriptor, 0)), session) do
+      i = unquote(i)
+      passed = bit?(row["passed"], i)
+      {actual, limit} = indexed_limits(i, row, session, passed)
+      check = check(unquote(Macro.escape(descriptor)), [passed, actual, limit])
+      check = if i == 8, do: Map.put(check, "margin", Enum.at(row["margins"], 8)), else: check
+
+      if Map.has_key?(check, "margin") and is_nil(check["margin"]),
+        do: %{check | "margin" => :null},
+        else: check
+    end
+  end
+
+  defp indexed_limits(0, row, s, _), do: {Enum.at(row["geometry"], 1), s.solar_angle / 2}
+  defp indexed_limits(1, row, s, _), do: {Enum.at(row["geometry"], 1), s.min_elevation}
+  defp indexed_limits(2, row, s, _), do: {Enum.at(row["geometry"], 2), s.max_sun_elevation}
+  defp indexed_limits(i, _, _, passed) when i in [3, 4, 6], do: {passed, true}
+  defp indexed_limits(5, row, s, _), do: {Enum.at(row["geometry"], 12), s.max_incidence}
+  defp indexed_limits(7, row, s, _), do: {row["rate"], s.max_rate}
+  defp indexed_limits(8, row, s, _), do: {s.dimension / Enum.at(row["geometry"], 14), 0.05}
+
+  defp indexed_limits(9, row, s, _),
+    do:
+      {if(bit?(row["known"], 9), do: 2 * s.target_radius, else: :null),
+       Enum.at(row["geometry"], 14) / 1000}
+
+  defp indexed_limits(10, row, s, _), do: {Enum.at(row["geometry"], 16), s.min_irradiance}
+
+  defp constraints(session) do
     signed = fn name ->
       fn _, sample, check ->
         {:ok, get_in(sample, ["native_margins", name]) || check["margin"], nil, %{}}
@@ -468,6 +777,9 @@ defmodule Orbital.Reflector.Models.Illumination do
       "spacecraft_sunlit" => fn
         _, %{"native_margins" => %{"shadow" => margin}}, _ ->
           {:ok, margin, nil, %{"model" => "point_sun_cylindrical_shadow_margin"}}
+
+        state, _, _ when session.backend == {:native, 4} ->
+          native_margin(state, session, 3, %{"model" => "point_sun_cylindrical_shadow_margin"})
 
         state, _, _ ->
           with {:ok, environment} <- SphericalScene.environment_at(session.scene, state) do
@@ -489,6 +801,9 @@ defmodule Orbital.Reflector.Models.Illumination do
         _, %{"native_margins" => %{"specular" => margin}}, _ ->
           {:ok, margin, nil, %{}}
 
+        state, _, _ when session.backend == {:native, 4} ->
+          native_margin(state, session, 4, %{})
+
         state, _, _ ->
           with {:ok, g} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site) do
             {:ok, Vector3.norm(Vector3.add(g.sun_direction, g.target_direction)) - 1.0e-12, nil,
@@ -507,7 +822,14 @@ defmodule Orbital.Reflector.Models.Illumination do
       end
     }
 
-    {specs, overrides}
+    {@event_specs, overrides}
+  end
+
+  defp native_margin(state, session, column, metadata) do
+    with {:ok, _, _, _, _, margins} <- Indexed.one(state, nil, session) do
+      <<margin::float-64>> = binary_part(margins, column * 8, 8)
+      {:ok, margin, nil, metadata}
+    end
   end
 
   defp sunlit?(%{"values" => [_, _, _, [lit, _, _] | _]}), do: lit
