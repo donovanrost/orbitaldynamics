@@ -309,7 +309,8 @@ defmodule Orbital.Reflector.Models.Illumination do
       2 * scene.slant_range_km * 1000 *
         :math.tan(SphericalScene.radians(session.solar_angle) / 2)
 
-    beam_area_m2 = :math.pi() * :math.pow(diameter_m / 2, 2)
+    radius_m = diameter_m / 2
+    beam_area_m2 = :math.pi() * (radius_m * radius_m)
 
     power_w =
       session.solar_flux * session.area * cosine * session.reflectivity * session.transmission
