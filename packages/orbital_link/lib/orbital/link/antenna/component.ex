@@ -31,11 +31,13 @@ defmodule Orbital.Link.Antenna.Component do
     [
       declaration("cosine_patch_v1", [
         {"peak_gain_dbi", "dBi", "Absolute boresight power gain."},
-        {"hpbw_deg", "deg", "Full angular width between half-power points."},
+        {"hpbw_deg", "deg",
+         "Full width at half power (3.0103 dB loss at half-width), with the absolute floor applied."},
         floor
       ]),
       declaration("aperture_dish_v1", [
-        {"diameter_m", "m", "Physical aperture diameter."},
+        {"diameter_m", "m",
+         "Physical aperture diameter D. Full beamwidth is 70λ/D degrees; the Gaussian main lobe loses 12(θ/beamwidth)² dB."},
         {"frequency_hz", "Hz", "Reference frequency for wavelength."},
         {"efficiency", "1", "Effective to physical aperture area ratio."},
         floor

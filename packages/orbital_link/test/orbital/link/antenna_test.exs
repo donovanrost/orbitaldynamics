@@ -190,6 +190,57 @@ defmodule Orbital.Link.AntennaTest do
     assert {:ok, 0.0} == Polarization.relative_tilt({1, {0, 0, 1}}, {0, rx}, {0, 0, 1})
   end
 
+  test "projected polarization geometry is invariant under a common rotation" do
+    :rand.seed(:exsss, {3, 7, 11})
+    tx = {0.6, 0.8, 0}
+    rx = {0, 0.6, 0.8}
+    los = {0, 0, 1}
+    {:ok, original} = Polarization.relative_tilt({0, tx}, {0, rx}, los)
+
+    for _ <- 1..100 do
+      q = Quaternion.new!(for _ <- 1..4, do: :rand.uniform() - 0.5)
+      rotate = &Quaternion.rotate(q, &1)
+      {:ok, tilt} = Polarization.relative_tilt({0, rotate.(tx)}, {0, rotate.(rx)}, rotate.(los))
+      assert_in_delta tilt, original, 1.0e-12
+    end
+  end
+
+  test "facing boresights preserve physical alignment, crossing and positive Faraday rotation" do
+    # Antennas point along +X and -X in a common frame; both reference +Y.
+    tx =
+      Mount.prepare(
+        Quaternion.from_direction({1, 0, 0}, {0, 1, 0})
+        |> elem(1)
+        |> Quaternion.inverse()
+      )
+
+    rx =
+      Mount.prepare(
+        Quaternion.from_direction({-1, 0, 0}, {0, 1, 0})
+        |> elem(1)
+        |> Quaternion.inverse()
+      )
+
+    los = {1, 0, 0}
+    tx_ref = Mount.reference(tx, 0)
+    rx_ref = Mount.reference(rx, 0)
+    assert_in_delta elem(Mount.direction(rx, los), 2), -1, 1.0e-15
+    {:ok, aligned} = Polarization.relative_tilt({0, tx_ref}, {0, rx_ref}, los)
+    assert_in_delta aligned, 0, 1.0e-12
+    assert Polarization.plf(0, 0, aligned) == 1
+    {:ok, crossed} = Polarization.relative_tilt({0, tx_ref}, {0, Mount.reference(rx, 90)}, los)
+    assert_in_delta abs(crossed), 90, 1.0e-12
+    assert_in_delta Polarization.plf(0, 0, crossed), 0, 1.0e-28
+
+    rotated = Quaternion.rotate(Quaternion.increment({25, 0, 0}), tx_ref)
+    {:ok, geometric} = Polarization.relative_tilt({0, rotated}, {0, rx_ref}, los)
+    {:ok, propagated} = Polarization.relative_tilt({0, tx_ref}, {0, rx_ref}, los, 25)
+    assert_in_delta geometric, propagated, 1.0e-12
+
+    assert {:error, :undefined_major_axis} =
+             Polarization.relative_tilt({0, {1.0, 1.0e-9, 0}}, {0, rx_ref}, los)
+  end
+
   test "point-budget envelope and scalar link terms" do
     terminal = {Antenna.isotropic(3), {0, 0, 1}}
     assert {:error, :no_link} = AntennaTerms.fold(terminal, terminal, 0)

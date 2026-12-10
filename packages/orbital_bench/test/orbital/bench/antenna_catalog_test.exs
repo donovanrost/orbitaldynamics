@@ -70,14 +70,16 @@ defmodule Orbital.Bench.AntennaCatalogTest do
         end)
 
       inputs =
-        if name == "dish",
-          do:
-            put_in(
-              inputs,
-              ["ground_terminal", "system_noise_temperature", "value"],
-              facts["system_temperature"]["value"]
-            ),
-          else: inputs
+        if name == "dish" do
+          noise = facts["system_temperature"]
+          assert noise["conditions"]["frequency"]["value"] == frequency
+
+          inputs
+          |> put_in(["geometry", "elevation", "value"], noise["conditions"]["elevation"]["value"])
+          |> put_in(["ground_terminal", "system_noise_temperature", "value"], noise["value"])
+        else
+          inputs
+        end
 
       budget = DownlinkLinkBudget.build(baseline["contact_binding"], inputs)
       assert :ok = DownlinkLinkBudget.validate_artifact(budget)

@@ -13,7 +13,7 @@
       "publisher": "Orbital Dynamics example authors",
       "revision": "A",
       "origin": "synthetic_example",
-      "sha256": "83f4b1083de53d2240659b93518668e958826202966e33ea754183fc34b06017"
+      "sha256": "dccd420f36fc74a67cf0110d5657caa3e5ac171b00b11b2224197b5eb50801a1"
     }
   },
   "facts": {
@@ -85,7 +85,20 @@
         },
         "document": "dish_sheet"
       },
-      "unit": "K"
+      "unit": "K",
+      "conditions": {
+        "elevation": {
+          "value": 10,
+          "unit": "deg"
+        },
+        "frequency": {
+          "value": 8400000000,
+          "unit": "Hz"
+        },
+        "sky": {
+          "text": "clear"
+        }
+      }
     },
     "g_over_t": {
       "type": "quantity",
@@ -99,7 +112,20 @@
         },
         "document": "dish_sheet"
       },
-      "unit": "dB/K"
+      "unit": "dB/K",
+      "conditions": {
+        "elevation": {
+          "value": 10,
+          "unit": "deg"
+        },
+        "frequency": {
+          "value": 8400000000,
+          "unit": "Hz"
+        },
+        "sky": {
+          "text": "clear"
+        }
+      }
     }
   },
   "curation": {

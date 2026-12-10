@@ -67,6 +67,12 @@ defmodule Orbital.Link.Polarization do
   supplied Faraday rotation in degrees. Pass {state, unit_reference} for each
   antenna in a common frame (see Antenna.Mount.reference/2). For either ideal
   circular state, tilt is irrelevant and the result is zero.
+
+  Projecting the transmit reference onto the transverse plane gives the
+  short-dipole field direction and approximates a general antenna off boresight.
+  For unit inputs, projections shorter than sqrt(machine epsilon) are singular
+  for this model. Above that cutoff, roundoff amplification from projection
+  is of order 1e-8 radians or less.
   """
   def relative_tilt(tx, rx, los, faraday_deg \\ 0.0)
   def relative_tilt({a, _}, {b, _}, _, _) when abs(a) == 1 or abs(b) == 1, do: {:ok, 0.0}
@@ -76,7 +82,7 @@ defmodule Orbital.Link.Polarization do
     u = Vector3.cross(los, rx)
     v = Vector3.cross(los, tx)
 
-    if Vector3.dot(u, u) <= 1.0e-28 or Vector3.dot(v, v) <= 1.0e-28 do
+    if min(Vector3.dot(u, u), Vector3.dot(v, v)) <= 2.220446049250313e-16 do
       {:error, :undefined_major_axis}
     else
       {:ok,
