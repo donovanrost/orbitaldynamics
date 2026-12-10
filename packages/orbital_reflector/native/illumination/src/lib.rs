@@ -31,7 +31,6 @@ fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifR
     {
         return Err(Error::BadArg);
     }
-    let read = |b: &[u8], i: usize| f64::from_be_bytes(b[8 * i..8 * i + 8].try_into().unwrap());
     let mut out = OwnedBinary::new(states.len() / WIDTH * OUTPUT * 8).ok_or(Error::BadArg)?;
     for (idx, (row, dst)) in states
         .chunks_exact(WIDTH)
@@ -44,79 +43,87 @@ fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifR
             idx * 15
         };
         let c: [f64; 15] = std::array::from_fn(|i| read(&constants, offset + i));
-        let [ux, uy, uz, gx, gy, gz, radius, diameter_factor, flux, area, reflectivity, transmission, min_elev, solar_half, min_irradiance] =
-            c;
-        let p = [read(row, 0), read(row, 1), read(row, 2)];
-        let sun = [read(row, 3), read(row, 4), read(row, 5)];
-        let up = [ux, uy, uz];
-        let v = sub(p, [gx, gy, gz]);
-        let range = norm(v);
-        if range <= 0.0 {
-            return Err(Error::BadArg);
-        }
-        let elevation = degrees((dot(v, up) / range).clamp(-1.0, 1.0).asin());
-        let target_sun = degrees(dot(up, sun).clamp(-1.0, 1.0).asin());
-        let direction = scale(v, -1.0 / range);
-        let nadir = scale(scale(p, -1.0), 1.0 / norm(p));
-        let off_nadir = degrees(dot(direction, nadir).clamp(-1.0, 1.0).acos());
-        let axial = dot(p, sun);
-        let shadow = axial.max(norm(sub(p, scale(sun, axial))) - radius);
-        let vector = [
-            sun[0] + direction[0],
-            sun[1] + direction[1],
-            sun[2] + direction[2],
-        ];
-        let n = norm(vector);
-        let normal = if n < 1.0e-12 {
-            [0.0; 3]
-        } else {
-            scale(vector, 1.0 / n)
-        };
-        let cosine = dot(normal, sun).max(0.0);
-        let incidence = degrees(cosine.clamp(-1.0, 1.0).acos());
-        let diameter = 2.0 * range * 1000.0 * diameter_factor;
-        let power = if shadow >= 0.0 {
-            flux * area * cosine * reflectivity * transmission
-        } else {
-            0.0
-        };
-        let ground_cosine = (elevation * PI / 180.0).sin().max(0.0);
-        let irradiance = power * ground_cosine / (PI * (diameter / 2.0).powi(2));
-        let output = [
-            range,
-            elevation,
-            target_sun,
-            off_nadir,
-            direction[0],
-            direction[1],
-            direction[2],
-            normal[0],
-            normal[1],
-            normal[2],
-            n - 1.0e-12,
-            shadow,
-            incidence,
-            ground_cosine,
-            diameter,
-            power,
-            irradiance,
-            elevation - min_elev,
-            elevation - solar_half,
-            irradiance - min_irradiance,
-        ];
+        let output = geometry(row, c).ok_or(Error::BadArg)?;
         for (bytes, val) in dst.chunks_exact_mut(8).zip(output) {
-            if !val.is_finite() {
-                return Err(Error::BadArg);
-            }
             bytes.copy_from_slice(&val.to_be_bytes());
         }
     }
     Ok(Binary::from_owned(out, env))
 }
 
-#[rustler::nif]
-fn abi_version() -> u32 {
-    3
+fn read(b: &[u8], i: usize) -> f64 {
+    f64::from_be_bytes(b[8 * i..8 * i + 8].try_into().unwrap())
 }
 
-rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV3");
+fn geometry(row: &[u8], c: [f64; 15]) -> Option<[f64; 20]> {
+    let [ux, uy, uz, gx, gy, gz, radius, diameter_factor, flux, area, reflectivity, transmission, min_elev, solar_half, min_irradiance] =
+        c;
+    let p = [read(row, 0), read(row, 1), read(row, 2)];
+    let sun = [read(row, 3), read(row, 4), read(row, 5)];
+    let up = [ux, uy, uz];
+    let v = sub(p, [gx, gy, gz]);
+    let range = norm(v);
+    if range <= 0.0 {
+        return None;
+    }
+    let elevation = degrees((dot(v, up) / range).clamp(-1.0, 1.0).asin());
+    let target_sun = degrees(dot(up, sun).clamp(-1.0, 1.0).asin());
+    let direction = scale(v, -1.0 / range);
+    let nadir = scale(scale(p, -1.0), 1.0 / norm(p));
+    let off_nadir = degrees(dot(direction, nadir).clamp(-1.0, 1.0).acos());
+    let axial = dot(p, sun);
+    let shadow = axial.max(norm(sub(p, scale(sun, axial))) - radius);
+    let vector = [
+        sun[0] + direction[0],
+        sun[1] + direction[1],
+        sun[2] + direction[2],
+    ];
+    let n = norm(vector);
+    let normal = if n < 1.0e-12 {
+        [0.0; 3]
+    } else {
+        scale(vector, 1.0 / n)
+    };
+    let cosine = dot(normal, sun).max(0.0);
+    let incidence = degrees(cosine.clamp(-1.0, 1.0).acos());
+    let diameter = 2.0 * range * 1000.0 * diameter_factor;
+    let power = if shadow >= 0.0 {
+        flux * area * cosine * reflectivity * transmission
+    } else {
+        0.0
+    };
+    let ground_cosine = (elevation * PI / 180.0).sin().max(0.0);
+    let irradiance = power * ground_cosine / (PI * (diameter / 2.0).powi(2));
+    let output = [
+        range,
+        elevation,
+        target_sun,
+        off_nadir,
+        direction[0],
+        direction[1],
+        direction[2],
+        normal[0],
+        normal[1],
+        normal[2],
+        n - 1.0e-12,
+        shadow,
+        incidence,
+        ground_cosine,
+        diameter,
+        power,
+        irradiance,
+        elevation - min_elev,
+        elevation - solar_half,
+        irradiance - min_irradiance,
+    ];
+    output.iter().all(|v| v.is_finite()).then_some(output)
+}
+
+mod indexed;
+
+#[rustler::nif]
+fn abi_version() -> u32 {
+    4
+}
+
+rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV4");

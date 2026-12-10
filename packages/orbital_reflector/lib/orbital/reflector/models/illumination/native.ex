@@ -7,12 +7,22 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   """
   alias Orbital.Astro.SphericalScene
 
-  alias __MODULE__.KernelV3
+  alias __MODULE__.{KernelV3, KernelV4}
 
   def load!(path, options \\ []) do
-    :ok = KernelV3.load(path)
+    kernel =
+      case KernelV4.load(path) do
+        :ok ->
+          KernelV4
 
-    3 = abi_version()
+        {:error, {:bad_lib, _}} ->
+          :ok = KernelV3.load(path)
+          KernelV3
+      end
+
+    expected = if kernel == KernelV4, do: 4, else: 3
+    ^expected = kernel.abi_version()
+    :persistent_term.put({__MODULE__, :kernel}, kernel)
 
     if Keyword.get(options, :combine_workers, false),
       do: Orbital.Reflector.Models.Illumination.Batch.start()
@@ -21,7 +31,8 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   end
 
   def available, do: :persistent_term.get({__MODULE__, :loaded}, false)
-  defdelegate abi_version(), to: KernelV3
+  defp kernel, do: :persistent_term.get({__MODULE__, :kernel}, KernelV3)
+  def abi_version, do: kernel().abi_version()
 
   @doc """
   Classifies one fixed J2 anchor interval against packed zero-altitude sites.
@@ -43,8 +54,8 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   3 certifies its interior. Code 1 certifies only the portion at or after the
   anchor start plus lookback. The final run includes the stored right endpoint.
   """
-  defdelegate classify_interval(block, sites), to: KernelV3
-  defdelegate evaluate(packed, site), to: KernelV3
+  def classify_interval(block, sites), do: kernel().classify_interval(block, sites)
+  def evaluate(packed, site), do: kernel().evaluate(packed, site)
 
   def states(states, session) do
     Enum.reduce_while(states, {:ok, []}, fn state, {:ok, acc} ->
