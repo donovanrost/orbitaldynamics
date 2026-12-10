@@ -1,0 +1,109 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "antenna.dish",
+  "record_revision": "1",
+  "kind": "antenna",
+  "part": {
+    "manufacturer": "Synthetic engineering team",
+    "part_number": "DISH"
+  },
+  "documents": {
+    "dish_sheet": {
+      "title": "Synthetic dish specification",
+      "publisher": "Orbital Dynamics example authors",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "83f4b1083de53d2240659b93518668e958826202966e33ea754183fc34b06017"
+    }
+  },
+  "facts": {
+    "diameter_m": {
+      "type": "quantity",
+      "property": "diameter_m",
+      "value": 3,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "diameter_m"
+        },
+        "document": "dish_sheet"
+      },
+      "unit": "m"
+    },
+    "efficiency": {
+      "type": "quantity",
+      "property": "efficiency",
+      "value": 0.6,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "efficiency"
+        },
+        "document": "dish_sheet"
+      },
+      "unit": "1"
+    },
+    "frequency_hz": {
+      "type": "quantity",
+      "property": "frequency_hz",
+      "value": 8400000000,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "frequency_hz"
+        },
+        "document": "dish_sheet"
+      },
+      "unit": "Hz"
+    },
+    "floor_dbi": {
+      "type": "quantity",
+      "property": "floor_dbi",
+      "value": -15,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "floor_dbi"
+        },
+        "document": "dish_sheet"
+      },
+      "unit": "dBi"
+    },
+    "system_temperature": {
+      "type": "quantity",
+      "property": "system_temperature",
+      "value": 120,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "system_temperature"
+        },
+        "document": "dish_sheet"
+      },
+      "unit": "K"
+    },
+    "g_over_t": {
+      "type": "quantity",
+      "property": "g_over_t",
+      "value": 25.4,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "g_over_t"
+        },
+        "document": "dish_sheet"
+      },
+      "unit": "dB/K"
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

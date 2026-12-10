@@ -1,0 +1,36 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "antenna.dish_binding",
+  "binding_revision": "1",
+  "component": {
+    "id": "antenna.dish",
+    "record_revision": "1",
+    "sha256": "2062e98590c1de0c4a41aae0d2de7429aa8d04de24ceb8a2f56e36d727e3c84f"
+  },
+  "model": {
+    "id": "link.antenna",
+    "variant": "aperture_dish_v1"
+  },
+  "parameters": {
+    "diameter_m": {
+      "fact": "diameter_m",
+      "statistic": "value",
+      "unit": "m"
+    },
+    "frequency_hz": {
+      "fact": "frequency_hz",
+      "statistic": "value",
+      "unit": "Hz"
+    },
+    "efficiency": {
+      "fact": "efficiency",
+      "statistic": "value",
+      "unit": "1"
+    },
+    "floor_dbi": {
+      "fact": "floor_dbi",
+      "statistic": "value",
+      "unit": "dBi"
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "antenna.patch",
+  "record_revision": "1",
+  "kind": "antenna",
+  "part": {
+    "manufacturer": "Synthetic engineering team",
+    "part_number": "PATCH"
+  },
+  "documents": {
+    "patch_sheet": {
+      "title": "Synthetic patch specification",
+      "publisher": "Orbital Dynamics example authors",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "4d35e8acb29a64ab271fbf4b0c46308ac341bea8525b135acdea23a91b12843d"
+    },
+    "patch_cut": {
+      "title": "Synthetic axisymmetric pattern measurement",
+      "publisher": "Orbital Dynamics example authors",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "1acd04cd0ca14534f44f1c57ca114925832147f52aecc769267656246054b53b"
+    }
+  },
+  "facts": {
+    "peak_gain_dbi": {
+      "type": "quantity",
+      "property": "peak_gain_dbi",
+      "value": 6,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "peak_gain_dbi"
+        },
+        "document": "patch_sheet"
+      },
+      "unit": "dBi"
+    },
+    "hpbw_deg": {
+      "type": "quantity",
+      "property": "hpbw_deg",
+      "value": 80,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "hpbw_deg"
+        },
+        "document": "patch_sheet"
+      },
+      "unit": "deg"
+    },
+    "floor_dbi": {
+      "type": "quantity",
+      "property": "floor_dbi",
+      "value": -20,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "floor_dbi"
+        },
+        "document": "patch_sheet"
+      },
+      "unit": "dBi"
+    },
+    "axial_ratio": {
+      "type": "quantity",
+      "property": "axial_ratio",
+      "value": 3,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "axial_ratio"
+        },
+        "document": "patch_sheet"
+      },
+      "unit": "dB"
+    },
+    "polarization": {
+      "type": "text",
+      "property": "polarization",
+      "value": "RHCP",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "polarization"
+        },
+        "document": "patch_sheet"
+      }
+    },
+    "frequency_hz": {
+      "type": "quantity",
+      "property": "frequency_hz",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "frequency_hz"
+        },
+        "document": "patch_sheet"
+      },
+      "unit": "Hz",
+      "min": 2200000000,
+      "max": 2300000000,
+      "typ": 2250000000
+    },
+    "pattern_cut": {
+      "type": "text",
+      "property": "pattern_cut",
+      "value": "patch_cut.csv",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "section": "Full polar cut"
+        },
+        "document": "patch_cut"
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

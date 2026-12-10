@@ -28,6 +28,7 @@ Mbit/s
 dB
 dB[mW]
 dBi
+dB/K
 %/a
 %/K
 J/K

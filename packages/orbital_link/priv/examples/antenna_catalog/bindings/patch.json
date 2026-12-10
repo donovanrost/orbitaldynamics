@@ -1,0 +1,31 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "antenna.patch_binding",
+  "binding_revision": "1",
+  "component": {
+    "id": "antenna.patch",
+    "record_revision": "1",
+    "sha256": "fbf12591d9f25cb90c797b35c5e941d44854af27e0526c9eda433981e1ff5812"
+  },
+  "model": {
+    "id": "link.antenna",
+    "variant": "cosine_patch_v1"
+  },
+  "parameters": {
+    "peak_gain_dbi": {
+      "fact": "peak_gain_dbi",
+      "statistic": "value",
+      "unit": "dBi"
+    },
+    "hpbw_deg": {
+      "fact": "hpbw_deg",
+      "statistic": "value",
+      "unit": "deg"
+    },
+    "floor_dbi": {
+      "fact": "floor_dbi",
+      "statistic": "value",
+      "unit": "dBi"
+    }
+  }
+}
