@@ -223,7 +223,7 @@ A covered rule row carries a zero-based `phase_proof_index` into the transition'
 `angular_phase_checks`. The indexed row records the rule, phase interval,
 classification, thresholds and certified bounds in degrees. Saved-mode sections
 share the table on the returned transition. A rejected section returned on its
-own carries its table directly. Sun rows also
-record the reference epoch, direction and rate bound in radians per second.
+own carries its table directly. Sun rows also record the reference epoch,
+direction and rate bound in radians per second.
 Uncached phase checks consume the path evaluation budget. Every cadence keeps its
 sample limit, and other rules retain their own coverage.
