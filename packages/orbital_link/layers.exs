@@ -3,6 +3,7 @@
 # path prefix under lib/. Within a layer, top-level namespaces must not depend
 # on each other in a cycle. Checked by `mix orbital.layers` (part of tools/gate).
 [
+  {:antenna, paths: ["orbital/link/antenna", "orbital/link/polarization"]},
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
