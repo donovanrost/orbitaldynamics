@@ -159,28 +159,29 @@ evidence is requested for every work item in the last two columns.
 
 | Items | Pack | Decode | Prepared Elixir | Dirty Rust | Elixir API | Rust API | Elixir + evidence | Rust + evidence |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 7.08 | 0.12 | 2.46 | 1.62 | 9.00 | 7.17 | 12.04 | 10.33 |
-| 8 | 56.04 | 0.42 | 37.00 | 3.12 | 90.96 | 63.71 | 104.04 | 78.38 |
-| 32 | 204.75 | 1.33 | 149.83 | 8.58 | 348.75 | 222.04 | 401.21 | 290.25 |
-| 64 | 390.92 | 3.04 | 306.92 | 15.92 | 838.46 | 504.21 | 799.75 | 665.88 |
-| 256 | 1,604.42 | 13.17 | 1,308.17 | 67.67 | 2,844.92 | 1,761.38 | 3,380.00 | 2,361.92 |
-| 1024 | 1,918.17 | 75.29 | 5,070.29 | 251.08 | 6,717.42 | 2,142.83 | 8,840.04 | 4,984.08 |
-| 4096 | 1,674.42 | 454.67 | 33,008.83 | 951.46 | 38,190.62 | 4,547.67 | 50,379.25 | 24,468.54 |
+| 1 | 8.62 | 0.12 | 3.00 | 7.46 | 12.71 | 8.79 | 15.92 | 11.29 |
+| 8 | 66.46 | 0.46 | 41.79 | 3.75 | 103.38 | 70.29 | 127.17 | 85.92 |
+| 32 | 235.12 | 1.54 | 153.42 | 9.29 | 362.00 | 227.50 | 443.00 | 290.17 |
+| 64 | 407.75 | 3.08 | 321.58 | 15.67 | 745.83 | 448.79 | 778.88 | 610.42 |
+| 256 | 1,595.21 | 14.42 | 1,281.83 | 68.38 | 2,875.71 | 1,713.21 | 3,417.75 | 2,430.50 |
+| 1024 | 1,962.21 | 77.00 | 5,017.50 | 252.79 | 6,930.29 | 2,071.67 | 8,736.21 | 4,952.08 |
+| 4096 | 1,691.38 | 451.17 | 27,857.92 | 939.75 | 38,564.58 | 4,633.46 | 52,728.42 | 24,818.83 |
 
-At 4,096 items, prepared point geometry was 34.7× faster in Rust.
-The typed API speedup was 8.4× for margins and 2.1× with full evidence.
-Native library load took 0.78 ms in this VM. The first dirty call took 39 µs.
+At 4,096 items, prepared point geometry was 29.6× faster in Rust.
+The typed API speedup was 8.3× for margins and 2.1× with full evidence.
+Native library load took 662.34 ms in this VM. The first dirty call took 19 µs.
 For one prepared item the warm normal-scheduler call took 0.33 µs and the dirty
-call took 1.62 µs. A full single-state model evaluation took 60.29 µs
-with Rust and 54.38 µs with Elixir.
+call took 7.46 µs. A full single-state model evaluation took 75.79 µs
+with Rust and 64.00 µs with Elixir.
 
 The cancellation experiment raced a message against one submitted dirty call and measured time
 to the worker’s acknowledgement after return. Over 21 calls at each size, the observed median
 and maximum were as follows. Runtime scheduling and load can extend these latencies.
+
 | Items | 1 | 8 | 32 | 64 | 256 | 1024 | 4096 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Median (µs) | 6.88 | 6.00 | 9.42 | 16.67 | 66.21 | 247.00 | 934.12 |
-| Maximum (µs) | 22.04 | 29.46 | 20.00 | 22.33 | 72.00 | 274.08 | 972.42 |
+| Median (µs) | 8.96 | 6.88 | 9.96 | 17.08 | 65.75 | 248.04 | 941.42 |
+| Maximum (µs) | 20.42 | 8.50 | 15.96 | 22.04 | 75.00 | 293.17 | 1,029.83 |
 
 The fused EXLA CPU prototype emits status, masks and margin columns. It has no rich-evidence
 wrapper. Resident and host-input calls both synchronize by reading the output, so the resident
@@ -191,13 +192,13 @@ are individual observations.
 
 | Items | Tensor pack (µs) | Cold (ms) | Warm resident (µs) | Warm host (µs) | Decode (µs) | Classification (µs) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 12679 | 254.15 | 115 | 609 | 0 | 7 |
-| 8 | 646 | 144.38 | 89 | 606 | 2 | 15 |
-| 32 | 426 | 147.19 | 89 | 608 | 6 | 74 |
-| 64 | 669 | 150.72 | 103 | 620 | 13 | 118 |
-| 256 | 461 | 150.14 | 131 | 699 | 55 | 826 |
-| 1024 | 560 | 143.87 | 218 | 1046 | 669 | 1230 |
-| 4096 | 1334 | 182.25 | 520 | 2149 | 2377 | 4935 |
+| 1 | 12464 | 271.22 | 71 | 625 | 0 | 20 |
+| 8 | 652 | 132.85 | 91 | 620 | 2 | 14 |
+| 32 | 412 | 147.88 | 95 | 619 | 6 | 73 |
+| 64 | 573 | 148.25 | 103 | 617 | 13 | 112 |
+| 256 | 420 | 161.92 | 109 | 723 | 51 | 578 |
+| 1024 | 606 | 146.64 | 239 | 1038 | 608 | 1196 |
+| 4096 | 1226 | 184.30 | 574 | 2168 | 2605 | 5096 |
 
 ## Fleet workload timings
 
@@ -209,25 +210,46 @@ benchmark summary.
 
 | Workload and point backend | Discovery (s) | Wall (s) | RSS (MiB) |
 | --- | ---: | ---: | ---: |
-| A, Rust, before | 35.65 (30.53–39.62) | 60.39 (54.09–67.80) | 1482.10 (1374.70–1636.60) |
-| A, Rust, after | 30.32 (29.70–32.26) | 54.32 (53.97–57.48) | 1400.30 (1383.30–1486.70) |
-| B, Rust, before | 2.06 (2.04–3.52) | 3.44 (3.38–5.44) | 337.00 (326.40–351.40) |
-| B, Rust, after | 1.76 (1.63–2.55) | 3.14 (3.00–3.97) | 324.10 (302.90–330.40) |
-| B, Elixir, before | 2.08 (2.05–2.09) | 3.46 (3.41–3.49) | 335.50 (332.60–338.70) |
-| B, Elixir, after | 2.06 (2.05–2.06) | 3.42 (3.41–3.44) | 349.10 (341.90–364.20) |
+| A, Rust, before | 34.81 (33.26–38.36) | 60.02 (58.19–62.63) | 1357.10 (1309.80–1472.80) |
+| A, Rust, after | 34.18 (33.03–36.64) | 58.80 (58.25–63.12) | 1438.20 (1325.20–1482.70) |
+| B, Rust, before | 2.06 (2.01–2.10) | 3.43 (3.40–3.47) | 329.60 (328.70–337.80) |
+| B, Rust, after | 1.67 (1.66–1.74) | 3.04 (3.04–3.11) | 339.30 (319.10–344.20) |
+| B, Elixir, before | 2.11 (2.09–2.12) | 3.52 (3.46–3.54) | 330.60 (326.40–340.80) |
+| B, Elixir, after | 2.11 (2.11–2.11) | 3.51 (3.47–3.52) | 335.80 (329.00–357.10) |
 | A, direct | 33.31 (31.51–33.63) | 57.09 (56.23–57.95) | 1465.50 (1433.20–1469.60) |
 | A, combined workers | 29.34 (28.02–29.73) | 53.24 (52.10–53.99) | 1490.60 (1445.70–1557.40) |
 
 With the same native interval classifier and Elixir evaluating the surviving points, a
-single A run took 35.83 s in discovery and 59.78 s overall.
-The two point backends had 2 of 5 matching evidence digests. A single 640-spacecraft,
-2,000-site, 250-second run took 170.46 s in discovery and 196.06 s
-overall, with 1657 MiB peak child RSS. It found 10,505 windows,
+single A run took 36.22 s in discovery and 60.41 s overall.
+All five digests matched between the current Elixir and Rust point backends. An ordered
+field-by-field comparison found identical requests, opportunities, activities, selection
+decisions and remaining budgets. A single 640-spacecraft,
+2,000-site, 250-second run took 207.04 s in discovery and 236.22 s
+overall, with 1247 MiB peak child RSS. It found 10,505 windows,
 scheduled 100 activities and charged 253,684,048 evaluations.
 
-On this host, the bounded CPU kernel improved median native discovery and total wall time
-in both end-to-end workloads. The three-run ranges overlap for before/after discovery. The
-default Elixir fine scan stayed within the observed range after sharing the reference physics.
+The prepared Rust kernel speedup of 29.6× translated to median discovery reductions
+of 2% in A and 19% in B. The full-day ranges overlap substantially.
+An earlier set of alternating measurements found about 15% in both workloads. The clean
+repeat supports a fine-scan improvement and leaves the full-day improvement uncertain.
+At 4,096 items packing cost 1,691 µs and the
+dirty kernel call cost 940 µs. The full one-state Rust model took 75.79 µs
+and Elixir took 64.00 µs. An earlier nine-call median measured 60.29 µs and 54.38 µs,
+respectively. That run measured a 34.7× prepared-kernel speedup at 4,096 items,
+1,674 µs for packing and 951 µs for the dirty call. At that measurement the native scalar
+carried an 11% penalty. Midpoints and
+refinement accounted for about 39% of baseline worker observations. Keeping each search on a
+single backend gives every scan and refinement the same threshold behavior. Bitwise CPU
+agreement was measured on this host and math library. The API guarantees ordering, mask and
+classification semantics and declares per-column tolerances.
+
+Environment queries and rotations accounted for 17.3% of baseline worker observations.
+Reusing the environment and orientation per epoch, as in the prepared orientation timeline
+for pass geometry, and reducing input packing are the next opportunities to measure.
+Default Elixir peak RSS on B moved from 330.6 to 335.8 MiB. The benchmark
+does not attribute peak memory to individual allocations. An earlier comparison measured
+335.5 and 349.1 MiB respectively. The final three-run ranges overlap.
+
 With four workers, combining immediately available batches improved full-day median discovery
 by 12% and wall time by 7% against direct dispatch. It combined 63–82 groups per run.
 Keep it opt-in for comparable concurrent workloads. Unbatched calls use direct dispatch.
