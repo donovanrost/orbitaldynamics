@@ -43,7 +43,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
 
     assert certificate_capability["global_optimality_claimed"] === false
     assert certificate_capability["mode"] == "opt_in_exact_finite_neighborhood_enumeration"
-    assert get_in(artifact, ["validation", "schema", "artifact_contract_count"]) == 140
+    assert get_in(artifact, ["validation", "schema", "artifact_contract_count"]) == 141
 
     assert "local_search_optimization_certificate.v1" in get_in(artifact, [
              "validation",

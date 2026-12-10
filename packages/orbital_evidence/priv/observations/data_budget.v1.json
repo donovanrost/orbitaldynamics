@@ -1,0 +1,8 @@
+{
+  "contract": "data_budget.v1",
+  "observations": {
+    "generated_bit": "fleet.covered_totals.generated_bit",
+    "delivered_bit": "fleet.covered_totals.delivered_bit",
+    "backlog_bit": "fleet.covered_totals.backlog_bit"
+  }
+}

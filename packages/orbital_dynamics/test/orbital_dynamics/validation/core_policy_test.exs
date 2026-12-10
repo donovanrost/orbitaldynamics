@@ -203,9 +203,9 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
              "status" => "review_required",
              "deprecated_contract_count" => 1,
              "future_contract_count" => 1,
-             "status_counts" => %{"current" => 139, "deprecated" => 1, "future" => 1},
+             "status_counts" => %{"current" => 140, "deprecated" => 1, "future" => 1},
              "migration_action_counts" => %{
-               "continue_current_contract" => 139,
+               "continue_current_contract" => 140,
                "plan_replacement" => 1,
                "prepare_future_contract" => 1
              }

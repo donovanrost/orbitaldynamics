@@ -376,5 +376,28 @@
     "known_limits": [
       "Synthetic isotropic terminals and constant range."
     ]
+  },
+  "fixture.artifact.data_budget.v1": {
+    "id": "fixture.artifact.data_budget.v1",
+    "model_id": "artifact.data_budget.v1",
+    "reference_case": "Reference recorder acquisition and allocated playback",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "data_budget.v1",
+      "study": "illumination_recorder"
+    },
+    "expected": {
+      "generated_bit": 20000000,
+      "delivered_bit": 21000000,
+      "backlog_bit": 0
+    },
+    "tolerances": {},
+    "evidence": [
+      "The payload generates 20 Mbit. The recorder also carries 1 Mbit into the horizon."
+    ],
+    "known_limits": [
+      "Initial data age is unknown. The reference contact uses a declared net rate."
+    ]
   }
 }

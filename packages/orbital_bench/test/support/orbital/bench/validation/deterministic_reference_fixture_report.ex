@@ -803,6 +803,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         campaign_plan_search_trace_fixture_observations(),
       "fixture.artifact.candidate_refresh_execution.v1" =>
         candidate_refresh_execution_fixture_observations(),
+      "fixture.artifact.data_budget.v1" => recorder_budget_observations(),
       "fixture.artifact.downlink_pass_capacity.v1" => pass_capacity_observations(),
       "fixture.artifact.downlink_link_budget.v1" => downlink_link_budget_fixture_observations(),
       "fixture.artifact.local_search_optimization_certificate.v1" =>
@@ -811,6 +812,15 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.study_checkpoint.v1" => study_checkpoint_fixture_observations(),
       "fixture.artifact.timeline_revision.v1" => timeline_revision_fixture_observations()
     })
+  end
+
+  defp recorder_budget_observations do
+    alias Orbital.MissionReference.{Attitude.Reference, ReferenceMission, Resource.DataBudget}
+    dir = Application.app_dir(:orbital_mission_reference, "priv/studies")
+    study = ReferenceMission.load!(Path.join(dir, "illumination_recorder.json"))
+    mission = ReferenceMission.load!(Path.join(dir, study["mission_manifest"]))
+    budget = DataBudget.build(study, Reference.run!(mission, study))
+    Evidence.artifact_observations("data_budget.v1", budget)
   end
 
   defp pass_capacity_observations do

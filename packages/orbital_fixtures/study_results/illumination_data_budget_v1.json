@@ -1,0 +1,449 @@
+{
+  "assets": {
+    "demo-1": {
+      "capacity_bit": 8000000000,
+      "contacts": [
+        {
+          "capacity_id": null,
+          "capacity_kind": "declared_rate",
+          "contact_id": "allocated-pass",
+          "source": "Synthetic allocated contact and framing assumption"
+        }
+      ],
+      "coverage": "supported",
+      "ends_at_s": 820497850,
+      "initial_lots": [
+        {
+          "generated_at_s": null,
+          "volume_bit": 1.0e6
+        }
+      ],
+      "ledger": [
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497663.0,
+          "evidence": "samples/33",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497661.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497665.0,
+          "evidence": "samples/34",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497663.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497667.0,
+          "evidence": "samples/35",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497665.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497669.0,
+          "evidence": "samples/36",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497667.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497671.0,
+          "evidence": "samples/37",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497669.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497673.0,
+          "evidence": "samples/38",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497671.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497675.0,
+          "evidence": "samples/39",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497673.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497677.0,
+          "evidence": "samples/40",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497675.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497679.0,
+          "evidence": "samples/41",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497677.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.0e6,
+          "ends_at_s": 820497681.0,
+          "evidence": "samples/42",
+          "kind": "generation",
+          "source_id": "activity:illumination-north",
+          "starts_at_s": 820497679.0,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497812.1295142,
+          "evidence": "samples/112",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497810.5,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497814.1295142,
+          "evidence": "samples/113",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497812.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497816.1295142,
+          "evidence": "samples/114",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497814.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497818.1295142,
+          "evidence": "samples/115",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497816.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497820.1295142,
+          "evidence": "samples/116",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497818.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497822.1295142,
+          "evidence": "samples/117",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497820.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497824.1295142,
+          "evidence": "samples/118",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497822.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497826.1295142,
+          "evidence": "samples/119",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497824.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497828.1295142,
+          "evidence": "samples/120",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497826.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497830.1295142,
+          "evidence": "samples/121",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497828.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497832.1295142,
+          "evidence": "samples/122",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497830.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497834.1295142,
+          "evidence": "samples/123",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497832.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497836.1295142,
+          "evidence": "samples/124",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497834.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497838.1295142,
+          "evidence": "samples/125",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497836.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497840.1295142,
+          "evidence": "samples/126",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497838.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497842.1295142,
+          "evidence": "samples/127",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497840.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497844.1295142,
+          "evidence": "samples/128",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497842.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497846.1295142,
+          "evidence": "samples/129",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497844.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497848.1295142,
+          "evidence": "samples/130",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497846.1295142,
+          "timing": "interval"
+        },
+        {
+          "amount": 1.6e6,
+          "contact_id": "allocated-pass",
+          "ends_at_s": 820497848.5,
+          "evidence": "samples/131",
+          "kind": "offer",
+          "playback_cap": 8.0e7,
+          "starts_at_s": 820497848.1295142,
+          "timing": "interval"
+        }
+      ],
+      "max_read_bit_s": 80000000,
+      "max_write_bit_s": 40000000,
+      "recorder_id": "recorder",
+      "sample_step_s": 2.0,
+      "starts_at_s": 820497600,
+      "study_id": "illumination_recorder",
+      "time_system": {
+        "epoch_origin": "J2000",
+        "scale": "utc"
+      },
+      "trace_digest": "1feb08a6789194fbf8b9a4fcda81d98a83638d8c701c65b9aa81c29e408acbb5"
+    }
+  },
+  "closure": {},
+  "delivery": "end_of_transmission",
+  "fleet": {
+    "censored_delivered_bit": 1.0e6,
+    "coverage": "supported",
+    "covered_totals": {
+      "backlog_bit": 0.0,
+      "delivered_bit": 2.1e7,
+      "generated_bit": 2.0e7,
+      "initial_bit": 1.0e6,
+      "overflow_bit": 0.0,
+      "write_rejected_bit": 0.0
+    },
+    "latency": {
+      "known_bit": 2.0e7,
+      "max_s": 150.125,
+      "mean_s": 146.37499999761582,
+      "min_s": 142.625,
+      "p50_s": 146.375,
+      "p90_s": 149.375,
+      "p99_s": 150.04999999406633
+    }
+  },
+  "id": "data_budget:19f7dab45cd1ed4ac6a0b8a3195eab9a68a036628d3bbea564dbe11830ab712d",
+  "overflow": "reject_incoming",
+  "playback": "fifo",
+  "policy": {},
+  "schema_contract": "data_budget.v1",
+  "spacecraft": {
+    "demo-1": {
+      "censored_age_lower_bound_bit_s": 2.108125e8,
+      "censored_delivered_bit": 1.0e6,
+      "contacts": {
+        "allocated-pass": {
+          "by_source_bit": {
+            "activity:illumination-north": 2.0e7,
+            "initial": 1.0e6
+          },
+          "capacity_id": null,
+          "capacity_kind": "declared_rate",
+          "contact_id": "allocated-pass",
+          "delivered_bit": 2.1e7,
+          "offered_bit": 6.08e7,
+          "rate_limited_bit": 0.0,
+          "source": "Synthetic allocated contact and framing assumption",
+          "store_empty_bit": 3.98e7
+        }
+      },
+      "latency": {
+        "known_bit": 2.0e7,
+        "max_s": 150.125,
+        "mean_s": 146.37499999761582,
+        "min_s": 142.625,
+        "p50_s": 146.375,
+        "p90_s": 149.375,
+        "p99_s": 150.04999999406633
+      },
+      "min_margin_bit": 7.979e9,
+      "oldest_known_backlog_age_s": null,
+      "peak_at_s": 820497681.0,
+      "peak_bit": 2.1e7,
+      "sources": {
+        "activity:illumination-north": {
+          "backlog_bit": 0,
+          "by_contact_bit": { "allocated-pass": 2.0e7 },
+          "completion_s": 820497823.625,
+          "delivered_bit": 2.0e7,
+          "end_s": 820497681.0,
+          "generated_bit": 2.0e7,
+          "incomplete_reason": null,
+          "last_delivery_s": 820497823.625,
+          "overflow_bit": 0.0,
+          "product_latency_s": 142.625,
+          "write_rejected_bit": 0.0
+        }
+      },
+      "storage_history_s_bit": [
+        [820497600,1.0e6],
+        [820497661.0,1.0e6],
+        [820497663.0,3.0e6],
+        [820497665.0,5.0e6],
+        [820497667.0,7.0e6],
+        [820497669.0,9.0e6],
+        [820497671.0,1.1e7],
+        [820497673.0,1.3e7],
+        [820497675.0,1.5e7],
+        [820497677.0,1.7e7],
+        [820497679.0,1.9e7],
+        [820497681.0,2.1e7],
+        [820497810.5,2.1e7],
+        [820497812.1295142,18392777.252197266],
+        [820497814.1295142,15192777.252197266],
+        [820497816.1295142,11992777.252197266],
+        [820497818.1295142,8792777.252197266],
+        [820497820.1295142,5592777.252197266],
+        [820497822.1295142,2392777.2521972656],
+        [820497823.625,0],
+        [820497824.1295142,0],
+        [820497826.1295142,0],
+        [820497828.1295142,0],
+        [820497830.1295142,0],
+        [820497832.1295142,0],
+        [820497834.1295142,0],
+        [820497836.1295142,0],
+        [820497838.1295142,0],
+        [820497840.1295142,0],
+        [820497842.1295142,0],
+        [820497844.1295142,0],
+        [820497846.1295142,0],
+        [820497848.1295142,0],
+        [820497848.5,0],
+        [820497850,0.0]
+      ],
+      "totals": {
+        "backlog_bit": 0.0,
+        "delivered_bit": 2.1e7,
+        "generated_bit": 2.0e7,
+        "initial_bit": 1.0e6,
+        "overflow_bit": 0.0,
+        "write_rejected_bit": 0.0
+      }
+    }
+  }
+}

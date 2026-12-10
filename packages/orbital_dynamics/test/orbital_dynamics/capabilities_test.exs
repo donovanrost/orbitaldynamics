@@ -173,7 +173,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
 
     assert artifact_contract_count == map_size(Schema.contracts())
     assert artifact_contract_count == length(artifact_contracts)
-    assert artifact_contract_count == 140
+    assert artifact_contract_count == 141
     assert "capability_catalog.v1" in artifact_contracts
     assert "local_search_optimization_certificate.v1" in artifact_contracts
 
