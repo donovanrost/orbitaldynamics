@@ -13,7 +13,7 @@ defmodule Orbital.Link.ContactCapacity do
   defp point_evidence(_), do: nil
 
   def volume_mb(%{"schema_contract" => "downlink_pass_capacity.v1", "supported_bits" => bits}),
-    do: bits / 8.0e6
+    do: bits / Orbital.Foundation.Units.bits_per_megabyte()
 
   def volume_mb(%{"derived" => d}), do: d["supported_volume_mb"]
   def volume_mb(nil), do: nil

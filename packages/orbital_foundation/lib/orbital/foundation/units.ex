@@ -8,6 +8,9 @@ defmodule Orbital.Foundation.Units do
   across structs, manifests, and JSON artifacts.
   """
 
+  @doc "Number of information bits in a decimal megabyte (MB)."
+  def bits_per_megabyte, do: 8_000_000
+
   @field_units %{
     "altitude_km" => "kilometer",
     "apogee_altitude_km" => "kilometer",
