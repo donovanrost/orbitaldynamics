@@ -95,10 +95,12 @@ budget bound. `resource_state_trace.v1` retains a downlink activity's declared
 supported volume with the budget ID, requested/applied/limited volume, and
 unused volume kept in transition limit evidence.
 
-This bounded model uses supplied point geometry and explicit losses only. It
-does not integrate atmosphere, rain, polarization, antenna patterns, adaptive
-coding/modulation, provider reservation/network truth, hidden calibration, or
-schedule mutation.
+The point budget accepts an optional atmospheric result for the supplied elevation
+and carrier frequency. It charges the combined gas, cloud, rain and scintillation
+loss once and retains the component values, exceedance percentage and dataset
+references. The caller can supply system noise temperature or derive it from the
+sky brightness, sky coupling and remaining receive-chain noise. Pass availability
+requires weighting by time at elevation. [Atmospheric model and input example](../../../../packages/orbital_link/README.md#atmospheric-losses).
 
 Direct station-calendar outage evidence on contact rows is canonicalized into
 zero station-capacity throughput, with provider identity and policy context

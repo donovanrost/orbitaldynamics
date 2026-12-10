@@ -10,6 +10,7 @@ defmodule Orbital.Link.DownlinkLinkBudget do
   reserve a provider contact, calibrate hidden losses, or mutate a schedule.
   """
 
+  alias Orbital.Link.DownlinkLinkBudget.AtmosphericTerms
   alias Orbital.Artifact.Encoding
 
   @schema_contract "downlink_link_budget.v1"
@@ -120,7 +121,7 @@ defmodule Orbital.Link.DownlinkLinkBudget do
   """
   def build(contact, params) when is_map(contact) and is_map(params) do
     contact = Encoding.stringify_keys(contact)
-    params = Encoding.stringify_keys(params)
+    params = params |> Encoding.stringify_keys() |> AtmosphericTerms.apply!()
 
     normalized = %{
       contact_binding: normalize_contact_binding!(contact),
@@ -154,7 +155,7 @@ defmodule Orbital.Link.DownlinkLinkBudget do
       "derived" => Map.drop(derived, ["status", "pass"]),
       "assumptions" => assumptions(),
       "provenance" => provenance(normalized),
-      "model_limits" => @model_limits
+      "model_limits" => AtmosphericTerms.limits(@model_limits, normalized.rf_link)
     }
 
     Map.put(core, "id", artifact_id(core))
@@ -249,7 +250,15 @@ defmodule Orbital.Link.DownlinkLinkBudget do
     require_exact_fields!(artifact, required_top_level, "artifact")
     require_equal!(artifact["schema_contract"], @schema_contract, "schema_contract")
     require_equal!(artifact["model"], @model, "model")
-    require_equal!(artifact["model_limits"], @model_limits, "model_limits")
+    expected = AtmosphericTerms.apply!(artifact)
+    require_equal!(expected, artifact, "atmospheric budget terms")
+
+    require_equal!(
+      artifact["model_limits"],
+      AtmosphericTerms.limits(@model_limits, artifact["rf_link"]),
+      "model_limits"
+    )
+
     require_equal!(artifact["assumptions"], assumptions(), "assumptions")
     stable_id!(artifact["id"], "id")
 
@@ -432,6 +441,7 @@ defmodule Orbital.Link.DownlinkLinkBudget do
           envelope(:modulation_efficiency_bit_s_hz)
         )
     }
+    |> Map.merge(Map.take(rf_link, ["atmosphere"]))
   end
 
   defp normalize_margin_policy!(margin_policy) do

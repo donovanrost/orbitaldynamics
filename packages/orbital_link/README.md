@@ -37,6 +37,57 @@ Use the `theta_deg,phi_deg,gain_dbi` header for a regular full-sphere grid, and 
 
 The [example antenna catalog](priv/examples/antenna_catalog) contains independently usable S-band patch and X-band dish records with source documents, a measured-pattern example and scalar model bindings. Load its member bytes with `Orbital.Components.Catalog.layer/2` using layer ID and namespace `antenna`, then compose and resolve the desired binding. Pass the binding's variant and resolved map to `Antenna.Component.pattern/2`. Use `Component.fidelity_declarations/0` for a fidelity report. Confirm the operating frequency against the source record. The dish's measured G/T and noise temperature are distinct sourced facts.
 
+## Atmospheric losses
+
+Prepare once for a station, carrier and annual exceedance percentage. The result at
+each elevation describes the attenuation exceeded for that percentage of an average
+year with the satellite fixed at that elevation. To estimate pass availability,
+weight exceedance probabilities by time at elevation as described in P.618-14 §8.
+
+From the package directory, load the two caller-supplied coefficient files and
+the [synthetic site snapshot](priv/examples/atmosphere/synthetic_site.json).
+Download the two files from the [ITU-R P.676-13 publication](https://www.itu.int/oth/R1101000002/en)
+and set `P676_PART1` and `P676_PART2` to their local paths.
+
+```elixir
+alias Orbital.Link.Atmosphere
+alias Orbital.Link.Atmosphere.{Site, Coefficients}
+{:ok, tables} = Coefficients.parse(File.read!(System.fetch_env!("P676_PART1")),
+  File.read!(System.fetch_env!("P676_PART2")), "ITU-R P.676-13")
+{:ok, site} = Site.parse(File.read!("priv/examples/atmosphere/synthetic_site.json"))
+link = %{frequency_ghz: 14.25, polarization: {:linear, 0}, antenna_diameter_m: 1.0,
+  antenna_efficiency: 0.65}
+{:ok, profile} = Atmosphere.prepare(site, link, 0.1, tables)
+{:ok, result} = Atmosphere.evaluate(profile, 30.0)
+```
+
+The combined model covers 5–90° elevation, 0.01–50% exceedance and 4–55 GHz.
+At 1–4 GHz (exclusive of 4), declare `scintillation: :omitted`; the result records
+the omission. Linear tilt is measured from local horizontal and circular polarization
+uses 45°. Rain uses P.838-3 and P.618-14, scintillation uses P.618-14, and cloud
+liquid water uses P.840-9. The model combines these terms with P.676-13 Annex 2
+statistical gas using P.618-14 equations 65–68. Rain enters through 5% inclusive.
+Absorbing loss, used for sky brightness, excludes scintillation.
+
+Supply gas and cloud statistics at the larger of 5% and the requested percentage.
+The annual rain rate is at 0.01% and wet refractivity is the annual median. The
+site can supply `isotherm_0c_height_km` in place of rain height, or
+`humidity_temperature_c` and `humidity_percent` over liquid water in place of
+median wet refractivity. The humidity route uses mean surface pressure. For
+`gas_route: "mean"`, omit `gas_percent` and the three percentile surface fields
+and supply the mean integrated vapour column. Evidence identifies attenuation at
+mean conditions. Each numeric input can be an object with a numeric `value` and
+a `source` or `version` override. Dataset references pin the raw input bytes.
+
+For a point budget, put `Map.put(result, "other_losses_db", other_losses_db)` in
+`rf_link.atmosphere`. Include the antenna bridge's total in other losses if
+applicable. Omit `rf_link.explicit_losses` to derive the charged total, or
+supply the matching value. Supply ground terminal system temperature normally.
+To derive it, add `noise_excluding_sky_k` and `sky_coupling` to the atmospheric
+object and omit the ground terminal temperature. P.618-14 §3 gives the brightness
+at the computed absorbing loss, using 275 K mean radiating temperature or the
+site's optional `sky_surface_temperature_k` in equation 70.
+
 ## Workspace dependencies
 
 `orbital_artifact` and `orbital_foundation`. The package provides its budget contract via `Orbital.Link.ArtifactCatalog`.

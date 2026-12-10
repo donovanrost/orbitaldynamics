@@ -5,12 +5,12 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
     contract: "downlink_link_budget.v1",
     family: "downlink_link_budget",
     version: 1,
+    schema_keywords: {__MODULE__, :limits_schema, []},
     nested_contracts: []
 
   alias Orbital.Link.DownlinkLinkBudget
 
   @assumptions {DownlinkLinkBudget, :assumptions, []}
-  @model_limits {DownlinkLinkBudget, :capabilities, [], :known_limits}
 
   schema_contract_field()
   field(:id, :stable_id, required: true)
@@ -175,6 +175,40 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
       )
     end
 
+    field :atmosphere, :object, closed: true do
+      field(:frequency_ghz, :number, required: true, min: 0)
+      field(:elevation_deg, :number, required: true, min: 0)
+      field(:exceedance_percent, :number, required: true, min: 0)
+      field(:oxygen_db, :number, required: true, min: 0)
+      field(:vapour_db, :number, required: true, min: 0)
+      field(:cloud_db, :number, required: true, min: 0)
+      field(:gas_db, :number, required: true, min: 0)
+      field(:absorbing_db, :number, required: true, min: 0)
+      field(:total_db, :number, required: true, min: 0)
+      field(:tmr_k, :number, required: true, min: 0)
+      field(:sky_temperature_k, :number, required: true, min: 0)
+      field(:other_losses_db, :number, required: true, min: 0)
+      field(:rain_db, :number, min: 0)
+      field(:scintillation_db, :number, min: 0)
+      field(:noise_excluding_sky_k, :number, min: 0)
+      field(:sky_coupling, :number, min: 0)
+      field(:site_ref, :string, required: true)
+      field(:coefficients_ref, :string, required: true)
+      field(:gas_route, enum(~w(at_probability attenuation_at_mean_conditions)), required: true)
+      field(:rain_branch, enum(~w(rain clear_air)), required: true)
+      field(:scintillation_status, enum(~w(modelled omitted_below_model_range)), required: true)
+      field(:tmr_source, enum(~w(default_275_k surface_temperature)), required: true)
+
+      field(:noise_mode, enum(~w(caller_supplied_system_temperature coupled_sky_brightness)),
+        required: true
+      )
+
+      field(:editions, list_of(:string),
+        required: true,
+        const: {:source, {Orbital.Link.Atmosphere, :editions, []}}
+      )
+    end
+
     field :explicit_losses, :object, required: true, closed: true do
       field(:value, :number, required: true, min: 0.0, max: 300.0)
 
@@ -269,11 +303,46 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
     field(:builder, :string, required: true, min: 1)
   end
 
-  field(:model_limits, list_of(enum(@model_limits)),
-    required: true,
-    const: {:source, @model_limits},
-    const_message: "must equal the declared downlink link budget model limits"
-  )
+  field(:model_limits, list_of(:string), required: true)
+
+  @doc false
+  def limits_schema do
+    base = DownlinkLinkBudget.model_limits()
+
+    limits =
+      for mode <- ~w(caller_supplied_system_temperature coupled_sky_brightness),
+          status <- ~w(modelled omitted_below_model_range) do
+        evidence = %{"noise_mode" => mode, "scintillation_status" => status}
+
+        condition = %{
+          "required" => ["rf_link"],
+          "properties" => %{
+            "rf_link" => %{
+              "required" => ["atmosphere"],
+              "properties" => %{
+                "atmosphere" => %{
+                  "properties" => Map.new(evidence, fn {k, v} -> {k, %{"const" => v}} end)
+                }
+              }
+            }
+          }
+        }
+
+        declared = DownlinkLinkBudget.AtmosphericTerms.limits(base, %{"atmosphere" => evidence})
+
+        %{
+          "if" => condition,
+          "then" => %{"properties" => %{"model_limits" => %{"const" => declared}}}
+        }
+      end
+
+    legacy = %{
+      "if" => %{"properties" => %{"rf_link" => %{"not" => %{"required" => ["atmosphere"]}}}},
+      "then" => %{"properties" => %{"model_limits" => %{"const" => base}}}
+    }
+
+    %{"allOf" => [legacy | limits]}
+  end
 
   # The producer's replay: the derived values must be reproducible from the declared inputs.
   def semantic_checks(artifact, path) do

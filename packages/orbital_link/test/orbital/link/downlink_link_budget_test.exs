@@ -79,6 +79,92 @@ defmodule Orbital.Link.DownlinkLinkBudgetTest do
     )
   end
 
+  # Synthetic S-band sample with explicit omission of out-of-range scintillation.
+  defp atmosphere do
+    Map.merge(
+      %{
+        "frequency_ghz" => 2.2,
+        "elevation_deg" => 30.0,
+        "exceedance_percent" => 1.0,
+        "gas_route" => "at_probability",
+        "editions" => Orbital.Link.Atmosphere.editions(),
+        "site_ref" => "itu.site@sha256:" <> String.duplicate("1", 64),
+        "coefficients_ref" => "p676.coefficients@sha256:" <> String.duplicate("2", 64),
+        "rain_branch" => "rain",
+        "scintillation_status" => "omitted_below_model_range",
+        "oxygen_db" => 0.02,
+        "vapour_db" => 0.01,
+        "cloud_db" => 0.05,
+        "rain_db" => 0.2,
+        "tmr_k" => 275.0,
+        "tmr_source" => "default_275_k",
+        "other_losses_db" => 3.0
+      },
+      Orbital.Link.Atmosphere.totals(0.02, 0.01, 0.05, 0.2, 0, 275.0)
+    )
+  end
+
+  test "build and replay bind atmospheric loss and derive the requested noise exactly once" do
+    for mode <- [:caller, :coupled] do
+      {e, ground} =
+        case mode do
+          :caller ->
+            {atmosphere(), params().ground_terminal}
+
+          :coupled ->
+            {Map.merge(atmosphere(), %{"noise_excluding_sky_k" => 140, "sky_coupling" => 0.75}),
+             Map.delete(params().ground_terminal, :system_noise_temperature)}
+        end
+
+      rf = params().rf_link |> Map.delete(:explicit_losses) |> Map.put(:atmosphere, e)
+      input = params(%{rf_link: rf, ground_terminal: ground})
+      budget = DownlinkLinkBudget.build(contact(), input)
+      assert :ok == DownlinkLinkBudget.validate_artifact(budget)
+      assert [] == DownlinkLinkBudget.Spec.issues(budget)
+      assert budget["rf_link"]["explicit_losses"]["value"] == 3 + e["total_db"]
+      assert "scintillation_omitted_below_4_ghz" in budget["model_limits"]
+      expected_t = if mode == :caller, do: 500, else: 140 + 0.75 * e["sky_temperature_k"]
+      assert budget["ground_terminal"]["system_noise_temperature"]["value"] == expected_t
+
+      for {field, value} <- [
+            {"elevation_deg", 45},
+            {"frequency_ghz", 2.3},
+            {"rain_db", 0.4},
+            {"total_db", 0},
+            {"site_ref", "itu.site@sha256:" <> String.duplicate("4", 64)},
+            {"sky_temperature_k", 50}
+          ] do
+        assert {:error, _} =
+                 DownlinkLinkBudget.validate_artifact(
+                   put_in(budget, ["rf_link", "atmosphere", field], value)
+                 )
+      end
+
+      assert_raise ArgumentError, fn ->
+        DownlinkLinkBudget.build(
+          contact(),
+          put_in(input, [:rf_link, :atmosphere, "elevation_deg"], 10)
+        )
+      end
+
+      assert_raise ArgumentError, fn ->
+        DownlinkLinkBudget.build(
+          contact(),
+          put_in(input, [:rf_link, :explicit_losses], %{value: 3, unit: "dB"})
+        )
+      end
+
+      if mode == :coupled do
+        assert_raise ArgumentError, fn ->
+          DownlinkLinkBudget.build(
+            contact(),
+            Map.put(input, :ground_terminal, params().ground_terminal)
+          )
+        end
+      end
+    end
+  end
+
   test "builds a passing, self-validating budget with a derived data volume" do
     budget = DownlinkLinkBudget.build(contact(), params())
 
