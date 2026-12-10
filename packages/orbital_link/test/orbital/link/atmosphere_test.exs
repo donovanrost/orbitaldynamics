@@ -57,7 +57,8 @@ defmodule Orbital.Link.AtmosphereTest do
 
     for {h, r} <- [{0, 15}, {-1, 15}, {1, 0}] do
       {:ok, v} = Rain.prepare(10, 45, 0, h, r, 0.001)
-      assert {:ok, %{loss_db: 0.0}} = Rain.evaluate(v, 90)
+      assert {:ok, %{loss_db: loss}} = Rain.evaluate(v, 90)
+      assert loss == 0.0
     end
   end
 
