@@ -4,6 +4,7 @@
 # on each other in a cycle. Checked by `mix orbital.layers` (part of tools/gate).
 [
   {:antenna, paths: ["orbital/link/antenna", "orbital/link/polarization"]},
+  {:atmosphere, paths: ["orbital/link/atmosphere"]},
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [

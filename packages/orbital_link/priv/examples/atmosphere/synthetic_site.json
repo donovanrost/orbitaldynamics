@@ -1,0 +1,20 @@
+{
+  "source": "Synthetic example station, illustrative annual statistics",
+  "version": "1",
+  "latitude_deg": 51.5,
+  "station_height_km": 0.03,
+  "rain_height_km": 2.45,
+  "rain_rate_001_mm_h": 26.5,
+  "median_nwet": 50.4,
+  "cloud_percent": 5,
+  "cloud_liquid_kg_m2": 0.35,
+  "gas_route": "at_probability",
+  "mean_pressure_hpa": 1010,
+  "mean_temperature_k": 283,
+  "mean_vapour_g_m3": 7.0,
+  "gas_percent": 5,
+  "pressure_hpa": 1030,
+  "temperature_k": 294,
+  "vapour_g_m3": 13,
+  "integrated_vapour_kg_m2": 28
+}
