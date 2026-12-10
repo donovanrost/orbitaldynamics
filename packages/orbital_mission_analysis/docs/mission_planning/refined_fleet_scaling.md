@@ -534,6 +534,8 @@ and 5.01 s with direct Rust calls. These observations support keeping backend
 selection explicit. Obtaining the microbenchmark speedup in mission discovery
 requires removing additional per-sample work in the event and evidence path.
 
+The [numerical batch interface](numerical_batch_interface.md) specifies the indexed layout and evidence contract.
+
 ## Shared demand and daily search controls
 
 The fixed-window scheduler credits delivered service up to each site's demand.
