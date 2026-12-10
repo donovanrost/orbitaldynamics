@@ -201,7 +201,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity.ReportSpec do
 
   field(
     :downlink_link_budgets,
-    list_of(nested(Orbital.Contacts.ContactPlanning.LinkCapacity.ReportSpec.DownlinkLinkBudgets))
+    list_of(nested(Orbital.Link.DownlinkLinkBudget.Spec))
   )
 
   # Cross-field checks live in `Checks`; the primitive field checks derived above run first.

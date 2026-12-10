@@ -62,6 +62,79 @@ defmodule Orbital.Link.AtmosphereTest do
     end
   end
 
+  # SG3 ValEx rev 8.3.0, P.618-14 A_Rain rows 49, 50, 53, 67 and 68.
+  test "tropical rain scaling across elevations, linear tilts and rare exceedance" do
+    rows = [
+      {{22.9, 0.0, 14.25, 22.2783346840557, 0.0, 0.1, 4.15877866666667, 50.639304},
+       [
+         slant_km: 10.9699545110118,
+         ground_km: 10.1510818130555,
+         specific_db_km: 3.32139637766626,
+         reduction: 0.549515247349896,
+         vertical: 0.946169136421542,
+         effective_km: 5.70365635509135,
+         a001_db: 18.9441035572536,
+         beta: 0.254298302163316,
+         loss_db: 8.27164743807979
+       ]},
+      {{25.78, 0.00861727999508758, 14.25, 52.6789848590306, 0.0, 0.1, 4.56946133333334,
+        78.2994993},
+       [
+         slant_km: 5.7350988942638,
+         ground_km: 3.47707648004973,
+         specific_db_km: 5.11503463310634,
+         reduction: 0.670346947361521,
+         vertical: 0.83549400279895,
+         effective_km: 3.21206173729211,
+         a001_db: 16.4298070299249,
+         beta: 0.0511,
+         loss_db: 6.29724724380841
+       ]},
+      {{22.9, 0.0, 14.25, 22.2783346840557, 0.0, 0.001, 4.15877866666667, 50.639304},
+       [
+         slant_km: 10.9699545110118,
+         ground_km: 10.1510818130555,
+         specific_db_km: 3.32139637766626,
+         reduction: 0.549515247349896,
+         vertical: 0.946169136421542,
+         effective_km: 5.70365635509135,
+         a001_db: 18.9441035572536,
+         beta: 0.254298302163316,
+         loss_db: 29.9117129575559
+       ]},
+      {{3.133, 0.0512514559528945, 14.25, 85.8045956575008, 90.0, 0.1, 4.9579744, 99.15117186},
+       [
+         slant_km: 4.91990657956101,
+         ground_km: 0.359931524000707,
+         specific_db_km: 6.34173728292606,
+         reduction: 0.895120174220056,
+         vertical: 0.773784378411275,
+         effective_km: 3.40767493165294,
+         a001_db: 21.610579162156,
+         beta: 0.164335,
+         loss_db: 11.0014549162544
+       ]},
+      {{9.05, 2.5398618775, 14.25, 20.1433580862612, 90.0, 0.1, 4.78390666666667, 42.91007183},
+       [
+         slant_km: 6.51637243612819,
+         ground_km: 6.1177914896264,
+         specific_db_km: 2.35032323308422,
+         reduction: 0.712494997303,
+         vertical: 1.1262326213589,
+         effective_km: 5.228966022926,
+         a001_db: 12.289760328691,
+         beta: 0.471176447776052,
+         loss_db: 5.88107131164706
+       ]}
+    ]
+
+    for {{lat, hs, f, deg, tilt, p, hr, rate}, expected} <- rows do
+      {:ok, profile} = Rain.prepare(f, tilt, lat, hr - hs, rate, p)
+      {:ok, actual} = Rain.evaluate(profile, deg)
+      for {key, value} <- expected, do: close(actual[key], value)
+    end
+  end
+
   # SG3 ValEx rev 8.3.0, P.618-14 A_Scint row 21, P.840-9 A_Clouds row 21.
   test "scintillation and liquid water absorption" do
     s = :math.sin(31.076991235657 * :math.pi() / 180)
@@ -73,6 +146,9 @@ defmodule Orbital.Link.AtmosphereTest do
     close(a.g, 0.970330341352347)
     close(a.sigma, 0.0873106296570012)
     close(a.loss_db, 0.261931888971004)
+    # Same site and path, SG3 A_Scint row 24, exceeded for 0.1% of the year.
+    {:ok, rare} = Troposphere.scintillation(14.25, 50.3892622222222, 1, 0.65, 0.1)
+    close(Troposphere.scintillation_path(rare, s).loss_db, 0.422845379428857)
     {:ok, large} = Troposphere.scintillation(55, 50, 100, 1, 0.01)
     assert Troposphere.scintillation_path(large, 1).loss_db == 0
     {:ok, kl} = Troposphere.liquid_coefficient(6)

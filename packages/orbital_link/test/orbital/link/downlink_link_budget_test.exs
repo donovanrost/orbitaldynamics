@@ -165,6 +165,60 @@ defmodule Orbital.Link.DownlinkLinkBudgetTest do
     end
   end
 
+  test "fractional GHz carrier binds to an exact Hz carrier through the public workflow" do
+    alias Orbital.Link.Atmosphere
+    alias Atmosphere.{Site, Coefficients}
+    grid = Enum.map(2..700, &(&1 / 2))
+    rows = fn fs -> Enum.map_join(fs, "\n", &"#{&1} 0.01 0 0 0") end
+
+    {:ok, tables} =
+      Coefficients.parse(rows.(Enum.sort([118.75 | grid])), rows.(grid), "synthetic")
+
+    site_file = Application.app_dir(:orbital_link, "priv/examples/atmosphere/synthetic_site.json")
+    {:ok, site} = Site.parse(File.read!(site_file))
+
+    link = %{
+      frequency_ghz: 8.2,
+      polarization: :circular,
+      antenna_diameter_m: 1,
+      antenna_efficiency: 0.65
+    }
+
+    {:ok, profile} = Atmosphere.prepare(site, link, 1, tables)
+    {:ok, result} = Atmosphere.evaluate(profile, 30)
+
+    input =
+      Enum.reduce([:ground_terminal, :spacecraft_terminal, :rf_link], params(), fn k, acc ->
+        put_in(acc, [k, :carrier_frequency, :value], 8.2e9)
+      end)
+
+    rf =
+      input.rf_link
+      |> Map.delete(:explicit_losses)
+      |> Map.put(:atmosphere, Map.put(result, "other_losses_db", 3))
+
+    budget = DownlinkLinkBudget.build(contact(), Map.put(input, :rf_link, rf))
+    assert :ok = DownlinkLinkBudget.validate_artifact(budget)
+    assert budget["rf_link"]["explicit_losses"]["value"] == 3 + result["total_db"]
+
+    for key <- ["site_ref", "coefficients_ref"] do
+      core =
+        budget
+        |> Map.delete("id")
+        |> put_in(
+          ["rf_link", "atmosphere", key],
+          "unrelated@sha256:" <> String.duplicate("4", 64)
+        )
+
+      assert {:error, message} =
+               DownlinkLinkBudget.validate_artifact(
+                 Map.put(core, "id", DownlinkLinkBudget.artifact_id(core))
+               )
+
+      assert message =~ "dataset reference"
+    end
+  end
+
   test "builds a passing, self-validating budget with a derived data volume" do
     budget = DownlinkLinkBudget.build(contact(), params())
 

@@ -4,6 +4,7 @@ defmodule Orbital.Link.DownlinkLinkBudget.Spec do
   use Orbital.Artifact.Spec,
     contract: "downlink_link_budget.v1",
     family: "downlink_link_budget",
+    closed: true,
     version: 1,
     schema_keywords: {__MODULE__, :limits_schema, []},
     nested_contracts: []

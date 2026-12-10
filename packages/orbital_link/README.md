@@ -88,6 +88,11 @@ object and omit the ground terminal temperature. P.618-14 §3 gives the brightne
 at the computed absorbing loss, using 275 K mean radiating temperature or the
 site's optional `sky_surface_temperature_k` in equation 70.
 
+Artifact validation checks frequency and elevation bindings, model branches,
+combined losses, sky-noise arithmetic, dataset reference format and artifact
+identity. To reproduce the individual loss predictions, prepare and evaluate
+again with the site and coefficient bytes identified by the two dataset references.
+
 ## Workspace dependencies
 
 `orbital_artifact` and `orbital_foundation`. The package provides its budget contract via `Orbital.Link.ArtifactCatalog`.

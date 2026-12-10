@@ -361,6 +361,12 @@ defmodule Orbital.Contacts.Communications.DownlinkLinkBudgetTest do
 
     assert {:ok, link_schema} = Orbital.Artifact.JsonExport.json_schema("link_capacity_report.v2")
 
+    embedded = get_in(link_schema, ["properties", "downlink_link_budgets", "items"])
+    assert embedded == Orbital.Link.DownlinkLinkBudget.Spec.json_schema()
+
+    assert get_in(embedded, ["properties", "rf_link", "properties", "atmosphere", "type"]) ==
+             "object"
+
     schema_model_limits =
       link_schema
       |> get_in(["properties", "model_limits", "oneOf"])

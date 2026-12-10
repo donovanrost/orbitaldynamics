@@ -53,8 +53,10 @@ defmodule Orbital.Link.DownlinkLinkBudget.AtmosphericTerms do
     deg = e["elevation_deg"]
     check!(in_range?(p, 0.01, 50) and in_range?(f, 1, 55) and in_range?(deg, 5, 90), "domain")
 
+    hz = get_in(params, ["rf_link", "carrier_frequency", "value"])
+
     check!(
-      f * 1.0e9 == get_in(params, ["rf_link", "carrier_frequency", "value"]) and
+      is_number(hz) and (hz / 1.0e9 == f or f * 1.0e9 == hz) and
         deg == get_in(params, ["geometry", "elevation", "value"]),
       "geometry or carrier binding"
     )
@@ -141,7 +143,7 @@ defmodule Orbital.Link.DownlinkLinkBudget.AtmosphericTerms do
   end
 
   def limits(base, %{"atmosphere" => e}) do
-    extra = ["fixed_elevation_annual_atmosphere", e["noise_mode"]]
+    extra = ["fixed_elevation_annual_atmosphere", "no_polarization_integration", e["noise_mode"]]
 
     extra =
       if e["scintillation_status"] == "omitted_below_model_range",
