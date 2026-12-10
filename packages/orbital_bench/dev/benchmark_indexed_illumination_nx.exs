@@ -40,6 +40,12 @@ defmodule IndexedIlluminationNx do
      incidence, diameter, irradiance, ground}
   end
 
+  defnp valid_state(s, c) do
+    Nx.all(not Nx.is_nan(s) and not Nx.is_infinity(s)) and
+      length3(s[0..2]) > c[6] and length3(s[0..2] - c[3..5]) > 0 and
+      Nx.abs(Nx.sum(s[3..5] * s[3..5]) - 1.0) <= Nx.tensor(1.0e-10, type: :f64)
+  end
+
   defn kernel(states, sites, work) do
     state = Nx.take(states, work[[.., 0]]) |> Nx.vectorize(:item)
     site = Nx.take(sites, work[[.., 1]]) |> Nx.vectorize(:item)
@@ -77,7 +83,26 @@ defmodule IndexedIlluminationNx do
       0x7FF - Nx.select(rate_known, 0, 192) - Nx.select(ground > 0, 0, 512) -
         Nx.select(shadow >= 0, 0, 1024)
 
-    {Nx.devectorize(margins), Nx.devectorize(known)}
+    has_prior = Nx.vectorize(prior_index, :item) >= 0
+
+    status =
+      cond do
+        not Nx.all(not Nx.is_nan(site) and not Nx.is_infinity(site)) or site[6] <= 0 or
+            site[7] <= 0 ->
+          3
+
+        not valid_state(state, site) ->
+          1
+
+        has_prior and (not valid_state(old, site) or state[6] <= old[6]) ->
+          2
+
+        true ->
+          0
+      end
+
+    {Nx.devectorize(Nx.select(status == 0, margins, 0.0)),
+     Nx.devectorize(Nx.select(status == 0, known, 0)), Nx.devectorize(status)}
   end
 end
 
@@ -88,7 +113,6 @@ matrix = fn file, width ->
   Nx.tensor(values, type: :f64) |> Nx.reshape({:auto, width})
 end
 
-states = matrix.("states.bin", 16)
 alias Orbital.Reflector.Models.Illumination
 alias Orbital.MissionReference.ReferenceMission
 
@@ -101,12 +125,14 @@ p =
 [asset] = p.assets
 [request] = p.requests
 {:ok, session, _} = Illumination.prepare(request, asset.capabilities[Illumination], p.context)
-source = File.read!(Path.join(dir, "states.bin"))
+
 tolerances = for {_, _, t} <- Illumination.margin_columns(), do: t
 compiled = Nx.Defn.jit(&IndexedIlluminationNx.kernel/3, compiler: EXLA, client: :host)
 
-for fixture <- [1, 8, 32, 64, 256, 1024, 4096, "threshold"] do
-  size = if fixture == "threshold", do: 3, else: fixture
+for fixture <- [1, 8, 32, 64, 256, 1024, 4096, "threshold", "domain"] do
+  state_file = if fixture == "domain", do: "states-domain.bin", else: "states.bin"
+  source = File.read!(Path.join(dir, state_file))
+  states = matrix.(state_file, 16)
   sites = matrix.(if(fixture == "threshold", do: "sites-threshold.bin", else: "sites.bin"), 20)
   sessions = for fields <- Nx.to_list(sites), do: %{session | min_elevation: Enum.at(fields, 12)}
 
@@ -114,21 +140,29 @@ for fixture <- [1, 8, 32, 64, 256, 1024, 4096, "threshold"] do
     for <<s::32, c::32, p::32 <- File.read!(Path.join(dir, "work-#{fixture}.bin"))>>,
       do: [s, c, if(p == 0xFFFFFFFF, do: -1, else: p)]
 
+  size = length(indices)
   work = Nx.tensor(indices, type: :s64)
 
   run = fn [s, c, w] ->
-    {m, k} = compiled.(s, c, w)
-    {Nx.to_binary(m), Nx.to_binary(k)}
+    {m, k, status} = compiled.(s, c, w)
+    {Nx.to_binary(m), Nx.to_binary(k), Nx.to_binary(status)}
   end
 
   inputs = [states, sites, work]
-  {cold, {values, known}} = :timer.tc(fn -> run.(inputs) end)
+  {cold, {values, known, status_bytes}} = :timer.tc(fn -> run.(inputs) end)
   expected = File.read!(Path.join(dir, "result-#{fixture}.bin"))
-  predicted = for <<v::float-native-64 <- values>>, do: v
-  masks = for <<v::signed-native-32 <- known>>, do: v
+
+  {decode_us, {predicted, masks, statuses}} =
+    :timer.tc(fn ->
+      {for(<<v::float-native-64 <- values>>, do: v), for(<<v::signed-native-32 <- known>>, do: v),
+       for(<<v::signed-native-32 <- status_bytes>>, do: v)}
+    end)
+
+  expected_statuses = for <<status, _::binary-size(260) <- expected>>, do: status
+  unless expected_statuses === statuses, do: raise("domain status mismatch")
 
   comparison =
-    for <<0, mask::16, pass::16, _::binary-size(168), margins::binary-size(88) <- expected>>,
+    for <<_, mask::16, pass::16, _::binary-size(168), margins::binary-size(88) <- expected>>,
       do: {mask, pass, for(<<m::float-64 <- margins>>, do: m)}
 
   classify = fn margins, mask ->
@@ -194,6 +228,7 @@ for fixture <- [1, 8, 32, 64, 256, 1024, 4096, "threshold"] do
       fixture: fixture,
       rows: size,
       cold_us: cold,
+      output_decode_us: decode_us,
       host_classification_us: fallback_us,
       adjudicated_rows: Enum.count(results, &(elem(&1, 3) == :reference)),
       transfer_and_output_us: median.(inputs),

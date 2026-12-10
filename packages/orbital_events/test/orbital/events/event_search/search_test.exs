@@ -120,7 +120,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
       function("baseline", fn state ->
         if state.epoch.seconds_since_j2000 == 3,
           do: {:unknown, :no_baseline},
-          else: {:ok, 1, nil, %{ready: true}}
+          else: {:ok, 1, nil, %{ready: true, epoch: state.epoch.seconds_since_j2000}}
       end)
 
     margin =
@@ -159,8 +159,32 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     guarded = Keyword.put(opts, :sample_check, {prerequisite.id, verify})
     old = [prerequisite, wrap.(margin), wrap.(nested)]
     new = [prerequisite, margin, nested]
+
+    project = fn %{"epoch" => t} ->
+      {:ok, if(t == 1.25, do: -1, else: 8.3 - t), nil, %{units: "s"}}
+    end
+
+    projected = [
+      prerequisite,
+      %{margin | observation_projection: {prerequisite.id, prerequisite.evaluate, project}},
+      nested
+    ]
+
+    wrong_source = [
+      prerequisite,
+      %{
+        margin
+        | observation_projection:
+            {prerequisite.id, margin.evaluate, fn _ -> flunk("mismatched prerequisite") end}
+      },
+      nested
+    ]
+
     assert {:ok, expected} = search(old, opts, s)
     assert {:ok, ^expected} = search(new, guarded, s)
+
+    assert {:ok, ^expected} = search(projected, guarded, s)
+    assert {:ok, ^expected} = search(wrong_source, guarded, s)
 
     budget = expected["source_query_count"] + expected["function_evaluation_count"]
     assert {:ok, expected_at_limit} = search(old, Keyword.put(opts, :max_evaluations, budget), s)
@@ -168,7 +192,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     assert {:ok, ^expected_at_limit} =
              search(new, Keyword.put(guarded, :max_evaluations, budget), s)
 
-    for {fs, options} <- [{old, opts}, {new, guarded}] do
+    for {fs, options} <- [{old, opts}, {new, guarded}, {projected, guarded}] do
       assert {:error, :event_search_evaluation_budget_exhausted} =
                search(fs, Keyword.put(options, :max_evaluations, budget - 1), s)
     end

@@ -75,7 +75,7 @@ fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut [u8]) {
     if (ratio_margin >= 0.0) != (dimension <= limit) {
         ratio_margin = (limit - dimension) / g[14];
     }
-    let margins = [
+    let mut margins = [
         g[18],
         g[17],
         read(site, 15) - g[2],
@@ -101,6 +101,11 @@ fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut [u8]) {
     }
     if g[11] < 0.0 {
         known &= !(1 << 10);
+    }
+    for (i, margin) in margins.iter_mut().enumerate() {
+        if known & (1 << i) == 0 {
+            *margin = 0.0;
+        }
     }
     let mut passed = 0u16;
     for (i, m) in margins.iter().enumerate() {

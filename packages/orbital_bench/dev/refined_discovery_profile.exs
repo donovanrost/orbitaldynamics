@@ -90,7 +90,7 @@ defmodule RefinedDiscoveryProfile do
   defp cost({m, _, _, _}) when m in [JsonSafety, MissionAnalysis.Evaluation],
     do: "evidence_validation"
 
-  defp cost({m, _, _, _}) when m in [Illumination.Native.KernelV3, Illumination.Native.KernelV4],
+  defp cost({m, _, _, _}) when m == Illumination.Native.KernelV4,
     do: "native_dispatch"
 
   defp cost({SphericalScene, fun, _, _})

@@ -56,7 +56,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
               error
           end)
 
-        legacy when legacy in [:elixir, {:native, 3}] ->
+        :elixir ->
           table = prepared_states(states, hd(sessions).scene)
 
           Enum.map(work, fn {s, c, p} ->
@@ -142,6 +142,11 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
   defp floats(values), do: for(v <- values, into: <<>>, do: <<v::float-64>>)
 
   def evaluate(states, sessions, work) do
+    {state_bytes, sites, indices, prepared} = pack_batch(states, sessions, work)
+    decode_batch(dispatch(state_bytes, sites, indices), work, prepared)
+  end
+
+  def pack_batch(states, sessions, work) do
     scene = hd(sessions).scene
     packed = prepared_states(states, scene)
 
@@ -155,7 +160,10 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
 
     sites = IO.iodata_to_binary(Enum.map(sessions, &pack_site/1))
     indices = for {s, site, p} <- work, into: <<>>, do: <<s::32, site::32, p || @none::32>>
-    results = dispatch(states, sites, indices)
+    {states, sites, indices, packed}
+  end
+
+  def decode_batch(results, work, packed) do
     rows = for <<row::binary-size(261) <- results>>, do: row
 
     Enum.zip_with(rows, work, fn

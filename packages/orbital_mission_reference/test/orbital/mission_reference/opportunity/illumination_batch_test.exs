@@ -101,39 +101,6 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
         assert_raise ArgumentError, fn -> KernelV4.evaluate_indexed(states, sites, items) end
       end
     end
-
-    test "packed mixed spacecraft and site rows match independent broadcast calls" do
-      pack = fn xs -> for x <- xs, into: <<>>, do: <<x::float-64>> end
-      a = pack.([6900, 0, 0, 1, 0, 0])
-      b = pack.([0, 7100, 0, 0, 1, 0])
-
-      site = fn lon ->
-        pack.([
-          :math.cos(lon),
-          :math.sin(lon),
-          0,
-          6378 * :math.cos(lon),
-          6378 * :math.sin(lon),
-          0,
-          6378,
-          0.005,
-          1361,
-          5,
-          0.8,
-          0.9,
-          3,
-          0.25,
-          2
-        ])
-      end
-
-      x = site.(0)
-      y = site.(1.2)
-      expected = Illumination.Native.evaluate(a, x) <> Illumination.Native.evaluate(b, y)
-      assert expected == Illumination.Native.evaluate(a <> b, x <> y)
-      assert byte_size(expected) == 2 * 20 * 8
-      assert_raise ArgumentError, fn -> Illumination.Native.evaluate(a, y <> x) end
-    end
   end
 
   test "indexed batches preserve positions, row-local errors, masks, and selected evidence" do
@@ -188,51 +155,133 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
         Illumination.evaluate_indexed(descriptor, states, [session], invalid)
       end
     end
-
-    # A parameter threshold and each adjacent representable value exercise both comparisons.
-    measured = c.evidence.metrics
-
-    limits = [
-      {:min_elevation, measured["elevation_deg"]},
-      {:max_incidence, measured["mirror_incidence_deg"]},
-      {:max_sun_elevation, measured["target_sun_elevation_deg"]},
-      {:max_rate, measured["required_tracking_rate_deg_s"]},
-      {:min_irradiance, measured["nominal_irradiance_w_m2"]},
-      {:dimension, 0.05 * 1000 * measured["nominal_footprint_minor_km"]},
-      {:target_radius, measured["nominal_footprint_minor_km"] / 2}
-    ]
-
-    for {field, value} <- limits, value != nil, threshold <- adjacent(value) do
-      configured = Map.put(session, field, threshold)
-      [actual] = Illumination.evaluate_indexed(descriptor, states, [configured], [{1, 0, 0}])
-
-      [expected] =
-        Illumination.evaluate_indexed(descriptor, states, [%{configured | backend: :elixir}], [
-          {1, 0, 0}
-        ])
-
-      assert {actual.status, actual.known, actual.passed} ===
-               {expected.status, expected.known, expected.passed}
-
-      for {{left, right}, {_, _, tol}} <-
-            Enum.zip(
-              Enum.zip(unpack(actual.margins), unpack(expected.margins)),
-              Illumination.margin_columns()
-            ) do
-        assert abs(left - right) <= tol
-      end
-    end
   end
 
-  defp unpack(binary), do: for(<<v::float-64 <- binary>>, do: v)
-  defp adjacent(value) when value == 0, do: [0.0, 5.0e-324, -5.0e-324]
+  if System.get_env("ORBITAL_TEST_ILLUMINATION_NIF") do
+    test "native and reference classifications agree over trajectory, priors and adjacent limits" do
+      prepared =
+        ReferenceMission.load!("priv/studies/reference_illumination.json")
+        |> ReferenceMission.prepare!()
 
-  defp adjacent(value) do
-    <<bits::64>> = <<value::float-64>>
+      [asset] = prepared.assets
+      [request] = prepared.requests
 
-    for b <- [bits - 1, bits, bits + 1] do
-      <<v::float-64>> = <<b::64>>
-      v
+      {:ok, session, _} =
+        Illumination.prepare(request, asset.capabilities[Illumination], prepared.context)
+
+      states = asset.trajectory.states
+      descriptor = Illumination.batch_descriptor(session)
+
+      work =
+        Enum.flat_map(0..(length(states) - 1), fn
+          0 -> [{0, 0, nil}]
+          i -> [{i, 0, nil}, {i, 0, i - 1}]
+        end)
+
+      indices = Enum.to_list(0..(length(work) - 1))
+      native = Illumination.evaluate_indexed(descriptor, states, [session], work, indices)
+
+      reference =
+        Illumination.evaluate_indexed(
+          descriptor,
+          states,
+          [%{session | backend: :elixir}],
+          work,
+          indices
+        )
+
+      for {a, b} <- Enum.zip(native, reference), do: assert_parity(a, b)
+      # Full diagnostics project signed guard margins from the selected backend.
+      first = hd(states)
+
+      source =
+        Orbital.Events.EventSearch.Source.new!(
+          fn _ -> {:ok, first} end,
+          first.epoch,
+          List.last(states).epoch,
+          first.frame,
+          %{}
+        )
+
+      {:ok, functions} = Illumination.opportunity_functions(session, source, 1)
+
+      for {id, column} <- [{"spacecraft_sunlit", 3}, {"specular_geometry", 4}] do
+        f = Enum.find(functions, &(&1.id == id))
+        assert {:ok, value, nil, _} = Orbital.Events.EventSearch.Function.call(f, first)
+        assert value === Enum.at(unpack(hd(native).margins), column)
+      end
+
+      c = Enum.at(native, 2)
+      # A parameter threshold and each adjacent representable value exercise both comparisons.
+      measured = c.evidence.metrics
+
+      limits = [
+        {:min_elevation, measured["elevation_deg"]},
+        {:max_incidence, measured["mirror_incidence_deg"]},
+        {:max_sun_elevation, measured["target_sun_elevation_deg"]},
+        {:max_rate, measured["required_tracking_rate_deg_s"]},
+        {:min_irradiance, measured["nominal_irradiance_w_m2"]},
+        {:dimension, 0.05 * 1000 * measured["nominal_footprint_minor_km"]},
+        {:target_radius, measured["nominal_footprint_minor_km"] / 2}
+      ]
+
+      for {field, value} <- limits, value != nil, threshold <- adjacent(value) do
+        configured = Map.put(session, field, threshold)
+        [actual] = Illumination.evaluate_indexed(descriptor, states, [configured], [{1, 0, 0}])
+
+        [expected] =
+          Illumination.evaluate_indexed(descriptor, states, [%{configured | backend: :elixir}], [
+            {1, 0, 0}
+          ])
+
+        assert actual.backend == :rust and expected.backend == :elixir
+
+        assert {actual.status, actual.known, actual.passed} ===
+                 {expected.status, expected.known, expected.passed}
+
+        for {{left, right}, {_, _, tol}} <-
+              Enum.zip(
+                Enum.zip(unpack(actual.margins), unpack(expected.margins)),
+                Illumination.margin_columns()
+              ) do
+          assert abs(left - right) <= tol
+        end
+      end
+    end
+
+    defp assert_parity(a, b) do
+      assert a.backend == :rust and b.backend == :elixir
+      assert {a.index, a.status, a.known, a.passed} === {b.index, b.status, b.known, b.passed}
+
+      for {{x, y}, {_, _, tol}} <-
+            Enum.zip(
+              Enum.zip(unpack(a.margins), unpack(b.margins)),
+              Illumination.margin_columns()
+            ) do
+        assert abs(x - y) <= tol
+      end
+
+      for {k, v} <- a.evidence.metrics do
+        ref = Map.fetch!(b.evidence.metrics, k)
+
+        cond do
+          is_number(v) -> assert abs(v - ref) <= 1.0e-9
+          is_list(v) -> assert Enum.zip_with(v, ref, &(abs(&1 - &2) <= 1.0e-12)) |> Enum.all?()
+          true -> assert v === ref
+        end
+      end
+    end
+
+    defp unpack(binary), do: for(<<v::float-64 <- binary>>, do: v)
+    defp adjacent(value) when value == 0, do: [0.0, 5.0e-324, -5.0e-324]
+
+    defp adjacent(value) do
+      <<bits::64>> = <<value::float-64>>
+
+      for b <- [bits - 1, bits, bits + 1] do
+        <<v::float-64>> = <<b::64>>
+        v
+      end
     end
   end
 

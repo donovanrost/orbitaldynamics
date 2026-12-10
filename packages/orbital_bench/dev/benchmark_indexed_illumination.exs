@@ -75,6 +75,9 @@ for size <- [1, 8, 32, 64, 256, 1024, 4096] do
   end
 
   elixir = fn -> Illumination.evaluate_indexed(descriptor, active, [reference], work) end
+  pack_batch = fn -> Indexed.pack_batch(active, [session], work) end
+  {_, _, _, input_states} = pack_batch.()
+  decode = fn -> Indexed.decode_batch(output, work, input_states) end
   a = native.([])
   b = elixir.()
   tolerances = for {_, _, t} <- Illumination.margin_columns(), do: t
@@ -145,6 +148,12 @@ for size <- [1, 8, 32, 64, 256, 1024, 4096] do
           do: us.(fn -> KernelV4.evaluate_one(packed, site, indices) end),
           else: :null
         ),
+      input_pack_us: us.(pack_batch),
+      output_decode_us: us.(decode),
+      reference_with_evidence_us:
+        us.(fn ->
+          Illumination.evaluate_indexed(descriptor, active, [reference], work, select)
+        end),
       native_api_us: us.(fn -> native.([]) end),
       native_with_evidence_us: us.(fn -> native.(select) end),
       reference_api_us: us.(elixir),
@@ -186,3 +195,59 @@ File.write!(
   Path.join(directory, "result-threshold.bin"),
   KernelV4.evaluate_indexed(packed, sites, indices)
 )
+
+domain_states = packed <> <<0::1024>>
+bad = length(states)
+
+domain_work =
+  <<0::32, 0::32, 0xFFFFFFFF::32, bad::32, 0::32, 0xFFFFFFFF::32, 1::32, 0::32, bad::32, 0::32,
+    0::32, 0xFFFFFFFF::32>>
+
+File.write!(Path.join(directory, "states-domain.bin"), domain_states)
+File.write!(Path.join(directory, "work-domain.bin"), domain_work)
+
+File.write!(
+  Path.join(directory, "result-domain.bin"),
+  KernelV4.evaluate_indexed(domain_states, site, domain_work)
+)
+
+all = asset.trajectory.states
+
+work =
+  Enum.flat_map(0..(length(all) - 1), fn
+    0 -> [{0, 0, nil}]
+    i -> [{i, 0, nil}, {i, 0, i - 1}]
+  end)
+
+indices = Enum.to_list(0..(length(work) - 1))
+native = Illumination.evaluate_indexed(descriptor, all, [session], work, indices)
+reference_rows = Illumination.evaluate_indexed(descriptor, all, [reference], work, indices)
+
+counts =
+  Enum.zip(native, reference_rows)
+  |> Enum.reduce(%{}, fn {a, b}, acc ->
+    unless {a.status, a.known, a.passed} === {b.status, b.known, b.passed},
+      do: raise("trajectory status mismatch")
+
+    margin_pairs =
+      Enum.zip(
+        for(<<x::binary-size(8) <- a.margins>>, do: x),
+        for(<<x::binary-size(8) <- b.margins>>, do: x)
+      )
+
+    metrics =
+      for {name, val} <- a.evidence.metrics,
+          {x, y} <- Enum.zip(List.wrap(val), List.wrap(Map.fetch!(b.evidence.metrics, name))),
+          is_number(x),
+          do: {name, <<x::float-64>>, <<y::float-64>>}
+
+    entries = Enum.map(margin_pairs, fn {x, y} -> {"margin", x, y} end) ++ metrics
+
+    Enum.reduce(entries, acc, fn {name, x, y}, acc ->
+      Map.update(acc, name, [if(x == y, do: 1, else: 0), 1], fn [same, n] ->
+        [same + if(x == y, do: 1, else: 0), n + 1]
+      end)
+    end)
+  end)
+
+IO.puts(:json.encode(%{trajectory_items: length(work), identical_and_total: counts}))

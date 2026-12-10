@@ -1,5 +1,4 @@
 mod interval;
-use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 use std::f64::consts::PI;
 
 type V = [f64; 3];
@@ -17,38 +16,6 @@ fn sub(a: V, b: V) -> V {
 }
 fn degrees(x: f64) -> f64 {
     x * 180.0 / PI
-}
-
-// Rows hold position in km, unit Sun vector, both in the terrestrial frame.
-// The second binary holds the static site and optics fields documented by the packer.
-#[rustler::nif(schedule = "DirtyCpu")]
-fn evaluate<'a>(env: Env<'a>, states: Binary<'a>, constants: Binary<'a>) -> NifResult<Binary<'a>> {
-    const WIDTH: usize = 6 * 8;
-    const OUTPUT: usize = 20;
-    if states.len() % WIDTH != 0
-        || states.len() / WIDTH > 4096
-        || (constants.len() != 15 * 8 && constants.len() != states.len() / WIDTH * 15 * 8)
-    {
-        return Err(Error::BadArg);
-    }
-    let mut out = OwnedBinary::new(states.len() / WIDTH * OUTPUT * 8).ok_or(Error::BadArg)?;
-    for (idx, (row, dst)) in states
-        .chunks_exact(WIDTH)
-        .zip(out.as_mut_slice().chunks_exact_mut(OUTPUT * 8))
-        .enumerate()
-    {
-        let offset = if constants.len() == 15 * 8 {
-            0
-        } else {
-            idx * 15
-        };
-        let c: [f64; 15] = std::array::from_fn(|i| read(&constants, offset + i));
-        let output = geometry(row, c).ok_or(Error::BadArg)?;
-        for (bytes, val) in dst.chunks_exact_mut(8).zip(output) {
-            bytes.copy_from_slice(&val.to_be_bytes());
-        }
-    }
-    Ok(Binary::from_owned(out, env))
 }
 
 fn read(b: &[u8], i: usize) -> f64 {

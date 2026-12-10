@@ -5,22 +5,15 @@ defmodule Orbital.Reflector.Models.Illumination.Batch do
 
   # A node can host several independent discovery workers. Each caller owns its
   # packed input and gets back only its own rows. Never wait for a missing peer.
-  def start(name \\ __MODULE__) do
-    case GenServer.start(__MODULE__, [], name: name) do
+  def start do
+    case GenServer.start(__MODULE__, [], name: __MODULE__) do
       {:ok, pid} -> pid
       {:error, {:already_started, pid}} -> pid
     end
   end
 
-  def run(states, site) do
-    case Process.whereis(__MODULE__) do
-      nil -> Native.evaluate(states, site)
-      pid -> GenServer.call(pid, {states, site}, :infinity)
-    end
-  end
-
   def run_indexed(states, sites, work) do
-    case Process.whereis(__MODULE__.Indexed) do
+    case Process.whereis(__MODULE__) do
       nil ->
         Native.KernelV4.evaluate_indexed(states, sites, work)
 
@@ -39,11 +32,6 @@ defmodule Orbital.Reflector.Models.Illumination.Batch do
   def handle_call({:indexed, states, sites, work}, from, state) do
     n = div(byte_size(work), 12)
     enqueue({from, states, sites, work, n}, n, state)
-  end
-
-  def handle_call({states, site}, from, state) do
-    n = div(byte_size(states), 48)
-    enqueue({from, states, site, n}, n, state)
   end
 
   defp enqueue(job, rows, {pending, count}) do
@@ -74,20 +62,13 @@ defmodule Orbital.Reflector.Models.Illumination.Batch do
         Enum.each(pending, &reply/1)
 
       output ->
-        Enum.reduce(pending, 0, fn job, offset ->
-          {from, size} =
-            case job do
-              {from, _, _, n} -> {from, n * 160}
-              {from, _, _, _, n} -> {from, n * 261}
-            end
-
+        Enum.reduce(pending, 0, fn {from, _, _, _, n}, offset ->
+          size = n * 261
           GenServer.reply(from, binary_part(output, offset, size))
           offset + size
         end)
     end
   end
-
-  defp reply({from, states, site, _}), do: GenServer.reply(from, invoke(states, site))
 
   defp reply({from, states, sites, work, _}) do
     GenServer.reply(from, invoke_indexed(states, sites, work))
@@ -122,20 +103,8 @@ defmodule Orbital.Reflector.Models.Illumination.Batch do
     ArgumentError -> {:error, :invalid_native_geometry}
   end
 
-  def fused(jobs) do
-    states = IO.iodata_to_binary(for {_, row, _, _} <- jobs, do: row)
-    sites = IO.iodata_to_binary(for {_, _, site, n} <- jobs, do: :binary.copy(site, n))
-    invoke(states, sites)
-  end
-
   defp invoke_indexed(states, sites, work) do
     Native.KernelV4.evaluate_indexed(states, sites, work)
-  rescue
-    ArgumentError -> {:error, :invalid_native_geometry}
-  end
-
-  defp invoke(states, sites) do
-    Native.evaluate(states, sites)
   rescue
     ArgumentError -> {:error, :invalid_native_geometry}
   end

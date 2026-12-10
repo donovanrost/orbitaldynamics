@@ -190,20 +190,10 @@ defmodule Orbital.Reflector.Models.Illumination do
     native_row(Indexed.one(state, prior, session), session)
   end
 
-  defp numerical_row(state, previous, session) do
-    with {:ok, {scene, n, optics, _}} <- scalar_state(state, session),
-         {:ok, prior_normal} <- prior_normal(previous, session) do
-      rate =
-        if previous && n,
-          do:
-            SphericalScene.tracking_rate(
-              prior_normal,
-              n,
-              state.epoch.seconds_since_j2000,
-              previous.epoch.seconds_since_j2000
-            )
-
-      {:ok, finish_row(scene, n, rate, session, optics)}
+  defp numerical_row(state, prior, session) do
+    with {:ok, current} <- elixir_state(state, session),
+         {:ok, previous} <- if(prior, do: elixir_state(prior, session), else: {:ok, nil}) do
+      reference_row(current, previous, session)
     end
   end
 
@@ -215,15 +205,16 @@ defmodule Orbital.Reflector.Models.Illumination do
     end)
   end
 
-  defp scalar_state(state, session) do
-    SphericalScene.at_site(session.scene, state, session.prepared_site, fn scene, env ->
-      n = normal(scene)
-      optics = optics(scene, n, session)
-      direction = SphericalScene.inertial(env, scene.target_direction)
-
-      {%{scene | target_direction: direction, sun_direction: env.sun_direction},
-       n && SphericalScene.inertial(env, n), optics, nil}
-    end)
+  defp elixir_state(state, session) do
+    with {:ok, env} <- SphericalScene.environment_at(session.scene, state) do
+      fixed_geometry(
+        SphericalScene.fixed(env, state.position_km),
+        SphericalScene.fixed(env, env.sun_direction),
+        state.epoch.seconds_since_j2000,
+        env,
+        session
+      )
+    end
   end
 
   @impl true
@@ -246,39 +237,23 @@ defmodule Orbital.Reflector.Models.Illumination do
       |> Enum.flat_map(fn {state, prior} -> if prior, do: [state, prior], else: [state] end)
       |> Enum.uniq()
 
-    with {:ok, indexed} <- batch_states(states, session) do
-      {:ok,
-       Enum.map(pairs, fn {state, prior} ->
-         {scene, n, optics, margins} = Map.fetch!(indexed, state)
+    samples = Map.new(states, &{&1, elixir_state(&1, session)})
 
-         rate =
-           if prior && n do
-             {_, before, _, _} = Map.fetch!(indexed, prior)
-
-             SphericalScene.tracking_rate(
-               before,
-               n,
-               state.epoch.seconds_since_j2000,
-               prior.epoch.seconds_since_j2000
-             )
-           end
-
-         row = finish_row(scene, n, rate, session, optics)
-         if margins, do: Map.put(row, "native_margins", margins), else: row
-       end)}
-    end
-  end
-
-  defp batch_states(states, session) do
-    if session.backend == {:native, 3} do
-      __MODULE__.Native.states(states, session)
-    else
-      Enum.reduce_while(states, {:ok, %{}}, fn state, {:ok, acc} ->
-        case scalar_state(state, session) do
-          {:ok, sample} -> {:cont, {:ok, Map.put(acc, state, sample)}}
-          error -> {:halt, error}
+    Enum.reduce_while(pairs, {:ok, []}, fn {s, p}, {:ok, rows} ->
+      result =
+        with {:ok, cur} <- Map.fetch!(samples, s),
+             {:ok, prev} <- if(p, do: Map.fetch!(samples, p), else: {:ok, nil}) do
+          reference_row(cur, prev, session)
         end
-      end)
+
+      case result do
+        {:ok, row} -> {:cont, {:ok, [row | rows]}}
+        error -> {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, rows} -> {:ok, Enum.reverse(rows)}
+      error -> error
     end
   end
 
@@ -316,7 +291,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       )
 
     {:ok,
-     Map.put(row, "native_margins", %{
+     Map.put(row, "geometry_margins", %{
        "specular" => specular,
        "shadow" => shadow,
        "elevation" => em,
@@ -462,21 +437,28 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   @doc false
   def reference_prepared(current, previous, session) do
-    with {:ok, {scene, normal, epoch, optics, shadow, specular}} <-
-           prepared_geometry(current, session),
-         {:ok, rate} <- prepared_rate(previous, normal, epoch, session) do
-      row = finish_row(scene, normal, rate, session, optics)
-      reference_margins(row, shadow, specular)
+    with {:ok, cur} <- prepared_geometry(current, session),
+         {:ok, prev} <- if(previous, do: prepared_geometry(previous, session), else: {:ok, nil}),
+         {:ok, row} <- reference_row(cur, prev, session) do
+      reference_margins(
+        row,
+        row["geometry_margins"]["shadow"],
+        row["geometry_margins"]["specular"]
+      )
     end
   end
 
-  defp prepared_rate(nil, _, _, _), do: {:ok, nil}
+  defp reference_row({g, n, epoch, metrics, shadow, specular}, prev, session) do
+    case prev do
+      {_, _, before, _, _, _} when before >= epoch ->
+        {:error, :invalid_prior_geometry}
 
-  defp prepared_rate(previous, n, epoch, session) do
-    with {:ok, {_, old, prior_epoch, _, _, _}} <- prepared_geometry(previous, session) do
-      if epoch > prior_epoch,
-        do: {:ok, if(n, do: SphericalScene.tracking_rate(old, n, epoch, prior_epoch))},
-        else: {:error, :invalid_prior_geometry}
+      _ ->
+        rate =
+          if prev && n, do: SphericalScene.tracking_rate(elem(prev, 1), n, epoch, elem(prev, 2))
+
+        row = finish_row(g, n, rate, session, metrics)
+        {:ok, Map.put(row, "geometry_margins", %{"shadow" => shadow, "specular" => specular})}
     end
   end
 
@@ -489,6 +471,10 @@ defmodule Orbital.Reflector.Models.Illumination do
     p = {x, y, z}
     sun = {sx, sy, sz}
     env = %{to_fixed: {{a, b, c}, {d, e, f}, {g, h, i}}}
+    fixed_geometry(p, sun, epoch, env, session)
+  end
+
+  defp fixed_geometry(p, sun, epoch, env, session) do
     {_, origin, radius} = session.prepared_site
 
     if p == origin or Vector3.norm(p) <= radius do
@@ -767,49 +753,16 @@ defmodule Orbital.Reflector.Models.Illumination do
   defp constraints(session) do
     signed = fn name ->
       fn _, sample, check ->
-        {:ok, get_in(sample, ["native_margins", name]) || check["margin"], nil, %{}}
+        {:ok, get_in(sample, ["geometry_margins", name]) || check["margin"], nil, %{}}
       end
     end
 
     overrides = %{
       "solar_image_above_tangent_horizon" => signed.("limb"),
       "minimum_elevation_deg" => signed.("elevation"),
-      "spacecraft_sunlit" => fn
-        _, %{"native_margins" => %{"shadow" => margin}}, _ ->
-          {:ok, margin, nil, %{"model" => "point_sun_cylindrical_shadow_margin"}}
-
-        state, _, _ when session.backend == {:native, 4} ->
-          native_margin(state, session, 3, %{"model" => "point_sun_cylindrical_shadow_margin"})
-
-        state, _, _ ->
-          with {:ok, environment} <- SphericalScene.environment_at(session.scene, state) do
-            axial = Vector3.dot(state.position_km, environment.sun_direction)
-
-            perpendicular =
-              Vector3.norm(
-                Vector3.subtract(
-                  state.position_km,
-                  Vector3.scale(environment.sun_direction, axial)
-                )
-              )
-
-            {:ok, max(axial, perpendicular - session.scene.body.equatorial_radius_km), nil,
-             %{"model" => "point_sun_cylindrical_shadow_margin"}}
-          end
-      end,
-      "specular_geometry" => fn
-        _, %{"native_margins" => %{"specular" => margin}}, _ ->
-          {:ok, margin, nil, %{}}
-
-        state, _, _ when session.backend == {:native, 4} ->
-          native_margin(state, session, 4, %{})
-
-        state, _, _ ->
-          with {:ok, g} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site) do
-            {:ok, Vector3.norm(Vector3.add(g.sun_direction, g.target_direction)) - 1.0e-12, nil,
-             %{}}
-          end
-      end,
+      "spacecraft_sunlit" =>
+        geometric_margin(session, "shadow", %{"model" => "point_sun_cylindrical_shadow_margin"}),
+      "specular_geometry" => geometric_margin(session, "specular", %{}),
       "minimum_nominal_irradiance_w_m2" => fn _, sample, check ->
         # The existing service model switches power off in shadow. Treat that
         # branch as outside this scalar's known domain; the separate continuous
@@ -817,7 +770,7 @@ defmodule Orbital.Reflector.Models.Illumination do
         # a discontinuous irradiance margin.
         if sunlit?(sample),
           do:
-            {:ok, get_in(sample, ["native_margins", "irradiance"]) || check["margin"], nil, %{}},
+            {:ok, get_in(sample, ["geometry_margins", "irradiance"]) || check["margin"], nil, %{}},
           else: {:unknown, :irradiance_shadow_branch}
       end
     }
@@ -825,10 +778,17 @@ defmodule Orbital.Reflector.Models.Illumination do
     {@event_specs, overrides}
   end
 
-  defp native_margin(state, session, column, metadata) do
-    with {:ok, _, _, _, _, margins} <- Indexed.one(state, nil, session) do
-      <<margin::float-64>> = binary_part(margins, column * 8, 8)
-      {:ok, margin, nil, metadata}
+  defp geometric_margin(session, name, metadata) do
+    fn
+      _, %{"geometry_margins" => %{^name => margin}}, _ ->
+        {:ok, margin, nil, metadata}
+
+      state, _, _ ->
+        # Full diagnostics retain the public checks and metrics. Reuse the selected
+        # backend for the continuous margin omitted from a Boolean check.
+        with {:ok, row} <- numerical_row(state, nil, session) do
+          {:ok, Map.fetch!(row["geometry_margins"], name), nil, metadata}
+        end
     end
   end
 
