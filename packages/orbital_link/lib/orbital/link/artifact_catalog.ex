@@ -11,7 +11,8 @@ defmodule Orbital.Link.ArtifactCatalog do
   @impl true
   def contract_modules do
     [
-      Orbital.Link.DownlinkLinkBudget.Spec
+      Orbital.Link.DownlinkLinkBudget.Spec,
+      Orbital.Link.PassCapacity.Spec
     ]
   end
 end

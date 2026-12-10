@@ -10,7 +10,7 @@ defmodule Orbital.Link.Atmosphere do
   """
   alias Orbital.Artifact.Dataset
   alias Orbital.Link.Atmosphere.{Site, Coefficients, Gas, Rain, Troposphere}
-  defstruct [:gas, :cloud, :rain, :scint, :evidence]
+  defstruct [:gas, :cloud, :rain, :scint, :evidence, :path_inputs]
   @editions ~w(P.618-14 P.676-13 P.838-3 P.839-4 P.453-14 P.840-9)
   def editions, do: @editions
 
@@ -59,6 +59,11 @@ defmodule Orbital.Link.Atmosphere do
          cloud: kl * site.liquid,
          rain: rain,
          scint: scint,
+         path_inputs: %{
+           "antenna_diameter_m" => d,
+           "antenna_efficiency" => eta,
+           "rain_polarization_tilt_deg" => tilt
+         },
          evidence: evidence
        }}
     else

@@ -1,0 +1,79 @@
+defmodule Orbital.Astro.PassGeometry do
+  @moduledoc """
+  Downlink geometry in terrestrial axes. The state callback supplies an inertial
+  StateVector and a matching inertial-to-ITRF prepared transform at each time.
+  Spacecraft tracking points body +Z at the station and +X toward the projected
+  orbital normal. Ground tracking points +Z at the spacecraft and aligns +X
+  horizontally with increasing azimuth (east at north). At the zenith keyhole
+  +X is station east. Mounts rotate antenna axes into their parent frame.
+  """
+  alias Orbital.Astro.{LocalOrbitalFrame, Topocentric}
+  alias Orbital.Astro.EarthOrientation.Matrix
+  alias Orbital.Astro.FrameTransform.Prepared
+  alias Orbital.Foundation.{Quaternion, Vector3}
+  @axes {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+
+  def sampler(%Topocentric{} = site, state_at, attitude, ground, mounts \\ %{}) do
+    tx_mount = axes(Map.get(mounts, :spacecraft, {1, 0, 0, 0}))
+    rx_mount = axes(Map.get(mounts, :ground, {1, 0, 0, 0}))
+
+    fn t ->
+      {state, transform} = state_at.(t)
+      position = Prepared.position(transform, state.position_km)
+      delta = Vector3.subtract(position, site.origin)
+      range = Vector3.norm(delta)
+      if range <= 0, do: raise(ArgumentError, "coincident site")
+      up_ray = Vector3.scale(delta, 1 / range)
+      los = Vector3.scale(up_ray, -1)
+      {east, north, up} = Matrix.rotate(site.basis, up_ray)
+      horizontal = :math.sqrt(east * east + north * north)
+      body = body_axes(attitude, state, transform, los, t)
+
+      ground_axes =
+        case ground do
+          :enu_fixed ->
+            site.basis
+
+          :tracking ->
+            x =
+              if horizontal <= 1.0e-12,
+                do: elem(site.basis, 0),
+                else: Vector3.scale(Vector3.cross(up_ray, elem(site.basis, 2)), 1 / horizontal)
+
+            {x, Vector3.cross(up_ray, x), up_ray}
+        end
+
+      %{
+        range_km: range,
+        elevation_deg: :math.atan2(up, horizontal) * 180 / :math.pi(),
+        los: los,
+        spacecraft_axes: Matrix.multiply(tx_mount, body),
+        ground_axes: Matrix.multiply(rx_mount, ground_axes)
+      }
+    end
+  end
+
+  defp body_axes(:nadir_fixed, state, transform, _los, _t) do
+    {:ok, frame} = LocalOrbitalFrame.prepare(state, :lvlh, :inertial)
+    Matrix.multiply(frame.matrix, Matrix.transpose(transform.matrix))
+  end
+
+  defp body_axes(:station_tracking, state, transform, los, _t) do
+    normal =
+      Vector3.cross(state.position_km, state.velocity_km_s)
+      |> then(&Prepared.position(transform, &1))
+
+    case Quaternion.from_direction(los, normal) do
+      {:ok, q} -> axes(q)
+      {:unknown, _} -> raise ArgumentError, "tracking roll reference singular"
+    end
+  end
+
+  defp body_axes(fun, _state, transform, _los, t) when is_function(fun, 1),
+    do: Matrix.multiply(axes(fun.(t)), Matrix.transpose(transform.matrix))
+
+  defp axes(q) do
+    {x, y, z} = @axes
+    {Quaternion.rotate(q, x), Quaternion.rotate(q, y), Quaternion.rotate(q, z)}
+  end
+end

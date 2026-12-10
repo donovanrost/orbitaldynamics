@@ -1,0 +1,70 @@
+defmodule Orbital.Link.PassExample do
+  @moduledoc false
+  alias Orbital.Link.Antenna
+
+  def contact do
+    %{
+      "id" => "dl_1",
+      "type" => "downlink",
+      "spacecraft_id" => "sc_1",
+      "ground_station_id" => "gs_1",
+      "direction" => "downlink",
+      "mode" => "fixed_single_carrier",
+      "starts_at_s" => 0.0,
+      "ends_at_s" => 600.0,
+      "source_window_id" => "access",
+      "source_window_revision" => "r1"
+    }
+  end
+
+  def declaration do
+    terminal = %{source: "synthetic reference", pattern: Antenna.isotropic(0), polarization: 1}
+
+    %{
+      spacecraft: Map.merge(terminal, %{id: "tx", spacecraft_id: "sc_1"}),
+      ground: Map.merge(terminal, %{id: "rx", ground_station_id: "gs_1"}),
+      frequency_hz: 2.2e9,
+      transmit_power_w: 10,
+      line_loss_db: 1,
+      noise: {:fixed, 250},
+      allocated_bandwidth_hz: 5.0e6,
+      mode: %{
+        "id" => "test-mode",
+        "source" => "synthetic reference",
+        "net_bits_per_symbol" => 1,
+        "roll_off" => 0.25,
+        "threshold" => %{
+          "basis" => "es_n0",
+          "value_db" => 2,
+          "target" => %{"metric" => "per", "probability" => 0.001}
+        },
+        "implementation_loss_db" => 0,
+        "modulation_loss_db" => 0,
+        "symbol_rates_sps" => [2.0e5, 1.0e6, 4.0e6]
+      }
+    }
+  end
+
+  def policy,
+    do: %{
+      "required_margin_db" => 1,
+      "acquisition_s" => 2,
+      "acquisition_source" => "synthetic reference",
+      "minimum_elevation_deg" => 5
+    }
+
+  def controls, do: %{"max_step_s" => 10, "time_tolerance_s" => 0.001}
+  def source, do: %{"state" => "circular-r1", "station" => "equator-r1", "attitude" => "nadir-r1"}
+
+  def geometry(range, el) do
+    axes = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+
+    %{
+      range_km: range,
+      elevation_deg: el,
+      los: {0, 0, 1},
+      spacecraft_axes: axes,
+      ground_axes: axes
+    }
+  end
+end

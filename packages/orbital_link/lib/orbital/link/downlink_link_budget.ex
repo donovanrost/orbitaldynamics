@@ -351,7 +351,8 @@ defmodule Orbital.Link.DownlinkLinkBudget do
     :ok
   end
 
-  defp normalize_contact_binding!(contact) do
+  @doc false
+  def normalize_contact_binding!(contact) do
     starts_at_s = time_s!(required_value!(contact, "starts_at_s"), "starts_at_s")
     ends_at_s = time_s!(required_value!(contact, "ends_at_s"), "ends_at_s")
 
@@ -690,16 +691,18 @@ defmodule Orbital.Link.DownlinkLinkBudget do
     eirp_dbw = transmit_power_dbw + transmit_gain_dbi
 
     free_space_path_loss_db =
-      20.0 *
-        (:math.log10(4.0 * :math.pi()) + :math.log10(slant_range_m) +
-           :math.log10(carrier_frequency_hz) - :math.log10(@speed_of_light_m_s))
+      Orbital.Link.RadioPath.free_space_loss_db(slant_range_m, carrier_frequency_hz)
 
     received_power_dbw =
-      eirp_dbw + receive_gain_dbi - free_space_path_loss_db - explicit_losses_db
+      Orbital.Link.RadioPath.received_power_dbw(
+        eirp_dbw,
+        receive_gain_dbi,
+        free_space_path_loss_db,
+        explicit_losses_db
+      )
 
     noise_spectral_density_dbw_per_hz =
-      10.0 *
-        (:math.log10(@boltzmann_constant_w_hz_k) + :math.log10(noise_temperature_k))
+      Orbital.Link.RadioPath.noise_density_dbw_hz(noise_temperature_k)
 
     c_n0_db_hz = received_power_dbw - noise_spectral_density_dbw_per_hz
 

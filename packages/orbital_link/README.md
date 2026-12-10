@@ -146,3 +146,63 @@ again with the site and coefficient bytes identified by the two dataset referenc
 tools/test orbital_link
 tools/gate orbital_link
 ```
+
+## Capacity over a downlink pass
+
+`Orbital.Link.PassCapacity.prepare/2` prepares the terminals, noise model and clock
+thresholds once for a spacecraft/station pair. The mode is the same string-keyed
+transmission declaration used by the point budget. For example, given a declared
+`mode`, a geometry callback and a downlink contact with its source-window revision:
+
+```elixir
+alias Orbital.Link.{Antenna, PassCapacity}
+
+prepared = PassCapacity.prepare(%{
+  spacecraft: %{spacecraft_id: "sc", id: "patch", source: "radio spec r2",
+    pattern: Antenna.cosine_hpbw(6, 80, -20), polarization: 1},
+  ground: %{ground_station_id: "gs", id: "dish", source: "station spec r1",
+    pattern: Antenna.gaussian(20, 12, -25), polarization: 1},
+  frequency_hz: 2.2e9, transmit_power_w: 10, line_loss_db: 1,
+  noise: {:fixed, 250}, mode: mode, allocated_bandwidth_hz: 5.0e6
+}, %{minimum_elevation_deg: 5, required_margin_db: 2,
+     acquisition_s: 2, acquisition_source: "receiver lock-time spec r1"})
+
+pass = PassCapacity.build(contact, prepared, geometry,
+  %{state: "ephemeris-r7", station: "site-r1", attitude: "nadir-mounts-r2"},
+  %{max_step_s: 10, time_tolerance_s: 0.001})
+candidate = Map.put(contact, "downlink_pass_capacity", pass)
+```
+
+The geometry function accepts seconds on the contact time scale. Its result contains
+`range_km`, `elevation_deg`, unit `los` from spacecraft to station, and
+`spacecraft_axes` and `ground_axes`. Both triads are antenna axes expressed in the
+same right-handed frame. +Z is boresight and +X is the polarization reference.
+The geometry source identifies the state, station, attitude, mounts and feed-roll
+conventions needed to reproduce those axes. A sample may specify `relative_tilt_deg`
+and `tilt_source` to supply a measured tilt. `sample/2` returns C/N0 in dB-Hz,
+`:masked` below the elevation mask and `:polarization_null` for zero power coupling.
+
+Each eligible clock has a contiguous set of usable intervals after subtracting the
+declared lock time at every acquisition. The selected clock maximizes the sum of
+net bits over those intervals. Equal volumes select the slower clock. The solver
+samples both ends of the contact and bisects detected threshold crossings.
+A same-sign excursion between coarse samples can be missed. Choose the maximum
+step for the narrowest antenna feature or attitude excursion of interest. Reducing
+the crossing tolerance alone only improves transitions the grid detects.
+
+Supply an optional prepared `Atmosphere` at the carrier frequency with a mask of at
+least 5°. Receiver noise can then use `{:sky, noise_excluding_sky_k, coupling}`.
+The design percentile describes attenuation separately at each elevation.
+`elevation_dwell_s` contains 18 dwell times from a piecewise-linear elevation
+trace in 5° bins, including zenith in the final bin. For one specified impairment,
+`weighted_exceedance_percent/2` weights caller-supplied bin exceedance percentages
+by visible time. Pass-level confidence requires additional weather statistics.
+[ITU-R P.618-14 §8](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.618-14-202308-I%21%21PDF-E.pdf)
+
+The artifact stores potential net information as fractional `supported_bits`.
+`replay/3` checks a fresh integration against the artifact using the original
+prepared configuration and geometry. `recorder_rows/1` accepts effectively
+allocated contacts for one spacecraft on a common clock and emits their usable
+half-open intervals. Supply seconds since J2000 on the recorder horizon's time
+scale when constructing the contact. Each rate includes framing through the
+declared net bits per symbol, so playback efficiency is 1.0.

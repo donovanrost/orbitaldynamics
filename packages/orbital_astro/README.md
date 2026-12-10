@@ -150,3 +150,22 @@ zero celestial-pole placeholders before 1984 are classified as absent. Daily wea
 discrete nodes. The report lists gaps at that transition. Leap coverage ends at the declared expiry.
 To ingest another format, pass a module implementing `Orbital.Astro.ReferenceData.Format`,
 returning the typed value and the same coverage and segment fields.
+
+## Downlink pass geometry
+
+`Orbital.Astro.PassGeometry.sampler(site, state_at, attitude, ground, mounts)`
+returns a time-indexed geometry function. Prepare the terrestrial station with
+`Topocentric.prepare`. At each time in seconds, return the inertial spacecraft
+state and its matching inertial-to-ITRF `FrameTransform.Prepared` as a pair.
+The sampler computes range, geometric elevation and the transmit-to-receive unit
+direction in ITRF. Each antenna frame is an ordered triple of unit axes in ITRF.
+
+Spacecraft `:nadir_fixed` uses CCSDS LVLH (+X transverse, +Y opposite the
+orbit normal, +Z toward Earth). With `:station_tracking`, +Z points to the
+station and +X lies along the projected orbit normal. A parallel roll reference
+raises an error. Alternatively, supply a function returning an active
+body-to-inertial Hamilton quaternion at each time. Ground `:enu_fixed` uses
+east, north and up. Ground `:tracking` uses +Z toward the spacecraft and a
+horizontal +X along increasing azimuth, with station east at the zenith keyhole.
+Optional `:spacecraft` and `:ground` mount quaternions rotate antenna axes into
+their parent frames. Both default to identity.

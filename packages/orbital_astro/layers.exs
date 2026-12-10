@@ -21,6 +21,7 @@
        "orbital/astro/force_models",
        "orbital/astro/frame_transform",
        "orbital/astro/topocentric",
+       "orbital/astro/pass_geometry",
        "orbital/astro/local_orbital_frame",
        "orbital/astro/propagator",
        "orbital/astro/propagators",

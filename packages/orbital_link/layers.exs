@@ -5,14 +5,17 @@
 [
   {:antenna, paths: ["orbital/link/antenna", "orbital/link/polarization"]},
   {:atmosphere, paths: ["orbital/link/atmosphere"]},
+  {:radio_path, paths: ["orbital/link/radio_path"]},
   {:transmission, paths: ["orbital/link/transmission"]},
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
      paths: [
-       "orbital/link/downlink_link_budget"
+       "orbital/link/downlink_link_budget",
+       "orbital/link/pass_capacity"
      ]
    ]},
+  {:contact_capacity, paths: ["orbital/link/contact_capacity"]},
   # The package catalogue lists every contract module above.
   {:catalog,
    [
