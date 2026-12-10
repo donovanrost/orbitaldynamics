@@ -6,6 +6,7 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
       when is_map(operations) do
     Enum.reduce(operations, Map.delete(study, "data_storage_operations"), fn {asset, values},
                                                                              acc ->
+      values = expand_passes(values, asset, study["horizon"]["time_scale"])
       rows = get_in(acc, ["resources", "assets", asset]) || []
 
       require!(
@@ -38,6 +39,49 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
     do: raise(ArgumentError, "invalid recorder operating inputs")
 
   def with_operations!(study), do: study
+
+  defp expand_passes(%{"allocated_passes" => wrapper} = values, asset, scale) do
+    require!(
+      not Map.has_key?(values, "downlink_contacts") and wrapper["epoch_origin"] == "J2000" and
+        wrapper["time_scale"] == scale and is_binary(wrapper["source"]) and
+        String.trim(wrapper["source"]) != "",
+      "invalid pass time declaration"
+    )
+
+    rows =
+      Enum.flat_map(wrapper["contacts"], fn c ->
+        p = c["downlink_pass_capacity"]
+        b = p["contact_binding"]
+
+        require!(
+          p["id"] ==
+            "downlink_pass_capacity:" <>
+              Orbital.Artifact.Encoding.content_digest(Map.delete(p, "id")) and
+            c["effective_allocation_status"] == "allocated" and b["spacecraft_id"] == asset and
+            b["contact_id"] == (c["contact_id"] || c["id"]) and
+            Enum.all?(
+              ~w(spacecraft_id ground_station_id starts_at_s ends_at_s),
+              &(b[&1] == c[&1])
+            ),
+          "pass capacity binding mismatch"
+        )
+
+        for s <- p["segments"] do
+          %{
+            "starts_at_s" => s["starts_at_s"],
+            "ends_at_s" => s["ends_at_s"],
+            "rate_bit_s" => s["information_rate_bps"],
+            "contact_id" => b["contact_id"],
+            "efficiency" => 1.0,
+            "source" => p["id"]
+          }
+        end
+      end)
+
+    values |> Map.delete("allocated_passes") |> Map.put("downlink_contacts", rows)
+  end
+
+  defp expand_passes(values, _, _), do: values
 
   def check(inputs, report, label) do
     study = with_operations!(inputs["study"])

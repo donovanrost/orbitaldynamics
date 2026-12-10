@@ -23,6 +23,7 @@ defmodule Orbital.Resources.ResourceProjection.ReportSpec.ActivityResourceFlow d
   field(:data_volume_delta_mb, :number)
   field(:direction, :string)
 
+  field(:downlink_pass_capacity, :object)
   field(:downlink_link_budget, nested(Orbital.Link.DownlinkLinkBudget.Spec))
 
   field(:downlink_link_budget_id, :stable_id)

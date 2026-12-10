@@ -4560,19 +4560,19 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
                    %{
                      "activity_id" => "obs_early",
                      "storage_used_before_mb" => 30.0,
-                     "storage_used_after_mb" => 60.0,
+                     "storage_used_after_mb" => 50.0,
                      "storage_overflow_mb" => 10.0
                    },
                    %{
                      "activity_id" => "dl_late",
-                     "storage_used_before_mb" => 60.0,
-                     "storage_used_after_mb" => 50.0,
+                     "storage_used_before_mb" => 50.0,
+                     "storage_used_after_mb" => 40.0,
                      "downlink_used_after_mb" => 10.0,
                      "downlink_shortfall_mb" => 5.0
                    }
                  ],
-                 "projected_storage_used_mb" => 50.0,
-                 "projected_storage_margin" => +0.0,
+                 "projected_storage_used_mb" => 40.0,
+                 "projected_storage_margin" => 0.2,
                  "projected_downlink_shortfall_mb" => 5.0,
                  "first_resource_pressure_activity_id" => "obs_early",
                  "first_resource_pressure_activity_type" => "observe",
@@ -4747,9 +4747,9 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
     assert %{
              "projected_resources" => [
                %{
-                 "projected_storage_used_mb" => 120.0,
+                 "projected_storage_used_mb" => 80.0,
                  "projected_storage_margin" => projected_storage_margin,
-                 "projected_storage_overflow_mb" => 20.0,
+                 "projected_storage_overflow_mb" => 40.0,
                  "projected_downlink_margin" => projected_downlink_margin,
                  "projected_downlink_shortfall_mb" => 10.0,
                  "resource_pressure_status" => "storage_and_downlink_pressure",
@@ -4769,14 +4769,14 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
              },
              "resource_pressure_activity_ids_by_type" => %{
                "downlink_shortfall" => ["dl_1"],
-               "storage_overflow" => ["dl_1", "obs_1"]
+               "storage_overflow" => ["obs_1"]
              },
              "warnings" => report_warnings
            } = report
 
-    assert projected_storage_margin == 0.0
+    assert projected_storage_margin == 0.2
     assert projected_downlink_margin == 0.0
-    assert "projected storage exceeds declared capacity by 20.0 MB" in warnings
+    assert "projected storage exceeds declared capacity by 40.0 MB" in warnings
     assert "projected downlink demand exceeds declared capacity by 10.0 MB" in warnings
     assert report_warnings == Enum.sort(warnings)
 
@@ -4860,7 +4860,7 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
 
     assert [
              %{
-               "projected_storage_overflow_mb" => 20.0,
+               "projected_storage_overflow_mb" => 40.0,
                "projected_downlink_shortfall_mb" => 10.0,
                "resource_pressure_status" => "storage_and_downlink_pressure",
                "resource_pressure_types" => ["downlink_shortfall", "storage_overflow"],
@@ -4891,7 +4891,7 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
                  "first_resource_pressure_activity_type" => "observe",
                  "first_resource_pressure_kind" => "storage_overflow",
                  "projected_downlink_shortfall_mb" => 10.0,
-                 "projected_storage_overflow_mb" => 20.0,
+                 "projected_storage_overflow_mb" => 40.0,
                  "resource_pressure_status" => "storage_and_downlink_pressure",
                  "resource_pressure_types" => ["downlink_shortfall", "storage_overflow"],
                  "resource_source_quality" => "unknown"
@@ -4911,7 +4911,7 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
                  "first_resource_pressure_activity_type" => "observe",
                  "first_resource_pressure_kind" => "storage_overflow",
                  "projected_downlink_shortfall_mb" => 10.0,
-                 "projected_storage_overflow_mb" => 20.0,
+                 "projected_storage_overflow_mb" => 40.0,
                  "resource_pressure_status" => "storage_and_downlink_pressure",
                  "resource_pressure_types" => ["downlink_shortfall", "storage_overflow"],
                  "resource_source_quality" => "unknown"
@@ -5085,8 +5085,8 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
              "actual_data_volume_under_delivered_activity_ids" => ["obs_early"],
              "actual_data_volume_over_delivered_activity_ids" => [],
              "actual_data_volume_exact_activity_ids" => [],
-             "total_projected_storage_remaining_mb" => +0.0,
-             "minimum_projected_storage_remaining_mb" => +0.0,
+             "total_projected_storage_remaining_mb" => 10.0,
+             "minimum_projected_storage_remaining_mb" => 10.0,
              "total_projected_downlink_remaining_mb" => +0.0,
              "minimum_projected_downlink_remaining_mb" => +0.0,
              "latency_status" => "review_required",
@@ -5108,18 +5108,18 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
                  "storage_limited_downlinked_mb" => 10.0,
                  "unused_downlink_capacity_mb" => +0.0,
                  "starting_storage_used_mb" => 30.0,
-                 "projected_storage_used_mb" => 50.0,
+                 "projected_storage_used_mb" => 40.0,
                  "storage_capacity_mb" => 50.0,
-                 "projected_storage_remaining_mb" => +0.0,
-                 "projected_storage_overflow_mb" => +0.0,
+                 "projected_storage_remaining_mb" => 10.0,
+                 "projected_storage_overflow_mb" => 10.0,
                  "downlink_capacity_mb" => 5.0,
                  "projected_downlink_remaining_mb" => +0.0,
                  "projected_downlink_shortfall_mb" => 5.0,
                  "projected_battery_energy_used_wh" => 25.0,
                  "projected_battery_state_of_charge" => 0.75,
                  "projected_battery_overuse_wh" => +0.0,
-                 "resource_pressure_status" => "downlink_shortfall",
-                 "resource_pressure_types" => ["downlink_shortfall"],
+                 "resource_pressure_status" => "storage_and_downlink_pressure",
+                 "resource_pressure_types" => ["downlink_shortfall", "storage_overflow"],
                  "first_resource_pressure_activity_id" => "obs_early",
                  "first_resource_pressure_activity_type" => "observe",
                  "first_resource_pressure_kind" => "storage_overflow",
@@ -5138,7 +5138,7 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
                  "latency_basis" => "planned",
                  "latency_status" => "late",
                  "storage_used_before_mb" => 30.0,
-                 "storage_used_after_mb" => 60.0,
+                 "storage_used_after_mb" => 50.0,
                  "storage_overflow_mb" => 10.0,
                  "battery_energy_consumed_wh" => 20.0,
                  "battery_energy_generated_wh" => +0.0,
@@ -5148,8 +5148,8 @@ defmodule Orbital.Replanning.Resource.ProjectionTest do
                %{
                  "spacecraft_id" => "leo_1",
                  "activity_id" => "dl_late",
-                 "storage_used_before_mb" => 60.0,
-                 "storage_used_after_mb" => 50.0,
+                 "storage_used_before_mb" => 50.0,
+                 "storage_used_after_mb" => 40.0,
                  "downlink_used_after_mb" => 10.0,
                  "downlink_shortfall_mb" => 5.0,
                  "battery_energy_consumed_wh" => +0.0,

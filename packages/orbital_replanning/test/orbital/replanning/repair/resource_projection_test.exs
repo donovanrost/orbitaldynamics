@@ -572,9 +572,9 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
                  "estimated_storage_produced_mb" => 50.0,
                  "estimated_downlink_mb" => 20.0,
                  "starting_storage_used_mb" => 90.0,
-                 "projected_storage_used_mb" => 120.0,
+                 "projected_storage_used_mb" => 80.0,
                  "projected_storage_margin" => projected_storage_margin,
-                 "projected_storage_overflow_mb" => 20.0,
+                 "projected_storage_overflow_mb" => 40.0,
                  "projected_downlink_margin" => projected_downlink_margin,
                  "projected_downlink_shortfall_mb" => 10.0,
                  "approval_status" => "blocked_by_policy",
@@ -587,9 +587,9 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
              ]
            } = report = artifact["source_resource_projection_report"]
 
-    assert projected_storage_margin == 0.0
+    assert projected_storage_margin == 0.2
     assert projected_downlink_margin == 0.0
-    assert "projected storage exceeds declared capacity by 20.0 MB" in warnings
+    assert "projected storage exceeds declared capacity by 40.0 MB" in warnings
     assert "projected downlink demand exceeds declared capacity by 10.0 MB" in warnings
 
     assert artifact["score_terms"]["resource_projection_pressure_penalty"] == -2.0
@@ -632,7 +632,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
              "review_type" => "resource_projection_review",
              "source" => "campaign_repair.source_resource_projection_report.projected_resources",
              "approval_status" => "blocked_by_policy",
-             "projected_storage_overflow_mb" => 20.0,
+             "projected_storage_overflow_mb" => 40.0,
              "projected_downlink_shortfall_mb" => 10.0,
              "source_policy_decision" => %{"classification" => "blocked_by_policy"},
              "source_resource_projection" => ^row
@@ -647,7 +647,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
              "source_review_type" => "resource_projection_review",
              "approval_status" => "blocked_by_policy",
              "import_status" => "review_required_before_import",
-             "projected_storage_overflow_mb" => 20.0,
+             "projected_storage_overflow_mb" => 40.0,
              "projected_downlink_shortfall_mb" => 10.0,
              "source_policy_decision" => %{"classification" => "blocked_by_policy"},
              "source_resource_projection" => ^row
@@ -663,7 +663,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
              %{
                "review_type" => "resource_projection_review",
                "approval_status" => "blocked_by_policy",
-               "projected_storage_overflow_mb" => 20.0,
+               "projected_storage_overflow_mb" => 40.0,
                "projected_downlink_shortfall_mb" => 10.0,
                "source_policy_decision" => %{"classification" => "blocked_by_policy"},
                "source_resource_projection" => ^row

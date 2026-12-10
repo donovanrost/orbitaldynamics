@@ -23,6 +23,7 @@ defmodule OrbitalMissionAnalysis.MixProject do
     [
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_events, path: "../orbital_events"},
+      {:orbital_data_storage, path: "../orbital_data_storage"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

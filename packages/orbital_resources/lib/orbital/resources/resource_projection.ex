@@ -100,7 +100,8 @@ defmodule Orbital.Resources.ResourceProjection do
   alias Orbital.Resources.ResourceProjection.MarginProjection
   alias Orbital.Resources.ResourceProjection.PressureClassification
   alias Orbital.Resources.ResourceProjection.StationCapacityEvidence
-  alias Orbital.Link.DownlinkLinkBudget
+  alias Orbital.Link.ContactCapacity
+  alias Orbital.DataStorage.Recorder
 
   @doc """
   Declares the resource projection model and known limits.
@@ -353,9 +354,17 @@ defmodule Orbital.Resources.ResourceProjection do
   def report(_activities, [], _opts), do: nil
 
   def report(activities, summaries, opts) when is_list(activities) and is_list(summaries) do
-    Enum.each(activities, fn
-      activity when is_map(activity) -> DownlinkLinkBudget.evidence_for_contact(activity)
-      _activity -> nil
+    Enum.reduce(activities, MapSet.new(), fn activity, seen ->
+      case ContactCapacity.evidence(activity) do
+        %{"schema_contract" => "downlink_pass_capacity.v1", "id" => id} ->
+          if MapSet.member?(seen, id),
+            do: raise(ArgumentError, "pass capacity used by multiple projection rows")
+
+          MapSet.put(seen, id)
+
+        _ ->
+          seen
+      end
     end)
 
     {invalid_activities, activities} =
@@ -456,7 +465,16 @@ defmodule Orbital.Resources.ResourceProjection do
           "activity_match" =>
             "spacecraft_id_or_scenario_id_match_id_less_single_summary_applies_to_all_activities",
           "storage_model" =>
-            "starting_storage_used_mb + estimated_storage_produced_mb - storage_limited_downlinked_mb",
+            if(
+              Enum.any?(
+                projected_resources,
+                &(is_number(&1["projected_storage_overflow_mb"]) and
+                    &1["projected_storage_overflow_mb"] > 0)
+              ),
+              do: "bounded_per_activity_subtract_rejected_overflow_before_later_downlink",
+              else:
+                "starting_storage_used_mb + estimated_storage_produced_mb - storage_limited_downlinked_mb"
+            ),
           "downlink_model" => "capacity_adjusted_estimated_throughput_consumes_downlink_capacity",
           "activity_flow_model" =>
             "activities_ordered_by_starts_at_s_then_id_with_storage_downlink_roll_forward",
@@ -989,7 +1007,13 @@ defmodule Orbital.Resources.ResourceProjection do
       projected_storage_margin(storage_capacity_mb, projected_storage_used_mb, summary)
 
     projected_storage_overflow_mb =
-      projected_storage_overflow_mb(storage_capacity_mb, projected_storage_used_mb)
+      if is_number(storage_capacity_mb) and is_number(starting_storage_used_mb) do
+        Enum.reduce(
+          activity_resource_flow,
+          max(0.0, starting_storage_used_mb - storage_capacity_mb),
+          &(&1["storage_overflow_mb"] + &2)
+        )
+      end
 
     projected_downlink_margin =
       projected_downlink_margin(downlink_capacity_mb, downlinked_mb, summary)
@@ -1196,7 +1220,7 @@ defmodule Orbital.Resources.ResourceProjection do
   end
 
   defp resource_projection_downlink_mb(activity) do
-    case DownlinkLinkBudget.supported_volume_mb(activity) do
+    case ContactCapacity.supported_volume_mb(activity) do
       supported_volume_mb when is_number(supported_volume_mb) ->
         supported_volume_mb * StationCapacityEvidence.capacity_fraction(activity)
 
@@ -1228,7 +1252,13 @@ defmodule Orbital.Resources.ResourceProjection do
           "battery_energy_used_wh" => starting_battery_energy_used_wh
         },
         fn activity, acc ->
-          downlink_link_budget = DownlinkLinkBudget.evidence_for_contact(activity)
+          capacity = ContactCapacity.evidence(activity)
+
+          pass =
+            if capacity && capacity["schema_contract"] == "downlink_pass_capacity.v1",
+              do: capacity
+
+          downlink_link_budget = if is_nil(pass), do: capacity
           storage_before = acc["storage_used_mb"]
           downlink_before = acc["downlink_used_mb"]
           battery_before = acc["battery_energy_used_wh"]
@@ -1259,17 +1289,15 @@ defmodule Orbital.Resources.ResourceProjection do
           battery_delta_wh = battery_energy_consumed_wh - battery_energy_generated_wh
           battery_after = roll_forward_battery_energy(battery_before, battery_delta_wh)
 
-          storage_available_before_downlink_mb =
-            storage_available_before_downlink_mb(storage_before, storage_produced_mb)
+          {storage_after, downlinked_mb, overflow_mb, unused_downlink_capacity_mb} =
+            recorder_step(
+              storage_before,
+              storage_capacity_mb,
+              storage_produced_mb,
+              planned_downlink_mb
+            )
 
-          downlinked_mb =
-            effective_downlinked_mb(planned_downlink_mb, storage_available_before_downlink_mb)
-
-          unused_downlink_capacity_mb =
-            unused_downlink_capacity_mb(planned_downlink_mb, downlinked_mb)
-
-          storage_delta_mb = storage_produced_mb - downlinked_mb
-          storage_after = roll_forward_storage(storage_before, storage_delta_mb)
+          storage_delta_mb = storage_produced_mb - downlinked_mb - (overflow_mb || 0.0)
           downlink_after = downlink_before + planned_downlink_mb
           downlink_row? = downlink_activity?(activity)
           capacity_fraction = StationCapacityEvidence.capacity_fraction(activity)
@@ -1293,18 +1321,19 @@ defmodule Orbital.Resources.ResourceProjection do
               "ends_at_s" => activity["ends_at_s"],
               "source_window_id" => Encoding.stable_id_or_nil(activity["source_window_id"]),
               "source_window_revision" =>
-                downlink_link_budget &&
-                  get_in(downlink_link_budget, ["contact_binding", "source_window_revision"]),
+                capacity &&
+                  get_in(capacity, ["contact_binding", "source_window_revision"]),
               "source_window_type" => activity["source_window_type"],
               "source_window" => activity["source_window"],
+              "downlink_pass_capacity" => pass,
               "downlink_link_budget" => downlink_link_budget,
               "downlink_link_budget_id" => downlink_link_budget && downlink_link_budget["id"],
               "ground_station_id" => Encoding.stable_id_or_nil(activity["ground_station_id"]),
               "target_id" => Encoding.stable_id_or_nil(activity["target_id"]),
               "direction" => activity["direction"],
               "contact_mode" =>
-                downlink_link_budget &&
-                  get_in(downlink_link_budget, ["contact_binding", "mode"]),
+                capacity &&
+                  get_in(capacity, ["contact_binding", "mode"]),
               "mode" => resource_effect_context["mode"],
               "allocation_status" => contact_allocation_status(activity, "allocation_status"),
               "effective_allocation_status" =>
@@ -1326,7 +1355,13 @@ defmodule Orbital.Resources.ResourceProjection do
               "storage_used_before_mb" => storage_before,
               "storage_produced_mb" => storage_produced_mb,
               "storage_available_before_downlink_mb" =>
-                downlink_value(downlink_row?, storage_available_before_downlink_mb),
+                downlink_value(
+                  downlink_row?,
+                  storage_available_before_downlink_mb(
+                    storage_before,
+                    storage_produced_mb - (overflow_mb || 0.0)
+                  )
+                ),
               "planned_downlink_mb" => downlink_value(downlink_row?, planned_downlink_mb),
               "downlinked_mb" => downlinked_mb,
               "unused_downlink_capacity_mb" =>
@@ -1335,8 +1370,7 @@ defmodule Orbital.Resources.ResourceProjection do
               "storage_used_after_mb" => storage_after,
               "storage_margin_after" =>
                 projected_storage_margin(storage_capacity_mb, storage_after, %{}),
-              "storage_overflow_mb" =>
-                projected_storage_overflow_mb(storage_capacity_mb, storage_after),
+              "storage_overflow_mb" => overflow_mb,
               "downlink_used_before_mb" => downlink_before,
               "downlink_used_after_mb" => downlink_after,
               "downlink_margin_after" =>
@@ -1461,6 +1495,19 @@ defmodule Orbital.Resources.ResourceProjection do
 
   defp downlink_activity?(activity), do: ActivityEffectPolicy.downlink_activity?(activity)
 
+  defp recorder_step(before, capacity, generated, offered)
+       when is_number(before) and is_number(capacity) do
+    Recorder.instant_mb(min(before, capacity), capacity, generated, offered)
+  end
+
+  defp recorder_step(before, _, generated, offered) do
+    delivered =
+      effective_downlinked_mb(offered, storage_available_before_downlink_mb(before, generated))
+
+    {roll_forward_storage(before, generated - delivered), delivered, nil,
+     unused_downlink_capacity_mb(offered, delivered)}
+  end
+
   defp storage_available_before_downlink_mb(nil, _storage_produced_mb), do: nil
 
   defp storage_available_before_downlink_mb(storage_before, storage_produced_mb)
@@ -1522,9 +1569,6 @@ defmodule Orbital.Resources.ResourceProjection do
         projected_storage_used_mb,
         summary
       )
-
-  defp projected_storage_overflow_mb(capacity, projected_storage_used_mb),
-    do: MarginProjection.projected_storage_overflow_mb(capacity, projected_storage_used_mb)
 
   defp projected_downlink_margin(capacity, downlinked_mb, summary),
     do: MarginProjection.projected_downlink_margin(capacity, downlinked_mb, summary)

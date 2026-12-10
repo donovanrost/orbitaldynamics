@@ -8,7 +8,7 @@ defmodule Orbital.DataStorage.Ledger do
     start = asset["starts_at_s"]
     stop = asset["ends_at_s"]
     ensure!(is_number(start) and is_number(stop) and start <= stop, "invalid horizon")
-    ensure!(is_number(capacity) and capacity > 0, "invalid recorder capacity")
+    ensure!(nonnegative?(capacity), "invalid recorder capacity")
 
     Enum.each(lots, fn lot ->
       ensure!(
@@ -18,6 +18,13 @@ defmodule Orbital.DataStorage.Ledger do
         "invalid initial lot"
       )
     end)
+
+    known_epochs = for lot <- lots, is_number(lot["generated_at_s"]), do: lot["generated_at_s"]
+
+    ensure!(
+      Enum.sort(known_epochs) == known_epochs,
+      "initial inventory must be supplied in FIFO order"
+    )
 
     initial = Enum.sum(Enum.map(lots, & &1["volume_bit"]))
     ensure!(initial <= capacity, "initial fill exceeds capacity")

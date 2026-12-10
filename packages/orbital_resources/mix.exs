@@ -28,6 +28,7 @@ defmodule OrbitalResources.MixProject do
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_governance, path: "../orbital_governance"},
       {:orbital_link, path: "../orbital_link"},
+      {:orbital_data_storage, path: "../orbital_data_storage"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}
     ]

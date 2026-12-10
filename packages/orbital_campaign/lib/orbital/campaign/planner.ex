@@ -17,6 +17,11 @@ defmodule Orbital.Campaign.Planner do
     CampaignEvidence.ModelLimits
   }
 
+  @doc "Build a standalone data budget from the selected plan and its resource evidence."
+  defdelegate data_budget(plan, policy \\ %{}),
+    to: Orbital.Resources.ResourceProjection.DataBudget,
+    as: :build
+
   alias Orbital.Studies.ResultSet
 
   @doc """

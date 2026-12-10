@@ -10,6 +10,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
       OptionParser.parse(args,
         strict: [
           study: :string,
+          data_budget: :boolean,
           discovery_workers: :integer,
           output_dir: :string,
           screen_pairs: :boolean,
@@ -39,7 +40,9 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
 
     directory = Path.expand(opts[:output_dir])
 
-    for name <- ["report.json", "README.md"] do
+    for name <-
+          ["report.json", "README.md"] ++
+            if(opts[:data_budget], do: ["data_budget.json", "data_budget.md"], else: []) do
       if Path.join(directory, name) in [Path.expand(opts[:study]), mission_path],
         do: Mix.raise("output must not overwrite input files")
     end
@@ -59,6 +62,12 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
       if stream?,
         do: stream_plan(directory, mission, study, options),
         else: Reference.run!(mission, study, options)
+
+    if opts[:data_budget] do
+      budget = Orbital.MissionReference.Resource.DataBudget.build(study, report)
+      publish(directory, "data_budget.json", [:json.encode(budget), "\n"])
+      publish(directory, "data_budget.md", Orbital.DataStorage.markdown(budget))
+    end
 
     publish(directory, "README.md", Report.markdown(report))
     publish(directory, "report.json", [:json.encode(report), "\n"])

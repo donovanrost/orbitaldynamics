@@ -67,6 +67,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 
 | Package | Purpose |
 |---|---|
+| [`orbital_data_storage`](packages/orbital_data_storage/README.md) | Bounded recorder arithmetic and replayable fleet data budgets with per-contact delivery and FIFO latency. |
 | [`orbital_components`](packages/orbital_components/README.md) | Versioned spacecraft component facts, per-fact datasheet provenance and exact model parameter bindings. |
 | [`orbital_mission_analysis`](packages/orbital_mission_analysis/README.md) | Mission-independent engine: runner, assets, requests, opportunity search, attitude/path/resource checks, scheduling. |
 | [`orbital_reflector`](packages/orbital_reflector/README.md) | Specular-reflection payload plugin for the engine: illumination model and reflected-beam path check. |
@@ -236,7 +237,11 @@ graph TD
   orbital_link --> orbital_artifact
   orbital_link --> orbital_foundation
   orbital_mission_analysis --> orbital_artifact
+  orbital_data_storage --> orbital_artifact
+  orbital_data_storage --> orbital_foundation
+  orbital_mission_analysis --> orbital_data_storage
   orbital_mission_analysis --> orbital_events
+  orbital_mission_reference --> orbital_link
   orbital_mission_reference --> orbital_mission_analysis
   orbital_mission_reference --> orbital_reflector
   orbital_mission_verification --> orbital_foundation
@@ -260,6 +265,7 @@ graph TD
   orbital_replanning_evidence --> orbital_lineage
   orbital_resources --> orbital_activity
   orbital_resources -.-> orbital_evidence
+  orbital_resources --> orbital_data_storage
   orbital_resources --> orbital_governance
   orbital_resources --> orbital_link
   orbital_review --> orbital_campaign_evidence

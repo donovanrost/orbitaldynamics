@@ -138,6 +138,29 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionFlowRowContracts do
     end)
   end
 
+  defp validate_optional_link_budget(issues, path, %{"downlink_pass_capacity" => pass} = row) do
+    if Map.has_key?(row, "downlink_link_budget") or
+         Orbital.Link.PassCapacity.validate_artifact(pass) != :ok do
+      [error(path <> ".downlink_pass_capacity", "invalid or ambiguous pass evidence") | issues]
+    else
+      binding = pass["contact_binding"]
+
+      issues
+      |> expect_budget_field(path, row, "activity_id", binding["contact_id"])
+      |> expect_budget_field(path, row, "scenario_id", binding["spacecraft_id"])
+      |> expect_budget_field(path, row, "ground_station_id", binding["ground_station_id"])
+      |> expect_budget_field(path, row, "starts_at_s", binding["starts_at_s"])
+      |> expect_budget_field(path, row, "ends_at_s", binding["ends_at_s"])
+      |> expect_budget_field(
+        path,
+        row,
+        "source_window_revision",
+        binding["source_window_revision"]
+      )
+      |> validate_budget_volume(path, row, pass)
+    end
+  end
+
   defp validate_optional_link_budget(issues, path, row) do
     case Map.get(row, "downlink_link_budget") do
       nil ->
@@ -198,7 +221,7 @@ defmodule Orbital.Resources.Contracts.ResourceProjectionFlowRowContracts do
   defp validate_budget_source_window(issues, _path, _row, _budget), do: issues
 
   defp validate_budget_volume(issues, path, row, budget) do
-    supported = get_in(budget, ["derived", "supported_volume_mb"])
+    supported = Orbital.Link.ContactCapacity.volume_mb(budget)
     capacity_fraction = Map.get(row, "capacity_fraction")
 
     expected_planned =

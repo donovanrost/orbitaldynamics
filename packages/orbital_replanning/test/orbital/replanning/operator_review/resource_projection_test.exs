@@ -318,12 +318,12 @@ defmodule Orbital.Replanning.OperatorReview.ResourceProjectionTest do
            } = first_row
 
     assert length(first_row["source_resource_projection"]["activity_resource_flow"]) == 2
-    assert first_row["projected_storage_remaining_mb"] == 0.0
+    assert first_row["projected_storage_remaining_mb"] == 10.0
     assert first_row["projected_downlink_remaining_mb"] == 0.0
 
     flow_context = first_row["source_resource_projection_flow_summary"]
-    assert flow_context["total_projected_storage_remaining_mb"] == 0.0
-    assert flow_context["minimum_projected_storage_remaining_mb"] == 0.0
+    assert flow_context["total_projected_storage_remaining_mb"] == 10.0
+    assert flow_context["minimum_projected_storage_remaining_mb"] == 10.0
     assert flow_context["total_projected_downlink_remaining_mb"] == 0.0
     assert flow_context["minimum_projected_downlink_remaining_mb"] == 0.0
 

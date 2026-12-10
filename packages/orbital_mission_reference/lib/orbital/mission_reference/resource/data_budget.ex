@@ -1,0 +1,177 @@
+defmodule Orbital.MissionReference.Resource.DataBudget do
+  @moduledoc "Build a recorder budget from the final spacecraft resource histories of an attitude study."
+  alias Orbital.Artifact.Encoding
+  alias Orbital.MissionReference.Design.AllocatedPasses
+
+  def build(study, report, policy \\ %{}) do
+    models = get_in(report, ["attitude_planning", "resource_feasibility", "assets"]) || %{}
+
+    assets =
+      for {asset, evidence} <- models,
+          model <- evidence["models"],
+          model["assumptions"]["model"] == "fluid_recorder_v1" or
+            model["reserve_certificate"]["model"] == "data_storage",
+          reduce: %{} do
+        assets ->
+          if Map.has_key?(assets, asset),
+            do: raise(ArgumentError, "expected one recorder per spacecraft")
+
+          Map.put(assets, asset, ledger(study, report, asset, model))
+      end
+
+    assets =
+      for {asset, models} <- get_in(study, ["resources", "assets"]) || %{},
+          model <- models,
+          model["model"] == "data_storage",
+          not Map.has_key?(assets, asset),
+          reduce: assets do
+        acc ->
+          Map.put(acc, asset, %{
+            "coverage" => "indeterminate",
+            "recorder_id" => model["id"],
+            "study_id" => study["study_id"],
+            "reasons" => ["missing_recorder_trace"]
+          })
+      end
+
+    Orbital.DataStorage.budget(assets, policy)
+  end
+
+  defp ledger(study, report, asset, model) do
+    cfg = model["assumptions"]
+    operations = get_in(study, ["data_storage_operations", asset]) || %{}
+    resolved = AllocatedPasses.expand!(operations, asset, report["time_system"]["scale"])
+
+    if resolved["downlink_contacts"] && resolved["downlink_contacts"] != cfg["downlink_contacts"],
+      do: raise(ArgumentError, "saved recorder contacts differ from study operations")
+
+    wrapper = operations["allocated_passes"]
+
+    base = %{
+      "study_id" => study["study_id"],
+      "recorder_id" => model["id"],
+      "trace_digest" => Encoding.content_digest(model),
+      "time_system" => report["time_system"]
+    }
+
+    base = if wrapper, do: Map.put(base, "allocated_passes", wrapper), else: base
+    levels = model["levels"] || []
+
+    if complete?(levels, study) do
+      level = Enum.min_by(levels, & &1["sample_step_s"])
+      samples = level["samples"]
+      intervals = cfg["downlink_contacts"] || []
+
+      contacts =
+        if wrapper do
+          Enum.map(wrapper["contacts"], fn c ->
+            p = c["downlink_pass_capacity"]
+
+            %{
+              "contact_id" => p["contact_binding"]["contact_id"],
+              "capacity_kind" => "pass_capacity",
+              "capacity_id" => p["id"]
+            }
+          end)
+        else
+          intervals
+          |> Enum.map(
+            &%{
+              "contact_id" => &1["contact_id"],
+              "capacity_kind" => "declared_rate",
+              "capacity_id" => :null,
+              "source" => &1["source"]
+            }
+          )
+          |> Enum.uniq_by(& &1["contact_id"])
+        end
+
+      rows =
+        samples
+        |> Enum.with_index()
+        |> Enum.flat_map(fn {s, index} ->
+          a = s["starts_at_s"]
+          b = s["ends_at_s"]
+          m = s["metrics"]
+
+          common = %{
+            "starts_at_s" => a,
+            "ends_at_s" => b,
+            "timing" => "interval",
+            "evidence" => "samples/#{index}"
+          }
+
+          if b > a do
+            gen =
+              if m["generated_bit"] > 0,
+                do: [
+                  Map.merge(common, %{
+                    "kind" => "generation",
+                    "source_id" => s["scope"],
+                    "amount" => m["generated_bit"] / (b - a)
+                  })
+                ],
+                else: []
+
+            if is_binary(m["contact_id"]),
+              do: [
+                Map.merge(common, %{
+                  "kind" => "offer",
+                  "contact_id" => m["contact_id"],
+                  "amount" => m["offered_rate_bit_s"],
+                  "playback_cap" => m["mode_tx_cap_bit_s"]
+                })
+                | gen
+              ],
+              else: gen
+          else
+            []
+          end
+        end)
+
+      Map.merge(base, %{
+        "coverage" => "supported",
+        "capacity_bit" => cfg["capacity_bit"],
+        "max_read_bit_s" => cfg["max_read_bit_s"],
+        "max_write_bit_s" => cfg["max_write_bit_s"],
+        "starts_at_s" => hd(samples)["starts_at_s"],
+        "ends_at_s" => List.last(samples)["ends_at_s"],
+        "sample_step_s" => level["sample_step_s"],
+        "contacts" => contacts,
+        "ledger" => rows,
+        "initial_lots" => [
+          %{"volume_bit" => level["initial_state"]["stored_bit"], "generated_at_s" => :null}
+        ]
+      })
+    else
+      Map.merge(base, %{
+        "coverage" => "indeterminate",
+        "reasons" => ["incomplete_or_inconsistent_recorder_levels"]
+      })
+    end
+  end
+
+  defp complete?([], _), do: false
+
+  defp complete?(levels, study) do
+    final = hd(levels)["final_state"]
+
+    expected = study["resources"]["sample_steps_s"]
+
+    Enum.sort(Enum.map(levels, & &1["sample_step_s"])) == Enum.sort(expected) and is_map(final) and
+      Enum.all?(levels, fn l ->
+        match?([_ | _], l["samples"]) and is_map(l["final_state"]) and
+          length(l["samples"]) == l["requested_interval_count"] + 1 and
+          hd(l["samples"])["starts_at_s"] == study["horizon"]["starts_at_s"] and
+          List.last(l["samples"])["ends_at_s"] == study["horizon"]["ends_at_s"] and
+          Enum.all?(Enum.chunk_every(l["samples"], 2, 1, :discard), fn [prev, next] ->
+            prev["ends_at_s"] == next["starts_at_s"] and next["ends_at_s"] > next["starts_at_s"]
+          end) and l["uncovered_intervals"] == [] and
+          l["propagated_interval_count"] == l["requested_interval_count"] and
+          Enum.all?(final, fn {k, v} ->
+            is_number(l["final_state"][k]) and
+              abs(v - l["final_state"][k]) <= 1.0e-9 * max(1, abs(v))
+          end)
+      end)
+  end
+end

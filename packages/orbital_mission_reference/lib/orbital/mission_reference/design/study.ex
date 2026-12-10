@@ -65,6 +65,8 @@ defmodule Orbital.MissionReference.Design.Study do
       when is_map(operations) do
     Enum.reduce(operations, Map.delete(study, "data_storage_operations"), fn {asset, values},
                                                                              acc ->
+      scale = get_in(study, ["horizon", "time_scale"])
+      values = Orbital.MissionReference.Design.AllocatedPasses.expand!(values, asset, scale)
       models = get_in(acc, ["resources", "assets", asset]) || []
 
       unless is_map(values) and Map.keys(values) -- ~w(initial_bit downlink_contacts) == [],

@@ -30,3 +30,5 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 tools/gate orbital_campaign
 cd packages/orbital_campaign && mix test
 ```
+
+Use `Orbital.Campaign.Planner.data_budget(plan, policy)` to reduce the selected plan and its resource projection into a standalone [data budget](../orbital_data_storage/README.md). The interval ledger models known-duration collections uniformly and preserves instantaneous effects.

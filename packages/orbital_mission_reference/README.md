@@ -121,6 +121,11 @@ for the example and provenance format.
 
 Run `mix orbital.mission.attitude --study priv/studies/illumination_recorder.json --output-dir tmp/recorder` for an example of acquisition followed by downlink. The recorder uses bits of usable storage and sustained read and write rates in bit/s. Each mode supplies its post-compression `data_rate_bit_s`. Optional phase generation adds to that rate. A mode enables playback by declaring a positive `downlink_rate_cap_bit_s`.
 
+Add `--data-budget` to write `data_budget.json` and `data_budget.md` beside the plan. For saved plans, call `Orbital.MissionReference.Resource.DataBudget.build(study, report, policy)`. Full recorder histories at all requested resolutions establish coverage. Missing samples or disagreement yields an indeterminate budget for the affected spacecraft.
+
+A recorder can consume integrated link evidence through `data_storage_operations.<asset>.allocated_passes`. This object contains `epoch_origin` (J2000), `time_scale` matching the horizon, a nonempty `source` for the epoch declaration, and `contacts` holding the effectively allocated contact rows with their bound pass artifacts. Each asset selects one contact input form. A zero-yield allocated pass appears in the contact summary.
+
+
 The study's `data_storage_operations` maps an asset to its initial volume and allocated contact intervals. Each half-open interval supplies a contact ID, start and end in seconds since J2000 on the horizon’s time scale (UTC in the example), information rate after channel coding, protocol efficiency, and source. A segmented pass can repeat its ID. The model accepts up to 512 non-overlapping intervals per recorder. The single-recorder component design in `orbital_components/priv/examples/recorder_spacecraft_design.json` supplies the same hardware ratings as the study. Initial volume and contact allocation can change between runs of that design.
 
 The planner rejects candidates that exceed capacity, consume reserved headroom or exceed write bandwidth. Sample metrics separate overflow from write-rate losses. During an enabled contact the recorder limits playback to the available bits, transmitter cap and read bandwidth. Summing `downlinked_bit` from sample metrics for one cadence yields the delivered volume by contact ID. The state fields accumulate over the current planning horizon.

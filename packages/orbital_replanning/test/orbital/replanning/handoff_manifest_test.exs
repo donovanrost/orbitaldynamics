@@ -6518,12 +6518,12 @@ defmodule Orbital.Replanning.HandoffManifestTest do
              }
            } = row
 
-    assert row["projected_storage_remaining_mb"] == 0.0
+    assert row["projected_storage_remaining_mb"] == 10.0
     assert row["projected_downlink_remaining_mb"] == 0.0
 
     flow_context = row["source_resource_projection_flow_summary"]
-    assert flow_context["total_projected_storage_remaining_mb"] == 0.0
-    assert flow_context["minimum_projected_storage_remaining_mb"] == 0.0
+    assert flow_context["total_projected_storage_remaining_mb"] == 10.0
+    assert flow_context["minimum_projected_storage_remaining_mb"] == 10.0
     assert flow_context["total_projected_downlink_remaining_mb"] == 0.0
     assert flow_context["minimum_projected_downlink_remaining_mb"] == 0.0
 

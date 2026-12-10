@@ -47,7 +47,7 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
           "properties" => ~w(partitions priorities deletion allocation_granularity),
           "conditions" => [],
           "description" =>
-            "One volume tracks neither individual files, lost product identity nor data age."
+            "The recorder tracks aggregate volume. The derived data budget attributes playback by FIFO and rejects incoming overflow."
         },
         %{
           "id" => "controller",
@@ -173,20 +173,20 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
   end
 
   defp balance(state, dt, s, generation, tx, contact) do
-    write = min(s.write, generation)
     offer = if contact, do: contact.offer, else: 0.0
-    drain = min(min(offer, tx), s.read)
     stored = state["stored_bit"]
-    net = (write - drain) * dt
-    raw = stored + net
-    next = min(s.capacity, max(0.0, raw))
-    # Evaluate headroom first so even a sub-ULP write to a full store is detected.
-    capacity_margin = s.capacity - stored - max(0.0, net)
-    overflow = max(0.0, -capacity_margin)
-    rejected = (generation - write) * dt
-    unused = max(0.0, -raw)
-    delivered = min(drain * dt, stored + write * dt)
-    written = min(write * dt, s.capacity - stored + drain * dt)
+
+    {next, written, delivered, overflow, rejected, unused, margin, drain} =
+      Orbital.DataStorage.Recorder.balance(
+        stored,
+        s.capacity,
+        generation,
+        s.write,
+        offer,
+        tx,
+        s.read,
+        dt
+      )
 
     updated = %{
       "stored_bit" => next,
@@ -198,7 +198,7 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
     }
 
     checks = [
-      check("data_storage_capacity", capacity_margin, "bit"),
+      check("data_storage_capacity", margin, "bit"),
       check("data_storage_write_rate", s.write - generation, "bit/s")
     ]
 

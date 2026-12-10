@@ -1215,7 +1215,7 @@
           },
           "not_represented": [
             {
-              "description": "One volume tracks neither individual files, lost product identity nor data age.",
+              "description": "The recorder tracks aggregate volume. The derived data budget attributes playback by FIFO and rejects incoming overflow.",
               "facts": [],
               "id": "data_management"
             },

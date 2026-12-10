@@ -230,7 +230,7 @@ Binding layer `builtin` (public).
 
 #### Effects outside the model
 
-- One volume tracks neither individual files, lost product identity nor data age. No matching fact in this record.
+- The recorder tracks aggregate volume. The derived data budget attributes playback by FIFO and rejects incoming overflow. No matching fact in this record.
 - Read and write limits are independent. Compression is upstream and usable capacity stays fixed. No matching fact in this record.
 
 ## example.transceiver · revision 1

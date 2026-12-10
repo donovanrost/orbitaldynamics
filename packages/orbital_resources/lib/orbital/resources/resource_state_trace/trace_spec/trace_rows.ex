@@ -93,5 +93,6 @@ defmodule Orbital.Resources.ResourceStateTrace.TraceSpec.TraceRows do
   field(:assumptions, :map, required: true, schema: %{"additionalProperties" => true})
   field(:provenance, :map, required: true, schema: %{"additionalProperties" => true})
 
+  field(:downlink_pass_capacity, :object)
   field(:downlink_link_budget, nested(Orbital.Link.DownlinkLinkBudget.Spec))
 end

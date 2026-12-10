@@ -26,3 +26,5 @@ None registered or consumed.
 tools/gate orbital_mission_verification
 cd packages/orbital_mission_verification && mix test
 ```
+
+`Orbital.MissionVerification.PlanValidation.Budget.verify(inputs, report, budget)` checks an authored study budget against saved recorder samples, contact bindings and independently inverted FIFO curves.

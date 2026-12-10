@@ -15,7 +15,8 @@ defmodule Orbital.Resources.ResourceStateTrace do
 
   alias Orbital.Artifact.Encoding
   alias Orbital.Resources.ResourceSummary
-  alias Orbital.Link.DownlinkLinkBudget
+  alias Orbital.Link.ContactCapacity
+  alias Orbital.DataStorage.Recorder
   alias Orbital.Artifact.JsonSafety
 
   @schema_contract "resource_state_trace.v1"
@@ -288,7 +289,7 @@ defmodule Orbital.Resources.ResourceStateTrace do
     effect_metadata = if is_map(effects), do: effects, else: %{}
     {declared_effects, effect_reasons} = normalize_effects(effects)
     activity_provenance = source_activity["provenance"] || %{}
-    downlink_link_budget = DownlinkLinkBudget.evidence_for_contact(source_activity)
+    downlink_link_budget = ContactCapacity.evidence(source_activity)
 
     reasons =
       []
@@ -490,6 +491,14 @@ defmodule Orbital.Resources.ResourceStateTrace do
       battery_capacity_wh = state_before["battery_capacity_wh"]
       recorder_capacity_mb = state_before["recorder_capacity_mb"]
 
+      {fill_mb, _, overflow_mb, empty_mb} =
+        Recorder.instant_mb(
+          state_before["recorder_used_mb"],
+          recorder_capacity_mb,
+          applied["data_stored_mb"],
+          applied["data_removed_mb"]
+        )
+
       limit_evidence =
         %{
           "unconstrained_battery_energy_remaining_wh" => unconstrained_battery_energy_wh,
@@ -497,9 +506,8 @@ defmodule Orbital.Resources.ResourceStateTrace do
           "battery_depletion_wh" => max(-unconstrained_battery_energy_wh, 0.0),
           "battery_overflow_wh" =>
             max(unconstrained_battery_energy_wh - battery_capacity_wh, 0.0),
-          "recorder_depletion_mb" => max(-unconstrained_recorder_used_mb, 0.0),
-          "recorder_overflow_mb" =>
-            max(unconstrained_recorder_used_mb - recorder_capacity_mb, 0.0)
+          "recorder_depletion_mb" => empty_mb,
+          "recorder_overflow_mb" => overflow_mb
         }
         |> Map.merge(link_budget_limit_evidence)
 
@@ -510,7 +518,7 @@ defmodule Orbital.Resources.ResourceStateTrace do
           battery_capacity_wh,
           clamp(unconstrained_battery_energy_wh, 0.0, battery_capacity_wh),
           recorder_capacity_mb,
-          clamp(unconstrained_recorder_used_mb, 0.0, recorder_capacity_mb)
+          fill_mb
         )
 
       row =
@@ -534,11 +542,16 @@ defmodule Orbital.Resources.ResourceStateTrace do
           "assumptions" => activity["assumptions"],
           "provenance" => activity["provenance"]
         }
-        |> Encoding.maybe_put("downlink_link_budget", activity["downlink_link_budget"])
+        |> put_capacity(activity["downlink_link_budget"])
 
       {row, state_after}
     end)
   end
+
+  defp put_capacity(row, %{"schema_contract" => "downlink_pass_capacity.v1"} = pass),
+    do: Map.put(row, "downlink_pass_capacity", pass)
+
+  defp put_capacity(row, point), do: Encoding.maybe_put(row, "downlink_link_budget", point)
 
   defp zero_effects(ignored_reason) do
     %{
@@ -556,7 +569,7 @@ defmodule Orbital.Resources.ResourceStateTrace do
   defp apply_link_budget_limit(_declared, applied, nil), do: {applied, %{}}
 
   defp apply_link_budget_limit(declared, applied, %{} = budget) do
-    supported_volume_mb = get_in(budget, ["derived", "supported_volume_mb"])
+    supported_volume_mb = ContactCapacity.volume_mb(budget)
     requested_data_removed_mb = declared["data_removed_mb"]
     status_eligible_data_removed_mb = applied["data_removed_mb"]
     limited_data_removed_mb = min(status_eligible_data_removed_mb, supported_volume_mb)

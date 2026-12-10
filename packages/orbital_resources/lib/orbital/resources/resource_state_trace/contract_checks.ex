@@ -215,7 +215,7 @@ defmodule Orbital.Resources.ResourceStateTrace.ContractChecks do
     |> expect_type(path, row, "assumptions", :map)
     |> expect_type(path, row, "provenance", :map)
     |> validate_optional_link_budget(path, row)
-    |> validate_link_budget_reconciliation(path, row)
+    |> validate_link_budget_reconciliation(path, capacity_row(row))
     |> validate_row_semantics(path, row)
   end
 
@@ -434,7 +434,7 @@ defmodule Orbital.Resources.ResourceStateTrace.ContractChecks do
       ),
       "must equal stored minus removed data"
     )
-    |> validate_applied_effects(path, row, declared, applied)
+    |> validate_applied_effects(path, capacity_row(row), declared, applied)
     |> validate_transition_math(path, row)
     |> validate_ignored_transition(path, row, applied)
   end
@@ -446,7 +446,7 @@ defmodule Orbital.Resources.ResourceStateTrace.ContractChecks do
          declared,
          applied
        ) do
-    supported_volume_mb = get_in(budget, ["derived", "supported_volume_mb"])
+    supported_volume_mb = Orbital.Link.ContactCapacity.volume_mb(budget)
 
     if is_number(supported_volume_mb) and is_number(declared["data_removed_mb"]) and
          is_number(declared["data_stored_mb"]) do
@@ -489,6 +489,20 @@ defmodule Orbital.Resources.ResourceStateTrace.ContractChecks do
 
   defp validate_applied_effects(issues, _path, _row, _declared, _applied), do: issues
 
+  defp capacity_row(%{"downlink_pass_capacity" => pass} = row),
+    do: Map.put(row, "downlink_link_budget", pass)
+
+  defp capacity_row(row), do: row
+
+  defp validate_optional_link_budget(issues, path, %{"downlink_pass_capacity" => pass} = row) do
+    if Map.has_key?(row, "downlink_link_budget") or
+         Orbital.Link.PassCapacity.validate_artifact(pass) != :ok,
+       do: [
+         error(path <> ".downlink_pass_capacity", "invalid or ambiguous pass evidence") | issues
+       ],
+       else: issues
+  end
+
   defp validate_optional_link_budget(issues, path, row) do
     case Map.get(row, "downlink_link_budget") do
       nil ->
@@ -516,7 +530,7 @@ defmodule Orbital.Resources.ResourceStateTrace.ContractChecks do
     provenance = Map.get(row, "provenance", %{})
     declared = Map.get(row, "declared_effects", %{})
     applied = Map.get(row, "applied_effects", %{})
-    supported = get_in(budget, ["derived", "supported_volume_mb"])
+    supported = Orbital.Link.ContactCapacity.volume_mb(budget)
 
     status_eligible =
       if row["effect_status"] == "applied", do: declared["data_removed_mb"], else: 0.0
