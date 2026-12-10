@@ -609,6 +609,7 @@ defmodule Orbital.Contacts.Contracts.LinkCapacityReportContracts do
       "must equal ordered downlink_link_budgets IDs"
     )
     |> validate_link_budget_membership(path, report, rows, budgets)
+    |> validate_pass_membership(path, report, rows)
     |> expect_field_equals(
       path,
       report,
@@ -864,10 +865,45 @@ defmodule Orbital.Contacts.Contracts.LinkCapacityReportContracts do
     end
   end
 
+  defp validate_pass_membership(issues, path, report, rows) do
+    passes = list_value(report, "downlink_pass_capacities")
+
+    by_station =
+      Enum.group_by(
+        Enum.filter(passes, &is_map/1),
+        &get_in(&1, ["contact_binding", "ground_station_id"])
+      )
+
+    refs = Enum.flat_map(rows, &list_value(&1, "downlink_pass_capacity_ids"))
+    ids = for %{"id" => id} <- passes, do: id
+
+    issues =
+      if Enum.sort(refs) == Enum.sort(ids) and length(ids) == length(Enum.uniq(ids)),
+        do: issues,
+        else: [
+          error(path <> ".downlink_pass_capacities", "must match unique station evidence IDs")
+          | issues
+        ]
+
+    Enum.reduce(rows, issues, fn row, acc ->
+      matched = Map.get(by_station, row["ground_station_id"], [])
+      expected = Enum.map(matched, & &1["id"])
+      contacts = list_value(row, "contact_ids")
+
+      if list_value(row, "downlink_pass_capacity_ids") == expected and
+           Enum.all?(matched, &(get_in(&1, ["contact_binding", "contact_id"]) in contacts)) do
+        acc
+      else
+        [error(path <> ".rows", "pass evidence must bind contacts at the reported station") | acc]
+      end
+    end)
+  end
+
   defp validate_report_model_limits(issues, path, report) do
     expected =
       Orbital.Contacts.ContactPlanning.LinkCapacity.report_model_limits(
-        list_value(report, "downlink_link_budgets")
+        list_value(report, "downlink_link_budgets") ++
+          list_value(report, "downlink_pass_capacities")
       )
 
     if Map.get(report, "model_limits") == expected do

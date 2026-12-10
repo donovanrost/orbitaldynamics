@@ -71,6 +71,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.Rows do
   field :downlink_completion_source, :string
   field :downlink_completion_sources, list_of(:string)
 
+  field(:downlink_pass_capacity, nested(Orbital.Link.PassCapacity.Spec))
   field(:downlink_link_budget, nested(Orbital.Link.DownlinkLinkBudget.Spec))
 
   field :downlink_link_budget_id, :stable_id

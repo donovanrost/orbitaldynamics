@@ -1,0 +1,13 @@
+{
+  "contract": "downlink_pass_capacity.v1",
+  "observations": {
+    "status": "status",
+    "supported_bits": "supported_bits",
+    "symbol_rate_sps": "symbol_rate_sps",
+    "segments": {
+      "length": [
+        "$.segments"
+      ]
+    }
+  }
+}

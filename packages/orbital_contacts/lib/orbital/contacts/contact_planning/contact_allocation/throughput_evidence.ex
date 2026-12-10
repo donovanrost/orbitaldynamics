@@ -2,14 +2,14 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.ThroughputEvidence 
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
-  alias Orbital.Link.DownlinkLinkBudget
+  alias Orbital.Link.ContactCapacity
 
   def actual_throughput(contact) do
     explicit_actual_throughput(contact) || actual_data_rate_derived_throughput_mb(contact)
   end
 
   def estimated_throughput(contact) do
-    DownlinkLinkBudget.supported_volume_mb(contact) ||
+    ContactCapacity.supported_volume_mb(contact) ||
       Encoding.first_number([
         contact["estimated_throughput_mb"],
         contact["estimated_downlink_mb"],
@@ -57,15 +57,16 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.ThroughputEvidence 
     end
   end
 
-  def downlink_completion_context(contact) do
+  def downlink_completion_context(contact),
+    do: downlink_completion_context(contact, ContactCapacity.supported_volume_mb(contact))
+
+  def downlink_completion_context(contact, budget_volume_mb) do
     required_downlink_mb =
       Encoding.first_number([
         contact["required_downlink_mb"],
         get_in(contact, ["throughput_model", "required_downlink_mb"]),
         get_in(contact, ["activity_context", "required_downlink_mb"])
       ])
-
-    budget_volume_mb = DownlinkLinkBudget.supported_volume_mb(contact)
 
     caller_context = %{
       "candidate_downlink_mb" =>

@@ -21,7 +21,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
   alias Orbital.{
     Contacts.ContactPlanning.ContactContention,
     Contacts.GroundNetwork.ContactFilter,
-    Link.DownlinkLinkBudget,
+    Link.ContactCapacity,
     Contacts.GroundNetwork.StationCalendar
   }
 
@@ -467,7 +467,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
       contacts
       |> Enum.map(&normalize_contact/1)
 
-    Enum.each(normalized_contacts, &DownlinkLinkBudget.evidence_for_contact/1)
+    Enum.each(normalized_contacts, &ContactCapacity.evidence/1)
 
     contact_inputs =
       normalized_contacts

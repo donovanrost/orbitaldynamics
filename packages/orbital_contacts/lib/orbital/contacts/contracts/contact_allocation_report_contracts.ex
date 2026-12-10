@@ -1635,6 +1635,23 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
     end
   end
 
+  defp validate_link_budget_binding(issues, path, %{"downlink_pass_capacity" => pass} = row) do
+    try do
+      contact = Map.put(row, "id", row["contact_id"])
+      Orbital.Link.PassCapacity.evidence_for_contact(contact)
+      validate_budget_completion(issues, path, row, pass)
+    rescue
+      e in ArgumentError ->
+        [
+          Orbital.Artifact.PrimitiveValidation.error(
+            path <> ".downlink_pass_capacity",
+            Exception.message(e)
+          )
+          | issues
+        ]
+    end
+  end
+
   defp validate_link_budget_binding(issues, path, %{"downlink_link_budget" => %{} = budget} = row) do
     binding = Map.get(budget, "contact_binding", %{})
 
@@ -1680,7 +1697,7 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
 
   defp validate_budget_completion(issues, path, row, budget) do
     required = row["required_downlink_mb"]
-    candidate = get_in(budget, ["derived", "supported_volume_mb"])
+    candidate = Orbital.Link.ContactCapacity.volume_mb(budget)
 
     cond do
       is_number(required) and required >= 0.0 and is_number(candidate) ->

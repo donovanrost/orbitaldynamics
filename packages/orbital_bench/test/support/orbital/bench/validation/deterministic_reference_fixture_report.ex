@@ -803,6 +803,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         campaign_plan_search_trace_fixture_observations(),
       "fixture.artifact.candidate_refresh_execution.v1" =>
         candidate_refresh_execution_fixture_observations(),
+      "fixture.artifact.downlink_pass_capacity.v1" => pass_capacity_observations(),
       "fixture.artifact.downlink_link_budget.v1" => downlink_link_budget_fixture_observations(),
       "fixture.artifact.local_search_optimization_certificate.v1" =>
         local_search_optimization_certificate_fixture_observations(),
@@ -810,5 +811,21 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.study_checkpoint.v1" => study_checkpoint_fixture_observations(),
       "fixture.artifact.timeline_revision.v1" => timeline_revision_fixture_observations()
     })
+  end
+
+  defp pass_capacity_observations do
+    alias Orbital.Link.{PassCapacity, PassExample}
+    prepared = PassCapacity.prepare(PassExample.declaration(), PassExample.policy())
+
+    capacity =
+      PassCapacity.build(
+        PassExample.contact(),
+        prepared,
+        fn t -> PassExample.geometry(100, t / 20) end,
+        PassExample.source(),
+        PassExample.controls()
+      )
+
+    Evidence.artifact_observations("downlink_pass_capacity.v1", capacity)
   end
 end

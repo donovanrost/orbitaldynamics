@@ -196,6 +196,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity.ReportSpec do
   field(:invalid_policy_required_downlink_station_count, :integer, min: 0)
   field(:invalid_policy_required_downlink_station_ids, list_of(:string))
   field(:station_reservation_match_status_counts, map_of(integer(min: 0)))
+  field(:downlink_pass_capacities, list_of(nested(Orbital.Link.PassCapacity.Spec)))
   field(:downlink_link_budget_count, :integer, min: 0)
   field(:downlink_link_budget_ids, list_of(:stable_id))
 

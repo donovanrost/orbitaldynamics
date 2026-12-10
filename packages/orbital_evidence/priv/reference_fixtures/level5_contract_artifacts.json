@@ -350,5 +350,31 @@
     "reference_case": "content-addressed timeline revision for one changed and one added activity",
     "tolerances": {},
     "validation_level": "artifact_contract"
+  },
+  "fixture.artifact.downlink_pass_capacity.v1": {
+    "id": "fixture.artifact.downlink_pass_capacity.v1",
+    "model_id": "artifact.downlink_pass_capacity.v1",
+    "reference_case": "Linearly rising contact crosses the elevation mask after 100 seconds",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "downlink_pass_capacity.v1",
+      "geometry": "600 s contact, elevation 0.05 deg/s, constant 100 km range, 5 deg mask"
+    },
+    "expected": {
+      "status": "supported",
+      "supported_bits": 1992000000,
+      "symbol_rate_sps": 4000000,
+      "segments": 1
+    },
+    "tolerances": {
+      "supported_bits": 4000
+    },
+    "evidence": [
+      "4 Mbit/s for 500 seconds above the mask less two seconds acquisition."
+    ],
+    "known_limits": [
+      "Synthetic isotropic terminals and constant range."
+    ]
   }
 }

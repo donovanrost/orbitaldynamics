@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
   Hard feasibility for campaign local search, from resource and downlink evidence.
 
   Each alternative must be routed by a trusted source-evidence registry to one
-  `resource_state_trace.v1` and one `downlink_link_budget.v1`, and both must
+  `resource_state_trace.v1` and one downlink capacity artifact, and both must
   meet their declared thresholds. Implements
   `Orbital.Optimization.LocalSearch.Feasibility`.
   """
@@ -21,7 +21,7 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
   @config_fields ~w(mode evidence_registry candidates)
   @candidate_fields ~w(
     alternative_id resource_state_trace resource_threshold
-    downlink_link_budget downlink_threshold
+    downlink_link_budget downlink_pass_capacity downlink_threshold
   )
   @resource_metric "minimum_battery_state_of_charge"
   @downlink_metrics %{
@@ -56,7 +56,11 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
       evidence_registry_trust_boundary: SourceEvidenceRegistry.trust_boundary(),
       resource_metrics: [@resource_metric],
       downlink_metrics: @downlink_metrics |> Map.keys() |> Enum.sort(),
-      evidence_sources: ["resource_state_trace.v1", "downlink_link_budget.v1"],
+      evidence_sources: [
+        "resource_state_trace.v1",
+        "downlink_link_budget.v1",
+        "downlink_pass_capacity.v1"
+      ],
       model_limits: @model_limits
     }
   end
@@ -254,11 +258,16 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
   end
 
   defp downlink(candidate, registry_entry) do
-    budget = candidate["downlink_link_budget"]
+    {budget, validator} =
+      case Map.fetch(candidate, "downlink_pass_capacity") do
+        {:ok, pass} -> {pass, Orbital.Link.PassCapacity}
+        :error -> {candidate["downlink_link_budget"], DownlinkLinkBudget}
+      end
+
     expected_id = registry_entry["downlink_link_budget_id"]
     binding = link_binding(budget, expected_id)
 
-    case DownlinkLinkBudget.validate_artifact(budget) do
+    case validator.validate_artifact(budget) do
       {:error, _detail} ->
         {binding, [], [block("malformed_downlink_link_budget")], nil}
 
@@ -269,12 +278,6 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
             else: [block("downlink_link_budget_registry_identity_mismatch")]
 
         spacecraft_id = get_in(budget, ["contact_binding", "spacecraft_id"])
-
-        binding = %{
-          "id" => budget["id"],
-          "expected_id" => expected_id,
-          "revision" => get_in(budget, ["provenance", "source_revision"])
-        }
 
         if blockers == [] do
           {row, threshold_blockers} = downlink_threshold(budget, candidate["downlink_threshold"])
@@ -356,7 +359,7 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
   end
 
   defp downlink_row(budget, threshold) do
-    supported = get_in(budget, ["derived", "supported_volume_mb"])
+    supported = Orbital.Link.ContactCapacity.volume_mb(budget)
     required = threshold["required_volume_mb"]
 
     actual =
@@ -364,7 +367,7 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
         do: min(supported / required, 1.0),
         else: max(required - supported, 0.0)
 
-    threshold_row("downlink_threshold", "downlink_link_budget.v1", threshold, actual, %{
+    threshold_row("downlink_threshold", budget["schema_contract"], threshold, actual, %{
       "required_volume_mb" => required,
       "supported_volume_mb" => supported
     })
@@ -451,7 +454,11 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
     do: %{
       "id" => budget["id"],
       "expected_id" => expected_id,
-      "revision" => get_in(budget, ["provenance", "source_revision"])
+      "revision" =>
+        if(budget["schema_contract"] == "downlink_pass_capacity.v1",
+          do: budget["id"],
+          else: get_in(budget, ["provenance", "source_revision"])
+        )
     }
 
   defp link_binding(_budget, expected_id), do: %{"id" => nil, "expected_id" => expected_id}

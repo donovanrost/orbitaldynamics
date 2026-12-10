@@ -235,7 +235,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
       when is_list(candidates) and is_list(selected_contacts) do
     candidates = Enum.map(candidates, &normalize_contact/1)
     selected_contacts = Enum.map(selected_contacts, &normalize_contact/1)
-    downlink_link_budgets = link_budget_evidence(candidates)
+    {pass_capacities, downlink_link_budgets} = capacity_evidence(candidates)
 
     {invalid_contact_inputs, contacts} =
       candidates
@@ -664,7 +664,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
         row_list_values(rows, "station_reservation_statuses", :string) || [],
       "station_reservation_match_status_counts" =>
         row_list_value_counts(rows, "station_reservation_match_statuses"),
-      "model_limits" => report_model_limits(downlink_link_budgets),
+      "model_limits" => report_model_limits(pass_capacities ++ downlink_link_budgets),
       "rows" => rows,
       "assumptions" =>
         %{
@@ -707,8 +707,19 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
           "link_budget_model" => "none"
         }
         |> Map.merge(link_budget_assumptions(downlink_link_budgets))
+        |> Map.merge(
+          if pass_capacities == [],
+            do: %{},
+            else: %{
+              "link_budget_model" =>
+                "pass_capacity_with_contact_average_rate_precedes_point_budget"
+            }
+        )
     }
     |> Map.merge(link_budget_report_context(downlink_link_budgets))
+    |> Map.merge(
+      if pass_capacities == [], do: %{}, else: %{"downlink_pass_capacities" => pass_capacities}
+    )
     |> Encoding.compact_map()
   end
 
@@ -793,10 +804,10 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
     model_limits() -- @link_budget_replaced_model_limits
   end
 
-  defp link_budget_evidence(contacts) do
+  defp capacity_evidence(contacts) do
     budgets =
       contacts
-      |> Enum.map(&DownlinkLinkBudget.evidence_for_contact/1)
+      |> Enum.map(&ThroughputEvidence.capacity_evidence/1)
       |> Enum.reject(&is_nil/1)
       |> Enum.uniq_by(& &1["id"])
       |> Enum.sort_by(&{&1["contact_binding"]["contact_id"], &1["id"]})
@@ -810,7 +821,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
       end
     end)
 
-    budgets
+    Enum.split_with(budgets, &(&1["schema_contract"] == "downlink_pass_capacity.v1"))
   end
 
   defp link_budget_report_context([]), do: %{}
@@ -824,7 +835,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
   end
 
   defp link_budget_station_context(contacts) do
-    budgets = link_budget_evidence(contacts)
+    {passes, budgets} = capacity_evidence(contacts)
 
     case budgets do
       [] ->
@@ -838,6 +849,11 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
             Enum.map(budgets, &get_in(&1, ["contact_binding", "contact_id"]))
         }
     end
+    |> Map.merge(
+      if passes == [],
+        do: %{},
+        else: %{"downlink_pass_capacity_ids" => Enum.map(passes, & &1["id"])}
+    )
   end
 
   defp link_budget_assumptions([]), do: %{}
@@ -1470,6 +1486,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
       unavailable_aliases: station_unavailable_aliases(),
       direction_aliases: @provider_direction_aliases
     )
+    |> ThroughputEvidence.resolve_capacity()
   end
 
   defp normalized_direction_token(value) do

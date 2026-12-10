@@ -6,7 +6,19 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity.ThroughputEvidence do
 
   alias Orbital.Contacts.ContactPlanning.LinkCapacity.{StationAvailability, StationCapacity}
 
-  alias Orbital.Link.DownlinkLinkBudget
+  alias Orbital.Link.ContactCapacity
+
+  # Only transient, normalized report inputs carry this atom key. Normalization
+  # stringifies all caller keys before attaching the verified evidence.
+  def resolve_capacity(contact) do
+    case ContactCapacity.evidence(contact) do
+      nil -> contact
+      evidence -> Map.put(contact, :capacity_evidence, evidence)
+    end
+  end
+
+  def capacity_evidence(%{capacity_evidence: evidence}), do: evidence
+  def capacity_evidence(contact), do: ContactCapacity.evidence(contact)
 
   def contact_capacity_fraction(contact) do
     if contact_station_availability(contact) == "unavailable" do
@@ -150,7 +162,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity.ThroughputEvidence do
   end
 
   def estimated_throughput_value(contact) do
-    DownlinkLinkBudget.supported_volume_mb(contact) ||
+    ContactCapacity.volume_mb(capacity_evidence(contact)) ||
       Encoding.first_number_in(contact, [
         "estimated_throughput_mb",
         "estimated_downlink_mb",
@@ -296,7 +308,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity.ThroughputEvidence do
   end
 
   def data_rate_mbps(contact) do
-    case DownlinkLinkBudget.supported_data_rate_bps(contact) do
+    case ContactCapacity.rate_bps(capacity_evidence(contact)) do
       value when is_number(value) ->
         value / 1_000_000.0
 

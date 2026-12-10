@@ -37,6 +37,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity.ReportSpec.Rows do
   field(:capacity_fraction_min, :number, min: 0.0, max: 1.0)
   field(:downlink_link_budget_contact_ids, list_of(:stable_id))
   field(:downlink_link_budget_count, :integer, min: 0)
+  field(:downlink_pass_capacity_ids, list_of(:stable_id))
   field(:downlink_link_budget_ids, list_of(:stable_id))
   field(:duplicate_contact_candidate_count, :integer, min: 0)
   field(:duplicate_contact_ids, list_of(:stable_id))

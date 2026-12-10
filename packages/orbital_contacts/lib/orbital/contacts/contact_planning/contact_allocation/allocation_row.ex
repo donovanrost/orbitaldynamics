@@ -13,7 +13,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.AllocationRow do
     ThroughputEvidence
   }
 
-  alias Orbital.Link.DownlinkLinkBudget
+  alias Orbital.Link.ContactCapacity
 
   def build(contact, deferred_by_contact_id, selected_by_contact_id, config) do
     contact_id = ContactIdentity.contact_id(contact)
@@ -89,7 +89,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.AllocationRow do
   def base(contact, config) do
     id = ContactIdentity.contact_id(contact)
     station_capacity_policy = Map.fetch!(config, :station_capacity_policy)
-    downlink_link_budget = DownlinkLinkBudget.evidence_for_contact(contact)
+    evidence = ContactCapacity.evidence(contact)
+    pass = if evidence && evidence["schema_contract"] == "downlink_pass_capacity.v1", do: evidence
+    downlink_link_budget = if pass == nil, do: evidence
 
     %{
       "id" => "contact_allocation:#{id}",
@@ -105,10 +107,12 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.AllocationRow do
       "ends_at_s" => contact["ends_at_s"],
       "source_window_id" => Encoding.stable_id_or_nil(contact["source_window_id"]),
       "source_window_revision" =>
-        downlink_link_budget &&
-          get_in(downlink_link_budget, ["contact_binding", "source_window_revision"]),
+        evidence &&
+          get_in(evidence, ["contact_binding", "source_window_revision"]),
       "source_window_type" => contact["source_window_type"],
       "source_window" => contact["source_window"],
+      "mode" => pass && contact["mode"],
+      "downlink_pass_capacity" => pass,
       "downlink_link_budget" => downlink_link_budget,
       "downlink_link_budget_id" => downlink_link_budget && downlink_link_budget["id"],
       "actual_throughput_mb" => ThroughputEvidence.actual_throughput(contact),
@@ -184,7 +188,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.AllocationRow do
         contact["station_reservation_match_status"] || contact["reservation_match_status"]
     }
     |> Map.merge(ProviderCounteroffer.context(contact))
-    |> Map.merge(ThroughputEvidence.downlink_completion_context(contact))
+    |> Map.merge(
+      ThroughputEvidence.downlink_completion_context(contact, ContactCapacity.volume_mb(evidence))
+    )
     |> Map.merge(resource_suppression_context(contact))
     |> ContactIdentity.normalize_station_calendar_id_lists()
     |> ContactIdentity.normalize_station_calendar_number_lists(&Encoding.numeric_or_nil/1)
