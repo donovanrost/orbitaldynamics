@@ -18,6 +18,26 @@ defmodule PassCapacityBench do
 
     measure("absent evidence", 100_000, fn -> ContactCapacity.supported_volume_mb(contact) end)
 
+    prepared = PassCapacity.prepare(PassExample.declaration(), PassExample.policy())
+
+    pass =
+      PassCapacity.build(
+        contact,
+        prepared,
+        fn t -> PassExample.geometry(500, t / 20) end,
+        PassExample.source(),
+        PassExample.controls()
+      )
+
+    for {label, c} <- [
+          {"bare", contact},
+          {"pass", Map.put(contact, "downlink_pass_capacity", pass)}
+        ] do
+      measure("allocate one contact (#{label})", 250, fn ->
+        Orbital.Contacts.ContactPlanning.ContactAllocation.allocate_contacts([c], [])
+      end)
+    end
+
     {:ok, eop} =
       Parameters.new(%{
         ut1_utc_s: 0.0,

@@ -34,4 +34,45 @@ defmodule Orbital.Astro.PassGeometryTest do
       PassGeometry.sampler(axial_site, normal_state, :station_tracking, :enu_fixed).(0)
     end
   end
+
+  test "spacecraft frames carry the inertial attitude and orbital normal into tilted terrestrial axes" do
+    alias Orbital.Foundation.Quaternion
+    alias Orbital.Astro.EarthOrientation.Matrix
+    site = Topocentric.prepare({6378, 0, 0}, 0, 0)
+    state = StateVector.new!({6800, 0, 0}, {0, 7.5, 0}, Epoch.new!(0, :tt), Frame.gcrf())
+    spin = Quaternion.from_euler("ZXY", {30, 15, 0})
+    # Construct the coordinate-transform matrix independently from rotated basis columns.
+    rotated = fn v -> Quaternion.rotate(spin, v) end
+
+    transform = %Prepared{
+      matrix: Matrix.transpose({rotated.({1, 0, 0}), rotated.({0, 1, 0}), rotated.({0, 0, 1})})
+    }
+
+    at = fn _ -> {state, transform} end
+    nadir = PassGeometry.sampler(site, at, :nadir_fixed, :enu_fixed).(0)
+    assert_vector(elem(nadir.spacecraft_axes, 2), rotated.({-1, 0, 0}))
+    assert_vector(elem(nadir.spacecraft_axes, 1), rotated.({0, 0, -1}))
+
+    attitude = Quaternion.from_euler("XYZ", {15, 25, 35})
+    body = PassGeometry.sampler(site, at, fn _ -> attitude end, :enu_fixed).(0)
+
+    for {basis, i} <- Enum.with_index([{1, 0, 0}, {0, 1, 0}, {0, 0, 1}]) do
+      assert_vector(elem(body.spacecraft_axes, i), rotated.(Quaternion.rotate(attitude, basis)))
+    end
+
+    tracked = PassGeometry.sampler(site, at, :station_tracking, :enu_fixed).(0)
+    normal = rotated.({0, 0, 1})
+
+    projection =
+      Vector3.subtract(normal, Vector3.scale(tracked.los, Vector3.dot(normal, tracked.los)))
+
+    assert_vector(
+      elem(tracked.spacecraft_axes, 0),
+      Vector3.scale(projection, 1 / Vector3.norm(projection))
+    )
+
+    assert_vector(elem(tracked.spacecraft_axes, 2), tracked.los)
+  end
+
+  defp assert_vector(a, b), do: assert_in_delta(Vector3.norm(Vector3.subtract(a, b)), 0, 1.0e-12)
 end

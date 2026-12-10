@@ -1638,7 +1638,7 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
   defp validate_link_budget_binding(issues, path, %{"downlink_pass_capacity" => pass} = row) do
     try do
       contact = Map.put(row, "id", row["contact_id"])
-      Orbital.Link.PassCapacity.evidence_for_contact(contact)
+      Orbital.Link.PassCapacity.validate_binding!(contact, pass)
       validate_budget_completion(issues, path, row, pass)
     rescue
       e in ArgumentError ->

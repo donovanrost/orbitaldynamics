@@ -78,4 +78,38 @@ defmodule Orbital.Bench.PassCapacityTest do
                  &1["supported_volume_mb"] == mb)
            )
   end
+
+  test "spacecraft and ground mount quaternions match the antenna library" do
+    alias Orbital.Foundation.{Quaternion, Vector3}
+    alias Orbital.Link.Antenna.Mount
+    alias Orbital.Astro.EarthOrientation.Matrix
+    state = StateVector.new!({6878, 500, 400}, {0, 7, 0}, Epoch.new!(0, :tt), Frame.gcrf())
+    identity = %Prepared{matrix: {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}}
+    site = Topocentric.prepare({6378, 0, 0}, 0, 0)
+
+    mounts = %{
+      spacecraft: Quaternion.from_euler("XYZ", {20, 35, -70}),
+      ground: Quaternion.from_euler("YXZ", {15, 50, 30})
+    }
+
+    frame =
+      PassGeometry.sampler(
+        site,
+        fn _ -> {state, identity} end,
+        fn _ -> {1, 0, 0, 0} end,
+        :enu_fixed,
+        mounts
+      ).(0)
+
+    incoming = Vector3.scale(frame.los, -1)
+
+    for {axes, common, q, local} <- [
+          {frame.spacecraft_axes, frame.los, mounts.spacecraft, frame.los},
+          {frame.ground_axes, incoming, mounts.ground, Matrix.rotate(site.basis, incoming)}
+        ] do
+      actual = Mount.direction(axes, common)
+      expected = Mount.direction(Mount.prepare(q), local)
+      assert_in_delta Vector3.norm(Vector3.subtract(actual, expected)), 0, 1.0e-12
+    end
+  end
 end

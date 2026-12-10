@@ -224,15 +224,8 @@ defmodule Orbital.Link.DownlinkLinkBudget do
 
         case validate_artifact(evidence) do
           :ok ->
-            binding = normalize_contact_binding!(contact)
-
-            if evidence["contact_binding"] == binding do
-              validate_declared_contact_window!(contact, evidence["access_window"])
-              evidence
-            else
-              raise ArgumentError,
-                    "downlink_link_budget contact/window identity is stale or mismatched"
-            end
+            validate_binding!(contact, evidence)
+            evidence
 
           {:error, reason} ->
             raise ArgumentError, "invalid downlink_link_budget evidence: #{reason}"
@@ -244,6 +237,15 @@ defmodule Orbital.Link.DownlinkLinkBudget do
   end
 
   def evidence_for_contact(_contact), do: nil
+
+  @doc false
+  def validate_binding!(normalized_contact, evidence) do
+    unless evidence["contact_binding"] == normalize_contact_binding!(normalized_contact) do
+      raise ArgumentError, "downlink_link_budget contact/window identity is stale or mismatched"
+    end
+
+    validate_declared_contact_window!(normalized_contact, evidence["access_window"])
+  end
 
   @doc false
   def supported_volume_mb(contact) do

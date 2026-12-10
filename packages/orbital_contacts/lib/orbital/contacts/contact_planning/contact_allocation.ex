@@ -467,7 +467,13 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
       contacts
       |> Enum.map(&normalize_contact/1)
 
-    Enum.each(normalized_contacts, &ContactCapacity.evidence/1)
+    capacity_index =
+      for c <- normalized_contacts,
+          evidence = ContactCapacity.evidence(c),
+          into: %{},
+          do: {evidence["id"], evidence}
+
+    row_config = allocation_row_config(capacity_index)
 
     contact_inputs =
       normalized_contacts
@@ -527,20 +533,24 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
         approval_policy: approval_policy
       )
 
+    invalid_rows = invalid_contact_rows(invalid_contact_inputs, row_config)
+
     blocked_rows =
-      invalid_contact_rows(invalid_contact_inputs) ++
-        resource_blocked_rows(resource_filter_report) ++
-        blocked_rows(contact_filter_report) ++
-        station_blocked_rows(station_blocked_contacts) ++
-        status_blocked_rows(status_blocked_contacts) ++
-        duplicate_contact_rows(duplicate_contact_groups)
+      invalid_rows ++
+        resource_blocked_rows(resource_filter_report, row_config) ++
+        blocked_rows(contact_filter_report, row_config) ++
+        station_blocked_rows(station_blocked_contacts, row_config) ++
+        status_blocked_rows(status_blocked_contacts, row_config) ++
+        duplicate_contact_rows(duplicate_contact_groups, row_config)
 
     deferred_by_contact_id = ReturnedAllocation.deferred_by_contact_id(resolution_report)
     selected_by_contact_id = ReturnedAllocation.selected_by_contact_id(resolution_report)
 
     {allocation_rows, reduced_capacity_pack_groups} =
       contention_contacts
-      |> Enum.map(&allocation_row(&1, deferred_by_contact_id, selected_by_contact_id))
+      |> Enum.map(
+        &AllocationRow.build(&1, deferred_by_contact_id, selected_by_contact_id, row_config)
+      )
       |> Kernel.++(blocked_rows)
       |> Enum.sort_by(&ReturnedAllocation.allocation_sort_key/1)
       |> CapacityPacking.apply(default_capacity_requirement)
@@ -564,8 +574,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
         "calendar_entry_trust_boundary_status_counts" =>
           Map.get(station_calendar_report, "calendar_entry_trust_boundary_status_counts"),
         "invalid_contact_input_count" => length(invalid_contact_inputs),
-        "invalid_contact_input_ids" =>
-          Enum.map(invalid_contact_rows(invalid_contact_inputs), & &1["contact_id"]),
+        "invalid_contact_input_ids" => Enum.map(invalid_rows, & &1["contact_id"]),
         "duplicate_contact_id_count" => length(duplicate_contact_groups),
         "duplicate_contact_candidate_count" =>
           duplicate_contact_candidate_count(duplicate_contact_groups),
@@ -1087,12 +1096,12 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
     |> elem(0)
   end
 
-  defp blocked_rows(contact_filter_report) do
+  defp blocked_rows(contact_filter_report, config) do
     contact_filter_report
     |> Map.get("suppressed_candidates", [])
     |> Enum.map(fn candidate ->
       candidate
-      |> base_row()
+      |> AllocationRow.base(config)
       |> Map.put("allocation_status", "blocked")
       |> Map.put("allocation_reason", candidate["suppressed_reason"])
       |> Map.put("suppressed_reason", candidate["suppressed_reason"])
@@ -1102,14 +1111,14 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
     end)
   end
 
-  defp resource_blocked_rows(nil), do: []
+  defp resource_blocked_rows(nil, _config), do: []
 
-  defp resource_blocked_rows(%{} = resource_filter_report) do
+  defp resource_blocked_rows(%{} = resource_filter_report, config) do
     resource_filter_report
     |> Map.get("suppressed_candidates", [])
     |> Enum.map(fn candidate ->
       candidate
-      |> base_row()
+      |> AllocationRow.base(config)
       |> Map.merge(resource_suppression_context(candidate))
       |> Map.put("allocation_status", "blocked")
       |> Map.put("allocation_reason", candidate["suppressed_reason"])
@@ -1120,10 +1129,10 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
     end)
   end
 
-  defp station_blocked_rows(contacts) do
+  defp station_blocked_rows(contacts, config) do
     Enum.map(contacts, fn contact ->
       contact
-      |> base_row()
+      |> AllocationRow.base(config)
       |> Map.put("allocation_status", "blocked")
       |> Map.put("allocation_reason", station_allocation_blocked_reason(contact))
       |> Map.put("suppressed_reason", station_allocation_blocked_reason(contact))
@@ -1152,7 +1161,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
     |> Enum.sum()
   end
 
-  defp invalid_contact_rows(invalid_contact_inputs) do
+  defp invalid_contact_rows(invalid_contact_inputs, config) do
     Enum.map(invalid_contact_inputs, fn {contact, index} ->
       reason = invalid_contact_input_reason(contact)
       contact_id = contact_id_or_nil(contact) || invalid_contact_row_id(reason, index)
@@ -1187,12 +1196,17 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
         "review_status" => "operator_review_required",
         "source_contact_candidate" => contact
       }
-      |> Map.merge(downlink_completion_context(contact))
+      |> Map.merge(
+        ThroughputEvidence.downlink_completion_context(
+          contact,
+          ContactCapacity.volume_mb(AllocationRow.capacity_evidence(contact, config))
+        )
+      )
       |> Encoding.compact_map()
     end)
   end
 
-  defp duplicate_contact_rows(duplicate_contact_groups) do
+  defp duplicate_contact_rows(duplicate_contact_groups, config) do
     Enum.flat_map(duplicate_contact_groups, fn {duplicate_contact_id, grouped_contacts} ->
       duplicate_contact_candidate_ids = Enum.map(grouped_contacts, &contact_id/1)
       duplicate_contact_candidate_count = length(grouped_contacts)
@@ -1201,7 +1215,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
       |> Enum.with_index(1)
       |> Enum.map(fn {contact, duplicate_contact_index} ->
         contact
-        |> base_row()
+        |> AllocationRow.base(config)
         |> Map.merge(%{
           "id" =>
             "contact_allocation:duplicate_contact_id:#{duplicate_contact_id}:#{duplicate_contact_index}",
@@ -1221,12 +1235,12 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
     end)
   end
 
-  defp status_blocked_rows(contacts) do
+  defp status_blocked_rows(contacts, config) do
     Enum.map(contacts, fn contact ->
       reason = status_allocation_blocked_reason(contact)
 
       contact
-      |> base_row()
+      |> AllocationRow.base(config)
       |> Map.merge(%{
         "allocation_status" => "blocked",
         "allocation_reason" => reason,
@@ -1250,21 +1264,11 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
     end
   end
 
-  defp allocation_row(contact, deferred_by_contact_id, selected_by_contact_id) do
-    AllocationRow.build(
-      contact,
-      deferred_by_contact_id,
-      selected_by_contact_id,
-      allocation_row_config()
-    )
-  end
-
-  defp base_row(contact), do: AllocationRow.base(contact, allocation_row_config())
-
   defp resource_suppression_context(row), do: AllocationRow.resource_suppression_context(row)
 
-  defp allocation_row_config do
+  defp allocation_row_config(capacity_index) do
     %{
+      capacity_index: capacity_index,
       station_capacity_policy: station_capacity_policy(),
       provider_result_map_value_keys: ProviderResult.map_value_keys(),
       contact_directions: @contact_directions
@@ -1304,10 +1308,6 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation do
 
   defp actual_data_rate_throughput_derivation(contact) do
     ThroughputEvidence.actual_data_rate_derivation(contact)
-  end
-
-  defp downlink_completion_context(contact) do
-    ThroughputEvidence.downlink_completion_context(contact)
   end
 
   defp required_capacity_fraction_value(contact),

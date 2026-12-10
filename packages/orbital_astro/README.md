@@ -167,5 +167,12 @@ raises an error. Alternatively, supply a function returning an active
 body-to-inertial Hamilton quaternion at each time. Ground `:enu_fixed` uses
 east, north and up. Ground `:tracking` uses +Z toward the spacecraft and a
 horizontal +X along increasing azimuth, with station east at the zenith keyhole.
-Optional `:spacecraft` and `:ground` mount quaternions rotate antenna axes into
-their parent frames. Both default to identity.
+Optional `:spacecraft` and `:ground` mount quaternions map parent-frame coordinates
+into antenna coordinates, matching `Orbital.Link.Antenna.Mount.prepare/1`. Both default to identity.
+Near zenith the azimuth can change rapidly. For linear or elliptical feeds, choose
+a time step that resolves the roll swing.
+
+The supplied transform can dominate fleet planning cost. In the serial benchmark,
+exact Earth orientation took about 179 µs per epoch, versus about 3 µs for a
+polarized link with atmosphere. Reuse transforms across states at shared epochs
+or use the Earth orientation model’s interpolated CIP table with a verified error budget.

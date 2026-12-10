@@ -86,10 +86,30 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.AllocationRow do
     end
   end
 
+  def capacity_evidence(contact, config) do
+    case contact["downlink_pass_capacity"] || contact["downlink_link_budget"] do
+      nil ->
+        nil
+
+      attached ->
+        evidence = Map.fetch!(config.capacity_index, attached["id"])
+
+        case evidence["schema_contract"] do
+          "downlink_pass_capacity.v1" ->
+            Orbital.Link.PassCapacity.validate_binding!(contact, evidence)
+
+          "downlink_link_budget.v1" ->
+            Orbital.Link.DownlinkLinkBudget.validate_binding!(contact, evidence)
+        end
+
+        evidence
+    end
+  end
+
   def base(contact, config) do
     id = ContactIdentity.contact_id(contact)
     station_capacity_policy = Map.fetch!(config, :station_capacity_policy)
-    evidence = ContactCapacity.evidence(contact)
+    evidence = capacity_evidence(contact, config)
     pass = if evidence && evidence["schema_contract"] == "downlink_pass_capacity.v1", do: evidence
     downlink_link_budget = if pass == nil, do: evidence
 

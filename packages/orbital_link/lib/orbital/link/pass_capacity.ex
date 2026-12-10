@@ -8,6 +8,8 @@ defmodule Orbital.Link.PassCapacity do
   alias Orbital.Link.{DownlinkLinkBudget, Transmission}
   alias Orbital.Link.PassCapacity.{Radio, Solver}
 
+  @binding_fields ~w(id contact_id spacecraft_id ground_station_id direction mode starts_at_s ends_at_s source_window source_window_id source_window_revision)
+  @binding_keys @binding_fields ++ Enum.map(@binding_fields, &String.to_atom/1)
   @model "fixed_clock_max_supported_bits"
   @contract "downlink_pass_capacity.v1"
   @assumptions [
@@ -66,7 +68,7 @@ defmodule Orbital.Link.PassCapacity do
   end
 
   defp binding!(contact) do
-    c = Encoding.stringify_keys(contact)
+    c = contact |> Map.take(@binding_keys) |> Encoding.stringify_keys()
     b = DownlinkLinkBudget.normalize_contact_binding!(c)
 
     ensure!(
@@ -243,11 +245,7 @@ defmodule Orbital.Link.PassCapacity do
 
     case validate_artifact(a) do
       :ok ->
-        ensure!(
-          binding!(Map.drop(c, ["downlink_pass_capacity", :downlink_pass_capacity])) ==
-            a["contact_binding"],
-          "stale pass capacity binding"
-        )
+        validate_binding!(c, a)
 
       {:error, reason} ->
         raise ArgumentError, "invalid pass capacity: #{reason}"
@@ -257,6 +255,11 @@ defmodule Orbital.Link.PassCapacity do
   end
 
   def evidence_for_contact(_), do: nil
+
+  @doc false
+  def validate_binding!(contact, validated_pass) do
+    ensure!(binding!(contact) == validated_pass["contact_binding"], "stale pass capacity binding")
+  end
 
   @doc "Convert allocated contacts to recorder intervals in the same seconds origin."
   def recorder_rows(allocated_contacts) do
@@ -273,7 +276,7 @@ defmodule Orbital.Link.PassCapacity do
         )
 
         c =
-          if c["id"] == "contact_allocation:#{c["contact_id"]}" and is_binary(c["contact_id"]),
+          if Map.has_key?(c, "contact_id"),
             do: Map.put(c, "id", c["contact_id"]),
             else: c
 

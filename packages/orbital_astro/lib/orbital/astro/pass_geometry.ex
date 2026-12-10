@@ -5,7 +5,7 @@ defmodule Orbital.Astro.PassGeometry do
   Spacecraft tracking points body +Z at the station and +X toward the projected
   orbital normal. Ground tracking points +Z at the spacecraft and aligns +X
   horizontally with increasing azimuth (east at north). At the zenith keyhole
-  +X is station east. Mounts rotate antenna axes into their parent frame.
+  +X is station east. Mount quaternions map parent coordinates into antenna coordinates.
   """
   alias Orbital.Astro.{LocalOrbitalFrame, Topocentric}
   alias Orbital.Astro.EarthOrientation.Matrix
@@ -14,8 +14,8 @@ defmodule Orbital.Astro.PassGeometry do
   @axes {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
 
   def sampler(%Topocentric{} = site, state_at, attitude, ground, mounts \\ %{}) do
-    tx_mount = axes(Map.get(mounts, :spacecraft, {1, 0, 0, 0}))
-    rx_mount = axes(Map.get(mounts, :ground, {1, 0, 0, 0}))
+    tx_mount = mount_axes(Map.get(mounts, :spacecraft, {1, 0, 0, 0}))
+    rx_mount = mount_axes(Map.get(mounts, :ground, {1, 0, 0, 0}))
 
     fn t ->
       {state, transform} = state_at.(t)
@@ -71,6 +71,8 @@ defmodule Orbital.Astro.PassGeometry do
 
   defp body_axes(fun, _state, transform, _los, t) when is_function(fun, 1),
     do: Matrix.multiply(axes(fun.(t)), Matrix.transpose(transform.matrix))
+
+  defp mount_axes(q), do: q |> Quaternion.new!() |> Quaternion.inverse() |> axes()
 
   defp axes(q) do
     {x, y, z} = @axes

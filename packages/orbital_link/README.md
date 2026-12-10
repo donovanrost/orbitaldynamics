@@ -176,7 +176,8 @@ candidate = Map.put(contact, "downlink_pass_capacity", pass)
 The geometry function accepts seconds on the contact time scale. Its result contains
 `range_km`, `elevation_deg`, unit `los` from spacecraft to station, and
 `spacecraft_axes` and `ground_axes`. Both triads are antenna axes expressed in the
-same right-handed frame. +Z is boresight and +X is the polarization reference.
+same right-handed frame. PassGeometry mount quaternions follow `Antenna.Mount.prepare/1`
+and map parent-frame coordinates into antenna coordinates. +Z is boresight and +X is the polarization reference.
 The geometry source identifies the state, station, attitude, mounts and feed-roll
 conventions needed to reproduce those axes. A sample may specify `relative_tilt_deg`
 and `tilt_source` to supply a measured tilt. `sample/2` returns C/N0 in dB-Hz,

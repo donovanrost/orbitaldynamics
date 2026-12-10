@@ -295,7 +295,7 @@ defmodule Orbital.Link.DownlinkLinkBudgetTest do
     end
   end
 
-  test "fractional GHz carrier binds to an exact Hz carrier through the public workflow" do
+  defp atmospheric_profile do
     alias Orbital.Link.Atmosphere
     alias Atmosphere.{Site, Coefficients}
     grid = Enum.map(2..700, &(&1 / 2))
@@ -315,6 +315,12 @@ defmodule Orbital.Link.DownlinkLinkBudgetTest do
     }
 
     {:ok, profile} = Atmosphere.prepare(site, link, 1, tables)
+    profile
+  end
+
+  test "fractional GHz carrier binds to an exact Hz carrier through the public workflow" do
+    alias Orbital.Link.Atmosphere
+    profile = atmospheric_profile()
     {:ok, result} = Atmosphere.evaluate(profile, 30)
 
     input =
@@ -347,6 +353,79 @@ defmodule Orbital.Link.DownlinkLinkBudgetTest do
 
       assert message =~ "dataset reference"
     end
+  end
+
+  test "sky-coupled pass reproduces the atmospheric point budget and loses low-elevation playback" do
+    alias Orbital.Link.{Antenna, Atmosphere, PassCapacity, PassExample}
+    profile = atmospheric_profile()
+    {:ok, sky} = Atmosphere.evaluate(profile, 30)
+
+    point =
+      Enum.reduce([:ground_terminal, :spacecraft_terminal, :rf_link], params(), fn k, acc ->
+        put_in(acc, [k, :carrier_frequency, :value], 8.2e9)
+      end)
+
+    point = update_in(point.ground_terminal, &Map.delete(&1, :system_noise_temperature))
+
+    point =
+      update_in(point.rf_link, fn rf ->
+        rf
+        |> Map.delete(:explicit_losses)
+        |> Map.put(
+          :atmosphere,
+          Map.merge(sky, %{
+            "other_losses_db" => 3,
+            "noise_excluding_sky_k" => 140,
+            "sky_coupling" => 0.75
+          })
+        )
+      end)
+
+    budget = DownlinkLinkBudget.build(contact(), point)
+
+    d =
+      %{
+        PassExample.declaration()
+        | transmit_power_w: 20,
+          frequency_hz: 8.2e9,
+          line_loss_db: 3,
+          noise: {:sky, 140, 0.75}
+      }
+      |> Map.put(:atmosphere, profile)
+      |> put_in([:spacecraft, :pattern], Antenna.isotropic(5))
+      |> put_in([:ground, :pattern], Antenna.isotropic(35))
+
+    policy = PassExample.policy()
+    p = PassCapacity.prepare(d, policy)
+    assert {:ok, cn0} = PassCapacity.sample(p, PassExample.geometry(1000, 30))
+    assert_in_delta cn0, budget["derived"]["c_n0_db_hz"], 1.0e-12
+
+    # Set a single 1 Msps clock to close at precisely 30 degrees.
+    d =
+      d
+      |> put_in([:mode, "symbol_rates_sps"], [1.0e6])
+      |> put_in([:mode, "threshold", "value_db"], cn0 - 60.0 - policy["required_margin_db"])
+
+    geometry = fn t -> PassExample.geometry(1000, 5 + 50 * (t - 100) / 120) end
+
+    build = fn declaration ->
+      PassCapacity.build(
+        contact(),
+        PassCapacity.prepare(declaration, policy),
+        geometry,
+        PassExample.source(),
+        PassExample.controls()
+      )
+    end
+
+    atmospheric = build.(d)
+    clear = build.(Map.delete(%{d | noise: {:fixed, 140}}, :atmosphere))
+    assert [wet_segment] = atmospheric["segments"]
+    assert [clear_segment] = clear["segments"]
+    assert clear_segment["starts_at_s"] == 102
+    assert_in_delta wet_segment["starts_at_s"], 162, 0.0011
+    assert_in_delta clear["supported_bits"] - atmospheric["supported_bits"], 60.0e6, 1100
+    assert :ok == PassCapacity.validate_artifact(atmospheric)
   end
 
   test "builds a passing, self-validating budget with a derived data volume" do

@@ -151,6 +151,8 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.ContactValidation d
         Map.get(contact, "source_window"),
         get_in(contact, ["metadata", "source_window"]),
         get_in(contact, ["activity_context", "source_window"]),
+        Map.get(contact, "downlink_pass_capacity"),
+        Map.get(contact, "downlink_link_budget"),
         ThroughputEvidence.estimated_throughput(contact),
         ThroughputEvidence.actual_throughput(contact),
         completed_fraction_value(contact)
