@@ -90,6 +90,27 @@ defmodule RefinedDiscoveryProfile do
   defp cost({m, _, _, _}) when m in [JsonSafety, MissionAnalysis.Evaluation],
     do: "evidence_validation"
 
+  defp cost({m, _, _, _}) when m in [Illumination.Native.KernelV3, Illumination.Native.KernelV4],
+    do: "native_dispatch"
+
+  defp cost({SphericalScene, fun, _, _})
+       when fun in [:environment_at, :fixed, :inertial, :orientation],
+       do: "environment_and_rotation"
+
+  defp cost({Illumination.Indexed, fun, _, _}) when fun in [:pack_state, :pack_site, :floats],
+    do: "packing"
+
+  defp cost({Illumination, :native_row, _, _}), do: "evidence_assembly"
+
+  defp cost({Illumination.Native, _, _, _}), do: "native_wrapper_unattributed"
+  defp cost({Illumination.Indexed, :dispatch, _, _}), do: "native_dispatch"
+  defp cost({Illumination.Indexed, :decode, _, _}), do: "native_decode"
+
+  defp cost({Illumination.Batch, _, _, _}), do: "batch_dispatch"
+
+  defp cost({Illumination, fun, _, _}) when fun in [:finish_row, :full_row, :decode, :check],
+    do: "evidence_assembly"
+
   defp cost({m, _, _, _}) when m in [SphericalScene, Illumination],
     do: "illumination_geometry_and_model"
 
@@ -100,6 +121,7 @@ defmodule RefinedDiscoveryProfile do
        else: "opportunity_adapter"
   end
 
+  defp cost({EventSearch.Function, _, _, _}), do: "event_function"
   defp cost({EventSearch.Context, _, _, _}), do: "event_cache_and_accounting"
   defp cost({EventSearch, _, _, _}), do: "event_search"
   defp cost(_), do: nil

@@ -23,6 +23,7 @@ size = String.to_integer(size_arg)
       coarse_scan_s: :integer,
       time_blocks: :boolean,
       combine_workers: :boolean,
+      elixir_points: :boolean,
       sparse_grid_budget: :integer,
       spacecraft_grid_budget: :integer,
       path_budget: :integer,
@@ -54,17 +55,26 @@ for remote <- Enum.uniq(nodes), remote != node() do
     do: raise(ArgumentError, "load the illumination NIF on #{remote} before starting the benchmark")
 end
 
-native_mfa = {Orbital.Reflector.Models.Illumination.Native, :evaluate, 2}
 fused_mfa = {Orbital.Reflector.Models.Illumination.Batch, :fused, 1}
 
-if path = opts[:illumination_nif] do
+native_mfas = if path = opts[:illumination_nif] do
   Orbital.Reflector.Models.Illumination.Native.load!(path,
+    point_backend: if(opts[:elixir_points], do: :elixir, else: :native),
     combine_workers: opts[:combine_workers]
   )
 
   Code.ensure_loaded!(Orbital.Reflector.Models.Illumination.Batch)
   1 = :erlang.trace_pattern(fused_mfa, true, [:call_count])
-  1 = :erlang.trace_pattern(native_mfa, true, [:call_count])
+  alias Orbital.Reflector.Models.Illumination.Native
+  calls = if Native.abi_version() == 4 do
+    [{Native.KernelV4,:evaluate,2},{Native.KernelV4,:evaluate_one,3},{Native.KernelV4,:evaluate_indexed,3}]
+  else
+    [{Native.KernelV3,:evaluate,2}]
+  end
+  for mfa <- calls, do: 1 = :erlang.trace_pattern(mfa, true, [:call_count])
+  calls
+else
+  []
 end
 
 Code.require_file("refined_fleet_memory.exs", __DIR__)
@@ -532,7 +542,7 @@ IO.puts(
         ),
       "native_batches" =>
         if(opts[:illumination_nif],
-          do: elem(:erlang.trace_info(native_mfa, :call_count), 1),
+          do: Enum.sum(for mfa <- native_mfas, do: elem(:erlang.trace_info(mfa, :call_count), 1)),
           else: 0
         ),
       "spacecraft_grid_budget" => opts[:spacecraft_grid_budget] || :null,

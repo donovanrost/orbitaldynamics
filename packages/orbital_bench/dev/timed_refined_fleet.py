@@ -1,8 +1,11 @@
 """Run the production reference planner on one fleet with a ten-minute deadline."""
 
 import argparse
+import hashlib
 import json
 import os
+import platform
+import re
 from pathlib import Path
 import resource
 import signal
@@ -10,6 +13,34 @@ import sys
 import subprocess
 import tempfile
 import time
+
+
+def revisions(root):
+    def output(*args):
+        try:
+            return subprocess.check_output(args, cwd=root, text=True,
+                                           stderr=subprocess.DEVNULL).strip()
+        except (OSError, subprocess.CalledProcessError):
+            return None
+
+    cpu = platform.processor()
+    if sys.platform == "darwin":
+        cpu = output("sysctl", "-n", "machdep.cpu.brand_string") or cpu
+    elif Path("/proc/cpuinfo").is_file():
+        model = re.search(r"^model name\s*:\s*(.+)$", Path("/proc/cpuinfo").read_text(), re.M)
+        if model:
+            cpu = model[1]
+    lock = (root / "packages/orbital_propagators_nx/mix.lock").read_text()
+    exla = re.search(r'"exla": \{:hex, :exla, "([^"]+)"', lock)
+    return {
+        "git_revision": output("git", "rev-parse", "HEAD"),
+        "tracked_changes": bool(output("git", "status", "--porcelain", "--untracked-files=no")),
+        "os": platform.platform(), "cpu_model": cpu,
+        "logical_cpus": os.cpu_count(),
+        "physical_cpus": output("sysctl", "-n", "hw.physicalcpu") if sys.platform == "darwin" else None,
+        "elixir_otp": output("elixir", "--version"), "rustc_on_path": output("rustc", "--version"),
+        "exla_locked": exla[1] if exla else None,
+    }
 
 
 def main():
@@ -27,11 +58,14 @@ def main():
     parser.add_argument("--anchor-step-s", type=int)
     parser.add_argument("--coarse-scan-s", type=int, choices=range(15, 31))
     parser.add_argument("--time-blocks", action="store_true")
+    parser.add_argument("--elixir-points", action="store_true", help="use reference point geometry with the native interval classifier")
     parser.add_argument("--combine-workers", action="store_true")
     parser.add_argument("--profile-discovery", action="store_true")
     parser.add_argument("--interval-shadow", action="store_true")
     parser.add_argument("--certified-interiors", action="store_true")
     options = parser.parse_args()
+    if options.elixir_points and not options.illumination_nif:
+        parser.error("--elixir-points requires --illumination-nif")
     if options.interval_shadow and not options.illumination_nif:
         parser.error("--interval-shadow requires --illumination-nif")
     if options.discovery_node and not options.coordinator_name:
@@ -73,6 +107,8 @@ def main():
         command.append("--profile-discovery")
     if options.combine_workers:
         command.append("--combine-workers")
+    if options.elixir_points:
+        command.append("--elixir-points")
     if options.time_blocks:
         command.append("--time-blocks")
     started = time.monotonic()
@@ -120,6 +156,12 @@ def main():
                                      (1048576 if sys.platform == "darwin" else 1024), 1),
             wall_s=round(time.monotonic() - started, 3), deadline_s=options.timeout_s,
         )
+    result["point_backend"] = "native" if options.illumination_nif and not options.elixir_points else "elixir"
+    result["host"] = revisions(directory.parents[1])
+    if options.illumination_nif:
+        library = Path(str(options.illumination_nif) + ".so")
+        if library.is_file():
+            result["illumination_nif_sha256"] = hashlib.sha256(library.read_bytes()).hexdigest()
     print(json.dumps(result))
     return 0 if result["status"] == "completed" else 124 if result["status"] == "timed_out" else 1
 
