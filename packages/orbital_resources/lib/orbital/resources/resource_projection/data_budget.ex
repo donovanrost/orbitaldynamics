@@ -133,6 +133,9 @@ defmodule Orbital.Resources.ResourceProjection.DataBudget do
           usable = Enum.sum(for s <- capacity["segments"], do: s["ends_at_s"] - s["starts_at_s"])
 
           for s <- capacity["segments"] do
+            unless a <= s["starts_at_s"] and s["ends_at_s"] <= b,
+              do: raise(ArgumentError, "pass segment outside projected activity")
+
             Map.merge(common, %{
               "kind" => "offer",
               "contact_id" => id,

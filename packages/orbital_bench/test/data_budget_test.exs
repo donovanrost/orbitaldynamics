@@ -19,6 +19,7 @@ defmodule Orbital.Bench.DataBudgetTest do
     b = DataBudget.build(study, report)
     assert b == :json.decode(File.read!("study_results/illumination_data_budget_v1.json"))
     assert {:ok, _} = Orbital.Artifact.Catalog.validate(b)
+    assert DataStorage.markdown(b) == File.read!("test/fixtures/illumination_data_budget.md")
     src = %{"study" => study, "mission" => mission}
     assert :ok = Budget.verify(src, report, b)
 
@@ -50,6 +51,31 @@ defmodule Orbital.Bench.DataBudgetTest do
       compact = update_in(report, path, change)
       assert DataBudget.build(study, compact)["fleet"]["coverage"] == "indeterminate"
     end
+  end
+
+  test "transition housekeeping is continuous and a draining recorder retains its initial peak" do
+    {study, mission} = inputs()
+    modes = ["path_constraints", "assets", "demo-1", "modes"]
+    study = put_in(study, modes ++ ["maneuver", "data_rate_bit_s"], 100)
+    r = Reference.run!(mission, study)
+    b = DataBudget.build(study, r)
+    housekeeping = b["spacecraft"]["demo-1"]["sources"]["transition"]
+    assert housekeeping["source_kind"] == "continuous" and housekeeping["generated_bit"] > 0
+    assert housekeeping["completion_s"] == :null and housekeeping["product_latency_s"] == :null
+    assert :ok = Budget.verify(%{"mission" => mission, "study" => study}, r, b)
+
+    study =
+      update_in(
+        study,
+        modes,
+        &Map.new(&1, fn {k, m} -> {k, Map.put(m, "data_rate_bit_s", 0)} end)
+      )
+
+    r = Reference.run!(mission, study)
+    b = DataBudget.build(study, r)
+    assert b["spacecraft"]["demo-1"]["peak_bit"] == 1_000_000
+    assert b["spacecraft"]["demo-1"]["peak_at_s"] == study["horizon"]["starts_at_s"]
+    assert :ok = Budget.verify(%{"study" => study, "mission" => mission}, r, b)
   end
 
   test "zero-yield pass remains identifiable and incompatible time declarations fail" do
@@ -174,6 +200,32 @@ defmodule Orbital.Bench.DataBudgetTest do
       "resource_projection_report" => projection,
       "planning_horizon" => %{"duration_s" => 600}
     }
+
+    shifted =
+      update_in(
+        plan,
+        [
+          "resource_projection_report",
+          "projected_resources",
+          Access.at(0),
+          "activity_resource_flow"
+        ],
+        fn rows ->
+          Enum.map(rows, fn r ->
+            if r["activity_id"] == c["id"], do: Map.put(r, "starts_at_s", 100), else: r
+          end)
+        end
+      )
+
+    assert_raise ArgumentError, ~r/outside projected activity/, fn ->
+      Orbital.Campaign.Planner.data_budget(shifted)
+    end
+
+    unbounded = ResourceProjection.report([obs, c], [Map.delete(summary, "storage_capacity_mb")])
+    assert hd(unbounded["projected_resources"])["storage_limited_downlinked_mb"] == 10
+
+    assert unbounded["assumptions"]["storage_model"] ==
+             "starting_storage_used_mb + estimated_storage_produced_mb - storage_limited_downlinked_mb"
 
     b = Orbital.Campaign.Planner.data_budget(plan)
     contact = b["spacecraft"]["sc_1"]["contacts"]["dl_1"]

@@ -53,7 +53,7 @@ defmodule Orbital.DataStorage do
       "spacecraft" => Map.new(results),
       "fleet" => fleet,
       "policy" => policy,
-      "closure" => closure(policy, fleet, results)
+      "closure" => closure(policy, fleet, results, assets)
     }
 
     Map.put(core, "id", "data_budget:" <> Encoding.content_digest(core))
@@ -64,37 +64,16 @@ defmodule Orbital.DataStorage do
       do: :ok,
       else: {:error, "budget differs from ledger replay"}
   rescue
-    _ -> {:error, "invalid data budget ledger"}
+    e -> {:error, "invalid data budget ledger: #{Exception.message(e)}"}
   end
 
   def replay(_), do: {:error, "invalid data budget"}
 
-  def markdown(budget) do
-    rows =
-      for {id, r} <- Enum.sort(budget["spacecraft"]) do
-        case r do
-          %{"totals" => t} ->
-            "| #{id} | #{t["generated_bit"]} | #{t["delivered_bit"]} | #{t["overflow_bit"] + t["write_rejected_bit"]} | #{t["backlog_bit"]} |"
+  defdelegate markdown(budget), to: Orbital.DataStorage.Markdown, as: :render
 
-          _ ->
-            "| #{id} | indeterminate | — | — | — |"
-        end
-      end
+  defp closure(policy, _, _, _) when map_size(policy) == 0, do: %{}
 
-    Enum.join(
-      [
-        "# Data budget",
-        "",
-        "| Spacecraft | Generated (bit) | Delivered (bit) | Lost (bit) | Backlog (bit) |",
-        "|---|---:|---:|---:|---:|" | rows
-      ],
-      "\n"
-    ) <> "\n"
-  end
-
-  defp closure(policy, _, _) when map_size(policy) == 0, do: %{}
-
-  defp closure(policy, fleet, results) do
+  defp closure(policy, fleet, results, assets) do
     totals = fleet["covered_totals"]
 
     values =
@@ -121,32 +100,53 @@ defmodule Orbital.DataStorage do
               if value, do: -length(missing), else: 0
 
             "max_product_latency_s" ->
-              products =
-                for {_, r} <- results,
-                    {_, s} <- Map.get(r, "sources", %{}),
-                    s["generated_bit"] > 0,
-                    do: s
+              margins =
+                for {id, r} <- results,
+                    {_, source} <- Map.get(r, "sources", %{}),
+                    source["source_kind"] == "product" and source["generated_bit"] > 0 do
+                  case source["incomplete_reason"] do
+                    "lost" ->
+                      "never_delivered"
 
-              if fleet["censored_delivered_bit"] > 0 or
-                   Enum.any?(products, &(&1["product_latency_s"] == :null)),
-                 do: :null,
-                 else:
-                   value - Enum.max(Enum.map(products, & &1["product_latency_s"]), fn -> 0 end)
+                    "backlog_at_horizon" ->
+                      remaining = value - (assets[id]["ends_at_s"] - source["end_s"])
+                      if remaining < 0, do: remaining, else: :null
+
+                    :null ->
+                      value - source["product_latency_s"]
+                  end
+                end
+
+              cond do
+                "never_delivered" in margins ->
+                  "negative_infinity"
+
+                Enum.any?(margins, &(is_number(&1) and &1 < 0)) ->
+                  Enum.min(Enum.filter(margins, &is_number/1))
+
+                :null in margins ->
+                  :null
+
+                true ->
+                  Enum.min(margins, fn -> value end)
+              end
 
             _ ->
               raise ArgumentError, "invalid closure criterion"
           end
 
-        {k, if(fleet["coverage"] == "supported", do: margin, else: :null)}
+        {k, if(fleet["coverage"] == "supported" or failed?(margin), do: margin, else: :null)}
       end
 
     verdict =
       cond do
-        Enum.any?(values, fn {_, v} -> is_number(v) and v < 0 end) -> "does_not_close"
+        Enum.any?(values, fn {_, v} -> failed?(v) end) -> "does_not_close"
         Enum.any?(values, fn {_, v} -> v == :null end) -> "indeterminate"
         true -> "closes"
       end
 
     %{"verdict" => verdict, "margins" => values}
   end
+
+  defp failed?(margin), do: margin == "negative_infinity" or (is_number(margin) and margin < 0)
 end

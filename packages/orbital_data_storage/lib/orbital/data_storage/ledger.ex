@@ -31,8 +31,10 @@ defmodule Orbital.DataStorage.Ledger do
 
     q =
       for l <- lots,
-          l["volume_bit"] > 0,
-          do: {l["volume_bit"], l["generated_at_s"], l["generated_at_s"], [{"initial", 1.0}]}
+          l["volume_bit"] > 0 do
+        epoch = if is_number(l["generated_at_s"]), do: l["generated_at_s"] - start, else: :null
+        {l["volume_bit"], epoch, epoch, [{"initial", 1.0}]}
+      end
 
     contacts =
       Map.new(asset["contacts"], fn c ->
@@ -62,6 +64,7 @@ defmodule Orbital.DataStorage.Ledger do
 
     state = %{
       q: :queue.from_list(q),
+      queued: initial,
       stored: initial,
       peak: initial,
       peak_at: start,
@@ -178,10 +181,13 @@ defmodule Orbital.DataStorage.Ledger do
     sources =
       Enum.reduce(gens, state.sources, fn row, sources ->
         id = row["source_id"]
+        kind = Map.get(row, "source_kind", "product")
+        ensure!(kind in ~w(product continuous), "invalid source kind")
         share = if generation > 0, do: row["amount"] / generation, else: 0
 
         src =
           Map.get(sources, id, %{
+            "source_kind" => kind,
             "generated_bit" => 0,
             "write_rejected_bit" => 0,
             "overflow_bit" => 0,
@@ -189,6 +195,8 @@ defmodule Orbital.DataStorage.Ledger do
             "delivered_bit" => 0,
             "by_contact_bit" => %{}
           })
+
+        ensure!(src["source_kind"] == kind, "conflicting source classifications")
 
         src = %{
           src
@@ -222,20 +230,50 @@ defmodule Orbital.DataStorage.Ledger do
     pieces = Recorder.pieces(state.stored, cap, write, drain, dt)
 
     {state, _} =
-      Enum.reduce(pieces, {state, a}, fn {duration, w, d}, {state, t} ->
-        end_s = if instant, do: t, else: min(b, t + duration)
+      Enum.reduce(pieces, {state, a - state.start}, fn {duration, w, d}, {state, t} ->
+        end_s = if instant, do: t, else: min(b - state.start, t + duration)
         q = if w > 0, do: :queue.in({w * duration, t, end_s, weights}, state.q), else: state.q
-        state = %{state | q: q}
+        state = %{state | q: q, queued: state.queued + w * duration}
 
         state =
           if d > 0, do: consume(state, d * duration, t, end_s, contact["contact_id"]), else: state
 
         fill = min(cap, max(0, state.stored + (w - d) * duration))
-        state = if fill > state.peak, do: %{state | peak: fill, peak_at: end_s}, else: state
-        {record_fill(%{state | stored: fill}, end_s, fill), end_s}
+
+        state =
+          if fill > state.peak,
+            do: %{state | peak: fill, peak_at: state.start + end_s},
+            else: state
+
+        {record_fill(%{state | stored: fill}, state.start + end_s, fill), end_s}
       end)
 
+    state = if next == 0 or next == cap, do: reconcile(state, next, cap), else: state
     %{state | stored: next}
+  end
+
+  defp reconcile(state, fill, capacity) when fill == 0, do: reconcile_empty(state, capacity)
+
+  defp reconcile(state, _, capacity) do
+    delta = capacity - state.queued
+    ensure!(abs(delta) <= 1.0e-9 * max(1, capacity), "FIFO capacity differs from recorder")
+    %{state | q: adjust_tail(state.q, delta), queued: capacity}
+  end
+
+  defp reconcile_empty(state, capacity) do
+    residual = Enum.sum(for {v, _, _, _} <- :queue.to_list(state.q), do: v)
+    ensure!(residual <= 1.0e-9 * max(1, capacity), "FIFO inventory remains in empty recorder")
+    %{state | q: :queue.new(), queued: 0.0}
+  end
+
+  defp adjust_tail(q, delta) when delta == 0, do: q
+
+  defp adjust_tail(q, delta) do
+    {{:value, {v, a, b, weights}}, rest} = :queue.out_r(q)
+
+    if v + delta > 0,
+      do: :queue.in({v + delta, a, b, weights}, rest),
+      else: adjust_tail(rest, v + delta)
   end
 
   defp consume(state, demand, a, b, contact) do
@@ -260,7 +298,7 @@ defmodule Orbital.DataStorage.Ledger do
             do: q,
             else: :queue.in_r({volume - taken, generated_at, last, weights}, q)
 
-        state = %{state | q: q}
+        state = %{state | q: q, queued: state.queued - taken}
 
         state =
           if first == :null do
@@ -269,7 +307,7 @@ defmodule Orbital.DataStorage.Ledger do
               | censored: state.censored + taken,
                 censored_age_lower_bound_bit_s:
                   state.censored_age_lower_bound_bit_s +
-                    taken * (a - state.start + (delivered_at - a) / 2)
+                    taken * (a + (delivered_at - a) / 2)
             }
           else
             %{
@@ -298,7 +336,7 @@ defmodule Orbital.DataStorage.Ledger do
             else
               update_in(state.sources[id], fn src ->
                 src
-                |> Map.put("last_delivery_s", delivered_at)
+                |> Map.put("last_delivery_s", state.start + delivered_at)
                 |> Map.update!("delivered_bit", &(&1 + mass))
                 |> Map.update!(
                   "by_contact_bit",
@@ -328,12 +366,17 @@ defmodule Orbital.DataStorage.Ledger do
 
         reason =
           cond do
+            src["source_kind"] == "continuous" -> :null
             src["write_rejected_bit"] + src["overflow_bit"] > 0 -> "lost"
             left > 0 -> "backlog_at_horizon"
             true -> :null
           end
 
-        completion = if reason == :null, do: Map.get(src, "last_delivery_s", :null), else: :null
+        completion =
+          if reason == :null and src["source_kind"] == "product",
+            do: Map.get(src, "last_delivery_s", :null),
+            else: :null
+
         latency = if is_number(completion), do: max(0, completion - src["end_s"]), else: :null
 
         {id,
@@ -355,7 +398,7 @@ defmodule Orbital.DataStorage.Ledger do
         "delivered_bit" => Enum.sum(for {_, c} <- state.contacts, do: c["delivered_bit"])
       })
 
-    ages = for {_, first, _, _} <- remaining, is_number(first), do: stop - first
+    ages = for {_, first, _, _} <- remaining, is_number(first), do: stop - state.start - first
 
     {%{
        "totals" => totals,

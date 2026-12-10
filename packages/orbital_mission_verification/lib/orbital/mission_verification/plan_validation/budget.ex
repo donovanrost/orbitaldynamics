@@ -94,7 +94,32 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
           "contact capacity provenance mismatch"
         )
 
-        samples = Enum.with_index(level["samples"])
+        activities =
+          Enum.filter(report["activities"], &(&1["asset_id"] == asset))
+          |> Enum.group_by(& &1["request_id"])
+
+        samples =
+          level["samples"]
+          |> Enum.map(fn sample ->
+            {kind, id} =
+              case sample["scope"] do
+                "activity:" <> request ->
+                  [a] =
+                    Enum.filter(
+                      Map.fetch!(activities, request),
+                      &(&1["starts_at_s"] <= sample["starts_at_s"] and
+                          sample["ends_at_s"] <= &1["ends_at_s"])
+                    )
+
+                  {"product", a["id"]}
+
+                scope ->
+                  {"continuous", scope}
+              end
+
+            Map.merge(sample, %{"scope" => id, "source_kind" => kind})
+          end)
+          |> Enum.with_index()
 
         require!(
           ledger["starts_at_s"] == hd(level["samples"])["starts_at_s"] and
@@ -123,6 +148,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
                   Map.merge(common, %{
                     "kind" => kind,
                     "amount" => m["generated_bit"] / dt,
+                    "source_kind" => s["source_kind"],
                     "source_id" => s["scope"]
                   }),
                 else:
@@ -181,7 +207,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
           "contact coverage mismatch"
         )
 
-        peak = Enum.max(for {s, _} <- samples, do: s["state"]["stored_bit"])
+        peak =
+          Enum.reduce(samples, initial, fn {s, _}, acc -> max(acc, s["state"]["stored_bit"]) end)
+
         close!(result["peak_bit"], peak)
         close!(result["min_margin_bit"], cfg["capacity_bit"] - peak)
         known = for {a, b, w, _, _, _} <- pieces, is_number(a), do: {a, b, w}
@@ -211,6 +239,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
   end
 
   defp curves(samples, cfg, initial) do
+    origin = elem(hd(samples), 0)["starts_at_s"]
     writes = if initial > 0, do: [{0, initial, :null, :null, "initial"}], else: []
 
     {_, _, _, writes, reads} =
@@ -238,7 +267,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
           {w, d, ws, ds, _} =
             Enum.reduce(
               [{t1, input, output}, {dt - t1, min(input, output), min(input, output)}],
-              {w, d, ws, ds, s["starts_at_s"]},
+              {w, d, ws, ds, s["starts_at_s"] - origin},
               fn {duration, g, r}, {w, d, ws, ds, a} ->
                 b = a + duration
 
@@ -261,6 +290,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
       end)
 
     intersections(Enum.reverse(writes), Enum.reverse(reads), [])
+    |> Enum.map(fn {a, b, m, s, c, t} -> {a, b, m, s, c, origin + t} end)
   end
 
   defp intersections([], _, acc), do: acc
@@ -355,24 +385,35 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
       last = Enum.max(for r <- rows, do: r["ends_at_s"])
       close!(src["end_s"], last)
 
-      if is_number(src["completion_s"]) do
-        close!(src["backlog_bit"], 0)
-        close!(src["write_rejected_bit"] + src["overflow_bit"], 0)
-        completion = Enum.max(for {_, _, t} <- delivered, do: t)
-        close!(src["completion_s"], completion)
-        close!(src["product_latency_s"], max(0, completion - last))
-        require!(src["incomplete_reason"] == :null, "complete source has an incomplete reason")
-      else
-        reason =
-          if src["write_rejected_bit"] + src["overflow_bit"] > 0,
-            do: "lost",
-            else: "backlog_at_horizon"
+      require!(src["source_kind"] == hd(rows)["source_kind"], "source classification mismatch")
 
-        require!(
-          src["incomplete_reason"] == reason and src["product_latency_s"] == :null and
-            (src["backlog_bit"] > 0 or reason == "lost"),
-          "source completion mismatch"
-        )
+      cond do
+        src["source_kind"] == "continuous" ->
+          require!(
+            src["completion_s"] == :null and src["product_latency_s"] == :null and
+              src["incomplete_reason"] == :null,
+            "continuous source has product metadata"
+          )
+
+        is_number(src["completion_s"]) ->
+          close!(src["backlog_bit"], 0)
+          close!(src["write_rejected_bit"] + src["overflow_bit"], 0)
+          completion = Enum.max(for {_, _, t} <- delivered, do: t)
+          close!(src["completion_s"], completion)
+          close!(src["product_latency_s"], max(0, completion - last))
+          require!(src["incomplete_reason"] == :null, "complete source has an incomplete reason")
+
+        true ->
+          reason =
+            if src["write_rejected_bit"] + src["overflow_bit"] > 0,
+              do: "lost",
+              else: "backlog_at_horizon"
+
+          require!(
+            src["incomplete_reason"] == reason and src["product_latency_s"] == :null and
+              (src["backlog_bit"] > 0 or reason == "lost"),
+            "source completion mismatch"
+          )
       end
     end
   end
@@ -415,7 +456,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
     do:
       require!(
         is_number(value) and abs(value - expected) <= 1.0e-7 + 1.0e-9 * abs(expected),
-        "budget value disagrees with evidence"
+        "budget value #{inspect(value)} disagrees with independent value #{inspect(expected)}"
       )
 
   defp require!(true, _), do: :ok

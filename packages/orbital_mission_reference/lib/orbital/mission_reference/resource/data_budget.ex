@@ -86,6 +86,11 @@ defmodule Orbital.MissionReference.Resource.DataBudget do
           |> Enum.uniq_by(& &1["contact_id"])
         end
 
+      activities =
+        report["activities"]
+        |> Enum.filter(&(&1["asset_id"] == asset))
+        |> Enum.group_by(&("activity:" <> &1["request_id"]))
+
       rows =
         samples
         |> Enum.with_index()
@@ -107,7 +112,12 @@ defmodule Orbital.MissionReference.Resource.DataBudget do
                 do: [
                   Map.merge(common, %{
                     "kind" => "generation",
-                    "source_id" => s["scope"],
+                    "source_id" => source_id(activities, s),
+                    "source_kind" =>
+                      if(String.starts_with?(s["scope"], "activity:"),
+                        do: "product",
+                        else: "continuous"
+                      ),
                     "amount" => m["generated_bit"] / (b - a)
                   })
                 ],
@@ -150,6 +160,18 @@ defmodule Orbital.MissionReference.Resource.DataBudget do
       })
     end
   end
+
+  defp source_id(activities, %{"scope" => "activity:" <> _ = scope} = s) do
+    [activity] =
+      Enum.filter(
+        Map.fetch!(activities, scope),
+        &(&1["starts_at_s"] <= s["starts_at_s"] and &1["ends_at_s"] >= s["ends_at_s"])
+      )
+
+    activity["id"]
+  end
+
+  defp source_id(_, s), do: s["scope"]
 
   defp complete?([], _), do: false
 

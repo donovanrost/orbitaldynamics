@@ -28,6 +28,7 @@ defmodule Orbital.DataStorage.Budget.AssetSpec do
     field(:starts_at_s, :number, required: true)
     field(:ends_at_s, :number, required: true)
     field(:amount, :number, min: 0, required: true)
+    field(:source_kind, enum(~w(product continuous)))
     field(:source_id, :string)
     field(:contact_id, :stable_id)
     field(:playback_cap, :number, min: 0)

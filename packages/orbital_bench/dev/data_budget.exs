@@ -81,12 +81,15 @@ send(pid, :done)
 rows = craft * length(events)
 edges = events |> Enum.flat_map(&[&1["starts_at_s"], &1["ends_at_s"]]) |> Enum.uniq() |> length()
 
+{_, delay_pieces} = Orbital.DataStorage.Ledger.reduce(assets["sat-1"])
+
 IO.inspect(%{
   spacecraft: craft,
   days: days,
   rows: rows,
   unique_events: craft * edges,
   source_contact_pairs: pairs,
+  delay_pieces: craft * length(delay_pieces),
   total_ms: us / 1000,
   us_per_row: us / rows,
   sampled_peak_worker_mib: bytes / 1_048_576

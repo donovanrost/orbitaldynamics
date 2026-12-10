@@ -143,4 +143,69 @@ defmodule Orbital.DataStorage.BudgetTest do
       end
     end
   end
+
+  test "closure separates missing evidence from definitive SLA violations" do
+    bound = %{"max_product_latency_s" => 10}
+    gen = row("generation", "p", 1, 1, 1)
+    initial = %{"initial_lots" => [%{"volume_bit" => 1, "generated_at_s" => :null}]}
+
+    assert run([gen, row("offer", "c", 3, 3, 2)], initial, bound)["closure"]["verdict"] ==
+             "closes"
+
+    assert run([gen, row("offer", "c", 15, 15, 2)], initial, bound)["closure"]["margins"][
+             "max_product_latency_s"
+           ] == -4
+
+    assert run([gen], %{}, bound)["closure"]["margins"]["max_product_latency_s"] == -9
+    assert run([gen], %{"ends_at_s" => 11}, bound)["closure"]["verdict"] == "indeterminate"
+    assert run([Map.put(gen, "amount", 6)], %{}, bound)["closure"]["verdict"] == "does_not_close"
+    incomplete = %{"coverage" => "indeterminate", "reasons" => ["missing"]}
+    example = run([Map.put(gen, "amount", 8), row("offer", "c", 2, 2, 2)])
+    assets = Map.put(example["assets"], "unknown", incomplete)
+
+    for {k, v} <- [
+          {"max_lost_bit", 1},
+          {"max_backlog_bit", 1},
+          {"require_link_derived_capacity", true},
+          {"max_product_latency_s", 10}
+        ] do
+      assert DataStorage.budget(assets, %{k => v})["closure"]["verdict"] == "does_not_close"
+    end
+
+    assert DataStorage.budget(assets, %{"max_lost_bit" => 10})["closure"]["verdict"] ==
+             "indeterminate"
+  end
+
+  test "fractional flows empty repeatedly with source-level conservation" do
+    :rand.seed(:exsss, {44, 972, 61})
+
+    for _ <- 1..40 do
+      rows =
+        Enum.flat_map(0..79, fn i ->
+          t = i / 10
+          id = "p#{i}"
+          generated = :rand.uniform() * 4
+
+          [
+            row("generation", id, t, t + 0.037, generated),
+            row("offer", "pass", t + 0.037, t + 0.09, generated * 2)
+          ]
+        end)
+
+      r = run(rows)["spacecraft"]["sat"]
+      assert r["oldest_known_backlog_age_s"] == :null
+
+      assert Enum.sum(for {_, p} <- r["sources"], do: p["backlog_bit"]) ==
+               r["totals"]["backlog_bit"]
+
+      for {_, p} <- r["sources"] do
+        assert p["incomplete_reason"] == :null
+
+        assert_in_delta p["generated_bit"],
+                        p["delivered_bit"] + p["overflow_bit"] + p["write_rejected_bit"] +
+                          p["backlog_bit"],
+                        1.0e-12
+      end
+    end
+  end
 end

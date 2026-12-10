@@ -24,7 +24,8 @@
           "ends_at_s": 820497663.0,
           "evidence": "samples/33",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497661.0,
           "timing": "interval"
         },
@@ -33,7 +34,8 @@
           "ends_at_s": 820497665.0,
           "evidence": "samples/34",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497663.0,
           "timing": "interval"
         },
@@ -42,7 +44,8 @@
           "ends_at_s": 820497667.0,
           "evidence": "samples/35",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497665.0,
           "timing": "interval"
         },
@@ -51,7 +54,8 @@
           "ends_at_s": 820497669.0,
           "evidence": "samples/36",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497667.0,
           "timing": "interval"
         },
@@ -60,7 +64,8 @@
           "ends_at_s": 820497671.0,
           "evidence": "samples/37",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497669.0,
           "timing": "interval"
         },
@@ -69,7 +74,8 @@
           "ends_at_s": 820497673.0,
           "evidence": "samples/38",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497671.0,
           "timing": "interval"
         },
@@ -78,7 +84,8 @@
           "ends_at_s": 820497675.0,
           "evidence": "samples/39",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497673.0,
           "timing": "interval"
         },
@@ -87,7 +94,8 @@
           "ends_at_s": 820497677.0,
           "evidence": "samples/40",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497675.0,
           "timing": "interval"
         },
@@ -96,7 +104,8 @@
           "ends_at_s": 820497679.0,
           "evidence": "samples/41",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497677.0,
           "timing": "interval"
         },
@@ -105,7 +114,8 @@
           "ends_at_s": 820497681.0,
           "evidence": "samples/42",
           "kind": "generation",
-          "source_id": "activity:illumination-north",
+          "source_id": "activity:opportunity:6:demo-1:18:illumination-north:1",
+          "source_kind": "product",
           "starts_at_s": 820497679.0,
           "timing": "interval"
         },
@@ -339,14 +349,14 @@
     "latency": {
       "known_bit": 2.0e7,
       "max_s": 150.125,
-      "mean_s": 146.37499999761582,
+      "mean_s": 146.375,
       "min_s": 142.625,
       "p50_s": 146.375,
       "p90_s": 149.375,
-      "p99_s": 150.04999999406633
+      "p99_s": 150.05
     }
   },
-  "id": "data_budget:19f7dab45cd1ed4ac6a0b8a3195eab9a68a036628d3bbea564dbe11830ab712d",
+  "id": "data_budget:31fac2966f02dded2272b6a5b6fc1e4aefe93934417107e274cdb923e0241b51",
   "overflow": "reject_incoming",
   "playback": "fifo",
   "policy": {},
@@ -358,7 +368,7 @@
       "contacts": {
         "allocated-pass": {
           "by_source_bit": {
-            "activity:illumination-north": 2.0e7,
+            "activity:opportunity:6:demo-1:18:illumination-north:1": 2.0e7,
             "initial": 1.0e6
           },
           "capacity_id": null,
@@ -374,18 +384,18 @@
       "latency": {
         "known_bit": 2.0e7,
         "max_s": 150.125,
-        "mean_s": 146.37499999761582,
+        "mean_s": 146.375,
         "min_s": 142.625,
         "p50_s": 146.375,
         "p90_s": 149.375,
-        "p99_s": 150.04999999406633
+        "p99_s": 150.05
       },
       "min_margin_bit": 7.979e9,
       "oldest_known_backlog_age_s": null,
       "peak_at_s": 820497681.0,
       "peak_bit": 2.1e7,
       "sources": {
-        "activity:illumination-north": {
+        "activity:opportunity:6:demo-1:18:illumination-north:1": {
           "backlog_bit": 0,
           "by_contact_bit": { "allocated-pass": 2.0e7 },
           "completion_s": 820497823.625,
@@ -396,6 +406,7 @@
           "last_delivery_s": 820497823.625,
           "overflow_bit": 0.0,
           "product_latency_s": 142.625,
+          "source_kind": "product",
           "write_rejected_bit": 0.0
         }
       },
