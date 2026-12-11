@@ -1175,10 +1175,13 @@ independent run of the same numerical code.
 `day_service_inputs!/2` supplies 48 as an assumed daily operations allowance.
 In both, the panel faces the sunward orbit normal at the initial epoch. The
 terminal mode assumes the mirror is stowed throughout return to standby.
-Between services the transition mode continues to reflect. In an eight-round
-repair experiment, holds accounted for 25 of 52 between-service failures.
-Another 28 failures occurred in the initial slew cruise. The day case keeps
-the direct transition and hold.
+Between services the transition mode continues to reflect. In the full-cadence six-spacecraft run, 32 distinct
+extensions were rejected. The first failure in 19 was the initial slew cruise,
+in 12 it was the between-service hold, and in one it was terminal acceleration.
+A shared arc can produce both an outgoing and an incoming witness on neighboring
+bookings. Counting both gives 28 hold witnesses on just 16 rejected timelines.
+The spacecraft completed 4, 1, 1, 1, 8 and 1 bookings. The day case retains the
+direct transition and hold.
 
 On 18 generated contested cases with two to four assets and up to 12 windows,
 exhaustive subsets and the existing joint planner both scored 422 in aggregate.

@@ -725,7 +725,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         "status" => if(kind == :protected_activity_unknown, do: "unknown", else: "violated"),
         "scope" => scope,
         "reason" => Orbital.MissionAnalysis.Scheduling.Explanation.reason_code(reason),
-        "phase" => Map.get(details, "failing_phase", :null)
+        "phase" => Map.get(details, "failing_phase", :null),
+        "rule_ids" => Map.get(details, "failing_rules", [])
       }}}
   end
 
@@ -1156,7 +1157,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               witness =
                 Enum.find_value(result["levels"] || [], fn l ->
                   case l["first_issue"] do
-                    %{"epoch_s" => t} -> t
+                    %{"epoch_s" => _} = sample -> sample
                     _ -> nil
                   end
                 end)
@@ -1165,9 +1166,14 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
               phase =
                 if witness && plan["phases"] && scope != "activity",
-                  do: Motion.phase_at_epoch(plan, witness)["kind"]
+                  do: Motion.phase_at_epoch(plan, witness["epoch_s"])["kind"]
 
-              Map.put(details, "failing_phase", phase || :null)
+              rules =
+                for rule <- (witness && witness["rules"]) || [],
+                    rule["status"] in ["violated", "unknown"],
+                    do: rule["rule_id"]
+
+              Map.merge(details, %{"failing_phase" => phase || :null, "failing_rules" => rules})
             else
               details
             end
