@@ -12,6 +12,13 @@ defmodule Orbital.Astro.ForceModels.Force do
               Vector3.t() | {:error, term()}
   @callback describe(term()) :: map()
 
+  @type matrix3 ::
+          {float(), float(), float(), float(), float(), float(), float(), float(), float()}
+  @callback partials(term(), number(), Vector3.t(), Vector3.t(), term(), [atom()]) ::
+              {Vector3.t(), matrix3(), matrix3() | nil, [Vector3.t()]} | {:error, term()}
+  @callback prepare_partials(term(), atom()) :: {:ok, term(), term()} | {:error, term()}
+  @optional_callbacks partials: 6, prepare_partials: 2
+
   def prepare_all([_ | _] = specs, context) do
     Enum.reduce_while(specs, {:ok, []}, fn
       {module, config}, {:ok, prepared} when is_atom(module) ->

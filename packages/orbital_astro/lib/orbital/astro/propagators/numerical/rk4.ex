@@ -33,8 +33,8 @@ defmodule Orbital.Astro.Propagators.Numerical.RK4 do
          {_, full_r, full_v} <- step(rhs, state, h),
          {_, _, _} = middle <- step(rhs, state, h / 2.0),
          {_, half_r, half_v} = candidate <- step(rhs, middle, h / 2.0) do
-      er = Vector3.norm(Vector3.subtract(half_r, full_r))
-      ev = Vector3.norm(Vector3.subtract(half_v, full_v))
+      er = state_error(half_r, full_r)
+      ev = state_error(half_v, full_v)
       acceptable = er <= options.position_tolerance_km and ev <= options.velocity_tolerance_km_s
       at_min = h <= options.min_step_s + @time_epsilon_s
 
@@ -69,19 +69,27 @@ defmodule Orbital.Astro.Propagators.Numerical.RK4 do
   defp step(rhs, {t, r, v}, h) do
     half = h / 2.0
 
-    with {_, _, _} = a1 <- rhs.(t, r, v),
+    with a1 when is_list(a1) or tuple_size(a1) == 3 <- rhs.(t, r, v),
          v2 = add_scaled(v, a1, half),
-         {_, _, _} = a2 <- rhs.(t + half, add_scaled(r, v, half), v2),
+         a2 when is_list(a2) or tuple_size(a2) == 3 <- rhs.(t + half, add_scaled(r, v, half), v2),
          v3 = add_scaled(v, a2, half),
-         {_, _, _} = a3 <- rhs.(t + half, add_scaled(r, v2, half), v3),
+         a3 when is_list(a3) or tuple_size(a3) == 3 <- rhs.(t + half, add_scaled(r, v2, half), v3),
          v4 = add_scaled(v, a3, h),
-         {_, _, _} = a4 <- rhs.(t + h, add_scaled(r, v3, h), v4) do
+         a4 when is_list(a4) or tuple_size(a4) == 3 <- rhs.(t + h, add_scaled(r, v3, h), v4) do
       scale = h / 6.0
       {t + h, finish(r, v, v2, v3, v4, scale), finish(v, a1, a2, a3, a4, scale)}
     end
   end
 
+  defp state_error([a | _], [b | _]), do: state_error(a, b)
+  defp state_error(a, b), do: Vector3.norm(Vector3.subtract(a, b))
+  defp add_scaled(xs, ds, h) when is_list(xs), do: Enum.zip_with(xs, ds, &add_scaled(&1, &2, h))
   defp add_scaled({x, y, z}, {dx, dy, dz}, h), do: {x + dx * h, y + dy * h, z + dz * h}
+
+  defp finish([x | xs], [a | as], [b | bs], [c | cs], [d | ds], h),
+    do: [finish(x, a, b, c, d, h) | finish(xs, as, bs, cs, ds, h)]
+
+  defp finish([], [], [], [], [], _), do: []
 
   defp finish({x, y, z}, {ax, ay, az}, {bx, by, bz}, {cx, cy, cz}, {dx, dy, dz}, h) do
     {x + (ax + bx * 2.0 + cx * 2.0 + dx) * h, y + (ay + by * 2.0 + cy * 2.0 + dy) * h,

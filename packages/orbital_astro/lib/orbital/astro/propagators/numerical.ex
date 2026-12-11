@@ -7,7 +7,16 @@ defmodule Orbital.Astro.Propagators.Numerical do
   alias Orbital.Astro.Scenario
   alias Orbital.Astro.Propagators.ManeuverSupport
   alias Orbital.Astro.ForceModels.Force
-  alias Orbital.Astro.Propagators.Numerical.{DenseEphemeris, RK4, Samples, Stepper}
+
+  alias Orbital.Astro.Propagators.Numerical.{
+    DenseEphemeris,
+    DOP853,
+    RK4,
+    Samples,
+    Stepper,
+    Variational
+  }
+
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Trajectory, Vector3}
 
   @limits %{states: 8192, configurations: 4096, work: 4096, output_epochs: 65536}
@@ -63,6 +72,43 @@ defmodule Orbital.Astro.Propagators.Numerical do
     end
   end
 
+  @doc "Propagates Cartesian state and row-major state/parameter Jacobians at each output epoch."
+  def propagate_variational(%Scenario{} = s, forces, integrator, opts) do
+    desc = descriptor(s)
+
+    with true <- Keyword.keyword?(opts) and Keyword.keys(opts) -- [:parameters, :partials] == [],
+         :ok <- validate_descriptor(desc),
+         config = Map.merge(Map.new(opts), %{scenario: s, forces: forces, integrator: integrator}),
+         {:ok, row} <- prepare(config, desc, true),
+         {:ok, width} <- Variational.width(row.parameters),
+         :ok <- Variational.budget((row.last_index + 1) * 6 * width),
+         :ok <- ManeuverSupport.validate_scalar_maneuvers(s, nil),
+         cursor = Samples.augmented_initial(s, row.integrator, width - 6),
+         times = Scenario.sample_times(s.duration_s, s.output_step_s, :stream),
+         {:ok, states, matrices, last} <-
+           Samples.collect_augmented(times, cursor, row.rhs, elem(row.integrator, 0)) do
+      assumptions =
+        Map.merge(DenseEphemeris.assumptions(last), %{
+          descriptor: desc,
+          forces: row.descriptions,
+          integrator: integrator,
+          controller: last.controller,
+          partials: row.methods
+        })
+
+      {:ok,
+       %{
+         trajectory: %Trajectory{scenario_id: s.id, states: states, assumptions: assumptions},
+         parameters: row.parameters,
+         stm: matrices
+       }}
+    else
+      false -> {:error, :invalid_options}
+      {:error, reason, _} -> {:error, reason}
+      error -> error
+    end
+  end
+
   @doc """
   Runs ordered {state index, configuration index, first sample, sample count}
   work. Indices are zero based. Continuations are keyed by work position.
@@ -75,8 +121,10 @@ defmodule Orbital.Astro.Propagators.Numerical do
          :ok <- bounded(work, @limits.work),
          :ok <- table_shapes(configs, states),
          :ok <- validate_work(work, length(configs), length(states)),
-         :ok <- validate_checkpoints(opts, length(work)) do
-      rows = configs |> Enum.map(&prepare_fleet(&1, desc)) |> List.to_tuple()
+         :ok <- validate_checkpoints(opts, length(work)),
+         augmented = Keyword.get(opts, :outputs) == [:state, :stm],
+         :ok <- matrix_budget(augmented, configs, work) do
+      rows = configs |> Enum.map(&prepare_fleet(&1, desc, augmented)) |> List.to_tuple()
       state_table = List.to_tuple(states)
       checkpoints = Keyword.get(opts, :checkpoints, %{})
 
@@ -91,9 +139,28 @@ defmodule Orbital.Astro.Propagators.Numerical do
     end
   end
 
+  defp matrix_budget(false, _, _), do: :ok
+
+  defp matrix_budget(true, configs, work) do
+    widths = Enum.map(configs, &Variational.width(Map.get(&1, :parameters, [])))
+
+    if Enum.all?(widths, &match?({:ok, _}, &1)) do
+      table = widths |> Enum.map(&elem(&1, 1)) |> List.to_tuple()
+
+      Variational.budget(
+        Enum.reduce(work, 0, fn {_, i, _, count}, sum -> sum + 6 * elem(table, i) * count end)
+      )
+    else
+      {:error, :invalid_parameter_layout}
+    end
+  end
+
+  defp prepare(row, desc, augmented \\ false)
+
   defp prepare(
          %{scenario: %Scenario{} = s, forces: specs, integrator: {module, config}} = row,
-         desc
+         desc,
+         augmented
        ) do
     with :ok <- validate_template(s, desc),
          true <-
@@ -102,20 +169,29 @@ defmodule Orbital.Astro.Propagators.Numerical do
          {:ok, last_index} <-
            Scenario.last_sample_index(s.duration_s, s.output_step_s) |> check_index(),
          {:ok, controller} <- controller(module, config),
-         {:ok, forces} <- Force.prepare_all(specs, s) do
+         {:ok, forces} <- Force.prepare_all(specs, s),
+         {:ok, rhs, methods} <- dynamics(augmented, module, forces, row) do
       descriptions = Enum.map(forces, fn {m, p} -> m.describe(p) end)
 
       {:ok,
        %{
          scenario: s,
          integrator: {module, controller},
-         rhs: Force.compile(forces),
+         rhs: rhs,
+         methods: methods,
+         parameters: Map.get(row, :parameters, []),
          descriptions: descriptions,
          last_index: last_index,
          binding:
            :crypto.hash(
              :sha256,
-             :erlang.term_to_binary({desc, row, descriptions}, [:deterministic])
+             :erlang.term_to_binary(
+               if(augmented,
+                 do: {desc, row, descriptions, :stm, methods},
+                 else: {desc, row, descriptions}
+               ),
+               [:deterministic]
+             )
            )
        }}
     else
@@ -126,7 +202,19 @@ defmodule Orbital.Astro.Propagators.Numerical do
     ArithmeticError -> {:error, :invalid_configuration}
   end
 
-  defp prepare(_, _), do: {:error, :invalid_configuration}
+  defp prepare(_, _, _), do: {:error, :invalid_configuration}
+
+  defp dynamics(false, _, forces, _), do: {:ok, Force.compile(forces), nil}
+
+  defp dynamics(true, module, forces, row) when module in [RK4, DOP853],
+    do:
+      Variational.compile(
+        forces,
+        Map.get(row, :parameters, []),
+        Map.get(row, :partials, :analytic)
+      )
+
+  defp dynamics(true, module, _, _), do: {:error, {:unsupported_output, {:stm, module}}}
 
   defp validate_template(
          %Scenario{
@@ -146,8 +234,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
   defp check_index(i) when i <= 0xFFFF_FFFF, do: {:ok, i}
   defp check_index(_), do: {:error, :sample_index_overflow}
 
-  defp prepare_fleet(row, desc) do
-    with {:ok, %{integrator: {module, config}} = prepared} <- prepare(row, desc) do
+  defp prepare_fleet(row, desc, augmented) do
+    with {:ok, %{integrator: {module, config}} = prepared} <- prepare(row, desc, augmented) do
       if function_exported?(module, :validate_fleet, 1) do
         with :ok <- module.validate_fleet(config), do: {:ok, prepared}
       else
@@ -182,7 +270,24 @@ defmodule Orbital.Astro.Propagators.Numerical do
           Scenario.sample_offset(i, row.last_index, scenario.duration_s, scenario.output_step_s)
         end)
 
-      case Samples.collect_times(times, start, row.rhs, elem(row.integrator, 0)) do
+      collected =
+        if row.methods do
+          Samples.collect_augmented(times, start, row.rhs, elem(row.integrator, 0))
+        else
+          Samples.collect_times(times, start, row.rhs, elem(row.integrator, 0))
+        end
+
+      case collected do
+        {:ok, states, matrices, last} ->
+          {:ok,
+           %{
+             states: states,
+             stm: matrices,
+             parameters: row.parameters,
+             partials: row.methods,
+             checkpoint: checkpoint(row, state, last)
+           }}
+
         {:ok, states, last} ->
           {:ok, %{states: states, stm: nil, checkpoint: checkpoint(row, state, last)}}
 
@@ -194,6 +299,9 @@ defmodule Orbital.Astro.Propagators.Numerical do
       {:error, reason} -> {:error, reason, nil}
     end
   end
+
+  defp resume(nil, %{methods: methods} = row, _, scenario, 0) when is_list(methods),
+    do: {:ok, Samples.augmented_initial(scenario, row.integrator, length(row.parameters))}
 
   defp resume(nil, row, _, scenario, 0), do: {:ok, Samples.initial(scenario, row.integrator)}
 
@@ -278,7 +386,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
   defp validate_options(opts) when is_list(opts) do
     if Keyword.keyword?(opts) and Keyword.keys(opts) -- [:outputs, :checkpoints] == [] do
       case Keyword.get(opts, :outputs, [:state]) do
-        [:state] ->
+        outputs when outputs in [[:state], [:state, :stm]] ->
           :ok
 
         outputs when is_list(outputs) ->

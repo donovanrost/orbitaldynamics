@@ -48,6 +48,10 @@ defmodule Orbital.Astro.Environment.ExponentialAtmosphereProvider do
     }
   end
 
+  @doc "Analytic density derivative per kilometre for a captured density product."
+  @impl true
+  def density_slope(%{"density_kg_m3" => rho, "scale_height_km" => h}), do: -rho / h
+
   @doc false
   def configured_capability(opts) when is_list(opts) do
     if Keyword.keyword?(opts) do

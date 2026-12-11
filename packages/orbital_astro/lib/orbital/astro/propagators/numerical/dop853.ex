@@ -83,7 +83,10 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
   @impl true
   def sample(cursor, target, rhs) do
     with {:ok, c} <- cover(cursor, target, rhs) do
-      {r, v} = if c.node == target, do: c.y, else: interpolate(c.segment, target)
+      pair = if c.node == target, do: c.y, else: interpolate(c.segment, target)
+
+      {r, v} = Kernel.primary(pair)
+      c = put_columns(c, pair)
 
       state = %{
         c.state
@@ -98,23 +101,30 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     {:dop853_force, error} -> error
   end
 
+  defp put_columns(c, {[_ | rs], [_ | vs]}), do: Map.put(c, :columns, {rs, vs})
+  defp put_columns(c, _), do: c
+  defp post_burn({[r | rs], [_ | vs]}, velocity), do: {[r | rs], [velocity | vs]}
+  defp post_burn({r, _}, velocity), do: {r, velocity}
+
   @impl true
   def interpolate({start, stop, poly}, time),
     do: Kernel.evaluate(poly, (time - start) / (stop - start))
 
   defp cover(%{burns: [{bt, _} | _]} = c, target, rhs) when bt <= target and bt <= c.node do
-    {r, v} = c.y
+    {r, v} = Kernel.primary(c.y)
 
     {state, remaining} =
       ManeuverSupport.apply_due_burns(%{c.state | position_km: r, velocity_km_s: v}, bt, c.burns)
 
+    y = post_burn(c.y, state.velocity_km_s)
+
     jumps =
       if c.controller.settings.retain_steps > 0,
-        do: [{c.node, {r, state.velocity_km_s}} | c.jumps],
+        do: [{c.node, y} | c.jumps],
         else: c.jumps
 
     cover(
-      %{c | burns: remaining, y: {r, state.velocity_km_s}, first: nil, jumps: jumps},
+      %{c | burns: remaining, y: y, first: nil, jumps: jumps},
       target,
       rhs
     )
@@ -148,8 +158,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
       d1 = :math.sqrt(Kernel.norm2(k, scales) / 6)
       h0 = if min(d0, d1) < 1.0e-5, do: 1.0e-6, else: 0.01 * d0 / d1
       h0 = min(remaining, min(opts.max_step_s, h0))
-      {v, a} = k
-      {v1, a1} = Kernel.derivative(rhs, t + h0, Kernel.shift(c.y, k, h0))
+      {v, a} = Kernel.primary(k)
+      {v1, a1} = Kernel.primary(Kernel.derivative(rhs, t + h0, Kernel.shift(c.y, k, h0)))
 
       d2 =
         :math.sqrt(Kernel.norm2({Vector3.subtract(v1, v), Vector3.subtract(a1, a)}, scales) / 6) /

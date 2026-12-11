@@ -182,6 +182,100 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     assert last.cursor.index == 0
   end
 
+  test "augmented samples, shards and wire rows agree through an impulse", ctx do
+    opts = [outputs: [:state, :stm]]
+    selectors = [{:force, 1, :drag_coefficient}]
+    forces = [{Gravity, [degree: 2]}, {AtmosphericDrag, []}]
+
+    for integrator <- [
+          {RK4, [max_step_s: 5]},
+          {RK4, [integration: :adaptive_step]},
+          {Numerical.DOP853, []}
+        ] do
+      row = Map.merge(ctx.row, %{integrator: integrator, forces: forces, parameters: selectors})
+
+      {:ok, result} =
+        Numerical.propagate_variational(ctx.s, forces, integrator, parameters: selectors)
+
+      {:ok, plain} = Numerical.propagate(ctx.s, forces, integrator)
+      assert result.trajectory.states === plain.states
+      assert result.trajectory.assumptions.controller === plain.assumptions.controller
+      assert length(result.stm) == 6
+      assert length(hd(result.stm)) == 42
+
+      run = fn first, count, extra ->
+        Numerical.propagate_many(
+          ctx.desc,
+          [row],
+          [ctx.state],
+          [{0, 0, first, count}],
+          opts ++ extra
+        )
+      end
+
+      {:ok, [{:ok, left}]} = run.(0, 2, [])
+      {:ok, [{:ok, right}]} = run.(2, 4, checkpoints: %{0 => left.checkpoint})
+      assert left.stm ++ right.stm === result.stm
+      bad = %{row | parameters: [{:force, 0, :missing}]}
+      {:ok, states, jobs} = Packed.encode(ctx.desc, [ctx.state], [{0, 0, 0, 6}, {0, 1, 0, 2}])
+      {:ok, packed} = Packed.propagate_many(ctx.desc, [row, bad], states, jobs, opts)
+      assert packed.status == <<1, 0>>
+
+      assert packed.stm.data ==
+               for(matrix <- result.stm, row <- matrix, into: <<>>, do: <<row::float-64>>) <>
+                 :binary.copy(<<0>>, 2 * 42 * 8)
+    end
+  end
+
+  test "dense variational samples cover initial, interior, impulse and final epochs", ctx do
+    for duration <- [0.0, ctx.s.duration_s] do
+      s = if duration == 0, do: %{ctx.s | duration_s: duration, maneuvers: []}, else: ctx.s
+
+      {:ok, result} =
+        Numerical.propagate_variational(
+          s,
+          ctx.row.forces,
+          {Numerical.DOP853, [retain_steps: 300]},
+          []
+        )
+
+      eph = result.trajectory.assumptions.dense_ephemeris
+
+      for {state, matrix} <- Enum.zip(result.trajectory.states, result.stm) do
+        t = state.epoch.seconds_since_j2000
+        assert {:ok, ^state} = Numerical.DenseEphemeris.at(eph, t)
+        assert {:ok, ^matrix} = Numerical.DenseEphemeris.stm_at(eph, t)
+      end
+
+      if duration > 0 do
+        {:ok, matrix} =
+          Numerical.DenseEphemeris.stm_at(eph, ctx.state.epoch.seconds_since_j2000 + 2.25)
+
+        assert_in_delta Enum.at(matrix, 3), 2.25, 1.0e-4
+      end
+    end
+  end
+
+  test "central differences require opt-in and cannot supply unknown parameters", ctx do
+    forces = [{Constant, 1.0}]
+
+    assert {:error, {:unsupported_output, {:stm, Constant}}} =
+             Numerical.propagate_variational(ctx.s, forces, ctx.row.integrator, [])
+
+    {:ok, result} =
+      Numerical.propagate_variational(ctx.s, forces, ctx.row.integrator,
+        partials: :central_difference
+      )
+
+    assert_in_delta Enum.at(List.last(result.stm), 3), ctx.s.duration_s, 1.0e-12
+
+    assert {:error, {:unsupported_parameter, Constant}} =
+             Numerical.propagate_variational(ctx.s, forces, ctx.row.integrator,
+               partials: :central_difference,
+               parameters: [{:force, 0, :unknown}]
+             )
+  end
+
   test "wire shape, descriptor, request indices and output budgets are checked", %{
     desc: desc,
     row: row,
@@ -201,7 +295,7 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     assert {:error, :batch_limit} =
              Numerical.propagate_many(desc, [row], [state], [{0, 0, 0, 65537}])
 
-    assert {:error, {:unsupported_output, :stm}} =
+    assert {:ok, []} =
              Numerical.propagate_many(desc, [], [], [], outputs: [:state, :stm])
 
     wrong = %{state | frame: Frame.earth_fixed()}

@@ -1,6 +1,6 @@
 defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
   @moduledoc "Finite, indexed DOP853 step polynomials with post-impulse boundary states."
-  defstruct [:stepper, :segments, :jumps, :final, :origin, :duration]
+  defstruct [:stepper, :segments, :jumps, :final, :origin, :duration, :final_columns]
 
   @doc false
   def assumptions(%{retained: _, controller: %{settings: %{retain_steps: limit}}} = c)
@@ -13,6 +13,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
         segments: c.retained |> Enum.reverse() |> List.to_tuple(),
         jumps: jumps,
         final: c.state,
+        final_columns: Map.get(c, :columns),
         origin: c.origin,
         duration: c.duration
       }
@@ -37,6 +38,34 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
   end
 
   def at(_, _), do: {:unknown, :outside_state_source_coverage}
+
+  @doc "Returns the row-major augmented matrix at an absolute epoch."
+  def stm_at(%{final_columns: nil}, _), do: {:error, :stm_unavailable}
+
+  def stm_at(e, t) when t >= e.origin and t <= e.origin + e.duration do
+    columns =
+      if t == e.final.epoch.seconds_since_j2000 do
+        e.final_columns
+      else
+        elapsed = t - e.origin
+
+        {[_ | rs], [_ | vs]} =
+          Map.get_lazy(e.jumps, t * 1.0, fn ->
+            e.stepper.interpolate(
+              lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1),
+              elapsed
+            )
+          end)
+
+        {rs, vs}
+      end
+
+    {:ok, Orbital.Astro.Propagators.Numerical.Variational.matrix(columns)}
+  end
+
+  def stm_at(_, _), do: {:unknown, :outside_state_source_coverage}
+
+  defp state(e, t, {[r | _], [v | _]}), do: state(e, t, {r, v})
 
   defp state(e, t, {r, v}),
     do:

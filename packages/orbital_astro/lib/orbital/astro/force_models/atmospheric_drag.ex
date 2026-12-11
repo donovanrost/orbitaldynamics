@@ -132,7 +132,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   defmodule Prepared do
     @moduledoc false
     @enforce_keys [:density_at, :radius, :mass, :area, :cd, :rotation, :capability]
-    defstruct @enforce_keys ++ [:rotation_product]
+    defstruct @enforce_keys ++ [:rotation_product, :provider, :slope_method]
   end
 
   @doc false
@@ -201,7 +201,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
           cap
         )
 
-      {:ok, %{prepared | rotation_product: rotation}}
+      {:ok, %{prepared | rotation_product: rotation, provider: mod}}
     end
   end
 
@@ -210,6 +210,66 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   @impl true
   def acceleration(p, t, r, v, _) do
     with {:ok, {_, _, _, _, acceleration, _}} <- terms(p, t, r, v), do: acceleration
+  end
+
+  @impl true
+  def prepare_partials(p, policy) do
+    cond do
+      function_exported?(p.provider, :density_slope, 1) ->
+        {:ok, %{p | slope_method: :analytic}, %{density_slope: :analytic}}
+
+      policy == :central_difference ->
+        {:ok, %{p | slope_method: :central_difference}, %{density_slope: :central_difference}}
+
+      true ->
+        {:error, {:missing_density_slope, p.provider}}
+    end
+  end
+
+  @impl true
+  def partials(p, t, r, v, _, params) do
+    with {:ok, {h, rho, _, u, a, product}} <- terms(p, t, r, v),
+         {:ok, slope} <- density_slope(p, t, h, product) do
+      speed = Vector3.norm(u)
+      b = -500.0 * p.cd * p.area / p.mass
+
+      dv =
+        for i <- 0..2, l <- 0..2 do
+          if speed == 0,
+            do: 0.0,
+            else: b * rho * (if(i == l, do: speed, else: 0.0) + elem(u, i) * elem(u, l) / speed)
+        end
+        |> List.to_tuple()
+
+      dr =
+        for i <- 0..2, l <- 0..2 do
+          rotation =
+            case l do
+              0 -> -p.rotation * elem(dv, 3 * i + 1)
+              1 -> p.rotation * elem(dv, 3 * i)
+              2 -> 0.0
+            end
+
+          rotation + b * speed * elem(u, i) * slope * elem(r, l) / (h + p.radius)
+        end
+
+      dp =
+        for :drag_coefficient <- params,
+            do: acceleration_from_density(u, rho, p.area, 1.0, p.mass)
+
+      {a, List.to_tuple(dr), dv, dp}
+    end
+  end
+
+  defp density_slope(%{slope_method: :analytic, provider: mod}, _, _, product),
+    do: {:ok, mod.density_slope(product)}
+
+  defp density_slope(p, t, h, _) do
+    step = 6.0e-6 * max(1.0, abs(h))
+
+    with {:ok, plus, _} <- p.density_at.(t, h + step),
+         {:ok, minus, _} <- p.density_at.(t, h - step),
+         do: {:ok, (plus - minus) / (2 * step)}
   end
 
   @doc false

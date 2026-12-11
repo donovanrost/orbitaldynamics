@@ -61,6 +61,33 @@ defmodule Orbital.Astro.Propagators.Numerical.Gravity do
     end
   end
 
+  @impl true
+  def partials(prepared, t, r, v, env, []) do
+    with {_, _, _} = a <- acceleration(prepared, t, r, v, env) do
+      {mu, zonal} = if is_tuple(prepared), do: prepared, else: {prepared, 0.0}
+      radius = radius(r)
+      inv2 = 1.0 / (radius * radius)
+      k = -mu / :math.pow(radius, 3)
+      j = zonal / :math.pow(radius, 5)
+      z = elem(r, 2)
+      q = 5 * z * z * inv2
+
+      gradient =
+        for i <- 0..2, l <- 0..2 do
+          ri = elem(r, i)
+          rl = elem(r, l)
+          delta = if i == l, do: 1.0, else: 0.0
+          factor = q - if(i == 2, do: 3.0, else: 1.0)
+          dq = if(l == 2, do: 10 * z, else: 0.0) - 2 * q * rl
+
+          k * (delta - 3 * ri * rl * inv2) +
+            j * (delta * factor + ri * inv2 * (dq - 5 * rl * factor))
+        end
+
+      {a, List.to_tuple(gradient), nil, []}
+    end
+  end
+
   def components(position, mu, radius, j2) do
     {^mu, zonal_scale} = zonal_j2(mu, radius, j2)
 

@@ -33,7 +33,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Packed do
          checkpoints: Enum.map(rows, &elem(&1, 2)),
          reasons:
            for({{0, _, _, reason}, i} <- Enum.with_index(rows), into: %{}, do: {i, reason}),
-         stm: nil
+         stm: pack_stm(Keyword.get(opts, :outputs), results, jobs, configs)
        }}
     end
   end
@@ -52,6 +52,36 @@ defmodule Orbital.Astro.Propagators.Numerical.Packed do
   end
 
   def decode(_, _, _), do: {:error, :invalid_table}
+
+  defp pack_stm([:state, :stm], results, jobs, configs) do
+    configs = List.to_tuple(configs)
+
+    items =
+      Enum.zip_with(results, jobs, fn result, {_, ci, _, count} ->
+        selectors = Map.get(elem(configs, ci), :parameters, [])
+        {:ok, width} = Numerical.Variational.width(selectors)
+
+        {bytes, methods} =
+          case result do
+            {:ok, row} ->
+              {for(matrix <- row.stm, value <- matrix, into: <<>>, do: <<value::float-64>>),
+               row.partials}
+
+            {:error, _, _} ->
+              {:binary.copy(<<0>>, count * width * 48), nil}
+          end
+
+        {bytes, %{columns: width, parameters: selectors, partials: methods}}
+      end)
+
+    %{
+      version: 1,
+      data: IO.iodata_to_binary(Enum.map(items, &elem(&1, 0))),
+      items: Enum.map(items, &elem(&1, 1))
+    }
+  end
+
+  defp pack_stm(_, _, _, _), do: nil
 
   defp table_size(binary, width, limit) do
     cond do

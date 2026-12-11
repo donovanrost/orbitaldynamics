@@ -114,7 +114,9 @@ defmodule Orbital.Astro.Environment.Provider do
   @callback sun_direction_rate_bound(config :: term(), {number(), number()}) ::
               {:ok, number()} | :unknown
 
-  @optional_callbacks sun_direction_rate_bound: 2,
+  @callback density_slope(map()) :: number()
+  @optional_callbacks density_slope: 1,
+                      sun_direction_rate_bound: 2,
                       capabilities: 0,
                       fetch: 2,
                       at: 2,

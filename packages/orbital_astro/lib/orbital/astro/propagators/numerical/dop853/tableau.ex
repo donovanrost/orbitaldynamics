@@ -213,44 +213,83 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Tableau do
     {:{}, [], components}
   end
 
-  defp pair(row), do: {vector(row, 0), vector(row, 1)}
+  defp vector(row, group, false), do: vector(row, group)
 
-  defp stages(range, rhs, t, y, h) do
+  defp vector(row, group, true) do
+    terms = weights(row)
+    args = for {i, _} <- terms, do: quote(do: elem(unquote(stage(i)), unquote(group)))
+    name = :"weighted_#{row}"
+    quote do: unquote(__MODULE__).unquote(name)(unquote_splicing(args))
+  end
+
+  for {row, terms} <- @rows do
+    name = :"weighted_#{row}"
+    heads = for {i, _} <- terms, do: Macro.var(:"v#{i}", nil)
+    tails = for {i, _} <- terms, do: Macro.var(:"rest#{i}", nil)
+    patterns = Enum.zip_with(heads, tails, fn x, xs -> quote do: [unquote(x) | unquote(xs)] end)
+
+    components =
+      for axis <- 0..2 do
+        Enum.zip_with(terms, heads, fn {_, w}, x ->
+          quote do: unquote(w) * elem(unquote(x), unquote(axis))
+        end)
+        |> Enum.reduce(fn x, acc -> quote do: unquote(acc) + unquote(x) end)
+      end
+
+    @doc false
+    def unquote(name)(unquote_splicing(patterns)) do
+      [{unquote_splicing(components)} | unquote(name)(unquote_splicing(tails))]
+    end
+
+    def unquote(name)(unquote_splicing(List.duplicate([], length(terms)))), do: []
+  end
+
+  defp pair(row, aug), do: {vector(row, 0, aug), vector(row, 1, aug)}
+
+  defp stages(range, rhs, t, y, h, aug) do
     for i <- range do
       quote do
         unquote(stage(i)) =
           derivative(
             unquote(rhs),
             unquote(t) + unquote(h) * unquote(elem(@nodes, i)),
-            shift(unquote(y), unquote(pair(i)), unquote(h))
+            shift(unquote(y), unquote(pair(i, aug)), unquote(h))
           )
       end
     end
   end
 
-  defmacro trial(rhs, t, y, h, first, opts) do
+  defmacro trial(rhs, t, y, h, first, opts), do: trial_ast(rhs, t, y, h, first, opts, false)
+
+  defmacro augmented_trial(rhs, t, y, h, first, opts),
+    do: trial_ast(rhs, t, y, h, first, opts, true)
+
+  defp trial_ast(rhs, t, y, h, first, opts, aug) do
     quote do
       unquote(stage(0)) = unquote(first)
-      unquote_splicing(stages(1..11, rhs, t, y, h))
-      next = shift(unquote(y), unquote(pair(12)), unquote(h))
+      unquote_splicing(stages(1..11, rhs, t, y, h, aug))
+      next = shift(unquote(y), unquote(pair(12, aug)), unquote(h))
       scale = scales(unquote(y), next, unquote(opts))
-      e5 = norm2(unquote(pair(:err5)), scale)
-      e3 = norm2(unquote(pair(:err3)), scale)
+      e5 = norm2(unquote(pair(:err5, aug)), scale)
+      e3 = norm2(unquote(pair(:err3, aug)), scale)
       error = if e5 == 0, do: 0.0, else: unquote(h) * e5 / :math.sqrt(6 * (e5 + 0.01 * e3))
       {next, {unquote_splicing(Enum.map(0..11, &stage/1))}, error}
     end
   end
 
-  defmacro dense(rhs, t, y, h, ks) do
+  defmacro dense(rhs, t, y, h, ks), do: dense_ast(rhs, t, y, h, ks, false)
+  defmacro augmented_dense(rhs, t, y, h, ks), do: dense_ast(rhs, t, y, h, ks, true)
+
+  defp dense_ast(rhs, t, y, h, ks, aug) do
     dense_rows =
       for group <- 0..1 do
-        vectors = for row <- [:dense0, :dense1, :dense2, :dense3], do: vector(row, group)
+        vectors = for row <- [:dense0, :dense1, :dense2, :dense3], do: vector(row, group, aug)
         {:{}, [], vectors}
       end
 
     quote do
       {unquote_splicing(Enum.map(0..12, &stage/1))} = unquote(ks)
-      unquote_splicing(stages(13..15, rhs, t, y, h))
+      unquote_splicing(stages(13..15, rhs, t, y, h, aug))
       {unquote_splicing(dense_rows)}
     end
   end

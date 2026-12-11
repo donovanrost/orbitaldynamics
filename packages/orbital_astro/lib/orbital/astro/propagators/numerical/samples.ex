@@ -2,7 +2,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
   @moduledoc false
   alias Orbital.Astro.Scenario
   alias Orbital.Astro.Propagators.ManeuverSupport
-  alias Orbital.Astro.Propagators.Numerical.{RK4, Stepper}
+  alias Orbital.Astro.Propagators.Numerical.{RK4, Stepper, Variational}
 
   def fixed(max_step), do: {RK4, %{mode: :fixed_step, max_step_s: max_step}}
 
@@ -18,6 +18,36 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     if Stepper.implemented?(module),
       do: module.init(Map.put(cursor, :stepper, module), scenario),
       else: cursor
+  end
+
+  def augmented_initial(scenario, integrator, n) do
+    cursor = initial(scenario, integrator)
+    {rs, vs} = columns = Variational.initial(n)
+    cursor = Map.put(cursor, :columns, columns)
+
+    case cursor do
+      %{y: {r, v}} -> %{cursor | y: {[r | rs], [v | vs]}}
+      _ -> cursor
+    end
+  end
+
+  def collect_augmented(times, cursor, rhs, module) do
+    Enum.reduce_while(times, {[], [], cursor}, fn time, {states, matrices, prev} ->
+      case checked_sample(prev, time, rhs, module) do
+        {:ok, next} ->
+          {:cont, {[next.state | states], [Variational.matrix(next.columns) | matrices], next}}
+
+        {:error, reason} ->
+          {:halt, {:error, reason, prev}}
+      end
+    end)
+    |> case do
+      {states, matrices, last} when is_list(states) ->
+        {:ok, Enum.reverse(states), Enum.reverse(matrices), last}
+
+      error ->
+        error
+    end
   end
 
   def collect(scenario, rhs, {module, _} = integrator) do
@@ -90,10 +120,23 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
 
   defp advance(cursor, time, rhs, module) do
     state = cursor.state
-    y = {state.epoch.seconds_since_j2000, state.position_km, state.velocity_km_s}
+
+    {r, v} =
+      case cursor do
+        %{columns: {rs, vs}} -> {[state.position_km | rs], [state.velocity_km_s | vs]}
+        _ -> {state.position_km, state.velocity_km_s}
+      end
+
+    y = {state.epoch.seconds_since_j2000, r, v}
 
     with {:ok, {t, r, v}, controller} <-
            module.advance(rhs, cursor.controller, y, time - cursor.elapsed_s) do
+      {cursor, r, v} =
+        case {r, v} do
+          {[r | rs], [v | vs]} -> {%{cursor | columns: {rs, vs}}, r, v}
+          _ -> {cursor, r, v}
+        end
+
       next = %{
         state
         | epoch: %{state.epoch | seconds_since_j2000: t},
