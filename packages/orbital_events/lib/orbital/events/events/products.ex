@@ -39,7 +39,7 @@ defmodule Orbital.Events.Events.Products do
 
   @doc "Prepare terrestrial positions on the event scan grid for all sites of this trajectory."
   def surface_samples(trajectory, orientation) do
-    source = Source.from_trajectory!(trajectory, interpolation: :cubic_hermite)
+    source = Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory))
     step = controls(source, trajectory, [])[:max_check_step_s]
     first = source.start.seconds_since_j2000
     last = source.stop.seconds_since_j2000
@@ -270,7 +270,7 @@ defmodule Orbital.Events.Events.Products do
   end
 
   defp run(trajectory, f, opts, type, details) do
-    source = Source.from_trajectory!(trajectory, interpolation: :cubic_hermite)
+    source = Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory))
     controls = controls(source, trajectory, opts)
 
     with {:ok, report} <- EventSearch.run(source, [f], controls) do
@@ -298,7 +298,7 @@ defmodule Orbital.Events.Events.Products do
           Map.merge(detail, %{
             scenario_id: trajectory.scenario_id,
             sample_count: length(samples),
-            interpolation: :cubic_hermite,
+            interpolation: Source.interpolation(trajectory),
             boundary_refinement: :shared_scalar_bisection,
             event_timing_policy: :bounded_root_on_explicit_state_source,
             event_detector: :shared_event_search,

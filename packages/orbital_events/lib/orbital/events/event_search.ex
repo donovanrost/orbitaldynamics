@@ -54,6 +54,13 @@ defmodule Orbital.Events.EventSearch do
       count = ceil((stop - start) / controls.max_check_step_s)
       {runs, full_grid?} = scan_grid(start, stop, controls.max_check_step_s, count, intervals)
 
+      # A velocity jump can change a detector sign without passing through zero.
+      # Reject affected search intervals explicitly, including a jump at the right endpoint.
+      if Enum.any?(Map.get(source.provenance, "discontinuities_s", []), fn t ->
+           Enum.any?(runs, fn run -> hd(run) < t and t <= List.last(run) end)
+         end),
+         do: throw({:event_search_failed, :discontinuous_state_source})
+
       {runs, certified_gap} = compact_runs(runs, interiors)
 
       runtime = %{

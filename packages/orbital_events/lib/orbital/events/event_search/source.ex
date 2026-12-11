@@ -29,7 +29,26 @@ defmodule Orbital.Events.EventSearch.Source do
     }
   end
 
-  @doc "Explicit cubic-Hermite interpolation of sampled position/velocity; not dense propagation."
+  alias Orbital.Astro.Propagators.Numerical.DenseEphemeris
+
+  def interpolation(%Trajectory{assumptions: %{dense_ephemeris: %DenseEphemeris{}}}), do: :dop853
+  def interpolation(%Trajectory{}), do: :cubic_hermite
+
+  @doc "Construct a bounded event source from retained adaptive integration steps."
+  def from_dense!(%DenseEphemeris{} = e) do
+    first = %{e.final.epoch | seconds_since_j2000: e.origin}
+
+    new!(&DenseEphemeris.at(e, &1), first, e.final.epoch, e.final.frame, %{
+      "evaluation" => "dop853_continuous_extension",
+      "step_count" => tuple_size(e.segments),
+      "discontinuities_s" => Enum.sort(Map.keys(e.jumps))
+    })
+  end
+
+  def from_trajectory!(%Trajectory{assumptions: %{dense_ephemeris: e}}, interpolation: :dop853),
+    do: from_dense!(e)
+
+  # Explicit cubic-Hermite interpolation of sampled position/velocity.
   def from_trajectory!(%Trajectory{states: states}, opts) do
     unless opts == [interpolation: :cubic_hermite],
       do: raise(ArgumentError, "explicit interpolation: :cubic_hermite required")

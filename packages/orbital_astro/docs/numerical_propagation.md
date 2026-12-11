@@ -29,6 +29,64 @@ RK4 supports fixed steps and adaptive step doubling. Steps restart at each
 output and impulsive burn. A replacement integrator implements
 `Numerical.Integrator` and returns its controller state after each interval.
 
+## Adaptive integration and dense output
+
+Select `{Numerical.DOP853, options}` for Dormand–Prince 8(5,3). Its internal
+steps end at the trajectory end and impulsive burns. A seventh-order continuous
+extension supplies samples inside accepted steps. Every attempted step uses
+the same ordered forces. The controller weights each Cartesian component by
+its absolute tolerance plus `rel * max(abs(start), abs(end))`, and combines
+the embedded fifth- and third-order estimates over all six components.
+
+| Option | Default | Meaning |
+| --- | ---: | --- |
+| `abs_position_km` | 1e-6 | Absolute tolerance per position component in km |
+| `abs_velocity_km_s` | 1e-9 | Absolute tolerance per velocity component in km/s |
+| `rel` | 1e-12 | Relative tolerance per component |
+| `min_step_s` | 1e-6 | Smallest retry step in seconds. A shorter final step can land on a hard boundary. |
+| `max_step_s` | 300 | Largest proposed step in seconds |
+| `initial_step_s` | nil | First proposal. The default estimates it from the initial state, derivative and a trial Euler step. |
+| `max_steps` | 1,000,000 | Total accepted plus rejected attempts across shards |
+| `retain_steps` | 0 | Maximum accepted polynomials to retain for subsequent queries. Zero disables retention. |
+
+Local tolerances control a single step. Over 100 unperturbed orbits with a
+7,000 km semimajor axis, the default final position errors were 2.45 m at
+eccentricity zero, 40.1 m at 0.1 and 226 m at 0.7. The benchmark's tight setting
+gave 0.36 mm, 2.67 mm and 28.4 mm respectively. Earth-intersecting eccentric
+orbits here are mathematical point-mass tests.
+
+For event searches, give the ephemeris a retained-step budget. With zero
+retention, dense output still supplies ordinary output samples.
+
+```elixir
+{:ok, trajectory} =
+  Numerical.propagate(scenario, forces, {Numerical.DOP853, [retain_steps: 4096]})
+
+ephemeris = trajectory.assumptions.dense_ephemeris
+{:ok, state} = Numerical.DenseEphemeris.at(ephemeris, absolute_seconds_since_j2000)
+source = Orbital.Events.EventSearch.Source.from_dense!(ephemeris)
+```
+
+The access and eclipse products select this source when the trajectory carries
+an ephemeris. Detector adapters also accept `interpolation: :dop853`.
+Queries outside coverage return `{:unknown, :outside_state_source_coverage}`.
+A query exactly at an impulse returns the post-burn state. A search run that
+crosses a jump returns `{:error, :discontinuous_state_source}`. Search a
+continuous coast on either side. The search cadence bounds the time between
+checks. Two crossings inside one check interval or a tangent root can escape
+detection.
+
+The controller records accepted and rejected counts, smallest and largest
+accepted steps, and RHS calls for initialization, integration and dense output.
+Exhausting the attempted-step or retention budget returns `:max_steps_exceeded`
+or `:retained_step_limit`. Failure to satisfy tolerance at the minimum step
+or advance the epoch returns `:step_size_underflow`. The checkpoint holds the
+last accepted integration node, endpoint derivative, next proposal, statistics
+and the polynomial covering the output boundary. Continuation starts from
+that integration node, even when the last emitted state was interpolated.
+
+The tableau and continuous extension follow [Hairer’s DOP853 implementation](https://www.unige.ch/~hairer/software.html).
+
 ## Indexed batches and continuation
 
 ```elixir

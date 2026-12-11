@@ -42,6 +42,16 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   defp search(f, opts \\ [], s \\ source()), do: EventSearch.run(s, List.wrap(f), controls(opts))
   defp result(report), do: hd(report["results"])
 
+  test "a sign change across an impulse cannot be refined as a continuous root" do
+    f =
+      function("jump", fn state ->
+        {:ok, if(state.epoch.seconds_since_j2000 < 5, do: -1, else: 1), nil, %{}}
+      end)
+
+    assert {:error, :discontinuous_state_source} =
+             search(f, [], %{source() | provenance: %{"discontinuities_s" => [5.0]}})
+  end
+
   test "candidate spans retain original grid cells and never bridge a proved gap" do
     f = function("always", fn _ -> {:ok, 1, nil, %{}} end, condition: :nonnegative)
     opts = [max_check_step_s: 2, candidate_intervals: [{0.5, 1.5}, {8.1, 9.9}]]
