@@ -1195,7 +1195,8 @@ in 12 it was the between-service hold, and in one it was terminal acceleration.
 Of the 19 initial cruises, 18 violated the fixture's `limb_axis` rule and one
 violated `sun_axis`. The 12 holds and the terminal acceleration also violated
 `limb_axis`. The initial direct eigen-axis slew through this keep-out geometry
-was the most frequent limiting factor.
+was the most frequent first failure under the original trial cap. The
+between-service hold was the next most frequent.
 A shared arc can produce both an outgoing and an incoming witness on neighboring
 bookings. Counting both gives 28 hold witnesses on just 16 rejected timelines.
 The spacecraft completed 4, 1, 1, 1, 8 and 1 bookings. The day case retains the
