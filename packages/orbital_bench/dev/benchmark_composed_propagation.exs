@@ -93,6 +93,13 @@ if "--fleet" in System.argv() do
       end)
     end)
 
+    measure.("retained_fleet_#{count}", 1, fn ->
+      Enum.map(fleet, fn state ->
+        {:ok, trajectory} = J2.propagate(%{hour | initial_state: state}, max_step_s: 10.0)
+        trajectory.states
+      end)
+    end)
+
     if Code.ensure_loaded?(Numerical) do
       desc = apply(Numerical, :descriptor, [hour])
 
