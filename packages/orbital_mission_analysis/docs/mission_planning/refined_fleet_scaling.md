@@ -1343,6 +1343,15 @@ or 96.0% of the ceiling for those offsets. The window was full for 2,133.87 s.
 Coordinator waits were 1,965.36 s for window capacity, 84.55 s for worker
 slots and 177.86 s draining final jobs. These are single-run observations.
 
+A matched 16-spacecraft experiment capped each asset's view of outstanding
+site demand at the maximum it could deliver. Each site requests 40 seconds.
+The cap suppressed zero of 15 stale replans. Both runs charged 120,838,720
+callbacks and returned identical schedule and physical-evidence digests.
+End-to-end wall time was 1,023.80 s with the original view and 1,031.49 s with
+the cap, a 0.75% difference within the observed run variation. The scheduler
+retains the original ledger view. Ordered fresh replans remain a limit on
+parallelism for this workload.
+
 To reproduce the six-spacecraft reference on macOS, run these commands from
 the repository root. The driver prints the schedule and physical evidence
 digests, weighted score, per-asset stop reasons and timing counters as JSON.
