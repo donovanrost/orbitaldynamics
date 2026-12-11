@@ -1309,6 +1309,26 @@ worker activity. The updated scheduler dispatches the head's fresh plan to a
 worker and continues accepting later work. Only the head can commit. A lost
 worker can repeat that fresh plan locally against the same ledger.
 
+In the first asynchronous 16-spacecraft run, both verification digests
+matched the synchronous runs. Occupancy rose from 46.7% to 52.4%, while
+end-to-end wall time rose from 1,026.06 to 1,052.58 s. The workers performed
+15 stale replans and charged 120,838,720 callbacks, compared with 13 and
+102,285,643 in the synchronous run. Higher occupancy did not improve
+end-to-end time in this pair.
+
+Across the 16 assets, worker time totaled 2,139.66 s, with a median of
+128.96 s and a maximum of 252.05 s per asset. At the observed dispatch times,
+the strongest lower bound on scheduling wall time was 870.73 s: the last asset
+started at 671.86 s and required 198.87 worker-seconds. Total work divided by
+four workers gave a weaker bound of 534.91 s. Against those dispatch times,
+the occupancy ceiling was 61.4%. The observed 52.4% was 85.3% of that ceiling.
+
+The eight-asset window was full for 650.66 s. The coordinator spent 560.70 s
+waiting for window capacity, 79.48 s waiting for a worker slot and 348.93 s
+draining the final jobs. These are elapsed coordinator waits during which
+workers could be active. Discovery pull and setup took 48.99 s and ledger
+commit took 0.024 s. The fresh replans used 785.31 worker-seconds.
+
 To reproduce the six-spacecraft reference on macOS, run these commands from
 the repository root. The driver prints the schedule and physical evidence
 digests, weighted score, per-asset stop reasons and timing counters as JSON.

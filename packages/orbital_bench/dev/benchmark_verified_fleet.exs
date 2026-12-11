@@ -8,6 +8,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       assets: :integer,
       sites: :integer,
       workers: :integer,
+      prefetch_batches: :integer,
       workload: :string,
       planner: :string,
       resources: :boolean,
@@ -114,6 +115,7 @@ shared =
 
 budget = %Admission{
   workers: workers,
+  prefetch_batches: Keyword.get(opts, :prefetch_batches, 2),
   spacecraft_work: 3_000_000,
   batch_work: 3_000_000,
   result_bytes: 32 * 1024 * 1024,
