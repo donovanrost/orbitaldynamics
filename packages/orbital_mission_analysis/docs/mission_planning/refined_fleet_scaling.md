@@ -1099,6 +1099,27 @@ original concurrency. All five science digests matched in every run.
 | One grant per worker | 74.89 | 98.33 | 1,588 |
 | All admitted legacy batches | 27.37, 31.31, 30.83 | 52.14, 55.42, 55.22 | 1,348, 1,552, 1,427 |
 
+### Why the six-spacecraft day credits zero service
+
+A repeat of the certified-interiors six-spacecraft day with 2,000 sites, 40 seconds
+of demand per site and four workers found 15,612 windows. The shared-demand planner
+proposed 2,582 bookings. Each rejected booking left the spacecraft at its initial
+state for the next placement attempt. The benchmark's `first_path_failures` field
+counts the first failing scope and the distinct reasons seen across the tested meshes.
+
+| First failing path scope | Unknown | Violated |
+| --- | ---: | ---: |
+| Incoming transition, including the hold from the initial epoch | 1,750 | 767 |
+| Terminal transition and hold | 32 | 0 |
+
+All 1,782 unknown outcomes exhausted the per-segment sample budget. Of the 767
+violations, 765 had a limb-axis witness, one a Sun-axis witness, and one a reflected-beam
+witness. Another 12 bookings failed the incoming kinematic transition, 14 failed the
+outgoing transition, five exceeded tracking acceleration, and two exceeded tracking
+rate. All 2,582 proposals thus failed before service could be credited. Discovery took
+31.84 s and scheduling took 15.93 s, including 2.26 s of final resource replay in
+this run. The earlier 2,588-proposal observation used a different discovery baseline.
+
 ### Full-day capacity
 
 The local envelope allowed 600 s end to end and 8,192 MiB of child RSS. The 16-spacecraft

@@ -198,6 +198,27 @@ defmodule RefinedFleetPathProfile do
 
   # Persistence is measured on one time-ordered cadence per terminal hold.
   # Callback counts also include cache misses on other cadences and in slews.
+  def first_path_failures(decisions) do
+    for decision <- decisions,
+        attempt <- get_in(decision, ["attitude_assessment", "attempts"]) || [],
+        {scope, path} <- attempt["path_checks"] || %{},
+        path["status"] in ["violated", "unknown"] do
+      reasons =
+        Enum.flat_map(path["levels"] || [], fn level ->
+          rules = get_in(level, ["first_issue", "rules"]) || []
+          List.wrap(level["reason"]) ++
+            for(rule <- rules, rule["status"] in ["violated", "unknown"], do: rule["rule_id"])
+        end)
+
+      {scope, path["status"], Enum.sort(Enum.uniq(reasons))}
+    end
+    |> Enum.frequencies()
+    |> Enum.sort()
+    |> Enum.map(fn {{scope, status, causes}, count} ->
+      %{"scope" => scope, "status" => status, "causes" => causes, "count" => count}
+    end)
+  end
+
   def hold_outcomes(report) do
     runs =
       for {_id, asset} <- report["attitude_planning"]["horizon_coverage"]["assets"],
@@ -400,6 +421,7 @@ result =
         get_in(report, ["scheduling_search", "demand", "weighted_score"]) || :null,
       "proposed_bookings" => get_in(report, ["scheduling_search", "proposed_count"]) || :null,
       "booking_outcomes" => Enum.frequencies_by(report["selection_decisions"], & &1["reason"]),
+      "first_path_failures" => RefinedFleetPathProfile.first_path_failures(report["selection_decisions"]),
       "placement_failures" =>
         Enum.frequencies(
           for d <- report["selection_decisions"],
