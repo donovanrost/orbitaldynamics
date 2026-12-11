@@ -35,7 +35,14 @@ defmodule Orbital.MissionAnalysis do
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.Policy
 
-  alias Orbital.MissionAnalysis.{Budget, DiscoveryBatch, PairScreen, Scheduling, Screening}
+  alias Orbital.MissionAnalysis.{
+    Admission,
+    Budget,
+    DiscoveryBatch,
+    PairScreen,
+    Scheduling,
+    Screening
+  }
 
   alias Orbital.Artifact.JsonSafety
 
@@ -58,16 +65,35 @@ defmodule Orbital.MissionAnalysis do
   end
 
   @doc "Runs the same planner, returning monotonic wall times separately from deterministic evidence."
-  def run_profiled(assets, requests, context, opts) do
+  def run_profiled(assets, requests, context, opts),
+    do: run_profiled(assets, requests, context, opts, &Function.identity/1)
+
+  @doc "Finalizes an adapter report before checking its external output size."
+  def run_profiled(assets, requests, context, opts, finalize) when is_function(finalize, 1) do
     if Keyword.keyword?(opts) do
-      Orbital.MissionAnalysis.VerificationEvidence.run(
-        opts[:verification_sink],
-        opts[:scheduling] != nil,
-        fn capture -> plan(assets, requests, context, opts, capture) end
-      )
+      admission =
+        case opts[:admission] do
+          nil -> nil
+          value -> Admission.validate!(value)
+        end
+
+      Admission.with_output(admission, opts, fn options ->
+        with {:ok, report, times} <-
+               Budget.with_admission(admission, fn ->
+                 Orbital.MissionAnalysis.VerificationEvidence.run(
+                   options[:verification_sink],
+                   options[:scheduling] != nil,
+                   fn capture -> plan(assets, requests, context, options, capture) end
+                 )
+               end),
+             do: {:ok, finalize.(report), times}
+      end)
     else
       {:error, {:invalid_mission_analysis, "invalid mission analysis options"}}
     end
+  rescue
+    error in Admission.Rejection -> {:error, {:admission_rejected, error}}
+    error in ArgumentError -> {:error, {:invalid_mission_analysis, Exception.message(error)}}
   end
 
   defp plan(assets, requests, context, opts, capture) do
@@ -75,7 +101,12 @@ defmodule Orbital.MissionAnalysis do
       {gap, separation, include_samples?, refinement, attitude, opportunity_search, scheduling} =
         options!(opts)
 
-      workers = Keyword.get(opts, :discovery_workers, 1)
+      typed = opts[:admission]
+
+      if typed && (opts[:sparse_grid_budget] || opts[:discovery_workers]),
+        do: raise(ArgumentError, "choose one admission configuration")
+
+      workers = if typed, do: typed.workers, else: Keyword.get(opts, :discovery_workers, 1)
 
       unless is_integer(workers) and workers in 1..64,
         do: raise(ArgumentError, "discovery_workers must be in 1..64")
@@ -109,8 +140,15 @@ defmodule Orbital.MissionAnalysis do
       sink = Keyword.get(opts, :discovery_sink)
 
       projected =
-        if (sink == :summary and opts[:sparse_grid_budget]) && refinement,
+        if (typed || (sink == :summary and opts[:sparse_grid_budget])) && refinement,
           do: Screening.projected_selector(refinement, assets, requests, context)
+
+      if typed,
+        do:
+          Admission.supported!(
+            is_function(projected) and not include_samples? and not is_nil(opportunity_search) and
+              (sink == :summary or is_function(sink, 1))
+          )
 
       select =
         if sink != nil do
@@ -125,24 +163,29 @@ defmodule Orbital.MissionAnalysis do
             raise ArgumentError, "discovery_sink requires a site index"
         end
 
-      grid_budget = opts[:sparse_grid_budget]
+      grid_budget = typed || opts[:sparse_grid_budget]
 
       # A summary stream can split an asset across workers without changing
       # the one-callback-per-asset contract of external evidence sinks.
-      shard_limit = div(3_000_000, workers)
+      shard_limit = if typed, do: typed.batch_work, else: div(Admission.legacy_grid(), workers)
 
       batch_size =
-        if grid_budget != nil and not is_nil(select) and sink == :summary do
-          mesh = Map.take(refinement, [:minimum_sample_count])
+        cond do
+          sink != :summary or is_nil(grid_budget) or is_nil(select) ->
+            nil
 
-          fn asset ->
-            max(1, div(shard_limit, grid_size(asset, mesh, opportunity_search)))
-          end
+          typed ->
+            {:grid, shard_limit}
+
+          true ->
+            mesh = Map.take(refinement, [:minimum_sample_count])
+            fn asset -> max(1, div(shard_limit, grid_size(asset, mesh, opportunity_search))) end
         end
 
       if grid_budget != nil do
-        unless select && Screening.valid_grid_budget?(grid_budget) &&
-                 (is_integer(grid_budget) or is_function(projected)),
+        unless typed ||
+                 (select && Screening.valid_grid_budget?(grid_budget) &&
+                    (is_integer(grid_budget) or is_function(projected))),
                do:
                  raise(
                    ArgumentError,
@@ -154,49 +197,31 @@ defmodule Orbital.MissionAnalysis do
             do: Enum.sum(Enum.map(assets, &length(&1.trajectory.states))),
             else: samples
 
-        if stored_samples > 3_000_000,
+        if is_nil(typed) and stored_samples > Admission.legacy_grid(),
           do:
             raise(
               ArgumentError,
               "sparse discovery requires #{stored_samples} output samples; limit is 3000000"
             )
-
-        unless projected do
-          case indexed_grid_budget(
-                 assets,
-                 select,
-                 context,
-                 refinement,
-                 opportunity_search,
-                 grid_budget,
-                 shard_limit,
-                 batch_size
-               ) do
-            {:error, reason} -> raise ArgumentError, reason
-            _count -> :ok
-          end
-        end
       else
-        if samples * length(requests) > 3_000_000 do
+        if samples * length(requests) > Admission.legacy_grid() do
           unless not include_samples? and opportunity_search != nil and refinement != nil and
-                   samples <= 3_000_000 and
+                   samples <= Admission.legacy_grid() and
                    ((select &&
-                       is_integer(
-                         indexed_grid_budget(
-                           assets,
-                           select,
-                           context,
-                           refinement,
-                           opportunity_search,
-                           3_000_000
-                         )
+                       indexed_within_budget?(
+                         assets,
+                         select,
+                         context,
+                         refinement,
+                         opportunity_search,
+                         Admission.legacy_grid()
                        )) ||
                       Screening.within_budget?(
                         assets,
                         requests,
                         context,
                         refinement,
-                        3_000_000
+                        Admission.legacy_grid()
                       )),
                  do: raise(ArgumentError, "mission analysis exceeds 3000000 sample evaluations")
         end
@@ -221,45 +246,46 @@ defmodule Orbital.MissionAnalysis do
       with {opportunity_us, {:ok, reports, sessions, opportunities, sparse}} <-
              :timer.tc(fn ->
                if select do
-                 analyze = fn asset, candidates, local ->
+                 analyze = fn asset, candidates, local, credit ->
                    Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
-                     analyze_assets(
-                       [asset],
+                     Orbital.MissionAnalysis.SparseDiscovery.analyze_batch(
+                       asset,
                        candidates,
-                       %{},
-                       fn a ->
-                         fn r ->
-                           analyze_pair(a, r, context, gap, false, local, opportunity_search, nil)
-                           |> Orbital.MissionAnalysis.SparseDiscovery.retain(sink)
-                         end
-                       end,
-                       true
+                       context,
+                       sink,
+                       credit,
+                       fn r ->
+                         analyze_pair(
+                           asset,
+                           r,
+                           context,
+                           gap,
+                           false,
+                           local,
+                           opportunity_search,
+                           nil
+                         )
+                       end
                      )
                    end)
                  end
 
                  selection =
-                   if projected do
+                   if grid_budget do
                      charge = fn asset, batch, local ->
-                       count = grid_size(asset, local, opportunity_search)
-
-                       Enum.reduce(batch, 0, fn r, sum ->
-                         sum +
-                           Screening.indexed_samples(
-                             local,
-                             asset,
-                             r,
-                             context,
-                             opportunity_search.max_check_step_s,
-                             count
-                           )
-                       end)
+                       candidate_work(asset, batch, local, context, opportunity_search)
                      end
 
-                     {:admit, projected, charge, grid_budget, shard_limit}
+                     selector = projected || fn asset, _local -> select.(asset) end
+                     {:admit, selector, charge, grid_budget, shard_limit}
                    else
                      select
                    end
+
+                 sparse_filter =
+                   if scheduling && (scheduling.availability || scheduling.command_delivery),
+                     do: filter,
+                     else: :identity
 
                  Orbital.MissionAnalysis.SparseDiscovery.run(
                    assets,
@@ -270,7 +296,7 @@ defmodule Orbital.MissionAnalysis do
                    workers,
                    if(batch_size, do: {:summary, batch_size}, else: sink),
                    analyze,
-                   filter,
+                   sparse_filter,
                    nodes
                  )
                else
@@ -430,7 +456,8 @@ defmodule Orbital.MissionAnalysis do
              "opportunity_generation_ms" => opportunity_us / 1000,
              "scheduling_ms" => scheduling_us / 1000,
              "endpoint_verification_ms" => verification_us / 1000
-           }}
+           }
+           |> Map.merge(if(typed, do: elem(sparse, 2), else: %{}))}
         else
           {_elapsed, {:error, _} = error} -> error
         end
@@ -443,54 +470,26 @@ defmodule Orbital.MissionAnalysis do
     end
   end
 
-  defp indexed_grid_budget(
-         assets,
-         select,
-         context,
-         refinement,
-         policy,
-         limit,
-         shard_limit \\ 3_000_000,
-         batch_size \\ nil
-       ) do
+  defp indexed_within_budget?(assets, select, context, refinement, policy, limit) do
     Enum.reduce_while(assets, 0, fn asset, used ->
-      count = grid_size(asset, refinement, policy)
-      selected = select.(asset)
+      work = candidate_work(asset, select.(asset), refinement, context, policy)
+      if used + work <= limit, do: {:cont, used + work}, else: {:halt, false}
+    end) != false
+  end
 
-      {work, peak} =
-        selected
-        |> Orbital.MissionAnalysis.SparseDiscovery.request_batches(asset, batch_size)
-        |> Enum.reduce({0, 0}, fn batch, {total, peak} ->
-          cost =
-            Enum.reduce(batch, 0, fn request, sum ->
-              sum +
-                Screening.indexed_samples(
-                  refinement,
-                  asset,
-                  request,
-                  context,
-                  policy.max_check_step_s,
-                  count
-                )
-            end)
+  defp candidate_work(asset, requests, refinement, context, policy) do
+    count = grid_size(asset, refinement, policy)
 
-          {total + cost, max(peak, cost)}
-        end)
-
-      cond do
-        peak > shard_limit ->
-          {:halt,
-           {:error,
-            "sparse discovery asset #{asset.id} batch needs #{peak} grid samples; in-flight per-worker limit is #{shard_limit}"}}
-
-        used + work > limit ->
-          {:halt,
-           {:error,
-            "sparse discovery needs at least #{used + work} grid samples through asset #{asset.id}; mission limit is #{limit}"}}
-
-        true ->
-          {:cont, used + work}
-      end
+    Enum.reduce(requests, 0, fn request, sum ->
+      sum +
+        Screening.indexed_samples(
+          refinement,
+          asset,
+          request,
+          context,
+          policy.max_check_step_s,
+          count
+        )
     end)
   end
 
@@ -766,6 +765,7 @@ defmodule Orbital.MissionAnalysis do
                  :discovery_workers,
                  :discovery_sink,
                  :sparse_grid_budget,
+                 :admission,
                  :shared_demand,
                  :verification_sink,
                  :discovery_nodes,
@@ -797,7 +797,12 @@ defmodule Orbital.MissionAnalysis do
           nil
 
         %WindowRefinement{} = r ->
-          max_logical = if opts[:discovery_sink], do: 3_000_000, else: 10_000
+          max_logical =
+            cond do
+              opts[:admission] -> Admission.integer_limit()
+              opts[:discovery_sink] -> Admission.legacy_grid()
+              true -> 10_000
+            end
 
           unless is_integer(r.minimum_sample_count) and r.minimum_sample_count in 0..max_logical,
             do: raise(ArgumentError, "invalid logical sample count")

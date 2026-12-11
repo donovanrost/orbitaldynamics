@@ -89,11 +89,12 @@ defmodule Orbital.MissionAnalysis.DiscoveryBatch do
 
   @doc false
   def pack_sessions(sessions, scene) do
-    Map.new(sessions, fn
-      {id, %{scene: ^scene} = value} -> {id, {:scene, Map.delete(value, :scene)}}
-      {id, value} -> {id, {:value, value}}
-    end)
+    Map.new(sessions, fn {id, value} -> {id, pack_session(value, scene)} end)
   end
+
+  @doc false
+  def pack_session(%{scene: scene} = value, scene), do: {:scene, Map.delete(value, :scene)}
+  def pack_session(value, _), do: {:value, value}
 
   @doc false
   def restore_session({:scene, fields}, scene), do: Map.put(fields, :scene, scene)

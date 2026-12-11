@@ -2,6 +2,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
   @moduledoc "Earth/J2000/UTC convenience adapter for configurable attitude planning examples."
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.MissionAnalysis
+  alias Orbital.MissionAnalysis.Admission
   alias Orbital.MissionReference.{J2Sampler, ReferenceResolution}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.Policy
@@ -14,17 +15,32 @@ defmodule Orbital.MissionReference.Attitude.Reference do
   def run_profiled!(mission, study, opts \\ []) do
     case run_profiled(mission, study, opts) do
       {:ok, report, timings} -> {report, timings}
+      {:error, {:admission_rejected, %Admission.Rejection{} = r}} -> raise r
       {:error, reason} -> raise ArgumentError, "attitude analysis failed: #{inspect(reason)}"
     end
   end
 
   @doc "Typed planner failures for review workflows; malformed reference inputs still raise."
   def run_profiled(mission, study, opts \\ []) do
+    if Keyword.keyword?(opts) and not is_nil(opts[:admission]) do
+      Admission.validate!(opts[:admission])
+
+      if opts[:discovery_workers] || opts[:sparse_grid_budget],
+        do: raise(ArgumentError, "choose one admission configuration")
+
+      Admission.supported!(
+        opts[:refined_screen] == true and opts[:include_samples] == false and
+          not is_nil(opts[:discovery_sink]) and Keyword.get(opts, :site_index, true)
+      )
+    end
+
     if Keyword.keyword?(opts) and not is_nil(opts[:discovery_sink]) do
       Orbital.MissionReference.TrajectoryBlocks.with_store(&plan(mission, study, opts, &1))
     else
       plan(mission, study, opts, nil)
     end
+  rescue
+    error in Admission.Rejection -> {:error, {:admission_rejected, error}}
   end
 
   defp plan(source_mission, source_study, opts, directory) do
@@ -38,6 +54,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :discovery_nodes,
                  :discovery_sink,
                  :sparse_grid_budget,
+                 :admission,
                  :shared_demand,
                  :anchor_step_s,
                  :time_blocks,
@@ -56,6 +73,29 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     {mission, study, designs} =
       Orbital.MissionReference.Design.Study.expand!(source_mission, source_study, opts)
+
+    mission = Orbital.MissionReference.ReferenceMission.resolve_sites!(mission)
+
+    if opts[:admission] do
+      Enum.each(mission["requests"], fn request ->
+        unless request["model"] in ["imaging", "illumination"] and
+                 get_in(request, ["target", "altitude_km"]) == 0 do
+          raise Admission.Rejection,
+            budget: :unsupported_model,
+            scope: {:request, request["id"]},
+            required: 1,
+            limit: 0,
+            unit: :models,
+            stage: :preflight,
+            hint: "Use the indexed budget for surface imaging or illumination at zero altitude."
+        end
+      end)
+    end
+
+    workers =
+      if opts[:admission],
+        do: opts[:admission].workers,
+        else: Keyword.get(opts, :discovery_workers, 1)
 
     include_samples = Keyword.get(opts, :include_samples, true)
 
@@ -179,8 +219,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           :certified_interiors,
           :time_blocks,
           :sparse_grid_budget,
-          :discovery_workers
+          :admission
         ])
+        |> Keyword.put(:discovery_workers, workers)
       )
 
     coverage =
@@ -334,44 +375,50 @@ defmodule Orbital.MissionReference.Attitude.Reference do
       )
       |> Keyword.put(:shared_demand, opts[:shared_demand])
       |> Keyword.put(:verification_sink, opts[:verification_sink])
+      |> Keyword.put(:admission, opts[:admission])
       |> Keyword.put(:sparse_grid_budget, opts[:sparse_grid_budget])
       |> Keyword.put(:discovery_sink, opts[:discovery_sink])
       |> Keyword.put(:include_samples, include_samples)
       |> Keyword.put(:discovery_nodes, Keyword.get(opts, :discovery_nodes, [node()]))
-      |> Keyword.put(:discovery_workers, Keyword.get(opts, :discovery_workers, 1))
+      |> Keyword.merge(if opts[:admission], do: [], else: [discovery_workers: workers])
       |> Keyword.put(:attitude, policy)
       |> opportunity_options(study)
       |> scheduling_options(study)
 
-    case J2Sampler.with_state_cache(fn ->
-           MissionAnalysis.run_profiled(available_assets, p.requests, p.context, options)
-         end) do
-      {:ok, report, timings} ->
-        report =
-          Map.merge(report, %{
-            "attitude_study_configuration" => source_study,
-            "baseline_configuration" => source_mission
+    finalize = fn report ->
+      report =
+        Map.merge(report, %{
+          "attitude_study_configuration" => source_study,
+          "baseline_configuration" => source_mission
+        })
+        |> Orbital.MissionAnalysis.Resource.SolarDiagnostics.annotate()
+
+      report = if designs, do: Map.put(report, "design_provenance", designs), else: report
+      report = if coverage, do: Map.put(report, "trajectory_coverage", coverage), else: report
+
+      if unavailable == [],
+        do: report,
+        else:
+          Map.put(report, "service_unavailability", %{
+            "asset_ids" => unavailable,
+            "scope" => "all_service_opportunities_in_this_analysis",
+            "assumption" =>
+              "trajectory, attitude, idle/terminal paths and resources remain modeled"
           })
-          |> Orbital.MissionAnalysis.Resource.SolarDiagnostics.annotate()
+    end
 
-        report = if designs, do: Map.put(report, "design_provenance", designs), else: report
-        report = if coverage, do: Map.put(report, "trajectory_coverage", coverage), else: report
-
-        report =
-          if unavailable == [],
-            do: report,
-            else:
-              Map.put(report, "service_unavailability", %{
-                "asset_ids" => unavailable,
-                "scope" => "all_service_opportunities_in_this_analysis",
-                "assumption" =>
-                  "trajectory, attitude, idle/terminal paths and resources remain modeled"
-              })
-
-        {:ok, report, Map.put(timings, "preparation_ms", preparation_ms)}
-
-      {:error, _} = error ->
-        error
+    with {:ok, report, times} <-
+           J2Sampler.with_state_cache(fn ->
+             MissionAnalysis.run_profiled(
+               available_assets,
+               p.requests,
+               p.context,
+               options,
+               finalize
+             )
+           end) do
+      times = if opts[:admission], do: Map.put(times, "spool_bytes", p.spool_bytes), else: times
+      {:ok, report, Map.put(times, "preparation_ms", preparation_ms)}
     end
   end
 

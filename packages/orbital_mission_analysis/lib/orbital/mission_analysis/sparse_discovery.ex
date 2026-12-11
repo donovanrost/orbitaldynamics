@@ -1,6 +1,7 @@
 defmodule Orbital.MissionAnalysis.SparseDiscovery do
   @moduledoc false
-  alias Orbital.MissionAnalysis.{DiscoveryBatch, ReportData}
+  alias Orbital.MissionAnalysis.SparseDiscovery.Worker
+  alias Orbital.MissionAnalysis.{Admission, DiscoveryBatch, ReportData}
 
   def run(
         assets,
@@ -28,19 +29,46 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         other -> {other, nil}
       end
 
-    work = fn {asset, candidates, shard} ->
+    budget =
+      case select do
+        {:admit, _, _, %Admission{} = b, _} -> b
+        {:admit, _, _, limit, peak} -> Admission.legacy(limit, workers, peak)
+        _ -> nil
+      end
+
+    typed = if budget && budget.result_bytes, do: budget
+
+    premeasure? = typed != nil and filter == :identity
+
+    work = fn {asset, candidates, shard, index} ->
       try do
         {sampler, lookup} = shard.()
         local = %{template | state_at: sampler, reference_screen: lookup}
 
-        case analyze.(asset, candidates, local) do
-          {:ok, rows, sessions} ->
-            {:ok, asset.id, rows, DiscoveryBatch.pack_sessions(sessions, scene)}
+        result =
+          if is_function(analyze, 4) do
+            credit = if typed, do: {typed.result_bytes, {:batch, asset.id, index}}
+            analyze.(asset, candidates, local, credit)
+          else
+            case analyze.(asset, candidates, local) do
+              {:ok, rows, sessions} ->
+                {:ok, asset.id, rows, DiscoveryBatch.pack_sessions(sessions, scene), 0}
+
+              error ->
+                error
+            end
+          end
+
+        case result do
+          {:ok, id, rows, sessions, us} ->
+            measurement = if premeasure?, do: :timer.tc(fn -> retained_size(rows, sessions) end)
+            {:ok, id, rows, sessions, us, measurement}
 
           error ->
             error
         end
       rescue
+        error in Admission.Rejection -> {:error, {:admission_rejected, error}}
         error -> {:raised, error, __STACKTRACE__}
       end
     end
@@ -53,7 +81,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
     results =
       case select do
-        {:admit, selector, charge, limit, shard_limit} ->
+        {:admit, selector, charge, _, _} ->
           admitted_results(
             assets,
             nodes,
@@ -62,8 +90,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
             template,
             selector,
             charge,
-            limit,
-            shard_limit,
+            budget,
             batch_size,
             work
           )
@@ -86,7 +113,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
               select.(asset)
               |> request_batches(asset, batch_size)
-              |> Stream.map(&{asset, &1, shard})
+              |> Stream.map(&{asset, &1, shard, 0})
             end)
 
           jobs
@@ -101,27 +128,69 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       counts: %{},
       reasons: %{},
       evaluations: 0,
+      retained: 0,
+      grid: 0,
+      batches: 0,
+      busy_us: 0,
+      estimate_us: 0,
+      result_us: 0,
+      retained_us: 0,
       scanned_s: 0.0
     }
 
     request_count = length(requests)
 
-    Enum.reduce_while(results, {:ok, initial}, fn
-      {:ok, {:ok, id, rows, sessions}}, {:ok, acc} ->
-        rows = filter.(rows)
+    results
+    |> Stream.map(fn
+      {:charged, result, cost, us, busy} -> {result, cost, us, busy}
+      result -> {result, 0, 0, 0}
+    end)
+    |> Enum.reduce_while({:ok, initial}, fn
+      {{:ok, {:ok, id, rows, sessions, worker_us, measurement}}, cost, estimate_us, busy_us},
+      {:ok, acc} ->
+        rows = if filter == :identity, do: rows, else: filter.(rows)
 
-        case deliver(sink, id, rows, request_count - length(rows)) do
-          :ok -> {:cont, {:ok, Enum.reduce(rows, acc, &collect(&1, &2, sessions, scene))}}
-          {:error, why} -> {:halt, {:error, {:discovery_sink_failed, id, why}}}
+        {retained_us, retained} =
+          measurement ||
+            if typed, do: :timer.tc(fn -> retained_size(rows, sessions) end), else: {0, 0}
+
+        if typed,
+          do:
+            Admission.check!(
+              :retained_bytes,
+              :mission,
+              :bytes,
+              acc.retained + retained,
+              typed.retained_bytes,
+              :discovery
+            )
+
+        acc = %{
+          acc
+          | retained: acc.retained + retained,
+            grid: acc.grid + cost,
+            batches: acc.batches + 1,
+            busy_us: acc.busy_us + busy_us,
+            result_us: acc.result_us + worker_us,
+            retained_us: acc.retained_us + retained_us,
+            estimate_us: acc.estimate_us + estimate_us
+        }
+
+        case deliver(sink, id, rows, request_count - length(rows), typed) do
+          :ok ->
+            {:cont, {:ok, Enum.reduce(rows, acc, &collect(&1, &2, sessions, scene))}}
+
+          {:error, why} ->
+            {:halt, {:error, {:discovery_sink_failed, id, why}}}
         end
 
-      {:ok, {:error, _} = error}, _ ->
+      {{:ok, {:error, _} = error}, _, _, _}, _ ->
         {:halt, error}
 
-      {:ok, {:raised, error, stack}}, _ ->
+      {{:ok, {:raised, error, stack}}, _, _, _}, _ ->
         reraise error, stack
 
-      {:exit, reason}, _ ->
+      {{:exit, reason}, _, _, _}, _ ->
         {:halt, {:error, {:discovery_worker_exit, reason}}}
     end)
     |> case do
@@ -148,7 +217,20 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
           end)
 
         {:ok, [], acc.sessions, acc.opportunities |> Enum.reverse() |> Enum.concat(),
-         {summary, reasons}}
+         if(typed,
+           do:
+             {summary, reasons,
+              %{
+                "candidate_grid_samples" => acc.grid,
+                "discovery_batches" => acc.batches,
+                "discovery_worker_busy_ms" => acc.busy_us / 1000,
+                "admission_worker_result_ms" => acc.result_us / 1000,
+                "admission_retained_ms" => acc.retained_us / 1000,
+                "admission_worker_estimate_ms" => acc.estimate_us / 1000,
+                "retained_bytes" => acc.retained
+              }},
+           else: {summary, reasons}
+         )}
 
       error ->
         error
@@ -157,9 +239,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     {:admission_failure, reason} -> {:error, reason}
   end
 
-  # Give each spacecraft a provisional share of the remaining mission budget.
-  # The usual shard performs admission and search in the same process. If its
-  # share is too small, settle the whole window before spending unused shares.
+  # Materialize only admission descriptors for one worker window. Search results
+  # cross the worker boundary one admitted batch at a time, in request order.
   defp admitted_results(
          assets,
          nodes,
@@ -168,80 +249,109 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
          template,
          select,
          charge,
-         limit,
-         shard_limit,
+         budget,
          batch_size,
          work
        ) do
-    assets
-    |> Stream.zip(Stream.cycle(nodes))
-    |> Stream.chunk_every(workers)
-    |> Stream.transform(0, fn window, used ->
-      share =
-        case limit do
-          {:per_spacecraft, allowance} -> allowance
-          mission -> div(mission - used, length(window))
+    # Reserve in canonical asset/batch order. Only the input-side plans
+    # (counts and timings) cross the process boundary before a grant.
+    start = fn {asset, node} ->
+      shard = project.(asset, node)
+
+      Worker.start(node, fn ->
+        {sampler, lookup} = shard.()
+        local = %{template | state_at: sampler, reference_screen: lookup}
+        candidates = select.(asset, local)
+        batches = admitted_batches(candidates, asset, batch_size, &charge.(asset, &1, local))
+
+        {batches,
+         fn batch, index -> work.({asset, batch, fn -> {sampler, lookup} end, index}) end}
+      end)
+    end
+
+    reserve = fn id, costs, mission ->
+      {_, total} =
+        costs
+        |> Enum.with_index()
+        |> Enum.reduce({0, mission}, fn {{cost, _}, index}, {asset_used, used} ->
+          grid_check!(budget, :batch_work, {:batch, id, index}, cost)
+          grid_check!(budget, :spacecraft_work, {:spacecraft, id}, asset_used + cost)
+          grid_check!(budget, :mission_work, :mission, used + cost)
+          {asset_used + cost, used + cost}
+        end)
+
+      total
+    end
+
+    Worker.stream(Enum.zip(assets, Stream.cycle(nodes)), workers, start, reserve)
+  end
+
+  defp admitted_batches([], _, {:grid, _}, _), do: [{[], 0, 0}]
+
+  defp admitted_batches(requests, _, {:grid, limit}, charge) do
+    {us, batches} =
+      :timer.tc(fn ->
+        Enum.chunk_while(
+          requests,
+          {[], 0},
+          fn request, {rows, used} ->
+            cost = charge.([request])
+
+            if rows != [] and used + cost > limit do
+              {:cont, {Enum.reverse(rows), used}, {[request], cost}}
+            else
+              {:cont, {[request | rows], used + cost}}
+            end
+          end,
+          fn {rows, used} -> {:cont, {Enum.reverse(rows), used}, {[], 0}} end
+        )
+      end)
+
+    [{first, cost} | rest] = batches
+    [{first, cost, us} | Enum.map(rest, fn {batch, work} -> {batch, work, 0} end)]
+  end
+
+  defp admitted_batches(requests, asset, size, charge) do
+    requests
+    |> request_batches(asset, size)
+    |> Enum.map(fn batch ->
+      {us, cost} = :timer.tc(fn -> charge.(batch) end)
+      {batch, cost, us}
+    end)
+  end
+
+  defp grid_check!(budget, key, scope, required) do
+    limit = Map.fetch!(budget, key)
+
+    if limit && required > limit && is_nil(budget.result_bytes) do
+      message =
+        case scope do
+          {:batch, id, _} ->
+            "sparse discovery asset #{id} batch needs #{required} grid samples; in-flight per-worker limit is #{limit}"
+
+          {:spacecraft, id} ->
+            "sparse discovery asset #{id} needs #{required} grid samples; spacecraft limit is #{limit}"
+
+          :mission ->
+            "sparse discovery needs at least #{required} grid samples; mission limit is #{limit}"
         end
 
-      jobs =
-        Enum.map(window, fn {asset, worker} -> {{asset, project.(asset, worker)}, worker} end)
+      raise ArgumentError, message
+    end
 
-      prepared =
-        dispatch(jobs, workers, fn {asset, shard} ->
-          {state_at, screen} = shard.()
-          local = %{template | state_at: state_at, reference_screen: screen}
-          batches = select.(asset, local) |> request_batches(asset, batch_size)
-          costs = Enum.map(batches, &charge.(asset, &1, local))
-          total = Enum.sum(costs)
-          peak = Enum.max(costs)
-          search = fn -> Enum.map(batches, &work.({asset, &1, fn -> {state_at, screen} end})) end
+    Admission.check!(key, scope, :grid_samples, required, limit, :discovery)
+  end
 
-          result =
-            if total <= share and peak <= shard_limit,
-              do: {:done, search.()},
-              else: {:pending, search}
+  defp retained_size(rows, sessions) do
+    Enum.reduce(rows, 0, fn row, bytes ->
+      case row["opportunities"] do
+        [] ->
+          bytes
 
-          {asset.id, total, peak, result}
-        end)
-        |> Enum.map(&unwrap!/1)
-
-      spent =
-        Enum.reduce(prepared, used, fn {id, cost, peak, _}, acc ->
-          if peak > shard_limit,
-            do:
-              raise(
-                ArgumentError,
-                "sparse discovery asset #{id} batch needs #{peak} grid samples; in-flight per-worker limit is #{shard_limit}"
-              )
-
-          if match?({:per_spacecraft, _}, limit) and cost > share,
-            do:
-              raise(
-                ArgumentError,
-                "sparse discovery asset #{id} needs #{cost} grid samples; spacecraft limit is #{share}"
-              )
-
-          if is_integer(limit) and acc + cost > limit,
-            do:
-              raise(
-                ArgumentError,
-                "sparse discovery needs at least #{acc + cost} grid samples through asset #{id}; mission limit is #{limit}"
-              )
-
-          acc + cost
-        end)
-
-      rows =
-        Enum.zip(prepared, window)
-        |> Enum.flat_map(fn
-          {{_, _, _, {:done, rows}}, _} ->
-            rows
-
-          {{_, _, _, {:pending, search}}, {_, worker}} ->
-            unwrap!({:ok, DiscoveryBatch.on_node(worker, search)})
-        end)
-
-      {Enum.map(rows, &{:ok, &1}), spent}
+        opportunities ->
+          key = {row["asset_id"], row["request_id"]}
+          bytes + :erlang.external_size({opportunities, key, Map.fetch!(sessions, key)})
+      end
     end)
   end
 
@@ -262,11 +372,6 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       timeout: :infinity
     )
   end
-
-  defp unwrap!({:ok, {:raised, error, stack}}), do: reraise(error, stack)
-  defp unwrap!({:ok, {:error, reason}}), do: throw({:admission_failure, reason})
-  defp unwrap!({:exit, reason}), do: throw({:admission_failure, {:discovery_worker_exit, reason}})
-  defp unwrap!({:ok, value}), do: value
 
   # A summary worker owns the full pair audit until search completes. The
   # coordinator only consumes opportunities, rejected reasons and total work.
@@ -294,18 +399,77 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
   def retain(result, _sink), do: result
 
   @doc false
+  def analyze_batch(asset, requests, scene, sink, credit, analyze) do
+    # The payload is {asset_id, rows, packed_sessions}. Timing and transport
+    # metadata belong to the control message. A nonempty
+    # LIST_EXT adds a tag and four-byte length before the items and NIL tail.
+    empty = if credit, do: :erlang.external_size({asset.id, [], %{}}), else: 0
+    if credit, do: check_result!(empty, credit)
+
+    Enum.reduce_while(requests, {[], %{}, empty, 0}, fn request, {rows, sessions, bytes, us} ->
+      case retain(analyze.(request), sink) do
+        {:ok, row, session} ->
+          key = {asset.id, request.id}
+          packed = DiscoveryBatch.pack_session(session, scene)
+
+          {elapsed, size} =
+            if credit do
+              :timer.tc(fn ->
+                # The temporary small tuple contributes its tag, arity and ETF version.
+                next =
+                  bytes + :erlang.external_size({row, key, packed}) - 3 +
+                    if(rows == [], do: 5, else: 0)
+
+                check_result!(next, credit)
+                next
+              end)
+            else
+              {0, 0}
+            end
+
+          {:cont, {[row | rows], Map.put(sessions, key, packed), size, us + elapsed}}
+
+        {:error, reason} ->
+          {:halt, {:error, {:model_error, asset.id, request.id, reason}}}
+      end
+    end)
+    |> case do
+      {:error, _} = error -> error
+      {rows, sessions, _, us} -> {:ok, asset.id, Enum.reverse(rows), sessions, us}
+    end
+  end
+
+  defp check_result!(bytes, {limit, scope}),
+    do: Admission.check!(:result_bytes, scope, :bytes, bytes, limit, :discovery)
+
+  @doc false
   def request_batches(requests, _asset, nil), do: [requests]
   def request_batches([], _asset, _size), do: [[]]
   def request_batches(requests, asset, size), do: Enum.chunk_every(requests, size.(asset))
 
-  defp deliver(:summary, _, _, _), do: :ok
+  defp deliver(:summary, _, _, _, _), do: :ok
 
-  defp deliver(sink, id, rows, count) do
-    case sink.(%{
-           "asset_id" => id,
-           "analyses" => ReportData.encode(rows),
-           "indexed_exclusions" => count
-         }) do
+  defp deliver(sink, id, rows, count, budget) do
+    payload = %{
+      "asset_id" => id,
+      "analyses" => ReportData.encode(rows),
+      "indexed_exclusions" => count
+    }
+
+    batch_bytes = if budget, do: :erlang.external_size(payload), else: 0
+
+    if budget,
+      do:
+        Admission.check!(
+          :result_bytes,
+          {:batch, id, 0},
+          :bytes,
+          batch_bytes,
+          budget.result_bytes,
+          :discovery
+        )
+
+    case sink.(payload) do
       :ok -> :ok
       {:error, _} = error -> error
       _ -> {:error, :invalid_acknowledgement}

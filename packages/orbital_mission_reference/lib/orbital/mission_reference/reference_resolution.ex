@@ -45,9 +45,10 @@ defmodule Orbital.MissionReference.ReferenceResolution do
 
       deferred? =
         logical_count > 3_000_000 and not is_nil(directory) and controls[:time_blocks] == true and
-          Orbital.MissionAnalysis.Screening.valid_grid_budget?(controls[:sparse_grid_budget])
+          (controls[:admission] != nil or
+             Orbital.MissionAnalysis.Screening.valid_grid_budget?(controls[:sparse_grid_budget]))
 
-      if logical_count > 3_000_000 and not deferred?,
+      if logical_count > 3_000_000 and not deferred? and is_nil(controls[:admission]),
         do:
           raise(
             ArgumentError,
@@ -63,7 +64,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
               anchor_config,
               directory,
               if(controls[:time_blocks], do: :bounded, else: false),
-              Keyword.get(controls, :discovery_workers, 1)
+              Keyword.get(controls, :discovery_workers, 1),
+              controls[:admission]
             )
 
           screen? ->
@@ -150,6 +152,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
 
       {:ok,
        %{
+         spool_bytes: Map.get(p, :spool_bytes),
          assets: assets,
          requests: p.requests,
          context: p.context,

@@ -10,11 +10,12 @@ defmodule Orbital.MissionReference.ConstellationScaling do
     build_inputs(size, demand, false)
   end
 
-  def distinct_inputs!(size, sites \\ 25)
-      when is_integer(size) and size in 6..6000 and is_integer(sites) and sites in 1..2000,
-      do: build_inputs(size, sites, true)
+  def distinct_inputs!(size, sites \\ 25, requests_per_site \\ 1)
+      when is_integer(size) and size in 6..6000 and is_integer(sites) and sites in 1..2000 and
+             is_integer(requests_per_site) and requests_per_site in 1..100,
+      do: build_inputs(size, sites * requests_per_site, true, requests_per_site)
 
-  defp build_inputs(size, demand, distinct?) do
+  defp build_inputs(size, demand, distinct?, requests_per_site \\ 1) do
     m =
       ReferenceMission.load!(
         Application.app_dir(:orbital_mission_reference, "priv/studies/small_constellation.json")
@@ -34,11 +35,13 @@ defmodule Orbital.MissionReference.ConstellationScaling do
           if distinct? do
             base = hd(m["requests"])
 
+            site = div(i, requests_per_site)
+
             target = %{
               base["target"]
-              | "id" => "site-#{i}",
-                "latitude_deg" => rem(i * 37, 141) - 70,
-                "longitude_deg" => rem(i * 137, 360) - 180
+              | "id" => "site-#{site}",
+                "latitude_deg" => rem(site * 37, 141) - 70,
+                "longitude_deg" => rem(site * 137, 360) - 180
             }
 
             %{base | "target" => target}
@@ -116,7 +119,25 @@ defmodule Orbital.MissionReference.ConstellationScaling do
       |> put_in(["path_constraints", "max_evaluations"], 1_000_000)
       |> put_in(["resources", "max_evaluations"], 1_000_000)
 
-    {Map.put(m, "assets", assets) |> Map.put("requests", requests), s}
+    mission = m |> Map.put("assets", assets) |> Map.put("requests", requests)
+
+    if requests_per_site == 1 do
+      {mission, s}
+    else
+      sites = requests |> Enum.map(& &1["target"]) |> Enum.uniq_by(& &1["id"])
+
+      references =
+        requests
+        |> Enum.with_index()
+        |> Enum.map(fn {r, index} ->
+          r
+          |> Map.put("site_id", r["target"]["id"])
+          |> Map.delete("target")
+          |> Map.update!("starts_at_s", &(&1 + rem(index, requests_per_site)))
+        end)
+
+      {mission |> Map.put("sites", sites) |> Map.put("requests", references), s}
+    end
   end
 
   def run_case!(size, demand, opts) do

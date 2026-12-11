@@ -48,7 +48,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
 
   def screen_bounds(value), do: value
 
-  def propagate!(directory, scenario, step, checkpoints? \\ false) do
+  def propagate!(directory, scenario, step, checkpoints? \\ false, spool \\ nil) do
     replay = if checkpoints?, do: {scenario, step}
     path = Path.join(directory, Integer.to_string(System.unique_integer([:positive])))
 
@@ -68,8 +68,26 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
                 end
 
               bytes = :erlang.term_to_binary(payload)
-              :ok = IO.binwrite(file, bytes)
               len = byte_size(bytes)
+
+              if spool do
+                {counter, limit} = spool
+                required = :atomics.add_get(counter, 1, len)
+                # Report the first unreservable byte. Concurrent blocks can
+                # arrive in any order; this mission-wide offset is invariant.
+                if required > limit,
+                  do:
+                    Orbital.MissionAnalysis.Admission.check!(
+                      :spool_bytes,
+                      :mission,
+                      :bytes,
+                      limit + 1,
+                      limit,
+                      :preflight
+                    )
+              end
+
+              :ok = IO.binwrite(file, bytes)
 
               {[{offset, len} | blocks], offset + len, count + length(batch), first || hd(batch),
                List.last(batch)}

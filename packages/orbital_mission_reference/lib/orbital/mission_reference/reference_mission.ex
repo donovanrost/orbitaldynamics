@@ -76,7 +76,65 @@ defmodule Orbital.MissionReference.ReferenceMission do
   def prepare_anchors!(config, directory, checkpoints? \\ false, workers \\ 1),
     do: prepare(config, :anchors, directory, checkpoints?, workers)
 
-  defp prepare(config, admission, directory \\ nil, checkpoints? \\ false, workers \\ 1) do
+  def prepare_anchors!(config, directory, checkpoints?, workers, budget),
+    do: prepare(config, :anchors, directory, checkpoints?, workers, budget)
+
+  @doc "Resolves manifest site references to the target used by the numerical models."
+  def resolve_sites!(%{"sites" => sites} = config) when is_list(sites) do
+    bounded_list!(sites, 0xFFFF_FFFF, "sites", 0)
+
+    table =
+      Map.new(sites, fn site ->
+        fields!(site, ~w(id latitude_deg longitude_deg altitude_km minimum_elevation_deg))
+        id = Arguments.id!(site["id"])
+
+        SurfaceSite.new!(id, site["latitude_deg"], site["longitude_deg"],
+          altitude_km: site["altitude_km"],
+          minimum_elevation_deg: site["minimum_elevation_deg"]
+        )
+
+        {id, site}
+      end)
+
+    if map_size(table) != length(sites), do: raise(ArgumentError, "duplicate site id")
+
+    {requests, _definitions} =
+      Enum.map_reduce(config["requests"], table, fn request, definitions ->
+        case request do
+          %{"site_id" => id} ->
+            site = table[id] || raise ArgumentError, "unknown site #{inspect(id)}"
+
+            if Map.has_key?(request, "target"),
+              do: raise(ArgumentError, "choose site_id or target")
+
+            {request |> Map.delete("site_id") |> Map.put("target", site), definitions}
+
+          %{"target" => %{"id" => id} = target} ->
+            if Map.has_key?(definitions, id) and definitions[id] != target,
+              do: raise(ArgumentError, "conflicting inline target #{id}")
+
+            {request, Map.put(definitions, id, target)}
+
+          _ ->
+            {request, definitions}
+        end
+      end)
+
+    config |> Map.delete("sites") |> Map.put("requests", requests)
+  end
+
+  def resolve_sites!(config), do: config
+
+  defp prepare(
+         config,
+         admission,
+         directory \\ nil,
+         checkpoints? \\ false,
+         workers \\ 1,
+         budget \\ nil
+       ) do
+    config = resolve_sites!(config)
+
     unless is_integer(workers) and workers in 1..64,
       do: raise(ArgumentError, "discovery_workers must be in 1..64")
 
@@ -95,15 +153,18 @@ defmodule Orbital.MissionReference.ReferenceMission do
       do: raise(ArgumentError, "too many trajectory samples")
 
     bounded_list!(config["assets"], 6000, "assets")
-    request_limit = if admission == :anchors and is_binary(directory), do: 2000, else: 100
+    request_limit = if budget, do: 0xFFFF_FFFF, else: legacy_request_limit(admission, directory)
     bounded_list!(config["requests"], request_limit, "requests", 0)
     # The refined screen charges surviving pairs after building the anchor mesh.
     multiplier = if admission == :anchors, do: 1, else: max(length(config["requests"]), 1)
 
     # Dense blocks are cheaper to read. Reserve seed-only replay for fleets
     # whose full anchor stream would actually exceed the durable store budget.
+    choose_by_bytes? = checkpoints? == :bounded and budget != nil
+
     checkpoints? =
       case checkpoints? do
+        :bounded when choose_by_bytes? -> false
         :bounded -> length(config["assets"]) * (ceil(duration / step) + 1) > 3_000_000
         flag when is_boolean(flag) -> flag
       end
@@ -119,14 +180,14 @@ defmodule Orbital.MissionReference.ReferenceMission do
           checkpoints?
         )
 
-    if directory != nil and anchor_count > 3_000_000,
+    if is_nil(budget) and directory != nil and anchor_count > 3_000_000,
       do:
         raise(
           ArgumentError,
           "streamed mission requires #{anchor_count} trajectory anchors; store budget is 3000000"
         )
 
-    if not checkpoints? and length(config["assets"]) > 100 and
+    if is_nil(budget) and not checkpoints? and length(config["assets"]) > 100 and
          length(config["assets"]) * (ceil(duration / step) + 1) *
            multiplier > 3_000_000,
        do:
@@ -142,6 +203,9 @@ defmodule Orbital.MissionReference.ReferenceMission do
     scene = SphericalScene.new!(body, frame, :utc, {CachedEnvironment, dataset})
 
     solar_year = config["solar_year_s"]
+
+    spool = if budget, do: {:atomics.new(1, []), budget.spool_bytes}
+    fleet_samples = length(config["assets"]) * (ceil(duration / step) + 1)
 
     propagate = fn spec ->
       fields!(
@@ -189,6 +253,13 @@ defmodule Orbital.MissionReference.ReferenceMission do
           central_body: body
         )
 
+      # This estimate chooses the disk encoding only. Admission charges actual writes.
+      checkpoint_asset? =
+        checkpoints? or
+          (choose_by_bytes? and
+             trunc(step) == step and trunc(max_step) == max_step and
+             fleet_samples * :erlang.external_size(state) > budget.spool_bytes)
+
       {trajectory, table} =
         if directory,
           do:
@@ -196,7 +267,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
               directory,
               scenario,
               max_step,
-              checkpoints?
+              checkpoint_asset?,
+              spool
             ),
           else: {propagate_reference!(scenario, max_step), nil}
 
@@ -260,11 +332,17 @@ defmodule Orbital.MissionReference.ReferenceMission do
       }
     }
     |> then(fn p ->
+      if spool, do: Map.put(p, :spool_bytes, :atomics.get(elem(spool, 0), 1)), else: p
+    end)
+    |> then(fn p ->
       if directory,
         do: Map.put(p, :anchor_tables, Map.new(pairs, fn {a, _, table} -> {a.id, table} end)),
         else: p
     end)
   end
+
+  defp legacy_request_limit(:anchors, directory) when is_binary(directory), do: 2000
+  defp legacy_request_limit(_, _), do: 100
 
   defp propagate_reference!(scenario, max_step) do
     {:ok, trajectory} = J2.propagate(scenario, max_step_s: max_step)

@@ -57,7 +57,42 @@ defmodule Orbital.MissionAnalysis.Budget do
     end
   end
 
+  def with_admission(nil, fun), do: fun.()
+
+  def with_admission(admission, fun) do
+    key = {__MODULE__, :admission}
+    previous = Process.put(key, {0, admission.replay_evaluations})
+
+    try do
+      case fun.() do
+        {:ok, report, timings} ->
+          {used, _limit} = Process.get(key)
+          {:ok, report, Map.put(timings, "replay_evaluations", used)}
+
+        error ->
+          error
+      end
+    after
+      if previous, do: Process.put(key, previous), else: Process.delete(key)
+    end
+  end
+
   def charge!(kind) when kind in @kinds do
+    if entry = Process.get({__MODULE__, :admission}) do
+      {used, limit} = entry
+
+      Orbital.MissionAnalysis.Admission.check!(
+        :replay_evaluations,
+        :mission,
+        :evaluations,
+        used + 1,
+        limit,
+        :replay
+      )
+
+      Process.put({__MODULE__, :admission}, {used + 1, limit})
+    end
+
     if active?() do
       c = Process.get(@key)
 

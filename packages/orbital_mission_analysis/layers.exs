@@ -10,6 +10,7 @@
   {:mission_foundation,
    [
      paths: [
+       "orbital/mission_analysis/admission",
        "orbital/mission_analysis/asset",
        "orbital/mission_analysis/budget",
        "orbital/mission_analysis/command_limits",
