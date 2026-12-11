@@ -1,0 +1,217 @@
+defmodule Orbital.Astro.Propagators.DOP853Test do
+  use ExUnit.Case, async: true
+  alias Orbital.Astro.{Propagators.Numerical, Scenario}
+  alias Numerical.{DOP853, Gravity, Packed, DenseEphemeris}
+  alias DOP853.{Kernel, Tableau}
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Spacecraft, Vector3}
+  alias Orbital.Foundation.Maneuver.ImpulsiveBurn
+
+  defp scenario(e, duration, cadence) do
+    body = CentralBody.earth()
+    a = 7000.0
+
+    y =
+      StateVector.new!(
+        {a * (1 - e), 0.0, 0.0},
+        {0.0, :math.sqrt(body.mu_km3_s2 / a * (1 + e) / (1 - e)), 0.0},
+        Epoch.new!(850_000_000.0, :tdb),
+        Frame.earth_inertial_j2000()
+      )
+
+    Scenario.new!(:kepler, Spacecraft.new!(:sat, 1.0), y,
+      central_body: body,
+      duration_s: duration,
+      output_step_s: cadence
+    )
+  end
+
+  defp propagate(s, opts), do: Numerical.propagate(s, [{Gravity, []}], {DOP853, opts})
+
+  test "tableau row sums and quadrature moments" do
+    stages = fn f -> for i <- 0..15, do: {{f.(Tableau.node(i)), 0, 0}, {0, 0, 0}} end
+    ones = stages.(fn _ -> 1.0 end) |> List.to_tuple()
+
+    for i <- 1..15,
+        do: assert_in_delta(elem(Tableau.sum(i, ones, 0), 0), Tableau.node(i), 1.0e-13)
+
+    for k <- 0..7 do
+      ks = stages.(&:math.pow(&1, k)) |> List.to_tuple()
+      assert_in_delta elem(Tableau.sum(12, ks, 0), 0), 1 / (k + 1), 1.0e-14
+    end
+  end
+
+  test "one-step dense and global endpoint order for a time-dependent force" do
+    # The exact solution of r'' = r + t is exp(t) - t.
+    rhs = fn t, {x, _, _}, _ -> {x + t, 0.0, 0.0} end
+    y0 = {{1.0, 0.0, 0.0}, {0.0, 0.0, 0.0}}
+    {:ok, %{settings: opts}} = DOP853.prepare([])
+
+    errors =
+      for n <- [2, 4, 8] do
+        h = 2 / n
+
+        {final, mid} =
+          Enum.reduce(0..(n - 1), {y0, nil}, fn i, {y, mid} ->
+            k = Kernel.derivative(rhs, i * h, y)
+            {next, ks, _} = Kernel.trial(rhs, i * h, y, h, k, opts)
+
+            poly =
+              Kernel.dense(
+                rhs,
+                i * h,
+                y,
+                h,
+                next,
+                Tuple.insert_at(ks, 12, Kernel.derivative(rhs, (i + 1) * h, next))
+              )
+
+            {next, mid || Kernel.evaluate(poly, 0.5)}
+          end)
+
+        {abs(elem(elem(final, 0), 0) - (:math.exp(2) - 2)),
+         abs(elem(elem(mid, 0), 0) - (:math.exp(h / 2) - h / 2))}
+      end
+
+    for [{a, b}, {c, d}] <- Enum.chunk_every(errors, 2, 1, :discard) do
+      assert a / c > 100
+      assert b / d > 100
+    end
+  end
+
+  test "Kepler propagation to apogee converges at forced step sizes for circular and eccentric cases" do
+    period = 2 * :math.pi() * :math.sqrt(7000.0 ** 3 / CentralBody.earth().mu_km3_s2)
+
+    for {e, n} <- [{0.0, 16}, {0.1, 28}, {0.7, 64}] do
+      s = scenario(e, period / 2, period / 2)
+
+      errors =
+        for count <- [n, n * 2] do
+          h = period / (2 * count)
+
+          {:ok, tr} =
+            propagate(s,
+              initial_step_s: h,
+              max_step_s: h,
+              abs_position_km: 100.0,
+              abs_velocity_km_s: 1.0
+            )
+
+          Vector3.norm(
+            Vector3.subtract(List.last(tr.states).position_km, {-7000.0 * (1 + e), 0.0, 0.0})
+          )
+        end
+
+      [coarse, fine] = errors
+      assert_in_delta :math.log2(coarse / fine), 8.0, 0.65
+    end
+  end
+
+  test "accepted mesh crosses outputs, and packed and sharded resumes match scalar after burns" do
+    s = scenario(0.1, 12700.375, 113.0)
+
+    burn =
+      ImpulsiveBurn.new!(
+        :trim,
+        Epoch.shift(s.initial_state.epoch, 1761.5),
+        {0.0, 0.01, 0.0},
+        s.initial_state.frame
+      )
+
+    s = %{s | maneuvers: [burn]}
+    opts = [initial_step_s: 200, retain_steps: 1000]
+    {:ok, tr} = propagate(s, opts)
+    row = %{scenario: s, forces: [{Gravity, []}], integrator: {DOP853, opts}}
+    desc = Numerical.descriptor(s)
+    n = length(tr.states)
+
+    run = fn i, k, opts ->
+      Numerical.propagate_many(desc, [row], [s.initial_state], [{0, 0, i, k}], opts)
+    end
+
+    {:ok, [{:ok, full}]} = run.(0, n, [])
+    assert full.states === tr.states
+    {:ok, states, work} = Packed.encode(desc, [s.initial_state], [{0, 0, 0, n}])
+    {:ok, result} = Packed.propagate_many(desc, [row], states, work)
+    {:ok, expected, _} = Packed.encode(desc, tr.states, [])
+    assert result.states === expected
+    assert result.checkpoints === [full.checkpoint]
+
+    final =
+      Enum.reduce(Enum.with_index(full.states), nil, fn {expected, i}, prev ->
+        opts = if prev, do: [checkpoints: %{0 => prev}], else: []
+        {:ok, [{:ok, item}]} = run.(i, 1, opts)
+        assert item.states === [expected]
+        item.checkpoint
+      end)
+
+    assert final === full.checkpoint
+    ephem = tr.assumptions.dense_ephemeris
+    t = burn.epoch.seconds_since_j2000
+    {:ok, before} = DenseEphemeris.at(ephem, t - 1.0e-6)
+    {:ok, after_burn} = DenseEphemeris.at(ephem, t)
+
+    assert_in_delta elem(after_burn.velocity_km_s, 1) - elem(before.velocity_km_s, 1),
+                    0.01,
+                    1.0e-8
+
+    assert {:unknown, _} = DenseEphemeris.at(ephem, t + s.duration_s)
+  end
+
+  test "local tolerance refinement reduces one-day circular Kepler position error" do
+    s = scenario(0.0, 86400.0, 86400.0)
+    u = s.duration_s * :math.sqrt(s.central_body.mu_km3_s2 / 7000.0 ** 3)
+    exact = {7000 * :math.cos(u), 7000 * :math.sin(u), 0.0}
+
+    errors =
+      for tol <- [1.0e-3, 1.0e-5, 1.0e-7] do
+        {:ok, tr} =
+          propagate(s,
+            abs_position_km: tol,
+            abs_velocity_km_s: tol / 1000,
+            rel: tol / 7000,
+            max_step_s: 1800
+          )
+
+        Vector3.norm(Vector3.subtract(List.last(tr.states).position_km, exact))
+      end
+
+    assert [coarse, mid, fine] = errors
+    assert coarse > mid and mid > fine
+    assert :math.log10(coarse / fine) / 4 > 0.8
+  end
+
+  test "unrepresentable epochs and minimum-step failures are typed" do
+    assert {:error, :step_size_underflow} = propagate(scenario(0, 1.0e-9, 1.0e-9), [])
+
+    assert {:error, :step_size_underflow} =
+             propagate(scenario(0.7, 1000, 1000),
+               min_step_s: 500,
+               max_step_s: 500,
+               initial_step_s: 500,
+               abs_position_km: 1.0e-14,
+               abs_velocity_km_s: 1.0e-17
+             )
+  end
+
+  test "attempt and retention bounds fail at the last completed output" do
+    s = scenario(0, 65, 5)
+
+    for {opts, error} <- [
+          {[max_steps: 1], :max_steps_exceeded},
+          {[retain_steps: 1], :retained_step_limit}
+        ] do
+      row = %{
+        scenario: s,
+        forces: [{Gravity, []}],
+        integrator: {DOP853, [initial_step_s: 10, max_step_s: 10] ++ opts}
+      }
+
+      assert {:ok, [{:error, ^error, cp}]} =
+               Numerical.propagate_many(Numerical.descriptor(s), [row], [s.initial_state], [
+                 {0, 0, 0, 14}
+               ])
+
+      assert cp.cursor.index == 2
+    end
+  end
+end

@@ -2,9 +2,12 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
   @moduledoc false
   alias Orbital.Astro.Scenario
   alias Orbital.Astro.Propagators.ManeuverSupport
-  alias Orbital.Astro.Propagators.Numerical.RK4
+  alias Orbital.Astro.Propagators.Numerical.{DOP853, RK4}
 
   def fixed(max_step), do: {RK4, %{mode: :fixed_step, max_step_s: max_step}}
+
+  def initial(scenario, {DOP853, options}),
+    do: DOP853.init(initial(scenario, {nil, options}), scenario)
 
   def initial(scenario, {_, options}) do
     %{
@@ -56,6 +59,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
   rescue
     ArithmeticError -> {:error, :numerical_overflow}
   end
+
+  defp sample(cursor, time, rhs, DOP853), do: DOP853.sample(cursor, time, rhs)
 
   defp sample(cursor, time, rhs, module) do
     with {:ok, next} <- advance_burns(cursor, time, rhs, module),

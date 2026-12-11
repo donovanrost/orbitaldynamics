@@ -7,7 +7,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
   alias Orbital.Astro.Scenario
   alias Orbital.Astro.Propagators.ManeuverSupport
   alias Orbital.Astro.ForceModels.Force
-  alias Orbital.Astro.Propagators.Numerical.{RK4, Samples}
+  alias Orbital.Astro.Propagators.Numerical.{DOP853, DenseEphemeris, RK4, Samples}
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Trajectory, Vector3}
 
   @limits %{states: 8192, configurations: 4096, work: 4096, output_epochs: 65536}
@@ -49,12 +49,13 @@ defmodule Orbital.Astro.Propagators.Numerical do
        %Trajectory{
          scenario_id: scenario.id,
          states: states,
-         assumptions: %{
-           descriptor: desc,
-           forces: row.descriptions,
-           integrator: integrator,
-           controller: last.controller
-         }
+         assumptions:
+           Map.merge(DenseEphemeris.assumptions(last), %{
+             descriptor: desc,
+             forces: row.descriptions,
+             integrator: integrator,
+             controller: last.controller
+           })
        }}
     else
       {:error, reason, _} -> {:error, reason}
@@ -144,6 +145,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
 
   defp check_index(i) when i <= 0xFFFF_FFFF, do: {:ok, i}
   defp check_index(_), do: {:error, :sample_index_overflow}
+
+  defp controller(DOP853, config), do: DOP853.prepare(config)
 
   defp controller(module, config) when is_atom(module) do
     with {:module, _} <- Code.ensure_loaded(module),
