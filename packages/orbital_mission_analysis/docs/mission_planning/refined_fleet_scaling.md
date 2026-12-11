@@ -46,8 +46,9 @@ Set at least one of `mission_work` and `spacecraft_work`. Both count candidate g
 A worker prepares its spacecraft's sampler once, estimates each surviving request, then packs
 consecutive requests up to `batch_work`. An entire spacecraft is one batch for a discovery
 callback. The coordinator reserves work in manifest order. Each grant permits one batch
-result. A later worker can finish while an earlier worker is busy, and must wait for credit
-before sending another batch. Errors and successful results follow input order within each
+result. Set `prefetch_batches` (default 1, range 1–64) to let a later worker process
+additional granted batches while an earlier worker is busy. The coordinator replenishes a
+slot after consuming its ordered result. Errors and successful results follow input order within each
 budget. The integer and per-spacecraft `sparse_grid_budget` options retain their legacy
 limits. Explicit legacy work budgets can reject after earlier searches have run.
 
@@ -59,15 +60,17 @@ limits. Explicit legacy work budgets can reject after earlier searches have run.
 | `replay_evaluations` | Uncached attitude, resource-step, path-rule and endpoint callbacks, including failed scheduling trials. Subsystem limits also apply. |
 | `output_bytes` | Separate ceilings for cumulative callback payloads and the complete final report, including reference configuration. Both use uncompressed ETF. The report is sized after assembly and before return. |
 
-The coordinator can hold up to `workers × result_bytes` of outstanding result payloads
+The coordinator can hold up to `workers × prefetch_batches × result_bytes` of outstanding result payloads
 in addition to its retained allowance. ETF is an accounting representation. Heap sharing,
 working memory for a single event search, indexes, control messages, verification and report
 assembly affect actual process RSS. The driver samples child VM RSS once per second when
 `--rss-limit-mib` is set, kills a run on a sampled breach and checks the OS peak at exit.
 
 `{:error, {:admission_rejected, rejection}}` identifies the budget, scope, unit, required
-amount, limit, stage and corrective action. Preparation failures include exhausted disk
-space allowances and unsupported indexed models. Reference site tables accept the same
+amount, limit, stage and corrective action. The `:preflight` stage covers work before
+discovery, including reserving space during trajectory preparation. The `:discovery` stage
+covers candidate, result and retention limits. The `:replay` stage covers numerical
+callbacks, and `:output` covers publication. Reference site tables accept the same
 fields as inline targets. Use a top-level `sites` list and a request's `site_id` in place
 of its inline `target`. Site IDs must be unique and every reference must resolve.
 `--requests-per-site` creates separately identified requests with staggered opening times.

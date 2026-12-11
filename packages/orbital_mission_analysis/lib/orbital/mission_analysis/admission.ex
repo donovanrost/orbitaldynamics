@@ -3,14 +3,15 @@ defmodule Orbital.MissionAnalysis.Admission do
   Resource envelope for compact indexed discovery. Supply this struct as
   `:admission` with a discovery sink. Grid credits count certified candidate
   samples. Mission and per-spacecraft ceilings apply independently. Workers
-  return at most one batch each, up to their individual result byte credit.
+  may prefetch up to `prefetch_batches` results each (default one), within the
+  individual result byte credit per batch.
 
   Result, retained and output limits count uncompressed Erlang external term
   bytes, independently of VM heap usage. Retained charges cover opportunities
   and packed sessions with their shared scene removed. Spool bytes count exact
   trajectory file writes. A spool rejection reports its first disallowed byte
   offset. Replay counts uncached planning callbacks, including failed trials.
-  A coordinator can retain its allowance plus up to `workers * result_bytes`
+  A coordinator can retain its allowance plus up to `workers * prefetch_batches * result_bytes`
   in outstanding result payloads. The output limit applies independently to
   cumulative evidence callbacks and to the assembled final report before return.
   Runtime metadata and working heaps are outside these ETF payload counts.
@@ -27,10 +28,11 @@ defmodule Orbital.MissionAnalysis.Admission do
     :output_bytes,
     :replay_evaluations
   ]
-  defstruct @enforce_keys ++ [mission_work: nil, spacecraft_work: nil]
+  defstruct @enforce_keys ++ [mission_work: nil, spacecraft_work: nil, prefetch_batches: 1]
 
   @type t :: %__MODULE__{
           workers: 1..64,
+          prefetch_batches: 1..64,
           mission_work: pos_integer() | nil,
           spacecraft_work: pos_integer() | nil,
           batch_work: pos_integer(),
@@ -56,7 +58,11 @@ defmodule Orbital.MissionAnalysis.Admission do
 
   @doc "Decodes a JSON object with the public budget field names."
   def from_map!(fields) when is_map(fields) do
-    keys = Map.new(@enforce_keys ++ [:mission_work, :spacecraft_work], &{Atom.to_string(&1), &1})
+    keys =
+      Map.new(
+        @enforce_keys ++ [:mission_work, :spacecraft_work, :prefetch_batches],
+        &{Atom.to_string(&1), &1}
+      )
 
     values =
       Map.new(fields, fn {k, v} ->
@@ -69,6 +75,7 @@ defmodule Orbital.MissionAnalysis.Admission do
 
   def validate!(%__MODULE__{} = b) do
     unless is_integer(b.workers) and b.workers in 1..64 and
+             is_integer(b.prefetch_batches) and b.prefetch_batches in 1..64 and
              (b.mission_work != nil or b.spacecraft_work != nil) and
              Enum.all?(Map.from_struct(b), fn
                {k, nil} when k in [:mission_work, :spacecraft_work] -> true
@@ -140,7 +147,20 @@ defmodule Orbital.MissionAnalysis.Admission do
         case acc[key] do
           sink when is_function(sink, 1) ->
             Keyword.put(acc, key, fn payload ->
-              total = :atomics.add_get(delivered, 1, :erlang.external_size(payload))
+              bytes = :erlang.external_size(payload)
+
+              if key == :discovery_sink do
+                check!(
+                  :result_bytes,
+                  {:batch, payload["asset_id"], 0},
+                  :bytes,
+                  bytes,
+                  budget.result_bytes,
+                  :discovery
+                )
+              end
+
+              total = :atomics.add_get(delivered, 1, bytes)
               check!(:output_bytes, :mission, :bytes, total, budget.output_bytes, :output)
               sink.(payload)
             end)

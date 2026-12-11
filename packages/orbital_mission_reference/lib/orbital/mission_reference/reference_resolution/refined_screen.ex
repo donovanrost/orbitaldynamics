@@ -98,14 +98,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         prepared_sites = payload_sites[asset.capabilities[illumination]]
 
         build = fn source ->
-          anchors =
-            case source do
-              %Orbital.MissionReference.TrajectoryBlocks{} ->
-                Orbital.MissionReference.TrajectoryBlocks.states(source)
-
-              states ->
-                states
-            end
+          anchors = anchor_states(source)
 
           legacy_balls =
             if limb? or is_nil(coarse_s) do
@@ -183,10 +176,24 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       if limb? do
         fn current_sampler, current_scene, id ->
           if current_sampler === sampler and current_scene === scene do
-            {_, balls, _, _, _} =
-              TrajectoryBlocks.screen_bounds(Map.get(bounds, id, {[], [], %{}, nil, {nil, nil}}))
+            case Map.get(bounds, id) do
+              {:deferred, ref, source, _} ->
+                # Final limb replay needs only motion balls. Building the site
+                # index or native optical certificates here repeats discovery.
+                TrajectoryBlocks.screen_bounds(
+                  {:deferred, {ref, :limb}, source,
+                   fn table ->
+                     for states <- blocks(anchor_states(table), 16),
+                         do: ball(states, step, radius, acceleration)
+                   end}
+                )
 
-            balls
+              {_, balls, _, _, _} ->
+                balls
+
+              nil ->
+                []
+            end
           else
             []
           end
@@ -223,6 +230,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     {sampler, lookup, limb_lookup, subset}
   end
+
+  defp anchor_states(%TrajectoryBlocks{} = table), do: TrajectoryBlocks.states(table)
+  defp anchor_states(states), do: states
 
   defp lookup(sampler, scene, bounds, known, night) do
     fn current_sampler, current_scene, asset, query ->

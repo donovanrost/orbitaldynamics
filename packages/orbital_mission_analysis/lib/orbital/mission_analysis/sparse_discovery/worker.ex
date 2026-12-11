@@ -3,7 +3,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
 
   # Keep the projected sampler and its process-local checkpoint/certificate
   # caches alive while the coordinator issues a credit for each return.
-  def stream(jobs, capacity, start, reserve) do
+  def stream(jobs, capacity, depth, start, reserve) do
     Stream.resource(
       fn -> {jobs, [], 0} end,
       fn {remaining, slots, used} ->
@@ -15,20 +15,24 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
             {:halt, {[], [], used}}
 
           _ ->
-            advance(remaining, slots, used, reserve)
+            advance(remaining, slots, used, depth, reserve)
         end
       end,
       fn {_, slots, _} -> Enum.each(slots, fn {_, worker, _} -> close(worker) end) end
     )
   end
 
-  defp advance(remaining, slots, used, reserve) do
+  defp advance(remaining, slots, used, depth, reserve) do
     case Enum.split_while(slots, fn {_, _, state} -> state != :plan end) do
       {before, [{id, worker, :plan} | tail]} ->
         costs = await(worker, :plan)
         total = reserve.(id, costs, used)
-        grant(worker)
-        {[], {remaining, before ++ [{id, worker, {:active, costs}} | tail], total}}
+        count = length(costs)
+        initial = min(depth, count)
+        Enum.each(1..initial, fn _ -> grant(worker) end)
+
+        {[],
+         {remaining, before ++ [{id, worker, {:active, costs, count - initial}} | tail], total}}
 
       {_, []} ->
         consume(remaining, slots, used)
@@ -40,14 +44,21 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
     {[], {remaining, tail, used}}
   end
 
-  defp consume(remaining, [{id, worker, {:resume, costs}} | tail], used) do
+  defp consume(remaining, [{id, worker, {:resume, costs, pending}} | tail], used) do
     grant(worker)
-    {[], {remaining, [{id, worker, {:active, costs}} | tail], used}}
+    {[], {remaining, [{id, worker, {:active, costs, pending - 1}} | tail], used}}
   end
 
-  defp consume(remaining, [{id, worker, {:active, [{cost, us} | rest]}} | tail], used) do
+  defp consume(remaining, [{id, worker, {:active, [{cost, us} | rest], pending}} | tail], used) do
     {busy_us, row} = await(worker, :result)
-    state = if rest == [], do: :finished, else: {:resume, rest}
+
+    state =
+      cond do
+        rest == [] -> :finished
+        pending > 0 -> {:resume, rest, pending}
+        true -> {:active, rest, 0}
+      end
+
     {[{:charged, {:ok, row}, cost, us, busy_us}], {remaining, [{id, worker, state} | tail], used}}
   end
 
@@ -65,12 +76,13 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
 
           batches
           |> Enum.with_index()
-          |> Enum.each(fn {{requests, _, _}, index} ->
+          |> Enum.reduce_while(:ok, fn {{requests, _, _}, index}, :ok ->
             receive do
               {^token, :run} ->
                 {work_us, result} = :timer.tc(fn -> execute.(requests, index) end)
                 busy = work_us + if(index == 0, do: prepare_us, else: 0)
                 send(owner, {token, :result, {busy, result}})
+                if elem(result, 0) == :ok, do: {:cont, :ok}, else: {:halt, :ok}
 
               {:DOWN, ^watcher, :process, ^owner, _} ->
                 exit(:normal)

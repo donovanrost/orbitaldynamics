@@ -87,6 +87,42 @@ defmodule Orbital.MissionReference.AdmissionTest do
     end
   end
 
+  test "a later spacecraft may prefetch two batches while the first spacecraft is busy" do
+    alias Orbital.MissionAnalysis.SparseDiscovery.Worker
+    test_pid = self()
+    jobs = Enum.map(["a", "b"], &{%{id: &1}, node()})
+
+    start = fn {asset, node} ->
+      Worker.start(node, fn ->
+        {for(i <- 1..3, do: {i, 1, 0}),
+         fn i, _index ->
+           send(test_pid, {:work, asset.id, i, self()})
+
+           if asset.id == "a" and i == 1 do
+             receive do
+               :release -> :ok
+             end
+           end
+
+           {:ok, {asset.id, i}}
+         end}
+      end)
+    end
+
+    task =
+      Task.async(fn ->
+        Worker.stream(jobs, 2, 2, start, fn _, _, used -> used + 3 end)
+        |> Enum.map(fn {:charged, {:ok, {:ok, result}}, _, _, _} -> result end)
+      end)
+
+    assert_receive {:work, "a", 1, slow}, 1000
+    assert_receive {:work, "b", 1, _}, 1000
+    assert_receive {:work, "b", 2, _}, 1000
+    refute_received {:work, "b", 3, _}
+    send(slow, :release)
+    assert Task.await(task) == for(asset <- ["a", "b"], i <- 1..3, do: {asset, i})
+  end
+
   test "worker credits admit the exact encoded payload and stop before another pair" do
     alias Orbital.MissionAnalysis.SparseDiscovery
     asset = %{id: "sat"}

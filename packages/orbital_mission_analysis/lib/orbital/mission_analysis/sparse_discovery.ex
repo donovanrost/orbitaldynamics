@@ -176,7 +176,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
             estimate_us: acc.estimate_us + estimate_us
         }
 
-        case deliver(sink, id, rows, request_count - length(rows), typed) do
+        case deliver(sink, id, rows, request_count - length(rows)) do
           :ok ->
             {:cont, {:ok, Enum.reduce(rows, acc, &collect(&1, &2, sessions, scene))}}
 
@@ -283,7 +283,13 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       total
     end
 
-    Worker.stream(Enum.zip(assets, Stream.cycle(nodes)), workers, start, reserve)
+    Worker.stream(
+      Enum.zip(assets, Stream.cycle(nodes)),
+      workers,
+      budget.prefetch_batches,
+      start,
+      reserve
+    )
   end
 
   defp admitted_batches([], _, {:grid, _}, _), do: [{[], 0, 0}]
@@ -447,27 +453,14 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
   def request_batches([], _asset, _size), do: [[]]
   def request_batches(requests, asset, size), do: Enum.chunk_every(requests, size.(asset))
 
-  defp deliver(:summary, _, _, _, _), do: :ok
+  defp deliver(:summary, _, _, _), do: :ok
 
-  defp deliver(sink, id, rows, count, budget) do
+  defp deliver(sink, id, rows, count) do
     payload = %{
       "asset_id" => id,
       "analyses" => ReportData.encode(rows),
       "indexed_exclusions" => count
     }
-
-    batch_bytes = if budget, do: :erlang.external_size(payload), else: 0
-
-    if budget,
-      do:
-        Admission.check!(
-          :result_bytes,
-          {:batch, id, 0},
-          :bytes,
-          batch_bytes,
-          budget.result_bytes,
-          :discovery
-        )
 
     case sink.(payload) do
       :ok -> :ok
