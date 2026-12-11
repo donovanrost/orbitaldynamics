@@ -216,3 +216,93 @@ if "--adaptive" in System.argv() do
   Code.require_file("adaptive_propagation.exs", __DIR__)
   AdaptivePropagationBenchmark.run(hour)
 end
+
+if "--variational" in System.argv() do
+  alias Numerical.{DOP853, Gravity, Packed, RK4}
+
+  median = fn fun ->
+    fun.()
+
+    samples =
+      for _ <- 1..7 do
+        :erlang.garbage_collect()
+        {_, words, _} = :erlang.statistics(:garbage_collection)
+        {:reductions, r} = Process.info(self(), :reductions)
+        {us, value} = :timer.tc(fun)
+        {:reductions, stop} = Process.info(self(), :reductions)
+        :erlang.garbage_collect()
+        {_, after_words, _} = :erlang.statistics(:garbage_collection)
+        {us, stop - r, after_words - words, :erlang.external_size(value)}
+      end
+
+    for i <- 0..3, do: samples |> Enum.map(&elem(&1, i)) |> Enum.sort() |> Enum.at(3)
+  end
+
+  for {model, forces} <- [
+        {"central", [{Gravity, []}]},
+        {"J2", [{Gravity, [degree: 2]}]},
+        {"drag", [{Gravity, [degree: 2]}, {AtmosphericDrag, []}]}
+      ],
+      {module, settings} = integrator <- [{RK4, [max_step_s: 10.0]}, {DOP853, []}],
+      mode <- if(model == "drag", do: [:off, :stm, :cd], else: [:off, :stm]) do
+    run = fn ->
+      case mode do
+        :off ->
+          Numerical.propagate(hour, forces, integrator)
+
+        :stm ->
+          Numerical.propagate_variational(hour, forces, integrator, [])
+
+        :cd ->
+          Numerical.propagate_variational(hour, forces, integrator,
+            parameters: [{:force, 1, :drag_coefficient}]
+          )
+      end
+    end
+
+    {:ok, result} = run.()
+    ctrl = Map.get(result, :trajectory, result).assumptions.controller
+
+    calls =
+      if module == RK4,
+        do: 4 * round(hour.duration_s / settings[:max_step_s]),
+        else: ctrl.stats.initial_rhs + ctrl.stats.stage_rhs + ctrl.stats.dense_rhs
+
+    IO.inspect({:scalar, model, module, mode, calls, median.(run)})
+  end
+
+  for n <- [1, 64, 1024] do
+    short = %{hour | duration_s: 600.0, output_step_s: 600.0}
+    desc = Numerical.descriptor(short)
+
+    states =
+      for i <- 1..n,
+          do: %{s | position_km: put_elem(s.position_km, 2, elem(s.position_km, 2) + 0.01 * i)}
+
+    row = %{scenario: short, forces: [{Gravity, [degree: 2]}], integrator: {DOP853, []}}
+    jobs = for i <- 0..(n - 1), do: {i, 0, 0, 2}
+    {:ok, st, work} = Packed.encode(desc, states, jobs)
+
+    for {label, run} <- [
+          {:scalar,
+           fn ->
+             Enum.map(states, fn state ->
+               Numerical.propagate_variational(
+                 %{short | initial_state: state},
+                 row.forces,
+                 row.integrator,
+                 []
+               )
+             end)
+           end},
+          {:term,
+           fn -> Numerical.propagate_many(desc, [row], states, jobs, outputs: [:state, :stm]) end},
+          {:packed,
+           fn -> Packed.propagate_many(desc, [row], st, work, outputs: [:state, :stm]) end},
+          {:encode, fn -> Packed.encode(desc, states, jobs) end},
+          {:decode, fn -> Packed.decode(desc, st, work) end}
+        ] do
+      IO.inspect({:fleet, n, label, median.(run)})
+    end
+  end
+end
