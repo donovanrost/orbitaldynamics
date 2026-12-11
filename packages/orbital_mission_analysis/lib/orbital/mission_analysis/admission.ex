@@ -54,6 +54,19 @@ defmodule Orbital.MissionAnalysis.Admission do
   def legacy_max, do: @legacy_max
   def integer_limit, do: @integer_limit
 
+  @doc "Decodes a JSON object with the public budget field names."
+  def from_map!(fields) when is_map(fields) do
+    keys = Map.new(@enforce_keys ++ [:mission_work, :spacecraft_work], &{Atom.to_string(&1), &1})
+
+    values =
+      Map.new(fields, fn {k, v} ->
+        key = keys[k] || raise ArgumentError, "unknown admission field #{inspect(k)}"
+        {key, v}
+      end)
+
+    struct!(__MODULE__, values) |> validate!()
+  end
+
   def validate!(%__MODULE__{} = b) do
     unless is_integer(b.workers) and b.workers in 1..64 and
              (b.mission_work != nil or b.spacecraft_work != nil) and

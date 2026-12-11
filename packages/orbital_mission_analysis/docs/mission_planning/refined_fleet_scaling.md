@@ -73,6 +73,8 @@ of its inline `target`. Site IDs must be unique and every reference must resolve
 `--requests-per-site` creates separately identified requests with staggered opening times.
 The default single request preserves the historical fixture.
 
+The production attitude task accepts `--stream-evidence --admission FILE` and reads its
+worker count from the budget. Staged evidence is removed on a budget rejection.
 The timed driver accepts a JSON object with the same budget fields via `--admission FILE`.
 Use the worker count declared in the envelope and omit the legacy grid-budget option.
 Stage clocks report elapsed time. The profiled result also reports grid samples, actual

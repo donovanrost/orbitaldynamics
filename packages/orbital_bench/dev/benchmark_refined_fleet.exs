@@ -146,9 +146,7 @@ controls =
   Keyword.merge(controls, Keyword.take(opts, [:anchor_step_s, :coarse_scan_s, :time_blocks, :certified_interiors]))
 
 controls = if opts[:admission] do
-  Code.ensure_loaded!(Orbital.MissionAnalysis.Admission)
-  fields = opts[:admission] |> File.read!() |> :json.decode() |> Map.new(fn {k,v} -> {String.to_existing_atom(k),v} end)
-  budget = struct!(Orbital.MissionAnalysis.Admission, fields)
+  budget = opts[:admission] |> ReferenceMission.load!() |> Orbital.MissionAnalysis.Admission.from_map!()
   if workers != budget.workers or opts[:spacecraft_grid_budget] || opts[:sparse_grid_budget], do: raise(ArgumentError, "conflicting budget controls")
   controls |> Keyword.drop([:discovery_workers, :sparse_grid_budget]) |> Keyword.put(:admission, budget)
 else

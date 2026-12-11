@@ -2,6 +2,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
   use Mix.Task
 
   @shortdoc "Plan acquisition, sampled tracking and activity transitions with explicit attitude limits"
+  alias Orbital.MissionAnalysis.Admission
   alias Orbital.MissionReference.ReferenceMission
   alias Orbital.{MissionReference.Attitude.Reference, MissionAnalysis.Attitude.Report}
   @impl true
@@ -10,6 +11,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
       OptionParser.parse(args,
         strict: [
           study: :string,
+          admission: :string,
           data_budget: :boolean,
           discovery_workers: :integer,
           output_dir: :string,
@@ -25,7 +27,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
              is_binary(opts[:study]),
            do:
              Mix.raise(
-               "required: --study PATH --output-dir DIRECTORY [--discovery-workers N] [--screen-pairs] [--stream-evidence] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds]"
+               "required: --study PATH --output-dir DIRECTORY [--admission BUDGET.json | --discovery-workers N] [--screen-pairs] [--stream-evidence] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds]"
              )
 
     Mix.Task.run("app.start")
@@ -38,25 +40,37 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
     stream? = Keyword.get(opts, :stream_evidence, false)
     screen = stream? or limb? or Keyword.get(opts, :screen_pairs, false)
 
+    budget_path = opts[:admission] && Path.expand(opts[:admission])
+
+    concurrency =
+      if budget_path do
+        if not stream? or opts[:discovery_workers],
+          do: Mix.raise("--admission requires --stream-evidence and supplies the worker count")
+
+        [admission: budget_path |> ReferenceMission.load!() |> Admission.from_map!()]
+      else
+        [discovery_workers: Keyword.get(opts, :discovery_workers, 1)]
+      end
+
     directory = Path.expand(opts[:output_dir])
 
     for name <-
           ["report.json", "README.md"] ++
             if(opts[:data_budget], do: ["data_budget.json", "data_budget.md"], else: []) do
-      if Path.join(directory, name) in [Path.expand(opts[:study]), mission_path],
+      if Path.join(directory, name) in [Path.expand(opts[:study]), mission_path, budget_path],
         do: Mix.raise("output must not overwrite input files")
     end
 
     File.mkdir_p!(directory)
 
-    options = [
-      refined_screen: screen,
-      discovery_workers: Keyword.get(opts, :discovery_workers, 1),
-      limb_intervals: limb?,
-      beam_intervals: beam?,
-      idle_battery_bounds: idle?,
-      include_samples: not screen
-    ]
+    options =
+      [
+        refined_screen: screen,
+        limb_intervals: limb?,
+        beam_intervals: beam?,
+        idle_battery_bounds: idle?,
+        include_samples: not screen
+      ] ++ concurrency
 
     report =
       if stream?,
@@ -83,17 +97,26 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
     partial = file <> ".partial"
 
     try do
-      report =
+      {report, timings} =
         File.open!(partial, [:write, :binary, :exclusive], fn io ->
           write = fn batch -> IO.binwrite(io, [:json.encode(batch), "\n"]) end
           discover = fn batch -> write.(Map.put(batch, "section", "discovery")) end
 
-          Reference.run!(
+          Reference.run_profiled!(
             mission,
             study,
             options ++ [discovery_sink: discover, verification_sink: write]
           )
         end)
+
+      if budget = options[:admission] do
+        # Adding one ETF map entry changes only the two headerless terms.
+        bytes =
+          timings["report_output_bytes"] + :erlang.external_size("evidence_file") +
+            :erlang.external_size(name) - 2
+
+        Admission.check!(:output_bytes, :mission, :bytes, bytes, budget.output_bytes, :output)
+      end
 
       File.rename!(partial, file)
       Map.put(report, "evidence_file", name)

@@ -73,6 +73,46 @@ defmodule Mix.Tasks.Orbital.Mission.AttitudeTest do
   end
 
   @tag :tmp_dir
+  test "a typed streaming rejection cleans staged evidence before publication", %{tmp_dir: dir} do
+    path = Path.join(dir, "budget.json")
+
+    fields = %{
+      workers: 2,
+      batch_work: 100_000,
+      mission_work: 1_000_000,
+      spool_bytes: 16_000_000,
+      retained_bytes: 16_000_000,
+      result_bytes: 16_000_000,
+      output_bytes: 1,
+      replay_evaluations: 1_000_000
+    }
+
+    File.write!(path, :json.encode(fields))
+
+    args = [
+      "--study",
+      "priv/studies/small_constellation_planning.json",
+      "--output-dir",
+      dir,
+      "--stream-evidence",
+      "--admission",
+      path
+    ]
+
+    rejection =
+      assert_raise Orbital.MissionAnalysis.Admission.Rejection, fn ->
+        Mix.Tasks.Orbital.Mission.Attitude.run(args)
+      end
+
+    assert rejection.budget == :output_bytes
+    assert File.ls!(dir) == ["budget.json"]
+    File.write!(path, :json.encode(%{fields | output_bytes: 32_000_000}))
+    capture_io(fn -> Mix.Tasks.Orbital.Mission.Attitude.run(args) end)
+    report = ReferenceMission.load!(Path.join(dir, "report.json"))
+    assert File.exists?(Path.join(dir, report["evidence_file"]))
+  end
+
+  @tag :tmp_dir
   test "compact proofs appear in both CLI reports", %{tmp_dir: dir} do
     {mission, study} = Orbital.MissionReference.ConstellationScaling.distinct_inputs!(6)
     File.write!(Path.join(dir, "mission.json"), :json.encode(mission))
