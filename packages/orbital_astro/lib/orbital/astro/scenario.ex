@@ -91,20 +91,23 @@ defmodule Orbital.Astro.Scenario do
 
   @doc "Trajectory output offsets, including the exact duration once even at a fractional step."
   def sample_times(duration_s, output_step_s, format \\ :list) do
-    full_steps = floor(duration_s / output_step_s)
-
-    last =
-      if abs(full_steps * output_step_s - duration_s) <= 1.0e-12,
-        do: full_steps,
-        else: full_steps + 1
-
-    offset = fn
-      ^last -> duration_s * 1.0
-      i -> i * output_step_s
-    end
-
+    last = last_sample_index(duration_s, output_step_s)
+    offset = &sample_offset(&1, last, duration_s, output_step_s)
     if format == :list, do: Enum.map(0..last, offset), else: Stream.map(0..last, offset)
   end
+
+  @doc false
+  def last_sample_index(duration_s, output_step_s) do
+    full_steps = floor(duration_s / output_step_s)
+
+    if abs(full_steps * output_step_s - duration_s) <= 1.0e-12,
+      do: full_steps,
+      else: full_steps + 1
+  end
+
+  @doc false
+  def sample_offset(last, last, duration_s, _step), do: duration_s * 1.0
+  def sample_offset(index, _last, _duration_s, step), do: index * step
 
   defp valid_maneuvers?(maneuvers) when is_list(maneuvers),
     do: Enum.all?(maneuvers, &match?(%ImpulsiveBurn{}, &1))

@@ -31,6 +31,8 @@ trajectory and requested epoch. An integration failure must retain that associat
 batched J2 propagation provides a workload for this design. High-degree gravity with an STM
 still needs its own matched Elixir, native and tensor benchmark.
 
+The [numerical propagation interface](../../../orbital_astro/docs/numerical_propagation.md) defines the Cartesian state and work buffers, validity column and continuation contract.
+
 ## Illumination layout
 
 The indexed interface accepts up to 4,096 work items, 8,192 states and 4,096 prepared sites.

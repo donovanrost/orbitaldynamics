@@ -4,6 +4,8 @@ Namespace `Orbital.Astro`.
 
 Astrodynamics: environment and frame providers, force models, the propagator behaviours and registry, scenarios and the concurrent scenario runner, surface-site access geometry and spherical-scene helpers. Starts `Orbital.Astro.ScenarioSupervisor`.
 
+See [Composable numerical propagation](docs/numerical_propagation.md) for ordered forces, integrators, packed fleet batches and checkpoints.
+
 ## Main modules
 
 - `Orbital.Astro.Scenario`, `Orbital.Astro.ScenarioRunner`, `Orbital.Astro.ScenarioSupervisor`

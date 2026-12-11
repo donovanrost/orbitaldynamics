@@ -1,0 +1,195 @@
+defmodule Orbital.Astro.Propagators.NumericalTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Astro.{ForceModels.AtmosphericDrag, ForceModels.Force, Scenario}
+  alias Orbital.Astro.Propagators.{J2, Numerical, TwoBodyDrag}
+  alias Numerical.{Gravity, Packed, RK4}
+
+  alias Orbital.Foundation.{
+    CentralBody,
+    Epoch,
+    Frame,
+    StateVector,
+    Spacecraft,
+    Maneuver.ImpulsiveBurn
+  }
+
+  defmodule Constant do
+    @behaviour Force
+    @impl true
+    def prepare(value, _context), do: {:ok, value}
+    @impl true
+    def acceleration(value, _, _, _, nil), do: {value, 0.0, 0.0}
+    @impl true
+    def describe(value), do: %{constant: value}
+  end
+
+  defmodule Timed do
+    @behaviour Force
+    @impl true
+    def prepare(cutoff, _), do: {:ok, cutoff}
+    @impl true
+    def acceleration(cutoff, t, _, _, nil) when t <= cutoff, do: {t, 0.0, 0.0}
+    def acceleration(_, _, _, _, nil), do: {:error, :expired_snapshot}
+    @impl true
+    def describe(cutoff), do: %{cutoff: cutoff}
+  end
+
+  setup do
+    body = CentralBody.earth()
+    frame = Frame.earth_inertial_j2000()
+    epoch = Epoch.new!(12345.125, :tdb)
+    state = StateVector.new!({6778.0, 17.0, 0.25}, {0.1, 7.5, 0.25}, epoch, frame)
+    craft = Spacecraft.new!(:demo, 100.0, area_m2: 4.0, drag_coefficient: 2.2)
+    burn = ImpulsiveBurn.new!(:trim, Epoch.shift(epoch, 17.125), {0.0, 0.001, 0.0}, frame)
+
+    scenario =
+      Scenario.new!(:orbit, craft, state,
+        central_body: body,
+        duration_s: 79.375,
+        output_step_s: 17.125,
+        maneuvers: [burn]
+      )
+
+    row = %{
+      scenario: scenario,
+      forces: [{Gravity, [degree: 2, order: 0]}],
+      integrator: {RK4, [max_step_s: 10.0]}
+    }
+
+    %{s: scenario, state: state, desc: Numerical.descriptor(scenario), row: row}
+  end
+
+  test "contributions preserve configured sum order" do
+    for {values, expected} <- [{[1.0e16, -1.0e16, 1.0], 1.0}, {[1.0e16, 1.0, -1.0e16], 0.0}] do
+      {:ok, forces} = Force.prepare_all(Enum.map(values, &{Constant, &1}), %{})
+      assert Force.compile(forces).(0, nil, nil) === {expected, 0.0, 0.0}
+    end
+  end
+
+  test "RK stages receive the absolute epoch", %{s: s, state: state} do
+    short = %{s | duration_s: 1.0, output_step_s: 1.0, maneuvers: []}
+    {:ok, trajectory} = Numerical.propagate(short, [{Timed, 1.0e6}])
+    [_, final] = trajectory.states
+    {vx, _, _} = final.velocity_km_s
+
+    assert_in_delta vx,
+                    elem(state.velocity_km_s, 0) + state.epoch.seconds_since_j2000 + 0.5,
+                    1.0e-10
+  end
+
+  test "mixed term and wire work preserves duplicates and scalar results", %{
+    s: s,
+    state: state,
+    desc: desc,
+    row: row
+  } do
+    drag = %{row | forces: [{Gravity, []}, {AtmosphericDrag, []}]}
+    {:ok, a} = J2.propagate(s, max_step_s: 10.0)
+    {:ok, b} = TwoBodyDrag.propagate(s, max_step_s: 10.0)
+    {:ok, rich} = Numerical.propagate(s, drag.forces, drag.integrator)
+    assert rich.states === b.states
+    work = [{0, 1, 0, 6}, {0, 0, 0, 6}, {0, 1, 0, 6}]
+
+    assert {:ok, [{:ok, first}, {:ok, second}, {:ok, first}]} =
+             Numerical.propagate_many(desc, [row, drag], [state], work)
+
+    assert first.states === b.states
+    assert second.states === a.states
+    assert first.stm == nil
+    {:ok, states, jobs} = Packed.encode(desc, [state], work)
+    {:ok, wire} = Packed.propagate_many(desc, [row, drag], states, jobs)
+    assert wire.status == <<1, 1, 1>>
+    {:ok, expected, _} = Packed.encode(desc, b.states ++ a.states ++ b.states, [])
+    assert wire.states == expected
+    assert wire.checkpoints === [first.checkpoint, second.checkpoint, first.checkpoint]
+  end
+
+  test "continuation at a fractional output after a burn preserves states and adaptive statistics",
+       %{state: state, row: row, desc: desc} do
+    for mode <- [:fixed_step, :adaptive_step] do
+      config = %{row | integrator: {RK4, [integration: mode, max_step_s: 10.0]}}
+
+      run = fn first, count, opts ->
+        Numerical.propagate_many(desc, [config], [state], [{0, 0, first, count}], opts)
+      end
+
+      {:ok, [{:ok, full}]} = run.(0, 6, [])
+      {:ok, [{:ok, left}]} = run.(0, 2, [])
+      {:ok, [{:ok, right}]} = run.(2, 4, checkpoints: %{0 => left.checkpoint})
+      assert left.states ++ right.states === full.states
+      assert full.checkpoint === right.checkpoint
+
+      assert {:ok, [{:error, :checkpoint_mismatch, nil}]} =
+               run.(3, 1, checkpoints: %{0 => left.checkpoint})
+
+      other = %{config | forces: [{Gravity, []}]}
+
+      assert {:ok, [{:error, :checkpoint_mismatch, nil}]} =
+               Numerical.propagate_many(desc, [other], [state], [{0, 0, 2, 1}],
+                 checkpoints: %{0 => left.checkpoint}
+               )
+    end
+  end
+
+  test "typed domain failures retain a cursor and leave other items valid", %{
+    desc: desc,
+    row: row,
+    state: state
+  } do
+    expiring = %{row | forces: [{Timed, state.epoch.seconds_since_j2000 + 18.0}]}
+    work = [{0, 1, 0, 4}, {0, 0, 0, 2}]
+
+    {:ok, [{:error, :expired_snapshot, checkpoint}, {:ok, _}]} =
+      Numerical.propagate_many(desc, [row, expiring], [state], work)
+
+    assert checkpoint.cursor.index == 1
+    {:ok, states, jobs} = Packed.encode(desc, [state], work)
+    {:ok, wire} = Packed.propagate_many(desc, [row, expiring], states, jobs)
+    assert wire.status == <<0, 1>>
+    assert wire.reasons == %{0 => :expired_snapshot}
+    assert byte_size(wire.states) == 6 * 56
+  end
+
+  test "an incoming orbit below the atmosphere domain fails independently", %{
+    state: state,
+    row: row,
+    desc: desc
+  } do
+    drag = %{row | forces: [{Gravity, []}, {AtmosphericDrag, []}]}
+    low = %{state | position_km: {6300.0, 0.0, 0.0}}
+    work = [{1, 0, 0, 2}, {0, 0, 0, 2}]
+
+    assert {:ok, [{:error, {:invalid_state, :altitude_km}, last}, {:ok, _}]} =
+             Numerical.propagate_many(desc, [drag], [state, low], work)
+
+    assert last.cursor.index == 0
+  end
+
+  test "wire shape, descriptor, request indices and output budgets are checked", %{
+    desc: desc,
+    row: row,
+    state: state
+  } do
+    assert {:error, :invalid_descriptor} =
+             Numerical.propagate_many(%{desc | version: 2}, [], [], [])
+
+    assert {:error, :invalid_table} = Packed.propagate_many(desc, [row], <<0>>, <<>>)
+
+    assert {:error, :invalid_state_encoding} =
+             Packed.propagate_many(desc, [row], <<0x7FF8000000000000::64, 0::384>>, <<>>)
+
+    assert {:error, :invalid_work} =
+             Numerical.propagate_many(desc, [row], [state], [{1, 0, 0, 1}])
+
+    assert {:error, :batch_limit} =
+             Numerical.propagate_many(desc, [row], [state], [{0, 0, 0, 65537}])
+
+    assert {:error, {:unsupported_output, :stm}} =
+             Numerical.propagate_many(desc, [], [], [], outputs: [:state, :stm])
+
+    wrong = %{state | frame: Frame.earth_fixed()}
+
+    assert {:ok, [{:error, :state_descriptor_mismatch, nil}]} =
+             Numerical.propagate_many(desc, [row], [wrong], [{0, 0, 0, 1}])
+  end
+end
