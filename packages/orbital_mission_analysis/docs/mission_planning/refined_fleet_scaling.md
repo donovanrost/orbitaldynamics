@@ -1321,7 +1321,9 @@ Across the 16 assets, worker time totaled 2,139.66 s, with a median of
 the strongest lower bound on scheduling wall time was 870.73 s: the last asset
 started at 671.86 s and required 198.87 worker-seconds. Total work divided by
 four workers gave a weaker bound of 534.91 s. Against those dispatch times,
-the occupancy ceiling was 61.4%. The observed 52.4% was 85.3% of that ceiling.
+the occupancy ceiling was 61.4%. Observed occupancy reached 85.3% of this
+conditional ceiling. Window capacity and ordered fresh replans determined the
+dispatch offsets. The independent work-per-worker lower bound was 534.91 s.
 
 The eight-asset window was full for 650.66 s. The coordinator spent 560.70 s
 waiting for window capacity, 79.48 s waiting for a worker slot and 348.93 s
@@ -1339,9 +1341,28 @@ respectively. The asynchronous run performed 63 stale replans and charged
 Per-asset worker time totaled 5,620.01 s, with a median of 59.18 s and a
 maximum of 263.59 s. The observed dispatch offsets give a 2,254.83 s lower
 bound on scheduling wall time, versus 2,348.42 s observed. Occupancy was 59.8%,
-or 96.0% of the ceiling for those offsets. The window was full for 2,133.87 s.
+or 96.0% of the ceiling conditional on those offsets. The independent
+work-per-worker lower bound was 1,405.00 s. The window was full for 2,133.87 s.
 Coordinator waits were 1,965.36 s for window capacity, 84.55 s for worker
 slots and 177.86 s draining final jobs. These are single-run observations.
+
+Asynchronous replanning took 2.6% longer end to end at 16 spacecraft and
+3.9% longer at 64 in these single runs. At 16 spacecraft, earlier dispatch
+produced more stale proposals and increased callbacks by 18%, from 102.3 to
+120.8 million. The scheduler keeps asynchronous replanning because the
+coordinator can dispatch while a replan runs and a lost replan uses the
+tested local recovery path. The measured wall-time costs were within or near
+the variation seen in single runs. The serial chain of fresh replans against
+successive committed ledgers limits parallelism on this workload.
+
+The global planner collects all discovered opportunities and sessions before
+scheduling. For identical discovery inputs its cumulative retained-byte charge
+would reach 265,769,000 bytes at 16 spacecraft and 1,062,545,649 at 64.
+Both exceed the 192 MiB limit (201,326,592 bytes). The global collector calls
+`Admission.check!` on the sum of the previous retained charge and each incoming
+batch before adding it, so it must reject these inputs during discovery.
+This conclusion follows from the measured payload sizes and the
+[global collection admission check](../../lib/orbital/mission_analysis/sparse_discovery.ex).
 
 A matched 16-spacecraft experiment capped each asset's view of outstanding
 site demand at the maximum it could deliver. Each site requests 40 seconds.
