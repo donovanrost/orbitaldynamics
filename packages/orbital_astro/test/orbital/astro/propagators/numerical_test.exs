@@ -308,7 +308,9 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
         ctx.desc,
         [Map.put(ctx.row, :parameters, params)],
         [ctx.state],
-        [{0, 0, 0, count}], outputs: [:state, :stm])
+        [{0, 0, 0, count}],
+        outputs: [:state, :stm]
+      )
     end
 
     assert {:error, :invalid_parameter_layout} = run.([:bad], 1)
