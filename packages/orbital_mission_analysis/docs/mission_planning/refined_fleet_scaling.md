@@ -1178,6 +1178,10 @@ terminal mode assumes the mirror is stowed throughout return to standby.
 Between services the transition mode continues to reflect. In the full-cadence six-spacecraft run, 32 distinct
 extensions were rejected. The first failure in 19 was the initial slew cruise,
 in 12 it was the between-service hold, and in one it was terminal acceleration.
+Of the 19 initial cruises, 18 violated the fixture's `limb_axis` rule and one
+violated `sun_axis`. The 12 holds and the terminal acceleration also violated
+`limb_axis`. The initial direct eigen-axis slew through this keep-out geometry
+was the most frequent limiting factor.
 A shared arc can produce both an outgoing and an incoming witness on neighboring
 bookings. Counting both gives 28 hold witnesses on just 16 rejected timelines.
 The spacecraft completed 4, 1, 1, 1, 8 and 1 bookings. The day case retains the
@@ -1190,6 +1194,18 @@ same service caps. These fixed-window cases isolate the selection heuristic.
 On a full-day repair experiment, worker time was 882.75 s for verification
 and 1.25 s for route selection. Ledger commits took 2.17 ms in total.
 Selection and ledger updates remain in Elixir.
+
+The six-spacecraft, 2,000-site, 48-token reference committed 16 bookings
+on the day mesh and credited 320 seconds across all sites. Three sites each
+received service from multiple spacecraft. Forced recomputation produced
+identical schedule and physical-evidence SHA-256 digests. In one paired
+comparison the cached run charged 22,876,428 callbacks and the forced run
+48,349,772. The cached run spent 240.90 s wall time in scheduling, including
+210.17 s awaiting ordered worker results and 30.63 s replanning stale
+proposals. Its cumulative worker verification time includes overlapping work
+across assets. Four stale replans reused 27 previously verified timelines.
+Both runs peaked at 66,492,322 retained opportunity/session bytes and
+processed 99,492,048 bytes cumulatively.
 
 ### Full-day capacity
 
