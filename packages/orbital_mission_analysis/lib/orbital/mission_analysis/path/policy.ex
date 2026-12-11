@@ -3,16 +3,21 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
   alias Orbital.Foundation.Arguments
   alias Orbital.Artifact.JsonSafety
   @enforce_keys [:assets, :sample_steps_s, :max_evaluations, :max_samples_per_segment]
-  defstruct @enforce_keys ++ [reuse_sun_checks: false, max_cached_results: nil]
+  defstruct @enforce_keys ++
+              [reuse_sun_checks: false, max_cached_results: nil, compact_replay: false]
 
   def new!(assets, opts) when is_map(assets) do
     keys = ~w(sample_steps_s max_evaluations max_samples_per_segment)a
 
     unless Keyword.keyword?(opts) and
-             Enum.sort(Keyword.keys(opts) -- [:reuse_sun_checks, :max_cached_results]) ==
+             Enum.sort(
+               Keyword.keys(opts) -- [:reuse_sun_checks, :max_cached_results, :compact_replay]
+             ) ==
                Enum.sort(keys),
            do: raise(ArgumentError, "explicit path sampling and budgets required")
 
+    compact = Keyword.get(opts, :compact_replay, false)
+    unless is_boolean(compact), do: raise(ArgumentError, "invalid compact replay flag")
     reuse = Keyword.get(opts, :reuse_sun_checks, false)
     unless is_boolean(reuse), do: raise(ArgumentError, "reuse_sun_checks must be boolean")
     steps = opts[:sample_steps_s]
@@ -91,12 +96,17 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
 
     %__MODULE__{
       assets: Map.new(assets),
+      compact_replay: compact,
       reuse_sun_checks: reuse,
       sample_steps_s: Enum.sort(steps, :desc),
       max_cached_results: cache_limit,
       max_evaluations: integer!(opts[:max_evaluations], "max_evaluations", evaluation_limit),
       max_samples_per_segment:
-        integer!(opts[:max_samples_per_segment], "max_samples_per_segment", 10_000)
+        integer!(
+          opts[:max_samples_per_segment],
+          "max_samples_per_segment",
+          if(compact, do: 1_000_000, else: 10_000)
+        )
     }
   end
 
@@ -127,6 +137,7 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
   def validate!(%__MODULE__{} = p),
     do:
       new!(p.assets,
+        compact_replay: p.compact_replay,
         reuse_sun_checks: p.reuse_sun_checks,
         max_cached_results: Map.get(p, :max_cached_results),
         sample_steps_s: p.sample_steps_s,

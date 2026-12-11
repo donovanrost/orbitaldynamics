@@ -3,14 +3,16 @@ defmodule Orbital.MissionAnalysis.Resource.Policy do
   alias Orbital.Foundation.Arguments
   alias Orbital.Artifact.JsonSafety
   @enforce_keys [:assets, :sample_steps_s, :max_intervals_per_asset, :max_evaluations]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [compact_replay: false]
 
   def new!(assets, opts) when is_map(assets) do
     unless Keyword.keyword?(opts) and
-             Enum.sort(Keyword.keys(opts)) ==
+             Enum.sort(Keyword.keys(opts) -- [:compact_replay]) ==
                Enum.sort(~w(sample_steps_s max_intervals_per_asset max_evaluations)a),
            do: raise(ArgumentError, "explicit resource integration controls required")
 
+    compact = Keyword.get(opts, :compact_replay, false)
+    unless is_boolean(compact), do: raise(ArgumentError, "invalid compact replay flag")
     steps = opts[:sample_steps_s]
 
     unless is_list(steps) and length(steps) in 1..6,
@@ -66,15 +68,19 @@ defmodule Orbital.MissionAnalysis.Resource.Policy do
 
     %__MODULE__{
       assets: assets,
+      compact_replay: compact,
       sample_steps_s: Enum.sort(steps, :desc),
-      max_intervals_per_asset: integer!(opts[:max_intervals_per_asset], 10000),
-      max_evaluations: integer!(opts[:max_evaluations], 1_000_000)
+      max_intervals_per_asset:
+        integer!(opts[:max_intervals_per_asset], if(compact, do: 1_000_000, else: 10_000)),
+      max_evaluations:
+        integer!(opts[:max_evaluations], if(compact, do: 100_000_000, else: 1_000_000))
     }
   end
 
   def validate!(%__MODULE__{} = p),
     do:
       new!(p.assets,
+        compact_replay: p.compact_replay,
         sample_steps_s: p.sample_steps_s,
         max_intervals_per_asset: p.max_intervals_per_asset,
         max_evaluations: p.max_evaluations

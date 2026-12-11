@@ -3,6 +3,7 @@ defmodule Orbital.MissionAnalysis.VerificationEvidence do
   alias Orbital.MissionAnalysis.ReportData
 
   def run(nil, _, plan), do: plan.(nil)
+  def run(:compact_replay, _, plan), do: plan.(fn _, _, row -> row end)
   def run(:summary, _, plan), do: plan.(fn _, _, row -> brief(row) end)
 
   def run(sink, trials?, plan) when is_function(sink, 1) do

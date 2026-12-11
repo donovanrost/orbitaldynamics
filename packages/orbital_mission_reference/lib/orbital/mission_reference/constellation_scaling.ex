@@ -15,6 +15,72 @@ defmodule Orbital.MissionReference.ConstellationScaling do
              is_integer(requests_per_site) and requests_per_site in 1..100,
       do: build_inputs(size, sites * requests_per_site, true, requests_per_site)
 
+  @doc "Full-day variant with the panel facing the sunward orbit normal at the initial epoch."
+  def day_inputs!(size, sites, requests_per_site \\ 1) do
+    alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
+    alias Orbital.Foundation.{CentralBody, Epoch, Quaternion, Vector3}
+    alias Orbital.MissionReference.OrbitDesign
+
+    {mission, study} = distinct_inputs!(size, sites, requests_per_site)
+    {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+    {:ok, environment} = CachedEnvironment.at(Epoch.new!(mission["epoch_s"], :utc), dataset)
+    delta = 86_400 - mission["duration_s"]
+
+    mission =
+      mission
+      |> Map.put("duration_s", 86_400)
+      |> Map.update!(
+        "requests",
+        &Enum.map(&1, fn r -> Map.update!(r, "ends_at_s", fn t -> t + delta end) end)
+      )
+
+    study =
+      study
+      |> update_in(["horizon", "ends_at_s"], &(&1 + delta))
+      |> put_in(["path_constraints", "max_samples_per_segment"], 350_000)
+      |> put_in(["resources", "max_intervals_per_asset"], 200_000)
+      |> put_in(["resources", "max_evaluations"], 100_000_000)
+
+    study =
+      Enum.reduce(mission["assets"], study, fn asset, acc ->
+        id = asset["id"]
+        radians = :math.pi() / 180
+
+        node =
+          radians *
+            OrbitDesign.raan_deg!(environment.sun_direction, asset["local_time_ascending_node_h"])
+
+        inc =
+          radians *
+            OrbitDesign.sun_synchronous_inclination_deg!(
+              CentralBody.earth(),
+              asset["altitude_km"],
+              mission["solar_year_s"]
+            )
+
+        normal =
+          {:math.sin(node) * :math.sin(inc), -:math.cos(node) * :math.sin(inc), :math.cos(inc)}
+
+        panel =
+          if Vector3.dot(normal, List.to_tuple(environment.sun_direction)) < 0,
+            do: Vector3.scale(normal, -1),
+            else: normal
+
+        {:ok, pose} = Quaternion.from_direction({:math.cos(node), :math.sin(node), 0.0}, panel)
+        q = Tuple.to_list(pose)
+
+        acc
+        |> put_in(["attitude", "assets", id, "initial", "quaternion_wxyz"], q)
+        |> put_in(["horizon", "terminals", id, "quaternion_wxyz"], q)
+        |> put_in(
+          ["path_constraints", "assets", id, "modes", "standby", "optical_behavior"],
+          "blocked_by_assumption"
+        )
+      end)
+
+    {mission, study}
+  end
+
   defp build_inputs(size, demand, distinct?, requests_per_site \\ 1) do
     m =
       ReferenceMission.load!(

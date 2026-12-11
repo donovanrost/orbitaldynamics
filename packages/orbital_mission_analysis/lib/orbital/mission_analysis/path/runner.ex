@@ -521,14 +521,26 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
          }, cache}
 
       true ->
-        times =
-          (Enum.map(0..count, &(start + &1 * step)) ++ boundaries ++ [stop])
-          |> Enum.filter(&(&1 >= start and &1 <= stop))
-          |> Enum.map(&(&1 * 1.0))
-          |> Enum.uniq()
-          |> Enum.sort()
+        compact = cache.path.policy.compact_replay
 
-        if length(times) > maximum do
+        times =
+          if compact do
+            Orbital.MissionAnalysis.Support.SampleMesh.epochs(
+              start,
+              stop,
+              step,
+              boundaries,
+              :path
+            )
+          else
+            (Enum.map(0..count, &(start + &1 * step)) ++ boundaries ++ [stop])
+            |> Enum.filter(&(&1 >= start and &1 <= stop))
+            |> Enum.map(&(&1 * 1.0))
+            |> Enum.uniq()
+            |> Enum.sort()
+          end
+
+        if Enum.count(times) > maximum do
           {%{
              "sample_step_s" => step,
              "status" => "unknown",
@@ -536,8 +548,10 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
              "tested_sample_count" => 0
            }, cache}
         else
-          {samples, cache} =
-            Enum.reduce_while(times, {[], cache}, fn t, {samples, cache} ->
+          {samples, last, tested, largest, cache} =
+            Enum.reduce_while(times, {[], nil, 0, 0.0, cache}, fn t,
+                                                                  {samples, prior, tested,
+                                                                   largest, cache} ->
               result =
                 with {:ok, q, cache} <- at.(t, cache), {:ok, state} <- state_at.(asset, t) do
                   point = Pointing.new!(state.frame, q)
@@ -607,31 +621,26 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
               {:ok, sample, cache} = result
 
-              if sample["status"] == "supported",
-                do: {:cont, {[sample | samples], cache}},
-                else: {:halt, {[sample | samples], cache}}
+              largest = if prior, do: max(largest, t - prior["epoch_s"]), else: largest
+              samples = if compact, do: [], else: [sample | samples]
+              next = {samples, sample, tested + 1, largest, cache}
+              if sample["status"] == "supported", do: {:cont, next}, else: {:halt, next}
             end)
 
           samples = Enum.reverse(samples)
-          status = List.last(samples)["status"]
-
-          largest =
-            samples
-            |> Enum.chunk_every(2, 1, :discard)
-            |> Enum.map(fn [a, b] -> b["epoch_s"] - a["epoch_s"] end)
-            |> Enum.max(fn -> 0.0 end)
+          status = last["status"]
 
           {%{
              "sample_step_s" => step,
              "status" => status,
-             "tested_sample_count" => length(samples),
+             "tested_sample_count" => tested,
              "largest_tested_interval_s" => largest,
              "coverage" =>
                if(status == "supported",
                  do: "all_requested_path_samples",
                  else: "prefix_stopped_at_first_unsupported_sample"
                ),
-             "first_issue" => if(status == "supported", do: :null, else: List.last(samples)),
+             "first_issue" => if(status == "supported", do: :null, else: last),
              "samples" => samples
            }, cache}
         end

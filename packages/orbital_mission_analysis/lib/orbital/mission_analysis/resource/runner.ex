@@ -321,7 +321,19 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     grids =
       Enum.map(policy.resources.sample_steps_s, fn step ->
-        {step, intervals(segments, boundaries, step, policy.resources.max_intervals_per_asset)}
+        grid =
+          if policy.resources.compact_replay do
+            compact_intervals(
+              segments,
+              boundaries,
+              step,
+              policy.resources.max_intervals_per_asset
+            )
+          else
+            intervals(segments, boundaries, step, policy.resources.max_intervals_per_asset)
+          end
+
+        {step, grid}
       end)
 
     proofs =
@@ -502,6 +514,26 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     end)
   end
 
+  defp compact_intervals(segments, boundaries, step, limit) do
+    intervals =
+      Stream.flat_map(segments, fn segment ->
+        Orbital.MissionAnalysis.Support.SampleMesh.epochs(
+          segment.start,
+          segment.stop,
+          step,
+          boundaries,
+          :resource
+        )
+        |> Stream.chunk_every(2, 1, :discard)
+        |> Stream.map(fn [a, b] -> {segment, a, b} end)
+      end)
+
+    if Enum.any?(segments, &(ceil((&1.stop - &1.start) / step) > limit)) or
+         intervals |> Stream.take(limit + 1) |> Enum.count() > limit,
+       do: {:unknown, "resource_interval_limit_exceeded"},
+       else: {:ok, intervals}
+  end
+
   defp intervals(segments, boundaries, step, limit) do
     Enum.reduce_while(segments, {:ok, []}, fn segment, {:ok, all} ->
       count = ceil((segment.stop - segment.start) / step)
@@ -554,6 +586,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       state: model.initial,
       samples: [],
       statuses: [],
+      propagated: 0,
       first_issue: :null,
       extrema: extrema(%{}, model.initial),
       margins: %{},
@@ -561,8 +594,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       uncovered: []
     }
 
-    {segment, _, _} = hd(intervals)
-    evaluations = [{segment, start, start} | intervals]
+    {segment, _, _} = Enum.at(intervals, 0)
+    evaluations = Stream.concat([{segment, start, start}], intervals)
+    compact = policy.resources.compact_replay
 
     {acc, cache} =
       Enum.reduce_while(evaluations, {initial, cache}, fn {segment, a, b}, {acc, cache} ->
@@ -605,7 +639,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
                 acc = %{
                   acc
-                  | statuses: [status | acc.statuses],
+                  | statuses: Enum.uniq([status | acc.statuses]),
                     first_issue: issue,
                     margins: margins(acc.margins, result.checks)
                 }
@@ -647,7 +681,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                       acc
                       | state: next,
                         last: b,
-                        samples: [sample | acc.samples],
+                        samples: if(compact, do: [], else: [sample | acc.samples]),
+                        propagated: acc.propagated + if(b > a, do: 1, else: 0),
                         extrema: extrema(acc.extrema, next)
                     }, cache}}
                 end
@@ -671,11 +706,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
        "status" => status(acc.statuses),
        "initial_state" => model.initial,
        "samples" => Enum.reverse(acc.samples),
-       "requested_interval_count" => length(intervals),
-       "propagated_interval_count" =>
-         Enum.count(acc.samples, &(&1["ends_at_s"] > &1["starts_at_s"])),
+       "requested_interval_count" => Enum.count(intervals),
+       "propagated_interval_count" => acc.propagated,
        "maximum_requested_interval_s" =>
-         intervals |> Enum.map(fn {_, a, b} -> b - a end) |> Enum.max(),
+         Enum.reduce(intervals, 0, fn {_, a, b}, width -> max(width, b - a) end),
        "state_extrema" => acc.extrema,
        "minimum_margins" => acc.margins,
        "first_issue" => acc.first_issue,

@@ -219,6 +219,61 @@ defmodule Orbital.MissionReference.AdmissionTest do
     assert Enum.uniq(results) == [hd(results)]
   end
 
+  test "compact replay preserves cadences and first witnesses under one typed budget" do
+    {mission, study} = ConstellationScaling.inputs!(6)
+    opts = [include_samples: false, refined_screen: true, discovery_sink: :summary]
+
+    {:ok, full, baseline} =
+      Reference.run_profiled(mission, study, [admission: envelope()] ++ opts)
+
+    compact = Keyword.put(opts, :verification_sink, :compact_replay)
+
+    {:ok, report, times} =
+      Reference.run_profiled(mission, study, [admission: envelope()] ++ compact)
+
+    assert times["replay_evaluations"] == baseline["replay_evaluations"]
+
+    for section <- ["resource_feasibility", "horizon_coverage"] do
+      expected = full["attitude_planning"][section]
+      actual = report["attitude_planning"][section]
+      assert actual == omit_samples(expected)
+    end
+
+    raised = put_in(study, ["resources", "max_intervals_per_asset"], 200_000)
+
+    assert_raise ArgumentError, ~r/resource budget/, fn ->
+      Reference.run_profiled(mission, raised, [admission: envelope()] ++ opts)
+    end
+
+    assert {:error, {:invalid_mission_analysis, _}} =
+             Reference.run_profiled(mission, raised, compact)
+
+    assert {:error,
+            {:admission_rejected,
+             %{
+               budget: :replay_evaluations,
+               scope: :mission,
+               stage: :replay,
+               limit: 1,
+               required: 2
+             }}} =
+             Reference.run_profiled(
+               mission,
+               raised,
+               [admission: %{envelope() | replay_evaluations: 1}] ++ compact
+             )
+  end
+
+  defp omit_samples(row) when is_map(row) do
+    Map.new(row, fn
+      {"samples", _} -> {"samples", []}
+      {key, value} -> {key, omit_samples(value)}
+    end)
+  end
+
+  defp omit_samples(rows) when is_list(rows), do: Enum.map(rows, &omit_samples/1)
+  defp omit_samples(value), do: value
+
   test "callback output is charged before invoking the external sink" do
     {mission, study} = ConstellationScaling.inputs!(6)
     owner = self()

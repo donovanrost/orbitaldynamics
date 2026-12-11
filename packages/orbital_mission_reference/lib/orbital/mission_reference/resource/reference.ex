@@ -3,7 +3,7 @@ defmodule Orbital.MissionReference.Resource.Reference do
   alias Orbital.MissionAnalysis.Resource.{Policy, Battery}
   alias Orbital.MissionAnalysis.Support, as: S
 
-  def policy!(c) do
+  def policy!(c, compact \\ false) do
     S.fields!(
       c,
       ~w(assets sample_steps_s max_intervals_per_asset max_evaluations),
@@ -45,6 +45,7 @@ defmodule Orbital.MissionReference.Resource.Reference do
       end)
 
     Policy.new!(assets,
+      compact_replay: compact,
       sample_steps_s: c["sample_steps_s"],
       max_intervals_per_asset: c["max_intervals_per_asset"],
       max_evaluations: c["max_evaluations"]

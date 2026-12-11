@@ -335,6 +335,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         {id, value}
       end)
 
+    compact = opts[:verification_sink] == :compact_replay
+
     policy =
       Policy.new!(assets,
         profile_step_s: config["profile_step_s"],
@@ -344,13 +346,14 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         max_evaluations: config["max_evaluations"],
         resources:
           if(Map.has_key?(study, "resources"),
-            do: Orbital.MissionReference.Resource.Reference.policy!(study["resources"]),
+            do: Orbital.MissionReference.Resource.Reference.policy!(study["resources"], compact),
             else: nil
           ),
         horizon: horizon!(study["horizon"]),
         path_constraints:
           if(Map.has_key?(study, "path_constraints"),
-            do: Orbital.MissionReference.Path.Reference.policy!(study["path_constraints"]),
+            do:
+              Orbital.MissionReference.Path.Reference.policy!(study["path_constraints"], compact),
             else: nil
           )
       )

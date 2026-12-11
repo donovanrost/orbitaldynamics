@@ -8,7 +8,7 @@ defmodule Orbital.MissionReference.Path.Reference do
 
   alias Orbital.MissionAnalysis.Support, as: S
 
-  def policy!(config) do
+  def policy!(config, compact \\ false) do
     S.fields!(
       config,
       ~w(assets sample_steps_s max_evaluations max_samples_per_segment) ++
@@ -44,6 +44,7 @@ defmodule Orbital.MissionReference.Path.Reference do
       end)
 
     Policy.new!(assets,
+      compact_replay: compact,
       max_cached_results: config["max_cached_results"],
       reuse_sun_checks: Map.get(config, "reuse_sun_checks", false),
       sample_steps_s: config["sample_steps_s"],

@@ -102,6 +102,19 @@ defmodule Orbital.MissionAnalysis do
         options!(opts)
 
       typed = opts[:admission]
+      compact = opts[:verification_sink] == :compact_replay
+
+      policies =
+        if attitude,
+          do: Enum.reject([attitude.resources, attitude.path_constraints], &is_nil/1),
+          else: []
+
+      if (compact and is_nil(typed)) or Enum.any?(policies, &(&1.compact_replay != compact)),
+        do:
+          raise(
+            ArgumentError,
+            "compact replay policies require typed admission and the compact replay sink"
+          )
 
       if typed && (opts[:sparse_grid_budget] || opts[:discovery_workers]),
         do: raise(ArgumentError, "choose one admission configuration")
