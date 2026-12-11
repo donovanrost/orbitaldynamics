@@ -1277,6 +1277,23 @@ whole process used less peak memory.
 | Wave | 435.62 | 412.17 | 39.7% | 40,139,291 | 66,492,322 | 1,696.6 |
 | Sliding window | 429.12 | 406.36 | 36.7% | 35,795,152 | 99,492,048 | 1,446.6 |
 
+The first matched 16-spacecraft pair verified 64 bookings and 1,280 credited
+seconds, with identical schedule and physical-evidence digests. End-to-end
+wall time was 1,046.38 s for waves and 1,026.06 s for the sliding window.
+Measured scheduling wall was 970.06 and 995.29 s respectively. The wave timer
+sums scheduling periods after discovery produces each wave. The sliding timer
+runs continuously from first dispatch to final commit, including discovery
+that overlaps scheduling. Worker occupancy in those intervals was 47.4% and
+46.7%. This pair shows a small end-to-end difference and supplies no evidence
+of improved worker occupancy.
+
+For 16 spacecraft the sliding window reached eight uncommitted assets and
+four active workers. Peak retained opportunity and session data was 132,809,965
+bytes, against a 192 MiB limit, over 265,769,000 cumulative bytes. The largest
+single spacecraft-day required 16,793,726 bytes. A whole day fits the per-asset
+working set for this reference, so scheduling keeps each asset timeline intact.
+The compact report was 232,238 bytes.
+
 To reproduce the six-spacecraft reference on macOS, run these commands from
 the repository root. The driver prints the schedule and physical evidence
 digests, weighted score, per-asset stop reasons and timing counters as JSON.
