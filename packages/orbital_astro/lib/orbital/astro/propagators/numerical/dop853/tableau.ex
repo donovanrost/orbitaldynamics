@@ -198,14 +198,14 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Tableau do
   defp stage(i), do: Macro.var(:"stage_#{i}", __MODULE__)
   defp weights(row), do: @rows |> List.keyfind(row, 0) |> elem(1)
 
-  defp vector(row, group) do
+  defp state_vector(row, group, aug) do
     components =
       for axis <- 0..2 do
         weights(row)
         |> Enum.map(fn {index, coefficient} ->
-          quote do:
-                  unquote(coefficient) *
-                    elem(elem(unquote(stage(index)), unquote(group)), unquote(axis))
+          group_ast = quote do: elem(unquote(stage(index)), unquote(group))
+          state = if aug, do: quote(do: hd(unquote(group_ast))), else: group_ast
+          quote do: unquote(coefficient) * elem(unquote(state), unquote(axis))
         end)
         |> Enum.reduce(fn term, sum -> quote do: unquote(sum) + unquote(term) end)
       end
@@ -213,7 +213,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Tableau do
     {:{}, [], components}
   end
 
-  defp vector(row, group, false), do: vector(row, group)
+  defp vector(row, group, false), do: state_vector(row, group, false)
 
   defp vector(row, group, true) do
     terms = weights(row)
@@ -222,7 +222,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Tableau do
     quote do: unquote(__MODULE__).unquote(name)(unquote_splicing(args))
   end
 
-  for {row, terms} <- @rows do
+  for {row, terms} <- @rows, row not in [:err3, :err5] do
     name = :"weighted_#{row}"
     heads = for {i, _} <- terms, do: Macro.var(:"v#{i}", nil)
     tails = for {i, _} <- terms, do: Macro.var(:"rest#{i}", nil)
@@ -245,6 +245,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Tableau do
   end
 
   defp pair(row, aug), do: {vector(row, 0, aug), vector(row, 1, aug)}
+
+  defp error_pair(row, aug), do: {state_vector(row, 0, aug), state_vector(row, 1, aug)}
 
   defp stages(range, rhs, t, y, h, aug) do
     for i <- range do
@@ -270,8 +272,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Tableau do
       unquote_splicing(stages(1..11, rhs, t, y, h, aug))
       next = shift(unquote(y), unquote(pair(12, aug)), unquote(h))
       scale = scales(unquote(y), next, unquote(opts))
-      e5 = norm2(unquote(pair(:err5, aug)), scale)
-      e3 = norm2(unquote(pair(:err3, aug)), scale)
+      e5 = norm2(unquote(error_pair(:err5, aug)), scale)
+      e3 = norm2(unquote(error_pair(:err3, aug)), scale)
       error = if e5 == 0, do: 0.0, else: unquote(h) * e5 / :math.sqrt(6 * (e5 + 0.01 * e3))
       {next, {unquote_splicing(Enum.map(0..11, &stage/1))}, error}
     end

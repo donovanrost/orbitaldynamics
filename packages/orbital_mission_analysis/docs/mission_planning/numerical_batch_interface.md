@@ -264,28 +264,28 @@ column count, ordered selectors and derivative methods. Configuration and output
 failed items as well. See the [numerical propagation guide](../../../orbital_astro/docs/numerical_propagation.md)
 for frames, units, continuation and dense interpolation.
 
-On Apple M1, OTP 29 and Elixir 1.20.4, one scheduler, seven warm medians per configuration,
+On Apple M1, OTP 29 and Elixir 1.20.4, one scheduler, medians of seven warm calls per configuration,
 a one-hour arc with 61 output epochs had the following wall times. RK4 used a fixed 10 s step.
 DOP853 used the default tolerances. Each RK4 run evaluated 1,440 stages and each DOP853 run
 evaluated 305 stages. Turning on derivatives evaluates the partials at those same stages.
 
 | Forces | RK4 state / STM / STM+Cd (ms) | DOP853 state / STM / STM+Cd (ms) |
 | --- | --- | --- |
-| Two-body | 0.40 / 4.28 / — | 0.31 / 2.44 / — |
-| J2 | 0.53 / 4.18 / — | 0.35 / 2.39 / — |
-| J2 + exponential drag | 2.35 / 9.54 / 10.51 | 0.77 / 3.67 / 4.02 |
+| Two-body | 0.385 / 4.151 / — | 0.301 / 2.285 / — |
+| J2 | 0.494 / 4.058 / — | 0.337 / 2.312 / — |
+| J2 + exponential drag | 2.290 / 9.259 / 10.515 | 0.759 / 3.667 / 3.969 |
 
-J2/DOP853 took 6.84× as long with the STM. Reductions rose from 12,946 to 130,209 and VM
-GC-reclaimed words from 79,552 to 672,041. The serialized result grew from 22,385 to
+J2/DOP853 took 6.86× as long with the STM. Reductions rose from 12,412 to 129,526 and VM
+GC-reclaimed words from 78,332 to 644,531. The serialized result grew from 22,385 to
 42,582 bytes. These are distinct measures of execution work, transient heap traffic and
 retained output size. The packed-fleet comparison used ten-minute J2 arcs with two
 output samples per item. Scalar calls prepared each configuration independently.
 
 | Items | Scalar (ms) | Term fleet (ms) | Packed fleet (ms) | Input encode / decode (µs) |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0.51 | 0.54 | 0.53 | <1 / <1 |
-| 64 | 29.40 | 29.64 | 27.08 | 16 / 18 |
-| 1024 | 404.71 | 394.92 | 388.56 | 321 / 489 |
+| 1 | 0.512 | 0.515 | 0.517 | <1 / <1 |
+| 64 | 27.58 | 25.38 | 25.79 | 15 / 18 |
+| 1024 | 370.62 | 365.90 | 366.49 | 291 / 497 |
 
 The backend microbenchmark evaluates one J2 augmented RHS per input, with six nonidentity
 tangent columns. Its native-endian 42-double scratch buffers are local to the benchmark.
@@ -293,12 +293,20 @@ Elixir consumes prepared terms. Rustler consumes a packed binary on a dirty CPU 
 EXLA CPU times include materializing the result as a binary. The cold column includes compilation
 for the input shape. The 11-sample warm medians exclude initial compilation.
 
-| Items | Pack (µs) | Elixir (µs) | Rust (µs) | EXLA resident / host input (µs) | EXLA cold (ms) | Unpack floats (µs) |
+| Items | Pack (µs) | Elixir pre-sized (µs) | Rust (µs) | EXLA resident / host input (µs) | EXLA cold (ms) | Unpack floats (µs) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 | 1 | 4 | 51 / 93 | 297 | <1 |
-| 64 | 115 | 139 | 7 | 57 / 118 | 47 | 55 |
-| 1024 | 1406 | 2206 | 44 | 141 / 216 | 68 | 1067 |
-| 4096 | 8603 | 32608 | 98 | 411 / 643 | 60 | 7919 |
+| 1 | 1 | 1 | 4 | 51 / 97 | 174 | <1 |
+| 64 | 106 | 101 | 8 | 54 / 116 | 45 | 56 |
+| 1024 | 1418 | 1555 | 33 | 154 / 277 | 62 | 1156 |
+| 4096 | 8506 | 6256 | 106 | 374 / 668 | 63 | 5021 |
+
+Heap growth affected the Elixir timing at larger batch sizes. A fresh ordinary worker took
+2,931 µs with eight collections for 1,024 items and 11,819 µs with 13 collections for
+4,096. A fresh worker with a minimum heap of 1,200 words per item recorded zero collections
+in both timed calls and took 4.02× as long for 4× the work. The table uses that controlled
+measurement. Copying input terms to the isolated worker occurs before the timer. The
+same calls in the long-lived benchmark process took 2,029 and 19,213 µs. Loading the
+native library took 1.82 ms, and its first one-item call took 22 µs.
 
 Maximum absolute component disagreements were 5.21e-18 for Rust and 6.94e-18 for EXLA.
 Keep the Elixir integrator for composable forces. The native kernel pays off most when many

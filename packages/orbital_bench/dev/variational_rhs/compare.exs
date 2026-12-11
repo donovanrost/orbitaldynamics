@@ -35,6 +35,37 @@ defmodule VariationalBench do
     Enum.map(1..11, fn _ -> elem(:timer.tc(fun), 0) end) |> Enum.sort() |> Enum.at(5)
   end
 
+  # Copy the prepared terms into a fresh worker before timing the kernel.
+  # Compare ordinary heap growth and a pre-sized nursery over the same inputs.
+  defp isolated(fun, heap_words) do
+    caller = self()
+
+    samples =
+      for _ <- 1..11 do
+        {pid, monitor} =
+          :erlang.spawn_opt(
+            fn ->
+              {before, _, _} = :erlang.statistics(:garbage_collection)
+              {us, _} = :timer.tc(fun)
+              {after_gc, _, _} = :erlang.statistics(:garbage_collection)
+              send(caller, {self(), {us, after_gc - before}})
+            end,
+            [:monitor, {:min_heap_size, heap_words}]
+          )
+
+        receive do
+          {^pid, sample} ->
+            Process.demonitor(monitor, [:flush])
+            sample
+
+          {:DOWN, ^monitor, :process, ^pid, reason} ->
+            exit(reason)
+        end
+      end
+
+    Enum.sort(samples) |> Enum.at(5)
+  end
+
   def run(n) do
     gravity = Gravity.zonal_j2(398_600.4418, 6378.1363, 0.00108262668)
     {:ok, rhs, _} = Variational.compile([{Gravity, gravity}], [], :analytic)
@@ -70,11 +101,13 @@ defmodule VariationalBench do
     execute = fn tensor -> nx.(tensor) |> Nx.to_binary() end
     {cold, output} = :timer.tc(fn -> execute.(transfer.()) end)
     resident = transfer.()
-    ref = encode.(elixir.())
+    {first_elixir, terms} = :timer.tc(elixir)
+    {first_native, native_output} = :timer.tc(native)
+    ref = encode.(terms)
     values = fn bytes -> for <<x::float-native-64 <- bytes>>, do: x end
 
     errors =
-      for bytes <- [native.(), output] do
+      for bytes <- [native_output, output] do
         true = byte_size(bytes) == byte_size(ref)
         Enum.zip_reduce(values.(ref), values.(bytes), 0.0, fn a, b, m -> max(m, abs(a - b)) end)
       end
@@ -86,7 +119,11 @@ defmodule VariationalBench do
       pack_us: median(fn -> encode.(items) end),
       decode_us: median(fn -> values.(ref) end),
       elixir_us: median(elixir),
+      elixir_fresh_us_gcs: isolated(elixir, 233),
+      elixir_presized_us_gcs: isolated(elixir, max(233, 1200 * n)),
       native_us: median(native),
+      first_elixir_us: first_elixir,
+      first_native_us: first_native,
       exla_cold_us: cold,
       exla_transfer_and_extract_us: median(fn -> execute.(transfer.()) end),
       exla_resident_and_extract_us: median(fn -> execute.(resident) end),
@@ -95,5 +132,10 @@ defmodule VariationalBench do
   end
 end
 
-:ok = VariationalBench.Native.load(Path.join(__DIR__, "target/release/libvariational_rhs"))
+{load_us, :ok} =
+  :timer.tc(fn ->
+    VariationalBench.Native.load(Path.join(__DIR__, "target/release/libvariational_rhs"))
+  end)
+
+IO.inspect({:native_load_us, load_us})
 Enum.each([1, 64, 1024, 4096], &VariationalBench.run/1)
