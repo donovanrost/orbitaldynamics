@@ -18,6 +18,7 @@ defmodule Orbital.Evidence.ModelReport.Sources do
 
     with {:ok, sgp4} <- Orbital.Evidence.ExternalTruth.Sgp4Vectors.compare(vallado),
          {:ok, envelope} <- result(OrekitJ2DragEnvelope.trajectory_comparison()),
+         {:ok, adaptive} <- result(ItrfMissionBaseline.verify_dop853()),
          {:ok, mission} <- result(ItrfMissionBaseline.verify()),
          {:ok, native} <- result(OrekitLeoCase.verify()),
          {:ok, leo} <- ModelReport.FixtureSummary.from_native(native) do
@@ -44,6 +45,12 @@ defmodule Orbital.Evidence.ModelReport.Sources do
         {"orekit.j2_drag_envelope",
          source("trajectory", OrekitJ2DragEnvelope.registration()["covered_regime"], envelope),
          Map.new(envelope["cases"], &{&1["id"], ["propagator.j2_drag"]})},
+        {"orekit.dop853",
+         source(
+           "trajectory",
+           "Cartesian adaptive integration over two hours of Earth J2 gravity.",
+           adaptive
+         ), %{"adaptive_j2" => ["integrator.dop853"]}},
         {"orekit.itrf_mission",
          source(
            "trajectory",

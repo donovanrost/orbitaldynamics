@@ -12,6 +12,23 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
   alias Orbital.Astro.Propagators.Registry, as: PropagatorRegistry
 
   @records %{
+    "integrator.dop853" => %{
+      "id" => "integrator.dop853",
+      "model" => "dormand_prince_853_cartesian",
+      "implementation" => "dop853",
+      "validation_level" => "analysis",
+      "covered_regime" =>
+        "Two-hour Earth J2 propagation compared at 25 EME2000 epochs with matched Orekit tolerances.",
+      "tolerances" => %{"position_norm_m" => 0.001, "velocity_norm_m_s" => 1.0e-6},
+      "evidence" => [
+        "Independent Orekit Cartesian J2 trajectory comparison",
+        "Kepler and manufactured-solution convergence tests"
+      ],
+      "known_limits" => [
+        "Primary Cartesian state only",
+        "Local tolerances do not bound long-arc global error"
+      ]
+    },
     "force_model.atmospheric_drag" => %{
       "id" => "force_model.atmospheric_drag",
       "model" => "co_rotating_reference_atmosphere_drag",

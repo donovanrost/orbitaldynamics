@@ -211,3 +211,8 @@ if "--kernels" in System.argv() do
     measure.(preset.id() <> "_rk4", 2500, step)
   end
 end
+
+if "--adaptive" in System.argv() do
+  Code.require_file("adaptive_propagation.exs", __DIR__)
+  AdaptivePropagationBenchmark.run(hour)
+end

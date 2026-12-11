@@ -2,7 +2,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
   @moduledoc "Matched J2 propagation, CIO Earth orientation and WGS-84 station checks against Orekit."
   alias Orbital.Astro.{EarthOrientation, Scenario, Topocentric}
   alias Orbital.Astro.EarthOrientation.{Parameters, Series}
-  alias Orbital.Astro.Propagators.J2
+  alias Orbital.Astro.Propagators.{J2, Numerical}
 
   alias Orbital.Foundation.{
     CentralBody,
@@ -36,13 +36,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
 
   defp run(b, series, opts) do
     config = b.config
-    utc = config["epoch_utc"]
-
-    epoch =
-      Epoch.new!(
-        NaiveDateTime.diff(NaiveDateTime.from_iso8601!(utc), ~N[2000-01-01 12:00:00]),
-        :utc
-      )
+    epoch = initial_epoch(config["epoch_utc"])
 
     expected_offset = number(config, "tai_minus_utc_s")
     actual_offset = Epoch.convert!(epoch, :tai).seconds_since_j2000 - epoch.seconds_since_j2000
@@ -74,7 +68,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
       "case_properties_sha256" => digest(b.config_bytes)
     }
 
-    orbit = propagate(config, epoch, step)
+    orbit = config |> scenario(epoch) |> J2.propagate!(step)
 
     site =
       SurfaceSite.new!(
@@ -219,7 +213,84 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
     end
   end
 
-  defp propagate(config, epoch, step) do
+  @doc "Compare adaptive Cartesian J2 states against the pinned Orekit EME2000 samples."
+  def verify_dop853 do
+    with {:ok, bundle} <- StrictBundle.load_pinned(bundle_path(), 1707, @sha) do
+      config = bundle.config
+      utc = config["epoch_utc"]
+
+      epoch = initial_epoch(utc)
+
+      settings = [
+        min_step_s: 0.001,
+        max_step_s: 30.0,
+        abs_position_km: 1.0e-8,
+        abs_velocity_km_s: 1.0e-11,
+        rel: 1.0e-13
+      ]
+
+      coordinates = Comparison.coordinates("EME2000", "UTC", utc)
+
+      reference =
+        for %{"elapsed_s" => t, "eme2000" => [r, v]} <- bundle.reference["samples"], do: {t, r, v}
+
+      policy =
+        Comparison.policy("Matched Cartesian tolerances over the two-hour J2 arc.", %{
+          "position_norm" => 0.001,
+          "velocity_norm" => 1.0e-6
+        })
+
+      identity = %{
+        "integrator" => "DOP853",
+        "settings" => Map.new(settings, fn {k, v} -> {Atom.to_string(k), v} end)
+      }
+
+      with {:ok, trajectory} <-
+             Numerical.propagate(
+               scenario(config, epoch),
+               [{Numerical.Gravity, [degree: 2]}],
+               {Numerical.DOP853, settings}
+             ),
+           observed =
+             Enum.map(
+               trajectory.states,
+               &to_row(
+                 &1.epoch.seconds_since_j2000 - epoch.seconds_since_j2000,
+                 &1.position_km,
+                 &1.velocity_km_s
+               )
+             ),
+           {:ok, comparison} <-
+             Comparison.compare(
+               "adaptive_j2",
+               %{coordinates: coordinates, rows: reference},
+               %{coordinates: coordinates, rows: observed},
+               identity,
+               policy,
+               ric: true,
+               version: 2
+             ) do
+        report =
+          Comparison.bundle_report(
+            bundle,
+            %{"name" => "Orekit", "version" => "13.1.7"},
+            [comparison],
+            2
+          )
+
+        if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
+      end
+    end
+  end
+
+  defp initial_epoch(utc) do
+    Epoch.new!(
+      NaiveDateTime.diff(NaiveDateTime.from_iso8601!(utc), ~N[2000-01-01 12:00:00]),
+      :utc
+    )
+  end
+
+  defp scenario(config, epoch) do
     body =
       CentralBody.new!(:earth, number(config, "mu_m3_s2") / 1.0e9,
         equatorial_radius_km: number(config, "radius_m") / 1000,
@@ -242,7 +313,6 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
       output_step_s: number(config, "sample_step_s"),
       central_body: body
     )
-    |> J2.propagate!(step)
   end
 
   defp terrestrial({t, r, v}, start, series, zero) do
