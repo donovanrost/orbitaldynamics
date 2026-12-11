@@ -28,6 +28,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     Arguments.number!(options.site_change_s, "site change time", 0, 1.0e12)
     by_request = Map.new(requests, &{&1.id, &1.subject.id})
     Enum.each(by_request, fn {_, site} -> Map.fetch!(sites, site) end)
+    requests_by_id = Map.new(requests, &{&1.id, &1})
     assets = List.to_tuple(assets)
 
     initial = %{
@@ -101,7 +102,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
             target,
             project.(asset, target),
             project_policy(attitude, asset.id),
-            by_request
+            requests_by_id
           )
         end
 
@@ -122,6 +123,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           full_us: 0,
           waits: %{},
           asset_times: [],
+          suppressed: 0,
           started: nil,
           coordinator_us: 0
         }
@@ -158,6 +160,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
            "window_full_ms" => pool.full_us / 1000,
            "wait_ms_by_reason" => Map.new(pool.waits, fn {k, v} -> {k, v / 1000} end),
            "asset_planning_times" => Enum.reverse(pool.asset_times),
+           "suppressed_stale_replans" => pool.suppressed,
            "peak_asset_retained_bytes" => pool.peak_asset,
            "scheduling_worker_occupancy" =>
              if(wall > 0, do: pool.state.work_us / (wall * envelope.workers), else: 0.0)
@@ -176,7 +179,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     end)
   end
 
-  defp build_job(batches, asset, target, shard, attitude, by_request) do
+  defp build_job(batches, asset, target, shard, attitude, requests) do
     {windows, sessions, bytes, grid} =
       Enum.reduce(batches, {[], %{}, 0, 0}, fn {_, _, rows, s, b, g}, {ws, ss, r, work} ->
         {[Enum.flat_map(rows, & &1["opportunities"]) | ws], Map.merge(ss, s), r + b, work + g}
@@ -191,10 +194,50 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       attitude: attitude,
       windows: windows,
       sessions: sessions,
-      ids: windows |> Enum.map(&Map.fetch!(by_request, &1["request_id"])) |> Enum.uniq(),
+      caps: delivery_caps(windows, requests, asset.resource_budgets, attitude),
       bytes: bytes,
       grid: grid
     }
+  end
+
+  @doc false
+  def delivery_caps(windows, requests, budgets, attitude) do
+    windows
+    |> Enum.group_by(fn w -> Map.fetch!(requests, w["request_id"]).subject.id end, fn window ->
+      r = Map.fetch!(requests, window["request_id"])
+
+      {intervals, _} =
+        Orbital.MissionAnalysis.Scheduling.VerifiedRoute.start_intervals(
+          window,
+          r.duration_s,
+          attitude.search_step_s,
+          attitude.max_candidate_starts
+        )
+
+      span = Enum.reduce(intervals, 0, fn {a, b}, acc -> max(acc, ceil(b - a)) end)
+      {span, r.resource_costs}
+    end)
+    |> Map.new(fn {site, bookings} ->
+      spans = Enum.map(bookings, &elem(&1, 0))
+      longest = Enum.max(spans)
+
+      cap =
+        Enum.reduce(budgets, Enum.sum(spans), fn {key, budget}, upper ->
+          cost = Enum.min(for {_, costs} <- bookings, do: Map.get(costs, key, 0))
+
+          if cost > 0 and trunc(cost) == cost and trunc(budget) == budget,
+            do: min(upper, div(trunc(budget), trunc(cost)) * longest),
+            else: upper
+        end)
+
+      {site, cap}
+    end)
+  end
+
+  defp ledger_view(raw, caps) do
+    Map.new(raw, fn {id, spec} ->
+      {id, Map.update!(spec, "demand_s", &(1.0 * min(&1, Map.fetch!(caps, id))))}
+    end)
   end
 
   defp now_us, do: System.monotonic_time(:microsecond)
@@ -241,12 +284,14 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
         end)
 
       job = ctx.build.(Enum.reverse(pool.partial), index)
-      snapshot = Map.take(pool.state.remaining, job.ids)
+      raw = Map.take(pool.state.remaining, Map.keys(job.caps))
+      snapshot = ledger_view(raw, job.caps)
       start = now_us()
 
       entry = %{
         job: job,
         snapshot: snapshot,
+        raw_snapshot: raw,
         start: start,
         phase: :proposal,
         prior_us: 0,
@@ -325,7 +370,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
 
       {reply, ready} ->
         entry = Map.fetch!(pool.jobs, pool.head)
-        fresh = Map.take(pool.state.remaining, entry.job.ids)
+        raw = Map.take(pool.state.remaining, Map.keys(entry.job.caps))
+        fresh = ledger_view(raw, entry.job.caps)
 
         case head_action(reply, entry, fresh) do
           {:dispatch, next, proofs} when map_size(pool.active) < ctx.envelope.workers ->
@@ -365,6 +411,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
               | ready: ready,
                 jobs: Map.delete(pool.jobs, pool.head),
                 head: pool.head + 1,
+                suppressed:
+                  pool.suppressed +
+                    if(entry.phase == :proposal and raw != entry.raw_snapshot, do: 1, else: 0),
                 full_us: full_us,
                 full_since: nil,
                 retained: pool.retained - entry.job.bytes,

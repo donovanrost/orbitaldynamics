@@ -235,12 +235,12 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
   test "a delayed first worker and a lost second worker commit the same ledger exactly once" do
     alias Orbital.MissionAnalysis.{Admission, Budget}
     alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet
-    assets = for id <- ["first", "second"], do: %{id: id}
-    requests = [%{id: "r", subject: %{id: "site"}}]
+    assets = for id <- ["first", "second"], do: %{id: id, resource_budgets: %{}}
+    requests = [%{id: "r", subject: %{id: "site"}, duration_s: 4, resource_costs: %{}}]
 
     wave =
       for {asset, i} <- Enum.with_index(assets) do
-        window = %{"id" => asset.id, "request_id" => "r"}
+        window = %{"id" => asset.id, "request_id" => "r", "starts_at_s" => 0, "ends_at_s" => 4}
         {true, i, [%{"opportunities" => [window]}], %{}, 100, 1}
       end
 
@@ -249,6 +249,8 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       resources: nil,
       path_constraints: nil,
       horizon: %{terminals: %{}},
+      search_step_s: 1,
+      max_candidate_starts: 3,
       max_evaluations: 50
     }
 
@@ -264,7 +266,7 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       replay_evaluations: 50
     }
 
-    run = fn fault ->
+    run = fn fault, demand, workers ->
       attempts = :atomics.new(1, [])
 
       evaluate = fn asset, [window], _, _, _, shared ->
@@ -276,7 +278,8 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
               Process.sleep(30)
 
             "second" ->
-              if (fault == :proposal or shared.sites["site"]["demand_s"] == 0) and
+              if (fault == :proposal or
+                    (fault == :replan and shared.sites["site"]["demand_s"] == 0)) and
                    :atomics.add_get(attempts, 1, 1) == 1,
                  do: Process.exit(self(), :kill)
           end
@@ -303,28 +306,69 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
         fn _, _ -> fn -> {nil, nil, nil} end end,
         policy,
         nil,
-        opts,
-        budget,
+        put_in(opts.sites["site"]["demand_s"], demand),
+        %{budget | workers: workers},
         [node()],
         evaluate
       )
     end
 
-    assert {:bounded_schedule, report, %{"worker_loss_retries" => 0}} = run.(false)
-    assert {:bounded_schedule, ^report, %{"worker_loss_retries" => 1}} = run.(:proposal)
+    assert {:bounded_schedule, report, %{"worker_loss_retries" => 0}} = run.(false, 4, 2)
+    assert {:bounded_schedule, ^report, %{"worker_loss_retries" => 1}} = run.(:proposal, 4, 2)
 
     assert {:bounded_schedule, ^report, %{"worker_loss_retries" => 1, "stale_retries" => 1}} =
-             run.(:replan)
+             run.(:replan, 4, 2)
 
     assert [%{"asset_id" => "first"}] = report["activities"]
     assert report["demand"]["credited_s"] == %{"site" => 4}
+    assert {:bounded_schedule, freshly_planned, _} = run.(false, 12, 1)
+
+    assert {:bounded_schedule, ^freshly_planned,
+            %{"suppressed_stale_replans" => 1, "stale_retries" => 0}} = run.(:delay, 12, 2)
+
+    assert freshly_planned["demand"]["credited_s"] == %{"site" => 8}
+  end
+
+  test "site delivery caps cover every affordable subset of mixed-duration opportunities" do
+    alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet
+    rows = [{"r1", 3.25, 1}, {"r2", 7, 2}, {"r3", 2, 1}, {"r4", 5, 1}]
+    attitude = %{search_step_s: 1, max_candidate_starts: 3}
+
+    for budget <- [0, 1, 3, 4.5, 10], minimum <- [0, 0.5, 1] do
+      requests =
+        Map.new(rows, fn {id, duration, cost} ->
+          {id,
+           %{
+             duration_s: duration,
+             subject: %{id: "site"},
+             resource_costs: %{"token" => cost * minimum}
+           }}
+        end)
+
+      windows =
+        for {{id, duration, _}, index} <- Enum.with_index(rows),
+            do: %{
+              "request_id" => id,
+              "starts_at_s" => 10 * index,
+              "ends_at_s" => 10 * index + duration
+            }
+
+      caps = VerifiedFleet.delivery_caps(windows, requests, %{"token" => budget}, attitude)
+      subsets = Enum.reduce(rows, [[]], fn row, ss -> ss ++ Enum.map(ss, &[row | &1]) end)
+
+      for subset <- subsets, Enum.sum(for {_, _, cost} <- subset, do: cost * minimum) <= budget do
+        assert Enum.sum(for {_, duration, _} <- subset, do: duration) <= caps["site"]
+      end
+
+      if budget == 1 and minimum == 1, do: assert(caps["site"] == 7)
+    end
   end
 
   test "ordered discovery preserves a final empty asset across permuted worker completions" do
     alias Orbital.MissionAnalysis.{Admission, SparseDiscovery}
     alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet
-    assets = for id <- ~w(alpha beta gamma idle), do: %{id: id}
-    requests = [%{id: "r", subject: %{id: "site"}}]
+    assets = for id <- ~w(alpha beta gamma idle), do: %{id: id, resource_budgets: %{}}
+    requests = [%{id: "r", subject: %{id: "site"}, duration_s: 4, resource_costs: %{}}]
 
     budget = %Admission{
       workers: 3,
@@ -349,6 +393,8 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       resources: nil,
       path_constraints: nil,
       horizon: %{terminals: %{}},
+      search_step_s: 1,
+      max_candidate_starts: 3,
       max_evaluations: 50,
       discovery_shard: shard,
       state_at: nil,
@@ -365,7 +411,9 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
          %{
            "asset_id" => asset.id,
            "request_id" => r.id,
-           "opportunities" => [%{"id" => asset.id, "request_id" => r.id}]
+           "opportunities" => [
+             %{"id" => asset.id, "request_id" => r.id, "starts_at_s" => 0, "ends_at_s" => 4}
+           ]
          }
        end), Map.new(candidates, &{{asset.id, &1.id}, nil})}
     end

@@ -11,31 +11,40 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       r = Map.fetch!(requests, o["request_id"])
       site = r.subject.id
       spec = Map.fetch!(sites, site)
-      first = o["starts_at_s"]
-      last = o["ends_at_s"] - r.duration_s
 
-      if last < first or spec["priority"] == 0 or spec["demand_s"] == 0 do
+      if spec["priority"] == 0 or spec["demand_s"] == 0 do
         {slots, truncated}
       else
-        n = floor((last - first) / step)
-        count = min(n + 1, min(3, max_starts))
-        starts = for i <- 0..(count - 1), do: first + div(i * n, max(1, count - 1)) * step
+        {intervals, omitted} = start_intervals(o, r.duration_s, step, max_starts)
 
         rows =
-          for t <- starts, t + r.duration_s <= o["ends_at_s"] do
-            %{
-              id: o["id"],
-              site: site,
-              request: r,
-              opportunity: o,
-              start: t,
-              stop: t + r.duration_s
-            }
+          for {start, stop} <- intervals do
+            %{id: o["id"], site: site, request: r, opportunity: o, start: start, stop: stop}
           end
 
-        {rows ++ slots, truncated + max(0, n + 1 - count)}
+        {rows ++ slots, truncated + omitted}
       end
     end)
+  end
+
+  def start_intervals(window, duration, step, max_starts) do
+    first = window["starts_at_s"]
+    last = window["ends_at_s"] - duration
+
+    if last < first do
+      {[], 0}
+    else
+      n = floor((last - first) / step)
+      count = min(n + 1, min(3, max_starts))
+
+      intervals =
+        for i <- 0..(count - 1),
+            t = first + div(i * n, max(1, count - 1)) * step,
+            t + duration <= window["ends_at_s"],
+            do: {t, t + duration}
+
+      {intervals, n + 1 - count}
+    end
   end
 
   def select(slots, sites, budget, same, change, excluded, feasible, finish \\ fn _ -> true end) do
