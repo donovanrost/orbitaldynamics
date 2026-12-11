@@ -264,16 +264,21 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       replay_evaluations: 50
     }
 
-    attempts = :atomics.new(1, [])
-
     run = fn fault ->
+      attempts = :atomics.new(1, [])
+
       evaluate = fn asset, [window], _, _, _, shared ->
         Budget.charge!("attitude")
 
         if fault do
           case asset.id do
-            "first" -> Process.sleep(30)
-            "second" -> if :atomics.add_get(attempts, 1, 1) == 1, do: Process.exit(self(), :kill)
+            "first" ->
+              Process.sleep(30)
+
+            "second" ->
+              if (fault == :proposal or shared.sites["site"]["demand_s"] == 0) and
+                   :atomics.add_get(attempts, 1, 1) == 1,
+                 do: Process.exit(self(), :kill)
           end
         end
 
@@ -306,7 +311,11 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
     end
 
     assert {:bounded_schedule, report, %{"worker_loss_retries" => 0}} = run.(false)
-    assert {:bounded_schedule, ^report, %{"worker_loss_retries" => 1}} = run.(true)
+    assert {:bounded_schedule, ^report, %{"worker_loss_retries" => 1}} = run.(:proposal)
+
+    assert {:bounded_schedule, ^report, %{"worker_loss_retries" => 1, "stale_retries" => 1}} =
+             run.(:replan)
+
     assert [%{"asset_id" => "first"}] = report["activities"]
     assert report["demand"]["credited_s"] == %{"site" => 4}
   end
@@ -422,6 +431,14 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
                    schedule
                  )
 
+        assert stats["stale_retries"] >= 1
+        assert length(stats["asset_planning_times"]) == length(assets)
+
+        assert_in_delta Enum.sum(for t <- stats["asset_planning_times"], do: t["worker_ms"]),
+                        stats["scheduling_worker_ms"],
+                        0.001
+
+        assert stats["window_full_ms"] >= 0
         assert stats["peak_active_workers"] == 3
         assert stats["peak_uncommitted_assets"] <= stats["uncommitted_asset_limit"]
 

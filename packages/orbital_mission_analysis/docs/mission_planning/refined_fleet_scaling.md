@@ -1294,6 +1294,21 @@ single spacecraft-day required 16,793,726 bytes. A whole day fits the per-asset
 working set for this reference, so scheduling keeps each asset timeline intact.
 The compact report was 232,238 bytes.
 
+Before asynchronous replanning, the 64-spacecraft run verified 168 bookings
+and 3,360 credited seconds. It processed 1,062,545,649 retained bytes
+cumulatively, peaked at 133,060,145 bytes across eight uncommitted assets and
+used at most 16,884,908 bytes for any one asset. The compact report was 641,178
+bytes. End-to-end wall time was 2,283.51 s and peak RSS was 1,485.7 MiB.
+
+With synchronous replanning, stale proposals occupied the coordinator for
+562.30 s across 13 retries at 16 spacecraft and 1,356.83 s across 59 retries
+at 64. At 64 spacecraft, the combined discovery and scheduling stage took
+2,280.47 s. Discovery pull and setup accounted for 261.18 s, result waits for
+659.64 s and ledger commits for 0.056 s. These coordinator times can overlap
+worker activity. The updated scheduler dispatches the head's fresh plan to a
+worker and continues accepting later work. Only the head can commit. A lost
+worker can repeat that fresh plan locally against the same ledger.
+
 To reproduce the six-spacecraft reference on macOS, run these commands from
 the repository root. The driver prints the schedule and physical evidence
 digests, weighted score, per-asset stop reasons and timing counters as JSON.
