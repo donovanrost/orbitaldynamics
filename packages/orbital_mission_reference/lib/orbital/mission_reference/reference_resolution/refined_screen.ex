@@ -463,7 +463,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   @impl true
   def interval_proofs(cache, asset, plan, mode) do
     limb =
-      {"limb_interval_proofs", "interval_proof_index", LimbIntervals.prepare(cache, asset, plan)}
+      {"limb_interval_proofs", "interval_proof_index",
+       Orbital.MissionAnalysis.Budget.time_stage("limb_certificate", fn ->
+         proof = LimbIntervals.prepare(cache, asset, plan)
+         Orbital.MissionAnalysis.Budget.count_stage("limb_certificate_count", length(proof))
+         proof
+       end)}
 
     # Checks that can prove their own intervals (the reflector's beam check) contribute through
     # `Path.Check.interval_proofs/5`; this module names none of them.
@@ -495,9 +500,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defp check_proofs(_, _, _, _), do: []
 
   @impl true
-  defdelegate reserve_certificate(model, asset, segments, grids, policy, state_at, cache),
-    to: IdleBattery,
-    as: :certify
+  def reserve_certificate(model, asset, segments, grids, policy, state_at, cache) do
+    Orbital.MissionAnalysis.Budget.time_stage("idle_reserve_certificate", fn ->
+      proof = IdleBattery.certify(model, asset, segments, grids, policy, state_at, cache)
+
+      Orbital.MissionAnalysis.Budget.count_stage(
+        "idle_reserve_certificate_count",
+        if(is_map(proof), do: 1, else: 0)
+      )
+
+      proof
+    end)
+  end
 
   @impl true
   def portable_discovery?(refinement), do: local_discovery?(refinement)

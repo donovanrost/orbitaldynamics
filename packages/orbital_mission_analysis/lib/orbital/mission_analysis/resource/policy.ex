@@ -73,7 +73,10 @@ defmodule Orbital.MissionAnalysis.Resource.Policy do
       max_intervals_per_asset:
         integer!(opts[:max_intervals_per_asset], if(compact, do: 1_000_000, else: 10_000)),
       max_evaluations:
-        integer!(opts[:max_evaluations], if(compact, do: 100_000_000, else: 1_000_000))
+        integer!(
+          opts[:max_evaluations],
+          if(compact, do: Orbital.MissionAnalysis.Admission.integer_limit(), else: 1_000_000)
+        )
     }
   end
 

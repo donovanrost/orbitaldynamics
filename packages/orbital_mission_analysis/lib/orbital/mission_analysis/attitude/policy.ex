@@ -199,7 +199,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
         integer!(
           opts[:max_evaluations],
           "max_evaluations",
-          if(compact, do: 100_000_000, else: 1_000_000)
+          if(compact, do: Orbital.MissionAnalysis.Admission.integer_limit(), else: 1_000_000)
         )
     }
   end

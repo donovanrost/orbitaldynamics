@@ -11,10 +11,13 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       workload: :string,
       planner: :string,
       resources: :boolean,
+      force_recompute: :boolean,
+      tokens: :integer,
       max_rounds: :integer,
       retained_mib: :integer,
       illumination_nif: :string,
       discovery_node: :keep,
+      loopback: :boolean,
       limb_intervals: :boolean,
       beam_intervals: :boolean,
       idle_battery_bounds: :boolean
@@ -33,17 +36,51 @@ planner = Keyword.get(opts, :planner, "bounded")
     "day-service" -> ConstellationScaling.day_service_inputs!(size, sites)
   end
 
+mission =
+  if tokens = opts[:tokens] do
+    true = is_integer(tokens) and tokens > 0
+
+    Map.update!(mission, "assets", fn assets ->
+      Enum.map(assets, &put_in(&1, ["resource_budgets", "observation_tokens"], tokens))
+    end)
+  else
+    mission
+  end
+
 study =
   study
   |> put_in(["path_constraints", "max_cached_results"], 65536)
-  |> put_in(["path_constraints", "max_evaluations"], 100_000_000)
+  |> put_in(["path_constraints", "max_evaluations"], 2_000_000_000)
+  |> put_in(["resources", "max_evaluations"], 2_000_000_000)
+  |> put_in(["attitude", "max_evaluations"], 2_000_000_000)
 
 study = if Keyword.get(opts, :resources, true), do: study, else: Map.delete(study, "resources")
 nif = Keyword.fetch!(opts, :illumination_nif) |> Path.expand()
 Orbital.Reflector.Models.Illumination.Native.load!(nif)
 nodes = Keyword.get_values(opts, :discovery_node) |> Enum.map(&String.to_atom/1)
 
-for target <- nodes do
+{peer, nodes} =
+  if opts[:loopback] do
+    if not Node.alive?(), do: Node.start(:"fleet_benchmark@127.0.0.1", :longnames)
+
+    {:ok, peer, target} =
+      :peer.start_link(%{
+        name: :fleet_benchmark_worker,
+        host: ~c"127.0.0.1",
+        longnames: true,
+        connection: :standard_io,
+        args: [~c"+S", ~c"2:2", ~c"-setcookie", Atom.to_charlist(Node.get_cookie())]
+      })
+
+    :ok = :erpc.call(target, :code, :add_paths, [:code.get_path()])
+    {:ok, _} = :erpc.call(target, Application, :ensure_all_started, [:orbital_mission_reference])
+    :ok = :erpc.call(target, Orbital.Reflector.Models.Illumination.Native, :load!, [nif])
+    {peer, [node(), target]}
+  else
+    {nil, nodes}
+  end
+
+for target <- nodes, target != node() do
   true = Node.connect(target)
   true = :erpc.call(target, Orbital.Reflector.Models.Illumination.Native, :available, [])
 end
@@ -59,7 +96,11 @@ shared = %{sites: specs, site_change_s: 2, workers: workers}
 shared =
   case planner do
     "bounded" ->
-      Map.merge(shared, %{mode: :bounded, max_rounds: Keyword.get(opts, :max_rounds, 8)})
+      Map.merge(shared, %{
+        mode: :bounded,
+        force_recompute: Keyword.get(opts, :force_recompute, false),
+        max_rounds: Keyword.get(opts, :max_rounds, 8)
+      })
 
     "global" ->
       shared
@@ -96,7 +137,13 @@ controls = [
   discovery_nodes: if(nodes == [], do: [node()], else: nodes)
 ]
 
-{us, {report, times}} = :timer.tc(fn -> Reference.run_profiled!(mission, study, controls) end)
+{us, {report, times}} =
+  try do
+    :timer.tc(fn -> Reference.run_profiled!(mission, study, controls) end)
+  after
+    if peer, do: :peer.stop(peer)
+  end
+
 by_request = Map.new(mission["requests"], &{&1["id"], &1["target"]["id"]})
 
 verified =
@@ -110,7 +157,8 @@ verified =
       resource = att["resource_feasibility"]
 
       get_in(att, ["horizon_coverage", "assets", id, "status"]) == "supported" and
-        (resource == :null or get_in(resource, ["assets", id, "status"]) == "supported")
+        (resource in [nil, :null, "not_enabled"] or
+           get_in(resource, ["assets", id, "status"]) == "supported")
     end)
   end
 
@@ -127,8 +175,20 @@ bookings =
 
 demand = Orbital.MissionAnalysis.Scheduling.SharedDemand.summary(bookings, specs)
 
+by_id = Map.new(verified, &{&1["opportunity_id"], &1["asset_id"]})
+
 result = %{
   workload: profile,
+  tokens_per_spacecraft: hd(mission["assets"])["resource_budgets"]["observation_tokens"],
+  limb_intervals: controls[:limb_intervals],
+  beam_intervals: controls[:beam_intervals],
+  idle_battery_bounds: controls[:idle_battery_bounds],
+  contested_sites:
+    bookings
+    |> Enum.group_by(& &1["site"])
+    |> Enum.count(fn {_s, bs} ->
+      length(Enum.uniq_by(bs, &by_id[&1["id"]])) > 1
+    end),
   planner: planner,
   spacecraft: size,
   sites: sites,
@@ -145,6 +205,17 @@ result = %{
       case: :lower
     ),
   assets: report["assets"] || [],
+  physical_sha256:
+    (report["assets"] || [])
+    |> Enum.map(&{&1["asset_id"], &1["physical_sha256"]})
+    |> Orbital.MissionAnalysis.Support.ReplayCache.digest()
+    |> Base.encode16(case: :lower),
+  token_rejections:
+    Enum.count(
+      report["selection_decisions"] || [],
+      &(&1["reason"] == "insufficient_resource_budget")
+    ),
+  relaxed_proposal_score: report["relaxed_proposal_score"] || :null,
   node_count: length(Enum.uniq([node() | nodes]))
 }
 

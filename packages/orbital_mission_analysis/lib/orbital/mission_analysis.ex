@@ -340,7 +340,7 @@ defmodule Orbital.MissionAnalysis do
                          project,
                          attitude,
                          context,
-                         Map.take(shared, [:sites, :site_change_s, :max_rounds]),
+                         Map.take(shared, [:sites, :site_change_s, :max_rounds, :force_recompute]),
                          typed,
                          nodes,
                          evaluate_asset
@@ -750,7 +750,7 @@ defmodule Orbital.MissionAnalysis do
               [asset] = assets
 
               replay = fn bookings ->
-                Orbital.MissionAnalysis.Attitude.Evaluator.replay_bookings(
+                Orbital.MissionAnalysis.Attitude.Evaluator.replay_trial(
                   runtime,
                   bookings,
                   refinement,

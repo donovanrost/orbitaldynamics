@@ -248,6 +248,19 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     end
   end
 
+  def replay_deterministic?(%Session{
+        generation_module: Orbital.MissionAnalysis.Resource.Generation.Declared
+      }),
+      do: true
+
+  def replay_deterministic?(%Session{
+        generation_module: Orbital.MissionAnalysis.Resource.Generation.SolarArray,
+        generation_session: %{scene: scene}
+      }),
+      do: Orbital.Astro.Environment.Provider.deterministic?(scene)
+
+  def replay_deterministic?(_), do: false
+
   def initial(%Session{configuration: c}),
     do: %{"energy_wh" => c["initial_wh"], "unserved_wh" => 0.0, "curtailed_wh" => 0.0}
 

@@ -130,6 +130,22 @@ defmodule Orbital.MissionAnalysis.Budget do
     end
   end
 
+  def time_stage(name, work) do
+    if Process.get({__MODULE__, :stage_times}) do
+      started = System.monotonic_time(:microsecond)
+      result = work.()
+      record_stage(name, started)
+      result
+    else
+      work.()
+    end
+  end
+
+  def count_stage(name, n \\ 1) do
+    key = {__MODULE__, :stage_times}
+    if times = Process.get(key), do: Process.put(key, Map.update(times, name, n, &(&1 + n)))
+  end
+
   def record_stage(name, started) do
     key = {__MODULE__, :stage_times}
 

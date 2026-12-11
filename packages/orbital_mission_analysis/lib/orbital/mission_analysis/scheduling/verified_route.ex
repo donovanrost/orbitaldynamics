@@ -127,6 +127,42 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
   defp key(s), do: {s.id, s.start}
 
   def run(asset, opportunities, runtime, options, separation, screen, replay, endpoints) do
+    force = Map.get(options, :force_recompute, false)
+    unless is_boolean(force), do: raise(ArgumentError, "force_recompute must be boolean")
+
+    Orbital.MissionAnalysis.Support.ReplayCache.run(not force, fn ->
+      run_search(asset, opportunities, runtime, options, separation, screen, replay, endpoints)
+    end)
+  end
+
+  defp run_search(asset, opportunities, runtime, options, separation, screen, replay, endpoints) do
+    resources = runtime.initial_cache.resource
+
+    reusable =
+      not Map.get(options, :force_recompute, false) and
+        (is_nil(resources) or
+           Enum.all?(
+             Map.get(resources.prepared, asset.id, []),
+             &Orbital.MissionAnalysis.Resource.Model.reusable?/1
+           ))
+
+    # Discovery sessions and the sampler belong to the immutable job. Resource
+    # and path sessions are prepared again on a stale rerun, so bind their values.
+    binding =
+      if reusable do
+        path = runtime.initial_cache.path
+
+        Orbital.MissionAnalysis.Support.ReplayCache.digest(
+          {resources && resources.prepared, path && path.sessions}
+        )
+      end
+
+    proofs =
+      case options[:route_proofs] do
+        {^binding, proofs} when reusable -> proofs
+        _ -> %{}
+      end
+
     rounds = Map.get(options, :max_rounds, 8)
     origin = runtime.policy.horizon.start.seconds_since_j2000
 
@@ -144,18 +180,33 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
 
     {screen_us, {slots, feasible, finish}} = :timer.tc(fn -> screen.(slots) end)
 
-    choose = fn excluded, singleton ->
-      select(
+    {dp_us, {relaxed, pruned}} =
+      :timer.tc(fn ->
+        select(
+          slots,
+          options.sites,
+          asset.resource_budgets,
+          separation,
+          options.site_change_s,
+          MapSet.new(),
+          feasible,
+          finish
+        )
+      end)
+
+    preferred = MapSet.new(relaxed, &key/1)
+
+    choose = fn path, tried, excluded ->
+      extension(
+        path,
         slots,
-        options.sites,
+        preferred,
+        tried,
+        excluded,
+        options,
         asset.resource_budgets,
         separation,
-        options.site_change_s,
-        excluded,
-        fn prev, slot ->
-          (not singleton or prev == nil) and feasible.(prev, slot) and
-            not MapSet.member?(excluded, {if(prev, do: key(prev)), key(slot)})
-        end,
+        feasible,
         finish
       )
     end
@@ -176,7 +227,26 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
         if attitude["planning_status"] == "supported" or path == [] do
           case endpoints.(activities) do
             {:ok, verified} ->
-              {:ok, verified, decisions, balances, attitude}
+              resource =
+                case attitude["resource_feasibility"] do
+                  %{"assets" => rows} -> rows
+                  other -> other
+                end
+
+              evidence = %{
+                "activities" => verified,
+                "transitions" => attitude["transitions"],
+                "horizon" => attitude["horizon_coverage"],
+                "resources" => resource
+              }
+
+              digest =
+                evidence
+                |> Orbital.MissionAnalysis.ReportData.encode()
+                |> Orbital.MissionAnalysis.Support.ReplayCache.digest()
+                |> Base.encode16(case: :lower)
+
+              {:ok, verified, decisions, balances, Map.put(attitude, "physical_sha256", digest)}
 
             {:invalid,
              {:activity_endpoint_verification_failed, {:scheduled_endpoint_ineligible, id}}} ->
@@ -202,21 +272,22 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
 
     initial = %{
       failures: [],
-      pruned: 0,
+      pruned: pruned,
       origin: origin,
       stop: runtime.policy.horizon.stop.seconds_since_j2000,
       rounds: 0,
-      retained_path: [],
+      accepted: 0,
       proposed: 0,
-      select_us: 0,
+      select_us: dp_us,
       replay_us: 0,
-      memo: Map.get(options, :route_proofs, %{}),
+      memo: proofs,
+      reusable: reusable,
       avoided: 0,
       replayed: 0
     }
 
     with {:ok, activities, decisions, balances, attitude, stats} <-
-           repair(rounds, MapSet.new(), choose, validate, initial) do
+           extend(rounds, [], nil, MapSet.new(), MapSet.new(), choose, validate, initial) do
       actual =
         for a <- activities,
             do: %{
@@ -226,11 +297,28 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
               "end_s" => a["ends_at_s"]
             }
 
+      demand = Orbital.MissionAnalysis.Scheduling.SharedDemand.summary(actual, options.sites)
+
+      relaxed_score =
+        relaxed
+        |> Enum.group_by(& &1.site)
+        |> Enum.map(fn {site, rows} ->
+          spec = options.sites[site]
+
+          spec["priority"] *
+            min(spec["demand_s"], Enum.sum(Enum.map(rows, &(&1.stop - &1.start))))
+        end)
+        |> Enum.sum()
+
       {:ok, activities, decisions, balances, attitude,
        %{
          "strategy" => "shared_site_demand",
-         "demand" =>
-           Orbital.MissionAnalysis.Scheduling.SharedDemand.summary(actual, options.sites),
+         "demand" => demand,
+         "relaxed_proposal_score" => relaxed_score,
+         "verified_score" => demand["weighted_score"],
+         "proposal_score_gap" => relaxed_score - demand["weighted_score"],
+         "accepted_trials" => stats.accepted,
+         "rejected_trials" => stats.rounds - stats.accepted,
          "status" => attitude["planning_status"],
          "trials" => [],
          "repair_failures" => Enum.reverse(stats.failures),
@@ -248,7 +336,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
            "route_selection" => stats.select_us / 1000,
            "verification" => stats.replay_us / 1000
          },
-         :route_proofs => stats.memo,
+         :route_proofs => if(reusable, do: {binding, stats.memo}, else: %{}),
          "verification_reused" => stats.avoided,
          "verification_performed" => stats.replayed,
          "proposed_count" => stats.proposed
@@ -282,55 +370,146 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
          "status" => attitude["planning_status"]
        }}
 
-  defp repair(remaining, excluded, choose, validate, stats) do
-    {us, {path, pruned}} =
-      :timer.tc(fn ->
-        cond do
-          remaining == 0 -> {[], 0}
-          stats.retained_path != [] -> {stats.retained_path, 0}
-          true -> choose.(excluded, remaining == 1 and stats.rounds > 0)
-        end
+  defp extension(
+         path,
+         slots,
+         preferred,
+         tried,
+         excluded,
+         options,
+         budget,
+         separation,
+         feasible,
+         finish
+       ) do
+    ids = MapSet.new(path, & &1.id)
+
+    remaining =
+      Enum.reduce(path, budget, fn s, b ->
+        Enum.reduce(s.request.resource_costs, b, fn {k, v}, b -> Map.update!(b, k, &(&1 - v)) end)
       end)
 
-    stats = %{
-      stats
-      | rounds: stats.rounds + if(path == [], do: 0, else: 1),
-        pruned: stats.pruned + pruned,
-        select_us: stats.select_us + us,
-        proposed: stats.proposed + length(path)
-    }
+    used =
+      Enum.reduce(path, %{}, fn s, used ->
+        Map.update(used, s.site, s.stop - s.start, &(&1 + s.stop - s.start))
+      end)
 
+    slots
+    |> Enum.reject(fn s ->
+      MapSet.member?(ids, s.id) or MapSet.member?(excluded, key(s)) or
+        MapSet.member?(tried, key(s)) or
+        Enum.any?(s.request.resource_costs, fn {k, v} -> v > Map.get(remaining, k, 0) end)
+    end)
+    |> Enum.reduce(nil, fn s, best ->
+      spec = options.sites[s.site]
+
+      score =
+        min(s.stop - s.start, spec["demand_s"] - Map.get(used, s.site, 0)) * spec["priority"]
+
+      span =
+        case path do
+          [] -> 0
+          [first | _] -> max(0, first.start - s.start) + max(0, s.stop - List.last(path).stop)
+        end
+
+      rank =
+        {if(path == [] or MapSet.member?(preferred, key(s)), do: 0, else: 1), -score, span,
+         key(s)}
+
+      if score > 0 and (is_nil(best) or rank < elem(best, 0)) do
+        {before_s, after_s} = Enum.split_while(path, &(&1.start < s.start))
+        prev = List.last(before_s)
+        next = List.first(after_s)
+
+        gap = fn a, b ->
+          if a.site == b.site, do: separation, else: max(separation, options.site_change_s)
+        end
+
+        incoming =
+          (is_nil(prev) or prev.stop + gap.(prev, s) <= s.start) and
+            not MapSet.member?(excluded, {if(prev, do: key(prev)), key(s)}) and feasible.(prev, s)
+
+        outgoing =
+          if next,
+            do:
+              s.stop + gap.(s, next) <= next.start and
+                not MapSet.member?(excluded, {key(s), key(next)}) and feasible.(s, next),
+            else: finish.(s)
+
+        if incoming && outgoing, do: {rank, s, before_s ++ [s | after_s]}, else: best
+      else
+        best
+      end
+    end)
+  end
+
+  defp extend(remaining, path, incumbent, tried, excluded, choose, validate, stats) do
+    {us, candidate} = :timer.tc(fn -> if remaining > 0, do: choose.(path, tried, excluded) end)
+    stats = %{stats | select_us: stats.select_us + us}
+
+    case candidate do
+      nil ->
+        {result, stats} = if incumbent, do: {incumbent, stats}, else: verify([], validate, stats)
+        with {:ok, a, d, b, r} <- result, do: {:ok, a, d, b, r, stats}
+
+      {_, slot, proposal} ->
+        stats = %{stats | rounds: stats.rounds + 1, proposed: stats.proposed + 1}
+        {result, stats} = verify(proposal, validate, stats)
+
+        case result do
+          {:ok, _, _, _, _} ->
+            extend(remaining - 1, proposal, result, MapSet.new(), excluded, choose, validate, %{
+              stats
+              | accepted: stats.accepted + 1
+            })
+
+          {:error, reason} when elem(reason, 0) in [:booking_rejected, :bookings_rejected] ->
+            failures =
+              case reason do
+                {:booking_rejected, id, failure} -> [{id, failure}]
+                {:bookings_rejected, failures} -> failures
+              end
+
+            {excluded, history} = constraints(failures, proposal, excluded, stats)
+
+            extend(
+              remaining - 1,
+              path,
+              incumbent,
+              MapSet.put(tried, key(slot)),
+              excluded,
+              choose,
+              validate,
+              %{stats | failures: history}
+            )
+
+          error ->
+            error
+        end
+    end
+  end
+
+  defp verify(path, validate, stats) do
     signature = Enum.map(path, &key/1)
 
-    {result, stats} =
-      case Map.fetch(stats.memo, signature) do
-        {:ok, proof} ->
-          {proof, %{stats | avoided: stats.avoided + 1}}
+    case Map.fetch(stats.memo, signature) do
+      {:ok, proof} ->
+        {proof, %{stats | avoided: stats.avoided + 1}}
 
-        :error ->
-          {us, result} = :timer.tc(fn -> validate.(path) end)
+      :error ->
+        {us, result} = :timer.tc(fn -> validate.(path) end)
 
-          {result,
-           %{
-             stats
-             | replay_us: stats.replay_us + us,
-               replayed: stats.replayed + 1,
-               memo: Map.put(stats.memo, signature, compact_proof(result))
-           }}
-      end
-
-    case result do
-      {:ok, a, d, b, r} ->
-        {:ok, a, d, b, r, stats}
-
-      {:error, {:booking_rejected, id, failure}} when path != [] ->
-        retry([{id, failure}], path, remaining, excluded, choose, validate, stats)
-
-      {:error, {:bookings_rejected, failures}} when path != [] ->
-        retry(failures, path, remaining, excluded, choose, validate, stats)
-
-      error ->
-        error
+        {result,
+         %{
+           stats
+           | replay_us: stats.replay_us + us,
+             replayed: stats.replayed + 1,
+             memo:
+               if(stats.reusable,
+                 do: Map.put(stats.memo, signature, compact_proof(result)),
+                 else: %{}
+               )
+         }}
     end
   end
 
@@ -372,7 +551,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
 
     att =
       att
-      |> Map.take(~w(planning_status path_status model_evaluation_count path_constraints))
+      |> Map.take(
+        ~w(planning_status path_status model_evaluation_count path_constraints physical_sha256)
+      )
       |> Map.put("resource_feasibility", resource)
 
     att =
@@ -385,51 +566,41 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
 
   defp compact_proof(result), do: result
 
-  defp retry(failures, path, remaining, excluded, choose, validate, stats) do
-    {excluded, history} =
-      Enum.reduce(failures, {excluded, stats.failures}, fn {id, failure}, {excluded, history} ->
-        i = Enum.find_index(path, &(&1.id == id))
-        slot = Enum.at(path, i)
-        previous = if i > 0, do: Enum.at(path, i - 1)
-        following = Enum.at(path, i + 1)
+  defp constraints(failures, path, excluded, stats) do
+    Enum.reduce(failures, {excluded, stats.failures}, fn {id, failure}, {excluded, history} ->
+      i = Enum.find_index(path, &(&1.id == id))
+      slot = Enum.at(path, i)
+      previous = if i > 0, do: Enum.at(path, i - 1)
+      following = Enum.at(path, i + 1)
 
-        {constraint, scope, gap} =
-          case {failure["scope"], previous, following} do
-            {"incoming", nil, _} ->
-              {{nil, key(slot)}, "initial", slot.start - stats.origin}
+      {constraint, scope, gap} =
+        case {failure["scope"], previous, following} do
+          {"incoming", nil, _} ->
+            {{nil, key(slot)}, "initial", slot.start - stats.origin}
 
-            {"incoming", p, _} ->
-              {{key(p), key(slot)}, "between_service", slot.start - p.stop}
+          {"incoming", p, _} ->
+            {{key(p), key(slot)}, "between_service", slot.start - p.stop}
 
-            {"outgoing", _, n} when n != nil ->
-              {{key(slot), key(n)}, "between_service", n.start - slot.stop}
+          {"outgoing", _, n} when n != nil ->
+            {{key(slot), key(n)}, "between_service", n.start - slot.stop}
 
-            {s, _, _} when s in ["outgoing", "terminal"] ->
-              {key(slot), "terminal", stats.stop - slot.stop}
+          {s, _, _} when s in ["outgoing", "terminal"] ->
+            {key(slot), "terminal", stats.stop - slot.stop}
 
-            {s, _, _} ->
-              {key(slot), s, nil}
-          end
+          {s, _, _} ->
+            {key(slot), s, nil}
+        end
 
-        row =
-          Map.merge(failure, %{
-            "opportunity_id" => id,
-            "starts_at_s" => slot.start,
-            "scope" => scope,
-            "gap_s" => gap || :null,
-            "round" => stats.rounds
-          })
+      row =
+        Map.merge(failure, %{
+          "opportunity_id" => id,
+          "starts_at_s" => slot.start,
+          "scope" => scope,
+          "gap_s" => gap || :null,
+          "round" => stats.rounds
+        })
 
-        {MapSet.put(excluded, constraint), [row | history]}
-      end)
-
-    rejected = MapSet.new(failures, &elem(&1, 0))
-    survivors = Enum.reject(path, &MapSet.member?(rejected, &1.id))
-
-    repair(remaining - 1, excluded, choose, validate, %{
-      stats
-      | failures: history,
-        retained_path: survivors
-    })
+      {MapSet.put(excluded, constraint), [row | history]}
+    end)
   end
 end

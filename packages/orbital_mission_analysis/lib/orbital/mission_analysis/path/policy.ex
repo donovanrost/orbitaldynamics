@@ -92,7 +92,13 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
 
     cache_limit = opts[:max_cached_results]
     if cache_limit != nil, do: integer!(cache_limit, "max_cached_results", 1_000_000)
-    evaluation_limit = if cache_limit, do: 100_000_000, else: 1_000_000
+
+    evaluation_limit =
+      cond do
+        compact -> Orbital.MissionAnalysis.Admission.integer_limit()
+        cache_limit -> 100_000_000
+        true -> 1_000_000
+      end
 
     %__MODULE__{
       assets: Map.new(assets),

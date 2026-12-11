@@ -275,6 +275,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       |> Map.drop(~w(demand strategy trials verification_reused verification_performed))
       |> Map.merge(%{
         "asset_id" => job.asset.id,
+        "physical_sha256" => att["physical_sha256"],
         "opportunity_count" => length(job.windows),
         "resource_status" => resource["status"],
         "path_status" => att["path_status"],
@@ -282,22 +283,27 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           Enum.map(
             Orbital.MissionAnalysis.ReportData.encode(resource["models"] || []),
             &Map.take(&1, ~w(id status state_comparison resolution_status))
-          ),
-        "attitude_evaluations" => att["model_evaluation_count"],
-        "path_evaluations" =>
-          if(is_map(att["path_constraints"]),
-            do: att["path_constraints"]["rule_evaluation_count"],
-            else: 0
-          ),
-        "resource_evaluations" =>
-          if(is_map(att["resource_feasibility"]),
-            do: att["resource_feasibility"]["model_evaluation_count"],
-            else: 0
           )
       })
 
+    calls = %{
+      "attitude_evaluations" => att["model_evaluation_count"] || 0,
+      "path_evaluations" =>
+        if(is_map(att["path_constraints"]),
+          do: att["path_constraints"]["rule_evaluation_count"],
+          else: 0
+        ),
+      "resource_evaluations" =>
+        if(is_map(att["resource_feasibility"]),
+          do: att["resource_feasibility"]["model_evaluation_count"],
+          else: 0
+        )
+    }
+
     counts = Map.take(report, ~w(verification_reused verification_performed))
-    {:ok, bookings, diag, times |> Map.merge(counts) |> Map.merge(stages), proofs}
+
+    {:ok, bookings, diag, times |> Map.merge(counts) |> Map.merge(stages) |> Map.merge(calls),
+     proofs}
   end
 
   defp compact_result(error, _, _, _), do: error
@@ -349,6 +355,11 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
        "format" => "verified_fleet_summary.v1",
        "activities" => activities,
        "demand" => SharedDemand.summary(bookings, sites),
+       "relaxed_proposal_score" =>
+         Enum.sum(Enum.map(state.diagnostics, &(&1["relaxed_proposal_score"] || 0))),
+       "verified_score" => Enum.sum(Enum.map(state.diagnostics, &(&1["verified_score"] || 0))),
+       "proposal_score_gap" =>
+         Enum.sum(Enum.map(state.diagnostics, &(&1["proposal_score_gap"] || 0))),
        "assets" => Enum.reverse(state.diagnostics)
      },
      %{

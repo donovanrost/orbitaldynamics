@@ -119,6 +119,119 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
            ) == 8
   end
 
+  test "generated contested fleets compare ordered routes and greedy bookings with exhaustive subsets" do
+    sites = %{
+      "a" => %{"demand_s" => 4, "priority" => 3},
+      "b" => %{"demand_s" => 6, "priority" => 2},
+      "c" => %{"demand_s" => 3, "priority" => 1}
+    }
+
+    requests =
+      for {id, spec} <- sites,
+          do: %{
+            id: id,
+            duration_s: 2,
+            value: spec["priority"],
+            activity_type: "service",
+            resource_costs: %{}
+          }
+
+    scores =
+      for seed <- 1..18 do
+        assets = for i <- 0..(1 + rem(seed, 3)), do: %{id: "asset-#{i}", resource_budgets: %{}}
+
+        slots =
+          for {asset, i} <- Enum.with_index(assets), j <- 0..2 do
+            t = rem(i * 23 + j * 7 + seed * (i + 1) * (j + 3), 8)
+            site = Enum.at(["a", "b", "c"], rem(seed * (j + 1) + i + j * j, 3))
+
+            %{
+              asset: asset.id,
+              id: "slot-#{i}-#{j}",
+              site: site,
+              start: t,
+              stop: t + 2,
+              request: %{resource_costs: %{}}
+            }
+          end
+
+        subsets = Enum.reduce(slots, [[]], fn s, sets -> sets ++ Enum.map(sets, &[s | &1]) end)
+
+        optimum =
+          subsets
+          |> Enum.filter(fn chosen ->
+            Enum.all?(Enum.group_by(chosen, & &1.asset), fn {_, path} ->
+              path
+              |> Enum.sort_by(& &1.start)
+              |> Enum.chunk_every(2, 1, :discard)
+              |> Enum.all?(fn [a, b] -> a.stop <= b.start end)
+            end)
+          end)
+          |> Enum.map(&score(&1, sites))
+          |> Enum.max()
+
+        rows =
+          for s <- slots,
+              do: %{
+                "asset" => s.asset,
+                "id" => s.id,
+                "site" => s.site,
+                "start_s" => s.start,
+                "end_s" => s.stop
+              }
+
+        assert SharedDemand.plan!(rows, sites, 0)["weighted_score"] == optimum
+
+        {ordered, _} =
+          Enum.reduce(assets, {[], sites}, fn asset, {selected, ledger} ->
+            {path, _} =
+              VerifiedRoute.select(
+                Enum.filter(slots, &(&1.asset == asset.id)),
+                ledger,
+                %{},
+                0,
+                0,
+                MapSet.new(),
+                fn _, _ -> true end
+              )
+
+            fresh =
+              Enum.reduce(path, ledger, fn s, caps ->
+                update_in(caps, [s.site, "demand_s"], &max(0, &1 - 2))
+              end)
+
+            {path ++ selected, fresh}
+          end)
+
+        windows =
+          for s <- slots,
+              do: %{
+                "id" => s.id,
+                "asset_id" => s.asset,
+                "request_id" => s.site,
+                "starts_at_s" => s.start,
+                "ends_at_s" => s.stop
+              }
+
+        {:ok, greedy, _, _, _, _} =
+          Scheduling.run(
+            windows,
+            requests,
+            &StaticEvaluator.evaluate(assets, requests, &1, 0),
+            nil
+          )
+
+        selected = MapSet.new(greedy, & &1["opportunity_id"])
+
+        {optimum, score(ordered, sites),
+         score(Enum.filter(slots, &MapSet.member?(selected, &1.id)), sites)}
+      end
+
+    totals = Enum.reduce(scores, {0, 0, 0}, fn {o, b, g}, {x, y, z} -> {x + o, y + b, z + g} end)
+    assert Enum.all?(scores, fn {o, b, g} -> b <= o and g <= o end)
+    assert totals == {422, 410, 216}
+  end
+
   test "a delayed first worker and a lost second worker commit the same ledger exactly once" do
     alias Orbital.MissionAnalysis.{Admission, Budget}
     alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet

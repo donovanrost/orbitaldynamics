@@ -27,7 +27,11 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
   def interval_proofs(cache, asset, plan, mode),
     do: [
       {"beam_interval_proofs", "beam_interval_proof_index",
-       BeamIntervals.prepare(cache, asset, plan, mode)}
+       Orbital.MissionAnalysis.Budget.time_stage("beam_certificate", fn ->
+         proof = BeamIntervals.prepare(cache, asset, plan, mode)
+         Orbital.MissionAnalysis.Budget.count_stage("beam_certificate_count", length(proof))
+         proof
+       end)}
     ]
 
   @impl true

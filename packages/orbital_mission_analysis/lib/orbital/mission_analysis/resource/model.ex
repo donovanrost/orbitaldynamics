@@ -25,7 +25,15 @@ defmodule Orbital.MissionAnalysis.Resource.Model do
   @callback boundaries(term()) :: [number()]
   @callback search_boundaries(term(), Orbital.Events.EventSearch.Source.t()) ::
               {:ok, [number()], term()} | {:unknown, term()} | {:error, term()}
-  @optional_callbacks search_boundaries: 2
+  @doc "Whether initial state and step results depend only on their inputs within this prepared session."
+  @callback replay_deterministic?(term()) :: boolean()
+  @optional_callbacks search_boundaries: 2, replay_deterministic?: 1
+
+  def reusable?(%{module: module, session: session}),
+    do:
+      function_exported?(module, :replay_deterministic?, 1) and
+        module.replay_deterministic?(session) == true
+
   @callback step(map(), map(), number(), term()) ::
               {:ok, map(), Orbital.MissionAnalysis.Path.Result.t()} | {:error, term()}
 end

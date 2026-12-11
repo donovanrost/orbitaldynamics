@@ -2,6 +2,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   @moduledoc false
   alias Orbital.MissionAnalysis.Path.{Check, IntervalIndex, Policy, Result}
   alias Orbital.MissionAnalysis.Motion
+  alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.Foundation.Pointing
   alias Orbital.Artifact.JsonSafety
   @max_shared_sun_results 8192
@@ -66,6 +67,16 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   end
 
   def activity(asset, request, session, start, stop, pointing_at, state_at, cache) do
+    replay_path(
+      fn -> {:activity, asset.id, request.id, start, stop, cache.path.policy.sample_steps_s} end,
+      cache,
+      fn ->
+        activity_uncached(asset, request, session, start, stop, pointing_at, state_at, cache)
+      end
+    )
+  end
+
+  defp activity_uncached(asset, request, session, start, stop, pointing_at, state_at, cache) do
     mode =
       case cache.path do
         nil -> nil
@@ -174,6 +185,40 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   end
 
   def transition_in_mode(asset, plan, scope, mode, state_at, cache) do
+    replay_path(
+      fn ->
+        {:motion, asset.id, scope, mode, plan, cache.path.policy.sample_steps_s,
+         cache[:limb_intervals]}
+      end,
+      cache,
+      fn ->
+        transition_uncached(asset, plan, scope, mode, state_at, cache)
+      end
+    )
+  end
+
+  defp replay_path(identity, cache, work) do
+    if ReplayCache.active?() and cache.path != nil and cache.path.policy.compact_replay do
+      key = ReplayCache.digest(identity.())
+
+      case ReplayCache.fetch("path", key) do
+        {:ok, prefix} ->
+          Tuple.insert_at(prefix, tuple_size(prefix), cache)
+
+        :error ->
+          result = work.()
+
+          if elem(result, 0) in [:ok, :infeasible, :unknown],
+            do: ReplayCache.store("path", key, Tuple.delete_at(result, tuple_size(result) - 1))
+
+          result
+      end
+    else
+      work.()
+    end
+  end
+
+  defp transition_uncached(asset, plan, scope, mode, state_at, cache) do
     origin = plan["source_epoch_s"]
 
     boundaries =

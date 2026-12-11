@@ -68,7 +68,48 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     assert report["demand"]["credited_s"] == %{"bad" => 0, "good" => 0}
   end
 
-  defp run(name, module, config, modes) do
+  defmodule MutableModel do
+    alias Orbital.MissionAnalysis.Resource.Battery
+    defdelegate prepare(asset, scene, config), to: Battery
+    defdelegate initial(session), to: Battery
+    defdelegate boundaries(session), to: Battery
+    def id, do: "test.mutable_resource"
+
+    def step(state, inputs, dt, session) do
+      Process.put(:mutable_resource_calls, Process.get(:mutable_resource_calls, 0) + 1)
+      Battery.step(state, inputs, dt, session)
+    end
+  end
+
+  test "incremental replay preserves complete evidence and only checkpoints declared deterministic models" do
+    modes = Map.put(@modes, "bad", @modes["good"])
+
+    for module <- [Resource.Battery, MutableModel] do
+      trial = fn force ->
+        Process.put(:mutable_resource_calls, 0)
+
+        {:ok, activities, _, _, evidence, report} =
+          run("battery", module, @battery, modes, %{sequential: true, force_recompute: force})
+
+        assert length(activities) == 2
+        {evidence["physical_sha256"], Process.get(:mutable_resource_calls), report}
+      end
+
+      {digest, full, _} = trial.(true)
+      {^digest, actual, report} = trial.(false)
+
+      if module == MutableModel do
+        assert full > 0 and actual == full
+        assert report[:route_proofs] == %{}
+        refute Map.has_key?(report["timings_ms"], "resource_prefix_hits")
+      else
+        assert Map.fetch!(report["timings_ms"], "resource_prefix_hits") > 0
+        assert Map.fetch!(report["timings_ms"], "path_hits") > 0
+      end
+    end
+  end
+
+  defp run(name, module, config, modes, options \\ %{}) do
     frame = Frame.new!(:quality_inertial, :synthetic, :synthetic)
     state = fn t -> StateVector.new!({2000, 0, 0}, {0, 0, 0}, Epoch.new!(t, :tai), frame) end
 
@@ -82,10 +123,12 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
 
     requests =
       for {id, angle, priority} <- [{"bad", 30, 2}, {"good", 0, 1}] do
+        start = if options[:sequential] == true and id == "good", do: 60, else: 25
+
         Request.new!(id, Model, %{id: id},
           activity_type: "service",
-          starts_at_s: 25,
-          ends_at_s: 35,
+          starts_at_s: start,
+          ends_at_s: start + 10,
           duration_s: 10,
           time_scale: :tai,
           value: priority,
@@ -104,6 +147,7 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
             rules: [%{id: "clear", module: Guard, configuration: %{}}]
           }
         },
+        compact_replay: true,
         sample_steps_s: [2, 1],
         max_evaluations: 10000,
         max_samples_per_segment: 1000
@@ -114,6 +158,7 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
         %{
           "asset" => [%{id: name, module: module, configuration: config, exclusive_cost_keys: []}]
         },
+        compact_replay: true,
         sample_steps_s: [2, 1],
         max_intervals_per_asset: 1000,
         max_evaluations: 20000
@@ -185,15 +230,15 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
             "asset_id" => asset.id,
             "id" => r.id,
             "request_id" => r.id,
-            "starts_at_s" => 25,
-            "ends_at_s" => 35
+            "starts_at_s" => r.starts_at_s,
+            "ends_at_s" => r.ends_at_s
           }
 
     VerifiedRoute.run(
       asset,
       windows,
       runtime,
-      %{sites: sites, site_change_s: 0},
+      Map.merge(options, %{sites: sites, site_change_s: 0}),
       0,
       &Attitude.Evaluator.screen_slots(runtime, asset, &1, state_at),
       &Attitude.Evaluator.replay_bookings(runtime, &1, ref, 0, state_at),

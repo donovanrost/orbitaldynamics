@@ -15,7 +15,7 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
       replay_evaluations: 2_000_000
     }
 
-  defp run(m, s, b, nodes) do
+  defp run(m, s, b, nodes, force \\ false) do
     sites = Map.new(m["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
 
     Reference.run_profiled(m, s,
@@ -25,7 +25,7 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
       verification_sink: :compact_replay,
       admission: b,
       discovery_nodes: nodes,
-      shared_demand: %{mode: :bounded, sites: sites, site_change_s: 2}
+      shared_demand: %{mode: :bounded, sites: sites, site_change_s: 2, force_recompute: force}
     )
   end
 
@@ -48,7 +48,8 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
         r
       end
 
-    assert length(Enum.uniq(results)) == 1
+    assert [expected] = Enum.uniq(results)
+    assert {:ok, ^expected, _} = run(m, s, budget(2), [node()], true)
 
     for n <- [1, 4] do
       assert {:error,

@@ -373,6 +373,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
       stop = runtime.policy.horizon.stop.seconds_since_j2000
 
+      slots = Enum.filter(slots, &Map.has_key?(limits.pointing_configurations, &1.request.model))
+
       {slots, _cache} =
         Enum.map_reduce(slots, runtime.initial_cache, fn slot, cache ->
           r = slot.request
@@ -414,6 +416,55 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       end
 
       {slots, fits, finish}
+    end
+  end
+
+  @doc false
+  def replay_trial(runtime, bookings, refinement, separation, state_at) do
+    replay = fn r -> replay_bookings(r, bookings, refinement, separation, state_at) end
+    cache = runtime.initial_cache
+    policies = Enum.reject([runtime.policy.path_constraints, runtime.policy.resources], &is_nil/1)
+    multi = Enum.any?(policies, &(length(&1.sample_steps_s) > 1))
+
+    pure =
+      is_nil(cache.resource) or
+        Enum.all?(cache.resource.prepared, fn {_, models} ->
+          Enum.all?(models, &Orbital.MissionAnalysis.Resource.Model.reusable?/1)
+        end)
+
+    if bookings == [] or not multi or not pure do
+      Orbital.MissionAnalysis.Budget.time_stage("full_replay", fn -> replay.(runtime) end)
+    else
+      narrow = fn p -> if p, do: %{p | sample_steps_s: [Enum.max(p.sample_steps_s)]} end
+      path = narrow.(runtime.policy.path_constraints)
+      resources = narrow.(runtime.policy.resources)
+
+      screened = %{
+        runtime
+        | policy: %{runtime.policy | path_constraints: path, resources: resources},
+          initial_cache: %{
+            cache
+            | path: if(cache.path, do: %{cache.path | policy: path}),
+              resource: if(cache.resource, do: %{cache.resource | policy: resources})
+          }
+      }
+
+      coarse =
+        Orbital.MissionAnalysis.Budget.time_stage("coarse_replay", fn -> replay.(screened) end)
+
+      case coarse do
+        {:ok, _, _, _, %{"planning_status" => "supported"}} ->
+          full =
+            Orbital.MissionAnalysis.Budget.time_stage("full_replay", fn -> replay.(runtime) end)
+
+          unless match?({:ok, _, _, _, %{"planning_status" => "supported"}}, full),
+            do: Orbital.MissionAnalysis.Budget.count_stage("full_failures_after_screen")
+
+          full
+
+        other ->
+          other
+      end
     end
   end
 

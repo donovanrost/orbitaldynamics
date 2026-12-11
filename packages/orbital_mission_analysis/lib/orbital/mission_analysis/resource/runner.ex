@@ -1,5 +1,6 @@
 defmodule Orbital.MissionAnalysis.Resource.Runner do
   @moduledoc false
+  alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.MissionAnalysis.Resource.Policy
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
@@ -200,6 +201,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
               stop: a["ends_at_s"],
               phase: "activity",
               scope: "activity:#{request.id}",
+              replay_identity: {:activity, request.id},
               mode:
                 mode(
                   policy,
@@ -282,6 +284,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           start: max(origin, min(plan["destination_epoch_s"], origin + p["starts_after_s"])),
           stop: max(origin, min(plan["destination_epoch_s"], origin + p["ends_after_s"])),
           phase: p["kind"],
+          replay_identity: {:motion, origin, p, plan["phases"]},
           scope: scope,
           mode:
             if(p["mode_name"], do: mode(policy, asset.id, p["mode_name"]), else: default_mode),
@@ -318,6 +321,11 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     cache = Map.put(cache, :resource_state_at, state_at)
     {models, cache} = search_boundaries(asset, policy, state_at, cache)
     boundaries = Enum.flat_map(models, & &1.boundaries)
+
+    cache =
+      if policy.resources.compact_replay and ReplayCache.active?(),
+        do: Map.put(cache, :resource_mesh, {segments, boundaries}),
+        else: cache
 
     grids =
       Enum.map(policy.resources.sample_steps_s, fn step ->
@@ -515,23 +523,59 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   end
 
   defp compact_intervals(segments, boundaries, step, limit) do
-    intervals =
-      Stream.flat_map(segments, fn segment ->
-        Orbital.MissionAnalysis.Support.SampleMesh.epochs(
-          segment.start,
-          segment.stop,
-          step,
-          boundaries,
-          :resource
-        )
-        |> Stream.chunk_every(2, 1, :discard)
-        |> Stream.map(fn [a, b] -> {segment, a, b} end)
-      end)
+    intervals = Stream.flat_map(segments, &segment_intervals(&1, boundaries, step))
 
     if Enum.any?(segments, &(ceil((&1.stop - &1.start) / step) > limit)) or
          intervals |> Stream.take(limit + 1) |> Enum.count() > limit,
        do: {:unknown, "resource_interval_limit_exceeded"},
        else: {:ok, intervals}
+  end
+
+  defp segment_intervals(segment, boundaries, step) do
+    Orbital.MissionAnalysis.Support.SampleMesh.epochs(
+      segment.start,
+      segment.stop,
+      step,
+      boundaries,
+      :resource
+    )
+    |> Stream.chunk_every(2, 1, :discard)
+    |> Stream.map(fn [a, b] -> {segment, a, b} end)
+  end
+
+  # A checkpoint includes all prefix evidence as well as the full model state.
+  # Parent digests prevent using a checkpoint after any change to its prefix.
+  defp checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, advance) do
+    root = ReplayCache.digest({asset.id, model.id, model.initial, step, boundaries})
+
+    {acc, cache, _} =
+      Enum.reduce_while(segments, {initial, cache, root}, fn segment, {acc, cache, parent} ->
+        key = ReplayCache.digest({parent, Map.drop(segment, [:at, :kinematics_at])})
+
+        case ReplayCache.fetch("resource_prefix", key) do
+          {:ok, saved} ->
+            {:cont, {saved, cache, key}}
+
+          :error ->
+            intervals = segment_intervals(segment, boundaries, step)
+
+            intervals =
+              if parent == root,
+                do: Stream.concat([{segment, segment.start, segment.start}], intervals),
+                else: intervals
+
+            {next, cache} = Enum.reduce_while(intervals, {acc, cache}, advance)
+
+            if next.uncovered == [] and next.last == segment.stop do
+              ReplayCache.store("resource_prefix", key, next)
+              {:cont, {next, cache, key}}
+            else
+              {:halt, {next, cache, key}}
+            end
+        end
+      end)
+
+    {acc, cache}
   end
 
   defp intervals(segments, boundaries, step, limit) do
@@ -598,103 +642,113 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     evaluations = Stream.concat([{segment, start, start}], intervals)
     compact = policy.resources.compact_replay
 
+    advance = fn {segment, a, b}, {acc, cache} ->
+      midpoint = a + (b - a) / 2
+
+      cond do
+        b > a and (midpoint <= a or midpoint >= b) ->
+          {:halt, {halt_unknown(acc, a, stop, "resource_epoch_resolution_insufficient"), cache}}
+
+        a != acc.last ->
+          {:halt, {halt_unknown(acc, acc.last, stop, "resource_timeline_gap_or_overlap"), cache}}
+
+        true ->
+          case model_input(model, asset, segment, a, b, midpoint, state_at, cache) do
+            {:ok, input, cache} ->
+              input = Map.merge(input, %{interval_start_s: a, interval_end_s: b})
+              {next, result, cache} = call(model, acc.state, input, b - a, cache)
+              status = Result.status(result)
+
+              evidence = %{
+                "starts_at_s" => a,
+                "ends_at_s" => b,
+                "evaluated_at_s" => midpoint,
+                "scope" => segment.scope,
+                "phase" => segment.phase,
+                "mode" => segment.mode,
+                "checks" => result.checks,
+                "metrics" =>
+                  Orbital.MissionAnalysis.ReportData.pending(
+                    result.metrics,
+                    "resource metrics"
+                  )
+              }
+
+              issue =
+                if status != "supported" and acc.first_issue == :null,
+                  do: evidence,
+                  else: acc.first_issue
+
+              acc = %{
+                acc
+                | statuses: Enum.uniq([status | acc.statuses]),
+                  first_issue: issue,
+                  margins: margins(acc.margins, result.checks)
+              }
+
+              if Enum.any?(result.checks, &(&1.status == :unknown)) do
+                {:halt, {halt_unknown(acc, a, stop, "resource_model_unknown"), cache}}
+              else
+                sample =
+                  Map.merge(evidence, %{
+                    "epoch_s" => b,
+                    "state" => Orbital.MissionAnalysis.ReportData.pending(next, "resource state")
+                  })
+
+                sample =
+                  if Map.has_key?(input, :kinematics_start),
+                    do:
+                      Map.put(sample, "kinematics", %{
+                        "start" =>
+                          Map.take(
+                            input.kinematics_start,
+                            ~w(epoch_s quaternion_wxyz angular_velocity_inertial_deg_s angular_acceleration_inertial_deg_s2)
+                          ),
+                        "mid" =>
+                          Map.take(
+                            input.kinematics_mid,
+                            ~w(epoch_s quaternion_wxyz angular_velocity_inertial_deg_s angular_acceleration_inertial_deg_s2)
+                          ),
+                        "end" =>
+                          Map.take(
+                            input.kinematics_end,
+                            ~w(epoch_s quaternion_wxyz angular_velocity_inertial_deg_s angular_acceleration_inertial_deg_s2)
+                          )
+                      }),
+                    else: sample
+
+                {:cont,
+                 {%{
+                    acc
+                    | state: next,
+                      last: b,
+                      samples: if(compact, do: [], else: [sample | acc.samples]),
+                      propagated: acc.propagated + if(b > a, do: 1, else: 0),
+                      extrema: extrema(acc.extrema, next)
+                  }, cache}}
+              end
+
+            {:unknown, reason, cache} ->
+              {:halt, {halt_unknown(acc, a, stop, inspect(reason)), cache}}
+
+            {:error, reason, cache} ->
+              throw({:resource_evaluation_failed, reason, cache})
+          end
+      end
+    end
+
     {acc, cache} =
-      Enum.reduce_while(evaluations, {initial, cache}, fn {segment, a, b}, {acc, cache} ->
-        midpoint = a + (b - a) / 2
+      case cache[:resource_mesh] do
+        {segments, boundaries} ->
+          if Orbital.MissionAnalysis.Resource.Model.reusable?(model) do
+            checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, advance)
+          else
+            Enum.reduce_while(evaluations, {initial, cache}, advance)
+          end
 
-        cond do
-          b > a and (midpoint <= a or midpoint >= b) ->
-            {:halt, {halt_unknown(acc, a, stop, "resource_epoch_resolution_insufficient"), cache}}
-
-          a != acc.last ->
-            {:halt,
-             {halt_unknown(acc, acc.last, stop, "resource_timeline_gap_or_overlap"), cache}}
-
-          true ->
-            case model_input(model, asset, segment, a, b, midpoint, state_at, cache) do
-              {:ok, input, cache} ->
-                input = Map.merge(input, %{interval_start_s: a, interval_end_s: b})
-                {next, result, cache} = call(model, acc.state, input, b - a, cache)
-                status = Result.status(result)
-
-                evidence = %{
-                  "starts_at_s" => a,
-                  "ends_at_s" => b,
-                  "evaluated_at_s" => midpoint,
-                  "scope" => segment.scope,
-                  "phase" => segment.phase,
-                  "mode" => segment.mode,
-                  "checks" => result.checks,
-                  "metrics" =>
-                    Orbital.MissionAnalysis.ReportData.pending(
-                      result.metrics,
-                      "resource metrics"
-                    )
-                }
-
-                issue =
-                  if status != "supported" and acc.first_issue == :null,
-                    do: evidence,
-                    else: acc.first_issue
-
-                acc = %{
-                  acc
-                  | statuses: Enum.uniq([status | acc.statuses]),
-                    first_issue: issue,
-                    margins: margins(acc.margins, result.checks)
-                }
-
-                if Enum.any?(result.checks, &(&1.status == :unknown)) do
-                  {:halt, {halt_unknown(acc, a, stop, "resource_model_unknown"), cache}}
-                else
-                  sample =
-                    Map.merge(evidence, %{
-                      "epoch_s" => b,
-                      "state" =>
-                        Orbital.MissionAnalysis.ReportData.pending(next, "resource state")
-                    })
-
-                  sample =
-                    if Map.has_key?(input, :kinematics_start),
-                      do:
-                        Map.put(sample, "kinematics", %{
-                          "start" =>
-                            Map.take(
-                              input.kinematics_start,
-                              ~w(epoch_s quaternion_wxyz angular_velocity_inertial_deg_s angular_acceleration_inertial_deg_s2)
-                            ),
-                          "mid" =>
-                            Map.take(
-                              input.kinematics_mid,
-                              ~w(epoch_s quaternion_wxyz angular_velocity_inertial_deg_s angular_acceleration_inertial_deg_s2)
-                            ),
-                          "end" =>
-                            Map.take(
-                              input.kinematics_end,
-                              ~w(epoch_s quaternion_wxyz angular_velocity_inertial_deg_s angular_acceleration_inertial_deg_s2)
-                            )
-                        }),
-                      else: sample
-
-                  {:cont,
-                   {%{
-                      acc
-                      | state: next,
-                        last: b,
-                        samples: if(compact, do: [], else: [sample | acc.samples]),
-                        propagated: acc.propagated + if(b > a, do: 1, else: 0),
-                        extrema: extrema(acc.extrema, next)
-                    }, cache}}
-                end
-
-              {:unknown, reason, cache} ->
-                {:halt, {halt_unknown(acc, a, stop, inspect(reason)), cache}}
-
-              {:error, reason, cache} ->
-                throw({:resource_evaluation_failed, reason, cache})
-            end
-        end
-      end)
+        nil ->
+          Enum.reduce_while(evaluations, {initial, cache}, advance)
+      end
 
     acc =
       if acc.last < stop and acc.uncovered == [],

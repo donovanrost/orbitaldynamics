@@ -1123,6 +1123,71 @@ most six activities and deliver 120 seconds. Discovery took
 31.84 s and scheduling took 15.93 s, including 2.26 s of final resource replay in
 this run. The earlier 2,588-proposal observation used a different discovery baseline.
 
+### Bounded shared-demand scheduling
+
+Use the typed admission envelope with summary discovery and compact replay. The
+`shared_demand` option takes `%{mode: :bounded, sites: sites, site_change_s: gap}`.
+Each site entry declares `%{"priority" => weight, "demand_s" => seconds}`.
+The result format is `verified_fleet_summary.v1`. Its activities have passed
+endpoint, attitude, path, and enabled resource checks. Each site's delivered
+seconds include simultaneous service from different spacecraft. Credited
+seconds are capped at demand. The objective sums priority times credited
+seconds. Unmet seconds and a separate idle verdict are available even when
+there are no bookings.
+
+The coordinator admits a wave of at most the configured worker count. A worker
+receives all discovery batches for one asset and a snapshot of its sites.
+The coordinator commits in input order. It replans an asset when an earlier
+commit changed a site that asset read. Only the coordinator debits demand.
+A lost scheduling worker can retry locally. All attempted replay callbacks
+count against the same mission budget, including work spent on rejected trials.
+
+For each available window, the selector considers at most three starts on the
+declared grid. It reports how many starts it omitted. Its dynamic program keeps
+eight labels per frontier, checks the static resource budget and screens the
+initial, neighbor and terminal arcs with the declared slew timing. Stable
+opportunity IDs and start times break score ties. The **relaxed proposal** is
+the best route found by this bounded search. It can fall below the optimum.
+
+Each worker verifies a singleton, then attempts insertions into the verified
+route. It tries slots from the relaxed proposal first. Within a candidate group
+it prefers marginal weighted credit, then the smallest increase in route span,
+then the stable identifier and start. A rejected insertion preserves the
+previous verified timeline. `max_rounds` defaults to eight and accepts 1–64.
+The report lists failed trials, failure scope, phase where available, and the
+gap duration. Each successful insertion receives a full-cadence check after
+the coarse screen.
+
+Compact path proofs are scoped to one prepared asset and distinguish the
+declared mesh, mode, motion and interval-proof inputs. A resource model can
+opt in to deterministic replay with `replay_deterministic?/1` for its prepared
+session. A prefix checkpoint stores complete model state, first witness,
+extrema, margins and coverage on each declared grid. Other models replay from
+the initial state. Battery state includes cumulative curtailed and unserved
+energy. Reaching capacity alone cannot establish equal state. The implementation
+resumes at matching prefix boundaries and integrates the remaining intervals.
+`force_recompute: true` disables cross-trial proof and checkpoint reuse for an
+independent run of the same numerical code.
+
+#### Reference assumptions and search quality
+
+`ConstellationScaling.day_inputs!/2` retains one observation token per spacecraft.
+`day_service_inputs!/2` supplies 48 as an assumed daily operations allowance.
+In both, the panel faces the sunward orbit normal at the initial epoch. The
+terminal mode assumes the mirror is stowed throughout return to standby.
+Between services the transition mode continues to reflect. In an eight-round
+repair experiment, holds accounted for 25 of 52 between-service failures.
+Another 28 failures occurred in the initial slew cruise. The day case keeps
+the direct transition and hold.
+
+On 18 generated contested cases with two to four assets and up to 12 windows,
+exhaustive subsets and the existing joint planner both scored 422 in aggregate.
+The bounded per-asset selector scored 410 and the greedy scheduler 216 at the
+same service caps. These fixed-window cases isolate the selection heuristic.
+On a full-day repair experiment, worker time was 882.75 s for verification
+and 1.25 s for route selection. Ledger commits took 2.17 ms in total.
+Selection and ledger updates remain in Elixir.
+
 ### Full-day capacity
 
 The local envelope allowed 600 s end to end and 8,192 MiB of child RSS. The 16-spacecraft

@@ -48,6 +48,8 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
      })}
   end
 
+  def replay_deterministic?(_session), do: true
+
   def initial(c), do: %{"temperature_k" => c["initial_temperature_k"]}
   def boundaries(_), do: []
 

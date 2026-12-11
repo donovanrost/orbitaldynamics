@@ -180,6 +180,8 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
     value
   end
 
+  def replay_deterministic?(_session), do: true
+
   def initial(s), do: state(s.initial)
   def boundaries(_), do: []
   def vector(state), do: @keys |> Enum.map(&Map.fetch!(state, &1)) |> List.to_tuple()

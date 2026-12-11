@@ -93,7 +93,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
             charge,
             budget,
             batch_size,
-            work
+            work,
+            not is_nil(schedule)
           )
 
         select ->
@@ -126,11 +127,13 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     if schedule do
       asset_index = assets |> Enum.with_index() |> Map.new(fn {a, i} -> {a.id, i} end)
 
+      asset_count = length(assets)
+
       groups =
         results
-        |> Stream.transform({nil, 0}, fn
-          {:charged, {:ok, {:ok, id, rows, sessions, _, measurement}}, cost, _, _},
-          {last, bytes} ->
+        |> Stream.transform({[], 0}, fn
+          {:charged, {:ok, {:ok, id, rows, sessions, _, measurement, last_batch?}}, cost, _, _},
+          {batches, bytes} ->
             index = Map.fetch!(asset_index, id)
             wave = div(index, workers)
             rows = if filter == :identity, do: rows, else: filter.(rows)
@@ -138,7 +141,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
             retained =
               if measurement, do: elem(measurement, 1), else: retained_size(rows, sessions)
 
-            bytes = retained + if(last == wave, do: bytes, else: 0)
+            bytes = retained + bytes
 
             Admission.check!(
               :retained_bytes,
@@ -149,7 +152,13 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
               :discovery
             )
 
-            {[{wave, index, rows, sessions, retained, cost}], {wave, bytes}}
+            batches = [{wave, index, rows, sessions, retained, cost} | batches]
+
+            if last_batch? and (rem(index + 1, workers) == 0 or index + 1 == asset_count) do
+              {[Enum.reverse(batches)], {[], 0}}
+            else
+              {[], {batches, bytes}}
+            end
 
           {:charged, {:ok, {:error, reason}}, _, _, _}, _ ->
             throw({:admission_failure, reason})
@@ -157,7 +166,6 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
           {:charged, {:ok, {:raised, error, stack}}, _, _, _}, _ ->
             reraise error, stack
         end)
-        |> Stream.chunk_by(&elem(&1, 0))
 
       replay_shard = fn asset, target ->
         selection = if target == node(), do: [asset.id], else: {:portable, [asset.id]}
@@ -308,7 +316,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
          charge,
          budget,
          batch_size,
-         work
+         work,
+         boundaries?
        ) do
     # Reserve in canonical asset/batch order. Only the input-side plans
     # (counts and timings) cross the process boundary before a grant.
@@ -321,8 +330,16 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         candidates = select.(asset, local)
         batches = admitted_batches(candidates, asset, batch_size, &charge.(asset, &1, local))
 
+        last = length(batches) - 1
+
         {batches,
-         fn batch, index -> work.({asset, batch, fn -> {sampler, lookup} end, index}) end}
+         fn batch, index ->
+           row = work.({asset, batch, fn -> {sampler, lookup} end, index})
+
+           if boundaries? and elem(row, 0) == :ok,
+             do: Tuple.insert_at(row, tuple_size(row), index == last),
+             else: row
+         end}
       end)
     end
 
