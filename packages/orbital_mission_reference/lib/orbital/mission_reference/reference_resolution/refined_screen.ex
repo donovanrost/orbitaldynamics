@@ -172,11 +172,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     lookup = lookup(sampler, scene, bounds, known, night)
 
-    limb_lookup =
+    limb_for = fn owner_sampler, asset_bounds ->
       if limb? do
         fn current_sampler, current_scene, id ->
-          if current_sampler === sampler and current_scene === scene do
-            case Map.get(bounds, id) do
+          if current_sampler === owner_sampler and current_scene === scene do
+            case Map.get(asset_bounds, id) do
               {:deferred, ref, source, _} ->
                 # Final limb replay needs only motion balls. Building the site
                 # index or native optical certificates here repeats discovery.
@@ -199,6 +199,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           end
         end
       end
+    end
+
+    limb_lookup = limb_for.(sampler, bounds)
 
     subset = fn selection ->
       {replay?, selection} =
@@ -227,23 +230,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         end)
 
       fn ->
-        shard_bounds =
-          Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
-
-        screen = lookup(shard_sampler, scene, shard_bounds, known, night)
-
         if replay? do
-          limb =
-            if limb?,
-              do: fn current, ctx, id ->
-                if current === shard_sampler and ctx === scene,
-                  do: elem(Map.fetch!(shard_bounds, id), 1),
-                  else: []
-              end
-
-          {shard_sampler, screen, limb}
+          {shard_sampler, lookup(shard_sampler, scene, projected, known, night),
+           limb_for.(shard_sampler, projected)}
         else
-          {shard_sampler, screen}
+          shard_bounds =
+            Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
+
+          {shard_sampler, lookup(shard_sampler, scene, shard_bounds, known, night)}
         end
       end
     end
