@@ -189,12 +189,63 @@ defmodule Orbital.Astro.Propagators.VariationalAccuracyTest do
     end
   end
 
+  test "drag volume contraction agrees with the integral of the physical flow divergence" do
+    s = %{scenario(0) | duration_s: 600.0, output_step_s: 5.0}
+    reference_density = 1.0e-8
+
+    provider =
+      {Orbital.Astro.Environment.ExponentialAtmosphereProvider,
+       [reference_density_kg_m3: reference_density]}
+
+    forces = [{Gravity, [degree: 2]}, {AtmosphericDrag, [atmosphere_provider: provider]}]
+    {:ok, result} = Numerical.propagate_variational(s, forces, {RK4, [max_step_s: 5.0]}, [])
+    # The divergence of |u|u in three velocity dimensions is 4|u|.
+    # Simpson integration uses independently sampled positions and velocities.
+    traces =
+      Enum.map(result.trajectory.states, fn state ->
+        r = state.position_km
+        h = Vector3.norm(r) - s.central_body.equatorial_radius_km
+        rho = reference_density * :math.exp(-(h - 400.0) / 60.0)
+        air = Vector3.cross({0.0, 0.0, 7.2921150e-5}, r)
+        speed = Vector3.norm(Vector3.subtract(state.velocity_km_s, air))
+
+        -2000.0 * s.spacecraft.drag_coefficient * s.spacecraft.area_m2 / s.spacecraft.dry_mass_kg *
+          rho * speed
+      end)
+
+    integral =
+      traces
+      |> Enum.chunk_every(3, 2, :discard)
+      |> Enum.map(fn [a, b, c] -> 5.0 / 3 * (a + 4 * b + c) end)
+      |> Enum.sum()
+
+    expected = :math.exp(integral)
+    assert expected < 0.99999
+    assert_in_delta determinant(Enum.chunk_every(List.last(result.stm), 6)), expected, 1.0e-10
+  end
+
+  defp determinant([[x]]), do: x
+
+  defp determinant([row | rest]) do
+    Enum.with_index(row)
+    |> Enum.reduce(0.0, fn {x, j}, sum ->
+      minor = Enum.map(rest, &List.delete_at(&1, j))
+      sign = if rem(j, 2) == 0, do: 1, else: -1
+      sum + sign * x * determinant(minor)
+    end)
+  end
+
   test "analytic local derivatives match Richardson differences for gravity and co-rotating drag" do
     s = scenario(0)
-    r = {6650.0, 800.0, -1000.0}
-    v = {-1.0, 7.0, 2.5}
 
-    for {module, opts} <- [{Gravity, []}, {Gravity, [degree: 2]}, {AtmosphericDrag, []}] do
+    states = [
+      {{6650.0, 800.0, -1000.0}, {-1.0, 7.0, 2.5}},
+      {{-3120.0, 5600.0, 2000.0}, {-5.4, -3.6, 2.1}},
+      {{5040.0, -4090.0, 2480.0}, {3.1, 5.3, -4.2}}
+    ]
+
+    for {r, v} <- states,
+        {module, opts} <- [{Gravity, []}, {Gravity, [degree: 2]}, {AtmosphericDrag, []}] do
       {:ok, p} = module.prepare(opts, s)
 
       {p, params} =
