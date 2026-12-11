@@ -49,6 +49,15 @@ defmodule Orbital.MissionReference.AdmissionTest do
     end
   end
 
+  test "more than two thousand requests at fewer sites reach typed spool admission" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6, 1001, 2)
+    assert length(mission["requests"]) == 2002
+    assert length(mission["sites"]) == 1001
+
+    assert {:error, {:admission_rejected, %{budget: :spool_bytes, limit: 1, required: 2}}} =
+             run(mission, study, %{envelope() | spool_bytes: 1})
+  end
+
   test "each exhausted resource reports the responsible operation and attempted charge" do
     {mission, study} = ConstellationScaling.inputs!(6)
 

@@ -1,6 +1,6 @@
 # Refined fleet capacity
 
-The capacity target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon in one workload**. The number of requests per site and their availability windows are separate demand parameters. Record them alongside opportunity count, schedule results, discovery time, end-to-end time and peak memory. The full workload reaches the ten-minute deadline during discovery. The most recent full-day experiments appear at the end of this document.
+The capacity target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon in one workload**. The number of requests per site and their availability windows are separate demand parameters. Record them alongside opportunity count, schedule results, discovery time, end-to-end time and peak memory. The budgeted run admitted the full fleet and stopped at the 1 GiB retention ceiling during discovery. See the [measured resource envelopes](#measured-resource-envelopes) for the completed sizes, timings and limiting resource.
 
 The benchmark uses the same 25 distinct illumination sites and distributed orbit initialization as the sampled fleet benchmark. It uses the existing small-constellation attitude, path, horizon and battery policies. Across fleet sizes it holds the 250-second horizon, 1-second J2 anchors and output states, 2-second event scans, 0.01-second root tolerance, 0.5-second inward margins, and one-million-evaluation subsystem budgets fixed. The synthetic initialization can violate a path constraint on an idle spacecraft. A completed analysis records that violation.
 
@@ -31,6 +31,8 @@ indexed reference run, pass an explicit envelope to
 `Orbital.MissionReference.Attitude.Reference.run_profiled/3`:
 
 ```elixir
+alias Orbital.MissionReference.Attitude.Reference
+
 budget = %Orbital.MissionAnalysis.Admission{
   workers: 4, mission_work: 18_000_000_000, spacecraft_work: 3_000_000,
   batch_work: 3_000_000, result_bytes: 33_554_432, retained_bytes: 1_073_741_824,
@@ -796,8 +798,8 @@ totals were zero. This run used four local workers and did not overlap the
 The subsequent 20-spacecraft run used the same controls on its own. It
 entered discovery 15.63 seconds after preparation began and remained there
 when the watchdog stopped the VM at 600.02 seconds. Peak child RSS was
-1,372 MiB through termination. The largest measured completion under the
-deadline is 16 spacecraft. Fleet sizes 17 through 19 were not timed.
+1,372 MiB through termination. In this sweep, 16 spacecraft completed under the
+deadline. Fleet sizes 17 through 19 were not timed.
 
 ## Distributed admission and the cost of scanning window interiors
 
@@ -824,8 +826,8 @@ count, schedule, or full-run peak memory measurement for this workload.
 With the site index and scheduler changes, 20 spacecraft entered discovery at
 10.73 seconds and timed out there at 600.05 seconds with 902 MiB peak child
 RSS. The run used a three-million grid allowance per spacecraft and overlapped
-validation. Its RSS covers work through termination. The largest measured
-full-day completion on this hardware is still 16 spacecraft.
+validation. Its RSS covers work through termination. At that point the largest measured
+full-day completion on this hardware was 16 spacecraft.
 
 The timed benchmark accepts `--coordinator-name "$COORDINATOR"` and repeatable
 `--discovery-node "$WORKER"` arguments. Start compatible named BEAM nodes
@@ -838,6 +840,11 @@ local execution. A remote-only CLI run also matched the local run's window,
 decision, and physics digests. On remote workers the bounds builder and
 the state sampler share a checkpoint identity, so both can reuse reconstructed
 anchor blocks within the same worker process.
+
+A remote-only loopback check with the typed budget compared the complete six-spacecraft
+short-horizon report against local execution. Both used six batches, 13,554 candidate
+samples, 62,462 replay calls, 527,172 spool bytes, 506,073 retained bytes and
+16,651,984 final-report bytes.
 
 ### Which geometric work survives the screen?
 
@@ -1013,3 +1020,124 @@ the physical verification digest and the entire plan after omitting window
 sample counts. Both runs proposed 2,588 bookings and credited zero verified
 service. Peak RSS varied between runs, so this pair alone cannot establish
 a general memory reduction.
+
+## Measured resource envelopes
+
+The certified-interiors comparison used six spacecraft, 2,000 distinct sites, one request per
+site, 40 s of demand per site, a continuous day, 30 s anchors, the native interval and point
+kernels, and four workers. Each observation started a fresh VM on the eight-core Apple M1
+with 16 GiB RAM, macOS 15.8, OTP 29 and Elixir 1.20.4. All five window, schedule, decision
+and physics digests matched across all six runs. Each run returned 15,612 windows.
+Wall time includes fixture generation and report hashing. Legacy and budgeted values are
+paired by run number below. Baselines ran first.
+
+| Run | Legacy discovery (s) | Budgeted discovery (s) | Legacy wall (s) | Budgeted wall (s) | Legacy peak RSS (MiB) | Budgeted peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 32.01 | 28.10 | 58.34 | 51.94 | 1,406.5 | 1,467.1 |
+| 2 | 35.30 | 29.20 | 60.80 | 53.29 | 1,398.8 | 1,539.2 |
+| 3 | 29.19 | 30.33 | 52.60 | 54.67 | 1,410.5 | 1,427.5 |
+| Median | 32.01 | 29.20 | 58.34 | 53.29 | 1,406.5 | 1,467.1 |
+
+The typed path charged 6,992,061 candidate samples and 334,324 replay callbacks in each
+run. Median worker time spent estimating the candidate grid was 856 ms, or 0.73% of four
+workers' available discovery time. Median worker time sizing result payloads and retained
+opportunities/sessions totaled 130 ms, or 0.11% of capacity. These counters measure the
+named accounting operations and exclude worker startup, planning the request index and
+coordinator dispatch. Final report sizing took 92–96 ms outside discovery. The overlapping
+wall-time ranges limit the precision of a throughput comparison.
+
+To reproduce the measurements, save the fields of the admission example above as JSON,
+then run from the repository root with the compiled production dependencies and release NIF:
+
+```sh
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 6 \
+  --admission budget.json --workers 4 --sites 2000 --duration-s 86400 \
+  --anchor-step-s 30 --coarse-scan-s 30 --time-blocks --demand-seconds 40 \
+  --rss-limit-mib 8192 --timeout-s 600 --certified-interiors \
+  --illumination-nif packages/orbital_reflector/native/illumination/target/release/liborbital_illumination
+```
+
+### Credit depth and worker occupancy
+
+Reducing the per-batch grid ceiling to 450,000 produced 18 batches for six spacecraft.
+Two fresh-VM repetitions alternated each depth at identical science settings. Occupancy
+is summed time spent preparing and executing spacecraft work divided by discovery wall
+time and the four available slots. It includes time spent inside model callbacks.
+All five digests and the 6,992,061 grid-sample charge matched the one-batch runs.
+
+| Batches per spacecraft | Grants per slot | Discovery (s) | Occupancy | Wall (s) | Peak RSS (MiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 28.10, 29.20, 30.33 | 75.7%, 76.1%, 73.4% | 51.94, 53.29, 54.67 | 1,467, 1,539, 1,428 |
+| 1 | 2 | 32.52 | 77.8% | 57.71 | 1,472 |
+| 3 | 1 | 55.53, 53.42 | 41.3%, 39.2% | 81.39, 78.07 | 1,302, 1,513 |
+| 3 | 2 | 33.18, 33.31 | 71.0%, 72.2% | 58.40, 57.89 | 1,539, 1,544 |
+
+With one batch per spacecraft, both depths issued exactly one grant. Depth two had a
+similar peak RSS and a longer wall time in its single observation. The default remains
+one outstanding grant per worker. Select two for workloads with several batches per
+spacecraft when the additional in-flight allowance fits the envelope.
+
+A second grant let later spacecraft continue searching while an earlier result was
+being consumed in input order. Median discovery time fell by 39% with the smaller
+batches. Even with two credits the 18-batch search took longer than the six-batch
+run. The capacity denominator includes idle time and the busy-time numerator includes repeated
+batch setup. The individual cost of resetting the per-batch environment cache remains unmeasured.
+
+### Full-day capacity
+
+The local envelope allowed 600 s end to end and 8,192 MiB of child RSS. The 16-spacecraft
+observation used the initial batch-dispatch implementation with a 16 MiB result credit.
+Subsequent runs used a 32 MiB credit. Other resource limits are listed in the admission
+example. All sizes used the same nested inputs, certified-interiors workload, 2,000 sites
+and four workers. A completed analysis includes path/resource findings and can deliver zero
+verified service.
+
+| Spacecraft | Preparation (s) | Discovery (s) | Scheduling incl. replay (s) | Wall (s) | Peak child RSS (MiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 10.79 | 81.91 | 21.26 | 126.79 | 2,044.0 |
+| 48 | 1.89 | 247.42 | 38.07 | 315.85 | 3,952.1 |
+
+| Spacecraft | Windows | Grid samples | Retained bytes | Spool bytes | Replay calls | Report bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 41,676 | 18,687,347 | 265,769,000 | 16,135,808 | 378,792 | 522,977,123 |
+| 48 | 124,981 | 56,025,844 | 797,054,430 | 48,407,424 | 389,041 | 1,547,642,863 |
+
+The reference adapter defers screening geometry at the larger fleet size, moving work
+from preparation to discovery. Initially final limb replay also reconstructed the entire
+deferred site and optical index. The 48-spacecraft run built 96 sets of native interior
+certificates. Restricting limb replay to its motion balls reduced the count to 48. Across
+these two observations, final horizon wall time (phase start to final resources) went
+from 33.99 s to 2.53 s. End-to-end time went from 362.32 s to 315.85 s and peak child RSS
+from 3,085.5 to 3,952.1 MiB. All five digests, windows and cumulative charges matched.
+
+### FleetDay-6000 admission
+
+The revised run prepared all 6,000 spacecraft, entered discovery at 257.22 s, granted the
+first batch at 258.37 s and received its result at 272.79 s from the start of preparation.
+After 64 spacecraft, the coordinator had charged 1,062,545,649 retained bytes. Spacecraft
+65 would have raised that to 1,079,081,542 bytes against the 1,073,741,824-byte limit.
+The driver recorded a mission-scoped `retained_bytes` rejection at the discovery stage.
+Total wall time was 566.21 s and peak child RSS was 2,522.6 MiB. The first 64 accepted
+batches settled at 0.216 spacecraft-days/s from the first grant. Final scheduling and replay
+require the global opportunity set and had not begun.
+
+| Settled spacecraft | Seconds from preparation | Charged coordinator payload (bytes) |
+| ---: | ---: | ---: |
+| 1 | 272.79 | 16,624,119 |
+| 16 | 335.27 | 265,769,000 |
+| 32 | 412.60 | 531,382,818 |
+| 48 | 487.13 | 797,054,430 |
+| 64 | 554.19 | 1,062,545,649 |
+
+The global scheduler retains every opportunity and its nonempty pair session. At the
+observed density, scaling the 64-spacecraft prefix projects **99.6 GB of retained ETF
+payload** at 6,000 spacecraft. Scaling the 48-spacecraft report projects **193 GB of
+encoded output**. These projections use decimal bytes. Whole-job RAM depends on term sharing and working memory.
+A scheduler that consumes partitions incrementally and a report that can publish
+opportunities incrementally would change both costs. At the observed four-worker rate,
+6,000 spacecraft would take about 7.7 hours of discovery alone if the per-spacecraft
+work stayed constant. Finishing in 30 minutes would require at least 3.33 spacecraft-days/s
+before allowing any time for preparation, scheduling, replay or publication.
+The proposed 30-minute / 32 GiB
+whole-job envelope on a 32-physical-core host still needs an owner decision and a
+measurement on that host.
