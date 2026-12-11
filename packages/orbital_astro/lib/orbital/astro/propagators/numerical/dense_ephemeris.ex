@@ -1,7 +1,6 @@
 defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
   @moduledoc "Finite, indexed DOP853 step polynomials with post-impulse boundary states."
-  alias Orbital.Astro.Propagators.Numerical.DOP853
-  defstruct [:segments, :jumps, :final, :origin, :duration]
+  defstruct [:stepper, :segments, :jumps, :final, :origin, :duration]
 
   @doc false
   def assumptions(%{retained: _, controller: %{settings: %{retain_steps: limit}}} = c)
@@ -10,6 +9,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
 
     %{
       dense_ephemeris: %__MODULE__{
+        stepper: c.stepper,
         segments: c.retained |> Enum.reverse() |> List.to_tuple(),
         jumps: jumps,
         final: c.state,
@@ -32,7 +32,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
       true ->
         elapsed = t - e.origin
         segment = lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1)
-        state(e, t, DOP853.interpolate(segment, elapsed))
+        state(e, t, e.stepper.interpolate(segment, elapsed))
     end
   end
 

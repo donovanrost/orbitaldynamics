@@ -2,21 +2,22 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
   @moduledoc false
   alias Orbital.Astro.Scenario
   alias Orbital.Astro.Propagators.ManeuverSupport
-  alias Orbital.Astro.Propagators.Numerical.{DOP853, RK4}
+  alias Orbital.Astro.Propagators.Numerical.{RK4, Stepper}
 
   def fixed(max_step), do: {RK4, %{mode: :fixed_step, max_step_s: max_step}}
 
-  def initial(scenario, {DOP853, options}),
-    do: DOP853.init(initial(scenario, {nil, options}), scenario)
-
-  def initial(scenario, {_, options}) do
-    %{
+  def initial(scenario, {module, options}) do
+    cursor = %{
       state: scenario.initial_state,
       elapsed_s: 0.0,
       burns: ManeuverSupport.elapsed_burns(scenario),
       controller: options,
       index: -1
     }
+
+    if Stepper.implemented?(module),
+      do: module.init(Map.put(cursor, :stepper, module), scenario),
+      else: cursor
   end
 
   def collect(scenario, rhs, {module, _} = integrator) do
@@ -60,7 +61,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     ArithmeticError -> {:error, :numerical_overflow}
   end
 
-  defp sample(cursor, time, rhs, DOP853), do: DOP853.sample(cursor, time, rhs)
+  defp sample(%{stepper: module} = cursor, time, rhs, module),
+    do: module.sample(cursor, time, rhs)
 
   defp sample(cursor, time, rhs, module) do
     with {:ok, next} <- advance_burns(cursor, time, rhs, module),

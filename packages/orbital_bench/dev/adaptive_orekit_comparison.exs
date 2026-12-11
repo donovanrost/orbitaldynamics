@@ -101,47 +101,59 @@ forces = [{Gravity, [degree: 2]}, {AtmosphericDrag, []}]
 station = SurfaceSite.new!(:station, 0, -60, minimum_elevation_deg: 5)
 ref = load.(OrekitLeoCase.bundle_path())["events"]
 
-for {name, integrator, dt} <- [
-      {:rk4, {RK4, [max_step_s: 10]}, 10},
-      {:dense, {DOP853, [retain_steps: 2000] ++ tight}, 60}
-    ] do
-  {:ok, tr} =
-    if name == :rk4,
-      do: Orbital.Astro.Propagators.J2Drag.propagate(s, max_step_s: 10),
-      else: Numerical.propagate(%{s | output_step_s: dt}, forces, integrator)
+rows =
+  for {name, integrator, dt} <- [
+        {:rk4, {RK4, [max_step_s: 10]}, 10},
+        {:hermite, {RK4, [max_step_s: 10]}, 10},
+        {:default_dense, {DOP853, [retain_steps: 2000]}, 60},
+        {:dense, {DOP853, [retain_steps: 2000] ++ tight}, 60}
+      ] do
+    {:ok, tr} =
+      if name in [:rk4, :hermite],
+        do: Orbital.Astro.Propagators.J2Drag.propagate(s, max_step_s: 10),
+        else: Numerical.propagate(%{s | output_step_s: dt}, forces, integrator)
 
-  for type <- ["access", "eclipse"] do
-    opts = [central_body: body, root_tolerance_s: 1.0e-7]
+    for type <- ["access", "eclipse"] do
+      opts = [central_body: body, root_tolerance_s: 1.0e-7]
 
-    search = fn ->
-      case {type, name} do
-        {"access", _} ->
-          Products.access(tr, [ground_station: station, earth_orientation: :synthetic] ++ opts)
+      search = fn ->
+        case {type, name} do
+          {"access", _} ->
+            Products.access(tr, [ground_station: station, earth_orientation: :synthetic] ++ opts)
 
-        {"eclipse", :rk4} ->
-          Eclipses.detect(tr, central_body: body)
+          {"eclipse", :rk4} ->
+            Eclipses.detect(tr, central_body: body)
 
-        {"eclipse", :dense} ->
-          Products.eclipse(tr, opts)
+          {"eclipse", _} ->
+            Products.eclipse(tr, opts)
+        end
       end
+
+      {:ok, _} = search.()
+
+      [{_, _}, {us, {:ok, events}}, _] =
+        Enum.sort_by(for(_ <- 1..3, do: :timer.tc(search)), &elem(&1, 0))
+
+      epochs =
+        Enum.flat_map(events, &[&1.starts_at.seconds_since_j2000, &1.ends_at.seconds_since_j2000])
+
+      # A condition already true at a coverage endpoint produces a clipped window.
+      times = Enum.reject(epochs, &(&1 in [0.0, 21600.0]))
+      truth = Enum.map(ref[type], & &1["epoch_s"])
+      true = length(times) == length(truth)
+
+      IO.inspect(
+        {:events, name, type, length(times), us,
+         Enum.zip_with(times, truth, &abs(&1 - &2)) |> Enum.max()}
+      )
+
+      {{name, type}, times}
     end
-
-    {:ok, _} = search.()
-
-    [{_, _}, {us, {:ok, events}}, _] =
-      Enum.sort_by(for(_ <- 1..3, do: :timer.tc(search)), &elem(&1, 0))
-
-    epochs =
-      Enum.flat_map(events, &[&1.starts_at.seconds_since_j2000, &1.ends_at.seconds_since_j2000])
-
-    # A condition already true at a coverage endpoint produces a clipped window.
-    times = Enum.reject(epochs, &(&1 in [0.0, 21600.0]))
-    truth = Enum.map(ref[type], & &1["epoch_s"])
-    true = length(times) == length(truth)
-
-    IO.inspect(
-      {:events, name, type, length(times), us,
-       Enum.zip_with(times, truth, &abs(&1 - &2)) |> Enum.max()}
-    )
   end
+
+rows = rows |> List.flatten() |> Map.new()
+
+for type <- ["access", "eclipse"] do
+  delta = Enum.zip_with(rows[{:default_dense, type}], rows[{:dense, type}], &abs(&1 - &2))
+  IO.inspect({:dense_self_convergence, type, Enum.max(delta)})
 end

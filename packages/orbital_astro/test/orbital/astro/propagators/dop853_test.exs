@@ -28,15 +28,16 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
   defp propagate(s, opts), do: Numerical.propagate(s, [{Gravity, []}], {DOP853, opts})
 
   test "tableau row sums and quadrature moments" do
-    stages = fn f -> for i <- 0..15, do: {{f.(Tableau.node(i)), 0, 0}, {0, 0, 0}} end
-    ones = stages.(fn _ -> 1.0 end) |> List.to_tuple()
-
-    for i <- 1..15,
-        do: assert_in_delta(elem(Tableau.sum(i, ones, 0), 0), Tableau.node(i), 1.0e-13)
+    for i <- 1..15 do
+      sum = Tableau.coefficients(i) |> Enum.sum_by(&elem(&1, 1))
+      assert_in_delta sum, Tableau.node(i), 1.0e-13
+    end
 
     for k <- 0..7 do
-      ks = stages.(&:math.pow(&1, k)) |> List.to_tuple()
-      assert_in_delta elem(Tableau.sum(12, ks, 0), 0), 1 / (k + 1), 1.0e-14
+      moment =
+        Enum.sum_by(Tableau.coefficients(12), fn {i, b} -> b * :math.pow(Tableau.node(i), k) end)
+
+      assert_in_delta moment, 1 / (k + 1), 1.0e-14
     end
   end
 
@@ -118,7 +119,7 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
       )
 
     s = %{s | maneuvers: [burn]}
-    opts = [initial_step_s: 200, retain_steps: 1000]
+    opts = [initial_step_s: 200]
     {:ok, tr} = propagate(s, opts)
     row = %{scenario: s, forces: [{Gravity, []}], integrator: {DOP853, opts}}
     desc = Numerical.descriptor(s)
@@ -145,7 +146,14 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
       end)
 
     assert final === full.checkpoint
-    ephem = tr.assumptions.dense_ephemeris
+    {:ok, retained} = propagate(s, [retain_steps: 1000] ++ opts)
+    assert retained.states === tr.states
+    ephem = retained.assumptions.dense_ephemeris
+    invalid = %{row | integrator: {DOP853, [retain_steps: 1000] ++ opts}}
+
+    assert {:ok, [{:error, {:unsupported_output, :dense_ephemeris}, nil}]} =
+             Numerical.propagate_many(desc, [invalid], [s.initial_state], [{0, 0, 0, n}])
+
     t = burn.epoch.seconds_since_j2000
     {:ok, before} = DenseEphemeris.at(ephem, t - 1.0e-6)
     {:ok, after_burn} = DenseEphemeris.at(ephem, t)
@@ -193,25 +201,43 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
              )
   end
 
-  test "attempt and retention bounds fail at the last completed output" do
+  test "attempt limits retain the last sample, and scalar retention enforces its own limit" do
     s = scenario(0, 65, 5)
+    opts = [initial_step_s: 10, max_step_s: 10]
+    row = %{scenario: s, forces: [{Gravity, []}], integrator: {DOP853, [max_steps: 1] ++ opts}}
 
-    for {opts, error} <- [
-          {[max_steps: 1], :max_steps_exceeded},
-          {[retain_steps: 1], :retained_step_limit}
-        ] do
-      row = %{
-        scenario: s,
-        forces: [{Gravity, []}],
-        integrator: {DOP853, [initial_step_s: 10, max_step_s: 10] ++ opts}
-      }
+    assert {:ok, [{:error, :max_steps_exceeded, cp}]} =
+             Numerical.propagate_many(Numerical.descriptor(s), [row], [s.initial_state], [
+               {0, 0, 0, 14}
+             ])
 
-      assert {:ok, [{:error, ^error, cp}]} =
-               Numerical.propagate_many(Numerical.descriptor(s), [row], [s.initial_state], [
-                 {0, 0, 0, 14}
-               ])
+    assert cp.cursor.index == 2
+    assert {:error, :retained_step_limit} = propagate(s, [retain_steps: 1] ++ opts)
+  end
 
-      assert cp.cursor.index == 2
-    end
+  defmodule AlternativeStepper do
+    @behaviour Numerical.Stepper
+    @impl true
+    defdelegate prepare(opts), to: DOP853
+    @impl true
+    defdelegate init(cursor, scenario), to: DOP853
+    @impl true
+    defdelegate sample(cursor, elapsed, rhs), to: DOP853
+    @impl true
+    defdelegate interpolate(segment, elapsed), to: DOP853
+  end
+
+  test "a dense stepper plugs in by callback and lands on a nearby hard stop" do
+    s = scenario(0, 100.5, 5)
+
+    {:ok, tr} =
+      Numerical.propagate(
+        s,
+        [{Gravity, []}],
+        {AlternativeStepper, [initial_step_s: 100, max_step_s: 100]}
+      )
+
+    assert tr.assumptions.controller.stats.accepted == 1
+    assert tr.assumptions.controller.stats.max_h == 100.5
   end
 end

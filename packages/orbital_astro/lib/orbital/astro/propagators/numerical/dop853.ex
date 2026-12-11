@@ -7,6 +7,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
   alias Orbital.Astro.Propagators.Numerical.DOP853.Kernel
   alias Orbital.Foundation.Vector3
 
+  @behaviour Orbital.Astro.Propagators.Numerical.Stepper
+
   @defaults %{
     abs_position_km: 1.0e-6,
     abs_velocity_km_s: 1.0e-9,
@@ -18,6 +20,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     retain_steps: 0
   }
 
+  @impl true
   def prepare(opts) do
     if is_list(opts) and Keyword.keyword?(opts) and
          Keyword.keys(opts) -- Map.keys(@defaults) == [] do
@@ -56,6 +59,11 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
       s.retain_steps >= 0
   end
 
+  @impl true
+  def validate_fleet(%{settings: %{retain_steps: 0}}), do: :ok
+  def validate_fleet(_), do: {:error, {:unsupported_output, :dense_ephemeris}}
+
+  @impl true
   def init(cursor, scenario) do
     s = cursor.state
 
@@ -72,6 +80,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     })
   end
 
+  @impl true
   def sample(cursor, target, rhs) do
     with {:ok, c} <- cover(cursor, target, rhs) do
       {r, v} = if c.node == target, do: c.y, else: interpolate(c.segment, target)
@@ -89,6 +98,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     {:dop853_force, error} -> error
   end
 
+  @impl true
   def interpolate({start, stop, poly}, time),
     do: Kernel.evaluate(poly, (time - start) / (stop - start))
 
@@ -134,15 +144,16 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
       {:ok, %{c | first: k, proposal: min(opts.max_step_s, max(opts.min_step_s, h))}}
     else
       scales = Kernel.scales(c.y, c.y, opts)
-      d0 = :math.sqrt(Kernel.norm2(c.y, scales))
-      d1 = :math.sqrt(Kernel.norm2(k, scales))
+      d0 = :math.sqrt(Kernel.norm2(c.y, scales) / 6)
+      d1 = :math.sqrt(Kernel.norm2(k, scales) / 6)
       h0 = if min(d0, d1) < 1.0e-5, do: 1.0e-6, else: 0.01 * d0 / d1
       h0 = min(remaining, min(opts.max_step_s, h0))
       {v, a} = k
       {v1, a1} = Kernel.derivative(rhs, t + h0, Kernel.shift(c.y, k, h0))
 
       d2 =
-        :math.sqrt(Kernel.norm2({Vector3.subtract(v1, v), Vector3.subtract(a1, a)}, scales)) / h0
+        :math.sqrt(Kernel.norm2({Vector3.subtract(v1, v), Vector3.subtract(a1, a)}, scales) / 6) /
+          h0
 
       derivative = max(d1, d2)
 
@@ -165,7 +176,11 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     stats = c.controller.stats
     remaining = stop - c.node
     # Land directly when rounding would leave an unrepresentable final sliver.
-    h = if c.origin + (c.node + c.proposal) >= c.origin + stop, do: remaining, else: c.proposal
+    h =
+      if c.origin + (c.node + 1.01 * c.proposal) >= c.origin + stop,
+        do: remaining,
+        else: c.proposal
+
     endpoint = if h == remaining, do: stop, else: c.node + h
 
     cond do
@@ -177,14 +192,12 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
 
       true ->
         {next, ks, err} = Kernel.trial(rhs, c.origin + c.node, c.y, h, c.first, opts)
-        c = count(c, :stage_rhs, 11)
         factor = if err == 0, do: 6.0, else: max(1 / 3, min(6.0, 0.9 * :math.pow(err, -1 / 8)))
 
         if err <= 1 do
           first = Kernel.derivative(rhs, c.origin + endpoint, next)
-          c = count(c, :stage_rhs, 1)
 
-          with {:ok, c} <-
+          with {:ok, segment, retained} <-
                  segment(
                    c,
                    rhs,
@@ -199,6 +212,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
             stats = %{
               stats
               | accepted: stats.accepted + 1,
+                stage_rhs: stats.stage_rhs + 12,
+                dense_rhs: stats.dense_rhs + if(segment, do: 3, else: 0),
                 min_h: min(stats.min_h || h, h),
                 max_h: max(stats.max_h || h, h)
             }
@@ -209,6 +224,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
              %{
                c
                | controller: %{c.controller | stats: stats},
+                 segment: segment,
+                 retained: retained,
                  node: endpoint,
                  y: next,
                  first: first,
@@ -219,7 +236,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
           if h <= opts.min_step_s do
             {:error, :step_size_underflow}
           else
-            c = count(c, :rejected, 1)
+            stats = %{stats | rejected: stats.rejected + 1, stage_rhs: stats.stage_rhs + 11}
+            c = %{c | controller: %{c.controller | stats: stats}}
             attempt(%{c | proposal: max(opts.min_step_s, h * factor)}, rhs, stop, target, true)
           end
         end
@@ -234,13 +252,13 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
         {:error, :retained_step_limit}
 
       limit == 0 and target >= endpoint ->
-        {:ok, %{c | segment: nil}}
+        {:ok, nil, []}
 
       true ->
         poly = Kernel.dense(rhs, c.origin + c.node, c.y, h, next, ks)
         segment = {c.node, endpoint, poly}
         retained = if limit > 0, do: [segment | c.retained], else: []
-        {:ok, %{count(c, :dense_rhs, 3) | segment: segment, retained: retained}}
+        {:ok, segment, retained}
     end
   end
 

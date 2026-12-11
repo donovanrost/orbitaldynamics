@@ -193,24 +193,68 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Tableau do
      ]}
   ]
 
-  # Generate straight-line three-vector sums. The same row operates on each
-  # group of three derivatives, independent of the error-controlled dimension.
-  for {row, terms} <- @rows do
-    stages = Macro.var(:stages, nil)
-    group = Macro.var(:group, nil)
+  # Expand each stage once, naming its derivative so subsequent rows can use it
+  # directly. Position and velocity use the same three-component row builder.
+  defp stage(i), do: Macro.var(:"stage_#{i}", __MODULE__)
+  defp weights(row), do: @rows |> List.keyfind(row, 0) |> elem(1)
 
+  defp vector(row, group) do
     components =
       for axis <- 0..2 do
-        terms
+        weights(row)
         |> Enum.map(fn {index, coefficient} ->
-          quote do
-            unquote(coefficient) *
-              elem(elem(elem(unquote(stages), unquote(index)), unquote(group)), unquote(axis))
-          end
+          quote do:
+                  unquote(coefficient) *
+                    elem(elem(unquote(stage(index)), unquote(group)), unquote(axis))
         end)
         |> Enum.reduce(fn term, sum -> quote do: unquote(sum) + unquote(term) end)
       end
 
-    def sum(unquote(row), unquote(stages), unquote(group)), do: {unquote_splicing(components)}
+    {:{}, [], components}
   end
+
+  defp pair(row), do: {vector(row, 0), vector(row, 1)}
+
+  defp stages(range, rhs, t, y, h) do
+    for i <- range do
+      quote do
+        unquote(stage(i)) =
+          derivative(
+            unquote(rhs),
+            unquote(t) + unquote(h) * unquote(elem(@nodes, i)),
+            shift(unquote(y), unquote(pair(i)), unquote(h))
+          )
+      end
+    end
+  end
+
+  defmacro trial(rhs, t, y, h, first, opts) do
+    quote do
+      unquote(stage(0)) = unquote(first)
+      unquote_splicing(stages(1..11, rhs, t, y, h))
+      next = shift(unquote(y), unquote(pair(12)), unquote(h))
+      scale = scales(unquote(y), next, unquote(opts))
+      e5 = norm2(unquote(pair(:err5)), scale)
+      e3 = norm2(unquote(pair(:err3)), scale)
+      error = if e5 == 0, do: 0.0, else: unquote(h) * e5 / :math.sqrt(6 * (e5 + 0.01 * e3))
+      {next, {unquote_splicing(Enum.map(0..11, &stage/1))}, error}
+    end
+  end
+
+  defmacro dense(rhs, t, y, h, ks) do
+    dense_rows =
+      for group <- 0..1 do
+        vectors = for row <- [:dense0, :dense1, :dense2, :dense3], do: vector(row, group)
+        {:{}, [], vectors}
+      end
+
+    quote do
+      {unquote_splicing(Enum.map(0..12, &stage/1))} = unquote(ks)
+      unquote_splicing(stages(13..15, rhs, t, y, h))
+      {unquote_splicing(dense_rows)}
+    end
+  end
+
+  @doc false
+  def coefficients(row), do: weights(row)
 end

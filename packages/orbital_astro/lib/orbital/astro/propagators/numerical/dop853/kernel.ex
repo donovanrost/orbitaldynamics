@@ -1,6 +1,7 @@
 defmodule Orbital.Astro.Propagators.Numerical.DOP853.Kernel do
   @moduledoc false
   alias Orbital.Astro.Propagators.Numerical.DOP853.Tableau
+  require Tableau
   alias Orbital.Foundation.Vector3
 
   def derivative(rhs, t, {r, v}) do
@@ -14,24 +15,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Kernel do
 
   def shift({r, v}, {dr, dv}, h), do: {add(r, dr, h), add(v, dv, h)}
 
-  defp weighted(row, stages), do: {Tableau.sum(row, stages, 0), Tableau.sum(row, stages, 1)}
-
-  defp stages(rhs, t, y, h, ks, i, last) when i <= last do
-    k = derivative(rhs, t + h * Tableau.node(i), shift(y, weighted(i, ks), h))
-    stages(rhs, t, y, h, Tuple.insert_at(ks, tuple_size(ks), k), i + 1, last)
-  end
-
-  defp stages(_, _, _, _, ks, _, _), do: ks
-
-  def trial(rhs, t, y, h, first, opts) do
-    ks = stages(rhs, t, y, h, {first}, 1, 11)
-    next = shift(y, weighted(12, ks), h)
-    scales = scales(y, next, opts)
-    e5 = norm2(weighted(:err5, ks), scales)
-    e3 = norm2(weighted(:err3, ks), scales)
-    error = if e5 == 0, do: 0.0, else: h * e5 / :math.sqrt(6 * (e5 + 0.01 * e3))
-    {next, ks, error}
-  end
+  def trial(rhs, t, y, h, first, opts), do: Tableau.trial(rhs, t, y, h, first, opts)
 
   def scales({r, v}, {r1, v1}, opts),
     do:
@@ -47,17 +31,17 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853.Kernel do
   defp square({x, y, z}, {a, b, c}), do: x / a * (x / a) + y / b * (y / b) + z / c * (z / c)
 
   def dense(rhs, t, {r, v} = y, h, {nr, nv}, ks) do
-    ks = stages(rhs, t, y, h, ks, 13, 15)
+    dense = Tableau.dense(rhs, t, y, h, ks)
 
     for {start, finish, group} <- [{r, nr, 0}, {v, nv, 1}] do
       delta = Vector3.subtract(finish, start)
       left = add(Vector3.scale(elem(elem(ks, 0), group), h), delta, -1)
       right = delta |> add(elem(elem(ks, 12), group), -h) |> add(left, -1)
 
-      {start, delta, left, right, Vector3.scale(Tableau.sum(:dense0, ks, group), h),
-       Vector3.scale(Tableau.sum(:dense1, ks, group), h),
-       Vector3.scale(Tableau.sum(:dense2, ks, group), h),
-       Vector3.scale(Tableau.sum(:dense3, ks, group), h)}
+      {d0, d1, d2, d3} = elem(dense, group)
+
+      {start, delta, left, right, Vector3.scale(d0, h), Vector3.scale(d1, h),
+       Vector3.scale(d2, h), Vector3.scale(d3, h)}
     end
     |> List.to_tuple()
   end

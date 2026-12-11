@@ -27,7 +27,9 @@ the prepared assumptions and estimable parameters separately for evidence.
 
 RK4 supports fixed steps and adaptive step doubling. Steps restart at each
 output and impulsive burn. A replacement integrator implements
-`Numerical.Integrator` and returns its controller state after each interval.
+`Numerical.Integrator` and returns its controller state after each interval. A free-running dense integrator implements
+`Numerical.Stepper`. It initializes an opaque cursor, advances to cover each
+elapsed output offset and supplies interpolation inside its accepted steps.
 
 ## Adaptive integration and dense output
 
@@ -49,10 +51,15 @@ the embedded fifth- and third-order estimates over all six components.
 | `max_steps` | 1,000,000 | Total accepted plus rejected attempts across shards |
 | `retain_steps` | 0 | Maximum accepted polynomials to retain for subsequent queries. Zero disables retention. |
 
+For short arcs with a known force time scale, `initial_step_s` can reduce the
+number of small startup steps. A proposal within one percent of a hard stop
+lands on it, which avoids a short final step. Fleet calls accept zero retention
+and keep only the polynomial required for continuation.
+
 Local tolerances control a single step. Over 100 unperturbed orbits with a
 7,000 km semimajor axis, the default final position errors were 2.45 m at
-eccentricity zero, 40.1 m at 0.1 and 226 m at 0.7. The benchmark's tight setting
-gave 0.36 mm, 2.67 mm and 28.4 mm respectively. Earth-intersecting eccentric
+eccentricity zero, 40.1 m at 0.1 and 237 m at 0.7. The benchmark's tight setting
+gave 0.40 mm, 2.62 mm and 28.7 mm respectively. Earth-intersecting eccentric
 orbits here are mathematical point-mass tests.
 
 For event searches, give the ephemeris a retained-step budget. With zero

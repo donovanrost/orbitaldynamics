@@ -44,6 +44,9 @@ defmodule AdaptivePropagationBenchmark do
             _ -> 4 * ceil(day.duration_s / opts[:max_step_s])
           end
 
+        if method == DOP853,
+          do: IO.inspect({:accepted, label, opts[:abs_position_km], stats.accepted})
+
         error = distance(List.last(tr.states).position_km, ref) * 1000
         IO.inspect({:work_precision, label, method, opts, us, calls, error}, charlists: :as_lists)
       end

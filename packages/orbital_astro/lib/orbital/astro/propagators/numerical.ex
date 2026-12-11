@@ -7,7 +7,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
   alias Orbital.Astro.Scenario
   alias Orbital.Astro.Propagators.ManeuverSupport
   alias Orbital.Astro.ForceModels.Force
-  alias Orbital.Astro.Propagators.Numerical.{DOP853, DenseEphemeris, RK4, Samples}
+  alias Orbital.Astro.Propagators.Numerical.{DenseEphemeris, RK4, Samples, Stepper}
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Trajectory, Vector3}
 
   @limits %{states: 8192, configurations: 4096, work: 4096, output_epochs: 65536}
@@ -76,7 +76,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
          :ok <- table_shapes(configs, states),
          :ok <- validate_work(work, length(configs), length(states)),
          :ok <- validate_checkpoints(opts, length(work)) do
-      rows = configs |> Enum.map(&prepare(&1, desc)) |> List.to_tuple()
+      rows = configs |> Enum.map(&prepare_fleet(&1, desc)) |> List.to_tuple()
       state_table = List.to_tuple(states)
       checkpoints = Keyword.get(opts, :checkpoints, %{})
 
@@ -146,12 +146,21 @@ defmodule Orbital.Astro.Propagators.Numerical do
   defp check_index(i) when i <= 0xFFFF_FFFF, do: {:ok, i}
   defp check_index(_), do: {:error, :sample_index_overflow}
 
-  defp controller(DOP853, config), do: DOP853.prepare(config)
+  defp prepare_fleet(row, desc) do
+    with {:ok, %{integrator: {module, config}} = prepared} <- prepare(row, desc) do
+      if function_exported?(module, :validate_fleet, 1) do
+        with :ok <- module.validate_fleet(config), do: {:ok, prepared}
+      else
+        {:ok, prepared}
+      end
+    end
+  end
 
   defp controller(module, config) when is_atom(module) do
     with {:module, _} <- Code.ensure_loaded(module),
          true <-
-           function_exported?(module, :advance, 4) and function_exported?(module, :prepare, 1) do
+           (function_exported?(module, :advance, 4) or Stepper.implemented?(module)) and
+             function_exported?(module, :prepare, 1) do
       module.prepare(config)
     else
       _ -> {:error, :invalid_integrator}
