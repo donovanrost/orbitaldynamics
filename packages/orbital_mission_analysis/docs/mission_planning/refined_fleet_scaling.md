@@ -48,9 +48,11 @@ Set at least one of `mission_work` and `spacecraft_work`. Both count candidate g
 A worker prepares its spacecraft's sampler once, estimates each surviving request, then packs
 consecutive requests up to `batch_work`. An entire spacecraft is one batch for a discovery
 callback. The coordinator reserves work in manifest order. Each grant permits one batch
-result. Set `prefetch_batches` (default 1, range 1–64) to let a later worker process
-additional granted batches while an earlier worker is busy. The coordinator replenishes a
-slot after consuming its ordered result. Errors and successful results follow input order within each
+result. Workers share a pool of `workers × prefetch_batches` grants. The depth defaults
+to 2 and accepts 1–64. Each occupied worker receives a first grant, then the coordinator
+distributes spare grants in rounds following slot order. Consuming an ordered result
+releases its grant. Legacy work budgets grant every admitted batch of a spacecraft
+together, preserving their existing concurrency. Errors and successful results follow input order within each
 budget. The integer and per-spacecraft `sparse_grid_budget` options retain their legacy
 limits. Explicit legacy work budgets can reject after earlier searches have run.
 
@@ -1065,23 +1067,37 @@ is summed time spent preparing and executing spacecraft work divided by discover
 time and the four available slots. It includes time spent inside model callbacks.
 All five digests and the 6,992,061 grid-sample charge matched the one-batch runs.
 
-| Batches per spacecraft | Grants per slot | Discovery (s) | Occupancy | Wall (s) | Peak RSS (MiB) |
+| Batches per spacecraft | Credit depth | Discovery (s) | Occupancy | Wall (s) | Peak RSS (MiB) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 | 1 | 28.10, 29.20, 30.33 | 75.7%, 76.1%, 73.4% | 51.94, 53.29, 54.67 | 1,467, 1,539, 1,428 |
 | 1 | 2 | 32.52 | 77.8% | 57.71 | 1,472 |
 | 3 | 1 | 55.53, 53.42 | 41.3%, 39.2% | 81.39, 78.07 | 1,302, 1,513 |
 | 3 | 2 | 33.18, 33.31 | 71.0%, 72.2% | 58.40, 57.89 | 1,539, 1,544 |
+| 3 | 2 shared | 31.35, 31.85 | 77.7%, 77.7% | 56.70, 56.02 | 1,429, 1,634 |
 
-With one batch per spacecraft, both depths issued exactly one grant. Depth two had a
-similar peak RSS and a longer wall time in its single observation. The default remains
-one outstanding grant per worker. Select two for workloads with several batches per
-spacecraft when the additional in-flight allowance fits the envelope.
+The first four rows used a fixed depth per worker. The final row used the shared pool. With one batch per spacecraft both
+depths issue exactly one grant per asset, so depth cannot explain their timing difference.
+With several batches, the shared pool can reassign spare grants from a short job to a
+longer one. Its default depth of two permits eight outstanding results at four workers.
+Setting the depth to one halves that allowance. In manifest order, a slow first asset can
+still hold up emission once later assets occupy the spare grants.
 
-A second grant let later spacecraft continue searching while an earlier result was
+In the fixed-depth measurements a second grant let later spacecraft continue searching while an earlier result was
 being consumed in input order. Median discovery time fell by 39% with the smaller
 batches. Even with two credits the 18-batch search took longer than the six-batch
 run. The capacity denominator includes idle time and the busy-time numerator includes repeated
 batch setup. The individual cost of resetting the per-batch environment cache remains unmeasured.
+
+The legacy summary used a three-million-sample spacecraft budget and split each
+asset into many small batches. The restricted version let later workers start one batch
+and then wait for earlier spacecraft. Granting all admitted legacy batches restored the
+original concurrency. All five science digests matched in every run.
+
+| Legacy dispatch | Discovery (s) | Wall (s) | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: |
+| Main | 32.01, 35.30, 29.19 | 58.34, 60.80, 52.60 | 1,406, 1,399, 1,410 |
+| One grant per worker | 74.89 | 98.33 | 1,588 |
+| All admitted legacy batches | 27.37, 31.31, 30.83 | 52.14, 55.42, 55.22 | 1,348, 1,552, 1,427 |
 
 ### Full-day capacity
 
@@ -1096,13 +1112,19 @@ verified service.
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 16 | 10.79 | 81.91 | 21.26 | 126.79 | 2,044.0 |
 | 48 | 1.89 | 247.42 | 38.07 | 315.85 | 3,952.1 |
+| 64 | 3.01 | 321.94 | 47.10 | 412.10 | 4,058.4 |
 
 | Spacecraft | Windows | Grid samples | Retained bytes | Spool bytes | Replay calls | Report bytes |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 16 | 41,676 | 18,687,347 | 265,769,000 | 16,135,808 | 378,792 | 522,977,123 |
 | 48 | 124,981 | 56,025,844 | 797,054,430 | 48,407,424 | 389,041 | 1,547,642,863 |
+| 64 | 166,606 | 74,690,357 | 1,062,545,649 | 64,543,232 | 390,801 | 2,059,629,644 |
 
-The reference adapter defers screening geometry at the larger fleet size, moving work
+The largest completed full-day analysis under this envelope used 64 spacecraft and
+returned zero verified service. Its retained payload matched the 64-spacecraft prefix
+of the full fleet exactly.
+
+The reference adapter defers screening geometry at the larger fleet sizes, moving work
 from preparation to discovery. Initially final limb replay also reconstructed the entire
 deferred site and optical index. The 48-spacecraft run built 96 sets of native interior
 certificates. Restricting limb replay to its motion balls reduced the count to 48. Across
