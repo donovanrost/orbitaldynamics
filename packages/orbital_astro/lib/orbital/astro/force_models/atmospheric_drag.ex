@@ -156,12 +156,14 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
            ConstantEarthRotationProvider.fetch(:earth_rotation,
              seconds_since_j2000: state.epoch.seconds_since_j2000
            ) do
+      coverage = cap["coverage"]
+
       {:ok,
        %{
          density_at: fn t, altitude ->
-           request = %{starts_at_s: t, ends_at_s: t, body: body.name, output: :density_kg_m3}
-
-           with true <- Environment.provider_supports_request?(cap, request),
+           with true <-
+                  Orbital.Foundation.Arguments.finite_number?(t) and
+                    Environment.Provider.time_span_covered?(coverage, t, t),
                 {:ok, product} <- fetch_density(mod, provider_opts, altitude),
                 {:ok, value} <- density(product, cap) do
              {:ok, value, product}
@@ -176,8 +178,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
          area: craft.area_m2,
          cd: craft.drag_coefficient,
          radius: body.equatorial_radius_km,
-         rotation: rotation["earth_rotation_rate_rad_s"],
-         body: body.name
+         rotation: rotation["earth_rotation_rate_rad_s"]
        }}
     end
   end

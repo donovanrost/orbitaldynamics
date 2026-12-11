@@ -359,7 +359,8 @@ defmodule Orbital.Astro.Environment.Provider do
     end)
   end
 
-  defp time_span_covered?(coverage, request_start, request_end) do
+  @doc false
+  def time_span_covered?(coverage, request_start, request_end) do
     coverage_start = coverage["starts_at_s"]
     coverage_end = coverage["ends_at_s"]
 
