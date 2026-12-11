@@ -1230,6 +1230,21 @@ All six exhausted the repair allowance. This result is still search-budget
 limited. Its 40,139,291 callbacks compare with 22,876,428 under the original
 cap. This single run took 434.77 s end to end and peaked at 1,666.7 MiB RSS.
 
+The four spacecraft that each booked one service had eight unresolved starts
+apiece. All 32 first failures violated `limb_axis`. The failure phase differed
+by spacecraft.
+
+| Spacecraft in input order | Initial slew cruise | Initial slew deceleration | Between-service hold | Terminal slew acceleration |
+| --- | ---: | ---: | ---: | ---: |
+| 2 | 2 | 0 | 6 | 0 |
+| 3 | 0 | 0 | 7 | 1 |
+| 4 | 7 | 0 | 1 | 0 |
+| 6 | 6 | 1 | 1 | 0 |
+
+Initial slews accounted for 16 failures and between-service holds for 15.
+The 520 verified seconds are a lower bound at this search effort. The run
+ended with eligible starts remaining on every spacecraft.
+
 ### Full-day capacity
 
 The local envelope allowed 600 s end to end and 8,192 MiB of child RSS. The 16-spacecraft
