@@ -1245,6 +1245,25 @@ Initial slews accounted for 16 failures and between-service holds for 15.
 The 520 verified seconds are a lower bound at this search effort. The run
 ended with eligible starts remaining on every spacecraft.
 
+To reproduce the six-spacecraft reference on macOS, run these commands from
+the repository root. The driver prints the schedule and physical evidence
+digests, weighted score, per-asset stop reasons and timing counters as JSON.
+
+```sh
+packages/orbital_reflector/native/illumination/build
+cd packages/orbital_mission_reference
+MIX_ENV=prod mix compile
+/usr/bin/time -l env MIX_ENV=prod mix run --no-compile \
+  ../orbital_bench/dev/benchmark_verified_fleet.exs \
+  --illumination-nif ../orbital_reflector/native/illumination/target/release/liborbital_illumination \
+  --workload day-service --assets 6 --sites 2000 --workers 4 --max-repairs 8
+```
+
+Use `--max-repairs 16` for the search-effort sensitivity and `--force-recompute`
+for independent replay. The `--loopback` option starts a second local BEAM
+node. The `--planner global` and `--planner greedy` options apply the same
+verified-credit calculation to the comparison planners.
+
 ### Full-day capacity
 
 The local envelope allowed 600 s end to end and 8,192 MiB of child RSS. The 16-spacecraft
