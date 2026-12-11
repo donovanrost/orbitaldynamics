@@ -18,8 +18,6 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
   defp run(m, s, b, nodes, force \\ false) do
     sites = Map.new(m["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
 
-    sites = put_in(sites, ["north", "demand_s"], 20)
-
     Reference.run_profiled(m, s,
       include_samples: false,
       refined_screen: true,
