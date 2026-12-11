@@ -1245,6 +1245,20 @@ Initial slews accounted for 16 failures and between-service holds for 15.
 The 520 verified seconds are a lower bound at this search effort. The run
 ended with eligible starts remaining on every spacecraft.
 
+On the six-spacecraft sliding-window run, raising the repair allowance from
+eight to sixteen added 48 rejected trials across the fleet. Both runs produced
+the same schedule and physical-evidence digests, 26 bookings, 520 credited
+seconds and six sites served by multiple spacecraft. Each spacecraft reached
+its repair allowance in both runs.
+
+| Rejected trials allowed per asset | Bookings | Credited seconds | Replay callbacks | End-to-end wall (s), single run |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 26 | 520 | 35,795,152 | 1,116.37 |
+| 16 | 26 | 520 | 43,044,819 | 1,177.15 |
+
+The additional search spent 7,249,667 callbacks for zero additional verified
+seconds. The larger-fleet reference uses eight rejected trials per asset.
+
 To reproduce the six-spacecraft reference on macOS, run these commands from
 the repository root. The driver prints the schedule and physical evidence
 digests, weighted score, per-asset stop reasons and timing counters as JSON.

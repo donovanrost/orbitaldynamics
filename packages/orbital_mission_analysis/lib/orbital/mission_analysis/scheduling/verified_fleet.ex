@@ -223,10 +223,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       job = ctx.build.(Enum.reverse(pool.partial), index)
       snapshot = Map.take(pool.state.remaining, job.ids)
 
-      task =
-        Task.Supervisor.async_nolink(ctx.supervisor, fn ->
-          guarded_plan(ctx.plan, job, snapshot, %{})
-        end)
+      task = start_plan(ctx.supervisor, ctx.plan, job, snapshot, %{})
 
       registry = {__MODULE__, pool.supervisor}
       Process.put(registry, Map.put(Process.get(registry, %{}), task.ref, task))
@@ -324,14 +321,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
   end
 
   defp retry(ctx, job, fresh, proofs) do
-    ctx.supervisor
-    |> Task.Supervisor.async_nolink(fn -> guarded_plan(ctx.plan, job, fresh, proofs) end)
+    start_plan(ctx.supervisor, ctx.plan, job, fresh, proofs)
     |> Task.yield(:infinity)
     |> case do
       {:ok, {:raised, e, stack}} -> reraise(e, stack)
       {:ok, result} -> result
       {:exit, reason} -> {{:error, {:scheduling_worker_failed, job.asset.id, reason}}, 0, 1}
     end
+  end
+
+  # Keep the coordinator's discovery and build closures out of worker heaps.
+  defp start_plan(supervisor, plan, job, snapshot, proofs) do
+    Task.Supervisor.async_nolink(supervisor, fn -> guarded_plan(plan, job, snapshot, proofs) end)
   end
 
   defp guarded_plan(plan, job, snapshot, proofs) do
