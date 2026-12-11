@@ -1,0 +1,89 @@
+defmodule Orbital.Astro.Propagators.Numerical.Samples do
+  @moduledoc false
+  alias Orbital.Astro.Scenario
+  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.Numerical.RK4
+
+  def fixed(max_step), do: {RK4, %{mode: :fixed_step, max_step_s: max_step}}
+
+  def initial(scenario, {_, options}) do
+    %{
+      state: scenario.initial_state,
+      elapsed_s: 0.0,
+      burns: ManeuverSupport.elapsed_burns(scenario),
+      controller: options,
+      index: -1
+    }
+  end
+
+  def collect(scenario, rhs, {module, _} = integrator) do
+    times = Scenario.sample_times(scenario.duration_s, scenario.output_step_s, :stream)
+    collect_times(times, initial(scenario, integrator), rhs, module)
+  end
+
+  def collect_times(times, cursor, rhs, module) do
+    Enum.reduce_while(times, {[], cursor}, fn time, {states, previous} ->
+      case checked_sample(previous, time, rhs, module) do
+        {:ok, next} -> {:cont, {[next.state | states], next}}
+        {:error, reason} -> {:halt, {:error, reason, previous}}
+      end
+    end)
+    |> case do
+      {states, last} -> {:ok, Enum.reverse(states), last}
+      error -> error
+    end
+  end
+
+  def stream(scenario, rhs, {module, _} = integrator) do
+    Scenario.sample_times(scenario.duration_s, scenario.output_step_s, :stream)
+    |> Stream.transform(initial(scenario, integrator), fn time, previous ->
+      {:ok, next} = sample(previous, time, rhs, module)
+      {[next.state], next}
+    end)
+  end
+
+  defp checked_sample(cursor, time, rhs, module) do
+    sample(cursor, time, rhs, module)
+  rescue
+    ArithmeticError -> {:error, :numerical_overflow}
+  end
+
+  def sample(cursor, time, rhs, module) do
+    with {:ok, next} <- advance_burns(cursor, time, rhs, module),
+         do: {:ok, %{next | index: cursor.index + 1}}
+  end
+
+  defp advance_burns(%{burns: []} = cursor, time, rhs, module),
+    do: advance(cursor, time, rhs, module)
+
+  defp advance_burns(cursor, time, rhs, module) do
+    {state, burns} = ManeuverSupport.apply_due_burns(cursor.state, cursor.elapsed_s, cursor.burns)
+    cursor = %{cursor | state: state, burns: burns}
+
+    case burns do
+      [{burn_time, _} | _] when burn_time <= time ->
+        with {:ok, next} <- advance(cursor, burn_time, rhs, module),
+             do: advance_burns(next, time, rhs, module)
+
+      _ ->
+        advance(cursor, time, rhs, module)
+    end
+  end
+
+  defp advance(cursor, time, rhs, module) do
+    state = cursor.state
+    y = {state.epoch.seconds_since_j2000, state.position_km, state.velocity_km_s}
+
+    with {:ok, {t, r, v}, controller} <-
+           module.advance(rhs, cursor.controller, y, time - cursor.elapsed_s) do
+      next = %{
+        state
+        | epoch: %{state.epoch | seconds_since_j2000: t},
+          position_km: r,
+          velocity_km_s: v
+      }
+
+      {:ok, %{cursor | state: next, controller: controller, elapsed_s: time}}
+    end
+  end
+end

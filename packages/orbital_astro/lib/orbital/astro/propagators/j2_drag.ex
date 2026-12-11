@@ -31,6 +31,9 @@ defmodule Orbital.Astro.Propagators.J2Drag do
     Foundation.Vector3
   }
 
+  alias Orbital.Astro.ForceModels.Force
+  alias Orbital.Astro.Propagators.Numerical.{Gravity, Samples}
+
   @behaviour Orbital.Astro.Propagator
 
   @impl Orbital.Astro.Propagator
@@ -60,7 +63,6 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   @minimum_scale_height_km 1.0
   @maximum_scale_height_km 1_000.0
   @maximum_positive_atmosphere_exponent 600.0
-  @time_epsilon_s 1.0e-12
   @built_in_atmosphere_source_revision "exponential-reference.v1"
   @earth_rotation_source_revision "constant-earth-rotation.v1"
   @captured_atmosphere_provider_id "environment.provider.atmosphere.exponential_reference"
@@ -651,88 +653,26 @@ defmodule Orbital.Astro.Propagators.J2Drag do
     end
   end
 
-  defp propagate_samples(%Scenario{} = scenario, max_step_s, policy) do
-    sample_times = Scenario.sample_times(scenario.duration_s, scenario.output_step_s)
+  defp propagate_samples(scenario, max_step, policy) do
+    body = scenario.central_body
+    gravity = {body.mu_km3_s2, body.equatorial_radius_km, body.j2}
 
-    result =
-      Enum.reduce_while(
-        sample_times,
-        {[], 0.0, scenario.initial_state},
-        fn sample_time_s, {states, elapsed_s, state} ->
-          case integrate_for(
-                 state,
-                 sample_time_s - elapsed_s,
-                 max_step_s,
-                 scenario,
-                 policy
-               ) do
-            {:ok, next_state} ->
-              {:cont, {[next_state | states], sample_time_s, next_state}}
+    drag = prepared_drag(policy, body.equatorial_radius_km)
+    composed = Force.compile([{Gravity, gravity}, {AtmosphericDrag, drag}])
 
-            {:error, reason} ->
-              {:halt, {:error, reason}}
-          end
-        end
-      )
-
-    case result do
-      {states, _elapsed_s, _state} -> {:ok, Enum.reverse(states)}
-      {:error, reason} -> {:error, reason}
+    rhs = fn t, r, v ->
+      with :ok <- validate_dynamic_components(r, v),
+           :ok <- validate_non_negative_altitude(Vector3.norm(r) - body.equatorial_radius_km),
+           do: composed.(t, r, v)
     end
-  end
 
-  defp integrate_for(%StateVector{} = state, duration_s, _max_step_s, _scenario, _policy)
-       when duration_s >= 0 and duration_s <= @time_epsilon_s,
-       do: {:ok, state}
-
-  defp integrate_for(%StateVector{} = state, duration_s, max_step_s, scenario, policy)
-       when duration_s >= 0 do
-    step_s = min(duration_s, max_step_s)
-
-    with {:ok, next_state} <- rk4_step(state, step_s, scenario, policy) do
-      remaining_s = duration_s - step_s
-
-      if remaining_s <= @time_epsilon_s,
-        do: {:ok, next_state},
-        else: integrate_for(next_state, remaining_s, max_step_s, scenario, policy)
+    case Samples.collect(scenario, rhs, Samples.fixed(max_step)) do
+      {:ok, states, _} -> {:ok, states}
+      {:error, :numerical_overflow, _} -> {:error, {:numerical_error, :j2_drag_acceleration}}
+      {:error, reason, _} -> {:error, reason}
     end
-  end
-
-  defp rk4_step(%StateVector{} = state, step_s, scenario, policy) do
-    with {:ok, k1} <- derivative(state, scenario, policy),
-         {:ok, k2} <-
-           state
-           |> intermediate_state(k1, step_s / 2.0)
-           |> derivative(scenario, policy),
-         {:ok, k3} <-
-           state
-           |> intermediate_state(k2, step_s / 2.0)
-           |> derivative(scenario, policy),
-         {:ok, k4} <-
-           state
-           |> intermediate_state(k3, step_s)
-           |> derivative(scenario, policy) do
-      {dr, dv} =
-        k1
-        |> add_derivative(scale_derivative(k2, 2.0))
-        |> add_derivative(scale_derivative(k3, 2.0))
-        |> add_derivative(k4)
-        |> scale_derivative(step_s / 6.0)
-
-      {:ok,
-       %{
-         state
-         | position_km: Vector3.add(state.position_km, dr),
-           velocity_km_s: Vector3.add(state.velocity_km_s, dv),
-           epoch: Epoch.shift(state.epoch, step_s)
-       }}
-    end
-  end
-
-  defp derivative(%StateVector{} = state, scenario, policy) do
-    with {:ok, components} <- acceleration_with_policy(state, scenario, policy) do
-      {:ok, {state.velocity_km_s, components.total_acceleration_km_s2}}
-    end
+  rescue
+    ArithmeticError -> {:error, {:numerical_error, :j2_drag_acceleration}}
   end
 
   defp acceleration_with_policy(%StateVector{} = state, scenario, policy) do
@@ -745,32 +685,22 @@ defmodule Orbital.Astro.Propagators.J2Drag do
 
   defp do_acceleration_with_policy(%StateVector{} = state, scenario, policy) do
     with :ok <- validate_dynamic_state_for_arithmetic(state),
-         altitude_km =
-           Vector3.norm(state.position_km) - scenario.central_body.equatorial_radius_km,
-         :ok <- validate_non_negative_altitude(altitude_km),
-         {:ok, density_product} <- fetch_density(policy, state, altitude_km),
-         {:ok, density_kg_m3} <- density(density_product, policy.atmosphere_capability) do
+         {:ok,
+          {altitude_km, density_kg_m3, atmosphere_velocity_km_s, relative_velocity_km_s,
+           drag_acceleration_km_s2}} <-
+           drag_terms(
+             policy,
+             state.epoch.seconds_since_j2000,
+             state.position_km,
+             state.velocity_km_s,
+             scenario.central_body.equatorial_radius_km
+           ) do
       gravity =
         J2.acceleration_components(
           state.position_km,
           scenario.central_body.mu_km3_s2,
           scenario.central_body.equatorial_radius_km,
           scenario.central_body.j2
-        )
-
-      atmosphere_velocity_km_s =
-        Vector3.cross({0.0, 0.0, policy.earth_rotation_rate_rad_s}, state.position_km)
-
-      relative_velocity_km_s =
-        Vector3.subtract(state.velocity_km_s, atmosphere_velocity_km_s)
-
-      drag_acceleration_km_s2 =
-        AtmosphericDrag.acceleration_from_density(
-          relative_velocity_km_s,
-          density_kg_m3,
-          policy.drag_area_m2,
-          policy.drag_coefficient,
-          policy.spacecraft_mass_kg
         )
 
       total_acceleration_km_s2 =
@@ -797,15 +727,36 @@ defmodule Orbital.Astro.Propagators.J2Drag do
     end
   end
 
+  defp prepared_drag(policy, radius) do
+    %{
+      radius: radius,
+      rotation: policy.earth_rotation_rate_rad_s,
+      mass: policy.spacecraft_mass_kg,
+      area: policy.drag_area_m2,
+      cd: policy.drag_coefficient,
+      density_at: fn t, altitude ->
+        with {:ok, product} <- fetch_density(policy, t, altitude),
+             {:ok, value} <- density(product, policy.atmosphere_capability),
+             do: {:ok, value, product}
+      end
+    }
+  end
+
+  defp drag_terms(policy, t, r, v, radius) do
+    with {:ok, {altitude, value, air, relative, acceleration, _}} <-
+           AtmosphericDrag.terms(prepared_drag(policy, radius), t, r, v),
+         do: {:ok, {altitude, value, air, relative, acceleration}}
+  end
+
   defp fetch_density(
          %EnvironmentPolicy{atmosphere_evaluation: :legacy_provider} = policy,
-         state,
+         t,
          altitude_km
        ) do
     opts =
       policy.atmosphere_provider_opts
       |> Keyword.put(:altitude_km, altitude_km)
-      |> Keyword.put(:seconds_since_j2000, state.epoch.seconds_since_j2000)
+      |> Keyword.put(:seconds_since_j2000, t)
 
     try do
       case policy.atmosphere_provider.fetch(:atmosphere_density, opts) do
@@ -821,14 +772,14 @@ defmodule Orbital.Astro.Propagators.J2Drag do
 
   defp fetch_density(
          %EnvironmentPolicy{atmosphere_evaluation: :captured_exponential} = policy,
-         state,
+         t,
          altitude_km
        ) do
     ExponentialAtmosphereProvider.fetch_captured(
       :atmosphere_density,
       policy.atmosphere_capability,
       altitude_km: altitude_km,
-      seconds_since_j2000: state.epoch.seconds_since_j2000,
+      seconds_since_j2000: t,
       source_revision: policy.atmosphere_source_revision
     )
   end
@@ -857,21 +808,6 @@ defmodule Orbital.Astro.Propagators.J2Drag do
       do: :ok,
       else: {:error, {:invalid_environment_product, atom_field}}
   end
-
-  defp intermediate_state(%StateVector{} = state, {d_position, d_velocity}, step_s) do
-    %{
-      state
-      | position_km: Vector3.add(state.position_km, Vector3.scale(d_position, step_s)),
-        velocity_km_s: Vector3.add(state.velocity_km_s, Vector3.scale(d_velocity, step_s)),
-        epoch: Epoch.shift(state.epoch, step_s)
-    }
-  end
-
-  defp add_derivative({ar, av}, {br, bv}),
-    do: {Vector3.add(ar, br), Vector3.add(av, bv)}
-
-  defp scale_derivative({position, velocity}, scalar),
-    do: {Vector3.scale(position, scalar), Vector3.scale(velocity, scalar)}
 
   defp trajectory(scenario, states, max_step_s, policy, initial_components) do
     %Trajectory{
@@ -1098,12 +1034,15 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   defp validate_state(_state, _central_body),
     do: {:error, {:invalid_scenario, :initial_state}}
 
-  defp validate_dynamic_state_for_arithmetic(%StateVector{} = state) do
+  defp validate_dynamic_state_for_arithmetic(%StateVector{} = state),
+    do: validate_dynamic_components(state.position_km, state.velocity_km_s)
+
+  defp validate_dynamic_components(r, v) do
     cond do
-      not vector_components_within?(state.position_km, @maximum_position_component_km) ->
+      not vector_components_within?(r, @maximum_position_component_km) ->
         {:error, {:unsupported_state, :position_km}}
 
-      not vector_components_within?(state.velocity_km_s, @maximum_velocity_component_km_s) ->
+      not vector_components_within?(v, @maximum_velocity_component_km_s) ->
         {:error, {:unsupported_state, :velocity_km_s}}
 
       true ->

@@ -13,7 +13,6 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
 
   alias Orbital.{
     Foundation.CentralBody,
-    Foundation.Epoch,
     Astro.Scenario,
     Foundation.Spacecraft,
     Foundation.StateVector,
@@ -21,13 +20,15 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
     Foundation.Vector3
   }
 
+  alias Orbital.Astro.ForceModels.Force
+  alias Orbital.Astro.Propagators.Numerical.{Gravity, Samples}
+
   @behaviour Orbital.Astro.Propagator
 
   @impl Orbital.Astro.Propagator
   def id, do: "two_body_drag"
 
   @default_max_step_s 10.0
-  @time_epsilon_s 1.0e-12
 
   @impl Orbital.Astro.Propagator
   def capabilities do
@@ -92,193 +93,21 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
     with :ok <- validate_max_step(max_step_s),
          :ok <- validate_scenario(scenario),
          :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, max_step_s),
-         {:ok, provenance} <-
-           AtmosphericDrag.evaluate(
-             scenario.initial_state,
-             scenario.spacecraft,
-             scenario.central_body,
-             drag_opts
-           ),
-         {:ok, states} <- propagate_samples(scenario, max_step_s * 1.0, drag_opts) do
+         {:ok, drag} <- AtmosphericDrag.prepare(drag_opts, scenario),
+         {:ok, provenance} <- AtmosphericDrag.evidence(drag, scenario.initial_state),
+         {:ok, states} <- propagate_samples(scenario, max_step_s * 1.0, drag) do
       {:ok, trajectory(scenario, states, max_step_s * 1.0, provenance)}
     end
   end
 
-  defp propagate_samples(%Scenario{} = scenario, max_step_s, drag_opts) do
-    sample_times = Scenario.sample_times(scenario.duration_s, scenario.output_step_s)
-    elapsed_burns = ManeuverSupport.elapsed_burns(scenario)
+  defp propagate_samples(scenario, max_step, drag) do
+    rhs = Force.compile([{Gravity, scenario.central_body.mu_km3_s2}, {AtmosphericDrag, drag}])
 
-    result =
-      Enum.reduce_while(
-        sample_times,
-        {[], 0.0, scenario.initial_state, elapsed_burns},
-        fn sample_time_s, {states, elapsed_s, state, burns} ->
-          case propagate_to_sample(
-                 state,
-                 elapsed_s,
-                 sample_time_s,
-                 burns,
-                 max_step_s,
-                 scenario,
-                 drag_opts
-               ) do
-            {:ok, next_state, next_elapsed_s, remaining_burns} ->
-              {:cont, {[next_state | states], next_elapsed_s, next_state, remaining_burns}}
-
-            {:error, reason} ->
-              {:halt, {:error, reason}}
-          end
-        end
-      )
-
-    case result do
-      {states, _elapsed_s, _state, _burns} -> {:ok, Enum.reverse(states)}
-      {:error, reason} -> {:error, reason}
+    case Samples.collect(scenario, rhs, Samples.fixed(max_step)) do
+      {:ok, states, _} -> {:ok, states}
+      {:error, reason, _} -> {:error, reason}
     end
   end
-
-  defp propagate_to_sample(
-         state,
-         elapsed_s,
-         sample_time_s,
-         burns,
-         max_step_s,
-         scenario,
-         drag_opts
-       ) do
-    {state, burns} = ManeuverSupport.apply_due_burns(state, elapsed_s, burns)
-
-    case burns do
-      [{burn_elapsed_s, _burn} | _rest] when burn_elapsed_s <= sample_time_s ->
-        with {:ok, state} <-
-               integrate_for(
-                 state,
-                 burn_elapsed_s - elapsed_s,
-                 max_step_s,
-                 scenario,
-                 drag_opts
-               ) do
-          {state, burns} = ManeuverSupport.apply_due_burns(state, burn_elapsed_s, burns)
-
-          propagate_to_sample(
-            state,
-            burn_elapsed_s,
-            sample_time_s,
-            burns,
-            max_step_s,
-            scenario,
-            drag_opts
-          )
-        end
-
-      _other ->
-        with {:ok, next_state} <-
-               integrate_for(
-                 state,
-                 sample_time_s - elapsed_s,
-                 max_step_s,
-                 scenario,
-                 drag_opts
-               ) do
-          {:ok, next_state, sample_time_s, burns}
-        end
-    end
-  end
-
-  defp integrate_for(%StateVector{} = state, duration_s, _max_step_s, _scenario, _drag_opts)
-       when duration_s >= 0 and duration_s <= @time_epsilon_s,
-       do: {:ok, state}
-
-  defp integrate_for(
-         %StateVector{} = state,
-         duration_s,
-         max_step_s,
-         scenario,
-         drag_opts
-       )
-       when duration_s >= 0 do
-    step_s = min(duration_s, max_step_s)
-
-    with {:ok, next_state} <- rk4_step(state, step_s, scenario, drag_opts) do
-      remaining_s = duration_s - step_s
-
-      if remaining_s <= @time_epsilon_s do
-        {:ok, next_state}
-      else
-        integrate_for(next_state, remaining_s, max_step_s, scenario, drag_opts)
-      end
-    end
-  end
-
-  defp rk4_step(%StateVector{} = state, step_s, scenario, drag_opts) do
-    with {:ok, k1} <- derivative(state, scenario, drag_opts),
-         {:ok, k2} <-
-           state
-           |> intermediate_state(k1, step_s / 2.0)
-           |> derivative(scenario, drag_opts),
-         {:ok, k3} <-
-           state
-           |> intermediate_state(k2, step_s / 2.0)
-           |> derivative(scenario, drag_opts),
-         {:ok, k4} <-
-           state
-           |> intermediate_state(k3, step_s)
-           |> derivative(scenario, drag_opts) do
-      {dr, dv} =
-        k1
-        |> add_derivative(scale_derivative(k2, 2.0))
-        |> add_derivative(scale_derivative(k3, 2.0))
-        |> add_derivative(k4)
-        |> scale_derivative(step_s / 6.0)
-
-      {:ok,
-       %{
-         state
-         | position_km: Vector3.add(state.position_km, dr),
-           velocity_km_s: Vector3.add(state.velocity_km_s, dv),
-           epoch: Epoch.shift(state.epoch, step_s)
-       }}
-    end
-  end
-
-  defp derivative(%StateVector{} = state, scenario, drag_opts) do
-    with {:ok, gravity_acceleration} <-
-           gravitational_acceleration(state.position_km, scenario.central_body.mu_km3_s2),
-         {:ok, drag} <-
-           AtmosphericDrag.evaluate(
-             state,
-             scenario.spacecraft,
-             scenario.central_body,
-             drag_opts
-           ) do
-      {:ok, {state.velocity_km_s, Vector3.add(gravity_acceleration, drag.acceleration_km_s2)}}
-    end
-  end
-
-  defp gravitational_acceleration(position_km, mu_km3_s2) do
-    radius_km = Vector3.norm(position_km)
-
-    if radius_km > 0.0 do
-      {:ok, Vector3.scale(position_km, -mu_km3_s2 / :math.pow(radius_km, 3))}
-    else
-      {:error, {:invalid_state, :position_km}}
-    end
-  end
-
-  defp intermediate_state(%StateVector{} = state, {d_position, d_velocity}, step_s) do
-    %{
-      state
-      | position_km: Vector3.add(state.position_km, Vector3.scale(d_position, step_s)),
-        velocity_km_s: Vector3.add(state.velocity_km_s, Vector3.scale(d_velocity, step_s)),
-        epoch: Epoch.shift(state.epoch, step_s)
-    }
-  end
-
-  defp add_derivative({ar, av}, {br, bv}),
-    do: {Vector3.add(ar, br), Vector3.add(av, bv)}
-
-  defp scale_derivative({position, velocity}, scalar),
-    do: {Vector3.scale(position, scalar), Vector3.scale(velocity, scalar)}
 
   defp trajectory(scenario, states, max_step_s, provenance) do
     %Trajectory{

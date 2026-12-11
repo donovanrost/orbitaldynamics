@@ -82,68 +82,44 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
         opts
       )
       when is_list(opts) do
-    with :ok <- validate_options(opts),
-         provider = Keyword.get(opts, :atmosphere_provider, @default_atmosphere_provider),
-         :ok <- validate_central_body(central_body),
-         :ok <- validate_state_vector(state),
-         :ok <- validate_state_frame(state, central_body),
-         {:ok, mass_kg} <- spacecraft_mass(spacecraft),
-         altitude_km = Vector3.norm(state.position_km) - central_body.equatorial_radius_km,
-         :ok <- validate_non_negative(:altitude_km, altitude_km),
-         :ok <- validate_positive(:spacecraft_mass_kg, mass_kg),
-         :ok <- validate_spacecraft_non_negative(:drag_area_m2, spacecraft.area_m2),
-         :ok <- validate_spacecraft_non_negative(:drag_coefficient, spacecraft.drag_coefficient),
-         {:ok, provider_module, provider_opts, provider_capability} <-
-           validate_atmosphere_provider(provider, state, central_body),
-         {:ok, density_product} <-
-           fetch_density(provider_module, provider_opts, altitude_km),
-         {:ok, density_kg_m3} <- density(density_product, provider_capability),
-         {:ok, rotation_product} <-
-           ConstantEarthRotationProvider.fetch(:earth_rotation,
-             seconds_since_j2000: state.epoch.seconds_since_j2000
-           ) do
-      rotation_rate_rad_s = Map.fetch!(rotation_product, "earth_rotation_rate_rad_s")
+    context = %{central_body: central_body, spacecraft: spacecraft, initial_state: state}
+    with {:ok, prepared} <- prepare(opts, context), do: evidence(prepared, state)
+  end
 
-      atmosphere_velocity_km_s =
-        Vector3.cross({0.0, 0.0, rotation_rate_rad_s}, state.position_km)
+  def evaluate(_state, _spacecraft, _central_body, _opts),
+    do: {:error, {:invalid_input, :atmospheric_drag}}
 
-      relative_velocity_km_s =
-        Vector3.subtract(state.velocity_km_s, atmosphere_velocity_km_s)
-
-      acceleration_km_s2 =
-        acceleration_from_density(
-          relative_velocity_km_s,
-          density_kg_m3,
-          spacecraft.area_m2,
-          spacecraft.drag_coefficient,
-          mass_kg
-        )
-
+  @doc false
+  def evidence(p, state) do
+    with {:ok,
+          {altitude_km, density_kg_m3, atmosphere_velocity_km_s, relative_velocity_km_s,
+           acceleration_km_s2, density_product}} <-
+           terms(p, state.epoch.seconds_since_j2000, state.position_km, state.velocity_km_s) do
       {:ok,
        %{
          model: :co_rotating_reference_atmosphere_drag,
          validation_level: :educational,
          altitude_km: altitude_km,
          density_kg_m3: density_kg_m3,
-         spacecraft_mass_kg: mass_kg * 1.0,
-         drag_area_m2: spacecraft.area_m2 * 1.0,
-         drag_coefficient: spacecraft.drag_coefficient * 1.0,
+         spacecraft_mass_kg: p.mass * 1.0,
+         drag_area_m2: p.area * 1.0,
+         drag_coefficient: p.cd * 1.0,
          atmosphere_velocity_km_s: atmosphere_velocity_km_s,
          relative_velocity_km_s: relative_velocity_km_s,
          relative_speed_km_s: Vector3.norm(relative_velocity_km_s),
          acceleration_km_s2: acceleration_km_s2,
          acceleration_magnitude_km_s2: Vector3.norm(acceleration_km_s2),
          atmosphere_density_product: density_product,
-         atmosphere_provider_id: provider_capability["id"],
-         atmosphere_provider_model: density_product["model"] || provider_capability["model"],
-         earth_rotation_provider_id: rotation_product["provider_id"],
-         earth_rotation_model: rotation_product["model"],
-         earth_rotation_rate_rad_s: rotation_rate_rad_s,
+         atmosphere_provider_id: p.capability["id"],
+         atmosphere_provider_model: density_product["model"] || p.capability["model"],
+         earth_rotation_provider_id: p.rotation_product["provider_id"],
+         earth_rotation_model: p.rotation_product["model"],
+         earth_rotation_rate_rad_s: p.rotation,
          model_limits: model_limits(),
          assumptions: %{
            force_model: :atmospheric_drag,
            atmosphere_rotation: :constant_rate_co_rotation,
-           density_interpolation: provider_capability["interpolation"],
+           density_interpolation: p.capability["interpolation"],
            frame: state.frame.name,
            position_unit: :kilometer,
            velocity_unit: :kilometer_per_second,
@@ -153,8 +129,91 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
     end
   end
 
-  def evaluate(_state, _spacecraft, _central_body, _opts),
-    do: {:error, {:invalid_input, :atmospheric_drag}}
+  @behaviour Orbital.Astro.ForceModels.Force
+  @impl true
+  def prepare(opts, %{central_body: body, spacecraft: craft, initial_state: state})
+      when is_list(opts) do
+    with :ok <- validate_options(opts),
+         :ok <- validate_central_body(body),
+         :ok <- validate_state_vector(state),
+         :ok <- validate_state_frame(state, body),
+         {:ok, mass} <- spacecraft_mass(craft),
+         :ok <-
+           validate_non_negative(
+             :altitude_km,
+             Vector3.norm(state.position_km) - body.equatorial_radius_km
+           ),
+         :ok <- validate_positive(:spacecraft_mass_kg, mass),
+         :ok <- validate_spacecraft_non_negative(:drag_area_m2, craft.area_m2),
+         :ok <- validate_spacecraft_non_negative(:drag_coefficient, craft.drag_coefficient),
+         {:ok, mod, provider_opts, cap} <-
+           validate_atmosphere_provider(
+             Keyword.get(opts, :atmosphere_provider, @default_atmosphere_provider),
+             state,
+             body
+           ),
+         {:ok, rotation} <-
+           ConstantEarthRotationProvider.fetch(:earth_rotation,
+             seconds_since_j2000: state.epoch.seconds_since_j2000
+           ) do
+      {:ok,
+       %{
+         density_at: fn t, altitude ->
+           request = %{starts_at_s: t, ends_at_s: t, body: body.name, output: :density_kg_m3}
+
+           with true <- Environment.provider_supports_request?(cap, request),
+                {:ok, product} <- fetch_density(mod, provider_opts, altitude),
+                {:ok, value} <- density(product, cap) do
+             {:ok, value, product}
+           else
+             false -> {:error, {:unsupported_environment_request, :atmosphere_density}}
+             error -> error
+           end
+         end,
+         rotation_product: rotation,
+         capability: cap,
+         mass: mass,
+         area: craft.area_m2,
+         cd: craft.drag_coefficient,
+         radius: body.equatorial_radius_km,
+         rotation: rotation["earth_rotation_rate_rad_s"],
+         body: body.name
+       }}
+    end
+  end
+
+  def prepare(_, _), do: {:error, :invalid_drag_configuration}
+
+  @impl true
+  def acceleration(p, t, r, v, _) do
+    with {:ok, {_, _, _, _, acceleration, _}} <- terms(p, t, r, v), do: acceleration
+  end
+
+  @doc false
+  def terms(p, t, r, v) do
+    altitude = Vector3.norm(r) - p.radius
+
+    with :ok <- validate_non_negative(:altitude_km, altitude),
+         {:ok, density, product} <- p.density_at.(t, altitude) do
+      air = Vector3.cross({0.0, 0.0, p.rotation}, r)
+      relative = Vector3.subtract(v, air)
+      acceleration = acceleration_from_density(relative, density, p.area, p.cd, p.mass)
+      {:ok, {altitude, density, air, relative, acceleration, product}}
+    end
+  end
+
+  @impl true
+  def describe(p),
+    do: %{
+      model: :atmospheric_drag,
+      atmosphere: p.capability,
+      rotation_rate_rad_s: p.rotation,
+      spacecraft_mass_kg: p.mass,
+      drag_area_m2: p.area,
+      drag_coefficient: p.cd,
+      position_only: false,
+      estimable_parameters: [:drag_coefficient]
+    }
 
   @doc false
   # Velocity is kilometers per second and the returned acceleration is
