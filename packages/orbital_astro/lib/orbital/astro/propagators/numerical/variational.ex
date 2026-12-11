@@ -131,13 +131,16 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
           {:error, _} = error ->
             throw({:partial, error})
 
-          {acc, gr, gv, params} ->
+          {acc, gr, gv, params} when length(params) == length(indices) ->
             sources =
               Enum.zip_reduce(indices, params, dp, fn i, x, cols ->
                 List.replace_at(cols, i, x)
               end)
 
             {if(a, do: Vector3.add(a, acc), else: acc), sum(ar, gr), sum(av, gv), sources}
+
+          _ ->
+            throw({:partial, {:error, :invalid_force_partials}})
         end
       end)
 

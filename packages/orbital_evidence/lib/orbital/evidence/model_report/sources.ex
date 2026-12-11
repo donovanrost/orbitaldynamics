@@ -25,6 +25,7 @@ defmodule Orbital.Evidence.ModelReport.Sources do
       registration = OrekitLeoCase.registration()
 
       external = [
+        Orbital.Evidence.ExternalTruth.OrekitSTM.source(),
         {"vallado.sgp4",
          source(
            "trajectory",

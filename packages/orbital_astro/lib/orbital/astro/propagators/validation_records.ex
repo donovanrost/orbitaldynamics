@@ -12,6 +12,19 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
   alias Orbital.Astro.Propagators.Registry, as: PropagatorRegistry
 
   @records %{
+    "integrator.variational" => %{
+      "id" => "integrator.variational",
+      "model" => "cartesian_variational_equations",
+      "implementation" => "numerical_variational",
+      "validation_level" => "analysis",
+      "covered_regime" =>
+        "Cartesian linear perturbations over eight fixed-step Earth J2 and exponential drag arcs.",
+      "tolerances" => %{"position_component_m" => 1.0e-8, "velocity_component_m_s" => 1.0e-11},
+      "evidence" => [
+        "Orekit Jacobian responses to 1 m, 1 mm/s and 0.01 Cd perturbations: peak component errors 8.49e-11 m and 9.14e-14 m/s"
+      ],
+      "known_limits" => ["Sensitivity at fixed epochs on the state-controlled mesh"]
+    },
     "integrator.dop853" => %{
       "id" => "integrator.dop853",
       "model" => "dormand_prince_853_cartesian",

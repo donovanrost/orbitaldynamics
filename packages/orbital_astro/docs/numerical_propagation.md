@@ -128,9 +128,54 @@ remaining burns and controller statistics. Sharding at an output boundary
 reproduces the complete run bit for bit, including the fractional last sample.
 
 The Elixir runner executes sequentially. The caller owns the immutable input
-and output and can cancel between bounded calls. The supported output selection
-is `outputs: [:state]`. The reserved STM field is nil. A request for an STM
-returns `{:error, {:unsupported_output, :stm}}`.
+and output and can cancel between bounded calls. The default selection is `outputs: [:state]`, with a nil STM field.
+
+## State transition matrix and parameter sensitivities
+
+```elixir
+forces = [{Numerical.Gravity, [degree: 2]}, {AtmosphericDrag, []}]
+parameters = [{:force, 1, :drag_coefficient}]
+{:ok, result} = Numerical.propagate_variational(scenario, forces,
+  {Numerical.DOP853, [retain_steps: 1024]}, parameters: parameters)
+{:ok, matrix} = Numerical.DenseEphemeris.stm_at(result.trajectory.assumptions.dense_ephemeris,
+  scenario.initial_state.epoch.seconds_since_j2000 + 15.0)
+```
+
+Each entry of `result.stm` is a flat row-major list with six rows and `6+p` columns, at the corresponding
+trajectory epoch. The first six columns differentiate the current Cartesian state with respect to its
+initial state. Both axes use x, y, z, vx, vy, vz in the descriptor frame. The four position/velocity
+blocks have units 1, s, 1/s and 1 respectively. Additional columns follow the ordered parameter selectors.
+Their units are km and km/s per parameter unit. Drag coefficient is dimensionless. Selectors identify
+the zero-based contribution index and the parameter name in its description.
+
+The initial matrix is [I | 0]. Fixed and adaptive RK4 and DOP853 advance each column on the same
+stages as the state. The top three derivatives are the velocity perturbation. The bottom three are
+the two acceleration Jacobians applied to position and velocity perturbations, plus the selected
+force parameter derivative. Adaptive control measures state error. Thus each column differentiates
+the numerical map on the accepted mesh. Long arcs and high eccentricity can require tighter state
+tolerances for the desired matrix accuracy. DOP853 also integrates columns on the continuous-extension
+stages. A scheduled, state-independent inertial velocity increment has an identity state Jacobian.
+All columns are continuous across the increment, and dense queries at its epoch use the post-burn state.
+
+Force modules may implement `partials(prepared, t, r, v, env, parameter_names)`, returning
+`{acceleration, da_dr, da_dv, da_dp}` or a tagged error. Each 3×3 Jacobian is a flat row-major tuple.
+A position-only contribution can return nil for `da_dv`. Supply one acceleration vector per selected
+parameter, in request order. The optional `prepare_partials/2` receives the derivative policy and
+returns `{:ok, prepared, method}` or an error before integration. The drag provider's optional
+`density_slope(product)` returns kg/m³ per km. The exponential provider differentiates its captured
+density analytically. For third-party forces or density providers, `partials: :central_difference`
+enables a symmetric state or altitude difference with step `6e-6 * max(1, abs(component))` in the
+descriptor units. A general force costs twelve perturbation evaluations plus the nominal evaluation,
+a position-only force costs six plus nominal, and a missing density slope costs two density queries.
+Estimable parameters require an explicit derivative. The scalar trajectory assumptions and each
+successful fleet item list the methods in contribution order.
+
+To request fleet matrices, pass `outputs: [:state, :stm]` and set `parameters` and `partials` on
+each configuration as needed. Each successful item contains `stm` and `parameters`. Checkpoints bind
+the output mode and selectors and preserve the original initial-state epoch across shards. Each
+configuration accepts up to 16 selectors. The supplemental matrix budget is 2,400,000 elements for
+all requested samples, including failed rows. Invalid selector layouts fail the call before integration.
+A well-formed but unavailable parameter fails the affected item.
 
 ## Packed layout version 1
 
@@ -152,3 +197,8 @@ checkpoint side table remain Elixir terms. Output buffers use the caller's
 descriptor. The same Elixir runner computes both layouts, so binary64 inputs
 require exact equality for scalar, term and packed states. External-reference
 comparisons use the tolerance of the corresponding force-model envelope.
+
+The optional packed `stm` field is a map with `version: 1`, a `data` binary and an `items` list
+in work order. Each entry declares `columns`, `parameters` and derivative provenance in `partials`.
+Consume `count * 6 * columns * 8` bytes per item. Each sample stores the combined matrix in row-major,
+big-endian binary64 order. Failed items occupy the same number of zero-filled bytes as valid items.

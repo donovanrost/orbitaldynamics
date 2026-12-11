@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
   alias Orbital.Assurance.ModelValidation
   alias Orbital.Evidence.ModelReport
 
-  @ids ~w(conjunction.collision_probability_2d environment.earth_rotation.cio environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station integrator.dop853 orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
+  @ids ~w(conjunction.collision_probability_2d environment.earth_rotation.cio environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station integrator.dop853 integrator.variational orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
 
   test "the published index covers the workspace registry and reproduces the measured sources" do
     records = ModelValidation.registry()

@@ -6,7 +6,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Gravity do
   """
   alias Orbital.Astro.ForceModels.Force
   alias Orbital.Foundation.Vector3
-  @compile {:inline, [radius: 1, central_acceleration: 3]}
+  @compile {:inline, [radius: 1, central_acceleration: 3, zonal_acceleration: 3]}
   @behaviour Force
   @impl true
   def prepare(config, %{central_body: body}) when is_list(config) do
@@ -62,15 +62,22 @@ defmodule Orbital.Astro.Propagators.Numerical.Gravity do
   end
 
   @impl true
-  def partials(prepared, t, r, v, env, []) do
-    with {_, _, _} = a <- acceleration(prepared, t, r, v, env) do
+  def partials(prepared, _, r, _, _, []) do
+    radius = radius(r)
+
+    if radius > 0 do
       {mu, zonal} = if is_tuple(prepared), do: prepared, else: {prepared, 0.0}
-      radius = radius(r)
       inv2 = 1.0 / (radius * radius)
       k = -mu / :math.pow(radius, 3)
       j = zonal / :math.pow(radius, 5)
       z = elem(r, 2)
-      q = 5 * z * z * inv2
+      q = 5.0 * (z * z / (radius * radius))
+      central = Vector3.scale(r, k)
+
+      a =
+        if is_tuple(prepared),
+          do: Vector3.add(central, zonal_acceleration(r, j, q)),
+          else: central
 
       gradient =
         for i <- 0..2, l <- 0..2 do
@@ -85,6 +92,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Gravity do
         end
 
       {a, List.to_tuple(gradient), nil, []}
+    else
+      {:error, {:invalid_state, :position_km}}
     end
   end
 
@@ -104,18 +113,21 @@ defmodule Orbital.Astro.Propagators.Numerical.Gravity do
     end
   end
 
-  defp terms({x, y, z} = position, mu, zonal_scale) do
+  defp terms({_, _, z} = position, mu, zonal_scale) do
     radius = radius(position)
 
     if radius > 0 do
       pm = central_acceleration(position, mu, radius)
       z2 = z * z / (radius * radius)
       k = zonal_scale / :math.pow(radius, 5)
-      {pm, {k * x * (5.0 * z2 - 1.0), k * y * (5.0 * z2 - 1.0), k * z * (5.0 * z2 - 3.0)}}
+      {pm, zonal_acceleration(position, k, 5.0 * z2)}
     else
       {:error, {:invalid_state, :position_km}}
     end
   end
+
+  defp zonal_acceleration({x, y, z}, k, q),
+    do: {k * x * (q - 1.0), k * y * (q - 1.0), k * z * (q - 3.0)}
 
   defp radius({x, y, z}), do: :math.sqrt(x * x + y * y + z * z)
 

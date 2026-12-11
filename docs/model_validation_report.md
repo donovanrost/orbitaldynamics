@@ -16,6 +16,7 @@ Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_res
 | `force_model.atmospheric_drag` | educational | pass | 0 | 0 | 11 |
 | `geometry.wgs84_station` | analysis | pass | 1 | 1 | 0 |
 | `integrator.dop853` | analysis | pass | 1 | 0 | 0 |
+| `integrator.variational` | analysis | pass | 56 | 0 | 0 |
 | `orbit_data.ccsds_oem_kvn` | artifact_contract | no_evidence | 0 | 0 | 0 |
 | `orbit_data.ccsds_opm_kvn` | artifact_contract | no_evidence | 0 | 0 | 0 |
 | `orbit_data.simple_json` | artifact_contract | no_evidence | 0 | 0 | 0 |

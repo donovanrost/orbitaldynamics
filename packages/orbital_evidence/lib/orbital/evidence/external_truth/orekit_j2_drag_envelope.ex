@@ -735,7 +735,14 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
     end
   end
 
-  defp execute_case(case_config) do
+  @doc false
+  def cases do
+    with {:ok, bundle} <- StrictBundle.load(bundle_path(), expectations()),
+         do: config_cases(bundle.config)
+  end
+
+  @doc false
+  def scenario_and_atmosphere(case_config) do
     body =
       CentralBody.new!(:earth, case_config["mu_km3_s2"],
         equatorial_radius_km: case_config["equatorial_radius_km"],
@@ -768,6 +775,12 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
       reference_density_kg_m3: case_config["atmosphere_reference_density_kg_m3"],
       scale_height_km: case_config["atmosphere_scale_height_km"]
     ]
+
+    {scenario, provider_opts}
+  end
+
+  defp execute_case(case_config) do
+    {scenario, provider_opts} = scenario_and_atmosphere(case_config)
 
     case J2Drag.propagate(scenario,
            max_step_s: case_config["integrator_step_s"],

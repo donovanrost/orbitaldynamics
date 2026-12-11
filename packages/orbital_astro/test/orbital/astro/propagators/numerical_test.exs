@@ -34,6 +34,17 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     def describe(cutoff), do: %{cutoff: cutoff}
   end
 
+  defmodule LegacyIntegrator do
+    defdelegate prepare(opts), to: RK4
+    defdelegate advance(rhs, controller, y, dt), to: RK4
+  end
+
+  defmodule DensityOnly do
+    alias Orbital.Astro.Environment.ExponentialAtmosphereProvider, as: Base
+    defdelegate capabilities(), to: Base
+    defdelegate fetch(kind, opts), to: Base
+  end
+
   setup do
     body = CentralBody.earth()
     frame = Frame.earth_inertial_j2000()
@@ -274,6 +285,51 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
                partials: :central_difference,
                parameters: [{:force, 0, :unknown}]
              )
+  end
+
+  test "STM support, provider slope and dimensions are checked before stepping", ctx do
+    assert {:error, {:unsupported_output, {:stm, LegacyIntegrator}}} =
+             Numerical.propagate_variational(ctx.s, ctx.row.forces, {LegacyIntegrator, []}, [])
+
+    drag = [{AtmosphericDrag, [atmosphere_provider: DensityOnly]}]
+
+    assert {:error, {:missing_density_slope, DensityOnly}} =
+             Numerical.propagate_variational(ctx.s, drag, ctx.row.integrator, [])
+
+    assert {:ok, result} =
+             Numerical.propagate_variational(ctx.s, drag, ctx.row.integrator,
+               partials: :central_difference
+             )
+
+    assert [%{density_slope: :central_difference}] = result.trajectory.assumptions.partials
+
+    run = fn params, count ->
+      Numerical.propagate_many(
+        ctx.desc,
+        [Map.put(ctx.row, :parameters, params)],
+        [ctx.state],
+        [{0, 0, 0, count}], outputs: [:state, :stm])
+    end
+
+    assert {:error, :invalid_parameter_layout} = run.([:bad], 1)
+    assert {:error, :invalid_parameter_layout} = run.(List.duplicate({:force, 0, :cd}, 17), 1)
+    assert {:error, :batch_limit} = run.([{:force, 0, :unavailable}], 65536)
+  end
+
+  test "fixed inertial velocity reset composes the two coast matrices", ctx do
+    burn = ctx.s.output_step_s
+    {:ok, full} = Numerical.propagate_variational(ctx.s, ctx.row.forces, ctx.row.integrator, [])
+    post = Enum.at(full.trajectory.states, 1)
+    coast = %{ctx.s | initial_state: post, maneuvers: [], duration_s: ctx.s.duration_s - burn}
+    {:ok, right} = Numerical.propagate_variational(coast, ctx.row.forces, ctx.row.integrator, [])
+    a = Enum.at(full.stm, 1)
+    b = List.last(right.stm)
+    result = List.last(full.stm)
+
+    for i <- 0..5, j <- 0..5 do
+      composed = Enum.sum(for k <- 0..5, do: Enum.at(b, 6 * i + k) * Enum.at(a, 6 * k + j))
+      assert_in_delta composed, Enum.at(result, 6 * i + j), 1.0e-12
+    end
   end
 
   test "wire shape, descriptor, request indices and output budgets are checked", %{

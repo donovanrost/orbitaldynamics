@@ -114,6 +114,7 @@ defmodule Orbital.Astro.Environment.Provider do
   @callback sun_direction_rate_bound(config :: term(), {number(), number()}) ::
               {:ok, number()} | :unknown
 
+  @doc "Density derivative in kg/m³ per kilometre, evaluated from the captured density product."
   @callback density_slope(map()) :: number()
   @optional_callbacks density_slope: 1,
                       sun_direction_rate_bound: 2,
