@@ -79,6 +79,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     end
   end
 
+  defp advance(%{elapsed_s: elapsed} = cursor, time, _, _) when elapsed == time, do: {:ok, cursor}
+
   defp advance(cursor, time, rhs, module) do
     state = cursor.state
     y = {state.epoch.seconds_since_j2000, state.position_km, state.velocity_km_s}
