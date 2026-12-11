@@ -1,0 +1,87 @@
+defmodule Orbital.MissionReference.VerifiedFleetTest do
+  use ExUnit.Case, async: false
+  alias Orbital.MissionAnalysis.Admission
+  alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
+
+  defp budget(n),
+    do: %Admission{
+      workers: n,
+      spacecraft_work: 1_000_000,
+      batch_work: 100_000,
+      retained_bytes: 16_000_000,
+      result_bytes: 8_000_000,
+      spool_bytes: 16_000_000,
+      output_bytes: 32_000_000,
+      replay_evaluations: 2_000_000
+    }
+
+  defp run(m, s, b, nodes) do
+    sites = Map.new(m["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+
+    Reference.run_profiled(m, s,
+      include_samples: false,
+      refined_screen: true,
+      discovery_sink: :summary,
+      verification_sink: :compact_replay,
+      admission: b,
+      discovery_nodes: nodes,
+      shared_demand: %{mode: :bounded, sites: sites, site_change_s: 2}
+    )
+  end
+
+  test "ordered commits preserve verified bookings and capped demand across worker counts" do
+    {m, s} = ConstellationScaling.inputs!(6)
+
+    results =
+      for n <- [1, 2, 4] do
+        {:ok, r, t} = run(m, s, budget(n), [node()])
+        assert r["format"] == "verified_fleet_summary.v1"
+        assert r["activities"] != []
+        assert Enum.all?(r["activities"], &(&1["endpoint_evaluation_count"] == 2))
+        assert Enum.all?(r["demand"]["credited_s"], fn {_, seconds} -> seconds <= 40 end)
+
+        assert Enum.sum(Map.values(r["demand"]["delivered_s"])) ==
+                 Enum.sum(for a <- r["activities"], do: a["ends_at_s"] - a["starts_at_s"])
+
+        assert t["peak_retained_bytes"] <= t["cumulative_retained_bytes"]
+        if n > 1, do: assert(t["stale_retries"] > 0)
+        r
+      end
+
+    assert length(Enum.uniq(results)) == 1
+
+    for n <- [1, 4] do
+      assert {:error,
+              {:admission_rejected,
+               %{budget: :replay_evaluations, stage: :replay, required: 2, limit: 1}}} =
+               run(m, s, %{budget(n) | replay_evaluations: 1}, [node()])
+    end
+  end
+
+  @tag :integration
+  test "loopback worker verifies the same full timelines as the coordinator" do
+    {m, s} = ConstellationScaling.inputs!(6)
+
+    if !Node.alive?() do
+      {:ok, _} = Node.start(:"verified_fleet_test@127.0.0.1", :longnames)
+    end
+
+    {:ok, p, peer} =
+      :peer.start_link(%{
+        name: :verified_fleet_peer,
+        host: ~c"127.0.0.1",
+        longnames: true,
+        connection: :standard_io,
+        args: [~c"+S", ~c"2:2", ~c"-setcookie", Atom.to_charlist(Node.get_cookie())]
+      })
+
+    try do
+      :ok = :erpc.call(peer, :code, :add_paths, [:code.get_path()])
+      {:ok, _} = :erpc.call(peer, Application, :ensure_all_started, [:orbital_mission_reference])
+      {:ok, local, _} = run(m, s, budget(2), [node()])
+      assert {:ok, ^local, _} = run(m, s, budget(2), [node(), peer])
+    after
+      :peer.stop(p)
+    end
+  end
+end

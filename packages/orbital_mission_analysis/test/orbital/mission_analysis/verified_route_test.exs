@@ -1,0 +1,209 @@
+defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
+  use ExUnit.Case, async: true
+  alias Orbital.MissionAnalysis.Scheduling.{VerifiedRoute, SharedDemand, StaticEvaluator}
+  alias Orbital.MissionAnalysis.Scheduling
+
+  test "per-asset labels agree with exhaustive subsets on small resource-capped instances" do
+    for seed <- 1..24 do
+      sites = %{
+        "a" => %{"demand_s" => 3, "priority" => 1},
+        "b" => %{"demand_s" => 4, "priority" => 2}
+      }
+
+      slots =
+        for i <- 0..5 do
+          start = rem(i * 5 + seed * i * i, 12)
+
+          %{
+            id: "window-#{i}",
+            site: if(rem(i + seed, 3) == 0, do: "a", else: "b"),
+            start: start,
+            stop: start + 1 + rem(i + seed, 3),
+            request: %{resource_costs: %{"tokens" => 1}}
+          }
+        end
+
+      all = Enum.reduce(slots, [[]], fn s, subsets -> subsets ++ Enum.map(subsets, &[s | &1]) end)
+
+      optimal =
+        for path <- all,
+            length(path) <= 2,
+            path
+            |> Enum.sort_by(& &1.start)
+            |> Enum.chunk_every(2, 1, :discard)
+            |> Enum.all?(fn [a, b] ->
+              a.stop + if(a.site == b.site, do: 0, else: 1) <= b.start
+            end),
+            do: score(path, sites)
+
+      {chosen, _} =
+        VerifiedRoute.select(slots, sites, %{"tokens" => 2}, 0, 1, MapSet.new(), fn _, _ ->
+          true
+        end)
+
+      assert score(chosen, sites) == Enum.max(optimal)
+    end
+  end
+
+  test "matched contested routes quantify the gap from ordering assets" do
+    specs = %{
+      "red" => %{"demand_s" => 4, "priority" => 2},
+      "blue" => %{"demand_s" => 4, "priority" => 1}
+    }
+
+    rows =
+      for {asset, site} <- [{"a", "red"}, {"a", "blue"}, {"b", "red"}] do
+        %{"asset" => asset, "site" => site, "id" => asset <> site, "start_s" => 0, "end_s" => 4}
+      end
+
+    assert SharedDemand.plan!(rows, specs, 1)["weighted_score"] == 12
+
+    {total, _} =
+      Enum.reduce(["a", "b"], {0, specs}, fn id, {score, ledger} ->
+        slots =
+          for r <- rows,
+              r["asset"] == id,
+              do: %{
+                id: r["id"],
+                site: r["site"],
+                start: 0,
+                stop: 4,
+                request: %{resource_costs: %{}}
+              }
+
+        {booked, _} =
+          VerifiedRoute.select(slots, ledger, %{}, 0, 1, MapSet.new(), fn _, _ -> true end)
+
+        {score + score(booked, ledger),
+         Enum.reduce(booked, ledger, fn w, s -> put_in(s, [w.site, "demand_s"], 0) end)}
+      end)
+
+    assert total == 8
+
+    requests =
+      for {id, s} <- specs,
+          do: %{
+            id: id,
+            value: s["priority"],
+            duration_s: 4,
+            resource_costs: %{},
+            activity_type: "service"
+          }
+
+    assets = for id <- ["a", "b"], do: %{id: id, resource_budgets: %{}}
+
+    opportunities =
+      for r <- rows,
+          do: %{
+            "id" => r["id"],
+            "asset_id" => r["asset"],
+            "request_id" => r["site"],
+            "starts_at_s" => 0,
+            "ends_at_s" => 4
+          }
+
+    {:ok, selected, _, _, _, _} =
+      Scheduling.run(
+        opportunities,
+        requests,
+        &StaticEvaluator.evaluate(assets, requests, &1, 0),
+        nil
+      )
+
+    assert score(
+             Enum.map(
+               selected,
+               &%{site: &1["request_id"], start: &1["starts_at_s"], stop: &1["ends_at_s"]}
+             ),
+             specs
+           ) == 8
+  end
+
+  test "a delayed first worker and a lost second worker commit the same ledger exactly once" do
+    alias Orbital.MissionAnalysis.{Admission, Budget}
+    alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet
+    assets = for id <- ["first", "second"], do: %{id: id}
+    requests = [%{id: "r", subject: %{id: "site"}}]
+
+    wave =
+      for {asset, i} <- Enum.with_index(assets) do
+        window = %{"id" => asset.id, "request_id" => "r"}
+        {0, i, [%{"opportunities" => [window]}], %{}, 100, 1}
+      end
+
+    policy = %{
+      assets: %{},
+      resources: nil,
+      path_constraints: nil,
+      horizon: %{terminals: %{}},
+      max_evaluations: 50
+    }
+
+    opts = %{sites: %{"site" => %{"demand_s" => 4, "priority" => 1}}, site_change_s: 0}
+
+    budget = %Admission{
+      workers: 2,
+      batch_work: 1000,
+      result_bytes: 100_000,
+      retained_bytes: 100_000,
+      spool_bytes: 100_000,
+      output_bytes: 100_000,
+      replay_evaluations: 50
+    }
+
+    attempts = :atomics.new(1, [])
+
+    run = fn fault ->
+      evaluate = fn asset, [window], _, _, _, shared ->
+        Budget.charge!("attitude")
+
+        if fault do
+          case asset.id do
+            "first" -> Process.sleep(30)
+            "second" -> if :atomics.add_get(attempts, 1, 1) == 1, do: Process.exit(self(), :kill)
+          end
+        end
+
+        a = %{
+          "asset_id" => asset.id,
+          "id" => asset.id,
+          "opportunity_id" => window["id"],
+          "request_id" => "r",
+          "starts_at_s" => 0,
+          "ends_at_s" => 4
+        }
+
+        activities = if shared.sites["site"]["demand_s"] > 0, do: [a], else: []
+        {:ok, activities, [], %{}, %{}, %{}}
+      end
+
+      VerifiedFleet.run(
+        [wave],
+        assets,
+        requests,
+        %{state_at: nil, reference_screen: nil, limb_lookup: nil},
+        fn _, _ -> fn -> {nil, nil, nil} end end,
+        policy,
+        nil,
+        opts,
+        budget,
+        [node()],
+        evaluate
+      )
+    end
+
+    assert {:bounded_schedule, report, %{"worker_loss_retries" => 0}} = run.(false)
+    assert {:bounded_schedule, ^report, %{"worker_loss_retries" => 1}} = run.(true)
+    assert [%{"asset_id" => "first"}] = report["activities"]
+    assert report["demand"]["credited_s"] == %{"site" => 4}
+  end
+
+  defp score(path, sites),
+    do:
+      Enum.sum(
+        for {id, s} <- sites,
+            do:
+              s["priority"] *
+                min(s["demand_s"], Enum.sum(for w <- path, w.site == id, do: w.stop - w.start))
+      )
+end

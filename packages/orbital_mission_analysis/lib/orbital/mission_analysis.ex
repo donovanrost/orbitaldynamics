@@ -104,6 +104,21 @@ defmodule Orbital.MissionAnalysis do
       typed = opts[:admission]
       compact = opts[:verification_sink] == :compact_replay
 
+      shared = opts[:shared_demand]
+
+      if is_map(shared) and Map.has_key?(shared, :mode) do
+        unless (shared.mode == :bounded and compact and typed) && attitude && attitude.horizon &&
+                 is_nil(scheduling) && opts[:discovery_sink] == :summary,
+               do:
+                 raise(
+                   ArgumentError,
+                   "bounded shared demand requires compact replay, typed admission, summary discovery and an attitude horizon"
+                 )
+
+        unless Map.has_key?(shared, :sites) and Map.has_key?(shared, :site_change_s),
+          do: raise(ArgumentError, "bounded shared demand requires sites and site_change_s")
+      end
+
       policies =
         if attitude,
           do: Enum.reject([attitude.resources, attitude.path_constraints], &is_nil/1),
@@ -300,6 +315,39 @@ defmodule Orbital.MissionAnalysis do
                      do: filter,
                      else: :identity
 
+                 schedule =
+                   if match?(%{mode: :bounded}, opts[:shared_demand]) do
+                     evaluate_asset = fn asset, windows, sessions, policy, local, shared ->
+                       schedule_selected(
+                         [asset],
+                         requests,
+                         windows,
+                         sessions,
+                         policy,
+                         local,
+                         separation,
+                         context,
+                         {nil, capture, Map.put(shared, :mode, :verified)}
+                       )
+                     end
+
+                     fn groups, template, project ->
+                       Scheduling.VerifiedFleet.run(
+                         groups,
+                         assets,
+                         requests,
+                         template,
+                         project,
+                         attitude,
+                         context,
+                         Map.take(shared, [:sites, :site_change_s, :max_rounds]),
+                         typed,
+                         nodes,
+                         evaluate_asset
+                       )
+                     end
+                   end
+
                  Orbital.MissionAnalysis.SparseDiscovery.run(
                    assets,
                    requests,
@@ -310,7 +358,8 @@ defmodule Orbital.MissionAnalysis do
                    if(batch_size, do: {:summary, batch_size}, else: sink),
                    analyze,
                    sparse_filter,
-                   nodes
+                   nodes,
+                   schedule
                  )
                else
                  with {:ok, reports, sessions} <-
@@ -475,7 +524,15 @@ defmodule Orbital.MissionAnalysis do
           {_elapsed, {:error, _} = error} -> error
         end
       else
-        {_elapsed, {:error, _} = error} -> error
+        {us, {:bounded_schedule, report, times}} ->
+          {:ok, report,
+           Map.merge(times, %{
+             "discovery_and_scheduling_ms" => us / 1000,
+             "discovery_and_setup_ms" => us / 1000 - times["scheduling_wall_ms"]
+           })}
+
+        {_elapsed, {:error, _} = error} ->
+          error
       end
     rescue
       error in [ArgumentError, KeyError] ->
@@ -689,6 +746,39 @@ defmodule Orbital.MissionAnalysis do
         if(scheduling, do: scheduling.work_budget, else: nil),
         fn ->
           cond do
+            shared && shared[:mode] == :verified ->
+              [asset] = assets
+
+              replay = fn bookings ->
+                Orbital.MissionAnalysis.Attitude.Evaluator.replay_bookings(
+                  runtime,
+                  bookings,
+                  refinement,
+                  separation,
+                  state_at
+                )
+              end
+
+              screen = fn slots ->
+                Orbital.MissionAnalysis.Attitude.Evaluator.screen_slots(
+                  runtime,
+                  asset,
+                  slots,
+                  state_at
+                )
+              end
+
+              Scheduling.VerifiedRoute.run(
+                asset,
+                opportunities,
+                runtime,
+                shared,
+                separation,
+                screen,
+                replay,
+                verify_endpoints
+              )
+
             shared ->
               Scheduling.SharedDemand.schedule(
                 opportunities,

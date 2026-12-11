@@ -201,6 +201,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       end
 
     subset = fn selection ->
+      {replay?, selection} =
+        case selection do
+          {:replay, selection} -> {true, selection}
+          other -> {false, other}
+        end
+
       {ids, shard_sampler, packed} =
         case selection do
           {:portable, ids} ->
@@ -224,7 +230,21 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         shard_bounds =
           Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
 
-        {shard_sampler, lookup(shard_sampler, scene, shard_bounds, known, night)}
+        screen = lookup(shard_sampler, scene, shard_bounds, known, night)
+
+        if replay? do
+          limb =
+            if limb?,
+              do: fn current, ctx, id ->
+                if current === shard_sampler and ctx === scene,
+                  do: elem(Map.fetch!(shard_bounds, id), 1),
+                  else: []
+              end
+
+          {shard_sampler, screen, limb}
+        else
+          {shard_sampler, screen}
+        end
       end
     end
 

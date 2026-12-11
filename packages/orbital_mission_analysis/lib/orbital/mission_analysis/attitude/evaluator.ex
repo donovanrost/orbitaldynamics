@@ -298,6 +298,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   defp finish_horizon(assets, policy, state_at, result, cache) do
     # The continuation captures only final output, not the incoming cache. The
     # horizon loop can retire each asset without the caller retaining old versions.
+    started = System.monotonic_time(:microsecond)
+
     Horizon.finish(
       assets,
       result.activities,
@@ -305,6 +307,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       state_at,
       PathRunner.begin_horizon(cache),
       fn horizon, cache ->
+        Orbital.MissionAnalysis.Budget.record_stage("final_horizon", started)
+
         finish_resources(
           assets,
           policy,
@@ -317,8 +321,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   end
 
   defp finish_resources(assets, policy, state_at, result, cache) do
-    with {:ok, resources, cache} <-
-           ResourceRunner.finish(assets, result.activities, policy, state_at, cache) do
+    started = System.monotonic_time(:microsecond)
+    result_resources = ResourceRunner.finish(assets, result.activities, policy, state_at, cache)
+    Orbital.MissionAnalysis.Budget.record_stage("final_resources", started)
+
+    with {:ok, resources, cache} <- result_resources do
       {:ok, result.activities, Enum.reverse(result.decisions), result.balances,
        %{
          "resource_feasibility" => resources,
@@ -343,6 +350,93 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     end
   end
 
+  @doc false
+  def screen_slots(runtime, asset, slots, state_at) do
+    limits = runtime.policy.assets[asset.id]
+
+    if Horizon.readiness(asset, runtime.policy) || is_nil(limits) || limits.initial == :unknown do
+      {[], fn _, _ -> false end, fn _ -> false end}
+    else
+      initial = Motion.route_endpoint(initial_pose(limits.initial), limits, :brake)
+      terminal = runtime.policy.horizon.terminals[asset.id]
+
+      destination =
+        Motion.route_endpoint(
+          %{
+            "quaternion_wxyz" => Tuple.to_list(terminal.quaternion),
+            "angular_velocity_inertial_deg_s" =>
+              Tuple.to_list(Map.get(terminal, :angular_velocity_deg_s, {0, 0, 0}))
+          },
+          limits,
+          :ramp
+        )
+
+      stop = runtime.policy.horizon.stop.seconds_since_j2000
+
+      {slots, _cache} =
+        Enum.map_reduce(slots, runtime.initial_cache, fn slot, cache ->
+          r = slot.request
+          config = limits.pointing_configurations[r.model]
+          session = Map.fetch!(runtime.sessions, {asset.id, r.id})
+
+          endpoint = fn t, side, cache ->
+            case Profile.sample(asset, r, session, t, config, runtime.policy, state_at, cache) do
+              {:ok, p, c} -> {Motion.route_endpoint(p, limits, side), c}
+              {:unknown, _, c} -> {nil, c}
+              {:error, why, _} -> throw({:route_pointing_failed, why})
+            end
+          end
+
+          {first, cache} = endpoint.(slot.start, :ramp, cache)
+          {last, cache} = endpoint.(slot.stop, :brake, cache)
+          {Map.merge(slot, %{first: first, last: last}), cache}
+        end)
+
+      slots = Enum.filter(slots, &(&1.first && &1.last))
+      # The return-to-terminal time applies only to the last arc. An
+      # intermediate tracking state could brake on a different earlier arc.
+      fits = fn
+        nil, s ->
+          initial &&
+            Motion.route_arc?(
+              initial,
+              s.first,
+              s.start - limits.initial.epoch.seconds_since_j2000,
+              limits
+            )
+
+        prior, s ->
+          Motion.route_arc?(prior.last, s.first, s.start - prior.stop, limits)
+      end
+
+      finish = fn s ->
+        destination && Motion.route_arc?(s.last, destination, stop - s.stop, limits)
+      end
+
+      {slots, fits, finish}
+    end
+  end
+
+  @doc false
+  def replay_bookings(runtime, bookings, refinement, separation, state_at) do
+    runtime = put_in(runtime, [:initial_cache, :route_replay], true)
+
+    with {:ok, activities, decisions, balances, report} <-
+           evaluate(
+             Map.put(runtime, :route_replay, true),
+             [],
+             refinement,
+             separation,
+             state_at,
+             bookings,
+             true
+           ) do
+      activities = Enum.map(activities, &Map.delete(&1, "protected"))
+      decisions = Enum.map(decisions, &Map.put(&1, "reason", "selected"))
+      {:ok, activities, decisions, balances, report}
+    end
+  end
+
   defp seed_protected(_runtime, [], _refinement, _separation, _state_at, cache),
     do: {:ok, [], [], cache}
 
@@ -350,7 +444,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     # Build every protected profile first. Neighbor/terminal checks must see the
     # complete reservation set, not an individually checked partial prefix.
     prepared =
-      Enum.reduce_while(protected, {:ok, [], cache}, fn p, {:ok, drafts, cache} ->
+      review_bookings(runtime, protected, {:ok, [], cache}, fn p, {:ok, drafts, cache} ->
         asset = runtime.assets[p["asset_id"]]
         request = runtime.requests[p["request_id"]]
         limits = runtime.policy.assets[asset.id]
@@ -386,7 +480,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               do: :protected_activity_unsupported,
               else: :protected_activity_unknown
 
-          {:halt, {:error, {kind, request.id, reason}}}
+          {:halt, booking_error(runtime, p["opportunity"]["id"], kind, request.id, reason, %{})}
         else
           case Profile.tracking(
                  asset,
@@ -424,21 +518,23 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                   :infeasible -> :protected_activity_unsupported
                 end
 
-              {:halt, {:error, {kind, request.id, reason}}}
+              {:halt,
+               booking_error(runtime, p["opportunity"]["id"], kind, request.id, reason, %{})}
           end
         end
       end)
 
     with {:ok, drafts, cache} <- prepared do
       checked =
-        Enum.reduce_while(drafts, {:ok, [], [], cache}, fn a,
-                                                           {:ok, activities, decisions, cache} ->
+        review_bookings(runtime, drafts, {:ok, [], [], cache}, fn a,
+                                                                  {:ok, activities, decisions,
+                                                                   cache} ->
           asset = runtime.assets[a["asset_id"]]
           request = runtime.requests[a["request_id"]]
 
           neighbors =
             drafts
-            |> Enum.filter(&(&1["asset_id"] == asset.id and &1["request_id"] != request.id))
+            |> Enum.filter(&(&1["asset_id"] == asset.id and &1["id"] != a["id"]))
             |> Enum.sort_by(& &1["starts_at_s"])
 
           config = runtime.policy.assets[asset.id].pointing_configurations[request.model]
@@ -491,7 +587,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                   do: :protected_activity_unknown,
                   else: :protected_activity_unsupported
 
-              {:halt, {:error, {kind, request.id, reason}}}
+              {:halt,
+               booking_error(runtime, a["opportunity_id"], kind, request.id, reason, details)}
 
             {:error, reason, _} ->
               {:halt, {:error, {:protected_activity_evaluation_failed, request.id, reason}}}
@@ -499,7 +596,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         end)
 
       with {:ok, activities, decisions, cache} <- checked do
-        activities
+        if(Map.get(runtime, :route_replay), do: [], else: activities)
         |> Enum.group_by(& &1["asset_id"])
         |> Enum.sort()
         |> Enum.reduce_while({:ok, activities, decisions, cache}, fn {id, timeline},
@@ -530,6 +627,58 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       end
     end
   end
+
+  defp review_bookings(%{route_replay: true}, rows, initial, check) do
+    Enum.reduce_while(rows, {initial, []}, fn row, {acc, issues} ->
+      case check.(row, acc) do
+        {:cont, next} ->
+          {:cont, {next, issues}}
+
+        {:halt, {:error, {:booking_rejected, id, failure}}} ->
+          {:cont, {acc, [{id, failure} | issues]}}
+
+        {:halt, error} ->
+          {:halt, {error, []}}
+      end
+    end)
+    |> case do
+      {result, []} -> result
+      {_, issues} -> {:error, {:bookings_rejected, Enum.reverse(issues)}}
+    end
+  end
+
+  defp review_bookings(_, rows, initial, check), do: Enum.reduce_while(rows, initial, check)
+
+  defp booking_error(_, _, :protected_activity_evaluation_failed = kind, request, reason, _),
+    do: {:error, {kind, request, reason}}
+
+  defp booking_error(%{route_replay: true}, id, kind, _request, reason, details) do
+    checks = Map.get(details, "path_checks", %{})
+
+    scope =
+      case Enum.find(checks, fn {_k, p} -> p["status"] in ["unknown", "violated"] end) do
+        {name, _} ->
+          name
+
+        nil ->
+          case reason do
+            :incoming_transition -> "incoming"
+            :outgoing_transition -> "outgoing"
+            _ -> "activity"
+          end
+      end
+
+    {:error,
+     {:booking_rejected, id,
+      %{
+        "status" => if(kind == :protected_activity_unknown, do: "unknown", else: "violated"),
+        "scope" => scope,
+        "reason" => Orbital.MissionAnalysis.Scheduling.Explanation.reason_code(reason),
+        "phase" => Map.get(details, "failing_phase", :null)
+      }}}
+  end
+
+  defp booking_error(_, _, kind, request, reason, _), do: {:error, {kind, request, reason}}
 
   defp torque_failure(fallback, evidence, scope) do
     case evidence["rigid_body_torque"] do
@@ -951,6 +1100,27 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           {:cont, {:ok, Map.put(evidence, scope, result), cache}}
 
         {status, reason, result, cache} when status in [:unknown, :infeasible] ->
+          details =
+            if cache[:route_replay] do
+              witness =
+                Enum.find_value(result["levels"] || [], fn l ->
+                  case l["first_issue"] do
+                    %{"epoch_s" => t} -> t
+                    _ -> nil
+                  end
+                end)
+
+              plan = if scope == "incoming", do: incoming, else: outgoing
+
+              phase =
+                if witness && plan["phases"] && scope != "activity",
+                  do: Motion.phase_at_epoch(plan, witness)["kind"]
+
+              Map.put(details, "failing_phase", phase || :null)
+            else
+              details
+            end
+
           {:halt,
            {status, reason, Map.put(details, "path_checks", Map.put(evidence, scope, result)),
             cache}}

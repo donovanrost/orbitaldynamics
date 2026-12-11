@@ -388,26 +388,30 @@ defmodule Orbital.MissionReference.Attitude.Reference do
       |> opportunity_options(study)
       |> scheduling_options(study)
 
-    finalize = fn report ->
-      report =
-        Map.merge(report, %{
-          "attitude_study_configuration" => source_study,
-          "baseline_configuration" => source_mission
-        })
-        |> Orbital.MissionAnalysis.Resource.SolarDiagnostics.annotate()
+    finalize = fn
+      %{"format" => "verified_fleet_summary.v1"} = report ->
+        report
 
-      report = if designs, do: Map.put(report, "design_provenance", designs), else: report
-      report = if coverage, do: Map.put(report, "trajectory_coverage", coverage), else: report
-
-      if unavailable == [],
-        do: report,
-        else:
-          Map.put(report, "service_unavailability", %{
-            "asset_ids" => unavailable,
-            "scope" => "all_service_opportunities_in_this_analysis",
-            "assumption" =>
-              "trajectory, attitude, idle/terminal paths and resources remain modeled"
+      report ->
+        report =
+          Map.merge(report, %{
+            "attitude_study_configuration" => source_study,
+            "baseline_configuration" => source_mission
           })
+          |> Orbital.MissionAnalysis.Resource.SolarDiagnostics.annotate()
+
+        report = if designs, do: Map.put(report, "design_provenance", designs), else: report
+        report = if coverage, do: Map.put(report, "trajectory_coverage", coverage), else: report
+
+        if unavailable == [],
+          do: report,
+          else:
+            Map.put(report, "service_unavailability", %{
+              "asset_ids" => unavailable,
+              "scope" => "all_service_opportunities_in_this_analysis",
+              "assumption" =>
+                "trajectory, attitude, idle/terminal paths and resources remain modeled"
+            })
     end
 
     with {:ok, report, times} <-

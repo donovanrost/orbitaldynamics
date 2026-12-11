@@ -3,6 +3,51 @@ defmodule Orbital.MissionAnalysis.Motion do
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Foundation.Quaternion, as: Q
 
+  @doc false
+  def route_endpoint(point, limits, side) do
+    q = Q.new!(point["quaternion_wxyz"])
+
+    w =
+      Orbital.Foundation.Arguments.vector!(
+        point["angular_velocity_inertial_deg_s"],
+        "endpoint rate"
+      )
+
+    speed = V.norm(w)
+
+    {v, a, _} =
+      phase_limits(limits[:agility], q, w, speed, limits.max_rate_deg_s, limits.max_accel_deg_s2)
+
+    if speed <= v do
+      time = speed / a
+      dt = if side == :brake, do: time, else: -time
+      {Q.multiply(Q.increment(V.scale(w, dt / 2)), q), time}
+    end
+  end
+
+  @doc false
+  def route_arc?({from, brake}, {to, ramp}, gap, limits) do
+    available = gap - brake - ramp - limits.settling_s
+    vmax = limits.max_rate_deg_s
+    amax = limits.max_accel_deg_s2
+
+    if is_nil(limits[:agility]) and available >= 180 / vmax + vmax / amax do
+      true
+    else
+      rotation = Q.delta(from, to)
+      angle = V.norm(rotation)
+      {v, a, _} = phase_limits(limits[:agility], from, rotation, angle, vmax, amax)
+      {_, accelerate, cruise} = slew_times(angle, v, a)
+      brake + 2 * accelerate + cruise + limits.settling_s + ramp <= gap
+    end
+  end
+
+  defp slew_times(angle, vmax, accel) do
+    peak = min(vmax, :math.sqrt(angle * accel))
+    cruise = if peak == 0, do: 0.0, else: max(0.0, (angle - peak * peak / accel) / peak)
+    {peak, peak / accel, cruise}
+  end
+
   def transition(source, destination, limits, hold_position \\ :before_slew) do
     q0 = Q.new!(source["quaternion_wxyz"])
     q1 = Q.new!(destination["quaternion_wxyz"])
@@ -39,9 +84,7 @@ defmodule Orbital.MissionAnalysis.Motion do
     rotation = Q.delta(stopped, preramp)
     angle = V.norm(rotation)
     {vmax, accel, slew_limits} = phase_limits(agility, stopped, rotation, angle, vmax, accel)
-    peak = min(vmax, :math.sqrt(angle * accel))
-    accelerate = peak / accel
-    cruise = if peak == 0, do: 0.0, else: max(0.0, (angle - peak * peak / accel) / peak)
+    {peak, accelerate, cruise} = slew_times(angle, vmax, accel)
     duration = brake + 2 * accelerate + cruise + limits.settling_s + ramp
     gap = destination["epoch_s"] - source["epoch_s"]
 

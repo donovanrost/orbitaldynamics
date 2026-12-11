@@ -77,8 +77,107 @@ defmodule Orbital.MissionAnalysis.Budget do
     end
   end
 
+  # Worker processes share a mission counter. Permanent increments precede
+  # the callback, so a worker exit cannot refund physical work already begun.
+  def with_fleet_counters(budget, attitude, run) do
+    table = :ets.new(:fleet_replay_counts, [:public, :set, write_concurrency: true])
+
+    limits = %{
+      "attitude" => attitude.max_evaluations,
+      "path" => attitude.path_constraints && attitude.path_constraints.max_evaluations,
+      "resource" => attitude.resources && attitude.resources.max_evaluations
+    }
+
+    counter = {node(), table, budget.replay_evaluations, limits}
+
+    try do
+      result = run.(counter)
+
+      used =
+        :ets.lookup(table, :mission)
+        |> case do
+          [{_, n}] -> n
+          [] -> 0
+        end
+
+      Process.put({__MODULE__, :admission}, {used, budget.replay_evaluations})
+      result
+    after
+      :ets.delete(table)
+    end
+  end
+
+  def with_worker_counters(counter, work) do
+    previous = Process.put({__MODULE__, :fleet}, counter)
+
+    try do
+      work.()
+    after
+      if previous,
+        do: Process.put({__MODULE__, :fleet}, previous),
+        else: Process.delete({__MODULE__, :fleet})
+    end
+  end
+
+  def with_stage_times(work) do
+    key = {__MODULE__, :stage_times}
+    previous = Process.put(key, %{})
+
+    try do
+      {work.(), Process.get(key)}
+    after
+      if previous, do: Process.put(key, previous), else: Process.delete(key)
+    end
+  end
+
+  def record_stage(name, started) do
+    key = {__MODULE__, :stage_times}
+
+    if times = Process.get(key) do
+      duration = (System.monotonic_time(:microsecond) - started) / 1000
+      Process.put(key, Map.update(times, name, duration, &(&1 + duration)))
+    end
+  end
+
+  @doc false
+  def charge_fleet!({_, table, limit, limits}, kind) do
+    charged = :ets.update_counter(table, :mission, {2, 1}, {:mission, 0})
+
+    Orbital.MissionAnalysis.Admission.check!(
+      :replay_evaluations,
+      :mission,
+      :evaluations,
+      min(charged, limit + 1),
+      limit,
+      :replay
+    )
+
+    if max = limits[kind] do
+      n = :ets.update_counter(table, kind, {2, 1}, {kind, 0})
+
+      Orbital.MissionAnalysis.Admission.check!(
+        :"#{kind}_evaluations",
+        :mission,
+        :evaluations,
+        min(n, max + 1),
+        max,
+        :replay
+      )
+    end
+
+    :ok
+  end
+
   def charge!(kind) when kind in @kinds do
-    if entry = Process.get({__MODULE__, :admission}) do
+    fleet = Process.get({__MODULE__, :fleet})
+
+    case fleet do
+      {owner, _, _, _} = counter when owner == node() -> charge_fleet!(counter, kind)
+      {owner, _, _, _} = counter -> :erpc.call(owner, __MODULE__, :charge_fleet!, [counter, kind])
+      nil -> :ok
+    end
+
+    if entry = is_nil(fleet) && Process.get({__MODULE__, :admission}) do
       {used, limit} = entry
 
       Orbital.MissionAnalysis.Admission.check!(

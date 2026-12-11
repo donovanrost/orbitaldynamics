@@ -13,7 +13,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         sink,
         analyze,
         filter,
-        nodes \\ [node()]
+        nodes \\ [node()],
+        schedule \\ nil
       ) do
     template = %{
       policy
@@ -122,6 +123,62 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
           |> Stream.flat_map(&dispatch(&1, workers, work))
       end
 
+    if schedule do
+      asset_index = assets |> Enum.with_index() |> Map.new(fn {a, i} -> {a.id, i} end)
+
+      groups =
+        results
+        |> Stream.transform({nil, 0}, fn
+          {:charged, {:ok, {:ok, id, rows, sessions, _, measurement}}, cost, _, _},
+          {last, bytes} ->
+            index = Map.fetch!(asset_index, id)
+            wave = div(index, workers)
+            rows = if filter == :identity, do: rows, else: filter.(rows)
+
+            retained =
+              if measurement, do: elem(measurement, 1), else: retained_size(rows, sessions)
+
+            bytes = retained + if(last == wave, do: bytes, else: 0)
+
+            Admission.check!(
+              :retained_bytes,
+              :mission,
+              :bytes,
+              bytes,
+              typed.retained_bytes,
+              :discovery
+            )
+
+            {[{wave, index, rows, sessions, retained, cost}], {wave, bytes}}
+
+          {:charged, {:ok, {:error, reason}}, _, _, _}, _ ->
+            throw({:admission_failure, reason})
+
+          {:charged, {:ok, {:raised, error, stack}}, _, _, _}, _ ->
+            reraise error, stack
+        end)
+        |> Stream.chunk_by(&elem(&1, 0))
+
+      replay_shard = fn asset, target ->
+        selection = if target == node(), do: [asset.id], else: {:portable, [asset.id]}
+
+        policy.discovery_shard.(
+          policy.state_at,
+          policy.reference_screen,
+          scene,
+          {:replay, selection}
+        )
+      end
+
+      schedule.(groups, template, replay_shard)
+    else
+      collect_results(results, requests, assets, filter, typed, sink, scene)
+    end
+  catch
+    {:admission_failure, reason} -> {:error, reason}
+  end
+
+  defp collect_results(results, requests, assets, filter, typed, sink, scene) do
     initial = %{
       opportunities: [],
       sessions: %{},

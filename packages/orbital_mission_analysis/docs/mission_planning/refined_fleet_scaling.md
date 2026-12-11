@@ -1116,7 +1116,10 @@ All 1,782 unknown outcomes exhausted the per-segment sample budget. Of the 767
 violations, 765 had a limb-axis witness, one a Sun-axis witness, and one a reflected-beam
 witness. Another 12 bookings failed the incoming kinematic transition, 14 failed the
 outgoing transition, five exceeded tracking acceleration, and two exceeded tracking
-rate. All 2,582 proposals thus failed before service could be credited. Discovery took
+rate. All 2,582 proposals thus failed before service could be credited. Each spacecraft
+starts with one non-replenishing observation token and each booking costs one
+token. Even if every physical check passed, the six spacecraft could book at
+most six activities and deliver 120 seconds. Discovery took
 31.84 s and scheduling took 15.93 s, including 2.26 s of final resource replay in
 this run. The earlier 2,588-proposal observation used a different discovery baseline.
 

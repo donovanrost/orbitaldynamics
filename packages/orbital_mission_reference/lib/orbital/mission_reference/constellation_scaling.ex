@@ -37,6 +37,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
     study =
       study
       |> update_in(["horizon", "ends_at_s"], &(&1 + delta))
+      |> put_in(["attitude", "max_evaluations"], 100_000_000)
       |> put_in(["path_constraints", "max_samples_per_segment"], 350_000)
       |> put_in(["resources", "max_intervals_per_asset"], 200_000)
       |> put_in(["resources", "max_evaluations"], 100_000_000)
@@ -79,6 +80,16 @@ defmodule Orbital.MissionReference.ConstellationScaling do
       end)
 
     {mission, study}
+  end
+
+  @doc "Day-service workload with a declared allowance of 48 observation tokens per spacecraft."
+  def day_service_inputs!(size, sites, requests_per_site \\ 1) do
+    {mission, study} = day_inputs!(size, sites, requests_per_site)
+
+    assets =
+      Enum.map(mission["assets"], &put_in(&1, ["resource_budgets", "observation_tokens"], 48))
+
+    {%{mission | "assets" => assets}, study}
   end
 
   defp build_inputs(size, demand, distinct?, requests_per_site \\ 1) do
