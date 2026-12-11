@@ -1246,7 +1246,7 @@ Initial slews accounted for 16 failures and between-service holds for 15.
 The 520 verified seconds are a lower bound at this search effort. The run
 ended with eligible starts remaining on every spacecraft.
 
-On the six-spacecraft sliding-window run, raising the repair allowance from
+In a paired six-spacecraft run before narrowing the worker closure, raising the repair allowance from
 eight to sixteen added 48 rejected trials across the fleet. Both runs produced
 the same schedule and physical-evidence digests, 26 bookings, 520 credited
 seconds and six sites served by multiple spacecraft. Each spacecraft reached
@@ -1259,6 +1259,23 @@ its repair allowance in both runs.
 
 The additional search spent 7,249,667 callbacks for zero additional verified
 seconds. The larger-fleet reference uses eight rejected trials per asset.
+
+The first sliding-window implementation captured the coordinator's job-building
+function in each worker closure. Passing only the planner and the job reduced
+the eight-repair run from 1,116.37 to 429.12 seconds and peak RSS from 3,239.7
+to 1,446.6 MiB with identical callback counts and digests. Retired instructions
+fell from 17.37 trillion to 8.48 trillion.
+
+In a serial pair using the same production build and search settings, the
+dispatchers produced identical bookings and physical evidence. Occupancy is
+summed worker time divided by scheduling wall time and four worker slots.
+The sliding window retained more opportunity and session bytes while the
+whole process used less peak memory.
+
+| Dispatcher, six spacecraft | End-to-end wall (s) | Scheduling wall (s) | Worker occupancy | Callbacks | Peak retained bytes | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wave | 435.62 | 412.17 | 39.7% | 40,139,291 | 66,492,322 | 1,696.6 |
+| Sliding window | 429.12 | 406.36 | 36.7% | 35,795,152 | 99,492,048 | 1,446.6 |
 
 To reproduce the six-spacecraft reference on macOS, run these commands from
 the repository root. The driver prints the schedule and physical evidence
