@@ -1329,6 +1329,20 @@ draining the final jobs. These are elapsed coordinator waits during which
 workers could be active. Discovery pull and setup took 48.99 s and ledger
 commit took 0.024 s. The fresh replans used 785.31 worker-seconds.
 
+At 64 spacecraft, asynchronous replanning produced the same 168 bookings,
+3,360 credited seconds, and schedule and physical-evidence digests as
+synchronous replanning. End-to-end times were 2,372.32 s and 2,283.51 s
+respectively. The asynchronous run performed 63 stale replans and charged
+301,368,153 callbacks. It peaked at 133,105,420 retained bytes while processing
+1,062,545,649 cumulative bytes. Peak RSS was 1,773.0 MiB.
+
+Per-asset worker time totaled 5,620.01 s, with a median of 59.18 s and a
+maximum of 263.59 s. The observed dispatch offsets give a 2,254.83 s lower
+bound on scheduling wall time, versus 2,348.42 s observed. Occupancy was 59.8%,
+or 96.0% of the ceiling for those offsets. The window was full for 2,133.87 s.
+Coordinator waits were 1,965.36 s for window capacity, 84.55 s for worker
+slots and 177.86 s draining final jobs. These are single-run observations.
+
 To reproduce the six-spacecraft reference on macOS, run these commands from
 the repository root. The driver prints the schedule and physical evidence
 digests, weighted score, per-asset stop reasons and timing counters as JSON.
