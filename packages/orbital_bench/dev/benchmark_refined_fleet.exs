@@ -205,7 +205,11 @@ defmodule RefinedFleetPathProfile do
         path["status"] in ["violated", "unknown"] do
       reasons =
         Enum.flat_map(path["levels"] || [], fn level ->
-          rules = get_in(level, ["first_issue", "rules"]) || []
+          rules =
+            case level["first_issue"] do
+              %{"rules" => rows} -> rows
+              _ -> []
+            end
           List.wrap(level["reason"]) ++
             for(rule <- rules, rule["status"] in ["violated", "unknown"], do: rule["rule_id"])
         end)
