@@ -1221,6 +1221,15 @@ across assets. Four stale replans reused 27 earlier replay outcomes, including r
 Both runs peaked at 66,492,322 retained opportunity/session bytes and
 processed 99,492,048 bytes cumulatively.
 
+Removing the total trial cap while retaining eight rejected trials per spacecraft
+increased verified service to **26 bookings and 520 seconds** on the same
+opportunities and with the same wave dispatcher. The weighted score rose
+from 9,600 to 15,600. Unmet demand fell from 79,680 to 79,480 seconds.
+Spacecraft in input order accepted 12, 1, 1, 1, 10 and 1 insertions.
+All six exhausted the repair allowance. This result is still search-budget
+limited. Its 40,139,291 callbacks compare with 22,876,428 under the original
+cap. This single run took 434.77 s end to end and peaked at 1,666.7 MiB RSS.
+
 ### Full-day capacity
 
 The local envelope allowed 600 s end to end and 8,192 MiB of child RSS. The 16-spacecraft
