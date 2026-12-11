@@ -59,6 +59,23 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     %{s: scenario, state: state, desc: Numerical.descriptor(scenario), row: row}
   end
 
+  test "scalar presets report overflow and their raising interfaces retain ArithmeticError", %{
+    s: s,
+    state: state
+  } do
+    tiny = %{s | initial_state: %{state | position_km: {1.0e-120, 0.0, 0.0}}}
+
+    for preset <- [Orbital.Astro.Propagators.TwoBody, J2] do
+      assert {:error, :numerical_overflow} = preset.propagate(tiny)
+
+      assert_raise ArithmeticError, "bad argument in arithmetic expression", fn ->
+        preset.propagate!(tiny)
+      end
+    end
+
+    assert_raise ArithmeticError, fn -> J2.propagate_into(tiny, [], &Enum.to_list/1) end
+  end
+
   test "contributions preserve configured sum order" do
     for {values, expected} <- [{[1.0e16, -1.0e16, 1.0], 1.0}, {[1.0e16, 1.0, -1.0e16], 0.0}] do
       {:ok, forces} = Force.prepare_all(Enum.map(values, &{Constant, &1}), %{})

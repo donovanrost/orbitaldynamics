@@ -129,6 +129,25 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
     end
   end
 
+  defmodule Prepared do
+    @moduledoc false
+    @enforce_keys [:density_at, :radius, :mass, :area, :cd, :rotation, :capability]
+    defstruct @enforce_keys ++ [:rotation_product]
+  end
+
+  @doc false
+  def prepared_from_density(density_at, radius, mass, area, cd, rotation, capability) do
+    %Prepared{
+      density_at: density_at,
+      radius: radius,
+      mass: mass,
+      area: area,
+      cd: cd,
+      rotation: rotation,
+      capability: capability
+    }
+  end
+
   @behaviour Orbital.Astro.ForceModels.Force
   @impl true
   def prepare(opts, %{central_body: body, spacecraft: craft, initial_state: state})
@@ -158,28 +177,31 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
            ) do
       coverage = cap["coverage"]
 
-      {:ok,
-       %{
-         density_at: fn t, altitude ->
-           with true <-
-                  Orbital.Foundation.Arguments.finite_number?(t) and
-                    Environment.Provider.time_span_covered?(coverage, t, t),
-                {:ok, product} <- fetch_density(mod, provider_opts, altitude),
-                {:ok, value} <- density(product, cap) do
-             {:ok, value, product}
-           else
-             false -> {:error, {:unsupported_environment_request, :atmosphere_density}}
-             error -> error
-           end
-         end,
-         rotation_product: rotation,
-         capability: cap,
-         mass: mass,
-         area: craft.area_m2,
-         cd: craft.drag_coefficient,
-         radius: body.equatorial_radius_km,
-         rotation: rotation["earth_rotation_rate_rad_s"]
-       }}
+      density_at = fn t, altitude ->
+        with true <-
+               Orbital.Foundation.Arguments.finite_number?(t) and
+                 Environment.Provider.time_span_covered?(coverage, t, t),
+             {:ok, product} <- fetch_density(mod, provider_opts, altitude),
+             {:ok, value} <- density(product, cap) do
+          {:ok, value, product}
+        else
+          false -> {:error, {:unsupported_environment_request, :atmosphere_density}}
+          error -> error
+        end
+      end
+
+      prepared =
+        prepared_from_density(
+          density_at,
+          body.equatorial_radius_km,
+          mass,
+          craft.area_m2,
+          craft.drag_coefficient,
+          rotation["earth_rotation_rate_rad_s"],
+          cap
+        )
+
+      {:ok, %{prepared | rotation_product: rotation}}
     end
   end
 

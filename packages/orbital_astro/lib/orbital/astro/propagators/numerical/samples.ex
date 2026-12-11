@@ -34,13 +34,22 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     end
   end
 
-  def stream(scenario, rhs, {module, _} = integrator) do
+  def stream(scenario, rhs, {module, _} = integrator, model) do
     Scenario.sample_times(scenario.duration_s, scenario.output_step_s, :stream)
     |> Stream.transform(initial(scenario, integrator), fn time, previous ->
-      {:ok, next} = sample(previous, time, rhs, module)
+      next = unwrap!(sample(previous, time, rhs, module), model)
+
       {[next.state], next}
     end)
   end
+
+  @doc false
+  def unwrap!({:ok, value}, _), do: value
+
+  def unwrap!({:error, {:invalid_state, :position_km}}, model),
+    do: raise(ArithmeticError, "#{model} propagation requires non-zero radius")
+
+  def unwrap!({:error, _reason}, _), do: raise(ArithmeticError)
 
   defp checked_sample(cursor, time, rhs, module) do
     sample(cursor, time, rhs, module)
@@ -48,7 +57,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     ArithmeticError -> {:error, :numerical_overflow}
   end
 
-  def sample(cursor, time, rhs, module) do
+  defp sample(cursor, time, rhs, module) do
     with {:ok, next} <- advance_burns(cursor, time, rhs, module),
          do: {:ok, %{next | index: cursor.index + 1}}
   end

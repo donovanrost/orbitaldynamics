@@ -112,6 +112,12 @@ if "--fleet" in System.argv() do
         {:ok, _, _} = apply(Numerical.Packed, :encode, [desc, fleet, work])
       end)
 
+      {:ok, state_bytes, work_bytes} = apply(Numerical.Packed, :encode, [desc, fleet, work])
+
+      measure.("decode_fleet_#{count}", 10, fn ->
+        {:ok, _, _} = apply(Numerical.Packed, :decode, [desc, state_bytes, work_bytes])
+      end)
+
       if count == 64 do
         drag = %{row | forces: row.forces ++ [{AtmosphericDrag, []}]}
         mixed = Enum.map(work, fn {i, _, first, n} -> {i, rem(i, 2), first, n} end)
@@ -126,5 +132,75 @@ if "--fleet" in System.argv() do
         {:ok, _} = apply(Numerical.Packed, :propagate_many, [desc, [row], states, jobs])
       end)
     end
+  end
+end
+
+# The original derivative and step functions are private. Expose just these
+# functions in the disposable benchmark VM after all public-path timings.
+# Recompile the checkout's own source without changing its arithmetic.
+if "--kernels" in System.argv() do
+  expose = fn module, names ->
+    source = to_string(module.module_info(:compile)[:source])
+
+    code =
+      Enum.reduce(names, File.read!(source), fn name, text ->
+        String.replace(text, "  defp #{name}(", "  def #{name}(")
+      end)
+
+    Code.compile_string(code, source)
+  end
+
+  Code.compiler_options(ignore_module_conflict: true)
+  t = s.epoch.seconds_since_j2000
+  r = s.position_km
+  v = s.velocity_km_s
+  prepared? = Code.ensure_loaded?(Numerical)
+
+  if prepared? do
+    expose.(Numerical.RK4, [:step])
+    expose.(J2Drag, [:capture_environment_policy, :dynamics])
+  else
+    for preset <- [TwoBody, J2, TwoBodyDrag], do: expose.(preset, [:derivative, :rk4_step])
+    expose.(J2Drag, [:capture_environment_policy, :derivative, :rk4_step])
+  end
+
+  {:ok, policy} = apply(J2Drag, :capture_environment_policy, [hour, []])
+
+  for preset <- [TwoBody, J2, TwoBodyDrag, J2Drag] do
+    {stage, step} =
+      if prepared? do
+        forces =
+          case preset do
+            TwoBody -> [{Numerical.Gravity, []}]
+            J2 -> [{Numerical.Gravity, [degree: 2]}]
+            TwoBodyDrag -> [{Numerical.Gravity, []}, {AtmosphericDrag, []}]
+            J2Drag -> []
+          end
+
+        rhs =
+          if preset == J2Drag do
+            apply(J2Drag, :dynamics, [hour, policy])
+          else
+            {:ok, prepared} = Orbital.Astro.ForceModels.Force.prepare_all(forces, hour)
+            Orbital.Astro.ForceModels.Force.compile(prepared)
+          end
+
+        {fn -> {v, rhs.(t, r, v)} end,
+         fn -> apply(Numerical.RK4, :step, [rhs, {t, r, v}, 10.0]) end}
+      else
+        {state, params} =
+          case preset do
+            TwoBody -> {{r, v}, [b.mu_km3_s2]}
+            J2 -> {{r, v}, [b.mu_km3_s2, b.equatorial_radius_km, b.j2]}
+            TwoBodyDrag -> {s, [hour, []]}
+            J2Drag -> {s, [hour, policy]}
+          end
+
+        {fn -> apply(preset, :derivative, [state | params]) end,
+         fn -> apply(preset, :rk4_step, [s, 10.0 | params]) end}
+      end
+
+    measure.(preset.id() <> "_derivative", 10000, stage)
+    measure.(preset.id() <> "_rk4", 2500, step)
   end
 end

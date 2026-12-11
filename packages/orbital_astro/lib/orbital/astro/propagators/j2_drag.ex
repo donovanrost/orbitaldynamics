@@ -654,25 +654,27 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   end
 
   defp propagate_samples(scenario, max_step, policy) do
-    body = scenario.central_body
-    gravity = {body.mu_km3_s2, body.equatorial_radius_km, body.j2}
-
-    drag = prepared_drag(policy, body.equatorial_radius_km)
-    composed = Force.compile([{Gravity, gravity}, {AtmosphericDrag, drag}])
-
-    rhs = fn t, r, v ->
-      with :ok <- validate_dynamic_components(r, v),
-           :ok <- validate_non_negative_altitude(Vector3.norm(r) - body.equatorial_radius_km),
-           do: composed.(t, r, v)
-    end
-
-    case Samples.collect(scenario, rhs, Samples.fixed(max_step)) do
+    case Samples.collect(scenario, dynamics(scenario, policy), Samples.fixed(max_step)) do
       {:ok, states, _} -> {:ok, states}
       {:error, :numerical_overflow, _} -> {:error, {:numerical_error, :j2_drag_acceleration}}
       {:error, reason, _} -> {:error, reason}
     end
   rescue
     ArithmeticError -> {:error, {:numerical_error, :j2_drag_acceleration}}
+  end
+
+  defp dynamics(scenario, policy) do
+    body = scenario.central_body
+    gravity = Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2)
+
+    drag = prepared_drag(policy, body.equatorial_radius_km)
+    composed = Force.compile([{Gravity, gravity}, {AtmosphericDrag, drag}])
+
+    fn t, r, v ->
+      with :ok <- validate_dynamic_components(r, v),
+           :ok <- validate_non_negative_altitude(Vector3.norm(r) - body.equatorial_radius_km),
+           do: composed.(t, r, v)
+    end
   end
 
   defp acceleration_with_policy(%StateVector{} = state, scenario, policy) do
@@ -728,18 +730,21 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   end
 
   defp prepared_drag(policy, radius) do
-    %{
-      radius: radius,
-      rotation: policy.earth_rotation_rate_rad_s,
-      mass: policy.spacecraft_mass_kg,
-      area: policy.drag_area_m2,
-      cd: policy.drag_coefficient,
-      density_at: fn t, altitude ->
-        with {:ok, product} <- fetch_density(policy, t, altitude),
-             {:ok, value} <- density(product, policy.atmosphere_capability),
-             do: {:ok, value, product}
-      end
-    }
+    density_at = fn t, altitude ->
+      with {:ok, product} <- fetch_density(policy, t, altitude),
+           {:ok, value} <- density(product, policy.atmosphere_capability),
+           do: {:ok, value, product}
+    end
+
+    AtmosphericDrag.prepared_from_density(
+      density_at,
+      radius,
+      policy.spacecraft_mass_kg,
+      policy.drag_area_m2,
+      policy.drag_coefficient,
+      policy.earth_rotation_rate_rad_s,
+      policy.atmosphere_capability
+    )
   end
 
   defp drag_terms(policy, t, r, v, radius) do

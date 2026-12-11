@@ -101,7 +101,11 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
   end
 
   defp propagate_samples(scenario, max_step, drag) do
-    rhs = Force.compile([{Gravity, scenario.central_body.mu_km3_s2}, {AtmosphericDrag, drag}])
+    rhs =
+      Force.compile([
+        {Gravity, Gravity.point_mass(scenario.central_body.mu_km3_s2)},
+        {AtmosphericDrag, drag}
+      ])
 
     case Samples.collect(scenario, rhs, Samples.fixed(max_step)) do
       {:ok, states, _} -> {:ok, states}

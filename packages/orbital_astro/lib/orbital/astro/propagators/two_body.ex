@@ -58,7 +58,7 @@ defmodule Orbital.Astro.Propagators.TwoBody do
     with {:ok, integration} <- RK4.options(opts),
          :ok <- validate_scenario(scenario),
          :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, max_step_s) do
-      {:ok, do_propagate(scenario, integration)}
+      do_propagate(scenario, integration)
     end
   end
 
@@ -74,7 +74,7 @@ defmodule Orbital.Astro.Propagators.TwoBody do
         {:error, {:invalid_option, option}} -> raise ArgumentError, "#{option} is invalid"
       end
 
-    do_propagate(scenario, integration)
+    Samples.unwrap!(do_propagate(scenario, integration), "two-body")
   end
 
   def propagate!(%Scenario{} = scenario, max_step_s)
@@ -83,17 +83,22 @@ defmodule Orbital.Astro.Propagators.TwoBody do
       raise ArgumentError, "max_step_s must be positive seconds"
     end
 
-    do_propagate(scenario, fixed_step_options(max_step_s))
+    Samples.unwrap!(do_propagate(scenario, fixed_step_options(max_step_s)), "two-body")
   end
 
   defp do_propagate(%Scenario{} = scenario, integration) do
-    rhs = Force.compile([{Gravity, scenario.central_body.mu_km3_s2}])
+    rhs = Force.compile([{Gravity, Gravity.point_mass(scenario.central_body.mu_km3_s2)}])
 
-    {:ok, states, last} =
-      Samples.collect(scenario, rhs, {RK4, integration})
+    case Samples.collect(scenario, rhs, {RK4, integration}) do
+      {:ok, states, last} ->
+        {:ok, trajectory(scenario, states, integration, last.controller.stats)}
 
-    integration_stats = last.controller.stats
+      {:error, reason, _} ->
+        {:error, reason}
+    end
+  end
 
+  defp trajectory(scenario, states, integration, integration_stats) do
     %Trajectory{
       scenario_id: scenario.id,
       states: states,

@@ -22,11 +22,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Packed do
 
   def propagate_many(desc, configs, states, work, opts)
       when is_binary(states) and is_binary(work) do
-    with :ok <- Numerical.validate_descriptor(desc),
-         :ok <- table_size(states, 56, Numerical.limits().states),
-         :ok <- table_size(work, 16, Numerical.limits().work),
-         {:ok, decoded} <- decode_states(states, desc, []),
-         jobs = for(<<si::32, ci::32, first::32, count::32 <- work>>, do: {si, ci, first, count}),
+    with {:ok, decoded, jobs} <- decode(desc, states, work),
          {:ok, results} <- Numerical.propagate_many(desc, configs, decoded, jobs, opts) do
       rows = Enum.zip_with(results, jobs, &result_row/2)
 
@@ -43,6 +39,19 @@ defmodule Orbital.Astro.Propagators.Numerical.Packed do
   end
 
   def propagate_many(_, _, _, _, _), do: {:error, :invalid_table}
+
+  @doc "Decodes the binary64 state table and indexed work table after checking their row bounds."
+  def decode(desc, states, work) when is_binary(states) and is_binary(work) do
+    with :ok <- Numerical.validate_descriptor(desc),
+         :ok <- table_size(states, 56, Numerical.limits().states),
+         :ok <- table_size(work, 16, Numerical.limits().work),
+         {:ok, decoded} <- decode_states(states, desc, []),
+         jobs = for(<<si::32, ci::32, first::32, count::32 <- work>>, do: {si, ci, first, count}) do
+      {:ok, decoded, jobs}
+    end
+  end
+
+  def decode(_, _, _), do: {:error, :invalid_table}
 
   defp table_size(binary, width, limit) do
     cond do

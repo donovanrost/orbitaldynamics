@@ -45,7 +45,7 @@ defmodule Orbital.Astro.Propagators.J2 do
     with :ok <- validate_max_step(max_step_s),
          :ok <- validate_scenario(scenario),
          :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, max_step_s) do
-      {:ok, propagate!(scenario, max_step_s)}
+      trajectory(scenario, max_step_s)
     end
   end
 
@@ -61,8 +61,13 @@ defmodule Orbital.Astro.Propagators.J2 do
     unless positive_number?(max_step_s),
       do: raise(ArgumentError, "max_step_s must be positive seconds")
 
-    {states, assumptions} = collect_samples(scenario, max_step_s, :list)
-    %Trajectory{scenario_id: scenario.id, states: states, assumptions: assumptions}
+    Samples.unwrap!(trajectory(scenario, max_step_s), "J2")
+  end
+
+  defp trajectory(scenario, max_step_s) do
+    with {:ok, states, assumptions} <- collect_samples(scenario, max_step_s, :list),
+         do:
+           {:ok, %Trajectory{scenario_id: scenario.id, states: states, assumptions: assumptions}}
   end
 
   @doc "Consume ordered J2 samples in one pass on the same integration mesh as propagate/2."
@@ -72,8 +77,7 @@ defmodule Orbital.Astro.Propagators.J2 do
     with :ok <- validate_max_step(step),
          :ok <- validate_scenario(scenario),
          :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, step) do
-      {result, assumptions} = collect_samples(scenario, step, consume)
-      {:ok, result, assumptions}
+      collect_samples(scenario, step, consume)
     end
   end
 
@@ -109,32 +113,35 @@ defmodule Orbital.Astro.Propagators.J2 do
     rhs = dynamics(scenario.central_body)
     integrator = Samples.fixed(max_step_s)
 
-    states =
+    result =
       if consume == :list do
-        {:ok, states, _} = Samples.collect(scenario, rhs, integrator)
-        states
+        case Samples.collect(scenario, rhs, integrator) do
+          {:ok, states, _} -> {:ok, states}
+          {:error, reason, _} -> {:error, reason}
+        end
       else
-        consume.(Samples.stream(scenario, rhs, integrator))
+        {:ok, consume.(Samples.stream(scenario, rhs, integrator, "J2"))}
       end
 
-    assumptions =
-      %{
-        force_model: :earth_j2,
-        numerical_method: :rk4_fixed_step,
-        max_step_s: max_step_s * 1.0,
-        position_unit: :kilometer,
-        velocity_unit: :kilometer_per_second,
-        duration_unit: :second,
-        mu_km3_s2: scenario.central_body.mu_km3_s2,
-        equatorial_radius_km: scenario.central_body.equatorial_radius_km,
-        j2: scenario.central_body.j2,
-        frame: scenario.initial_state.frame.name,
-        epoch_scale: scenario.initial_state.epoch.scale
-      }
-      |> maybe_merge_scenario_metadata(scenario.metadata)
-      |> Map.merge(ManeuverSupport.maneuver_assumptions(scenario.maneuvers))
+    with {:ok, states} <- result, do: {:ok, states, assumptions(scenario, max_step_s)}
+  end
 
-    {states, assumptions}
+  defp assumptions(scenario, max_step_s) do
+    %{
+      force_model: :earth_j2,
+      numerical_method: :rk4_fixed_step,
+      max_step_s: max_step_s * 1.0,
+      position_unit: :kilometer,
+      velocity_unit: :kilometer_per_second,
+      duration_unit: :second,
+      mu_km3_s2: scenario.central_body.mu_km3_s2,
+      equatorial_radius_km: scenario.central_body.equatorial_radius_km,
+      j2: scenario.central_body.j2,
+      frame: scenario.initial_state.frame.name,
+      epoch_scale: scenario.initial_state.epoch.scale
+    }
+    |> maybe_merge_scenario_metadata(scenario.metadata)
+    |> Map.merge(ManeuverSupport.maneuver_assumptions(scenario.maneuvers))
   end
 
   def acceleration(position_km, mu_km3_s2, equatorial_radius_km, j2) do
@@ -155,7 +162,10 @@ defmodule Orbital.Astro.Propagators.J2 do
   end
 
   defp dynamics(body),
-    do: Force.compile([{Gravity, {body.mu_km3_s2, body.equatorial_radius_km, body.j2}}])
+    do:
+      Force.compile([
+        {Gravity, Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2)}
+      ])
 
   defp maybe_merge_scenario_metadata(assumptions, metadata) when metadata == %{}, do: assumptions
 

@@ -2,6 +2,8 @@ defmodule Orbital.Astro.ForceModels.Force do
   @moduledoc """
   A contribution prepared once per configuration. Accelerations are km/s² in
   the session frame at absolute seconds since J2000 on its declared scale.
+  The preparation context is the scenario template. A domain failure returns
+  a two-tuple `{:error, reason}`. A three-tuple represents an acceleration vector.
   Callbacks are pure. A rejected integration stage can be evaluated again.
   """
   alias Orbital.Foundation.Vector3

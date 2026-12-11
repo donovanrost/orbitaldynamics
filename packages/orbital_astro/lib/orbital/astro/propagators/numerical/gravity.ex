@@ -13,12 +13,12 @@ defmodule Orbital.Astro.Propagators.Numerical.Gravity do
          mu when is_number(mu) and mu > 0 <- body.mu_km3_s2 do
       case {Keyword.get(config, :degree, 0), Keyword.get(config, :order, 0)} do
         {0, 0} ->
-          {:ok, mu}
+          {:ok, point_mass(mu)}
 
         {2, 0}
         when is_number(body.j2) and is_number(body.equatorial_radius_km) and
                body.equatorial_radius_km > 0 ->
-          {:ok, {mu, body.equatorial_radius_km, body.j2}}
+          {:ok, zonal_j2(mu, body.equatorial_radius_km, body.j2)}
 
         _ ->
           {:error, :unsupported_gravity}
@@ -29,6 +29,11 @@ defmodule Orbital.Astro.Propagators.Numerical.Gravity do
   end
 
   def prepare(_, _), do: {:error, :invalid_gravity}
+
+  @doc false
+  def point_mass(mu), do: mu
+  @doc false
+  def zonal_j2(mu, radius, j2), do: {mu, radius, j2}
 
   @impl true
   def describe(p),
