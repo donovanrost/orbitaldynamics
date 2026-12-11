@@ -3,8 +3,8 @@ defmodule Orbital.MissionAnalysis.Admission do
   Resource envelope for compact indexed discovery. Supply this struct as
   `:admission` with a discovery sink. Grid credits count certified candidate
   samples. Mission and per-spacecraft ceilings apply independently. Workers
-  may prefetch up to `prefetch_batches` results each (default one), within the
-  individual result byte credit per batch.
+  share a pool of `workers * prefetch_batches` result grants. The default
+  depth is two. Each batch must fit its individual result byte credit.
 
   Result, retained and output limits count uncompressed Erlang external term
   bytes, independently of VM heap usage. Retained charges cover opportunities
@@ -28,7 +28,7 @@ defmodule Orbital.MissionAnalysis.Admission do
     :output_bytes,
     :replay_evaluations
   ]
-  defstruct @enforce_keys ++ [mission_work: nil, spacecraft_work: nil, prefetch_batches: 1]
+  defstruct @enforce_keys ++ [mission_work: nil, spacecraft_work: nil, prefetch_batches: 2]
 
   @type t :: %__MODULE__{
           workers: 1..64,

@@ -286,7 +286,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     Worker.stream(
       Enum.zip(assets, Stream.cycle(nodes)),
       workers,
-      budget.prefetch_batches,
+      if(budget.result_bytes, do: budget.prefetch_batches, else: :all),
       start,
       reserve
     )

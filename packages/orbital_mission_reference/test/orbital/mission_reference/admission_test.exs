@@ -96,14 +96,14 @@ defmodule Orbital.MissionReference.AdmissionTest do
     end
   end
 
-  test "a later spacecraft may prefetch two batches while the first spacecraft is busy" do
+  test "a later spacecraft receives all available grants while the first spacecraft is busy" do
     alias Orbital.MissionAnalysis.SparseDiscovery.Worker
     test_pid = self()
     jobs = Enum.map(["a", "b"], &{%{id: &1}, node()})
 
     start = fn {asset, node} ->
       Worker.start(node, fn ->
-        {for(i <- 1..3, do: {i, 1, 0}),
+        {for(i <- 1..if(asset.id == "a", do: 1, else: 4), do: {i, 1, 0}),
          fn i, _index ->
            send(test_pid, {:work, asset.id, i, self()})
 
@@ -118,18 +118,27 @@ defmodule Orbital.MissionReference.AdmissionTest do
       end)
     end
 
-    task =
-      Task.async(fn ->
-        Worker.stream(jobs, 2, 2, start, fn _, _, used -> used + 3 end)
-        |> Enum.map(fn {:charged, {:ok, {:ok, result}}, _, _, _} -> result end)
-      end)
+    for depth <- [2, :all] do
+      task =
+        Task.async(fn ->
+          Worker.stream(jobs, 2, depth, start, fn _, costs, used -> used + length(costs) end)
+          |> Enum.map(fn {:charged, {:ok, {:ok, result}}, _, _, _} -> result end)
+        end)
 
-    assert_receive {:work, "a", 1, slow}, 1000
-    assert_receive {:work, "b", 1, _}, 1000
-    assert_receive {:work, "b", 2, _}, 1000
-    refute_received {:work, "b", 3, _}
-    send(slow, :release)
-    assert Task.await(task) == for(asset <- ["a", "b"], i <- 1..3, do: {asset, i})
+      assert_receive {:work, "a", 1, slow}, 1000
+      assert_receive {:work, "b", 1, _}, 1000
+      assert_receive {:work, "b", 2, _}, 1000
+      assert_receive {:work, "b", 3, _}, 1000
+
+      if depth == :all do
+        assert_receive {:work, "b", 4, _}, 1000
+      else
+        refute_receive {:work, "b", 4, _}, 30
+      end
+
+      send(slow, :release)
+      assert Task.await(task) == [{"a", 1}, {"b", 1}, {"b", 2}, {"b", 3}, {"b", 4}]
+    end
   end
 
   test "worker credits admit the exact encoded payload and stop before another pair" do

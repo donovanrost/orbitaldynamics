@@ -15,50 +15,65 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
             {:halt, {[], [], used}}
 
           _ ->
-            advance(remaining, slots, used, depth, reserve)
+            advance(remaining, slots, used, capacity, depth, reserve)
         end
       end,
       fn {_, slots, _} -> Enum.each(slots, fn {_, worker, _} -> close(worker) end) end
     )
   end
 
-  defp advance(remaining, slots, used, depth, reserve) do
+  defp advance(remaining, [{_, worker, :finished} | tail], used, _, _, _) do
+    close(worker)
+    {[], {remaining, tail, used}}
+  end
+
+  defp advance(remaining, slots, used, capacity, depth, reserve) do
     case Enum.split_while(slots, fn {_, _, state} -> state != :plan end) do
       {before, [{id, worker, :plan} | tail]} ->
         costs = await(worker, :plan)
         total = reserve.(id, costs, used)
         count = length(costs)
-        initial = min(depth, count)
-        Enum.each(1..initial, fn _ -> grant(worker) end)
-
-        {[],
-         {remaining, before ++ [{id, worker, {:active, costs, count - initial}} | tail], total}}
+        # Legacy admission bounded work but allowed a whole asset's results
+        # to be returned together. Preserve that concurrency and memory model.
+        grants = if depth == :all, do: count, else: 1
+        Enum.each(1..grants, fn _ -> grant(worker) end)
+        {[], {remaining, before ++ [{id, worker, {costs, grants, count - grants}} | tail], total}}
 
       {_, []} ->
+        slots =
+          if depth == :all do
+            slots
+          else
+            outstanding = Enum.sum(for {_, _, {_, granted, _}} <- slots, do: granted)
+            refill(slots, capacity * depth - outstanding)
+          end
+
         consume(remaining, slots, used)
     end
   end
 
-  defp consume(remaining, [{_, worker, :finished} | tail], used) do
-    close(worker)
-    {[], {remaining, tail, used}}
+  # Each occupied slot has its first grant. Unused credits float across the
+  # pool. Grant in rounds to keep ready workers busy, retaining manifest order
+  # for reservations, result consumption and cumulative budget checks.
+  defp refill(slots, 0), do: slots
+
+  defp refill(slots, free) do
+    {slots, left} =
+      Enum.map_reduce(slots, free, fn
+        {id, worker, {costs, granted, pending}}, left when pending > 0 and left > 0 ->
+          grant(worker)
+          {{id, worker, {costs, granted + 1, pending - 1}}, left - 1}
+
+        slot, left ->
+          {slot, left}
+      end)
+
+    if left == free, do: slots, else: refill(slots, left)
   end
 
-  defp consume(remaining, [{id, worker, {:resume, costs, pending}} | tail], used) do
-    grant(worker)
-    {[], {remaining, [{id, worker, {:active, costs, pending - 1}} | tail], used}}
-  end
-
-  defp consume(remaining, [{id, worker, {:active, [{cost, us} | rest], pending}} | tail], used) do
+  defp consume(remaining, [{id, worker, {[{cost, us} | rest], granted, pending}} | tail], used) do
     {busy_us, row} = await(worker, :result)
-
-    state =
-      cond do
-        rest == [] -> :finished
-        pending > 0 -> {:resume, rest, pending}
-        true -> {:active, rest, 0}
-      end
-
+    state = if rest == [], do: :finished, else: {rest, granted - 1, pending}
     {[{:charged, {:ok, row}, cost, us, busy_us}], {remaining, [{id, worker, state} | tail], used}}
   end
 
