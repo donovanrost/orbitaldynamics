@@ -1135,12 +1135,20 @@ seconds are capped at demand. The objective sums priority times credited
 seconds. Unmet seconds and a separate idle verdict are available even when
 there are no bookings.
 
-The coordinator admits a wave of at most the configured worker count. A worker
-receives all discovery batches for one asset and a snapshot of its sites.
+The coordinator dispatches a complete asset whenever a worker slot opens.
+Each dispatch snapshots the current ledger for the sites that asset reads.
+Assets awaiting commit, running assets and the asset under assembly share a
+window of at most `workers * prefetch_batches` assets. The retained-byte limit
+can apply backpressure sooner. The report records both peaks and the largest
+individual asset payload.
 The coordinator commits in input order. It replans an asset when an earlier
 commit changed a site that asset read. Only the coordinator debits demand.
 A lost scheduling worker can retry locally. All attempted replay callbacks
 count against the same mission budget, including work spent on rejected trials.
+Distributed workers reserve up to 1,024 callback credits of one kind at a time.
+The final grant can be partial. A worker returns unused credits at completion.
+The coordinator recalls unused credits before rejecting a charge, and forfeits
+the outstanding reservation when a worker disappears.
 
 For each available window, the selector considers at most three starts on the
 declared grid. It reports how many starts it omitted. Its dynamic program keeps
@@ -1153,9 +1161,15 @@ Each worker verifies a singleton, then attempts insertions into the verified
 route. It tries slots from the relaxed proposal first. Within a candidate group
 it prefers marginal weighted credit, then the smallest increase in route span,
 then the stable identifier and start. A rejected insertion preserves the
-previous verified timeline. `max_rounds` defaults to eight and accepts 1–64.
-The report lists failed trials, failure scope, phase where available, and the
-gap duration. Each successful insertion receives a full-cadence check after
+previous verified timeline. `max_repairs` defaults to eight rejected trials
+per asset and accepts 1–1,024. Successful insertions do not spend this allowance.
+An optional positive `max_trials` caps accepted and rejected trials together.
+The report records whether the asset exhausted candidates, its static budget,
+its repair allowance or its total trial allowance. For each unresolved
+opportunity/start pair it records the first failing check from its last
+rejection, including checks on a neighboring activity. At either search bound
+it also counts distinct screened starts never tried, including starts that have
+since become ineligible on the incumbent. Each successful insertion receives a full-cadence check after
 the coarse screen.
 
 Compact path proofs are scoped to one prepared asset and distinguish the
@@ -1175,7 +1189,7 @@ independent run of the same numerical code.
 `day_service_inputs!/2` supplies 48 as an assumed daily operations allowance.
 In both, the panel faces the sunward orbit normal at the initial epoch. The
 terminal mode assumes the mirror is stowed throughout return to standby.
-Between services the transition mode continues to reflect. In the full-cadence six-spacecraft run, 32 distinct
+Between services the transition mode continues to reflect. In the original eight-total-trial six-spacecraft run, 32 distinct
 extensions were rejected. The first failure in 19 was the initial slew cruise,
 in 12 it was the between-service hold, and in one it was terminal acceleration.
 Of the 19 initial cruises, 18 violated the fixture's `limb_axis` rule and one
@@ -1195,15 +1209,15 @@ On a full-day repair experiment, worker time was 882.75 s for verification
 and 1.25 s for route selection. Ledger commits took 2.17 ms in total.
 Selection and ledger updates remain in Elixir.
 
-The six-spacecraft, 2,000-site, 48-token reference committed 16 bookings
-on the day mesh and credited 320 seconds across all sites. Three sites each
+Under the original eight-total-trial cap, the six-spacecraft, 2,000-site, 48-token reference committed 16 bookings
+on the day mesh and credited 320 seconds across all sites. The fifth spacecraft accepted eight trials and rejected zero, so the total trial cap limited this result. Three sites each
 received service from multiple spacecraft. Forced recomputation produced
 identical schedule and physical-evidence SHA-256 digests. In one paired
 comparison the cached run charged 22,876,428 callbacks and the forced run
 48,349,772. The cached run spent 240.90 s wall time in scheduling, including
 210.17 s awaiting ordered worker results and 30.63 s replanning stale
 proposals. Its cumulative worker verification time includes overlapping work
-across assets. Four stale replans reused 27 previously verified timelines.
+across assets. Four stale replans reused 27 earlier replay outcomes, including rejection evidence.
 Both runs peaked at 66,492,322 retained opportunity/session bytes and
 processed 99,492,048 bytes cumulatively.
 

@@ -127,43 +127,20 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     if schedule do
       asset_index = assets |> Enum.with_index() |> Map.new(fn {a, i} -> {a.id, i} end)
 
-      asset_count = length(assets)
-
       groups =
-        results
-        |> Stream.transform({[], 0}, fn
-          {:charged, {:ok, {:ok, id, rows, sessions, _, measurement, last_batch?}}, cost, _, _},
-          {batches, bytes} ->
-            index = Map.fetch!(asset_index, id)
-            wave = div(index, workers)
+        Stream.map(results, fn
+          {:charged, {:ok, {:ok, id, rows, sessions, _, measurement, last?}}, cost, _, _} ->
             rows = if filter == :identity, do: rows, else: filter.(rows)
 
             retained =
               if measurement, do: elem(measurement, 1), else: retained_size(rows, sessions)
 
-            bytes = retained + bytes
+            {last?, Map.fetch!(asset_index, id), rows, sessions, retained, cost}
 
-            Admission.check!(
-              :retained_bytes,
-              :mission,
-              :bytes,
-              bytes,
-              typed.retained_bytes,
-              :discovery
-            )
-
-            batches = [{wave, index, rows, sessions, retained, cost} | batches]
-
-            if last_batch? and (rem(index + 1, workers) == 0 or index + 1 == asset_count) do
-              {[Enum.reverse(batches)], {[], 0}}
-            else
-              {[], {batches, bytes}}
-            end
-
-          {:charged, {:ok, {:error, reason}}, _, _, _}, _ ->
+          {:charged, {:ok, {:error, reason}}, _, _, _} ->
             throw({:admission_failure, reason})
 
-          {:charged, {:ok, {:raised, error, stack}}, _, _, _}, _ ->
+          {:charged, {:ok, {:raised, error, stack}}, _, _, _} ->
             reraise error, stack
         end)
 

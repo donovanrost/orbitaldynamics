@@ -80,7 +80,13 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
       :ok = :erpc.call(peer, :code, :add_paths, [:code.get_path()])
       {:ok, _} = :erpc.call(peer, Application, :ensure_all_started, [:orbital_mission_reference])
       {:ok, local, _} = run(m, s, budget(2), [node()])
-      assert {:ok, ^local, _} = run(m, s, budget(2), [node(), peer])
+      assert {:ok, ^local, distributed} = run(m, s, budget(2), [node(), peer])
+      assert distributed["lease_grants"] > 0
+      assert distributed["lease_grants"] < distributed["replay_evaluations"]
+
+      assert {:error,
+              {:admission_rejected, %{budget: :replay_evaluations, required: 2, limit: 1}}} =
+               run(m, s, %{budget(2) | replay_evaluations: 1}, [node(), peer])
     after
       :peer.stop(p)
     end

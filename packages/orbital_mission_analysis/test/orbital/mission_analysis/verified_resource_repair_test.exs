@@ -58,7 +58,36 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
       assert attitude["planning_status"] == "supported"
       assert report["demand"]["credited_s"] == %{"bad" => 0, "good" => 10}
       assert [%{"scope" => "resources", "reason" => ^name}] = report["repair_failures"]
+
+      assert [%{"candidate_opportunity_id" => "bad", "scope" => "resources", "reason" => ^name}] =
+               report["unresolved"]
+
+      assert report["stop_reason"] == "candidates_exhausted"
     end
+  end
+
+  test "accepted extensions leave the repair allowance available" do
+    modes = Map.put(@modes, "bad", @modes["good"])
+    opts = %{sequential: true, max_repairs: 1}
+
+    assert {:ok, [_, _], _, _, _, report} =
+             run("battery", Resource.Battery, @battery, modes, opts)
+
+    assert report["accepted_trials"] == 2 and report["rejected_trials"] == 0
+    assert report["stop_reason"] == "candidates_exhausted"
+
+    assert {:ok, [_], _, _, _, limited} =
+             run("battery", Resource.Battery, @battery, modes, Map.put(opts, :max_trials, 1))
+
+    assert limited["stop_reason"] == "trial_budget" and
+             limited["untried_screened_starts_at_bound"] == 1
+
+    assert {:ok, [], _, _, _, failed} = run("battery", Resource.Battery, @battery, @modes, opts)
+
+    assert failed["stop_reason"] == "repair_budget" and
+             failed["untried_screened_starts_at_bound"] == 1
+
+    assert [%{"candidate_opportunity_id" => "bad"}] = failed["unresolved"]
   end
 
   test "an unsustainable idle load returns no credit and a separate idle violation" do

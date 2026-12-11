@@ -163,11 +163,17 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
         _ -> %{}
       end
 
-    rounds = Map.get(options, :max_rounds, 8)
+    repairs = Map.get(options, :max_repairs, 8)
+    trials = Map.get(options, :max_trials, options[:max_rounds])
     origin = runtime.policy.horizon.start.seconds_since_j2000
 
-    unless is_integer(rounds) and rounds in 1..64,
-      do: raise(ArgumentError, "expected 1..64 replay rounds")
+    unless is_integer(repairs) and repairs in 1..1024 and
+             (is_nil(trials) or (is_integer(trials) and trials > 0)),
+           do:
+             raise(
+               ArgumentError,
+               "expected 1..1024 max_repairs and an optional positive max_trials"
+             )
 
     {slots, truncated} =
       slots(
@@ -278,6 +284,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       rounds: 0,
       accepted: 0,
       proposed: 0,
+      attempted: MapSet.new(),
+      unresolved: %{},
+      stop_reason: nil,
       select_us: dp_us,
       replay_us: 0,
       memo: proofs,
@@ -287,7 +296,16 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
     }
 
     with {:ok, activities, decisions, balances, attitude, stats} <-
-           extend(rounds, [], nil, MapSet.new(), MapSet.new(), choose, validate, initial) do
+           extend(
+             {repairs, trials},
+             [],
+             nil,
+             MapSet.new(),
+             MapSet.new(),
+             choose,
+             validate,
+             initial
+           ) do
       actual =
         for a <- activities,
             do: %{
@@ -325,10 +343,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
          "rounds" => stats.rounds,
          "truncated_starts" => truncated,
          "static_budget_pruned_labels" => stats.pruned,
-         "unresolved" =>
-           if(stats.rounds == rounds and activities == [],
-             do: Enum.filter(stats.failures, &(&1["round"] == rounds)),
-             else: []
+         "unresolved" => stats.unresolved |> Enum.sort() |> Enum.map(&elem(&1, 1)),
+         "stop_reason" => stats.stop_reason,
+         "untried_screened_starts_at_bound" =>
+           if(stats.stop_reason in ["trial_budget", "repair_budget"],
+             do: length(slots) - MapSet.size(stats.attempted),
+             else: 0
            ),
          "idle_status" => if(activities == [], do: attitude["planning_status"], else: :null),
          "timings_ms" => %{
@@ -394,73 +414,112 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
         Map.update(used, s.site, s.stop - s.start, &(&1 + s.stop - s.start))
       end)
 
-    slots
-    |> Enum.reject(fn s ->
-      MapSet.member?(ids, s.id) or MapSet.member?(excluded, key(s)) or
-        MapSet.member?(tried, key(s)) or
+    eligible =
+      Enum.reject(slots, fn s ->
+        MapSet.member?(ids, s.id) or MapSet.member?(excluded, key(s)) or
+          MapSet.member?(tried, key(s)) or
+          options.sites[s.site]["demand_s"] <= Map.get(used, s.site, 0)
+      end)
+
+    affordable =
+      Enum.reject(eligible, fn s ->
         Enum.any?(s.request.resource_costs, fn {k, v} -> v > Map.get(remaining, k, 0) end)
-    end)
-    |> Enum.reduce(nil, fn s, best ->
-      spec = options.sites[s.site]
+      end)
 
-      score =
-        min(s.stop - s.start, spec["demand_s"] - Map.get(used, s.site, 0)) * spec["priority"]
+    if affordable == [] and eligible != [] do
+      :static_budget
+    else
+      Enum.reduce(affordable, nil, fn s, best ->
+        spec = options.sites[s.site]
 
-      span =
-        case path do
-          [] -> 0
-          [first | _] -> max(0, first.start - s.start) + max(0, s.stop - List.last(path).stop)
+        score =
+          min(s.stop - s.start, spec["demand_s"] - Map.get(used, s.site, 0)) * spec["priority"]
+
+        span =
+          case path do
+            [] -> 0
+            [first | _] -> max(0, first.start - s.start) + max(0, s.stop - List.last(path).stop)
+          end
+
+        rank =
+          {if(path == [] or MapSet.member?(preferred, key(s)), do: 0, else: 1), -score, span,
+           key(s)}
+
+        if score > 0 and (is_nil(best) or rank < elem(best, 0)) do
+          {before_s, after_s} = Enum.split_while(path, &(&1.start < s.start))
+          prev = List.last(before_s)
+          next = List.first(after_s)
+
+          gap = fn a, b ->
+            if a.site == b.site, do: separation, else: max(separation, options.site_change_s)
+          end
+
+          incoming =
+            (is_nil(prev) or prev.stop + gap.(prev, s) <= s.start) and
+              not MapSet.member?(excluded, {if(prev, do: key(prev)), key(s)}) and
+              feasible.(prev, s)
+
+          outgoing =
+            if next,
+              do:
+                s.stop + gap.(s, next) <= next.start and
+                  not MapSet.member?(excluded, {key(s), key(next)}) and feasible.(s, next),
+              else: finish.(s)
+
+          if incoming && outgoing, do: {rank, s, before_s ++ [s | after_s]}, else: best
+        else
+          best
         end
-
-      rank =
-        {if(path == [] or MapSet.member?(preferred, key(s)), do: 0, else: 1), -score, span,
-         key(s)}
-
-      if score > 0 and (is_nil(best) or rank < elem(best, 0)) do
-        {before_s, after_s} = Enum.split_while(path, &(&1.start < s.start))
-        prev = List.last(before_s)
-        next = List.first(after_s)
-
-        gap = fn a, b ->
-          if a.site == b.site, do: separation, else: max(separation, options.site_change_s)
-        end
-
-        incoming =
-          (is_nil(prev) or prev.stop + gap.(prev, s) <= s.start) and
-            not MapSet.member?(excluded, {if(prev, do: key(prev)), key(s)}) and feasible.(prev, s)
-
-        outgoing =
-          if next,
-            do:
-              s.stop + gap.(s, next) <= next.start and
-                not MapSet.member?(excluded, {key(s), key(next)}) and feasible.(s, next),
-            else: finish.(s)
-
-        if incoming && outgoing, do: {rank, s, before_s ++ [s | after_s]}, else: best
-      else
-        best
-      end
-    end)
+      end)
+    end
   end
 
-  defp extend(remaining, path, incumbent, tried, excluded, choose, validate, stats) do
-    {us, candidate} = :timer.tc(fn -> if remaining > 0, do: choose.(path, tried, excluded) end)
+  defp extend(
+         {max_repairs, max_trials} = limits,
+         path,
+         incumbent,
+         tried,
+         excluded,
+         choose,
+         validate,
+         stats
+       ) do
+    {us, candidate} = :timer.tc(fn -> choose.(path, tried, excluded) end)
     stats = %{stats | select_us: stats.select_us + us}
 
-    case candidate do
-      nil ->
+    stop =
+      cond do
+        candidate == nil -> "candidates_exhausted"
+        candidate == :static_budget -> "static_budget"
+        stats.rounds - stats.accepted >= max_repairs -> "repair_budget"
+        max_trials != nil and stats.rounds >= max_trials -> "trial_budget"
+        true -> nil
+      end
+
+    case stop do
+      reason when is_binary(reason) ->
+        stats = %{stats | stop_reason: reason}
         {result, stats} = if incumbent, do: {incumbent, stats}, else: verify([], validate, stats)
         with {:ok, a, d, b, r} <- result, do: {:ok, a, d, b, r, stats}
 
-      {_, slot, proposal} ->
-        stats = %{stats | rounds: stats.rounds + 1, proposed: stats.proposed + 1}
+      nil ->
+        {_, slot, proposal} = candidate
+
+        stats = %{
+          stats
+          | rounds: stats.rounds + 1,
+            proposed: stats.proposed + 1,
+            attempted: MapSet.put(stats.attempted, key(slot))
+        }
+
         {result, stats} = verify(proposal, validate, stats)
 
         case result do
           {:ok, _, _, _, _} ->
-            extend(remaining - 1, proposal, result, MapSet.new(), excluded, choose, validate, %{
+            extend(limits, proposal, result, MapSet.new(), excluded, choose, validate, %{
               stats
-              | accepted: stats.accepted + 1
+              | accepted: stats.accepted + 1,
+                unresolved: Map.delete(stats.unresolved, key(slot))
             })
 
           {:error, reason} when elem(reason, 0) in [:booking_rejected, :bookings_rejected] ->
@@ -471,9 +530,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
               end
 
             {excluded, history} = constraints(failures, proposal, excluded, stats)
+            first = Enum.at(history, length(failures) - 1)
+
+            refusal =
+              Map.merge(first, %{
+                "candidate_opportunity_id" => slot.id,
+                "candidate_starts_at_s" => slot.start
+              })
+
+            stats = %{stats | unresolved: Map.put(stats.unresolved, key(slot), refusal)}
 
             extend(
-              remaining - 1,
+              limits,
               path,
               incumbent,
               MapSet.put(tried, key(slot)),

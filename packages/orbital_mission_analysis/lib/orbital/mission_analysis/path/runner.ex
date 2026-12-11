@@ -68,7 +68,10 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
   def activity(asset, request, session, start, stop, pointing_at, state_at, cache) do
     replay_path(
-      fn -> {:activity, asset.id, request.id, start, stop, cache.path.policy.sample_steps_s} end,
+      fn ->
+        {:activity, asset.id, request.id, start, stop, cache.path.policy.sample_steps_s,
+         cache[:limb_intervals]}
+      end,
       cache,
       fn ->
         activity_uncached(asset, request, session, start, stop, pointing_at, state_at, cache)

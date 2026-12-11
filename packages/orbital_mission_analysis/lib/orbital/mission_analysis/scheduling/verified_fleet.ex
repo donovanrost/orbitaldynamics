@@ -43,16 +43,16 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       losses: 0,
       work_us: 0,
       output_bytes: 0,
-      wave_us: 0,
+      scheduling_us: 0,
       commit_us: 0,
       wait_us: 0,
       stages: %{}
     }
 
-    {:ok, supervisor} = Task.Supervisor.start_link()
+    Budget.with_fleet_counters(envelope, attitude, nodes, fn counter ->
+      {:ok, supervisor} = Task.Supervisor.start_link()
 
-    try do
-      Budget.with_fleet_counters(envelope, attitude, fn counter ->
+      try do
         plan = fn job, snapshot, proofs ->
           local = fn ->
             {sample, screen, limb} = job.shard.()
@@ -91,50 +91,78 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           {result, elapsed, losses}
         end
 
-        Enum.reduce_while(groups, {:ok, initial}, fn wave, {:ok, state} ->
-          jobs =
-            wave
-            |> Enum.chunk_by(&elem(&1, 1))
-            |> Enum.map(fn batches ->
-              {_, i, _, _, _, _} = hd(batches)
-              asset = elem(assets, i)
-              target = Enum.at(nodes, rem(i, length(nodes)))
+        build = fn batches, i ->
+          asset = elem(assets, i)
+          target = Enum.at(nodes, rem(i, length(nodes)))
 
-              build_job(
-                batches,
-                asset,
-                target,
-                project.(asset, target),
-                project_policy(attitude, asset.id),
-                by_request
-              )
-            end)
-
-          bytes = Enum.sum(Enum.map(jobs, & &1.bytes))
-
-          state = %{
-            state
-            | batches: state.batches + length(wave),
-              cumulative: state.cumulative + bytes,
-              peak: max(bytes, state.peak)
-          }
-
-          {wave_us, result} =
-            :timer.tc(fn -> run_wave(jobs, state, supervisor, plan, envelope) end)
-
-          case result do
-            {:ok, next} -> {:cont, {:ok, %{next | wave_us: state.wave_us + wave_us}}}
-            error -> {:halt, error}
-          end
-        end)
-        |> case do
-          {:ok, state} -> finish(state, sites)
-          error -> error
+          build_job(
+            batches,
+            asset,
+            target,
+            project.(asset, target),
+            project_policy(attitude, asset.id),
+            by_request
+          )
         end
-      end)
-    after
-      Supervisor.stop(supervisor)
-    end
+
+        pool = %{
+          state: initial,
+          supervisor: supervisor,
+          active: %{},
+          ready: %{},
+          jobs: %{},
+          head: 0,
+          retained: 0,
+          partial: [],
+          partial_bytes: 0,
+          peak_jobs: 0,
+          peak_active: 0,
+          peak_asset: 0,
+          started: nil,
+          coordinator_us: 0
+        }
+
+        ctx = %{
+          supervisor: supervisor,
+          plan: plan,
+          build: build,
+          envelope: envelope,
+          capacity: envelope.workers * envelope.prefetch_batches
+        }
+
+        pool =
+          Enum.reduce(groups, pool, fn batch, pool ->
+            {elapsed, pool} = :timer.tc(fn -> ingest(pool, batch, ctx) end)
+            %{pool | coordinator_us: pool.coordinator_us + elapsed}
+          end)
+
+        {elapsed, pool} = :timer.tc(fn -> drain_until(pool, ctx, &(map_size(&1.jobs) == 0)) end)
+        if pool.partial != [], do: raise("incomplete scheduling asset")
+        wall = if pool.started, do: now_us() - pool.started, else: 0
+        {:bounded_schedule, report, stats} = finish(%{pool.state | scheduling_us: wall}, sites)
+
+        {:bounded_schedule, report,
+         Map.merge(stats, %{
+           "scheduling_coordinator_ms" => (pool.coordinator_us + elapsed) / 1000,
+           "peak_uncommitted_assets" => pool.peak_jobs,
+           "uncommitted_asset_limit" => ctx.capacity,
+           "peak_active_workers" => pool.peak_active,
+           "peak_asset_retained_bytes" => pool.peak_asset,
+           "scheduling_worker_occupancy" =>
+             if(wall > 0, do: pool.state.work_us / (wall * envelope.workers), else: 0.0)
+         })}
+      catch
+        {:fleet_error, error} -> error
+      after
+        # A streamed admission error can unwind the reducer while replies are in flight.
+        # Shutdown also removes each task's result and monitor from the caller's mailbox.
+        for {_, task} <- Process.delete({__MODULE__, supervisor}) || %{} do
+          Task.shutdown(task, :brutal_kill)
+        end
+
+        Supervisor.stop(supervisor)
+      end
+    end)
   end
 
   defp build_job(batches, asset, target, shard, attitude, by_request) do
@@ -158,56 +186,151 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     }
   end
 
-  defp run_wave(jobs, state, supervisor, plan, envelope) do
-    snapshot = state.remaining
+  defp now_us, do: System.monotonic_time(:microsecond)
 
-    retry = fn job, fresh, proofs ->
-      supervisor
-      |> Task.Supervisor.async_nolink(fn -> guarded_plan(plan, job, fresh, proofs) end)
-      |> Task.yield(:infinity)
-      |> case do
-        {:ok, {:raised, e, stack}} -> reraise(e, stack)
-        {:ok, result} -> result
-        {:exit, reason} -> {{:error, {:scheduling_worker_failed, job.asset.id, reason}}, 0, 1}
-      end
+  defp ingest(pool, {last?, index, _, _, bytes, _} = batch, ctx) do
+    pool = poll(pool) |> commit_ready(ctx)
+    partial_bytes = pool.partial_bytes + bytes
+    limit = ctx.envelope.retained_bytes
+    Admission.check!(:retained_bytes, :mission, :bytes, partial_bytes, limit, :discovery)
+
+    pool =
+      drain_until(pool, ctx, fn p ->
+        map_size(p.jobs) < ctx.capacity and p.retained + bytes <= limit
+      end)
+
+    retained = pool.retained + bytes
+
+    state = %{
+      pool.state
+      | batches: pool.state.batches + 1,
+        cumulative: pool.state.cumulative + bytes,
+        peak: max(pool.state.peak, retained)
+    }
+
+    pool = %{
+      pool
+      | state: state,
+        partial: [batch | pool.partial],
+        partial_bytes: partial_bytes,
+        retained: retained,
+        peak_asset: max(pool.peak_asset, partial_bytes),
+        peak_jobs: max(pool.peak_jobs, map_size(pool.jobs) + 1)
+    }
+
+    if last? do
+      pool = drain_until(pool, ctx, &(map_size(&1.active) < ctx.envelope.workers))
+      job = ctx.build.(Enum.reverse(pool.partial), index)
+      snapshot = Map.take(pool.state.remaining, job.ids)
+
+      task =
+        Task.Supervisor.async_nolink(ctx.supervisor, fn ->
+          guarded_plan(ctx.plan, job, snapshot, %{})
+        end)
+
+      registry = {__MODULE__, pool.supervisor}
+      Process.put(registry, Map.put(Process.get(registry, %{}), task.ref, task))
+      active = Map.put(pool.active, task.ref, index)
+
+      %{
+        pool
+        | jobs: Map.put(pool.jobs, index, {job, snapshot}),
+          active: active,
+          partial: [],
+          partial_bytes: 0,
+          peak_active: max(map_size(active), pool.peak_active),
+          started: pool.started || now_us()
+      }
+    else
+      pool
     end
+  end
 
-    ready_at = System.monotonic_time(:microsecond)
+  defp drain_until(pool, ctx, done?) do
+    pool = commit_ready(pool, ctx)
+    if done?.(pool), do: pool, else: pool |> receive_result(:infinity) |> drain_until(ctx, done?)
+  end
 
-    supervisor
-    |> Task.Supervisor.async_stream_nolink(
-      jobs,
-      fn job -> guarded_plan(plan, job, Map.take(snapshot, job.ids), %{}) end,
-      ordered: true,
-      timeout: :infinity,
-      max_concurrency: envelope.workers
-    )
-    |> Stream.zip(jobs)
-    |> Enum.reduce_while({:ok, state, ready_at}, fn {reply, job}, {:ok, current, ready_at} ->
-      wait = System.monotonic_time(:microsecond) - ready_at
-      fresh = Map.take(current.remaining, job.ids)
-      stale = fresh != Map.take(snapshot, job.ids)
-      {result, us, losses} = reconcile(reply, job, fresh, stale, retry)
+  defp poll(pool) do
+    next = receive_result(pool, 0)
+    if map_size(next.active) == map_size(pool.active), do: next, else: poll(next)
+  end
 
-      case result do
-        {:ok, bookings, diag, times, _proofs} ->
-          {commit_us, next} =
-            :timer.tc(fn ->
-              commit(current, job, bookings, diag, times, us, losses, stale, envelope)
-            end)
+  defp receive_result(%{active: active} = pool, timeout) do
+    started = now_us()
 
-          {:cont,
-           {:ok,
-            %{next | commit_us: current.commit_us + commit_us, wait_us: current.wait_us + wait},
-            System.monotonic_time(:microsecond)}}
+    receive do
+      {ref, reply} when is_map_key(active, ref) ->
+        Process.demonitor(ref, [:flush])
+        collect(pool, ref, {:ok, reply}, started)
 
-        error ->
-          {:halt, error}
-      end
-    end)
+      {:DOWN, ref, :process, _, reason} when is_map_key(active, ref) ->
+        collect(pool, ref, {:exit, reason}, started)
+    after
+      timeout -> pool
+    end
+  end
+
+  defp collect(pool, ref, reply, started) do
+    registry = {__MODULE__, pool.supervisor}
+    Process.put(registry, Map.delete(Process.get(registry), ref))
+    {index, active} = Map.pop!(pool.active, ref)
+    state = %{pool.state | wait_us: pool.state.wait_us + now_us() - started}
+    %{pool | active: active, ready: Map.put(pool.ready, index, reply), state: state}
+  end
+
+  defp commit_ready(pool, ctx) do
+    case Map.pop(pool.ready, pool.head) do
+      {nil, _} ->
+        pool
+
+      {reply, ready} ->
+        {{job, snapshot}, jobs} = Map.pop!(pool.jobs, pool.head)
+        fresh = Map.take(pool.state.remaining, job.ids)
+        stale = fresh != snapshot
+        # An ordered retry also occupies one worker slot.
+        pool =
+          if (stale or elem(reply, 0) == :exit) and map_size(pool.active) >= ctx.envelope.workers,
+            do: receive_result(%{pool | ready: ready}, :infinity),
+            else: %{pool | ready: ready}
+
+        retry = fn job, ledger, proofs -> retry(ctx, job, ledger, proofs) end
+        {result, us, losses} = reconcile(reply, job, fresh, stale, retry)
+
+        case result do
+          {:ok, bookings, diag, times, _proofs} ->
+            {elapsed, state} =
+              :timer.tc(fn ->
+                commit(pool.state, job, bookings, diag, times, us, losses, stale, ctx.envelope)
+              end)
+
+            state = %{state | commit_us: state.commit_us + elapsed}
+
+            commit_ready(
+              %{
+                pool
+                | state: state,
+                  retained: pool.retained - job.bytes,
+                  jobs: jobs,
+                  head: pool.head + 1
+              },
+              ctx
+            )
+
+          error ->
+            throw({:fleet_error, error})
+        end
+    end
+  end
+
+  defp retry(ctx, job, fresh, proofs) do
+    ctx.supervisor
+    |> Task.Supervisor.async_nolink(fn -> guarded_plan(ctx.plan, job, fresh, proofs) end)
+    |> Task.yield(:infinity)
     |> case do
-      {:ok, next, _} -> {:ok, next}
-      error -> error
+      {:ok, {:raised, e, stack}} -> reraise(e, stack)
+      {:ok, result} -> result
+      {:exit, reason} -> {{:error, {:scheduling_worker_failed, job.asset.id, reason}}, 0, 1}
     end
   end
 
@@ -371,7 +494,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
        "opportunities" => state.windows,
        "stale_retries" => state.stale,
        "worker_loss_retries" => state.losses,
-       "scheduling_wall_ms" => state.wave_us / 1000,
+       "scheduling_wall_ms" => state.scheduling_us / 1000,
        "ordered_result_wait_ms" => state.wait_us / 1000,
        "ledger_commit_ms" => state.commit_us / 1000,
        "scheduling_worker_ms" => state.work_us / 1000,

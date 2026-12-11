@@ -340,7 +340,14 @@ defmodule Orbital.MissionAnalysis do
                          project,
                          attitude,
                          context,
-                         Map.take(shared, [:sites, :site_change_s, :max_rounds, :force_recompute]),
+                         Map.take(shared, [
+                           :sites,
+                           :site_change_s,
+                           :max_rounds,
+                           :max_repairs,
+                           :max_trials,
+                           :force_recompute
+                         ]),
                          typed,
                          nodes,
                          evaluate_asset
@@ -528,7 +535,7 @@ defmodule Orbital.MissionAnalysis do
           {:ok, report,
            Map.merge(times, %{
              "discovery_and_scheduling_ms" => us / 1000,
-             "discovery_and_setup_ms" => us / 1000 - times["scheduling_wall_ms"]
+             "discovery_and_setup_ms" => us / 1000 - times["scheduling_coordinator_ms"]
            })}
 
         {_elapsed, {:error, _} = error} ->

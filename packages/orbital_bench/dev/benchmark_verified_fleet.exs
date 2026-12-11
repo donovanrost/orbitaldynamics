@@ -14,6 +14,8 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       force_recompute: :boolean,
       tokens: :integer,
       max_rounds: :integer,
+      max_trials: :integer,
+      max_repairs: :integer,
       retained_mib: :integer,
       illumination_nif: :string,
       discovery_node: :keep,
@@ -99,7 +101,8 @@ shared =
       Map.merge(shared, %{
         mode: :bounded,
         force_recompute: Keyword.get(opts, :force_recompute, false),
-        max_rounds: Keyword.get(opts, :max_rounds, 8)
+        max_trials: opts[:max_trials] || opts[:max_rounds],
+        max_repairs: Keyword.get(opts, :max_repairs, 8)
       })
 
     "global" ->

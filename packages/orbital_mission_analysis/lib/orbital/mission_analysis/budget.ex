@@ -79,7 +79,7 @@ defmodule Orbital.MissionAnalysis.Budget do
 
   # Worker processes share a mission counter. Permanent increments precede
   # the callback, so a worker exit cannot refund physical work already begun.
-  def with_fleet_counters(budget, attitude, run) do
+  def with_fleet_counters(budget, attitude, nodes, run) do
     table = :ets.new(:fleet_replay_counts, [:public, :set, write_concurrency: true])
 
     limits = %{
@@ -88,7 +88,14 @@ defmodule Orbital.MissionAnalysis.Budget do
       "resource" => attitude.resources && attitude.resources.max_evaluations
     }
 
-    counter = {node(), table, budget.replay_evaluations, limits}
+    bank =
+      if Enum.any?(nodes, &(&1 != node())) do
+        {:ok, pid} = __MODULE__.Leases.start_link(table, budget.replay_evaluations, limits)
+        pid
+      end
+
+    counter =
+      if bank, do: {:leases, bank}, else: {node(), table, budget.replay_evaluations, limits}
 
     try do
       result = run.(counter)
@@ -101,13 +108,30 @@ defmodule Orbital.MissionAnalysis.Budget do
         {:bounded_schedule, report, timings} ->
           counts = Map.new(Map.keys(limits), &{&1, Map.get(entries, &1, 0)})
           counts = Map.put(counts, "endpoint", used - Enum.sum(Map.values(counts)))
-          {:bounded_schedule, report, Map.put(timings, "replay_callbacks", counts)}
+
+          {:bounded_schedule, report,
+           Map.merge(timings, %{
+             "replay_callbacks" => counts,
+             "lease_grants" => Map.get(entries, :lease_grants, 0)
+           })}
 
         other ->
           other
       end
     after
+      if bank, do: GenServer.stop(bank)
       :ets.delete(table)
+    end
+  end
+
+  def with_worker_counters({:leases, bank}, work) do
+    wallet = :ets.new(:replay_wallet, [:public, :set])
+
+    try do
+      with_worker_counters({:wallet, bank, wallet}, work)
+    after
+      __MODULE__.Leases.settle(bank, wallet)
+      :ets.delete(wallet)
     end
   end
 
@@ -193,7 +217,7 @@ defmodule Orbital.MissionAnalysis.Budget do
 
     case fleet do
       {owner, _, _, _} = counter when owner == node() -> charge_fleet!(counter, kind)
-      {owner, _, _, _} = counter -> :erpc.call(owner, __MODULE__, :charge_fleet!, [counter, kind])
+      {:wallet, bank, wallet} -> __MODULE__.Leases.charge!(bank, wallet, kind)
       nil -> :ok
     end
 

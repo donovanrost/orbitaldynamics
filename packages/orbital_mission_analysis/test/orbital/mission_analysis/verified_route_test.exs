@@ -241,7 +241,7 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
     wave =
       for {asset, i} <- Enum.with_index(assets) do
         window = %{"id" => asset.id, "request_id" => "r"}
-        {0, i, [%{"opportunities" => [window]}], %{}, 100, 1}
+        {true, i, [%{"opportunities" => [window]}], %{}, 100, 1}
       end
 
     policy = %{
@@ -291,7 +291,7 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       end
 
       VerifiedFleet.run(
-        [wave],
+        wave,
         assets,
         requests,
         %{state_at: nil, reference_screen: nil, limb_lookup: nil},
@@ -309,6 +309,189 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
     assert {:bounded_schedule, ^report, %{"worker_loss_retries" => 1}} = run.(true)
     assert [%{"asset_id" => "first"}] = report["activities"]
     assert report["demand"]["credited_s"] == %{"site" => 4}
+  end
+
+  test "ordered discovery preserves a final empty asset across permuted worker completions" do
+    alias Orbital.MissionAnalysis.{Admission, SparseDiscovery}
+    alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet
+    assets = for id <- ~w(alpha beta gamma idle), do: %{id: id}
+    requests = [%{id: "r", subject: %{id: "site"}}]
+
+    budget = %Admission{
+      workers: 3,
+      batch_work: 10,
+      mission_work: 100,
+      result_bytes: 1000,
+      retained_bytes: 5000,
+      spool_bytes: 1000,
+      output_bytes: 100_000,
+      replay_evaluations: 100
+    }
+
+    shard = fn _, _, _, selection ->
+      case selection do
+        {:replay, _} -> fn -> {nil, nil, nil} end
+        _ -> fn -> {nil, nil} end
+      end
+    end
+
+    policy = %{
+      assets: %{},
+      resources: nil,
+      path_constraints: nil,
+      horizon: %{terminals: %{}},
+      max_evaluations: 50,
+      discovery_shard: shard,
+      state_at: nil,
+      reference_screen: nil,
+      limb_lookup: nil
+    }
+
+    opts = %{sites: %{"site" => %{"demand_s" => 4, "priority" => 1}}, site_change_s: 0}
+    select = fn asset, _ -> if asset.id == "idle", do: [], else: requests end
+
+    analyze = fn asset, candidates, _ ->
+      {:ok,
+       Enum.map(candidates, fn r ->
+         %{
+           "asset_id" => asset.id,
+           "request_id" => r.id,
+           "opportunities" => [%{"id" => asset.id, "request_id" => r.id}]
+         }
+       end), Map.new(candidates, &{{asset.id, &1.id}, nil})}
+    end
+
+    parent = self()
+
+    results =
+      for seed <- 1..5 do
+        :rand.seed(:exsss, {seed, 23, 7})
+        order = Enum.shuffle(~w(alpha beta gamma))
+        delays = order |> Enum.with_index() |> Map.new(fn {id, i} -> {id, (i + 1) * 15} end)
+
+        evaluate = fn asset, windows, _, _, _, options ->
+          if options.sites["site"]["demand_s"] > 0 and windows != [] do
+            Process.sleep(delays[asset.id])
+            send(parent, {:completed, seed, asset.id})
+          end
+
+          activities =
+            for window <- windows, options.sites["site"]["demand_s"] > 0 do
+              %{
+                "asset_id" => asset.id,
+                "id" => asset.id,
+                "opportunity_id" => window["id"],
+                "request_id" => "r",
+                "starts_at_s" => 0,
+                "ends_at_s" => 4
+              }
+            end
+
+          {:ok, activities, [], %{}, %{},
+           %{"idle_status" => if(windows == [], do: "supported", else: :null)}}
+        end
+
+        schedule = fn batches, template, project ->
+          VerifiedFleet.run(
+            batches,
+            assets,
+            requests,
+            template,
+            project,
+            policy,
+            nil,
+            opts,
+            budget,
+            [node()],
+            evaluate
+          )
+        end
+
+        assert {:bounded_schedule, report, stats} =
+                 SparseDiscovery.run(
+                   assets,
+                   requests,
+                   {:admit, select, fn _, batch, _ -> length(batch) end, budget, 10},
+                   policy,
+                   nil,
+                   3,
+                   {:summary, {:grid, 10}},
+                   analyze,
+                   :identity,
+                   [node()],
+                   schedule
+                 )
+
+        assert stats["peak_active_workers"] == 3
+        assert stats["peak_uncommitted_assets"] <= stats["uncommitted_asset_limit"]
+
+        assert %{"asset_id" => "idle", "opportunity_count" => 0, "idle_status" => "supported"} =
+                 List.last(report["assets"])
+
+        actual =
+          for _ <- order do
+            assert_receive {:completed, ^seed, id}
+            id
+          end
+
+        {report, actual}
+      end
+
+    assert length(Enum.uniq_by(results, &elem(&1, 0))) == 1
+    assert length(Enum.uniq_by(results, &elem(&1, 1))) > 1
+  end
+
+  test "distributed replay grants recall unused credits and forfeit a lost worker's wallet" do
+    alias Orbital.MissionAnalysis.{Admission, Budget}
+    policy = %{max_evaluations: 4, resources: nil, path_constraints: nil}
+    parent = self()
+
+    run = fn work ->
+      Budget.with_fleet_counters(%{replay_evaluations: 4}, policy, [:other, node()], work)
+    end
+
+    assert {:bounded_schedule, nil, %{"replay_callbacks" => %{"endpoint" => 3, "attitude" => 1}}} =
+             run.(fn counter ->
+               worker =
+                 Task.async(fn ->
+                   Budget.with_worker_counters(counter, fn ->
+                     Budget.charge!("attitude")
+                     send(parent, :reserved)
+
+                     receive do
+                       :release -> :ok
+                     end
+                   end)
+                 end)
+
+               assert_receive :reserved
+
+               Budget.with_worker_counters(counter, fn ->
+                 for _ <- 1..3, do: Budget.charge!("endpoint")
+                 error = assert_raise Admission.Rejection, fn -> Budget.charge!("endpoint") end
+                 assert %{budget: :replay_evaluations, limit: 4, required: 5} = error
+               end)
+
+               send(worker.pid, :release)
+               Task.await(worker)
+               {:bounded_schedule, nil, %{}}
+             end)
+
+    run.(fn counter ->
+      {_, ref} =
+        spawn_monitor(fn ->
+          Budget.with_worker_counters(counter, fn ->
+            Budget.charge!("attitude")
+            Process.exit(self(), :kill)
+          end)
+        end)
+
+      assert_receive {:DOWN, ^ref, :process, _, :killed}
+
+      Budget.with_worker_counters(counter, fn ->
+        assert_raise Admission.Rejection, fn -> Budget.charge!("endpoint") end
+      end)
+    end)
   end
 
   defp score(path, sites),
