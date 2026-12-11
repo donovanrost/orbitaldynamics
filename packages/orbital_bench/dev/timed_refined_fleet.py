@@ -46,6 +46,9 @@ def revisions(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=int)
+    parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
+    parser.add_argument("--requests-per-site", type=int, default=1)
+    parser.add_argument("--rss-limit-mib", type=int, help="child VM RSS ceiling, sampled every second")
     parser.add_argument("--sites", type=int, default=2000)
     parser.add_argument("--duration-s", type=int, default=86400)
     parser.add_argument("--spacecraft-grid-budget", type=int)
@@ -64,6 +67,8 @@ def main():
     parser.add_argument("--interval-shadow", action="store_true")
     parser.add_argument("--certified-interiors", action="store_true")
     options = parser.parse_args()
+    if options.rss_limit_mib is not None and options.rss_limit_mib <= 0:
+        parser.error("--rss-limit-mib must be positive")
     if options.elixir_points and not options.illumination_nif:
         parser.error("--elixir-points requires --illumination-nif")
     if options.interval_shadow and not options.illumination_nif:
@@ -87,7 +92,12 @@ def main():
         command = ["elixir", "--name", options.coordinator_name, "-S", *command]
     for node in options.discovery_node:
         command.extend(["--discovery-node", node])
-    if options.spacecraft_grid_budget is None:
+    command.extend(["--requests-per-site", str(options.requests_per_site)])
+    if options.admission:
+        if options.spacecraft_grid_budget is not None:
+            parser.error("choose --admission or --spacecraft-grid-budget")
+        command.extend(["--admission", str(options.admission.resolve())])
+    elif options.spacecraft_grid_budget is None:
         command.extend(["--sparse-grid-budget", "100000000"])
     else:
         command.extend(["--spacecraft-grid-budget", str(options.spacecraft_grid_budget)])
@@ -120,24 +130,45 @@ def main():
             stdout=subprocess.PIPE, text=True, start_new_session=True,
         )
         try:
-            remaining = max(0.0, options.timeout_s - (time.monotonic() - started))
-            output, _ = proc.communicate(timeout=remaining)
-        except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.communicate()
-            result = {"status": "timed_out", "last_phase": (
-                progress.read_text() if progress.exists() else "vm_startup"
-            )}
+            rss_samples = []
+            stop = None
+            while True:
+                remaining = options.timeout_s - (time.monotonic() - started)
+                if remaining <= 0:
+                    stop = "timed_out"
+                    break
+                try:
+                    output, _ = proc.communicate(timeout=min(remaining, 1) if options.rss_limit_mib else remaining)
+                    break
+                except subprocess.TimeoutExpired:
+                    if options.rss_limit_mib:
+                        sample = subprocess.run(["ps", "-o", "rss=", "-p", str(proc.pid)],
+                                                capture_output=True, text=True).stdout.strip()
+                        if sample:
+                            rss = int(sample) / 1024
+                            rss_samples.append([round(time.monotonic() - started, 1), round(rss, 1)])
+                            if rss > options.rss_limit_mib:
+                                stop = "rss_limit_exceeded"
+                                break
+            if stop:
+                if proc.poll() is None:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                proc.communicate()
+                result = {"status": stop, "last_phase": progress.read_text() if progress.exists() else "vm_startup"}
         except BaseException:
             if proc.poll() is None:
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait()
             raise
         else:
-            if proc.returncode:
+            if stop:
+                pass
+            elif proc.returncode:
                 result = {"status": "failed", "exit_code": proc.returncode}
             else:
                 result = json.loads(output)
+        if options.rss_limit_mib:
+            result.update(rss_limit_mib=options.rss_limit_mib, rss_samples_mib=rss_samples)
         timeline = progress.with_suffix(".timeline")
         if timeline.is_file():
             phases = []
@@ -150,12 +181,21 @@ def main():
                     {"phase": phase, "since_preparation_s": (stamp - phases[0][0]) / 1000}
                     for stamp, phase in phases
                 ]
+                retained = progress.with_suffix(".retained")
+                if retained.is_file():
+                    result["batch_retained_bytes"] = [
+                        [(int(stamp) - phases[0][0]) / 1000, int(size)]
+                        for line in retained.read_text().splitlines(keepends=True)
+                        if line.endswith("\n") for stamp, size in [line.split()]
+                    ]
         result.update(
             assets=options.assets, sites=options.sites, duration_s=options.duration_s,
             peak_child_rss_mib=round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss /
                                      (1048576 if sys.platform == "darwin" else 1024), 1),
             wall_s=round(time.monotonic() - started, 3), deadline_s=options.timeout_s,
         )
+    if options.rss_limit_mib and result["status"] == "completed" and result["peak_child_rss_mib"] > options.rss_limit_mib:
+        result["status"] = "rss_limit_exceeded"
     result["point_backend"] = "native" if options.illumination_nif and not options.elixir_points else "elixir"
     result["host"] = revisions(directory.parents[1])
     if options.illumination_nif:

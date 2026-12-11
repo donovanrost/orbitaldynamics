@@ -15,6 +15,8 @@ size = String.to_integer(size_arg)
       sites: :integer,
       duration_s: :integer,
       discovery_workers: :integer,
+      requests_per_site: :integer,
+      admission: :string,
       discovery_node: :keep,
       shared_sun: :boolean,
       demand_seconds: :integer,
@@ -77,7 +79,7 @@ Code.require_file("refined_fleet_memory.exs", __DIR__)
 Code.require_file("refined_fleet_digest.exs", __DIR__)
 memory = if opts[:profile_memory], do: RefinedFleetMemory.start()
 progress = RefinedFleetMemory.track_progress(System.get_env("ORBITAL_FLEET_PROGRESS_FILE"))
-{mission, study} = ConstellationScaling.distinct_inputs!(size, Keyword.get(opts, :sites, 25))
+{mission, study} = ConstellationScaling.distinct_inputs!(size, Keyword.get(opts, :sites, 25), Keyword.get(opts, :requests_per_site, 1))
 # Extend request close times and the terminal boundary with the ephemeris.
 duration = Keyword.get(opts, :duration_s, mission["duration_s"])
 unless duration in 250..86_400, do: raise(ArgumentError, "expected a 250..86400 second study")
@@ -143,11 +145,21 @@ controls =
 controls =
   Keyword.merge(controls, Keyword.take(opts, [:anchor_step_s, :coarse_scan_s, :time_blocks, :certified_interiors]))
 
+controls = if opts[:admission] do
+  Code.ensure_loaded!(Orbital.MissionAnalysis.Admission)
+  fields = opts[:admission] |> File.read!() |> :json.decode() |> Map.new(fn {k,v} -> {String.to_existing_atom(k),v} end)
+  budget = struct!(Orbital.MissionAnalysis.Admission, fields)
+  if workers != budget.workers or opts[:spacecraft_grid_budget] || opts[:sparse_grid_budget], do: raise(ArgumentError, "conflicting budget controls")
+  controls |> Keyword.drop([:discovery_workers, :sparse_grid_budget]) |> Keyword.put(:admission, budget)
+else
+  controls
+end
+
 controls =
   if demand = opts[:demand_seconds] do
     sites =
       Map.new(mission["requests"], fn r ->
-        {r["target"]["id"], %{"demand_s" => demand, "priority" => r["value"]}}
+        {r["site_id"] || r["target"]["id"], %{"demand_s" => demand, "priority" => r["value"]}}
       end)
 
     Keyword.put(controls, :shared_demand, %{sites: sites, site_change_s: 2, workers: workers})
@@ -160,7 +172,7 @@ controls =
 # nested traced callees separately from their caller.
 probes = [
   if(opts[:sparse],
-    do: {Orbital.MissionReference.TrajectoryBlocks, :propagate!, 4},
+    do: {Orbital.MissionReference.TrajectoryBlocks, :propagate!, 5},
     else: {ReferenceMission, :propagate_reference!, 2}
   ),
   if(opts[:sparse],
@@ -175,6 +187,10 @@ for {m, _, _} = mfa <- probes do
   Code.ensure_loaded!(m)
   :erlang.trace_pattern(mfa, true, [:call_time])
 end
+
+certificate_mfa = {Orbital.MissionReference.ReferenceResolution.NativeIntervals, :interiors, 5}
+Code.ensure_loaded!(elem(certificate_mfa, 0))
+1 = :erlang.trace_pattern(certificate_mfa, true, [:call_count])
 
 # Only trace the fixed fixture's actual callbacks. Arity-only messages keep
 # states, sessions and the growing planner cache out of the tracer mailbox.
@@ -467,6 +483,10 @@ result =
       result
     end
   rescue
+    e in Orbital.MissionAnalysis.Admission.Rejection ->
+      %{"status" => "admission_rejected", "budget" => to_string(e.budget),
+        "scope" => inspect(e.scope), "unit" => to_string(e.unit), "stage" => to_string(e.stage),
+        "required" => e.required, "limit" => e.limit, "hint" => e.hint}
     e -> %{"status" => "failed", "reason" => Exception.message(e)}
   end
 
@@ -530,6 +550,7 @@ IO.puts(
       "anchor_step_s" => opts[:anchor_step_s] || study["resolution_level"]["max_step_s"],
       "coarse_scan_s" => opts[:coarse_scan_s] || :null,
       "time_blocks" => opts[:time_blocks] == true,
+      "interior_certificate_builds" => elem(:erlang.trace_info(certificate_mfa, :call_count), 1),
       "batch_counter_scope" => "coordinator_vm",
       "combined_batches" =>
         if(opts[:combine_workers],
@@ -547,7 +568,8 @@ IO.puts(
       "path_budget" => study["path_constraints"]["max_evaluations"],
       "path_cache_entries" => study["path_constraints"]["max_cached_results"] || :null,
       "batch_scan" => batch_scan,
-      "sites" => length(mission["requests"]),
+      "sites" => Keyword.get(opts, :sites, 25),
+      "requests" => length(mission["requests"]),
       "duration_s" => duration,
       "discovery_workers" => workers,
       "discovery_nodes" => Enum.map(nodes, &Atom.to_string/1),

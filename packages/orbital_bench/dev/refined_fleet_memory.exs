@@ -10,13 +10,14 @@ defmodule RefinedFleetMemory do
   }
 
   @phases %{
-    {Orbital.MissionReference.ReferenceMission, :prepare, 5} => "trajectory_preparation",
+    {Orbital.MissionReference.ReferenceMission, :prepare, 6} => "trajectory_preparation",
     {Orbital.MissionReference.ReferenceResolution.RefinedScreen, :projectable!, 9} =>
       "screen_preparation",
     {MissionAnalysis.Attitude.Policy, :new!, 2} => "attitude_policy_preparation",
-    {MissionAnalysis, :indexed_grid_budget, 8} => "indexed_grid_admission",
+    {MissionAnalysis, :indexed_within_budget?, 6} => "indexed_grid_admission",
     {MissionAnalysis, :analyze_pairs, 10} => "discovery",
     {MissionAnalysis.SparseDiscovery, :run, 10} => "discovery",
+    {MissionAnalysis.SparseDiscovery.Worker, :grant, 1} => "admitted_shard",
     {MissionAnalysis, :schedule_selected, 9} => "candidate_scheduling",
     {Horizon, :finish, 6} => "final_horizon",
     {Runner, :finish, 5} => "final_resources",
@@ -39,12 +40,18 @@ defmodule RefinedFleetMemory do
       1 = :trace.function(session, mfa, true, [:local])
     end
 
+    Code.ensure_loaded!(MissionAnalysis.Admission)
+    spec = [{[:retained_bytes, :mission, :bytes, :"$1", :_, :discovery], [], [{:message, :"$1"}]}]
+    1 = :trace.function(session, {MissionAnalysis.Admission, :check!, 6}, spec, [:local])
     1 = :trace.process(session, owner, true, [:call, :arity])
     session
   end
 
   defp progress_loop(owner, file, phase) do
     receive do
+      {:trace, ^owner, :call, {MissionAnalysis.Admission, :check!, 6}, bytes} ->
+        File.write!(file <> ".retained", "#{System.monotonic_time(:millisecond)} #{bytes}\n", [:append])
+        progress_loop(owner, file, phase)
       {:trace, ^owner, :call, mfa} ->
         next = Map.fetch!(@phases, mfa)
         if next != phase, do: record_phase(file, next)

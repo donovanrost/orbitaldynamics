@@ -25,9 +25,60 @@ Each excluded pair records the method, number of blocks, upper bound in km, and 
 
 ## Admission and measurement
 
-Exhaustive analysis charges every sample–request combination against the three-million work limit. The compact screened reference path bounds anchor and output state storage separately, then charges full trajectory sample counts for pairs without a visibility exclusion. Missing certificates, segments and unsupported models retain the full charge. The original ceiling and the attitude, path and resource budgets still apply.
+The exhaustive planner caps sampled evaluations at three million. Its compact screened
+counterpart can exclude certified pairs before charging their grids. For a disk-backed,
+indexed reference run, pass an explicit envelope to
+`Orbital.MissionReference.Attitude.Reference.run_profiled/3`:
 
-Planner stage clocks measure wall time. The benchmark also collects OTP call-time observations for initial J2 propagation, discovery, scheduling and final resource replay. Replay is included in scheduling wall time. On failed runs the call-time observations help locate the stopping stage. Peak RSS covers the VM, including fixture generation and verification of completed reports.
+```elixir
+budget = %Orbital.MissionAnalysis.Admission{
+  workers: 4, mission_work: 18_000_000_000, spacecraft_work: 3_000_000,
+  batch_work: 3_000_000, result_bytes: 33_554_432, retained_bytes: 1_073_741_824,
+  spool_bytes: 536_870_912, replay_evaluations: 100_000_000, output_bytes: 4_294_967_296
+}
+
+Reference.run_profiled(mission, study,
+  refined_screen: true, include_samples: false, discovery_sink: :summary,
+  time_blocks: true, admission: budget)
+```
+
+Set at least one of `mission_work` and `spacecraft_work`. Both count candidate grid samples.
+A worker prepares its spacecraft's sampler once, estimates each surviving request, then packs
+consecutive requests up to `batch_work`. An entire spacecraft is one batch for a discovery
+callback. The coordinator reserves work in manifest order. Each grant permits one batch
+result. A later worker can finish while an earlier worker is busy, and must wait for credit
+before sending another batch. Errors and successful results follow input order within each
+budget. The integer and per-spacecraft `sparse_grid_budget` options retain their legacy
+limits. Explicit legacy work budgets can reject after earlier searches have run.
+
+| Limit | Accounting unit and scope |
+| --- | --- |
+| `result_bytes` | ETF size of one worker payload (asset ID, rows and packed session map), checked as each pair is added. The encoded whole-asset callback payload must also fit. |
+| `retained_bytes` | Sum of per-pair ETF sizes of the opportunities, asset/request key and packed session kept for scheduling after filtering. The common scene is reattached on the coordinator. |
+| `spool_bytes` | Actual bytes of trajectory blocks across all spacecraft. Workers reserve before writing. An undersized spool reports the first byte beyond its limit, independent of writer order. |
+| `replay_evaluations` | Uncached attitude, resource-step, path-rule and endpoint callbacks, including failed scheduling trials. Subsystem limits also apply. |
+| `output_bytes` | Separate ceilings for cumulative callback payloads and the complete final report, including reference configuration. Both use uncompressed ETF. The report is sized after assembly and before return. |
+
+The coordinator can hold up to `workers × result_bytes` of outstanding result payloads
+in addition to its retained allowance. ETF is an accounting representation. Heap sharing,
+working memory for a single event search, indexes, control messages, verification and report
+assembly affect actual process RSS. The driver samples child VM RSS once per second when
+`--rss-limit-mib` is set, kills a run on a sampled breach and checks the OS peak at exit.
+
+`{:error, {:admission_rejected, rejection}}` identifies the budget, scope, unit, required
+amount, limit, stage and corrective action. Preparation failures include exhausted disk
+space allowances and unsupported indexed models. Reference site tables accept the same
+fields as inline targets. Use a top-level `sites` list and a request's `site_id` in place
+of its inline `target`. Site IDs must be unique and every reference must resolve.
+`--requests-per-site` creates separately identified requests with staggered opening times.
+The default single request preserves the historical fixture.
+
+The timed driver accepts a JSON object with the same budget fields via `--admission FILE`.
+Use the worker count declared in the envelope and omit the legacy grid-budget option.
+Stage clocks report elapsed time. The profiled result also reports grid samples, actual
+spool and retained charges, replay callbacks and output sizes. Worker millisecond counters
+sum observations across parallel workers. The earlier measurements below used the
+admission controls available at the time.
 
 ## Measured capacity
 
