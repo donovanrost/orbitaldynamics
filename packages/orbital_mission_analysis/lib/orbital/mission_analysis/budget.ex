@@ -93,15 +93,19 @@ defmodule Orbital.MissionAnalysis.Budget do
     try do
       result = run.(counter)
 
-      used =
-        :ets.lookup(table, :mission)
-        |> case do
-          [{_, n}] -> n
-          [] -> 0
-        end
-
+      entries = Map.new(:ets.tab2list(table))
+      used = Map.get(entries, :mission, 0)
       Process.put({__MODULE__, :admission}, {used, budget.replay_evaluations})
-      result
+
+      case result do
+        {:bounded_schedule, report, timings} ->
+          counts = Map.new(Map.keys(limits), &{&1, Map.get(entries, &1, 0)})
+          counts = Map.put(counts, "endpoint", used - Enum.sum(Map.values(counts)))
+          {:bounded_schedule, report, Map.put(timings, "replay_callbacks", counts)}
+
+        other ->
+          other
+      end
     after
       :ets.delete(table)
     end
