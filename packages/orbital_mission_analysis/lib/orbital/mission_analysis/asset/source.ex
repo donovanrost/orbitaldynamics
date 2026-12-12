@@ -27,7 +27,7 @@ defmodule Orbital.MissionAnalysis.Asset.Source do
     asset
   end
 
-  def prepare!(%Asset{} = asset), do: asset
+  def prepare!(%{id: _} = asset), do: asset
 
   def fetch!(%__MODULE__{} = source) do
     %Asset{id: id} = asset = source.fetch.()
@@ -35,7 +35,7 @@ defmodule Orbital.MissionAnalysis.Asset.Source do
     %{asset | capabilities: source.capabilities}
   end
 
-  def fetch!(%Asset{} = asset), do: asset
+  def fetch!(%{id: _} = asset), do: asset
 
   def first_epoch(%__MODULE__{first_epoch: epoch}), do: epoch
   def first_epoch(%Asset{trajectory: trajectory}), do: hd(trajectory.states).epoch
