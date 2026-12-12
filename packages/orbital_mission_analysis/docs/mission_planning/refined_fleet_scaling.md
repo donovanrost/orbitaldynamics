@@ -45,11 +45,13 @@ Reference.run_profiled(mission, study,
 ```
 
 Set at least one of `mission_work` and `spacecraft_work`. Both count candidate grid samples.
-For typed admission, a short-lived supervised task on the reference host propagates one spacecraft when its worker slot
-opens. The first spacecraft receives a discovery grant before the next trajectory starts.
+For typed admission, a short-lived supervised task on the reference host propagates
+one spacecraft when its worker slot opens. The first spacecraft receives a discovery grant before the next trajectory starts.
 The slot stays occupied until all its results have been consumed, bounding prepared
 spacecraft ahead of consumption by the worker count. Disk blocks remain available for
 global scheduling and replay. Remote workers receive a portable copy of their own shard.
+For small fleets, a task on each discovery node builds the screen from the projected
+anchors and hands the finished bounds to the worker.
 The original fleet size determines whether the spool stores dense blocks or checkpoints.
 A worker prepares its spacecraft's sampler once, estimates each surviving request, then packs
 consecutive requests up to `batch_work`. An entire spacecraft is one batch for a discovery
@@ -90,8 +92,9 @@ worker count from the budget. Staged evidence is removed on a budget rejection.
 The timed driver accepts a JSON object with the same budget fields via `--admission FILE`.
 Use the worker count declared in the envelope and omit the legacy grid-budget option.
 On the pipelined route, `preparation_ms` measures setup before the planner starts.
-`trajectory_preparation_ms` sums coordinator time spent preparing open slots during
-discovery; `max_spacecraft_preparation_ms` is the longest such operation.
+`trajectory_preparation_ms` sums the time the coordinator waits for ordered trajectory
+preparation inside discovery. `max_spacecraft_preparation_ms` is the longest such operation.
+Screen construction runs within the discovery worker timing.
 `first_grant_ms` and `first_result_ms` measure the first grant and first consumed
 result from entry into the profiled reference run. `peak_prepared_outstanding`
 counts occupied discovery slots, including a slot waiting for its final result to
@@ -1579,3 +1582,24 @@ Coordinator process memory sampled every 100 ms rose above its starting value by
 A second control loaded each complete streamed report in a fresh VM, removed reconstructed evidence copies from decision/activity rows, and explicitly collected garbage before writing the linked gzip file through a delayed file writer. At 16, 32 and 64 spacecraft, sampled RSS rose above the prepared input by 173.4, 88.9, 154.6 MiB. Corresponding coordinator process memory rises were 315.9, 244.2 and 1,131.5 MiB. After collection with publication complete, the coordinator occupied 1.5 MiB in each run. The fourfold increase in file size produced no corresponding rise in incremental resident memory in this control. The larger process heap at 64 spacecraft shows that VM heap allocation still depends on the live input and garbage-collection history. The writer bounds the working data for encoding to a frame plus the compact manifest. An individual row can itself be large.
 
 The complete VM can retain scheduler heap pages during publication. Reconstructing the full streamed report in the first 64-spacecraft run reached 4,929 MiB sampled RSS, and subsequent verification reached 5,361 MiB. The production writer avoids these steps.
+
+### Isolating trajectory and screen preparation
+
+On the six-spacecraft, one-worker day, both eager and deferred discovery built exactly six full optical/site screens. Per-spacecraft build times were 0.61–0.65 s eager and 0.61–0.67 s deferred. An isolated-builder diagnostic reduced discovery worker busy time from 86.11 to 74.83 s, compared with 75.23 s eager. Building on a short-lived heap releases temporary site and optical geometry before the long-lived worker starts scanning. Full screen construction did not recur during scheduling or replay.
+
+Trajectory tasks run serially on the reference host. For the small-fleet workload the discovery worker starts its own builder task, which can overlap other spacecraft. Remote workers build from the portable anchor shard. The table uses one worker at six spacecraft and four workers at the larger sizes. Times are seconds in fresh production VMs.
+
+| Spacecraft | Preparation + discovery, eager → pipeline | Discovery, eager → pipeline | Worker busy sum, eager → pipeline | First grant, eager → pipeline | Peak RSS through publication, assembled → gzip (MiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 6 | 77.52 → 77.79 | 72.97 → 77.65 | 72.65 → 76.71 | 4.91 → 1.11 | — |
+| 16 | 76.86 → 64.17 | 66.03 → 64.03 | 258.07 → 239.28 | 11.40 → 1.10 | 5,141.50 → 1,815.70 |
+| 32 | 143.67 → 132.88 | 121.21 → 132.73 | 473.58 → 508.43 | 23.17 → 1.12 | 5,436.30 → 2,417.90 |
+| 64 | 284.89 → 290.93 | 282.92 → 290.78 | 1,109.25 → 1,127.52 | 3.15 → 1.14 | 5,832.00 → 3,044.80 |
+
+The assembled-file RSS controls at 16 and 32 spacecraft ran separately from the repeated eager timing controls. The remote loopback fixture counted three screen resolutions on the peer for its three spacecraft. Its complete report equaled the eager local report.
+
+At six spacecraft the new preparation-plus-discovery time was within 0.3 s of eager, and whole-driver wall was 97.29 versus 98.52 s. At 32 spacecraft the other pipeline observation took 157.95 s in discovery. In that run the first twelve spacecraft accounted for most of the extra time. The last four waves settled about 16 s apart. The repeated pair is shown in the table.
+
+On the 6,000-spacecraft pair, first grant was 169.89 s eager and 2.07 s with supervised preparation. Whole-driver peak RSS was 1,803.7 and 1,658.6 MiB respectively. Both stopped on spacecraft 65 at the same 1,079,081,542-byte retained charge. Wall time through rejection was 449.81 and 322.83 s. The pipeline prepared 68 spacecraft with at most 4 outstanding. Before isolating trajectory heaps the same pipeline peaked at 2,313–2,845 MiB.
+
+At 64 spacecraft the isolated pipeline wrote 168,099,632 bytes in 16.26 s. The whole-driver OS peak of 5,694.5 MiB includes subsequent reconstruction and hash verification. All five science digests matched at each completed size.
