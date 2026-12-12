@@ -118,6 +118,56 @@ defmodule Orbital.Astro.Propagators.CovarianceTest do
     assert err.(run.(30, [600])) < 0.55 * err.(coarse)
   end
 
+  @tag :integration
+  @tag timeout: :infinity
+  test "one-day RIC noise and Cd walk agree with identity-restarted minute arcs" do
+    forces = @forces ++ [{Orbital.Astro.ForceModels.AtmosphericDrag, []}]
+    craft = Spacecraft.new!(:craft, 100, area_m2: 1, drag_coefficient: 2.2)
+    s = Scenario.new!(:day, craft, orbit().initial_state, duration_s: 86400, output_step_s: 60)
+    id = {:force, 1, :drag_coefficient}
+    factor = Matrix.diagonal([0.01, 0.012, 0.008, 0.00001, 0.000012, 0.000008, 0.02])
+    {:ok, seed} = StateCovariance.new(s.initial_state, {:factor, factor}, [id])
+
+    opts = [
+      process_noise: {:snc, [frame: :ric, psd: {1.0e-12, 2.0e-12, 5.0e-13}]},
+      parameter_walk: %{id => {:random_walk, 1.0e-9}},
+      noise_step_s: 60
+    ]
+
+    int = {Numerical.RK4, [max_step_s: 10]}
+    {:ok, full} = Numerical.propagate_covariance(s, forces, int, seed, opts)
+    segment = %{s | duration_s: 60, output_step_s: 60}
+
+    {_, _, max_error} =
+      Enum.reduce(tl(full.covariances), {s.initial_state, seed, 0.0}, fn sample,
+                                                                         {state, prior, worst} ->
+        {:ok, arc} =
+          Numerical.propagate_covariance(
+            %{segment | initial_state: state},
+            forces,
+            int,
+            prior,
+            opts
+          )
+
+        ref = List.last(arc.covariances)
+        p = StateCovariance.matrix(ref)
+        diag = Matrix.diag(p)
+
+        residuals =
+          for {row, i} <- Enum.with_index(StateCovariance.matrix(sample)),
+              {v, j} <- Enum.with_index(row),
+              do:
+                abs(v - Enum.at(Enum.at(p, i), j)) /
+                  :math.sqrt(Enum.at(diag, i) * Enum.at(diag, j))
+
+        {List.last(arc.trajectory.states), ref, max(worst, Enum.max(residuals))}
+      end)
+
+    IO.inspect(max_error, label: "one-day local transition covariance normalized maximum")
+    assert max_error <= 1.0e-8
+  end
+
   defp close(a, b, tol) do
     for {r, i} <- Enum.with_index(a), {x, j} <- Enum.with_index(r) do
       bound = max(1.0e-30, :math.sqrt(Enum.at(Enum.at(b, i), i) * Enum.at(Enum.at(b, j), j)))

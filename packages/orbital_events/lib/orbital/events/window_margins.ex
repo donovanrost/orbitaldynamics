@@ -71,8 +71,8 @@ defmodule Orbital.Events.WindowMargins do
         with x when is_number(x) <- displacement(left, k),
              y when is_number(y) <- displacement(right, k) do
           window
-          |> Map.put(:widened, interval(max(lo, a - x), min(hi, b + y)))
-          |> Map.put(:inner, interval(a + x, b - y))
+          |> put_interval(:widened, max(lo, a - x), min(hi, b + y))
+          |> put_interval(:inner, a + x, b - y)
         else
           _ -> window
         end
@@ -81,8 +81,10 @@ defmodule Orbital.Events.WindowMargins do
     end
   end
 
-  defp interval(a, b) when a < b, do: %{starts_at_s: a, ends_at_s: b}
-  defp interval(_, _), do: nil
+  defp put_interval(window, key, a, b) when a < b,
+    do: Map.put(window, key, %{starts_at_s: a, ends_at_s: b})
+
+  defp put_interval(window, _, _, _), do: window
   defp displacement(%{status: :clipped}, _), do: 0
   defp displacement(%{sigma_s: s}, k), do: k * s
   defp displacement(_, _), do: nil

@@ -36,7 +36,7 @@ defmodule Orbital.Evidence.CovarianceOracleTest do
     if System.get_env("COVARIANCE_REPORT"),
       do: IO.inspect(Enum.max(errors), label: "ITRF normalized maximum")
 
-    assert Enum.max(errors) < 1.0e-6
+    assert Enum.max(errors) < 5.0e-8
   end
 
   test "Cartesian, Cd and local covariances agree with the independent Orekit reference" do

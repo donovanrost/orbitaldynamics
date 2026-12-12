@@ -35,6 +35,7 @@ Use `Orbital.Campaign.Planner.data_budget(plan, policy)` to reduce the selected 
 
 A scoring policy can select `"contact_window_policy": "inner"` when its access events
 carry covariance margins. The contact uses the inner interval for timing, duration and
-throughput. The source window records the nominal times and producing margins. Missing,
-empty or existence-uncertain inner windows produce no contact candidate. The default
-policy uses nominal times.
+throughput. The source window records the nominal times and producing margins. An empty or
+existence-uncertain inner window produces no contact candidate. Selecting the inner
+policy for an access event without margins raises `MissingWindowMarginsError` with the
+scenario and station identifiers. The default policy uses nominal times.

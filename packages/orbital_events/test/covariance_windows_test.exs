@@ -91,7 +91,7 @@ defmodule Orbital.Events.CovarianceWindowsTest do
 
     for horizontal <- [40, 3000], h <- [0.01, 0.001] do
       rise = 500
-      pos = %{st | position_km: {s.central_body.equatorial_radius_km + rise, horizontal, 0}}
+      pos = %{st | position_km: {elem(elem(site, 1), 0) + rise, horizontal, 0}}
       {:ok, {x, y, z}} = Orbital.Events.WindowMargins.position_gradient(pos, g, h)
       scale = 180 / :math.pi() / (horizontal ** 2 + rise ** 2)
       assert_in_delta x, horizontal * scale, 1.0e-8
@@ -135,7 +135,7 @@ defmodule Orbital.Events.CovarianceWindowsTest do
   @tag :integration
   @tag timeout: :infinity
   test "full nonlinear draws recover Cartesian/RTN dispersion and quantify the large-seed limit" do
-    for {scale, n} <- [{1, 2000}, {1000, 256}] do
+    for {scale, n} <- [{1, 2000}, {10, 256}, {100, 256}, {1000, 256}] do
       :rand.seed(:exsss, {486, 121, 814})
       {s, c, r} = setup_arc(86400, 21600, scale)
 
@@ -195,7 +195,11 @@ defmodule Orbital.Events.CovarianceWindowsTest do
   @tag :integration
   @tag timeout: :infinity
   test "re-rooted LEO passes and eclipses match marginal boundary timing sigma" do
-    :rand.seed(:exsss, {394, 121, 621})
+    for seed <- [{394, 121, 621}, {913, 524, 73}], do: check_timing(seed)
+  end
+
+  defp check_timing(seed) do
+    :rand.seed(:exsss, seed)
     {s, c, r} = setup_arc(6000, 30, 1)
     opts = [window_margins: {r, 3}]
     sites = [site(7), site(0.5)]

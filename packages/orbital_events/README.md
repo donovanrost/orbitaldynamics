@@ -67,3 +67,5 @@ A clipped edge keeps the study bound. A tangent, a tied constraint or an undefin
 gradient carries a status. The peak record gives the signed interior margin, its sigma
 and whether the nominal window's existence is uncertain. The calculation assumes a
 locally smooth extremum. It operates on windows discovered by the nominal search.
+
+Eclipse margins apply to the start and end of the any-obscuration window. Nested umbra contacts retain their nominal times.

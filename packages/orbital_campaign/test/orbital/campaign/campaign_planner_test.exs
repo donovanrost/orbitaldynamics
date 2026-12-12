@@ -29,6 +29,10 @@ defmodule Orbital.Campaign.CampaignPlannerTest do
       )["proposed_contacts"]
     end
 
+    assert_raise Orbital.Campaign.Planner.ActivityCandidate.MissingWindowMarginsError, fn ->
+      build.(nil)
+    end
+
     assert [contact] = build.(margins)
     assert {contact["starts_at_s"], contact["ends_at_s"]} == {104.0, 165.0}
     assert contact["source_window"]["nominal_starts_at_s"] == 100.0

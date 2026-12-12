@@ -509,14 +509,17 @@ axes for velocity. `change_frame/3` uses the caller's frame and Earth-orientatio
 
 ### Measured linearization limits
 
-The table gives empirical radial-position standard deviation divided by the STM prediction
-on an equatorial 6,900 km J2+drag orbit. Both ensembles used the same correlated Cartesian
-factor shape and independent nonlinear propagations. A ratio of one means agreement.
+Each cell gives empirical position standard deviation divided by the STM prediction in
+the radial and along-track directions (R / T). The ensembles use the same correlated
+Cartesian factor shape on an equatorial 6,900 km J2+drag orbit. Each draw undergoes
+an independent nonlinear propagation. A ratio of one means agreement.
 
-| Initial position / velocity scale | Draws | 6 h | 12 h | 24 h |
+| Initial position / velocity scale | Draws | 6 h (R / T) | 12 h (R / T) | 24 h (R / T) |
 |---|---:|---:|---:|---:|
-| 10 m / 1 cm/s | 2,000 | 1.005 | 1.001 | 1.015 |
-| 10 km / 10 m/s | 256 | 4.22 | 8.46 | 45.20 |
+| 10 m / 1 cm/s | 2,000 | 1.005 / 1.003 | 1.001 / 1.003 | 1.015 / 1.003 |
+| 100 m / 10 cm/s | 256 | 0.952 / 0.999 | 0.974 / 1.000 | 1.141 / 0.998 |
+| 1 km / 1 m/s | 256 | 1.000 / 0.999 | 1.261 / 1.000 | 5.264 / 0.997 |
+| 10 km / 10 m/s | 256 | 4.221 / 0.989 | 8.460 / 0.963 | 45.205 / 0.868 |
 
 Large along-track dispersion curves around the orbit, so Cartesian radial spread can grow
 well beyond the tangent-space prediction. Evaluate a representative nonlinear ensemble

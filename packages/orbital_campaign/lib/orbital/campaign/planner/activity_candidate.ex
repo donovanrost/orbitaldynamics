@@ -8,6 +8,15 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
   alias Orbital.Campaign.AccessEventResultAdmission
   alias Orbital.Events.EventDetectors.Eclipses
 
+  defmodule MissingWindowMarginsError do
+    defexception [:scenario_id, :ground_station_id]
+
+    def message(error) do
+      "inner contact policy requires window margins for scenario #{inspect(error.scenario_id)} " <>
+        "and station #{inspect(error.ground_station_id)}; configure margin_sigmas for the access study"
+    end
+  end
+
   @event_timing_keys Orbital.Events.WindowMargins.timing_keys()
 
   @max_eclipse_intervals 10_000
@@ -183,6 +192,11 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
     margins = Encoding.encode_value(event.metadata[:window_margins])
 
     case {Map.get(policy, "contact_window_policy", "nominal"), margins} do
+      {"inner", nil} ->
+        raise MissingWindowMarginsError,
+          scenario_id: result.scenario_id,
+          ground_station_id: result.source.ground_station_id
+
       {"nominal", nil} ->
         contact_row(result, {event, index}, policy, type, a, b, %{})
 

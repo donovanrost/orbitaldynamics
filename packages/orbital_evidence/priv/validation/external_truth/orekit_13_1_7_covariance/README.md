@@ -10,3 +10,5 @@ in row order. The blocks are Cartesian 6D from StateCovarianceMatrixProvider, jo
 Cartesian plus Cd from the harvested derivatives, then rotating QSW, inertial QSW, VNC
 and TNW. The covariance entries use km, km/s and dimensionless Cd. Each ITRF row gives
 elapsed seconds followed by the Cartesian 6D Earth-fixed lower triangle.
+
+The ITRF tolerance includes the measured frame and Earth-orientation agreement with Orekit. The inertial and local-frame comparisons isolate the covariance algebra more tightly.
