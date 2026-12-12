@@ -15,13 +15,16 @@ defmodule Orbital.ManeuverDesign.Linear do
         {:error, rank, if(wide, do: :rows, else: remaining)}
 
       {q, r, order} ->
+        {smallest, largest} = r |> M.diag() |> Enum.min_max()
+        ratio = smallest / largest
+
         if wide do
           y = M.forward(M.pack(M.transpose(r)), Enum.map(order, &Enum.at(b, &1)))
-          {:ok, M.mv(M.transpose(q), y), length(q)}
+          {:ok, M.mv(M.transpose(q), y), length(q), ratio}
         else
           permuted = upper(r, M.mv(q, b))
           x = Enum.zip(order, permuted) |> Enum.sort() |> Enum.map(&elem(&1, 1))
-          {:ok, x, length(q)}
+          {:ok, x, length(q), ratio}
         end
     end
   end

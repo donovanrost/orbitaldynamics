@@ -46,6 +46,17 @@ defmodule Orbital.Astro.Propagators.Numerical do
   def validate_descriptor(_), do: {:error, :invalid_descriptor}
 
   def propagate(%Scenario{} = scenario, forces, integrator \\ {RK4, []}) do
+    state_arc(scenario, forces, integrator, :uniform)
+  end
+
+  @doc "Samples a state-only arc at sorted elapsed seconds, retaining duplicate epochs."
+  def propagate_at(%Scenario{} = scenario, forces, integrator, times) do
+    with :ok <- bounded(times, @limits.output_epochs),
+         :ok <- validate_offsets(times, scenario.duration_s),
+         do: state_arc(scenario, forces, integrator, times)
+  end
+
+  defp state_arc(scenario, forces, integrator, times) do
     desc = descriptor(scenario)
 
     with :ok <- validate_descriptor(desc),
@@ -53,7 +64,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
            prepare(%{scenario: scenario, forces: forces, integrator: integrator}, desc),
          :ok <- validate_state(scenario.initial_state, desc),
          {:ok, plan} <- ManeuverPlan.prepare(scenario),
-         {:ok, states, last} <- Samples.collect(scenario, row.rhs, row.integrator, plan) do
+         {:ok, states, last} <- collect_state(times, scenario, row, plan) do
       {:ok,
        %Trajectory{
          scenario_id: scenario.id,
@@ -81,6 +92,18 @@ defmodule Orbital.Astro.Propagators.Numerical do
     end
   end
 
+  defp collect_state(:uniform, s, row, plan),
+    do: Samples.collect(s, row.rhs, row.integrator, plan)
+
+  defp collect_state(times, s, row, plan),
+    do:
+      Samples.collect_times(
+        times,
+        Samples.initial(s, row.integrator, plan),
+        row.rhs,
+        elem(row.integrator, 0)
+      )
+
   @doc "Propagate a labelled Cartesian square root, optionally adding stochastic acceleration and parameter walks."
   def propagate_covariance(scenario, forces, integrator, seed, opts \\ []),
     do: __MODULE__.Covariance.propagate(scenario, forces, integrator, seed, opts)
@@ -95,21 +118,23 @@ defmodule Orbital.Astro.Propagators.Numerical do
 
   @doc "Samples a single variational arc at sorted elapsed seconds, retaining duplicate outputs."
   def propagate_variational_at(%Scenario{} = s, forces, integrator, times, opts \\ []) do
-    with true <- is_list(times) and times != [],
-         true <-
-           Enum.all?(
-             times,
-             &(Orbital.Foundation.Arguments.finite_number?(&1) and &1 >= 0 and &1 <= s.duration_s)
-           ),
-         true <-
-           Enum.reduce_while(times, -1, fn t, prev ->
-             if t >= prev, do: {:cont, t}, else: {:halt, :unordered}
-           end) != :unordered do
-      variational(s, forces, integrator, opts, times)
-    else
-      _ -> {:error, :invalid_sample_offsets}
+    with :ok <- validate_offsets(times, s.duration_s),
+         do: variational(s, forces, integrator, opts, times)
+  end
+
+  defp validate_offsets(times, duration) when is_list(times) and times != [] do
+    Enum.reduce_while(times, -1, fn t, prev ->
+      if Orbital.Foundation.Arguments.finite_number?(t) and t >= 0 and t <= duration and t >= prev,
+        do: {:cont, t},
+        else: {:halt, :invalid}
+    end)
+    |> case do
+      :invalid -> {:error, :invalid_sample_offsets}
+      _ -> :ok
     end
   end
+
+  defp validate_offsets(_, _), do: {:error, :invalid_sample_offsets}
 
   @doc false
   def covariance_variational_at(s, forces, integrator, opts, times, anchors),

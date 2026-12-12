@@ -43,6 +43,28 @@ defmodule Orbital.Astro.Propagators.ScheduledBurnTest do
   defp state_vector(state),
     do: Tuple.to_list(state.position_km) ++ Tuple.to_list(state.velocity_km_s)
 
+  test "state-only elapsed samples retain duplicate post-impulse epochs" do
+    s = scenario([impulse(300, :vnc)])
+    times = [123.0, 300.0, 300.0, 413.5]
+    assert {:ok, arc} = Numerical.propagate_at(s, @gravity, @tight, times)
+    assert {:ok, variational} = Numerical.propagate_variational_at(s, @gravity, @tight, times)
+    assert Enum.at(arc.states, 1) == Enum.at(arc.states, 2)
+
+    for {state, reference} <- Enum.zip(arc.states, variational.trajectory.states) do
+      assert state.epoch == reference.epoch
+      assert Vector3.norm(Vector3.subtract(state.position_km, reference.position_km)) < 1.0e-8
+
+      assert Vector3.norm(Vector3.subtract(state.velocity_km_s, reference.velocity_km_s)) <
+               1.0e-10
+    end
+
+    assert {:error, :invalid_sample_offsets} =
+             Numerical.propagate_at(s, @gravity, @tight, [300, 100])
+
+    assert {:error, :batch_limit} =
+             Numerical.propagate_at(s, @gravity, @tight, List.duplicate(0, 65_537))
+  end
+
   test "matches independent Orekit impulsive, finite drag and geosynchronous arcs" do
     refs =
       File.read!(

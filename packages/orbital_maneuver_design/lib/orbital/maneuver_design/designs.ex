@@ -1,6 +1,6 @@
 defmodule Orbital.ManeuverDesign.Designs do
   @moduledoc """
-  Circular, bound two-body seeds for full-force targeting. Distances are km,
+  Near-circular, bound two-body seeds for full-force targeting. Distances are km,
   times are elapsed seconds and angles are radians. Each constructor receives
   a base Problem with the caller's forces, scenario and integration settings.
   """
@@ -10,7 +10,7 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Circular-to-circular two-impulse transfer, or three impulses with :intermediate_radius."
   def raising(%Problem{} = base, r2, opts \\ []) do
-    with {:ok, r1, _, _} <- circular(base),
+    with {:ok, r1, _, _} <- near_circular(base),
          true <- is_number(r2) and r2 > r1 do
       departure = Keyword.get(opts, :departure, 120.0)
       intermediate = opts[:intermediate_radius]
@@ -129,7 +129,7 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Reach an absolute true longitude at deadline after restoring the original circular orbit."
   def phase_at(base, longitude, deadline, opts \\ []) do
-    with {:ok, r, _, _} <- circular(base),
+    with {:ok, r, _, _} <- near_circular(base),
          {:ok, l, _} <- Goal.value_gradient(base.scenario.initial_state, :longitude, base.mu) do
       shift = Goal.residual(longitude, l + mean_motion(base.mu, r) * deadline, true)
       phasing(base, r, shift, longitude, deadline, :absolute_phasing, opts)
@@ -138,18 +138,8 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Return to the departure point after integer phasing revolutions and gain the requested phase."
   def phase_return(base, shift, deadline, opts \\ []) do
-    with {:ok, r, _, _} <- circular(base),
-         {:ok, l, _} <- Goal.value_gradient(base.scenario.initial_state, :longitude, base.mu) do
-      phasing(
-        base,
-        r,
-        shift,
-        l + mean_motion(base.mu, r) * deadline + shift,
-        deadline,
-        :return_phasing,
-        opts
-      )
-    end
+    with {:ok, r, _, _} <- near_circular(base),
+         do: phasing(base, r, shift, nil, deadline, :return_phasing, opts)
   end
 
   defp phasing(base, r, shift, longitude, deadline, seed, opts) do
@@ -190,14 +180,14 @@ defmodule Orbital.ManeuverDesign.Designs do
           impulse(base, "restore", earliest + t, {0, -dv, 0}, opts)
         ]
 
-        {at, target, fourth_control} =
+        {at, fourth_control} =
           if seed == :return_phasing do
             # Hold the restoration epoch fixed. Evaluate on the outgoing side
-            # one microsecond later, advancing the target by the same coast.
+            # one microsecond later, sampling the reference at the identical epoch.
             sample = earliest + t + 1.0e-6
-            {sample, longitude - n * (deadline - sample), dv_control("depart", :dv_1)}
+            {sample, dv_control("depart", :dv_1)}
           else
-            {deadline, longitude, control("restore", :epoch, 60, earliest, deadline)}
+            {deadline, control("restore", :epoch, 60, earliest, deadline)}
           end
 
         controls = [
@@ -212,11 +202,21 @@ defmodule Orbital.ManeuverDesign.Designs do
             do: [dv_control("depart", :dv_1) | controls],
             else: controls
 
-        goals =
-          shape_goals(%{at: at}, r) ++
-            [goal(:longitude, target, 1.0e-9, %{at: at})]
+        nodes = observation(opts, at, period(base.mu, r))
+        shape = shape_goals(nodes, 0)
 
-        build(base, seed, burns, controls, goals)
+        phase =
+          goal(:longitude, if(seed == :return_phasing, do: shift, else: longitude), 1.0e-9, %{
+            at: at
+          })
+
+        if seed == :return_phasing do
+          with {:ok, goals} <- Problem.reference_goals(base, shape ++ [phase]),
+               do: build(base, seed, burns, controls, goals)
+        else
+          with {:ok, goals} <- Problem.reference_goals(base, shape),
+               do: build(base, seed, burns, controls, goals ++ [phase])
+        end
     end
   end
 
@@ -240,7 +240,7 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Change to the requested inclination and ascending node at the next common node."
   def plane_change(base, i, raan, opts \\ []) do
-    with {:ok, r, rhat, h} <- circular(base) do
+    with {:ok, r, rhat, h} <- near_circular(base) do
       target = {:math.sin(i) * :math.sin(raan), -:math.sin(i) * :math.cos(raan), :math.cos(i)}
       intersection = Vector3.cross(h, target)
 
@@ -274,26 +274,44 @@ defmodule Orbital.ManeuverDesign.Designs do
             control(b.id, :epoch, 60, 0, base.scenario.duration_s)
           ]
 
-          build(base, :plane_change, [b], cs, [
-            goal(:inclination, i, 1.0e-9, at),
-            goal(:raan, raan, 1.0e-9, at),
-            goal(:a, r, 1.0e-6, at)
-          ])
+          nodes = observation(opts, at.at, period(base.mu, r))
+
+          plane =
+            if Map.has_key?(nodes, :window) do
+              [
+                goal(:hx, :math.tan(i / 2) * :math.cos(raan), 5.0e-10, nodes),
+                goal(:hy, :math.tan(i / 2) * :math.sin(raan), 5.0e-10, nodes)
+              ]
+            else
+              [goal(:inclination, i, 1.0e-9, nodes), goal(:raan, raan, 1.0e-9, nodes)]
+            end
+
+          with {:ok, [axis]} <- Problem.reference_goals(base, [goal(:a, 0, 1.0e-6, nodes)]),
+               do: build(base, :plane_change, [b], cs, plane ++ [axis])
       end
     end
   end
 
-  defp circular(base) do
+  defp near_circular(base) do
     s = base.scenario.initial_state
     r = Vector3.norm(s.position_km)
     h = Vector3.cross(s.position_km, s.velocity_km_s)
 
-    if r > 0 and Vector3.norm(h) > 0 and
-         abs(Vector3.norm(s.velocity_km_s) / speed(base.mu, r) - 1) < 1.0e-6 and
-         abs(Vector3.dot(unit(s.position_km), unit(s.velocity_km_s))) < 1.0e-6 do
-      {:ok, r, unit(s.position_km), unit(h)}
+    if r > 0 and Vector3.norm(h) > 0 do
+      e =
+        Vector3.subtract(
+          Vector3.scale(Vector3.cross(s.velocity_km_s, h), 1 / base.mu),
+          unit(s.position_km)
+        )
+
+      if Vector3.norm(e) <= 0.02 do
+        a = 1 / (2 / r - Vector3.dot(s.velocity_km_s, s.velocity_km_s) / base.mu)
+        {:ok, a, unit(s.position_km), unit(h)}
+      else
+        {:error, :near_circular_seed_required}
+      end
     else
-      {:error, :circular_seed_required}
+      {:error, :degenerate_state}
     end
   end
 
@@ -309,7 +327,11 @@ defmodule Orbital.ManeuverDesign.Designs do
         Map.get(b, :duration_s, 0)
 
   defp observation(opts, t, period),
-    do: if(Keyword.get(opts, :averaged, true), do: %{window: {t, period, 32}}, else: %{at: t})
+    do:
+      if(Keyword.get(opts, :averaged, true),
+        do: %{window: {t, Keyword.get(opts, :average_period_s, period), 32}},
+        else: %{at: t}
+      )
 
   defp shape_goals(nodes, a),
     do: [goal(:a, a, 1.0e-6, nodes), goal(:ex, 0, 1.0e-9, nodes), goal(:ey, 0, 1.0e-9, nodes)]

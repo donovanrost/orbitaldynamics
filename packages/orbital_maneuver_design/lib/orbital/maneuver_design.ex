@@ -30,6 +30,7 @@ defmodule Orbital.ManeuverDesign do
       step_norm: 0.0,
       alpha: 0.0,
       rank: nil,
+      pivot_ratio: nil,
       active_bounds: []
     }
 
@@ -57,7 +58,7 @@ defmodule Orbital.ManeuverDesign do
         controls = ctx.problem.controls
 
         case correction(ev, x, controls, Enum.to_list(0..(length(x) - 1)), []) do
-          {:ok, step, rank, active} ->
+          {:ok, step, rank, ratio, active} ->
             step =
               Enum.zip_with(step, controls, fn s, c ->
                 max(-c.max_step, min(c.max_step, s * c.scale))
@@ -69,7 +70,16 @@ defmodule Orbital.ManeuverDesign do
                   Enum.zip_with([next, x, controls], fn [new, old, c] -> (new - old) / c.scale end)
 
                 norm = :math.sqrt(Matrix.dot(delta, delta))
-                row = %{entry | alpha: alpha, step_norm: norm, rank: rank, active_bounds: active}
+
+                row = %{
+                  entry
+                  | alpha: alpha,
+                    step_norm: norm,
+                    rank: rank,
+                    pivot_ratio: ratio,
+                    active_bounds: active
+                }
+
                 iterate(ctx, next, next_ev, remaining - 1, [row | history], stats)
 
               {:error, :line_search_stalled} when active != [] ->
@@ -91,7 +101,7 @@ defmodule Orbital.ManeuverDesign do
     a = Enum.map(ev.j, fn row -> Enum.map(free, &Enum.at(row, &1)) end)
 
     case Linear.step(a, Enum.map(ev.r, &(-&1))) do
-      {:ok, d, rank} ->
+      {:ok, d, rank, ratio} ->
         pairs = Enum.zip(free, d)
 
         outward =
@@ -103,7 +113,7 @@ defmodule Orbital.ManeuverDesign do
 
         if outward == [] do
           sol = Map.new(pairs)
-          {:ok, Enum.with_index(x, fn _, i -> Map.get(sol, i, 0.0) end), rank, active}
+          {:ok, Enum.with_index(x, fn _, i -> Map.get(sol, i, 0.0) end), rank, ratio, active}
         else
           correction(
             ev,
@@ -131,7 +141,7 @@ defmodule Orbital.ManeuverDesign do
   defp trial(_, _, _, _, alpha, _, last) when alpha < 1.0e-6,
     do: {:error, if(last, do: {:infeasible_trial, last}, else: :line_search_stalled)}
 
-  defp trial(ctx, x, d, merit, alpha, stats, _last) do
+  defp trial(ctx, x, d, merit, alpha, stats, last) do
     next =
       Enum.zip_with([x, d, ctx.problem.controls], fn [y, s, c] ->
         max(c.lower, min(c.upper, y + alpha * s))
@@ -147,7 +157,7 @@ defmodule Orbital.ManeuverDesign do
 
         if ev.merit < merit,
           do: {:ok, next, ev, alpha, stats},
-          else: trial(ctx, x, d, merit, alpha / 2, stats, nil)
+          else: trial(ctx, x, d, merit, alpha / 2, stats, last)
 
       {:error, reason} ->
         trial(ctx, x, d, merit, alpha / 2, stats, reason)

@@ -5,8 +5,16 @@ defmodule Orbital.ManeuverDesign.Plan do
   alias Orbital.Ccsds.Opm
 
   def build(problem, ev, history) do
+    forces =
+      Enum.zip_with(problem.forces, ev.forces, fn {module, _}, description ->
+        {module, description}
+      end)
+
     digest =
-      :crypto.hash(:sha256, :erlang.term_to_binary(problem, [:deterministic]))
+      :crypto.hash(
+        :sha256,
+        :erlang.term_to_binary(%{problem | forces: forces}, [:deterministic])
+      )
       |> Base.encode16(case: :lower)
 
     goals =

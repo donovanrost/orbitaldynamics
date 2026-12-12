@@ -44,6 +44,35 @@ defmodule Orbital.ManeuverDesign.Problem do
     :invalid_goal -> {:error, :invalid_goal}
   end
 
+  @doc false
+  def reference_goals(base, goals) do
+    weighted = Enum.map(goals, &nodes(&1, base.scenario.duration_s))
+    times = weighted |> List.flatten() |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.sort()
+    scenario = %{base.scenario | maneuvers: []}
+
+    with {:ok, arc} <- Numerical.propagate_at(scenario, base.forces, base.integrator, times) do
+      states = Map.new(Enum.zip(times, arc.states))
+
+      targets =
+        Enum.zip_with(goals, weighted, fn goal, nodes ->
+          reference =
+            Enum.sum_by(nodes, fn {t, w} ->
+              case Goal.value_gradient(Map.fetch!(states, t), goal.quantity, base.mu) do
+                {:ok, value, _} -> w * value
+                {:error, reason} -> throw({:reference, reason})
+              end
+            end)
+
+          %{goal | target: reference + goal.target}
+        end)
+
+      {:ok, targets}
+    end
+  catch
+    :invalid_goal -> {:error, :invalid_goal}
+    {:reference, reason} -> {:error, reason}
+  end
+
   defp nodes(%{quantity: _, target: _, tolerance: _} = g, duration) do
     unless Arguments.finite_number?(g.target) and Arguments.finite_number?(g.tolerance) and
              g.tolerance > 0 and is_boolean(Map.get(g, :angular, false)), do: throw(:invalid_goal)
