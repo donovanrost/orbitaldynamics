@@ -34,6 +34,7 @@ defmodule OrbitalBench.MixProject do
       {:orbital_estimation, path: "../orbital_estimation", only: :test},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
+      {:orbital_maneuver_design, path: "../orbital_maneuver_design", only: :test},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference"},
       {:orbital_mission_verification, path: "../orbital_mission_verification"},

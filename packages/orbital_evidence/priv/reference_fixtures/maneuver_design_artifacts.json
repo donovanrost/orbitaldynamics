@@ -1,0 +1,25 @@
+{
+  "fixture.artifact.maneuver_design_plan.v1": {
+    "id": "fixture.artifact.maneuver_design_plan.v1",
+    "model_id": "artifact.maneuver_design_plan.v1",
+    "reference_case": "Circular two-body orbit transfer",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "maneuver_design_plan.v1"
+    },
+    "expected": {
+      "seed": "hohmann",
+      "burn_count": 2,
+      "goal_count": 3,
+      "status": "converged"
+    },
+    "tolerances": {},
+    "evidence": [
+      "Converged two-impulse plan and terminal shape goals."
+    ],
+    "known_limits": [
+      "Circular coplanar two-body transfer."
+    ]
+  }
+}

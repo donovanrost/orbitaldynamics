@@ -1,0 +1,37 @@
+{
+  "contract": "maneuver_design_plan.v1",
+  "observations": {
+    "seed": "seed",
+    "burn_count": {
+      "length": [
+        "$burns"
+      ]
+    },
+    "goal_count": {
+      "length": [
+        "$goals"
+      ]
+    },
+    "status": "status"
+  },
+  "vars": [
+    {
+      "name": "burns",
+      "expr": {
+        "list_values": [
+          "$.",
+          "burns"
+        ]
+      }
+    },
+    {
+      "name": "goals",
+      "expr": {
+        "list_values": [
+          "$.",
+          "goals"
+        ]
+      }
+    }
+  ]
+}

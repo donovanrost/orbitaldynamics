@@ -805,6 +805,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         campaign_plan_search_trace_fixture_observations(),
       "fixture.artifact.candidate_refresh_execution.v1" =>
         candidate_refresh_execution_fixture_observations(),
+      "fixture.artifact.maneuver_design_plan.v1" =>
+        Evidence.artifact_observations("maneuver_design_plan.v1", maneuver_plan()),
       "fixture.artifact.od_solution.v1" =>
         Evidence.artifact_observations("od_solution.v1", od.solution),
       "fixture.artifact.od_residuals.v1" =>
@@ -820,6 +822,40 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.study_checkpoint.v1" => study_checkpoint_fixture_observations(),
       "fixture.artifact.timeline_revision.v1" => timeline_revision_fixture_observations()
     })
+  end
+
+  defp maneuver_plan do
+    alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector}
+    alias Orbital.Astro.{Scenario, Propagators.Numerical}
+    alias Orbital.ManeuverDesign.{Designs, Problem}
+    mu = CentralBody.earth().mu_km3_s2
+
+    state =
+      StateVector.new!(
+        {7000, 0, 0},
+        {0, :math.sqrt(mu / 7000), 0},
+        Epoch.new!(0),
+        Frame.earth_inertial_j2000()
+      )
+
+    scenario =
+      Scenario.new!(:transfer, Spacecraft.new!(:sc, 100), state,
+        duration_s: 5000,
+        output_step_s: 100
+      )
+
+    base = %Problem{
+      scenario: scenario,
+      mu: mu,
+      forces: [{Numerical.Gravity, []}],
+      integrator: {Numerical.DOP853, [max_step_s: 30]},
+      controls: [],
+      goals: []
+    }
+
+    {:ok, problem} = Designs.raising(base, 7100, averaged: false)
+    {:ok, result} = Orbital.ManeuverDesign.solve(problem)
+    result.plan
   end
 
   defp od_products do
