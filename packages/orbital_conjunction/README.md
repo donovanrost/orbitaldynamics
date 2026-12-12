@@ -85,4 +85,6 @@ Each timed build decodes, groups and hashes the full input. Run `ERL_FLAGS='+S 2
 | Mixed, always | 1,552 | 192 | 1,399 | 679 |
 | Mixed, example policy | 1,363 | 172 | 1,062 | 766 |
 
+The single-geometry report grew from 6,920,094 to 6,990,425 bytes at 1,000 messages and from 69,240,600 to 69,940,933 bytes at 10,000 with the example policy. In the mixed 1,000-message run the policy skipped 470 maxima and 545 variations. A separate single-update screening build took 669 µs with an assumed secondary and 1,325 µs with two supplied covariances and both diagnostics. Reproduce that comparison with the `assumed 100 always` benchmark stage, then append `supplied`.
+
 On the 53 decoded workbook CDMs, median Hall variation latency fell from 1,201 to 947 µs. Sampling remained at 28 probabilities per encounter at the median and 143 at p99. The analytic two-body state and covariance step took 410 µs per CDM across 52 calls on average, down from 681 µs. [Diagnostic benchmark](dev/diagnostics_benchmark.exs)

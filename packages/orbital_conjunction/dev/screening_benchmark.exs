@@ -61,6 +61,37 @@ end
 
 task =
   case stage do
+    "assumed" ->
+      [first, second] = String.split(template, ~r/(?=^OBJECT\s*=\s*OBJECT2)/m, parts: 2)
+      marker = (10 * 6_378_137.0) ** 2
+
+      second =
+        Regex.replace(~r/^(CR_R|CT_T|CN_N)\s*=.*$/m, second, fn _, key ->
+          "#{key} = #{marker} [m**2]"
+        end)
+
+      {:ok, msg} = Orbital.Ccsds.Cdm.decode(template)
+      {:ok, tca} = Orbital.Ccsds.Cdm.tca(msg)
+      rules = Orbital.Astro.AssumedCovariance.bundled()
+      {:ok, evidence} = Orbital.Astro.AssumedCovariance.evaluate(rules, 450, 500, 0.001, 89, 1)
+
+      evidence =
+        Map.merge(evidence, %{
+          element_epoch: Epoch.shift(tca, -86400),
+          query_epoch: tca,
+          frame: :rtn_of_object_at_query_epoch
+        })
+
+      {input, settings} =
+        if "supplied" in options do
+          {[{"sample", template}], opts}
+        else
+          {[{"sample", first <> second}],
+           Keyword.put(opts, :assumed_covariance, %{{"sample", 1} => {:assumed, evidence}})}
+        end
+
+      fn -> Enum.each(1..n, fn _ -> {:ok, _} = Screening.run(input, p, settings) end) end
+
     "assess" ->
       {:ok, msg} = Orbital.Ccsds.Cdm.decode(template)
       {:ok, tca} = Assessment.tai(msg.relative["TCA"])
