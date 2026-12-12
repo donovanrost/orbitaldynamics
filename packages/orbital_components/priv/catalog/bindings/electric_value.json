@@ -5,7 +5,7 @@
   "component": {
     "id": "example.electric",
     "record_revision": "1",
-    "sha256": "3befff92e1ad9ae1fda30fecb9ad8942ab149f15a9b19c2963bd59fb2965b084"
+    "sha256": "934c8cd2982f463d9653b84b51e486e5b4356afca5e34e3ece0ea949b731e4c0"
   },
   "model": {
     "id": "propulsion.thruster",

@@ -11,10 +11,11 @@ full = Cases.base(forces: [{Gravity, [degree: 2]}, {AtmosphericDrag, []}])
 {:ok, reference} = Numerical.propagate_at(full.scenario, full.forces, full.integrator, [14000])
 {:ok, nominal, _} = Goal.value_gradient(hd(reference.states), :longitude, full.mu)
 
+engine = Cases.engine(100)
 cases = [
   raising: fn -> Designs.raising(full, 7000) end,
   bi_elliptic: fn -> Designs.raising(base, 7100, intermediate_radius: 8100, averaged: false) end,
-  finite: fn -> Designs.raising(full, 7000, finite: true, engine: Cases.engine(100)) end,
+  finite: fn -> Designs.raising(full, 7000, finite: true, engine: engine) end,
   absolute_phase: fn -> Designs.phase_at(full, nominal + 0.08, 14000) end,
   return_phase: fn -> Designs.phase_return(full, 0.08, 14000) end,
   makeup: fn -> Designs.maintenance(full, 100, {120, 5550}, 6780) end,

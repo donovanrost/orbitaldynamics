@@ -3,7 +3,7 @@ defmodule Orbital.Propulsion do
   alias Orbital.Artifact.{Encoding, Spec}
   alias Orbital.Components.{Design, FidelityDeclaration}
   alias Orbital.Foundation.{Spacecraft, Vector3}
-  alias Orbital.Components.Catalog.Propulsion, as: Fidelity
+  alias Orbital.Propulsion.Fidelity
   @g0 9.80665
   def g0, do: @g0
   defdelegate fidelity_declarations(), to: Fidelity, as: :declarations
@@ -121,6 +121,8 @@ defmodule Orbital.Propulsion do
       system = %{
         id: design["id"],
         digest: digest,
+        catalog_sha256: catalog,
+        design_sha256: evidence["design_sha256"],
         modes: points,
         reserves: reserves,
         dry_mass_kg: dry,

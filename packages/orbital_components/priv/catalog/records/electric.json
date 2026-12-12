@@ -19,7 +19,7 @@
   "facts": {
     "thrust_n": {
       "type": "quantity",
-      "property": "thrust_n",
+      "property": "thrust",
       "unit": "N",
       "source": {
         "transcription": "transcribed",
@@ -38,7 +38,7 @@
     },
     "isp_s": {
       "type": "quantity",
-      "property": "isp_s",
+      "property": "specific_impulse",
       "unit": "s",
       "source": {
         "transcription": "transcribed",
@@ -57,7 +57,7 @@
     },
     "rated_power_w": {
       "type": "quantity",
-      "property": "rated_power_w",
+      "property": "input_power",
       "unit": "W",
       "source": {
         "transcription": "transcribed",

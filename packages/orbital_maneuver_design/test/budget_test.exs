@@ -61,11 +61,24 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     assert report(s, [debit, a])["propellant_used_kg"] <
              report(s, [a, debit])["propellant_used_kg"]
 
+    double =
+      report(s, [
+        Map.put(a, "margin", %{
+          "kind" => "propellant_fraction",
+          "value" => 1.0,
+          "source" => "ESA EOP FDIR"
+        })
+      ])
+
+    [row] = double["rows"]
+    assert_in_delta row["propellant_used_kg"], 2 * 50 * (1 - :math.exp(-10 / ve)), 1.0e-13
+    assert_in_delta row["margin_propellant_kg"], row["propellant_used_kg"] / 2, 1.0e-13
+    assert row["margin_delta_v_m_s"] == 0
     tiny = report(s, [%{a | "delta_v_m_s" => 1.0e-14}])
     assert_in_delta tiny["propellant_used_kg"], 50 * 1.0e-14 / ve, 1.0e-28
     exhausted = report(s, [debit, allocation(%{"propellant_kg" => 5}), a])
 
-    assert %{"status" => "fail", "failure" => %{"entry_index" => 1, "shortfall_kg" => short}} =
+    assert %{"status" => "fail", "failures" => [%{"entry_index" => 1, "shortfall_kg" => short}]} =
              exhausted
 
     assert_in_delta short, 2.2, 1.0e-12
@@ -151,7 +164,7 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     end
 
     assert ManeuverDesign.PlanSpec.issues(put_in(sol.plan, ["engine", "mass_flow_kg_s"], 1)) != []
-    assert {:error, :duplicate_plan_burn} = Budget.evaluate(s, [entry, entry])
+    assert {:error, {:duplicate_plan_burn, 1}} = Budget.evaluate(s, [entry, entry])
 
     for {rating, threshold, key} <- [
           {"minimum_impulse_ns", 1.0e9, "minimum_impulse"},
@@ -161,16 +174,27 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
       limited =
         update_in(s.modes["bol"].units, &Enum.map(&1, fn u -> Map.put(u, rating, threshold) end))
 
-      failed = report(limited, [entry])
-      assert failed["failure"]["reason"] == "thruster_limit"
+      failed =
+        report(limited, [
+          entry,
+          allocation(%{"propellant_kg" => 0.01}),
+          allocation(%{"propellant_kg" => 10})
+        ])
+
+      assert length(failed["rows"]) == 4
+      assert List.last(failed["failures"])["reason"] == "propellant_exhausted"
+      assert hd(failed["failures"])["reason"] == "thruster_limit"
       assert hd(hd(failed["rows"])["unit_checks"])["limits"][key] == "fail"
     end
 
-    assert {:error, :stale_finite_plan} =
+    assert {:error, {:stale_finite_plan, 1}} =
              Budget.evaluate(s, [allocation(%{"propellant_kg" => 1}), entry])
 
-    assert {:error, :engine_mismatch} = Budget.evaluate(s, [%{entry | "mode" => "op"}])
-    assert report(s, [Map.put(entry, "window_s", 1)])["failure"]["reason"] == "thruster_limit"
+    assert {:error, {:engine_mismatch, 0}} = Budget.evaluate(s, [%{entry | "mode" => "op"}])
+
+    assert hd(report(s, [Map.put(entry, "window_s", 1)])["failures"])["reason"] ==
+             "thruster_limit"
+
     tiny_load = %{sc | dry_mass_kg: 49.999, propellant_mass_kg: 0.001}
 
     assert {:error, :propellant_exhausted} =

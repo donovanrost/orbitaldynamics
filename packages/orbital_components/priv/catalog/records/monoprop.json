@@ -13,13 +13,13 @@
       "publisher": "Example Space Instruments",
       "revision": "A",
       "origin": "synthetic_example",
-      "sha256": "cdc98442bcd5f9a5be5edc30635a36e01613b63041e8f8b4012d87476784fdbe"
+      "sha256": "e150107cc5b524db1094f8e936a97d563dfc12add3840135ac25f5383713caaa"
     }
   },
   "facts": {
     "thrust_n": {
       "type": "quantity",
-      "property": "thrust_n",
+      "property": "thrust",
       "unit": "N",
       "source": {
         "transcription": "transcribed",
@@ -28,11 +28,18 @@
           "row": "thrust_n"
         }
       },
-      "value": 1
+      "min": 0.4,
+      "typ": 0.7,
+      "max": 1,
+      "conditions": {
+        "inlet_pressure": {
+          "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively"
+        }
+      }
     },
     "isp_s": {
       "type": "quantity",
-      "property": "isp_s",
+      "property": "specific_impulse",
       "unit": "s",
       "source": {
         "transcription": "transcribed",
@@ -46,13 +53,13 @@
       "max": 220,
       "conditions": {
         "inlet_pressure": {
-          "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively."
+          "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively"
         }
       }
     },
     "minimum_impulse_ns": {
       "type": "quantity",
-      "property": "minimum_impulse_ns",
+      "property": "minimum_impulse_bit",
       "unit": "N.s",
       "source": {
         "transcription": "transcribed",
@@ -65,7 +72,7 @@
     },
     "max_firing_s": {
       "type": "quantity",
-      "property": "max_firing_s",
+      "property": "max_continuous_firing",
       "unit": "s",
       "source": {
         "transcription": "transcribed",
@@ -78,7 +85,7 @@
     },
     "qualified_impulse_ns": {
       "type": "quantity",
-      "property": "qualified_impulse_ns",
+      "property": "qualified_total_impulse",
       "unit": "N.s",
       "source": {
         "transcription": "transcribed",
@@ -91,7 +98,7 @@
     },
     "max_duty_fraction": {
       "type": "quantity",
-      "property": "max_duty_fraction",
+      "property": "duty_fraction",
       "unit": "1",
       "source": {
         "transcription": "transcribed",

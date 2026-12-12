@@ -6,8 +6,7 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
   setup_all do
     %{
       snapshot: Catalog.snapshot!(),
-      declarations:
-        Design.fidelity_declarations() ++ Orbital.Components.Catalog.Propulsion.declarations()
+      declarations: Design.fidelity_declarations() ++ Orbital.Propulsion.fidelity_declarations()
     }
   end
 

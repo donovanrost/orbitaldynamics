@@ -9,10 +9,12 @@ defmodule Orbital.ManeuverDesign.BudgetSpec do
   alias Orbital.ManeuverDesign.PropellantMath
   schema_contract_field()
   field(:system_digest, :string, required: true, pattern: "^[0-9a-f]{64}$")
+  field(:catalog_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
+  field(:design_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
   field(:g0_m_s2, :number, required: true, const: 9.80665)
   field(:status, enum(~w(pass fail)), required: true)
 
-  field :failure, :object do
+  field :failures, list_of(:object), required: true do
     field(:entry_index, :integer, min: 0, required: true)
     field(:reason, enum(~w(propellant_exhausted thruster_limit)), required: true)
     field(:shortfall_kg, :number, min: 0)
@@ -40,6 +42,7 @@ defmodule Orbital.ManeuverDesign.BudgetSpec do
     field(:base_delta_v_m_s, :number, min: 0, required: true)
     field(:margin_delta_v_m_s, :number, min: 0, required: true)
     field(:total_delta_v_m_s, :number, min: 0, required: true)
+    field(:margin_propellant_kg, :number, min: 0, required: true)
     field(:required_propellant_kg, :number, min: 0, required: true)
     field(:mass_before_kg, :number, min: 0, required: true)
     field(:mass_after_kg, :number, min: 0, required: true)
@@ -111,18 +114,15 @@ defmodule Orbital.ManeuverDesign.BudgetSpec do
 
     failed = Enum.filter(b["rows"], &(&1["status"] == "fail"))
 
+    failures = b["failures"]
+
     status_ok =
-      case {b["status"], b["failure"], failed} do
-        {"pass", nil, []} ->
-          true
-
-        {"fail", %{"entry_index" => idx} = failure, [row]} ->
-          row == List.last(b["rows"]) and row["entry_index"] == idx and
-            failure_matches?(failure, row, floor)
-
-        _ ->
-          false
-      end
+      b["status"] == if(failed == [], do: "pass", else: "fail") and
+        length(failed) == length(failures) and
+        Enum.all?(Enum.zip(failures, failed), fn {failure, row} ->
+          row["entry_index"] == failure["entry_index"] and failure_matches?(failure, row, floor) and
+            (failure["reason"] != "propellant_exhausted" or row == List.last(b["rows"]))
+        end)
 
     capacities = b["remaining_delta_v_m_s"]
 
@@ -160,14 +160,16 @@ defmodule Orbital.ManeuverDesign.BudgetSpec do
   defp failure_matches?(%{"reason" => "propellant_exhausted"} = failure, row, floor)
        when floor > 0 do
     shortfall = row["required_propellant_kg"] - row["usable_remaining_kg"]
-    exhaust = row["isp_s"] * Orbital.Propulsion.g0()
-    dv = row["total_delta_v_m_s"]
-    remaining = PropellantMath.capacity(row["usable_remaining_kg"], floor, exhaust)
 
     expected =
-      if dv > 0,
-        do: max(0, dv - remaining),
-        else: PropellantMath.capacity(max(0, shortfall), floor, exhaust)
+      PropellantMath.shortfall_dv(
+        row["total_delta_v_m_s"],
+        row["usable_remaining_kg"],
+        floor,
+        row["isp_s"],
+        PropellantMath.margin_fraction(row["allocation"]),
+        max(0, shortfall)
+      )
 
     row["unit_checks"] == [] and row["propellant_used_kg"] == 0 and shortfall > 0 and
       PropellantMath.close?(shortfall, failure["shortfall_kg"]) and
@@ -185,9 +187,18 @@ defmodule Orbital.ManeuverDesign.BudgetSpec do
     charged = r["propellant_used_kg"]
     required = r["required_propellant_kg"]
 
-    case r["status"] do
-      "pass" -> not limit_failed and PropellantMath.close?(charged, required)
-      "fail" -> limit_failed or (charged == 0 and required > r["usable_remaining_kg"])
-    end
+    fraction = PropellantMath.margin_fraction(r["allocation"])
+
+    valid_margin =
+      PropellantMath.close?(
+        r["margin_propellant_kg"],
+        (required - r["margin_propellant_kg"]) * fraction
+      )
+
+    valid_margin and
+      case r["status"] do
+        "pass" -> not limit_failed and PropellantMath.close?(charged, required)
+        "fail" -> limit_failed or (charged == 0 and required > r["usable_remaining_kg"])
+      end
   end
 end

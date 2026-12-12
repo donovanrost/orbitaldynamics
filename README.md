@@ -277,6 +277,7 @@ graph TD
   orbital_mission_reference --> orbital_data_storage
   orbital_mission_reference --> orbital_link
   orbital_mission_reference --> orbital_mission_analysis
+  orbital_mission_reference --> orbital_propulsion
   orbital_mission_reference --> orbital_reflector
   orbital_mission_verification --> orbital_foundation
   orbital_optimization --> orbital_artifact

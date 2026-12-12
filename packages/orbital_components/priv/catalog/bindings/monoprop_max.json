@@ -5,7 +5,7 @@
   "component": {
     "id": "example.monoprop",
     "record_revision": "1",
-    "sha256": "bd5308adeb40f280ff633ad109edfb7ec03ea12a7e9ab99b8b24ef4fabb7a6ee"
+    "sha256": "c1507c70ad8f53a64abce6f6dae06faef237f461ba20064bd685edeace4a86c2"
   },
   "model": {
     "id": "propulsion.thruster",
@@ -15,7 +15,7 @@
     "thrust_n": {
       "fact": "thrust_n",
       "unit": "N",
-      "statistic": "value"
+      "statistic": "max"
     },
     "isp_s": {
       "fact": "isp_s",

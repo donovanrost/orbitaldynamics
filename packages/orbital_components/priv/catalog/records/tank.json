@@ -19,7 +19,7 @@
   "facts": {
     "max_load_kg": {
       "type": "quantity",
-      "property": "max_load_kg",
+      "property": "max_propellant_load",
       "unit": "kg",
       "source": {
         "transcription": "transcribed",
@@ -32,7 +32,7 @@
     },
     "volume_m3": {
       "type": "quantity",
-      "property": "volume_m3",
+      "property": "volume",
       "unit": "m3",
       "source": {
         "transcription": "transcribed",
@@ -45,7 +45,7 @@
     },
     "density_kg_m3": {
       "type": "quantity",
-      "property": "density_kg_m3",
+      "property": "density",
       "unit": "kg/m3",
       "source": {
         "transcription": "transcribed",

@@ -141,7 +141,7 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
         {nil, _} -> base
         {"count_factor", :count} when value >= 1 -> base * value
         {"delta_v_fraction", m} when m != :mass -> base * (1 + value)
-        {"propellant_fraction", :mass} -> base * (1 + value)
+        {"propellant_fraction", _} -> base
         _ -> throw({:budget_error, :invalid_margin})
       end
 
@@ -153,12 +153,18 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
         )
     }
 
-    if metric == :mass do
-      {0, 0, total, total / point.mass_flow_kg_s, "allocation", extra}
-    else
-      consumed = propellant(mass, total, point.isp_s * Propulsion.g0())
-      {base, total, consumed, consumed / point.mass_flow_kg_s, "allocation", extra}
-    end
+    {base_dv, total_dv, nominal_kg} =
+      if metric == :mass do
+        {0, 0, base}
+      else
+        {base, total, propellant(mass, total, point.isp_s * Propulsion.g0())}
+      end
+
+    margin_kg = if kind == "propellant_fraction", do: nominal_kg * value, else: 0
+    required = nominal_kg + margin_kg
+
+    {base_dv, total_dv, required, required / point.mass_flow_kg_s, "allocation",
+     Map.put(extra, "margin_propellant_kg", margin_kg)}
   end
 
   def text?(s), do: is_binary(s) and String.trim(s) != ""

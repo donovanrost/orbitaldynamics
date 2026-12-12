@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "2b370e3475836d1d174ff16e4593efaebe8df8c9decaa6ba5880b619a73a0148"
+        "sha256": "95eec7fd16c42feb8bc24b5d4759060eecf77673d1f94b79d10064c5dd537195"
       }
     ],
     "provenance": {},
-    "sha256": "73ad16fcd3926d071dc68dd68ed35bdf194f2f3bc8d2398385ce10704aa4e366",
+    "sha256": "c4365012862a4f2fc618891aa26d8a8d9cf4bc4bd8057c5d9b04ab360d057ca7",
     "source": "composed"
   },
   "entries": [
@@ -678,7 +678,7 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.electric_value",
-            "sha256": "f8b8bb576aa235737a732a85e0359b90c590680490a5f87e9d76b53168d68b97"
+            "sha256": "82daec2bbd6bca351fbfcd973c49f29887bc33f7cf2e67987999df121195b9e4"
           },
           "facts": {
             "isp_s": {
@@ -690,8 +690,11 @@
                   "value": 400
                 }
               },
-              "effects": [],
-              "property": "isp_s",
+              "effects": [
+                "pressure_dependence",
+                "power_throttling"
+              ],
+              "property": "specific_impulse",
               "selected_by": [
                 "isp_s"
               ],
@@ -706,8 +709,10 @@
             "rated_power_w": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "rated_power_w",
+              "effects": [
+                "power_throttling"
+              ],
+              "property": "input_power",
               "selected_by": [
                 "rated_power_w"
               ],
@@ -728,8 +733,11 @@
                   "value": 400
                 }
               },
-              "effects": [],
-              "property": "thrust_n",
+              "effects": [
+                "pressure_dependence",
+                "power_throttling"
+              ],
+              "property": "thrust",
               "selected_by": [
                 "thrust_n"
               ],
@@ -748,9 +756,41 @@
           },
           "not_represented": [
             {
-              "description": "Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating.",
+              "description": "A pin selects one pressure rating. Pressure does not evolve during burns.",
+              "facts": [
+                "isp_s",
+                "thrust_n"
+              ],
+              "id": "pressure_dependence"
+            },
+            {
+              "description": "The operating point omits throttling curves and power-processing losses.",
+              "facts": [
+                "isp_s",
+                "rated_power_w",
+                "thrust_n"
+              ],
+              "id": "power_throttling"
+            },
+            {
+              "description": "Minimum impulse and firing limits do not model pulse-mode Isp losses.",
               "facts": [],
-              "id": "operating_regime"
+              "id": "pulse_efficiency"
+            },
+            {
+              "description": "Catalyst-bed temperature and thermal recovery are unmodelled.",
+              "facts": [],
+              "id": "temperature"
+            },
+            {
+              "description": "Installed plume losses require a sourced mode efficiency.",
+              "facts": [],
+              "id": "plume"
+            },
+            {
+              "description": "The resultant force excludes off-axis torque and attitude dynamics.",
+              "facts": [],
+              "id": "torque"
             }
           ],
           "origin": {
@@ -759,7 +799,7 @@
           },
           "out_of_scope": [
             {
-              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "description": "Part mass enters the separately sourced assembly dry mass.",
               "facts": [],
               "id": "dry_mass"
             }
@@ -808,7 +848,7 @@
       "component": {
         "id": "example.electric",
         "record_revision": "1",
-        "sha256": "3befff92e1ad9ae1fda30fecb9ad8942ab149f15a9b19c2963bd59fb2965b084"
+        "sha256": "934c8cd2982f463d9653b84b51e486e5b4356afca5e34e3ece0ea949b731e4c0"
       },
       "origin": {
         "curation": "unreviewed",
@@ -976,17 +1016,19 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.monoprop_max",
-            "sha256": "7a8dcbe8586ebb495a4efe283b28d6fdb9cb78281b9db8bebfaa44249d04bc2c"
+            "sha256": "9ede461cf3169a515683f9f1fed6a440b44413b1814015f7441339ba08a0ba0f"
           },
           "facts": {
             "isp_s": {
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively." }
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively" }
               },
-              "effects": [],
-              "property": "isp_s",
+              "effects": [
+                "pressure_dependence"
+              ],
+              "property": "specific_impulse",
               "selected_by": [
                 "isp_s"
               ],
@@ -1001,8 +1043,10 @@
             "max_duty_fraction": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "max_duty_fraction",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "duty_fraction",
               "selected_by": [
                 "max_duty_fraction"
               ],
@@ -1017,8 +1061,10 @@
             "max_firing_s": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "max_firing_s",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "max_continuous_firing",
               "selected_by": [
                 "max_firing_s"
               ],
@@ -1033,8 +1079,10 @@
             "minimum_impulse_ns": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "minimum_impulse_ns",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "minimum_impulse_bit",
               "selected_by": [
                 "minimum_impulse_ns"
               ],
@@ -1050,7 +1098,7 @@
               "alternatives": {},
               "ancestor_of": [],
               "effects": [],
-              "property": "qualified_impulse_ns",
+              "property": "qualified_total_impulse",
               "selected_by": [
                 "qualified_impulse_ns"
               ],
@@ -1065,8 +1113,13 @@
             "thrust_n": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "thrust_n",
+              "conditions": {
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively" }
+              },
+              "effects": [
+                "pressure_dependence"
+              ],
+              "property": "thrust",
               "selected_by": [
                 "thrust_n"
               ],
@@ -1085,9 +1138,41 @@
           },
           "not_represented": [
             {
-              "description": "Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating.",
+              "description": "A pin selects one pressure rating. Pressure does not evolve during burns.",
+              "facts": [
+                "isp_s",
+                "thrust_n"
+              ],
+              "id": "pressure_dependence"
+            },
+            {
+              "description": "The operating point omits throttling curves and power-processing losses.",
               "facts": [],
-              "id": "operating_regime"
+              "id": "power_throttling"
+            },
+            {
+              "description": "Minimum impulse and firing limits do not model pulse-mode Isp losses.",
+              "facts": [
+                "max_duty_fraction",
+                "max_firing_s",
+                "minimum_impulse_ns"
+              ],
+              "id": "pulse_efficiency"
+            },
+            {
+              "description": "Catalyst-bed temperature and thermal recovery are unmodelled.",
+              "facts": [],
+              "id": "temperature"
+            },
+            {
+              "description": "Installed plume losses require a sourced mode efficiency.",
+              "facts": [],
+              "id": "plume"
+            },
+            {
+              "description": "The resultant force excludes off-axis torque and attitude dynamics.",
+              "facts": [],
+              "id": "torque"
             }
           ],
           "origin": {
@@ -1096,7 +1181,7 @@
           },
           "out_of_scope": [
             {
-              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "description": "Part mass enters the separately sourced assembly dry mass.",
               "facts": [],
               "id": "dry_mass"
             }
@@ -1162,11 +1247,11 @@
               "ancestors": [],
               "selection": {
                 "fact": "thrust_n",
-                "statistic": "value",
+                "statistic": "max",
                 "unit": "N"
               },
               "source": "binding",
-              "spread_unused": false,
+              "spread_unused": true,
               "value": 1
             }
           }
@@ -1175,17 +1260,19 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.monoprop_min",
-            "sha256": "c552412c14a3b58ea07d2e3bb301899f88270f708d37de501fcd4b704101ae6d"
+            "sha256": "5236279ec119d5717c99d1d19f3aab2c15dc691530f4887eafe7f158611758c1"
           },
           "facts": {
             "isp_s": {
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively." }
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively" }
               },
-              "effects": [],
-              "property": "isp_s",
+              "effects": [
+                "pressure_dependence"
+              ],
+              "property": "specific_impulse",
               "selected_by": [
                 "isp_s"
               ],
@@ -1200,8 +1287,10 @@
             "max_duty_fraction": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "max_duty_fraction",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "duty_fraction",
               "selected_by": [
                 "max_duty_fraction"
               ],
@@ -1216,8 +1305,10 @@
             "max_firing_s": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "max_firing_s",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "max_continuous_firing",
               "selected_by": [
                 "max_firing_s"
               ],
@@ -1232,8 +1323,10 @@
             "minimum_impulse_ns": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "minimum_impulse_ns",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "minimum_impulse_bit",
               "selected_by": [
                 "minimum_impulse_ns"
               ],
@@ -1249,7 +1342,7 @@
               "alternatives": {},
               "ancestor_of": [],
               "effects": [],
-              "property": "qualified_impulse_ns",
+              "property": "qualified_total_impulse",
               "selected_by": [
                 "qualified_impulse_ns"
               ],
@@ -1264,8 +1357,13 @@
             "thrust_n": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "thrust_n",
+              "conditions": {
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively" }
+              },
+              "effects": [
+                "pressure_dependence"
+              ],
+              "property": "thrust",
               "selected_by": [
                 "thrust_n"
               ],
@@ -1284,9 +1382,41 @@
           },
           "not_represented": [
             {
-              "description": "Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating.",
+              "description": "A pin selects one pressure rating. Pressure does not evolve during burns.",
+              "facts": [
+                "isp_s",
+                "thrust_n"
+              ],
+              "id": "pressure_dependence"
+            },
+            {
+              "description": "The operating point omits throttling curves and power-processing losses.",
               "facts": [],
-              "id": "operating_regime"
+              "id": "power_throttling"
+            },
+            {
+              "description": "Minimum impulse and firing limits do not model pulse-mode Isp losses.",
+              "facts": [
+                "max_duty_fraction",
+                "max_firing_s",
+                "minimum_impulse_ns"
+              ],
+              "id": "pulse_efficiency"
+            },
+            {
+              "description": "Catalyst-bed temperature and thermal recovery are unmodelled.",
+              "facts": [],
+              "id": "temperature"
+            },
+            {
+              "description": "Installed plume losses require a sourced mode efficiency.",
+              "facts": [],
+              "id": "plume"
+            },
+            {
+              "description": "The resultant force excludes off-axis torque and attitude dynamics.",
+              "facts": [],
+              "id": "torque"
             }
           ],
           "origin": {
@@ -1295,7 +1425,7 @@
           },
           "out_of_scope": [
             {
-              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "description": "Part mass enters the separately sourced assembly dry mass.",
               "facts": [],
               "id": "dry_mass"
             }
@@ -1361,12 +1491,12 @@
               "ancestors": [],
               "selection": {
                 "fact": "thrust_n",
-                "statistic": "value",
+                "statistic": "min",
                 "unit": "N"
               },
               "source": "binding",
-              "spread_unused": false,
-              "value": 1
+              "spread_unused": true,
+              "value": 0.4
             }
           }
         },
@@ -1374,17 +1504,19 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.monoprop_typ",
-            "sha256": "c5fa1f05f02abbc2ae9682dd4a67e377368e52f3a6cdf9a52eb1debdfe756d03"
+            "sha256": "c274df152c36c775a4cd214928692d09a2d00f5a9f9c00150392def328f62064"
           },
           "facts": {
             "isp_s": {
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively." }
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively" }
               },
-              "effects": [],
-              "property": "isp_s",
+              "effects": [
+                "pressure_dependence"
+              ],
+              "property": "specific_impulse",
               "selected_by": [
                 "isp_s"
               ],
@@ -1399,8 +1531,10 @@
             "max_duty_fraction": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "max_duty_fraction",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "duty_fraction",
               "selected_by": [
                 "max_duty_fraction"
               ],
@@ -1415,8 +1549,10 @@
             "max_firing_s": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "max_firing_s",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "max_continuous_firing",
               "selected_by": [
                 "max_firing_s"
               ],
@@ -1431,8 +1567,10 @@
             "minimum_impulse_ns": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "minimum_impulse_ns",
+              "effects": [
+                "pulse_efficiency"
+              ],
+              "property": "minimum_impulse_bit",
               "selected_by": [
                 "minimum_impulse_ns"
               ],
@@ -1448,7 +1586,7 @@
               "alternatives": {},
               "ancestor_of": [],
               "effects": [],
-              "property": "qualified_impulse_ns",
+              "property": "qualified_total_impulse",
               "selected_by": [
                 "qualified_impulse_ns"
               ],
@@ -1463,8 +1601,13 @@
             "thrust_n": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "thrust_n",
+              "conditions": {
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively" }
+              },
+              "effects": [
+                "pressure_dependence"
+              ],
+              "property": "thrust",
               "selected_by": [
                 "thrust_n"
               ],
@@ -1483,9 +1626,41 @@
           },
           "not_represented": [
             {
-              "description": "Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating.",
+              "description": "A pin selects one pressure rating. Pressure does not evolve during burns.",
+              "facts": [
+                "isp_s",
+                "thrust_n"
+              ],
+              "id": "pressure_dependence"
+            },
+            {
+              "description": "The operating point omits throttling curves and power-processing losses.",
               "facts": [],
-              "id": "operating_regime"
+              "id": "power_throttling"
+            },
+            {
+              "description": "Minimum impulse and firing limits do not model pulse-mode Isp losses.",
+              "facts": [
+                "max_duty_fraction",
+                "max_firing_s",
+                "minimum_impulse_ns"
+              ],
+              "id": "pulse_efficiency"
+            },
+            {
+              "description": "Catalyst-bed temperature and thermal recovery are unmodelled.",
+              "facts": [],
+              "id": "temperature"
+            },
+            {
+              "description": "Installed plume losses require a sourced mode efficiency.",
+              "facts": [],
+              "id": "plume"
+            },
+            {
+              "description": "The resultant force excludes off-axis torque and attitude dynamics.",
+              "facts": [],
+              "id": "torque"
             }
           ],
           "origin": {
@@ -1494,7 +1669,7 @@
           },
           "out_of_scope": [
             {
-              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "description": "Part mass enters the separately sourced assembly dry mass.",
               "facts": [],
               "id": "dry_mass"
             }
@@ -1560,12 +1735,12 @@
               "ancestors": [],
               "selection": {
                 "fact": "thrust_n",
-                "statistic": "value",
+                "statistic": "typ",
                 "unit": "N"
               },
               "source": "binding",
-              "spread_unused": false,
-              "value": 1
+              "spread_unused": true,
+              "value": 0.7
             }
           }
         }
@@ -1573,7 +1748,7 @@
       "component": {
         "id": "example.monoprop",
         "record_revision": "1",
-        "sha256": "bd5308adeb40f280ff633ad109edfb7ec03ea12a7e9ab99b8b24ef4fabb7a6ee"
+        "sha256": "c1507c70ad8f53a64abce6f6dae06faef237f461ba20064bd685edeace4a86c2"
       },
       "origin": {
         "curation": "unreviewed",
@@ -2042,14 +2217,16 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.tank_value",
-            "sha256": "4ab98ae895248c126b88434cdd7816cea4af8f3e103cffff2e015be258545405"
+            "sha256": "1e5b4ac7f4d22d17771a4df6488fbe6bc7e6c02a6d9d37b37a86416c62fb6165"
           },
           "facts": {
             "density_kg_m3": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "density_kg_m3",
+              "effects": [
+                "pressurant"
+              ],
+              "property": "density",
               "selected_by": [
                 "density_kg_m3"
               ],
@@ -2064,8 +2241,10 @@
             "max_load_kg": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "max_load_kg",
+              "effects": [
+                "multiple_pools"
+              ],
+              "property": "max_propellant_load",
               "selected_by": [
                 "max_load_kg"
               ],
@@ -2080,8 +2259,10 @@
             "volume_m3": {
               "alternatives": {},
               "ancestor_of": [],
-              "effects": [],
-              "property": "volume_m3",
+              "effects": [
+                "pressurant"
+              ],
+              "property": "volume",
               "selected_by": [
                 "volume_m3"
               ],
@@ -2100,9 +2281,24 @@
           },
           "not_represented": [
             {
-              "description": "One homogeneous pool omits pressurant mass, dissolution, blowdown and mixture ratio.",
+              "description": "Tank volume and density determine ullage. Pressurant dynamics, dissolution and blowdown are omitted.",
+              "facts": [
+                "density_kg_m3",
+                "volume_m3"
+              ],
+              "id": "pressurant"
+            },
+            {
+              "description": "The homogeneous load has no mixture-ratio control.",
               "facts": [],
-              "id": "operating_regime"
+              "id": "mixture"
+            },
+            {
+              "description": "All modes draw from a single pool.",
+              "facts": [
+                "max_load_kg"
+              ],
+              "id": "multiple_pools"
             }
           ],
           "origin": {
@@ -2111,7 +2307,7 @@
           },
           "out_of_scope": [
             {
-              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "description": "Part mass enters the separately sourced assembly dry mass.",
               "facts": [],
               "id": "dry_mass"
             }
@@ -2156,7 +2352,7 @@
       "component": {
         "id": "example.tank",
         "record_revision": "1",
-        "sha256": "db89005bd4a9f23c00edcc5bd62e2a10c702588e01a5550a438b031157bd3b7b"
+        "sha256": "86a29ee0316e3e801499f8959b4ac40a6817fba790977a998ba2d107a2bb94e2"
       },
       "origin": {
         "curation": "unreviewed",

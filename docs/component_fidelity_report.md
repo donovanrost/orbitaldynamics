@@ -130,17 +130,22 @@ Binding layer `builtin` (public).
 
 #### Recorded facts
 
-- `isp_s` (quantity) — selected, selected by isp_s. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
-- `rated_power_w` (quantity) — selected, selected by rated_power_w. Transcribed from `electric_sheet`. No conditions recorded.
-- `thrust_n` (quantity) — selected, selected by thrust_n. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
+- `isp_s` (quantity) — selected, selected by isp_s, matches pressure_dependence, power_throttling. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
+- `rated_power_w` (quantity) — selected, selected by rated_power_w, matches power_throttling. Transcribed from `electric_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — selected, selected by thrust_n, matches pressure_dependence, power_throttling. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
 
 #### Effects outside the model
 
-- Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating. No matching fact in this record.
+- A pin selects one pressure rating. Pressure does not evolve during burns. Matching facts: isp_s, thrust_n.
+- The operating point omits throttling curves and power-processing losses. Matching facts: isp_s, rated_power_w, thrust_n.
+- Minimum impulse and firing limits do not model pulse-mode Isp losses. No matching fact in this record.
+- Catalyst-bed temperature and thermal recovery are unmodelled. No matching fact in this record.
+- Installed plume losses require a sourced mode efficiency. No matching fact in this record.
+- The resultant force excludes off-axis torque and attitude dynamics. No matching fact in this record.
 
 #### Other out-of-scope properties
 
-- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
 
 ## example.mirror · revision 1
 
@@ -193,24 +198,29 @@ Binding layer `builtin` (public).
 - `minimum_impulse_ns` — 0.01 N.s from `minimum_impulse_ns` (value).
 - `qualified_impulse_ns` — 50000 N.s from `qualified_impulse_ns` (value).
 - `rated_power_w` — No fact selected.
-- `thrust_n` — 1 N from `thrust_n` (value).
+- `thrust_n` — 1 N from `thrust_n` (max). Range or tolerance is unused.
 
 #### Recorded facts
 
-- `isp_s` (quantity) — selected, selected by isp_s. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively..
-- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `max_firing_s` (quantity) — selected, selected by max_firing_s. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `isp_s` (quantity) — selected, selected by isp_s, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
+- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `max_firing_s` (quantity) — selected, selected by max_firing_s, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `qualified_impulse_ns` (quantity) — selected, selected by qualified_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `thrust_n` (quantity) — selected, selected by thrust_n. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — selected, selected by thrust_n, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
 
 #### Effects outside the model
 
-- Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating. No matching fact in this record.
+- A pin selects one pressure rating. Pressure does not evolve during burns. Matching facts: isp_s, thrust_n.
+- The operating point omits throttling curves and power-processing losses. No matching fact in this record.
+- Minimum impulse and firing limits do not model pulse-mode Isp losses. Matching facts: max_duty_fraction, max_firing_s, minimum_impulse_ns.
+- Catalyst-bed temperature and thermal recovery are unmodelled. No matching fact in this record.
+- Installed plume losses require a sourced mode efficiency. No matching fact in this record.
+- The resultant force excludes off-axis torque and attitude dynamics. No matching fact in this record.
 
 #### Other out-of-scope properties
 
-- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
 
 ### fixed_operating_point_v1
 
@@ -226,24 +236,29 @@ Binding layer `builtin` (public).
 - `minimum_impulse_ns` — 0.01 N.s from `minimum_impulse_ns` (value).
 - `qualified_impulse_ns` — 50000 N.s from `qualified_impulse_ns` (value).
 - `rated_power_w` — No fact selected.
-- `thrust_n` — 1 N from `thrust_n` (value).
+- `thrust_n` — 0.4 N from `thrust_n` (min). Range or tolerance is unused.
 
 #### Recorded facts
 
-- `isp_s` (quantity) — selected, selected by isp_s. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively..
-- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `max_firing_s` (quantity) — selected, selected by max_firing_s. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `isp_s` (quantity) — selected, selected by isp_s, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
+- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `max_firing_s` (quantity) — selected, selected by max_firing_s, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `qualified_impulse_ns` (quantity) — selected, selected by qualified_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `thrust_n` (quantity) — selected, selected by thrust_n. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — selected, selected by thrust_n, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
 
 #### Effects outside the model
 
-- Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating. No matching fact in this record.
+- A pin selects one pressure rating. Pressure does not evolve during burns. Matching facts: isp_s, thrust_n.
+- The operating point omits throttling curves and power-processing losses. No matching fact in this record.
+- Minimum impulse and firing limits do not model pulse-mode Isp losses. Matching facts: max_duty_fraction, max_firing_s, minimum_impulse_ns.
+- Catalyst-bed temperature and thermal recovery are unmodelled. No matching fact in this record.
+- Installed plume losses require a sourced mode efficiency. No matching fact in this record.
+- The resultant force excludes off-axis torque and attitude dynamics. No matching fact in this record.
 
 #### Other out-of-scope properties
 
-- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
 
 ### fixed_operating_point_v1
 
@@ -259,24 +274,29 @@ Binding layer `builtin` (public).
 - `minimum_impulse_ns` — 0.01 N.s from `minimum_impulse_ns` (value).
 - `qualified_impulse_ns` — 50000 N.s from `qualified_impulse_ns` (value).
 - `rated_power_w` — No fact selected.
-- `thrust_n` — 1 N from `thrust_n` (value).
+- `thrust_n` — 0.7 N from `thrust_n` (typ). Range or tolerance is unused.
 
 #### Recorded facts
 
-- `isp_s` (quantity) — selected, selected by isp_s. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively..
-- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `max_firing_s` (quantity) — selected, selected by max_firing_s. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `isp_s` (quantity) — selected, selected by isp_s, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
+- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `max_firing_s` (quantity) — selected, selected by max_firing_s, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `qualified_impulse_ns` (quantity) — selected, selected by qualified_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
-- `thrust_n` (quantity) — selected, selected by thrust_n. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — selected, selected by thrust_n, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
 
 #### Effects outside the model
 
-- Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating. No matching fact in this record.
+- A pin selects one pressure rating. Pressure does not evolve during burns. Matching facts: isp_s, thrust_n.
+- The operating point omits throttling curves and power-processing losses. No matching fact in this record.
+- Minimum impulse and firing limits do not model pulse-mode Isp losses. Matching facts: max_duty_fraction, max_firing_s, minimum_impulse_ns.
+- Catalyst-bed temperature and thermal recovery are unmodelled. No matching fact in this record.
+- Installed plume losses require a sourced mode efficiency. No matching fact in this record.
+- The resultant force excludes off-axis torque and attitude dynamics. No matching fact in this record.
 
 #### Other out-of-scope properties
 
-- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
 
 ## example.panel · revision 1
 
@@ -388,17 +408,19 @@ Binding layer `builtin` (public).
 
 #### Recorded facts
 
-- `density_kg_m3` (quantity) — selected, selected by density_kg_m3. Transcribed from `tank_sheet`. No conditions recorded.
-- `max_load_kg` (quantity) — selected, selected by max_load_kg. Transcribed from `tank_sheet`. No conditions recorded.
-- `volume_m3` (quantity) — selected, selected by volume_m3. Transcribed from `tank_sheet`. No conditions recorded.
+- `density_kg_m3` (quantity) — selected, selected by density_kg_m3, matches pressurant. Transcribed from `tank_sheet`. No conditions recorded.
+- `max_load_kg` (quantity) — selected, selected by max_load_kg, matches multiple_pools. Transcribed from `tank_sheet`. No conditions recorded.
+- `volume_m3` (quantity) — selected, selected by volume_m3, matches pressurant. Transcribed from `tank_sheet`. No conditions recorded.
 
 #### Effects outside the model
 
-- One homogeneous pool omits pressurant mass, dissolution, blowdown and mixture ratio. No matching fact in this record.
+- Tank volume and density determine ullage. Pressurant dynamics, dissolution and blowdown are omitted. Matching facts: density_kg_m3, volume_m3.
+- The homogeneous load has no mixture-ratio control. No matching fact in this record.
+- All modes draw from a single pool. Matching facts: max_load_kg.
 
 #### Other out-of-scope properties
 
-- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
 
 ## example.transceiver · revision 1
 

@@ -13,17 +13,17 @@
         {
           "id": "example.monoprop_min",
           "binding_revision": "1",
-          "sha256": "c552412c14a3b58ea07d2e3bb301899f88270f708d37de501fcd4b704101ae6d"
+          "sha256": "5236279ec119d5717c99d1d19f3aab2c15dc691530f4887eafe7f158611758c1"
         },
         {
           "id": "example.monoprop_typ",
           "binding_revision": "1",
-          "sha256": "c5fa1f05f02abbc2ae9682dd4a67e377368e52f3a6cdf9a52eb1debdfe756d03"
+          "sha256": "c274df152c36c775a4cd214928692d09a2d00f5a9f9c00150392def328f62064"
         },
         {
           "id": "example.monoprop_max",
           "binding_revision": "1",
-          "sha256": "7a8dcbe8586ebb495a4efe283b28d6fdb9cb78281b9db8bebfaa44249d04bc2c"
+          "sha256": "9ede461cf3169a515683f9f1fed6a440b44413b1814015f7441339ba08a0ba0f"
         }
       ],
       "quantity": 4,
@@ -68,7 +68,7 @@
         {
           "id": "example.electric_value",
           "binding_revision": "1",
-          "sha256": "f8b8bb576aa235737a732a85e0359b90c590680490a5f87e9d76b53168d68b97"
+          "sha256": "82daec2bbd6bca351fbfcd973c49f29887bc33f7cf2e67987999df121195b9e4"
         }
       ],
       "quantity": 1,
@@ -92,7 +92,7 @@
         {
           "id": "example.tank_value",
           "binding_revision": "1",
-          "sha256": "4ab98ae895248c126b88434cdd7816cea4af8f3e103cffff2e015be258545405"
+          "sha256": "1e5b4ac7f4d22d17771a4df6488fbe6bc7e6c02a6d9d37b37a86416c62fb6165"
         }
       ],
       "quantity": 1

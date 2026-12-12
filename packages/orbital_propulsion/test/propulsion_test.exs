@@ -22,6 +22,8 @@ defmodule Orbital.PropulsionTest do
     assert_in_delta p.isp_s, 220 * :math.cos(:math.pi() / 18), 1.0e-12
     assert_in_delta p.mass_flow_kg_s, 4 / (220 * 9.80665), 1.0e-15
     assert p.axis_body == [1.0, 0.0, 0.0]
+    assert_in_delta s.modes["eol"].thrust_n, 0.4 * p.thrust_n, 1.0e-12
+    assert_in_delta s.modes["op"].thrust_n, 0.7 * p.thrust_n, 1.0e-12
     assert s.modes["eol"].isp_s < s.modes["bol"].isp_s
     assert s.modes["electric"].isp_s == 1200
     assert s.ullage_m3 == 0.245
