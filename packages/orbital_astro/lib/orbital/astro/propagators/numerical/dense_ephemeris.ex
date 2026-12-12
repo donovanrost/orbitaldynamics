@@ -1,5 +1,5 @@
 defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
-  @moduledoc "Finite, indexed DOP853 step polynomials with post-impulse boundary states."
+  @moduledoc "Finite, indexed DOP853 step polynomials with one-sided impulse boundary states."
   defstruct [:stepper, :segments, :jumps, :final, :origin, :duration, :final_columns]
 
   @doc false
@@ -22,48 +22,52 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
 
   def assumptions(_), do: %{}
 
-  def at(e, t) when t >= e.origin and t <= e.origin + e.duration do
-    cond do
-      t == e.final.epoch.seconds_since_j2000 ->
-        {:ok, e.final}
+  @doc "Samples the state at an absolute epoch. An impulse defaults to its right limit."
+  def at(e, t, side \\ :right)
 
-      y = Map.get(e.jumps, t * 1.0) ->
-        state(e, t, y)
-
-      true ->
-        elapsed = t - e.origin
-        segment = lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1)
-        state(e, t, e.stepper.interpolate(segment, elapsed))
+  def at(e, t, side)
+      when t >= e.origin and t <= e.origin + e.duration and side in [:left, :right] do
+    case sample(e, t, side) do
+      :final -> {:ok, e.final}
+      y -> state(e, t, y)
     end
   end
 
-  def at(_, _), do: {:unknown, :outside_state_source_coverage}
+  def at(_, _, _), do: {:unknown, :outside_state_source_coverage}
 
-  @doc "Returns the row-major augmented matrix at an absolute epoch."
-  def stm_at(%{final_columns: nil}, _), do: {:error, :stm_unavailable}
+  @doc "Samples the row-major augmented matrix, optionally at the left limit of an impulse."
+  def stm_at(e, t, side \\ :right)
+  def stm_at(%{final_columns: nil}, _, _), do: {:error, :stm_unavailable}
 
-  def stm_at(e, t) when t >= e.origin and t <= e.origin + e.duration do
+  def stm_at(e, t, side)
+      when t >= e.origin and t <= e.origin + e.duration and side in [:left, :right] do
     columns =
-      if t == e.final.epoch.seconds_since_j2000 do
-        e.final_columns
-      else
-        elapsed = t - e.origin
-
-        {[_ | rs], [_ | vs]} =
-          Map.get_lazy(e.jumps, t * 1.0, fn ->
-            e.stepper.interpolate(
-              lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1),
-              elapsed
-            )
-          end)
-
-        {rs, vs}
+      case sample(e, t, side) do
+        :final -> e.final_columns
+        {[_ | rs], [_ | vs]} -> {rs, vs}
       end
 
     {:ok, Orbital.Astro.Propagators.Numerical.Variational.matrix(columns)}
   end
 
-  def stm_at(_, _), do: {:unknown, :outside_state_source_coverage}
+  def stm_at(_, _, _), do: {:unknown, :outside_state_source_coverage}
+
+  defp sample(e, t, side) do
+    case Map.fetch(e.jumps, t * 1.0) do
+      {:ok, {left, _}} when side == :left ->
+        left
+
+      {:ok, {_, right}} ->
+        right
+
+      :error when t == e.final.epoch.seconds_since_j2000 ->
+        :final
+
+      :error ->
+        elapsed = t - e.origin
+        e.stepper.interpolate(lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1), elapsed)
+    end
+  end
 
   defp state(e, t, {[r | _], [v | _]}), do: state(e, t, {r, v})
 

@@ -107,6 +107,33 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
     end
   end
 
+  test "dense one-sided queries retain impulses at both coverage boundaries" do
+    s = scenario(0.0, 60.0, 60.0)
+    dv = {0.0, 0.01, 0.0}
+
+    burns =
+      for offset <- [0, 60] do
+        ImpulsiveBurn.new!(
+          "burn-#{offset}",
+          Epoch.shift(s.initial_state.epoch, offset),
+          dv,
+          s.initial_state.frame
+        )
+      end
+
+    {:ok, trajectory} = propagate(%{s | maneuvers: burns}, retain_steps: 128)
+    ephemeris = trajectory.assumptions.dense_ephemeris
+
+    for burn <- burns do
+      t = burn.epoch.seconds_since_j2000
+      assert {:ok, left} = DenseEphemeris.at(ephemeris, t, :left)
+      assert {:ok, right} = DenseEphemeris.at(ephemeris, t, :right)
+      assert {:ok, ^right} = DenseEphemeris.at(ephemeris, t)
+      assert right.position_km == left.position_km
+      assert right.velocity_km_s == Vector3.add(left.velocity_km_s, dv)
+    end
+  end
+
   test "accepted mesh crosses outputs, and packed and sharded resumes match scalar after burns" do
     s = scenario(0.1, 12700.375, 113.0)
 

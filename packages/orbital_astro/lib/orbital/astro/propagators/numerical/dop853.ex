@@ -145,7 +145,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
 
     jumps =
       if c.controller.settings.retain_steps > 0,
-        do: [{c.node, y} | c.jumps],
+        do: [{c.node, {c.y, y}} | c.jumps],
         else: c.jumps
 
     cover(
