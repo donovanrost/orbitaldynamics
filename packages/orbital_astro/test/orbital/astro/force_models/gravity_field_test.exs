@@ -106,6 +106,41 @@ defmodule Orbital.Astro.ForceModels.GravityFieldTest do
     assert Vector3.norm(Vector3.subtract(predicted, expected)) < 1.0e-19
   end
 
+  test "reused tables bind continuations to retained coefficient values and orientation" do
+    s = scenario()
+    {:ok, source} = Coefficients.parse("2 0 -4.8e-4 0", @nga)
+
+    build = fn src ->
+      {:ok, field} = GravityField.prepare_field(src, outputs: :acceleration)
+      field
+    end
+
+    run = fn field, angle, work, opts ->
+      spec =
+        {GravityField,
+         [field: field, body_frame: {:uniform_rotation, s.initial_state.epoch, angle, 0.0}]}
+
+      config = %{scenario: s, integrator: {Numerical.DOP853, []}, forces: [spec]}
+      Numerical.propagate_many(Numerical.descriptor(s), [config], [s.initial_state], [work], opts)
+    end
+
+    field = build.(source)
+    assert {:ok, [{:ok, first}]} = run.(field, 0.0, {0, 0, 0, 2}, [])
+    resume = [checkpoints: %{0 => first.checkpoint}]
+    assert {:ok, [{:ok, tail}]} = run.(build.(source), 0.0, {0, 0, 2, 1}, resume)
+    assert {:ok, [{:ok, original}]} = run.(source, 0.0, {0, 0, 0, 3}, [])
+    assert first.states ++ tail.states == original.states
+    edited = build.(%{source | terms: Map.put(source.terms, {2, 0}, {0.0, 0.0})})
+
+    for {candidate, angle} <- [{edited, 0.0}, {field, 0.1}] do
+      assert {:ok, [{:error, :checkpoint_mismatch, nil}]} =
+               run.(candidate, angle, {0, 0, 2, 1}, resume)
+    end
+
+    assert {:ok, [{:error, :gravity_layout_mismatch, nil}]} =
+             run.(field, 0.0, {0, 0, 0, 1}, outputs: [:state, :stm])
+  end
+
   test "both solvers propagate timeline failures per item, with and without STM" do
     s = scenario()
     epoch = s.initial_state.epoch

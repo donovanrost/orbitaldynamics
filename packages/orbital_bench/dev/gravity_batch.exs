@@ -242,12 +242,18 @@ solver = {Numerical.DOP853, [abs_position_km: 1.0e-7, abs_velocity_km_s: 1.0e-10
 opts = [field: f, body_frame: {:uniform_rotation, epoch, 0.0, 7.292115e-5}]
 
 for workload <- [:day, :fleet] do
-  run = fn mod ->
-    forces = [{mod, opts}]
+  run = fn choice ->
+    {mod, options} =
+      if choice == :native,
+        do: {GravityField, Keyword.put(opts, :backend, :native)},
+        else: {choice, opts}
+
+    forces = [{mod, options}]
 
     case workload do
       :day ->
         {:ok, result} = Numerical.propagate_variational(s, forces, solver, [])
+        Process.put({:mesh, choice}, result.trajectory.assumptions.controller.stats)
         [{result.trajectory.states, result.stm}]
 
       :fleet ->
@@ -271,7 +277,20 @@ for workload <- [:day, :fleet] do
   end
 
   reference = run.(GravityField)
+  native_result = run.(:native)
+  IO.inspect({workload, :rust_states_and_stm_exactly_equal, native_result == reference})
+  true = native_result == reference
   actual = run.(GravityBatchForce)
+
+  if workload == :day,
+    do:
+      IO.inspect(
+        {:day_meshes,
+         for(
+           choice <- [GravityField, :native, GravityBatchForce],
+           do: {choice, Process.get({:mesh, choice})}
+         )}
+      )
 
   errors =
     for {{states, ms}, {refs, rms}} <- Enum.zip(actual, reference) do

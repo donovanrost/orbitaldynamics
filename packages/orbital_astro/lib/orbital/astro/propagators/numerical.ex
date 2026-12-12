@@ -173,6 +173,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
            Force.prepare_all(specs, s, if(augmented, do: :partials, else: :acceleration)),
          {:ok, rhs, methods} <- dynamics(augmented, module, forces, row) do
       descriptions = Enum.map(forces, fn {m, p} -> m.describe(p) end)
+      binding_row = %{row | forces: Force.binding_specs(specs, forces)}
 
       {:ok,
        %{
@@ -188,8 +189,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
              :sha256,
              :erlang.term_to_binary(
                if(augmented,
-                 do: {desc, row, descriptions, :stm, methods},
-                 else: {desc, row, descriptions}
+                 do: {desc, binding_row, descriptions, :stm, methods},
+                 else: {desc, binding_row, descriptions}
                ),
                [:deterministic]
              )

@@ -345,6 +345,11 @@ took 487 ms, Rust 92.1 ms and EXLA 443 ms. The Elixir and Rust fleet results
 each occupied 34,851 bytes in external term format, including checkpoints.
 Over the day, EXLA's largest position difference from Elixir was 3.27 mm
 and its largest relative STM Frobenius difference was 7.91e-10.
+Both adaptive runs accepted 595 and rejected 86 steps. Their meshes differed
+in rounding and step size (maximum accepted steps of 188.6969748 s in Elixir
+and 188.6969092 s in EXLA). The small RHS differences propagate through
+the trajectory and adaptive controller. Every retained Rust state and STM
+was exactly equal to the Elixir value in both workloads.
 
 #### Cost of a prepared terrestrial field
 
@@ -375,9 +380,48 @@ took 2.69 µs. Tesseral orientation is evaluated at every stage. Native calls
 through field degree 120 use the normal scheduler with a checked degree bound.
 Larger fields run on a dirty CPU scheduler.
 
+The field timings include recurrence, allocation and process garbage
+collection. At degree 360 the broad sweep times only two evaluations per
+sample. In a second test with seven series of twenty evaluations and a
+collection before each series, medians were 3.92 ms for acceleration and
+6.66 ms with the Hessian. At the medians the VM recorded 27 and 60 garbage
+collections per series. The short-sample ratio understates the cost of the
+extra channels. Neither series isolates cache effects.
+
 The J2 closed form took 0.19 µs per acceleration and 0.25 ms for an hour
 with DOP853. The general degree-two, order-zero field with the same axis
 and coefficients took 0.70 µs and 0.43 ms. The presets keep the closed form.
+
+#### Reusing the field across configurations
+
+`GravityField.prepare_field/2` builds an immutable set of derivative tables
+and a digest of the retained coefficient values. Each subsequent configuration
+binds its own orientation. Checkpoint identity includes the source, retained
+content, constants, layout, backend and orientation. Changing a coefficient
+in memory and preparing the field again invalidates an older checkpoint.
+
+The first two columns below measure the former Elixir per-configuration
+construction and the separate deterministic row hash. The last column
+measures the entire first-sample fleet call with a prepared field, including
+configuration binding, state or STM output and checkpoint. Each pair gives
+state-only / STM timings in microseconds. Uniform orientation was used in all
+rows.
+
+| Degree | Build per configuration, before | Row hash, before | Complete call with prepared field |
+|---:|---:|---:|---:|
+| 2 | 8 / 43 | 10 / 11 | 16.4 / 19.6 |
+| 8 | 118 / 384 | 17 / 18 | 16.2 / 20.1 |
+| 20 | 602 / 1,808 | 62 / 63 | 16.2 / 19.1 |
+| 70 | 7,166 / 20,718 | 743 / 743 | 16.2 / 19.7 |
+| 120 | 19,385 / 61,645 | 2,359 / 2,393 | 16.0 / 19.9 |
+| 180 | 49,866 / 141,424 | 5,537 / 5,463 | 16.1 / 19.6 |
+| 360 | 296,088 / 779,999 | 27,431 / 25,070 | 16.0 / 21.4 |
+
+At degree 70 the one-time build including the content digest took 6.81 ms
+for state-only and 17.2 ms for STM. A 64-configuration fleet with distinct
+orientations, one initial state and one retained STM per item took 1,114 ms
+when each row rebuilt the field. Sharing the prepared field took 1.18 ms
+for the same call, plus the one-time build.
 
 #### Batched tangent RHS
 
@@ -407,6 +451,7 @@ release Rust build. The batch script uses the bench package's EXLA dependency.
 ```sh
 (cd packages/orbital_astro && native/gravity_field/build)
 (cd packages/orbital_astro && ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/gravity_layout.exs)
+(cd packages/orbital_astro && ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/gravity_preparation.exs)
 (cd packages/orbital_astro && ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/gravity_field.exs)
 (cd packages/orbital_bench && ERL_FLAGS="+S 1:1" mix run dev/gravity_batch.exs)
 ```

@@ -212,14 +212,16 @@ big-endian binary64 order. Failed items occupy the same number of zero-filled by
 `GravityField` includes central attraction and the requested harmonic terms.
 Use it as the gravity contribution in a force list. It supplies an analytic
 Cartesian position Jacobian for scalar and fleet STM propagation. Load the
-coefficients once and share the resulting immutable field between configurations.
+coefficients and prepare the immutable derivative tables once for configurations
+and continuation shards that share a field.
 
 ```elixir
 alias Orbital.Astro.EarthOrientation.Timeline
 alias Orbital.Astro.ForceModels.GravityField
 alias GravityField.Coefficients
 
-{:ok, field} = Coefficients.load(path, degree: 70, order: 70)
+{:ok, source} = Coefficients.load(path, degree: 70, order: 70)
+{:ok, field} = GravityField.prepare_field(source, outputs: :both)
 {:ok, timeline} = Timeline.prepare(eop_series, first_epoch, last_epoch)
 forces = [{GravityField, [field: field, body_frame: {:iers, timeline}]}]
 {:ok, trajectory} = Numerical.propagate(scenario, forces, {Numerical.DOP853, []})
@@ -235,6 +237,13 @@ including discarded degrees, for the SHA-256. `Coefficients.parse/2` accepts
 bytes with the same options. A wholly omitted first degree represents a
 geocentric origin. NGA also permits an implicit unit monopole. Missing
 coefficients elsewhere in the retained triangle produce an error.
+
+For state-only configurations use `outputs: :acceleration`. For STM-only
+configurations use `outputs: :partials`. The default `:both` supports either
+request. Pass `backend: :native` at field preparation to pack the tables once.
+Passing loaded coefficients directly as `field:` builds the required tables
+for that call. Checkpoints bind a digest of the retained coefficient values,
+including edits made before field preparation.
 
 Force evidence records the source hash, format, model, degree and order,
 physical constants, normalization, tide system, backend and orientation.

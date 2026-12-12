@@ -20,7 +20,17 @@ defmodule Orbital.Astro.ForceModels.Force do
   @doc "Prepare only the requested outputs when derivative tables have material cost."
   @callback prepare(term(), map(), :acceleration | :partials | :both) ::
               {:ok, term()} | {:error, term()}
-  @optional_callbacks partials: 6, prepare_partials: 2, prepare: 3
+  @doc "Compact checkpoint input for a force whose prepared identity covers its configuration."
+  @callback binding(term()) :: term()
+  @optional_callbacks partials: 6, prepare_partials: 2, prepare: 3, binding: 1
+
+  def binding_specs(specs, forces) do
+    Enum.zip_with(specs, forces, fn {module, _} = spec, {module, prepared} ->
+      if function_exported?(module, :binding, 1),
+        do: {module, module.binding(prepared)},
+        else: spec
+    end)
+  end
 
   def prepare_all(specs, context), do: prepare_all(specs, context, :both)
 

@@ -66,3 +66,29 @@ for n <- [20, 70] do
   true = fused.() == separate.()
   IO.inspect({n, GravityLayout.median(fused), GravityLayout.median(separate)})
 end
+
+# At the largest degree, measure a longer series on the same process. Capture
+# VM collection counts for each series, and include all evaluation allocations.
+{:ok, field} = Coefficients.parse(SyntheticGravity.gfc(360), degree: 360)
+
+k =
+  Kernel.prepare(field.terms, 360, 360, field.description.radius_km, field.description.mu_km3_s2)
+
+for mode <- [:acceleration, :partials] do
+  eval = Function.capture(Kernel, mode, 2)
+  eval.(k, {6778.137, 100.0, 51.0})
+
+  samples =
+    for _ <- 1..7 do
+      :erlang.garbage_collect()
+      {before, _, _} = :erlang.statistics(:garbage_collection)
+
+      {us, _} =
+        :timer.tc(fn -> Enum.each(1..20, fn _ -> eval.(k, {6778.137, 100.0, 51.0}) end) end)
+
+      {after_count, _, _} = :erlang.statistics(:garbage_collection)
+      {us / 20, after_count - before}
+    end
+
+  IO.inspect({360, mode, Enum.sort(samples)})
+end
