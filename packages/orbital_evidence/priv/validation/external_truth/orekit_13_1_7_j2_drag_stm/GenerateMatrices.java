@@ -57,12 +57,18 @@ public class GenerateMatrices {
             .findFirst().orElseThrow().setSelected(true);
         solver.addForceModel(force);
         var matrices = solver.setupMatricesComputation("stm",null,null);
+        configure(solver, matrices);
         var generator = solver.getEphemerisGenerator();
         solver.propagate(epoch.shiftedBy(number("duration_s")));
         var ephemeris = generator.getGeneratedEphemeris();
         for (int i=0; i<=24; ++i) {
             double t = i * number("output_step_s");
             var state = ephemeris.propagate(epoch.shiftedBy(t));
+            sample(out, t, state, matrices);
+        }
+    }
+    void configure(NumericalPropagator solver, MatricesHarvester matrices) {}
+    void sample(PrintWriter out, double t, SpacecraftState state, MatricesHarvester matrices) {
             var phi = matrices.getStateTransitionMatrix(state);
             var cd = matrices.getParametersJacobian(state);
             out.print(value("id") + "," + t);
@@ -72,7 +78,6 @@ public class GenerateMatrices {
                 out.print("," + cd.getEntry(r,0)/1000);
             }
             out.println();
-        }
     }
     public static void main(String[] args) throws Exception {
         var properties = new Properties();
