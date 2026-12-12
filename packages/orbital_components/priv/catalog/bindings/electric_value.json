@@ -1,0 +1,31 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.electric_value",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.electric",
+    "record_revision": "1",
+    "sha256": "3befff92e1ad9ae1fda30fecb9ad8942ab149f15a9b19c2963bd59fb2965b084"
+  },
+  "model": {
+    "id": "propulsion.thruster",
+    "variant": "fixed_operating_point_v1"
+  },
+  "parameters": {
+    "thrust_n": {
+      "fact": "thrust_n",
+      "unit": "N",
+      "statistic": "value"
+    },
+    "isp_s": {
+      "fact": "isp_s",
+      "unit": "s",
+      "statistic": "value"
+    },
+    "rated_power_w": {
+      "fact": "rated_power_w",
+      "unit": "W",
+      "statistic": "value"
+    }
+  }
+}

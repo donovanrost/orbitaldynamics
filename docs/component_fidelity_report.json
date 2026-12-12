@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "b39de8d3f334ce1ff14e2f71e08b762a03ddb14d3295d42d8d87f87ee8bf37c0"
+        "sha256": "2b370e3475836d1d174ff16e4593efaebe8df8c9decaa6ba5880b619a73a0148"
       }
     ],
     "provenance": {},
-    "sha256": "64b5846e57992b6ec5278894854417d0d9d5e612389e848149c37e911f75820b",
+    "sha256": "73ad16fcd3926d071dc68dd68ed35bdf194f2f3bc8d2398385ce10704aa4e366",
     "source": "composed"
   },
   "entries": [
@@ -677,6 +677,151 @@
         {
           "binding": {
             "binding_revision": "1",
+            "id": "example.electric_value",
+            "sha256": "f8b8bb576aa235737a732a85e0359b90c590680490a5f87e9d76b53168d68b97"
+          },
+          "facts": {
+            "isp_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "input_power": {
+                  "unit": "W",
+                  "value": 400
+                }
+              },
+              "effects": [],
+              "property": "isp_s",
+              "selected_by": [
+                "isp_s"
+              ],
+              "source": {
+                "document": "electric_sheet",
+                "locator": { "row": "isp_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "rated_power_w": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "rated_power_w",
+              "selected_by": [
+                "rated_power_w"
+              ],
+              "source": {
+                "document": "electric_sheet",
+                "locator": { "row": "rated_power_w" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "thrust_n": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "input_power": {
+                  "unit": "W",
+                  "value": 400
+                }
+              },
+              "effects": [],
+              "property": "thrust_n",
+              "selected_by": [
+                "thrust_n"
+              ],
+              "source": {
+                "document": "electric_sheet",
+                "locator": { "row": "thrust_n" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "propulsion.thruster",
+            "variant": "fixed_operating_point_v1"
+          },
+          "not_represented": [
+            {
+              "description": "Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating.",
+              "facts": [],
+              "id": "operating_regime"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "facts": [],
+              "id": "dry_mass"
+            }
+          ],
+          "parameters": {
+            "isp_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "isp_s",
+                "statistic": "value",
+                "unit": "s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1200
+            },
+            "max_duty_fraction": { "source": "not_bound" },
+            "max_firing_s": { "source": "not_bound" },
+            "minimum_impulse_ns": { "source": "not_bound" },
+            "qualified_impulse_ns": { "source": "not_bound" },
+            "rated_power_w": {
+              "ancestors": [],
+              "selection": {
+                "fact": "rated_power_w",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 400
+            },
+            "thrust_n": {
+              "ancestors": [],
+              "selection": {
+                "fact": "thrust_n",
+                "statistic": "value",
+                "unit": "N"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.02
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.electric",
+        "record_revision": "1",
+        "sha256": "3befff92e1ad9ae1fda30fecb9ad8942ab149f15a9b19c2963bd59fb2965b084"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "electric_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
             "id": "example.mirror_binding",
             "sha256": "55c86b2b9e2893e90d2ae825c788ccaf205aa18099a10dc105d4aec1ac5ce092"
           },
@@ -822,6 +967,618 @@
         "curation": "unreviewed",
         "distribution": "public",
         "documents": { "mirror_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.monoprop_max",
+            "sha256": "7a8dcbe8586ebb495a4efe283b28d6fdb9cb78281b9db8bebfaa44249d04bc2c"
+          },
+          "facts": {
+            "isp_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively." }
+              },
+              "effects": [],
+              "property": "isp_s",
+              "selected_by": [
+                "isp_s"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "isp_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_duty_fraction": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "max_duty_fraction",
+              "selected_by": [
+                "max_duty_fraction"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "max_duty_fraction" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_firing_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "max_firing_s",
+              "selected_by": [
+                "max_firing_s"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "max_firing_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "minimum_impulse_ns": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "minimum_impulse_ns",
+              "selected_by": [
+                "minimum_impulse_ns"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "minimum_impulse_ns" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "qualified_impulse_ns": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "qualified_impulse_ns",
+              "selected_by": [
+                "qualified_impulse_ns"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "qualified_impulse_ns" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "thrust_n": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "thrust_n",
+              "selected_by": [
+                "thrust_n"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "thrust_n" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "propulsion.thruster",
+            "variant": "fixed_operating_point_v1"
+          },
+          "not_represented": [
+            {
+              "description": "Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating.",
+              "facts": [],
+              "id": "operating_regime"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "facts": [],
+              "id": "dry_mass"
+            }
+          ],
+          "parameters": {
+            "isp_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "isp_s",
+                "statistic": "max",
+                "unit": "s"
+              },
+              "source": "binding",
+              "spread_unused": true,
+              "value": 220
+            },
+            "max_duty_fraction": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_duty_fraction",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.8
+            },
+            "max_firing_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_firing_s",
+                "statistic": "value",
+                "unit": "s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 3000
+            },
+            "minimum_impulse_ns": {
+              "ancestors": [],
+              "selection": {
+                "fact": "minimum_impulse_ns",
+                "statistic": "value",
+                "unit": "N.s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.01
+            },
+            "qualified_impulse_ns": {
+              "ancestors": [],
+              "selection": {
+                "fact": "qualified_impulse_ns",
+                "statistic": "value",
+                "unit": "N.s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 50000
+            },
+            "rated_power_w": { "source": "not_bound" },
+            "thrust_n": {
+              "ancestors": [],
+              "selection": {
+                "fact": "thrust_n",
+                "statistic": "value",
+                "unit": "N"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.monoprop_min",
+            "sha256": "c552412c14a3b58ea07d2e3bb301899f88270f708d37de501fcd4b704101ae6d"
+          },
+          "facts": {
+            "isp_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively." }
+              },
+              "effects": [],
+              "property": "isp_s",
+              "selected_by": [
+                "isp_s"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "isp_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_duty_fraction": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "max_duty_fraction",
+              "selected_by": [
+                "max_duty_fraction"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "max_duty_fraction" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_firing_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "max_firing_s",
+              "selected_by": [
+                "max_firing_s"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "max_firing_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "minimum_impulse_ns": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "minimum_impulse_ns",
+              "selected_by": [
+                "minimum_impulse_ns"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "minimum_impulse_ns" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "qualified_impulse_ns": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "qualified_impulse_ns",
+              "selected_by": [
+                "qualified_impulse_ns"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "qualified_impulse_ns" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "thrust_n": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "thrust_n",
+              "selected_by": [
+                "thrust_n"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "thrust_n" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "propulsion.thruster",
+            "variant": "fixed_operating_point_v1"
+          },
+          "not_represented": [
+            {
+              "description": "Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating.",
+              "facts": [],
+              "id": "operating_regime"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "facts": [],
+              "id": "dry_mass"
+            }
+          ],
+          "parameters": {
+            "isp_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "isp_s",
+                "statistic": "min",
+                "unit": "s"
+              },
+              "source": "binding",
+              "spread_unused": true,
+              "value": 200
+            },
+            "max_duty_fraction": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_duty_fraction",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.8
+            },
+            "max_firing_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_firing_s",
+                "statistic": "value",
+                "unit": "s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 3000
+            },
+            "minimum_impulse_ns": {
+              "ancestors": [],
+              "selection": {
+                "fact": "minimum_impulse_ns",
+                "statistic": "value",
+                "unit": "N.s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.01
+            },
+            "qualified_impulse_ns": {
+              "ancestors": [],
+              "selection": {
+                "fact": "qualified_impulse_ns",
+                "statistic": "value",
+                "unit": "N.s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 50000
+            },
+            "rated_power_w": { "source": "not_bound" },
+            "thrust_n": {
+              "ancestors": [],
+              "selection": {
+                "fact": "thrust_n",
+                "statistic": "value",
+                "unit": "N"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.monoprop_typ",
+            "sha256": "c5fa1f05f02abbc2ae9682dd4a67e377368e52f3a6cdf9a52eb1debdfe756d03"
+          },
+          "facts": {
+            "isp_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively." }
+              },
+              "effects": [],
+              "property": "isp_s",
+              "selected_by": [
+                "isp_s"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "isp_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_duty_fraction": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "max_duty_fraction",
+              "selected_by": [
+                "max_duty_fraction"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "max_duty_fraction" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_firing_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "max_firing_s",
+              "selected_by": [
+                "max_firing_s"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "max_firing_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "minimum_impulse_ns": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "minimum_impulse_ns",
+              "selected_by": [
+                "minimum_impulse_ns"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "minimum_impulse_ns" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "qualified_impulse_ns": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "qualified_impulse_ns",
+              "selected_by": [
+                "qualified_impulse_ns"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "qualified_impulse_ns" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "thrust_n": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "thrust_n",
+              "selected_by": [
+                "thrust_n"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "thrust_n" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "propulsion.thruster",
+            "variant": "fixed_operating_point_v1"
+          },
+          "not_represented": [
+            {
+              "description": "Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating.",
+              "facts": [],
+              "id": "operating_regime"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "facts": [],
+              "id": "dry_mass"
+            }
+          ],
+          "parameters": {
+            "isp_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "isp_s",
+                "statistic": "typ",
+                "unit": "s"
+              },
+              "source": "binding",
+              "spread_unused": true,
+              "value": 210
+            },
+            "max_duty_fraction": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_duty_fraction",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.8
+            },
+            "max_firing_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_firing_s",
+                "statistic": "value",
+                "unit": "s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 3000
+            },
+            "minimum_impulse_ns": {
+              "ancestors": [],
+              "selection": {
+                "fact": "minimum_impulse_ns",
+                "statistic": "value",
+                "unit": "N.s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.01
+            },
+            "qualified_impulse_ns": {
+              "ancestors": [],
+              "selection": {
+                "fact": "qualified_impulse_ns",
+                "statistic": "value",
+                "unit": "N.s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 50000
+            },
+            "rated_power_w": { "source": "not_bound" },
+            "thrust_n": {
+              "ancestors": [],
+              "selection": {
+                "fact": "thrust_n",
+                "statistic": "value",
+                "unit": "N"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.monoprop",
+        "record_revision": "1",
+        "sha256": "bd5308adeb40f280ff633ad109edfb7ec03ea12a7e9ab99b8b24ef4fabb7a6ee"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "monoprop_sheet": "verified" },
         "id": "builtin"
       }
     },
@@ -1276,6 +2033,135 @@
         "curation": "unreviewed",
         "distribution": "public",
         "documents": { "recorder_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.tank_value",
+            "sha256": "4ab98ae895248c126b88434cdd7816cea4af8f3e103cffff2e015be258545405"
+          },
+          "facts": {
+            "density_kg_m3": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "density_kg_m3",
+              "selected_by": [
+                "density_kg_m3"
+              ],
+              "source": {
+                "document": "tank_sheet",
+                "locator": { "row": "density_kg_m3" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_load_kg": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "max_load_kg",
+              "selected_by": [
+                "max_load_kg"
+              ],
+              "source": {
+                "document": "tank_sheet",
+                "locator": { "row": "max_load_kg" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "volume_m3": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "volume_m3",
+              "selected_by": [
+                "volume_m3"
+              ],
+              "source": {
+                "document": "tank_sheet",
+                "locator": { "row": "volume_m3" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "propulsion.tank",
+            "variant": "single_pool_v1"
+          },
+          "not_represented": [
+            {
+              "description": "One homogeneous pool omits pressurant mass, dissolution, blowdown and mixture ratio.",
+              "facts": [],
+              "id": "operating_regime"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Spacecraft dry mass is a sourced assembly input.",
+              "facts": [],
+              "id": "dry_mass"
+            }
+          ],
+          "parameters": {
+            "density_kg_m3": {
+              "ancestors": [],
+              "selection": {
+                "fact": "density_kg_m3",
+                "statistic": "value",
+                "unit": "kg/m3"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1000
+            },
+            "max_load_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_load_kg",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 200
+            },
+            "volume_m3": {
+              "ancestors": [],
+              "selection": {
+                "fact": "volume_m3",
+                "statistic": "value",
+                "unit": "m3"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.25
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.tank",
+        "record_revision": "1",
+        "sha256": "db89005bd4a9f23c00edcc5bd62e2a10c702588e01a5550a438b031157bd3b7b"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "tank_sheet": "verified" },
         "id": "builtin"
       }
     },

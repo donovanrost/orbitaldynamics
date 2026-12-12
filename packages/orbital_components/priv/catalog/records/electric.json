@@ -1,0 +1,76 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.electric",
+  "record_revision": "1",
+  "kind": "thruster",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-ELECTRIC"
+  },
+  "documents": {
+    "electric_sheet": {
+      "title": "Electric planning example",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "bc92459780228ff9b778c9babb6235fcb4655eb54618450931a19f744d01072a"
+    }
+  },
+  "facts": {
+    "thrust_n": {
+      "type": "quantity",
+      "property": "thrust_n",
+      "unit": "N",
+      "source": {
+        "transcription": "transcribed",
+        "document": "electric_sheet",
+        "locator": {
+          "row": "thrust_n"
+        }
+      },
+      "value": 0.02,
+      "conditions": {
+        "input_power": {
+          "unit": "W",
+          "value": 400
+        }
+      }
+    },
+    "isp_s": {
+      "type": "quantity",
+      "property": "isp_s",
+      "unit": "s",
+      "source": {
+        "transcription": "transcribed",
+        "document": "electric_sheet",
+        "locator": {
+          "row": "isp_s"
+        }
+      },
+      "value": 1200,
+      "conditions": {
+        "input_power": {
+          "unit": "W",
+          "value": 400
+        }
+      }
+    },
+    "rated_power_w": {
+      "type": "quantity",
+      "property": "rated_power_w",
+      "unit": "W",
+      "source": {
+        "transcription": "transcribed",
+        "document": "electric_sheet",
+        "locator": {
+          "row": "rated_power_w"
+        }
+      },
+      "value": 400
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-12"
+  }
+}

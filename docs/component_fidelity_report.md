@@ -108,6 +108,40 @@ Binding layer `builtin` (public).
 
 - Constant conversion at the specified operating point. No I–V tracking, operating-point capture, per-channel limits or load-dependent efficiency. Matching facts: array_conversion_efficiency, charge_regulator_efficiency, discharge_regulator_efficiency, max_array_input_w.
 
+## example.electric · revision 1
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `electric_sheet` matches its cited SHA-256.
+
+### fixed_operating_point_v1
+
+Binding `example.electric_value`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `isp_s` — 1200 s from `isp_s` (value).
+- `max_duty_fraction` — No fact selected.
+- `max_firing_s` — No fact selected.
+- `minimum_impulse_ns` — No fact selected.
+- `qualified_impulse_ns` — No fact selected.
+- `rated_power_w` — 400 W from `rated_power_w` (value).
+- `thrust_n` — 0.02 N from `thrust_n` (value).
+
+#### Recorded facts
+
+- `isp_s` (quantity) — selected, selected by isp_s. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
+- `rated_power_w` (quantity) — selected, selected by rated_power_w. Transcribed from `electric_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — selected, selected by thrust_n. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
+
+#### Effects outside the model
+
+- Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
+
 ## example.mirror · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `mirror_sheet` matches its cited SHA-256.
@@ -140,6 +174,109 @@ Binding layer `builtin` (public).
 #### Other out-of-scope properties
 
 - Part mass does not enter this model. No matching fact in this record.
+
+## example.monoprop · revision 1
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `monoprop_sheet` matches its cited SHA-256.
+
+### fixed_operating_point_v1
+
+Binding `example.monoprop_max`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `isp_s` — 220 s from `isp_s` (max). Range or tolerance is unused.
+- `max_duty_fraction` — 0.8 (dimensionless) from `max_duty_fraction` (value).
+- `max_firing_s` — 3000 s from `max_firing_s` (value).
+- `minimum_impulse_ns` — 0.01 N.s from `minimum_impulse_ns` (value).
+- `qualified_impulse_ns` — 50000 N.s from `qualified_impulse_ns` (value).
+- `rated_power_w` — No fact selected.
+- `thrust_n` — 1 N from `thrust_n` (value).
+
+#### Recorded facts
+
+- `isp_s` (quantity) — selected, selected by isp_s. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively..
+- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `max_firing_s` (quantity) — selected, selected by max_firing_s. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `qualified_impulse_ns` (quantity) — selected, selected by qualified_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — selected, selected by thrust_n. Transcribed from `monoprop_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
+
+### fixed_operating_point_v1
+
+Binding `example.monoprop_min`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `isp_s` — 200 s from `isp_s` (min). Range or tolerance is unused.
+- `max_duty_fraction` — 0.8 (dimensionless) from `max_duty_fraction` (value).
+- `max_firing_s` — 3000 s from `max_firing_s` (value).
+- `minimum_impulse_ns` — 0.01 N.s from `minimum_impulse_ns` (value).
+- `qualified_impulse_ns` — 50000 N.s from `qualified_impulse_ns` (value).
+- `rated_power_w` — No fact selected.
+- `thrust_n` — 1 N from `thrust_n` (value).
+
+#### Recorded facts
+
+- `isp_s` (quantity) — selected, selected by isp_s. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively..
+- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `max_firing_s` (quantity) — selected, selected by max_firing_s. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `qualified_impulse_ns` (quantity) — selected, selected by qualified_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — selected, selected by thrust_n. Transcribed from `monoprop_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
+
+### fixed_operating_point_v1
+
+Binding `example.monoprop_typ`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `isp_s` — 210 s from `isp_s` (typ). Range or tolerance is unused.
+- `max_duty_fraction` — 0.8 (dimensionless) from `max_duty_fraction` (value).
+- `max_firing_s` — 3000 s from `max_firing_s` (value).
+- `minimum_impulse_ns` — 0.01 N.s from `minimum_impulse_ns` (value).
+- `qualified_impulse_ns` — 50000 N.s from `qualified_impulse_ns` (value).
+- `rated_power_w` — No fact selected.
+- `thrust_n` — 1 N from `thrust_n` (value).
+
+#### Recorded facts
+
+- `isp_s` (quantity) — selected, selected by isp_s. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively..
+- `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `max_firing_s` (quantity) — selected, selected by max_firing_s. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `qualified_impulse_ns` (quantity) — selected, selected by qualified_impulse_ns. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — selected, selected by thrust_n. Transcribed from `monoprop_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- Pressure and power curves, pulse losses, thermal transients, plume effects, PPU coupling and torque are outside the fixed vacuum rating. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
 
 ## example.panel · revision 1
 
@@ -232,6 +369,36 @@ Binding layer `builtin` (public).
 
 - The recorder tracks aggregate volume. The derived data budget attributes playback by FIFO and rejects incoming overflow. No matching fact in this record.
 - Read and write limits are independent. Compression is upstream and usable capacity stays fixed. No matching fact in this record.
+
+## example.tank · revision 1
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `tank_sheet` matches its cited SHA-256.
+
+### single_pool_v1
+
+Binding `example.tank_value`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `density_kg_m3` — 1000 kg/m3 from `density_kg_m3` (value).
+- `max_load_kg` — 200 kg from `max_load_kg` (value).
+- `volume_m3` — 0.25 m3 from `volume_m3` (value).
+
+#### Recorded facts
+
+- `density_kg_m3` (quantity) — selected, selected by density_kg_m3. Transcribed from `tank_sheet`. No conditions recorded.
+- `max_load_kg` (quantity) — selected, selected by max_load_kg. Transcribed from `tank_sheet`. No conditions recorded.
+- `volume_m3` (quantity) — selected, selected by volume_m3. Transcribed from `tank_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- One homogeneous pool omits pressurant mass, dissolution, blowdown and mixture ratio. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Spacecraft dry mass is a sourced assembly input. No matching fact in this record.
 
 ## example.transceiver · revision 1
 

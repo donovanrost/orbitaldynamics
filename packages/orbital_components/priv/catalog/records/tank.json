@@ -1,0 +1,64 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.tank",
+  "record_revision": "1",
+  "kind": "propellant_tank",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-TANK"
+  },
+  "documents": {
+    "tank_sheet": {
+      "title": "Tank planning example",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "6ef56f3a6534e7bcab2589b92777aee0d8242b8641b7c5068b3b430f12592130"
+    }
+  },
+  "facts": {
+    "max_load_kg": {
+      "type": "quantity",
+      "property": "max_load_kg",
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "tank_sheet",
+        "locator": {
+          "row": "max_load_kg"
+        }
+      },
+      "value": 200
+    },
+    "volume_m3": {
+      "type": "quantity",
+      "property": "volume_m3",
+      "unit": "m3",
+      "source": {
+        "transcription": "transcribed",
+        "document": "tank_sheet",
+        "locator": {
+          "row": "volume_m3"
+        }
+      },
+      "value": 0.25
+    },
+    "density_kg_m3": {
+      "type": "quantity",
+      "property": "density_kg_m3",
+      "unit": "kg/m3",
+      "source": {
+        "transcription": "transcribed",
+        "document": "tank_sheet",
+        "locator": {
+          "row": "density_kg_m3"
+        }
+      },
+      "value": 1000
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-12"
+  }
+}

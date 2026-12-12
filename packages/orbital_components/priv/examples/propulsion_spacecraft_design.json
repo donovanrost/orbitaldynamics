@@ -1,0 +1,173 @@
+{
+  "schema_contract": "spacecraft_design.v1",
+  "id": "example.propulsion_design",
+  "design_revision": "1",
+  "instances": [
+    {
+      "id": "monoprop",
+      "component": {
+        "id": "example.monoprop",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "example.monoprop_min",
+          "binding_revision": "1",
+          "sha256": "c552412c14a3b58ea07d2e3bb301899f88270f708d37de501fcd4b704101ae6d"
+        },
+        {
+          "id": "example.monoprop_typ",
+          "binding_revision": "1",
+          "sha256": "c5fa1f05f02abbc2ae9682dd4a67e377368e52f3a6cdf9a52eb1debdfe756d03"
+        },
+        {
+          "id": "example.monoprop_max",
+          "binding_revision": "1",
+          "sha256": "7a8dcbe8586ebb495a4efe283b28d6fdb9cb78281b9db8bebfaa44249d04bc2c"
+        }
+      ],
+      "quantity": 4,
+      "mounting": [
+        {
+          "axis_body": [
+            0.984807753012208,
+            0.17364817766693033,
+            0.0
+          ]
+        },
+        {
+          "axis_body": [
+            0.984807753012208,
+            -0.17364817766693033,
+            0.0
+          ]
+        },
+        {
+          "axis_body": [
+            0.984807753012208,
+            0.0,
+            0.17364817766693033
+          ]
+        },
+        {
+          "axis_body": [
+            0.984807753012208,
+            0.0,
+            -0.17364817766693033
+          ]
+        }
+      ]
+    },
+    {
+      "id": "electric",
+      "component": {
+        "id": "example.electric",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "example.electric_value",
+          "binding_revision": "1",
+          "sha256": "f8b8bb576aa235737a732a85e0359b90c590680490a5f87e9d76b53168d68b97"
+        }
+      ],
+      "quantity": 1,
+      "mounting": [
+        {
+          "axis_body": [
+            1,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tank",
+      "component": {
+        "id": "example.tank",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "example.tank_value",
+          "binding_revision": "1",
+          "sha256": "4ab98ae895248c126b88434cdd7816cea4af8f3e103cffff2e015be258545405"
+        }
+      ],
+      "quantity": 1
+    }
+  ],
+  "parameters": {
+    "dry_mass_kg": {
+      "value": 45,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example spacecraft mass budget."
+      },
+      "unit": "kg"
+    },
+    "loaded_kg": {
+      "value": 5,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example spacecraft mass budget."
+      },
+      "unit": "kg"
+    },
+    "modes": {
+      "value": {
+        "bol": {
+          "members": [
+            {
+              "instance": "monoprop",
+              "binding": "example.monoprop_max"
+            }
+          ]
+        },
+        "op": {
+          "members": [
+            {
+              "instance": "monoprop",
+              "binding": "example.monoprop_typ"
+            }
+          ]
+        },
+        "eol": {
+          "members": [
+            {
+              "instance": "monoprop",
+              "binding": "example.monoprop_min"
+            }
+          ]
+        },
+        "electric": {
+          "members": [
+            {
+              "instance": "electric",
+              "binding": "example.electric_value"
+            }
+          ]
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Co-fired sets in the example spacecraft design."
+      }
+    },
+    "reserves": {
+      "value": [
+        {
+          "name": "residual",
+          "basis": "fraction_of_max_load",
+          "value": 0.001,
+          "source": "Example tank residual allowance"
+        }
+      ],
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example reserve policy."
+      }
+    }
+  }
+}

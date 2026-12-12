@@ -15,7 +15,12 @@ defmodule Mix.Tasks.Orbital.Mission.ComponentFidelity do
         _ -> Mix.raise("expected at most one output directory")
       end
 
-    {:ok, report} = Fidelity.catalog(Catalog.snapshot!(), Design.fidelity_declarations())
+    {:ok, report} =
+      Fidelity.catalog(
+        Catalog.snapshot!(),
+        Design.fidelity_declarations() ++ Orbital.Components.Catalog.Propulsion.declarations()
+      )
+
     {:ok, _} = FidelityReport.validate(report)
     File.mkdir_p!(dir)
     File.write!(Path.join(dir, "component_fidelity_report.json"), :json.format(report))

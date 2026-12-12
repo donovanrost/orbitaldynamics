@@ -1,0 +1,110 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.monoprop",
+  "record_revision": "1",
+  "kind": "thruster",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-MONOPROP"
+  },
+  "documents": {
+    "monoprop_sheet": {
+      "title": "Monoprop planning example",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "cdc98442bcd5f9a5be5edc30635a36e01613b63041e8f8b4012d87476784fdbe"
+    }
+  },
+  "facts": {
+    "thrust_n": {
+      "type": "quantity",
+      "property": "thrust_n",
+      "unit": "N",
+      "source": {
+        "transcription": "transcribed",
+        "document": "monoprop_sheet",
+        "locator": {
+          "row": "thrust_n"
+        }
+      },
+      "value": 1
+    },
+    "isp_s": {
+      "type": "quantity",
+      "property": "isp_s",
+      "unit": "s",
+      "source": {
+        "transcription": "transcribed",
+        "document": "monoprop_sheet",
+        "locator": {
+          "row": "isp_s"
+        }
+      },
+      "min": 200,
+      "typ": 210,
+      "max": 220,
+      "conditions": {
+        "inlet_pressure": {
+          "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively."
+        }
+      }
+    },
+    "minimum_impulse_ns": {
+      "type": "quantity",
+      "property": "minimum_impulse_ns",
+      "unit": "N.s",
+      "source": {
+        "transcription": "transcribed",
+        "document": "monoprop_sheet",
+        "locator": {
+          "row": "minimum_impulse_ns"
+        }
+      },
+      "value": 0.01
+    },
+    "max_firing_s": {
+      "type": "quantity",
+      "property": "max_firing_s",
+      "unit": "s",
+      "source": {
+        "transcription": "transcribed",
+        "document": "monoprop_sheet",
+        "locator": {
+          "row": "max_firing_s"
+        }
+      },
+      "value": 3000
+    },
+    "qualified_impulse_ns": {
+      "type": "quantity",
+      "property": "qualified_impulse_ns",
+      "unit": "N.s",
+      "source": {
+        "transcription": "transcribed",
+        "document": "monoprop_sheet",
+        "locator": {
+          "row": "qualified_impulse_ns"
+        }
+      },
+      "value": 50000
+    },
+    "max_duty_fraction": {
+      "type": "quantity",
+      "property": "max_duty_fraction",
+      "unit": "1",
+      "source": {
+        "transcription": "transcribed",
+        "document": "monoprop_sheet",
+        "locator": {
+          "row": "max_duty_fraction"
+        }
+      },
+      "value": 0.8
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-12"
+  }
+}

@@ -4,7 +4,11 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
   alias Orbital.MissionReference.Design
 
   setup_all do
-    %{snapshot: Catalog.snapshot!(), declarations: Design.fidelity_declarations()}
+    %{
+      snapshot: Catalog.snapshot!(),
+      declarations:
+        Design.fidelity_declarations() ++ Orbital.Components.Catalog.Propulsion.declarations()
+    }
   end
 
   @tag :tmp_dir

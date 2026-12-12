@@ -1,0 +1,31 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.tank_value",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.tank",
+    "record_revision": "1",
+    "sha256": "db89005bd4a9f23c00edcc5bd62e2a10c702588e01a5550a438b031157bd3b7b"
+  },
+  "model": {
+    "id": "propulsion.tank",
+    "variant": "single_pool_v1"
+  },
+  "parameters": {
+    "max_load_kg": {
+      "fact": "max_load_kg",
+      "unit": "kg",
+      "statistic": "value"
+    },
+    "volume_m3": {
+      "fact": "volume_m3",
+      "unit": "m3",
+      "statistic": "value"
+    },
+    "density_kg_m3": {
+      "fact": "density_kg_m3",
+      "unit": "kg/m3",
+      "statistic": "value"
+    }
+  }
+}
