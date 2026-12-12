@@ -1,8 +1,8 @@
 defmodule Orbital.Astro.StateCovariance.ManeuverPrior do
   @moduledoc """
   Impulsive maneuver execution covariance for the three delta-v selectors.
-  Fixed standard deviations are in km/s, proportional terms are dimensionless,
-  and the transverse standard deviation applies independently to each normal axis.
+  Fixed standard deviations are in km/s. Relative magnitude is fractional, and
+  relative pointing is in radians. Both transverse axes are independent.
   """
   alias Orbital.Foundation.{Arguments, Vector3}
   alias Orbital.Foundation.Maneuver.ImpulsiveBurn

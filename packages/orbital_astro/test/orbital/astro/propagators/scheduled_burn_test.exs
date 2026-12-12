@@ -83,18 +83,23 @@ defmodule Orbital.Astro.Propagators.ScheduledBurnTest do
           |> String.split("\n", trim: true)
           |> tl()
 
-        for line <- lines, [^name, time, index | values] <- [String.split(line, ",")] do
-          row = String.to_integer(index)
-          matrix = Enum.at(variation.stm, div(String.to_integer(time), 50))
-          actual = Enum.slice(matrix, row * 9 + 6, 3)
+        rows =
+          for line <- lines, [^name, t, i, fs, fd, ft, ds, dd, dt] <- [String.split(line, ",")] do
+            {String.to_integer(t), String.to_integer(i),
+             Enum.map([fs, fd, ft], &String.to_float/1),
+             Enum.map([ds, dd, dt], &String.to_float/1)}
+          end
 
-          for {a, v} <- Enum.zip(actual, values) do
-            ref = String.to_float(v)
+        for {t, epoch_rows} <- Enum.group_by(rows, &elem(&1, 0)) do
+          matrix = Enum.at(variation.stm, div(t, 50)) |> Enum.chunk_every(9)
+          ordered = Enum.sort_by(epoch_rows, &elem(&1, 1))
 
-            assert_in_delta a,
-                            ref,
-                            2.0e-6 * max(abs(ref), 1.0),
-                            inspect({name, time, row, a, ref})
+          for j <- 0..2 do
+            actual = Enum.map(matrix, &Enum.at(&1, 6 + j))
+            differences = Enum.map(ordered, &Enum.at(elem(&1, 2), j))
+            drivers = Enum.map(ordered, &Enum.at(elem(&1, 3), j))
+            assert_blocks(actual, drivers, 2.0e-9, 2.0e-10, 2.0e-13)
+            assert_blocks(actual, differences, 2.0e-7, 6.0e-7, 8.0e-10)
           end
         end
       end
@@ -202,16 +207,96 @@ defmodule Orbital.Astro.Propagators.ScheduledBurnTest do
         coarse = difference(s, p, h, @drag)
         fine = difference(s, p, h / 2, @drag)
 
-        for {{a, b}, row} <- Enum.with_index(Enum.zip(coarse, fine)) do
-          expected = (4 * b - a) / 3
-          actual = Enum.at(Enum.at(jac, row), j)
-
-          assert_in_delta actual,
-                          expected,
-                          2.0e-6 * max(1, abs(expected)),
-                          inspect({axes, p, row, actual, expected})
-        end
+        expected = Enum.zip_with(coarse, fine, fn a, b -> (4 * b - a) / 3 end)
+        actual = Enum.map(jac, &Enum.at(&1, j))
+        assert_blocks(actual, expected, 3.0e-8, 3.0e-9, 5.0e-12)
       end
+    end
+  end
+
+  defp assert_blocks(actual, expected, relative, pos_floor, vel_floor) do
+    for {offset, floor} <- [{0, pos_floor}, {3, vel_floor}] do
+      block = fn xs -> xs |> Enum.slice(offset, 3) |> List.to_tuple() end
+      ref = block.(expected)
+      error = Vector3.norm(Vector3.subtract(block.(actual), ref))
+      limit = floor + relative * Vector3.norm(ref)
+      assert error <= limit, inspect({:block_error, offset, error, limit, ref})
+    end
+  end
+
+  test "mass lost during thrust changes SRP acceleration on a long coast" do
+    s = scenario([finite(100, 300, :inertial)], 42164.0)
+
+    craft = %{
+      s.spacecraft
+      | solar_radiation_pressure_area_m2: 5000.0,
+        solar_radiation_pressure_coefficient: 1.8
+    }
+
+    s = %{s | spacecraft: craft, duration_s: 7200, output_step_s: 7200}
+    srp = Orbital.Astro.ForceModels.SolarRadiationPressure
+    forces = @gravity ++ [{srp, []}]
+    ps = for n <- [:thrust, :duration], do: {:maneuver, :finite, n}
+    {:ok, arc} = Numerical.propagate_variational(s, forces, @tight, parameters: ps)
+    jac = List.last(arc.stm) |> Enum.chunk_every(8)
+
+    for {p, j} <- Enum.with_index(ps, 6) do
+      ref = difference(s, p, 0.03, forces)
+      actual = Enum.map(jac, &Enum.at(&1, j))
+      assert_blocks(actual, ref, 1.0e-7, 5.0e-7, 3.0e-10)
+    end
+
+    # Compare the coast itself to a fresh, explicitly lighter solar-pressure model.
+    burned = List.last(arc.trajectory.states)
+    {:ok, plan} = ManeuverPlan.compile(s)
+
+    {:ok, %{states: [_, at_stop]}} =
+      Numerical.propagate(%{s | duration_s: 400, output_step_s: 400}, forces, @tight)
+
+    coast = %{
+      s
+      | initial_state: at_stop,
+        maneuvers: [],
+        duration_s: 6800,
+        output_step_s: 6800,
+        spacecraft: %{
+          craft
+          | propellant_mass_kg: ManeuverPlan.mass_at(plan, 400) - craft.dry_mass_kg
+        }
+    }
+
+    {:ok, tr} = Numerical.propagate(coast, forces, @tight)
+    assert_blocks(state_vector(burned), state_vector(List.last(tr.states)), 0.0, 1.0e-7, 1.0e-10)
+  end
+
+  test "dense joint covariance transports finite-burn priors across a local impulse" do
+    s = %{scenario([finite(30, 100, :rtn), impulse(75, :vnc)]) | duration_s: 180}
+    times = [0, 29, 30, 31, 74.9, 75, 75.1, 100, 129.9, 130, 130.1, 180]
+    ps = for n <- [:start, :thrust, :dir_2], do: {:maneuver, :finite, n}
+    prior_factor = List.update_at(Matrix.identity(9), 6, &List.replace_at(&1, 0, 0.3))
+    p = Matrix.covariance(prior_factor)
+    {:ok, seed} = StateCovariance.new(s.initial_state, {:covariance, p}, ps)
+    integrator = {DOP853, Keyword.put(elem(@tight, 1), :retain_steps, 1024)}
+
+    {:ok, res} =
+      Numerical.propagate_covariance(s, @gravity, integrator, seed,
+        times: [0, 29, 30, 75, 130, 180]
+      )
+
+    {:ok, ref} =
+      Numerical.propagate_variational_at(s, @gravity, integrator, times, parameters: ps)
+
+    for {t, flat} <- Enum.zip(times, ref.stm) do
+      {:ok, c} = Numerical.covariance_at(res, t)
+
+      if sampled = Enum.find(res.covariances, &(&1.epoch.seconds_since_j2000 == t)),
+        do: assert(sampled.factor == c.factor)
+
+      j = Enum.chunk_every(flat, 9) ++ Enum.drop(Matrix.identity(9), 6)
+      expected = Matrix.multiply(Matrix.multiply(j, p), Matrix.transpose(j))
+
+      for {a, b} <- Enum.zip(List.flatten(StateCovariance.matrix(c)), List.flatten(expected)),
+          do: assert_in_delta(a, b, 1.0e-11 * max(1, abs(b)))
     end
   end
 

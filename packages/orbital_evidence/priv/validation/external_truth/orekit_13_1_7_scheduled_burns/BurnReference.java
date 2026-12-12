@@ -74,7 +74,7 @@ public class BurnReference {
 
     static void write(String name, int t, PrintWriter out, PrintWriter derivatives) {
         var solver = propagator(name, 0, 0, 0);
-        var matrices = name.equals("impulse") ? null : solver.setupMatricesComputation("stm", null, null);
+        var matrices = name.equals("impulse") ? null : solver.setupMatricesComputation("stm", org.hipparchus.linear.MatrixUtils.createRealIdentityMatrix(7), null);
         var state = solver.propagate(EPOCH.shiftedBy(t));
         if (matrices != null && t > 0) {
             var jac = matrices.getParametersJacobian(state);

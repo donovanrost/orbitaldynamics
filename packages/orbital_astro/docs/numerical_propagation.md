@@ -292,7 +292,11 @@ The checkpoint binds the selected plan and mass. Both adapters use the same
 16-byte work record. To set an impulsive execution prior, place the covariance
 returned by `Orbital.Astro.StateCovariance.ManeuverPrior.gates/5` on the
 three delta-v component selectors, in order. These count toward the existing
-16-parameter limit.
+16-parameter limit. The fixed magnitude and pointing terms are one-sigma velocity
+components in km/s. Proportional magnitude is a dimensionless fraction of the
+commanded speed increment. Proportional pointing is a small angle in radians,
+giving a one-sigma velocity of |Δv| times that angle on each of two independent
+transverse axes. [Gates, JPL Technical Report 32-504 (1963)](https://ntrs.nasa.gov/citations/19640003365)
 
 ## State transition matrix and parameter sensitivities
 
@@ -577,7 +581,17 @@ The scheduled-burn fixture contains Cartesian states and masses from Orekit
 drag, and a normal-axis GEO burn. The generator also records derivatives from
 independently perturbed Orekit trajectories and from its parameter drivers.
 The perturbations move both endpoints for a start shift and vary mass flow
-with thrust at fixed Isp. These are the derivatives exercised by the comparison
-test. The driver columns are retained for diagnosis. At 4,200 s the GEO
-cross-track derivative is 75.75 km/N for fixed-Isp thrust perturbations and
-75.42 km/N for the combined Orekit driver columns.
+with thrust at fixed Isp. Orekit uses a seven-state initial identity STM so
+the driver Jacobians include the effect of mass changes on acceleration.
+At 4,200 s the analytic and independently perturbed GEO cross-track thrust
+derivatives both give 75.75034 km/N.
+
+The comparison checks position and velocity blocks of each column separately.
+For the analytic oracle the norm bound is 2e-9 times the reference block norm
+plus 2e-10 km or 2e-13 km/s per parameter unit. The independent differences
+use a looser bound (2e-7 relative plus 6e-7 km or 8e-10 km/s per unit) to
+allow for the 0.25 s timing perturbation, 0.01 N thrust perturbation and
+subtraction of two 1 s RK4 reference trajectories. The local Richardson
+check combines central differences at two spacings to cancel leading
+truncation error. Its bound is 3e-8 relative plus 3e-9 km or 5e-12 km/s
+per parameter unit to allow for subtractive roundoff.
