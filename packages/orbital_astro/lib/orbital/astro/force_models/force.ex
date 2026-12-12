@@ -28,9 +28,14 @@ defmodule Orbital.Astro.ForceModels.Force do
   @callback position_handles(term()) :: [{atom(), struct()}]
   @doc "Bind stage tuple indices to a force that declares position handles."
   @callback bind_positions(term(), [non_neg_integer()]) :: term()
-  @doc "Continuous signed switching margins at an absolute epoch and Cartesian position."
+  @typedoc """
+  Continuous signed switching margins. A scalar switches at zero. A triple
+  declares an outer surface and two mutually exclusive nested regimes, each
+  negative inside. Keep their order fixed throughout the integration.
+  """
+  @type switching_margin :: number() | {number(), number(), number()}
   @callback switching_margins(term(), number(), Vector3.t()) ::
-              {:ok, [number()]} | {:error, term()}
+              {:ok, [switching_margin()]} | {:error, term()}
   @optional_callbacks switching_margins: 3,
                       position_handles: 1,
                       bind_positions: 2,

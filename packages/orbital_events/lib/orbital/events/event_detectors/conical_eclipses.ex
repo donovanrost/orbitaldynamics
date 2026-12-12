@@ -95,7 +95,11 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
                do: {:ok, {elem(elem(v, i), j), {state, v}}}
         end
 
-        case minimum(at, left.epoch.seconds_since_j2000, right.epoch.seconds_since_j2000) do
+        case Orbital.Foundation.BracketedRoot.interior_minimum(
+               at,
+               left.epoch.seconds_since_j2000,
+               right.epoch.seconds_since_j2000
+             ) do
           {:ok, {g, sample}} when g < 0 -> {:cont, {:ok, [b, sample | acc]}}
           {:ok, _} -> {:cont, {:ok, [b | acc]}}
           error -> {:halt, error}
@@ -107,27 +111,6 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
     |> case do
       {:ok, rev} -> {:ok, Enum.reverse(rev)}
       error -> error
-    end
-  end
-
-  @golden 0.6180339887498949
-  defp minimum(at, a, b) do
-    x = b - @golden * (b - a)
-    y = a + @golden * (b - a)
-    with {:ok, l} <- at.(x), {:ok, r} <- at.(y), do: minimum(at, a, b, x, y, l, r, 32)
-  end
-
-  defp minimum(_, _, _, _, _, l, r, 0), do: {:ok, min(l, r)}
-  defp minimum(_, _, _, _, _, {g, _} = l, _, _) when g < 0, do: {:ok, l}
-  defp minimum(_, _, _, _, _, _, {g, _} = r, _) when g < 0, do: {:ok, r}
-
-  defp minimum(at, a, b, x, y, l, r, n) do
-    if elem(l, 0) < elem(r, 0) do
-      z = y - @golden * (y - a)
-      with {:ok, v} <- at.(z), do: minimum(at, a, y, z, x, v, l, n - 1)
-    else
-      z = x + @golden * (b - x)
-      with {:ok, v} <- at.(z), do: minimum(at, x, b, y, z, r, v, n - 1)
     end
   end
 

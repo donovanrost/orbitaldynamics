@@ -75,6 +75,7 @@ defmodule Orbital.Astro.ForceModels.SolarRadiationPressure do
         position_only: true,
         estimable_parameters: [@cr],
         shadow: :uniform_apparent_discs,
+        switching_limit: :grazing_outer_contacts_may_fall_between_step_endpoints,
         switching_surfaces: :outer_umbra_antumbra,
         fixed_step_contact_handling: :sampled_at_rk_stages,
         mutual_shadow_gradient: %{method: :central_difference, step_km: 1.0e-4}
@@ -85,7 +86,7 @@ defmodule Orbital.Astro.ForceModels.SolarRadiationPressure do
     with {:ok, sun, bodies} <- SolarGeometry.positions(p, t, nil) do
       Enum.reduce_while(bodies, {:ok, []}, fn body, {:ok, acc} ->
         case Shadow.contact_margins(r, sun, body) do
-          {:ok, {outer, umbra, annular}} -> {:cont, {:ok, [outer, umbra, annular | acc]}}
+          {:ok, margins} -> {:cont, {:ok, [margins | acc]}}
           error -> {:halt, error}
         end
       end)

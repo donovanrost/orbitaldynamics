@@ -50,8 +50,8 @@ implementations' SRP-on minus SRP-off endpoint displacements.
 | GEO | 7 days | 120, 60, 8 | 8.471, 1.690, 0.057 |
 | Molniya | 7 days | 120, 60, 8 | 42.718, 2.071, 0.357 |
 
-With SRP enabled, the ordinary caps needed 37501 RHS calls (LEO), 62558 (GEO)
-and 64633 (Molniya). Orekit registers each force model’s event detectors during
+With SRP enabled, the ordinary caps needed 37531 RHS calls (LEO), 62648 (GEO)
+and 64870 (Molniya). Orekit registers each force model’s event detectors during
 numerical propagation. Its radiation force installs umbra and penumbra detectors
 per occluder with ±1e-10 rad margins and derivative resets. The Elixir stepper
 reintegrates to the geometric contact. Coarse-cap residuals therefore include
@@ -69,7 +69,9 @@ The fixture starts 1800 s earlier and follows the Kepler orbit for 6000 s.
 Orekit uses EclipseDetector with a 5 s maximum check interval and 10 ns root
 threshold. Elixir uses a 5 s trajectory cadence and the same initial Cartesian
 state. contacts.csv stores lunar, inner and exit flags, epoch, elapsed contact
-time and initial state. Lunar totality lasts 21.82764 s.
+time and initial state. Lunar totality lasts 21.82764 s. With SRP enabled and default DOP853,
+both lunar umbra contacts became step endpoints within 0.24 µs of the independent
+1 s capped trajectory contacts. The final positions differed by 2.49 mm.
 
 | Occulter | Contact | Absolute ingress error (µs) | Absolute egress error (µs) |
 |---|---|---:|---:|

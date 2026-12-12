@@ -393,8 +393,9 @@ of 1.11 × 10⁻¹² km⁻¹. This is a measured example, not a global bound.
 DOP853 checks force-declared switching margins after each accepted trial. When a
 margin changes sign, it locates the first contact on the dense interpolant with
 Chandrupatla, then integrates again to that boundary. The cursor carries the last
-accepted signs across sample and checkpoint boundaries. Two crossings of the same
-surface entirely within a step may escape the sign check. RK4 samples illumination
+accepted signs across sample and checkpoint boundaries. Within an outer window DOP853 also searches for a negative inner margin between
+positive endpoints, so a short totality can split a long step. A grazing outer
+contact entirely inside a step may escape detection. RK4 samples illumination
 at its fixed stages. Use a sufficiently small fixed step near contacts.
 
 For comparisons, `locate_contacts: false` disables switching. Sorted absolute
@@ -404,7 +405,7 @@ switching disabled. RHS counts include initialization and dense output.
 
 | Method | LEO 1 day, error (m) | RHS | GEO 7 days, error (m) | RHS |
 |---|---:|---:|---:|---:|
-| Automatic (default) | 0.08786 | 6986 | 0.00808 | 24935 |
+| Automatic (default) | 0.08786 | 7007 | 0.00808 | 24941 |
 | Switching disabled | 58.313 | 4718 | 0.4033 | 24299 |
 | Restart at every contact | 0.08575 | 8238 | 0.01072 | 25894 |
 | Internal contact endpoints | 0.08783 | 5870 | 0.00809 | 24446 |
@@ -416,8 +417,10 @@ at 41040.836 s and 131551.713 s after the start (the latter twice). LEO accepted
 trials. Automatic location and supplied contacts each accepted 489 and 2037 steps with zero rejections.
 
 On a sunlit 1800 s GEO arc both modes needed 134 RHS calls and 11 accepted steps.
-Checking the Sun and Moon once per endpoint took an additional 41.5 µs per arc
-(3.8 µs per step including initialization).
+Checking the Sun and Moon once per endpoint took an additional 41.9 µs per arc
+(3.8 µs per step including initialization). A 600 s fully sunlit LEO arc used
+98 RHS calls and eight accepted steps in both modes, taking 367 µs with checks
+disabled and 401 µs with checks enabled.
 
 On an Apple M1 with one BEAM scheduler, repeated median measurements put state-only
 J2 at 0.18–0.19 µs per RHS (baseline 0.18). With Sun and Moon third-body gravity,

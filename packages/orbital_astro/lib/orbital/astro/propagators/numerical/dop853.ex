@@ -316,30 +316,26 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     before = c.switch_values || at.(c.node, c.y)
     after_step = at.(endpoint, next)
 
-    crossings =
-      for {{left, right}, index} <- Enum.with_index(Enum.zip(before, after_step)),
-          left * right < 0,
-          do: {index, left, right}
+    candidates =
+      for {{left, right}, i} <- Enum.with_index(Enum.zip(before, after_step)),
+          {branch, mode, lo, hi} <- switching_candidates(left, right),
+          do: {i, branch, mode, lo, hi}
 
-    if crossings == [] do
+    if candidates == [] do
       {:continue, after_step, 0}
     else
       poly = Kernel.dense(rhs, c.origin + c.node, c.y, h, next, stages)
       controls = %{root_tolerance_s: 1.0e-6, root_max_iterations: 64}
 
       roots =
-        for {index, left, right} <- crossings do
-          f = fn t ->
-            y = Kernel.evaluate(poly, (t - c.node) / h)
-            {:ok, Enum.at(at.(t, y), index)}
-          end
-
-          case Orbital.Foundation.BracketedRoot.solve(
-                 f,
-                 {c.node, left},
-                 {endpoint, right},
-                 controls
-               ) do
+        for {i, branch, mode, left, right} <- candidates,
+            f = fn t ->
+              y = Kernel.evaluate(poly, (t - c.node) / h)
+              value = Enum.at(at.(t, y), i)
+              {:ok, if(is_tuple(value), do: elem(value, branch), else: value)}
+            end,
+            bracket <- switching_bracket(mode, f, c.node, endpoint, right) do
+          case Orbital.Foundation.BracketedRoot.solve(f, {c.node, left}, bracket, controls) do
             {:ok, _, _, root, _, _, _} -> root
             error -> throw({:dop853_force, error})
           end
@@ -353,6 +349,41 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
   end
 
   defp switching_step(_, _, _, _, _, _), do: {:continue, nil, 0}
+
+  defp switching_candidates(left, right) when is_tuple(left) do
+    Enum.flat_map(0..2, fn j ->
+      a = elem(left, j)
+      b = elem(right, j)
+
+      cond do
+        a * b < 0 ->
+          [{j, :crossing, a, b}]
+
+        j > 0 and a > 0 and b > 0 and min(elem(left, 0), elem(right, 0)) <= 0 and
+          max(elem(left, 3 - j), elem(right, 3 - j)) > 0 and
+            (a <= elem(left, 3 - j) or b <= elem(right, 3 - j)) ->
+          [{j, :interior, a, b}]
+
+        true ->
+          []
+      end
+    end)
+  end
+
+  defp switching_candidates(a, b) when a * b < 0, do: [{nil, :crossing, a, b}]
+  defp switching_candidates(_, _), do: []
+
+  defp switching_bracket(:crossing, _, _, stop, g), do: [{stop, g}]
+
+  defp switching_bracket(:interior, f, start, stop, _) do
+    at = fn t -> with {:ok, g} <- f.(t), do: {:ok, {g, t}} end
+
+    case Orbital.Foundation.BracketedRoot.interior_minimum(at, start, stop) do
+      {:ok, {g, t}} when g < 0 -> [{t, g}]
+      {:ok, _} -> []
+      error -> throw({:dop853_force, error})
+    end
+  end
 
   defp segment(c, rhs, next, ks, h, endpoint, target) do
     limit = c.controller.settings.retain_steps

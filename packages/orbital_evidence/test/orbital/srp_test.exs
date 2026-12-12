@@ -120,6 +120,35 @@ defmodule Orbital.Evidence.SolarRadiationPressureTest do
     {:ok, events} = Eclipses.detect(tr, h)
     windows = Enum.flat_map(events, & &1.metadata.contacts)
 
+    forces = [{Numerical.Gravity, []}, {SRP, h}]
+    {:ok, automatic} = Numerical.propagate(s, forces, {Numerical.DOP853, [retain_steps: 500]})
+
+    {:ok, capped} =
+      Numerical.propagate(s, forces, {Numerical.DOP853, [max_step_s: 1, locate_contacts: false]})
+
+    endpoint_error_m =
+      distance(List.last(automatic.states).position_km, List.last(capped.states).position_km) *
+        1000
+
+    metric({:august_endpoint_m, endpoint_error_m})
+    assert endpoint_error_m < 0.1
+    {:ok, reference_events} = Eclipses.detect(capped, h)
+
+    [inner] =
+      for e <- reference_events,
+          w <- e.metadata.contacts,
+          w.occulter == :moon and w.regime == :umbra,
+          do: w
+
+    dense = automatic.assumptions.dense_ephemeris
+    ends = for {_, stop, _} <- Tuple.to_list(dense.segments), do: stop + dense.origin
+
+    for contact <- [inner.starts_at_s, inner.ends_at_s] do
+      delta = Enum.min_by(ends, &abs(&1 - contact)) - contact
+      metric({:august_automatic_boundary_error_s, delta})
+      assert abs(delta) < 0.001
+    end
+
     {:ok, coarse} =
       Numerical.propagate(%{s | output_step_s: 60}, [{Numerical.Gravity, []}], solver(5))
 

@@ -31,8 +31,8 @@ defmodule OrbitalWorkbench.EventsTest do
     assert [%{"start" => start, "end" => stop, "asset" => "demo-1"}] =
              Enum.filter(events, &(&1["type"] == "eclipse"))
 
-    assert_in_delta start - epoch, 1416, 5
-    assert_in_delta stop - start, 2092, 5
+    assert_in_delta start - epoch, 1411.31, 0.1
+    assert_in_delta stop - start, 2101.15, 0.1
 
     eclipse = Enum.find(types, &(&1["id"] == "eclipse"))
 
@@ -45,7 +45,7 @@ defmodule OrbitalWorkbench.EventsTest do
              "count" => 1
            } = eclipse
 
-    assert "cylindrical_shadow" in eclipse["limits"]
+    assert "uniform_solar_disc" in eclipse["limits"]
 
     %{"events" => dawn_dusk} = compute(illumination(18))
     refute Enum.any?(dawn_dusk, &(&1["type"] == "eclipse"))

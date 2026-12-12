@@ -239,9 +239,11 @@ IO.inspect(
    Vector3.norm(Vector3.subtract(gradient, List.to_tuple(coarse)))}
 )
 
-for auto <- [false, true] do
-  lit = %{geo | duration_s: 1800, output_step_s: 1800}
-
+for {name, lit} <- [
+      geo: %{geo | duration_s: 1800, output_step_s: 1800},
+      leo: %{leo | duration_s: 600, output_step_s: 600}
+    ],
+    auto <- [false, true] do
   run = fn ->
     Numerical.propagate(
       lit,
@@ -251,5 +253,5 @@ for auto <- [false, true] do
   end
 
   {:ok, tr} = run.()
-  SolarPressureTiming.us({:sunlit_arc_us, auto, SolarPressureTiming.stats(tr)}, 50, run)
+  SolarPressureTiming.us({:sunlit_arc_us, name, auto, SolarPressureTiming.stats(tr)}, 50, run)
 end
