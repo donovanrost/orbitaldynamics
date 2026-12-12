@@ -76,7 +76,13 @@
   {:orbital_maneuver_design, deps: [:orbital_astro, :orbital_ccsds, :orbital_propulsion]},
   {:orbital_mission_analysis, deps: [:orbital_artifact, :orbital_data_storage, :orbital_events]},
   {:orbital_mission_reference,
-   deps: [:orbital_components, :orbital_link, :orbital_mission_analysis, :orbital_propulsion, :orbital_reflector]},
+   deps: [
+     :orbital_components,
+     :orbital_link,
+     :orbital_mission_analysis,
+     :orbital_propulsion,
+     :orbital_reflector
+   ]},
   {:orbital_mission_verification, deps: [:orbital_foundation]},
   {:orbital_optimization, deps: [:orbital_artifact, :orbital_astro, :orbital_foundation]},
   {:orbital_orbit_data, deps: [:orbital_astro, :orbital_ccsds]},
