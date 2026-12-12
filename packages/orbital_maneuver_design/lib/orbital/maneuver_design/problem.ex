@@ -7,7 +7,7 @@ defmodule Orbital.ManeuverDesign.Problem do
   alias Orbital.Foundation.{Arguments, Matrix}
   alias Orbital.ManeuverDesign.{Control, Goal}
   @enforce_keys [:scenario, :forces, :integrator, :controls, :goals, :mu]
-  defstruct @enforce_keys ++ [seed: :user, impulsive_seed_delta_v_km_s: nil]
+  defstruct @enforce_keys ++ [engine: nil, seed: :user, impulsive_seed_delta_v_km_s: nil]
 
   @doc "Starts a design with the scenario's central-body gravitational parameter."
   def new(%Orbital.Astro.Scenario{} = scenario, forces, integrator) do

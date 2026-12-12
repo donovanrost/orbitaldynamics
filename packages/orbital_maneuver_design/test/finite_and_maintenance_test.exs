@@ -64,7 +64,9 @@ defmodule Orbital.ManeuverDesign.FiniteAndMaintenanceTest do
 
     costs =
       for thrust <- [100, 200, 400] do
-        {:ok, p} = Designs.raising(base, 7000, averaged: false, thrust_n: thrust, isp_s: 300)
+        {:ok, p} =
+          Designs.raising(base, 7000, averaged: false, finite: true, engine: Cases.engine(thrust))
+
         {:ok, finite} = MD.solve(p)
         finite.plan["total_delta_v_km_s"] - s.plan["total_delta_v_km_s"]
       end
@@ -79,7 +81,7 @@ defmodule Orbital.ManeuverDesign.FiniteAndMaintenanceTest do
     {_, burns} =
       Enum.reduce([{"first", 100.0}, {"second", 6400.0}], {base, []}, fn {id, t}, {base, prior} ->
         window = {t + 10, 5550.0, 32}
-        {:ok, p} = Designs.maintenance(base, t, window, 6780.0, id: id, isp_s: 300)
+        {:ok, p} = Designs.maintenance(base, t, window, 6780.0, id: id, engine: Cases.engine(100))
         {:ok, sol} = MD.solve(p)
         assert Enum.take(sol.burns, length(prior)) == prior
         [g] = p.goals

@@ -12,7 +12,7 @@ alias Orbital.ManeuverDesign
 alias ManeuverDesign.{Designs, Plan, Problem}
 
 base = Problem.new(scenario, [{Gravity, [degree: 2]}], {DOP853, [max_step_s: 60]})
-{:ok, problem} = Designs.raising(base, 7100, isp_s: 300)
+{:ok, problem} = Designs.raising(base, 7100)
 {:ok, result} = ManeuverDesign.solve(problem)
 result.plan["goals"]
 {:ok, burns} = Plan.replay(result.plan, scenario.initial_state.frame)
@@ -24,7 +24,7 @@ Use OPM metadata matching the scenario's epoch scale and frame. Impulse blocks w
 | Design | Inputs and terminal condition |
 | --- | --- |
 | `raising/3` | Target circular radius in km. The Hohmann seed uses two transverse impulses. Supplying `:intermediate_radius` inserts the third impulse for a bi-elliptic transfer. Arrival targets are semimajor axis and both eccentricity-vector components. |
-| `raising/3` with `:thrust_n` and `:isp_s` | Converts the impulse seed to centered constant-thrust VNC burns with sequential rocket-equation mass depletion. Reserve enough `:departure` lead time for the first ignition. The result includes the impulsive seed cost and corrected cost difference. |
+| `raising/3` with `finite: true, engine: point` | Converts the impulse seed to centered constant-thrust VNC burns with sequential rocket-equation mass depletion. Reserve enough `:departure` lead time for the first ignition. The result includes the impulsive seed cost and corrected cost difference. |
 | `phase_at/4` | Absolute true longitude in radians at an elapsed deadline. After the restoration impulse, target the requested longitude and the base scenario’s reference orbit’s averaged a/ex/ey over the window starting at the deadline. |
 | `phase_return/4` | Signed true-longitude gain relative to a propagation of the original schedule in the caller’s force model. The seed chooses an integer revolution count and fixes the restoration time at the return to the departure location. Phase is sampled one microsecond into the outgoing coast. The averaged shape targets use that same reference trajectory. Both phasing seeds choose the lowest-cost feasible revolution count before the deadline and reject orbits crossing the supplied `:minimum_radius` (default body equatorial radius). |
 | `maintenance/5` | Burn time, averaging window and target semimajor axis in km. Solves a single transverse drag-makeup impulse. |
@@ -36,7 +36,7 @@ For successive maintenance decisions, retain the solved schedule on the next bas
 {plans, _base} =
   Enum.map_reduce([{"first", 100.0}, {"second", 6400.0}], base, fn {id, t}, base ->
     {:ok, problem} = Designs.maintenance(base, t, {t + 10, 5550, 32}, 6780.0,
-      id: id, isp_s: 300)
+      id: id, engine: point)
     {:ok, result} = ManeuverDesign.solve(problem)
     {result.plan, %{base | scenario: %{base.scenario | maneuvers: result.burns}}}
   end)
@@ -79,3 +79,29 @@ Warm median of five solves on an Apple M1. Time is in milliseconds. A correction
 One batch of 100 independently perturbed J2 + drag transfers took 7.15 s sequentially and 1.92 s with four workers. All used two corrections. Reproduce from this package with `MIX_ENV=test mix run ../orbital_bench/dev/maneuver_design/measure.exs`. Run package tests from the repository root with `tools/test --jobs 1 orbital_maneuver_design`.
 
 The circular maneuver seeds follow Vallado, *Fundamentals of Astrodynamics and Applications*, 4th ed., ch. 6, and Curtis, *Orbital Mechanics for Engineering Students*, ch. 6. The distinction between maneuver controls and achieved conditions follows [GMAT Target](https://documentation.help/GMAT/Target.html).
+
+## Mission Δv budget
+
+Use a compiled [propulsion system](../orbital_propulsion/README.md) for both maneuver design and budget evaluation. Supply `engine: point` for mass-consuming impulses and add `finite: true` to seed a finite raising maneuver.
+
+```elixir
+alias Orbital.ManeuverDesign.Budget
+entries = [
+  %{"mode" => "bol", "phase" => "BOL", "category" => "raising", "plan" => result.plan},
+  %{"mode" => "op", "phase" => "OP", "category" => "drag makeup",
+    "rate_m_s_per_year" => 2.0, "years" => 5, "source" => "Lifetime study, nominal solar cycle"},
+  %{"mode" => "eol", "phase" => "EOL", "category" => "final controlled reentry",
+    "delta_v_m_s" => 65.9, "source" => "Disposal analysis",
+    "margin" => %{"kind" => "delta_v_fraction", "value" => 0.15, "source" => "ESA EOP §4.7"}}
+]
+{:ok, report} = Budget.evaluate(system, entries)
+report["remaining_delta_v_m_s"]
+```
+
+Supply entries in mission order. Use independent plans covering disjoint burns. Each solved plan can contain earlier scheduled burns. Finite rows charge the commanded duration at the compiled flow and require the planned initial mass within the greater of 1 g and one part per million. A stale finite plan returns `{:error, :stale_finite_plan}`. Impulsive rows reprice the commanded velocity change at the current mass and report the offset from the planned mass. The signed difference from the impulsive seed stays in the plan evidence. Explicit finite-burn loss allocations can accompany an ideal impulsive estimate.
+
+Allocations accept a single Δv in m/s, `count` × `each_m_s`, an annual rate × years, or a direct `propellant_kg` debit. Apply a sourced `count_factor`, `delta_v_fraction` or `propellant_fraction` once to the corresponding quantity. Thruster impulse accumulates across modes by physical unit. A finite firing supplies its actual duration. Impulse and allocation durations are equivalent times inferred from propellant and flow. MIB and maximum continuous firing checks require an actual firing. A positive `window_s` supplies a duty averaging interval. On tank exhaustion the budget records the rejected demand, shortfall and remaining capacity, then stops. Feasible rows with exceeded hardware limits record the charged mass and failed check.
+
+The ESA Earth Observation guideline doubles the expected CAM count, applies 15% to the final controlled re-entry burn, and illustrates residual and gauging reserves of 1% and 2% of maximum tank load. Its Annex A phase table gives 32.5, 38.4 and 223 m/s. The fixture uses the unrounded final-burn margin, a reverse-derived initial load and a synthetic aligned set for the forward calculation. EOL rounds to the published 90 kg. OP and BOL calculate to 15.79 and 12.97 kg against the published 16.6 and 14.9 kg. [ESA EOP-ΦMP/2019-07-2155, §§4–5 and Annex A](https://eopro.esa.int/wp-content/uploads/2020/10/Guidelines-for-DeltaV-and-propellant-budget-computation.pdf)
+
+ESA science assessment guidance gives 5% for accurately calculated maneuvers and 100% for non-analytically derived orbit maintenance and attitude control. Choose margins for the study's regime and cite them in the inputs. These examples illustrate the arithmetic and carry no compliance assessment. [ESA SRE-PA/2011.097, R-DV-11 through R-DV-13](https://sci.esa.int/documents/34375/36249/1567260131067-Margin_philosophy_for_science_assessment_studies_1.3.pdf)

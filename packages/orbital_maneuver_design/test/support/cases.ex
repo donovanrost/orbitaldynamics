@@ -5,6 +5,17 @@ defmodule Orbital.ManeuverDesign.Cases do
   alias Orbital.Foundation.{CentralBody, Frame, Epoch, StateVector, Spacecraft}
   alias Orbital.ManeuverDesign.Problem
 
+  def engine(thrust) do
+    %{
+      thrust_n: thrust,
+      isp_s: 300,
+      mass_flow_kg_s: thrust / (300 * 9.80665),
+      axis_body: [1, 0, 0],
+      mode: "reference",
+      system_digest: Orbital.Artifact.Encoding.content_digest(%{"test_thrust_n" => thrust})
+    }
+  end
+
   def base(opts \\ []) do
     body = CentralBody.earth()
     r = Keyword.get(opts, :radius, 6778.1363)

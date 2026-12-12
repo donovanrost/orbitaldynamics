@@ -1,0 +1,78 @@
+{
+  "source": "ESA EOP-ΦMP/2019-07-2155 Issue 1 Rev 0, Annex A pp. 17–22",
+  "url": "https://eopro.esa.int/wp-content/uploads/2020/10/Guidelines-for-DeltaV-and-propellant-budget-computation.pdf",
+  "dry_mass_kg": 730,
+  "rated_tank_load_kg": 200,
+  "propulsive_efficiency": 0.985,
+  "initial_loaded_kg": 124.8070250642445,
+  "initial_load_basis": "Reverse closed form from 736 kg final mass through unrounded EOL, OP and BOL demands. Includes 2 kg residual and 4 kg gauging reserve.",
+  "published_phase_propellant_kg": [
+    14.9,
+    16.6,
+    90
+  ],
+  "published_total_including_reserves_kg": 127.3,
+  "comparison": "EOL agrees to published rounding. OP and BOL differ from the published mass table. Engine performance and mission inputs are taken from the example.",
+  "entries": [
+    {
+      "mode": "bol",
+      "phase": "BOL",
+      "category": "injection and acquisition",
+      "source": "ESA EOP Annex A",
+      "delta_v_m_s": 32.5
+    },
+    {
+      "mode": "op",
+      "phase": "OP",
+      "category": "orbit transfer",
+      "source": "ESA EOP Annex A",
+      "delta_v_m_s": 5
+    },
+    {
+      "mode": "op",
+      "phase": "OP",
+      "category": "out of plane",
+      "source": "ESA EOP Annex A",
+      "delta_v_m_s": 24.7
+    },
+    {
+      "mode": "op",
+      "phase": "OP",
+      "category": "in plane",
+      "source": "ESA EOP Annex A",
+      "delta_v_m_s": 6.3
+    },
+    {
+      "mode": "op",
+      "phase": "OP",
+      "category": "collision avoidance",
+      "source": "ESA EOP Annex A",
+      "count": 11,
+      "each_m_s": 0.10909090909090909,
+      "margin": {
+        "kind": "count_factor",
+        "value": 2,
+        "source": "ESA EOP section 4.10.4"
+      }
+    },
+    {
+      "mode": "eol",
+      "phase": "EOL",
+      "category": "perigee lowering",
+      "source": "ESA EOP Annex A",
+      "delta_v_m_s": 147.2
+    },
+    {
+      "mode": "eol",
+      "phase": "EOL",
+      "category": "controlled reentry",
+      "source": "ESA EOP Annex A",
+      "delta_v_m_s": 65.9,
+      "margin": {
+        "kind": "delta_v_fraction",
+        "value": 0.15,
+        "source": "ESA EOP section 4.7"
+      }
+    }
+  ]
+}

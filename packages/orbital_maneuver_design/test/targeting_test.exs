@@ -49,7 +49,7 @@ defmodule Orbital.ManeuverDesign.TargetingTest do
     assert {:error, :no_feasible_phasing_orbit} = Designs.phase_return(base, 2.5, p0)
 
     assert {:error, :insufficient_lead_in} =
-             Designs.raising(base, 7100, thrust_n: 50, isp_s: 300, departure: 0)
+             Designs.raising(base, 7100, finite: true, engine: Cases.engine(50), departure: 0)
   end
 
   test "return phasing crosses the departure longitude at the solved restoration epoch" do
@@ -173,7 +173,7 @@ defmodule Orbital.ManeuverDesign.TargetingTest do
   end
 
   test "J2 and drag recover from a grid of perturbed transfers and plans replay" do
-    {:ok, p} = Designs.raising(Cases.base(forces: @full), 7000, isp_s: 300)
+    {:ok, p} = Designs.raising(Cases.base(forces: @full), 7000, engine: Cases.engine(100))
 
     for bias <- [-0.008, 0.0, 0.008], timing <- [-30, 30] do
       [b, c] = p.scenario.maneuvers

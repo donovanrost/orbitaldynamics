@@ -42,6 +42,9 @@ defmodule Orbital.ManeuverDesign.Plan do
       total_delta_v_km_s: total_dv,
       propellant_used_kg: Enum.sum_by(ev.reports, & &1.propellant_used_kg)
     })
+    |> then(fn plan ->
+      if problem.engine, do: Map.put(plan, "engine", json(problem.engine)), else: plan
+    end)
     |> reference_cost(problem.impulsive_seed_delta_v_km_s, ev.reports, problem.controls)
   end
 

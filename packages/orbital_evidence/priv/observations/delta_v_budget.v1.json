@@ -1,0 +1,9 @@
+{
+  "contract": "delta_v_budget.v1",
+  "observations": {
+    "status": "status",
+    "loaded_kg": "loaded_kg",
+    "propellant_used_kg": "propellant_used_kg"
+  },
+  "vars": []
+}

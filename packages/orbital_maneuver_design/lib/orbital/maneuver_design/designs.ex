@@ -10,7 +10,8 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Circular-to-circular two-impulse transfer, or three impulses with :intermediate_radius."
   def raising(%Problem{} = base, r2, opts \\ []) do
-    with {:ok, r1, _, _} <- near_circular(base),
+    with {:ok, base} <- engine(base, opts),
+         {:ok, r1, _, _} <- near_circular(base),
          true <- is_number(r2) and r2 > r1 do
       departure = Keyword.get(opts, :departure, 120.0)
       intermediate = opts[:intermediate_radius]
@@ -53,7 +54,7 @@ defmodule Orbital.ManeuverDesign.Designs do
 
           seed =
             cond do
-              opts[:thrust_n] -> :finite_transfer
+              opts[:finite] -> :finite_transfer
               intermediate -> :bi_elliptic
               true -> :hohmann
             end
@@ -61,7 +62,7 @@ defmodule Orbital.ManeuverDesign.Designs do
           base = %{
             base
             | impulsive_seed_delta_v_km_s:
-                if(opts[:thrust_n],
+                if(opts[:finite],
                   do: Enum.sum_by(speeds ++ [speed(mu, r2) - final_speed], &abs/1)
                 )
           }
@@ -76,8 +77,9 @@ defmodule Orbital.ManeuverDesign.Designs do
   end
 
   defp transfer_controls(base, burns, opts) do
-    if thrust = opts[:thrust_n] do
-      isp = opts[:isp_s]
+    if opts[:finite] do
+      thrust = base.engine[:thrust_n]
+      isp = base.engine[:isp_s]
 
       if not (is_number(isp) and isp > 0 and is_number(thrust) and thrust > 0) do
         {:error, :invalid_propulsion}
@@ -129,7 +131,8 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Reach an absolute true longitude at deadline after restoring the original circular orbit."
   def phase_at(base, longitude, deadline, opts \\ []) do
-    with {:ok, state, t} <- phasing_origin(base, opts),
+    with {:ok, base} <- engine(base, opts),
+         {:ok, state, t} <- phasing_origin(base, opts),
          {:ok, r, _, _} <- near_circular(base, state),
          {:ok, l, _} <- Goal.value_gradient(state, :longitude, base.mu) do
       shift = Goal.residual(longitude, l + mean_motion(base.mu, r) * (deadline - t), true)
@@ -139,7 +142,8 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Return to the departure point after integer phasing revolutions and gain the requested phase."
   def phase_return(base, shift, deadline, opts \\ []) do
-    with {:ok, state, _} <- phasing_origin(base, opts),
+    with {:ok, base} <- engine(base, opts),
+         {:ok, state, _} <- phasing_origin(base, opts),
          {:ok, r, _, _} <- near_circular(base, state),
          do: phasing(base, r, shift, nil, deadline, :return_phasing, opts)
   end
@@ -241,7 +245,8 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "One tangential drag-makeup impulse targeting time-averaged semimajor axis."
   def maintenance(base, t, window, target_a, opts \\ []) do
-    with {:ok, a, _} <- Goal.value_gradient(base.scenario.initial_state, :a, base.mu) do
+    with {:ok, base} <- engine(base, opts),
+         {:ok, a, _} <- Goal.value_gradient(base.scenario.initial_state, :a, base.mu) do
       dv =
         Keyword.get(
           opts,
@@ -259,7 +264,8 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Change to the requested inclination and ascending node at the next common node."
   def plane_change(base, i, raan, opts \\ []) do
-    with {:ok, r, rhat, h} <- near_circular(base) do
+    with {:ok, base} <- engine(base, opts),
+         {:ok, r, rhat, h} <- near_circular(base) do
       target = {:math.sin(i) * :math.sin(raan), -:math.sin(i) * :math.cos(raan), :math.cos(i)}
       intersection = Vector3.cross(h, target)
 
@@ -335,10 +341,52 @@ defmodule Orbital.ManeuverDesign.Designs do
     end
   end
 
-  defp impulse(base, id, t, dv, opts),
+  defp engine(base, opts) do
+    if Keyword.has_key?(opts, :thrust_n) or Keyword.has_key?(opts, :isp_s),
+      do: {:error, :invalid_propulsion},
+      else: attach_engine(base, opts[:engine])
+  end
+
+  defp attach_engine(base, nil), do: {:ok, %{base | engine: nil}}
+
+  defp attach_engine(
+         base,
+         %{
+           mode: name,
+           system_digest: digest,
+           thrust_n: thrust,
+           isp_s: isp,
+           mass_flow_kg_s: flow,
+           axis_body: axis
+         } = point
+       ) do
+    if is_binary(name) and name != "" and is_binary(digest) and
+         Regex.match?(~r/^[0-9a-f]{64}$/, digest) and
+         Orbital.Propulsion.consistent_point?(thrust, isp, flow, axis) do
+      {:ok,
+       %{
+         base
+         | engine:
+             Map.take(point, [
+               :mode,
+               :system_digest,
+               :thrust_n,
+               :isp_s,
+               :mass_flow_kg_s,
+               :axis_body
+             ])
+       }}
+    else
+      {:error, :invalid_propulsion}
+    end
+  end
+
+  defp attach_engine(_, _), do: {:error, :invalid_propulsion}
+
+  defp impulse(base, id, t, dv, _opts),
     do:
       ImpulsiveBurn.new!(id, Epoch.shift(base.scenario.initial_state.epoch, t), dv, :rtn,
-        isp_s: opts[:isp_s]
+        isp_s: base.engine[:isp_s]
       )
 
   defp finish(base, b),

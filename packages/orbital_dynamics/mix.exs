@@ -55,6 +55,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_governance, path: "../orbital_governance"},
       {:orbital_link, path: "../orbital_link"},
+      {:orbital_propulsion, path: "../orbital_propulsion"},
       {:orbital_maneuver_design, path: "../orbital_maneuver_design"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
       {:orbital_mission_reference, path: "../orbital_mission_reference", only: [:dev, :test]},

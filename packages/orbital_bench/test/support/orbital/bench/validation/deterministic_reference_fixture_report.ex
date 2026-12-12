@@ -805,6 +805,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         campaign_plan_search_trace_fixture_observations(),
       "fixture.artifact.candidate_refresh_execution.v1" =>
         candidate_refresh_execution_fixture_observations(),
+      "fixture.artifact.delta_v_budget.v1" =>
+        Evidence.artifact_observations("delta_v_budget.v1", propulsion_budget()),
       "fixture.artifact.maneuver_design_plan.v1" =>
         Evidence.artifact_observations("maneuver_design_plan.v1", maneuver_plan()),
       "fixture.artifact.od_solution.v1" =>
@@ -822,6 +824,29 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.study_checkpoint.v1" => study_checkpoint_fixture_observations(),
       "fixture.artifact.timeline_revision.v1" => timeline_revision_fixture_observations()
     })
+  end
+
+  defp propulsion_budget do
+    path =
+      Application.app_dir(:orbital_components, "priv/examples/propulsion_spacecraft_design.json")
+
+    design = path |> File.read!() |> JSON.decode!()
+
+    {:ok, %{system: system}} =
+      Orbital.Propulsion.compile(design, Orbital.Components.Catalog.load!())
+
+    {:ok, report} =
+      Orbital.ManeuverDesign.Budget.evaluate(system, [
+        %{
+          "mode" => "bol",
+          "category" => "attitude",
+          "phase" => "operations",
+          "source" => "Reference mass allocation",
+          "propellant_kg" => 1
+        }
+      ])
+
+    report
   end
 
   defp maneuver_plan do

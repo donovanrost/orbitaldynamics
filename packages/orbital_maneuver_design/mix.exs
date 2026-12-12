@@ -24,6 +24,7 @@ defmodule OrbitalManeuverDesign.MixProject do
 
   defp deps do
     [
+      {:orbital_propulsion, path: "../orbital_propulsion"},
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_ccsds, path: "../orbital_ccsds"},
       {:orbital_workspace_tools,

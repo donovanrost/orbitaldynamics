@@ -10,6 +10,16 @@ defmodule Orbital.ManeuverDesign.PlanSpec do
 
   schema_contract_field()
   field(:problem_fingerprint, :string, required: true)
+
+  field :engine, :object do
+    field(:system_digest, :string, required: true, pattern: "^[0-9a-f]{64}$")
+    field(:mode, :string, required: true)
+    field(:thrust_n, :number, min: 0, required: true)
+    field(:isp_s, :number, min: 0, required: true)
+    field(:mass_flow_kg_s, :number, min: 0, required: true)
+    field(:axis_body, vector(3), required: true)
+  end
+
   field(:provenance, :map, required: true)
   field(:impulsive_seed_delta_v_km_s, :number, min: 0)
   field(:delta_v_above_seed_km_s, :number)
@@ -61,7 +71,22 @@ defmodule Orbital.ManeuverDesign.PlanSpec do
       {"propellant_used_kg", "propellant_used_kg"}
     ]
 
-    Enum.reduce(totals, residual_errors, fn {field, component}, issues ->
+    engine = plan["engine"]
+
+    errors =
+      if engine &&
+           !Orbital.Propulsion.consistent_point?(
+             engine["thrust_n"],
+             engine["isp_s"],
+             engine["mass_flow_kg_s"],
+             engine["axis_body"]
+           ) do
+        [issue(path <> ".engine", "inconsistent fixed operating point") | residual_errors]
+      else
+        residual_errors
+      end
+
+    Enum.reduce(totals, errors, fn {field, component}, issues ->
       expected = Enum.sum_by(plan["burns"], &Map.fetch!(&1, component))
 
       Validation.expect_field_equals(
@@ -74,11 +99,4 @@ defmodule Orbital.ManeuverDesign.PlanSpec do
       )
     end)
   end
-end
-
-defmodule Orbital.ManeuverDesign.ArtifactCatalog do
-  @moduledoc "Maneuver design artifact contracts."
-  @behaviour Orbital.Artifact.Catalog
-  @impl true
-  def contract_modules, do: [Orbital.ManeuverDesign.PlanSpec]
 end

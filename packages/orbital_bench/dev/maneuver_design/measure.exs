@@ -14,7 +14,7 @@ full = Cases.base(forces: [{Gravity, [degree: 2]}, {AtmosphericDrag, []}])
 cases = [
   raising: fn -> Designs.raising(full, 7000) end,
   bi_elliptic: fn -> Designs.raising(base, 7100, intermediate_radius: 8100, averaged: false) end,
-  finite: fn -> Designs.raising(full, 7000, thrust_n: 100, isp_s: 300) end,
+  finite: fn -> Designs.raising(full, 7000, finite: true, engine: Cases.engine(100)) end,
   absolute_phase: fn -> Designs.phase_at(full, nominal + 0.08, 14000) end,
   return_phase: fn -> Designs.phase_return(full, 0.08, 14000) end,
   makeup: fn -> Designs.maintenance(full, 100, {120, 5550}, 6780) end,

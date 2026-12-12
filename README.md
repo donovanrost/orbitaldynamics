@@ -62,6 +62,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking, conjunction and attitude data messages in KVN and XML. |
 | [`orbital_sgp4`](packages/orbital_sgp4/README.md) | Vallado SGP4/SDP4 for TLE and OMM, including packed catalog propagation. Mix builds its Rust NIF by default. |
 | [`orbital_orbit_data`](packages/orbital_orbit_data/README.md) | Orbit-data adapter boundary: TLE/OMM/OEM import, covariance rules, planning-state artifacts. |
+| [`orbital_propulsion`](packages/orbital_propulsion/README.md) | Component-backed spacecraft propulsion, tank reserves and fixed thruster operating points. |
 | [`orbital_maneuver_design`](packages/orbital_maneuver_design/README.md) | Differential correction of spacecraft maneuvers for orbit raising, phasing, drag makeup and plane changes. |
 | [`orbital_optimization`](packages/orbital_optimization/README.md) | Pareto ranking, bounded local search with certificates, grid and Monte Carlo search. |
 | [`orbital_propagators_nx`](packages/orbital_propagators_nx/README.md) | Nx/EXLA batched two-body and J2 propagators. |
@@ -134,9 +135,13 @@ graph TD
   orbital_campaign[orbital_campaign]
   orbital_campaign_evidence[orbital_campaign_evidence]
   orbital_ccsds[orbital_ccsds]
+  orbital_components[orbital_components]
   orbital_conjunction[orbital_conjunction]
   orbital_contacts[orbital_contacts]
+  orbital_data_storage[orbital_data_storage]
   orbital_dynamics[orbital_dynamics]
+  orbital_estimation[orbital_estimation]
+  orbital_estimation_study[orbital_estimation_study]
   orbital_events[orbital_events]
   orbital_evidence{{orbital_evidence}}
   orbital_fixtures{{orbital_fixtures}}
@@ -151,6 +156,7 @@ graph TD
   orbital_optimization[orbital_optimization]
   orbital_orbit_data[orbital_orbit_data]
   orbital_propagators_nx[orbital_propagators_nx]
+  orbital_propulsion[orbital_propulsion]
   orbital_reflector[orbital_reflector]
   orbital_replanning[orbital_replanning]
   orbital_replanning_evidence[orbital_replanning_evidence]
@@ -169,6 +175,7 @@ graph TD
   orbital_bench --> orbital_astro
   orbital_bench -.-> orbital_campaign
   orbital_bench --> orbital_ccsds
+  orbital_bench --> orbital_components
   orbital_bench --> orbital_contacts
   orbital_bench -.-> orbital_estimation
   orbital_bench -.-> orbital_evidence
@@ -193,12 +200,16 @@ graph TD
   orbital_campaign_evidence --> orbital_orbit_data
   orbital_campaign_evidence --> orbital_timeline
   orbital_ccsds --> orbital_foundation
+  orbital_components --> orbital_artifact
+  orbital_conjunction --> orbital_artifact
   orbital_conjunction --> orbital_assurance
   orbital_conjunction --> orbital_astro
   orbital_conjunction --> orbital_ccsds
   orbital_conjunction --> orbital_foundation
   orbital_contacts -.-> orbital_evidence
   orbital_contacts --> orbital_resources
+  orbital_data_storage --> orbital_artifact
+  orbital_data_storage --> orbital_foundation
   orbital_dynamics --> orbital_activity
   orbital_dynamics --> orbital_artifact
   orbital_dynamics --> orbital_assurance
@@ -207,32 +218,38 @@ graph TD
   orbital_dynamics --> orbital_cadence
   orbital_dynamics --> orbital_campaign
   orbital_dynamics --> orbital_ccsds
+  orbital_dynamics --> orbital_components
   orbital_dynamics --> orbital_conjunction
   orbital_dynamics --> orbital_contacts
   orbital_dynamics --> orbital_estimation
+  orbital_dynamics --> orbital_estimation_study
   orbital_dynamics --> orbital_events
   orbital_dynamics -.-> orbital_evidence
   orbital_dynamics --> orbital_foundation
   orbital_dynamics --> orbital_governance
-  orbital_dynamics --> orbital_maneuver_design
-  orbital_maneuver_design --> orbital_astro
-  orbital_maneuver_design --> orbital_ccsds
   orbital_dynamics --> orbital_link
+  orbital_dynamics --> orbital_maneuver_design
   orbital_dynamics --> orbital_mission_analysis
   orbital_dynamics -.-> orbital_mission_reference
   orbital_dynamics --> orbital_optimization
   orbital_dynamics --> orbital_orbit_data
   orbital_dynamics --> orbital_propagators_nx
+  orbital_dynamics --> orbital_propulsion
   orbital_dynamics --> orbital_replanning
   orbital_dynamics --> orbital_resources
   orbital_dynamics --> orbital_review
   orbital_dynamics --> orbital_sgp4
   orbital_dynamics --> orbital_studies
   orbital_dynamics --> orbital_timeline
-  orbital_estimation_study --> orbital_estimation
-  orbital_estimation_study --> orbital_studies
-  orbital_dynamics --> orbital_estimation_study
+  orbital_estimation --> orbital_artifact
   orbital_estimation --> orbital_astro
+  orbital_estimation --> orbital_ccsds
+  orbital_estimation_study --> orbital_artifact
+  orbital_estimation_study --> orbital_astro
+  orbital_estimation_study --> orbital_ccsds
+  orbital_estimation_study --> orbital_estimation
+  orbital_estimation_study --> orbital_foundation
+  orbital_estimation_study --> orbital_studies
   orbital_events --> orbital_assurance
   orbital_events --> orbital_astro
   orbital_evidence --> orbital_artifact
@@ -250,11 +267,14 @@ graph TD
   orbital_lineage --> orbital_artifact
   orbital_link --> orbital_artifact
   orbital_link --> orbital_foundation
+  orbital_maneuver_design --> orbital_astro
+  orbital_maneuver_design --> orbital_ccsds
+  orbital_maneuver_design --> orbital_propulsion
   orbital_mission_analysis --> orbital_artifact
-  orbital_data_storage --> orbital_artifact
-  orbital_data_storage --> orbital_foundation
   orbital_mission_analysis --> orbital_data_storage
   orbital_mission_analysis --> orbital_events
+  orbital_mission_reference --> orbital_components
+  orbital_mission_reference --> orbital_data_storage
   orbital_mission_reference --> orbital_link
   orbital_mission_reference --> orbital_mission_analysis
   orbital_mission_reference --> orbital_reflector
@@ -270,6 +290,8 @@ graph TD
   orbital_orbit_data --> orbital_foundation
   orbital_propagators_nx --> orbital_assurance
   orbital_propagators_nx --> orbital_astro
+  orbital_propulsion --> orbital_components
+  orbital_propulsion --> orbital_foundation
   orbital_reflector --> orbital_mission_analysis
   orbital_replanning --> orbital_campaign
   orbital_replanning -.-> orbital_evidence
@@ -278,8 +300,8 @@ graph TD
   orbital_replanning_evidence --> orbital_contacts
   orbital_replanning_evidence --> orbital_lineage
   orbital_resources --> orbital_activity
-  orbital_resources -.-> orbital_evidence
   orbital_resources --> orbital_data_storage
+  orbital_resources -.-> orbital_evidence
   orbital_resources --> orbital_governance
   orbital_resources --> orbital_link
   orbital_review --> orbital_campaign_evidence
