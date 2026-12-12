@@ -37,13 +37,13 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     end
 
     if Keyword.keyword?(opts) and not is_nil(opts[:discovery_sink]) do
-      Orbital.MissionReference.TrajectoryBlocks.with_store(fn directory ->
+      Orbital.MissionReference.TrajectoryBlocks.with_store(fn directory, supervisor ->
         if opts[:admission] do
           registry = :ets.new(:prepared_spacecraft, [:set, :protected])
 
           try do
             Orbital.MissionAnalysis.SparseDiscovery.Worker.profile(fn ->
-              plan(mission, study, opts, {:pipeline, directory, registry})
+              plan(mission, study, opts, {:pipeline, directory, registry, supervisor})
             end)
           after
             :ets.delete(registry)

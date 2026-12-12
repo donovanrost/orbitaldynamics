@@ -284,7 +284,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
       {asset, table} =
         case directory do
-          {:pipeline, _, registry} ->
+          {:pipeline, _, registry, supervisor} ->
             id = spec["id"]
             fetch = fn -> :ets.lookup_element(registry, id, 2) end
 
@@ -295,7 +295,9 @@ defmodule Orbital.MissionReference.ReferenceMission do
               first_epoch: epoch,
               last_epoch: Epoch.shift(epoch, duration),
               prepare: fn ->
-                {asset, table} = propagate_asset.()
+                {asset, table} =
+                  Orbital.MissionReference.TrajectoryBlocks.prepare!(supervisor, propagate_asset)
+
                 true = :ets.insert_new(registry, {id, asset, table})
               end,
               fetch: fetch
@@ -312,7 +314,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
     end
 
     pairs =
-      if workers == 1 or match?({:pipeline, _, _}, directory) do
+      if workers == 1 or match?({:pipeline, _, _, _}, directory) do
         Enum.map(config["assets"], propagate)
       else
         config["assets"]
@@ -360,7 +362,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
     }
     |> then(fn p ->
       cond do
-        match?({:pipeline, _, _}, directory) ->
+        match?({:pipeline, _, _, _}, directory) ->
           Map.put(p, :spool_bytes, fn -> :atomics.get(elem(spool, 0), 1) end)
 
         spool ->
@@ -432,7 +434,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
   defp model!(other), do: raise(ArgumentError, "unsupported reference model: #{inspect(other)}")
   defp fields!(map, keys), do: Support.fields!(map, keys, "reference configuration")
 
-  defp spool_directory({:pipeline, path, _}), do: path
+  defp spool_directory({:pipeline, path, _, _}), do: path
   defp spool_directory(path), do: path
 
   defp bounded_list!(list, limit, name, minimum \\ 1) do

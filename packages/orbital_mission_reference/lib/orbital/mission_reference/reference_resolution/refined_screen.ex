@@ -46,7 +46,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         requests \\ [],
         tables \\ %{},
         coarse_s \\ nil,
-        deferred? \\ false,
+        bounds_mode \\ false,
         interior_lookback \\ nil
       ) do
     body = CentralBody.earth()
@@ -167,7 +167,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         end
 
         {asset.id,
-         if(deferred?, do: {:deferred, make_ref(), source, build}, else: build.(source))}
+         if(bounds_mode, do: {:deferred, make_ref(), source, build}, else: build.(source))}
       end)
 
     lookup = lookup(sampler, scene, bounds, known, night)
@@ -232,21 +232,30 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             entry
         end)
 
-      fn ->
-        if replay? do
+      if replay? do
+        fn ->
           {shard_sampler, lookup(shard_sampler, scene, projected, known, night),
            limb_for.(shard_sampler, projected)}
-        else
-          shard_bounds =
-            Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
+        end
+      else
+        fn ->
+          # Small screens are built once on the discovery node. Their temporary
+          # allocations die with the task before the worker starts sampling.
+          ready =
+            if bounds_mode == :worker_task,
+              do: TrajectoryBlocks.prepare!(fn -> resolve_bounds(projected) end),
+              else: resolve_bounds(projected)
 
-          {shard_sampler, lookup(shard_sampler, scene, shard_bounds, known, night)}
+          {shard_sampler, lookup(shard_sampler, scene, ready, known, night)}
         end
       end
     end
 
     {sampler, lookup, limb_lookup, subset}
   end
+
+  defp resolve_bounds(projected),
+    do: Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
 
   defp anchor_states(fetch) when is_function(fetch, 0), do: anchor_states(fetch.())
   defp anchor_states(%TrajectoryBlocks{} = table), do: TrajectoryBlocks.states(table)

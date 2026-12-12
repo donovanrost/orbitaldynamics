@@ -13,7 +13,9 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   def stored_anchors(count, true), do: div(count + @block_size - 1, @block_size)
   def stored_anchors(count, false), do: count
 
-  def with_store(fun) do
+  def with_store(fun) when is_function(fun, 1), do: with_store(fn path, _ -> fun.(path) end)
+
+  def with_store(fun) when is_function(fun, 2) do
     path =
       Path.join(
         System.tmp_dir!(),
@@ -26,23 +28,26 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
       spawn_monitor(fn ->
         watched = Process.monitor(caller)
         File.mkdir!(path)
-        send(caller, {self(), :ready})
+        {:ok, supervisor} = Task.Supervisor.start_link()
+        send(caller, {self(), :ready, supervisor})
 
         receive do
           {:DOWN, ^watched, :process, ^caller, _} -> :ok
           {^caller, :release} -> :ok
         end
 
+        Supervisor.stop(supervisor)
         File.rm_rf!(path)
       end)
 
-    receive do
-      {^keeper, :ready} -> :ok
-      {:DOWN, ^monitor, :process, ^keeper, reason} -> exit(reason)
-    end
+    supervisor =
+      receive do
+        {^keeper, :ready, supervisor} -> supervisor
+        {:DOWN, ^monitor, :process, ^keeper, reason} -> exit(reason)
+      end
 
     try do
-      fun.(path)
+      fun.(path, supervisor)
     catch
       kind, error ->
         stack = __STACKTRACE__
@@ -57,6 +62,29 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     after
       for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
       Process.delete({__MODULE__, :bounds})
+    end
+  end
+
+  # Each synchronous slot gets a fresh heap. The store keeper stops its
+  # supervisor before removing files if the requesting process disappears.
+  def prepare!(supervisor, fun) do
+    supervisor
+    |> Task.Supervisor.async_nolink(fn -> guarded(fun) end, shutdown: :brutal_kill)
+    |> await_prepared!()
+  end
+
+  def prepare!(fun), do: Task.async(fn -> guarded(fun) end) |> await_prepared!()
+
+  defp guarded(fun) do
+    {:ok, fun.()}
+  catch
+    kind, reason -> {:error, kind, reason, __STACKTRACE__}
+  end
+
+  defp await_prepared!(task) do
+    case Task.await(task, :infinity) do
+      {:ok, result} -> result
+      {:error, kind, reason, stack} -> :erlang.raise(kind, reason, stack)
     end
   end
 

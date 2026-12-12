@@ -85,7 +85,10 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             if(site_index?, do: p.requests, else: []),
             Map.get(p, :anchor_tables, %{}),
             controls[:coarse_scan_s],
-            deferred? or match?({:pipeline, _, _}, directory),
+            case directory do
+              {:pipeline, _, _, _} when not deferred? -> :worker_task
+              _ -> deferred?
+            end,
             if(controls[:certified_interiors], do: refinement_options[:tracking_lookback_s])
           )
         else

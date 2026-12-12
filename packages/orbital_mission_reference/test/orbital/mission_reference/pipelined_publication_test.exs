@@ -245,6 +245,30 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     assert length(Task.await(runner)) == 3
   end
 
+  test "caller death stops the supervised preparer before its store is removed" do
+    parent = self()
+
+    {owner, monitor} =
+      spawn_monitor(fn ->
+        TrajectoryBlocks.with_store(fn path, supervisor ->
+          TrajectoryBlocks.prepare!(supervisor, fn ->
+            File.open!(Path.join(path, "anchors"), [:write], fn file ->
+              :ok = IO.binwrite(file, "partial")
+              send(parent, {:writing, path, self()})
+              Process.sleep(:infinity)
+            end)
+          end)
+        end)
+      end)
+
+    assert_receive {:writing, path, writer}
+    watch = Process.monitor(writer)
+    Process.exit(owner, :kill)
+    assert_receive {:DOWN, ^monitor, :process, ^owner, :killed}
+    assert_receive {:DOWN, ^watch, :process, ^writer, _}
+    assert_store_removed(path)
+  end
+
   test "caller death removes its store and stops a computing discovery worker" do
     parent = self()
 
@@ -268,6 +292,10 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     assert_receive {:DOWN, ^monitor, :process, ^owner, :killed}
     assert_receive {:DOWN, ^watch, :process, ^worker, _}
 
+    assert_store_removed(path)
+  end
+
+  defp assert_store_removed(path) do
     assert Enum.reduce_while(1..100, false, fn _, _ ->
              if File.exists?(path),
                do:
