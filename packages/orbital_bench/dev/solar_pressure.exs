@@ -36,7 +36,7 @@ defmodule SolarPressureTiming do
     Enum.reduce(stops, {s.initial_state, %{}}, fn t, {state, stats} ->
       duration = t - state.epoch.seconds_since_j2000
       piece = %{s | initial_state: state, duration_s: duration, output_step_s: duration}
-      {:ok, tr} = Numerical.propagate(piece, forces, {Numerical.DOP853, []})
+      {:ok, tr} = Numerical.propagate(piece, forces, {Numerical.DOP853, [locate_contacts: false]})
       {List.last(tr.states), Map.merge(stats, stats(tr), fn _, a, b -> a + b end)}
     end)
   end
@@ -124,7 +124,7 @@ for grad <- [false, true],
 
 for {name, s} <- [leo: leo, geo: geo] do
   forces = [{Numerical.Gravity, []}, srp]
-  {:ok, scan} = Numerical.propagate(s, forces, {Numerical.DOP853, []})
+  {:ok, scan} = Numerical.propagate(s, forces, {Numerical.DOP853, [locate_contacts: false]})
   {:ok, events} = Eclipses.detect(scan, handles)
 
   contacts =
@@ -142,14 +142,24 @@ for {name, s} <- [leo: leo, geo: geo] do
       %{s | output_step_s: s.duration_s},
       forces,
       {Numerical.DOP853,
-       [max_step_s: 2, abs_position_km: 1.0e-10, abs_velocity_km_s: 1.0e-13, rel: 1.0e-14]}
+       [
+         locate_contacts: false,
+         max_step_s: 2,
+         abs_position_km: 1.0e-10,
+         abs_velocity_km_s: 1.0e-13,
+         rel: 1.0e-14
+       ]}
     )
 
   truth = List.last(ref.states)
   {split, stats} = SolarPressureTiming.split(s, forces, stops)
 
   {:ok, direct} =
-    Numerical.propagate(%{s | output_step_s: s.duration_s}, forces, {Numerical.DOP853, []})
+    Numerical.propagate(
+      %{s | output_step_s: s.duration_s},
+      forces,
+      {Numerical.DOP853, [locate_contacts: false]}
+    )
 
   run = fn opts ->
     {:ok, tr} =
@@ -158,9 +168,10 @@ for {name, s} <- [leo: leo, geo: geo] do
     {SolarPressureTiming.difference(List.last(tr.states), truth), SolarPressureTiming.stats(tr)}
   end
 
-  IO.inspect({:integrator_contacts, name, run.(contact_epochs_s: stops)})
+  IO.inspect({:automatic_contacts, name, run.([])})
+  IO.inspect({:integrator_contacts, name, run.(contact_epochs_s: stops, locate_contacts: false)})
   cap = if name == :leo, do: 85, else: 125
-  IO.inspect({:comparison_cap, name, cap, run.(max_step_s: cap)})
+  IO.inspect({:comparison_cap, name, cap, run.(max_step_s: cap, locate_contacts: false)})
 
   IO.inspect(
     {:endpoint_m, name, :default, SolarPressureTiming.difference(List.last(direct.states), truth),
@@ -227,3 +238,18 @@ IO.inspect(
   {:mutual_gradient_difference_per_km,
    Vector3.norm(Vector3.subtract(gradient, List.to_tuple(coarse)))}
 )
+
+for auto <- [false, true] do
+  lit = %{geo | duration_s: 1800, output_step_s: 1800}
+
+  run = fn ->
+    Numerical.propagate(
+      lit,
+      [{Numerical.Gravity, []}, srp],
+      {Numerical.DOP853, [locate_contacts: auto]}
+    )
+  end
+
+  {:ok, tr} = run.()
+  SolarPressureTiming.us({:sunlit_arc_us, auto, SolarPressureTiming.stats(tr)}, 50, run)
+end

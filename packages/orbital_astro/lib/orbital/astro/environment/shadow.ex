@@ -193,7 +193,10 @@ defmodule Orbital.Astro.Environment.Shadow do
   Visible fraction and optional position gradient (1/km) for one or two foreground
   spheres. At exactly concentric equal discs the zero subgradient is used.
   """
-  def lighting(r, sun, bodies, gradient? \\ false) do
+  def lighting(r, sun, bodies, gradient? \\ false)
+  def lighting(_r, _sun, [_, _, _ | _], _), do: {:error, :unsupported_occulter_count}
+
+  def lighting(r, sun, bodies, gradient?) do
     s = V.subtract(sun, r)
     ds = V.norm(s)
 

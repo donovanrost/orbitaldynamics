@@ -179,7 +179,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
        %{
          scenario: s,
          integrator: {module, controller},
-         rhs: rhs,
+         rhs: switching_rhs(module, controller, forces, rhs),
          methods: methods,
          parameters: Map.get(row, :parameters, []),
          descriptions: descriptions,
@@ -207,6 +207,15 @@ defmodule Orbital.Astro.Propagators.Numerical do
   end
 
   defp prepare(_, _, _), do: {:error, :invalid_configuration}
+
+  defp switching_rhs(DOP853, %{settings: %{locate_contacts: true}}, forces, rhs) do
+    case Enum.filter(forces, fn {m, _} -> function_exported?(m, :switching_margins, 3) end) do
+      [] -> rhs
+      switches -> {rhs, switches}
+    end
+  end
+
+  defp switching_rhs(_, _, _, rhs), do: rhs
 
   defp dynamics(false, _, forces, _), do: {:ok, Force.compile(forces), nil}
 

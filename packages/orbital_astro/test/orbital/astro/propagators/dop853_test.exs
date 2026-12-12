@@ -119,7 +119,9 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
       )
 
     s = %{s | maneuvers: [burn]}
-    opts = [initial_step_s: 200]
+    contact_offset = 2501.25
+    epoch = s.initial_state.epoch.seconds_since_j2000
+    opts = [initial_step_s: 200, contact_epochs_s: [epoch + contact_offset]]
     {:ok, tr} = propagate(s, opts)
     row = %{scenario: s, forces: [{Gravity, []}], integrator: {DOP853, opts}}
     desc = Numerical.descriptor(s)
@@ -149,6 +151,8 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
     {:ok, retained} = propagate(s, [retain_steps: 1000] ++ opts)
     assert retained.states === tr.states
     ephem = retained.assumptions.dense_ephemeris
+    assert Enum.any?(Tuple.to_list(ephem.segments), fn {_, stop, _} -> stop == contact_offset end)
+    assert {:error, :invalid_integrator} = DOP853.prepare(contact_epochs_s: [epoch + 1, epoch])
     invalid = %{row | integrator: {DOP853, [retain_steps: 1000] ++ opts}}
 
     assert {:ok, [{:error, {:unsupported_output, :dense_ephemeris}, nil}]} =

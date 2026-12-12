@@ -25,6 +25,11 @@ defmodule Orbital.Astro.Environment.SolarGeometry do
 
   def prepare(_, _, _, _), do: {:error, :ephemeris_frame_or_origin_mismatch}
 
+  defp valid?(
+         %Orbital.Astro.Environment.TabulatedSun{target: 10, observer: 399, axes: :eci_j2000},
+         10
+       ), do: true
+
   defp valid?(%AnalyticSun{target: 10, observer: 399, axes: :eci_j2000}, 10), do: true
   defp valid?(%Ephemeris{target: target, observer: 399, axes: :eci_j2000}, target), do: true
 

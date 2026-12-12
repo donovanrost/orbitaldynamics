@@ -147,6 +147,27 @@ defmodule Orbital.Astro.ForceModels.SolarPressureTest do
     end
   end
 
+  test "resumed fleet propagation preserves automatic contact state" do
+    s = %{scenario(1.3) | output_step_s: 2}
+    forces = [{Numerical.Gravity, []}, {SolarRadiationPressure, []}]
+    integrator = {Numerical.DOP853, []}
+    row = %{scenario: s, forces: forces, integrator: integrator}
+    desc = Numerical.descriptor(s)
+    {:ok, scalar} = Numerical.propagate(s, forces, integrator)
+
+    run = fn first, count, opts ->
+      Numerical.propagate_many(desc, [row], [s.initial_state], [{0, 0, first, count}], opts)
+    end
+
+    {:ok, [{:ok, left}]} = run.(0, 4, [])
+    assert is_list(left.checkpoint.cursor.switch_values)
+
+    {:ok, [{:ok, right}]} =
+      run.(4, length(scalar.states) - 4, checkpoints: %{0 => left.checkpoint})
+
+    assert left.states ++ right.states === scalar.states
+  end
+
   test "Cartesian and reflectivity columns across a penumbra crossing, including zero Cr" do
     solver = {Numerical.DOP853, [max_step_s: 0.25, rel: 1.0e-14, abs_position_km: 1.0e-11]}
     forces = [{Numerical.Gravity, []}, {SolarRadiationPressure, []}]

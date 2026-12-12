@@ -28,7 +28,11 @@ defmodule Orbital.Astro.ForceModels.Force do
   @callback position_handles(term()) :: [{atom(), struct()}]
   @doc "Bind stage tuple indices to a force that declares position handles."
   @callback bind_positions(term(), [non_neg_integer()]) :: term()
-  @optional_callbacks position_handles: 1,
+  @doc "Continuous signed switching margins at an absolute epoch and Cartesian position."
+  @callback switching_margins(term(), number(), Vector3.t()) ::
+              {:ok, [number()]} | {:error, term()}
+  @optional_callbacks switching_margins: 3,
+                      position_handles: 1,
                       bind_positions: 2,
                       validate_span: 3,
                       partials: 6,

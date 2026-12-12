@@ -1320,14 +1320,4 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
 
     Orbital.Events.EventDetector.search(source, functions, controls)
   end
-
-  @doc "Shared search engine with the legacy cylindrical point-Sun geometry, using an explicit scene."
-  def search_cylindrical(source, scene, value_tolerance, controls) do
-    function =
-      Orbital.Events.EventDetectors.Geometry.cylindrical_shadow("cylindrical_eclipse", scene,
-        value_tolerance: value_tolerance
-      )
-
-    Orbital.Events.EventDetector.search(source, [function], controls)
-  end
 end

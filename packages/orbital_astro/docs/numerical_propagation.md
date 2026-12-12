@@ -371,7 +371,9 @@ The astronomical unit is 149597870.7 km ([IAU 2012 B2](https://www.iau.org/stati
 The Earth radius comes from the scenario. The lunar mean radius is 1737.4 km
 ([IAU WGCCRE](https://doi.org/10.1007/s10569-017-9805-5)).
 
-The visible fraction ν uses a uniform solar disc, spherical occulters and instantaneous
+The visible fraction ν treats the apparent silhouettes as flat angular circles. The
+mutual branch places them in an azimuthal-equidistant projection about the solar centre.
+The model uses a uniform solar disc, spherical occulters and instantaneous
 geometric positions. Atmospheric absorption, refraction, aberration, light time and
 limb darkening are outside the model. Single-body penumbra uses the intersection of
 two apparent discs. Annular containment leaves a visible fraction 1 − (b/a)² for
@@ -388,23 +390,34 @@ of 1.11 × 10⁻¹² km⁻¹. This is a measured example, not a global bound.
 
 ### Stepping across contacts
 
-DOP853 accepts a sorted list of absolute `contact_epochs_s` in the scenario time
-scale. Interior contacts become step endpoints. Locate contacts on a preliminary
-trajectory, or supply previously determined epochs for the same arc. The following
-endpoint differences use an independent 2 s reference and Newtonian gravity plus SRP.
-RHS counts include initialization and dense output where requested.
+DOP853 checks force-declared switching margins after each accepted trial. When a
+margin changes sign, it locates the first contact on the dense interpolant with
+Chandrupatla, then integrates again to that boundary. The cursor carries the last
+accepted signs across sample and checkpoint boundaries. Two crossings of the same
+surface entirely within a step may escape the sign check. RK4 samples illumination
+at its fixed stages. Use a sufficiently small fixed step near contacts.
+
+For comparisons, `locate_contacts: false` disables switching. Sorted absolute
+`contact_epochs_s` can replay a common externally prescribed mesh across sensitivity
+runs. Endpoint differences below use an independent 2 s capped reference with
+switching disabled. RHS counts include initialization and dense output.
 
 | Method | LEO 1 day, error (m) | RHS | GEO 7 days, error (m) | RHS |
 |---|---:|---:|---:|---:|
-| Default | 58.313 | 4718 | 0.4033 | 24299 |
+| Automatic (default) | 0.08786 | 6986 | 0.00808 | 24935 |
+| Switching disabled | 58.313 | 4718 | 0.4033 | 24299 |
 | Restart at every contact | 0.08575 | 8238 | 0.01072 | 25894 |
 | Internal contact endpoints | 0.08783 | 5870 | 0.00809 | 24446 |
 | Uniform step cap (85 s LEO, 125 s GEO) | 9.992 | 12254 | 0.02328 | 58118 |
 
-Contact discovery added 5888 and 30353 RHS evaluations respectively. The default
+Contact discovery added 5888 and 30353 RHS evaluations respectively. With switching disabled the controller
 accepted 393 LEO steps and 2022 GEO steps. GEO rejected three trials spanning contacts
 at 41040.836 s and 131551.713 s after the start (the latter twice). LEO accepted all
-trials. Internal contact endpoints accepted 489 and 2037 steps with zero rejections.
+trials. Automatic location and supplied contacts each accepted 489 and 2037 steps with zero rejections.
+
+On a sunlit 1800 s GEO arc both modes needed 134 RHS calls and 11 accepted steps.
+Checking the Sun and Moon once per endpoint took an additional 41.5 µs per arc
+(3.8 µs per step including initialization).
 
 On an Apple M1 with one BEAM scheduler, repeated median measurements put state-only
 J2 at 0.18–0.19 µs per RHS (baseline 0.18). With Sun and Moon third-body gravity,

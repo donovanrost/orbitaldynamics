@@ -53,44 +53,122 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
     SampledBoundary.map(keys, fn {body, kind, i, j} ->
       get = fn values -> elem(elem(values, i), j) end
       at = fn state -> with {:ok, values} <- margins(p, state), do: {:ok, get.(values)} end
-      [{initial, values} | _] = samples
-      start = if get.(values) <= 0, do: clipped(initial, :clipped_start)
 
-      result =
-        Enum.chunk_every(samples, 2, 1, :discard)
-        |> Enum.reduce_while({start, []}, fn [{a, ga}, {b, gb}], {start, done} ->
-          left = get.(ga)
-          right = get.(gb)
-
-          if left <= 0 == right <= 0 do
-            {:cont, {start, done}}
-          else
-            case BoundaryRoot.solve(a, b, left, right, dense, at, @model, controls) do
-              {:ok, root} ->
-                edge = {root.epoch, root.assumptions}
-
-                if right <= 0,
-                  do: {:cont, {edge, done}},
-                  else: {:cont, {nil, [window(body, kind, start, edge) | done]}}
-
-              error ->
-                {:halt, error}
-            end
-          end
-        end)
-
-      case result do
-        {:error, _} = e ->
-          e
-
-        {nil, done} ->
-          {:ok, Enum.reverse(done)}
-
-        {start, done} ->
-          {last, _} = List.last(samples)
-          {:ok, Enum.reverse([window(body, kind, start, clipped(last, :clipped_end)) | done])}
+      with {:ok, refined} <- interior_samples(samples, i, j, dense, p) do
+        scan(refined, get, at, body, kind, dense, controls)
       end
     end)
+  end
+
+  # Nested contacts can lie between two penumbral samples. For outer contacts
+  # examine both brackets adjacent to a sampled local minimum.
+  defp interior_samples([first | _] = samples, i, j, dense, p) do
+    margin = fn {_, values}, index -> elem(elem(values, i), index) end
+    padded = [nil | samples] ++ [nil]
+
+    Enum.reduce_while(Enum.chunk_every(padded, 4, 1, :discard), {:ok, [first]}, fn [
+                                                                                     prev,
+                                                                                     a,
+                                                                                     b,
+                                                                                     following
+                                                                                   ],
+                                                                                   {:ok, acc} ->
+      ga = margin.(a, j)
+      gb = margin.(b, j)
+
+      outer =
+        if j == 0 do
+          (prev && ga <= margin.(prev, 0) && ga <= gb) ||
+            (following && gb <= margin.(following, 0) && gb <= ga)
+        else
+          min(margin.(a, 0), margin.(b, 0)) <= 0 and
+            max(margin.(a, 3 - j), margin.(b, 3 - j)) > 0
+        end
+
+      if ga > 0 and gb > 0 and outer do
+        {left, _} = a
+        {right, _} = b
+
+        at = fn t ->
+          with {:ok, state} <- BoundaryRoot.state_at(left, right, dense, t),
+               {:ok, v} <- margins(p, state),
+               do: {:ok, {elem(elem(v, i), j), {state, v}}}
+        end
+
+        case minimum(at, left.epoch.seconds_since_j2000, right.epoch.seconds_since_j2000) do
+          {:ok, {g, sample}} when g < 0 -> {:cont, {:ok, [b, sample | acc]}}
+          {:ok, _} -> {:cont, {:ok, [b | acc]}}
+          error -> {:halt, error}
+        end
+      else
+        {:cont, {:ok, [b | acc]}}
+      end
+    end)
+    |> case do
+      {:ok, rev} -> {:ok, Enum.reverse(rev)}
+      error -> error
+    end
+  end
+
+  @golden 0.6180339887498949
+  defp minimum(at, a, b) do
+    x = b - @golden * (b - a)
+    y = a + @golden * (b - a)
+    with {:ok, l} <- at.(x), {:ok, r} <- at.(y), do: minimum(at, a, b, x, y, l, r, 32)
+  end
+
+  defp minimum(_, _, _, _, _, l, r, 0), do: {:ok, min(l, r)}
+  defp minimum(_, _, _, _, _, {g, _} = l, _, _) when g < 0, do: {:ok, l}
+  defp minimum(_, _, _, _, _, _, {g, _} = r, _) when g < 0, do: {:ok, r}
+
+  defp minimum(at, a, b, x, y, l, r, n) do
+    if elem(l, 0) < elem(r, 0) do
+      z = y - @golden * (y - a)
+      with {:ok, v} <- at.(z), do: minimum(at, a, y, z, x, v, l, n - 1)
+    else
+      z = x + @golden * (b - x)
+      with {:ok, v} <- at.(z), do: minimum(at, x, b, y, z, r, v, n - 1)
+    end
+  end
+
+  defp scan(samples, get, at, body, kind, dense, controls) do
+    [{initial, values} | _] = samples
+    start = if get.(values) <= 0, do: clipped(initial, :clipped_start)
+
+    result =
+      Enum.chunk_every(samples, 2, 1, :discard)
+      |> Enum.reduce_while({start, []}, fn [{a, ga}, {b, gb}], {start, done} ->
+        left = get.(ga)
+        right = get.(gb)
+
+        if left <= 0 == right <= 0 do
+          {:cont, {start, done}}
+        else
+          case BoundaryRoot.solve(a, b, left, right, dense, at, @model, controls) do
+            {:ok, root} ->
+              edge = {root.epoch, root.assumptions}
+
+              if right <= 0,
+                do: {:cont, {edge, done}},
+                else: {:cont, {nil, [window(body, kind, start, edge) | done]}}
+
+            error ->
+              {:halt, error}
+          end
+        end
+      end)
+
+    case result do
+      {:error, _} = e ->
+        e
+
+      {nil, done} ->
+        {:ok, Enum.reverse(done)}
+
+      {start, done} ->
+        {last, _} = List.last(samples)
+        {:ok, Enum.reverse([window(body, kind, start, clipped(last, :clipped_end)) | done])}
+    end
   end
 
   defp clipped(state, label), do: {state.epoch, %{boundary: label, root_solved: false}}

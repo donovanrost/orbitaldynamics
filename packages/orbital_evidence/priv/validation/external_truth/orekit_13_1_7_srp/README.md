@@ -46,9 +46,19 @@ implementations' SRP-on minus SRP-off endpoint displacements.
 
 | Orbit | Duration | Step caps (s) | Residuals (mm), in cap order |
 |---|---:|---|---|
-| LEO | 1 day | 30, 15, 2 | 563.015, 76.187, 1.615 |
-| GEO | 7 days | 120, 60, 8 | 5.708, 3.750, 0.041 |
-| Molniya | 7 days | 120, 60, 8 | 189.965, 7.169, 0.238 |
+| LEO | 1 day | 30, 15, 2 | 57.171, 13.481, 0.016 |
+| GEO | 7 days | 120, 60, 8 | 8.471, 1.690, 0.057 |
+| Molniya | 7 days | 120, 60, 8 | 42.718, 2.071, 0.357 |
+
+With SRP enabled, the ordinary caps needed 37501 RHS calls (LEO), 62558 (GEO)
+and 64633 (Molniya). Orekit registers each force model’s event detectors during
+numerical propagation. Its radiation force installs umbra and penumbra detectors
+per occluder with ±1e-10 rad margins and derivative resets. The Elixir stepper
+reintegrates to the geometric contact. Coarse-cap residuals therefore include
+differences in the integration across contacts, including the force quadrature
+before each restart. With Elixir switching disabled, the ordinary-cap residuals
+were 563.015, 5.708 and 189.965 mm, respectively.
+[Orekit 13.1.7 sources](https://repo.maven.apache.org/maven2/org/orekit/orekit/13.1.7/orekit-13.1.7-sources.jar)
 
 ## Contact times
 

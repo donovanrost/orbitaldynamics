@@ -36,12 +36,19 @@ and the analytic Sun. Pass prepared geocentric Sun and Moon position handles as
 contacts and contains per-body intervals for any obscuration, umbra and antumbra.
 `any_obscuration_duration_s` and `umbra_duration_s` measure unions across both
 bodies. Antumbra contributes only to any obscuration. Event metadata records active
-occulters and limits. A contact must be bracketed by samples for refinement.
+occulters and limits. Interior minimum searches can bracket nested contacts within a sample pair and grazing
+outer contacts adjacent to a sampled minimum. Very long sample gaps can still hide multiple extrema.
 Windows that extend outside the sampled span are clipped.
 
 In the six-hour LEO benchmark, the first complete Earth eclipse began 3.937 s
 earlier and ended 4.148 s later than the direction-only cylinder, extending any
 obscuration by 8.085 s on the same trajectory and analytic Sun. On one Apple M1
 scheduler, searching the six-hour arc at 10 s cadence took approximately 6 ms
-(cylinder), 5–6 ms (conical Earth), and 8–9 ms (Earth and Moon). The corresponding
-30-day GEO searches at 300 s cadence took 26–29, 27–29 and 38–46 ms.
+(cylinder), 8 ms (conical Earth), and 13 ms (Earth and Moon). The corresponding
+30-day GEO searches at 300 s cadence took 26, 42 and 69 ms. At 60 s cadence the 21.83 s August lunar totality was recovered
+with both edges within 10 µs of Orekit. The verified daily campaign Sun table uses
+linear Cartesian interpolation. Its three covered daily midpoints differed from
+DE440s by 5688–5692 km, dominated by radial chord sag. At one-minute intervals
+over the three days, the maximum direction difference was 0.0426 arcsec and the
+maximum relative distance error was 3.87 × 10⁻⁵ (approximately the same relative
+error in apparent solar radius). A prepared SPK Sun can be supplied for finer geometry.

@@ -94,6 +94,8 @@ defmodule Orbital.Evidence.SolarRadiationPressureTest do
           s = scenario(n(t), vec(r), vec(v), n(dt), n(dt))
           forces = [{Numerical.Gravity, []}] ++ if(flag == "true", do: [{SRP, h}], else: [])
           {:ok, tr} = Numerical.propagate(s, forces, solver(n(cap)))
+          stats = tr.assumptions.controller.stats
+          metric({:arc_rhs, id, cap, flag, stats.stage_rhs + stats.dense_rhs + stats.initial_rhs})
           Vector3.subtract(List.last(tr.states).position_km, vec(final))
         end)
 
@@ -101,9 +103,9 @@ defmodule Orbital.Evidence.SolarRadiationPressureTest do
       metric({:differential_mm, id, cap, residual_mm})
 
       budget_mm = %{
-        "0" => %{"30" => 600, "15" => 85, "2" => 2.0},
-        "1" => %{"120" => 6.5, "60" => 4.5, "8" => 0.1},
-        "2" => %{"120" => 210, "60" => 9, "8" => 0.4}
+        "0" => %{"30" => 65, "15" => 15, "2" => 0.04},
+        "1" => %{"120" => 10, "60" => 2.0, "8" => 0.09},
+        "2" => %{"120" => 50, "60" => 2.5, "8" => 0.45}
       }
 
       assert residual_mm < budget_mm[id][cap]
@@ -117,6 +119,21 @@ defmodule Orbital.Evidence.SolarRadiationPressureTest do
     {:ok, tr} = Numerical.propagate(s, [{Numerical.Gravity, []}], solver(5))
     {:ok, events} = Eclipses.detect(tr, h)
     windows = Enum.flat_map(events, & &1.metadata.contacts)
+
+    {:ok, coarse} =
+      Numerical.propagate(%{s | output_step_s: 60}, [{Numerical.Gravity, []}], solver(5))
+
+    {:ok, coarse_events} = Eclipses.detect(coarse, h)
+
+    [totality] =
+      for e <- coarse_events,
+          w <- e.metadata.contacts,
+          w.occulter == :moon and w.regime == :umbra,
+          do: w
+
+    metric({:coarse_totality_s, totality.starts_at_s - n(t), totality.ends_at_s - n(t)})
+    assert_in_delta totality.starts_at_s - n(t), 1789.0916806038097, 0.00005
+    assert_in_delta totality.ends_at_s - n(t), 1810.9193237328286, 0.00005
 
     for [moon, inner, exit, t, dt | _] <- rows do
       body = if moon == "true", do: :moon, else: :earth

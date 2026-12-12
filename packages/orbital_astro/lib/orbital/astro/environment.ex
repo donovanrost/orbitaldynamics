@@ -152,13 +152,40 @@ defmodule Orbital.Astro.Environment do
       Map.get(assumptions, :campaign_environment) ||
         Map.get(assumptions, "campaign_environment")
 
-    if is_map(campaign_environment) do
-      campaign_environment_records(outputs, assumptions, campaign_environment)
-    else
-      []
-      |> maybe_add_sun(outputs, assumptions)
-      |> maybe_add_constant_earth_rotation(outputs, assumptions)
-      |> Enum.reverse()
+    records =
+      if is_map(campaign_environment) do
+        campaign_environment_records(outputs, assumptions, campaign_environment)
+      else
+        []
+        |> maybe_add_sun(outputs, assumptions)
+        |> maybe_add_constant_earth_rotation(outputs, assumptions)
+        |> Enum.reverse()
+      end
+
+    case Map.get(assumptions, :eclipse_sun_spk) || Map.get(assumptions, "eclipse_sun_spk") do
+      nil ->
+        records
+
+      id ->
+        Enum.map(records, fn
+          %{"category" => "solar_direction"} ->
+            Orbital.Astro.Environment.EphemerisProvider.capabilities()
+            |> Map.take(
+              ~w(model source validation_level interpolation network_access known_limits)
+            )
+            |> Map.merge(%{
+              "id" => "environment.solar.spk",
+              "schema_contract" => "environment_model_capability.v1",
+              "category" => "solar_position",
+              "supported_bodies" => ["sun"],
+              "coordinate_frame" => "eci_j2000",
+              "parameters" => %{"ephemeris_identity" => id},
+              "time_span" => "study_horizon"
+            })
+
+          record ->
+            record
+        end)
     end
   end
 
