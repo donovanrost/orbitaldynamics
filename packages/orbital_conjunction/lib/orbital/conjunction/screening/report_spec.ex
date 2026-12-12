@@ -1,9 +1,9 @@
 defmodule Orbital.Conjunction.Screening.ReportSpec do
   @moduledoc "Contract for source-scoped triage of received conjunction data messages."
   use Orbital.Artifact.Spec,
-    contract: "conjunction_screening_report.v2",
+    contract: "conjunction_screening_report.v3",
     family: "conjunction_screening_report",
-    version: 2,
+    version: 3,
     nested_contracts: []
 
   alias Orbital.Conjunction.Screening.{Assessment, Events, Policy}
@@ -82,14 +82,28 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     field(:change, :map, required: true, nullable: true)
   end
 
-  def counts(members, events),
-    do: %{
+  def counts(members, events) do
+    updates = Enum.flat_map(events, & &1["updates"])
+    assumed? = fn u -> "covariance_assumed" in u["flags"] end
+
+    diagnostics =
+      Map.new(~w(max_probability offset_variation), fn key ->
+        present = for u <- updates, is_map(u["recomputed"][key]), do: u["recomputed"][key]
+        skipped = Enum.count(present, &(&1["status"] == "skipped"))
+        {key, %{"skipped" => skipped, "evaluated" => length(present) - skipped}}
+      end)
+
+    %{
+      "diagnostics" => diagnostics,
+      "assumed_updates" => Enum.count(updates, assumed?),
+      "assumed_events" => Enum.count(events, &Enum.any?(&1["updates"], assumed?)),
       "members" => Enum.frequencies_by(members, & &1["status"]),
       "events" => length(events),
       "quality" => Enum.frequencies_by(events, & &1["latest_quality"]),
       "tiers" => Enum.frequencies_by(events, & &1["tier"]),
       "review_required" => Enum.count(events, & &1["review_required"])
     }
+  end
 
   @doc "Canonical JSON SHA-256, excluding the digest field. Hash each event before encoding the next."
   def digest(report) do
@@ -152,6 +166,22 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     analysis = r["selection"]["analysis_tai_s"]
 
     updates = Enum.flat_map(events, & &1["updates"])
+
+    assumptions =
+      for u <- updates,
+          {obj, index} <- Enum.with_index(u["objects"]),
+          obj["covariance"]["source"] == "assumed",
+          do: [u["member"], index, obj["covariance"]["evidence"]]
+
+    issues =
+      equal(
+        issues,
+        path <> ".selection",
+        r["selection"],
+        "assumed_covariance_sha256",
+        Encoding.content_digest(Enum.sort(assumptions))
+      )
+
     member_keys = Map.new(members, &{&1["name"], {&1["originator"], &1["message_id"]}})
 
     with {:ok, policy} <- Policy.parse(r["policy"]),
@@ -185,6 +215,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
              u["objects"],
              &match?([a, b] when is_binary(a) and is_binary(b), &1["identity"])
            ),
+         true <- covariance_evidence?(u, p),
          true <- diagnostic_flags?(u["recomputed"], u["flags"]),
          true <- member_keys[u["member"]] == {u["originator"], u["message_id"]},
          selection <-
@@ -202,6 +233,77 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     end
   end
 
+  defp covariance_evidence?(u, p) do
+    result = u["recomputed"]
+    objects = u["objects"]
+    assumed = Enum.count(objects, &(&1["covariance"]["source"] == "assumed"))
+    bound = result["known_covariance_bound"]["probability"]
+    threshold = p["pc_thresholds"]["elevated"]
+
+    Enum.all?(objects, fn obj ->
+      unavailable =
+        Enum.any?(
+          ~w(position_covariance_present nondefault_covariance),
+          &(obj["checks"][&1]["status"] == "failed")
+        )
+
+      case obj["covariance"] do
+        %{"source" => "assumed", "evidence" => e} ->
+          unavailable and is_map(e) and is_binary(e["model_id"]) and is_binary(e["model_digest"])
+
+        %{"source" => "supplied"} ->
+          not unavailable
+
+        %{"source" => "unavailable"} ->
+          unavailable
+
+        _ ->
+          false
+      end
+    end) and "covariance_assumed" in u["flags"] == assumed > 0 and
+      "assumed_covariance" in u["flags"] ==
+        (assumed > 0 and not (is_number(bound) and bound < threshold)) and
+      diagnostic_decisions?(result, assumed, p)
+  end
+
+  defp diagnostic_decisions?(%{"error" => _}, _, _), do: true
+
+  defp diagnostic_decisions?(r, assumed, p) do
+    max_pc = r["max_probability"]
+    var = r["offset_variation"]
+    floor = get_in(p, ["diagnostics", "variation_pc_floor"]) || 0
+
+    valid_max =
+      case max_pc do
+        %{"status" => "skipped", "reason" => "cannot_reach_elevated", "upper_bound" => u} ->
+          assumed == 0 and get_in(p, ["diagnostics", "max_probability"]) == "decision_relevant" and
+            is_number(u) and u >= 0 and u < p["pc_thresholds"]["elevated"]
+
+        %{"status" => "skipped"} ->
+          false
+
+        m when is_map(m) ->
+          Map.has_key?(m, "probability") or Map.has_key?(m, "reason")
+
+        _ ->
+          false
+      end
+
+    valid_var =
+      cond do
+        assumed > 0 ->
+          var == %{"status" => "skipped", "reason" => "assumed_position_covariance"}
+
+        r["probability"] < floor ->
+          var == %{"status" => "skipped", "reason" => "below_pc_floor", "floor" => floor}
+
+        true ->
+          var["status"] in ["converged", "unavailable"]
+      end
+
+    valid_max and valid_var
+  end
+
   defp diagnostic_flags?(%{"error" => reason}, _flags), do: is_binary(reason)
 
   defp diagnostic_flags?(%{"offset_variation" => variation, "max_probability" => maximum}, flags)
@@ -212,7 +314,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
         when is_number(v) and is_number(b) ->
           exceeds == v > b
 
-        %{"status" => "unavailable", "reason" => reason} ->
+        %{"status" => status, "reason" => reason} when status in ["unavailable", "skipped"] ->
           is_binary(reason)
 
         _ ->

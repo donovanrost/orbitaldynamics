@@ -116,14 +116,31 @@ defmodule Orbital.Conjunction do
   defp diagnostics(nominal, p, cp, s, cs, opts) do
     maximum =
       case opts[:max_probability] do
-        value when value in [false, nil] -> nil
-        value -> Orbital.Conjunction.MaxProbability.evaluate(nominal, options(value))
+        value when value in [false, nil] ->
+          nil
+
+        value ->
+          threshold = opts[:max_decision_threshold]
+
+          upper =
+            if is_number(threshold), do: Orbital.Conjunction.MaxProbability.upper_bound(nominal)
+
+          if is_number(upper) and upper < threshold do
+            %{status: :skipped, reason: :cannot_reach_elevated, upper_bound: upper}
+          else
+            Orbital.Conjunction.MaxProbability.evaluate(nominal, options(value))
+          end
       end
+
+    floor = Keyword.get(opts, :variation_pc_floor, 0)
 
     variation =
       case opts[:offset_variation] do
         value when value in [false, nil] ->
           nil
+
+        _ when nominal.probability < floor ->
+          %{status: :skipped, reason: :below_pc_floor, floor: floor}
 
         value ->
           Orbital.Conjunction.OffsetVariation.evaluate(

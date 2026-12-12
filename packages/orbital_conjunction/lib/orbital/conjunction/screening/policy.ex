@@ -4,7 +4,7 @@ defmodule Orbital.Conjunction.Screening.Policy do
   defstruct [:fields, :digest]
 
   @sources ~w(caller_combined cara_relative_hbr ccsds_hbr_pair operator_hbr_pair exclusion_radius_pair)
-  @keys ~w(variation_boundary dilution_tolerance pc_metric pc_thresholds miss_le_radius_escalates tca_tolerance_s pc_disagreement_log10_tolerance profiles radius_sources caller_combined_m residuals_min_pct rms_max)
+  @keys ~w(diagnostics variation_boundary dilution_tolerance pc_metric pc_thresholds miss_le_radius_escalates tca_tolerance_s pc_disagreement_log10_tolerance profiles radius_sources caller_combined_m residuals_min_pct rms_max)
 
   def parse(
         %{
@@ -17,6 +17,7 @@ defmodule Orbital.Conjunction.Screening.Policy do
          true <-
            is_number(high) and is_number(elevated) and 0 <= elevated and elevated < high and
              high <= 1,
+         true <- valid_diagnostics?(Map.get(p, "diagnostics", %{})),
          true <- p["pc_metric"] in ~w(recomputed reported max_of_both),
          true <-
            nonnegative?(p["tca_tolerance_s"]) and
@@ -47,6 +48,16 @@ defmodule Orbital.Conjunction.Screening.Policy do
   end
 
   def parse(_), do: {:error, :invalid_screening_policy}
+
+  defp valid_diagnostics?(m) when is_map(m) do
+    floor = Map.get(m, "variation_pc_floor", 0)
+
+    Map.keys(m) -- ~w(max_probability variation_pc_floor) == [] and
+      Map.get(m, "max_probability", "always") in ~w(always decision_relevant) and
+      is_number(floor) and floor >= 0 and floor <= 1
+  end
+
+  defp valid_diagnostics?(_), do: false
 
   defp valid_radius?(p, sources) do
     if "caller_combined" in sources,

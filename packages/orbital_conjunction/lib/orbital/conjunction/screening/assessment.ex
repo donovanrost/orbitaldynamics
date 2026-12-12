@@ -11,7 +11,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
          do: {:ok, elapsed + Orbital.Foundation.LeapSeconds.tai_minus_utc(0)}
   end
 
-  def build(name, msg, created, tca, analysis, p, eop) do
+  def build(name, msg, created, tca, analysis, p, eop, injected \\ %{}) do
     profile = p["profiles"][msg.header.originator]
     # In KVN the decoder attaches comments immediately before OBJECT1 to its metadata.
     {first, _} = msg.objects
@@ -22,7 +22,11 @@ defmodule Orbital.Conjunction.Screening.Assessment do
     }
 
     {rel, evidence, flags} = Comments.read(encounter_comments, profile, true)
-    objects = for obj <- Tuple.to_list(msg.objects), do: object(obj, profile, p, tca)
+
+    objects =
+      for {obj, i} <- Enum.with_index(Tuple.to_list(msg.objects)),
+          do: object(obj, profile, p, tca, injected[i])
+
     [{a, av, af}, {b, bv, bf}] = objects
 
     candidates =
@@ -37,7 +41,8 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
     source = Enum.find(p["radius_sources"], &Map.has_key?(candidates, &1))
     radius = candidates[source]
-    result = compute(msg, radius, eop, [a, b], p)
+    result = compute(msg, radius, eop, [a, b], p, injected)
+    bound = result["known_covariance_bound"]["probability"]
     rep = msg.relative["COLLISION_PROBABILITY"]
     pc = result["probability"]
     comparison = compare(pc, rep, result["error"])
@@ -55,6 +60,10 @@ defmodule Orbital.Conjunction.Screening.Assessment do
         bf ++
         List.wrap(result["error"]) ++
         for {f, true} <- [
+              {"covariance_assumed", map_size(injected) > 0},
+              {"assumed_covariance",
+               map_size(injected) > 0 and
+                 not (is_number(bound) and bound < p["pc_thresholds"]["elevated"])},
               {"pc_disagreement", discrepancy},
               {"probability_dilution", result["max_probability"]["diluted?"]},
               {"pc2d_variation_boundary_exceeded",
@@ -108,7 +117,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       is_binary(update["recomputed"]["error"]) or
       Enum.any?(
         update["flags"],
-        &(&1 in ~w(pc2d_variation_boundary_exceeded pc_disagreement malformed_comment conflicting_comment))
+        &(&1 in ~w(assumed_covariance pc2d_variation_boundary_exceeded pc_disagreement malformed_comment conflicting_comment))
       )
   end
 
@@ -122,7 +131,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
   defp sum(a, b) when is_number(a) and is_number(b), do: a + b
   defp sum(_, _), do: nil
 
-  defp object(o, profile, p, tca) do
+  defp object(o, profile, p, tca, injected) do
     {v, ev, flags} = Comments.read(o.comments, profile, false)
     cov = o.covariance && o.covariance.values
     block = if cov, do: for(i <- 0..5, do: elem(cov, i))
@@ -166,6 +175,17 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       "object_type" => o.metadata["OBJECT_TYPE"],
       "ref_frame" => o.metadata["REF_FRAME"],
       "physical" => Map.take(o.additional, ~w(HBR COV_CONFIDENCE COV_CONFIDENCE_METHOD)),
+      "covariance" =>
+        cond do
+          injected ->
+            %{"source" => "assumed", "evidence" => Encoding.encode_value(injected)}
+
+          is_nil(block) or checks["nondefault_covariance"]["status"] == "failed" ->
+            %{"source" => "unavailable"}
+
+          true ->
+            %{"source" => "supplied"}
+        end,
       "covariance_metadata" => Encoding.encode_value(o.covariance_metadata),
       "comments" => Encoding.encode_value(o.comments),
       "comment_evidence" => ev,
@@ -202,15 +222,16 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       "inputs" => inputs
     }
 
-  defp compute(_, nil, _, _, _), do: %{"error" => "missing_radius"}
+  defp compute(_, nil, _, _, _, _), do: %{"error" => "missing_radius"}
 
-  defp compute(msg, r, eop, objects, p) do
+  defp compute(msg, r, eop, objects, p, injected) do
     invalid =
       Enum.any?(objects, fn obj ->
-        Enum.any?(
-          ~w(position_covariance_present nonzero_covariance nondefault_covariance),
-          &(obj["checks"][&1]["status"] == "failed")
-        )
+        obj["covariance"]["source"] != "assumed" and
+          Enum.any?(
+            ~w(position_covariance_present nonzero_covariance nondefault_covariance),
+            &(obj["checks"][&1]["status"] == "failed")
+          )
       end)
 
     if invalid do
@@ -220,14 +241,27 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
       diagnostics = [
         max_probability: [tolerance: Map.get(p, "dilution_tolerance", 0.001)],
-        offset_variation: [boundary: Map.get(p, "variation_boundary", 0.8)]
+        offset_variation:
+          if(map_size(injected) == 0,
+            do: [boundary: Map.get(p, "variation_boundary", 0.8)],
+            else: false
+          ),
+        variation_pc_floor: get_in(p, ["diagnostics", "variation_pc_floor"]) || 0,
+        max_decision_threshold:
+          if(
+            map_size(injected) == 0 and
+              get_in(p, ["diagnostics", "max_probability"]) == "decision_relevant",
+            do: p["pc_thresholds"]["elevated"]
+          )
       ]
 
-      case Cdm.assess(msg, [radius_km: r / 1000] ++ diagnostics ++ opts) do
+      blocks = Map.new(injected, fn {i, e} -> {i, {:rtn, e.matrix_km2}} end)
+
+      case Cdm.assess(msg, [radius_km: r / 1000] ++ diagnostics ++ opts, blocks) do
         {:ok, res} ->
           res
-          |> Map.from_struct()
           |> Map.take([
+            :known_covariance_bound,
             :probability,
             :sigma_km,
             :miss_km,

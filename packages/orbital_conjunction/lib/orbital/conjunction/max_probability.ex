@@ -9,6 +9,20 @@ defmodule Orbital.Conjunction.MaxProbability do
   """
   alias Orbital.Conjunction.Disc
 
+  @doc "Area times peak disc density, maximized over common covariance scales."
+  def upper_bound(%{radius_km: r, sigma_km: {sx, sz}, miss_km: {x, z}}) do
+    separation = :math.sqrt(x * x + z * z) - r
+
+    if separation > 1.0e-10 * r and sz > 0 and sx > 0 and max(sx, sz) / min(sx, sz) < 1.0e8 do
+      # Conservative distance lower bound; divide before squaring.
+      ratio = r / separation
+      upper = ratio * (max(sx, sz) / min(sx, sz)) * ratio / :math.exp(1)
+      if upper > 0 or r == 0, do: min(1.0, upper * (1 + 1.0e-12)), else: nil
+    end
+  rescue
+    ArithmeticError -> nil
+  end
+
   @ratio 0.3819660112501051
   def evaluate(result, opts \\ []) do
     %{radius_km: r, sigma_km: {sx, sz}, miss_km: {x, z}, probability: nominal} = result

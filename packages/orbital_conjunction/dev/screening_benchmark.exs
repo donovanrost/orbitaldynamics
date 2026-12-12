@@ -3,16 +3,23 @@ alias Orbital.Conjunction.{Cdm, Screening}
 alias Screening.{Assessment, Events, ReportSpec}
 alias Orbital.Foundation.Epoch
 
-[stage, count] = System.argv()
+[stage, count | options] = System.argv()
 n = String.to_integer(count)
 
-template =
+templates =
   :json.decode(:zlib.gunzip(File.read!("test/fixtures/cara/messages.json.gz")))
-  |> Enum.min()
-  |> elem(1)
+  |> Enum.sort()
+  |> Enum.map(&elem(&1, 1))
+  |> List.to_tuple()
+
+template = elem(templates, 0)
+
+fields = JSON.decode!(File.read!("test/fixtures/example_screening_policy.json"))
 
 {:ok, p} =
-  Screening.Policy.parse(JSON.decode!(File.read!("test/fixtures/example_screening_policy.json")))
+  Screening.Policy.parse(
+    if("always" in options, do: Map.delete(fields, "diagnostics"), else: fields)
+  )
 
 opts = [source: "synthetic CARA-derived benchmark", analysis_epoch: Epoch.new!(0, :tai)]
 
@@ -25,8 +32,28 @@ files = fn ->
       |> DateTime.add(div(i, 8) * 3600 + rem(i, 8))
       |> DateTime.to_iso8601()
 
+    bytes =
+      if "mixed" in options do
+        sample = elem(templates, rem(div(i, 2), tuple_size(templates)))
+
+        if rem(i, 2) == 0 do
+          sample
+        else
+          # Displace the second state along an inertial coordinate, leaving both velocities intact.
+          [first, second] = String.split(sample, ~r/(?=^OBJECT\s*=\s*OBJECT2)/m, parts: 2)
+
+          first <>
+            Regex.replace(~r/^(X\s*=\s*)([-+0-9.Ee]+)/m, second, fn _, key, value ->
+              {x, ""} = Float.parse(value)
+              key <> Float.to_string(x + 1000.0)
+            end)
+        end
+      else
+        template
+      end
+
     {name,
-     template
+     bytes
      |> String.replace(~r/^MESSAGE_ID\s*=.*$/m, "MESSAGE_ID = " <> name)
      |> String.replace(~r/^TCA\s*=.*$/m, "TCA = " <> tca)}
   end
@@ -63,8 +90,8 @@ task =
       input = files.()
 
       fn ->
-        {:ok, _run} = Screening.run(input, p, opts)
-        :ok
+        {:ok, run} = Screening.run(input, p, opts)
+        run.report["counts"]
       end
 
     other ->

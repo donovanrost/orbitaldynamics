@@ -6,7 +6,7 @@ defmodule Orbital.Conjunction.Screening do
   alias Orbital.Artifact.{Encoding, Dataset}
   alias Orbital.Astro.EarthOrientation.{Parameters, Timeline, Series, Coefficients, CIPTable}
   alias Orbital.Ccsds.Cdm
-  alias Orbital.Conjunction.Screening.{Assessment, Events, Policy, ReportSpec}
+  alias Orbital.Conjunction.Screening.{Assessment, Assumptions, Events, Policy, ReportSpec}
   alias Orbital.Foundation.{Epoch, LeapSeconds}
 
   def run(members, policy, opts), do: evaluate(members, policy, opts, nil)
@@ -20,11 +20,14 @@ defmodule Orbital.Conjunction.Screening do
   defp evaluate(members, %Policy{fields: fields} = policy, opts, expected) when is_list(opts) do
     with {:ok, ^policy} <- Policy.parse(fields),
          {:ok, opts} <- options(opts),
+         {:ok, assumed, digest} <-
+           Assumptions.prepare(Keyword.get(opts, :assumed_covariance, %{})),
          {:ok, epoch} <- Epoch.convert(opts[:analysis_epoch], :tai),
          {:ok, eop, binding} <- orientation(opts[:earth_orientation]),
          {:ok, files, dataset} <- collection(members, opts) do
       selection = %{
-        "contract" => "conjunction_screening_report.v2",
+        "contract" => "conjunction_screening_report.v3",
+        "assumed_covariance_sha256" => digest,
         "analysis_tai_s" => epoch.seconds_since_j2000,
         "earth_orientation" => binding,
         "leap_seconds" => Dataset.ref(LeapSeconds.dataset()),
@@ -34,7 +37,7 @@ defmodule Orbital.Conjunction.Screening do
       }
 
       with :ok <- verify_inputs(expected, Dataset.ref(dataset), selection),
-           {:ok, result} <- build(files, dataset, fields, eop, selection) do
+           {:ok, result} <- build(files, dataset, fields, eop, selection, assumed) do
         if is_nil(expected) or expected == result.lock,
           do: {:ok, result},
           else: {:error, :screening_lock_mismatch}
@@ -70,37 +73,42 @@ defmodule Orbital.Conjunction.Screening do
     end
   end
 
-  defp build(files, dataset, fields, eop, selection) do
+  defp build(files, dataset, fields, eop, selection, assumed) do
     analysis = selection["analysis_tai_s"]
-    {rows, updates} = members(files, dataset, analysis, fields, eop)
+    {rows, updates} = members(files, dataset, analysis, fields, eop, assumed)
 
-    if selection["on_member_error"] == "fail" and
-         Enum.any?(rows, &(&1["status"] in ~w(rejected conflict))) do
-      {:error, {:member_errors, rows}}
-    else
-      events = Events.group(updates, fields["tca_tolerance_s"], analysis)
+    cond do
+      not Assumptions.targets?(assumed, updates) ->
+        {:error, :invalid_assumed_covariance_target}
 
-      report = %{
-        "schema_contract" => selection["contract"],
-        "selection" => selection,
-        "assessment_scope" => ReportSpec.assessment_scope(),
-        "policy" => fields,
-        "dataset" => Dataset.to_map(dataset),
-        "members" => rows,
-        "events" => events,
-        "counts" => ReportSpec.counts(rows, events)
-      }
+      selection["on_member_error"] == "fail" and
+          Enum.any?(rows, &(&1["status"] in ~w(rejected conflict))) ->
+        {:error, {:member_errors, rows}}
 
-      digest = ReportSpec.digest(report)
-      report = Map.put(report, "report_sha256", digest)
+      true ->
+        events = Events.group(updates, fields["tca_tolerance_s"], analysis)
 
-      lock = %{
-        "role" => "conjunction_data_messages",
-        "ref" => Dataset.ref(dataset),
-        "selection" => Map.put(selection, "report_sha256", digest)
-      }
+        report = %{
+          "schema_contract" => selection["contract"],
+          "selection" => selection,
+          "assessment_scope" => ReportSpec.assessment_scope(),
+          "policy" => fields,
+          "dataset" => Dataset.to_map(dataset),
+          "members" => rows,
+          "events" => events,
+          "counts" => ReportSpec.counts(rows, events)
+        }
 
-      {:ok, %{report: report, lock: lock}}
+        digest = ReportSpec.digest(report)
+        report = Map.put(report, "report_sha256", digest)
+
+        lock = %{
+          "role" => "conjunction_data_messages",
+          "ref" => Dataset.ref(dataset),
+          "selection" => Map.put(selection, "report_sha256", digest)
+        }
+
+        {:ok, %{report: report, lock: lock}}
     end
   end
 
@@ -109,6 +117,7 @@ defmodule Orbital.Conjunction.Screening do
          {:ok, o} <-
            Keyword.validate(opts, [
              :analysis_epoch,
+             :assumed_covariance,
              :source,
              :retrieved_at,
              :version,
@@ -185,7 +194,7 @@ defmodule Orbital.Conjunction.Screening do
 
   defp collection(_, _), do: {:error, :invalid_collection}
 
-  defp members(files, dataset, analysis, policy, eop) do
+  defp members(files, dataset, analysis, policy, eop, assumed) do
     {rejected, groups} =
       Enum.zip_reduce(files, dataset.members, {[], %{}}, fn {name, bytes},
                                                             meta,
@@ -225,7 +234,16 @@ defmodule Orbital.Conjunction.Screening do
           else:
             {rows,
              [
-               Assessment.build(representative, msg, created, tca, analysis, policy, eop)
+               Assessment.build(
+                 representative,
+                 msg,
+                 created,
+                 tca,
+                 analysis,
+                 policy,
+                 eop,
+                 Map.get(assumed, representative, %{})
+               )
                | updates
              ]}
       end)

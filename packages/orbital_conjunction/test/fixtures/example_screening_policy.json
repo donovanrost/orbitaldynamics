@@ -1,4 +1,5 @@
 {
+  "diagnostics": {"max_probability": "decision_relevant", "variation_pc_floor": 1e-9},
   "pc_metric": "recomputed",
   "pc_thresholds": {"high": 0.0001, "elevated": 0.0000001},
   "miss_le_radius_escalates": true,

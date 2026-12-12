@@ -48,7 +48,8 @@ defmodule Orbital.Conjunction.ScreeningTest do
       |> String.replace("−", "-")
 
   test "CARA workbook, profile evidence, JSON round trip and content binding", c do
-    r = run(c.files, c.fields)
+    fields = Map.delete(c.fields, "diagnostics")
+    r = run(c.files, fields)
     assert length(r.report["events"]) == 53
     assert r.report["counts"]["quality"] == %{"insufficient_evidence" => 53}
     assert r.report["counts"]["review_required"] == 26
@@ -107,7 +108,143 @@ defmodule Orbital.Conjunction.ScreeningTest do
 
     assert [] == ReportSpec.issues(JSON.decode!(JSON.encode!(r.report)), "$")
     assert ReportSpec.issues(put_in(r.report, ["counts", "events"], 0), "$") != []
-    assert run(Enum.reverse(c.files), c.fields) == r
+    assert run(Enum.reverse(c.files), fields) == r
+  end
+
+  test "injected RTN blocks bind to representative member, wire object and physical epoch", c do
+    [first, second] = String.split(c.template, ~r/(?=^OBJECT\s*=\s*OBJECT2)/m, parts: 2)
+    marker = (10 * 6_378_137.0) ** 2
+
+    replace = fn bytes ->
+      Enum.reduce(~w(CR_R CT_T CN_N), bytes, fn key, b -> field(b, key, "#{marker} [m**2]") end)
+    end
+
+    bytes = first <> replace.(second)
+    {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes)
+    {:ok, tca} = Orbital.Ccsds.Cdm.tca(msg)
+
+    model = %{
+      matrix_km2: [[1, 0, 0], [0, 4, 0], [0, 0, 1]],
+      query_epoch: tca,
+      frame: :rtn_of_object_at_query_epoch,
+      model_id: "test",
+      model_digest: String.duplicate("a", 64)
+    }
+
+    {:ok, policy} = Policy.parse(c.fields)
+    opts = [source: "test", analysis_epoch: tca]
+    inputs = [{"a", bytes}, {"z", bytes}, {"bad", "invalid"}]
+    inject = fn bindings -> Keyword.put(opts, :assumed_covariance, bindings) end
+    binding = %{{"a", 1} => {:assumed, model}}
+    assert {:ok, r} = Screening.run(inputs, policy, inject.(binding))
+    u = row(r)
+    assert is_number(u["recomputed"]["probability"])
+    {primary, secondary} = msg.objects
+
+    state = fn o ->
+      {x, y, z, vx, vy, vz} = o.state
+      {:ok, frame} = Orbital.Ccsds.Cdm.frame(o)
+      Orbital.Foundation.StateVector.new!({x, y, z}, {vx, vy, vz}, tca, frame)
+    end
+
+    [a, b, c1, d, e, f] = for i <- 0..5, do: elem(primary.covariance.values, i) / 1.0e6
+    supplied = {:rtn, [[a, b, d], [b, c1, e], [d, e, f]]}
+    radius = u["radius"]["m"] / 1000
+    p = state.(primary)
+    s = state.(secondary)
+
+    assert {:ok, nominal} =
+             Orbital.Conjunction.assess(p, supplied, s, {:rtn, model.matrix_km2}, radius)
+
+    assert nominal.probability === u["recomputed"]["probability"]
+    :rand.seed(:exsss, {81, 32, 47})
+
+    for _ <- 1..60 do
+      v = for _ <- 1..3, do: (:rand.uniform() - 0.5) * 10 ** (:rand.uniform() * 6 - 3)
+      extra = for x <- v, do: for(y <- v, do: x * y)
+      {:ok, n} = Orbital.Conjunction.assess(p, supplied, s, {:rtn, extra}, radius)
+      assert n.probability <= u["recomputed"]["known_covariance_bound"]["probability"]
+    end
+
+    assert u["recomputed"]["offset_variation"]["reason"] == "assumed_position_covariance"
+
+    assert u["recomputed"]["known_covariance_bound"]["probability"] >=
+             u["recomputed"]["probability"]
+
+    assert is_number(u["recomputed"]["max_probability"]["probability"])
+    assert "covariance_assumed" in u["flags"]
+    assert [a, b] = u["objects"]
+    assert a["covariance"]["source"] == "supplied" and b["covariance"]["source"] == "assumed"
+    assert b["checks"]["nondefault_covariance"]["status"] == "failed"
+
+    assert r.report["counts"]["assumed_updates"] == 1 and
+             r.report["counts"]["assumed_events"] == 1
+
+    assert [] == ReportSpec.issues(r.report, "$")
+    assert {:ok, ^r} = Screening.replay(inputs, policy, inject.(binding), r.lock)
+    assert {:error, :screening_lock_mismatch} = Screening.replay(inputs, policy, opts, r.lock)
+
+    for key <- [{"z", 1}, {"missing", 1}, {"bad", 1}, {"a", 0}, {"a", 2}] do
+      assert {:error, _} = Screening.run(inputs, policy, inject.(%{key => {:assumed, model}}))
+    end
+
+    for patch <- [
+          %{query_epoch: Epoch.shift(tca, 1)},
+          %{frame: :inertial},
+          %{model_digest: ""},
+          %{model_id: ""},
+          %{matrix_km2: [[0, 0, 0], [0, 1, 0], [0, 0, 1]]}
+        ] do
+      assert {:error, _} =
+               Screening.run(
+                 inputs,
+                 policy,
+                 inject.(%{{"a", 1} => {:assumed, Map.merge(model, patch)}})
+               )
+    end
+
+    assert {:error, _} =
+             Screening.run([{"a", bytes}, {"z", bytes <> "\n"}], policy, inject.(binding))
+
+    both =
+      run([{"a", replace.(first) <> replace.(second)}], c.fields,
+        assumed_covariance: Map.put(binding, {"a", 0}, {:assumed, model})
+      )
+
+    assert row(both)["recomputed"]["known_covariance_bound"]["reason"] == "no_supplied_covariance"
+    assert "assumed_covariance" in row(both)["flags"]
+  end
+
+  test "decision thresholds use nominal Pc and report every skipped diagnostic", c do
+    base = run(c.files, Map.delete(c.fields, "diagnostics"))
+    gated = run(c.files, c.fields)
+
+    group = fn r ->
+      Map.new(r.report["events"], fn e ->
+        [u] = e["updates"]
+        {u["member"], u}
+      end)
+    end
+
+    always = group.(base)
+
+    for {name, u} <- group.(gated), key <- ~w(max_probability offset_variation) do
+      exact = always[name]["recomputed"][key]
+
+      case u["recomputed"][key] do
+        %{"reason" => "cannot_reach_elevated", "upper_bound" => upper} ->
+          assert upper >= exact["probability"]
+
+        %{"reason" => "below_pc_floor", "floor" => floor} ->
+          assert u["recomputed"]["probability"] < floor
+
+        evaluated ->
+          assert evaluated === exact
+      end
+    end
+
+    assert gated.report["counts"]["diagnostics"]["offset_variation"]["skipped"] > 0
+    assert [] == ReportSpec.issues(gated.report, "$")
   end
 
   test "member errors, deterministic duplicates, conflicts and verified replay", c do

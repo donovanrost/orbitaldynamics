@@ -17,6 +17,7 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
       pc = fn scale -> Disc.probability(x, z, sx * scale, sz * scale, r) end
       encounter = %{radius_km: r, miss_km: {x, z}, sigma_km: {sx, sz}, probability: pc.(1)}
       result = MaxProbability.evaluate(encounter, scale_bounds: {0.5, 2})
+      if upper = MaxProbability.upper_bound(encounter), do: assert(upper >= result.probability)
       assert_in_delta result.probability, row["probability"], 1.0e-8 * row["probability"]
 
       cond do

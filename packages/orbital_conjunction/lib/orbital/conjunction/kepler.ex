@@ -47,7 +47,7 @@ defmodule Orbital.Conjunction.Kepler do
       sigma: sigma,
       beta: 1 - alpha * radius,
       gradients: Enum.zip([dr, ds, da]),
-      cov: cov
+      cov_columns: Matrix.transpose(cov)
     }
   end
 
@@ -84,7 +84,17 @@ defmodule Orbital.Conjunction.Kepler do
           end
         end
 
-      [[a, _, _], [b, c, _], [d, e, h]] = Matrix.sandwich(phi, k.cov)
+      [x, y, z] = phi
+      # Only the lower triangle of the position block is consumed.
+      px = Enum.map(k.cov_columns, &Matrix.dot(x, &1))
+      py = Enum.map(k.cov_columns, &Matrix.dot(y, &1))
+      pz = Enum.map(k.cov_columns, &Matrix.dot(z, &1))
+      a = Matrix.dot(px, x)
+      b = Matrix.dot(py, x)
+      c = Matrix.dot(py, y)
+      d = Matrix.dot(pz, x)
+      e = Matrix.dot(pz, y)
+      h = Matrix.dot(pz, z)
 
       {:ok,
        {%{s | position_km: pos, velocity_km_s: vel, epoch: Epoch.shift(s.epoch, t)},

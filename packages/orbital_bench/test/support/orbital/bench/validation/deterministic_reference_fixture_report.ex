@@ -403,7 +403,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       |> Orbital.Components.Catalog.decode!()
 
     {:ok, compilation} = Orbital.MissionReference.Design.compile(design, catalog)
-    screening = File.read!("study_results/conjunction_screening_report_v2.json") |> JSON.decode!()
+    screening = File.read!("study_results/conjunction_screening_report_v3.json") |> JSON.decode!()
     model_report = File.read!("study_results/model_validation_report.json") |> JSON.decode!()
 
     od = od_products()
@@ -465,8 +465,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
           "component_binding.v1",
           Map.fetch!(catalog.bindings, {"example.battery_binding", "1"})
         ),
-      "fixture.artifact.conjunction_screening_report.v2" =>
-        Evidence.artifact_observations("conjunction_screening_report.v2", screening),
+      "fixture.artifact.conjunction_screening_report.v3" =>
+        Evidence.artifact_observations("conjunction_screening_report.v3", screening),
       "fixture.artifact.model_validation_report.v1" =>
         Evidence.artifact_observations("model_validation_report.v1", model_report),
       "fixture.artifact.capability_catalog.v1" => capability_catalog_fixture_observations(),
