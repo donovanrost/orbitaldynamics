@@ -17,7 +17,37 @@ defmodule Orbital.Conjunction.ValidationRecords do
           "Alfano 2009 TCA states and CARA reference probabilities"
         ],
         "known_limits" => [
-          "Rectilinear relative motion and constant covariance. Encounter curvature and covariance evolution are not assessed."
+          "The nominal integral assumes rectilinear relative motion and constant covariance."
+        ]
+      },
+      %{
+        "id" => "conjunction.max_probability_scaling",
+        "model" => "common_covariance_scale",
+        "implementation" => "finite_disc_maximum",
+        "validation_level" => "validated",
+        "covered_regime" =>
+          "Positive definite nominal encounter-plane covariance, fixed shape, circular radius.",
+        "tolerances" => %{"cara_relative_maximum" => 0.005},
+        "evidence" => [
+          "NASA CARA DilutionMaxPc unit cases and independent high precision finite-disc extrema"
+        ],
+        "known_limits" => [
+          "The maximum is conditional on common scaling of the nominal covariance."
+        ]
+      },
+      %{
+        "id" => "conjunction.pc2d_offset_variation",
+        "model" => "two_body_offset_from_tca",
+        "implementation" => "hall_2019_offset_variation",
+        "validation_level" => "validated",
+        "covered_regime" =>
+          "Independent Cartesian two-body state errors over the symmetric Coppola validity interval.",
+        "tolerances" => %{"absolute_variation" => 0.001},
+        "evidence" => [
+          "Independent dense Cartesian propagation and disc integration on CARA conjunctions"
+        ],
+        "known_limits" => [
+          "Finite sampling and unremediated full covariances. The diagnostic can produce false alarms."
         ]
       }
     ]

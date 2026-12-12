@@ -37,7 +37,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
     source = Enum.find(p["radius_sources"], &Map.has_key?(candidates, &1))
     radius = candidates[source]
-    result = compute(msg, radius, eop, [a, b])
+    result = compute(msg, radius, eop, [a, b], p)
     rep = msg.relative["COLLISION_PROBABILITY"]
     pc = result["probability"]
     comparison = compare(pc, rep, result["error"])
@@ -56,6 +56,11 @@ defmodule Orbital.Conjunction.Screening.Assessment do
         List.wrap(result["error"]) ++
         for {f, true} <- [
               {"pc_disagreement", discrepancy},
+              {"probability_dilution", result["max_probability"]["diluted?"]},
+              {"pc2d_variation_boundary_exceeded",
+               result["offset_variation"]["exceeds_boundary?"]},
+              {"offset_variation_unavailable",
+               result["offset_variation"]["status"] == "unavailable"},
               {"radius_sources_disagree", disagree?(candidates)}
             ],
             do: f
@@ -103,7 +108,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       is_binary(update["recomputed"]["error"]) or
       Enum.any?(
         update["flags"],
-        &(&1 in ~w(pc_disagreement malformed_comment conflicting_comment))
+        &(&1 in ~w(pc2d_variation_boundary_exceeded pc_disagreement malformed_comment conflicting_comment))
       )
   end
 
@@ -197,9 +202,9 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       "inputs" => inputs
     }
 
-  defp compute(_, nil, _, _), do: %{"error" => "missing_radius"}
+  defp compute(_, nil, _, _, _), do: %{"error" => "missing_radius"}
 
-  defp compute(msg, r, eop, objects) do
+  defp compute(msg, r, eop, objects, p) do
     invalid =
       Enum.any?(objects, fn obj ->
         Enum.any?(
@@ -213,7 +218,12 @@ defmodule Orbital.Conjunction.Screening.Assessment do
     else
       opts = if eop, do: [frame_provider: eop], else: []
 
-      case Cdm.assess(msg, [radius_km: r / 1000] ++ opts) do
+      diagnostics = [
+        max_probability: [tolerance: Map.get(p, "dilution_tolerance", 0.001)],
+        offset_variation: [boundary: Map.get(p, "variation_boundary", 0.8)]
+      ]
+
+      case Cdm.assess(msg, [radius_km: r / 1000] ++ diagnostics ++ opts) do
         {:ok, res} ->
           res
           |> Map.from_struct()
@@ -224,7 +234,9 @@ defmodule Orbital.Conjunction.Screening.Assessment do
             :npd,
             :remediated?,
             :linear_tca_offset_s,
-            :coppola_bounds_s
+            :coppola_bounds_s,
+            :offset_variation,
+            :max_probability
           ])
           |> Encoding.encode_value()
 

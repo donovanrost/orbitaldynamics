@@ -51,7 +51,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
     r = run(c.files, c.fields)
     assert length(r.report["events"]) == 53
     assert r.report["counts"]["quality"] == %{"insufficient_evidence" => 53}
-    assert r.report["counts"]["review_required"] == 0
+    assert r.report["counts"]["review_required"] == 26
 
     for e <- r.report["events"] do
       [u] = e["updates"]

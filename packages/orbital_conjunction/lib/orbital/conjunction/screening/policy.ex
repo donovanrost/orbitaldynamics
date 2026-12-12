@@ -4,7 +4,7 @@ defmodule Orbital.Conjunction.Screening.Policy do
   defstruct [:fields, :digest]
 
   @sources ~w(caller_combined cara_relative_hbr ccsds_hbr_pair operator_hbr_pair exclusion_radius_pair)
-  @keys ~w(pc_metric pc_thresholds miss_le_radius_escalates tca_tolerance_s pc_disagreement_log10_tolerance profiles radius_sources caller_combined_m residuals_min_pct rms_max)
+  @keys ~w(variation_boundary dilution_tolerance pc_metric pc_thresholds miss_le_radius_escalates tca_tolerance_s pc_disagreement_log10_tolerance profiles radius_sources caller_combined_m residuals_min_pct rms_max)
 
   def parse(
         %{
@@ -21,6 +21,10 @@ defmodule Orbital.Conjunction.Screening.Policy do
          true <-
            nonnegative?(p["tca_tolerance_s"]) and
              nonnegative?(p["pc_disagreement_log10_tolerance"]),
+         true <- nonnegative?(Map.get(p, "variation_boundary", 0.8)),
+         true <-
+           nonnegative?(Map.get(p, "dilution_tolerance", 0.001)) and
+             Map.get(p, "dilution_tolerance", 0.001) <= 1,
          true <- is_boolean(Map.get(p, "miss_le_radius_escalates", false)),
          true <- is_list(sources) and Enum.uniq(sources) == sources and sources -- @sources == [],
          true <-

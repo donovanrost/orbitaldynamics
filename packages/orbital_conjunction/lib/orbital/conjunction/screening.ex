@@ -24,7 +24,7 @@ defmodule Orbital.Conjunction.Screening do
          {:ok, eop, binding} <- orientation(opts[:earth_orientation]),
          {:ok, files, dataset} <- collection(members, opts) do
       selection = %{
-        "contract" => "conjunction_screening_report.v1",
+        "contract" => "conjunction_screening_report.v2",
         "analysis_tai_s" => epoch.seconds_since_j2000,
         "earth_orientation" => binding,
         "leap_seconds" => Dataset.ref(LeapSeconds.dataset()),

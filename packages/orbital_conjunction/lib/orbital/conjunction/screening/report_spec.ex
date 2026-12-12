@@ -1,9 +1,9 @@
 defmodule Orbital.Conjunction.Screening.ReportSpec do
   @moduledoc "Contract for source-scoped triage of received conjunction data messages."
   use Orbital.Artifact.Spec,
-    contract: "conjunction_screening_report.v1",
+    contract: "conjunction_screening_report.v2",
     family: "conjunction_screening_report",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   alias Orbital.Conjunction.Screening.{Assessment, Events, Policy}
@@ -185,6 +185,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
              u["objects"],
              &match?([a, b] when is_binary(a) and is_binary(b), &1["identity"])
            ),
+         true <- diagnostic_flags?(u["recomputed"], u["flags"]),
          true <- member_keys[u["member"]] == {u["originator"], u["message_id"]},
          selection <-
            Policy.selection(
@@ -200,6 +201,31 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
       _ -> false
     end
   end
+
+  defp diagnostic_flags?(%{"error" => reason}, _flags), do: is_binary(reason)
+
+  defp diagnostic_flags?(%{"offset_variation" => variation, "max_probability" => maximum}, flags)
+       when is_map(variation) and is_map(maximum) do
+    valid_variation =
+      case variation do
+        %{"status" => "converged", "metric" => v, "boundary" => b, "exceeds_boundary?" => exceeds}
+        when is_number(v) and is_number(b) ->
+          exceeds == v > b
+
+        %{"status" => "unavailable", "reason" => reason} ->
+          is_binary(reason)
+
+        _ ->
+          false
+      end
+
+    valid_variation and
+      "pc2d_variation_boundary_exceeded" in flags == (variation["exceeds_boundary?"] == true) and
+      "probability_dilution" in flags == (maximum["diluted?"] == true) and
+      "offset_variation_unavailable" in flags == (variation["status"] == "unavailable")
+  end
+
+  defp diagnostic_flags?(_, _), do: false
 
   defp summary_fields(event) do
     event

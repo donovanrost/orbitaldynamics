@@ -1,5 +1,5 @@
 {
-  "contract": "conjunction_screening_report.v1",
+  "contract": "conjunction_screening_report.v2",
   "observations": {
     "accepted": "counts.members.accepted",
     "event_count": "counts.events",

@@ -17,13 +17,27 @@ The Foster–Estes integral uses Alfano’s reduction to one dimension. The regu
 
 The result gives the signed linear TCA offset in seconds, relative speed, folded miss coordinates and standard deviations along the major and minor axes. It flags non-positive-definite primary, secondary and combined position matrices. It reports both raw projected eigenvalues and any clipping to `(1e-4 * radius_km)²`. A nonpositive major eigenvalue is an error. A singular projected covariance at zero radius is also rejected because its remediation floor is zero. Pass `npd: :reject` to reject a projected covariance that needs clipping.
 
-`coppola_bounds_s` gives the linear encounter time interval relative to rectilinear TCA, using a tail parameter of 1e-16. It is unavailable for a non-positive-definite combined covariance. The caller must assess Gaussianity, curvature and covariance evolution separately. These diagnostics characterize the supplied encounter geometry. [NASA CARA handbook](https://www.nasa.gov/wp-content/uploads/2024/01/oce-51-nasa-spacecraft-conjunction-assessment.pdf)
+`coppola_bounds_s` gives the linear encounter time interval relative to rectilinear TCA, using a tail parameter of 1e-16. It is unavailable for a non-positive-definite combined covariance. The optional offset variation diagnostic tests sensitivity to curvature and covariance evolution under two-body dynamics. Gaussianity remains an input assumption. [NASA CARA handbook](https://www.nasa.gov/wp-content/uploads/2024/01/oce-51-nasa-spacecraft-conjunction-assessment.pdf)
+
+### Maximum probability and dilution
+
+Pass `max_probability: true` to evaluate the finite circular disc with covariance `k²P`, where `P` is the nominal combined encounter-plane covariance. The scale `k` multiplies standard deviations. The nominal floor is applied once, preserving shape and orientation across scales. The search starts at the small-disc estimate (Mahalanobis miss divided by √2). For a whitened disc K, the probability equals the standard Gaussian mass of tK with t = 1/k. The set of pairs (z,t) with z ∈ tK and t > 0 is convex. Prékopa's theorem makes its Gaussian mass log-concave in t and the scale curve unimodal. [Alfano, 2005](https://doi.org/10.1007/BF03546350) · [Hejduk, 2016](https://ntrs.nasa.gov/citations/20160011560)
+
+The result reports the nominal probability, maximum, maximizing scale and region. With the mean inside the disc, the supremum is 1 as k approaches zero. On the circle it is ½. A zero-radius disc has zero probability at every scale. A scale below 1 places nominal Pc on the dilution side. The `diluted?` flag also requires a relative gain greater than `tolerance` (default 0.001). To report the maximum within an analyst-supplied uncertainty range, use e.g. `max_probability: [scale_bounds: {0.8, 1.2}]`. Screening uses nominal Pc for its existing tier policy.
+
+### Offset-from-TCA variation
+
+Pass `offset_variation: true` with two full symmetric 6×6 covariances ordered by position (km) and velocity (km/s). RTN inputs use a block-diagonal, quasi-inertial rotation. For both orbits the library solves the universal-variable two-body Kepler equation and differentiates it to propagate the position covariance with the top three STM rows. At each offset it reprojects both the relative velocity and the miss. The interval is symmetric about TCA with half-width max(|τ₀|, |τ₁|, τ₁−τ₀). Sampling accounts for the half-width as a fraction of the shorter orbital period. It refines the sampled local extrema under a default cap of 513 Pc evaluations.
+
+Hall's statistic is log₁₀(Pmax / ((Pnominal + Pmin)/2)). A value above the default 0.8 boundary flags a possible underestimate and requests review. The result includes the extrema, their offsets, sample count, half-width and threshold. A missing velocity covariance, unusable encounter plane, numerical failure or exhausted budget leaves nominal Pc available and records a reason. For indefinite state covariances, a computable unremediated curve is labelled explicitly. Hall's additional remediated-curve comparison can increase the variation. The test provides a diagnostic over a finite sample and does not establish accuracy for all encounters. [Hall, 2019](https://ntrs.nasa.gov/citations/20190028900) · [Metric definition, slide 17](https://ntrs.nasa.gov/api/citations/20190028901/downloads/20190028901.pdf)
+
+Screening records both diagnostics under `recomputed`. Set `variation_boundary` or `dilution_tolerance` in the screening policy to override the defaults. A variation boundary crossing requires review. Dilution and unavailable variation are informational.
 
 Run `tools/test --jobs 1 orbital_conjunction` from the repository root. Measured CARA comparisons appear in the [model validation report](../../docs/model_validation_report.md). The [fixture provenance](test/fixtures/cara/README.md) describes reproduction and reference differences.
 
 ## Triage received CDMs
 
-`Orbital.Conjunction.Screening` produces a `conjunction_screening_report.v1` from a caller-owned collection of KVN and XML messages. The report covers the supplied messages. Operators can inspect each event's update history, the highest selected probability of collision (Pc), and the classification of its latest update. [NASA CARA risk assessment](https://www.nasa.gov/cara/step-2-close-approach-risk-assessment/)
+`Orbital.Conjunction.Screening` produces a `conjunction_screening_report.v2` from a caller-owned collection of KVN and XML messages. The report covers the supplied messages. Operators can inspect each event's update history, the highest selected probability of collision (Pc), and the classification of its latest update. [NASA CARA risk assessment](https://www.nasa.gov/cara/step-2-close-approach-risk-assessment/)
 
 ```elixir
 alias Orbital.Conjunction.Screening
@@ -48,20 +62,13 @@ Supply `earth_orientation:` with physical IERS parameters at the relevant instan
 
 The benchmark uses inertial KVN states, one namespaced object pair and eight updates per event. Each stage runs in a fresh OS process that retains only the inputs it needs while timed. Run `ERL_FLAGS='+S 2:2' /usr/bin/time -l mix run dev/screening_benchmark.exs build 10000` from the package to measure the full build. Substitute another stage name to measure that stage. Build RSS includes the VM and input collection. Other stage times are medians of three trials after garbage collection on a shared 16 GiB host with OTP 29. [Benchmark](dev/screening_benchmark.exs)
 
-| Measurement | 1,000 CDMs | 10,000 CDMs |
+| Complete screening build | 1,000 CDMs | 10,000 CDMs |
 |---|---:|---:|
-| Strict decoder (µs/CDM) | 301.2 | 196.0 |
-| Decoder and existing Pc adapter (µs/CDM) | 331.2 | 220.1 |
-| Assessment from decoded input (µs/CDM) | 119.7 | 120.5 |
-| Grouping and summaries (µs/CDM) | 2.8 | 4.0 |
-| Complete build including digest (µs/CDM) | 672.2 | 704.2 |
-| Canonical report digest (µs/CDM) | 113.6 | 123.3 |
-| Contract validation including digest (µs/CDM) | 68.1 | 65.2 |
-| JSON serialization (µs/CDM) | 117.6 | 72.9 |
-| Serialized bytes | 6,048,217 | 60,521,847 |
-| Report term flat size (bytes) | 16,372,600 | 163,693,600 |
-| Peak RSS of build invocation (MiB) | 189 | 716 |
+| Baseline (µs/CDM) | 648 | 689 |
+| With maximum and offset variation (µs/CDM) | 4,604 | 2,918 |
+| Peak RSS, baseline (MiB) | 182 | 723 |
+| Peak RSS, with diagnostics (MiB) | 178 | 953 |
+| Serialized bytes, baseline | 6,048,217 | 60,521,847 |
+| Serialized bytes, with diagnostics | 6,837,094 | 68,410,600 |
 
-The term size counts words as if all subterms were copied without sharing. Sorting the TCA and creation histories gives grouping an O(n log n) upper bound. At these sizes, grouping cost about 3–4 µs per message. The build reclaimed roughly 47,000 heap words per CDM at both sizes. The digest streams canonical event and member rows into SHA-256.
-
-The largest measured build contains 10,000 CDMs and 1,250 events. Extrapolating its observed RSS growth gives about 6 GiB for 100,000 messages, beyond free plus file-backed memory available during the benchmark. A 2023 AMOS study reported about 600,000 daily CDMs across the catalog. [AMOS study](https://ntrs.nasa.gov/citations/20230012741)
+In separate timings over the 53 decoded workbook CDMs, median/p99 latency was 14/21 µs for nominal assessment, 123/360 µs with the common-scale maximum and 1,219/6,761 µs with variation. The latter evaluated a median of 28 probabilities per encounter (p99 143). The measured extrema depend on the encounter geometry. The screening build benchmark repeats the same geometry and includes decoding, evidence construction and hashing. Timings on the shared Apple M1 host vary with concurrent work. [Diagnostic benchmark](dev/diagnostics_benchmark.exs)

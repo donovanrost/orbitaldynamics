@@ -16,7 +16,7 @@ fields = File.read!("test/fixtures/example_screening_policy.json") |> JSON.decod
 
 {:ok, _} = Screening.ReportSpec.validate(run.report)
 
-File.write!("../orbital_fixtures/study_results/conjunction_screening_report_v1.json", [
+File.write!("../orbital_fixtures/study_results/conjunction_screening_report_v2.json", [
   JSON.encode!(run.report),
   "\n"
 ])

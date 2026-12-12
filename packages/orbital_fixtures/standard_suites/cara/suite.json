@@ -18,15 +18,21 @@
     "cara.py": "3d5d46503191edb92396807105ba68fde361ee9aa84d54960718fb27eb3fa3d5",
     "cdms.json": "e8fab8f62a311348d7dd9affe884d9ee71f784e90df0110334f22c3defc431a5",
     "messages.json.gz": "d46e2e35e11c755c983de89512f01560d120995f9bb3332d4aaae7c64f3d9837",
-    "sha256.json": "cbec45f13f24cd93eaea1320f91e4306e4d33ade5e16d9731026e8ca0e93e1e4"
+    "sha256.json": "cbec45f13f24cd93eaea1320f91e4306e4d33ade5e16d9731026e8ca0e93e1e4",
+    "offset_variation.json": "c4b2437efdb29a59e11aeb1c695d92b4949c29d5521ac2d68bff4613330e1578",
+    "variation_reference.py": "abaaac003c23f7ddc46069c930d3597293725e44357214b0d124b46e07f7584d"
   },
   "generators": [
-    "cara.py"
+    "cara.py",
+    "variation_reference.py"
   ],
   "environment": {
     "python": "3.11",
     "openpyxl": "3.1.5",
-    "xlrd": "2.0.2"
+    "xlrd": "2.0.2",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "mpmath": "1.4.1"
   },
   "tolerance_rationale": "Relative error of 1e-6 across finite nonzero probabilities; the equal-velocity case requires the exact error.",
   "commit": "4d1d54e69f8c425084c6b9dba0ff76ed9201badd"

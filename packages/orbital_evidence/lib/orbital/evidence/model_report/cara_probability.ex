@@ -8,7 +8,77 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
 
   def sources do
     suite = StandardSuite.load!("cara")
-    [cdms(suite), alfano(suite)]
+    [cdms(suite), alfano(suite) | diagnostics(suite)]
+  end
+
+  defp diagnostics(suite) do
+    rows = JSON.decode!(suite.members["offset_variation.json"])["cases"]
+    messages = JSON.decode!(:zlib.gunzip(suite.members["messages.json.gz"]))
+    workbook = Enum.filter(rows, &Map.has_key?(messages, &1["id"]))
+
+    variation =
+      for {row, i} <- Enum.with_index(workbook) do
+        {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[row["id"]])
+
+        {:ok, result} =
+          Orbital.Conjunction.Cdm.assess(msg, radius_km: row["radius_km"], offset_variation: true)
+
+        SuiteSource.check(
+          "cdm.#{i}.variation",
+          result.offset_variation.metric,
+          row["metric"],
+          0.001
+        )
+      end
+
+    expected = [0.999, 0.999, 0.091, 0.00573, 0.999]
+    omitron = rows |> Enum.filter(&String.starts_with?(&1["id"], "Omitron")) |> Enum.take(5)
+
+    maxima =
+      for {row, ref} <- Enum.zip(omitron, expected) do
+        [{p, a}, {s, b}] =
+          Enum.map(row["objects"], fn obj ->
+            [x, y, z, u, v, w] = obj["state"]
+
+            {StateVector.new!({x, y, z}, {u, v, w}, Epoch.new!(0), Frame.gcrf()),
+             {:inertial, obj["covariance"]}}
+          end)
+
+        {:ok, result} =
+          Orbital.Conjunction.assess(p, a, s, b, row["radius_km"], max_probability: true)
+
+        SuiteSource.check(
+          row["id"] <> ".relative_maximum",
+          result.max_probability.probability / ref,
+          1.0,
+          0.005
+        )
+      end
+
+    [
+      SuiteSource.source(
+        "cara.dilution_maximum",
+        "conjunction.max_probability_scaling",
+        "Five published Omitron common-scale dilution maxima.",
+        maxima,
+        suite,
+        omitron,
+        expected,
+        %{"relative_maximum" => 0.005},
+        "validated"
+      ),
+      SuiteSource.source(
+        "cara.offset_variation",
+        "conjunction.pc2d_offset_variation",
+        "Independent Cartesian propagation and disc quadrature on 53 CARA CDMs.",
+        variation,
+        suite,
+        messages,
+        workbook,
+        %{"absolute_variation" => 0.001},
+        "validated"
+      )
+    ]
   end
 
   defp cdms(suite) do
