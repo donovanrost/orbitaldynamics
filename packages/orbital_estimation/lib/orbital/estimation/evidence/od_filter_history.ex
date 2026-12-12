@@ -7,6 +7,7 @@ defmodule Orbital.Estimation.Evidence.FilterHistory do
     nested_contracts: []
 
   schema_contract_field()
+  field(:filter, enum(~w(extended unscented)))
   field(:count, :integer, required: true)
   field(:axes, :integer, required: true)
   field(:epoch_scale, :string, required: true)

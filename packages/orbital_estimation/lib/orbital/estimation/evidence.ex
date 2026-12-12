@@ -25,9 +25,11 @@ defmodule Orbital.Estimation.Evidence do
       residuals =
         Columns.residuals(result.residuals, Map.get(result, :initial_residuals), method, encoding)
 
+      residuals = label_filter(residuals, result)
+
       history =
         if !batch and Keyword.get(opts, :history, false),
-          do: Columns.history(result.nodes, encoding)
+          do: label_filter(Columns.history(result.nodes, encoding), result)
 
       references = %{"residuals" => Encoding.content_digest(residuals)}
 
@@ -134,7 +136,13 @@ defmodule Orbital.Estimation.Evidence do
       statistics: Statistics.groups(r.residuals)
     }
     |> Encoding.encode_value()
+    |> label_filter(r)
   end
+
+  defp label_filter(product, %FilterResult{method: kind}),
+    do: Map.put(product, "filter", Atom.to_string(kind))
+
+  defp label_filter(product, %Result{}), do: product
 
   defp safe(v) when is_function(v) or is_reference(v) or is_pid(v) or is_port(v),
     do: "unidentified"

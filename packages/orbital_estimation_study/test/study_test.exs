@@ -102,12 +102,13 @@ defmodule Orbital.EstimationStudyTest do
   test "filter innovations, factors and smoothed history survive interchange", %{tmp_dir: dir} do
     source = JSON.decode!(File.read!(@manifest))
 
-    for method <- ~w(filter filter_smoothed) do
+    for method <- ~w(filter filter_smoothed), filter <- ~w(extended unscented) do
       source =
         Map.merge(source, %{
           "method" => method,
           "history" => true,
           "estimator" => %{
+            "filter" => filter,
             "covariance" => Orbital.Foundation.Matrix.diagonal([1, 1, 1, 1.0e-5, 1.0e-5, 1.0e-5])
           }
         })
@@ -130,6 +131,7 @@ defmodule Orbital.EstimationStudyTest do
           a
         end
 
+      assert Enum.all?([s, r, h], &(&1["filter"] == filter))
       assert {:error, _} = Evidence.validate(put_in(h, ["factor", "length"], 0))
       assert length(s["reporting_covariances"]) == 1
       assert length(hd(s["reporting_covariances"])["state"]) == 6

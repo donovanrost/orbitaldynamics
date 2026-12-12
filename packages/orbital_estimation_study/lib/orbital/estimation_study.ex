@@ -100,8 +100,11 @@ defmodule Orbital.EstimationStudy do
 
     with true <-
            is_map(raw) and
-             Map.keys(raw) -- (Enum.map(keys, &to_string/1) ++ ~w(prior thresholds process_noise)) ==
+             Map.keys(raw) --
+               (Enum.map(keys, &to_string/1) ++
+                  ~w(prior thresholds process_noise filter sigma_points)) ==
                [],
+         {:ok, filter_opts} <- filter_options(raw),
          {:ok, epochs} <-
            Inputs.traverse(Map.get(source, "reporting_epochs", []), &Inputs.epoch/1) do
       opts = for key <- keys, Map.has_key?(raw, to_string(key)), do: {key, raw[to_string(key)]}
@@ -139,10 +142,33 @@ defmodule Orbital.EstimationStudy do
             ),
           else: opts
 
-      {:ok, Keyword.put(opts, :output_epochs, epochs)}
+      {:ok, Keyword.put(opts ++ filter_opts, :output_epochs, epochs)}
     else
       false -> {:error, :unknown_estimator_option}
       e -> e
+    end
+  end
+
+  defp filter_options(raw) do
+    kinds = %{"extended" => :extended, "unscented" => :unscented}
+    sigma = Map.get(raw, "sigma_points", %{})
+
+    with true <- is_map(sigma) and Map.keys(sigma) -- ~w(alpha beta kappa) == [],
+         true <- not Map.has_key?(raw, "filter") or Map.has_key?(kinds, raw["filter"]) do
+      opts = if Map.has_key?(raw, "filter"), do: [method: kinds[raw["filter"]]], else: []
+
+      if Map.has_key?(raw, "sigma_points") do
+        values =
+          for key <- [:alpha, :beta, :kappa],
+              Map.has_key?(sigma, to_string(key)),
+              do: {key, sigma[to_string(key)]}
+
+        {:ok, Keyword.put(opts, :sigma_points, values)}
+      else
+        {:ok, opts}
+      end
+    else
+      _ -> {:error, :invalid_filter_options}
     end
   end
 

@@ -14,6 +14,9 @@ by measurement dimension, editing and convergence options. A filter requires
 an initial joint `covariance`; `process_noise` takes an inertial or RIC frame
 and three white-acceleration power spectral densities. Use `reporting_epochs`
 for additional covariance outputs and `history: true` for a filter node file.
+Set `estimator.filter` to `unscented` for the UKF or its smoother. The default
+is `extended`. Set `estimator.sigma_points` to an object with optional numeric
+`alpha`, `beta` and `kappa` settings. Filter products record the selected kind.
 
 Each file in `measurements` requires a path, format and lowercase SHA-256 of
 its exact bytes. Relative paths resolve from the manifest directory. The

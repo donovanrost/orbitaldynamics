@@ -7,6 +7,7 @@ defmodule Orbital.Estimation.Evidence.Solution do
     nested_contracts: []
 
   schema_contract_field()
+  field(:filter, enum(~w(extended unscented)))
   field(:method, enum(~w(batch filter filter_smoothed)), required: true)
 
   field :epoch, :object, required: true do

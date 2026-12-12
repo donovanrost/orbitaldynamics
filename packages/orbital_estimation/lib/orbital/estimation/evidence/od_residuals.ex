@@ -7,6 +7,7 @@ defmodule Orbital.Estimation.Evidence.Residuals do
     nested_contracts: []
 
   schema_contract_field()
+  field(:filter, enum(~w(extended unscented)))
   field(:method, enum(~w(batch filter)), required: true)
   field(:count, :integer, required: true)
 
