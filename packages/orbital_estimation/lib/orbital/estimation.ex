@@ -24,7 +24,8 @@ defmodule Orbital.Estimation do
       stable = previous != nil and previous == fit.accepted
 
       increases =
-        if stable and fit.cost > hd(history).cost * (1 + 1.0e-12), do: increases + 1, else: 0
+        if stable and hd(history).normalized_correction >= 1 and
+             fit.cost > hd(history).cost * (1 + 1.0e-12), do: increases + 1, else: 0
 
       entry = Map.merge(fit.summary, %{cost: fit.cost, normalized_correction: norm})
       entry = if p.profile, do: Map.put(entry, :solution_us, solve_us), else: entry
@@ -32,6 +33,9 @@ defmodule Orbital.Estimation do
       converged = stable and norm < p.tolerance and (not p.editing or updates >= p.warmup)
 
       cond do
+        increases >= p.divergence_limit ->
+          {:error, {:diverged, Enum.reverse(history)}}
+
         converged or updates >= p.max_iterations ->
           started = System.monotonic_time(:microsecond)
           covariance = SquareRoot.covariance(upper, p.scales)
@@ -70,9 +74,6 @@ defmodule Orbital.Estimation do
              updates: updates,
              termination: if(converged, do: :converged, else: :max_iterations)
            }}
-
-        increases >= p.divergence_limit ->
-          {:error, {:diverged, Enum.reverse(history)}}
 
         true ->
           iterate(

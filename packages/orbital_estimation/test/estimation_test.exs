@@ -120,6 +120,32 @@ defmodule Orbital.EstimationTest do
     assert Enum.all?(r.residuals, &(&1.status == :accepted))
   end
 
+  defmodule AreaForce do
+    @behaviour Orbital.Astro.ForceModels.Force
+    def prepare(_, s), do: {:ok, s.spacecraft.area_m2}
+    def describe(_), do: %{estimable_parameters: [:area_m2], position_only: true}
+    def acceleration(area, _, _, _, _), do: {area * 1.0e-5, 0.0, 0.0}
+
+    def partials(area, t, r, v, stage, params) do
+      {acceleration(area, t, r, v, stage), {0, 0, 0, 0, 0, 0, 0, 0, 0}, nil,
+       for(:area_m2 <- params, do: {1.0e-5, 0, 0})}
+    end
+  end
+
+  test "a custom force declares its estimable spacecraft field" do
+    s = scenario()
+    s = %{s | spacecraft: %{s.spacecraft | area_m2: 3.0}}
+    f = [{AreaForce, []}]
+    z = Enum.map(states(s, f), &fix(&1, GNSS.noise(0.001, 1.0e-5)))
+    id = {:force, 0, :area_m2}
+    trial = %{s | spacecraft: %{s.spacecraft | area_m2: 2.0}}
+    assert {:ok, result} = Estimation.estimate(trial, f, z, force_parameters: [id])
+    assert_in_delta result.parameters[id], 3.0, 1.0e-8
+
+    assert {:error, :invalid_force_parameters} =
+             Estimation.estimate(trial, f ++ f, z, force_parameters: [id])
+  end
+
   test "a missing selected force coefficient fails before propagation" do
     s = scenario()
     f = [{Gravity, []}, {Orbital.Astro.ForceModels.SolarRadiationPressure, []}]

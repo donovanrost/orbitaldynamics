@@ -37,7 +37,13 @@ defmodule Orbital.Estimation.LinearReferenceTest do
         ) ++ [bias]
 
       y = Enum.map(a, fn row -> Enum.zip_with(row, dx, &Kernel.*/2) |> Enum.sum() end)
-      derivatives = Enum.map(a, fn row -> Enum.map(row, &(&1 * sign)) end)
+
+      {y, derivatives} =
+        if sign == :jitter do
+          {Enum.map(y, &(&1 + 0.1 * :math.sin(30 * &1))), a}
+        else
+          {y, Enum.map(a, fn row -> Enum.map(row, &(&1 * sign)) end)}
+        end
 
       {:ok,
        %{
@@ -146,6 +152,21 @@ defmodule Orbital.Estimation.LinearReferenceTest do
       scale = :math.sqrt(Enum.at(row, i) * Enum.at(Enum.at(cov, j), j))
       assert abs(Enum.at(Enum.at(fit.covariance, i), j) - v) / scale < 1.0e-12
     end
+  end
+
+  test "sub-sigma prediction jitter can exhaust the update limit and retain the estimate" do
+    rows = Enum.map(eye(7), fn row -> {Linear, {[row], [[1.0]], [0.04], :jitter}} end)
+
+    assert {:ok, r} =
+             Estimation.estimate(fixture(), [{Gravity, []}], rows,
+               editing: false,
+               max_iterations: 3
+             )
+
+    assert r.termination == :max_iterations
+    [first, second, third, _] = r.history
+    assert first.cost < second.cost and second.cost < third.cost
+    assert Enum.all?(r.history, &(&1.normalized_correction < 1))
   end
 
   test "wrong-sign derivatives trigger divergence on unchanged accepted observations" do

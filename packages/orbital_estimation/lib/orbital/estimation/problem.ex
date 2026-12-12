@@ -1,6 +1,6 @@
 defmodule Orbital.Estimation.Problem do
   @moduledoc false
-  alias Orbital.Astro.ForceModels.{AtmosphericDrag, SolarRadiationPressure}
+  alias Orbital.Astro.ForceModels.Force
   alias Orbital.Estimation.{Measurement, Matrix}
   alias Orbital.Foundation.{Arguments, Epoch}
   alias Orbital.Astro.Propagators.Numerical.DOP853
@@ -135,25 +135,34 @@ defmodule Orbital.Estimation.Problem do
     end)
   end
 
-  defp force_values(s, forces, ids) do
-    owners = %{
-      drag_coefficient: AtmosphericDrag,
-      solar_radiation_pressure_coefficient: SolarRadiationPressure
-    }
+  defp force_values(_, _, []), do: {:ok, []}
 
+  defp force_values(s, forces, ids) do
     keys =
       for {:force, i, key} <- ids,
-          is_integer(i) and i >= 0 and Map.has_key?(owners, key),
-          owner = Map.fetch!(owners, key),
-          match?({^owner, _}, Enum.at(forces, i)),
-          Enum.count(forces, &match?({^owner, _}, &1)) == 1,
+          is_atom(key) and is_integer(i) and i >= 0 and i < length(forces),
           do: key
 
-    values = Enum.map(keys, &Map.fetch!(s.spacecraft, &1))
+    values = Enum.map(keys, &Map.get(s.spacecraft, &1))
 
-    if length(Enum.uniq(keys)) == length(ids) and Enum.all?(values, &Arguments.finite_number?/1),
-      do: {:ok, values},
-      else: {:error, :invalid_force_parameters}
+    with true <-
+           length(Enum.uniq(keys)) == length(ids) and
+             Enum.all?(values, &Arguments.finite_number?/1),
+         {:ok, prepared} <- Force.prepare_all(forces, s, :partials) do
+      # Changing one spacecraft field changes every term which reads it. The
+      # selected variational column describes just one force contribution.
+      owners =
+        Enum.map(prepared, fn {module, data} ->
+          Map.get(module.describe(data), :estimable_parameters, [])
+        end)
+
+      if Enum.all?(ids, fn {:force, i, key} ->
+           key in Enum.at(owners, i) and Enum.count(owners, &(key in &1)) == 1
+         end), do: {:ok, values}, else: {:error, :invalid_force_parameters}
+    else
+      false -> {:error, :invalid_force_parameters}
+      error -> error
+    end
   end
 
   defp prior(nil, x),
