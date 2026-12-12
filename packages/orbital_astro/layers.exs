@@ -16,6 +16,7 @@
    [
      paths: [
        "orbital/astro/access_geometry",
+       "orbital/astro/assumed_covariance",
        "orbital/astro/batch_propagator",
        "orbital/astro/environment",
        "orbital/astro/force_models",

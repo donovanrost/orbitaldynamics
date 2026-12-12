@@ -2,7 +2,8 @@ defmodule Orbital.OrbitData.Catalog.CovariancePolicy do
   @moduledoc "Explicit, digest-identified policy for unavailable catalog covariance."
   alias Orbital.Artifact.Encoding
   @enforce_keys [:declaration, :digest, :matrix_km2]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [:rules]
+  alias Orbital.Astro.AssumedCovariance
 
   def parse(%{"model" => "require_supplied"} = m) when map_size(m) == 1, do: policy(m, nil)
 
@@ -27,6 +28,17 @@ defmodule Orbital.OrbitData.Catalog.CovariancePolicy do
     end
   rescue
     ArithmeticError -> {:error, :invalid_sigma}
+  end
+
+  def parse(%{"model" => "calibrated_rules", "rules" => spec} = m) when map_size(m) == 2 do
+    parsed =
+      if spec == "gp_rtn_rms.v1",
+        do: {:ok, AssumedCovariance.bundled()},
+        else: AssumedCovariance.parse(spec)
+
+    with {:ok, rules} <- parsed,
+         {:ok, policy} <- policy(m, nil),
+         do: {:ok, %{policy | rules: rules}}
   end
 
   def parse(_), do: {:error, :invalid_covariance_policy}

@@ -278,6 +278,38 @@ defmodule Orbital.OrbitData.Catalog do
 
   def covariance(%{covariance: {:supplied, _} = supplied}, %CovariancePolicy{}, _), do: supplied
 
+  def covariance(%{orbit: {:sgp4, gp}} = entry, %CovariancePolicy{rules: rules}, query)
+      when not is_nil(rules) do
+    # Keplerian mean-motion estimate using WGS-72 SGP4 gravity and equatorial radius.
+    motion = gp.mean_motion_rev_per_day * (2 * :math.pi() / 86400)
+    a = (398_600.8 / (motion * motion)) ** (1 / 3)
+    e = gp.eccentricity
+
+    with {:ok, age} <- age_days(entry, query),
+         {:ok, evidence} <-
+           Orbital.Astro.AssumedCovariance.evaluate(
+             rules,
+             a * (1 - e) - 6378.135,
+             a * (1 + e) - 6378.135,
+             e,
+             gp.inclination_deg,
+             age
+           ) do
+      {:assumed,
+       Map.merge(evidence, %{
+         frame: :rtn_of_object_at_query_epoch,
+         query_epoch: query,
+         element_epoch: gp.epoch,
+         age_s: age * 86400,
+         propagated: false
+       })}
+    end
+  end
+
+  def covariance(%{orbit: {:state, _}}, %CovariancePolicy{rules: rules}, _)
+      when not is_nil(rules),
+      do: {:unsupported, :not_gp_elements}
+
   def covariance(%{covariance: :absent}, %CovariancePolicy{matrix_km2: nil}, _),
     do: {:unavailable, :no_covariance}
 

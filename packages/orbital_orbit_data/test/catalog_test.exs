@@ -86,6 +86,37 @@ defmodule Orbital.OrbitData.CatalogTest do
     end
   end
 
+  test "calibrated GP covariance records element and query epochs only within the sampled envelope" do
+    {:ok, policy} =
+      CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v1"})
+
+    omm =
+      bytes("mean.omm")
+      |> String.replace("14.5", "15.3")
+      |> String.replace("INCLINATION = 50", "INCLINATION = 90")
+      |> String.replace("0.002", "0.001")
+
+    {:ok, catalog} = load(omm, :omm)
+    e = elem(catalog.entries, 0)
+    t = Catalog.Entry.epoch(e)
+
+    assert {:assumed, %{element_epoch: ^t, day_bin: 1, age_s: 86400.0}} =
+             Catalog.covariance(e, policy, Epoch.shift(t, 86400))
+
+    assert {:unsupported, :outside_calibrated_age} =
+             Catalog.covariance(e, policy, Epoch.shift(t, 8 * 86400))
+
+    {:ok, bundled} = Catalog.bundled()
+
+    assert {:unsupported, :no_independent_age_calibration} =
+             Catalog.covariance(elem(bundled.entries, 0), policy, t)
+
+    state = elem(bundled.entries, 2)
+
+    assert {:unsupported, :not_gp_elements} =
+             Catalog.covariance(%{state | covariance: :absent}, policy, t)
+  end
+
   test "OMM covariance retained in KVN and XML, with source frame default" do
     {:ok, opm} = Opm.decode(bytes("state.opm"))
     {:ok, omm} = Omm.decode(bytes("mean.omm"))
