@@ -107,6 +107,8 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
         {AtmosphericDrag, drag}
       ])
 
+    rhs = Orbital.Astro.Propagators.Numerical.KnownBreaks.attach(rhs, [{AtmosphericDrag, drag}])
+
     case Samples.collect(scenario, rhs, Samples.fixed(max_step)) do
       {:ok, states, _} -> {:ok, states}
       {:error, reason, _} -> {:error, reason}

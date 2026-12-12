@@ -179,7 +179,11 @@ defmodule Orbital.Astro.Propagators.Numerical do
        %{
          scenario: s,
          integrator: {module, controller},
-         rhs: switching_rhs(module, controller, forces, rhs),
+         rhs:
+           Orbital.Astro.Propagators.Numerical.KnownBreaks.attach(
+             switching_rhs(module, controller, forces, rhs),
+             forces
+           ),
          methods: methods,
          parameters: Map.get(row, :parameters, []),
          descriptions: descriptions,

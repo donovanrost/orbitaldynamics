@@ -48,9 +48,11 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
         case prepare(mod, p, desc, names, policy) do
           {:ok, callback, method} ->
             callback =
-              if stage_plan != nil and not function_exported?(mod, :position_handles, 1),
-                do: fn t, r, v, _ -> callback.(t, r, v, nil) end,
-                else: callback
+              if stage_plan != nil and
+                   not (function_exported?(mod, :position_handles, 1) or
+                          function_exported?(mod, :orientation_handle, 1)),
+                 do: fn t, r, v, _ -> callback.(t, r, v, nil) end,
+                 else: callback
 
             {:cont,
              {[{callback, Enum.map(selected, &elem(&1, 1))} | callbacks], [method | methods]}}

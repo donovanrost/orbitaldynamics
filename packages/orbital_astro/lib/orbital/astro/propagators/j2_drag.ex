@@ -307,6 +307,44 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   defp capture_environment_policy(%Scenario{} = scenario, opts) do
     provider = Keyword.get(opts, :atmosphere_provider, ExponentialAtmosphereProvider)
 
+    case provider do
+      {Orbital.Astro.Environment.NRLMSISE00, _} ->
+        with {:ok, p} <- AtmosphericDrag.prepare(opts, scenario) do
+          cap =
+            Map.merge(p.capability, %{
+              "source" => "NRL",
+              "parameters" => p.atmosphere.description,
+              "network_access" => false
+            })
+
+          rot = %{
+            "id" => p.rotation_product["provider_id"],
+            "model" => p.rotation_product["model"],
+            "parameters" => %{"earth_rotation_rate_rad_s" => p.rotation}
+          }
+
+          {:ok,
+           %EnvironmentPolicy{
+             atmosphere_evaluation: {:prepared, p},
+             atmosphere_provider: p.provider,
+             atmosphere_provider_opts: [],
+             atmosphere_capability: cap,
+             atmosphere_source_revision: "2002-02-01",
+             earth_rotation_capability: rot,
+             earth_rotation_source_revision: "frozen_pole.v1",
+             earth_rotation_rate_rad_s: p.rotation,
+             spacecraft_mass_kg: p.mass,
+             drag_area_m2: p.area,
+             drag_coefficient: p.cd
+           }}
+        end
+
+      _ ->
+        capture_provider(scenario, opts, provider)
+    end
+  end
+
+  defp capture_provider(scenario, opts, provider) do
     with {:ok, provider_module, provider_opts} <- provider_parts(provider),
          {:ok, source_revision} <- atmosphere_source_revision(provider_module, opts),
          {:ok, atmosphere_capability} <-
@@ -670,11 +708,13 @@ defmodule Orbital.Astro.Propagators.J2Drag do
     drag = prepared_drag(policy, body.equatorial_radius_km)
     composed = Force.compile([{Gravity, gravity}, {AtmosphericDrag, drag}])
 
-    fn t, r, v ->
+    rhs = fn t, r, v ->
       with :ok <- validate_dynamic_components(r, v),
            :ok <- validate_non_negative_altitude(Vector3.norm(r) - body.equatorial_radius_km),
            do: composed.(t, r, v)
     end
+
+    Orbital.Astro.Propagators.Numerical.KnownBreaks.attach(rhs, [{AtmosphericDrag, drag}])
   end
 
   defp acceleration_with_policy(%StateVector{} = state, scenario, policy) do
@@ -728,6 +768,8 @@ defmodule Orbital.Astro.Propagators.J2Drag do
        }}
     end
   end
+
+  defp prepared_drag(%{atmosphere_evaluation: {:prepared, p}}, _), do: p
 
   defp prepared_drag(policy, radius) do
     density_at = fn t, altitude ->
@@ -875,7 +917,11 @@ defmodule Orbital.Astro.Propagators.J2Drag do
           drag_coefficient: policy.drag_coefficient,
           initial_density_kg_m3: initial_components.density_kg_m3,
           validation_evidence: :internal_step_convergence_not_external_acceptance,
-          model_limits: model_limits()
+          model_limits:
+            if(match?({:prepared, _}, policy.atmosphere_evaluation),
+              do: ["no_winds" | model_limits() -- ["no_winds_or_space_weather_calibration"]],
+              else: model_limits()
+            )
         }
         |> maybe_merge_scenario_metadata(scenario.metadata)
     }

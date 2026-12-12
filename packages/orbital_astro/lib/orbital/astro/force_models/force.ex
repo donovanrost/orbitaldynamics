@@ -28,6 +28,9 @@ defmodule Orbital.Astro.ForceModels.Force do
   @callback position_handles(term()) :: [{atom(), struct()}]
   @doc "Bind stage tuple indices to a force that declares position handles."
   @callback bind_positions(term(), [non_neg_integer()]) :: term()
+  @callback known_breaks(term()) :: nil | (number(), number() -> nil | number())
+  @callback orientation_handle(term()) :: term()
+  @callback bind_orientation(term(), non_neg_integer()) :: term()
   @typedoc """
   Continuous signed switching margins. A scalar switches at zero. A triple
   declares an outer surface and two mutually exclusive nested regimes, each
@@ -36,7 +39,10 @@ defmodule Orbital.Astro.ForceModels.Force do
   @type switching_margin :: number() | {number(), number(), number()}
   @callback switching_margins(term(), number(), Vector3.t()) ::
               {:ok, [switching_margin()]} | {:error, term()}
-  @optional_callbacks switching_margins: 3,
+  @optional_callbacks known_breaks: 1,
+                      orientation_handle: 1,
+                      bind_orientation: 2,
+                      switching_margins: 3,
                       position_handles: 1,
                       bind_positions: 2,
                       validate_span: 3,
@@ -97,9 +103,10 @@ defmodule Orbital.Astro.ForceModels.Force do
       {bound, prepare} ->
         calls =
           Enum.map(bound, fn {mod, p} ->
-            if function_exported?(mod, :position_handles, 1),
-              do: fn t, r, v, env -> mod.acceleration(p, t, r, v, env) end,
-              else: fn t, r, v, _ -> mod.acceleration(p, t, r, v, nil) end
+            if function_exported?(mod, :position_handles, 1) or
+                 function_exported?(mod, :orientation_handle, 1),
+               do: fn t, r, v, env -> mod.acceleration(p, t, r, v, env) end,
+               else: fn t, r, v, _ -> mod.acceleration(p, t, r, v, nil) end
           end)
 
         fn t, r, v ->

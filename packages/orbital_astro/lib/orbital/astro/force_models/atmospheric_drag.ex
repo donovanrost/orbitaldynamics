@@ -11,6 +11,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   """
 
   alias Orbital.Astro.Environment
+  alias Environment.{MsisAtmosphere, NRLMSISE00}
 
   alias Orbital.Astro.Environment.{ConstantEarthRotationProvider, ExponentialAtmosphereProvider}
 
@@ -115,7 +116,11 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
          earth_rotation_provider_id: p.rotation_product["provider_id"],
          earth_rotation_model: p.rotation_product["model"],
          earth_rotation_rate_rad_s: p.rotation,
-         model_limits: model_limits(),
+         model_limits:
+           if(p.atmosphere,
+             do: model_limits() -- ["reference_atmosphere_not_space_weather_calibrated"],
+             else: model_limits()
+           ),
          assumptions: %{
            force_model: :atmospheric_drag,
            atmosphere_rotation: :constant_rate_co_rotation,
@@ -132,7 +137,8 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   defmodule Prepared do
     @moduledoc false
     @enforce_keys [:density_at, :radius, :mass, :area, :cd, :rotation, :capability]
-    defstruct @enforce_keys ++ [:rotation_product, :provider, :slope_method]
+    defstruct @enforce_keys ++
+                [:rotation_product, :provider, :slope_method, :atmosphere, :original_opts]
   end
 
   @doc false
@@ -150,7 +156,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
 
   @behaviour Orbital.Astro.ForceModels.Force
   @impl true
-  def prepare(opts, %{central_body: body, spacecraft: craft, initial_state: state})
+  def prepare(opts, %{central_body: body, spacecraft: craft, initial_state: state} = context)
       when is_list(opts) do
     with :ok <- validate_options(opts),
          :ok <- validate_central_body(body),
@@ -165,7 +171,62 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
          :ok <- validate_positive(:spacecraft_mass_kg, mass),
          :ok <- validate_spacecraft_non_negative(:drag_area_m2, craft.area_m2),
          :ok <- validate_spacecraft_non_negative(:drag_coefficient, craft.drag_coefficient),
-         {:ok, mod, provider_opts, cap} <-
+         {:ok, prepared} <- prepare_density(opts, state, body, mass, craft),
+         :ok <-
+           validate_span(
+             prepared,
+             state.epoch.seconds_since_j2000,
+             state.epoch.seconds_since_j2000 + Map.get(context, :duration_s, 0)
+           ) do
+      {:ok, %{prepared | original_opts: opts}}
+    end
+  end
+
+  def prepare(_, _), do: {:error, :invalid_drag_configuration}
+
+  defp prepare_density(opts, state, body, mass, craft) do
+    case Keyword.get(opts, :atmosphere_provider, @default_atmosphere_provider) do
+      {NRLMSISE00, config} when is_list(config) ->
+        with {:ok, atm} <- MsisAtmosphere.prepare(config, state.epoch) do
+          rate =
+            case atm.orientation do
+              {:uniform_rotation, _, _, w} -> w
+              _ -> 7.292115e-5
+            end
+
+          cap = %{
+            "id" => "environment.provider.atmosphere.nrlmsise00",
+            "model" => "nrlmsise00",
+            "interpolation" => "empirical"
+          }
+
+          rotation = %{
+            "provider_id" => "environment.provider.earth_rotation.body_frame",
+            "model" => "frozen_body_pole"
+          }
+
+          {:ok,
+           %Prepared{
+             atmosphere: atm,
+             density_at: nil,
+             radius: body.equatorial_radius_km,
+             mass: mass,
+             area: craft.area_m2,
+             cd: craft.drag_coefficient,
+             rotation: rate,
+             capability: cap,
+             rotation_product: rotation,
+             provider: NRLMSISE00
+           }}
+        end
+
+      _ ->
+        legacy_density(opts, state, body, mass, craft)
+    end
+  end
+
+  defp legacy_density(opts, state, body, mass, craft) do
+    with {:ok, mod, provider_opts, cap} <-
            validate_atmosphere_provider(
              Keyword.get(opts, :atmosphere_provider, @default_atmosphere_provider),
              state,
@@ -205,14 +266,52 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
     end
   end
 
-  def prepare(_, _), do: {:error, :invalid_drag_configuration}
+  @impl true
+  def binding(%{atmosphere: nil, original_opts: opts}), do: opts
+  def binding(p), do: {p.atmosphere.description, p.atmosphere.orientation}
 
   @impl true
+  def position_handles(%{atmosphere: nil}), do: []
+  def position_handles(%{atmosphere: atm}), do: [{atm.epoch.scale, atm.sun}]
+
+  @impl true
+  def bind_positions(p, []), do: p
+  def bind_positions(p, [slot]), do: put_in(p.atmosphere.sun_slot, slot)
+
+  @impl true
+  def known_breaks(%{atmosphere: %{restart: true, weather: %{constant: nil}} = atm}),
+    do: &MsisAtmosphere.next_break(atm, &1, &2)
+
+  def known_breaks(_), do: nil
+
+  @impl true
+  def orientation_handle(%{atmosphere: nil}), do: nil
+  def orientation_handle(p), do: p.atmosphere.orientation
+
+  @impl true
+  def bind_orientation(p, slot), do: put_in(p.atmosphere.orientation, slot)
+
+  @impl true
+  def validate_span(%{atmosphere: nil}, _, _), do: :ok
+  def validate_span(p, a, b), do: MsisAtmosphere.validate_span(p.atmosphere, a, b)
+
+  @impl true
+  def acceleration(%{atmosphere: atm} = p, t, r, v, shared) when not is_nil(atm) do
+    with {:ok, stage} <- MsisAtmosphere.stage(atm, t, shared),
+         rho when is_number(rho) <- MsisAtmosphere.density(stage, r) do
+      u = Vector3.subtract(v, Vector3.cross(elem(stage, 5), r))
+      acceleration_from_density(u, rho, p.area, p.cd, p.mass)
+    end
+  end
+
   def acceleration(p, t, r, v, _) do
     with {:ok, {_, _, _, _, acceleration, _}} <- terms(p, t, r, v), do: acceleration
   end
 
   @impl true
+  def prepare_partials(%{atmosphere: atm} = p, _) when not is_nil(atm),
+    do: {:ok, p, %{density_gradient: :cartesian_central_difference}}
+
   def prepare_partials(p, policy) do
     cond do
       function_exported?(p.provider, :density_slope, 1) ->
@@ -227,38 +326,76 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   end
 
   @impl true
+  def partials(%{atmosphere: atm} = p, t, r, v, shared, params) when not is_nil(atm) do
+    with {:ok, stage} <- MsisAtmosphere.stage(atm, t, shared),
+         rho when is_number(rho) <- MsisAtmosphere.density(stage, r),
+         {:ok, gradient} <- cartesian_gradient(stage, r) do
+      omega = elem(stage, 5)
+      u = Vector3.subtract(v, Vector3.cross(omega, r))
+      a = acceleration_from_density(u, rho, p.area, p.cd, p.mass)
+      drag_partials(p, params, rho, u, a, gradient, omega)
+    end
+  end
+
   def partials(p, t, r, v, _, params) do
     with {:ok, {h, rho, _, u, a, product}} <- terms(p, t, r, v),
-         {:ok, slope} <- density_slope(p, t, h, product) do
-      speed = Vector3.norm(u)
-      b = -500.0 * p.cd * p.area / p.mass
+         {:ok, slope} <- density_slope(p, t, h, product),
+         do:
+           drag_partials(
+             p,
+             params,
+             rho,
+             u,
+             a,
+             Vector3.scale(r, slope / (h + p.radius)),
+             {0, 0, p.rotation}
+           )
+  end
 
-      dv =
-        for i <- 0..2, l <- 0..2 do
-          if speed == 0,
-            do: 0.0,
-            else: b * rho * (if(i == l, do: speed, else: 0.0) + elem(u, i) * elem(u, l) / speed)
-        end
-        |> List.to_tuple()
+  defp cartesian_gradient(stage, r) do
+    Enum.reduce_while(0..2, {:ok, {0, 0, 0}}, fn i, {:ok, g} ->
+      step = 0.001
 
-      dr =
-        for i <- 0..2, l <- 0..2 do
-          rotation =
-            case l do
-              0 -> -p.rotation * elem(dv, 3 * i + 1)
-              1 -> p.rotation * elem(dv, 3 * i)
-              2 -> 0.0
-            end
+      with plus when is_number(plus) <-
+             MsisAtmosphere.density(stage, put_elem(r, i, elem(r, i) + step)),
+           minus when is_number(minus) <-
+             MsisAtmosphere.density(stage, put_elem(r, i, elem(r, i) - step)) do
+        {:cont, {:ok, put_elem(g, i, (plus - minus) / (2 * step))}}
+      else
+        error -> {:halt, error}
+      end
+    end)
+  end
 
-          rotation + b * speed * elem(u, i) * slope * elem(r, l) / (h + p.radius)
-        end
+  defp drag_partials(p, params, rho, u, a, gradient, {wx, wy, wz}) do
+    speed = Vector3.norm(u)
+    b = -500.0 * p.cd * p.area / p.mass
 
-      dp =
-        for :drag_coefficient <- params,
-            do: acceleration_from_density(u, rho, p.area, 1.0, p.mass)
+    dv =
+      for i <- 0..2, l <- 0..2 do
+        if speed == 0,
+          do: 0.0,
+          else: b * rho * (if(i == l, do: speed, else: 0.0) + elem(u, i) * elem(u, l) / speed)
+      end
+      |> List.to_tuple()
 
-      {a, List.to_tuple(dr), dv, dp}
-    end
+    dr =
+      for i <- 0..2, l <- 0..2 do
+        rotation =
+          case l do
+            0 -> -wz * elem(dv, 3 * i + 1) + wy * elem(dv, 3 * i + 2)
+            1 -> wz * elem(dv, 3 * i) - wx * elem(dv, 3 * i + 2)
+            2 -> -wy * elem(dv, 3 * i) + wx * elem(dv, 3 * i + 1)
+          end
+
+        rotation + b * speed * elem(u, i) * elem(gradient, l)
+      end
+
+    dp =
+      for :drag_coefficient <- params,
+          do: acceleration_from_density(u, rho, p.area, 1.0, p.mass)
+
+    {a, List.to_tuple(dr), dv, dp}
   end
 
   defp density_slope(%{slope_method: :analytic, provider: mod}, _, _, product),
@@ -273,6 +410,24 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   end
 
   @doc false
+  def terms(%{atmosphere: atm} = p, t, r, v) when not is_nil(atm) do
+    with {:ok, stage} <- MsisAtmosphere.stage(atm, t, nil),
+         {:ok, z, product} <- MsisAtmosphere.evaluate(stage, r) do
+      air = Vector3.cross(elem(stage, 5), r)
+      u = Vector3.subtract(v, air)
+      rho = product.density_kg_m3
+
+      evidence =
+        Map.merge(product, %{
+          "model" => "nrlmsise00",
+          "inputs" => elem(stage, 2),
+          "provenance" => atm.description
+        })
+
+      {:ok, {z, rho, air, u, acceleration_from_density(u, rho, p.area, p.cd, p.mass), evidence}}
+    end
+  end
+
   def terms(p, t, r, v) do
     altitude = Vector3.norm(r) - p.radius
 
@@ -289,7 +444,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   def describe(p),
     do: %{
       model: :atmospheric_drag,
-      atmosphere: p.capability,
+      atmosphere: if(p.atmosphere, do: p.atmosphere.description, else: p.capability),
       rotation_rate_rad_s: p.rotation,
       spacecraft_mass_kg: p.mass,
       drag_area_m2: p.area,

@@ -1,10 +1,11 @@
 defmodule Orbital.Astro.ForceModels.GravityField do
   @moduledoc "Static body-fixed spherical-harmonic gravity in the EME2000 integration frame."
   @behaviour Orbital.Astro.ForceModels.Force
-  alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
+  alias Orbital.Astro.EarthOrientation.Matrix
+  alias Orbital.Astro.Environment.BodyFrame
   alias Orbital.Astro.ForceModels.GravityField.{Coefficients, Native}
   alias Orbital.Astro.ForceModels.GravityField.Kernel, as: FieldKernel
-  alias Orbital.Foundation.{Epoch, Frame}
+  alias Orbital.Foundation.Frame
 
   defmodule Prepared do
     @moduledoc "Opaque immutable field tables. Construct with GravityField.prepare_field/2."
@@ -74,7 +75,7 @@ defmodule Orbital.Astro.ForceModels.GravityField do
          true <-
            not match?({:iers, _}, opts[:body_frame]) or
              state.frame == Frame.earth_inertial_j2000(),
-         {:ok, orientation, desc} <- orientation(opts[:body_frame], state.epoch),
+         {:ok, orientation, desc} <- BodyFrame.prepare(opts[:body_frame], state.epoch),
          {:ok, prepared} <- resolve(opts[:field], outputs, opts[:backend]),
          :ok <- check_backend(prepared.description.backend) do
       {:ok,
@@ -114,43 +115,24 @@ defmodule Orbital.Astro.ForceModels.GravityField do
 
   defp check_backend(:elixir), do: :ok
 
-  defp orientation({:iers, %Timeline{} = timeline}, epoch),
-    do: {:ok, {:iers, timeline, epoch}, %{iers: Timeline.describe(timeline)}}
-
-  defp orientation({:uniform_rotation, %Epoch{scale: scale} = epoch, theta, omega} = spec, %Epoch{
-         scale: scale
-       })
-       when is_number(theta) and is_number(omega),
-       do: {:ok, {:uniform_rotation, epoch.seconds_since_j2000, theta, omega}, spec}
-
-  defp orientation(_, _), do: {:error, :invalid_body_frame}
-
-  defp rotation({:iers, timeline, epoch}, t) do
-    with {:ok, r} <-
-           Timeline.rotation_at(
-             timeline,
-             %{epoch | seconds_since_j2000: t},
-             Frame.earth_inertial_j2000()
-           ),
-         do: {:ok, Matrix.multiply(r.from_tirs, r.to_tirs)}
-  end
-
-  defp rotation({:uniform_rotation, origin, theta, omega}, t),
-    do: {:ok, Matrix.rz(theta + (t - origin) * omega)}
+  @impl true
+  def orientation_handle(p), do: p.orientation
+  @impl true
+  def bind_orientation(p, slot), do: %{p | orientation: slot}
 
   @impl true
   def describe(p), do: p.description
 
   @impl true
-  def acceleration(p, t, r, _, _) do
-    with {:ok, m} <- rotation(p.orientation, t),
+  def acceleration(p, t, r, _, stage) do
+    with {:ok, {m, _, _}} <- BodyFrame.at(p.orientation, t, stage),
          {_, _, _} = a <- p.module.acceleration(p.kernel, Matrix.rotate(m, r)),
          do: Matrix.rotate(Matrix.transpose(m), a)
   end
 
   @impl true
-  def partials(p, t, r, _, _, []) do
-    with {:ok, m} <- rotation(p.orientation, t),
+  def partials(p, t, r, _, stage, []) do
+    with {:ok, {m, _, _}} <- BodyFrame.at(p.orientation, t, stage),
          {x, y, z, xx, xy, xz, yy, yz} <- p.module.partials(p.kernel, Matrix.rotate(m, r)) do
       mt = Matrix.transpose(m)
 

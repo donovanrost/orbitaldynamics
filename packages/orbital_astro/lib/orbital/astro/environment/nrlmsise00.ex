@@ -19,6 +19,36 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
   @middle Coefficients.pavgm()
 
   def evaluate(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap) do
+    {density, neutral, local, exosphere} =
+      outputs(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap)
+
+    %{
+      density_kg_m3: density,
+      neutral_density_kg_m3: neutral,
+      temperature_k: local,
+      exospheric_temperature_k: exosphere
+    }
+  end
+
+  @doc "Effective drag mass density (kg/m³), including anomalous oxygen."
+  def density(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap),
+    do:
+      elem(
+        outputs(
+          day,
+          seconds,
+          altitude,
+          latitude,
+          longitude,
+          lst,
+          centered_flux,
+          previous_flux,
+          ap
+        ),
+        0
+      )
+
+  defp outputs(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap) do
     ctx =
       Harmonics.prepare(day, seconds, latitude, longitude, lst, centered_flux, previous_flux, ap)
 
@@ -54,12 +84,7 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
         lower(ctx, p, altitude, n2, he, o2, ar)
       end
 
-    %{
-      density_kg_m3: 1.66e-21 * (gas + 16 * hot),
-      neutral_density_kg_m3: 1.66e-21 * gas,
-      temperature_k: temp,
-      exospheric_temperature_k: p.tinf
-    }
+    {1.66e-21 * (gas + 16 * hot), 1.66e-21 * gas, temp, p.tinf}
   end
 
   defp thermal(ctx, z, gravity, radius) do

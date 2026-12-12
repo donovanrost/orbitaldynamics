@@ -91,6 +91,36 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     ArithmeticError -> {:error, :numerical_overflow}
   end
 
+  defp sample(c, time, {:known_breaks, rhs, callbacks} = wrapped, module) do
+    t = c.state.epoch.seconds_since_j2000
+    origin = Map.get(c, :origin, t - c.elapsed_s)
+    horizon = Map.get(c, :duration, time)
+
+    case Orbital.Astro.Propagators.Numerical.KnownBreaks.next(callbacks, t, origin + horizon) do
+      nil ->
+        sample(c, time, rhs, module)
+
+      stop ->
+        offset = stop - origin
+        limited = if Map.has_key?(c, :duration), do: %{c | duration: offset}, else: c
+        left = Orbital.Astro.Propagators.Numerical.KnownBreaks.left(rhs, stop)
+
+        with {:ok, reached} <- sample(limited, min(time, offset), left, module) do
+          fresh =
+            if Map.has_key?(c, :duration) do
+              restored = %{reached | duration: c.duration}
+              if restored.node == offset, do: %{restored | first: nil}, else: restored
+            else
+              reached
+            end
+
+          if time > offset,
+            do: sample(%{fresh | index: fresh.index - 1}, time, wrapped, module),
+            else: {:ok, fresh}
+        end
+    end
+  end
+
   defp sample(%{stepper: module} = cursor, time, rhs, module),
     do: module.sample(cursor, time, rhs)
 

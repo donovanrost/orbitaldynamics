@@ -34,6 +34,47 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     def describe(cutoff), do: %{cutoff: cutoff}
   end
 
+  defmodule StepAcceleration do
+    @behaviour Force
+    @impl true
+    def prepare(t, _), do: {:ok, t}
+    @impl true
+    def describe(t), do: %{step_at: t}
+    @impl true
+    def acceleration(t, time, _, _, _), do: {if(time < t, do: 0.0, else: 1.0), 0.0, 0.0}
+    @impl true
+    def known_breaks(t), do: fn start, stop -> if t > start and t <= stop, do: t end
+  end
+
+  test "RK4 and dense DOP853 use one-sided derivatives at a known force change", %{s: template} do
+    s = %{template | duration_s: 60.0, output_step_s: 10.0, maneuvers: []}
+    epoch = s.initial_state.epoch.seconds_since_j2000
+
+    for transition <- [20.0, 24.375], module <- [RK4, Numerical.DOP853] do
+      assert {:ok, trajectory} =
+               Numerical.propagate(
+                 s,
+                 [{StepAcceleration, epoch + transition}],
+                 {module, [max_step_s: 40.0]}
+               )
+
+      for state <- trajectory.states do
+        t = state.epoch.seconds_since_j2000 - epoch
+        coast = max(0.0, t - transition)
+
+        x =
+          elem(s.initial_state.position_km, 0) + elem(s.initial_state.velocity_km_s, 0) * t +
+            0.5 * coast ** 2
+
+        assert_in_delta elem(state.position_km, 0), x, 5.0e-10
+
+        assert_in_delta elem(state.velocity_km_s, 0),
+                        elem(s.initial_state.velocity_km_s, 0) + coast,
+                        1.0e-11
+      end
+    end
+  end
+
   defmodule LegacyIntegrator do
     defdelegate prepare(opts), to: RK4
     defdelegate advance(rhs, controller, y, dt), to: RK4
