@@ -31,6 +31,71 @@ output and impulsive burn. A replacement integrator implements
 `Numerical.Stepper`. It initializes an opaque cursor, advances to cover each
 elapsed output offset and supplies interpolation inside its accepted steps.
 
+## Third-body gravity
+
+Prepare geometric positions over the entire propagation span, then share the returned
+handles across fleet configurations. Use the same ephemeris release for positions and
+third-body gravitational parameters. For DE440 the NAIF constants are in km³/s².
+[NAIF DE440 constants](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/gm_de440.tpc)
+
+```elixir
+alias Orbital.Astro.Environment.Ephemeris
+alias Orbital.Astro.ForceModels.ThirdBody
+alias Orbital.Astro.Propagators.Numerical
+alias Orbital.Foundation.Epoch
+
+{:ok, kernel} = Ephemeris.load(kernel_path)
+start = scenario.initial_state.epoch
+window = {start, Epoch.shift(start, scenario.duration_s)}
+options = [axes: :eci_j2000, outputs: :position]
+{:ok, sun} = Ephemeris.prepare(kernel, :sun, :earth, window, options)
+{:ok, moon} = Ephemeris.prepare(kernel, :moon, :earth, window, options)
+
+bodies = [{sun, 132712440041.27942, "NAIF gm_de440.tpc BODY10_GM"},
+          {moon, 4902.8001184575496, "NAIF gm_de440.tpc BODY301_GM"}]
+forces = [{Numerical.Gravity, [degree: 2]}, {ThirdBody, bodies}]
+{:ok, result} = Numerical.propagate_variational(scenario, forces, {Numerical.DOP853, []}, [])
+```
+
+The force uses the geometric difference between the gravitational fields at spacecraft
+and central body. Battin's rationalized difference limits cancellation when the two
+fields have similar magnitudes. At a close encounter the direct difference is
+well-conditioned. The position Jacobian is the tidal tensor at the spacecraft and
+the velocity Jacobian is zero. The model omits relativistic corrections, aberration
+and light time. TDB-compatible DE coordinates and GMs are used directly with the
+Newtonian equations. The SPK reader applies the ICRF-to-EME2000 bias during preparation.
+
+Stage times use the declared scale. TAI and UTC are converted to TDB using the geocentric
+TT–TDB series. A UTC interval crossing a leap second requires a continuous integration
+scale such as TAI. Requests outside prepared coverage return an error. The force description
+records body order, GM, source, axes and position identities for checkpoint validation.
+
+For a dataless Earth-centred Sun, use `%Orbital.Astro.Environment.AnalyticSun{}` as the
+position handle. In a 30-day GEO arc with the same DE440 Moon this substitution changed
+the final position by 8.45 m. The eclipse detector defaults to this analytic Sun and
+accepts `sun_direction_provider: {Orbital.Astro.Environment.EphemerisProvider, [prepared: sun]}`
+for a kernel-backed geometric Sun.
+
+Warm single-scheduler Apple M1 medians from
+[`third_body.exs`](../../orbital_bench/dev/third_body.exs) are in microseconds
+per state-only RHS evaluation. Each sampled the same prepared one-year window.
+
+| Central field | Off | Sun | Moon | Sun and Moon |
+|---|---:|---:|---:|---:|
+| Point mass | 0.12 | 1.57 | 1.02 | 2.42 |
+| J2 | 0.19 | 1.62 | 1.10 | 2.45 |
+| 70×70 Elixir | 87.50 | 88.56 | 87.89 | 89.62 |
+| 70×70 Rust | 7.37 | 9.19 | 8.99 | 10.17 |
+
+A one-hour J2 run with 252 DOP853 stage evaluations took 0.162 ms without
+third bodies and 0.827 ms with both. With the STM the corresponding times
+were 1.19 and 2.02 ms. For one day and 4,728 stages, state-only times were
+2.64 and 14.97 ms, and STM times were 21.39 and 37.01 ms. A packed batch of
+1,024 sixty-second arcs took 44.4 and 200.2 ms including result packing.
+Preparing the two one-year tables took 3.15 ms. Preparing and binding 64
+configurations took 0.75 ms with shared handles and 223 ms when rebuilt for
+each row. Hashing the compact force binding took 1.74 µs.
+
 ## Adaptive integration and dense output
 
 Select `{Numerical.DOP853, options}` for Dormand–Prince 8(5,3). Its internal
