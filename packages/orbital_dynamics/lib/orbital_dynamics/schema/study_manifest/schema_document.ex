@@ -130,7 +130,6 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         ),
       "ground_stations" => array_property(ground_station_schema()),
       "ground_track_crossings" => array_property(ground_track_crossing_schema()),
-      "sun_direction" => vector3_schema(),
       "scenarios" => array_property(scenario_schema()),
       "mission_plans" => array_property(mission_plan_schema()),
       "campaign" => campaign_schema(),

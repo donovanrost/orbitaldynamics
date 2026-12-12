@@ -18,7 +18,7 @@ defmodule OrbitalWorkbench.Events.Eclipse do
       "color" => "shadow",
       "display" => "condition",
       "limits" =>
-        Events.limits(Products.capabilities(:cylindrical_central_body_shadow).known_limits)
+        Events.limits(Products.capabilities(:finite_sun_spherical_occultation).known_limits)
     }
   end
 
@@ -27,26 +27,27 @@ defmodule OrbitalWorkbench.Events.Eclipse do
 
   @impl true
   def events(%{prepared: prepared}) do
-    sun = {Provider, Provider.checked_in_options()}
+    with {:ok, table} <- Provider.load(Provider.checked_in_options()),
+         {:ok, sun} <- Orbital.Astro.Environment.TabulatedSun.prepare(table) do
+      Enum.reduce_while(prepared.assets, {:ok, []}, fn asset, {:ok, acc} ->
+        case Orbital.Events.Events.Products.eclipse(asset.trajectory, sun: sun) do
+          {:ok, intervals} ->
+            events =
+              Enum.map(intervals, fn e ->
+                Events.event("eclipse", %{
+                  "asset" => asset.id,
+                  "start" => e.starts_at.seconds_since_j2000,
+                  "end" => e.ends_at.seconds_since_j2000,
+                  "uncertainty_s" => e.metadata[:event_time_tolerance_s]
+                })
+              end)
 
-    Enum.reduce_while(prepared.assets, {:ok, []}, fn asset, {:ok, acc} ->
-      case Orbital.Events.Events.Products.eclipse(asset.trajectory, sun_direction_provider: sun) do
-        {:ok, intervals} ->
-          events =
-            Enum.map(intervals, fn e ->
-              Events.event("eclipse", %{
-                "asset" => asset.id,
-                "start" => e.starts_at.seconds_since_j2000,
-                "end" => e.ends_at.seconds_since_j2000,
-                "uncertainty_s" => e.metadata[:event_time_tolerance_s]
-              })
-            end)
+            {:cont, {:ok, acc ++ events}}
 
-          {:cont, {:ok, acc ++ events}}
-
-        {:error, reason} ->
-          {:halt, {:error, {asset.id, reason}}}
-      end
-    end)
+          {:error, reason} ->
+            {:halt, {:error, {asset.id, reason}}}
+        end
+      end)
+    end
   end
 end

@@ -47,7 +47,7 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
              "benchmark artifacts"
 
     assert [
-             %{"id" => "environment.solar.fixed_inertial_direction"},
+             %{"id" => "environment.solar.analytic_sun"},
              %{"id" => "environment.earth_rotation.cio"}
            ] = artifact.assumptions["environment_models"]
 

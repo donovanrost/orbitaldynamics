@@ -121,6 +121,8 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
                           @precondition_keys ++ @resource_projection_keys
 
   @eclipse_metadata_keys [
+                           :root_refined_boundary_count,
+                           :clipped_boundary_count,
                            :any_obscuration_duration_s,
                            :umbra_duration_s,
                            :contacts,

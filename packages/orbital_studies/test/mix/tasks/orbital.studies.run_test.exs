@@ -942,7 +942,6 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
       "propagator" => "j2",
       "propagator_opts" => %{"max_step_s" => 10.0},
       "outputs" => ["trajectories", "access_windows", "eclipses"],
-      "sun_direction" => [1.0, 0.0, 0.0],
       "scenarios" => [
         %{
           "generator" => "circular_leo",
@@ -1012,7 +1011,6 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
       "propagator" => "two_body",
       "propagator_opts" => %{"max_step_s" => 10.0},
       "outputs" => ["trajectories", "eclipses"],
-      "sun_direction" => [1.0, 0.0, 0.0],
       "run_options" => %{"max_concurrency" => 2, "task_chunk_size" => 2},
       "scenarios" =>
         for scenario_number <- 1..4 do

@@ -155,7 +155,6 @@ defmodule Orbital.Studies.Manifest do
          {:ok, ground_stations} <- GroundStationCatalogInput.parse(source),
          {:ok, targets} <- TargetCatalogInput.parse(source),
          {:ok, ground_track_crossings} <- ground_track_crossings(source),
-         {:ok, sun_direction} <- sun_direction(source),
          {:ok, run_options} <- run_options(source),
          {:ok, metadata} <- metadata(source),
          {:ok, campaign_metadata} <- campaign_metadata(source),
@@ -189,8 +188,7 @@ defmodule Orbital.Studies.Manifest do
           central_body: central_body,
           ground_stations: ground_stations,
           targets: targets,
-          ground_track_crossings: ground_track_crossings,
-          sun_direction: sun_direction
+          ground_track_crossings: ground_track_crossings
         ] ++
           if(eclipse_positions == [], do: [], else: [eclipse_positions: eclipse_positions]) ++
           [reference_data_policy: policy.settings] ++ eop_opts ++ lock_opts ++ run_options
@@ -1061,13 +1059,6 @@ defmodule Orbital.Studies.Manifest do
 
   defp target_metadata(%{} = spec), do: TargetCatalogInput.metadata(spec)
 
-  defp sun_direction(source) do
-    case Map.fetch(source, "sun_direction") do
-      {:ok, value} -> vector(value, "sun_direction")
-      :error -> {:ok, nil}
-    end
-  end
-
   defp dataset_options(:error), do: {:ok, []}
 
   defp dataset_options({:ok, lock}) do
@@ -1189,7 +1180,6 @@ defmodule Orbital.Studies.Manifest do
     do: InputField.optional_positive_integer(map, key, default)
 
   defp required_vector(map, key), do: InputField.required_vector(map, key)
-  defp vector(value, key), do: InputField.vector(value, key)
 
   defp validate_non_negative_vector(vector, key),
     do: InputField.validate_non_negative_vector(vector, key)

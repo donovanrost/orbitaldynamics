@@ -232,7 +232,6 @@ defmodule Mix.Tasks.Orbital.Study.LintTest do
       "central_body" => "earth",
       "propagator" => "two_body",
       "outputs" => ["trajectories", "eclipses"],
-      "sun_direction" => [1.0, 0.0, 0.0],
       "scenarios" => [
         %{
           "generator" => "circular_leo",

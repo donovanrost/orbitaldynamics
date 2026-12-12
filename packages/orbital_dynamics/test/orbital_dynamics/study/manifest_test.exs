@@ -881,7 +881,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert length(manifest.study.scenarios) == 2
     assert Enum.map(manifest.study.scenarios, & &1.id) == [:manifest_leo_1, :manifest_leo_2]
     assert Enum.map(manifest.ground_stations, & &1.id) == ["equator_prime", "equator_90e"]
-    assert Keyword.fetch!(manifest.run_opts, :sun_direction) == {1.0, 0.0, 0.0}
+    refute Keyword.has_key?(manifest.run_opts, :sun_direction)
     assert Keyword.fetch!(manifest.run_opts, :max_concurrency) == 2
 
     assert Keyword.fetch!(manifest.run_opts, :task_supervisor) ==
@@ -995,7 +995,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert artifact.study_id == "leo_manifest"
     assert artifact.assumptions["outputs"] == ["trajectories", "access_windows", "eclipses"]
-    assert artifact.assumptions["sun_direction"] == [1.0, 0.0, 0.0]
+    refute Map.has_key?(artifact.assumptions, "sun_direction")
     assert artifact.assumptions["study_metadata"]["manifest_schema_version"] == 1
     assert length(artifact.trajectories) == 2
     assert length(artifact.access_windows) > 0
@@ -2826,7 +2826,6 @@ defmodule OrbitalDynamics.Study.ManifestTest do
       "propagator" => "j2",
       "propagator_opts" => %{"max_step_s" => 10.0},
       "outputs" => ["trajectories", "access_windows", "eclipses"],
-      "sun_direction" => [1.0, 0.0, 0.0],
       "metadata" => %{"description" => "manifest test"},
       "scenarios" => [
         %{
@@ -2870,7 +2869,6 @@ defmodule OrbitalDynamics.Study.ManifestTest do
           "minimum_elevation_deg" => 5.0
         }
       ],
-      "sun_direction" => [1.0, 0.0, 0.0],
       "candidate_refresh" => %{
         "accepted_planning_state" => %{
           "schema_version" => 1,
@@ -3320,7 +3318,6 @@ defmodule OrbitalDynamics.Study.ManifestTest do
       "propagator" => "two_body",
       "propagator_opts" => %{"max_step_s" => 10.0},
       "outputs" => ["trajectories", "access_windows", "eclipses", "target_visibility"],
-      "sun_direction" => [1.0, 0.0, 0.0],
       "campaign" => %{
         "planning_horizon" => %{
           "duration_s" => 120.0,

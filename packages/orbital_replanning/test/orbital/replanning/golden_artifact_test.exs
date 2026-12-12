@@ -494,7 +494,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "schema_version" => 4,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "strategy_id" => "a168b79dcdd4653e17b466efbdcac8d674f81247926ffd20a663a6c698cf05b8",
+             "strategy_id" => "bf9851ab39d5ec48bdf69c5fef3481d52e9e1cbb22f3657dd9712df8dc791ed6",
              "recommended_branch_id" => "operator_placeholder_urgent",
              "approval_status" => "operator_review_required",
              "recommendation_status" => "pass"

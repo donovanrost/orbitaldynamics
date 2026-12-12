@@ -20,11 +20,6 @@
       "minimum_elevation_deg": 5.0
     }
   ],
-  "sun_direction": [
-    1.0,
-    0.0,
-    0.0
-  ],
   "metadata": {
     "description": "Candidate refresh V1 from an accepted planning-state snapshot"
   },

@@ -238,8 +238,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
     assert {:ok, result_set} =
              Orbital.Studies.Runner.run(study,
-               central_body: earth,
-               sun_direction: {-1.0, 0.0, 0.0}
+               central_body: earth
              )
 
     assert result_set.trajectory_results == []
@@ -254,7 +253,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
            ] = result_set.event_results
 
     assert result_set.errors == []
-    assert result_set.assumptions.sun_direction == {-1.0, 0.0, 0.0}
+    refute Map.has_key?(result_set.assumptions, :sun_direction)
   end
 
   test "consumes one finite campaign environment and archives exact result provenance" do
@@ -566,7 +565,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              )
 
     refute Map.has_key?(result_set.assumptions, :campaign_environment)
-    assert result_set.assumptions.sun_direction == nil
+    refute Map.has_key?(result_set.assumptions, :sun_direction)
 
     assert Enum.map(Orbital.Astro.Environment.records_for_result_set(result_set), & &1["id"]) ==
              [

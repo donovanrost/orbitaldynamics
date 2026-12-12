@@ -7,7 +7,6 @@
     "max_step_s": 10.0
   },
   "outputs": ["trajectories", "access_windows", "eclipses"],
-  "sun_direction": [1.0, 0.0, 0.0],
   "metadata": {
     "description": "Demo LEO J2 access-window and eclipse study"
   },

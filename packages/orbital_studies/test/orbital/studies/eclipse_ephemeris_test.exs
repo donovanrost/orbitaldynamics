@@ -12,7 +12,6 @@ defmodule Orbital.Studies.EclipseEphemerisTest do
       "schema_version" => 1,
       "study_id" => "solar_eclipse",
       "outputs" => ["eclipses"],
-      "sun_direction" => [1, 0, 0],
       "propagator_opts" => %{"max_step_s" => 5.0},
       "scenarios" => [
         %{
@@ -52,6 +51,11 @@ defmodule Orbital.Studies.EclipseEphemerisTest do
              )
 
       if :moon in expected do
+        assert Enum.any?(
+                 artifact.assumptions["environment_models"],
+                 &(&1["id"] == "environment.solar.spk")
+               )
+
         assert Enum.any?(
                  r.metadata.run["datasets"],
                  &(&1["role"] == "eclipse_moon" and

@@ -521,6 +521,17 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
                epoch
                access_windows
                eclipses
+               conical_eclipses
+               shadow_geometry
+               solar_geometry
+               bracketed_root
+               boundary_root
+               stage_positions
+               ephemeris_time
+               sampled_boundary
+               hermite
+               time_scale
+               leap_seconds
                event_timing
                event_search
                events.products

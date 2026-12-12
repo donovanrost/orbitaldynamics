@@ -163,7 +163,6 @@ defmodule Orbital.Campaign.Planner.TestSupport do
           "minimum_elevation_deg" => 5.0
         }
       ],
-      "sun_direction" => [1.0, 0.0, 0.0],
       "candidate_refresh" => %{
         "accepted_planning_state" => %{
           "schema_version" => 1,

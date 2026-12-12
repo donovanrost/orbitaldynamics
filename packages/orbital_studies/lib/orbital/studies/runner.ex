@@ -44,7 +44,6 @@ defmodule Orbital.Studies.Runner do
     ground_stations = Keyword.get(opts, :ground_stations, [])
     targets = Keyword.get(opts, :targets, [])
     declared_ground_track_crossings = Keyword.get(opts, :ground_track_crossings, [])
-    sun_direction = Keyword.get(opts, :sun_direction)
     max_concurrency = Keyword.get(opts, :max_concurrency, System.schedulers_online())
     timeout = Keyword.get(opts, :timeout, :infinity)
     requested_task_chunk_size = Keyword.get(opts, :task_chunk_size, 1)
@@ -65,6 +64,7 @@ defmodule Orbital.Studies.Runner do
     backend_selection_policy = backend_selection_policy(study.propagator, batch_propagation?)
 
     with {:ok, campaign_environment, source, datasets} <- prepare_datasets(study, opts),
+         {:ok, eclipse_positions} <- eclipse_positions(opts, campaign_environment),
          {:ok, checks} <- reference_checks(study, source, opts),
          {:ok, orientation} <- prepare_orientation(study, source, opts),
          {:ok, ground_track_crossings} <-
@@ -125,7 +125,7 @@ defmodule Orbital.Studies.Runner do
                 ground_stations: ground_stations,
                 targets: targets,
                 ground_track_crossings: declared_ground_track_crossings,
-                sun_direction: sun_direction,
+                eclipse_positions: Enum.map(eclipse_positions, fn {k, h} -> {k, h.identity} end),
                 campaign_environment: campaign_environment_provenance(campaign_environment),
                 max_concurrency: max_concurrency,
                 timeout: timeout,
@@ -156,7 +156,7 @@ defmodule Orbital.Studies.Runner do
               targets,
               ground_track_crossings,
               central_body,
-              Keyword.get(opts, :eclipse_positions, []),
+              eclipse_positions,
               orientation
             )
           end)
@@ -172,7 +172,6 @@ defmodule Orbital.Studies.Runner do
             ground_stations,
             targets,
             declared_ground_track_crossings,
-            sun_direction,
             campaign_environment,
             external_provider_policy,
             backend_selection_policy,
@@ -180,7 +179,15 @@ defmodule Orbital.Studies.Runner do
             checkpoint_provenance
           )
 
-        assumptions = Map.put(assumptions, :reference_data_checks, checks)
+        assumptions =
+          case eclipse_positions[:sun] do
+            %Orbital.Astro.Environment.Ephemeris{identity: id} ->
+              Map.put(assumptions, :eclipse_sun_spk, id)
+
+            _ ->
+              assumptions
+          end
+          |> Map.put(:reference_data_checks, checks)
 
         assumptions =
           if physical_orientation?(study.outputs, declared_ground_track_crossings) do
@@ -345,6 +352,20 @@ defmodule Orbital.Studies.Runner do
     )
   end
 
+  defp eclipse_positions(opts, nil), do: {:ok, Keyword.get(opts, :eclipse_positions, [])}
+
+  defp eclipse_positions(opts, campaign) do
+    positions = Keyword.get(opts, :eclipse_positions, [])
+
+    if Keyword.has_key?(positions, :sun) do
+      {:ok, positions}
+    else
+      with {:ok, sun} <-
+             Orbital.Astro.Environment.TabulatedSun.prepare(campaign.provider_opts[:dataset]),
+           do: {:ok, Keyword.put(positions, :sun, sun)}
+    end
+  end
+
   defp prepare_datasets(study, opts) do
     with {:ok, campaign} <- prepare_campaign_environment(study, opts),
          {:ok, source} <- orientation_source(opts, campaign),
@@ -476,7 +497,7 @@ defmodule Orbital.Studies.Runner do
       starts_at_s: starts_at_s,
       ends_at_s: ends_at_s,
       bodies: Enum.map(scenarios, & &1.central_body.name) |> Enum.uniq(),
-      outputs: [:sun_direction, :earth_rotation],
+      outputs: [:earth_rotation],
       frames:
         (Enum.map(scenarios, & &1.initial_state.frame.name) ++
            [:itrf])
@@ -1466,7 +1487,6 @@ defmodule Orbital.Studies.Runner do
          ground_stations,
          targets,
          ground_track_crossings,
-         sun_direction,
          campaign_environment,
          external_provider_policy,
          backend_selection_policy,
@@ -1481,7 +1501,6 @@ defmodule Orbital.Studies.Runner do
       ground_station_ids: Enum.map(ground_stations, & &1.id),
       target_ids: Enum.map(targets, & &1.id),
       ground_track_crossings: ground_track_crossings,
-      sun_direction: sun_direction,
       seed_manifest: study.seed_manifest,
       study_metadata: study.metadata,
       external_provider_policy: external_provider_policy,
@@ -1728,7 +1747,7 @@ defmodule Orbital.Studies.Runner do
         ground_stations: Keyword.fetch!(run_data, :ground_stations),
         targets: Keyword.fetch!(run_data, :targets),
         ground_track_crossings: Keyword.fetch!(run_data, :ground_track_crossings),
-        sun_direction: Keyword.fetch!(run_data, :sun_direction),
+        eclipse_positions: Keyword.fetch!(run_data, :eclipse_positions),
         campaign_environment: Keyword.fetch!(run_data, :campaign_environment),
         external_providers: Keyword.get(opts, :external_providers, []),
         max_concurrency: Keyword.fetch!(run_data, :max_concurrency),
