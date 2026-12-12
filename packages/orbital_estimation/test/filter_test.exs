@@ -80,6 +80,18 @@ defmodule Orbital.Estimation.FilterTest do
         editing: false
       )
 
+    # Identical independent PV covariances give a stacked sufficient
+    # statistic: average the two vectors and divide their covariance by two.
+    [left, right] = Enum.slice(obs, 1, 2)
+
+    stacked = %{
+      left
+      | value: Enum.zip_with(left.value, right.value, &((&1 + &2) / 2)),
+        covariance: Enum.map(left.covariance, fn row -> Enum.map(row, &(&1 / 2)) end)
+    }
+
+    {:ok, one} = Filter.run(s, @forces, [stacked], covariance: p, editing: false)
+
     for policy <- [:never, :every_update, {:deviation, 0.01, 0.001}] do
       {:ok, r} =
         Filter.run(s, @forces, obs,
@@ -88,6 +100,14 @@ defmodule Orbital.Estimation.FilterTest do
           relinearize: policy,
           editing: false
         )
+
+      tied = Enum.at(r.nodes, 1)
+
+      assert Enum.max(Enum.map(Matrix.sub(tied.filtered, List.last(one.nodes).filtered), &abs/1)) <
+               1.0e-11
+
+      assert Orbital.Estimation.FilterReference.covariance_error(tied.covariance, one.covariance) <
+               1.0e-12
 
       first = hd(r.nodes)
 

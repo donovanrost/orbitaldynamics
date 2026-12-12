@@ -130,6 +130,22 @@ defmodule Orbital.Estimation.StationFitTest do
     end
   end
 
+  test "LEO integrated Doppler works with point measurements and process noise" do
+    {s, z, policy} = arc(:leo)
+
+    opts = [
+      covariance: Orbital.Estimation.GNSS.noise(0.1, 0.001),
+      frame_policy: policy,
+      integrator: @integrator,
+      process_noise: {:snc, [frame: :ric, psd: {1.0e-13, 1.0e-12, 1.0e-13}]}
+    ]
+
+    {:ok, r} = Orbital.Estimation.Filter.run(s, @forces, z, opts)
+    counts = Enum.filter(r.residuals, &(&1.type == :integrated_rate))
+    assert length(counts) == 30
+    assert Enum.all?(counts, &(&1.status == :accepted and is_list(&1.postfit)))
+  end
+
   test "mixed GEO station fit with range bias agrees with the default and classical smoothers" do
     {s, z, policy} = arc(:geo)
 
