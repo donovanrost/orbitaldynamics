@@ -57,10 +57,15 @@ defmodule Orbital.Evidence.GravityFieldTest do
       end)
 
   defp norm(xs), do: :math.sqrt(Enum.sum(Enum.map(xs, &(&1 * &1))))
-  defp distance(a, b), do: norm(Enum.zip_with(a, b, &Kernel.-/2))
+  defp distance(a, b) when length(a) == length(b), do: norm(Enum.zip_with(a, b, &Kernel.-/2))
 
   test "body-fixed perturbation and Hessian against Orekit differentiation", ctx do
-    for backend <- ctx.backends, {n, points} <- Enum.group_by(rows("spot.csv"), &hd/1) do
+    groups = Enum.group_by(rows("spot.csv"), &hd/1)
+    assert Enum.sort(Map.keys(groups)) == ~w(120 20 70 goce)
+
+    for backend <- ctx.backends, {n, points} <- groups do
+      assert length(Enum.uniq_by(points, &Enum.slice(&1, 1, 3))) == 21
+
       {:ok, f} =
         if n == "goce",
           do: Coefficients.load(Path.join(@dir, "goce20.gfc"), degree: 20),
@@ -101,9 +106,10 @@ defmodule Orbital.Evidence.GravityFieldTest do
         | seconds_since_j2000: epoch.seconds_since_j2000 + 21600
       })
 
-    for backend <- ctx.backends,
-        {{degree, frame}, points} <-
-          Enum.group_by(rows("orbit.csv"), fn [n, frame | _] -> {n, frame} end) do
+    groups = Enum.group_by(rows("orbit.csv"), fn [n, frame | _] -> {n, frame} end)
+    assert Enum.sort(Map.keys(groups)) == [{"20", "uniform"}, {"70", "iers"}, {"70", "uniform"}]
+
+    for backend <- ctx.backends, {{degree, frame}, points} <- groups do
       {:ok, f} = Coefficients.parse(ctx.bytes, degree: String.to_integer(degree))
 
       orientation =
@@ -157,6 +163,8 @@ defmodule Orbital.Evidence.GravityFieldTest do
           end
         end
 
+        assert length(matrix) == length(ref)
+
         for {column, expected} <- Enum.zip(columns(matrix), columns(ref)) do
           assert distance(column, expected) < 1.0e-8 * max(1.0, norm(expected))
         end
@@ -187,12 +195,49 @@ defmodule Orbital.Evidence.GravityFieldTest do
     end
   end
 
+  test "propagated STM columns agree with paired perturbed orbits", ctx do
+    s = %{ctx.scenario | duration_s: 600.0, output_step_s: 600.0}
+    state = s.initial_state
+    {:ok, f} = Coefficients.load(Path.join(@dir, "goce20.gfc"), degree: 20)
+
+    forces = [
+      {GravityField, [field: f, body_frame: {:uniform_rotation, state.epoch, 0.37, 7.292115e-5}]}
+    ]
+
+    solver =
+      {Numerical.DOP853,
+       [max_step_s: 30, abs_position_km: 1.0e-9, abs_velocity_km_s: 1.0e-12, rel: 1.0e-14]}
+
+    {:ok, out} = Numerical.propagate_variational(s, forces, solver, [])
+    columns = columns(List.last(out.stm))
+
+    for {column, j} <- Enum.with_index(columns) do
+      {key, delta} = if j < 3, do: {:position_km, 0.05}, else: {:velocity_km_s, 5.0e-5}
+      axis = rem(j, 3)
+
+      perturbed = fn step ->
+        start = Map.update!(state, key, fn v -> put_elem(v, axis, elem(v, axis) + step) end)
+        {:ok, traj} = Numerical.propagate(%{s | initial_state: start}, forces, solver)
+        final = List.last(traj.states)
+        Tuple.to_list(final.position_km) ++ Tuple.to_list(final.velocity_km_s)
+      end
+
+      diff =
+        Enum.zip_with(perturbed.(delta), perturbed.(-delta), fn a, b -> (a - b) / (2 * delta) end)
+
+      assert distance(diff, column) < 2.0e-8 * norm(column)
+    end
+  end
+
   test "degree-360 equator and poles against 70-digit scalar potential derivatives" do
     terms = for m <- [0, 1, 2, 360], into: %{}, do: {{360, m}, {(m + 1) * 1.0e-9, -m * 1.0e-10}}
     alias Orbital.Astro.ForceModels.GravityField.Kernel, as: FieldKernel
     k = FieldKernel.prepare(terms, 360, 360, 6378.1363, 398_600.4415)
 
-    for row <- rows("oracle.csv") do
+    points = rows("oracle.csv")
+    assert length(Enum.uniq_by(points, &Enum.take(&1, 3))) == 4
+
+    for row <- points do
       [x, y, z | ref] = numbers(row)
       {a, b, c, xx, xy, xz, yy, yz} = FieldKernel.partials(k, {x, y, z})
       {ra, rh} = Enum.split(ref, 3)
