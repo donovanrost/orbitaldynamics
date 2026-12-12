@@ -109,3 +109,50 @@ ESA science assessment guidance gives 5% for accurately calculated maneuvers and
 On an Apple M1 with OTP 29 and Elixir 1.20.4, warm median time to compile the example design was 1.14 ms and a cached mode lookup took 0.029 µs. A complete validated report took 0.417 ms for 20 allocation rows and 18.32 ms for 1,000, each firing four units. Reproduce from this package with `MIX_ENV=test mix run ../orbital_bench/dev/maneuver_design/budget.exs`.
 
 On the same 7,000 km finite J2-and-drag transfer (100 N, 300 s), median setup time across eight warm runs changed from 45 to 57.5 µs when supplying the engine. Median solve time was 119.43 ms before and 118.65 ms after. The propagation kernel is identical in both measurements.
+
+## Multi-cycle station keeping
+
+`StationKeeping.run/5` takes a burn-free `Problem`, a compiled propulsion system, its mode name, a policy and controller options. Set the analysis horizon on the scenario. The scenario's initial wet mass must fit within the compiled pool. The controller protects the pool floor and uses the mode's fixed Isp for both targeting and replay.
+
+```elixir
+alias Orbital.ManeuverDesign.{Budget, StationKeeping}
+policy = {StationKeeping.Altitude, %{band_km: {6777.8, 6778.5}}}
+{:ok, run} = StationKeeping.run(problem, system, "bol", policy)
+{:ok, budget} = Budget.evaluate(system, [
+  %{"plan" => run.plan, "mode" => "bol", "phase" => "operations", "category" => "drag makeup"}
+])
+```
+
+| Policy | Inputs and control law |
+| --- | --- |
+| `Altitude` | Supply a mean semimajor-axis band in km. The trigger forecasts its lower boundary. The default antipodal tangential pair targets 85% of the distance from lower to upper bound and preserves the unburned mean eccentricity projected on the first burn line. Set `:target_fraction`, select `burn_form: :single`, or supply a near-circular equinoctial `target_e: {ex, ey}` for the pair. Optional `:radius_bounds_km` apply to osculating radius. |
+| `GroundTrack` | Supply `:reference_epoch`, `:reference_longitude_rad`, `:nodal_period_s`, integer `:revolutions` and `:days`, `:half_width_rad` and `:body_frame`. The policy locates ascending nodes, measures slot error against the supplied repeat geometry, and targets the mean semimajor-axis change that puts the next longitude parabola's turning point inside the opposite edge. |
+| `Geo` | Supply `:longitude_rad`, `:half_width_rad`, `:body_frame` and `:eccentricity_target`. A numerical eccentricity target sets the radius of the Sun-pointing eccentricity circle. `:free` leaves eccentricity unconstrained apart from canceling the first-order eccentricity kick of drag-free drift correction. The N-S policy targets the equinoctial plane vector using one normal impulse with adjustable epoch. The latitude half-width defaults to the longitude half-width. Set `:cycle_s`, `:latitude_half_width_rad`, `:margin_rad`, `:east_west` and `:north_south` as needed. |
+
+Use DOP853 with the scenario's forces. Earth-fixed policies accept the gravity model's uniform-rotation or IERS body frame. Each prediction uses a bounded dense coast. Monitoring and targeting use matching trapezoid means over one revolution with 32 subdivisions by default. The LEO band crossing is refined on the sliding mean to 0.1 ms. The default lead and settling time are each one period. `:min_spacing_s` applies between burns, including members of a pair. `:min_delta_v_km_s` sets the correction deadband. An unaffordable pair debits zero propellant. The separate geographic and radial excursion report samples at period/32, refines sampled extrema with 24 ternary iterations and refines bracketed boundaries. These checks resolve features at their sampling cadence.
+
+With `cycles: k` a run can return `{:paused, checkpoint, metrics}` after k cycles. Pass the checkpoint back through `checkpoint: checkpoint` with the original problem, system and policy. It binds the committed trajectory and decisions to the initial conditions, integrator, force identities, operating point and controller settings. A completed result contains native replayable burns, a JSON plan and separate timing counters. Inspect the termination and excursions before using the annualized costs. Rates use elapsed simulated time and a 365.25-day year. Plans can terminate on limits or targeting failure.
+
+For a near-circular orbit a tangential impulse changes semimajor axis by approximately 2a Δv/V and eccentricity along its radius by 2 Δv/V. Opposite tangential impulses can therefore independently adjust the sum (semimajor axis) and difference (eccentricity). The GEO fixed-phase pair adds one radial control for the perpendicular eccentricity component. In the longitude fit, a constant acceleration α over cycle T requires an angular span |α|T²/8. The plan reports that span and the usable half-width after allowing for eccentricity libration, inclination and caller margin. The default cycle is 14 days. The 35°E tight-box example uses seven days. With 14 days the measured peak longitude error reached 0.074°. [ITU-R S.484-3, Annex 1](https://www.itu.int/dms_pubrec/itu-r/rec/s/R-REC-S.484-3-199203-I%21%21PDF-E.pdf)
+
+### Station-keeping verification
+
+- In circular 400 and 500 km cases, the compensated impulse totals agreed with the integrated along-track drag to 0.001%. The rotating-air estimate πρ(Cd A/m)a Vrel²/V per revolution agreed to 0.16%. The comparison removes the endpoint orbital-energy change. With synthetic quiet and active NRLMSISE-00 forecast rows the mean density ratio was 8.35 and the compensated drag costs were 5.96 and 49.76 m/s/year.
+- Over 180 days at 35°, 75° and 165°E, GEO longitude and latitude stayed within ±0.05° on a 600 s replay. The initial spacecraft mass was 50 kg, SRP area 0.5 m² and reflectivity coefficient 1.3. The reference uses degree/order 4 GOCE gravity, DE440 Sun and Moon, and cannonball SRP. Isolating tesseral drift after capture gave 1.865, 0.005 and 0.206 m/s/year respectively. The independent seven-day coast estimates a|α|T/3 at 1.865, 0.013 and 0.214 m/s/year.
+- A 27-day average of the uncontrolled inclination vector separates the secular plane change from the lunar-month oscillation. Over matched windows, with projected endpoint inventory accounted for, its N-S estimate was 44.84 m/s against 45.98 m/s of impulses (2.54%). The 180-day combined plan at 35°E used 48.53 m/s/year for N-S. For isolated SRP the first-order forced eccentricity is 1.5 P☉ Cr (A/m)/(V n☉). Clamping eccentricity to zero cost 1.15 m/s/year more than tracking the forced circle, against the circular coplanar estimate πV e of 1.40 m/s/year. [ESA SDC4 paper 72](https://conference.sdo.esoc.esa.int/proceedings/sdc4/paper/72/SDC4-paper72.pdf)
+- Doubling window subdivisions to 64 preserved all 18 LEO and 27 GEO burns on the replay cases. Maximum epoch changes were 0.052 s and 11.1 s. Total cost changed by less than 0.00005 m/s in both cases.
+- Orekit 13.1.7 independently replayed 90 days at GEO and 30 days at LEO. Its 300 s GEO samples gave maximum absolute longitude and latitude errors of 0.04904° and 0.04063°. Its one-revolution LEO mean semimajor axis spanned 6,777.853–6,778.345 km. The checked CSV files include positions at each burn and the horizon, followed by the extrema.
+
+Run `MIX_ENV=test mix run ../orbital_bench/dev/maneuver_design/station_drag_verification.exs` and `station_geo_verification.exs` from this package to repeat the analytic checks. To regenerate each Orekit CSV, set `STATION_PLAN` to a scratch filename and run `station_keeping.exs geo 90 35` or `station_keeping.exs leo 30 0` using the same command prefix. This writes a JSON plan and a sibling CSV of RTN impulses. Compile `test/fixtures/StationReplay.java` alongside the evidence package's `orekit_13_1_7_gravity_field/GravityReference.java` with the pinned 13.1.7 jars. Run `StationReplay geo DE440_DATA GRAVITY_DIR BURNS.csv` (or `leo`) and save stdout as the corresponding replay fixture. The data directory supplies the native DE440 binary and UTC history. The gravity directory supplies `goce20.gfc`. Tests read the checked fixtures offline.
+
+Warm medians across three 365-day runs on Apple M1, in seconds. The bare column uses the same initial state, force model and integrator for a burn-free coast. Targeting includes design setup and the corrector's variational propagations.
+
+| Reference | Wall | Bare | State propagation | Targeting | Observation | Cycles / corrector evaluations |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LEO J2 + native NRLMSISE-00 | 32.11 | 15.29 | 25.36 | 5.81 | 0.94 | 366 / 160 |
+| GEO 4×4 + DE440 + SRP | 7.32 | 1.13 | 4.08 | 3.05 | 0.17 | 66 / 144 |
+| GEO 8×8 + DE440 + SRP | 9.02 | 1.41 | 5.11 | 3.72 | 0.17 | 66 / 144 |
+
+The state-only semimajor-axis observation took 0.19 µs, versus 2.48 µs for its value and gradient. Bounding GEO forecasts by the next scheduled E-W opportunity reduced the 4×4 yearly wall median from 8.63 to 7.32 s. Forecasts still cover 855 days per committed year because a burn invalidates the remaining forecast. Retaining dense output and replaying accepted burns also add propagation work. Excluding targeting, the simulations took 1.7× (LEO) and 3.8× (4×4 GEO) the bare coast time. The fleet measurement used eight distinct 30-day J2 plus exponential-drag cases. One worker took 7.76 s and four took 2.26 s, with identical costs for each spacecraft.
+
+Use `station_performance.exs msis 365 4`, `geo 365 4`, `geo 365 8` or `fleet 30 4` with the benchmark command prefix above. For native drag, set `MSIS_NIF` to the built Rust library path without its extension. `STATION_SUBDIVISIONS` selects the window resolution for the plan generator. The one-year GEO benchmark begins on 2025-12-31 so that the supplied DE440 excerpt covers every evaluation.

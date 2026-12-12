@@ -805,6 +805,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         campaign_plan_search_trace_fixture_observations(),
       "fixture.artifact.candidate_refresh_execution.v1" =>
         candidate_refresh_execution_fixture_observations(),
+      "fixture.artifact.station_keeping_plan.v1" =>
+        Evidence.artifact_observations("station_keeping_plan.v1", station_keeping_plan()),
       "fixture.artifact.delta_v_budget.v1" =>
         Evidence.artifact_observations("delta_v_budget.v1", propulsion_budget()),
       "fixture.artifact.maneuver_design_plan.v1" =>
@@ -827,13 +829,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
   end
 
   defp propulsion_budget do
-    path =
-      Application.app_dir(:orbital_components, "priv/examples/propulsion_spacecraft_design.json")
-
-    design = path |> File.read!() |> JSON.decode!()
-
-    {:ok, %{system: system}} =
-      Orbital.Propulsion.compile(design, Orbital.Components.Catalog.load!())
+    system = propulsion_system()
 
     {:ok, report} =
       Orbital.ManeuverDesign.Budget.evaluate(system, [
@@ -847,6 +843,43 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       ])
 
     report
+  end
+
+  defp propulsion_system do
+    path =
+      Application.app_dir(:orbital_components, "priv/examples/propulsion_spacecraft_design.json")
+
+    design = path |> File.read!() |> JSON.decode!()
+
+    {:ok, %{system: system}} =
+      Orbital.Propulsion.compile(design, Orbital.Components.Catalog.load!())
+
+    system
+  end
+
+  defp station_keeping_plan do
+    alias Orbital.ManeuverDesign.{Problem, StationKeeping}
+    alias Orbital.Astro.{Scenario, Propagators.Numerical}
+    alias Orbital.Foundation.{CentralBody, StateVector, Epoch, Frame}
+    system = propulsion_system()
+    radius = 7000.0
+    speed = :math.sqrt(CentralBody.earth().mu_km3_s2 / radius)
+
+    s =
+      StateVector.new!({radius, 0, 0}, {0, speed, 0}, Epoch.new!(0), Frame.earth_inertial_j2000())
+
+    scenario =
+      Scenario.new!(:coast, Orbital.Propulsion.spacecraft(system), s,
+        duration_s: 86400,
+        output_step_s: 600
+      )
+
+    base = Problem.new(scenario, [{Numerical.Gravity, []}], {Numerical.DOP853, []})
+
+    {:ok, result} =
+      StationKeeping.run(base, system, "bol", {StationKeeping.Altitude, %{band_km: {6999, 7001}}})
+
+    result.plan
   end
 
   defp maneuver_plan do

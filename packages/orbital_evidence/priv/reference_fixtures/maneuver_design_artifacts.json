@@ -43,5 +43,26 @@
     "known_limits": [
       "Single shared tank at fixed operating points."
     ]
+  },
+  "fixture.artifact.station_keeping_plan.v1": {
+    "id": "fixture.artifact.station_keeping_plan.v1",
+    "model_id": "artifact.station_keeping_plan.v1",
+    "reference_case": "Circular coast inside an altitude band",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "station_keeping_plan.v1"
+    },
+    "expected": {
+      "termination": "horizon_reached",
+      "propellant_used_kg": 0
+    },
+    "tolerances": {},
+    "evidence": [
+      "The reference orbit remains inside its mean semimajor-axis band."
+    ],
+    "known_limits": [
+      "Central gravity and an initially circular orbit."
+    ]
   }
 }

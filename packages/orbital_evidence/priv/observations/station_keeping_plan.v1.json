@@ -1,0 +1,8 @@
+{
+  "contract": "station_keeping_plan.v1",
+  "observations": {
+    "termination": "termination",
+    "propellant_used_kg": "propellant_used_kg"
+  },
+  "vars": []
+}

@@ -251,14 +251,14 @@ defmodule Orbital.Bench.Validation.SchemaCompatibilityFixtureTest do
              "status" => "review_required",
              "future_contract_count" => 1,
              "deprecated_contract_count" => 0,
-             "status_counts" => %{"current" => 146, "future" => 1},
-             "row_derived_status_counts" => %{"current" => 146, "future" => 1},
+             "status_counts" => %{"current" => 147, "future" => 1},
+             "row_derived_status_counts" => %{"current" => 147, "future" => 1},
              "migration_action_counts" => %{
-               "continue_current_contract" => 146,
+               "continue_current_contract" => 147,
                "prepare_future_contract" => 1
              },
              "row_derived_migration_action_counts" => %{
-               "continue_current_contract" => 146,
+               "continue_current_contract" => 147,
                "prepare_future_contract" => 1
              }
            } = observations
