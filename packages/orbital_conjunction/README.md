@@ -74,17 +74,31 @@ The optional policy block `diagnostics` sets `max_probability` to `always` (defa
 
 ### Throughput and report size
 
-Each timed build decodes, groups and hashes the full input. Run `ERL_FLAGS='+S 2:2' /usr/bin/time -l mix run dev/screening_benchmark.exs build 10000 mixed` from this package. Omit `mixed` for the single geometry. Append `always` to force both diagnostics on. The mixed run cycles the workbook and displaces every other secondary by 1,000 km along the input X axis. Each result below is one fresh process on a shared host. RSS includes the VM and inputs. [Benchmark](dev/screening_benchmark.exs)
+Each timed build decodes, groups and hashes the full input. Run `ERL_FLAGS='+S 2:2' /usr/bin/time -l mix run dev/screening_benchmark.exs build 10000 mixed` from this package. Omit `mixed` for the single geometry. Append `always` to force both diagnostics on. The mixed run cycles the workbook and displaces every other secondary by 1,000 km along the input X axis. Each result below is the median of three fresh processes on a shared host. The previous implementation was commit `652a4362c`. All builds used the same benchmark script and inputs, alternating execution order between revisions. The single workload repeats the first workbook geometry, while half the mixed workload has a large miss displacement and a different diagnostic sampling cost. RSS includes the VM and inputs. [Benchmark](dev/screening_benchmark.exs)
 
 | Geometry and diagnostics | 1,000 CDMs, µs/CDM | Peak RSS, MiB | 10,000 CDMs, µs/CDM | Peak RSS, MiB |
 |---|---:|---:|---:|---:|
-| Single, previous implementation | 3,357 | 157 | 2,672 | 876 |
-| Single, always | 1,255 | 154 | 2,370 | 979 |
-| Single, example policy | 1,266 | 153 | 1,540 | 906 |
-| Mixed, previous implementation | 1,195 | 156 | 1,413 | 780 |
-| Mixed, always | 1,552 | 192 | 1,399 | 679 |
-| Mixed, example policy | 1,363 | 172 | 1,062 | 766 |
+| Single, previous implementation | 1,872 | 176 | 3,232 | 894 |
+| Single, always | 1,659 | 173 | 1,335 | 622 |
+| Single, example policy | 2,413 | 175 | 1,542 | 676 |
+| Mixed, previous implementation | 2,618 | 160 | 1,588 | 776 |
+| Mixed, always | 1,288 | 160 | 1,474 | 687 |
+| Mixed, example policy | 1,236 | 168 | 1,029 | 813 |
+
+The single-geometry policy skipped zero diagnostics. Its 1,000-message timing range overlapped the previous implementation. In the mixed 10,000-message run the policy reduced median build time from 1,588 to 1,029 µs/CDM, while median peak RSS rose from 776 to 813 MiB. The build still retains the input collection and the complete report.
 
 The single-geometry report grew from 6,920,094 to 6,990,425 bytes at 1,000 messages and from 69,240,600 to 69,940,933 bytes at 10,000 with the example policy. In the mixed 1,000-message run the policy skipped 470 maxima and 545 variations. A separate single-update screening build took 669 µs with an assumed secondary and 1,325 µs with two supplied covariances and both diagnostics. Reproduce that comparison with the `assumed 100 always` benchmark stage, then append `supplied`.
 
-On the 53 decoded workbook CDMs, median Hall variation latency fell from 1,201 to 947 µs. Sampling remained at 28 probabilities per encounter at the median and 143 at p99. The analytic two-body state and covariance step took 410 µs per CDM across 52 calls on average, down from 681 µs. [Diagnostic benchmark](dev/diagnostics_benchmark.exs)
+In nine alternating same-process trials, constructing and propagating the three STM rows took 142.4 ms per 10,000 Kepler calls, down from 181.8 ms before replacing the indexed row loops. Integrating the ordinary disc rule took 103.4 ms per 5,000 calls, down from 125.8 ms before replacing the closure-based reduction.
+
+The following medians summarize three diagnostic benchmark processes on the 53 decoded workbook CDMs. Calls per CDM were identical before and after. Kepler.at ran 52.19 times, Encounter.project and Disc.probability each ran 27.09 times during variation profiling. Sampling remained at 28 probabilities per encounter at the median and 143 at p99. [Diagnostic benchmark](dev/diagnostics_benchmark.exs)
+
+| Diagnostic measurement | Previous | Optimized |
+|---|---:|---:|
+| Kepler.at, µs/CDM | 712 | 309 |
+| Encounter.project, µs/CDM | 59 | 128 |
+| Disc.probability, µs/CDM | 334 | 233 |
+| Variation median, µs | 1,257 | 928 |
+| Variation p99, µs | 7,132 | 4,495 |
+
+Tracing attributed more time to encounter projection after extracting the shared plane-basis helper. A separate untraced comparison of 100,000 identical projections in alternating order took 115.3 ms before and 113.7 ms after (nine-trial medians). The measured projection change depends on workload and measurement method.
