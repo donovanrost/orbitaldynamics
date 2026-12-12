@@ -127,7 +127,9 @@ defmodule Orbital.Astro.ForceModels.GravityFieldTest do
     field = build.(source)
     assert {:ok, [{:ok, first}]} = run.(field, 0.0, {0, 0, 0, 2}, [])
     resume = [checkpoints: %{0 => first.checkpoint}]
-    assert {:ok, [{:ok, tail}]} = run.(build.(source), 0.0, {0, 0, 2, 1}, resume)
+    rebound = :erlang.binary_to_term(:erlang.term_to_binary(build.(source)), [:safe])
+    assert field == rebound
+    assert {:ok, [{:ok, tail}]} = run.(rebound, 0.0, {0, 0, 2, 1}, resume)
     assert {:ok, [{:ok, original}]} = run.(source, 0.0, {0, 0, 0, 3}, [])
     assert first.states ++ tail.states == original.states
     edited = build.(%{source | terms: Map.put(source.terms, {2, 0}, {0.0, 0.0})})

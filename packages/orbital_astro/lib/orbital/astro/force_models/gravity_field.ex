@@ -8,8 +8,9 @@ defmodule Orbital.Astro.ForceModels.GravityField do
 
   defmodule Prepared do
     @moduledoc "Opaque immutable field tables. Construct with GravityField.prepare_field/2."
-    @opaque t :: %__MODULE__{resolve: function()}
-    @enforce_keys [:resolve]
+    @derive {Inspect, only: [:description]}
+    @opaque t :: %__MODULE__{module: module(), kernel: map(), description: map()}
+    @enforce_keys [:module, :kernel, :description]
     defstruct @enforce_keys
   end
 
@@ -53,17 +54,7 @@ defmodule Orbital.Astro.ForceModels.GravityField do
           estimable_parameters: []
         })
 
-      # Keep the derived coefficients and their binding identity together.
-      # A caller editing source terms prepares a new field with a new digest.
-      resolve = fn output, requested ->
-        cond do
-          requested != nil and requested != backend -> {:error, :gravity_backend_mismatch}
-          layout != :both and layout != output -> {:error, :gravity_layout_mismatch}
-          true -> {:ok, %{module: module, kernel: kernel, description: description}}
-        end
-      end
-
-      {:ok, %Prepared{resolve: resolve}}
+      {:ok, %Prepared{module: module, kernel: kernel, description: description}}
     else
       {:error, _} = error -> error
       _ -> {:error, :invalid_gravity_field}
@@ -98,7 +89,13 @@ defmodule Orbital.Astro.ForceModels.GravityField do
 
   def prepare(_, _, _), do: {:error, :invalid_gravity_field}
 
-  defp resolve(%Prepared{resolve: resolve}, outputs, backend), do: resolve.(outputs, backend)
+  defp resolve(%Prepared{description: d} = field, outputs, backend) do
+    cond do
+      backend != nil and backend != d.backend -> {:error, :gravity_backend_mismatch}
+      d.layout != :both and d.layout != outputs -> {:error, :gravity_layout_mismatch}
+      true -> {:ok, Map.from_struct(field)}
+    end
+  end
 
   defp resolve(%Coefficients{} = field, outputs, backend) do
     with {:ok, prepared} <- prepare_field(field, outputs: outputs, backend: backend || :elixir),
