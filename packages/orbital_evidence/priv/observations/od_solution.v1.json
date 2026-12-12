@@ -1,0 +1,9 @@
+{
+  "contract": "od_solution.v1",
+  "observations": {
+    "method": "method",
+    "available": "summary.observations_available",
+    "used": "summary.observations_used",
+    "representation": "joint_covariance.representation"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "fixture.artifact.od_solution.v1": {
+    "id": "fixture.artifact.od_solution.v1",
+    "model_id": "artifact.od_solution.v1",
+    "reference_case": "Single-epoch Cartesian GNSS update",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "od_solution.v1",
+      "measurements": 1
+    },
+    "expected": {
+      "method": "filter",
+      "available": 1,
+      "used": 1,
+      "representation": "lower_factor"
+    },
+    "tolerances": {},
+    "evidence": [
+      "A retained position fix produces a six-axis filter posterior and one node."
+    ],
+    "known_limits": [
+      "Single inertial epoch and diagonal measurement noise."
+    ]
+  },
+  "fixture.artifact.od_residuals.v1": {
+    "id": "fixture.artifact.od_residuals.v1",
+    "model_id": "artifact.od_residuals.v1",
+    "reference_case": "Single-epoch Cartesian GNSS update",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "od_residuals.v1",
+      "measurements": 1
+    },
+    "expected": {
+      "count": 1,
+      "method": "filter",
+      "components": 3
+    },
+    "tolerances": {},
+    "evidence": [
+      "A retained position fix produces a six-axis filter posterior and one node."
+    ],
+    "known_limits": [
+      "Single inertial epoch and diagonal measurement noise."
+    ]
+  },
+  "fixture.artifact.od_filter_history.v1": {
+    "id": "fixture.artifact.od_filter_history.v1",
+    "model_id": "artifact.od_filter_history.v1",
+    "reference_case": "Single-epoch Cartesian GNSS update",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "od_filter_history.v1",
+      "measurements": 1
+    },
+    "expected": {
+      "nodes": 1,
+      "axes": 6,
+      "factor_values": 21
+    },
+    "tolerances": {},
+    "evidence": [
+      "A retained position fix produces a six-axis filter posterior and one node."
+    ],
+    "known_limits": [
+      "Single inertial epoch and diagonal measurement noise."
+    ]
+  }
+}

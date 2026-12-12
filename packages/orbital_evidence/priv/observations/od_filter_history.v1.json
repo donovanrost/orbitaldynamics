@@ -1,0 +1,8 @@
+{
+  "contract": "od_filter_history.v1",
+  "observations": {
+    "nodes": "count",
+    "axes": "axes",
+    "factor_values": "factor.length"
+  }
+}

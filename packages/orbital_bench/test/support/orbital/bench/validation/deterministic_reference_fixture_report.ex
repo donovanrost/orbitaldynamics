@@ -406,6 +406,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
     screening = File.read!("study_results/conjunction_screening_report_v1.json") |> JSON.decode!()
     model_report = File.read!("study_results/model_validation_report.json") |> JSON.decode!()
 
+    od = od_products()
+
     Evidence.reference_fixture_report(%{
       "fixture.event.access.equator_overhead_120s" => access_fixture_observations(),
       "fixture.event.eclipse.cylindrical_shadow_120s" => eclipse_fixture_observations(),
@@ -803,6 +805,12 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         campaign_plan_search_trace_fixture_observations(),
       "fixture.artifact.candidate_refresh_execution.v1" =>
         candidate_refresh_execution_fixture_observations(),
+      "fixture.artifact.od_solution.v1" =>
+        Evidence.artifact_observations("od_solution.v1", od.solution),
+      "fixture.artifact.od_residuals.v1" =>
+        Evidence.artifact_observations("od_residuals.v1", od.residuals),
+      "fixture.artifact.od_filter_history.v1" =>
+        Evidence.artifact_observations("od_filter_history.v1", od.history),
       "fixture.artifact.data_budget.v1" => recorder_budget_observations(),
       "fixture.artifact.downlink_pass_capacity.v1" => pass_capacity_observations(),
       "fixture.artifact.downlink_link_budget.v1" => downlink_link_budget_fixture_observations(),
@@ -812,6 +820,26 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.study_checkpoint.v1" => study_checkpoint_fixture_observations(),
       "fixture.artifact.timeline_revision.v1" => timeline_revision_fixture_observations()
     })
+  end
+
+  defp od_products do
+    alias Orbital.Foundation.{Epoch, Frame, Spacecraft, StateVector}
+    alias Orbital.Estimation.{Filter, GNSS, Matrix}
+    alias Orbital.Astro.{Scenario, Propagators.Numerical.Gravity}
+
+    st =
+      StateVector.new!(
+        {7000, 0, 0},
+        {0, 7.5, 0},
+        Epoch.new!(0, :utc),
+        Frame.earth_inertial_j2000()
+      )
+
+    s = Scenario.new!(:fit, Spacecraft.new!(:sc, 10), st, duration_s: 60, output_step_s: 60)
+    z = GNSS.position(st.epoch, st.frame, st.position_km, GNSS.noise(0.01))
+    {:ok, r} = Filter.run(s, [{Gravity, []}], [z], covariance: Matrix.identity(6))
+    {:ok, products} = Orbital.Estimation.Evidence.build(r, history: true)
+    products
   end
 
   defp recorder_budget_observations do

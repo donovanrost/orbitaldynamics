@@ -147,7 +147,9 @@ defmodule Orbital.Estimation.Evidence do
               Orbital.Foundation.Spacecraft,
               Orbital.Foundation.CentralBody,
               Orbital.Foundation.Ellipsoid
-            ], do: safe(Map.from_struct(v))
+            ] do
+    safe(Map.from_struct(v))
+  end
 
   defp safe(%module{}), do: %{"kind" => Atom.to_string(module), "identity" => "unidentified"}
   defp safe(v) when is_map(v), do: Map.new(v, fn {k, x} -> {Encoding.key_string(k), safe(x)} end)

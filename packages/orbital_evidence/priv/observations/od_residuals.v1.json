@@ -1,0 +1,8 @@
+{
+  "contract": "od_residuals.v1",
+  "observations": {
+    "count": "count",
+    "method": "method",
+    "components": "vectors.raw.values.length"
+  }
+}

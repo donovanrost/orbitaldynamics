@@ -146,8 +146,7 @@ defmodule Orbital.Estimation.Evidence.Product do
         ~w(Input Format SHA-256),
         Enum.take(s["inputs"], 20)
         |> Enum.map(&[&1["path"] || &1["kind"], &1["format"], &1["sha256"]])
-      ),
-      "\n"
+      )
     ])
   end
 
