@@ -173,7 +173,7 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
       )
 
     {:ok, eclipses} =
-      Products.eclipse(trajectory,
+      Products.eclipse_cylindrical(trajectory,
         central_body: body,
         sun_direction: {1, 0, 0},
         root_tolerance_s: tolerance,

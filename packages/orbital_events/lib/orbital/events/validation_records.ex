@@ -50,6 +50,21 @@ defmodule Orbital.Events.ValidationRecords do
       "evidence" => ["unit tests cover shadow intervals and boundary interpolation"],
       "known_limits" => ["fixed Sun direction", "cylindrical shadow approximation"]
     },
+    "event.eclipses.conical" => %{
+      "id" => "event.eclipses.conical",
+      "model" => "finite_sun_spherical_occultation",
+      "implementation" => "eclipses",
+      "validation_level" => "analysis",
+      "covered_regime" =>
+        "Geometric Earth and lunar shadow contacts for an Earth-orbiting observer",
+      "tolerances" => %{"event_time_s" => "root bracket on dense or cubic Hermite trajectory"},
+      "evidence" => ["Orekit finite-Sun contacts on an August 2026 lunar-shadow LEO arc"],
+      "known_limits" => [
+        "spherical occulters",
+        "uniform solar disc",
+        "sample-cadence limited discovery"
+      ]
+    },
     "event.target_visibility" => %{
       "id" => "event.target_visibility",
       "model" => "sampled_target_visibility",
@@ -85,8 +100,8 @@ defmodule Orbital.Events.ValidationRecords do
   @output_ids %{
     :access_windows => "event.access_windows",
     "access_windows" => "event.access_windows",
-    :eclipses => "event.eclipses",
-    "eclipses" => "event.eclipses",
+    :eclipses => "event.eclipses.conical",
+    "eclipses" => "event.eclipses.conical",
     :target_visibility => "event.target_visibility",
     "target_visibility" => "event.target_visibility",
     :ground_track_crossings => "event.ground_track_crossings",

@@ -8,13 +8,20 @@ defmodule Orbital.Events.Events.Products do
     Astro.AccessGeometry,
     Foundation.CentralBody,
     Foundation.Epoch,
-    Events.EventSearch,
-    Foundation.Vector3
+    Events.EventSearch
   }
 
   alias Orbital.Events.EventSearch.{Function, Source}
 
   def capabilities(kind, surface_model \\ :reference_ellipsoid) do
+    if kind == :finite_sun_spherical_occultation do
+      Orbital.Events.EventDetectors.Eclipses.capabilities()
+    else
+      search_capabilities(kind, surface_model)
+    end
+  end
+
+  defp search_capabilities(kind, surface_model) do
     %{
       detector: :shared_event_search,
       model: kind,
@@ -27,9 +34,6 @@ defmodule Orbital.Events.Events.Products do
           [:interpolated_state_source, :search_policy_limited, :analysis_only]
     }
   end
-
-  defp physics_limits(:cylindrical_central_body_shadow, _),
-    do: [:cylindrical_shadow, :no_penumbra_model]
 
   defp physics_limits(kind, shape) when kind in [:ground_station_access, :target_visibility],
     do: [shape, :earth_orientation_source, :no_refraction, :no_terrain_mask]
@@ -142,56 +146,41 @@ defmodule Orbital.Events.Events.Products do
     end)
   end
 
-  def eclipse(trajectory, opts) do
-    body = Keyword.get(opts, :central_body, CentralBody.earth())
+  defdelegate eclipse(trajectory, opts), to: Orbital.Events.EventDetectors.Eclipses, as: :detect
+
+  @doc "Point-Sun product for explicit parallel-ray validation cases."
+  def eclipse_cylindrical(trajectory, opts) do
+    body = Keyword.fetch!(opts, :central_body)
     validate_frame!(trajectory, body)
 
-    {:ok, sun_at} = Orbital.Events.EventDetectors.Eclipses.search_sun_geometry(opts)
+    sun =
+      Orbital.Foundation.Arguments.unit!(Keyword.fetch!(opts, :sun_direction), "sun direction")
 
     f =
       Function.new!(
         "cylindrical_eclipse",
         fn state ->
-          with {:ok, sun, provenance} <- sun_at.(state) do
-            axial = Vector3.dot(state.position_km, sun)
+          {_, distance, margin} =
+            Orbital.Astro.Environment.Shadow.point_sun_cylinder(
+              state.position_km,
+              sun,
+              body.equatorial_radius_km
+            )
 
-            distance =
-              Vector3.norm(Vector3.subtract(state.position_km, Vector3.scale(sun, axial)))
-
-            radius = body.equatorial_radius_km
-
-            {:ok, max(axial, distance - radius), nil,
-             %{
-               "sun_direction" => Tuple.to_list(sun),
-               "axis_distance_km" => distance,
-               "shadow_margin_km" => radius - distance,
-               "environment" => provenance
-             }}
-          end
+          {:ok, margin, nil, %{"axis_distance_km" => distance}}
         end,
         units: "km",
         value_tolerance: 1.0e-9,
         condition: :nonpositive
       )
 
-    run(trajectory, f, opts, :eclipse, fn samples ->
-      first = hd(samples)["metadata"]
-
+    run(trajectory, f, opts, :eclipse, fn _ ->
       %{
         shadow_model: :cylindrical_central_body_shadow,
         central_body: body.name,
-        central_body_radius_km: body.equatorial_radius_km,
-        sun_direction: List.to_tuple(first["sun_direction"]),
-        campaign_environment: first["environment"]["provenance"] || %{},
-        minimum_shadow_axis_distance_km:
-          samples |> Enum.map(& &1["metadata"]["axis_distance_km"]) |> Enum.min(),
-        maximum_shadow_margin_km:
-          samples |> Enum.map(& &1["metadata"]["shadow_margin_km"]) |> Enum.max()
+        known_limits: [:cylindrical_shadow, :no_penumbra_model]
       }
     end)
-  rescue
-    e in [ArgumentError, KeyError, MatchError] ->
-      {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
   def crossing(trajectory, opts) do
@@ -315,7 +304,7 @@ defmodule Orbital.Events.Events.Products do
             known_limits:
               Enum.reject(
                 physics_limits(
-                  if(type == :eclipse, do: :cylindrical_central_body_shadow, else: type),
+                  type,
                   shape
                 ) ++ Map.get(detail, :known_limits, []),
                 &(&1 in [

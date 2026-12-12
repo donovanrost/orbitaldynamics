@@ -109,7 +109,9 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
             {EphemerisProvider, [prepared: p]},
             {SourceBoundProvider, [dataset: dataset]}
           ] do
-        assert {:ok, events} = Eclipses.detect(trajectory, sun_direction_provider: provider)
+        assert {:ok, events} =
+                 Eclipses.detect_cylindrical(trajectory, sun_direction_provider: provider)
+
         assert events != []
         events
       end
@@ -134,29 +136,34 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
   test "evaluates the Sun provider inside the bracket and preserves provider errors" do
     earth = CentralBody.earth()
     tr = trajectory([sunward(earth, 0.0), anti_sunward_inside_shadow(earth, 60.0)])
-    assert {:ok, [event]} = Eclipses.detect(tr, sun_direction_provider: TrialSunProvider)
+
+    assert {:ok, [event]} =
+             Eclipses.detect_cylindrical(tr, sun_direction_provider: TrialSunProvider)
+
     assert_receive {:sun_query, t} when t > 0 and t < 60
     assert event.metadata.start_boundary_detail.root_solver == :chandrupatla
 
     assert {:error, :missing_trial_sun} =
-             Eclipses.detect(tr, sun_direction_provider: {TrialSunProvider, [fail_inside: true]})
+             Eclipses.detect_cylindrical(tr,
+               sun_direction_provider: {TrialSunProvider, [fail_inside: true]}
+             )
   end
 
   test "declares detector capabilities" do
     assert %{
              detector: :eclipses,
-             model: :cylindrical_central_body_shadow,
+             model: :finite_sun_spherical_occultation,
              validation_level: :analysis,
              timing_policy: :sampled_state_bracketed_root_refinement,
              interpolation: :cubic_hermite_state,
-             boundary_refinement: :eclipse_shadow_margin_bracketed_root,
-             lighting_summary_model: :sampled_eclipse_overlap_fraction,
+             boundary_refinement: :conical_contact_bracketed_root,
+             lighting_summary_model: :any_obscuration_and_umbra_duration,
              known_limits: known_limits
            } = Eclipses.capabilities()
 
     assert :sample_cadence_limited in known_limits
     refute :refinement_not_root_solved in known_limits
-    assert :no_penumbra_model in known_limits
+    assert :uniform_solar_disc in known_limits
   end
 
   test "classifies sampled eclipse overlap lighting summary" do
@@ -192,13 +199,16 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
       ])
 
     assert {:ok, [root_event]} =
-             Eclipses.detect(trajectory, central_body: earth, sun_direction: {1.0, 0.0, 0.0})
+             Eclipses.detect_cylindrical(trajectory,
+               central_body: earth,
+               sun_direction: {1.0, 0.0, 0.0}
+             )
 
     assert root_event.metadata.root_solver == :chandrupatla
     assert root_event.metadata.boundary_refinement == :eclipse_shadow_margin_bracketed_root
 
     assert {:ok, [event]} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                boundary_refinement: :linear_sample_crossing,
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0}
@@ -243,17 +253,25 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
   test "public API detects eclipse intervals" do
     earth = CentralBody.earth()
 
-    trajectory =
-      trajectory([
-        anti_sunward_inside_shadow(earth, 0.0),
-        anti_sunward_inside_shadow(earth, 60.0)
-      ])
+    states =
+      for t <- [0.0, 60.0] do
+        sun =
+          Orbital.Astro.Environment.AnalyticSun.position(
+            %Orbital.Astro.Environment.AnalyticSun{},
+            t
+          )
 
-    assert {:ok, [%{type: :eclipse}]} =
-             Orbital.Events.Events.Products.eclipse(trajectory,
-               central_body: earth,
-               sun_direction: {1.0, 0.0, 0.0}
-             )
+        pos =
+          Orbital.Foundation.Vector3.scale(sun, -7000.0 / Orbital.Foundation.Vector3.norm(sun))
+
+        state(pos, t)
+      end
+
+    assert {:ok, [event]} =
+             Orbital.Events.Events.Products.eclipse(trajectory(states), central_body: earth)
+
+    assert event.metadata.any_obscuration_duration_s == 60.0
+    assert event.metadata.umbra_duration_s == 60.0
   end
 
   test "refines bracketed eclipse entry and exit boundaries" do
@@ -316,7 +334,10 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
       ])
 
     assert {:ok, []} =
-             Eclipses.detect(trajectory, central_body: earth, sun_direction: {1.0, 0.0, 0.0})
+             Eclipses.detect_cylindrical(trajectory,
+               central_body: earth,
+               sun_direction: {1.0, 0.0, 0.0}
+             )
   end
 
   test "splits separated eclipsed samples into separate intervals" do
@@ -330,7 +351,10 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
       ])
 
     assert {:ok, [first, second]} =
-             Eclipses.detect(trajectory, central_body: earth, sun_direction: {1.0, 0.0, 0.0})
+             Eclipses.detect_cylindrical(trajectory,
+               central_body: earth,
+               sun_direction: {1.0, 0.0, 0.0}
+             )
 
     assert first.starts_at.seconds_since_j2000 == 0.0
     assert first.ends_at.seconds_since_j2000 > 0.0
@@ -345,7 +369,10 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
     trajectory = trajectory([anti_sunward_inside_shadow(earth, 0.0)])
 
     assert {:error, {:invalid_option, :sun_direction}} =
-             Eclipses.detect(trajectory, central_body: earth, sun_direction: {0.0, 0.0, 0.0})
+             Eclipses.detect_cylindrical(trajectory,
+               central_body: earth,
+               sun_direction: {0.0, 0.0, 0.0}
+             )
   end
 
   test "public eclipse boundaries reject hostile inputs with typed errors" do
@@ -355,55 +382,55 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
     trajectory = trajectory([before_state, after_state])
 
     assert {:error, {:invalid_option, :trajectory}} =
-             Eclipses.detect(:not_a_trajectory, central_body: earth)
+             Eclipses.detect_cylindrical(:not_a_trajectory, central_body: earth)
 
     assert {:error, {:invalid_container, :opts}} =
-             Eclipses.detect(trajectory, [{:sun_direction, {1.0, 0.0, 0.0}} | :tail])
+             Eclipses.detect_cylindrical(trajectory, [{:sun_direction, {1.0, 0.0, 0.0}} | :tail])
 
     assert {:error, {:container_depth_exceeded, :opts}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0},
                audit_payload: deep_value(10)
              )
 
     assert {:error, {:invalid_container, :opts}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0},
                audit_payload: %{42 => "bad key"}
              )
 
     assert {:error, {:invalid_container, :opts}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0},
                ignored: @safe_number_bound + 1
              )
 
     assert {:error, {:invalid_container, :opts}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0},
                ignored: huge_integer()
              )
 
     assert {:error, {:unsupported_option, :ignored}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0},
                ignored: "safe"
              )
 
     assert {:error, {:invalid_container, :states}} =
-             Eclipses.detect(
+             Eclipses.detect_cylindrical(
                %Trajectory{trajectory | states: [before_state | :tail]},
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0}
              )
 
     assert {:error, {:invalid_state, :state}} =
-             Eclipses.detect(
+             Eclipses.detect_cylindrical(
                %Trajectory{
                  trajectory
                  | states: [%{before_state | position_km: {1.0e16, 0.0, 0.0}}]
@@ -413,64 +440,70 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
              )
 
     assert {:error, {:invalid_trajectory, :non_increasing_epochs}} =
-             Eclipses.detect(
+             Eclipses.detect_cylindrical(
                trajectory([after_state, before_state]),
                central_body: earth,
                sun_direction: {1.0, 0.0, 0.0}
              )
 
     assert {:error, {:invalid_central_body, :equatorial_radius_km}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: %{earth | equatorial_radius_km: 1.0e16},
                sun_direction: {1.0, 0.0, 0.0}
              )
 
     assert {:error, {:invalid_option, :sun_direction}} =
-             Eclipses.detect(trajectory, central_body: earth, sun_direction: {1.0e16, 0.0, 0.0})
+             Eclipses.detect_cylindrical(trajectory,
+               central_body: earth,
+               sun_direction: {1.0e16, 0.0, 0.0}
+             )
 
     assert {:ok, [_event]} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction: {@safe_number_bound, 0.0, 0.0}
              )
 
     assert {:error, {:invalid_option, :sun_direction}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction: {@safe_number_bound + 1, 0.0, 0.0}
              )
 
     assert {:error, {:invalid_option, :sun_direction}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction: {huge_integer(), 0.0, 0.0}
              )
 
     assert {:error, {:invalid_container, :opts}} =
-             Eclipses.detect(trajectory, central_body: earth, sun_direction: {:not_a_vector, 0.0})
+             Eclipses.detect_cylindrical(trajectory,
+               central_body: earth,
+               sun_direction: {:not_a_vector, 0.0}
+             )
 
     assert {:error, {:invalid_central_body, :equatorial_radius_km}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: %{earth | equatorial_radius_km: @safe_number_bound + 1},
                sun_direction: {1.0, 0.0, 0.0}
              )
 
     assert {:error, {:invalid_central_body, :equatorial_radius_km}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: %{earth | equatorial_radius_km: huge_integer()},
                sun_direction: {1.0, 0.0, 0.0}
              )
 
     for {label, nonfinite} <- nonfinite_float_values() do
       assert {:error, {:invalid_option, :sun_direction}} =
-               Eclipses.detect(trajectory,
+               Eclipses.detect_cylindrical(trajectory,
                  central_body: earth,
                  sun_direction: {nonfinite, 0.0, 0.0}
                ),
              "#{label} eclipse sun direction component was admitted"
 
       assert {:error, {:invalid_central_body, :equatorial_radius_km}} =
-               Eclipses.detect(trajectory,
+               Eclipses.detect_cylindrical(trajectory,
                  central_body: %{earth | equatorial_radius_km: nonfinite},
                  sun_direction: {1.0, 0.0, 0.0}
                ),
@@ -481,7 +514,7 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
 
     for {label, bad_value} <- hostile_option_values(callback_probe) do
       assert {:error, {:invalid_container, :opts}} =
-               Eclipses.detect(trajectory,
+               Eclipses.detect_cylindrical(trajectory,
                  central_body: earth,
                  sun_direction: {1.0, 0.0, 0.0},
                  ignored: bad_value
@@ -489,21 +522,21 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
              "#{label} ignored eclipse option was admitted"
 
       assert {:error, {:invalid_container, :opts}} =
-               Eclipses.detect(trajectory,
+               Eclipses.detect_cylindrical(trajectory,
                  central_body: earth,
                  sun_direction: bad_value
                ),
              "#{label} sun_direction option was admitted"
 
       assert {:error, {:invalid_container, :opts}} =
-               Eclipses.detect(trajectory,
+               Eclipses.detect_cylindrical(trajectory,
                  central_body: %{earth | name: bad_value},
                  sun_direction: {1.0, 0.0, 0.0}
                ),
              "#{label} central body field was admitted"
 
       assert {:error, {:invalid_container, :opts}} =
-               Eclipses.detect(trajectory,
+               Eclipses.detect_cylindrical(trajectory,
                  central_body: earth,
                  sun_direction_provider: {RaisingSunFetchProvider, ignored: bad_value}
                ),
@@ -546,25 +579,25 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
 
     assert {:error,
             {:environment_provider_callback_failed, RaisingSunCapabilityProvider, :capabilities}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction_provider: RaisingSunCapabilityProvider
              )
 
     assert {:error, {:environment_provider_callback_failed, RaisingSunFetchProvider, :fetch}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction_provider: RaisingSunFetchProvider
              )
 
     assert {:error, {:atom_string_alias_collision, "provider_id"}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction_provider: CollidingSunProductProvider
              )
 
     assert {:error, {:invalid_environment_product, "provenance"}} =
-             Eclipses.detect(trajectory,
+             Eclipses.detect_cylindrical(trajectory,
                central_body: earth,
                sun_direction_provider: BadSunProductProvider
              )

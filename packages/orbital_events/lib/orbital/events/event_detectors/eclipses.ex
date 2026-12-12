@@ -1,14 +1,7 @@
 defmodule Orbital.Events.EventDetectors.Eclipses do
   @moduledoc """
-  Use search/7 for shared finite-source contacts, or search_cylindrical/4 for the point-Sun approximation.
-
-  Cylindrical central-body eclipse detection.
-
-  The detector treats `:sun_direction` as an inertial vector from the central
-  body toward the Sun. A spacecraft sample is eclipsed when it is anti-sunward
-  of the central body and inside the body's cylindrical shadow. The detector solves the shadow
-  margin on the retained dense ephemeris or cubic-Hermite sample pairs.
-  Select :linear_sample_crossing for historical comparisons.
+  Finite-Sun eclipse contacts and durations for spherical Earth and an optional
+  prepared Moon. Use detect_cylindrical/2 for explicit direction-only studies.
   """
 
   alias Orbital.Foundation.Arguments
@@ -82,24 +75,22 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   def capabilities do
     %{
       detector: :eclipses,
-      model: :cylindrical_central_body_shadow,
+      model: :finite_sun_spherical_occultation,
       validation_level: :analysis,
       timing_policy: :sampled_state_bracketed_root_refinement,
       interpolation: :cubic_hermite_state,
-      boundary_refinement: @root_model,
-      supported_boundary_refinements: [:bracketed_root, :linear_sample_crossing],
-      lighting_summary_model: :sampled_eclipse_overlap_fraction,
+      boundary_refinement: :conical_contact_bracketed_root,
+      lighting_summary_model: :any_obscuration_and_umbra_duration,
       known_limits: [
         :sample_cadence_limited,
-        :geometric_sun_direction,
-        :cylindrical_shadow,
-        :no_penumbra_model
+        :spherical_occulters,
+        :geometric_positions,
+        :uniform_solar_disc
       ]
     }
   end
 
-  @doc false
-  def search_sun_geometry(opts) do
+  defp search_sun_geometry(opts) do
     opts = solar_options(opts)
     body = Keyword.get(opts, :central_body, CentralBody.earth())
 
@@ -131,7 +122,35 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   @impl Orbital.Events.EventDetector
   def detect(trajectory, opts \\ [])
 
-  def detect(%Trajectory{} = trajectory, opts) do
+  def detect(%Trajectory{} = tr, opts) do
+    with {:ok, items} <- bounded_list_items(opts, :opts, @max_opts_length),
+         true <- Keyword.keyword?(items) and unique_keyword_keys?(items),
+         nil <-
+           Enum.find(
+             Keyword.keys(items),
+             &(&1 not in [
+                 :central_body,
+                 :sun,
+                 :moon,
+                 :root_tolerance_s,
+                 :root_max_iterations,
+                 :boundary_refinement
+               ])
+           ),
+         :ok <- validate_trajectory(tr) do
+      Orbital.Events.EventDetectors.ConicalEclipses.detect(tr, items)
+    else
+      false -> {:error, {:invalid_option, :opts}}
+      key when is_atom(key) -> {:error, {:unsupported_option, key}}
+      error -> error
+    end
+  end
+
+  def detect(_, _), do: {:error, {:invalid_option, :trajectory}}
+
+  def detect_cylindrical(tr, opts \\ [])
+
+  def detect_cylindrical(%Trajectory{} = trajectory, opts) do
     with :ok <- validate_opts(opts),
          :ok <- validate_trajectory(trajectory) do
       opts = solar_options(opts)
@@ -143,7 +162,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
     end
   end
 
-  def detect(_trajectory, opts) do
+  def detect_cylindrical(_trajectory, opts) do
     with :ok <- validate_opts(opts), do: {:error, {:invalid_option, :trajectory}}
   end
 
@@ -702,13 +721,9 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   end
 
   defp shadow_geometry(position_km, sun_unit, radius_km) do
-    sun_projection_km = Vector3.dot(position_km, sun_unit)
-    radius_squared_km2 = Vector3.dot(position_km, position_km)
+    {sun_projection_km, axis_distance_km, _} =
+      Orbital.Astro.Environment.Shadow.point_sun_cylinder(position_km, sun_unit, radius_km)
 
-    axis_distance_squared_km2 =
-      max(radius_squared_km2 - sun_projection_km * sun_projection_km, 0.0)
-
-    axis_distance_km = :math.sqrt(axis_distance_squared_km2)
     shadow_margin_km = radius_km - axis_distance_km
 
     %{

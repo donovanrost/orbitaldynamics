@@ -1593,7 +1593,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   end
 
   defp detect_eclipses(trajectory, body) do
-    Eclipses.detect(trajectory,
+    Eclipses.detect_cylindrical(trajectory,
       central_body: body,
       sun_direction: @sun_direction
     )

@@ -51,12 +51,18 @@ defmodule Orbital.Events.BoundaryRoot do
   def validate_assumptions(%{dense_ephemeris: _}, _),
     do: {:error, {:invalid_trajectory, :dense_ephemeris}}
 
-  def validate_assumptions(assumptions, validate), do: validate.(assumptions)
+  def validate_assumptions(assumptions, validate) do
+    with {:ok, metadata} <- numerical_metadata(assumptions), do: validate.(metadata)
+  end
 
   defp numerical_metadata(
-         %{descriptor: descriptor, integrator: {Orbital.Astro.Propagators.Numerical.DOP853, opts}} =
+         %{descriptor: descriptor, integrator: {mod, opts}} =
            metadata
-       ) do
+       )
+       when mod in [
+              Orbital.Astro.Propagators.Numerical.DOP853,
+              Orbital.Astro.Propagators.Numerical.RK4
+            ] do
     with :ok <- Orbital.Astro.Propagators.Numerical.validate_descriptor(descriptor),
          true <- Keyword.keyword?(opts) and length(opts) <= 64 do
       {:ok, %{metadata | descriptor: :numerical_trajectory, integrator: Map.new(opts)}}

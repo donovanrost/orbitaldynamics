@@ -324,9 +324,13 @@ defmodule Orbital.Events.EventDetectors.Geometry do
       id,
       fn state ->
         with {:ok, env} <- SphericalScene.environment_at(scene, state) do
-          axial = V.dot(state.position_km, env.sun_direction)
-          perpendicular = V.norm(V.subtract(state.position_km, V.scale(env.sun_direction, axial)))
-          margin = max(axial, perpendicular - scene.body.equatorial_radius_km)
+          {_, _, margin} =
+            Orbital.Astro.Environment.Shadow.point_sun_cylinder(
+              state.position_km,
+              env.sun_direction,
+              scene.body.equatorial_radius_km
+            )
+
           {:ok, margin, nil, %{"spacecraft_sunlit" => margin >= 0}}
         else
           other -> environment_result(other)

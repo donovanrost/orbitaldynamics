@@ -43,7 +43,7 @@ defmodule Orbital.Events.SampledBoundaryTest do
            "7c9719c184c42dca7760767f7e1f6770622beff9c5c01c43682291cdc206060b"}
         ] do
       assert {:ok, [_] = events} =
-               module.detect(tr, [boundary_refinement: :linear_sample_crossing] ++ opts)
+               historical(module, tr, [boundary_refinement: :linear_sample_crossing] ++ opts)
 
       bytes = :erlang.term_to_binary(events, [:deterministic])
       assert Base.encode16(:crypto.hash(:sha256, bytes), case: :lower) == expected
@@ -65,7 +65,8 @@ defmodule Orbital.Events.SampledBoundaryTest do
               StateVector.new!(pos, {0, 0, 0}, Epoch.new!(t, :tdb), Frame.earth_inertial_j2000())
 
       assert {:ok, [event]} =
-               module.detect(
+               historical(
+                 module,
                  %Trajectory{scenario_id: :clipped, states: states, assumptions: %{}},
                  opts
                )
@@ -80,4 +81,7 @@ defmodule Orbital.Events.SampledBoundaryTest do
       end
     end
   end
+
+  defp historical(Eclipses, tr, opts), do: Eclipses.detect_cylindrical(tr, opts)
+  defp historical(mod, tr, opts), do: mod.detect(tr, opts)
 end

@@ -484,8 +484,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       {:ok, scene} = SphericalScene.geometry(p, sun, session.prepared_site)
       n = normal(scene)
       metrics = optics(scene, n, session)
-      axial = Vector3.dot(p, sun)
-      shadow = max(axial, Vector3.norm(Vector3.subtract(p, Vector3.scale(sun, axial))) - radius)
+      shadow = scene.point_sun_margin_km
       specular = Vector3.norm(Vector3.add(sun, scene.target_direction)) - 1.0e-12
       scene = %{scene | target_direction: SphericalScene.inertial(env, scene.target_direction)}
       {:ok, {scene, n && SphericalScene.inertial(env, n), epoch, metrics, shadow, specular}}
