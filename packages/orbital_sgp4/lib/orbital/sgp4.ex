@@ -2,7 +2,7 @@ defmodule Orbital.Sgp4 do
   @moduledoc """
   Vallado SGP4/SDP4 for typed TLE and OMM elements. The native state is TEME of date,
   in km and km/s. WGS-72 and improved mode reproduce the published verification set.
-  In the March 2020 implementation AFSPC mode changes node wrapping in the low-inclination
+  In the July 2020 implementation AFSPC mode changes node wrapping in the low-inclination
   deep-space branch. CelesTrak recommends AFSPC and WGS-72 for JSPOC compatibility.
 
   Offsets count calendar UTC minutes, with 86400 seconds per day. The ±2,000,000-minute
@@ -12,7 +12,8 @@ defmodule Orbital.Sgp4 do
   alias Orbital.OrbitData.Sgp4Elements
   alias Orbital.Foundation.{Epoch, Frame, StateVector}
   alias Orbital.Astro.{FrameTransform, Scenario}
-  alias Orbital.Sgp4.{Error, Native}
+  alias Orbital.Sgp4.Error
+  alias Orbital.Sgp4.Native.V1, as: Native
 
   defstruct [
     :handle,
@@ -41,13 +42,13 @@ defmodule Orbital.Sgp4 do
       utc = e.epoch.seconds_since_j2000 * 1.0
       days = initialization_days(utc)
 
-      args =
-        {days, e.bstar * 1.0, (e.mean_motion_dot_over_2 || 0) / (@xpdotp * 1440),
-         (e.mean_motion_ddot_over_6 || 0) / (@xpdotp * 1440 * 1440), e.eccentricity * 1.0,
-         e.argument_of_perigee_deg * @rad, e.inclination_deg * @rad, e.mean_anomaly_deg * @rad,
-         e.mean_motion_rev_per_day / @xpdotp, e.raan_deg * @rad}
+      shape = {days, e.bstar * 1.0, e.eccentricity * 1.0, e.mean_motion_rev_per_day / @xpdotp}
 
-      case Native.init(gravity, mode, utc, args) do
+      angles =
+        {e.argument_of_perigee_deg * @rad, e.inclination_deg * @rad, e.mean_anomaly_deg * @rad,
+         e.raan_deg * @rad}
+
+      case Native.init(gravity, mode, utc, shape, angles) do
         {:ok, handle, diagnostics, epoch_status} ->
           {:ok,
            %__MODULE__{
@@ -125,9 +126,14 @@ defmodule Orbital.Sgp4 do
   defp angle?(x, max), do: is_number(x) and x >= 0 and x <= max
 
   @doc "Evaluate TEME position and velocity at a signed minute offset."
-  def propagate(%__MODULE__{handle: handle}, minutes)
+  def propagate(%__MODULE__{handle: handle, diagnostics: {_, _, _, resonance, _}}, minutes)
       when is_number(minutes) and abs(minutes) <= 2_000_000 do
-    case Native.propagate(handle, minutes * 1.0) do
+    result =
+      if resonance != 0 and abs(minutes) > 14_400,
+        do: Native.propagate_dirty(handle, minutes * 1.0),
+        else: Native.propagate(handle, minutes * 1.0)
+
+    case result do
       {:ok, _} = ok -> ok
       {:error, code} -> Error.result(code, minutes)
     end
@@ -174,14 +180,5 @@ defmodule Orbital.Sgp4 do
     end
   end
 
-  def build_info do
-    {compiler, bytes} = Native.build()
-
-    %{
-      source: "Vallado 2020-03-12 / python-sgp4 2.25",
-      compiler: List.to_string(compiler),
-      flags: "-O2 -ffp-contract=off",
-      model_bytes: bytes
-    }
-  end
+  defdelegate build_info(), to: Native
 end

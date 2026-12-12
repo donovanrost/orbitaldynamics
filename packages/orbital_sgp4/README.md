@@ -1,9 +1,9 @@
 # Orbital SGP4
 
-Propagate Earth-centered TLE and SGP4 OMM mean elements using Vallado's March 2020
+Propagate Earth-centered TLE and SGP4 OMM mean elements using Vallado's July 2020
 SGP4/SDP4 implementation. Both readers produce `Orbital.OrbitData.Sgp4Elements`.
-Building this package or the distribution requires a C++17 compiler (`CXX` or `c++`)
-and the Erlang development headers. Mix builds the native library on Linux and macOS.
+Building this package or the distribution requires Rust 1.93.1 or later and its platform linker. Mix builds the locked Rustler crate in
+release mode on Linux and macOS.
 
 ```elixir
 {:ok, record} = Orbital.OrbitData.Tle.decode(tle_text)
@@ -50,9 +50,9 @@ Cartesian state from those elements. Maneuvers are unsupported.
 ## Reference and verification
 
 Vallado, Crawford, Hujsak and Kelso describe the near-Earth and deep-space
-branches, resonances, and published verification cases. The original source
-headers and the distribution notice accompany the unmodified sources under
-`native/vallado`. CelesTrak permits commercial and personal use.
+branches, resonances, and published verification cases. The Rust kernel adapts the Vallado translation from sidereon-core 4.3.0
+and preserves the operation order of the reference distribution. Both MIT
+licence notices accompany the port in `native/sgp4`. CelesTrak permits commercial and personal use.
 [Paper and verification suite](https://celestrak.org/publications/AIAA/2006-6753/)
 · [Source terms](https://celestrak.org/publications/AIAA/2006-6753/faq.php)
 
@@ -70,7 +70,7 @@ parity fixtures, install python-sgp4 2.25 from source with CFLAGS and CXXFLAGS
 set to `-O2 -ffp-contract=off`, then run `python dev/parity.py` and `python dev/omm.py`.
 For all four mode/gravity grids use `python dev/parity.py --full /tmp/sgp4-full.json`
 and set `SGP4_PARITY_FIXTURE=/tmp/sgp4-full.json` for the tests. The Python
-wrapper uses the same C++ source. Its full-precision outputs test interface and
+wrapper executes the pinned reference implementation. Its full-precision outputs test interface and
 compiler parity. The microsecond-epoch deep-space OMM agrees with the Python
 OMM initializer within 5.3e-8 km and 4.8e-12 km/s at the three sampled epochs.
 

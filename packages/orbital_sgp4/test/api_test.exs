@@ -142,6 +142,59 @@ defmodule Orbital.Sgp4.ApiTest do
            )
   end
 
+  test "resonant grids are scalar-exact across time reversals and native work limits", %{
+    models: models
+  } do
+    alias Orbital.Sgp4.Native.V1
+    m = List.last(models)
+    assert elem(m.diagnostics, 3) == 2
+    epoch = m.elements.epoch
+    limit = V1.sample_limit()
+    assert_raise ArgumentError, fn -> V1.propagate(m.handle, 14_401.0) end
+    assert V1.propagate_dirty(m.handle, 14_401.0) == Sgp4.propagate(m, 14_401)
+
+    assert_raise ArgumentError, fn ->
+      V1.batch([m.handle], :binary.copy(<<0::64>>, limit + 1), <<>>)
+    end
+
+    assert_raise ArgumentError, fn ->
+      V1.batch(List.duplicate(m.handle, limit + 1), <<0::64>>, <<>>)
+    end
+
+    # Check both axes, with repeated, sorted, and alternating long-arc epochs.
+    for {objects, offsets} <- [
+          {[m], Enum.to_list(0..limit)},
+          {List.duplicate(m, div(limit, 3) + 1), [720, 0, -720]},
+          {[m, m], List.duplicate([-2_000_000, 2_000_000], 8) |> List.flatten()}
+        ] do
+      epochs = Enum.map(offsets, &Epoch.shift(epoch, &1 * 60))
+      {:ok, packed} = Batch.propagate(objects, epochs)
+
+      {states, codes} =
+        epochs
+        |> Enum.map(fn sample_epoch ->
+          offset = (sample_epoch.seconds_since_j2000 - epoch.seconds_since_j2000) / 60
+
+          case Sgp4.propagate(m, offset) do
+            {:ok, {r, v}} ->
+              bytes =
+                for n <- Tuple.to_list(r) ++ Tuple.to_list(v),
+                    into: <<>>,
+                    do: <<n::float-little-64>>
+
+              {bytes, <<0>>}
+
+            {:error, error} ->
+              {:binary.copy(<<0x7FF8000000000000::little-64>>, 6), <<error.code>>}
+          end
+        end)
+        |> Enum.unzip()
+
+      assert packed.states == :binary.copy(IO.iodata_to_binary(states), length(objects))
+      assert packed.status == :binary.copy(IO.iodata_to_binary(codes), length(objects))
+    end
+  end
+
   test "prepared batch rotations agree with independent PyERFA states", %{models: models} do
     fixture = File.read!(Path.join(__DIR__, "fixtures/frames.json")) |> JSON.decode!()
 

@@ -28,6 +28,9 @@ jobs:
           version-file: .tool-versions
           version-type: strict
 
+      - name: Install Rust toolchain
+        run: rustup default 1.93.1
+
       - uses: actions/cache@v4
         with:
           path: |

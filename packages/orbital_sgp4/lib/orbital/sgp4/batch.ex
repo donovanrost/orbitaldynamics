@@ -5,7 +5,7 @@ defmodule Orbital.Sgp4.Batch do
   sample in the same order. Failed samples contain six canonical quiet NaNs.
   """
   alias Orbital.Sgp4
-  alias Orbital.Sgp4.Native
+  alias Orbital.Sgp4.Native.V1, as: Native
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Astro.FrameTransform
 
@@ -19,13 +19,60 @@ defmodule Orbital.Sgp4.Batch do
          {:ok, rotations} <-
            rotations(epochs, Keyword.get(opts, :frame, Frame.teme()), opts[:policy]) do
       times = for e <- epochs, into: <<>>, do: <<e.seconds_since_j2000::float-native-64>>
-      {states, status} = Native.batch(Enum.map(models, & &1.handle), times, rotations)
+      {states, status} = packed(Enum.map(models, & &1.handle), times, rotations)
       {:ok, %{states: states, status: status, shape: {length(models), length(epochs), 6}}}
     else
       false -> {:error, :invalid_batch}
       error -> error
     end
   end
+
+  defp packed([], _, _), do: {<<>>, <<>>}
+  defp packed(_, <<>>, _), do: {<<>>, <<>>}
+
+  defp packed(handles, times, rotations) do
+    limit = Native.sample_limit()
+    count = div(byte_size(times), 8)
+    rows = max(1, div(limit, count))
+
+    parts =
+      for group <- Enum.chunk_every(handles, rows),
+          start <- 0..(count - 1)//limit do
+        n = min(limit, count - start)
+        segment(group, binary_part(times, start * 8, n * 8), rotation_slice(rotations, start, n))
+      end
+
+    {states, codes} = Enum.unzip(parts)
+    {IO.iodata_to_binary(states), IO.iodata_to_binary(codes)}
+  end
+
+  defp segment(handles, times, rotations) do
+    case Native.batch(handles, times, rotations) do
+      :split -> split_resonance(handles, times, rotations)
+      pair -> pair
+    end
+  end
+
+  defp split_resonance([handle], times, rotations) do
+    n = div(byte_size(times), 8)
+    left = div(n, 2)
+    bytes = left * 8
+    <<first::binary-size(^bytes), rest::binary>> = times
+
+    join(
+      segment([handle], first, rotation_slice(rotations, 0, left)),
+      segment([handle], rest, rotation_slice(rotations, left, n - left))
+    )
+  end
+
+  defp split_resonance(handles, times, rotations) do
+    {left, right} = Enum.split(handles, div(length(handles), 2))
+    join(segment(left, times, rotations), segment(right, times, rotations))
+  end
+
+  defp join({a, b}, {c, d}), do: {[a, c], [b, d]}
+  defp rotation_slice(<<>>, _, _), do: <<>>
+  defp rotation_slice(bytes, start, n), do: binary_part(bytes, start * 96, n * 96)
 
   defp rotations(epochs, target, policy) do
     if target == Frame.teme() do

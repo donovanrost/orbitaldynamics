@@ -1,10 +1,4 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-cargo build --release --locked --target-dir target
-if [ "$(uname -s)" = Darwin ]; then
-  link=$(mktemp target/release/liborbital_gravity_field.XXXXXX)
-  trap 'rm -f "$link"' EXIT
-  cp target/release/liborbital_gravity_field.dylib "$link"
-  mv -f "$link" target/release/liborbital_gravity_field.so
-fi
+exec ../../../../tools/build_rust_nif Cargo.toml target orbital_gravity_field target/release/liborbital_gravity_field.so

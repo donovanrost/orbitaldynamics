@@ -23,7 +23,8 @@ defmodule Orbital.Workspace.TestPlan do
        `fixture_links/1`).
     4. `packages/<pkg>/**` selects `<pkg>`; `apps/<app>/**` selects `<app>`;
        `tools/orbital_workspace_tools/**` selects the tools project.
-    5. Anything else (the root README, `.github/`, ...) selects
+    5. `tools/build_rust_nif` selects the three native library packages.
+    6. Anything else (the root README, `.github/`, ...) selects
        nothing.
 
   ## Expansion
@@ -103,6 +104,13 @@ defmodule Orbital.Workspace.TestPlan do
     segments = Path.split(file)
 
     cond do
+      file == "tools/build_rust_nif" ->
+        units_for(
+          units,
+          [:orbital_astro, :orbital_reflector, :orbital_sgp4],
+          "shared Rust NIF build"
+        )
+
       file in @workspace_files ->
         {:all, "workspace-wide file #{file}"}
 

@@ -31,7 +31,12 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     assert models["time.scales"]["isolated_external"] == 2
     assert models["geometry.wgs84_station"]["isolated_external"] == 1
     assert models["integrator.dop853"]["isolated_external"] == 1
-    cases = live["sources"]["vallado.sgp4"]["case_models"]
+    vallado = live["sources"]["vallado.sgp4"]
+
+    assert vallado["artifact"]["bundle"]["source_sha256"] ==
+             "2ee7ad0e8f201e8251894083fe21e33a7aace2f43c871bf04357eb44a891b06e"
+
+    cases = vallado["case_models"]
 
     for {prefix, expected} <- [
           {"itrf.", ~w(propagator.sgp4 environment.earth_rotation.teme)},
@@ -138,7 +143,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
   end
 
   # Build identity records the compiler that executed each report.
-  defp compare(%{"compiler" => local, "flags" => _} = a, %{"compiler" => frozen} = b) do
+  defp compare(%{"compiler" => local, "profile" => "release"} = a, %{"compiler" => frozen} = b) do
     assert is_binary(local) and byte_size(local) > 0 and is_binary(frozen)
     assert Map.delete(a, "compiler") == Map.delete(b, "compiler")
   end

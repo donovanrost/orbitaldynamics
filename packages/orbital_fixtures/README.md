@@ -81,3 +81,5 @@ To exercise the full scale (27 branches) on demand, write the artifact outside t
 cd packages/orbital_replanning
 mix orbital.replanning.run --type strategy --request studies/leo_constellation_campaign_strategy_v3.json --output /tmp/strategy_full.json
 ```
+
+The Vallado suite pins the reference distribution and TEME outputs used to verify the Rust SGP4 kernel.

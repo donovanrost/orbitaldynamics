@@ -85,7 +85,8 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
 
     identity = %{
       "manifest_sha256" => suite.descriptor.sha256,
-      "source_sha256" => hashes["SGP4.cpp"],
+      "source_sha256" =>
+        suite.descriptor.provenance |> Map.fetch!("reference_source") |> Map.fetch!("sha256"),
       "reference_sha256" => hashes["tcppver.out"]
     }
 
@@ -129,7 +130,8 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
       "gravity" => "WGS-72",
       "mode" => "improved",
       "compiler" => build.compiler,
-      "flags" => build.flags,
+      "profile" => build.profile,
+      "crate_version" => build.version,
       "source" => build.source
     }
 

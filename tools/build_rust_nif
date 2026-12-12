@@ -1,0 +1,20 @@
+#!/bin/sh
+# Build and install a Cargo cdylib as a loadable native library.
+set -eu
+manifest=$1
+target=$2
+library=$3
+destination=$4
+cargo build --release --locked --manifest-path "$manifest" --target-dir "$target"
+case "$(uname -s)" in
+  Darwin) extension=dylib ;;
+  Linux) extension=so ;;
+  *) echo "Unsupported native platform" >&2; exit 1 ;;
+esac
+built="$target/release/lib$library.$extension"
+if [ "$built" = "$destination" ] || cmp -s "$built" "$destination"; then exit 0; fi
+mkdir -p "$(dirname "$destination")"
+stage=$(mktemp "$destination.XXXXXX")
+trap 'rm -f "$stage"' EXIT
+cp "$built" "$stage"
+mv -f "$stage" "$destination"
