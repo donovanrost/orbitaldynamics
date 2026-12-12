@@ -186,6 +186,14 @@ def main():
                 result = json.loads(output)
         if options.rss_limit_mib:
             result.update(rss_limit_mib=options.rss_limit_mib, rss_samples_mib=rss_samples, phase_rss_mib=phase_rss)
+            if result["status"] == "completed" and (options.assembled_output or options.report_stream):
+                # Reconstruction and digest checks run only in the benchmark.
+                production = [
+                    stats["peak_mib"] for phase, stats in phase_rss.items()
+                    if phase not in {"report_reconstruction", "benchmark_summary", "benchmark_hashes"}
+                ]
+                if production:
+                    result["peak_rss_through_publication_mib"] = max(production)
         timeline = progress.with_suffix(".timeline")
         if timeline.is_file():
             phases = []

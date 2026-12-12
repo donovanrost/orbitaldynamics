@@ -45,7 +45,7 @@ Reference.run_profiled(mission, study,
 ```
 
 Set at least one of `mission_work` and `spacecraft_work`. Both count candidate grid samples.
-For typed admission, the reference host propagates one spacecraft when its worker slot
+For typed admission, a short-lived supervised task on the reference host propagates one spacecraft when its worker slot
 opens. The first spacecraft receives a discovery grant before the next trajectory starts.
 The slot stays occupied until all its results have been consumed, bounding prepared
 spacecraft ahead of consumption by the worker count. Disk blocks remain available for
@@ -1534,7 +1534,7 @@ In five matched sets of 2,000 calls, global replay medians were 143 µs/call wit
 eager preparation and 122 µs/call with slot-time preparation. The ranges
 overlapped. These are lookup costs on this host, separate from fleet throughput.
 
-At 64 spacecraft, the following are medians of two fresh VMs per implementation.
+In the first comparison, spacecraft were propagated on the coordinator. At 64 spacecraft, the following are medians of two fresh VMs per implementation.
 The second pair ran in reverse order. Elapsed times are seconds.
 
 | Preparation | First grant | First result | Discovery | Scheduling | Worker occupancy | Coordinator prep share | Planner including its output¹ | Whole driver | Peak child RSS (MiB) |
@@ -1544,17 +1544,17 @@ The second pair ran in reverse order. Elapsed times are seconds.
 
 ¹ The eager planner returns an assembled term. The on-demand planner finishes the gzip file before returning. One eager driver run also wrote the assembled JSON file outside planner time. Whole-driver figures include verification and combine these different output paths.
 
-| Spacecraft | Output | File bytes | Publication (s) | First sampled RSS (MiB) | Peak sampled RSS (MiB) |
-| ---: | --- | ---: | ---: | ---: | ---: |
-| 16 | Assembled JSON | 519,750,452 | 10.74 | 3220.6 | 5141.5 |
-| 16 | Linked gzip | 42,774,330 | 3.93 | 810.6 | 810.6 |
-| 32 | Assembled JSON | 1,029,491,561 | 27.15 | 2186.3 | 5436.3 |
-| 32 | Linked gzip | 84,552,971 | 7.67 | 1958.0 | 1958.0 |
-| 64 | Assembled JSON | 2,048,641,207 | 83.23 | 4375.9 | 5832.0 |
-| 64 | Linked gzip | 168,099,632 | 16.21 | 2828.7 | 3020.3 |
-| 64 | Linked plain | 1,077,739,762 | 13.96 | 2432.6 | 2442.6 |
+| Spacecraft | Output | File bytes | Publication (s) | First publication RSS (MiB) | Peak publication RSS (MiB) | Peak RSS through publication (MiB) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 16 | Assembled JSON | 519,750,452 | 10.74 | 3220.6 | 5141.5 | 5,141.5 |
+| 16 | Linked gzip | 42,774,330 | 3.93 | 810.6 | 810.6 | 1,810.4 |
+| 32 | Assembled JSON | 1,029,491,561 | 27.15 | 2186.3 | 5436.3 | 5,436.3 |
+| 32 | Linked gzip | 84,552,971 | 7.67 | 1958.0 | 1958.0 | 2,654.3 |
+| 64 | Assembled JSON | 2,048,641,207 | 83.23 | 4375.9 | 5832.0 | 5,832.0 |
+| 64 | Linked gzip | 168,099,632 | 16.21 | 2828.7 | 3020.3 | 4,268.4 |
+| 64 | Linked plain | 1,077,739,762 | 13.96 | 2432.6 | 2442.6 | 3,440.8 |
 
-One-second RSS sampling includes pages retained from earlier stages and can miss short allocations.
+Peak RSS through publication includes input preparation, discovery, scheduling, replay and output. It excludes benchmark summary, full-report reconstruction and hash verification. One-second sampling includes pages retained from earlier stages and can miss short allocations.
 
 | Fleet of 6,000 | First grant (s) | First result (s) | Settled 16 (s) | Settled 32 (s) | Settled 64 (s) | Wall through rejection (s) | Peak RSS (MiB) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
