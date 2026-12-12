@@ -41,13 +41,13 @@ defmodule Orbital.Conjunction do
   reject projected covariance needing CARA's radius-dependent floor.
 
   Pass `max_probability: true` for the common-scale maximum, optionally
-  `[scale_bounds: {lo, hi}, tolerance: 0.001]`. With full 6×6 state covariances,
+  `[scale_bounds: {lo, hi}, tolerance: 0.001]`.
   `:max_decision_threshold` and `:variation_pc_floor` take probabilities in [0,1].
   They gate requested diagnostics by a common-scale upper bound and nominal Pc respectively.
   Set `:assumed` to `:primary`, `:secondary` or `:both` for assumed RTN position covariance.
   This always evaluates common-scale sensitivity and the known-object bound when available.
   A requested variation is marked skipped for position-only assumptions.
-  `offset_variation: true` evaluates the Hall statistic. Its options include
+  With full 6×6 state covariances, `offset_variation: true` evaluates the Hall statistic. Its options include
   `:boundary` (default 0.8) and `:max_evaluations` (default 513).
   """
   def assess(primary, primary_cov, secondary, secondary_cov, radius_km, opts \\ [])
