@@ -21,6 +21,7 @@ defmodule OrbitalEstimation.MixProject do
 
   defp deps do
     [
+      {:orbital_ccsds, path: "../orbital_ccsds"},
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}

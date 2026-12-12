@@ -61,7 +61,7 @@
      :orbital_studies,
      :orbital_timeline
    ]},
-  {:orbital_estimation, deps: [:orbital_astro]},
+  {:orbital_estimation, deps: [:orbital_astro, :orbital_ccsds]},
   {:orbital_events, deps: [:orbital_astro]},
   {:orbital_evidence, dev_only: true, deps: :any},
   {:orbital_fixtures, dev_only: true, deps: []},
