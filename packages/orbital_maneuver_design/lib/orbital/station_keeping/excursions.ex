@@ -44,9 +44,8 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Excursions do
     |> Enum.group_by(&{&1["quantity"], &1["side"]})
     |> Enum.flat_map(fn {{_, side}, rows} ->
       Enum.reduce(rows, [], fn
-        row, [prev | rest]
-        when abs(:erlang.map_get("entry_epoch_s", row) - :erlang.map_get("exit_epoch_s", prev)) <=
-               1.0e-6 ->
+        %{"entry_epoch_s" => entry} = row, [%{"exit_epoch_s" => exit_time} = prev | rest]
+        when is_number(entry) and is_number(exit_time) and abs(entry - exit_time) <= 1.0e-6 ->
           extreme =
             if side == "upper",
               do: max(row["extreme"], prev["extreme"]),
