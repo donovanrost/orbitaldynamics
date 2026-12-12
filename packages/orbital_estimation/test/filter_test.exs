@@ -215,6 +215,26 @@ defmodule Orbital.Estimation.FilterTest do
              Filter.run(s, @forces, z, [smoother: true] ++ opts)
   end
 
+  test "the sigma set after clone expiry matches a restart from its physical marginal" do
+    s = %{scenario() | duration_s: 1800}
+    forces = [{Orbital.Astro.Propagators.Numerical.Gravity, []}]
+    final = Epoch.shift(s.initial_state.epoch, 1800)
+    obs = [{Count, {[0, 600], 0}}]
+    opts = [method: :unscented, covariance: GNSS.noise(10, 0.01), editing: false]
+    {:ok, first} = Filter.run(s, forces, obs, opts)
+    {:ok, whole} = Filter.run(s, forces, obs, [output_epochs: [final]] ++ opts)
+
+    {:ok, next} =
+      Filter.run(%{s | initial_state: first.state}, forces, [],
+        method: :unscented,
+        covariance: first.covariance,
+        output_epochs: [final]
+      )
+
+    assert Orbital.Estimation.FilterReference.covariance_error(whole.covariance, next.covariance) <
+             1.0e-9
+  end
+
   test "substep smoothing preserves a drifting bias and its state cross covariance" do
     s = scenario()
     z = for t <- [0, 30, 75], do: {Count, {:biased, [t], 6801.0}}

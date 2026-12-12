@@ -4,7 +4,6 @@ defmodule Orbital.Estimation.Filter do
   package README for covariance ordering, process noise, and retention options.
   """
   alias Orbital.Astro.Scenario
-  alias Orbital.Astro.Propagators.Numerical.Variational
   alias Orbital.Foundation.{Arguments, Epoch}
   alias Orbital.Estimation.{Problem, Result}
   alias Orbital.Foundation.Matrix
@@ -189,16 +188,14 @@ defmodule Orbital.Estimation.Filter do
     start = a.t
     count = if p.noise, do: ceil((t - start) / p.noise_step), else: 1
 
-    with :ok <- Variational.budget(count * (13 + 2 * length(p.force_parameters)) * 6) do
-      Enum.reduce_while(1..count, {:ok, a, nil}, fn i, {:ok, a, previous} ->
-        stop = if i == count, do: t, else: start + (t - start) * i / count
+    Enum.reduce_while(1..count, {:ok, a, nil}, fn i, {:ok, a, previous} ->
+      stop = if i == count, do: t, else: start + (t - start) * i / count
 
-        case sigma_step(p, a, stop) do
-          {:ok, a, local} -> {:cont, {:ok, a, compose(previous, local)}}
-          error -> {:halt, error}
-        end
-      end)
-    end
+      case sigma_step(p, a, stop) do
+        {:ok, a, local} -> {:cont, {:ok, a, compose(previous, local)}}
+        error -> {:halt, error}
+      end
+    end)
   end
 
   defp predict(p, a, t, times) do
@@ -353,14 +350,25 @@ defmodule Orbital.Estimation.Filter do
           Enum.flat_map(keep, fn e ->
             start = n + 6 * Enum.find_index(a.clones, &(&1 == e))
             Enum.to_list(start..(start + 5))
-          end) ++ Enum.flat_map(new, fn _ -> Enum.to_list(0..5) end)
+          end)
 
       pick = fn v -> Enum.map(indices, &Enum.at(v, &1)) end
+      add_clones = fn rows -> rows ++ Enum.flat_map(new, fn _ -> Enum.take(rows, 6) end) end
+      retained = pick.(a.factor)
+
+      # Expired clone columns would change the spread of every future sigma
+      # point. Marginalize before copying rows for newly opened intervals.
+      factor =
+        if keep != a.clones and p.options.method == :unscented do
+          SquareRoot.lower_factor(retained)
+        else
+          retained
+        end
 
       %{
         a
-        | x: pick.(a.x),
-          factor: pick.(a.factor),
+        | x: add_clones.(pick.(a.x)),
+          factor: add_clones.(factor),
           clones: keep ++ new
       }
     end

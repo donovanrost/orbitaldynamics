@@ -162,6 +162,15 @@ Run `filter unscented` for three full-force days per state dimension and method,
 
 For 13 full-force trajectories over 10 s, automatic step initialization took 29.2 ms with individual arcs and 30.2 ms through the fleet. Proposing the interval reduced these to 6.11 and 5.91 ms. Over 8,640 intervals sampled around a propagated LEO orbit these paths took 52.5 and 50.6 s. Nine alternating ten-minute filter runs gave medians of 362 ms through the fleet and 387 ms individually for six state components. With estimated Cd the respective times were 467 and 440 ms. The filter shares fleet preparation for common-spacecraft endpoint samples and uses individual arcs for varying force coefficients or midpoint samples. No cross-member adaptive controller is required to achieve the measured 8.0e-13 normalized covariance agreement with tighter independent propagation in the 12 h GEO test.
 
+On an Apple M1 with OTP 29.0.5 and Elixir 1.20.4, three full-force days with 8,641 PV fixes gave the following median wall times for the individual-arc implementation. The last three columns show the profile from the median UKF run. Prediction includes sigma construction, integration and moment assembly. Factor time combines prediction QR and the array update.
+
+| Axes | Windowed EKF | UKF, individual arcs | UKF / EKF | Sigma prediction | Measurement projection | Factor work |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cartesian (6) | 9.13 s | 55.47 s | 6.07× | 53.30 s | 0.40 s | 1.21 s |
+| Cartesian and Cd (7) | 9.85 s | 62.31 s | 6.33× | 59.80 s | 0.59 s | 1.40 s |
+
+Propagation and moment assembly account for over 95% of elapsed time. Measurement projection takes under 1%. In eleven paired microbenchmarks over all 8,641 orbit samples, stage-environment preparation took a median 29.7% of the complete force evaluation. Even if thirteen members used identical stages, sharing could remove at most twelve thirteenths of that work, about 27% of the force cost. At the measured ratios, that saving alone would still exceed the 4× target. Each of the 13 or 15 distinct member states requires its own state-dependent acceleration. The additional cost buys the nonlinear forecast and measurement moments quantified above. Wall times varied with load on the shared host.
+
 With process noise, the 12 h GEO test took 0.53 s for 720 subintervals at the default 60 s noise step. The 600 s and 15 s grids took 0.17 s and 0.88 s for 72 and 2,880 subintervals. These figures use the test’s J2 dynamics.
 
 ## Publishing OD evidence
