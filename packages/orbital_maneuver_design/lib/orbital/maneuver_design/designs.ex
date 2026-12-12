@@ -129,17 +129,36 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   @doc "Reach an absolute true longitude at deadline after restoring the original circular orbit."
   def phase_at(base, longitude, deadline, opts \\ []) do
-    with {:ok, r, _, _} <- near_circular(base),
-         {:ok, l, _} <- Goal.value_gradient(base.scenario.initial_state, :longitude, base.mu) do
-      shift = Goal.residual(longitude, l + mean_motion(base.mu, r) * deadline, true)
+    with {:ok, state, t} <- phasing_origin(base, opts),
+         {:ok, r, _, _} <- near_circular(base, state),
+         {:ok, l, _} <- Goal.value_gradient(state, :longitude, base.mu) do
+      shift = Goal.residual(longitude, l + mean_motion(base.mu, r) * (deadline - t), true)
       phasing(base, r, shift, longitude, deadline, :absolute_phasing, opts)
     end
   end
 
   @doc "Return to the departure point after integer phasing revolutions and gain the requested phase."
   def phase_return(base, shift, deadline, opts \\ []) do
-    with {:ok, r, _, _} <- near_circular(base),
+    with {:ok, state, _} <- phasing_origin(base, opts),
+         {:ok, r, _, _} <- near_circular(base, state),
          do: phasing(base, r, shift, nil, deadline, :return_phasing, opts)
+  end
+
+  defp phasing_origin(base, opts) do
+    departure = Keyword.get(opts, :departure, 0.0)
+
+    if departure > 0 and base.scenario.maneuvers != [] do
+      with {:ok, arc} <-
+             Orbital.Astro.Propagators.Numerical.propagate_at(
+               base.scenario,
+               base.forces,
+               base.integrator,
+               [departure]
+             ),
+           do: {:ok, hd(arc.states), departure}
+    else
+      {:ok, base.scenario.initial_state, 0.0}
+    end
   end
 
   defp phasing(base, r, shift, longitude, deadline, seed, opts) do
@@ -292,8 +311,9 @@ defmodule Orbital.ManeuverDesign.Designs do
     end
   end
 
-  defp near_circular(base) do
-    s = base.scenario.initial_state
+  defp near_circular(base), do: near_circular(base, base.scenario.initial_state)
+
+  defp near_circular(base, s) do
     r = Vector3.norm(s.position_km)
     h = Vector3.cross(s.position_km, s.velocity_km_s)
 

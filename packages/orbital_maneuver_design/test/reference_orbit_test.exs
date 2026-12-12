@@ -59,6 +59,29 @@ defmodule Orbital.ManeuverDesign.ReferenceOrbitTest do
     end
   end
 
+  test "return phasing retains a previously solved drag-makeup impulse on its reference" do
+    base = mid_arc()
+    {:ok, makeup} = Designs.maintenance(base, 10, {30, 5550}, 6780, id: "prior makeup")
+    {:ok, prior} = MD.solve(makeup)
+    base = %{base | scenario: %{base.scenario | maneuvers: prior.burns}}
+    {:ok, p} = Designs.phase_return(base, 0.08, 14000, departure: 150)
+    {:ok, solution} = MD.solve(p)
+    assert hd(solution.burns) == hd(prior.burns)
+    phase = Enum.find(p.goals, &(&1.quantity == :longitude))
+    {_, period, _} = hd(p.goals).window
+    times = [phase.at, phase.at + 10 * period]
+    reference = states(p, base.scenario, times)
+    solved = states(p, %{p.scenario | maneuvers: solution.burns}, times)
+
+    [initial, later] =
+      Enum.zip_with(solved, reference, fn a, b ->
+        Goal.residual(value(p, a, :longitude), value(p, b, :longitude) + 0.08, true)
+      end)
+
+    assert abs(initial) < 1.0e-9
+    assert abs(later) < 4.0e-5
+  end
+
   test "mean inclination and ascending node at insertion and after nodal precession" do
     base = mid_arc()
     {:ok, p} = Designs.plane_change(base, 0.48, 0.1)

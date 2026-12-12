@@ -48,9 +48,8 @@ defmodule Orbital.ManeuverDesign.Problem do
   def reference_goals(base, goals) do
     weighted = Enum.map(goals, &nodes(&1, base.scenario.duration_s))
     times = weighted |> List.flatten() |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.sort()
-    scenario = %{base.scenario | maneuvers: []}
 
-    with {:ok, arc} <- Numerical.propagate_at(scenario, base.forces, base.integrator, times) do
+    with {:ok, arc} <- Numerical.propagate_at(base.scenario, base.forces, base.integrator, times) do
       states = Map.new(Enum.zip(times, arc.states))
 
       targets =
