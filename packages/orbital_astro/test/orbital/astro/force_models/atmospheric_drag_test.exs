@@ -40,7 +40,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDragTest do
     end
   end
 
-  alias Orbital.Astro.Environment.{ExponentialAtmosphereProvider, FixedSunProvider}
+  alias Orbital.Astro.Environment.{ExponentialAtmosphereProvider, AnalyticSun}
   alias Orbital.Astro.ForceModels.AtmosphericDrag
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector, Vector3}
 
@@ -198,7 +198,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDragTest do
                state,
                Spacecraft.new!(:drag_sat, 100.0, area_m2: 4.0, drag_coefficient: 2.2),
                earth,
-               atmosphere_provider: FixedSunProvider
+               atmosphere_provider: AnalyticSun
              )
 
     assert {:error, {:invalid_environment_product, :provider_id}} =

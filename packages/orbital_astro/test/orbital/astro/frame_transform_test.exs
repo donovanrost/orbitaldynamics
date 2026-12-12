@@ -3,7 +3,7 @@ defmodule Orbital.Astro.FrameTransformTest do
 
   alias Orbital.Astro.Environment.{
     ConstantEarthRotationProvider,
-    FixedSunProvider,
+    AnalyticSun,
     TabularEarthOrientationProvider
   }
 
@@ -851,13 +851,8 @@ defmodule Orbital.Astro.FrameTransformTest do
     assert {:error, {:unsupported_frame_transform, {:eci_j2000, :earth_fixed_other}}} =
              FrameTransform.transform(inertial_state, unsupported_target, earth, policy)
 
-    assert {:ok, sun_policy} =
-             FrameTransform.provider_policy(FixedSunProvider,
-               source_revision: "fixed-sun.v1"
-             )
-
-    assert {:error, {:unsupported_environment_request, :earth_rotation}} =
-             FrameTransform.transform(inertial_state, Frame.earth_fixed(), earth, sun_policy)
+    assert {:error, {:unsupported_provider_time_scale, "tdb"}} =
+             FrameTransform.provider_policy(AnalyticSun, source_revision: "analytic-sun.v1")
   end
 
   test "repeated transforms return identical data and same-runtime term bytes" do

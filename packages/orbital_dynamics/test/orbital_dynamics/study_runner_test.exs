@@ -541,7 +541,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              )
   end
 
-  test "preserves fixed-Sun and nominal CIO defaults without campaign opt-in" do
+  test "uses analytic Sun and nominal CIO defaults without campaign opt-in" do
     earth = CentralBody.earth()
 
     study =
@@ -562,11 +562,11 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              )
 
     refute Map.has_key?(result_set.assumptions, :campaign_environment)
-    assert result_set.assumptions.sun_direction == {1.0, 0.0, 0.0}
+    assert result_set.assumptions.sun_direction == nil
 
     assert Enum.map(Orbital.Astro.Environment.records_for_result_set(result_set), & &1["id"]) ==
              [
-               "environment.solar.fixed_inertial_direction",
+               "environment.solar.analytic_sun",
                "environment.earth_rotation.cio"
              ]
 

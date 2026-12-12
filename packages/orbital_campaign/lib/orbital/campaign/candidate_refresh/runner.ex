@@ -867,15 +867,9 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
   end
 
   defp detect_eclipse(trajectory, policy) do
-    sun_direction =
-      policy
-      |> ExecutionPolicy.serialize()
-      |> get_in(["environment", "sun_direction", "vector_eci_j2000"])
-      |> List.to_tuple()
-
     Orbital.Events.Events.Products.eclipse(trajectory,
       central_body: central_body(policy),
-      sun_direction: sun_direction
+      sun_direction_provider: Orbital.Astro.Environment.AnalyticSun
     )
   end
 

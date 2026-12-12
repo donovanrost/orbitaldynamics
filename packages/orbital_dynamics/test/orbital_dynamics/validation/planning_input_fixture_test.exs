@@ -221,9 +221,9 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
 
     fixtures = [
       {
-        "fixture.artifact.environment_model_capability.fixed_sun",
+        "fixture.artifact.environment_model_capability.analytic_sun",
         "environment_model_capability.v1",
-        environment_model_capability_fixture("environment.solar.fixed_inertial_direction")
+        environment_model_capability_fixture("environment.solar.analytic_sun")
       },
       {
         "fixture.artifact.environment_model_capability.constant_earth_rotation",
@@ -231,11 +231,9 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
         environment_model_capability_fixture("environment.earth_rotation.constant_rate")
       },
       {
-        "fixture.artifact.environment_provider_capability.fixed_sun",
+        "fixture.artifact.environment_provider_capability.analytic_sun",
         "environment_provider_capability.v1",
-        environment_provider_capability_fixture(
-          "environment.provider.solar.fixed_inertial_direction"
-        )
+        environment_provider_capability_fixture("environment.provider.solar.analytic_sun")
       },
       {
         "fixture.artifact.environment_provider_capability.constant_earth_rotation",
@@ -286,15 +284,13 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
     stale_observations =
       "environment_provider_capability.v1"
       |> Evidence.artifact_observations(
-        environment_provider_capability_fixture(
-          "environment.provider.solar.fixed_inertial_direction"
-        )
+        environment_provider_capability_fixture("environment.provider.solar.analytic_sun")
       )
       |> Map.put("network_access", true)
 
     assert {:ok, stale_verification} =
              Evidence.verify_reference_fixture(
-               "fixture.artifact.environment_provider_capability.fixed_sun",
+               "fixture.artifact.environment_provider_capability.analytic_sun",
                stale_observations
              )
 
@@ -306,7 +302,7 @@ defmodule OrbitalDynamics.Validation.PlanningInputFixtureTest do
            )
 
     model_capability =
-      environment_model_capability_fixture("environment.solar.fixed_inertial_direction")
+      environment_model_capability_fixture("environment.solar.analytic_sun")
 
     assert {:ok, _valid_model_capability} =
              Orbital.Artifact.Catalog.validate(model_capability,

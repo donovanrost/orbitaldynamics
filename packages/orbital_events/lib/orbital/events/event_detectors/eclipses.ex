@@ -35,7 +35,12 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   @impl Orbital.Events.EventDetector
   def id, do: "eclipses"
 
-  @default_sun_direction {1.0, 0.0, 0.0}
+  defp solar_options(opts) do
+    if Keyword.has_key?(opts, :sun_direction) or Keyword.has_key?(opts, :sun_direction_provider),
+      do: opts,
+      else: Keyword.put(opts, :sun_direction_provider, Environment.AnalyticSun)
+  end
+
   @max_states 10_000
   @max_opts_length 64
   @max_container_depth 8
@@ -86,7 +91,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
       lighting_summary_model: :sampled_eclipse_overlap_fraction,
       known_limits: [
         :sample_cadence_limited,
-        :fixed_sun_direction,
+        :geometric_sun_direction,
         :cylindrical_shadow,
         :no_penumbra_model
       ]
@@ -95,12 +100,13 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
 
   @doc false
   def search_sun_geometry(opts) do
+    opts = solar_options(opts)
     body = Keyword.get(opts, :central_body, CentralBody.earth())
 
     case Keyword.fetch(opts, :sun_direction_provider) do
       :error ->
         with {:ok, sun} <-
-               normalize_sun_direction(Keyword.get(opts, :sun_direction, @default_sun_direction)) do
+               normalize_sun_direction(Keyword.fetch!(opts, :sun_direction)) do
           {:ok, fn _ -> {:ok, sun, %{}} end}
         end
 
@@ -122,6 +128,8 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   def detect(%Trajectory{} = trajectory, opts) do
     with :ok <- validate_opts(opts),
          :ok <- validate_trajectory(trajectory) do
+      opts = solar_options(opts)
+
       case Keyword.fetch(opts, :sun_direction_provider) do
         :error -> detect_fixed_sun(trajectory, opts)
         {:ok, provider} -> detect_provider_sun(trajectory, provider, opts)
@@ -135,7 +143,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
 
   defp detect_fixed_sun(%Trajectory{} = trajectory, opts) do
     central_body = Keyword.get(opts, :central_body, CentralBody.earth())
-    sun_direction = Keyword.get(opts, :sun_direction, @default_sun_direction)
+    sun_direction = Keyword.fetch!(opts, :sun_direction)
 
     with :ok <- validate_central_body(central_body),
          {:ok, sun_unit} <- normalize_sun_direction(sun_direction),
@@ -475,12 +483,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
          :ok <- validate_central_body(central_body),
          {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
          {:ok, sun_at} <-
-           search_sun_geometry(
-             if(controls == :linear,
-               do: Keyword.delete(opts, :sun_direction_provider),
-               else: opts
-             )
-           ),
+           search_sun_geometry(opts),
          {:ok, sun_unit, _} <- sun_at.(before_state),
          {:ok, after_sun, _} <- sun_at.(after_state) do
       before_shadow =
@@ -513,7 +516,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
                    controls
                  ) do
             sun_metadata =
-              if Keyword.has_key?(opts, :sun_direction_provider) do
+              if Keyword.has_key?(solar_options(opts), :sun_direction_provider) do
                 %{
                   before_sun_direction: sun_unit,
                   after_sun_direction: after_sun,
@@ -817,6 +820,8 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
       end
     end)
   end
+
+  defp preflight_provider_option_value(:prepared, %Environment.Ephemeris{}), do: :ok
 
   defp preflight_provider_option_value(:dataset, %Dataset{} = dataset),
     do: preflight_exact_struct_shape(dataset, Dataset, @campaign_dataset_fields, :opts)

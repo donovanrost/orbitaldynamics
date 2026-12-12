@@ -587,7 +587,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
       {"propagator", "j2_drag"},
       {"atmosphere_provider", "exponential_atmosphere_provider"},
       {"earth_rotation_provider", "constant_earth_rotation_provider"},
-      {"sun_direction_provider", "fixed_sun_provider"},
+      {"sun_direction_provider", "analytic_sun"},
       {"access_detector", "access_windows"},
       {"eclipse_detector", "eclipses"}
     ]

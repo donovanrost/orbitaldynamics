@@ -16,39 +16,49 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
   end
 
   defmodule RaisingSunFetchProvider do
-    alias Orbital.Astro.Environment.FixedSunProvider
+    alias Orbital.Astro.Environment.AnalyticSun
 
-    def capabilities, do: FixedSunProvider.capabilities()
+    def capabilities, do: AnalyticSun.capabilities()
     def fetch(_kind, _opts), do: raise("sun fetch failure")
   end
 
   defmodule CollidingSunProductProvider do
-    alias Orbital.Astro.Environment.FixedSunProvider
+    alias Orbital.Astro.Environment.AnalyticSun
 
-    def capabilities, do: FixedSunProvider.capabilities()
+    def capabilities, do: AnalyticSun.capabilities()
 
     def fetch(:sun_direction, _opts) do
-      with {:ok, product} <- FixedSunProvider.fetch(:sun_direction, []) do
+      with {:ok, product} <-
+             {:ok,
+              %{
+                "provider_id" => AnalyticSun.capabilities()["id"],
+                "sun_direction" => [1.0, 0.0, 0.0]
+              }} do
         {:ok, Map.put(product, :provider_id, product["provider_id"])}
       end
     end
   end
 
   defmodule BadSunProductProvider do
-    alias Orbital.Astro.Environment.FixedSunProvider
+    alias Orbital.Astro.Environment.AnalyticSun
 
-    def capabilities, do: FixedSunProvider.capabilities()
+    def capabilities, do: AnalyticSun.capabilities()
 
     def fetch(:sun_direction, _opts) do
-      with {:ok, product} <- FixedSunProvider.fetch(:sun_direction, []) do
+      with {:ok, product} <-
+             {:ok,
+              %{
+                "provider_id" => AnalyticSun.capabilities()["id"],
+                "sun_direction" => [1.0, 0.0, 0.0]
+              }} do
         {:ok, Map.put(product, "provenance", [:not_a_map])}
       end
     end
   end
 
   defmodule TrialSunProvider do
-    alias Orbital.Astro.Environment.FixedSunProvider
-    def capabilities, do: FixedSunProvider.capabilities()
+    alias Orbital.Astro.Environment.AnalyticSun
+    def capabilities, do: AnalyticSun.capabilities()
 
     def fetch(:sun_direction, opts) do
       t = Keyword.fetch!(opts, :seconds_since_j2000)
@@ -57,9 +67,67 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
       if opts[:fail_inside] == true and t > 0 and t < 60 do
         {:error, :missing_trial_sun}
       else
-        FixedSunProvider.fetch(:sun_direction, [])
+        {:ok,
+         %{"provider_id" => AnalyticSun.capabilities()["id"], "sun_direction" => [1.0, 0.0, 0.0]}}
       end
     end
+  end
+
+  test "prepared SPK Sun and tabulated Sun bracket the same eclipse in UTC" do
+    alias Orbital.Astro.Environment.{Ephemeris, EphemerisProvider, SourceBoundProvider}
+    alias Orbital.Astro.{Scenario, Propagators.TwoBody}
+    alias Orbital.Foundation.Spacecraft
+    epoch = Epoch.new!(820_497_600, :utc)
+
+    {:ok, k} =
+      Ephemeris.load(
+        Path.expand(
+          "../../../../../orbital_astro/test/fixtures/ephemeris/de440s-excerpt.bsp",
+          __DIR__
+        )
+      )
+
+    {:ok, p} =
+      Ephemeris.prepare(k, :sun, :earth, {epoch, Epoch.shift(epoch, 6001)},
+        axes: :eci_j2000,
+        outputs: :position
+      )
+
+    {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+    state = StateVector.new!({7000, 0, 0}, {0, 7.5, 0.1}, epoch, Frame.earth_inertial_j2000())
+
+    scenario =
+      Scenario.new!(:solar, Spacecraft.new!(:sat, 100), state,
+        duration_s: 6000,
+        output_step_s: 60
+      )
+
+    {:ok, trajectory} = TwoBody.propagate(scenario)
+
+    [spk, table] =
+      for provider <- [
+            {EphemerisProvider, [prepared: p]},
+            {SourceBoundProvider, [dataset: dataset]}
+          ] do
+        assert {:ok, events} = Eclipses.detect(trajectory, sun_direction_provider: provider)
+        assert events != []
+        events
+      end
+
+    assert length(spk) == length(table)
+
+    for {a, b} <- Enum.zip(spk, table) do
+      assert_in_delta a.starts_at.seconds_since_j2000, b.starts_at.seconds_since_j2000, 0.1
+      assert_in_delta a.ends_at.seconds_since_j2000, b.ends_at.seconds_since_j2000, 0.1
+    end
+
+    assert {:error, :ephemeris_frame_or_origin_mismatch} =
+             EphemerisProvider.fetch(:sun_direction,
+               prepared: p,
+               seconds_since_j2000: 0,
+               time_scale: :utc,
+               body: :moon
+             )
   end
 
   test "evaluates the Sun provider inside the bracket and preserves provider errors" do

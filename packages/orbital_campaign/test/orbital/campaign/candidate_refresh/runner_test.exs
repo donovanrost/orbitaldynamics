@@ -516,7 +516,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
                environment
                constant_earth_rotation_provider
                exponential_atmosphere_provider
-               fixed_sun_provider
+               analytic_sun
                environment.provider
                epoch
                access_windows

@@ -11,7 +11,7 @@ defmodule Orbital.Astro.Environment do
     ConstantEarthRotationProvider,
     EphemerisProvider,
     ExponentialAtmosphereProvider,
-    FixedSunProvider,
+    AnalyticSun,
     Provider,
     TabularEarthOrientationProvider
   }
@@ -24,7 +24,7 @@ defmodule Orbital.Astro.Environment do
   """
   def provider_capabilities do
     [
-      FixedSunProvider.capabilities(),
+      AnalyticSun.capabilities(),
       ConstantEarthRotationProvider.capabilities(),
       TabularEarthOrientationProvider.capabilities(),
       ExponentialAtmosphereProvider.capabilities(),
@@ -97,8 +97,9 @@ defmodule Orbital.Astro.Environment do
   """
   def model_capabilities do
     [
-      fixed_sun_direction(),
-      constant_earth_rotation()
+      analytic_sun_direction(),
+      constant_earth_rotation(),
+      fixed_sun_direction({1.0, 0.0, 0.0})
     ]
   end
 
@@ -156,16 +157,31 @@ defmodule Orbital.Astro.Environment do
       campaign_environment_records(outputs, assumptions, campaign_environment)
     else
       []
-      |> maybe_add_fixed_sun(outputs, assumptions)
+      |> maybe_add_sun(outputs, assumptions)
       |> maybe_add_constant_earth_rotation(outputs, assumptions)
       |> Enum.reverse()
     end
   end
 
+  @doc "Model record for the built-in analytic geocentric Sun."
+  def analytic_sun_direction do
+    AnalyticSun.capabilities()
+    |> Map.take(
+      ~w(category model source validation_level interpolation supported_bodies network_access known_limits)
+    )
+    |> Map.merge(%{
+      "id" => "environment.solar.analytic_sun",
+      "schema_contract" => "environment_model_capability.v1",
+      "coordinate_frame" => "eci_j2000",
+      "parameters" => %{},
+      "time_span" => "study_horizon"
+    })
+  end
+
   @doc """
   Describes the fixed inertial Sun-direction model used by eclipse detection.
   """
-  def fixed_sun_direction(direction \\ {1.0, 0.0, 0.0}, opts \\ []) do
+  def fixed_sun_direction(direction, opts \\ []) do
     %{
       "id" => @fixed_sun_id,
       "schema_contract" => "environment_model_capability.v1",
@@ -344,10 +360,14 @@ defmodule Orbital.Astro.Environment do
     end
   end
 
-  defp maybe_add_fixed_sun(records, outputs, assumptions) do
+  defp maybe_add_sun(records, outputs, assumptions) do
     if output?(outputs, :eclipses) do
       direction = Map.get(assumptions, :sun_direction) || Map.get(assumptions, "sun_direction")
-      [fixed_sun_direction(direction || {1.0, 0.0, 0.0}) | records]
+
+      [
+        if(direction, do: fixed_sun_direction(direction), else: analytic_sun_direction())
+        | records
+      ]
     else
       records
     end

@@ -20,10 +20,10 @@ defmodule Orbital.Bench.Validation.PlanningInputFixtures do
     read_json!("study_results/capability_catalog_v1.json")
   end
 
-  def environment_model_capability_fixed_sun_fixture_observations do
+  def environment_model_capability_analytic_sun_fixture_observations do
     "environment_model_capability.v1"
     |> Evidence.artifact_observations(
-      environment_model_capability_fixture("environment.solar.fixed_inertial_direction")
+      environment_model_capability_fixture("environment.solar.analytic_sun")
     )
   end
 
@@ -39,12 +39,10 @@ defmodule Orbital.Bench.Validation.PlanningInputFixtures do
     |> Enum.find(&(Map.get(&1, "id") == id))
   end
 
-  def environment_provider_capability_fixed_sun_fixture_observations do
+  def environment_provider_capability_analytic_sun_fixture_observations do
     "environment_provider_capability.v1"
     |> Evidence.artifact_observations(
-      environment_provider_capability_fixture(
-        "environment.provider.solar.fixed_inertial_direction"
-      )
+      environment_provider_capability_fixture("environment.provider.solar.analytic_sun")
     )
   end
 

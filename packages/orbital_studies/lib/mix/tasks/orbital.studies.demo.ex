@@ -56,7 +56,6 @@ defmodule Mix.Tasks.Orbital.Studies.Demo do
         run_opts(opts,
           ground_stations: stations,
           central_body: earth,
-          sun_direction: {1.0, 0.0, 0.0},
           max_concurrency: System.schedulers_online()
         )
       )

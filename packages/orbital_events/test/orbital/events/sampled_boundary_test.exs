@@ -32,7 +32,7 @@ defmodule Orbital.Events.SampledBoundaryTest do
     site = SurfaceSite.new!(:site, 0.0, 0.0, minimum_elevation_deg: 5.0)
 
     for {module, opts, expected} <- [
-          {Eclipses, [central_body: body],
+          {Eclipses, [central_body: body, sun_direction: {1.0, 0.0, 0.0}],
            "d7c0e84c5748e5026bb40ec7082346eb7272aa29912606d004a4f471bf45cc9a"},
           {AccessWindows,
            [ground_station: site, central_body: body, earth_orientation: :synthetic],
@@ -54,7 +54,7 @@ defmodule Orbital.Events.SampledBoundaryTest do
     site = SurfaceSite.new!(:site, 0.0, 0.0, minimum_elevation_deg: 5.0)
 
     for {module, pos, opts} <- [
-          {Eclipses, {-7000, 0, 0}, []},
+          {Eclipses, {-7000, 0, 0}, [sun_direction: {1.0, 0.0, 0.0}]},
           {TargetVisibility, {7000, 0, 0}, [earth_orientation: :synthetic, target: site]},
           {AccessWindows, {7000, 0, 0}, [earth_orientation: :synthetic, ground_station: site]},
           {GroundTrackCrossings, {7000, 0, 0}, [crossing: :latitude, latitude_deg: 0.0]}

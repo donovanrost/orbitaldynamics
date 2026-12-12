@@ -292,10 +292,10 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       campaign_request_lint_fixture_observations: 0,
       capability_catalog_fixture_observations: 0,
       environment_model_capability_constant_earth_rotation_fixture_observations: 0,
-      environment_model_capability_fixed_sun_fixture_observations: 0,
+      environment_model_capability_analytic_sun_fixture_observations: 0,
       environment_provider_capability_constant_earth_rotation_fixture_observations: 0,
       environment_provider_capability_exponential_atmosphere_fixture_observations: 0,
-      environment_provider_capability_fixed_sun_fixture_observations: 0,
+      environment_provider_capability_analytic_sun_fixture_observations: 0,
       environment_provider_capability_tabular_earth_orientation_fixture_observations: 0
     ]
 
@@ -554,14 +554,14 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         contact_intent_summary_fixture_observations(),
       "fixture.artifact.environment_model_capability.constant_earth_rotation" =>
         environment_model_capability_constant_earth_rotation_fixture_observations(),
-      "fixture.artifact.environment_model_capability.fixed_sun" =>
-        environment_model_capability_fixed_sun_fixture_observations(),
+      "fixture.artifact.environment_model_capability.analytic_sun" =>
+        environment_model_capability_analytic_sun_fixture_observations(),
       "fixture.artifact.environment_provider_capability.constant_earth_rotation" =>
         environment_provider_capability_constant_earth_rotation_fixture_observations(),
       "fixture.artifact.environment_provider_capability.exponential_atmosphere" =>
         environment_provider_capability_exponential_atmosphere_fixture_observations(),
-      "fixture.artifact.environment_provider_capability.fixed_sun" =>
-        environment_provider_capability_fixed_sun_fixture_observations(),
+      "fixture.artifact.environment_provider_capability.analytic_sun" =>
+        environment_provider_capability_analytic_sun_fixture_observations(),
       "fixture.artifact.environment_provider_capability.tabular_earth_orientation" =>
         environment_provider_capability_tabular_earth_orientation_fixture_observations(),
       "fixture.artifact.execution_report.v1" => execution_report_fixture_observations(),

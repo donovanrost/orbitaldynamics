@@ -1042,7 +1042,7 @@ defmodule Orbital.Studies.Manifest do
   defp sun_direction(source) do
     case Map.fetch(source, "sun_direction") do
       {:ok, value} -> vector(value, "sun_direction")
-      :error -> {:ok, {1.0, 0.0, 0.0}}
+      :error -> {:ok, nil}
     end
   end
 

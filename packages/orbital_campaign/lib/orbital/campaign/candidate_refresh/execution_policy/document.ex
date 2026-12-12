@@ -25,7 +25,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
   @eclipse_capability Spec.eclipse_capability()
   @eclipse_revision Spec.eclipse_revision()
   @execution_mode Spec.execution_mode()
-  @fixed_sun_capability Spec.fixed_sun_capability()
+  @analytic_sun_capability Spec.analytic_sun_capability()
   @max_step_s Spec.max_step_s()
   @model_limits Spec.model_limits()
   @module_allowlist Spec.module_allowlist()
@@ -43,7 +43,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
     try do
       with :ok <- Environment.validate_provider_capability(@atmosphere_capability),
            :ok <- Environment.validate_provider_capability(@earth_rotation_capability),
-           :ok <- Environment.validate_capability(@fixed_sun_capability),
+           :ok <- Environment.validate_capability(@analytic_sun_capability),
            :ok <- validate_offline_capability(@atmosphere_capability, :atmosphere),
            :ok <- validate_offline_capability(@earth_rotation_capability, :earth_rotation),
            :ok <-
@@ -64,7 +64,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
             request,
             @atmosphere_capability,
             @earth_rotation_capability,
-            @fixed_sun_capability,
+            @analytic_sun_capability,
             @propagator_capability,
             @access_capability,
             @eclipse_capability,
@@ -91,7 +91,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
          request,
          atmosphere,
          earth_rotation,
-         fixed_sun,
+         analytic_sun,
          propagator_capability,
          access_capability,
          eclipse_capability,
@@ -100,7 +100,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
     provider_capabilities = %{
       "atmosphere" => atmosphere,
       "earth_rotation" => earth_rotation,
-      "sun_direction" => fixed_sun
+      "sun_direction" => analytic_sun
     }
 
     provider_revisions = %{
@@ -143,7 +143,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
         "capability" => propagator_capability
       },
       "environment" => %{
-        "mode" => "built_in_offline_fixed",
+        "mode" => "built_in_offline",
         "atmosphere_provider" => %{
           "module" => @atmosphere_id,
           "evaluation_api" => "fetch_captured/3",
@@ -157,8 +157,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
         },
         "sun_direction" => %{
           "source_revision" => @sun_revision,
-          "vector_eci_j2000" => [1.0, 0.0, 0.0],
-          "capability" => fixed_sun
+          "capability" => analytic_sun
         }
       },
       "access" => %{

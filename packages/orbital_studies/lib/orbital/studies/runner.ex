@@ -44,7 +44,7 @@ defmodule Orbital.Studies.Runner do
     ground_stations = Keyword.get(opts, :ground_stations, [])
     targets = Keyword.get(opts, :targets, [])
     declared_ground_track_crossings = Keyword.get(opts, :ground_track_crossings, [])
-    sun_direction = Keyword.get(opts, :sun_direction, {1.0, 0.0, 0.0})
+    sun_direction = Keyword.get(opts, :sun_direction)
     max_concurrency = Keyword.get(opts, :max_concurrency, System.schedulers_online())
     timeout = Keyword.get(opts, :timeout, :infinity)
     requested_task_chunk_size = Keyword.get(opts, :task_chunk_size, 1)
@@ -1288,6 +1288,8 @@ defmodule Orbital.Studies.Runner do
       end
     end)
   end
+
+  defp eclipse_detector_opts(central_body, nil, nil), do: [central_body: central_body]
 
   defp eclipse_detector_opts(central_body, sun_direction, nil) do
     [central_body: central_body, sun_direction: sun_direction]

@@ -134,18 +134,19 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert [
              %{
                "schema_contract" => "environment_model_capability.v1",
-               "model" => "fixed_inertial_solar_direction"
+               "model" => "montenbruck_gill_sun_eme2000.v1"
              },
              %{
                "schema_contract" => "environment_model_capability.v1",
                "model" => "constant_earth_rotation"
              }
+             | _
            ] = catalog.environment.models
 
     assert [
              %{
                "schema_contract" => "environment_provider_capability.v1",
-               "model" => "fixed_inertial_solar_direction"
+               "model" => "montenbruck_gill_sun_eme2000.v1"
              }
              | _
            ] = catalog.environment.providers

@@ -5,7 +5,6 @@ defmodule Orbital.Astro.EnvironmentTest do
 
   alias Orbital.Astro.Environment.SourceBoundProvider
   alias Orbital.Astro.Environment.ConstantEarthRotationProvider
-  alias Orbital.Astro.Environment.FixedSunProvider
   alias Orbital.Astro.Environment.Provider
   alias Orbital.Astro.Environment.TabularEarthOrientationProvider
 
@@ -18,10 +17,10 @@ defmodule Orbital.Astro.EnvironmentTest do
   test "declares internal environment provider capabilities" do
     assert [
              %{
-               "id" => "environment.provider.solar.fixed_inertial_direction",
+               "id" => "environment.provider.solar.analytic_sun",
                "schema_contract" => "environment_provider_capability.v1",
-               "model" => "fixed_inertial_solar_direction",
-               "interpolation" => "constant",
+               "model" => "montenbruck_gill_sun_eme2000.v1",
+               "interpolation" => "analytic",
                "network_access" => false
              },
              %{
@@ -140,8 +139,8 @@ defmodule Orbital.Astro.EnvironmentTest do
 
     assert [
              %{
-               "id" => "environment.provider.solar.fixed_inertial_direction",
-               "model" => "fixed_inertial_solar_direction"
+               "id" => "environment.provider.solar.analytic_sun",
+               "model" => "montenbruck_gill_sun_eme2000.v1"
              }
            ] = Environment.provider_capabilities_for_request(request)
 
@@ -361,6 +360,7 @@ defmodule Orbital.Astro.EnvironmentTest do
     assert [
              %{"schema_contract" => "environment_model_capability.v1"},
              %{"schema_contract" => "environment_model_capability.v1"}
+             | [_explicit_vector]
            ] = Orbital.Astro.Environment.model_capabilities()
 
     [fixed_sun | _providers] = Orbital.Astro.Environment.provider_capabilities()
@@ -397,17 +397,10 @@ defmodule Orbital.Astro.EnvironmentTest do
   end
 
   test "internal providers fetch declared environment products" do
-    assert {:ok,
-            %{
-              "provider_id" => "environment.provider.solar.fixed_inertial_direction",
-              "sun_direction" => sun_direction,
-              "model" => "fixed_inertial_solar_direction"
-            }} =
-             Orbital.Astro.Environment.FixedSunProvider.fetch(:sun_direction,
-               sun_direction: {-1.0, 0.0, 0.0}
-             )
+    assert {:ok, %{"sun_direction" => [x, y, z]}} =
+             Environment.AnalyticSun.fetch(:sun_direction, tdb_seconds: 0)
 
-    assert sun_direction == [-1.0, 0.0, 0.0]
+    assert_in_delta x * x + y * y + z * z, 1, 1.0e-14
 
     assert {:ok,
             %{
@@ -663,7 +656,7 @@ defmodule Orbital.Astro.EnvironmentTest do
 
   test "public API accepts assumptions or result-set-like maps" do
     assert [
-             %{"id" => "environment.solar.fixed_inertial_direction"}
+             %{"id" => "environment.solar.analytic_sun"}
            ] = Environment.records_for_assumptions(%{outputs: [:eclipses]})
 
     assert [
@@ -851,52 +844,7 @@ defmodule Orbital.Astro.EnvironmentTest do
              Environment.provider_capabilities_for_request(Map.put(request, "starts_at_s", 0.0))
   end
 
-  test "fixed and constant providers reject hostile fetch options" do
-    assert {:error, {:invalid_container, :opts}} =
-             FixedSunProvider.fetch(:sun_direction, [{:sun_direction, {1.0, 0.0, 0.0}} | :tail])
-
-    assert {:error, {:invalid_option, :sun_direction}} =
-             FixedSunProvider.fetch(:sun_direction, sun_direction: {1.0e16, 0.0, 0.0})
-
-    assert {:ok, _sun_product} =
-             FixedSunProvider.fetch(:sun_direction,
-               sun_direction: {@safe_number_bound, 0.0, 0.0}
-             )
-
-    assert {:error, {:invalid_option, :sun_direction}} =
-             FixedSunProvider.fetch(:sun_direction,
-               sun_direction: {@safe_number_bound + 1, 0.0, 0.0}
-             )
-
-    assert {:error, {:invalid_option, :sun_direction}} =
-             FixedSunProvider.fetch(:sun_direction, sun_direction: {huge_integer(), 0.0, 0.0})
-
-    for {label, nonfinite} <- nonfinite_float_values() do
-      assert {:error, {:invalid_option, :sun_direction}} =
-               FixedSunProvider.fetch(:sun_direction, sun_direction: {nonfinite, 0.0, 0.0}),
-             "#{label} fixed-sun vector component was admitted"
-    end
-
-    assert {:error, {:invalid_container, :opts}} =
-             FixedSunProvider.fetch(:sun_direction, sun_direction: {:not_a_vector, 0.0})
-
-    assert {:error, {:unsupported_option, :ignored}} =
-             FixedSunProvider.fetch(:sun_direction,
-               sun_direction: {-1.0, 0.0, 0.0},
-               ignored: "safe"
-             )
-
-    assert {:error, {:invalid_container, :opts}} =
-             FixedSunProvider.fetch(:sun_direction,
-               sun_direction: {-1.0, 0.0, 0.0},
-               ignored: huge_integer()
-             )
-
-    assert {:ok, sun_product} =
-             FixedSunProvider.fetch(:sun_direction, sun_direction: [0.0, 1.0, 0.0])
-
-    assert sun_product["sun_direction"] == [0.0, 1.0, 0.0]
-
+  test "constant rotation rejects hostile fetch options" do
     assert {:error, {:missing_option, :seconds_since_j2000}} =
              ConstantEarthRotationProvider.fetch(:earth_rotation, [])
 
@@ -948,17 +896,6 @@ defmodule Orbital.Astro.EnvironmentTest do
     callback_probe = fn -> send(self(), :provider_fetch_callback_invoked) end
 
     for {label, bad_value} <- hostile_option_values(callback_probe) do
-      assert {:error, {:invalid_container, :opts}} =
-               FixedSunProvider.fetch(:sun_direction,
-                 sun_direction: {-1.0, 0.0, 0.0},
-                 ignored: bad_value
-               ),
-             "#{label} fixed-sun ignored option was admitted"
-
-      assert {:error, {:invalid_container, :opts}} =
-               FixedSunProvider.fetch(:sun_direction, sun_direction: bad_value),
-             "#{label} fixed-sun sun_direction option was admitted"
-
       assert {:error, {:invalid_container, :opts}} =
                ConstantEarthRotationProvider.fetch(:earth_rotation,
                  seconds_since_j2000: 0.0,

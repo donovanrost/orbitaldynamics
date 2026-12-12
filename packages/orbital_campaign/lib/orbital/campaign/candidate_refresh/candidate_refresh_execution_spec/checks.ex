@@ -77,7 +77,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
   @environment_fields ~w(mode atmosphere_provider earth_rotation_provider sun_direction)
   @atmosphere_provider_fields ~w(module evaluation_api source_revision capability)
   @earth_rotation_provider_fields ~w(module source_revision capability)
-  @sun_direction_fields ~w(source_revision vector_eci_j2000 capability)
+  @sun_direction_fields ~w(source_revision capability)
   @access_fields ~w(
     evaluation_api
     module
@@ -127,14 +127,13 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
     {~w(propagation numerical_method), "rk4_fixed_step"},
     {~w(propagation max_step_s), 10.0},
     {~w(propagation output_step_s), 10.0},
-    {~w(environment mode), "built_in_offline_fixed"},
+    {~w(environment mode), "built_in_offline"},
     {~w(environment atmosphere_provider module), "exponential_atmosphere_provider"},
     {~w(environment atmosphere_provider evaluation_api), "fetch_captured/3"},
     {~w(environment atmosphere_provider source_revision), "exponential-reference.v1"},
     {~w(environment earth_rotation_provider module), "constant_earth_rotation_provider"},
     {~w(environment earth_rotation_provider source_revision), "constant-earth-rotation.v1"},
-    {~w(environment sun_direction source_revision), "fixed-sun-plus-x.v1"},
-    {~w(environment sun_direction vector_eci_j2000), [1.0, 0.0, 0.0]},
+    {~w(environment sun_direction source_revision), "montenbruck_gill_sun_eme2000.v1"},
     {~w(access evaluation_api), "access/2"},
     {~w(access module), "events.products"},
     {~w(access source_revision), "shared-event-search-hermite-access-1e-6-64.v1"},

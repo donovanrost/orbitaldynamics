@@ -1,4 +1,44 @@
 {
+  "fixture.artifact.environment_model_capability.analytic_sun": {
+    "evidence": [
+      "checked by Orbital.Evidence.verify_reference_fixture/2",
+      "schema-validated from Orbital.Astro.Environment.model_capabilities/0"
+    ],
+    "expected": {
+      "category": "solar_direction",
+      "coordinate_frame": "eci_j2000",
+      "id": "environment.solar.analytic_sun",
+      "interpolation": "analytic",
+      "known_limit_count": 3,
+      "model": "montenbruck_gill_sun_eme2000.v1",
+      "network_access": false,
+      "parameter_count": 0,
+      "schema_contract": "environment_model_capability.v1",
+      "source": "Montenbruck and Gill, Satellite Orbits, section 3.3.2",
+      "supported_body_count": 1,
+      "time_span": "study_horizon",
+      "validation_level": "analysis"
+    },
+    "fixture_type": "curated_runtime_capability_regression",
+    "id": "fixture.artifact.environment_model_capability.analytic_sun",
+    "inputs": {
+      "capability_id": "environment.solar.analytic_sun",
+      "contract": "environment_model_capability.v1",
+      "source_facade": "environment.model_capabilities"
+    },
+    "known_limits": [
+      "runtime capability regression, not external environment-model validation",
+      "checks public model capability identity and declared assumption boundaries only"
+    ],
+    "model_id": "artifact.environment_model_capability.v1",
+    "reference_case": "runtime analytic Sun direction environment model capability",
+    "tolerances": {
+      "known_limit_count": 0,
+      "parameter_count": 0,
+      "supported_body_count": 0
+    },
+    "validation_level": "artifact_contract"
+  },
   "fixture.artifact.environment_model_capability.constant_earth_rotation": {
     "evidence": [
       "checked by Orbital.Evidence.verify_reference_fixture/2",
@@ -42,45 +82,44 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.environment_model_capability.fixed_sun": {
+  "fixture.artifact.environment_provider_capability.analytic_sun": {
     "evidence": [
       "checked by Orbital.Evidence.verify_reference_fixture/2",
-      "schema-validated from Orbital.Astro.Environment.model_capabilities/0"
+      "schema-validated from Orbital.Astro.Environment.provider_capabilities/0"
     ],
     "expected": {
       "category": "solar_direction",
-      "coordinate_frame": "eci_j2000_inertial",
-      "id": "environment.solar.fixed_inertial_direction",
-      "interpolation": "constant",
+      "coverage_policy": "analytic",
+      "coverage_time_scale": "tdb",
+      "id": "environment.provider.solar.analytic_sun",
+      "interpolation": "analytic",
       "known_limit_count": 3,
-      "model": "fixed_inertial_solar_direction",
+      "model": "montenbruck_gill_sun_eme2000.v1",
       "network_access": false,
-      "parameter_count": 1,
-      "schema_contract": "environment_model_capability.v1",
-      "source": "study_runner_option",
-      "sun_direction_dimension": 3,
-      "sun_direction_order": "1.0|0.0|0.0",
+      "output_count": 2,
+      "parameter_count": 0,
+      "schema_contract": "environment_provider_capability.v1",
+      "source": "Montenbruck and Gill, Satellite Orbits, section 3.3.2",
       "supported_body_count": 1,
-      "time_span": "study_horizon",
-      "validation_level": "assumption_declared"
+      "validation_level": "analysis"
     },
     "fixture_type": "curated_runtime_capability_regression",
-    "id": "fixture.artifact.environment_model_capability.fixed_sun",
+    "id": "fixture.artifact.environment_provider_capability.analytic_sun",
     "inputs": {
-      "capability_id": "environment.solar.fixed_inertial_direction",
-      "contract": "environment_model_capability.v1",
-      "source_facade": "environment.model_capabilities"
+      "capability_id": "environment.provider.solar.analytic_sun",
+      "contract": "environment_provider_capability.v1",
+      "source_facade": "environment.provider_capabilities"
     },
     "known_limits": [
-      "runtime capability regression, not external environment-model validation",
-      "checks public model capability identity and declared assumption boundaries only"
+      "runtime capability regression, not external environment-provider validation",
+      "checks public provider capability identity and declared network boundary only"
     ],
-    "model_id": "artifact.environment_model_capability.v1",
-    "reference_case": "runtime fixed inertial Sun direction environment model capability",
+    "model_id": "artifact.environment_provider_capability.v1",
+    "reference_case": "runtime analytic Sun direction environment provider capability",
     "tolerances": {
       "known_limit_count": 0,
+      "output_count": 0,
       "parameter_count": 0,
-      "sun_direction_dimension": 0,
       "supported_body_count": 0
     },
     "validation_level": "artifact_contract"
@@ -161,48 +200,6 @@
     ],
     "model_id": "artifact.environment_provider_capability.v1",
     "reference_case": "runtime exponential atmosphere environment provider capability",
-    "tolerances": {
-      "known_limit_count": 0,
-      "output_count": 0,
-      "parameter_count": 0,
-      "supported_body_count": 0
-    },
-    "validation_level": "artifact_contract"
-  },
-  "fixture.artifact.environment_provider_capability.fixed_sun": {
-    "evidence": [
-      "checked by Orbital.Evidence.verify_reference_fixture/2",
-      "schema-validated from Orbital.Astro.Environment.provider_capabilities/0"
-    ],
-    "expected": {
-      "category": "solar_direction",
-      "coverage_policy": "all_times",
-      "coverage_time_scale": "seconds_since_j2000",
-      "id": "environment.provider.solar.fixed_inertial_direction",
-      "interpolation": "constant",
-      "known_limit_count": 3,
-      "model": "fixed_inertial_solar_direction",
-      "network_access": false,
-      "output_count": 1,
-      "parameter_count": 0,
-      "schema_contract": "environment_provider_capability.v1",
-      "source": "internal_fixed_sun_assumption",
-      "supported_body_count": 1,
-      "validation_level": "assumption_declared"
-    },
-    "fixture_type": "curated_runtime_capability_regression",
-    "id": "fixture.artifact.environment_provider_capability.fixed_sun",
-    "inputs": {
-      "capability_id": "environment.provider.solar.fixed_inertial_direction",
-      "contract": "environment_provider_capability.v1",
-      "source_facade": "environment.provider_capabilities"
-    },
-    "known_limits": [
-      "runtime capability regression, not external environment-provider validation",
-      "checks public provider capability identity and declared network boundary only"
-    ],
-    "model_id": "artifact.environment_provider_capability.v1",
-    "reference_case": "runtime fixed inertial Sun direction environment provider capability",
     "tolerances": {
       "known_limit_count": 0,
       "output_count": 0,

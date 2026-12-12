@@ -229,7 +229,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec do
         "ten_second_output_cadence_and_fixed_rk4_step",
         "fixed_ballistic_properties_for_full_horizon",
         "built_in_offline_environment_providers_only",
-        "constant_earth_rotation_and_fixed_plus_x_sun",
+        "constant_earth_rotation_and_analytic_sun",
         "spherical_access_without_terrain_or_refraction",
         "access_roots_bounded_on_interpolated_state_only",
         "cylindrical_eclipse_without_penumbra",

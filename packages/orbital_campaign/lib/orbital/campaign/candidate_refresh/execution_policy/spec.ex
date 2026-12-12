@@ -7,7 +7,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   alias Orbital.Astro.Environment
   alias Orbital.Astro.Environment.ConstantEarthRotationProvider
   alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
-  alias Orbital.Astro.Environment.FixedSunProvider
+  alias Orbital.Astro.Environment.AnalyticSun
   alias Orbital.Astro.Environment.Provider
   alias Orbital.Astro.ForceModels.AtmosphericDrag
   alias Orbital.Astro.Propagators.J2
@@ -60,7 +60,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @earth_rotation_revision "constant-earth-rotation.v1"
 
-  @sun_revision "fixed-sun-plus-x.v1"
+  @sun_revision "montenbruck_gill_sun_eme2000.v1"
 
   @propagator_revision "j2-drag-rk4-10s.v1"
 
@@ -81,10 +81,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
                                Orbital.Astro.Environment.legacy_rotation_limits()
                              )
 
-  @fixed_sun_capability Environment.fixed_sun_direction(
-                          {1.0, 0.0, 0.0},
-                          source: "candidate_refresh_execution_policy"
-                        )
+  @analytic_sun_capability Environment.analytic_sun_direction()
 
   @propagator_capability J2Drag.capabilities()
 
@@ -131,7 +128,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
     {"environment.provider", Provider},
     {ExponentialAtmosphereProvider.id(), ExponentialAtmosphereProvider},
     {ConstantEarthRotationProvider.id(), ConstantEarthRotationProvider},
-    {FixedSunProvider.id(), FixedSunProvider},
+    {AnalyticSun.id(), AnalyticSun},
     {J2Drag.id(), J2Drag},
     {J2.id(), J2},
     {"atmospheric_drag", AtmosphericDrag},
@@ -155,7 +152,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
     {"propagator", J2Drag.id()},
     {"atmosphere_provider", ExponentialAtmosphereProvider.id()},
     {"earth_rotation_provider", ConstantEarthRotationProvider.id()},
-    {"sun_direction_provider", FixedSunProvider.id()},
+    {"sun_direction_provider", AnalyticSun.id()},
     {"access_detector", "events.products"},
     {"eclipse_detector", "events.products"}
   ]
@@ -178,7 +175,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
     "ten_second_output_cadence_and_fixed_rk4_step",
     "fixed_ballistic_properties_for_full_horizon",
     "built_in_offline_environment_providers_only",
-    "constant_earth_rotation_and_fixed_plus_x_sun",
+    "constant_earth_rotation_and_analytic_sun",
     "spherical_access_without_terrain_or_refraction",
     "access_roots_bounded_on_interpolated_state_only",
     "cylindrical_eclipse_without_penumbra",
@@ -315,7 +312,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   @doc false
   def earth_rotation_capability, do: @earth_rotation_capability
   @doc false
-  def fixed_sun_capability, do: @fixed_sun_capability
+  def analytic_sun_capability, do: @analytic_sun_capability
   @doc false
   def propagator_capability, do: @propagator_capability
   @doc false

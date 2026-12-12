@@ -5,14 +5,14 @@
 ### Environment models and assumptions
 
 - Earth central-body constants.
-- A simple fixed inertial solar direction for eclipse detection.
+- An analytic geocentric Sun for eclipse detection, with explicit vector and prepared SPK options.
 - An Earth-fixed geometry approximation in access calculations and body-fixed ground-track crossings.
-- `Orbital.Astro.Environment` capability records for fixed-Sun and constant-Earth-rotation assumptions, archived under result artifact `environment_models`.
+- `Orbital.Astro.Environment` capability records for analytic solar positions, explicit solar directions and constant Earth rotation, archived under result artifact `environment_models`.
 
 ### Provider capability contract
 
 - `Environment.Provider` defines a provider capability contract with source coverage, interpolation, supported bodies, network access, and time-span coverage validation.
-- Internal fixed-Sun and constant-Earth-rotation provider adapters expose the current simplified assumptions through that contract.
+- Internal analytic-Sun and constant-Earth-rotation provider adapters expose the current simplified assumptions through that contract.
 - The internal `ExponentialAtmosphereProvider` exposes a deterministic reference atmosphere-density product. The public atmospheric-drag evaluator and opt-in scalar `TwoBodyDrag` and `J2Drag` propagators consume that density with spacecraft ballistic properties while preserving provider identity and model provenance. `J2Drag` additionally captures source, caller/built-in revision, coverage, interpolation, and offline policy once across its full requested horizon. JSON study manifests can select it only for `TwoBodyDrag` as `exponential_reference`; `J2Drag` and custom providers remain programmatic-only.
 
 ### Geometric planetary ephemerides
@@ -92,8 +92,7 @@ Additional request-fit facades:
 - `CampaignEnvironmentProvider` is an opt-in, network-free combined provider
   for a finite campaign horizon. It supplies a time-varying geocentric Sun
   direction and Earth rotation/orientation from one exact-byte-verified table;
-  the fixed-Sun and constant-Earth-rotation defaults are unchanged when the
-  provider is absent.
+  studies use the analytic Sun when the provider and an explicit direction are absent.
 - The checked-in demonstration table covers 2026-01-01T00:00:00Z through
   2026-01-04T00:00:00Z at one-day intervals. Its Sun positions are from the
   JPL Horizons `DE441` geocentric-Sun vector response, and its polar motion and

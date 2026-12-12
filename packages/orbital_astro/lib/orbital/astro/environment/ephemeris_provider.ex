@@ -4,7 +4,7 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
   Pass `prepared: handle` and `tdb_seconds: seconds` to `fetch/2`.
   """
   @behaviour Orbital.Astro.Environment.Provider
-  alias Orbital.Astro.Environment.Ephemeris
+  alias Orbital.Astro.Environment.{Ephemeris, EphemerisTime}
   @impl true
   def id, do: "ephemeris_provider"
 
@@ -43,7 +43,7 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
         {:ok,
          Map.merge(capabilities(), %{
            "coverage" => %{"time_scale" => "tdb", "starts_at_s" => p.lo, "ends_at_s" => p.hi},
-           "supported_bodies" => [Ephemeris.body_name(p.target)],
+           "supported_bodies" => [Ephemeris.body_name(p.observer)],
            "supported_frames" => [Atom.to_string(p.axes)],
            "supported_time_scales" => ["tdb"],
            "outputs" => outputs,
@@ -62,14 +62,23 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
 
   @impl true
   def fetch(kind, opts) do
-    with %Ephemeris{} = p <- opts[:prepared] do
-      case value(kind, p, opts[:tdb_seconds]) do
+    with %Ephemeris{} = p <- opts[:prepared],
+         true <-
+           is_nil(opts[:body]) or
+             (is_atom(opts[:body]) and
+                Atom.to_string(opts[:body]) == Ephemeris.body_name(p.observer)),
+         true <-
+           is_nil(opts[:frame]) or opts[:frame] == p.axes or
+             (p.axes == :icrf and p.observer == 399 and opts[:frame] == :gcrf),
+         t when is_number(t) <- EphemerisTime.query_time(opts) do
+      case value(kind, p, t) do
         {:error, _} = error ->
           error
 
         vector ->
           {:ok,
            %{
+             "provider_id" => capabilities()["id"],
              Atom.to_string(kind) => Tuple.to_list(vector),
              "target" => p.target,
              "observer" => p.observer,
@@ -78,11 +87,11 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
            }}
       end
     else
+      false -> {:error, :ephemeris_frame_or_origin_mismatch}
+      {:error, _} = error -> error
       _ -> {:error, :missing_prepared_ephemeris}
     end
   end
-
-  defp value(_, _, t) when not is_number(t), do: {:error, {:invalid_option, :tdb_seconds}}
 
   defp value(:position, p, t), do: Ephemeris.position(p, t)
 
