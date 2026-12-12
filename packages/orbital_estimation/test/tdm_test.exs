@@ -182,4 +182,27 @@ defmodule Orbital.Estimation.TdmTest do
     assert {:error, :integration_reference_required} = import_segment(no_ref, "SAT", "WHM1")
     assert {:ok, _} = import_segment(no_ref, "SAT", "WHM1", [integration_ref: :middle] ++ @opts)
   end
+
+  test "angle preparation is independent of pressure-series coverage" do
+    for {file, sc, station} <- [{"e17", "CRYOSAT", "CAMRA"}, {"e16", "TRACK NUMBER 001", "TFRM"}] do
+      [seg | _] = segments(file)
+      [first, second | _] = Enum.filter(seg.observations, fn {key, _, _} -> key == "ANGLE_1" end)
+      pressure = {"PRESSURE", elem(second, 1), 1000.0}
+
+      angles =
+        Enum.filter(seg.observations, fn {key, t, _} ->
+          key in ["ANGLE_1", "ANGLE_2"] and t == elem(first, 1)
+        end)
+
+      {:ok, [o]} =
+        import_segment(
+          %{seg | observations: [pressure | angles]},
+          sc,
+          station,
+          [refraction: true] ++ @opts
+        )
+
+      assert {:ok, _} = prepare(o)
+    end
+  end
 end

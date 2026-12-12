@@ -172,7 +172,7 @@ defmodule Orbital.Estimation.Station.Atmosphere do
   def apparent(e, h) do
     deg = divide(e, @rad)
     base = add(1.728, mul(deg, add(0.5411, mul(0.03723, deg))))
-    lin = add(0.1815, mul(deg, add(0.06272, mul(0.011380, deg))))
+    lin = add(0.1815, mul(deg, add(0.06272, mul(0.01380, deg))))
     quad = add(0.01727, mul(0.008288, deg))
     add(e, divide(@rad, add(base, mul(h, add(lin, mul(h, quad))))))
   end

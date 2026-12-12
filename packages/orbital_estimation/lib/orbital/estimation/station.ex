@@ -158,6 +158,7 @@ defmodule Orbital.Estimation.Station do
 
   defp prepare_sites(o, epochs, ctx) do
     topo = Topocentric.prepare(o.site, ctx.central_body)
+    delays = if o.kind in [:range, :range_rate, :integrated_rate], do: o.atmosphere
 
     Enum.reduce_while(epochs, {:ok, %{}}, fn t, {:ok, acc} ->
       policy =
@@ -165,7 +166,7 @@ defmodule Orbital.Estimation.Station do
 
       with {:ok, atm} <-
              Orbital.Estimation.Station.Atmosphere.prepare(
-               o.atmosphere,
+               delays,
                o.site,
                t,
                ctx.time_options

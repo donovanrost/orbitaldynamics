@@ -83,7 +83,24 @@ defmodule Orbital.Estimation.StationReferenceTest do
       end
 
       [_, e] = observe(ctx, site, :azel, states, refraction: true).predicted
-      assert_in_delta e, elem(table["apparent"], 1), 1.75e-8
+      # ITU-R P.834-9 equations (13) and (14), evaluated in degrees and kilometres.
+      rad = :math.pi() / 180
+      theta = elem(table["azel1"], 1) / rad
+      h = height / 1000
+
+      bending =
+        1 /
+          (1.728 + 0.5411 * theta + 0.03723 * theta ** 2 +
+             h * (0.1815 + 0.06272 * theta + 0.01380 * theta ** 2) +
+             h ** 2 * (0.01727 + 0.008288 * theta))
+
+      assert_in_delta e, (theta + bending) * rad, 1.75e-8
+
+      if System.get_env("OD_METRICS"),
+        do:
+          IO.inspect((e - elem(table["apparent"], 1)) / rad,
+            label: "P.834 minus Orekit elevation, degrees"
+          )
 
       for {suffix, opts} <- [{"1", []}, {"2", [path: :two_way, scaling: :half]}] do
         r = observe(ctx, site, :range, states, opts)
