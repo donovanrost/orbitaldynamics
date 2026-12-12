@@ -167,7 +167,7 @@ On an Apple M1 with OTP 29.0.5 and Elixir 1.20.4, three full-force days with 8,6
 | Axes | Windowed EKF | UKF, individual arcs | UKF / EKF | Sigma prediction | Measurement projection | Factor work |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Cartesian (6) | 9.13 s | 55.47 s | 6.07× | 53.30 s | 0.40 s | 1.21 s |
-| Cartesian and Cd (7) | 9.85 s | 62.31 s | 6.33× | 59.80 s | 0.59 s | 1.40 s |
+| Cartesian and Cd (7) | 9.85 s | 62.31 s | 6.33× | 59.80 s | 0.59 s | 1.34 s |
 
 Propagation and moment assembly account for over 95% of elapsed time. Measurement projection takes under 1%. In eleven paired microbenchmarks over all 8,641 orbit samples, stage-environment preparation took a median 29.7% of the complete force evaluation. Even if thirteen members used identical stages, sharing could remove at most twelve thirteenths of that work, about 27% of the force cost. At the measured ratios, that saving alone would still exceed the 4× target. Each of the 13 or 15 distinct member states requires its own state-dependent acceleration. The additional cost buys the nonlinear forecast and measurement moments quantified above. Wall times varied with load on the shared host.
 
