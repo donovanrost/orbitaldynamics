@@ -1560,9 +1560,10 @@ One-second RSS sampling includes pages retained from earlier stages and can miss
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Eager | 165.02 | 179.28 | 231.90 | 294.96 | 422.08 | 434.53 | 2,084.90 |
 | On demand | 2.14 | 17.68 | 69.49 | 139.04 | 277.90 | 290.62 | 2,578.85 |
+
 In the second 64-spacecraft streaming run, the coordinator spent 13.24 s preparing trajectories during discovery. The slowest preparation took 1.669 s. Preparation capacity was 4.83 spacecraft/s against 0.226 consumed spacecraft/s. Coordinator preparation occupied 4.7% of discovery wall time. All 64 spacecraft were prepared and the high-water mark was 4 open slots. The first eager observation briefly shared the host with other development work. The paired timings are host observations.
 
-With one worker and six spacecraft, two pairs in opposite order gave median whole-driver times of 96.12 s eager and 116.23 s on demand. Median OS peaks were 1,345 and 1,627 MiB respectively. All five science digests matched across one and four workers and both implementations. The reconstructed 64-spacecraft stream also matched all five eager digests.
+With one worker and six spacecraft, two pairs in opposite order gave median whole-driver times of 96.12 s eager and 116.23 s on demand. Median OS peaks were 1,345 and 1,627 MiB respectively. Median discovery rose from 72.1 to 91.8 s, including 71.8 and 90.5 s of worker busy time. Coordinator trajectory preparation consumed less than 1.0 s in each on-demand run. The smaller one-worker workload regressed even though the four-worker, 64-spacecraft median improved. All five science digests matched across one and four workers and both implementations. The reconstructed 64-spacecraft stream also matched all five eager digests.
 
 All four large-fleet attempts stopped on the same discovery charge of 1,079,081,542 bytes against the 1,073,741,824-byte mission limit.
 In the final on-demand attempt, common input preparation reached discovery at 1.103 s, the first prepared spacecraft opened its slot at 1.302 s, and the worker received its first grant at 2.142 s. The next slot opened at 2.260 s.
