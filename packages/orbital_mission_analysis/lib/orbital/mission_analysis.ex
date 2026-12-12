@@ -75,6 +75,8 @@ defmodule Orbital.MissionAnalysis do
   @doc "Finalizes an adapter report before checking its external output size."
   def run_profiled(assets, requests, context, opts, finalize) when is_function(finalize, 1) do
     if Keyword.keyword?(opts) do
+      Orbital.MissionAnalysis.ReportStream.validate_options!(opts)
+
       admission =
         case opts[:admission] do
           nil -> nil

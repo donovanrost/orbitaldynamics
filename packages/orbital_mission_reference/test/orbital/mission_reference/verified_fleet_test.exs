@@ -79,6 +79,18 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
     try do
       :ok = :erpc.call(peer, :code, :add_paths, [:code.get_path()])
       {:ok, _} = :erpc.call(peer, Application, :ensure_all_started, [:orbital_mission_reference])
+      global = [include_samples: false, refined_screen: true, discovery_sink: :summary]
+
+      expected =
+        Reference.run!(m, s, global ++ [discovery_workers: 1, sparse_grid_budget: 2_000_000])
+
+      assert expected ==
+               Reference.run!(
+                 m,
+                 s,
+                 global ++ [admission: budget(4), discovery_nodes: [node(), peer]]
+               )
+
       {:ok, local, _} = run(m, s, budget(2), [node()])
       assert {:ok, ^local, distributed} = run(m, s, budget(2), [node(), peer])
       assert distributed["lease_grants"] > 0

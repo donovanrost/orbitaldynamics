@@ -42,6 +42,59 @@ defmodule Mix.Tasks.Orbital.Mission.AttitudeTest do
   end
 
   @tag :tmp_dir
+  test "the final report manifest resolves its evidence and reproduces the recorder budget", %{
+    tmp_dir: dir
+  } do
+    loader = &ReferenceMission.load!/1
+    source = "priv/studies/"
+    mission = loader.(source <> "reference_energy.json")
+
+    study =
+      loader.(source <> "illumination_recorder.json")
+      |> Map.put("mission_manifest", "mission.json")
+      |> Map.put(
+        "opportunity_search",
+        loader.(source <> "small_constellation_planning.json")["opportunity_search"]
+      )
+
+    File.write!(Path.join(dir, "mission.json"), :json.encode(mission))
+    input = Path.join(dir, "study.json")
+    File.write!(input, :json.encode(study))
+    output = Path.join(dir, "results")
+
+    capture_io(fn ->
+      Mix.Tasks.Orbital.Mission.Attitude.run([
+        "--study",
+        input,
+        "--output-dir",
+        output,
+        "--stream-evidence",
+        "--data-budget"
+      ])
+    end)
+
+    manifest = loader.(Path.join(output, "report.json"))
+    name = manifest["report_stream"]["file"]
+    assert String.ends_with?(name, ".gz")
+    assert File.read!(Path.join(output, "README.md")) =~ "](#{name})"
+    assert File.read!(Path.join(output, "README.md")) =~ "](#{manifest["evidence_file"]})"
+    assert manifest["report_stream"]["bytes"] == File.stat!(Path.join(output, name)).size
+    opts = [discovery_sink: fn _ -> :ok end, include_samples: false, refined_screen: true]
+
+    expected =
+      Orbital.MissionReference.Attitude.Reference.run!(
+        mission,
+        study,
+        opts ++ [verification_sink: :summary]
+      )
+
+    assert Orbital.MissionAnalysis.ReportStream.read!(Path.join(output, name)) == expected
+    full = Orbital.MissionReference.Attitude.Reference.run!(mission, study, opts)
+    expected_budget = Orbital.MissionReference.Resource.DataBudget.build(study, full)
+    assert expected_budget == loader.(Path.join(output, "data_budget.json"))
+  end
+
+  @tag :tmp_dir
   test "streams complete evidence to the file named by the published report", %{tmp_dir: dir} do
     options = [
       "--study",

@@ -47,6 +47,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=int)
     parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
+    parser.add_argument("--assembled-output", type=Path, help="measure whole-report JSON serialization and write")
+    parser.add_argument("--plain-report", action="store_true", help="write uncompressed final report records")
     parser.add_argument("--report-stream", type=Path, help="write a final report stream and verify its digests")
     parser.add_argument("--requests-per-site", type=int, default=1)
     parser.add_argument("--rss-limit-mib", type=int, help="child VM RSS ceiling, sampled every second")
@@ -89,6 +91,14 @@ def main():
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.plain_report and not options.report_stream:
+        parser.error("--plain-report requires --report-stream")
+    if options.assembled_output and options.report_stream:
+        parser.error("choose assembled or incremental publication")
+    if options.assembled_output:
+        command.extend(["--assembled-output", str(options.assembled_output.resolve())])
+    if options.plain_report:
+        command.append("--plain-report")
     if options.report_stream:
         command.extend(["--report-stream", str(options.report_stream.resolve())])
     if options.coordinator_name:
@@ -188,13 +198,15 @@ def main():
                     {"phase": phase, "since_preparation_s": (stamp - phases[0][0]) / 1000}
                     for stamp, phase in phases
                 ]
-                retained = progress.with_suffix(".retained")
-                if retained.is_file():
-                    result["batch_retained_bytes"] = [
-                        [(int(stamp) - phases[0][0]) / 1000, int(size)]
-                        for line in retained.read_text().splitlines(keepends=True)
-                        if line.endswith("\n") for stamp, size in [line.split()]
-                    ]
+                for suffix, key in [(".retained", "batch_retained_bytes"),
+                                    (".prepared", "prepared_slot_occupancy")]:
+                    series = progress.with_suffix(suffix)
+                    if series.is_file():
+                        result[key] = [
+                            [(int(stamp) - phases[0][0]) / 1000, int(value)]
+                            for line in series.read_text().splitlines(keepends=True)
+                            if line.endswith("\n") for stamp, value in [line.split()]
+                        ]
         result.update(
             assets=options.assets, sites=options.sites, duration_s=options.duration_s,
             peak_child_rss_mib=round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss /

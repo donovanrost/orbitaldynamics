@@ -11,6 +11,20 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   @tables ~w(opportunities activities selection_decisions)
   @format "mission_report_stream.v1"
 
+  @doc false
+  def validate_options!(opts) do
+    sink = opts[:report_sink]
+
+    unless is_nil(sink) or is_function(sink, 1) or
+             match?({:gzip, writer} when is_function(writer, 1), sink),
+           do: raise(ArgumentError, "report_sink requires a writer or {:gzip, writer}")
+
+    if sink && match?(%{mode: :bounded}, opts[:shared_demand]),
+      do: raise(ArgumentError, "report_sink requires a full mission analysis report")
+
+    :ok
+  end
+
   def finish(raw, finalize, {:gzip, writer}, budget) when is_function(writer, 1) do
     stream = :zlib.open()
 
@@ -182,13 +196,17 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
   @doc "Validate a complete report stream and reconstruct the assembled report."
   def read!(path) do
+    gzip = gzip_trailer!(path)
+
     state = %{
       hash: :crypto.hash_init(:sha256),
       linked: nil,
       meta: %{},
       lists: [],
       tables: Map.new(@tables, &{&1, []}),
-      done: false
+      done: false,
+      crc: 0,
+      bytes: 0
     }
 
     state =
@@ -198,10 +216,23 @@ defmodule Orbital.MissionAnalysis.ReportStream do
         unless String.ends_with?(line, "\n"), do: raise(ArgumentError, "truncated report record")
         record = :json.decode(line)
         state = accept(record, state)
+
+        state =
+          if gzip,
+            do: %{
+              state
+              | crc: :erlang.crc32(state.crc, line),
+                bytes: state.bytes + byte_size(line)
+            },
+            else: state
+
         if state.done, do: state, else: %{state | hash: :crypto.hash_update(state.hash, line)}
       end)
 
     unless state.done, do: raise(ArgumentError, "missing report trailer")
+
+    if gzip && gzip != {state.crc, rem(state.bytes, 0x1_0000_0000)},
+      do: raise(ArgumentError, "invalid gzip report trailer")
 
     metadata =
       Enum.reduce(state.lists, state.meta, fn path, meta ->
@@ -210,6 +241,21 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
     tables = Map.new(state.tables, fn {key, rows} -> {key, Enum.reverse(rows)} end)
     Map.merge(metadata, attach(tables, state.linked))
+  end
+
+  # OTP's transparent gzip file reader accepts a truncated gzip footer even
+  # when every JSON record has been read. Verify the member trailer as well.
+  defp gzip_trailer!(path) do
+    File.open!(path, [:read, :raw, :binary], fn io ->
+      if :file.pread(io, 0, 2) == {:ok, <<31, 139>>} do
+        {:ok, size} = :file.position(io, :eof)
+
+        case :file.pread(io, max(0, size - 8), 8) do
+          {:ok, <<crc::little-32, count::little-32>>} -> {crc, count}
+          _ -> raise ArgumentError, "missing report trailer"
+        end
+      end
+    end)
   end
 
   defp accept(_, %{done: true}), do: raise(ArgumentError, "record after report trailer")

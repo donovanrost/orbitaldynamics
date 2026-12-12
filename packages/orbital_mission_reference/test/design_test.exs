@@ -368,6 +368,34 @@ defmodule Orbital.MissionReference.DesignTest do
            ) == Map.drop(expected, ~w(baseline_configuration attitude_study_configuration))
   end
 
+  @tag :tmp_dir
+  test "final report publication retains solar diagnostics and design provenance", ctx do
+    id = "demo-1"
+
+    study =
+      ctx.study
+      |> update_in(["resources", "assets"], &Map.delete(&1, id))
+      |> Map.put("spacecraft_designs", %{id => ctx.design})
+
+    mission = update_in(ctx.mission, ["assets", Access.at(0)], &Map.delete(&1, "payloads"))
+    opts = [catalog_snapshot: ctx.snapshot, service_unavailable_asset_ids: [id]]
+    expected = Reference.run!(mission, study, opts)
+    assert [_ | _] = expected["solar_generation_diagnostics"]["models"]
+    assert expected["design_provenance"][id]
+    assert expected["service_unavailability"]["asset_ids"] == [id]
+    path = Path.join(ctx.tmp_dir, "final.gz")
+
+    File.open!(path, [:write], fn io ->
+      Reference.run!(
+        mission,
+        study,
+        Keyword.put(opts, :report_sink, {:gzip, &IO.binwrite(io, &1)})
+      )
+    end)
+
+    assert Orbital.MissionAnalysis.ReportStream.read!(path) == expected
+  end
+
   test "independent missing parameters and closed-world violations have paths", ctx do
     d = update_in(ctx.design, ["parameters"], &Map.drop(&1, ~w(reserve_wh initial_wh)))
     assert {:error, issues} = Design.compile(d, ctx.snapshot)

@@ -17,6 +17,111 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     }
   end
 
+  test "an unusable report sink fails before the reference adapter prepares assets" do
+    for options <- [
+          [report_sink: :bad],
+          [report_sink: {:gzip, nil}],
+          [report_sink: fn _ -> :ok end, shared_demand: %{mode: :bounded}]
+        ] do
+      assert_raise ArgumentError, ~r/report_sink requires/, fn ->
+        Reference.run_profiled(%{}, %{}, options)
+      end
+    end
+  end
+
+  test "failed preparation settles preceding spacecraft and releases the store and workers" do
+    {mission, study} = ConstellationScaling.distinct_inputs!(6, 2)
+    mission = put_in(mission, ["assets", Access.at(2), "resource_budgets"], :invalid)
+
+    delivered = fn batch ->
+      registry =
+        Enum.find(:ets.all(), fn t ->
+          :ets.info(t, :owner) == self() and :ets.info(t, :name) == :prepared_spacecraft
+        end)
+
+      table = :ets.lookup_element(registry, batch["asset_id"], 3)
+      {:monitors, monitors} = Process.info(self(), :monitors)
+      send(self(), {:delivered, batch["asset_id"], registry, Path.dirname(table.path), monitors})
+      :ok
+    end
+
+    {:monitors, initial} = Process.info(self(), :monitors)
+
+    assert {:error, {:invalid_mission_analysis, reason}} =
+             Reference.run_profiled(mission, study,
+               admission: %{budget() | workers: 4},
+               include_samples: false,
+               refined_screen: true,
+               discovery_sink: delivered
+             )
+
+    assert reason =~ "resource budgets"
+    assert_receive {:delivered, "demo-1", registry, path, monitors}
+    assert_receive {:delivered, "demo-2", ^registry, ^path, _}
+    refute_received {:delivered, _, _, _, _}
+    assert :ets.info(registry) == :undefined
+    refute File.exists?(path)
+    assert Enum.all?(monitors -- initial, fn {:process, pid} -> not Process.alive?(pid) end)
+  end
+
+  test "spool exhaustion names the same first unreservable byte at every worker count" do
+    {m, s} = ConstellationScaling.distinct_inputs!(6, 2)
+
+    for workers <- [1, 2, 4] do
+      assert {:error,
+              {:admission_rejected,
+               %Admission.Rejection{
+                 budget: :spool_bytes,
+                 scope: :mission,
+                 unit: :bytes,
+                 required: 1025,
+                 limit: 1024,
+                 stage: :preflight
+               }}} =
+               Reference.run_profiled(m, s,
+                 admission: %{budget() | spool_bytes: 1024, workers: workers},
+                 include_samples: false,
+                 refined_screen: true,
+                 discovery_sink: :summary
+               )
+    end
+  end
+
+  @tag :tmp_dir
+  test "gzip charges exact compressed bytes through its final trailer", %{tmp_dir: dir} do
+    path = Path.join(dir, "report.gz")
+
+    raw = %{
+      "format" => "mission_analysis.v1",
+      "opportunity_search" => %{},
+      "opportunities" => [
+        %{"id" => "a", "window_evidence" => %{"entries" => Enum.to_list(1..2000)}}
+      ],
+      "activities" => [],
+      "selection_decisions" => [%{"opportunity_id" => "a"}]
+    }
+
+    {expected, nil} = ReportStream.finish(raw, &Function.identity/1, nil, nil)
+
+    save = fn budget ->
+      File.open!(path, [:write], fn io ->
+        ReportStream.finish(raw, &Function.identity/1, {:gzip, &IO.binwrite(io, &1)}, budget)
+      end)
+    end
+
+    {manifest, n} = save.(budget())
+    assert manifest["report_stream"]["bytes"] == n
+    assert n == File.stat!(path).size
+    assert ReportStream.read!(path) == expected
+    File.write!(path, binary_part(File.read!(path), 0, n - 1))
+    assert_raise ArgumentError, ~r/gzip report trailer/, fn -> ReportStream.read!(path) end
+    r = assert_raise Admission.Rejection, fn -> save.(%{budget() | output_bytes: n - 1}) end
+    assert r.required == n
+    assert r.stage == :output
+    assert File.stat!(path).size < n
+    assert_raise ArgumentError, ~r/missing report trailer/, fn -> ReportStream.read!(path) end
+  end
+
   @tag :tmp_dir
   test "published rows and rolling-horizon checkpoints reproduce whole-fleet planning", %{
     tmp_dir: directory

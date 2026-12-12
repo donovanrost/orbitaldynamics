@@ -35,6 +35,13 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
   defp open_slot(start, job, outstanding) do
     worker = start.(job)
 
+    prepared(outstanding)
+    {:ok, worker}
+  rescue
+    error -> {:failed, {error, __STACKTRACE__}}
+  end
+
+  defp prepared(outstanding) do
     if profile = Process.get(@clock) do
       {origin, counters} = profile
 
@@ -45,8 +52,6 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
 
       Process.put(@clock, {origin, counters})
     end
-
-    worker
   end
 
   def prepare(fun) do
@@ -54,11 +59,14 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
       {start, counters} = profile
       {us, asset} = :timer.tc(fun)
 
-      Process.put(
-        @clock,
-        {start,
-         Map.update(counters, "trajectory_preparation_worker_ms", us / 1000, &(&1 + us / 1000))}
-      )
+      ms = us / 1000
+
+      counters =
+        counters
+        |> Map.update("trajectory_preparation_ms", ms, &(&1 + ms))
+        |> Map.update("max_spacecraft_preparation_ms", ms, &max(&1, ms))
+
+      Process.put(@clock, {start, counters})
 
       asset
     else
@@ -73,12 +81,16 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
       fn -> {jobs, [], 0} end,
       fn {remaining, slots, used} ->
         case {remaining, slots} do
+          # Grant the sole pending slot before preparing another spacecraft,
+          # both at startup and whenever the window drains to one new plan.
           {[_ | _], [{_, _, :plan}]} ->
             advance(remaining, slots, used, capacity, depth, reserve)
 
           {[{asset, _} = job | rest], _} when length(slots) < capacity ->
-            {[],
-             {rest, slots ++ [{asset.id, open_slot(start, job, length(slots) + 1), :plan}], used}}
+            case open_slot(start, job, length(slots) + 1) do
+              {:ok, worker} -> {[], {rest, slots ++ [{asset.id, worker, :plan}], used}}
+              failure -> {[], {[], slots ++ [{asset.id, nil, failure}], used}}
+            end
 
           {[], []} ->
             {:halt, {[], [], used}}
@@ -90,6 +102,9 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
       fn {_, slots, _} -> Enum.each(slots, fn {_, worker, _} -> close(worker) end) end
     )
   end
+
+  defp advance(_, [{_, nil, {:failed, {error, stack}}} | _], _, _, _, _),
+    do: reraise(error, stack)
 
   defp advance(remaining, [{_, worker, :finished} | tail], used, _, _, _) do
     close(worker)
@@ -205,6 +220,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
     observed("first_grant_ms")
     send(pid, {token, :run})
   end
+
+  defp close(nil), do: :ok
 
   defp close(%{pid: pid, monitor: monitor, token: token}) do
     # Wait for the sender to exit before flushing any outstanding result.

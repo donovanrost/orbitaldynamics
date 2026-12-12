@@ -22,6 +22,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
   @doc "Typed planner failures for review workflows; malformed reference inputs still raise."
   def run_profiled(mission, study, opts \\ []) do
+    if Keyword.keyword?(opts), do: Orbital.MissionAnalysis.ReportStream.validate_options!(opts)
+
     if Keyword.keyword?(opts) and not is_nil(opts[:admission]) do
       Admission.validate!(opts[:admission])
 

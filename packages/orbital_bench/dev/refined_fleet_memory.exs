@@ -41,6 +41,9 @@ defmodule RefinedFleetMemory do
       :trace.function(session, mfa, true, [:local])
     end
 
+    # Capture slot occupancy without copying a trajectory or result into the tracer.
+    :trace.function(session, {MissionAnalysis.SparseDiscovery.Worker, :prepared, 1},
+      [{[:"$1"], [], [{:message, :"$1"}]}], [:local])
     Code.ensure_loaded!(MissionAnalysis.Admission)
     spec = [{[:retained_bytes, :mission, :bytes, :"$1", :_, :discovery], [], [{:message, :"$1"}]}]
     1 = :trace.function(session, {MissionAnalysis.Admission, :check!, 6}, spec, [:local])
@@ -50,6 +53,9 @@ defmodule RefinedFleetMemory do
 
   defp progress_loop(owner, file, phase) do
     receive do
+      {:trace, ^owner, :call, {MissionAnalysis.SparseDiscovery.Worker, :prepared, 1}, outstanding} ->
+        File.write!(file <> ".prepared", "#{System.monotonic_time(:millisecond)} #{outstanding}\n", [:append])
+        progress_loop(owner, file, phase)
       {:trace, ^owner, :call, {MissionAnalysis.Admission, :check!, 6}, bytes} ->
         File.write!(file <> ".retained", "#{System.monotonic_time(:millisecond)} #{bytes}\n", [:append])
         progress_loop(owner, file, phase)
@@ -58,6 +64,10 @@ defmodule RefinedFleetMemory do
         if next != phase, do: record_phase(file, next)
         progress_loop(owner, file, next)
     end
+  end
+
+  def record_output_phase(phase) do
+    if file = System.get_env("ORBITAL_FLEET_PROGRESS_FILE"), do: record_phase(file, phase)
   end
 
   defp record_phase(file, phase) do

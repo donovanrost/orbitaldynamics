@@ -43,15 +43,28 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
 
     try do
       fun.(path)
+    catch
+      kind, error ->
+        stack = __STACKTRACE__
+        release(caller, keeper, monitor)
+        :erlang.raise(kind, error, stack)
+    else
+      result ->
+        case release(caller, keeper, monitor) do
+          :normal -> result
+          reason -> exit(reason)
+        end
     after
       for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
       Process.delete({__MODULE__, :bounds})
-      send(keeper, {caller, :release})
+    end
+  end
 
-      receive do
-        {:DOWN, ^monitor, :process, ^keeper, :normal} -> :ok
-        {:DOWN, ^monitor, :process, ^keeper, reason} -> exit(reason)
-      end
+  defp release(caller, keeper, monitor) do
+    send(keeper, {caller, :release})
+
+    receive do
+      {:DOWN, ^monitor, :process, ^keeper, reason} -> reason
     end
   end
 

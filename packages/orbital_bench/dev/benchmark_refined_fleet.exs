@@ -18,6 +18,8 @@ size = String.to_integer(size_arg)
       requests_per_site: :integer,
       admission: :string,
       report_stream: :string,
+      plain_report: :boolean,
+      assembled_output: :string,
       discovery_node: :keep,
       shared_sun: :boolean,
       demand_seconds: :integer,
@@ -399,7 +401,9 @@ result =
         try do
           {total_us, {_manifest, times}} = :timer.tc(fn ->
             File.open!(partial, [:write, :exclusive, :binary, :delayed_write], fn io ->
-              opts = Keyword.put(controls, :report_sink, {:gzip, &IO.binwrite(io, &1)})
+              writer = &IO.binwrite(io, &1)
+              sink = if opts[:plain_report], do: writer, else: {:gzip, writer}
+              opts = Keyword.put(controls, :report_sink, sink)
               Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
             end)
           end)
@@ -414,6 +418,14 @@ result =
         ConstellationBenchmark.run_case!(mission, study, size, controls)
       end
 
+    summary = if file = opts[:assembled_output] do
+      RefinedFleetMemory.record_output_phase("assembled_json_publication")
+      {us, :ok} = :timer.tc(fn -> File.write!(file, [:json.encode(report), "\n"], [:exclusive]) end)
+      RefinedFleetMemory.record_output_phase("benchmark_hashes")
+      put_in(summary, ["timings", "assembled_json_publication_ms"], us / 1000)
+    else
+      summary
+    end
     RefinedFleetMemory.phase(memory, "benchmark_hashes")
 
     decisions =
