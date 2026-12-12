@@ -5,6 +5,7 @@ defmodule Orbital.Astro.Environment.FixedSunProvider do
   This adapter exists to make the current fixed inertial solar-direction
   assumption explicit through the provider contract. It is not an ephemeris
   provider.
+  Use `Orbital.Astro.Environment.EphemerisProvider` for kernel-backed solar products.
   """
 
   alias Orbital.Foundation.Arguments

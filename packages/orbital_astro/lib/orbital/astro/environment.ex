@@ -9,6 +9,7 @@ defmodule Orbital.Astro.Environment do
 
   alias Orbital.Astro.Environment.{
     ConstantEarthRotationProvider,
+    EphemerisProvider,
     ExponentialAtmosphereProvider,
     FixedSunProvider,
     Provider,
@@ -26,7 +27,8 @@ defmodule Orbital.Astro.Environment do
       FixedSunProvider.capabilities(),
       ConstantEarthRotationProvider.capabilities(),
       TabularEarthOrientationProvider.capabilities(),
-      ExponentialAtmosphereProvider.capabilities()
+      ExponentialAtmosphereProvider.capabilities(),
+      EphemerisProvider.capabilities()
     ]
   end
 

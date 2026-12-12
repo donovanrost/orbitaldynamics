@@ -8,6 +8,7 @@ defmodule Orbital.Astro.Environment.FixedEnvironment do
   reference studies and analytic tests, not seasonal coverage predictions.
   The rotation angle comes from `ConstantEarthRotationProvider.rotation_angle_rad/4`;
   this module only adds the frame, epoch and coverage binding.
+  Use `Orbital.Astro.Environment.EphemerisProvider` for kernel-backed solar products.
   """
   @behaviour Orbital.Astro.Environment.Provider
 

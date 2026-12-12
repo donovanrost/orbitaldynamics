@@ -15,6 +15,28 @@
 - Internal fixed-Sun and constant-Earth-rotation provider adapters expose the current simplified assumptions through that contract.
 - The internal `ExponentialAtmosphereProvider` exposes a deterministic reference atmosphere-density product. The public atmospheric-drag evaluator and opt-in scalar `TwoBodyDrag` and `J2Drag` propagators consume that density with spacecraft ballistic properties while preserving provider identity and model provenance. `J2Drag` additionally captures source, caller/built-in revision, coverage, interpolation, and offline policy once across its full requested horizon. JSON study manifests can select it only for `TwoBodyDrag` as `exponential_reference`; `J2Drag` and custom providers remain programmatic-only.
 
+### Geometric planetary ephemerides
+
+`Orbital.Astro.Environment.Ephemeris` reads caller-supplied NAIF SPK type 2 and 3 kernels
+in either IEEE byte order. A prepared handle binds one target/observer pair, an inclusive
+epoch window, and ICRF-aligned or conventional J2000 axes. Numeric queries take TDB seconds
+past J2000 and return km and km/s. Epoch queries use the Foundation time-scale conversion.
+
+```elixir
+alias Orbital.Astro.Environment.{Ephemeris, EphemerisProvider}
+alias Orbital.Foundation.Epoch
+
+{:ok, kernel} = Ephemeris.load(path, label: "DE440", expect_sha256: digest)
+window = {Epoch.new!(820_497_600), Epoch.new!(820_584_000)}
+{:ok, sun} = Ephemeris.prepare(kernel, :sun, :earth, window, axes: :eci_j2000)
+{position_km, velocity_km_s} = Ephemeris.state(sun, 820_500_000)
+{:ok, product} = EphemerisProvider.fetch(:sun_direction, prepared: sun, tdb_seconds: 820_500_000)
+```
+
+The configured provider records the source SHA-256, traversed segments, prepared window,
+axes and retained-state identity. The immutable handle supports ordered batch evaluation
+without further file access. [NAIF SPK format](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html)
+
 ### Schema contracts and validation
 
 - `environment_model_capability.v1` and `environment_provider_capability.v1` rows are executable/exported schema contracts with typed model, source, supported-body, known-limit, and provider-output arrays.
@@ -142,8 +164,6 @@ There is now a provider behaviour and internal assumption-backed providers, incl
 
 But the following are still missing:
 
-- no general-purpose Sun/Moon/planet ephemeris data provider beyond the bounded
-  checked-in campaign table;
 - no live external-provider data source adapter;
 - no Nx or EXLA propagator consumes atmosphere density as drag; the only J2
   consumer is the bounded opt-in scalar `J2Drag` path.
