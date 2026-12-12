@@ -4,6 +4,60 @@ defmodule Orbital.ManeuverDesign.StationKeepingTest do
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Foundation.Vector3
 
+  alias Orbital.ManeuverDesign.StationVerification
+
+  test "circular drag makeup at 400 and 500 km matches integrated drag and rotating atmosphere" do
+    for r <- [6778.1363, 6878.1363] do
+      drag = StationVerification.drag("leo", r, 125, 14)
+      assert drag.burns > 0
+      assert_in_delta drag.integral_ratio, 1, 0.02
+      assert_in_delta drag.analytic_ratio, 1, 0.05
+    end
+  end
+
+  @tag :integration
+  test "isolated GEO drift, eccentricity and inclination control recover independent costs" do
+    for slot <- [35, 75, 165] do
+      {actual, analytic} = StationVerification.drift(slot)
+      assert_in_delta actual, analytic, max(0.1, 0.1 * analytic)
+    end
+
+    {actual, analytic, _context} = StationVerification.eccentricity()
+    assert_in_delta actual / analytic, 1, 0.05
+    {actual, analytic} = StationVerification.inclination()
+    assert_in_delta actual / analytic, 1, 0.03
+  end
+
+  @tag :integration
+  test "seven and fourteen day longitude cycles predict their geographic peaks at 35 degrees east" do
+    for {days, limit_deg} <- [{7, 0.025}, {14, 0.05}] do
+      {b, s, p} = StationCases.build("geo", 180, 35, geo: %{cycle_s: days * 86400})
+      {:ok, result} = StationKeeping.run(b, s, "bol", p)
+      assert result.plan["termination"] == "horizon_reached"
+      cycles = Enum.filter(result.plan["cycles"], &(&1["axis"] == "east_west"))
+      assert length(cycles) >= div(180, days)
+
+      for row <- cycles do
+        refute row["cycle_infeasible"]
+        assert row["realised_peak_rad"] < limit_deg * :math.pi() / 180
+
+        assert_in_delta row["predicted_geographic_peak_rad"],
+                        row["realised_peak_rad"],
+                        0.005 * :math.pi() / 180
+      end
+    end
+  end
+
+  @tag :integration
+  test "GEO resumes with independently rebuilt force configuration" do
+    {b, s, p} = StationCases.build("geo", 30, 35)
+    {:ok, full} = StationKeeping.run(b, s, "bol", p)
+    {:paused, cp, _} = StationKeeping.run(b, s, "bol", p, cycles: 2)
+    {fresh, sys, policy} = StationCases.build("geo", 30, 35)
+    {:ok, resumed} = StationKeeping.run(fresh, sys, "bol", policy, checkpoint: cp)
+    assert JSON.encode!(full.plan) == JSON.encode!(resumed.plan)
+  end
+
   test "committed pairs resume identically and budget charges the planned mass" do
     {b, s, p} = StationCases.build("leo", 10, 0)
     {:ok, r} = StationKeeping.run(b, s, "bol", p)

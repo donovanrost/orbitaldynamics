@@ -373,7 +373,12 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
             | burns: Enum.reverse(rows, checkpoint.burns),
               remaining: checkpoint.remaining - t,
               count: checkpoint.count + length(rows),
-              last_actions: Map.put(checkpoint.last_actions, axis, hd(rows)["epoch_s"]),
+              last_actions:
+                Map.put(
+                  checkpoint.last_actions,
+                  axis,
+                  Map.get(values, "control_epoch_s", hd(rows)["epoch_s"])
+                ),
               last_burn: last["epoch_s"]
           }
 
@@ -477,6 +482,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
       end)
 
     segments = Enum.reverse(checkpoint.segments)
+    rows = east_west_peaks(rows, segments)
     elapsed = config.horizon - checkpoint.remaining
     annual = Map.new(axes, fn {k, v} -> {k, v * 1000 * 31_557_600 / elapsed} end)
 
@@ -509,6 +515,35 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
               checkpoint: seal(checkpoint),
               metrics: metrics
             }}
+  end
+
+  defp east_west_peaks(rows, segments) do
+    cycles = for %{"axis" => "east_west", "control_epoch_s" => t} <- rows, do: t
+    ends = tl(cycles ++ [:horizon])
+
+    {peaks, _} =
+      Enum.map_reduce(Enum.zip(cycles, ends), segments, fn {start, stop}, remaining ->
+        remaining = Enum.drop_while(remaining, &(&1["end_epoch_s"] <= start + 1.0e-6))
+
+        {interval, tail} =
+          Enum.split_while(remaining, &(stop == :horizon or &1["start_epoch_s"] < stop - 1.0e-6))
+
+        peak =
+          Enum.reduce(interval, 0.0, fn segment, peak ->
+            obs = segment["observations"]["longitude_error_rad"]
+            max(peak, max(abs(obs["minimum"]), abs(obs["maximum"])))
+          end)
+
+        {{start, peak}, tail}
+      end)
+
+    peaks = Map.new(peaks)
+
+    Enum.map(rows, fn row ->
+      if row["axis"] == "east_west" and Map.has_key?(peaks, row["control_epoch_s"]),
+        do: Map.put(row, "realised_peak_rad", peaks[row["control_epoch_s"]]),
+        else: row
+    end)
   end
 
   defp policy_identity(%{body_frame: {:iers, timeline}} = options),

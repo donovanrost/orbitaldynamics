@@ -135,44 +135,152 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Geo do
           {:burn, 0.0, values}
 
         p.east and ew_due + 2 * @day < arc.duration ->
-          start = ew_due
-          stop = min(start + p.cycle, arc.duration - @day)
-          span = stop - start
-          mid = (start + stop) / 2
-          {l0, l1, l2} = {lon.(start), lon.(mid), lon.(stop)}
-          acceleration = 4 * (l2 - 2 * l1 + l0) / (span * span)
-          a = mean.(:a, start)
-
-          e = Enum.max(for at <- [start, mid, stop], do: norm(mean.(:ex, at), mean.(:ey, at)))
-
-          effective =
-            p.box - 2 * max(e, if(p.ec == :free, do: 0, else: p.ec)) -
-              :math.pow(2 * :math.atan(future), 2) / 4 - p.margin
-
-          target = max(-effective, min(effective, acceleration * p.cycle * p.cycle / 16))
-          # Extrapolate the local quadratic through the next scheduled cycle.
-          drift = (l2 - l0) / span - acceleration * span / 2
-          predicted = l0 + drift * p.cycle + acceleration * p.cycle * p.cycle / 2
-          da = (predicted - target) * 2 * a / (3 * (@tau / @day) * p.cycle)
-
-          {:burn, start,
-           Map.merge(values, %{
-             "target_a_km" => a + da,
-             "mean_a_before_km" => a,
-             "ex_before" => mean.(:ex, start),
-             "ey_before" => mean.(:ey, start),
-             "eccentricity_target" => if(p.ec == :free, do: "free", else: p.ec),
-             "longitude_acceleration_rad_s2" => acceleration,
-             "required_span_rad" => abs(acceleration) * p.cycle * p.cycle / 8,
-             "cycle_infeasible" =>
-               effective <= 0 or abs(acceleration) * p.cycle * p.cycle / 8 > 2 * effective,
-             "effective_half_width_rad" => effective
-           })}
+          row = east_west(arc, p, c, ew_due, lon, mean, future)
+          {:burn, ew_due, Map.merge(values, row)}
 
         true ->
           {:coast, values}
       end
     end
+  end
+
+  defp east_west(arc, p, c, start, lon, mean, future) do
+    stop = min(start + p.cycle, arc.duration - @day)
+    span = stop - start
+    mid = (start + stop) / 2
+    {l0, l1, l2} = {lon.(start), lon.(mid), lon.(stop)}
+    acceleration = 4 * (l2 - 2 * l1 + l0) / (span * span)
+    a = mean.(:a, start)
+
+    e = Enum.max(for at <- [start, mid, stop], do: norm(mean.(:ex, at), mean.(:ey, at)))
+
+    effective =
+      p.box - 2 * max(e, if(p.ec == :free, do: 0, else: p.ec)) -
+        :math.pow(2 * :math.atan(future), 2) / 4 - p.margin
+
+    state = Arc.state(arc, start)
+    phase0 = Arc.value(state, :longitude, c.mu)
+    sun_epoch = Epoch.shift(state.epoch, p.cycle / 2)
+    {:ok, {x, y, _}, _} = AnalyticSun.geometry(sun_epoch, :earth, :eci_j2000)
+    radius = if p.ec == :free, do: 0.0, else: p.ec
+    ex = radius * x / norm(x, y)
+    ey = radius * y / norm(x, y)
+
+    horizon = min(arc.duration - start, p.cycle)
+
+    coast =
+      for dt <- Arc.grid(horizon, @day / 16) do
+        {l, _} = Arc.geographic(Arc.state(arc, start + dt), p.frame)
+        {dt, Arc.wrap(l - p.slot)}
+      end
+
+    orientations = if p.ec == :free, do: [0.0], else: [0.0, @day / 2]
+
+    {_score, row} =
+      for extra <- orientations do
+        burn_delay = fn t ->
+          at = min(start + t + @day / 2 + 1, arc.duration - @day)
+          phase = :math.atan2(ey - mean.(:ey, at), ex - mean.(:ex, at))
+
+          if p.ec == :free,
+            do: 0.001,
+            else: max(0.01, :math.fmod(phase_delay(phase0, phase), @day / 2)) + extra
+        end
+
+        t = burn_delay.(burn_delay.(0.0))
+        at = min(start + t + @day / 2 + 1, arc.duration - @day)
+        a_ref = mean.(:a, at)
+        speed = :math.sqrt(c.mu / a_ref)
+
+        diff =
+          if p.ec == :free,
+            do: 0.0,
+            else:
+              speed *
+                ((ex - mean.(:ex, at)) * :math.cos(phase0 + @tau * t / @day) +
+                   (ey - mean.(:ey, at)) * :math.sin(phase0 + @tau * t / @day)) / 2
+
+        # Reference the drift step to the pair midpoint. The unequal pair also
+        # shifts mean longitude by -3 D P/(4 a) while the impulses are separated.
+        offset = t + @day / 4 - @day / 2
+        drift0 = (l2 - l0) / span - acceleration * span / 2
+        drift = drift0 + acceleration * offset
+
+        lon0 =
+          l0 + drift0 * offset + acceleration * (offset * offset / 2 - @day * @day / 24) -
+            3 * diff * @day / (4 * a)
+
+        # First-order along-track displacement of a circular orbit after a
+        # tangential impulse: y = dv/n * (4 sin(nt) - 3nt). Superpose both
+        # impulses on the full-force coast, including the diurnal libration.
+        motion = @tau / @day
+
+        response = fn elapsed ->
+          angle = motion * max(0.0, elapsed)
+          (4 * :math.sin(angle) - 3 * angle) / (motion * a)
+        end
+
+        first =
+          for {dt, longitude} <- coast do
+            u = response.(dt - t)
+            v = response.(dt - t - @day / 2)
+            {longitude + diff * (u - v) / 2, (u + v) / 2}
+          end
+
+        # For a periodic quadratic the mean endpoint sits one half-span
+        # off centre. Reserve that turning-point amplitude and the diurnal
+        # libration at the next opportunity to avoid a one-cycle capture bias.
+        goal = acceleration * span * span / 16
+        amplitude = abs(goal) + 2 * radius
+        endpoint = l2 - 3 * diff * @day / (4 * a) - goal
+        sensitivity = -3 * (span + @day / 2 - t - @day / 4) / a
+        terminal = [{endpoint + amplitude, sensitivity}, {endpoint - amplitude, sensitivity}]
+        fit = terminal ++ first
+        nominal = (drift + acceleration * p.cycle / 2) * a / 3
+        sum = minimax(fit, nominal, horizon, a)
+        peak = longitude_peak(first, sum)
+        da = sum * 2 * a_ref / speed
+        desired = drift - 3 * sum / a
+
+        vertex_t =
+          if abs(acceleration) > 1.0e-22,
+            do: min(p.cycle, max(0, -desired / acceleration)),
+            else: 0
+
+        prediction = fn elapsed ->
+          lon0 + desired * elapsed + acceleration * elapsed * elapsed / 2
+        end
+
+        {{longitude_peak(fit, sum), peak},
+         %{
+           "control_epoch_s" => arc.origin + start,
+           "pair_delay_s" => t,
+           "target_ex" => ex,
+           "target_ey" => ey,
+           "seed_difference_km_s" => diff,
+           "seed_sum_km_s" => sum,
+           "target_a_km" => a_ref + da,
+           "mean_a_before_km" => a_ref,
+           "eccentricity_target" => if(p.ec == :free, do: "free", else: p.ec),
+           "initial_mean_longitude_rad" => lon0,
+           "predicted_vertex_rad" => prediction.(vertex_t),
+           "predicted_endpoint_rad" => prediction.(p.cycle),
+           "predicted_geographic_peak_rad" => peak,
+           "longitude_acceleration_rad_s2" => acceleration,
+           "required_span_rad" => abs(acceleration) * p.cycle * p.cycle / 8,
+           "cycle_infeasible" => peak + p.margin > p.box,
+           "effective_half_width_rad" => effective
+         }}
+      end
+      |> Enum.reduce(fn {{score, peak}, _} = candidate, {{best, best_peak}, _} = previous ->
+        # When envelope scores agree to the eccentricity corrector tolerance,
+        # prefer the smaller physical peak, then the earlier alignment.
+        if score < best - 1.0e-8 or (abs(score - best) <= 1.0e-8 and peak < best_peak - 1.0e-8),
+          do: candidate,
+          else: previous
+      end)
+
+    row
   end
 
   @impl true
@@ -184,7 +292,13 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Geo do
     phase = :math.atan2(dy, dx)
     t = delay(base, phase)
     speed = :math.sqrt(c.mu / a)
-    burn = impulse(base, id, t, {0, 0, 2 * speed * mag}, c)
+    normal = 2 * speed * mag
+    # Rotate the transverse velocity at constant energy. An uncompensated normal
+    # impulse increases semimajor axis and biases the ongoing longitude cycle.
+    transverse =
+      -normal * normal / (speed + :math.sqrt(max(0.0, speed * speed - normal * normal)))
+
+    burn = impulse(base, id, t, {0, transverse, normal}, c)
 
     cs = [
       dv_control(id, :dv_3),
@@ -228,43 +342,52 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Geo do
   end
 
   def design(base, p, c, id, row) do
-    epoch = Epoch.shift(base.scenario.initial_state.epoch, p.cycle / 2)
+    ex = row["target_ex"]
+    ey = row["target_ey"]
+    sum = row["seed_sum_km_s"]
+    diff = row["seed_difference_km_s"]
+    t = row["pair_delay_s"]
+    b1 = impulse(base, id <> "-1", t, {0, (sum + diff) / 2, 0}, c)
+    b2 = impulse(base, id <> "-2", t + @day / 2, {0, (sum - diff) / 2, 0}, c)
+    cs = [dv_control(b1.id, :dv_2), dv_control(b2.id, :dv_2), dv_control(b1.id, :dv_1)]
 
-    with {:ok, {x, y, _}, _} <- AnalyticSun.geometry(epoch, :earth, :eci_j2000) do
-      mag = norm(x, y)
-      {ex, ey} = {p.ec * x / mag, p.ec * y / mag}
-      dx = ex - row["ex_before"]
-      dy = ey - row["ey_before"]
-      a = row["mean_a_before_km"]
-      speed = :math.sqrt(c.mu / a)
-      sum = speed * (row["target_a_km"] - a) / (2 * a)
-      diff = speed * norm(dx, dy) / 2
+    build(
+      base,
+      [b1, b2],
+      cs,
+      [{:a, row["target_a_km"], 1.0e-5}, {:ex, ex, 1.0e-8}, {:ey, ey, 1.0e-8}],
+      t + @day / 2 + 1,
+      p,
+      c,
+      :east_west
+    )
+  end
 
-      phase =
-        if diff > 1.0e-12,
-          do: :math.atan2(dy, dx),
-          else: Arc.value(base.scenario.initial_state, :longitude, c.mu)
+  defp longitude_peak(fit, sum),
+    do: Enum.reduce(fit, 0.0, fn {lon, k}, peak -> max(peak, abs(lon + k * sum)) end)
 
-      t = delay(base, phase)
-      b1 = impulse(base, id <> "-1", t, {0, (sum + diff) / 2, 0}, c)
-      b2 = impulse(base, id <> "-2", t + @day / 2, {0, (sum - diff) / 2, 0}, c)
-      cs = [dv_control(b1.id, :dv_2), dv_control(b2.id, :dv_2), dv_control(b1.id, :dv_1)]
+  # Each sample is affine in the pair sum. Their maximum absolute error is
+  # convex. On a flat minimum prefer the nominal periodic drift correction.
+  defp minimax(fit, nominal, duration, a) do
+    cost = fn sum -> {longitude_peak(fit, sum), abs(sum - nominal)} end
+    radius = (2 * longitude_peak(fit, nominal) + 1.0e-9) * a / duration
 
-      build(
-        base,
-        [b1, b2],
-        cs,
-        [{:a, row["target_a_km"], 1.0e-5}, {:ex, ex, 1.0e-8}, {:ey, ey, 1.0e-8}],
-        t + @day / 2 + 1,
-        p,
-        c,
-        :east_west
-      )
-    end
+    {left, right} =
+      Enum.reduce(1..36, {nominal - radius, nominal + radius}, fn _, {lo, hi} ->
+        x = (2 * lo + hi) / 3
+        y = (lo + 2 * hi) / 3
+        if cost.(x) <= cost.(y), do: {lo, y}, else: {x, hi}
+      end)
+
+    (left + right) / 2
   end
 
   defp delay(base, phase) do
     {:ok, l} = Goal.value(base.scenario.initial_state, :longitude, base.mu)
+    phase_delay(l, phase)
+  end
+
+  defp phase_delay(l, phase) do
     max(0.01, :math.fmod(phase - l + 2 * @tau, @tau) * @day / @tau)
   end
 

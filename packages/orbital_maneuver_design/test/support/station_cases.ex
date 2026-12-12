@@ -89,6 +89,8 @@ defmodule Orbital.ManeuverDesign.StationCases do
             degree: Keyword.get(opts, :degree, 4)
           )
 
+        # Synthetic Earth angle places the initial inertial radius over the slot.
+        # The independent DE440 lunar and solar phases retain the fixture epoch.
         frame = {:uniform_rotation, epoch, -slot, 7.292115e-5}
 
         {[
