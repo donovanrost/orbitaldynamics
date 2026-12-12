@@ -23,7 +23,8 @@ defmodule Orbital.Astro.Environment.Ephemeris.DAF do
         check(size >= 3072 and rem(size, 8) == 0, :size)
         header = read.(0, 1024)
         check(binary_part(header, 0, 8) == "DAF/SPK ", :id_word)
-        check(binary_part(header, 699, byte_size(@ftp)) == @ftp, :ftp)
+        ftp = binary_part(header, 699, byte_size(@ftp))
+        check(ftp in [@ftp, <<0::size(byte_size(@ftp) * 8)>>], :ftp)
 
         order =
           case binary_part(header, 88, 8) do

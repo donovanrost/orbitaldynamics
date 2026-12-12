@@ -109,6 +109,8 @@ defmodule Orbital.Astro.Environment.EphemerisTest do
   test "malformed kernel headers, summaries, addresses and selected records are typed errors" do
     b = kernel([@segment])
 
+    assert {:ok, _} = prepare(change(b, 699, :binary.copy(<<0>>, 28)), :sun, 42)
+
     for bytes <- [
           binary_part(b, 0, 2048),
           change(b, 0, "X"),

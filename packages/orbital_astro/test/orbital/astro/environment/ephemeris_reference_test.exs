@@ -116,6 +116,41 @@ defmodule Orbital.Astro.Environment.EphemerisReferenceTest do
     end
   end
 
+  test "DE440 states are continuous through the lunar and solar record boundaries", %{kernel: k} do
+    # All four contributing segments in the excerpt have this INIT. Lunar and
+    # terrestrial records are four days long; Sun and EMB records are sixteen.
+    init = 817_646_400
+    four_days = 345_600
+    win = {Epoch.new!(init + 7 * four_days + 10), Epoch.new!(init + 21 * four_days - 10)}
+    delta = 1 / 1024
+
+    for body <- [:moon, :sun], axes <- [:icrf, :eci_j2000] do
+      {:ok, h} = Ephemeris.prepare(k, body, :earth, win, axes: axes)
+
+      for i <- 8..20 do
+        t = init + i * four_days
+        {r0, v0} = Ephemeris.state(h, t)
+        {rm, vm} = Ephemeris.state(h, t - delta)
+        {rp, vp} = Ephemeris.state(h, t + delta)
+        # Over a millisecond, a tangent-line prediction has sub-micrometre
+        # truncation error for both bodies. Allow roundoff in large positions.
+        for {dt, r} <- [{-delta, rm}, {delta, rp}] do
+          predicted = Vector3.add(r0, Vector3.scale(v0, dt))
+          assert distance(r, predicted) < 2.0e-10 + 2.0e-15 * Vector3.norm(r0)
+        end
+
+        # Remove the physical velocity change over the two milliseconds using
+        # the left-hand slope. Test the join and both neighbouring records.
+        {_, earlier} = Ephemeris.state(h, t - 2 * delta)
+        dv = Vector3.subtract(vm, earlier)
+
+        for {steps, v} <- [{1, v0}, {2, vp}] do
+          assert distance(v, Vector3.add(vm, Vector3.scale(dv, steps))) < 1.0e-10
+        end
+      end
+    end
+  end
+
   test "rotated and merged lunar state agrees with independent segment evaluation", %{kernel: k} do
     alias Orbital.Astro.EarthOrientation
     e = Epoch.new!(820_500_000)

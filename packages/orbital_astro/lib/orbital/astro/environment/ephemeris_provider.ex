@@ -82,6 +82,8 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
     end
   end
 
+  defp value(_, _, t) when not is_number(t), do: {:error, {:invalid_option, :tdb_seconds}}
+
   defp value(:position, p, t), do: Ephemeris.position(p, t)
 
   defp value(:velocity, p, t) do
