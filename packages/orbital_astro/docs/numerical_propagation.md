@@ -153,7 +153,7 @@ during a root evaluation.
 ## Adaptive integration and dense output
 
 Select `{Numerical.DOP853, options}` for Dormand–Prince 8(5,3). Its internal
-steps end at the trajectory end and impulsive burns. A seventh-order continuous
+steps end at the trajectory end, impulses, and finite-burn boundaries. A seventh-order continuous
 extension supplies samples inside accepted steps. Every attempted step uses
 the same ordered forces. The controller weights each Cartesian component by
 its absolute tolerance plus `rel * max(abs(start), abs(end))`, and combines
@@ -249,6 +249,51 @@ reproduces the complete run bit for bit, including the fractional last sample.
 The Elixir runner executes sequentially. The caller owns the immutable input
 and output and can cancel between bounded calls. The default selection is `outputs: [:state]`, with a nil STM field.
 
+## Scheduled maneuvers
+
+Pass an ordered list in `Scenario.new!/4` with `maneuvers:`. For example:
+
+```elixir
+alias Orbital.Foundation.Maneuver.{FiniteBurn, ImpulsiveBurn}
+
+trim = ImpulsiveBurn.new!(:trim, epoch, {0.0, 0.005, 0.0}, :rtn, isp_s: 300)
+raise = FiniteBurn.new!(:raise, later_epoch, 120, 10, 300, {1, 0, 0}, :vnc)
+```
+
+Finite burn arguments are ID, ignition epoch, duration (s), thrust (N), specific
+impulse (s), raw direction vector and axes. An impulse supplies km/s and an
+optional specific impulse. The axes are inertial, RTN (RIC), VNC, TNW or CCSDS
+LVLH. Local impulses use the pre-burn state. Continuous thrust follows the local
+axes at every stage. Resolve coincident events by ending the active burn, applying
+impulses in list order, then starting the next burn. Finite burns may contain
+impulses. Two simultaneous finite thrust windows return an error.
+
+The spacecraft supplies wet and dry mass. Constant flow gives exact linear mass
+during thrust. An impulse with specific impulse uses the rocket equation.
+Drag and solar pressure use the resulting mass on thrust and coast segments.
+The returned maneuver rows give boundary masses, propellant used and equivalent
+delta-v. For an impulse inside a finite burn, the finite row counts only its own
+continuous thrust. For absolute time queries, call `ManeuverPlan.compile(scenario)`
+in the propagators namespace and `ManeuverPlan.mass_at(plan, seconds_since_j2000)`.
+State-dependent thrust would require a coupled mass equation.
+
+Use `{:maneuver, id, name}` in the parameter list. An impulse supports
+`:dv_1`, `:dv_2`, `:dv_3` and `:epoch`. A finite burn supports `:thrust`,
+`:start`, `:duration`, and `:dir_1` through `:dir_3`. Start shifts both ends.
+Direction derivatives act on the supplied vector before normalization, giving
+a rank-two block. The mass sensitivities continue through subsequent coasts
+and burns. Independent timing derivatives at coincident boundaries return a
+typed error. At an impulse, `DenseEphemeris.at(ephemeris, t, :left)` and
+`:right` select the one-sided state. The same argument selects STM limits.
+
+For indexed fleet work pass `plans: [%{maneuvers: burns, wet_mass_kg: wet,
+dry_mass_kg: dry}]` and `plan_indices:` with one zero-based index per work row.
+The checkpoint binds the selected plan and mass. Both adapters use the same
+16-byte work record. To set an impulsive execution prior, place the covariance
+returned by `Orbital.Astro.StateCovariance.ManeuverPrior.gates/5` on the
+three delta-v component selectors, in order. These count toward the existing
+16-parameter limit.
+
 ## State transition matrix and parameter sensitivities
 
 ```elixir
@@ -278,7 +323,7 @@ the maximum block-normalized errors against the analytic Kepler flow were 1.36e-
 1.59e-9, 2.22e-9 and 8.14e-5. Tight DOP853 yielded 2.03e-13, 1.97e-13 and 1.43e-10.
 The eccentric case exercises the mathematical point-mass model. DOP853 also integrates columns on the continuous-extension
 stages. A scheduled, state-independent inertial velocity increment has an identity state Jacobian.
-All columns are continuous across the increment, and dense queries at its epoch use the post-burn state.
+Local-axis impulses also transform the inherited columns through the derivative of the pre-burn frame rotation. Dense queries default to the right limit.
 
 Force modules may implement `partials(prepared, t, r, v, env, parameter_names)`, returning
 `{acceleration, da_dr, da_dv, da_dp}` or a tagged error. Each 3×3 Jacobian is a flat row-major tuple.
@@ -491,7 +536,7 @@ p = StateCovariance.matrix(c)
 Pass sorted elapsed seconds in `times:` to select the output epochs. The returned
 trajectory and covariance list have the same ordering. Retained DOP853 steps support
 queries from the seed epoch to the last requested offset. Exhausting the retention
-limit returns an error. Covariance propagation requires a maneuver-free arc.
+limit returns an error. Deterministic propagation supports burn-parameter priors. Nonzero process noise or random walks combined with maneuvers return `:unsupported_maneuver_process_noise`.
 
 The augmented STM carries state–parameter cross-covariance and the identity transition
 for constant parameters. Independent white acceleration has spectral densities in km²/s³.
@@ -524,3 +569,15 @@ an independent nonlinear propagation. A ratio of one means agreement.
 Large along-track dispersion curves around the orbit, so Cartesian radial spread can grow
 well beyond the tangent-space prediction. Evaluate a representative nonlinear ensemble
 when applying margins to a different orbit, seed or horizon. [Junkins, Akella and Alfriend (1996)](https://scholars.library.tamu.edu/vivo/display/n162658SE), [Vallado and Alfano (2014)](https://doi.org/10.1007/s10569-014-9531-1)
+
+### Independent burn references
+
+The scheduled-burn fixture contains Cartesian states and masses from Orekit
+13.1.7 for a two-impulse LEO transfer, a finite LEO burn with rotating-atmosphere
+drag, and a normal-axis GEO burn. The generator also records derivatives from
+independently perturbed Orekit trajectories and from its parameter drivers.
+The perturbations move both endpoints for a start shift and vary mass flow
+with thrust at fixed Isp. These are the derivatives exercised by the comparison
+test. The driver columns are retained for diagnosis. At 4,200 s the GEO
+cross-track derivative is 75.75 km/N for fixed-Isp thrust perturbations and
+75.42 km/N for the combined Orekit driver columns.
