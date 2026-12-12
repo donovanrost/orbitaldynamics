@@ -208,7 +208,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
     with true <- Code.ensure_loaded?(provider),
          true <- function_exported?(provider, :fetch, 2),
          true <- function_exported?(provider, :capabilities, 0),
-         :ok <- validate_provider_opts(provider_opts),
+         :ok <- validate_provider_opts(provider, provider_opts),
          {:ok, capability} <- safe_configured_provider_capability(provider, provider_opts),
          true <- "sun_direction" in capability["outputs"] do
       {:ok, %{provider: provider, provider_opts: provider_opts, capability: capability}}
@@ -800,7 +800,11 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
 
   defp preflight_option_value(_key, value), do: preflight_container(value, :opts)
 
-  defp validate_provider_opts(opts) do
+  # SPK position tables are opaque inputs owned by the SPK provider.
+  defp validate_provider_opts(Environment.EphemerisProvider, prepared: %Environment.Ephemeris{}),
+    do: :ok
+
+  defp validate_provider_opts(_provider, opts) do
     with {:ok, items} <- bounded_list_items(opts, :opts, @max_opts_length),
          true <- Enum.all?(items, &keyword_entry?/1),
          true <- unique_keyword_keys?(items),
@@ -821,8 +825,6 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
     end)
   end
 
-  defp preflight_provider_option_value(:prepared, %Environment.Ephemeris{}), do: :ok
-
   defp preflight_provider_option_value(:dataset, %Dataset{} = dataset),
     do: preflight_exact_struct_shape(dataset, Dataset, @campaign_dataset_fields, :opts)
 
@@ -838,7 +840,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
 
   defp preflight_provider_spec({provider, provider_opts}, _field)
        when is_atom(provider) and is_list(provider_opts),
-       do: validate_provider_opts(provider_opts)
+       do: validate_provider_opts(provider, provider_opts)
 
   defp preflight_provider_spec(_provider, field), do: {:error, {:invalid_option, field}}
 

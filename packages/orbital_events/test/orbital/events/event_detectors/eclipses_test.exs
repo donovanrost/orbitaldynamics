@@ -115,10 +115,11 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
       end
 
     assert length(spk) == length(table)
+    assert hd(spk).metadata.sun_direction_dataset_semantic_sha256 == p.identity
 
     for {a, b} <- Enum.zip(spk, table) do
-      assert_in_delta a.starts_at.seconds_since_j2000, b.starts_at.seconds_since_j2000, 0.1
-      assert_in_delta a.ends_at.seconds_since_j2000, b.ends_at.seconds_since_j2000, 0.1
+      assert_in_delta a.starts_at.seconds_since_j2000, b.starts_at.seconds_since_j2000, 0.001
+      assert_in_delta a.ends_at.seconds_since_j2000, b.ends_at.seconds_since_j2000, 0.001
     end
 
     assert {:error, :ephemeris_frame_or_origin_mismatch} =

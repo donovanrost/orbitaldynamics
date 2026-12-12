@@ -83,7 +83,12 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
              "target" => p.target,
              "observer" => p.observer,
              "frame" => Atom.to_string(p.axes),
-             "prepared_sha256" => p.identity
+             "prepared_sha256" => p.identity,
+             "provenance" => %{
+               "content_sha256" => p.provenance["file_sha256"],
+               "dataset_semantic_sha256" => p.identity,
+               "coverage" => %{"starts_at_s" => p.lo, "ends_at_s" => p.hi, "time_scale" => "tdb"}
+             }
            }}
       end
     else
