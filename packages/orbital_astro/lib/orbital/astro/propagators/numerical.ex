@@ -5,7 +5,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
   propagation guide for the indexed fleet and checkpoint contracts.
   """
   alias Orbital.Astro.Scenario
-  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.ManeuverPlan
   alias Orbital.Astro.ForceModels.Force
 
   alias Orbital.Astro.Propagators.Numerical.{
@@ -52,19 +52,28 @@ defmodule Orbital.Astro.Propagators.Numerical do
          {:ok, row} <-
            prepare(%{scenario: scenario, forces: forces, integrator: integrator}, desc),
          :ok <- validate_state(scenario.initial_state, desc),
-         :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, nil),
-         {:ok, states, last} <- Samples.collect(scenario, row.rhs, row.integrator) do
+         {:ok, plan} <- ManeuverPlan.prepare(scenario),
+         {:ok, states, last} <- Samples.collect(scenario, row.rhs, row.integrator, plan) do
       {:ok,
        %Trajectory{
          scenario_id: scenario.id,
          states: states,
          assumptions:
-           Map.merge(DenseEphemeris.assumptions(last), %{
-             descriptor: desc,
-             forces: row.descriptions,
-             integrator: integrator,
-             controller: last.controller
-           })
+           Map.merge(
+             Map.merge(
+               if(scenario.maneuvers == [],
+                 do: %{},
+                 else: ManeuverPlan.maneuver_assumptions(plan)
+               ),
+               DenseEphemeris.assumptions(last)
+             ),
+             %{
+               descriptor: desc,
+               forces: row.descriptions,
+               integrator: integrator,
+               controller: last.controller
+             }
+           )
        }}
     else
       {:error, reason, _} -> {:error, reason}
@@ -118,8 +127,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
            Variational.budget(
              if(grid == :uniform, do: row.last_index + 1, else: length(grid)) * 6 * width
            ),
-         :ok <- ManeuverSupport.validate_scalar_maneuvers(s, nil),
-         cursor = Samples.augmented_initial(s, row.integrator, width - 6),
+         {:ok, plan} <- ManeuverPlan.prepare(s, row.parameters),
+         cursor = Samples.augmented_initial(s, row.integrator, width - 6, row.parameters, plan),
          times =
            if(grid == :uniform,
              do: Scenario.sample_times(s.duration_s, s.output_step_s, :stream),
@@ -128,13 +137,19 @@ defmodule Orbital.Astro.Propagators.Numerical do
          {:ok, states, matrices, last} <-
            Samples.collect_augmented(times, cursor, row.rhs, elem(row.integrator, 0), anchors) do
       assumptions =
-        Map.merge(DenseEphemeris.assumptions(last), %{
-          descriptor: desc,
-          forces: row.descriptions,
-          integrator: integrator,
-          controller: last.controller,
-          partials: row.methods
-        })
+        Map.merge(
+          Map.merge(
+            if(plan, do: ManeuverPlan.maneuver_assumptions(plan), else: %{}),
+            DenseEphemeris.assumptions(last)
+          ),
+          %{
+            descriptor: desc,
+            forces: row.descriptions,
+            integrator: integrator,
+            controller: last.controller,
+            partials: row.methods
+          }
+        )
 
       {:ok,
        %{
@@ -162,9 +177,20 @@ defmodule Orbital.Astro.Propagators.Numerical do
          :ok <- table_shapes(configs, states),
          :ok <- validate_work(work, length(configs), length(states)),
          :ok <- validate_checkpoints(opts, length(work)),
+         {:ok, plans} <- plan_table(opts, length(work)),
          augmented = Keyword.get(opts, :outputs) == [:state, :stm],
          :ok <- matrix_budget(augmented, configs, work) do
-      rows = configs |> Enum.map(&prepare_fleet(&1, desc, augmented)) |> List.to_tuple()
+      rows =
+        configs
+        |> Enum.map(fn config ->
+          prepare_fleet(
+            if(plans, do: Map.put(config, :per_item_plans, true), else: config),
+            desc,
+            augmented
+          )
+        end)
+        |> List.to_tuple()
+
       state_table = List.to_tuple(states)
       checkpoints = Keyword.get(opts, :checkpoints, %{})
 
@@ -172,10 +198,71 @@ defmodule Orbital.Astro.Propagators.Numerical do
         work
         |> Enum.with_index()
         |> Enum.map(fn {{si, ci, first, count}, i} ->
-          run(elem(rows, ci), elem(state_table, si), desc, first, count, Map.get(checkpoints, i))
+          run(
+            select_plan(elem(rows, ci), plans, i),
+            elem(state_table, si),
+            desc,
+            first,
+            count,
+            Map.get(checkpoints, i)
+          )
         end)
 
       {:ok, results}
+    end
+  end
+
+  defp plan_table(opts, n) do
+    case {Keyword.fetch(opts, :plans), Keyword.fetch(opts, :plan_indices)} do
+      {:error, :error} ->
+        {:ok, nil}
+
+      {{:ok, plans}, {:ok, indices}} ->
+        with :ok <- bounded(plans, @limits.work),
+             :ok <- bounded(indices, n),
+             true <- length(indices) == n,
+             size = length(plans),
+             true <- Enum.all?(indices, &(is_integer(&1) and &1 >= 0 and &1 < size)) do
+          {:ok, {List.to_tuple(plans), List.to_tuple(indices)}}
+        else
+          _ -> {:error, :invalid_plan_table}
+        end
+
+      _ ->
+        {:error, :invalid_plan_table}
+    end
+  end
+
+  defp select_plan(row, nil, _), do: row
+  defp select_plan({:error, _} = err, _, _), do: err
+
+  defp select_plan({:ok, row}, {plans, indices}, i) do
+    case elem(plans, elem(indices, i)) do
+      %{maneuvers: burns, wet_mass_kg: wet, dry_mass_kg: dry} = plan
+      when is_list(burns) and is_number(wet) and is_number(dry) and wet >= dry and dry >= 0 and
+             wet > 0 ->
+        sc = %{row.scenario.spacecraft | dry_mass_kg: dry, propellant_mass_kg: wet - dry}
+
+        binding =
+          :crypto.hash(:sha256, :erlang.term_to_binary({row.binding, plan}, [:deterministic]))
+
+        scenario = %{row.scenario | spacecraft: sc, maneuvers: burns}
+
+        rhs =
+          if burns == [] do
+            Orbital.Astro.Propagators.BurnDynamics.segment(
+              row.rhs,
+              %{burn: nil, time: 0, mass: wet, flow: 0, dm: %{}},
+              row.parameters
+            )
+          else
+            row.rhs
+          end
+
+        {:ok, %{row | scenario: scenario, rhs: rhs, binding: binding}}
+
+      _ ->
+        {:error, :invalid_maneuver_plan}
     end
   end
 
@@ -261,9 +348,30 @@ defmodule Orbital.Astro.Propagators.Numerical do
 
   defp switching_rhs(_, _, _, rhs), do: rhs
 
-  defp dynamics(false, _, forces, _), do: {:ok, Force.compile(forces), nil}
+  defp dynamics(augmented, module, forces, row) do
+    with {:ok, rhs, methods} <- base_dynamics(augmented, module, forces, row) do
+      if (row.scenario.maneuvers != [] or Map.get(row, :per_item_plans, false)) and
+           Enum.any?(forces, fn {m, _} -> function_exported?(m, :reference_mass_kg, 1) end) do
+        build = fn fs, ps ->
+          base_dynamics(augmented, module, fs, Map.put(row, :parameters, ps))
+        end
 
-  defp dynamics(true, module, forces, row) when module in [RK4, DOP853],
+        with {:ok, bound} <-
+               Orbital.Astro.Propagators.BurnDynamics.mass_dynamics(
+                 forces,
+                 Map.get(row, :parameters, []),
+                 build
+               ),
+             do: {:ok, bound, methods}
+      else
+        {:ok, rhs, methods}
+      end
+    end
+  end
+
+  defp base_dynamics(false, _, forces, _), do: {:ok, Force.compile(forces), nil}
+
+  defp base_dynamics(true, module, forces, row) when module in [RK4, DOP853],
     do:
       Variational.compile(
         forces,
@@ -271,7 +379,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
         Map.get(row, :partials, :analytic)
       )
 
-  defp dynamics(true, module, _, _), do: {:error, {:unsupported_output, {:stm, module}}}
+  defp base_dynamics(true, module, _, _), do: {:error, {:unsupported_output, {:stm, module}}}
 
   defp validate_template(
          %Scenario{
@@ -322,8 +430,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
          scenario = %{row.scenario | initial_state: state},
          :ok <-
            validate_spans(row.span_checks, state.epoch.seconds_since_j2000, scenario.duration_s),
-         :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, nil),
-         {:ok, start} <- resume(checkpoint, row, state, scenario, first) do
+         {:ok, plan} <- ManeuverPlan.prepare(scenario, row.parameters),
+         {:ok, start} <- resume(checkpoint, row, state, scenario, first, plan) do
       times =
         Stream.map(first..(first + count - 1), fn i ->
           Scenario.sample_offset(i, row.last_index, scenario.duration_s, scenario.output_step_s)
@@ -366,17 +474,27 @@ defmodule Orbital.Astro.Propagators.Numerical do
          do: validate_spans(rest, start, duration)
   end
 
-  defp resume(nil, %{methods: methods} = row, _, scenario, 0) when is_list(methods),
-    do: {:ok, Samples.augmented_initial(scenario, row.integrator, length(row.parameters))}
+  defp resume(nil, %{methods: methods} = row, _, scenario, 0, plan) when is_list(methods),
+    do:
+      {:ok,
+       Samples.augmented_initial(
+         scenario,
+         row.integrator,
+         length(row.parameters),
+         row.parameters,
+         plan
+       )}
 
-  defp resume(nil, row, _, scenario, 0), do: {:ok, Samples.initial(scenario, row.integrator)}
+  defp resume(nil, row, _, scenario, 0, plan),
+    do: {:ok, Samples.initial(scenario, row.integrator, plan)}
 
   defp resume(
          %{binding: binding, origin: state, cursor: %{index: i} = cursor, digest: digest},
          %{binding: binding},
          state,
          _,
-         first
+         first,
+         _plan
        )
        when i + 1 == first do
     if checkpoint_digest(binding, state, cursor) == digest,
@@ -384,7 +502,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
       else: {:error, :checkpoint_mismatch}
   end
 
-  defp resume(_, _, _, _, _), do: {:error, :checkpoint_mismatch}
+  defp resume(_, _, _, _, _, _), do: {:error, :checkpoint_mismatch}
   defp checkpoint(_, _, %{index: -1}), do: nil
 
   defp checkpoint(row, state, cursor),
@@ -450,7 +568,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
   def bounded(_, _), do: {:error, :invalid_table}
 
   defp validate_options(opts) when is_list(opts) do
-    if Keyword.keyword?(opts) and Keyword.keys(opts) -- [:outputs, :checkpoints] == [] do
+    if Keyword.keyword?(opts) and
+         Keyword.keys(opts) -- [:outputs, :checkpoints, :plans, :plan_indices] == [] do
       case Keyword.get(opts, :outputs, [:state]) do
         outputs when outputs in [[:state], [:state, :stm]] ->
           :ok

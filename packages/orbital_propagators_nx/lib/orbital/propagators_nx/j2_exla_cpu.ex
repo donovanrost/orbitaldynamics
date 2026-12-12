@@ -3,7 +3,7 @@ defmodule Orbital.PropagatorsNx.J2ExlaCpu do
   EXLA CPU Earth J2 propagation for homogeneous batches.
   """
 
-  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.ManeuverPlan
 
   alias Orbital.{
     Foundation.Epoch,
@@ -265,7 +265,7 @@ defmodule Orbital.PropagatorsNx.J2ExlaCpu do
           not homogeneous?(scenarios, & &1.central_body.mu_km3_s2) ->
         {:error, {:unsupported_batch, :heterogeneous_central_body}}
 
-      ManeuverSupport.reject_maneuver_batch(scenarios) != :ok ->
+      ManeuverPlan.reject_maneuver_batch(scenarios) != :ok ->
         {:error, {:unsupported_scenario, :maneuvers}}
 
       first.central_body.name != :earth ->

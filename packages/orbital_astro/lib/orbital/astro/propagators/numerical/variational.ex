@@ -18,6 +18,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
 
   def width(_), do: {:error, :invalid_parameter_layout}
   defp selector_width({:force, i, name}) when is_integer(i) and i >= 0 and is_atom(name), do: 1
+  defp selector_width({:maneuver, _, name}) when is_atom(name), do: 1
   defp selector_width(_), do: :invalid
   def budget(elements) when elements <= @max_elements, do: :ok
   def budget(_), do: {:error, :batch_limit}
@@ -36,7 +37,11 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
     with {:ok, _} <- width(selectors),
          true <- policy in [:analytic, :central_difference],
          true <- Enum.uniq(selectors) == selectors,
-         true <- Enum.all?(selectors, fn {:force, i, _} -> i < length(forces) end) do
+         true <-
+           Enum.all?(selectors, fn
+             {:force, i, _} -> i < length(forces)
+             {:maneuver, _, _} -> true
+           end) do
       {forces, stage_plan} = Orbital.Astro.Environment.StagePositions.plan(forces)
 
       Enum.with_index(forces)

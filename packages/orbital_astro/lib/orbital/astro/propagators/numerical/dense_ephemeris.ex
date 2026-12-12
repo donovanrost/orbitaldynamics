@@ -1,6 +1,15 @@
 defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
   @moduledoc "Finite, indexed DOP853 step polynomials with one-sided impulse boundary states."
-  defstruct [:stepper, :segments, :jumps, :final, :origin, :duration, :final_columns]
+  defstruct [
+    :stepper,
+    :segments,
+    :jumps,
+    :final,
+    :origin,
+    :duration,
+    :final_columns,
+    switch_limits: %{}
+  ]
 
   @doc false
   def assumptions(%{retained: _, controller: %{settings: %{retain_steps: limit}}} = c)
@@ -12,6 +21,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
         stepper: c.stepper,
         segments: c.retained |> Enum.reverse() |> List.to_tuple(),
         jumps: jumps,
+        switch_limits:
+          Map.new(Map.get(c, :switch_limits, []), fn {t, y} -> {c.origin + t, y} end),
         final: c.state,
         final_columns: Map.get(c, :columns),
         origin: c.origin,
@@ -53,17 +64,17 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
   def stm_at(_, _, _), do: {:unknown, :outside_state_source_coverage}
 
   defp sample(e, t, side) do
-    case Map.fetch(e.jumps, t * 1.0) do
-      {:ok, {left, _}} when side == :left ->
+    case Map.get(e.jumps, t * 1.0) || Map.get(e.switch_limits, t * 1.0) do
+      {left, _} when side == :left ->
         left
 
-      {:ok, {_, right}} ->
+      {_, right} ->
         right
 
-      :error when t == e.final.epoch.seconds_since_j2000 ->
+      nil when t == e.final.epoch.seconds_since_j2000 ->
         :final
 
-      :error ->
+      nil ->
         elapsed = t - e.origin
         e.stepper.interpolate(lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1), elapsed)
     end

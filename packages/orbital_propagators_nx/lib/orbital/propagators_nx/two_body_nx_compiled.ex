@@ -8,7 +8,7 @@ defmodule Orbital.PropagatorsNx.TwoBodyNxCompiled do
   Those restrictions keep the first compiled experiment shape-stable.
   """
 
-  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.ManeuverPlan
 
   alias Orbital.{
     Foundation.Epoch,
@@ -312,7 +312,7 @@ defmodule Orbital.PropagatorsNx.TwoBodyNxCompiled do
           not homogeneous?(scenarios, & &1.central_body.mu_km3_s2) ->
         {:error, {:unsupported_batch, :heterogeneous_central_body}}
 
-      ManeuverSupport.reject_maneuver_batch(scenarios) != :ok ->
+      ManeuverPlan.reject_maneuver_batch(scenarios) != :ok ->
         {:error, {:unsupported_scenario, :maneuvers}}
 
       not positive_number?(first.central_body.mu_km3_s2) ->

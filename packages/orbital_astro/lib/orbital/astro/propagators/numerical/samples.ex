@@ -1,27 +1,37 @@
 defmodule Orbital.Astro.Propagators.Numerical.Samples do
   @moduledoc false
   alias Orbital.Astro.Scenario
-  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.BurnDynamics
   alias Orbital.Astro.Propagators.Numerical.{RK4, Stepper, Variational}
 
   def fixed(max_step), do: {RK4, %{mode: :fixed_step, max_step_s: max_step}}
 
-  def initial(scenario, {module, options}) do
+  def initial(scenario, {module, options}, plan \\ nil) do
     cursor = %{
       state: scenario.initial_state,
       elapsed_s: 0.0,
-      burns: ManeuverSupport.elapsed_burns(scenario),
       controller: options,
       index: -1
     }
+
+    cursor =
+      if is_nil(plan) do
+        cursor
+      else
+        Map.merge(cursor, %{burn_events: plan.events, mass_segment: plan.initial, parameters: []})
+      end
 
     if Stepper.implemented?(module),
       do: module.init(Map.put(cursor, :stepper, module), scenario),
       else: cursor
   end
 
-  def augmented_initial(scenario, integrator, n) do
-    cursor = initial(scenario, integrator)
+  def augmented_initial(scenario, integrator, n, params \\ [], plan \\ nil) do
+    cursor = initial(scenario, integrator, plan)
+
+    cursor =
+      if Map.has_key?(cursor, :parameters), do: %{cursor | parameters: params}, else: cursor
+
     {rs, vs} = columns = Variational.initial(n)
     cursor = Map.put(cursor, :columns, columns)
 
@@ -60,9 +70,9 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     end
   end
 
-  def collect(scenario, rhs, {module, _} = integrator) do
+  def collect(scenario, rhs, {module, _} = integrator, plan \\ nil) do
     times = Scenario.sample_times(scenario.duration_s, scenario.output_step_s, :stream)
-    collect_times(times, initial(scenario, integrator), rhs, module)
+    collect_times(times, initial(scenario, integrator, plan), rhs, module)
   end
 
   def collect_times(times, cursor, rhs, module) do
@@ -78,10 +88,10 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     end
   end
 
-  def stream(scenario, rhs, {module, _} = integrator, model) do
+  def stream(scenario, rhs, {module, _} = integrator, model, plan) do
     Scenario.sample_times(scenario.duration_s, scenario.output_step_s, :stream)
-    |> Stream.transform(initial(scenario, integrator), fn time, previous ->
-      next = unwrap!(sample(previous, time, rhs, module), model)
+    |> Stream.transform(initial(scenario, integrator, plan), fn time, previous ->
+      next = unwrap!(checked_sample(previous, time, rhs, module), model)
 
       {[next.state], next}
     end)
@@ -96,9 +106,94 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
   def unwrap!({:error, _reason}, _), do: raise(ArithmeticError)
 
   defp checked_sample(cursor, time, rhs, module) do
-    sample(cursor, time, rhs, module)
+    scheduled(cursor, time, rhs, module)
   rescue
     ArithmeticError -> {:error, :numerical_overflow}
+  catch
+    {:maneuver_error, reason} -> {:error, reason}
+  end
+
+  defp scheduled(%{burn_events: events} = c, target, rhs, module) do
+    segment_rhs = BurnDynamics.segment(rhs, c.mass_segment, c.parameters)
+
+    case events do
+      [] ->
+        sample(c, target, segment_rhs, module)
+
+      [{stop, event} | rest] ->
+        limited = if Map.has_key?(c, :duration), do: %{c | duration: stop}, else: c
+
+        with {:ok, next} <- sample(limited, min(target, stop), segment_rhs, module) do
+          next = if Map.has_key?(c, :duration), do: %{next | duration: c.duration}, else: next
+
+          if target < stop do
+            {:ok, next}
+          else
+            right = BurnDynamics.segment(rhs, event.after, c.parameters)
+            old = sample_pair(next)
+
+            y =
+              Enum.reduce(event.actions, old, fn a, y -> BurnDynamics.jump(y, a, c.parameters) end)
+
+            y =
+              BurnDynamics.timing(
+                y,
+                old,
+                event.actions,
+                next.state.epoch.seconds_since_j2000,
+                segment_rhs,
+                right,
+                c.parameters
+              )
+
+            next = install_boundary(next, old, y, event)
+            next = %{next | burn_events: rest, mass_segment: event.after}
+
+            if target == stop,
+              do: {:ok, next},
+              else: scheduled(%{next | index: c.index}, target, rhs, module)
+          end
+        end
+    end
+  end
+
+  defp scheduled(c, target, rhs, module), do: sample(c, target, rhs, module)
+
+  defp sample_pair(%{columns: {rs, vs}, state: s}),
+    do: {[s.position_km | rs], [s.velocity_km_s | vs]}
+
+  defp sample_pair(%{state: s}), do: {s.position_km, s.velocity_km_s}
+
+  defp install_boundary(c, old, y, event) do
+    {r, v, c} =
+      case y do
+        {[r | rs], [v | vs]} -> {r, v, %{c | columns: {rs, vs}}}
+        {r, v} -> {r, v, c}
+      end
+
+    c = %{c | state: %{c.state | position_km: r, velocity_km_s: v}}
+
+    if Map.has_key?(c, :node) do
+      c =
+        if c.controller.settings.retain_steps > 0 do
+          cond do
+            Enum.any?(event.actions, &match?({:impulse, _}, &1)) ->
+              %{c | jumps: [{c.node, {old, y}} | c.jumps]}
+
+            old != y ->
+              Map.update(c, :switch_limits, [{c.node, {old, y}}], &[{c.node, {old, y}} | &1])
+
+            true ->
+              c
+          end
+        else
+          c
+        end
+
+      %{c | first: nil, switch_values: nil, y: y}
+    else
+      c
+    end
   end
 
   defp sample(c, time, {:known_breaks, rhs, callbacks} = wrapped, module) do
@@ -135,25 +230,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     do: module.sample(cursor, time, rhs)
 
   defp sample(cursor, time, rhs, module) do
-    with {:ok, next} <- advance_burns(cursor, time, rhs, module),
+    with {:ok, next} <- advance(cursor, time, rhs, module),
          do: {:ok, %{next | index: cursor.index + 1}}
-  end
-
-  defp advance_burns(%{burns: []} = cursor, time, rhs, module),
-    do: advance(cursor, time, rhs, module)
-
-  defp advance_burns(cursor, time, rhs, module) do
-    {state, burns} = ManeuverSupport.apply_due_burns(cursor.state, cursor.elapsed_s, cursor.burns)
-    cursor = %{cursor | state: state, burns: burns}
-
-    case burns do
-      [{burn_time, _} | _] when burn_time <= time ->
-        with {:ok, next} <- advance(cursor, burn_time, rhs, module),
-             do: advance_burns(next, time, rhs, module)
-
-      _ ->
-        advance(cursor, time, rhs, module)
-    end
   end
 
   defp advance(%{elapsed_s: elapsed} = cursor, time, _, _) when elapsed == time, do: {:ok, cursor}

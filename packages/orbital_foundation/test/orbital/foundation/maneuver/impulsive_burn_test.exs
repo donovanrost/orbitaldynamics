@@ -8,7 +8,7 @@ defmodule Orbital.Foundation.Maneuver.ImpulsiveBurnTest do
     epoch = Epoch.new!(60.0, :tdb)
     frame = Frame.earth_inertial_j2000()
 
-    assert %ImpulsiveBurn{id: :raise_apogee, epoch: ^epoch, frame: ^frame} =
+    assert %ImpulsiveBurn{id: :raise_apogee, epoch: ^epoch, axes: ^frame} =
              burn = ImpulsiveBurn.new!(:raise_apogee, epoch, {0.0, 0.01, 0.0}, frame)
 
     assert burn.delta_v_km_s == {0.0, 0.01, 0.0}

@@ -8,7 +8,7 @@ defmodule Orbital.Astro.Scenario do
 
   alias Orbital.Foundation.{CentralBody, Frame, Spacecraft, StateVector}
 
-  alias Orbital.Foundation.Maneuver.ImpulsiveBurn
+  alias Orbital.Foundation.Maneuver.{FiniteBurn, ImpulsiveBurn}
 
   @propagation_scales [:tdb, :tai, :utc]
   def supported_time_scales, do: @propagation_scales
@@ -35,7 +35,7 @@ defmodule Orbital.Astro.Scenario do
           central_body: CentralBody.t(),
           mean_elements: struct() | nil,
           metadata: map(),
-          maneuvers: [ImpulsiveBurn.t()]
+          maneuvers: [ImpulsiveBurn.t() | FiniteBurn.t()]
         }
 
   @doc """
@@ -72,7 +72,7 @@ defmodule Orbital.Astro.Scenario do
 
       not valid_maneuvers?(maneuvers) ->
         raise ArgumentError,
-              "maneuvers must be a list of Orbital.Foundation.Maneuver.ImpulsiveBurn structs"
+              "maneuvers must be a list of impulsive or finite burn structs"
 
       true ->
         %__MODULE__{
@@ -110,7 +110,7 @@ defmodule Orbital.Astro.Scenario do
   def sample_offset(index, _last, _duration_s, step), do: index * step
 
   defp valid_maneuvers?(maneuvers) when is_list(maneuvers),
-    do: Enum.all?(maneuvers, &match?(%ImpulsiveBurn{}, &1))
+    do: Enum.all?(maneuvers, &(is_struct(&1, ImpulsiveBurn) or is_struct(&1, FiniteBurn)))
 
   defp valid_maneuvers?(_maneuvers), do: false
 

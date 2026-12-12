@@ -51,7 +51,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Covariance do
         epoch: state.epoch,
         frame: c.frame,
         parameters: c.parameters,
-        units: ~w(km km km km/s km/s km/s) ++ List.duplicate("1", length(c.parameters)),
+        units: ~w(km km km km/s km/s km/s) ++ Enum.map(c.parameters, &parameter_unit/1),
         covariance: StateCovariance.matrix(c),
         rtn_kinematics: :inertial,
         rtn_sigmas: Enum.take(local.factor, 6) |> Enum.map(&:math.sqrt(Matrix.dot(&1, &1)))
@@ -59,7 +59,10 @@ defmodule Orbital.Astro.Propagators.Numerical.Covariance do
     end)
   end
 
-  def propagate(%Scenario{maneuvers: [_ | _]}, _, _, _, _), do: {:error, :unsupported_maneuvers}
+  defp parameter_unit({:maneuver, _, n}) when n in [:start, :epoch, :duration], do: "s"
+  defp parameter_unit({:maneuver, _, n}) when n in [:dv_1, :dv_2, :dv_3], do: "km/s"
+  defp parameter_unit({:maneuver, _, :thrust}), do: "N"
+  defp parameter_unit(_), do: "1"
 
   def propagate(
         %Scenario{} = s,
@@ -86,6 +89,11 @@ defmodule Orbital.Astro.Propagators.Numerical.Covariance do
              opts[:process_noise],
              Keyword.get(opts, :parameter_walk, %{}),
              seed.parameters
+           ),
+         :ok <-
+           if(noise && s.maneuvers != [],
+             do: {:error, :unsupported_maneuver_process_noise},
+             else: :ok
            ),
          {:ok, times} <- offsets(s, opts, n),
          duration = List.last(times),
@@ -245,7 +253,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Covariance do
     i = if r.noise, do: min(node_index(t, r.step), tuple_size(r.nodes) - 1), else: 0
     {a, _, g} = anchor = elem(r.nodes, i)
 
-    with {:ok, g} <- if(t == a, do: {:ok, g}, else: evaluate(r, anchor, t, source)) do
+    with {:ok, g} <-
+           if(t == a and r.noise != nil, do: {:ok, g}, else: evaluate(r, anchor, t, source)) do
       {:ok, %{r.seed | epoch: Epoch.shift(r.seed.epoch, t), factor: g}}
     end
   end

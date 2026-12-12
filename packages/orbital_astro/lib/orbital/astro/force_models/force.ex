@@ -39,7 +39,10 @@ defmodule Orbital.Astro.ForceModels.Force do
   @type switching_margin :: number() | {number(), number(), number()}
   @callback switching_margins(term(), number(), Vector3.t()) ::
               {:ok, [switching_margin()]} | {:error, term()}
-  @optional_callbacks known_breaks: 1,
+  @doc "Prepared reference mass for accelerations proportional to inverse spacecraft mass."
+  @callback reference_mass_kg(term()) :: number()
+  @optional_callbacks reference_mass_kg: 1,
+                      known_breaks: 1,
                       orientation_handle: 1,
                       bind_orientation: 2,
                       switching_margins: 3,

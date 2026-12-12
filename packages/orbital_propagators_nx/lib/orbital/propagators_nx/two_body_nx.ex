@@ -7,7 +7,7 @@ defmodule Orbital.PropagatorsNx.TwoBodyNx do
   and converts the result back into normal `Trajectory` structs for callers.
   """
 
-  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.ManeuverPlan
 
   alias Orbital.{
     Foundation.Epoch,
@@ -255,7 +255,7 @@ defmodule Orbital.PropagatorsNx.TwoBodyNx do
           not homogeneous?(scenarios, & &1.central_body.mu_km3_s2) ->
         {:error, {:unsupported_batch, :heterogeneous_central_body}}
 
-      ManeuverSupport.reject_maneuver_batch(scenarios) != :ok ->
+      ManeuverPlan.reject_maneuver_batch(scenarios) != :ok ->
         {:error, {:unsupported_scenario, :maneuvers}}
 
       not positive_number?(first.central_body.mu_km3_s2) ->

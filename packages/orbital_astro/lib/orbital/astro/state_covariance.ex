@@ -33,6 +33,10 @@ defmodule Orbital.Astro.StateCovariance do
   end
 
   defp selector?({:force, i, name}), do: is_integer(i) and i >= 0 and is_atom(name)
+
+  defp selector?({:maneuver, _, name}),
+    do: name in [:epoch, :dv_1, :dv_2, :dv_3, :start, :duration, :thrust, :dir_1, :dir_2, :dir_3]
+
   defp selector?(_), do: false
 
   defp factor({:factor, g}, n) do

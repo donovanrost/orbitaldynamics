@@ -3,7 +3,6 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
   Adaptive Dormand–Prince 8(5,3) Cartesian integration with seventh-order
   dense output. See the numerical propagation guide for tolerance units.
   """
-  alias Orbital.Astro.Propagators.ManeuverSupport
   alias Orbital.Astro.Propagators.Numerical.DOP853.Kernel
   alias Orbital.Foundation.Vector3
 
@@ -128,32 +127,9 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
 
   defp put_columns(c, {[_ | rs], [_ | vs]}), do: Map.put(c, :columns, {rs, vs})
   defp put_columns(c, _), do: c
-  defp post_burn({[r | rs], [_ | vs]}, velocity), do: {[r | rs], [velocity | vs]}
-  defp post_burn({r, _}, velocity), do: {r, velocity}
-
   @impl true
   def interpolate({start, stop, poly}, time),
     do: Kernel.evaluate(poly, (time - start) / (stop - start))
-
-  defp cover(%{burns: [{bt, _} | _]} = c, target, rhs) when bt <= target and bt <= c.node do
-    {r, v} = Kernel.primary(c.y)
-
-    {state, remaining} =
-      ManeuverSupport.apply_due_burns(%{c.state | position_km: r, velocity_km_s: v}, bt, c.burns)
-
-    y = post_burn(c.y, state.velocity_km_s)
-
-    jumps =
-      if c.controller.settings.retain_steps > 0,
-        do: [{c.node, {c.y, y}} | c.jumps],
-        else: c.jumps
-
-    cover(
-      %{c | burns: remaining, y: y, first: nil, jumps: jumps},
-      target,
-      rhs
-    )
-  end
 
   defp cover(%{contact_stops: [epoch | rest], node: node} = c, target, rhs) when epoch <= node do
     cover(%{c | contact_stops: rest}, target, rhs)
@@ -163,15 +139,9 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
 
   defp cover(c, target, rhs) do
     stop =
-      case c.burns do
-        [{bt, _} | _] -> min(bt, c.duration)
-        [] -> c.duration
-      end
-
-    stop =
       case c.contact_stops do
-        [contact | _] -> min(stop, contact)
-        [] -> stop
+        [contact | _] -> min(c.duration, contact)
+        [] -> c.duration
       end
 
     with {:ok, c} <- start_step(c, rhs, stop - c.node),

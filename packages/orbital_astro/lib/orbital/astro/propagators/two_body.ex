@@ -8,7 +8,7 @@ defmodule Orbital.Astro.Propagators.TwoBody do
   repeated scenario runs keep the same numerical assumptions.
   """
 
-  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.ManeuverPlan
 
   alias Orbital.{
     Astro.Scenario,
@@ -53,11 +53,8 @@ defmodule Orbital.Astro.Propagators.TwoBody do
   """
   @impl Orbital.Astro.Propagator
   def propagate(%Scenario{} = scenario, opts \\ []) do
-    max_step_s = Keyword.get(opts, :max_step_s, @default_max_step_s)
-
     with {:ok, integration} <- RK4.options(opts),
-         :ok <- validate_scenario(scenario),
-         :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, max_step_s) do
+         :ok <- validate_scenario(scenario) do
       do_propagate(scenario, integration)
     end
   end
@@ -89,16 +86,18 @@ defmodule Orbital.Astro.Propagators.TwoBody do
   defp do_propagate(%Scenario{} = scenario, integration) do
     rhs = Force.compile([{Gravity, Gravity.point_mass(scenario.central_body.mu_km3_s2)}])
 
-    case Samples.collect(scenario, rhs, {RK4, integration}) do
-      {:ok, states, last} ->
-        {:ok, trajectory(scenario, states, integration, last.controller.stats)}
+    with {:ok, plan} <- ManeuverPlan.prepare(scenario) do
+      case Samples.collect(scenario, rhs, {RK4, integration}, plan) do
+        {:ok, states, last} ->
+          {:ok, trajectory(scenario, states, integration, last.controller.stats, plan)}
 
-      {:error, reason, _} ->
-        {:error, reason}
+        {:error, reason, _} ->
+          {:error, reason}
+      end
     end
   end
 
-  defp trajectory(scenario, states, integration, integration_stats) do
+  defp trajectory(scenario, states, integration, integration_stats, plan) do
     %Trajectory{
       scenario_id: scenario.id,
       states: states,
@@ -115,7 +114,7 @@ defmodule Orbital.Astro.Propagators.TwoBody do
         }
         |> Map.merge(integration_assumptions(integration, integration_stats))
         |> maybe_merge_scenario_metadata(scenario.metadata)
-        |> Map.merge(ManeuverSupport.maneuver_assumptions(scenario.maneuvers))
+        |> Map.merge(ManeuverPlan.maneuver_assumptions(plan))
     }
   end
 

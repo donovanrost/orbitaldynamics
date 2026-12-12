@@ -6,7 +6,7 @@ defmodule Orbital.Astro.Propagators.J2 do
   from the central body's `j2` and `equatorial_radius_km` values.
   """
 
-  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.ManeuverPlan
 
   alias Orbital.{
     Astro.Scenario,
@@ -43,8 +43,7 @@ defmodule Orbital.Astro.Propagators.J2 do
     max_step_s = Keyword.get(opts, :max_step_s, @default_max_step_s)
 
     with :ok <- validate_max_step(max_step_s),
-         :ok <- validate_scenario(scenario),
-         :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, max_step_s) do
+         :ok <- validate_scenario(scenario) do
       trajectory(scenario, max_step_s)
     end
   end
@@ -75,8 +74,7 @@ defmodule Orbital.Astro.Propagators.J2 do
     step = Keyword.get(opts, :max_step_s, @default_max_step_s)
 
     with :ok <- validate_max_step(step),
-         :ok <- validate_scenario(scenario),
-         :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, step) do
+         :ok <- validate_scenario(scenario) do
       collect_samples(scenario, step, consume)
     end
   end
@@ -113,20 +111,22 @@ defmodule Orbital.Astro.Propagators.J2 do
     rhs = dynamics(scenario.central_body)
     integrator = Samples.fixed(max_step_s)
 
-    result =
-      if consume == :list do
-        case Samples.collect(scenario, rhs, integrator) do
-          {:ok, states, _} -> {:ok, states}
-          {:error, reason, _} -> {:error, reason}
+    with {:ok, plan} <- ManeuverPlan.prepare(scenario) do
+      result =
+        if consume == :list do
+          case Samples.collect(scenario, rhs, integrator, plan) do
+            {:ok, states, _} -> {:ok, states}
+            {:error, reason, _} -> {:error, reason}
+          end
+        else
+          {:ok, consume.(Samples.stream(scenario, rhs, integrator, "J2", plan))}
         end
-      else
-        {:ok, consume.(Samples.stream(scenario, rhs, integrator, "J2"))}
-      end
 
-    with {:ok, states} <- result, do: {:ok, states, assumptions(scenario, max_step_s)}
+      with {:ok, states} <- result, do: {:ok, states, assumptions(scenario, max_step_s, plan)}
+    end
   end
 
-  defp assumptions(scenario, max_step_s) do
+  defp assumptions(scenario, max_step_s, plan) do
     %{
       force_model: :earth_j2,
       numerical_method: :rk4_fixed_step,
@@ -141,7 +141,7 @@ defmodule Orbital.Astro.Propagators.J2 do
       epoch_scale: scenario.initial_state.epoch.scale
     }
     |> maybe_merge_scenario_metadata(scenario.metadata)
-    |> Map.merge(ManeuverSupport.maneuver_assumptions(scenario.maneuvers))
+    |> Map.merge(ManeuverPlan.maneuver_assumptions(plan))
   end
 
   def acceleration(position_km, mu_km3_s2, equatorial_radius_km, j2) do

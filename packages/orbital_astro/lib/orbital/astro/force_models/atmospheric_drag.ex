@@ -183,6 +183,9 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   def id, do: "atmospheric_drag"
 
   @impl true
+  def reference_mass_kg(p), do: p.mass
+
+  @impl true
   def prepare(opts, %{central_body: body, spacecraft: craft, initial_state: state} = context)
       when is_list(opts) do
     with :ok <- validate_options(opts),

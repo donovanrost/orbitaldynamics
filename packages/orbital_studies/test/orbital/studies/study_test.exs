@@ -90,7 +90,7 @@ defmodule Orbital.Studies.StudyTest do
 
   test "rejects invalid scenario maneuvers" do
     assert_raise ArgumentError,
-                 "maneuvers must be a list of Orbital.Foundation.Maneuver.ImpulsiveBurn structs",
+                 "maneuvers must be a list of impulsive or finite burn structs",
                  fn ->
                    scenario(:bad_maneuver, maneuvers: [:not_a_burn])
                  end

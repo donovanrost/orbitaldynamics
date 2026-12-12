@@ -15,6 +15,9 @@ defmodule Orbital.Astro.ForceModels.SolarRadiationPressure do
   def id, do: "solar_radiation_pressure"
 
   @impl true
+  def reference_mass_kg(p), do: p.mass_kg
+
+  @impl true
   def prepare(opts, %{
         initial_state: state,
         duration_s: duration,

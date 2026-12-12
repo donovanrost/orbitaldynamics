@@ -22,8 +22,19 @@ defmodule Orbital.Events.DenseBoundaryTest do
       )
 
     scenario =
-      Scenario.new!(:dense_boundaries, Spacecraft.new!(:sat, 120), state,
+      Scenario.new!(:dense_boundaries, Spacecraft.new!(:sat, 120, propellant_mass_kg: 5), state,
         central_body: CentralBody.earth(),
+        maneuvers: [
+          Orbital.Foundation.Maneuver.FiniteBurn.new!(
+            :trim,
+            Epoch.new!(600, :tdb),
+            1800,
+            1.0,
+            300,
+            {1, 0, 0},
+            :vnc
+          )
+        ],
         duration_s: 21600,
         output_step_s: 60
       )

@@ -9,7 +9,7 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
   """
 
   alias Orbital.Astro.ForceModels.AtmosphericDrag
-  alias Orbital.Astro.Propagators.ManeuverSupport
+  alias Orbital.Astro.Propagators.ManeuverPlan
 
   alias Orbital.{
     Foundation.CentralBody,
@@ -99,30 +99,41 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
 
     with :ok <- validate_max_step(max_step_s),
          :ok <- validate_scenario(scenario),
-         :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, max_step_s),
+         {:ok, plan} <- ManeuverPlan.prepare(scenario),
          {:ok, drag} <- AtmosphericDrag.prepare(drag_opts, scenario),
          {:ok, provenance} <- AtmosphericDrag.evidence(drag, scenario.initial_state),
-         {:ok, states} <- propagate_samples(scenario, max_step_s * 1.0, drag) do
-      {:ok, trajectory(scenario, states, max_step_s * 1.0, provenance)}
+         {:ok, states} <- propagate_samples(scenario, max_step_s * 1.0, drag, plan) do
+      {:ok, trajectory(scenario, states, max_step_s * 1.0, provenance, plan)}
     end
   end
 
-  defp propagate_samples(scenario, max_step, drag) do
+  defp propagate_samples(scenario, max_step, drag, plan) do
+    forces = [
+      {Gravity, Gravity.point_mass(scenario.central_body.mu_km3_s2)},
+      {AtmosphericDrag, drag}
+    ]
+
     rhs =
-      Force.compile([
-        {Gravity, Gravity.point_mass(scenario.central_body.mu_km3_s2)},
-        {AtmosphericDrag, drag}
-      ])
+      if scenario.maneuvers == [] do
+        Force.compile(forces)
+      else
+        {:ok, rhs} =
+          Orbital.Astro.Propagators.BurnDynamics.mass_dynamics(forces, [], fn fs, _ ->
+            {:ok, Force.compile(fs), nil}
+          end)
+
+        rhs
+      end
 
     rhs = Orbital.Astro.Propagators.Numerical.KnownBreaks.attach(rhs, [{AtmosphericDrag, drag}])
 
-    case Samples.collect(scenario, rhs, Samples.fixed(max_step)) do
+    case Samples.collect(scenario, rhs, Samples.fixed(max_step), plan) do
       {:ok, states, _} -> {:ok, states}
       {:error, reason, _} -> {:error, reason}
     end
   end
 
-  defp trajectory(scenario, states, max_step_s, provenance) do
+  defp trajectory(scenario, states, max_step_s, provenance, plan) do
     %Trajectory{
       scenario_id: scenario.id,
       states: states,
@@ -161,7 +172,7 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
             else: %{}
         )
         |> maybe_merge_scenario_metadata(scenario.metadata)
-        |> Map.merge(ManeuverSupport.maneuver_assumptions(scenario.maneuvers))
+        |> Map.merge(ManeuverPlan.maneuver_assumptions(plan))
     }
   end
 
