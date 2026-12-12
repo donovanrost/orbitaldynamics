@@ -51,7 +51,7 @@ JSON-safe policy document containing:
   revisions, and coverage;
 - a fixed +X ECI Sun direction;
 - spherical access with bracketed bisection at `1.0e-6` seconds and at most 64
-  iterations, plus cylindrical-eclipse linear interpolation;
+  iterations, plus cylindrical-eclipse shadow-margin root refinement;
 - the loaded BEAM module-version digests for the explicit capture, scenario
   construction, propagation, force-model, vector/epoch/frame, access-geometry,
   event-timing, and eclipse execution graph;

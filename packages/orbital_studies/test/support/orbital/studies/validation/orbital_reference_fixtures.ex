@@ -274,6 +274,7 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     ends_at_s = event.ends_at.seconds_since_j2000
 
     %{
+      "boundary_refinement" => Atom.to_string(event.metadata.boundary_refinement),
       "window_count" => 1,
       "first_window_starts_at_s" => starts_at_s,
       "first_window_ends_at_s" => ends_at_s,
@@ -304,6 +305,7 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     ends_at_s = event.ends_at.seconds_since_j2000
 
     %{
+      "boundary_refinement" => Atom.to_string(event.metadata.boundary_refinement),
       "interval_count" => 1,
       "first_interval_starts_at_s" => starts_at_s,
       "first_interval_ends_at_s" => ends_at_s,
@@ -337,6 +339,7 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     ends_at_s = event.ends_at.seconds_since_j2000
 
     %{
+      "boundary_refinement" => Atom.to_string(event.metadata.boundary_refinement),
       "window_count" => 1,
       "first_window_starts_at_s" => starts_at_s,
       "first_window_ends_at_s" => ends_at_s,
@@ -361,6 +364,7 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
              GroundTrackCrossings.detect(trajectory, crossing: :latitude, latitude_deg: 0.0)
 
     %{
+      "boundary_refinement" => Atom.to_string(event.metadata.boundary_refinement),
       "crossing_count" => 1,
       "first_crossing_epoch_s" => event.starts_at.seconds_since_j2000,
       "first_crossing_target_deg" => event.metadata.target_deg,

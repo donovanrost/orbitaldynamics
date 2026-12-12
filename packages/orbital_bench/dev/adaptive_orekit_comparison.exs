@@ -122,7 +122,7 @@ rows =
             Products.access(tr, [ground_station: station, earth_orientation: :synthetic] ++ opts)
 
           {"eclipse", :rk4} ->
-            Eclipses.detect(tr, central_body: body)
+            Eclipses.detect(tr, central_body: body, boundary_refinement: :linear_sample_crossing)
 
           {"eclipse", _} ->
             Products.eclipse(tr, opts)

@@ -443,13 +443,9 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert policy["schema_contract"] == "validation_tolerance_policy.v1"
     assert policy["comparison_model"]["numeric_vectors"] =~ "maximum component-wise"
 
-    assert policy["event_timing"]["event_time_tolerance_s"] =~
-             "maximum adjacent trajectory sample spacing"
-
-    assert policy["event_timing"]["event_time_tolerance_s"] =~
-             "final cubic-Hermite interpolated-state root bracket"
-
-    assert policy["event_timing"]["limit"] =~ "no external-validation or flight-fidelity claim"
+    assert policy["event_timing"]["current_policy"] == "sampled_state_bracketed_root_refinement"
+    assert policy["event_timing"]["event_time_tolerance_s"] =~ "final bracket"
+    assert policy["event_timing"]["limit"] =~ "limited by sample cadence"
 
     declared_levels =
       policy["validation_levels"]

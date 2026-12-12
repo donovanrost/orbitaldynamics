@@ -121,7 +121,7 @@
       "artifact_regression_limit": "not an external physics or operations truth model",
       "artifact_regression_scope": "schema and public-surface stability checks for checked-in artifacts",
       "comparison_model_count": 3,
-      "current_event_timing_policy": "sampled_state_linear_boundary",
+      "current_event_timing_policy": "sampled_state_bracketed_root_refinement",
       "event_timing_key_count": 4,
       "schema_contract": "validation_tolerance_policy.v1",
       "validated_level_description": "external reference-tool or operational evidence within the record's exact covered regime and declared tolerances",

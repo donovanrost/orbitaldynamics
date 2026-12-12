@@ -3,6 +3,18 @@ defmodule Orbital.Evidence.AccessTimingContractTest do
 
   alias Orbital.Evidence.AccessTimingContract
 
+  test "retains the access contract for observations from the earlier eclipse manifest" do
+    input = access_contract_input()
+
+    old = %{
+      input.bundle_identity
+      | manifest_sha256: "e9b25436dccdee76352a1fc3ef7f7256efb2e3d9b2c6701ec2cf77a3654bd264"
+    }
+
+    assert {:ok, %{bundle_identity: ^old, status: :pass}} =
+             AccessTimingContract.error_contract(%{input | bundle_identity: old})
+  end
+
   test "builds the exact-case propagator-coupled access timing error contract" do
     authority = AccessTimingContract.authority()
 

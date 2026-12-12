@@ -5,8 +5,9 @@
       "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
-      "first_window_duration_s": 89.45807307123727,
-      "first_window_ends_at_s": 89.45807307123727,
+      "boundary_refinement": "aos_los_bracketed_root",
+      "first_window_duration_s": 66.87128124055893,
+      "first_window_ends_at_s": 66.87128124055893,
       "first_window_max_elevation_deg": 90.0,
       "first_window_sample_count": 2,
       "first_window_starts_at_s": 0.0,
@@ -47,8 +48,9 @@
       "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
-      "first_interval_duration_s": 88.8684602035115,
-      "first_interval_ends_at_s": 88.8684602035115,
+      "boundary_refinement": "eclipse_shadow_margin_bracketed_root",
+      "first_interval_duration_s": 90.0,
+      "first_interval_ends_at_s": 90.0,
       "first_interval_maximum_shadow_margin_km": 6378.1363,
       "first_interval_minimum_shadow_axis_distance_km": 0.0,
       "first_interval_sample_count": 2,
@@ -86,6 +88,7 @@
       "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
+      "boundary_refinement": "ground_track_bracketed_root",
       "crossing_count": 1,
       "first_crossing_direction": "northbound",
       "first_crossing_epoch_s": 30.0,
@@ -116,8 +119,9 @@
       "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
-      "first_window_duration_s": 89.45807307123727,
-      "first_window_ends_at_s": 89.45807307123727,
+      "boundary_refinement": "target_visibility_bracketed_root",
+      "first_window_duration_s": 66.87128124055893,
+      "first_window_ends_at_s": 66.87128124055893,
       "first_window_max_elevation_deg": 90.0,
       "first_window_sample_count": 2,
       "first_window_starts_at_s": 0.0,

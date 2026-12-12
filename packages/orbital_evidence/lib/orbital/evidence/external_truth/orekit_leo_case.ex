@@ -28,8 +28,8 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   @model_id "earth_j2_drag_rk4_10s_spherical_access_fixed_sun_cylindrical_eclipse_6h"
   @bundle_relative_path "priv/validation/external_truth/orekit_13_1_7_leo_j2_drag_access_eclipse"
 
-  @manifest_sha256 "e9b25436dccdee76352a1fc3ef7f7256efb2e3d9b2c6701ec2cf77a3654bd264"
-  @manifest_byte_count 7_555
+  @manifest_sha256 "955486b5a2ffe9b7f5c142837e21b79bd608eda5d864d63f406bf5c253953de7"
+  @manifest_byte_count 7_558
   @source_manifest_sha256 "4b6e875b2cbee2c20e83b268c5b07cedeb8c6ff96ce36a2de7dbf9741a217c93"
   @source_manifest_byte_count 455
   @result_sha256 "88f0ab20bd24a78bda74cfa8091f9e0546e85eee0e2c4719bde988ad2c66649f"
@@ -94,7 +94,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   @position_tolerance_m 0.01
   @velocity_tolerance_m_s 0.00001
   @access_tolerance_s 0.001
-  @eclipse_tolerance_s 0.05
+  @eclipse_tolerance_s 1.0e-5
   @access_convergence_fields [
     :boundary,
     :edge,
@@ -355,7 +355,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
     "access_root_tolerance_s" => @access_root_tolerance_s,
     "access_root_max_iterations" => @access_root_max_iterations,
     "eclipse_detector" => "eclipses",
-    "eclipse_boundary_refinement" => "linear_shadow_margin_between_10s_samples"
+    "eclipse_boundary_refinement" => "chandrupatla_cubic_hermite_shadow_margin"
   }
 
   @expected_tolerances %{
@@ -1687,7 +1687,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
         boundary_metadata(
           eclipse_events,
           :boundary_refinement,
-          :eclipse_linear_shadow_margin_interpolation
+          :eclipse_shadow_margin_bracketed_root
         )
     }
   end
@@ -1724,7 +1724,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       access_root_max_iterations: @access_root_max_iterations,
       access_boundaries: :aos_los_bracketed_bisection,
       eclipse_detector: "eclipses",
-      eclipse_boundaries: :eclipse_linear_shadow_margin_interpolation
+      eclipse_boundaries: :eclipse_shadow_margin_bracketed_root
     }
   end
 
@@ -1931,8 +1931,8 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
 
   defp access_refinement_name(value), do: {:unexpected_access_refinement, value}
 
-  defp eclipse_refinement_name(:eclipse_linear_shadow_margin_interpolation),
-    do: "linear_shadow_margin_between_10s_samples"
+  defp eclipse_refinement_name(:eclipse_shadow_margin_bracketed_root),
+    do: "chandrupatla_cubic_hermite_shadow_margin"
 
   defp eclipse_refinement_name(value), do: {:unexpected_eclipse_refinement, value}
 

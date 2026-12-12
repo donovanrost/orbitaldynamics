@@ -25,7 +25,7 @@ defmodule Orbital.Evidence.ExternalTruthTest do
              "position_max_component_error_m" => 0.01,
              "velocity_max_component_error_m_s" => 1.0e-5,
              "access_boundary_absolute_error_s" => 0.001,
-             "eclipse_boundary_absolute_error_s" => 0.05
+             "eclipse_boundary_absolute_error_s" => 1.0e-5
            }
 
     assert registration["model"] ==
@@ -73,8 +73,7 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     assert max_residual(report, "access.", "error", ".epoch_s") < 0.001
 
     eclipse_residual = max_residual(report, "eclipse.", "error", ".epoch_s")
-    assert eclipse_residual > 0.02
-    assert eclipse_residual < 0.05
+    assert eclipse_residual <= 1.0e-5
 
     assert check(report, "orbital_dynamics.horizon_coverage")["observed"] == %{
              "starts_at_s" => 0.0,

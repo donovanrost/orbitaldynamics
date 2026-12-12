@@ -139,27 +139,25 @@ The raw result contains all 2,161 Cartesian states on the inclusive 10 s grid
 from 0 through 21,600 seconds, two complete access intervals, and four complete
 eclipse intervals. The executable verifier compares every state row, runs
 `Orbital.Astro.Propagators.J2Drag` plus bracketed-bisection access and
-linear-shadow-margin eclipse detection, verifies exact source/config/tool/data
+Chandrupatla shadow-margin eclipse detection, verifies exact source/config/tool/data
 identity and full horizon count/order/exact-epoch coverage, then applies these
 tolerances:
 
 - Position maximum component error: 0.01 m.
 - Velocity maximum component error: 0.00001 m/s.
 - AOS/LOS absolute boundary error: 0.001 s.
-- Eclipse ingress/egress absolute boundary error: 0.05 s.
+- Eclipse ingress/egress absolute boundary error: 0.00001 s.
 
 The checked all-sample comparison's maximum residuals are
 3.501772880554199e-7 m, 3.5220182326156646e-10 m/s,
 1.6475805750815198e-6 s, and
-0.025860116904368624 s respectively. The eclipse threshold is intentionally
-larger than the state and access thresholds because the current exact path
-linearly interpolates the shadow margin between 10 s samples; the observed
-approximately 25.9 ms residual is reported rather than hidden.
+9.521334050077712e-7 s respectively. With the historical linear shadow-margin
+interpolation, peak eclipse error on the same samples was 0.02586 s.
 
 The top-level identities are:
 
 - Manifest SHA-256:
-  `e9b25436dccdee76352a1fc3ef7f7256efb2e3d9b2c6701ec2cf77a3654bd264`.
+  `955486b5a2ffe9b7f5c142837e21b79bd608eda5d864d63f406bf5c253953de7`.
 - Source-manifest SHA-256:
   `4b6e875b2cbee2c20e83b268c5b07cedeb8c6ff96ce36a2de7dbf9741a217c93`.
 - Raw-result SHA-256:

@@ -12,13 +12,13 @@ defmodule Orbital.Assurance.ModelValidation.TolerancePolicy do
         "non_numeric_values" => "exact equality is required"
       },
       "event_timing" => %{
-        "current_policy" => "sampled_state_linear_boundary",
+        "current_policy" => "sampled_state_bracketed_root_refinement",
         "event_time_tolerance_s" =>
-          "default is maximum adjacent trajectory sample spacing; opt-in access bisection records the final cubic-Hermite interpolated-state root bracket",
+          "solved boundaries record their final bracket on the Hermite or dense trajectory",
         "confidence" =>
-          "default is bounded_by_sample_cadence; opt-in access refinement is bounded_root_in_interpolated_state for each solved boundary",
+          "bounded_root_in_interpolated_state for each solved boundary; clipped endpoints retain cadence-based bounds",
         "limit" =>
-          "linear interpolation does not justify a tighter claim; opt-in access roots narrow numerical placement only on the interpolated sample path and add no external-validation or flight-fidelity claim"
+          "root brackets bound numerical placement on the trajectory interpolant; discovery remains limited by sample cadence"
       },
       "artifact_regressions" => %{
         "scope" => "schema and public-surface stability checks for checked-in artifacts",

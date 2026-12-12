@@ -220,32 +220,36 @@ defmodule Orbital.Replanning.Schema.ValidationEvidenceContractsTest do
         "fixture.artifact.station_calendar_report.stale_provider_reservation_hold" =>
           station_calendar_report_fixture_observations(),
         "fixture.event.access.equator_overhead_120s" => %{
+          "boundary_refinement" => "aos_los_bracketed_root",
           "window_count" => 1,
           "first_window_starts_at_s" => 0.0,
-          "first_window_ends_at_s" => 89.45807307123727,
-          "first_window_duration_s" => 89.45807307123727,
+          "first_window_ends_at_s" => 66.87128124055893,
+          "first_window_duration_s" => 66.87128124055893,
           "first_window_sample_count" => 2,
           "first_window_max_elevation_deg" => 90.0
         },
         "fixture.event.eclipse.cylindrical_shadow_120s" => %{
+          "boundary_refinement" => "eclipse_shadow_margin_bracketed_root",
           "interval_count" => 1,
           "first_interval_starts_at_s" => 0.0,
-          "first_interval_ends_at_s" => 88.8684602035115,
-          "first_interval_duration_s" => 88.8684602035115,
+          "first_interval_ends_at_s" => 90.0,
+          "first_interval_duration_s" => 90.0,
           "first_interval_sample_count" => 2,
           "first_interval_minimum_shadow_axis_distance_km" => 0.0,
           "first_interval_maximum_shadow_margin_km" => 6378.1363
         },
         "fixture.event.target_visibility.equator_overhead_120s" => %{
+          "boundary_refinement" => "target_visibility_bracketed_root",
           "window_count" => 1,
           "first_window_starts_at_s" => 0.0,
-          "first_window_ends_at_s" => 89.45807307123727,
-          "first_window_duration_s" => 89.45807307123727,
+          "first_window_ends_at_s" => 66.87128124055893,
+          "first_window_duration_s" => 66.87128124055893,
           "first_window_sample_count" => 2,
           "first_window_max_elevation_deg" => 90.0,
           "target_priority" => 4.0
         },
         "fixture.event.ground_track.latitude_equator_60s" => %{
+          "boundary_refinement" => "ground_track_bracketed_root",
           "crossing_count" => 1,
           "first_crossing_epoch_s" => 30.0,
           "first_crossing_target_deg" => 0.0,

@@ -25,10 +25,11 @@ Sample-based detection is available for the following, as standalone APIs and as
 - Cylindrical central-body eclipse intervals.
 - Geocentric latitude/longitude crossing events, in inertial or constant-rotation body-fixed frames.
 
-All retain linear boundary interpolation as the compatibility default, plus
-assumptions and sample-cadence timing tolerance metadata. Ground-station access
-also supports an explicit, opt-in bracketed root-refinement path described
-below.
+The four sampled detectors refine sign changes with Chandrupatla's bracketed solver.
+Trials evaluate detector geometry on the retained DOP853 ephemeris when available,
+or on cubic Hermite interpolation of sampled position and velocity. The default
+final bracket width is one microsecond, with a maximum of 64 iterations.
+Sample cadence limits discovery of crossings and coverage-clipped endpoints.
 
 ### Body-fixed ground-track rotation
 
@@ -63,7 +64,7 @@ Those lighting vocabularies are constrained by executable candidate-activity JSO
 
 ### Boundary-refinement helpers
 
-The following expose bounded linear boundary-refinement helpers:
+The following expose bracketed boundary-refinement helpers:
 
 - `EventDetectors.AccessWindows.refine_aos_los_boundary/4`
 - `EventDetectors.TargetVisibility.refine_visibility_boundary/4`
@@ -72,8 +73,7 @@ The following expose bounded linear boundary-refinement helpers:
 - Corresponding `OrbitalDynamics` public helpers.
 
 Access-window detection and `Orbital.Events.EventDetectors.AccessWindows.refine_aos_los_boundary/4` also
-accept `boundary_refinement: :bracketed_bisection`. Omitting the option, or
-passing `:linear_sample_crossing`, preserves the existing linear result and
+accept `boundary_refinement: :bracketed_bisection`. Explicitly passing `:linear_sample_crossing` preserves the existing linear result and
 metadata.
 
 These share local bracket timing metadata on refined AOS/LOS, visibility, eclipse, and ground-track boundary assumptions and interpolated detected-window boundary details:
@@ -184,13 +184,10 @@ remain separate runtime gates and are not established by this source text.
 
 Status: **partial**.
 
-- **Boundary refinement** — AOS/LOS boundaries can optionally be root-refined on
-  a cubic-Hermite interpolated sample path. The default AOS/LOS path, target
-  visibility, cylindrical eclipse, and sampled latitude/longitude ground-track
-  boundaries remain linearly refined. The exact J2-drag/Orekit access case has
-  the narrowly scoped source contract above, subject to its separate focused
-  runtime gate; no detector has a general dense-output or externally validated
-  event-time guarantee.
+- **Boundary refinement** — The final bracket bounds numerical placement on the
+  trajectory interpolant. Physical timing accuracy depends on propagation, sample
+  cadence, and the chosen geometry. The Orekit comparison covers the documented
+  six-hour access and eclipse scenario.
 - **Lighting tags** — now distinguish overlap-fraction bands, but are still based on sampled cylindrical eclipse intervals, not penumbra or sensor illumination geometry.
 - **Latitude/longitude crossings** — are geocentric; body-fixed mode uses declared constant rotation assumptions or provider-supplied rotation angles rather than a built-in authoritative Earth orientation data set.
 - **Elevation masks** — are scalar minimum elevations; terrain, refraction, and refined physical illumination categories are not modeled.
@@ -201,7 +198,7 @@ Status: **near-term**.
 
 - Refined lighting condition tags.
 - Earth-orientation provider adapters beyond the internal constant-rate provider.
-- Dense-output event evaluation and a multi-cadence, multi-case external timing
+- A multi-cadence, multi-case external timing
   envelope before any claim broader than the exact propagator-coupled access
   case above.
 

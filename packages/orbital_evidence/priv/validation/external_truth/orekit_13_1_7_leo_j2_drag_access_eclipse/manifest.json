@@ -142,13 +142,13 @@
     "access_root_tolerance_s": 0.000001,
     "access_root_max_iterations": 64,
     "eclipse_detector": "eclipses",
-    "eclipse_boundary_refinement": "linear_shadow_margin_between_10s_samples"
+    "eclipse_boundary_refinement": "chandrupatla_cubic_hermite_shadow_margin"
   },
   "tolerances": {
     "position_max_component_error_m": 0.01,
     "velocity_max_component_error_m_s": 0.00001,
     "access_boundary_absolute_error_s": 0.001,
-    "eclipse_boundary_absolute_error_s": 0.05
+    "eclipse_boundary_absolute_error_s": 0.00001
   },
   "output": {
     "format": "JSON",
