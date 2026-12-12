@@ -6,7 +6,19 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
   alias Orbital.Propulsion
 
   def expand(%{"plan" => plan} = entry, point) do
-    check(is_map(plan) and PlanSpec.issues(plan) == [] and plan["burns"] != [], :invalid_plan)
+    valid =
+      case plan do
+        %{"schema_contract" => "station_keeping_plan.v1"} ->
+          Orbital.ManeuverDesign.StationKeepingSpec.issues(plan) == []
+
+        %{} ->
+          PlanSpec.issues(plan) == [] and plan["burns"] != []
+
+        _ ->
+          false
+      end
+
+    check(valid, :invalid_plan)
 
     check(
       Map.keys(entry) -- ~w(mode category phase source plan plan_sha256 window_s margin) == [],

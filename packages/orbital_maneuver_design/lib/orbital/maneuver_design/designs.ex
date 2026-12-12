@@ -285,7 +285,19 @@ defmodule Orbital.ManeuverDesign.Designs do
 
       along = goal({:projected_e, phase}, 0, 1.0e-9, %{window: window})
 
-      with {:ok, [reference]} <- Problem.reference_goals(base, [along]) do
+      projection =
+        case opts[:target_e] do
+          nil ->
+            Problem.reference_goals(base, [along])
+
+          {x, y} when is_number(x) and is_number(y) ->
+            {:ok, [%{along | target: x * :math.cos(phase) + y * :math.sin(phase)}]}
+
+          _ ->
+            {:error, :invalid_target_e}
+        end
+
+      with {:ok, [reference]} <- projection do
         build(base, :drag_makeup_pair, burns, Enum.map(burns, &dv_control(&1.id, :dv_2)), [
           goal(:a, target_a, 1.0e-6, %{window: window}),
           reference
