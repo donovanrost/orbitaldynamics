@@ -43,6 +43,7 @@
      :orbital_components,
      :orbital_conjunction,
      :orbital_contacts,
+     :orbital_estimation,
      :orbital_events,
      :orbital_evidence,
      :orbital_foundation,
@@ -60,6 +61,7 @@
      :orbital_studies,
      :orbital_timeline
    ]},
+  {:orbital_estimation, deps: [:orbital_astro]},
   {:orbital_events, deps: [:orbital_astro]},
   {:orbital_evidence, dev_only: true, deps: :any},
   {:orbital_fixtures, dev_only: true, deps: []},

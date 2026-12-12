@@ -1,0 +1,194 @@
+defmodule Orbital.Estimation.Problem do
+  @moduledoc false
+  alias Orbital.Astro.ForceModels.{AtmosphericDrag, SolarRadiationPressure}
+  alias Orbital.Estimation.{Measurement, Matrix}
+  alias Orbital.Foundation.{Arguments, Epoch}
+  alias Orbital.Astro.Propagators.Numerical.DOP853
+
+  @defaults [
+    profile: false,
+    integrator: {DOP853, []},
+    force_parameters: [],
+    prior: nil,
+    frame_policy: :frame_bias,
+    time_options: [],
+    output_epochs: [],
+    editing: true,
+    warmup: 1,
+    thresholds: %{1 => 9.0, 3 => 14.16, 6 => 20.06},
+    tolerance: 1.0e-3,
+    max_iterations: 10,
+    divergence_limit: 2
+  ]
+  def prepare(s, forces, measurements, opts) do
+    with true <- Keyword.keyword?(opts) and Keyword.keys(opts) -- Keyword.keys(@defaults) == [],
+         o = Map.new(Keyword.merge(@defaults, opts)),
+         true <- valid_options?(o),
+         {:ok, obs} <-
+           observations(measurements, %{
+             state: s.initial_state,
+             frame_policy: o.frame_policy,
+             time_options: o.time_options
+           }),
+         {:ok, nominal} <- merge_parameters(obs),
+         {:ok, force_vals} <- force_values(s, forces, o.force_parameters),
+         mids = Map.keys(nominal) |> Enum.sort(),
+         ids = o.force_parameters ++ mids,
+         true <- Enum.uniq(ids) == ids,
+         x = state_vector(s.initial_state) ++ force_vals ++ Enum.map(mids, &nominal[&1]),
+         {:ok, prior, scales} <- prior(o.prior, x),
+         obs_epochs = Enum.flat_map(obs, fn %{measurement: m} -> m.epochs end),
+         all = obs_epochs ++ o.output_epochs,
+         true <-
+           Enum.all?(
+             all,
+             &match?(%Epoch{scale: scale} when scale == s.initial_state.epoch.scale, &1)
+           ),
+         ts = Enum.map(all, &(&1.seconds_since_j2000 - s.initial_state.epoch.seconds_since_j2000)),
+         :ok <- coverage(ts, s.duration_s),
+         true <-
+           not o.editing or
+             Enum.all?(obs, fn %{measurement: m} ->
+               not m.enabled or Map.has_key?(o.thresholds, length(m.observed))
+             end) do
+      {:ok,
+       Map.merge(o, %{
+         scenario: s,
+         forces: forces,
+         obs: obs,
+         epochs: Enum.zip(all, ts) |> Map.new(),
+         offsets: Enum.uniq(Enum.sort(ts)),
+         ids: ids,
+         mids: mids,
+         x: x,
+         prior: prior,
+         scales: scales
+       })}
+    else
+      false -> {:error, :invalid_estimation_problem}
+      error -> error
+    end
+  end
+
+  defp valid_options?(o) do
+    is_boolean(o.profile) and is_boolean(o.editing) and is_list(o.force_parameters) and
+      is_list(o.output_epochs) and
+      Keyword.keyword?(o.time_options) and
+      Enum.all?([o.max_iterations, o.warmup, o.divergence_limit], &(is_integer(&1) and &1 >= 1)) and
+      Arguments.finite_number?(o.tolerance) and o.tolerance > 0 and is_map(o.thresholds) and
+      Enum.all?(o.thresholds, fn {k, v} ->
+        is_integer(k) and k > 0 and Arguments.finite_number?(v) and v > 0
+      end)
+  end
+
+  defp coverage(ts, duration) do
+    cond do
+      Enum.any?(ts, &(&1 < 0)) -> {:error, :epoch_after_measurement}
+      Enum.any?(ts, &(&1 > duration)) -> {:error, :outside_arc}
+      true -> :ok
+    end
+  end
+
+  defp observations(measurements, ctx) do
+    measurements
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, []}, fn {input, i}, {:ok, acc} ->
+      {mod, arg} =
+        case input do
+          %mod{} -> {mod, input}
+          {mod, arg} -> {mod, arg}
+          _ -> {nil, nil}
+        end
+
+      with true <-
+             is_atom(mod) and Code.ensure_loaded?(mod) and function_exported?(mod, :prepare, 2),
+           {:ok, %Measurement{} = m} <- mod.prepare(arg, ctx),
+           true <- is_list(m.observed) and is_list(m.units),
+           n = length(m.observed),
+           true <-
+             Matrix.vector?(m.observed, n) and length(m.units) == n and is_boolean(m.enabled) and
+               is_list(m.epochs) and m.epochs != [] and is_map(m.parameters) and
+               Enum.all?(Map.values(m.parameters), &Arguments.finite_number?/1),
+           {:ok, l} <- Matrix.cholesky(m.covariance, n) do
+        {:cont,
+         {:ok,
+          [
+            %{index: i, model: mod, measurement: m, lower: l, whitening: Matrix.whitening(l)}
+            | acc
+          ]}}
+      else
+        {:error, r} -> {:halt, {:error, {:measurement, i, r}}}
+        _ -> {:halt, {:error, {:measurement, i, :invalid_model}}}
+      end
+    end)
+    |> case do
+      {:ok, obs} -> {:ok, Enum.reverse(obs)}
+      e -> e
+    end
+  end
+
+  defp merge_parameters(obs) do
+    Enum.reduce_while(obs, {:ok, %{}}, fn %{measurement: m}, {:ok, acc} ->
+      if Enum.any?(m.parameters, fn {k, v} -> Map.get(acc, k, v) != v end),
+        do: {:halt, {:error, :inconsistent_parameter}},
+        else: {:cont, {:ok, Map.merge(acc, m.parameters)}}
+    end)
+  end
+
+  defp force_values(s, forces, ids) do
+    owners = %{
+      drag_coefficient: AtmosphericDrag,
+      solar_radiation_pressure_coefficient: SolarRadiationPressure
+    }
+
+    keys =
+      for {:force, i, key} <- ids,
+          is_integer(i) and i >= 0 and Map.has_key?(owners, key),
+          owner = Map.fetch!(owners, key),
+          match?({^owner, _}, Enum.at(forces, i)),
+          Enum.count(forces, &match?({^owner, _}, &1)) == 1,
+          do: key
+
+    values = Enum.map(keys, &Map.fetch!(s.spacecraft, &1))
+
+    if length(Enum.uniq(keys)) == length(ids) and Enum.all?(values, &Arguments.finite_number?/1),
+      do: {:ok, values},
+      else: {:error, :invalid_force_parameters}
+  end
+
+  defp prior(nil, x),
+    do: {:ok, nil, [1, 1, 1, 0.001, 0.001, 0.001] ++ List.duplicate(1, length(x) - 6)}
+
+  defp prior(%{mean: mean, covariance: p}, x) do
+    with true <- Matrix.vector?(mean, length(x)), {:ok, l} <- Matrix.cholesky(p, length(x)) do
+      {:ok, %{mean: mean, lower: l, rows: Matrix.whiten(l, Matrix.identity(length(x)))},
+       Enum.map(Matrix.diag(p), &:math.sqrt/1)}
+    else
+      _ -> {:error, :invalid_prior}
+    end
+  end
+
+  defp prior(_, _), do: {:error, :invalid_prior}
+
+  def state_vector(state),
+    do: Tuple.to_list(state.position_km) ++ Tuple.to_list(state.velocity_km_s)
+
+  def scenario(p, x) do
+    {r, x} = Enum.split(x, 3)
+    {v, values} = Enum.split(x, 3)
+
+    state = %{
+      p.scenario.initial_state
+      | position_km: List.to_tuple(r),
+        velocity_km_s: List.to_tuple(v)
+    }
+
+    craft =
+      Enum.zip(p.force_parameters, values)
+      |> Enum.reduce(p.scenario.spacecraft, fn {{:force, _, key}, value}, craft ->
+        Map.replace!(craft, key, value)
+      end)
+
+    {%{p.scenario | initial_state: state, spacecraft: craft}, Map.new(Enum.zip(p.ids, values))}
+  end
+end

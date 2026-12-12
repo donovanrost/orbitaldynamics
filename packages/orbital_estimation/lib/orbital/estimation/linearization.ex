@@ -1,0 +1,212 @@
+defmodule Orbital.Estimation.Linearization do
+  @moduledoc false
+  alias Orbital.Estimation.{Matrix, Problem, SquareRoot}
+  alias Orbital.Astro.Propagators.Numerical
+  alias Orbital.Estimation.GNSS
+
+  def run(p, x, updates) do
+    {s, params} = Problem.scenario(p, x)
+    {prop_us, arc} = timed(p.profile, fn -> propagate(p, s) end)
+
+    with {:ok, states, matrices} <- arc do
+      {factor, prior_cost} = prior(p, x)
+      init = %{factor: factor, records: [], sum: 0.0, count: 0, qr_us: 0}
+
+      {eval_us, pass} =
+        timed(p.profile, fn ->
+          Enum.reduce_while(p.obs, {:ok, init}, fn o, {:ok, acc} ->
+            case evaluate(o, p, states, matrices, params, updates, acc) do
+              {:ok, _} = ok -> {:cont, ok}
+              e -> {:halt, e}
+            end
+          end)
+        end)
+
+      with {:ok, a} <- pass do
+        records = Enum.reverse(a.records)
+        accepted = for r <- records, r.status == :accepted, do: r.index
+        counts = Enum.frequencies_by(records, & &1.status)
+
+        summary = %{
+          wrms: if(a.count > 0, do: :math.sqrt(a.sum / a.count)),
+          accepted: length(accepted),
+          edited: Map.get(counts, :edited, 0),
+          invalid: Map.get(counts, :invalid, 0),
+          propagation_us: prop_us,
+          evaluation_us: eval_us - a.qr_us,
+          qr_us: a.qr_us
+        }
+
+        {:ok,
+         %{
+           scenario: s,
+           parameters: params,
+           records: records,
+           matrices: matrices,
+           accepted: accepted,
+           cost: prior_cost + a.sum,
+           summary:
+             if(p.profile,
+               do: summary,
+               else: Map.drop(summary, [:propagation_us, :evaluation_us, :qr_us])
+             ),
+           factor: a.factor
+         }}
+      end
+    end
+  end
+
+  def timed(true, fun), do: :timer.tc(fun)
+  def timed(false, fun), do: {0, fun.()}
+
+  defp propagate(%{offsets: []}, _), do: {:ok, %{}, %{}}
+
+  defp propagate(p, s) do
+    with {:ok, result} <-
+           Numerical.propagate_variational_at(s, p.forces, p.integrator, p.offsets,
+             parameters: p.force_parameters
+           ) do
+      width = 6 + length(p.force_parameters)
+
+      samples =
+        Enum.zip([p.offsets, result.trajectory.states, result.stm])
+        |> Map.new(fn {t, s, m} -> {t, {s, Enum.chunk_every(m, width)}} end)
+
+      {states, matrices} =
+        Enum.reduce(p.epochs, {%{}, %{}}, fn {epoch, t}, {ss, ms} ->
+          {state, m} = Map.fetch!(samples, t)
+          {Map.put(ss, epoch, state), Map.put(ms, epoch, m)}
+        end)
+
+      {:ok, states, matrices}
+    end
+  end
+
+  defp prior(p, x) do
+    factor = SquareRoot.new(length(x))
+
+    if p.prior do
+      w = Matrix.forward(p.prior.lower, Matrix.sub(p.prior.mean, x))
+      {accumulate(factor, p.prior.rows, w, p.scales), Matrix.dot(w, w)}
+    else
+      {factor, 0.0}
+    end
+  end
+
+  defp accumulate(factor, rows, w, scales) do
+    Enum.zip(rows, w)
+    |> Enum.reduce(factor, fn {row, b}, f ->
+      SquareRoot.add(f, Matrix.times(row, scales) ++ [b])
+    end)
+  end
+
+  defp evaluate(o, p, states, matrices, params, updates, a) do
+    m = o.measurement
+
+    record = %{
+      index: o.index,
+      id: m.id,
+      epoch: m.epoch,
+      frame: m.frame,
+      units: m.units,
+      type: m.type,
+      raw: nil,
+      whitened: nil,
+      mahalanobis_squared: nil,
+      reason: nil
+    }
+
+    result =
+      if m.enabled,
+        do: o.model.evaluate(m, states, params, fn _ -> {:error, :unsupported} end),
+        else: :disabled
+
+    case result do
+      :disabled ->
+        {:ok, %{a | records: [Map.put(record, :status, :disabled) | a.records]}}
+
+      {:invalid, reason} ->
+        {:ok,
+         %{a | records: [Map.merge(record, %{status: :invalid, reason: reason}) | a.records]}}
+
+      {:error, reason} ->
+        {:error, {:measurement, o.index, reason}}
+
+      {:ok, e} ->
+        process(o, e, p, matrices, updates, a, record)
+    end
+  end
+
+  defp process(o, e, p, matrices, updates, a, record) do
+    m = o.measurement
+    n = length(m.observed)
+
+    with true <- Matrix.vector?(Map.get(e, :predicted), n),
+         r = Map.get_lazy(e, :residual, fn -> Matrix.sub(m.observed, e.predicted) end),
+         true <- Matrix.vector?(r, n) do
+      w = Matrix.forward(o.lower, r)
+      d = Matrix.dot(w, w)
+      edited = p.editing and updates >= p.warmup and d > Map.fetch!(p.thresholds, n)
+      raw = if m.raw_transform, do: Matrix.mv(m.raw_transform, r), else: r
+
+      rec =
+        %{
+          record
+          | raw: raw,
+            whitened: if(m.raw_lower, do: Matrix.forward(m.raw_lower, raw), else: w),
+            mahalanobis_squared: d
+        }
+        |> Map.put(:status, if(edited, do: :edited, else: :accepted))
+
+      a = %{a | records: [rec | a.records]}
+
+      if edited do
+        {:ok, a}
+      else
+        with {:ok, h} <- design(o, e, p, matrices, n) do
+          {us, f} =
+            timed(p.profile, fn ->
+              accumulate(a.factor, Matrix.whiten_rows(o.whitening, h), w, p.scales)
+            end)
+
+          {:ok, %{a | factor: f, qr_us: a.qr_us + us, sum: a.sum + d, count: a.count + n}}
+        end
+      end
+    else
+      _ -> {:error, {:measurement, o.index, :invalid_prediction}}
+    end
+  end
+
+  defp design(%{model: GNSS, measurement: %{epochs: [epoch]}}, _, %{mids: []}, matrices, n),
+    do: {:ok, Enum.take(Map.fetch!(matrices, epoch), n)}
+
+  defp design(o, e, p, matrices, n) do
+    blocks = Map.get(e, :state_partials)
+    direct = Map.get(e, :parameter_partials, %{})
+
+    with true <- is_list(blocks) and is_map(direct),
+         true <-
+           Enum.all?(direct, fn {k, v} ->
+             Map.has_key?(o.measurement.parameters, k) and Matrix.vector?(v, n)
+           end),
+         true <-
+           Enum.all?(blocks, fn
+             {t, h} -> Map.has_key?(matrices, t) and Matrix.shape?(h, n, 6)
+             _ -> false
+           end) do
+      blank = List.duplicate(List.duplicate(0.0, 6 + length(p.force_parameters)), n)
+
+      h =
+        Enum.reduce(blocks, blank, fn {t, b}, a ->
+          Enum.zip_with(a, Matrix.multiply(b, matrices[t]), &Matrix.plus/2)
+        end)
+
+      {:ok,
+       Enum.with_index(h, fn row, i ->
+         row ++ Enum.map(p.mids, fn k -> if v = direct[k], do: Enum.at(v, i), else: 0.0 end)
+       end)}
+    else
+      _ -> {:error, {:measurement, o.index, :invalid_partials}}
+    end
+  end
+end
