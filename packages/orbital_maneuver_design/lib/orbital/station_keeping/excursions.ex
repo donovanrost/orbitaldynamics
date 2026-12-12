@@ -3,8 +3,10 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Excursions do
   alias Orbital.ManeuverDesign.StationKeeping.Arc
 
   # Include local extrema as bracket endpoints to catch brief grazing excursions.
-  def measure(arc, duration, step, quantities) do
-    nodes = Arc.grid(duration, step) |> Enum.map(&{&1, Arc.state(arc, &1)})
+  def measure(arc, duration, step, quantities, from \\ 0.0) do
+    nodes =
+      for t <- Arc.grid(duration - from, step),
+          do: {from + t, Arc.state(arc, min(duration, from + t))}
 
     Map.new(quantities, fn {name, fun, bounds} ->
       samples = Enum.map(nodes, fn {t, s} -> {t, fun.(s)} end)

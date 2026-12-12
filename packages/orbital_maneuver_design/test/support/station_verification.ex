@@ -68,9 +68,19 @@ defmodule Orbital.ManeuverDesign.StationVerification do
 
     b = %{base | forces: Enum.take(base.forces, 1)}
     {:ok, r} = StationKeeping.run(b, sys, "bol", policy)
-    rows = Enum.filter(r.plan["cycles"], & &1["axis"]) |> Enum.drop(2)
-    span = List.last(rows)["epoch_s"] - hd(rows)["epoch_s"]
-    actual = Enum.sum_by(tl(rows), & &1["delta_v_km_s"]) * 1000 * 31_557_600 / span
+    # Include skipped opportunities in the observation span. Exclude the
+    # initial capture pair and use a fixed calendar interval at all three slots.
+    epoch = b.scenario.initial_state.epoch.seconds_since_j2000
+    start = epoch + 2 * 7 * 86400
+
+    rows =
+      Enum.filter(
+        r.plan["cycles"],
+        &(&1["axis"] == "east_west" and &1["control_epoch_s"] >= start)
+      )
+
+    span = epoch + r.plan["elapsed_s"] - start
+    actual = Enum.sum_by(rows, & &1["delta_v_km_s"]) * 1000 * 31_557_600 / span
 
     # Independently estimate local acceleration from three one-day means on a burn-free arc.
     half = 3.5 * 86400

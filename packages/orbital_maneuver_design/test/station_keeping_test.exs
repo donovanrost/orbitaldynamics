@@ -15,6 +15,31 @@ defmodule Orbital.ManeuverDesign.StationKeepingTest do
     end
   end
 
+  test "GEO skips safe longitude opportunities only while the mean eccentricity target is satisfied" do
+    {b, s, {m, opts}} =
+      StationCases.build("geo", 21, 75, geo: %{eccentricity_target: 0.0, north_south: false})
+
+    b = %{b | forces: [{Numerical.Gravity, []}]}
+    {:ok, coast} = StationKeeping.run(b, s, "bol", {m, opts})
+    assert coast.burns == []
+    skipped = Enum.filter(coast.plan["cycles"], &(&1["opportunity"] == "east_west"))
+    assert length(skipped) == 3
+
+    for row <- skipped do
+      assert row["decision"] == "coast"
+
+      assert row["predicted_geographic_peak_rad"] + row["turning_point_reserve_rad"] <
+               opts.half_width_rad
+
+      assert row["realised_peak_rad"] < opts.half_width_rad
+    end
+
+    {:ok, correction} =
+      StationKeeping.run(b, s, "bol", {m, %{opts | eccentricity_target: 0.0001}})
+
+    assert length(correction.burns) >= 2
+  end
+
   @tag :integration
   test "isolated GEO drift, eccentricity and inclination control recover independent costs" do
     for slot <- [35, 75, 165] do

@@ -210,6 +210,19 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
               checkpoint = advance(checkpoint, arc, advance, values, "coast", checkpoint.mass)
               loop(config, checkpoint, next, metrics)
 
+            {:skip, axis, due, advance, values} ->
+              checkpoint = %{
+                checkpoint
+                | last_actions: Map.put(checkpoint.last_actions, axis, arc.origin + due)
+              }
+
+              checkpoint =
+                measure(checkpoint, config, arc, due)
+                |> measure(config, arc, advance, due)
+
+              checkpoint = advance(checkpoint, arc, advance, values, "coast", checkpoint.mass)
+              loop(config, checkpoint, next, metrics)
+
             {:burn, t, values} ->
               earliest =
                 if checkpoint.last_burn,
@@ -408,28 +421,37 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
     end
   end
 
-  defp measure(checkpoint, _, _, dt) when dt <= 0, do: checkpoint
+  defp measure(checkpoint, config, arc, dt, from \\ 0.0)
+  defp measure(checkpoint, _, _, dt, from) when dt <= from, do: checkpoint
 
-  defp measure(checkpoint, config, arc, dt) do
+  defp measure(checkpoint, config, arc, dt, from) do
     {us, observations} =
       :timer.tc(fn ->
         Excursions.measure(
           arc,
           dt,
           config.policy.period / 32,
-          config.module.quantities(config.policy)
+          config.module.quantities(config.policy),
+          from
         )
       end)
 
     segment = %{
-      "start_epoch_s" => arc.origin,
+      "start_epoch_s" => arc.origin + from,
       "end_epoch_s" => arc.origin + dt,
       "observations" => observations
     }
 
     segment =
       if function_exported?(config.module, :events, 3) do
-        Map.put(segment, "events", config.module.events(arc, dt, config.policy))
+        events = config.module.events(arc, dt, config.policy)
+
+        events =
+          if from == 0,
+            do: events,
+            else: Enum.filter(events, &(&1["epoch_s"] >= arc.origin + from))
+
+        Map.put(segment, "events", events)
       else
         segment
       end
@@ -518,7 +540,12 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
   end
 
   defp east_west_peaks(rows, segments) do
-    cycles = for %{"axis" => "east_west", "control_epoch_s" => t} <- rows, do: t
+    cycles =
+      for row <- rows,
+          (row["axis"] || row["opportunity"]) == "east_west",
+          is_number(row["control_epoch_s"]),
+          do: row["control_epoch_s"]
+
     ends = tl(cycles ++ [:horizon])
 
     {peaks, _} =
@@ -540,9 +567,10 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
     peaks = Map.new(peaks)
 
     Enum.map(rows, fn row ->
-      if row["axis"] == "east_west" and Map.has_key?(peaks, row["control_epoch_s"]),
-        do: Map.put(row, "realised_peak_rad", peaks[row["control_epoch_s"]]),
-        else: row
+      if (row["axis"] || row["opportunity"]) == "east_west" and
+           Map.has_key?(peaks, row["control_epoch_s"]),
+         do: Map.put(row, "realised_peak_rad", peaks[row["control_epoch_s"]]),
+         else: row
     end)
   end
 
