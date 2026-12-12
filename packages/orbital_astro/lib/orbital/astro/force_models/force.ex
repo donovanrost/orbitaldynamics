@@ -17,9 +17,14 @@ defmodule Orbital.Astro.ForceModels.Force do
   @callback partials(term(), number(), Vector3.t(), Vector3.t(), term(), [atom()]) ::
               {Vector3.t(), matrix3(), matrix3() | nil, [Vector3.t()]} | {:error, term()}
   @callback prepare_partials(term(), atom()) :: {:ok, term(), term()} | {:error, term()}
-  @optional_callbacks partials: 6, prepare_partials: 2
+  @doc "Prepare only the requested outputs when derivative tables have material cost."
+  @callback prepare(term(), map(), :acceleration | :partials | :both) ::
+              {:ok, term()} | {:error, term()}
+  @optional_callbacks partials: 6, prepare_partials: 2, prepare: 3
 
-  def prepare_all([_ | _] = specs, context) do
+  def prepare_all(specs, context), do: prepare_all(specs, context, :both)
+
+  def prepare_all([_ | _] = specs, context, outputs) do
     Enum.reduce_while(specs, {:ok, []}, fn
       {module, config}, {:ok, prepared} when is_atom(module) ->
         with {:module, _} <- Code.ensure_loaded(module),
@@ -27,7 +32,7 @@ defmodule Orbital.Astro.ForceModels.Force do
                function_exported?(module, :prepare, 2) and
                  function_exported?(module, :acceleration, 5) and
                  function_exported?(module, :describe, 1),
-             {:ok, value} <- module.prepare(config, context) do
+             {:ok, value} <- prepare_force(module, config, context, outputs) do
           {:cont, {:ok, [{module, value} | prepared]}}
         else
           {:error, reason} -> {:halt, {:error, reason}}
@@ -43,7 +48,13 @@ defmodule Orbital.Astro.ForceModels.Force do
     end
   end
 
-  def prepare_all(_, _), do: {:error, :invalid_force_list}
+  def prepare_all(_, _, _), do: {:error, :invalid_force_list}
+
+  defp prepare_force(module, config, context, outputs) do
+    if function_exported?(module, :prepare, 3),
+      do: module.prepare(config, context, outputs),
+      else: module.prepare(config, context)
+  end
 
   def compile([{mod, p}]), do: fn t, r, v -> mod.acceleration(p, t, r, v, nil) end
 

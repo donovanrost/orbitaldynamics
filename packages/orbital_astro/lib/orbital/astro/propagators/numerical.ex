@@ -169,7 +169,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
          {:ok, last_index} <-
            Scenario.last_sample_index(s.duration_s, s.output_step_s) |> check_index(),
          {:ok, controller} <- controller(module, config),
-         {:ok, forces} <- Force.prepare_all(specs, s),
+         {:ok, forces} <-
+           Force.prepare_all(specs, s, if(augmented, do: :partials, else: :acceleration)),
          {:ok, rhs, methods} <- dynamics(augmented, module, forces, row) do
       descriptions = Enum.map(forces, fn {m, p} -> m.describe(p) end)
 

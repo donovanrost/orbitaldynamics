@@ -206,3 +206,55 @@ The optional packed `stm` field is a map with `version: 1`, a `data` binary and 
 in work order. Each entry declares `columns`, `parameters` and derivative provenance in `partials`.
 Consume `count * 6 * columns * 8` bytes per item. Each sample stores the combined matrix in row-major,
 big-endian binary64 order. Failed items occupy the same number of zero-filled bytes as valid items.
+
+## Static spherical-harmonic gravity
+
+`GravityField` includes central attraction and the requested harmonic terms.
+Use it as the gravity contribution in a force list. It supplies an analytic
+Cartesian position Jacobian for scalar and fleet STM propagation. Load the
+coefficients once and share the resulting immutable field between configurations.
+
+```elixir
+alias Orbital.Astro.EarthOrientation.Timeline
+alias Orbital.Astro.ForceModels.GravityField
+alias GravityField.Coefficients
+
+{:ok, field} = Coefficients.load(path, degree: 70, order: 70)
+{:ok, timeline} = Timeline.prepare(eop_series, first_epoch, last_epoch)
+forces = [{GravityField, [field: field, body_frame: {:iers, timeline}]}]
+{:ok, trajectory} = Numerical.propagate(scenario, forces, {Numerical.DOP853, []})
+```
+
+ICGEM static `gfc` records supply fully normalized coefficients, the reference
+radius in metres and GM in m³/s². The loader converts these to km and km³/s².
+Both the monopole and perturbation use the file's GM. Headerless NGA EGM96 and
+EGM2008 files require `format: :nga`, `modelname:`, `mu_km3_s2:`, `radius_km:`
+and `tide_system:`. For either format, `order` defaults to the requested
+`degree`, bounded at 360. File loading streams through the original bytes,
+including discarded degrees, for the SHA-256. `Coefficients.parse/2` accepts
+bytes with the same options. A wholly omitted first degree represents a
+geocentric origin. NGA also permits an implicit unit monopole. Missing
+coefficients elsewhere in the retained triangle produce an error.
+
+Force evidence records the source hash, format, model, degree and order,
+physical constants, normalization, tide system, backend and orientation.
+The declared permanent tide system is preserved. The model applies no tide
+correction and rejects time-variable records and unnormalized data.
+
+An IERS timeline maps EME2000 positions to terrestrial axes at each stage. Its
+coverage must include every item's integration span. The force transforms the
+acceleration and Jacobian back to EME2000. Zonal terms therefore follow the
+modeled Earth pole, including precession, nutation and polar motion. For a
+prescribed rotation about the integration-frame z axis, use
+`{:uniform_rotation, epoch, angle_rad, rate_rad_s}` on the scenario's time
+scale. The angle is the passive celestial-to-body rotation at that epoch.
+The closed-form J2 preset uses an integration-frame pole.
+
+Elixir is the default. To select the optional native CPU backend, run
+`native/gravity_field/build` from this package with Rust 1.93 or later.
+Load the resulting library once per VM, then set `backend: :native` in the
+force options. Normal builds and default tests use Elixir.
+
+```elixir
+:ok = GravityField.Native.load("native/gravity_field/target/release/liborbital_gravity_field")
+```
