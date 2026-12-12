@@ -3,7 +3,9 @@ defmodule Orbital.Estimation do
   Batch orbit determination using Cartesian state and variational dynamics.
   See the package README for observation, covariance and convergence conventions.
   """
-  alias Orbital.Estimation.{Linearization, Matrix, Problem, Result, SquareRoot}
+  alias Orbital.Estimation.{Linearization, Problem, Result}
+  alias Orbital.Foundation.Matrix
+  alias Orbital.Foundation.SquareRoot
   alias Orbital.Astro.Scenario
   def estimate(scenario, forces, measurements, opts \\ [])
 

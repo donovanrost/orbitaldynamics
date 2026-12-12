@@ -464,3 +464,60 @@ The Earth shadow calculation alone took 0.35–0.39 µs in sunlight and 0.79–0
 in penumbra (1.43–1.53 µs with gradient). The mutually overlapping case took
 12–13 µs, or 91–198 µs with gradient. Reproduce from `packages/orbital_events`
 with `ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/solar_pressure.exs`.
+
+## Cartesian covariance
+
+`StateCovariance.new/3` accepts a Cartesian state and either `{:covariance, p}` or
+`{:factor, g}`. The optional third argument lists the ordered force parameter selectors.
+The first six rows use km and km/s, followed by dimensionless coefficients such as Cd or Cr.
+A general square root satisfies P = G Gᵀ. The rows can be dependent and G can be dense.
+
+```elixir
+alias Orbital.Astro.{StateCovariance, Propagators.Numerical}
+alias Orbital.Foundation.Matrix
+
+g = Matrix.diagonal([0.01, 0.01, 0.01, 0.00001, 0.00001, 0.00001])
+{:ok, seed} = StateCovariance.new(scenario.initial_state, {:factor, g})
+{:ok, arc} =
+  Numerical.propagate_covariance(scenario, forces,
+    {Numerical.DOP853, [retain_steps: 4096]}, seed,
+    process_noise: {:snc, [frame: :ric, psd: {1.0e-12, 2.0e-12, 1.0e-12}]},
+    noise_step_s: 60)
+
+{:ok, c} = Numerical.covariance_at(arc, 30.0)
+p = StateCovariance.matrix(c)
+```
+
+Pass sorted elapsed seconds in `times:` to select the output epochs. The returned
+trajectory and covariance list have the same ordering. Retained DOP853 steps support
+queries from the seed epoch to the last requested offset. Exhausting the retention
+limit returns an error. Covariance propagation requires a maneuver-free arc.
+
+The augmented STM carries state–parameter cross-covariance and the identity transition
+for constant parameters. Independent white acceleration has spectral densities in km²/s³.
+Each increment uses the constant-velocity position/velocity covariance, with RIC axes
+frozen at the increment midpoint. Parameter random walks use coefficient²/s, for example
+`parameter_walk: %{{:force, 1, :drag_coefficient} => {:random_walk, 1.0e-12}}`.
+Noise nodes stay anchored to the seed epoch. Off-grid queries advance the preceding
+node's factor through a partial increment. Reduce `noise_step_s` to check convergence
+when the force gradient or local axes change appreciably over a step.
+
+`to_local/5` and `from_local/3` transform both position and velocity errors and preserve
+cross-correlations with force parameters. Rotating local coordinates require the chief's
+acceleration in km/s² at the covariance epoch. Inertial local coordinates freeze the
+axes for velocity. `change_frame/3` uses the caller's frame and Earth-orientation policy.
+
+### Measured linearization limits
+
+The table gives empirical radial-position standard deviation divided by the STM prediction
+on an equatorial 6,900 km J2+drag orbit. Both ensembles used the same correlated Cartesian
+factor shape and independent nonlinear propagations. A ratio of one means agreement.
+
+| Initial position / velocity scale | Draws | 6 h | 12 h | 24 h |
+|---|---:|---:|---:|---:|
+| 10 m / 1 cm/s | 2,000 | 1.005 | 1.001 | 1.015 |
+| 10 km / 10 m/s | 256 | 4.22 | 8.46 | 45.20 |
+
+Large along-track dispersion curves around the orbit, so Cartesian radial spread can grow
+well beyond the tangent-space prediction. Evaluate a representative nonlinear ensemble
+when applying margins to a different orbit, seed or horizon. [Junkins, Akella and Alfriend (1996)](https://scholars.library.tamu.edu/vivo/display/n162658SE), [Vallado and Alfano (2014)](https://doi.org/10.1007/s10569-014-9531-1)

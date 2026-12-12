@@ -1,7 +1,8 @@
 defmodule SequentialEstimationBench do
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Estimation
-  alias Orbital.Estimation.{Filter, Matrix, Problem}
+  alias Orbital.Estimation.{Filter, Problem}
+  alias Orbital.Foundation.Matrix
   alias Orbital.Estimation.Filter.Algebra
 
   @integrator {Numerical.DOP853,
@@ -16,7 +17,7 @@ defmodule SequentialEstimationBench do
     sig = [10, 10, 10, 0.01, 0.01, 0.01, 0.2, 0.3]
 
     [
-      covariance: Algebra.diagonal(Enum.map(sig, &(&1 * &1))),
+      covariance: Matrix.diagonal(Enum.map(sig, &(&1 * &1))),
       force_parameters: @ids,
       integrator: @integrator,
       editing: false,
@@ -118,11 +119,11 @@ defmodule SequentialEstimationBench do
 
   def run("kernels") do
     for n <- [6, 9, 12, 15] do
-      x = Algebra.zeros(n)
+      x = Matrix.zeros(n)
       h = Enum.take(Matrix.identity(n), 6)
       p = Matrix.identity(n)
       noise = Matrix.identity(6)
-      lower = Algebra.pack(noise)
+      lower = Matrix.pack(noise)
       update = fn -> Algebra.update(x, p, h, Enum.take(x, 6), lower, nil) end
       update.()
 

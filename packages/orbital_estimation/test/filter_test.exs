@@ -3,8 +3,9 @@ defmodule Orbital.Estimation.FilterTest do
   alias Orbital.Astro.Scenario
   alias Orbital.Foundation.{Epoch, Frame, Spacecraft, StateVector}
   alias Orbital.Estimation
-  alias Orbital.Estimation.{Filter, Measurement, GNSS, Problem, Matrix}
-  alias Orbital.Estimation.Filter.{Algebra, Noise}
+  alias Orbital.Estimation.{Filter, Measurement, GNSS, Problem}
+  alias Orbital.Foundation.Matrix
+  alias Orbital.Astro.StateCovariance.ProcessNoise, as: Noise
 
   defmodule Drift do
     def prepare(_, _), do: {:ok, nil}
@@ -163,7 +164,7 @@ defmodule Orbital.Estimation.FilterTest do
   test "RIC rotates accelerations and continuous parameter diffusion includes cross covariance" do
     f = Matrix.identity(8) |> List.update_at(0, &List.replace_at(&1, 6, 6.0))
     {:ok, g} = Noise.factor({:ric, [1, 2, 4], [1, 0.5]}, 3, {{0, 10, 0}, {0, 0, 1}}, f)
-    q = Algebra.covariance(g)
+    q = Matrix.covariance(g)
     # Radial = +y, along-track = +z, normal = +x. dx/dt = 2p.
     Enum.zip_with(Enum.take(Matrix.diag(q), 3), [72, 9, 18], fn x, y ->
       assert_in_delta x, y, 1.0e-12
@@ -199,7 +200,7 @@ defmodule Orbital.Estimation.FilterTest do
     assert_in_delta hd(full.residuals).mahalanobis_squared, 1 / 1.0001, 1.0e-12
 
     assert {:error, :invalid_covariance} =
-             Filter.run(s, @forces, z, covariance: Algebra.diagonal([0, 1, 1, 1, 1, 1]))
+             Filter.run(s, @forces, z, covariance: Matrix.diagonal([0, 1, 1, 1, 1, 1]))
 
     assert {:error, :invalid_process_noise} =
              Filter.run(s, @forces, z,

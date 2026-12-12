@@ -8,6 +8,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Gravity do
   alias Orbital.Foundation.Vector3
   @compile {:inline, [radius: 1, central_acceleration: 3, zonal_acceleration: 3]}
   @behaviour Force
+  def id, do: "numerical.gravity"
+
   @impl true
   def prepare(config, %{central_body: body}) when is_list(config) do
     with true <- Keyword.keyword?(config) and Keyword.keys(config) -- [:degree, :order] == [],

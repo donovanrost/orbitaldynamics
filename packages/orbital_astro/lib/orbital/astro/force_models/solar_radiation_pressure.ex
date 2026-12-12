@@ -12,6 +12,8 @@ defmodule Orbital.Astro.ForceModels.SolarRadiationPressure do
   @pressure {1361 / 299_792_458,
              "IAU 2015 B3 nominal total solar irradiance / exact speed of light"}
 
+  def id, do: "solar_radiation_pressure"
+
   @impl true
   def prepare(opts, %{
         initial_state: state,

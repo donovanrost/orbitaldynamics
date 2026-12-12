@@ -7,7 +7,6 @@ defmodule Orbital.Estimation.Evidence do
   """
   alias Orbital.Estimation.{Result, Problem}
   alias Orbital.Estimation.Filter.Result, as: FilterResult
-  alias Orbital.Estimation.Filter.Algebra
   alias Orbital.Estimation.Evidence.{Columns, Statistics, Solution, Residuals, FilterHistory}
   alias Orbital.Artifact.Encoding
 
@@ -67,7 +66,10 @@ defmodule Orbital.Estimation.Evidence do
       representation: if(batch, do: "covariance", else: "lower_factor"),
       axes: axes,
       units: ~w(km km km km/s km/s km/s) ++ Enum.map(params, & &1.unit),
-      lower: List.flatten(if(batch, do: Algebra.pack(r.covariance), else: r.covariance_factor))
+      lower:
+        List.flatten(
+          if(batch, do: Orbital.Foundation.Matrix.pack(r.covariance), else: r.covariance_factor)
+        )
     }
 
     reported =
@@ -80,7 +82,7 @@ defmodule Orbital.Estimation.Evidence do
             state:
               Problem.state_vector(Map.fetch!(r.reporting_states, e)) ++
                 Enum.map(params, & &1.value),
-            lower: List.flatten(Algebra.pack(p))
+            lower: List.flatten(Orbital.Foundation.Matrix.pack(p))
           }
         end)
       else

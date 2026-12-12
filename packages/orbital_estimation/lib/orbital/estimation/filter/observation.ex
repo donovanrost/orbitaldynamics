@@ -1,6 +1,7 @@
 defmodule Orbital.Estimation.Filter.Observation do
   @moduledoc false
-  alias Orbital.Estimation.{Matrix, Result}
+  alias Orbital.Estimation.Result
+  alias Orbital.Foundation.Matrix
   alias Orbital.Estimation.Filter.Algebra
 
   def apply(o, p, a, epoch) do
@@ -68,10 +69,10 @@ defmodule Orbital.Estimation.Filter.Observation do
 
   defp raw_innovation(m, _, l) do
     factor =
-      Matrix.multiply(m.raw_transform, Algebra.expand(l))
-      |> Orbital.Estimation.SquareRoot.lower_factor()
+      Matrix.multiply(m.raw_transform, Matrix.expand(l))
+      |> Orbital.Foundation.SquareRoot.lower_factor()
 
-    {Algebra.covariance(factor), Algebra.pack(factor)}
+    {Matrix.covariance(factor), Matrix.pack(factor)}
   end
 
   defp raw(%{raw_transform: nil}, r), do: r
@@ -126,7 +127,7 @@ defmodule Orbital.Estimation.Filter.Observation do
            Enum.all?(direct, fn {k, v} ->
              Map.has_key?(o.measurement.parameters, k) and Matrix.vector?(v, n)
            end) do
-      zero = Algebra.zeros(n)
+      zero = Matrix.zeros(n)
 
       cols =
         List.duplicate(zero, 6) ++

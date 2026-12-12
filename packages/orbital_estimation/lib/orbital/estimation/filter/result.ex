@@ -7,7 +7,6 @@ defmodule Orbital.Estimation.Filter.Result do
   Sequential `whitened_rms` summarizes these innovations. The batch estimator
   whitens its residuals with measurement covariance R.
   """
-  alias Orbital.Estimation.Filter.Algebra
 
   defstruct [
     :configuration,
@@ -37,5 +36,5 @@ defmodule Orbital.Estimation.Filter.Result do
   def covariance(%{covariance_factor: l}, :filtered), do: expand(l)
   def covariance(%{smoothed_factor: l}, :smoothed), do: expand(l)
   def covariance(%{covariance_factor: _}, :smoothed), do: nil
-  defp expand(l), do: Algebra.covariance(Algebra.expand(l))
+  defp expand(l), do: Orbital.Foundation.Matrix.covariance(Orbital.Foundation.Matrix.expand(l))
 end

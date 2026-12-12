@@ -4,6 +4,8 @@ defmodule Orbital.Astro.Propagators.Numerical.RK4 do
   @behaviour Orbital.Astro.Propagators.Numerical.Integrator
   @time_epsilon_s 1.0e-12
 
+  def id, do: "rk4"
+
   @impl true
   def advance(rhs, %{mode: :fixed_step, max_step_s: max_step} = options, state, duration) do
     with {_, _, _} = next <- fixed(rhs, state, duration, max_step), do: {:ok, next, options}

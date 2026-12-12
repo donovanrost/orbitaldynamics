@@ -180,6 +180,8 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   end
 
   @behaviour Orbital.Astro.ForceModels.Force
+  def id, do: "atmospheric_drag"
+
   @impl true
   def prepare(opts, %{central_body: body, spacecraft: craft, initial_state: state} = context)
       when is_list(opts) do

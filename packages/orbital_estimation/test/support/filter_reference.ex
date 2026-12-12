@@ -1,6 +1,6 @@
 defmodule Orbital.Estimation.FilterReference do
   @moduledoc false
-  alias Orbital.Estimation.Matrix, as: M
+  alias Orbital.Foundation.Matrix, as: M
   def add(a, b), do: Enum.zip_with(a, b, &M.plus/2)
   def sub(a, b), do: Enum.zip_with(a, b, &M.sub/2)
 

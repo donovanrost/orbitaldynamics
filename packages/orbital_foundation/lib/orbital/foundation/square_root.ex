@@ -1,6 +1,6 @@
-defmodule Orbital.Estimation.SquareRoot do
+defmodule Orbital.Foundation.SquareRoot do
   @moduledoc false
-  alias Orbital.Estimation.Matrix, as: M
+  alias Orbital.Foundation.Matrix, as: M
 
   # Upper trapezoid of [R | z], with leading zeros omitted from each row.
   @block_size 64

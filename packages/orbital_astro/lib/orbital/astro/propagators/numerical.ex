@@ -72,6 +72,13 @@ defmodule Orbital.Astro.Propagators.Numerical do
     end
   end
 
+  @doc "Propagate a labelled Cartesian square root, optionally adding stochastic acceleration and parameter walks."
+  def propagate_covariance(scenario, forces, integrator, seed, opts \\ []),
+    do: __MODULE__.Covariance.propagate(scenario, forces, integrator, seed, opts)
+
+  @doc "Evaluate covariance at elapsed seconds using a retained dense ephemeris."
+  def covariance_at(result, elapsed_s), do: __MODULE__.Covariance.at(result, elapsed_s)
+
   @doc "Propagates Cartesian state and row-major state/parameter Jacobians at each output epoch."
   def propagate_variational(%Scenario{} = s, forces, integrator, opts) do
     variational(s, forces, integrator, opts, :uniform)
@@ -95,7 +102,11 @@ defmodule Orbital.Astro.Propagators.Numerical do
     end
   end
 
-  defp variational(s, forces, integrator, opts, grid) do
+  @doc false
+  def covariance_variational_at(s, forces, integrator, opts, times, anchors),
+    do: variational(s, forces, integrator, opts, times, anchors)
+
+  defp variational(s, forces, integrator, opts, grid, anchors \\ :all) do
     desc = descriptor(s)
 
     with true <- Keyword.keyword?(opts) and Keyword.keys(opts) -- [:parameters, :partials] == [],
@@ -115,7 +126,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
              else: grid
            ),
          {:ok, states, matrices, last} <-
-           Samples.collect_augmented(times, cursor, row.rhs, elem(row.integrator, 0)) do
+           Samples.collect_augmented(times, cursor, row.rhs, elem(row.integrator, 0), anchors) do
       assumptions =
         Map.merge(DenseEphemeris.assumptions(last), %{
           descriptor: desc,
@@ -320,7 +331,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
 
       collected =
         if row.methods do
-          Samples.collect_augmented(times, start, row.rhs, elem(row.integrator, 0))
+          Samples.collect_augmented(times, start, row.rhs, elem(row.integrator, 0), :all)
         else
           Samples.collect_times(times, start, row.rhs, elem(row.integrator, 0))
         end

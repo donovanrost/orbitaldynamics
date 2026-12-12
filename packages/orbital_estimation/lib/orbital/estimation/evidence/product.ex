@@ -1,7 +1,7 @@
 defmodule Orbital.Estimation.Evidence.Product do
   @moduledoc "CCSDS OPM and Markdown projections of orbit determination evidence."
   alias Orbital.Ccsds.{Covariance, Header, Opm, Segment}
-  alias Orbital.Estimation.{Matrix, Filter.Algebra}
+  alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.Epoch
 
   def covariance(solution) do
@@ -10,16 +10,66 @@ defmodule Orbital.Estimation.Evidence.Product do
     {lower, []} =
       Enum.map_reduce(1..length(joint["axes"]), joint["lower"], fn n, x -> Enum.split(x, n) end)
 
-    full = Algebra.expand(lower)
+    full = Matrix.expand(lower)
 
     case joint["representation"] do
       "lower_factor" ->
-        Algebra.covariance(full)
+        Matrix.covariance(full)
 
       "covariance" ->
         Enum.with_index(full, fn row, i ->
           Enum.take(row, i + 1) ++ Enum.drop(Enum.at(Matrix.transpose(full), i), i + 1)
         end)
+    end
+  end
+
+  @doc "Recover Cartesian and supported force-parameter uncertainty at the solution epoch."
+  def covariance_seed(%{"schema_contract" => "od_solution.v1"} = s, state) do
+    with :ok <- Orbital.Estimation.Evidence.validate(s),
+         joint = s["joint_covariance"],
+         params = s["parameters"],
+         axes = ~w(x y z vx vy vz) ++ Enum.map(params, & &1["id"]),
+         units = ~w(km km km km/s km/s km/s) ++ Enum.map(params, & &1["unit"]),
+         true <-
+           Enum.all?(params, fn
+             %{"id" => ["force", _, name], "unit" => unit}
+             when name in ["drag_coefficient", "solar_radiation_pressure_coefficient"] ->
+               unit == "1"
+
+             _ ->
+               true
+           end),
+         true <-
+           state.epoch.seconds_since_j2000 == s["epoch"]["seconds_since_j2000"] and
+             to_string(state.epoch.scale) == s["epoch"]["scale"] and
+             to_string(state.frame.name) == s["frame"]["name"] and
+             Tuple.to_list(state.position_km) ++ Tuple.to_list(state.velocity_km_s) == s["state"],
+         true <- joint["axes"] == axes and joint["units"] == units do
+      selected =
+        for {%{"id" => ["force", index, name]}, i} <- Enum.with_index(params, 6),
+            name in ["drag_coefficient", "solar_radiation_pressure_coefficient"],
+            do: {i, {:force, index, String.to_existing_atom(name)}}
+
+      indices = Enum.to_list(0..5) ++ Enum.map(selected, &elem(&1, 0))
+      select = fn rows -> Enum.map(indices, &Enum.at(rows, &1)) end
+
+      rep =
+        case joint["representation"] do
+          "lower_factor" ->
+            {rows, []} =
+              Enum.map_reduce(1..length(axes), joint["lower"], fn n, x -> Enum.split(x, n) end)
+
+            {:factor,
+             rows |> Matrix.expand() |> select.() |> Orbital.Foundation.SquareRoot.lower_factor()}
+
+          "covariance" ->
+            {:covariance, covariance(s) |> select.() |> Enum.map(select)}
+        end
+
+      Orbital.Astro.StateCovariance.new(state, rep, Enum.map(selected, &elem(&1, 1)))
+    else
+      false -> {:error, :od_covariance_binding}
+      e -> e
     end
   end
 
@@ -37,7 +87,7 @@ defmodule Orbital.Estimation.Evidence.Product do
         |> Map.put("EPOCH", Orbital.Ccsds.Epoch.format(epoch, 12))
 
       values =
-        covariance(s) |> Enum.take(6) |> Algebra.pack() |> List.flatten() |> List.to_tuple()
+        covariance(s) |> Enum.take(6) |> Matrix.pack() |> List.flatten() |> List.to_tuple()
 
       segment = %Segment{
         metadata: %{

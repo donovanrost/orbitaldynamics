@@ -1,7 +1,8 @@
 defmodule Orbital.Estimation.OrekitTest do
   use ExUnit.Case, async: true
   alias Orbital.Estimation
-  alias Orbital.Estimation.{GNSS, Matrix, Problem}
+  alias Orbital.Estimation.{GNSS, Problem}
+  alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Spacecraft}
 
   alias Orbital.Astro.{
@@ -77,8 +78,7 @@ defmodule Orbital.Estimation.OrekitTest do
 
     prior = %{
       mean: Problem.state_vector(state) ++ [2.0],
-      covariance:
-        Orbital.Estimation.Filter.Algebra.diagonal([1, 1, 1, 1.0e-6, 1.0e-6, 1.0e-6, 0.25])
+      covariance: Matrix.diagonal([1, 1, 1, 1.0e-6, 1.0e-6, 1.0e-6, 0.25])
     }
 
     {:ok, batch} = Estimation.estimate(s, forces, obs, [prior: prior] ++ opts)

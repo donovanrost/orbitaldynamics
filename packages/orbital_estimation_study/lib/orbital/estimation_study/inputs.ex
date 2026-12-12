@@ -96,7 +96,7 @@ defmodule Orbital.EstimationStudy.Inputs do
 
   defp covariance(%{"sigma" => sig}, n) when is_list(sig) and length(sig) == n do
     if Enum.all?(sig, &(is_number(&1) and &1 > 0)),
-      do: {:ok, Orbital.Estimation.Filter.Algebra.diagonal(Enum.map(sig, &(&1 * &1)))},
+      do: {:ok, Orbital.Foundation.Matrix.diagonal(Enum.map(sig, &(&1 * &1)))},
       else: {:error, :invalid_sigma}
   end
 

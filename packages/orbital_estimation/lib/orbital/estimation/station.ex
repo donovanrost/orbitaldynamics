@@ -4,7 +4,8 @@ defmodule Orbital.Estimation.Station do
   angle pairs in radians. Supply covariance in these same component units.
   """
   @behaviour Orbital.Estimation.Measurement
-  alias Orbital.Estimation.{Measurement, Matrix}
+  alias Orbital.Estimation.Measurement
+  alias Orbital.Foundation.Matrix
   alias Orbital.Estimation.Station.{Geometry, Differential}
   alias Orbital.Astro.{FrameTransform, Topocentric}
   alias Orbital.Foundation.{Arguments, Epoch, Frame, SurfaceSite, Vector3}

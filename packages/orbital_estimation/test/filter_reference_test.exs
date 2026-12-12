@@ -8,7 +8,8 @@ defmodule Orbital.Estimation.FilterReferenceTest do
     Propagators.Numerical
   }
 
-  alias Orbital.Estimation.{Filter, GNSS, Matrix, Station}
+  alias Orbital.Estimation.{Filter, GNSS, Station}
+  alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Spacecraft, SurfaceSite}
 
   @root "../orbital_evidence/priv/validation/external_truth"

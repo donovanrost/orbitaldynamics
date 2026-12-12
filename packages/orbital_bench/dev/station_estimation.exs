@@ -1,6 +1,7 @@
 # From orbital_estimation: mix run ../orbital_bench/dev/station_estimation.exs
 alias Orbital.Astro.{EarthOrientation.Timeline, FrameTransform, Propagators.Numerical, Scenario}
-alias Orbital.Estimation.{GNSS, Matrix, Station}
+alias Orbital.Estimation.{GNSS, Station}
+alias Orbital.Foundation.Matrix
 
 alias Orbital.Foundation.{
   CentralBody,

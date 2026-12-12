@@ -1,7 +1,8 @@
 defmodule Orbital.Estimation.StationTest do
   use ExUnit.Case, async: true
   alias Orbital.Astro.{EarthOrientation.Timeline, FrameTransform}
-  alias Orbital.Estimation.{Matrix, Station}
+  alias Orbital.Estimation.Station
+  alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, SurfaceSite}
 
   def context do

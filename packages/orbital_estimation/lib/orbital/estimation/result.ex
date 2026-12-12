@@ -1,6 +1,6 @@
 defmodule Orbital.Estimation.Result do
   @moduledoc "Epoch Cartesian estimate, physical covariance, observation records and fit history."
-  alias Orbital.Estimation.Matrix, as: M
+  alias Orbital.Foundation.Matrix, as: M
 
   defstruct [
     :configuration,

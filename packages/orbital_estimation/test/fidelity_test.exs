@@ -1,7 +1,8 @@
 defmodule Orbital.Estimation.FidelityTest do
   use ExUnit.Case, async: true
   alias Orbital.{Estimation, Astro.Scenario}
-  alias Orbital.Estimation.{GNSS, Matrix}
+  alias Orbital.Estimation.GNSS
+  alias Orbital.Foundation.Matrix
   alias Orbital.Astro.ForceModels.{AtmosphericDrag, SolarRadiationPressure}
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Foundation.{Vector3, Epoch, Frame, StateVector, Spacecraft}
@@ -118,7 +119,7 @@ defmodule Orbital.Estimation.FidelityTest do
 
     prior = %{
       mean: Orbital.Estimation.Problem.state_vector(st) ++ [1.3],
-      covariance: Orbital.Estimation.Matrix.identity(7)
+      covariance: Orbital.Foundation.Matrix.identity(7)
     }
 
     id = {:force, 1, :solar_radiation_pressure_coefficient}

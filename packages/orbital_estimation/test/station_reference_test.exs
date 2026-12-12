@@ -1,6 +1,7 @@
 defmodule Orbital.Estimation.StationReferenceTest do
   use ExUnit.Case, async: true
-  alias Orbital.Estimation.{Station, Matrix}
+  alias Orbital.Estimation.Station
+  alias Orbital.Foundation.Matrix
   alias Orbital.Estimation.Station.Atmosphere
   alias Orbital.Astro.EarthOrientation.{Series, Timeline}
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, SurfaceSite}

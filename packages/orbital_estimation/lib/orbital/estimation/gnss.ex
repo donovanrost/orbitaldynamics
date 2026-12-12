@@ -4,7 +4,8 @@ defmodule Orbital.Estimation.GNSS do
   Position is in km and velocity in km/s. Supply covariance in the input frame.
   """
   @behaviour Orbital.Estimation.Measurement
-  alias Orbital.Estimation.{Matrix, Measurement}
+  alias Orbital.Estimation.Measurement
+  alias Orbital.Foundation.Matrix
   alias Orbital.Astro.FrameTransform
   alias Orbital.Astro.FrameTransform.Prepared
   alias Orbital.Foundation.{Epoch, Frame}

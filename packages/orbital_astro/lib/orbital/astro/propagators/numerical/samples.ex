@@ -31,7 +31,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     end
   end
 
-  def collect_augmented(times, cursor, rhs, module) do
+  def collect_augmented(times, cursor, rhs, module, anchors) do
     Enum.reduce_while(times, {[], [], cursor}, fn
       time, {[state | _] = states, [matrix | _] = matrices, %{elapsed_s: previous} = cursor}
       when time == previous ->
@@ -40,7 +40,12 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
       time, {states, matrices, prev} ->
         case checked_sample(prev, time, rhs, module) do
           {:ok, next} ->
-            {:cont, {[next.state | states], [Variational.matrix(next.columns) | matrices], next}}
+            # Off-grid RK samples branch from the preceding fixed anchor. They
+            # never change the integration path of subsequent covariance queries.
+            anchor = if anchors == :all or MapSet.member?(anchors, time), do: next, else: prev
+
+            {:cont,
+             {[next.state | states], [Variational.matrix(next.columns) | matrices], anchor}}
 
           {:error, reason} ->
             {:halt, {:error, reason, prev}}

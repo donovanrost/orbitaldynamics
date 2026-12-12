@@ -117,3 +117,11 @@ on an Apple M1, a dedicated build process with a pre-sized heap took 7.3 µs per
 entry versus 20.8 µs with its default heap. When passing a snapshot between
 processes, budget for copying the term. Its measured flat size was 1.47 kB per
 entry, including repeated values and literals.
+
+`CovarianceEphemeris.seed/4` binds a decoded OPM or OEM covariance block to its segment
+metadata and matching state. Supply `acceleration:` for rotating RTN/RIC inputs.
+`CovarianceEphemeris.oem/3` builds a multi-epoch OEM from a propagated arc, with the
+six-dimensional Cartesian marginal in each block. Local output selects
+`covariance_frame: {:rtn, :inertial | :rotating}`. A rotating export takes a chief
+acceleration callback. Feed the resulting message to `Orbital.Ccsds.Oem.encode/2`
+for XML or KVN. [CCSDS ODM Annex B5](https://ccsds.org/Pubs/502x0b3e1.pdf), [SANA orbit-relative frames](https://sanaregistry.org/r/orbit_relative_reference_frames/)

@@ -5,8 +5,11 @@ defmodule Orbital.Estimation.Filter do
   """
   alias Orbital.Astro.Scenario
   alias Orbital.Foundation.{Arguments, Epoch}
-  alias Orbital.Estimation.{Problem, Matrix, Result, SquareRoot}
-  alias Orbital.Estimation.Filter.{Algebra, Arc, Noise, Observation}
+  alias Orbital.Estimation.{Problem, Result}
+  alias Orbital.Foundation.Matrix
+  alias Orbital.Foundation.SquareRoot
+  alias Orbital.Estimation.Filter.{Arc, Observation}
+  alias Orbital.Astro.StateCovariance.ProcessNoise, as: Noise
   alias Orbital.Estimation.Filter.Result, as: FilterResult
 
   @integrator {Orbital.Astro.Propagators.Numerical.DOP853,
@@ -51,7 +54,7 @@ defmodule Orbital.Estimation.Filter do
            schedule(Map.merge(p, %{noise: noise, noise_step: o.noise_step_s, options: o})) do
       a = %{
         x: p.x,
-        factor: Algebra.expand(lower),
+        factor: Matrix.expand(lower),
         clones: [],
         nodes: [],
         records: [],
@@ -126,7 +129,7 @@ defmodule Orbital.Estimation.Filter do
         epoch: epoch,
         kind: if(obs == [], do: :output, else: :measurement),
         filtered: Enum.take(a.x, n),
-        covariance_factor: Algebra.pack(factor)
+        covariance_factor: Matrix.pack(factor)
       }
 
       nodes = if p.options.history, do: [{node, prior} | a.nodes], else: [{node, nil}]
@@ -170,27 +173,27 @@ defmodule Orbital.Estimation.Filter do
         if a.clones == [],
           do: f,
           else:
-            Enum.map(f, &(&1 ++ Algebra.zeros(length(a.x) - n))) ++
+            Enum.map(f, &(&1 ++ Matrix.zeros(length(a.x) - n))) ++
               Enum.drop(Matrix.identity(length(a.x)), n)
 
       propagated = Matrix.multiply(aug, a.factor)
 
       added =
         if q,
-          do: q ++ List.duplicate(Algebra.zeros(length(hd(q))), length(x) - n),
+          do: q ++ List.duplicate(Matrix.zeros(length(hd(q))), length(x) - n),
           else: List.duplicate([], length(x))
 
-      top = Algebra.join(propagated, added)
+      top = Matrix.join(propagated, added)
 
       {factor, smoothing} =
         if p.options.smoother do
           # Joint square root of [prediction, previous filtered state]. The
           # lower-right block is the conditional factor for the RTS recursion.
-          bottom = Enum.map(a.factor, &(&1 ++ Algebra.zeros(length(hd(added)))))
+          bottom = Enum.map(a.factor, &(&1 ++ Matrix.zeros(length(hd(added)))))
           {top_rows, rest} = SquareRoot.lower_factor(top ++ bottom) |> Enum.split(n)
           factor = Enum.map(top_rows, &Enum.take(&1, n))
           {cross, conditional} = Enum.map(rest, &Enum.split(&1, n)) |> Enum.unzip()
-          {factor, {Algebra.pack(factor), cross, conditional}}
+          {factor, {Matrix.pack(factor), cross, conditional}}
         else
           {SquareRoot.lower_factor(top), nil}
         end
@@ -350,14 +353,14 @@ defmodule Orbital.Estimation.Filter do
         x = Matrix.plus(node.filtered, Matrix.mv(cross, correction))
 
         mapped =
-          Matrix.multiply(cross, Matrix.whiten(lower, Algebra.expand(next.smoothed_factor)))
+          Matrix.multiply(cross, Matrix.whiten(lower, Matrix.expand(next.smoothed_factor)))
 
-        factor = SquareRoot.lower_factor(Algebra.join(conditional, mapped))
+        factor = SquareRoot.lower_factor(Matrix.join(conditional, mapped))
 
         node =
           Map.merge(node, %{
             smoothed: x,
-            smoothed_factor: Algebra.pack(factor)
+            smoothed_factor: Matrix.pack(factor)
           })
 
         {[node | out], pred}

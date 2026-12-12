@@ -1,7 +1,6 @@
 defmodule Orbital.Estimation.Evidence.Columns do
   @moduledoc false
   alias Orbital.Artifact.Encoding
-  alias Orbital.Estimation.Filter.Algebra
 
   @labels ~w(id type frame units station_id track_id status reason epoch_scale)a
   @common [:raw, :whitened]
@@ -56,7 +55,7 @@ defmodule Orbital.Estimation.Evidence.Columns do
               :innovation_covariance ->
                 Enum.map(records, fn r ->
                   if r.innovation_covariance,
-                    do: List.flatten(Algebra.pack(r.innovation_covariance))
+                    do: List.flatten(Orbital.Foundation.Matrix.pack(r.innovation_covariance))
                 end)
 
               _ ->

@@ -2,7 +2,8 @@ defmodule Orbital.EstimationTest do
   use ExUnit.Case, async: true
   alias Orbital.{Astro.Scenario, Estimation}
   alias Orbital.Astro.{FrameTransform, EarthOrientation.Parameters, Propagators.Numerical}
-  alias Orbital.Estimation.{GNSS, Matrix, Problem, Measurement}
+  alias Orbital.Estimation.{GNSS, Problem, Measurement}
+  alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.{Epoch, Frame, Spacecraft, StateVector, Vector3}
   alias Numerical.{Gravity, DOP853}
 

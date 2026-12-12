@@ -1,7 +1,8 @@
 defmodule Orbital.Estimation.Problem do
   @moduledoc false
   alias Orbital.Astro.ForceModels.Force
-  alias Orbital.Estimation.{Measurement, Matrix}
+  alias Orbital.Estimation.Measurement
+  alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.{Arguments, Epoch}
   alias Orbital.Astro.Propagators.Numerical.DOP853
 

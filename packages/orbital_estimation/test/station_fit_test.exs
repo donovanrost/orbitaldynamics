@@ -1,7 +1,8 @@
 defmodule Orbital.Estimation.StationFitTest do
   use ExUnit.Case, async: true
   alias Orbital.Astro.{EarthOrientation.Timeline, FrameTransform, Propagators.Numerical, Scenario}
-  alias Orbital.Estimation.{Matrix, Problem, Station, Tdm}
+  alias Orbital.Estimation.{Problem, Station, Tdm}
+  alias Orbital.Foundation.Matrix
   alias Orbital.Estimation
   alias Orbital.Ccsds.Tdm, as: Codec
   alias Orbital.Foundation.{Epoch, Frame, Spacecraft, StateVector, SurfaceSite, Vector3}
@@ -157,7 +158,7 @@ defmodule Orbital.Estimation.StationFitTest do
       end)
 
     cov =
-      Orbital.Estimation.Filter.Algebra.diagonal([0.1, 0.1, 0.1, 1.0e-8, 1.0e-8, 1.0e-8, 0.0004])
+      Matrix.diagonal([0.1, 0.1, 0.1, 1.0e-8, 1.0e-8, 1.0e-8, 0.0004])
 
     opts = [editing: false, frame_policy: policy, integrator: @integrator]
 

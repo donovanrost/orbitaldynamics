@@ -1,6 +1,8 @@
 defmodule Orbital.Estimation.Linearization do
   @moduledoc false
-  alias Orbital.Estimation.{Matrix, Problem, SquareRoot}
+  alias Orbital.Estimation.Problem
+  alias Orbital.Foundation.Matrix
+  alias Orbital.Foundation.SquareRoot
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Estimation.GNSS
 

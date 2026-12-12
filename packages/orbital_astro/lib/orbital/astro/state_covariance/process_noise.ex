@@ -1,7 +1,6 @@
-defmodule Orbital.Estimation.Filter.Noise do
+defmodule Orbital.Astro.StateCovariance.ProcessNoise do
   @moduledoc false
-  alias Orbital.Estimation.Filter.Algebra, as: A
-  alias Orbital.Estimation.Matrix, as: M
+  alias Orbital.Foundation.Matrix, as: M
   alias Orbital.Foundation.Vector3
 
   def build(nil, walk, ids), do: build({:snc, [frame: :inertial, psd: {0, 0, 0}]}, walk, ids)
@@ -45,7 +44,7 @@ defmodule Orbital.Estimation.Filter.Noise do
               {:math.sqrt(q * dt * dt * dt / 3), :math.sqrt(3 * q * dt) / 2},
               {0, :math.sqrt(q * dt) / 2}
             ] do
-          Enum.map(axis, &(&1 * r)) ++ Enum.map(axis, &(&1 * v)) ++ A.zeros(length(rates))
+          Enum.map(axis, &(&1 * r)) ++ Enum.map(axis, &(&1 * v)) ++ M.zeros(length(rates))
         end
 
       walk =

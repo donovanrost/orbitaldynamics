@@ -824,7 +824,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
 
   defp od_products do
     alias Orbital.Foundation.{Epoch, Frame, Spacecraft, StateVector}
-    alias Orbital.Estimation.{Filter, GNSS, Matrix}
+    alias Orbital.Estimation.{Filter, GNSS}
+    alias Orbital.Foundation.Matrix
     alias Orbital.Astro.{Scenario, Propagators.Numerical.Gravity}
 
     st =

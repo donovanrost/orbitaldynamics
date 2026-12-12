@@ -1,7 +1,8 @@
 defmodule Orbital.Estimation.Filter.Arc do
   @moduledoc false
-  alias Orbital.Estimation.{Problem, Matrix}
-  alias Orbital.Estimation.Filter.{Algebra, Noise}
+  alias Orbital.Estimation.Problem
+  alias Orbital.Foundation.Matrix
+  alias Orbital.Astro.StateCovariance.ProcessNoise, as: Noise
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Foundation.Epoch
 
@@ -81,9 +82,9 @@ defmodule Orbital.Estimation.Filter.Arc do
       rows = Enum.chunk_every(packed, 6 + length(p.force_parameters))
 
       current =
-        Enum.map(rows, &(&1 ++ Algebra.zeros(length(p.mids)))) ++ Enum.drop(Matrix.identity(n), 6)
+        Enum.map(rows, &(&1 ++ Matrix.zeros(length(p.mids)))) ++ Enum.drop(Matrix.identity(n), 6)
 
-      local = if prev, do: Algebra.right_solve(current, prev), else: {:ok, current}
+      local = if prev, do: Matrix.right_solve(current, prev), else: {:ok, current}
 
       with {:ok, f} <- local,
            {us, {:ok, q}} <- timed_noise(p, w, start, stop, f, q) do
@@ -128,7 +129,7 @@ defmodule Orbital.Estimation.Filter.Arc do
       {:ok,
        if(old,
          do:
-           Orbital.Estimation.SquareRoot.lower_factor(Algebra.join(Matrix.multiply(f, old), inc)),
+           Orbital.Foundation.SquareRoot.lower_factor(Matrix.join(Matrix.multiply(f, old), inc)),
          else: inc
        )}
     end

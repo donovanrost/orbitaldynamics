@@ -1,7 +1,8 @@
 defmodule Orbital.Estimation.FilterConsistencyTest do
   use ExUnit.Case, async: true
   alias Orbital.Astro.{Scenario, Propagators.Numerical, EarthOrientation.Timeline, FrameTransform}
-  alias Orbital.Estimation.{Filter, GNSS, Station, Matrix, Problem}
+  alias Orbital.Estimation.{Filter, GNSS, Station, Problem}
+  alias Orbital.Foundation.Matrix
   alias Orbital.Estimation.Filter.Algebra
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Spacecraft, SurfaceSite}
 
@@ -76,7 +77,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
     for regime <- [:leo, :geo] do
       s = scenario(regime)
       sig = [0.01, 0.01, 0.01, 1.0e-4, 1.0e-4, 1.0e-4]
-      cov = Algebra.diagonal(Enum.map(sig, &(&1 * &1)))
+      cov = Matrix.diagonal(Enum.map(sig, &(&1 * &1)))
 
       trials =
         for _ <- 1..1000 do
@@ -167,10 +168,10 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
         end
 
       sig = [10, 10, 10, 0.01, 0.01, 0.01]
-      prior = Matrix.sandwich(f, Algebra.diagonal(Enum.map(sig, &(&1 * &1))))
+      prior = Matrix.sandwich(f, Matrix.diagonal(Enum.map(sig, &(&1 * &1))))
 
       {:ok, _, joseph, :accepted, s, lower, _} =
-        joseph(Algebra.zeros(6), prior, h, Algebra.zeros(length(h)), r, sig, nil)
+        joseph(Matrix.zeros(6), prior, h, Matrix.zeros(length(h)), r, sig, nil)
 
       gain = Ref.right_spd(Matrix.multiply(prior, Matrix.transpose(h)), lower)
       subtractive = Ref.sub(prior, Matrix.sandwich(gain, s))
@@ -181,27 +182,27 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
       rows = Matrix.identity(6) ++ Matrix.whiten(lr, Matrix.multiply(h, phi))
 
       root =
-        Enum.reduce(rows, Orbital.Estimation.SquareRoot.new(6), fn row, root ->
-          Orbital.Estimation.SquareRoot.add(root, row ++ [0])
+        Enum.reduce(rows, Orbital.Foundation.SquareRoot.new(6), fn row, root ->
+          Orbital.Foundation.SquareRoot.add(root, row ++ [0])
         end)
 
-      {:ok, _, _, upper} = Orbital.Estimation.SquareRoot.solution(root)
+      {:ok, _, _, upper} = Orbital.Foundation.SquareRoot.solution(root)
 
       lower =
         upper
-        |> Enum.with_index(fn row, i -> Algebra.zeros(i) ++ row end)
+        |> Enum.with_index(fn row, i -> Matrix.zeros(i) ++ row end)
         |> Matrix.transpose()
         |> Enum.with_index(fn row, i -> Enum.take(row, i + 1) end)
 
       factor = Enum.map(phi, &Matrix.forward(lower, &1))
       oracle = Matrix.multiply(factor, Matrix.transpose(factor))
       err = &Ref.covariance_error(&1, oracle)
-      root_prior = Orbital.Estimation.SquareRoot.lower_factor(phi)
+      root_prior = Orbital.Foundation.SquareRoot.lower_factor(phi)
 
       {:ok, _, root, :accepted, _, _, _} =
-        Algebra.update(Algebra.zeros(6), root_prior, h, Algebra.zeros(length(h)), lr, nil)
+        Algebra.update(Matrix.zeros(6), root_prior, h, Matrix.zeros(length(h)), lr, nil)
 
-      post = Algebra.covariance(root)
+      post = Matrix.covariance(root)
       assert Enum.all?(Matrix.diag(root), &(&1 > 0))
       assert err.(post) < 1.0e-6
 
@@ -211,7 +212,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
         repeat =
           Enum.reduce(2..4, root, fn _, g ->
             {:ok, _, next, :accepted, _, _, _} =
-              Algebra.update(Algebra.zeros(6), g, h, [0], lr, nil)
+              Algebra.update(Matrix.zeros(6), g, h, [0], lr, nil)
 
             next
           end)
@@ -221,7 +222,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
 
         dense =
           Enum.reduce_while(2..4, {:ok, joseph}, fn i, {:ok, p} ->
-            case joseph(Algebra.zeros(6), p, h, [0], r, sig, nil) do
+            case joseph(Matrix.zeros(6), p, h, [0], r, sig, nil) do
               {:ok, _, p, _, _, _, _} -> {:cont, {:ok, p}}
               {:error, reason} -> {:halt, {:failed, i, reason}}
             end
@@ -255,7 +256,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
     epoch = Epoch.shift(s.initial_state.epoch, 43200)
 
     opts = [
-      covariance: Algebra.diagonal(List.duplicate(1.0e-20, 6)),
+      covariance: Matrix.diagonal(List.duplicate(1.0e-20, 6)),
       output_epochs: [epoch],
       process_noise: {:snc, [frame: :ric, psd: {1.0e-12, 2.0e-12, 4.0e-12}]},
       integrator: @integrator

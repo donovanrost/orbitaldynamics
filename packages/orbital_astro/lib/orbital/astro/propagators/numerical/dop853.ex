@@ -21,6 +21,8 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     locate_contacts: true
   }
 
+  def id, do: "dop853"
+
   @impl true
   def prepare(opts) do
     if is_list(opts) and Keyword.keyword?(opts) and
