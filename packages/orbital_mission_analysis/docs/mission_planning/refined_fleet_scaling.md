@@ -1533,3 +1533,48 @@ sampler cost went from 0.26 to 0.29 µs/call and global replay from 0.26 to
 In five matched sets of 2,000 calls, global replay medians were 143 µs/call with
 eager preparation and 122 µs/call with slot-time preparation. The ranges
 overlapped. These are lookup costs on this host, separate from fleet throughput.
+
+At 64 spacecraft, the following are medians of two fresh VMs per implementation.
+The second pair ran in reverse order. Elapsed times are seconds.
+
+| Preparation | First grant | First result | Discovery | Scheduling | Worker occupancy | Coordinator prep share | Planner including its output¹ | Whole driver | Peak child RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| eager | 3.13 | 19.33 | 303.63 | 51.26 | 97.23% | — | 366.41 | 436.83 | 5,123.35 |
+| on demand | 1.18 | 17.80 | 283.10 | 49.02 | 96.72% | 4.32% | 348.62 | 417.28 | 5,820.00 |
+
+¹ The eager planner returns an assembled term. The on-demand planner finishes the gzip file before returning. One eager driver run also wrote the assembled JSON file outside planner time. Whole-driver figures include verification and combine these different output paths.
+
+| Spacecraft | Output | File bytes | Publication (s) | First sampled RSS (MiB) | Peak sampled RSS (MiB) |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 16 | Assembled JSON | 519,750,452 | 10.74 | 3220.6 | 5141.5 |
+| 16 | Linked gzip | 42,774,330 | 3.93 | 810.6 | 810.6 |
+| 32 | Assembled JSON | 1,029,491,561 | 27.15 | 2186.3 | 5436.3 |
+| 32 | Linked gzip | 84,552,971 | 7.67 | 1958.0 | 1958.0 |
+| 64 | Assembled JSON | 2,048,641,207 | 83.23 | 4375.9 | 5832.0 |
+| 64 | Linked gzip | 168,099,632 | 16.21 | 2828.7 | 3020.3 |
+| 64 | Linked plain | 1,077,739,762 | 13.96 | 2432.6 | 2442.6 |
+
+One-second RSS sampling includes pages retained from earlier stages and can miss short allocations.
+
+| Fleet of 6,000 | First grant (s) | First result (s) | Settled 16 (s) | Settled 32 (s) | Settled 64 (s) | Wall through rejection (s) | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Eager | 165.02 | 179.28 | 231.90 | 294.96 | 422.08 | 434.53 | 2,084.90 |
+| On demand | 2.14 | 17.68 | 69.49 | 139.04 | 277.90 | 290.62 | 2,578.85 |
+In the second 64-spacecraft streaming run, the coordinator spent 13.24 s preparing trajectories during discovery. The slowest preparation took 1.669 s. Preparation capacity was 4.83 spacecraft/s against 0.226 consumed spacecraft/s. Coordinator preparation occupied 4.7% of discovery wall time. All 64 spacecraft were prepared and the high-water mark was 4 open slots. The first eager observation briefly shared the host with other development work. The paired timings are host observations.
+
+With one worker and six spacecraft, two pairs in opposite order gave median whole-driver times of 96.12 s eager and 116.23 s on demand. Median OS peaks were 1,345 and 1,627 MiB respectively. All five science digests matched across one and four workers and both implementations. The reconstructed 64-spacecraft stream also matched all five eager digests.
+
+All four large-fleet attempts stopped on the same discovery charge of 1,079,081,542 bytes against the 1,073,741,824-byte mission limit.
+In the final on-demand attempt, common input preparation reached discovery at 1.103 s, the first prepared spacecraft opened its slot at 1.302 s, and the worker received its first grant at 2.142 s. The next slot opened at 2.260 s.
+The last attempt opened 68 preparation slots before rejection. The largest observed outstanding count was 4.
+
+At 64 spacecraft, gzip reduced linked-record output by 84.4%. The linked plain file took 13.96 s to publish and gzip took 16.21 s in the first observation. These times exclude reading the file back.
+
+In the full gzip runs, RSS rose by 0.0, 0.0, 191.6 MiB during publication at 16, 32 and 64 spacecraft. The other 64-spacecraft run rose by 257.0 MiB. The full-VM rise was larger at 64. These samples do not demonstrate constant VM RSS.
+
+A separate publisher-only control repeated one real opportunity and decision row, sharing the input row terms. Each fresh VM allocated the row lists and collected garbage before measurement. The gzip writer acknowledged bytes in memory. At 41,676, 83,320, 166,606 row pairs, peak RSS rose above the prepared input by 4.6, 6.9, 11.4 MiB respectively, sampled every 100 ms. File I/O, upstream scheduling and full-report reconstruction are outside this control.
+Coordinator process memory sampled every 100 ms rose above its starting value by 3.0, 3.4, 4.3 MiB. After an explicit garbage collection the process occupied 0.0, 0.0, 0.0 MiB. Process memory includes the process heap and excludes shared VM allocator pages.
+
+A second control loaded each complete streamed report in a fresh VM, removed reconstructed evidence copies from decision/activity rows, and explicitly collected garbage before writing the linked gzip file through a delayed file writer. At 16, 32 and 64 spacecraft, sampled RSS rose above the prepared input by 173.4, 88.9, 154.6 MiB. Corresponding coordinator process memory rises were 315.9, 244.2, 1131.5 MiB.
+
+The complete VM can retain scheduler heap pages during publication. Reconstructing the full streamed report in the first 64-spacecraft run reached 4,929 MiB sampled RSS, and subsequent verification reached 5,361 MiB. The production writer avoids these steps.
