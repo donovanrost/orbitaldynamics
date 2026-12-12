@@ -181,6 +181,21 @@ defmodule Orbital.Estimation.StationFitTest do
         [covariance: cov, smoother: true, relinearize: :every_update] ++ opts
       )
 
+    {:ok, ukf} =
+      Orbital.Estimation.Filter.run(
+        s,
+        @forces,
+        z,
+        [method: :unscented, covariance: cov, smoother: true] ++ opts
+      )
+
+    ukf_error = Orbital.Estimation.FilterReference.max_node_sigma(ukf, c)
+
+    if System.get_env("OD_METRICS"),
+      do: IO.inspect(ukf_error, label: "UKF station_fit_test max node sigma")
+
+    assert ukf_error < 0.001
+
     scaled = fn x, y, p ->
       Enum.zip_with(Matrix.sub(x, y), Matrix.diag(p), fn v, var -> abs(v) / :math.sqrt(var) end)
       |> Enum.max()

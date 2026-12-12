@@ -91,6 +91,37 @@ defmodule Orbital.Estimation.OrekitTest do
         [covariance: prior.covariance, smoother: true] ++ Keyword.delete(opts, :tolerance)
       )
 
+    {:ok, ukf} =
+      Orbital.Estimation.Filter.run(
+        s,
+        forces,
+        obs,
+        [method: :unscented, covariance: prior.covariance, smoother: true] ++
+          Keyword.delete(opts, :tolerance)
+      )
+
+    ukf_error = Orbital.Estimation.FilterReference.max_node_sigma(ukf, filter)
+
+    if System.get_env("OD_METRICS"),
+      do: IO.inspect(ukf_error, label: "UKF orekit_test max node sigma")
+
+    assert ukf_error < 0.001
+
+    noisy =
+      [
+        parameter_noise: %{id => {:random_walk, 1.0e-10}},
+        noise_step_s: 10,
+        covariance: prior.covariance,
+        smoother: true
+      ] ++ Keyword.delete(opts, :tolerance)
+
+    {:ok, walk} = Orbital.Estimation.Filter.run(s, forces, obs, noisy)
+
+    {:ok, sampled_walk} =
+      Orbital.Estimation.Filter.run(s, forces, obs, [method: :unscented] ++ noisy)
+
+    assert Orbital.Estimation.FilterReference.max_node_sigma(sampled_walk, walk) < 0.001
+
     {:ok, bundle} = Orbital.Estimation.Evidence.build(filter)
 
     {:ok, stored} =

@@ -142,7 +142,17 @@ defmodule Orbital.Estimation.StationTest do
     {:ok, m} = Station.prepare(o, ctx)
     y = hd(evaluate(m, states).predicted)
     {:ok, m} = Station.prepare(%{o | observed: [y + 20.25]}, ctx)
-    assert_in_delta hd(evaluate(m, states).residual), 0.25, 1.0e-12
+
+    assert_in_delta hd(
+                      Orbital.Estimation.Measurement.difference(
+                        m,
+                        m.observed,
+                        evaluate(m, states).predicted
+                      )
+                    ),
+                    0.25,
+                    1.0e-12
+
     {:ok, hidden} = Station.prepare(%{o | site: %{site | minimum_elevation_deg: 89}}, ctx)
     assert {:invalid, :below_mask} = Station.evaluate(hidden, states, %{})
 

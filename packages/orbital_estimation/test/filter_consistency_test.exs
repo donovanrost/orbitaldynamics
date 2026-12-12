@@ -72,62 +72,65 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
   end
 
   test "ensemble NEES and NIS at fixed epochs with discrete process noise" do
-    :rand.seed(:exsss, {317, 419, 151})
+    for method <- [:extended, :unscented] do
+      :rand.seed(:exsss, {317, 419, 151})
 
-    for regime <- [:leo, :geo] do
-      s = scenario(regime)
-      sig = [0.01, 0.01, 0.01, 1.0e-4, 1.0e-4, 1.0e-4]
-      cov = Matrix.diagonal(Enum.map(sig, &(&1 * &1)))
+      for regime <- [:leo, :geo] do
+        s = scenario(regime)
+        sig = [0.01, 0.01, 0.01, 1.0e-4, 1.0e-4, 1.0e-4]
+        cov = Matrix.diagonal(Enum.map(sig, &(&1 * &1)))
 
-      trials =
-        for _ <- 1..1000 do
-          truth = perturb(s.initial_state, Enum.map(sig, &(&1 * :rand.normal())))
+        trials =
+          for _ <- 1..1000 do
+            truth = perturb(s.initial_state, Enum.map(sig, &(&1 * :rand.normal())))
 
-          {pairs, _} =
-            Enum.map_reduce(1..3, truth, fn _, st ->
-              {:ok, t} =
-                Numerical.propagate(
-                  %{s | initial_state: st, duration_s: @dt},
-                  @forces,
-                  @integrator
-                )
+            {pairs, _} =
+              Enum.map_reduce(1..3, truth, fn _, st ->
+                {:ok, t} =
+                  Numerical.propagate(
+                    %{s | initial_state: st, duration_s: @dt},
+                    @forces,
+                    @integrator
+                  )
 
-              truth = perturb(List.last(t.states), draw_drift())
-              {{truth, observation(regime, truth, s)}, truth}
-            end)
+                truth = perturb(List.last(t.states), draw_drift())
+                {{truth, observation(regime, truth, s)}, truth}
+              end)
 
-          {states, obs} = Enum.unzip(pairs)
+            {states, obs} = Enum.unzip(pairs)
 
-          {:ok, r} =
-            Filter.run(s, @forces, obs,
-              covariance: cov,
-              process_noise: {:snc, [frame: :inertial, psd: {@q, @q, @q}]},
-              integrator: @integrator,
-              frame_policy: Timeline.nominal(),
-              editing: false
-            )
+            {:ok, r} =
+              Filter.run(s, @forces, obs,
+                method: method,
+                covariance: cov,
+                process_noise: {:snc, [frame: :inertial, psd: {@q, @q, @q}]},
+                integrator: @integrator,
+                frame_policy: Timeline.nominal(),
+                editing: false
+              )
 
-          nees =
-            Enum.zip_with(states, tl(r.nodes), fn truth, n ->
-              l = n.covariance_factor
-              w = Matrix.forward(l, Matrix.sub(n.filtered, Problem.state_vector(truth)))
-              Matrix.dot(w, w)
-            end)
+            nees =
+              Enum.zip_with(states, tl(r.nodes), fn truth, n ->
+                l = n.covariance_factor
+                w = Matrix.forward(l, Matrix.sub(n.filtered, Problem.state_vector(truth)))
+                Matrix.dot(w, w)
+              end)
 
-          [hd(nees), List.last(nees), Enum.at(r.residuals, 1).mahalanobis_squared]
-        end
+            [hd(nees), List.last(nees), Enum.at(r.residuals, 1).mahalanobis_squared]
+          end
 
-      [early, last, nis] = trials |> Matrix.transpose() |> Enum.map(&(Enum.sum(&1) / 1000))
+        [early, last, nis] = trials |> Matrix.transpose() |> Enum.map(&(Enum.sum(&1) / 1000))
 
-      if System.get_env("OD_METRICS"),
-        do: IO.inspect({regime, early, last, nis}, label: "ensemble means")
+        if System.get_env("OD_METRICS"),
+          do: IO.inspect({method, regime, early, last, nis}, label: "ensemble means")
 
-      assert early > 5.787197 and early < 6.216592
-      assert last > 5.787197 and last < 6.216592
+        assert early > 5.787197 and early < 6.216592
+        assert last > 5.787197 and last < 6.216592
 
-      if regime == :geo,
-        do: assert(nis > 0.914257 and nis < 1.089531),
-        else: assert(nis > 5.787197 and nis < 6.216592)
+        if regime == :geo,
+          do: assert(nis > 0.914257 and nis < 1.089531),
+          else: assert(nis > 5.787197 and nis < 6.216592)
+      end
     end
   end
 
@@ -206,6 +209,23 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
       assert Enum.all?(Matrix.diag(root), &(&1 > 0))
       assert err.(post) < 1.0e-6
 
+      alias Orbital.Estimation.Filter.Sigma
+      w = Sigma.weights(root_prior, %{alpha: 0.5, beta: 2, kappa: 0})
+      mapped = for point <- Sigma.points(Matrix.zeros(6), root_prior, w), do: Matrix.mv(h, point)
+      {_, projected, extra} = Sigma.moments(mapped, w)
+
+      {:ok, _, ukf, :accepted, _, _, _} =
+        Algebra.update_projected(
+          Matrix.zeros(6),
+          root_prior,
+          projected,
+          Matrix.zeros(length(h)),
+          Matrix.join(Matrix.expand(lr), extra),
+          nil
+        )
+
+      assert err.(Matrix.covariance(ukf)) < 1.0e-6
+
       if regime == :geo do
         # Additional independent ranges along the same line of sight. In
         # factor coordinates the posterior line-of-sight variance is R/k.
@@ -268,12 +288,116 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
         r.covariance
       end
 
+    # A metre in position and a micrometre/s in velocity keep curvature
+    # negligible while separating the sigma trajectories above integration noise.
+    tight = Keyword.put(opts, :covariance, GNSS.noise(0.001, 1.0e-9))
+    {:ok, extended} = Filter.run(s, @forces, [], [noise_step_s: 60] ++ tight)
+    {:ok, unscented} = Filter.run(s, @forces, [], [method: :unscented, noise_step_s: 60] ++ tight)
+    error = Ref.covariance_error(unscented.covariance, extended.covariance)
+    if System.get_env("OD_METRICS"), do: IO.inspect(error, label: "sigma noise transport")
+    assert error < 0.001
+
+    [uc, um, uf] =
+      for step <- [600, 60, 15] do
+        {us, {:ok, r}} =
+          :timer.tc(fn ->
+            Filter.run(s, @forces, [], [method: :unscented, noise_step_s: step] ++ opts)
+          end)
+
+        if System.get_env("OD_METRICS"),
+          do: IO.inspect({step, us}, label: "GEO noise grid UKF time")
+
+        r.covariance
+      end
+
+    assert Ref.covariance_error(um, medium) < 0.001
+    assert Ref.covariance_error(um, uf) < 0.001
+    assert Ref.covariance_error(um, uf) < Ref.covariance_error(uc, uf) / 10
+
     err = &Ref.covariance_error(&1, fine)
 
     if System.get_env("OD_METRICS"),
       do: IO.inspect({err.(coarse), err.(medium)}, label: "GEO noise grid")
 
     assert err.(medium) < 0.001 and err.(medium) < err.(coarse) / 10
+  end
+
+  test "long-gap nonlinear prediction resolves curvature and conditions a millimetre range" do
+    s = %{scenario(:geo) | duration_s: 43200}
+    stop = Epoch.shift(s.initial_state.epoch, 43200)
+
+    opts = [
+      method: :unscented,
+      covariance: GNSS.noise(10.0, 0.01),
+      output_epochs: [stop],
+      frame_policy: Timeline.nominal(),
+      editing: false
+    ]
+
+    {:ok, base} = Filter.run(s, @forces, [], [integrator: @integrator] ++ opts)
+
+    tight =
+      {Numerical.DOP853,
+       [max_step_s: 13, rel: 2.0e-14, abs_position_km: 1.0e-11, abs_velocity_km_s: 1.0e-14]}
+
+    {:ok, reference} = Filter.run(s, @forces, [], [integrator: tight] ++ opts)
+    error = Ref.covariance_error(base.covariance, reference.covariance)
+
+    if System.get_env("OD_METRICS"),
+      do: IO.inspect(error, label: "integration noise normalized covariance")
+
+    assert error < 1.0e-7
+
+    z =
+      Station.new(:range, SurfaceSite.new!("station", 3, 5), stop, [0], [[1.0e-12]],
+        path: :two_way,
+        scaling: :half
+      )
+
+    {:ok, m} =
+      Station.prepare(z, %{
+        state: base.state,
+        central_body: s.central_body,
+        frame_policy: Timeline.nominal(),
+        time_options: []
+      })
+
+    {:ok, e} = Station.evaluate(m, %{stop => base.state}, %{})
+    {:ok, r} = Filter.run(s, @forces, [%{z | observed: e.predicted}], opts)
+    assert r.counts == %{accepted: 1}
+
+    for row <- r.covariance_factor do
+      assert Enum.all?(row, &Orbital.Foundation.Arguments.finite_number?/1)
+      assert List.last(row) > 0
+    end
+  end
+
+  test "day-long radial forecast reproduces the radial bias in independent LEO truth draws" do
+    epoch = Epoch.new!(830_000_000.0, :utc)
+
+    st =
+      StateVector.new!(
+        {6800, 0, 0},
+        {0, :math.sqrt(398_600.4418 / 6800), 0},
+        epoch,
+        Frame.earth_inertial_j2000()
+      )
+
+    s =
+      Scenario.new!(:leo, Spacecraft.new!(:sat, 100), st, duration_s: 86400, output_step_s: 86400)
+
+    opts = [covariance: GNSS.noise(1, 0.001), output_epochs: [Epoch.shift(epoch, 86400)]]
+    forces = [{Numerical.Gravity, [degree: 0]}]
+    {:ok, extended} = Filter.run(s, forces, [], opts)
+    {:ok, unscented} = Filter.run(s, forces, [], [method: :unscented] ++ opts)
+    nominal = Tuple.to_list(extended.state.position_km)
+
+    radial =
+      Matrix.dot(Tuple.to_list(unscented.state.position_km), nominal) /
+        :math.sqrt(Matrix.dot(nominal, nominal))
+
+    # The 500-draw benchmark gives a standard error of 0.75 km.
+    assert_in_delta radial, 6788.74, 2.25
   end
 
   defp joseph(x, p, h, r, noise, scales, threshold) do

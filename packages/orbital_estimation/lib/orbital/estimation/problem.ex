@@ -175,7 +175,8 @@ defmodule Orbital.Estimation.Problem do
            true <- is_list(m.observed) and is_list(m.units),
            n = length(m.observed),
            true <-
-             Matrix.vector?(m.observed, n) and length(m.units) == n and is_boolean(m.enabled) and
+             Measurement.valid_periods?(m.periods, n) and Matrix.vector?(m.observed, n) and
+               length(m.units) == n and is_boolean(m.enabled) and
                is_list(m.epochs) and m.epochs != [] and is_map(m.parameters) and
                Enum.all?(Map.values(m.parameters), &Arguments.finite_number?/1),
            {:ok, l} <- Matrix.cholesky(m.covariance, n) do

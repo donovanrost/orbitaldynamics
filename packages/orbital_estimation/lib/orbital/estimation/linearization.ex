@@ -136,7 +136,7 @@ defmodule Orbital.Estimation.Linearization do
     n = length(m.observed)
 
     with true <- Matrix.vector?(Map.get(e, :predicted), n),
-         r = Map.get_lazy(e, :residual, fn -> Matrix.sub(m.observed, e.predicted) end),
+         r = Orbital.Estimation.Measurement.difference(m, m.observed, e.predicted),
          true <- Matrix.vector?(r, n) do
       w = Matrix.forward(o.lower, r)
       d = Matrix.dot(w, w)

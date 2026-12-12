@@ -15,6 +15,10 @@ defmodule Orbital.Estimation.FilterTest do
   end
 
   defmodule Count do
+    def prepare({:biased, ts, y}, ctx) do
+      with {:ok, m} <- prepare({ts, y}, ctx), do: {:ok, %{m | parameters: %{bias: 0.0}}}
+    end
+
     def prepare({ts, y}, ctx) do
       epochs = Enum.map(ts, &Epoch.shift(ctx.state.epoch, &1))
 
@@ -30,7 +34,7 @@ defmodule Orbital.Estimation.FilterTest do
        }}
     end
 
-    def evaluate(m, states, _) do
+    def evaluate(m, states, params) do
       weights =
         case m.epochs do
           [_] ->
@@ -47,7 +51,14 @@ defmodule Orbital.Estimation.FilterTest do
         Enum.zip_with(m.epochs, weights, fn t, w -> w * elem(states[t].position_km, 0) end)
         |> Enum.sum()
 
-      {:ok, %{predicted: [y], state_partials: parts}}
+      direct = if Map.has_key?(m.parameters, :bias), do: %{bias: [1]}, else: %{}
+
+      {:ok,
+       %{
+         predicted: [y + Map.get(params, :bias, 0)],
+         state_partials: parts,
+         parameter_partials: direct
+       }}
     end
   end
 
@@ -93,6 +104,34 @@ defmodule Orbital.Estimation.FilterTest do
 
     {:ok, one} = Filter.run(s, @forces, [stacked], covariance: p, editing: false)
 
+    {:ok, ukf} =
+      Filter.run(s, @forces, obs,
+        covariance: p,
+        smoother: true,
+        method: :unscented,
+        editing: false
+      )
+
+    # Compare composed backward conditionals against explicit subintervals.
+    noisy = [
+      covariance: p,
+      smoother: true,
+      editing: false,
+      noise_step_s: 3,
+      process_noise: {:snc, [frame: :inertial, psd: {1.0e-9, 2.0e-10, 1.0e-11}]}
+    ]
+
+    {:ok, linear} = Filter.run(s, @forces, obs, noisy)
+    {:ok, sampled} = Filter.run(s, @forces, obs, [method: :unscented] ++ noisy)
+    assert Orbital.Estimation.FilterReference.max_node_sigma(sampled, linear) < 1.0e-7
+
+    for {a, b} <- Enum.zip(sampled.nodes, linear.nodes) do
+      assert Orbital.Estimation.FilterReference.covariance_error(
+               Filter.Result.covariance(a, :smoothed),
+               Filter.Result.covariance(b, :smoothed)
+             ) < 1.0e-8
+    end
+
     for policy <- [:never, :every_update, {:deviation, 0.01, 0.001}] do
       {:ok, r} =
         Filter.run(s, @forces, obs,
@@ -101,6 +140,15 @@ defmodule Orbital.Estimation.FilterTest do
           relinearize: policy,
           editing: false
         )
+
+      for {u, e} <- Enum.zip(ukf.nodes, r.nodes), key <- [:filtered, :smoothed] do
+        for {x, y} <- Enum.zip(u[key], e[key]), do: assert_in_delta(x, y, 3.0e-11)
+
+        assert Orbital.Estimation.FilterReference.covariance_error(
+                 Filter.Result.covariance(u, key),
+                 Filter.Result.covariance(e, key)
+               ) < 1.0e-9
+      end
 
       tied = Enum.at(r.nodes, 1)
 
@@ -149,6 +197,12 @@ defmodule Orbital.Estimation.FilterTest do
     ]
 
     {:ok, r} = Filter.run(s, @forces, z, opts)
+    {:ok, u} = Filter.run(s, @forces, z, [method: :unscented] ++ opts)
+
+    assert Orbital.Estimation.FilterReference.covariance_error(u.covariance, r.covariance) <
+             1.0e-9
+
+    assert_in_delta elem(u.state.position_km, 0), elem(r.state.position_km, 0), 2.0e-10
     # Exact Gaussian conditioning of [r(0),...,r(4),v(4)] in one solve.
     # Cov(r(s),r(t)) = 1 + st + min(s,t)^2 (3 max(s,t)-min(s,t))/6.
     assert_in_delta elem(r.state.position_km, 0) - 6800, 3_390_107 / 2_782_935, 1.0e-11
@@ -159,6 +213,29 @@ defmodule Orbital.Estimation.FilterTest do
 
     assert {:error, :multi_epoch_smoothing_unsupported} =
              Filter.run(s, @forces, z, [smoother: true] ++ opts)
+  end
+
+  test "substep smoothing preserves a drifting bias and its state cross covariance" do
+    s = scenario()
+    z = for t <- [0, 30, 75], do: {Count, {:biased, [t], 6801.0}}
+
+    opts = [
+      covariance: Matrix.identity(7),
+      parameter_noise: %{bias: {:random_walk, 0.001}},
+      noise_step_s: 5,
+      smoother: true
+    ]
+
+    {:ok, e} = Filter.run(s, @forces, z, opts)
+    {:ok, u} = Filter.run(s, @forces, z, [method: :unscented] ++ opts)
+    assert Orbital.Estimation.FilterReference.max_node_sigma(u, e) < 1.0e-8
+
+    for {left, right} <- Enum.zip(u.nodes, e.nodes) do
+      assert Orbital.Estimation.FilterReference.covariance_error(
+               Filter.Result.covariance(left, :smoothed),
+               Filter.Result.covariance(right, :smoothed)
+             ) < 1.0e-9
+    end
   end
 
   test "RIC rotates accelerations and continuous parameter diffusion includes cross covariance" do

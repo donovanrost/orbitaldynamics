@@ -2,12 +2,20 @@ defmodule Orbital.Estimation.Filter.Observation do
   @moduledoc false
   alias Orbital.Estimation.Result
   alias Orbital.Foundation.Matrix
-  alias Orbital.Estimation.Filter.Algebra
+  alias Orbital.Estimation.Filter.{Algebra, Sigma}
+  alias Orbital.Estimation.Measurement
 
   def apply(o, p, a, epoch) do
     m = o.measurement
     rec = Map.merge(Result.record(o), %{innovation_covariance: nil, postfit: nil, smoothed: nil})
-    evaluation = if m.enabled, do: evaluate(o, p, a, epoch), else: :disabled
+
+    {eval_us, evaluation} =
+      timed_update(p.profile, fn -> if m.enabled, do: project(o, p, a, epoch), else: :disabled end)
+
+    a =
+      if p.profile and p.options.method == :unscented,
+        do: %{a | profile: Map.update(a.profile, :sigma_measurement_us, eval_us, &(&1 + eval_us))},
+        else: a
 
     case evaluation do
       :disabled ->
@@ -16,13 +24,12 @@ defmodule Orbital.Estimation.Filter.Observation do
       {:invalid, why} ->
         {:ok, a, Map.merge(rec, %{status: :invalid, reason: why})}
 
-      {:ok, r, e} ->
+      {:ok, r, projected, noise} ->
         threshold = if p.editing, do: Map.fetch!(p.thresholds, length(r))
 
-        with {:ok, h} <- design(o, p, a, epoch, e),
-             {us, {:ok, x, factor_post, status, s, factor, nis}} <-
+        with {us, {:ok, x, factor_post, status, s, factor, nis}} <-
                timed_update(p.profile, fn ->
-                 Algebra.update(a.x, a.factor, h, r, o.lower, threshold)
+                 Algebra.update_projected(a.x, a.factor, projected, r, noise, threshold)
                end),
              {raw_s, l} = raw_innovation(m, s, factor) do
           raw = raw(m, r)
@@ -47,11 +54,47 @@ defmodule Orbital.Estimation.Filter.Observation do
           {:ok, a, rec}
         else
           {_, {:error, why}} -> {:error, {:measurement, o.index, why}}
-          {:error, why} -> {:error, {:measurement, o.index, why}}
         end
 
       {:error, why} ->
         {:error, {:measurement, o.index, why}}
+    end
+  end
+
+  defp project(o, %{options: %{method: :extended}} = p, a, epoch) do
+    with {:ok, e} <- evaluate(o, p, a, epoch),
+         r = Measurement.difference(o.measurement, o.measurement.observed, e.predicted),
+         {:ok, h} <- design(o, p, a, epoch, e) do
+      {:ok, r, Matrix.multiply(h, a.factor), Matrix.expand(o.lower)}
+    end
+  end
+
+  defp project(o, p, a, epoch) do
+    m = o.measurement
+    w = Sigma.weights(a.factor, p.options.sigma_points)
+    [_ | points] = Sigma.points(a.x, a.factor, w)
+
+    with {:ok, center} <- evaluate(o, p, a, epoch),
+         {:ok, others} <- predictions(points, o, p, a, epoch) do
+      {mean, projected, curvature} =
+        Sigma.moments([center.predicted | others], w, &Measurement.difference(m, &1, &2))
+
+      noise = Matrix.join(Matrix.expand(o.lower), curvature)
+      {:ok, Measurement.difference(m, m.observed, mean), projected, noise}
+    end
+  end
+
+  defp predictions(points, o, p, a, epoch) do
+    Enum.reduce_while(points, {:ok, []}, fn x, {:ok, acc} ->
+      case evaluate(o, p, %{a | x: x}, epoch) do
+        {:ok, e} -> {:cont, {:ok, [e.predicted | acc]}}
+        {:invalid, _} -> {:halt, {:invalid, :sigma_point_invalid}}
+        error -> {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, reversed} -> {:ok, Enum.reverse(reversed)}
+      error -> error
     end
   end
 
@@ -60,8 +103,14 @@ defmodule Orbital.Estimation.Filter.Observation do
 
   def residual(o, p, a, epoch) do
     case evaluate(o, p, a, epoch) do
-      {:ok, r, _} -> raw(o.measurement, r)
-      _ -> nil
+      {:ok, e} ->
+        raw(
+          o.measurement,
+          Measurement.difference(o.measurement, o.measurement.observed, e.predicted)
+        )
+
+      _ ->
+        nil
     end
   end
 
@@ -99,10 +148,8 @@ defmodule Orbital.Estimation.Filter.Observation do
 
     with {:ok, e} <- o.model.evaluate(m, states, params),
          n = length(m.observed),
-         true <- is_map(e) and Matrix.vector?(Map.get(e, :predicted), n),
-         r = Map.get_lazy(e, :residual, fn -> Matrix.sub(m.observed, e.predicted) end),
-         true <- Matrix.vector?(r, n) do
-      {:ok, r, e}
+         true <- is_map(e) and Matrix.vector?(Map.get(e, :predicted), n) do
+      {:ok, e}
     else
       false -> {:error, :invalid_prediction}
       e -> e

@@ -9,6 +9,7 @@ defmodule Orbital.Estimation.Filter.Result do
   """
 
   defstruct [
+    :method,
     :configuration,
     :state,
     :parameters,

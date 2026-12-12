@@ -29,6 +29,18 @@ defmodule Orbital.Estimation.FilterReference do
     end)
   end
 
+  def max_node_sigma(a, b) do
+    for {x, y} <- Enum.zip(a.nodes, b.nodes), kind <- [:filtered, :smoothed], reduce: 0.0 do
+      largest ->
+        diag = Orbital.Estimation.Filter.Result.covariance(y, kind) |> M.diag()
+
+        scaled =
+          Enum.zip_with(M.sub(x[kind], y[kind]), diag, fn d, v -> abs(d) / :math.sqrt(v) end)
+
+        max(largest, Enum.max(scaled))
+    end
+  end
+
   def covariance_error(candidate, reference) do
     inv = M.diag(reference) |> Enum.map(&:math.sqrt/1) |> reciprocal()
     scale(sub(candidate, reference), inv, inv) |> List.flatten() |> Enum.map(&abs/1) |> Enum.max()

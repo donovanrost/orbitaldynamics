@@ -73,6 +73,7 @@ defmodule Orbital.Estimation.Station do
          units: units,
          station_id: o.site.id,
          observed: o.observed,
+         periods: periods(o),
          covariance: o.covariance,
          track_id: o.track_id,
          id: o.id,
@@ -219,21 +220,13 @@ defmodule Orbital.Estimation.Station do
           {key, Enum.map(bindings, fn b -> if b && elem(b, 0) == key, do: 1, else: 0 end)}
         end)
 
-      [r | rest] = Matrix.sub(m.observed, pred)
-
-      period =
-        cond do
-          o.kind in [:azel, :radec] -> 2 * :math.pi()
-          o.kind == :range -> o.modulus
-          true -> 0
-        end
-
-      residual = [if(period > 0, do: r - period * round(r / period), else: r) | rest]
-
-      {:ok,
-       %{predicted: pred, state_partials: blocks, parameter_partials: direct, residual: residual}}
+      {:ok, %{predicted: pred, state_partials: blocks, parameter_partials: direct}}
     end
   end
+
+  defp periods(%{kind: kind}) when kind in [:azel, :radec], do: [2 * :math.pi(), nil]
+  defp periods(%{kind: :range, modulus: m}) when m > 0, do: [m]
+  defp periods(_), do: nil
 
   defp sample(t, o, sites, states) do
     angle = o.kind in [:azel, :radec]

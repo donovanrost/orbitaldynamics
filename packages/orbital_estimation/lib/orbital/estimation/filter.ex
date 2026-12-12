@@ -4,11 +4,12 @@ defmodule Orbital.Estimation.Filter do
   package README for covariance ordering, process noise, and retention options.
   """
   alias Orbital.Astro.Scenario
+  alias Orbital.Astro.Propagators.Numerical.Variational
   alias Orbital.Foundation.{Arguments, Epoch}
   alias Orbital.Estimation.{Problem, Result}
   alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.SquareRoot
-  alias Orbital.Estimation.Filter.{Arc, Observation}
+  alias Orbital.Estimation.Filter.{Arc, Observation, Sigma, SigmaArc}
   alias Orbital.Astro.StateCovariance.ProcessNoise, as: Noise
   alias Orbital.Estimation.Filter.Result, as: FilterResult
 
@@ -20,6 +21,8 @@ defmodule Orbital.Estimation.Filter do
                  abs_velocity_km_s: 1.0e-13
                ]}
   @defaults [
+    method: :extended,
+    sigma_points: [],
     covariance: nil,
     process_noise: nil,
     parameter_noise: %{},
@@ -37,8 +40,9 @@ defmodule Orbital.Estimation.Filter do
            Keyword.keyword?(opts) and
              Keyword.keys(opts) -- (Problem.shared_keys() ++ Keyword.keys(@defaults)) == [],
          o = Map.new(Keyword.merge(@defaults, opts)),
+         {:ok, o} <- method_options(o, opts),
          true <-
-           valid_policy?(o.relinearize) and is_boolean(o.smoother) and is_boolean(o.history) and
+           is_boolean(o.smoother) and is_boolean(o.history) and
              (o.history or not o.smoother) and positive?(o.noise_step_s),
          {:ok, p} <-
            Problem.prepare_filter(
@@ -78,6 +82,25 @@ defmodule Orbital.Estimation.Filter do
 
   def run(%Scenario{maneuvers: [_ | _]}, _, _, _), do: {:error, :unsupported_filter_maneuvers}
   def run(_, _, _, _), do: {:error, :invalid_filter_options}
+
+  defp method_options(%{method: :extended} = o, opts) do
+    cond do
+      Keyword.has_key?(opts, :sigma_points) -> {:error, :incompatible_filter_options}
+      valid_policy?(o.relinearize) -> {:ok, Map.delete(o, :sigma_points)}
+      true -> {:error, :invalid_filter_options}
+    end
+  end
+
+  defp method_options(%{method: :unscented} = o, opts) do
+    if Keyword.has_key?(opts, :relinearize) do
+      {:error, :incompatible_filter_options}
+    else
+      with {:ok, sigma} <- Sigma.settings(o.sigma_points),
+           do: {:ok, Map.put(Map.delete(o, :relinearize), :sigma_points, sigma)}
+    end
+  end
+
+  defp method_options(_, _), do: {:error, :invalid_filter_options}
   defp positive?(v), do: Arguments.finite_number?(v) and v > 0
   defp valid_policy?(v) when v in [:never, :every_update], do: true
   defp valid_policy?({:deviation, r, v}), do: positive?(r) and positive?(v)
@@ -136,7 +159,7 @@ defmodule Orbital.Estimation.Filter do
       a = manage_clones(p, %{a | nodes: nodes}, t)
 
       reset =
-        case p.options.relinearize do
+        case Map.get(p.options, :relinearize, :never) do
           :every_update ->
             obs != []
 
@@ -162,6 +185,22 @@ defmodule Orbital.Estimation.Filter do
 
   defp predict(_, %{t: t} = a, t, _), do: {:ok, a, nil}
 
+  defp predict(%{options: %{method: :unscented}} = p, a, t, _) do
+    start = a.t
+    count = if p.noise, do: ceil((t - start) / p.noise_step), else: 1
+
+    with :ok <- Variational.budget(count * (13 + 2 * length(p.force_parameters)) * 6) do
+      Enum.reduce_while(1..count, {:ok, a, nil}, fn i, {:ok, a, previous} ->
+        stop = if i == count, do: t, else: start + (t - start) * i / count
+
+        case sigma_step(p, a, stop) do
+          {:ok, a, local} -> {:cont, {:ok, a, compose(previous, local)}}
+          error -> {:halt, error}
+        end
+      end)
+    end
+  end
+
   defp predict(p, a, t, times) do
     with {:ok, w, a} <- window(p, a, times),
          {timing, {:ok, f, q, old, new, noise_us, w}} <-
@@ -183,20 +222,7 @@ defmodule Orbital.Estimation.Filter do
           do: q ++ List.duplicate(Matrix.zeros(length(hd(q))), length(x) - n),
           else: List.duplicate([], length(x))
 
-      top = Matrix.join(propagated, added)
-
-      {factor, smoothing} =
-        if p.options.smoother do
-          # Joint square root of [prediction, previous filtered state]. The
-          # lower-right block is the conditional factor for the RTS recursion.
-          bottom = Enum.map(a.factor, &(&1 ++ Matrix.zeros(length(hd(added)))))
-          {top_rows, rest} = SquareRoot.lower_factor(top ++ bottom) |> Enum.split(n)
-          factor = Enum.map(top_rows, &Enum.take(&1, n))
-          {cross, conditional} = Enum.map(rest, &Enum.split(&1, n)) |> Enum.unzip()
-          {factor, {Matrix.pack(factor), cross, conditional}}
-        else
-          {SquareRoot.lower_factor(top), nil}
-        end
+      {factor, smoothing} = prediction_factor(p, a.factor, propagated, added)
 
       {:ok,
        %{a | x: x, factor: factor, ref: new, t: t, window: w}
@@ -205,6 +231,54 @@ defmodule Orbital.Estimation.Filter do
     else
       {_, {:error, _} = e} -> e
       e -> e
+    end
+  end
+
+  # If x0 | x1 and x1 | x2 have independent conditional errors, the
+  # composed error columns are [S01 | G01 S12] and G02 = G01 G12.
+  defp compose(nil, local), do: local
+
+  defp compose({lower, cross, conditional}, {next, local_cross, local_conditional}) do
+    gain_cross = Matrix.multiply(cross, Matrix.whiten(lower, local_cross))
+    mapped = Matrix.multiply(cross, Matrix.whiten(lower, local_conditional))
+    {next, gain_cross, SquareRoot.lower_factor(Matrix.join(conditional, mapped))}
+  end
+
+  defp sigma_step(p, a, t) do
+    {us, prediction} = timed(p, fn -> SigmaArc.predict(p, a, t) end)
+
+    with {:ok, x, projected, added, descriptions} <- prediction do
+      {qr_us, {factor, smoothing}} =
+        timed(p, fn -> prediction_factor(p, a.factor, projected, added) end)
+
+      {:ok,
+       %{
+         a
+         | x: x,
+           factor: factor,
+           ref: x,
+           t: t,
+           force_descriptions: a.force_descriptions || descriptions
+       }
+       |> charge(:sigma_propagation_us, us)
+       |> charge(:prediction_factor_us, qr_us), smoothing}
+    end
+  end
+
+  defp prediction_factor(p, prior, propagated, added) do
+    n = length(prior)
+    top = Matrix.join(propagated, added)
+
+    if p.options.smoother do
+      # Joint square root of [prediction, previous filtered state]. The
+      # lower-right block is the conditional factor for the RTS recursion.
+      bottom = Enum.map(prior, &(&1 ++ Matrix.zeros(length(hd(added)))))
+      {top_rows, rest} = SquareRoot.lower_factor(top ++ bottom) |> Enum.split(n)
+      factor = Enum.map(top_rows, &Enum.take(&1, n))
+      {cross, conditional} = Enum.map(rest, &Enum.split(&1, n)) |> Enum.unzip()
+      {factor, {Matrix.pack(factor), cross, conditional}}
+    else
+      {SquareRoot.lower_factor(top), nil}
     end
   end
 
@@ -322,6 +396,7 @@ defmodule Orbital.Estimation.Filter do
 
       {:ok,
        %FilterResult{
+         method: p.options.method,
          configuration: Problem.configuration(p, a.force_descriptions || []),
          state: %{s.initial_state | epoch: last.epoch},
          covariance: FilterResult.covariance(last),

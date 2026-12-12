@@ -5,9 +5,14 @@ defmodule Orbital.Estimation.Filter.Algebra do
   import Orbital.Foundation.Matrix, only: [join: 2, expand: 1, zeros: 1, covariance: 1, pack: 1]
 
   def update(x, factor, h, residual, lower_r, threshold) do
+    update_projected(x, factor, M.multiply(h, factor), residual, expand(lower_r), threshold)
+  end
+
+  def update_projected(x, factor, projected, residual, noise, threshold) do
     m = length(residual)
-    observed = join(expand(lower_r), M.multiply(h, factor))
-    state = Enum.map(factor, &(zeros(m) ++ &1))
+    observed = join(noise, projected)
+    padding = zeros(length(hd(noise)))
+    state = Enum.map(factor, &(padding ++ &1))
 
     {innovation, conditional} =
       Orbital.Foundation.SquareRoot.lower_factor(observed ++ state) |> Enum.split(m)
