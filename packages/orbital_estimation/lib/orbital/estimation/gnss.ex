@@ -105,7 +105,7 @@ defmodule Orbital.Estimation.GNSS do
   end
 
   @impl true
-  def evaluate(%Measurement{epochs: [t], data: h}, states, _, _) do
+  def evaluate(%Measurement{epochs: [t], data: h}, states, _) do
     state = Map.fetch!(states, t)
     y = Tuple.to_list(state.position_km) ++ Tuple.to_list(state.velocity_km_s)
 

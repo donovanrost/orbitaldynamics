@@ -30,7 +30,7 @@ Published LEO receiver performance spans metres to tens of metres in position. V
 
 Pass a measurement struct implementing `Orbital.Estimation.Measurement`, or `{module, input}`. The prepare callback returns a `%Measurement{}` with observed components, covariance, component units, original epoch and frame, and a list of required epochs converted to the propagation time scale. Its `parameters` map binds measurement parameter identities to initial values. Repeated identities share an estimate.
 
-The evaluate callback receives the prepared record, states indexed by epoch, current parameter values, and an arc lookup function. Return `{:ok, %{predicted: values, state_partials: [{epoch, h}], parameter_partials: %{id => column}}}`. Each Cartesian block has one row per observation component and six columns. Multiple blocks add by the chain rule. A model can return `:residual` to wrap angular differences. The default is observed minus predicted. Return `{:invalid, reason}` for unavailable geometry. The reserved off-grid arc lookup returns `{:error, :unsupported}`.
+The evaluate callback receives the prepared record, states indexed by epoch and current parameter values. Return `{:ok, %{predicted: values, state_partials: [{epoch, h}], parameter_partials: %{id => column}}}`. Each Cartesian block has one row per observation component and six columns. Multiple blocks add by the chain rule. A model can return `:residual` to wrap angular differences. The default is observed minus predicted. Return `{:invalid, reason}` for unavailable geometry.
 
 ## Estimation and output
 

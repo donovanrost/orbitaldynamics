@@ -149,6 +149,76 @@ defmodule EstimationBench do
 
   def median(values), do: Enum.at(Enum.sort(values), div(length(values), 2))
 
+  def shift_validation do
+    alias Orbital.Estimation.Station.Geometry
+    alias Orbital.Foundation.{Epoch, Frame, Vector3}
+    alias Orbital.Astro.{FrameTransform, Propagators.Numerical}
+    s = EstimationBench.scenario(3600, 60)
+    f = EstimationBench.full(s)
+
+    for {reg, r, dt} <- [{:leo, 6778.1363, 0.012}, {:geo, 42164, 0.15}] do
+      v = :math.sqrt(s.central_body.mu_km3_s2 / r)
+
+      s = %{
+        s
+        | initial_state: %{
+            s.initial_state
+            | position_km: {r, 0, 0},
+              velocity_km_s: {0, v * 0.6, v * 0.8}
+          }
+      }
+
+      ts = for t <- 60..3600//60, offset <- [-dt, 0], do: t + offset
+      {:ok, res} = Numerical.propagate_variational_at(s, f, {Numerical.DOP853, []}, ts)
+
+      errs =
+        for [b, e] <- Enum.chunk_every(res.trajectory.states, 2) do
+          {p, v} =
+            Geometry.shift(Geometry.motion(e.position_km, e.velocity_km_s, s.central_body), -dt)
+
+          td = Epoch.shift(e.epoch, -2 * dt)
+
+          {:ok, tr} =
+            FrameTransform.prepare(
+              Frame.itrf(),
+              Frame.earth_inertial_j2000(),
+              e.epoch,
+              Orbital.Astro.EarthOrientation.Timeline.nominal()
+            )
+
+          {:ok, at} =
+            FrameTransform.prepare(
+              Frame.itrf(),
+              Frame.earth_inertial_j2000(),
+              td,
+              Orbital.Astro.EarthOrientation.Timeline.nominal()
+            )
+
+          fixed = {4000.0, 3000.0, 3900.0}
+          w = Vector3.scale(tr.omega, -1)
+          spin = Vector3.norm(w)
+          site = %{axis: Vector3.scale(w, 1 / spin), spin: spin}
+
+          predicted =
+            Geometry.rotate(
+              FrameTransform.position(tr, fixed),
+              site,
+              td.seconds_since_j2000 - e.epoch.seconds_since_j2000
+            )
+
+          expected = FrameTransform.position(at, fixed)
+
+          {Vector3.norm(Vector3.subtract(p, b.position_km)) * 1.0e6,
+           Vector3.norm(Vector3.subtract(v, b.velocity_km_s)) * 1.0e6,
+           Vector3.norm(Vector3.subtract(predicted, expected)) * 1.0e6}
+        end
+
+      IO.inspect({reg, Enum.map(0..2, fn i -> errs |> Enum.map(&elem(&1, i)) |> Enum.max() end)},
+        label: "max mm, mm/s, station mm"
+      )
+    end
+  end
+
   def grid do
     full = full(scenario(86400, 60))
 
@@ -231,6 +301,9 @@ defmodule EstimationBench do
 end
 
 case System.argv() do
+  ["shift"] ->
+    EstimationBench.shift_validation()
+
   ["fleet"] ->
     EstimationBench.fleet()
 

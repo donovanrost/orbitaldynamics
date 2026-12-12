@@ -25,7 +25,7 @@ defmodule Orbital.Estimation.LinearReferenceTest do
        }}
     end
 
-    def evaluate(m, states, %{bias: bias}, _) do
+    def evaluate(m, states, %{bias: bias}) do
       st = Map.fetch!(states, m.epoch)
       {a, center, sign} = m.data
 

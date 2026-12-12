@@ -200,9 +200,8 @@ defmodule Orbital.EstimationTest do
            parameters: %{bias: 0.0}
          }}
 
-    def evaluate(m, states, params, lookup) do
+    def evaluate(m, states, params) do
       [t] = m.epochs
-      {:error, :unsupported} = lookup.(t)
 
       {:ok,
        %{

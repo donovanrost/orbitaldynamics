@@ -15,7 +15,7 @@ defmodule Orbital.Estimation.Problem do
     output_epochs: [],
     editing: true,
     warmup: 1,
-    thresholds: %{1 => 9.0, 3 => 14.16, 6 => 20.06},
+    thresholds: %{1 => 9.0, 2 => 11.83, 3 => 14.16, 6 => 20.06},
     tolerance: 1.0e-3,
     max_iterations: 10,
     divergence_limit: 2
@@ -27,6 +27,7 @@ defmodule Orbital.Estimation.Problem do
          {:ok, obs} <-
            observations(measurements, %{
              state: s.initial_state,
+             central_body: s.central_body,
              frame_policy: o.frame_policy,
              time_options: o.time_options
            }),

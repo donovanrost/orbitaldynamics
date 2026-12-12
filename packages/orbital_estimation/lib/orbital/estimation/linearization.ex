@@ -106,6 +106,7 @@ defmodule Orbital.Estimation.Linearization do
     record = %{
       index: o.index,
       id: m.id,
+      station_id: m.station_id,
       epoch: m.epoch,
       frame: m.frame,
       units: m.units,
@@ -118,7 +119,7 @@ defmodule Orbital.Estimation.Linearization do
 
     result =
       if m.enabled,
-        do: o.model.evaluate(m, states, params, fn _ -> {:error, :unsupported} end),
+        do: o.model.evaluate(m, states, params),
         else: :disabled
 
     case result do
