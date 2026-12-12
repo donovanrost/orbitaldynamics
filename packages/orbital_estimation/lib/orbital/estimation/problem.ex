@@ -5,25 +5,52 @@ defmodule Orbital.Estimation.Problem do
   alias Orbital.Foundation.{Arguments, Epoch}
   alias Orbital.Astro.Propagators.Numerical.DOP853
 
-  @defaults [
+  @common [
     profile: false,
     integrator: {DOP853, []},
     force_parameters: [],
-    prior: nil,
     frame_policy: :frame_bias,
     time_options: [],
     output_epochs: [],
     editing: true,
+    thresholds: %{1 => 9.0, 2 => 11.83, 3 => 14.16, 6 => 20.06}
+  ]
+  @batch [
+    prior: nil,
     warmup: 1,
-    thresholds: %{1 => 9.0, 2 => 11.83, 3 => 14.16, 6 => 20.06},
     tolerance: 1.0e-3,
     max_iterations: 10,
     divergence_limit: 2
   ]
   def prepare(s, forces, measurements, opts) do
-    with true <- Keyword.keyword?(opts) and Keyword.keys(opts) -- Keyword.keys(@defaults) == [],
-         o = Map.new(Keyword.merge(@defaults, opts)),
-         true <- valid_options?(o),
+    with {:ok, o} <- options(opts, @common ++ @batch),
+         true <-
+           Enum.all?(
+             [o.max_iterations, o.warmup, o.divergence_limit],
+             &(is_integer(&1) and &1 >= 1)
+           ) and
+             Arguments.finite_number?(o.tolerance) and o.tolerance > 0 do
+      prepare_observations(s, forces, measurements, o)
+    else
+      false -> {:error, :invalid_estimation_problem}
+      error -> error
+    end
+  end
+
+  def shared_keys, do: Keyword.keys(@common)
+
+  def prepare_filter(s, forces, measurements, opts) do
+    with {:ok, o} <- options(opts, @common), do: prepare_observations(s, forces, measurements, o)
+  end
+
+  defp options(opts, defaults) do
+    if Keyword.keyword?(opts) and Keyword.keys(opts) -- Keyword.keys(defaults) == [],
+      do: {:ok, Map.new(Keyword.merge(defaults, opts))},
+      else: {:error, :invalid_estimation_problem}
+  end
+
+  defp prepare_observations(s, forces, measurements, o) do
+    with true <- valid_options?(o),
          {:ok, obs} <-
            observations(measurements, %{
              state: s.initial_state,
@@ -37,7 +64,7 @@ defmodule Orbital.Estimation.Problem do
          ids = o.force_parameters ++ mids,
          true <- Enum.uniq(ids) == ids,
          x = state_vector(s.initial_state) ++ force_vals ++ Enum.map(mids, &nominal[&1]),
-         {:ok, prior, scales} <- prior(o.prior, x),
+         {:ok, prior, scales} <- prior(Map.get(o, :prior), x),
          obs_epochs = Enum.flat_map(obs, fn %{measurement: m} -> m.epochs end),
          all = obs_epochs ++ o.output_epochs,
          true <-
@@ -75,8 +102,7 @@ defmodule Orbital.Estimation.Problem do
     is_boolean(o.profile) and is_boolean(o.editing) and is_list(o.force_parameters) and
       is_list(o.output_epochs) and
       Keyword.keyword?(o.time_options) and
-      Enum.all?([o.max_iterations, o.warmup, o.divergence_limit], &(is_integer(&1) and &1 >= 1)) and
-      Arguments.finite_number?(o.tolerance) and o.tolerance > 0 and is_map(o.thresholds) and
+      is_map(o.thresholds) and
       Enum.all?(o.thresholds, fn {k, v} ->
         is_integer(k) and k > 0 and Arguments.finite_number?(v) and v > 0
       end)

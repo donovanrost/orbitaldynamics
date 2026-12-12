@@ -103,19 +103,7 @@ defmodule Orbital.Estimation.Linearization do
   defp evaluate(o, p, states, matrices, params, updates, a) do
     m = o.measurement
 
-    record = %{
-      index: o.index,
-      id: m.id,
-      station_id: m.station_id,
-      epoch: m.epoch,
-      frame: m.frame,
-      units: m.units,
-      type: m.type,
-      raw: nil,
-      whitened: nil,
-      mahalanobis_squared: nil,
-      reason: nil
-    }
+    record = Orbital.Estimation.Result.record(o)
 
     result =
       if m.enabled,

@@ -9,15 +9,32 @@ defmodule Orbital.Estimation.SquareRoot do
   def add({upper, buffer, count}, row) when count + 1 == @block_size do
     previous = Enum.with_index(upper, fn tail, i -> List.duplicate(0.0, i) ++ tail end)
     columns = M.transpose(previous ++ Enum.reverse([row | buffer]))
-    {householder(columns), [], 0}
+    {householder(columns, length(upper)), [], 0}
   end
 
   def add({upper, buffer, count}, row), do: {upper, [row | buffer], count + 1}
 
-  # Reflect each column onto its leading axis. The sign avoids cancellation.
-  defp householder([_rhs]), do: []
+  @doc false
+  def lower_factor(rows) do
+    # Columns of the transposed rectangular array. Orthogonal elimination
+    # preserves A Aᵀ, including exact dependencies from cloned coordinates.
+    n = length(rows)
+    width = length(hd(rows))
+    pad = List.duplicate(0.0, max(0, n - width))
+    columns = Enum.map(rows, &(&1 ++ pad))
 
-  defp householder([[head | tail] = column | rest]) do
+    householder(columns, n)
+    |> Enum.with_index(fn row, i ->
+      tail = if hd(row) < 0, do: Enum.map(row, &(-&1)), else: row
+      List.duplicate(0.0, i) ++ tail
+    end)
+    |> M.transpose()
+  end
+
+  # Reflect each column onto its leading axis. The sign avoids cancellation.
+  defp householder(_, 0), do: []
+
+  defp householder([[head | tail] = column | rest], n) do
     norm = :math.sqrt(M.dot(column, column))
     diagonal = if head >= 0, do: -norm, else: norm
 
@@ -37,7 +54,7 @@ defmodule Orbital.Estimation.SquareRoot do
         |> Enum.unzip()
       end
 
-    [[diagonal | top] | householder(remaining)]
+    [[diagonal | top] | householder(remaining, n - 1)]
   end
 
   defp givens([], [_]), do: []

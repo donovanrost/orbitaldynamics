@@ -1,0 +1,178 @@
+defmodule Orbital.Estimation.FilterTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Astro.Scenario
+  alias Orbital.Foundation.{Epoch, Frame, Spacecraft, StateVector}
+  alias Orbital.Estimation
+  alias Orbital.Estimation.{Filter, Measurement, GNSS, Problem, Matrix}
+  alias Orbital.Estimation.Filter.{Algebra, Noise}
+
+  defmodule Drift do
+    def prepare(_, _), do: {:ok, nil}
+    def describe(_), do: %{}
+    def acceleration(_, _, _, _, _), do: {0.0, 0.0, 0.0}
+    def partials(_, _, _, _, _, []), do: {{0.0, 0.0, 0.0}, {0, 0, 0, 0, 0, 0, 0, 0, 0}, nil, []}
+  end
+
+  defmodule Count do
+    def prepare({ts, y}, ctx) do
+      epochs = Enum.map(ts, &Epoch.shift(ctx.state.epoch, &1))
+
+      {:ok,
+       %Measurement{
+         epochs: epochs,
+         epoch: List.last(epochs),
+         observed: [y],
+         units: [:unit],
+         frame: ctx.state.frame,
+         type: :count,
+         covariance: [[0.25]]
+       }}
+    end
+
+    def evaluate(m, states, _) do
+      weights =
+        case m.epochs do
+          [_] ->
+            [1]
+
+          [a, b] ->
+            dt = b.seconds_since_j2000 - a.seconds_since_j2000
+            [-1 / dt, 1 / dt]
+        end
+
+      parts = Enum.zip_with(m.epochs, weights, fn t, w -> {t, [[w, 0, 0, 0, 0, 0]]} end)
+
+      y =
+        Enum.zip_with(m.epochs, weights, fn t, w -> w * elem(states[t].position_km, 0) end)
+        |> Enum.sum()
+
+      {:ok, %{predicted: [y], state_partials: parts}}
+    end
+  end
+
+  defp scenario do
+    st =
+      StateVector.new!({6800, 0, 0}, {0, 7, 0}, Epoch.new!(0, :tai), Frame.earth_inertial_j2000())
+
+    Scenario.new!(:arc, Spacecraft.new!(:sat, 100), st, duration_s: 100, output_step_s: 10)
+  end
+
+  @forces [{Drift, []}]
+  test "correlated prior and tied correlated PV give the batch initial estimate after smoothing" do
+    s = scenario()
+    st = s.initial_state
+    p = GNSS.noise(0.1, 0.002, 0.6)
+
+    obs =
+      for {t, dx} <- [{50, 0.002}, {10, 0.01}, {10, -0.003}, {70, 0.02}] do
+        GNSS.pv(
+          Epoch.shift(st.epoch, t),
+          st.frame,
+          {6800 + dx, 7 * t, 0},
+          {0.0001, 7, 0},
+          GNSS.noise(0.02, 0.0004, -0.35)
+        )
+      end
+
+    {:ok, b} =
+      Estimation.estimate(s, @forces, obs,
+        prior: %{mean: Problem.state_vector(st), covariance: p},
+        editing: false
+      )
+
+    for policy <- [:never, :every_update, {:deviation, 0.01, 0.001}] do
+      {:ok, r} =
+        Filter.run(s, @forces, obs,
+          covariance: p,
+          smoother: true,
+          relinearize: policy,
+          editing: false
+        )
+
+      first = hd(r.nodes)
+
+      assert Enum.max(Enum.map(Matrix.sub(first.smoothed, Problem.state_vector(b.state)), &abs/1)) <
+               1.0e-10
+
+      assert Enum.map(r.residuals, & &1.index) == [1, 2, 0, 3]
+      assert Enum.all?(r.residuals, &is_list(&1.smoothed))
+
+      for {row, i} <- Enum.with_index(first.smoothed_covariance),
+          {v, j} <- Enum.with_index(row) do
+        sigma = Matrix.diag(b.covariance)
+
+        assert abs(v - Enum.at(Enum.at(b.covariance, i), j)) <
+                 1.0e-9 * :math.sqrt(Enum.at(sigma, i) * Enum.at(sigma, j))
+      end
+    end
+  end
+
+  test "overlapping interval updates recover the jointly conditioned noisy trajectory" do
+    s = scenario()
+    z = [{Count, {[1, 4], 0.2}}, {Count, {[0, 3], 0.1}}, {Count, {[2], 6801}}]
+
+    opts = [
+      covariance: Matrix.identity(6),
+      process_noise: {:snc, [frame: :inertial, psd: {1, 0, 0}]}
+    ]
+
+    {:ok, r} = Filter.run(s, @forces, z, opts)
+    # Exact Gaussian conditioning of [r(0),...,r(4),v(4)] in one solve.
+    # Cov(r(s),r(t)) = 1 + st + min(s,t)^2 (3 max(s,t)-min(s,t))/6.
+    assert_in_delta elem(r.state.position_km, 0) - 6800, 3_390_107 / 2_782_935, 1.0e-11
+    assert_in_delta elem(r.state.velocity_km_s, 0), 132_577 / 927_645, 1.0e-12
+    assert_in_delta hd(hd(r.covariance)), 2_544_967 / 1_669_761, 1.0e-12
+    assert_in_delta Enum.at(hd(r.covariance), 3), 506_192 / 556_587, 1.0e-12
+    assert_in_delta Enum.at(Enum.at(r.covariance, 3), 3), 224_455 / 185_529, 1.0e-12
+
+    assert {:error, :multi_epoch_smoothing_unsupported} =
+             Filter.run(s, @forces, z, [smoother: true] ++ opts)
+  end
+
+  test "RIC rotates accelerations and continuous parameter diffusion includes cross covariance" do
+    f = Matrix.identity(8) |> List.update_at(0, &List.replace_at(&1, 6, 6.0))
+    {:ok, g} = Noise.factor({:ric, [1, 2, 4], [1, 0.5]}, 3, {{0, 10, 0}, {0, 0, 1}}, f)
+    q = Algebra.covariance(g)
+    # Radial = +y, along-track = +z, normal = +x. dx/dt = 2p.
+    Enum.zip_with(Enum.take(Matrix.diag(q), 3), [72, 9, 18], fn x, y ->
+      assert_in_delta x, y, 1.0e-12
+    end)
+
+    Enum.zip_with(Enum.drop(Matrix.diag(q), 3), [12, 3, 6, 3, 1.5], fn x, y ->
+      assert_in_delta x, y, 1.0e-12
+    end)
+
+    assert_in_delta Enum.at(hd(q), 6), 9, 1.0e-12
+    assert_in_delta Enum.at(hd(q), 3), 18, 1.0e-12
+  end
+
+  test "gates the full innovation, records disabled observations and supports final-only states" do
+    s = scenario()
+    st = s.initial_state
+    o = GNSS.position(st.epoch, st.frame, {6801, 0, 0}, GNSS.noise(0.01))
+    z = [o, %{o | value: [7800, 0, 0]}, %{o | enabled: false}]
+
+    {:ok, r} =
+      Filter.run(s, @forces, z,
+        covariance: Matrix.identity(6),
+        history: false,
+        output_epochs: [Epoch.shift(st.epoch, 3)]
+      )
+
+    assert length(r.nodes) == 1
+    assert r.counts == %{accepted: 1, edited: 1, disabled: 1}
+    assert r.residuals == []
+    {:ok, full} = Filter.run(s, @forces, z, covariance: Matrix.identity(6))
+    assert full.statistics == r.statistics
+    assert_in_delta hd(full.residuals).mahalanobis_squared, 1 / 1.0001, 1.0e-12
+
+    assert {:error, :invalid_covariance} =
+             Filter.run(s, @forces, z, covariance: Algebra.diagonal([0, 1, 1, 1, 1, 1]))
+
+    assert {:error, :invalid_process_noise} =
+             Filter.run(s, @forces, z,
+               covariance: Matrix.identity(6),
+               parameter_noise: %{missing: :constant}
+             )
+  end
+end

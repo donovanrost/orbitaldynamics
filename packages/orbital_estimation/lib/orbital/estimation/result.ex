@@ -27,23 +27,52 @@ defmodule Orbital.Estimation.Result do
     M.sandwich(transition, p)
   end
 
-  def statistics(records) do
-    records
-    |> Enum.filter(&(&1.status == :accepted))
-    |> Enum.group_by(&{&1.type, &1.frame, &1.units})
-    |> Map.new(fn {key, records} ->
-      raw = Enum.map(records, & &1.raw) |> M.transpose()
-      white = Enum.map(records, & &1.whitened) |> M.transpose()
-      n = length(records)
+  @doc false
+  def record(o) do
+    m = o.measurement
 
+    %{
+      index: o.index,
+      id: m.id,
+      station_id: m.station_id,
+      epoch: m.epoch,
+      frame: m.frame,
+      units: m.units,
+      type: m.type,
+      raw: nil,
+      whitened: nil,
+      mahalanobis_squared: nil,
+      reason: nil
+    }
+  end
+
+  def statistics(records), do: records |> Enum.reduce(%{}, &accumulate/2) |> summarize()
+
+  @doc false
+  def accumulate(%{status: :accepted} = rec, groups) do
+    key = {rec.type, rec.frame, rec.units}
+
+    entry =
+      Map.get_lazy(groups, key, fn -> {0, List.duplicate({0.0, 0.0, 0.0}, length(rec.raw))} end)
+
+    {n, sums} = entry
+
+    values =
+      Enum.zip_with([rec.raw, rec.whitened, sums], fn [x, w, {sum, ss, ws}] ->
+        {sum + x, ss + x * x, ws + w * w}
+      end)
+
+    Map.put(groups, key, {n + 1, values})
+  end
+
+  def accumulate(_, groups), do: groups
+
+  @doc false
+  def summarize(groups) do
+    Map.new(groups, fn {key, {n, values}} ->
       {key,
-       Enum.zip_with(raw, white, fn x, w ->
-         %{
-           count: n,
-           mean: Enum.sum(x) / n,
-           rms: :math.sqrt(M.dot(x, x) / n),
-           whitened_rms: :math.sqrt(M.dot(w, w) / n)
-         }
+       Enum.map(values, fn {sum, ss, ws} ->
+         %{count: n, mean: sum / n, rms: :math.sqrt(ss / n), whitened_rms: :math.sqrt(ws / n)}
        end)}
     end)
   end
