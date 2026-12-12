@@ -133,6 +133,26 @@ defmodule Orbital.Evidence.GravityFieldTest do
           {out.states, List.duplicate([], length(out.states))}
         end
 
+      if degree == "70" and backend == :elixir do
+        {mod, opts} = solver
+        {:ok, tight} = Numerical.propagate(s, forces, {mod, Keyword.put(opts, :max_step_s, 10)})
+        tight_ref = rows("tight.csv") |> Enum.filter(fn [_, f | _] -> f == frame end)
+        assert length(tight_ref) == length(points)
+
+        for {a, b, [_, _, epoch | coarse], [_, _, epoch | fine]} <-
+              Enum.zip([states, tight.states, points, tight_ref]) do
+          # km. The three legs bound the ordinary cross-code difference by
+          # the triangle inequality. The matched-frame control is tighter.
+          ra = numbers(Enum.take(coarse, 3))
+          rb = numbers(Enum.take(fine, 3))
+          assert distance(Tuple.to_list(a.position_km), Tuple.to_list(b.position_km)) < 9.5e-7
+          assert distance(ra, rb) < 2.0e-9
+
+          assert distance(Tuple.to_list(b.position_km), rb) <
+                   if(frame == "iers", do: 2.0e-8, else: 5.0e-9)
+        end
+      end
+
       assert length(points) == length(states)
 
       for {state, matrix, [_, _, t | row]} <- Enum.zip([states, matrices, points]) do
@@ -229,7 +249,7 @@ defmodule Orbital.Evidence.GravityFieldTest do
     end
   end
 
-  test "degree-360 equator and poles against 70-digit scalar potential derivatives" do
+  test "degree-360 equator and poles against 70-digit scalar potential derivatives", ctx do
     terms = for m <- [0, 1, 2, 360], into: %{}, do: {{360, m}, {(m + 1) * 1.0e-9, -m * 1.0e-10}}
     alias Orbital.Astro.ForceModels.GravityField.Kernel, as: FieldKernel
     k = FieldKernel.prepare(terms, 360, 360, 6378.1363, 398_600.4415)
@@ -237,9 +257,15 @@ defmodule Orbital.Evidence.GravityFieldTest do
     points = rows("oracle.csv")
     assert length(Enum.uniq_by(points, &Enum.take(&1, 3))) == 4
 
-    for row <- points do
+    kernels =
+      Enum.map(ctx.backends, fn
+        :elixir -> {FieldKernel, k}
+        :native -> {GravityField.Native, GravityField.Native.pack(k)}
+      end)
+
+    for {mod, table} <- kernels, row <- points do
       [x, y, z | ref] = numbers(row)
-      {a, b, c, xx, xy, xz, yy, yz} = FieldKernel.partials(k, {x, y, z})
+      {a, b, c, xx, xy, xz, yy, yz} = mod.partials(table, {x, y, z})
       {ra, rh} = Enum.split(ref, 3)
       assert distance([a, b, c], ra) / norm(ra) < 2.0e-11
       assert distance([xx, xy, xz, xy, yy, yz, xz, yz, -xx - yy], rh) / norm(rh) < 2.0e-11

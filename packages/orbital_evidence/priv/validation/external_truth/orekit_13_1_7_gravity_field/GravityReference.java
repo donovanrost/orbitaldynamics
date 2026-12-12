@@ -41,10 +41,10 @@ public class GravityReference {
             out.println();
         }
     }
-    static void orbit(PrintWriter out,int n,String frameName,HolmesFeatherstoneAttractionModel field,AbsoluteDate epoch) {
+    static void orbit(PrintWriter out,double maxStep,int n,String frameName,HolmesFeatherstoneAttractionModel field,AbsoluteDate epoch) {
         double[] abs = {1e-6,1e-6,1e-6,1e-9,1e-9,1e-9,1e-6};
         double[] rel = {1e-14,1e-14,1e-14,1e-14,1e-14,1e-14,1e-14};
-        var prop = new NumericalPropagator(new DormandPrince853Integrator(0.0001,30,abs,rel));
+        var prop = new NumericalPropagator(new DormandPrince853Integrator(0.0001,maxStep,abs,rel));
         prop.setOrbitType(OrbitType.CARTESIAN);
         var pv = new PVCoordinates(new Vector3D(6778137,100000,51000),new Vector3D(-300,7600,810));
         prop.setInitialState(new SpacecraftState(new CartesianOrbit(pv,FRAME,epoch,MU)));
@@ -68,14 +68,18 @@ public class GravityReference {
         TimeScalesFactory.addUTCTAIOffsetsLoader(() -> List.of(new OffsetModel(new DateComponents(2017,1,1),37)));
         var epoch = new AbsoluteDate("2024-04-12T12:00:00",TimeScalesFactory.getUTC());
         GravityFieldFactory.addPotentialCoefficientsReader(new ICGEMFormatReader("synthetic.gfc",false));
-        try(var s = new PrintWriter(args[1]); var o = new PrintWriter(args[2])) {
+        try(var s = new PrintWriter(args[1]); var o = new PrintWriter(args[2]); var tight = new PrintWriter(args[3])) {
             for(int n: new int[]{20,70,120}) {
                 var provider = GravityFieldFactory.getNormalizedProvider(n,n);
                 var field = new HolmesFeatherstoneAttractionModel(rotating(epoch),provider);
                 spots(s,Integer.toString(n),field,epoch);
-                if(n<=70) orbit(o,n,"uniform",field,epoch);
-                if(n==70) orbit(o,n,"iers",new HolmesFeatherstoneAttractionModel(
-                    FramesFactory.getITRF(IERSConventions.IERS_2010,true),provider),epoch);
+                if(n<=70) orbit(o,30,n,"uniform",field,epoch);
+                if(n==70) {
+                    var iers = new HolmesFeatherstoneAttractionModel(FramesFactory.getITRF(IERSConventions.IERS_2010,true),provider);
+                    orbit(o,30,n,"iers",iers,epoch);
+                    orbit(tight,10,n,"uniform",field,epoch);
+                    orbit(tight,10,n,"iers",iers,epoch);
+                }
             }
             GravityFieldFactory.clearPotentialCoefficientsReaders();
             GravityFieldFactory.addPotentialCoefficientsReader(new ICGEMFormatReader("goce20.gfc",false));

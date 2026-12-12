@@ -15,6 +15,6 @@ docker run --rm --platform linux/arm64 --cpus 2 --memory 2g -v "$here:/src" -v "
       echo "$hash  $name" | sha256sum -c -
     done < /data/dependencies.lock
     javac --release 21 -cp "/tmp/*" -d /tmp /src/GravityReference.java
-    java -Xmx1400m -cp "/tmp:/tmp/*" GravityReference /data /tmp/spot.csv /tmp/orbit.csv
-    cp /tmp/spot.csv /tmp/orbit.csv /src'
+    java -Xmx1400m -cp "/tmp:/tmp/*" GravityReference /data /tmp/spot.csv /tmp/orbit.csv /tmp/tight.csv
+    cp /tmp/spot.csv /tmp/orbit.csv /tmp/tight.csv /src'
 shasum -a 256 "$data/synthetic.gfc" | cut -d ' ' -f 1 > "$here/synthetic.sha256"
