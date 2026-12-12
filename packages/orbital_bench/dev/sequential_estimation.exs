@@ -61,6 +61,66 @@ defmodule SequentialEstimationBench do
     IO.inspect({us, b.termination, b.updates}, label: "batch fit")
   end
 
+  def run("unscented") do
+    s = EstimationBench.scenario(86400, 10)
+    f = EstimationBench.full(s)
+    z = EstimationBench.observations(s, f)
+    trial = EstimationBench.trial(s, 1)
+
+    for _ <- 1..3, n <- [6, 7], method <- [:extended, :unscented] do
+      covariance = options()[:covariance] |> Enum.take(n) |> Enum.map(&Enum.take(&1, n))
+
+      opts =
+        Keyword.merge(options(),
+          method: method,
+          covariance: covariance,
+          force_parameters: Enum.take(@ids, n - 6)
+        )
+
+      {us, {:ok, r}} = :timer.tc(fn -> Filter.run(trial, f, z, opts) end)
+      IO.inspect({method, n, us, r.profile}, label: "full-force day")
+    end
+  end
+
+  def run("sigma_arcs") do
+    s = EstimationBench.scenario(86400, 10)
+    forces = EstimationBench.full(s)
+    {:ok, truth} = Numerical.propagate(s, forces, @integrator)
+    {module, settings} = @integrator
+    integrator = {module, Keyword.put(settings, :initial_step_s, 10)}
+
+    for mode <- [:scalar, :fleet] do
+      {us, _} =
+        :timer.tc(fn ->
+          for st <- Enum.drop(truth.states, -1) do
+            interval = %{s | initial_state: st, duration_s: 10}
+            states = for i <- -6..6, do: EstimationBench.trial(interval, i / 1000).initial_state
+
+            case mode do
+              :scalar ->
+                Enum.each(states, fn state ->
+                  {:ok, _} =
+                    Numerical.propagate_at(%{interval | initial_state: state}, forces, integrator, [
+                      10
+                    ])
+                end)
+
+              :fleet ->
+                jobs = for i <- 0..12, do: {i, 0, 0, 2}
+                config = %{scenario: interval, forces: forces, integrator: integrator}
+
+                {:ok, results} =
+                  Numerical.propagate_many(Numerical.descriptor(interval), [config], states, jobs)
+
+                true = Enum.all?(results, &match?({:ok, _}, &1))
+            end
+          end
+        end)
+
+      IO.inspect({mode, us}, label: "8640 ten-second intervals, 13 state trajectories")
+    end
+  end
+
   def run("evidence") do
     alias Orbital.Estimation.Evidence
     s = EstimationBench.scenario(86400, 10)
