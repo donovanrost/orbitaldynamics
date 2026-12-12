@@ -37,6 +37,13 @@ defmodule Orbital.Estimation.Station do
     )
   end
 
+  @doc "Build a WGS-84 SurfaceSite from ITRF Cartesian kilometres."
+  def site_from_itrf(id, position, opts \\ []) do
+    alias Orbital.Foundation.Ellipsoid
+    {lat, lon, height} = Ellipsoid.from_cartesian(Ellipsoid.wgs84(), position)
+    SurfaceSite.new!(id, lat, lon, Keyword.put(opts, :altitude_km, height))
+  end
+
   @impl true
   def prepare(%__MODULE__{site: %SurfaceSite{}} = o, ctx) do
     n = if o.kind in [:azel, :radec], do: 2, else: 1
@@ -78,6 +85,12 @@ defmodule Orbital.Estimation.Station do
     cond do
       ctx.state.frame not in [Frame.gcrf(), Frame.earth_inertial_j2000()] ->
         {:error, :unsupported_station_frame}
+
+      ctx.central_body.name != :earth or not is_number(ctx.central_body.equatorial_radius_km) ->
+        {:error, :unsupported_station_body}
+
+      not is_boolean(o.refraction) ->
+        {:error, :invalid_refraction_option}
 
       o.reference_frame != nil and o.reference_frame != ctx.state.frame ->
         {:error, :mismatched_reference_frame}

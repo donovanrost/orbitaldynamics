@@ -1,0 +1,186 @@
+defmodule Orbital.Estimation.StationFitTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Astro.{EarthOrientation.Timeline, FrameTransform, Propagators.Numerical, Scenario}
+  alias Orbital.Estimation.{Matrix, Problem, Station, Tdm}
+  alias Orbital.Estimation
+  alias Orbital.Ccsds.Tdm, as: Codec
+  alias Orbital.Foundation.{Epoch, Frame, Spacecraft, StateVector, SurfaceSite, Vector3}
+  @forces [{Numerical.Gravity, [degree: 2]}]
+  @integrator {Numerical.DOP853, [rel: 1.0e-13, max_step_s: 30.0]}
+
+  def arc(regime) do
+    {radius, step, sites} =
+      case regime do
+        :leo -> {6900, 20, [{-3, -3}, {1, 4}, {4, 2}]}
+        :geo -> {42164, 300, [{-22, -15}, {35, 12}]}
+      end
+
+    sites =
+      Enum.with_index(sites, fn {lat, lon}, i -> SurfaceSite.new!("station#{i}", lat, lon) end)
+
+    t = Epoch.new!(830_000_000.0, :utc)
+    frame = Frame.earth_inertial_j2000()
+    policy = Timeline.nominal()
+    {:ok, tr} = FrameTransform.prepare(Frame.itrf(), frame, t, policy)
+    speed = :math.sqrt(398_600.4418 / radius)
+    p = FrameTransform.position(tr, {radius, 0, 0})
+    v = FrameTransform.position(tr, {0, 0.99 * speed, 0.14106736 * speed})
+    st = StateVector.new!(p, v, t, frame)
+
+    s =
+      Scenario.new!(:arc, Spacecraft.new!(:sat, 300), st,
+        duration_s: step * 10,
+        output_step_s: step
+      )
+
+    ctx = %{state: st, frame_policy: policy, time_options: [], central_body: s.central_body}
+    times = for i <- 1..10, off <- [-2, 0], do: i * step + off
+    {:ok, truth} = Numerical.propagate_variational_at(s, @forces, @integrator, times)
+    states = Map.new(truth.trajectory.states, &{&1.epoch, &1})
+
+    z =
+      for i <- 1..10,
+          site <- sites,
+          kind <- if(regime == :leo, do: [:range, :integrated_rate, :azel], else: [:range, :azel]) do
+        sigmas =
+          case kind do
+            :range -> [0.005]
+            :integrated_rate -> [0.00002]
+            :azel -> [1.0e-5, 1.0e-5]
+          end
+
+        cov =
+          Enum.with_index(sigmas, fn sigma, j ->
+            List.replace_at(List.duplicate(0, length(sigmas)), j, sigma * sigma)
+          end)
+
+        o =
+          Station.new(
+            kind,
+            site,
+            Epoch.shift(t, i * step),
+            List.duplicate(0, length(sigmas)),
+            cov,
+            path: :two_way,
+            scaling: :half,
+            interval: 2
+          )
+
+        {:ok, m} = Station.prepare(o, ctx)
+        {:ok, r} = Station.evaluate(m, states, %{})
+        %{o | observed: r.predicted}
+      end
+
+    {s, z, policy}
+  end
+
+  defp estimate(s, z, p) do
+    trial = %{
+      s
+      | initial_state: %{
+          s.initial_state
+          | position_km: Vector3.add(s.initial_state.position_km, {0.4, -0.6, 0.2}),
+            velocity_km_s: Vector3.add(s.initial_state.velocity_km_s, {0.0001, 0.0002, -0.0003})
+        }
+    }
+
+    {:ok, r} =
+      Estimation.estimate(trial, @forces, z,
+        editing: false,
+        frame_policy: p,
+        integrator: @integrator,
+        profile: true
+      )
+
+    assert r.termination == :converged
+    r
+  end
+
+  test "fixed-seed LEO and GEO ground fits recover the epoch state at their stated covariance",
+       ctx do
+    :rand.seed(:exsss, {210, 42, 69})
+
+    for regime <- [:leo, :geo] do
+      {s, z, p} = arc(regime)
+      n = 30
+
+      trials =
+        for _ <- 1..n do
+          noisy =
+            Enum.map(z, fn o ->
+              obs =
+                Enum.zip_with(o.observed, Matrix.diag(o.covariance), fn y, var ->
+                  y + :math.sqrt(var) * :rand.normal()
+                end)
+
+              %{o | observed: obs}
+            end)
+
+          r = estimate(s, noisy, p)
+          delta = Matrix.sub(Problem.state_vector(r.state), Problem.state_vector(s.initial_state))
+          {:ok, l} = Matrix.cholesky(r.covariance, 6)
+          w = Matrix.forward(l, delta)
+          Matrix.dot(w, w)
+        end
+
+      mean = Enum.sum(trials) / n
+      if System.get_env("OD_METRICS"), do: IO.inspect({regime, mean}, label: "mean station NEES")
+      # Central 99% interval for the sum of 30 independent six-dimensional NEES.
+      assert mean > 4.49 and mean < 7.76, "#{ctx.test}: #{regime} mean NEES #{mean}"
+    end
+  end
+
+  test "KVN writer and decoder feed a station-only fit" do
+    {s, z, p} = arc(:geo)
+
+    decoded =
+      Enum.flat_map(Enum.group_by(z, & &1.site), fn {site, items} ->
+        rows =
+          Enum.flat_map(items, fn o ->
+            t = Orbital.Ccsds.Epoch.format(o.epoch)
+
+            case o.observed do
+              [r] ->
+                [{"RANGE", t, r}]
+
+              [a, e] ->
+                [{"ANGLE_1", t, a * 180 / :math.pi()}, {"ANGLE_2", t, e * 180 / :math.pi()}]
+            end
+          end)
+
+        seg = %Codec.Segment{
+          metadata: %{
+            "TIME_SYSTEM" => "UTC",
+            "PARTICIPANT_1" => site.id,
+            "PARTICIPANT_2" => "SAT",
+            "MODE" => "SEQUENTIAL",
+            "PATH" => "1,2,1",
+            "ANGLE_TYPE" => "AZEL",
+            "RANGE_UNITS" => "km"
+          },
+          observations: rows
+        }
+
+        {:ok, example} =
+          File.read!("../orbital_ccsds/test/fixtures/tdm/e08.kvn")
+          |> Codec.decode()
+
+        {:ok, bytes} = Codec.encode(%{example | segments: [seg]})
+        {:ok, %{segments: [decoded]}} = Codec.decode(bytes)
+
+        {:ok, measurements} =
+          Tdm.measurements(decoded, %{site.id => site},
+            spacecraft: "SAT",
+            scaling: :half,
+            noise: %{range: 0.005, azel: 1.0e-5 * 180 / :math.pi()}
+          )
+
+        measurements
+      end)
+
+    fit = estimate(s, decoded, p)
+
+    assert Vector3.norm(Vector3.subtract(fit.state.position_km, s.initial_state.position_km)) <
+             1.0e-6
+  end
+end

@@ -49,42 +49,61 @@ defmodule Orbital.Estimation.Station.Geometry do
     v = seed(state.velocity_km_s, 3)
     m = motion(r, v, station.body)
 
+    plain = m |> Tuple.to_list() |> Enum.map(&values/1) |> List.to_tuple()
+
     if Vector3.norm(Vector3.subtract(state.position_km, station.origin)) == 0 do
       {:invalid, :coincident_station}
     else
-      with {:ok, dt} <-
+      with {:ok, offset} <-
              solve(
                0.0,
                fn t ->
-                 {p, _} = shift(m, t)
-                 mul(norm(minus(p, station.origin)), -1 / @c)
+                 {p, _} = shift(plain, t)
+                 -Vector3.norm(Vector3.subtract(p, station.origin)) / @c
                end,
                10
-             ),
-           {bounce, velocity} = shift(m, dt),
-           ray = minus(bounce, station.origin),
-           length = norm(ray),
-           u = times(ray, divide(1, length)),
-           true <- value(dot(u, station.up)) >= station.min_sin do
-        d_rate =
-          divide(dot(u, minus(velocity, station.velocity)), add(1, divide(dot(u, velocity), @c)))
+             ) do
+        {fixed_position, fixed_velocity} = shift(m, offset)
+        fixed_ray = minus(fixed_position, station.origin)
+        length = norm(fixed_ray)
+        u0 = Vector3.scale(values(fixed_ray), 1 / value(length))
+        v0 = values(fixed_velocity)
+        # Implicit derivative of the downlink light-time equation at its
+        # converged root. delta has zero value and carries only timing partials.
+        delta = divide(sub(value(length), length), @c + Vector3.dot(u0, v0))
+        bounce = plus(fixed_position, times(v0, delta))
+        {_, _, a, j} = plain
+        velocity = plus(fixed_velocity, times(Vector3.add(a, Vector3.scale(j, offset)), delta))
+        ray = minus(bounce, station.origin)
+        len = norm(ray)
+        u = times(ray, divide(1, len))
 
-        down = %{
-          ray: ray,
-          length: length,
-          rate: d_rate,
-          unit: u,
-          dt: 0.0,
-          up: station.up,
-          relative_velocity: minus(times(velocity, sub(1, divide(d_rate, @c))), station.velocity)
-        }
+        if value(dot(u, station.up)) < station.min_sin do
+          {:invalid, :below_mask}
+        else
+          down = %{ray: ray, length: len, unit: u, up: station.up}
 
-        with {:ok, legs} <- legs(path, down, bounce, velocity, station, dt) do
-          observable(kind, legs, station)
+          down =
+            if kind == :range_rate do
+              rate =
+                divide(
+                  dot(u, minus(velocity, station.velocity)),
+                  add(1, divide(dot(u, velocity), @c))
+                )
+
+              Map.merge(down, %{
+                rate: rate,
+                relative_velocity:
+                  minus(times(velocity, sub(1, divide(rate, @c))), station.velocity)
+              })
+            else
+              down
+            end
+
+          with {:ok, legs} <- legs(path, down, bounce, velocity, station, add(offset, delta)) do
+            observable(kind, legs, station)
+          end
         end
-      else
-        false -> {:invalid, :below_mask}
-        err -> err
       end
     end
   end
@@ -95,45 +114,58 @@ defmodule Orbital.Estimation.Station.Geometry do
     next = f.(t)
 
     if abs(value(next) - value(t)) <= 2.0e-16 * max(1.0, abs(value(t))),
-      do: {:ok, f.(next)},
+      do: {:ok, next},
       else: solve(next, f, n - 1)
   end
 
   defp legs(:downlink, down, _, _, _, _), do: {:ok, [down]}
 
   defp legs(:two_way, down, p, v, s, tb) do
-    with {:ok, te} <-
+    bounce = values(p)
+
+    with {:ok, offset} <-
            solve(
-             tb,
+             value(tb),
              fn t ->
-               sub(tb, divide(norm(minus(p, rotate(s.origin, s, t))), @c))
+               value(tb) - Vector3.norm(Vector3.subtract(bounce, rotate(s.origin, s, t))) / @c
              end,
              10
            ) do
-      origin = rotate(s.origin, s, te)
+      fixed = rotate(s.origin, s, offset)
+      ray0 = minus(p, fixed)
+      len0 = norm(ray0)
+      u0 = Vector3.scale(values(ray0), 1 / value(len0))
+      v0 = Vector3.cross(s.omega, fixed)
+      # At the uplink root the station moves with the unknown transmit time.
+      rhs = sub(tb, divide(len0, @c))
+      delta = divide(sub(rhs, value(rhs)), 1 - Vector3.dot(u0, v0) / @c)
+      origin = plus(fixed, times(v0, delta))
+      te = add(offset, delta)
       ray = minus(p, origin)
       len = norm(ray)
       u = times(ray, divide(1, len))
-      vs = cross(s.omega, origin)
-      bounce_rate = sub(1, divide(down.rate, @c))
-      rate = divide(mul(dot(u, minus(v, vs)), bounce_rate), sub(1, divide(dot(u, vs), @c)))
       up = rotate(s.up, s, te)
 
       if value(dot(u, up)) < s.min_sin do
         {:invalid, :below_mask}
       else
-        emit_rate = sub(bounce_rate, divide(rate, @c))
+        leg = %{length: len, unit: u, up: up}
 
-        leg = %{
-          ray: ray,
-          length: len,
-          unit: u,
-          rate: rate,
-          dt: te,
-          up: up,
-          tag_rate: emit_rate,
-          relative_velocity: minus(times(v, bounce_rate), times(vs, emit_rate))
-        }
+        leg =
+          if Map.has_key?(down, :rate) do
+            vs = cross(s.omega, origin)
+            bounce_rate = sub(1, divide(down.rate, @c))
+            rate = divide(mul(dot(u, minus(v, vs)), bounce_rate), sub(1, divide(dot(u, vs), @c)))
+            emit_rate = sub(bounce_rate, divide(rate, @c))
+
+            Map.merge(leg, %{
+              rate: rate,
+              tag_rate: emit_rate,
+              relative_velocity: minus(times(v, bounce_rate), times(vs, emit_rate))
+            })
+          else
+            leg
+          end
 
         {:ok, [down, leg]}
       end
@@ -170,18 +202,21 @@ defmodule Orbital.Estimation.Station.Geometry do
       if value(sine) <= 0 do
         {:halt, {:invalid, :troposphere_below_horizon}}
       else
-        spin = times(cross(s.omega, leg.up), Map.get(leg, :tag_rate, 1.0))
-
-        ds =
-          add(
-            divide(sub(dot(leg.relative_velocity, leg.up), mul(sine, leg.rate)), leg.length),
-            dot(leg.unit, spin)
-          )
-
-        {delay, rate} = Atmosphere.delay(atm, sine, ds)
-
         contribution =
-          if kind == :range_rate, do: add(leg.rate, rate), else: add(leg.length, delay)
+          if kind == :range_rate do
+            spin = times(cross(s.omega, leg.up), Map.get(leg, :tag_rate, 1.0))
+
+            ds =
+              add(
+                divide(sub(dot(leg.relative_velocity, leg.up), mul(sine, leg.rate)), leg.length),
+                dot(leg.unit, spin)
+              )
+
+            {_, rate} = Atmosphere.delay(atm, sine, ds)
+            add(leg.rate, rate)
+          else
+            add(leg.length, Atmosphere.slant(atm, sine))
+          end
 
         {:cont, {:ok, [add(acc, contribution)]}}
       end
@@ -192,6 +227,8 @@ defmodule Orbital.Estimation.Station.Geometry do
     field = if kind == :range_rate, do: :rate, else: :length
     {:ok, [Enum.reduce(legs, 0.0, fn leg, acc -> add(acc, Map.fetch!(leg, field)) end)]}
   end
+
+  defp values({x, y, z}), do: {value(x), value(y), value(z)}
 
   defp seed({x, y, z}, i), do: {variable(x, i), variable(y, i + 1), variable(z, i + 2)}
 end

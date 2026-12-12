@@ -67,7 +67,112 @@ defmodule Orbital.Estimation.StationTest do
         assert_in_delta partial, (pred.(h) - pred.(-h)) / (2 * h), 1.0e-8 + abs(partial) * 3.0e-7
       end
 
-      assert result.parameter_partials[1] == hd(Matrix.identity(n))
+      for id <- 1..n do
+        plus = Map.update!(m.parameters, id, &(&1 + 0.01))
+        minus = Map.update!(m.parameters, id, &(&1 - 0.01))
+        {:ok, p} = Station.evaluate(m, states, plus)
+        {:ok, q} = Station.evaluate(m, states, minus)
+
+        for {dy, col} <-
+              Enum.zip(Matrix.sub(p.predicted, q.predicted), result.parameter_partials[id]) do
+          assert_in_delta dy / 0.02, col, 1.0e-9
+        end
+      end
     end
+  end
+
+  test "physical rate differentiates both vacuum and changing slant delays" do
+    ctx = context()
+    site = SurfaceSite.new!(:station, 0, 0)
+    st = ctx.state
+    t = st.epoch
+    series = [{Epoch.shift(t, -10), 0.1}, {Epoch.shift(t, 10), 0.2}]
+    motion = Station.Geometry.motion(st.position_km, st.velocity_km_s, ctx.central_body)
+
+    for path <- [:downlink, :two_way], atm <- [nil, %{pressure_hpa: 1013.25, wet_m: series}] do
+      prediction = fn k, dt ->
+        {p, v} = Station.Geometry.shift(motion, dt)
+        epoch = Epoch.shift(t, dt)
+        state = %{st | position_km: p, velocity_km_s: v, epoch: epoch}
+
+        o =
+          Station.new(k, site, epoch, 0, [[1]],
+            path: path,
+            scaling: if(path == :two_way, do: :round_trip),
+            atmosphere: atm
+          )
+
+        {:ok, m} = Station.prepare(o, ctx)
+        hd(evaluate(m, %{epoch => state}).predicted)
+      end
+
+      # A symmetric four-point stencil suppresses curvature on this short LEO pass.
+      fd =
+        (8 * (prediction.(:range, 0.5) - prediction.(:range, -0.5)) -
+           (prediction.(:range, 1.0) - prediction.(:range, -1.0))) / 6
+
+      assert_in_delta prediction.(:range_rate, 0), fd, 1.5e-7
+    end
+  end
+
+  test "Davis zenith value, knot slope and table coverage" do
+    ctx = context()
+    t = ctx.state.epoch
+    site = SurfaceSite.new!(:station, 45, 0)
+    assert {:ok, a} = Station.Atmosphere.prepare(%{pressure_hpa: 1000}, site, t, [])
+    {zenith, _} = Station.Atmosphere.delay(a, 1, 0)
+    assert_in_delta zenith * 1000, 2.2768, 1.0e-12
+    wet = [{Epoch.shift(t, -5), 0.1}, {t, 0.2}, {Epoch.shift(t, 5), 0.5}]
+    {:ok, a} = Station.Atmosphere.prepare(%{wet_m: wet}, site, t, [])
+    {val, rate} = Station.Atmosphere.delay(a, 1, 0)
+    assert_in_delta val * 1000, 0.2, 1.0e-12
+    assert_in_delta rate * 1000, 0.06, 1.0e-12
+
+    assert {:error, :no_troposphere_coverage} =
+             Station.Atmosphere.prepare(%{wet_m: wet}, site, Epoch.shift(t, 6), [])
+  end
+
+  test "ambiguities, masks, invalid spans and rank-deficient station fits" do
+    ctx = context()
+    site = Station.site_from_itrf(:equator, {6378.137, 0, 0})
+    t = ctx.state.epoch
+    states = %{t => ctx.state}
+    o = Station.new(:range, site, t, 0, [[1]], modulus: 10)
+    {:ok, m} = Station.prepare(o, ctx)
+    y = hd(evaluate(m, states).predicted)
+    {:ok, m} = Station.prepare(%{o | observed: [y + 20.25]}, ctx)
+    assert_in_delta hd(evaluate(m, states).residual), 0.25, 1.0e-12
+    {:ok, hidden} = Station.prepare(%{o | site: %{site | minimum_elevation_deg: 89}}, ctx)
+    assert {:invalid, :below_mask} = Station.evaluate(hidden, states, %{})
+
+    assert {:error, :collapsed_interval} =
+             Station.prepare(%{o | kind: :integrated_rate, interval: 1.0e-15}, ctx)
+
+    assert {:error, :mismatched_reference_frame} =
+             Station.prepare(%{o | kind: :radec, reference_frame: Frame.gcrf()}, ctx)
+
+    scenario =
+      Orbital.Astro.Scenario.new!(
+        :station,
+        Orbital.Foundation.Spacecraft.new!(:sat, 100),
+        ctx.state,
+        duration_s: 10,
+        output_step_s: 1
+      )
+
+    fit = fn obs ->
+      Orbital.Estimation.estimate(
+        scenario,
+        [{Orbital.Astro.Propagators.Numerical.Gravity, []}],
+        [obs],
+        frame_policy: ctx.frame_policy
+      )
+    end
+
+    assert {:error, :rank_deficient} = fit.(o)
+    assert {:error, :epoch_after_measurement} = fit.(%{o | kind: :integrated_rate, interval: 1})
+
+    assert {:error, :outside_arc} =
+             fit.(%{o | kind: :integrated_rate, interval: 11, reference: :start})
   end
 end

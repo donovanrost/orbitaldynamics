@@ -72,11 +72,38 @@ defmodule Orbital.Estimation.Station.Atmosphere do
   defp sample(x, _, _) when is_number(x) and x >= 0, do: {:ok, {x, 0}}
 
   defp sample(series, t, opts) when is_list(series) do
-    # Convert the small station calibration series once during observation preparation.
-    with {:ok, points} <-
-           Enum.reduce_while(series, {:ok, []}, fn
+    with {:ok, table} <- series(series, opts), do: sample(table, t, opts)
+  end
+
+  defp sample({:utc_series, points}, t, _) when is_tuple(points) and tuple_size(points) > 0 do
+    last = tuple_size(points) - 1
+    sec = t.seconds_since_j2000
+    {a, v} = elem(points, 0)
+    {b, _} = elem(points, last)
+
+    cond do
+      sec < a or sec > b ->
+        {:error, :no_troposphere_coverage}
+
+      last == 0 ->
+        {:ok, {v, 0}}
+
+      true ->
+        i = bracket(points, sec, 0, last)
+        {lo, x} = elem(points, i)
+        {hi, y} = elem(points, i + 1)
+        slope = (y - x) / (hi - lo)
+        {:ok, {x + (sec - lo) * slope, slope}}
+    end
+  end
+
+  defp sample(_, _, _), do: {:error, :invalid_atmosphere}
+
+  def series(input, opts) do
+    with {:ok, [_ | _] = points} <-
+           Enum.reduce_while(input, {:ok, []}, fn
              {%Epoch{} = epoch, v}, {:ok, acc} when is_number(v) and v >= 0 ->
-               with {:ok, e} <- Epoch.convert(epoch, t.scale, opts),
+               with {:ok, e} <- Epoch.convert(epoch, :utc, opts),
                     true <- acc == [] or elem(hd(acc), 0) < e.seconds_since_j2000 do
                  {:cont, {:ok, [{e.seconds_since_j2000, v} | acc]}}
                else
@@ -86,21 +113,22 @@ defmodule Orbital.Estimation.Station.Atmosphere do
              _, _ ->
                {:halt, {:error, :invalid_atmosphere_series}}
            end) do
-      interpolate(Enum.reverse(points), t.seconds_since_j2000)
+      {:ok, {:utc_series, points |> Enum.reverse() |> List.to_tuple()}}
+    else
+      {:ok, []} -> {:error, :invalid_atmosphere_series}
+      err -> err
     end
   end
 
-  defp sample(_, _, _), do: {:error, :invalid_atmosphere}
-  defp interpolate([{t, v}], t), do: {:ok, {v, 0}}
+  defp bracket(_, _, lo, hi) when hi - lo == 1, do: lo
 
-  defp interpolate([{a, x}, {b, y} | tail], t)
-       when a <= t and (t < b or (tail == [] and t == b)) do
-    slope = (y - x) / (b - a)
-    {:ok, {x + (t - a) * slope, slope}}
+  defp bracket(points, sec, lo, hi) do
+    mid = div(lo + hi, 2)
+
+    if elem(elem(points, mid), 0) <= sec,
+      do: bracket(points, sec, mid, hi),
+      else: bracket(points, sec, lo, mid)
   end
-
-  defp interpolate([_ | tail], t), do: interpolate(tail, t)
-  defp interpolate([], _), do: {:error, :no_troposphere_coverage}
 
   # Value/time-derivative pairs; each member may also carry Cartesian partials.
   defp sum({a, b}, {c, d}), do: {add(a, c), add(b, d)}
@@ -113,6 +141,24 @@ defmodule Orbital.Estimation.Station.Atmosphere do
 
   defp fraction(x, [a, b, c]), do: sum(x, ratio(a, sum(x, ratio(b, sum(x, c)))))
   defp mapping(x, coeff), do: ratio(fraction({1, 0}, coeff), fraction(x, coeff))
+
+  # Range and integrated Doppler need only mapping values and their state partials.
+  def slant(a, sine) do
+    map = fn [{aa, _}, {b, _}, {c, _}] ->
+      top = 1 + aa / (1 + b / (1 + c))
+      divide(top, add(sine, divide(aa, add(sine, divide(b, add(sine, c))))))
+    end
+
+    height = mul(a.height, sub(divide(1, sine), map.(@height)))
+
+    mul(
+      0.001,
+      add(
+        mul(elem(a.dry_delay, 0), add(map.(a.hydro), height)),
+        mul(elem(a.wet_delay, 0), map.(a.wet))
+      )
+    )
+  end
 
   def delay(a, sine, sine_rate) do
     x = {sine, sine_rate}

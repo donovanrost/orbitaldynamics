@@ -142,4 +142,44 @@ defmodule Orbital.Estimation.TdmTest do
     assert {:error, :unpaired_angle} =
              import_segment(%{seg | observations: only}, "CRYOSAT", "CAMRA")
   end
+
+  test "standalone media and inline calibration series retain their UTC sampling epochs" do
+    [media | _] = segments("e13")
+    {:ok, atm} = Tdm.atmosphere(media)
+    [{_, text, _} | _] = media.observations
+    {:ok, t} = Codec.to_epoch(media, text)
+    site = SurfaceSite.new!(:test, 35, -120)
+    {:ok, a} = Station.Atmosphere.prepare(atm, site, t, [])
+    assert_in_delta elem(a.dry_delay, 0), 2.0526, 1.0e-12
+    assert_in_delta elem(a.wet_delay, 0), 0.1139, 1.0e-12
+    [seg] = segments("e17")
+    [{_, tag, _} | _] = seg.observations
+    row = {"RANGE", tag, 100.0}
+    seg = %{seg | observations: [{"PRESSURE", tag, 1000.0}, row]}
+    {:ok, [o]} = import_segment(seg, "CRYOSAT", "CAMRA")
+    assert {:ok, _} = prepare(o)
+  end
+
+  test "integration alignment, angle and Doppler corrections are explicit" do
+    [_, seg] = segments("e08")
+
+    seg = %{
+      seg
+      | metadata:
+          Map.merge(seg.metadata, %{
+            "CORRECTIONS_APPLIED" => "NO",
+            "CORRECTION_DOPPLER" => 0.002,
+            "CORRECTION_ANGLE_1" => 1,
+            "CORRECTION_ANGLE_2" => -2
+          })
+    }
+
+    {:ok, [_r, rate, angles | _]} = import_segment(seg, "SAT", "WHM1")
+    assert_in_delta hd(rate.observed), -0.885640091 + 0.002, 1.0e-12
+    assert_in_delta hd(angles.observed), (99.53204250 + 1) * :math.pi() / 180, 1.0e-14
+    assert_in_delta List.last(angles.observed), (1.26724167 - 2) * :math.pi() / 180, 1.0e-14
+    no_ref = %{seg | metadata: Map.delete(seg.metadata, "INTEGRATION_REF")}
+    assert {:error, :integration_reference_required} = import_segment(no_ref, "SAT", "WHM1")
+    assert {:ok, _} = import_segment(no_ref, "SAT", "WHM1", [integration_ref: :middle] ++ @opts)
+  end
 end

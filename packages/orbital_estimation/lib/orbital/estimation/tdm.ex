@@ -20,7 +20,7 @@ defmodule Orbital.Estimation.Tdm do
     with true <- Keyword.keyword?(opts),
          :ok <- validate(tr),
          {:ok, path, site, delay} <- path(tr, stations, opts[:spacecraft]),
-         {:ok, atmosphere} <- weather(seg, opts[:atmosphere] || %{}),
+         {:ok, atmosphere} <- weather(seg, opts[:atmosphere] || %{}, opts[:time_options] || []),
          ctx = %{
            seg: seg,
            tr: tr,
@@ -100,7 +100,17 @@ defmodule Orbital.Estimation.Tdm do
     end
   end
 
-  defp weather(seg, base) do
+  @doc "Read a station calibration segment (including standalone zenith-delay tables)."
+  def atmosphere(%Segment{} = seg, opts \\ []) do
+    case Enum.find(seg.observations, fn {k, _, _} ->
+           not Map.has_key?(@weather, k) and k not in @ancillary
+         end) do
+      nil -> weather(seg, %{}, opts)
+      {k, _, _} -> {:error, {:unsupported_observable, k}}
+    end
+  end
+
+  defp weather(seg, base, opts) do
     series =
       Enum.reduce_while(seg.observations, {:ok, %{}}, fn
         {key, text, value}, {:ok, acc} when is_map_key(@weather, key) ->
@@ -117,15 +127,16 @@ defmodule Orbital.Estimation.Tdm do
       end)
 
     with {:ok, values} <- series do
-      a =
-        Map.merge(
-          base,
-          Map.new(values, fn {k, v} ->
-            {k, Enum.sort_by(v, fn {t, _} -> t.seconds_since_j2000 end)}
-          end)
-        )
-
-      {:ok, if(map_size(a) > 0, do: a)}
+      Enum.reduce_while(values, {:ok, base}, fn {key, rev}, {:ok, acc} ->
+        case Station.Atmosphere.series(Enum.reverse(rev), opts) do
+          {:ok, table} -> {:cont, {:ok, Map.put(acc, key, table)}}
+          err -> {:halt, err}
+        end
+      end)
+      |> case do
+        {:ok, a} when map_size(a) == 0 -> {:ok, nil}
+        other -> other
+      end
     end
   end
 
@@ -177,12 +188,13 @@ defmodule Orbital.Estimation.Tdm do
     with {:ok, epoch} <- Codec.to_epoch(c.seg, t),
          :ok <- scaling(c),
          {:ok, unit} <- unit(kind, c),
-         :ok <- interval(kind, c.tr) do
+         :ok <- interval(kind, c.tr),
+         :ok <- interval_reference(kind, c.tr, c.opts) do
       opts = [
         path: c.path,
         scaling: if(c.path == :two_way, do: c.opts[:scaling]),
         interval: c.tr.integration_interval,
-        reference: c.tr.integration_ref || :end,
+        reference: c.tr.integration_ref || c.opts[:integration_ref],
         modulus: c.tr.range_modulus * unit
       ]
 
@@ -210,6 +222,14 @@ defmodule Orbital.Estimation.Tdm do
     do: {:error, :invalid_integration_interval}
 
   defp interval(_, _), do: :ok
+
+  defp interval_reference(:integrated_rate, %{integration_ref: nil}, opts) do
+    if opts[:integration_ref] in [:start, :middle, :end],
+      do: :ok,
+      else: {:error, :integration_reference_required}
+  end
+
+  defp interval_reference(_, _, _), do: :ok
   defp unit(:range, %{tr: %{range_units: :s}}), do: {:ok, @c}
 
   defp unit(:range, %{tr: %{range_units: :ru}, opts: opts}) do
