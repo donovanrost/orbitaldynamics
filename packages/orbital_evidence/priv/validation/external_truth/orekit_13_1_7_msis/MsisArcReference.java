@@ -2,6 +2,8 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 import org.hipparchus.CalculusFieldElement;
+import org.hipparchus.analysis.differentiation.Gradient;
+import org.hipparchus.analysis.differentiation.GradientField;
 import org.hipparchus.geometry.euclidean.threed.*;
 import org.hipparchus.ode.events.Action;
 import org.hipparchus.ode.nonstiff.DormandPrince853Integrator;
@@ -85,6 +87,25 @@ class MsisArcReference {
         };
         double radius=R+height*1000,speed=Math.sqrt(MU/radius);
         var orbit=new CartesianOrbit(new PVCoordinates(new Vector3D(radius,0,0),new Vector3D(0,speed*.6,speed*.8)),INERTIAL,start,MU);
+        // Differentiate the actual Orekit force in Cartesian SI coordinates.
+        var field = GradientField.getField(6);
+        var point = orbit.getPosition().toArray();
+        var velocity = orbit.getPVCoordinates().getVelocity().toArray();
+        var fr = new FieldVector3D<>(Gradient.variable(6,0,point[0]),Gradient.variable(6,1,point[1]),Gradient.variable(6,2,point[2]));
+        var fv = new FieldVector3D<>(Gradient.variable(6,3,velocity[0]),Gradient.variable(6,4,velocity[1]),Gradient.variable(6,5,velocity[2]));
+        var ft = new FieldAbsoluteDate<>(field,start);
+        var fo = new FieldCartesianOrbit<>(new FieldPVCoordinates<>(fr,fv), INERTIAL,ft,Gradient.constant(6,MU));
+        var fs = new FieldSpacecraftState<>(fo).withMass(Gradient.constant(6,250.));
+        var dragForce = new DragForce(atmosphere,new IsotropicDrag(1.,2.2),false);
+        var acceleration = dragForce.acceleration(fs,dragForce.getParameters(field,ft));
+        var air = atmosphere.getVelocity(start,orbit.getPosition(),INERTIAL);
+        try (var local = new PrintWriter(dir.resolve("partials.csv").toFile())) {
+            local.print(date);
+            for(double x:air.toArray())local.print(","+x/1000.);
+            for(Gradient a:acceleration.toArray())
+                for(double x:a.getGradient())local.print(","+x);
+            local.println();
+        }
         try(var out=new PrintWriter(dir.resolve("arc.csv").toFile())){
             for(boolean drag:new boolean[]{false,true}){
                 var solver=new NumericalPropagator(new DormandPrince853Integrator(1e-7,20.,1e-7,2e-14));
@@ -115,6 +136,23 @@ class MsisArcReference {
     }
     public static void main(String[] args)throws Exception{
         TimeScalesFactory.addUTCTAIOffsetsLoader(()->List.of(new OffsetModel(new DateComponents(2017,1,1),37)));
-        run(Path.of(args[0]),args[1],Double.parseDouble(args[2]));
+        if (args.length == 1) {
+            Path dir = Path.of(args[0]);
+            var cssi = weather(dir);
+            var utc = TimeScalesFactory.getUTC();
+            try (var out = new PrintWriter(dir.resolve("lookup.csv").toFile())) {
+                for (String day : new String[]{"2020-01-25","2020-01-26","2020-01-30","2020-01-31","2020-02-01","2020-02-02","2020-02-13"}) {
+                    var midnight = new AbsoluteDate(day + "T00:00:00", utc);
+                    for (int offset : new int[]{-1,0,1,10799,10800,10801,43199,43200,43201}) {
+                        var t = midnight.shiftedBy(offset);
+                        out.print(day + "," + offset + "," + cssi.getDailyFlux(t) + "," + cssi.getAverageFlux(t));
+                        for (double ap : cssi.getAp(t)) out.print("," + ap);
+                        out.println();
+                    }
+                }
+            }
+        } else {
+            run(Path.of(args[0]),args[1],Double.parseDouble(args[2]));
+        }
     }
 }

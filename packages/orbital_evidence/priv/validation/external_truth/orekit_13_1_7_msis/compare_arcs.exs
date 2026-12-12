@@ -38,6 +38,37 @@ for {date, height} <- [{"2019-12-01", 250}, {"2024-05-10", 400}] do
     {Numerical.DOP853,
      [max_step_s: 20, rel: 2.0e-14, abs_position_km: 1.0e-10, abs_velocity_km_s: 1.0e-11]}
 
+  [^date | fields] =
+    File.read!(Path.join(__DIR__, date <> "-partials.csv")) |> String.trim() |> String.split(",")
+
+  {air, rows} =
+    fields
+    |> Enum.map(fn field ->
+      {x, ""} = Float.parse(field)
+      x
+    end)
+    |> Enum.split(3)
+
+  {:ok, p} = AtmosphericDrag.prepare([atmosphere_provider: {NRLMSISE00, atm}], s)
+  {:ok, product} = AtmosphericDrag.evidence(p, state)
+  t = epoch.seconds_since_j2000
+  {_, dr, dv, _} = AtmosphericDrag.partials(p, t, state.position_km, state.velocity_km_s, nil, [])
+
+  relative = fn actual, ref ->
+    norm = fn v -> :math.sqrt(Enum.sum(Enum.map(v, &(&1 * &1)))) end
+    norm.(Enum.zip_with(actual, ref, &-/2)) / norm.(ref)
+  end
+
+  air_error = relative.(Tuple.to_list(product.atmosphere_velocity_km_s), air)
+  IO.inspect(air_error, label: "#{date} air velocity relative residual")
+
+  for {offset, matrix} <- [{0, dr}, {3, dv}] do
+    expected = rows |> Enum.chunk_every(6) |> Enum.flat_map(&Enum.slice(&1, offset, 3))
+    error = relative.(Tuple.to_list(matrix), expected)
+    IO.inspect(error, label: "#{date} local Jacobian offset #{offset} relative residual")
+    if error > 1.0e-4, do: raise("drag Jacobian mismatch")
+  end
+
   reference = Path.join(__DIR__, date <> ".csv")
 
   ref =

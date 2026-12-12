@@ -34,4 +34,38 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitMsisKernelTest do
       assert_in_delta result.density_kg_m3 / ref, 1.0, tolerance
     end
   end
+
+  test "CSSI lookup across slot, forecast, and monthly interpolation transitions" do
+    alias Orbital.Astro.ReferenceData
+    alias ReferenceData.MsisWeather
+    dir = Path.dirname(@csv)
+
+    {:ok, input} =
+      ReferenceData.ingest(:celestrak_sw_csv, File.read!(Path.join(dir, "synthetic_weather.csv")),
+        source: "synthetic"
+      )
+
+    {:ok, weather} = MsisWeather.prepare(input)
+    rows = File.read!(Path.join(dir, "lookup.csv")) |> String.split("\n", trim: true)
+    assert length(rows) == 63
+
+    for row <- rows do
+      [day, offset | columns] = String.split(row, ",")
+
+      t =
+        Date.diff(Date.from_iso8601!(day), ~D[2000-01-01]) * 86400 - 43200 +
+          String.to_integer(offset)
+
+      {:ok, {flux, center, ap}} = MsisWeather.lookup(weather, t)
+      actual = [flux, center | Tuple.to_list(ap)]
+      expected = Enum.map(columns, &String.to_float/1)
+
+      for {a, b} <- Enum.zip(actual, expected) do
+        assert_in_delta a,
+                        b,
+                        if(t <= weather.cutover, do: 0.0, else: 5.0e-13),
+                        "#{row} expected #{b}, got #{a}"
+      end
+    end
+  end
 end
