@@ -407,6 +407,9 @@ defmodule Orbital.Studies.ResultArtifact do
     |> Map.new(fn {key, value} -> {key, encode_value(value)} end)
   end
 
+  defp access_window_refinement(%{metadata: %{boundary_refinement: :aos_los_bracketed_root}}),
+    do: :bracketed_root
+
   defp access_window_refinement(event) do
     if Map.get(event.metadata, :root_refinement_requested, false),
       do: :bracketed_bisection,

@@ -1,20 +1,12 @@
 defmodule Orbital.Events.EventDetectors.AccessWindows do
   @moduledoc """
   Use search/5 for the canonical shared search engine with explicit source and scene.
-  Existing detect/refinement methods retain the historical reference algorithm;
-  the algorithm descriptions below refer to those paths.
 
   Ground-station access window detection.
 
-  This detector evaluates each trajectory state independently and merges
-  contiguous visible samples. Start and end times are linearly interpolated
-  between adjacent samples when the event boundary is bracketed.
-
-  Callers may opt into `:bracketed_bisection` boundary refinement. That path
-  solves elevation margin on a cubic-Hermite state interpolant built only from
-  the two bracketing samples. It narrows numerical placement inside the sample
-  bracket; it is not dense propagator output or an externally validated physical
-  event time.
+  Contiguous visible samples define each window. The detector solves the elevation
+  margin on the retained dense ephemeris or on cubic-Hermite sample pairs.
+  Use :linear_sample_crossing or :bracketed_bisection for historical comparisons.
   """
 
   alias Orbital.Foundation.Arguments
@@ -27,9 +19,11 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     Foundation.Frame,
     Foundation.SurfaceSite,
     Foundation.StateVector,
-    Foundation.Trajectory,
-    Foundation.Vector3
+    Foundation.Trajectory
   }
+
+  alias Orbital.Events.BoundaryRoot
+  @root_model :aos_los_bracketed_root
 
   @behaviour Orbital.Events.EventDetector
 
@@ -80,16 +74,6 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     :no_refraction_model,
     :constant_earth_rotation_access_geometry
   ]
-  @capability_known_limits [
-    :sample_cadence_limited,
-    :refinement_not_root_solved,
-    :root_refinement_interpolated_state_only,
-    :root_refinement_not_externally_validated,
-    :multiple_crossings_within_sample_not_resolved,
-    :no_terrain_mask,
-    :no_refraction_model,
-    :constant_earth_rotation_access_geometry
-  ]
 
   @doc """
   Declares the detector model, timing policy, and known limits.
@@ -100,21 +84,26 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
       detector: :access_windows,
       model: :sampled_ground_station_access,
       validation_level: :analysis,
-      timing_policy: :sampled_state_linear_boundary,
-      interpolation: :linear_sample_crossing,
-      boundary_refinement: :aos_los_linear_margin_interpolation,
-      supported_boundary_refinements: [:linear_sample_crossing, :bracketed_bisection],
+      timing_policy: :sampled_state_bracketed_root_refinement,
+      interpolation: :cubic_hermite_state,
+      boundary_refinement: @root_model,
+      supported_boundary_refinements: [
+        :bracketed_root,
+        :linear_sample_crossing,
+        :bracketed_bisection
+      ],
       root_refinement_defaults: %{
-        root_tolerance_s: @default_root_tolerance_s,
+        root_tolerance_s: 1.0e-6,
         root_max_iterations: @default_root_max_iterations
       },
       coordinate_model: :geodetic_site_geometry,
-      known_limits: @capability_known_limits
+      known_limits: @root_refinement_model_limits
     }
   end
 
   @doc "Returns the model limits for one explicit access-boundary mode."
   def model_limits(:linear_sample_crossing), do: @default_model_limits
+  def model_limits(:bracketed_root), do: @root_refinement_model_limits
   def model_limits(:bracketed_bisection), do: @root_refinement_model_limits
   def model_limits(mode), do: {:error, {:unsupported_boundary_refinement, mode}}
 
@@ -145,9 +134,15 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
              samples,
              station,
              trajectory,
-             Map.merge(refinement, %{timeline: timeline, central_body: central_body})
+             Map.merge(refinement, %{
+               timeline: timeline,
+               central_body: central_body,
+               site: AccessGeometry.site(station, central_body),
+               dense: trajectory.assumptions[:dense_ephemeris]
+             })
            ),
-         {:ok, annotated_events} <- annotate_events(events, trajectory) do
+         {:ok, annotated_events} <-
+           EventTiming.annotate_events(events, trajectory, :access_windows) do
       {:ok, annotated_events}
     end
   end
@@ -159,7 +154,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   @doc """
   Refines one bracketed AOS/LOS boundary between two sampled states.
 
-  The default refinement remains linear interpolation over elevation margin.
+  The default refines elevation margin to a one-microsecond bracket with Chandrupatla.
   Pass `boundary_refinement: :bracketed_bisection` to solve the elevation-margin
   root on a cubic-Hermite interpolant of the two states. The opt-in solver uses
   `root_tolerance_s: 1.0e-3` and `root_max_iterations: 64` by default.
@@ -208,6 +203,19 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
             after_margin
           )
 
+        refinement.mode == :bracketed_root ->
+          access_root(
+            before_state,
+            after_state,
+            station,
+            site,
+            timeline,
+            before_elevation_deg,
+            after_elevation_deg,
+            nil,
+            refinement
+          )
+
         refinement.mode == :bracketed_bisection ->
           root_refined_boundary_result(
             before_state,
@@ -254,6 +262,36 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
            refinement_model: :aos_los_linear_margin_interpolation
          })
      }}
+  end
+
+  defp access_root(a, b, station, site, timeline, ga, gb, dense, controls) do
+    threshold = station.minimum_elevation_deg
+
+    evaluate = fn state ->
+      with {:ok, elevation} <- AccessGeometry.elevation(state, site, timeline),
+           do: {:ok, elevation - threshold}
+    end
+
+    with :ok <- validate_root_states(a, b),
+         {:ok, root} <-
+           BoundaryRoot.solve(
+             a,
+             b,
+             ga - threshold,
+             gb - threshold,
+             dense,
+             evaluate,
+             @root_model,
+             controls
+           ) do
+      {:ok,
+       Map.merge(root, %{
+         boundary: boundary_type(ga - threshold, gb - threshold),
+         before_elevation_deg: ga,
+         after_elevation_deg: gb,
+         minimum_elevation_deg: threshold
+       })}
+    end
   end
 
   defp root_refined_boundary_result(
@@ -332,7 +370,10 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   end
 
   defp boundary_refinement_options(opts) do
-    case Keyword.get(opts, :boundary_refinement, :linear_sample_crossing) do
+    case Keyword.get(opts, :boundary_refinement, :bracketed_root) do
+      :bracketed_root ->
+        BoundaryRoot.options(opts, :aos_los_linear_margin_interpolation)
+
       mode when mode in [:linear_sample_crossing, :aos_los_linear_margin_interpolation] ->
         {:ok, %{mode: :linear_sample_crossing}}
 
@@ -400,161 +441,16 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          after_margin,
          refinement
        ) do
-    cond do
-      before_margin == 0.0 ->
-        {:ok, exact_root(0.0, before_margin, after_margin)}
+    duration_s = epoch_delta_s(before_state.epoch, after_state.epoch)
+    evaluate = &interpolated_elevation_margin(before_state, after_state, station, geometry, &1)
 
-      after_margin == 0.0 ->
-        {:ok, exact_root(1.0, before_margin, after_margin)}
-
-      true ->
-        duration_s = epoch_delta_s(before_state.epoch, after_state.epoch)
-
-        bisect_root(
-          before_state,
-          after_state,
-          station,
-          geometry,
-          0.0,
-          before_margin,
-          1.0,
-          after_margin,
-          duration_s,
-          refinement,
-          0,
-          2
-        )
-    end
-  end
-
-  defp exact_root(fraction, before_margin, after_margin) do
-    margin = if fraction == 0.0, do: before_margin, else: after_margin
-
-    %{
-      fraction: fraction,
-      margin_deg: margin,
-      before_fraction: fraction,
-      after_fraction: fraction,
-      before_margin_deg: margin,
-      after_margin_deg: margin,
-      iterations: 0,
-      function_evaluations: 2,
-      convergence: :exact_sample
-    }
-  end
-
-  defp bisect_root(
-         before_state,
-         after_state,
-         station,
-         geometry,
-         before_fraction,
-         before_margin,
-         after_fraction,
-         after_margin,
-         duration_s,
-         refinement,
-         iterations,
-         function_evaluations
-       ) do
-    half_bracket_s = (after_fraction - before_fraction) * duration_s / 2.0
-
-    cond do
-      half_bracket_s <= refinement.root_tolerance_s ->
-        fraction = (before_fraction + after_fraction) / 2.0
-
-        with {:ok, margin} <-
-               interpolated_elevation_margin(
-                 before_state,
-                 after_state,
-                 station,
-                 geometry,
-                 fraction
-               ) do
-          {:ok,
-           %{
-             fraction: fraction,
-             margin_deg: margin,
-             before_fraction: before_fraction,
-             after_fraction: after_fraction,
-             before_margin_deg: before_margin,
-             after_margin_deg: after_margin,
-             iterations: iterations,
-             function_evaluations: function_evaluations + 1,
-             convergence: :time_bracket
-           }}
-        end
-
-      iterations >= refinement.root_max_iterations ->
-        {:error,
-         {:root_refinement_not_converged,
-          %{
-            root_iterations: iterations,
-            root_max_iterations: refinement.root_max_iterations,
-            requested_root_tolerance_s: refinement.root_tolerance_s,
-            remaining_event_time_bracket_s: half_bracket_s * 2.0
-          }}}
-
-      true ->
-        fraction = (before_fraction + after_fraction) / 2.0
-
-        with {:ok, margin} <-
-               interpolated_elevation_margin(
-                 before_state,
-                 after_state,
-                 station,
-                 geometry,
-                 fraction
-               ) do
-          cond do
-            margin == 0.0 ->
-              {:ok,
-               %{
-                 fraction: fraction,
-                 margin_deg: margin,
-                 before_fraction: fraction,
-                 after_fraction: fraction,
-                 before_margin_deg: margin,
-                 after_margin_deg: margin,
-                 iterations: iterations + 1,
-                 function_evaluations: function_evaluations + 1,
-                 convergence: :exact_interpolated_root
-               }}
-
-            same_sign?(before_margin, margin) ->
-              bisect_root(
-                before_state,
-                after_state,
-                station,
-                geometry,
-                fraction,
-                margin,
-                after_fraction,
-                after_margin,
-                duration_s,
-                refinement,
-                iterations + 1,
-                function_evaluations + 1
-              )
-
-            true ->
-              bisect_root(
-                before_state,
-                after_state,
-                station,
-                geometry,
-                before_fraction,
-                before_margin,
-                fraction,
-                margin,
-                duration_s,
-                refinement,
-                iterations + 1,
-                function_evaluations + 1
-              )
-          end
-        end
-    end
+    Orbital.Events.BoundaryRoot.bisection(
+      evaluate,
+      before_margin,
+      after_margin,
+      duration_s,
+      refinement
+    )
   end
 
   defp interpolated_elevation_margin(
@@ -565,50 +461,14 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          fraction
        ) do
     {site, timeline} = geometry
-    state = cubic_hermite_state(before_state, after_state, fraction)
+    duration = epoch_delta_s(before_state.epoch, after_state.epoch)
+    epoch = interpolate_epoch(before_state.epoch, after_state.epoch, fraction)
+
+    state =
+      Orbital.Events.Hermite.at_fraction(before_state, after_state, duration, fraction, epoch)
 
     with {:ok, elevation} <- AccessGeometry.elevation(state, site, timeline),
          do: {:ok, elevation - station.minimum_elevation_deg}
-  end
-
-  defp cubic_hermite_state(before_state, after_state, fraction) do
-    duration_s = epoch_seconds(after_state.epoch) - epoch_seconds(before_state.epoch)
-    fraction_squared = fraction * fraction
-    fraction_cubed = fraction_squared * fraction
-
-    position_km =
-      vector_sum([
-        {before_state.position_km, 2.0 * fraction_cubed - 3.0 * fraction_squared + 1.0},
-        {before_state.velocity_km_s,
-         (fraction_cubed - 2.0 * fraction_squared + fraction) * duration_s},
-        {after_state.position_km, -2.0 * fraction_cubed + 3.0 * fraction_squared},
-        {after_state.velocity_km_s, (fraction_cubed - fraction_squared) * duration_s}
-      ])
-
-    velocity_km_s =
-      vector_sum([
-        {before_state.position_km, (6.0 * fraction_squared - 6.0 * fraction) / duration_s},
-        {before_state.velocity_km_s, 3.0 * fraction_squared - 4.0 * fraction + 1.0},
-        {after_state.position_km, (-6.0 * fraction_squared + 6.0 * fraction) / duration_s},
-        {after_state.velocity_km_s, 3.0 * fraction_squared - 2.0 * fraction}
-      ])
-
-    %StateVector{
-      position_km: position_km,
-      velocity_km_s: velocity_km_s,
-      epoch: interpolate_epoch(before_state.epoch, after_state.epoch, fraction),
-      frame: before_state.frame
-    }
-  end
-
-  defp vector_sum(terms) do
-    Enum.reduce(terms, {0.0, 0.0, 0.0}, fn {vector, coefficient}, sum ->
-      Vector3.add(sum, Vector3.scale(vector, coefficient))
-    end)
-  end
-
-  defp same_sign?(left, right) do
-    (left < 0.0 and right < 0.0) or (left > 0.0 and right > 0.0)
   end
 
   defp validate_inputs(%SurfaceSite{} = station, %CentralBody{} = central_body) do
@@ -657,23 +517,14 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     end
   end
 
-  defp annotate_events(events, trajectory) do
-    Enum.reduce_while(events, {:ok, []}, fn event, {:ok, acc} ->
-      case EventTiming.annotate_event(event, trajectory, :access_windows) do
-        %{} = annotated -> {:cont, {:ok, [annotated | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
-    end)
-    |> case do
-      {:ok, annotated} -> {:ok, Enum.reverse(annotated)}
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
   defp validate_trajectory(%Trajectory{states: states, assumptions: assumptions}) do
     with {:ok, states} <- bounded_list_items(states, :states, @max_states),
          true <- is_map(assumptions),
-         :ok <- preflight_container(assumptions, :trajectory_assumptions),
+         :ok <-
+           BoundaryRoot.validate_assumptions(
+             assumptions,
+             &preflight_container(&1, :trajectory_assumptions)
+           ),
          :ok <- validate_states(states) do
       :ok
     else
@@ -1013,28 +864,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     do: {:error, {:invalid_container, field}}
 
   defp visible_groups(samples) do
-    {groups, current_group} =
-      Enum.reduce(samples, {[], []}, fn sample, {groups, current_group} ->
-        cond do
-          sample.visible ->
-            {groups, current_group ++ [sample]}
-
-          current_group == [] ->
-            {groups, []}
-
-          true ->
-            {[current_group | groups], []}
-        end
-      end)
-
-    groups =
-      if current_group == [] do
-        groups
-      else
-        [current_group | groups]
-      end
-
-    Enum.reverse(groups)
+    samples |> Enum.chunk_by(& &1.visible) |> Enum.filter(fn [first | _] -> first.visible end)
   end
 
   defp events_from_groups(samples, station, trajectory, refinement) do
@@ -1121,15 +951,36 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   end
 
   defp refined_boundary(before_sample, after_sample, station, edge, refinement) do
-    opts = [
-      central_body: refinement.central_body,
-      earth_orientation: refinement.timeline,
-      boundary_refinement: :bracketed_bisection,
-      root_tolerance_s: refinement.root_tolerance_s,
-      root_max_iterations: refinement.root_max_iterations
-    ]
+    result =
+      case refinement.mode do
+        :bracketed_root ->
+          access_root(
+            before_sample.state,
+            after_sample.state,
+            station,
+            refinement.site,
+            refinement.timeline,
+            before_sample.elevation_deg,
+            after_sample.elevation_deg,
+            refinement.dense,
+            refinement
+          )
 
-    case refine_aos_los_boundary(before_sample.state, after_sample.state, station, opts) do
+        :bracketed_bisection ->
+          root_refined_boundary_result(
+            before_sample.state,
+            after_sample.state,
+            station,
+            {refinement.site, refinement.timeline},
+            before_sample.elevation_deg,
+            after_sample.elevation_deg,
+            before_sample.elevation_margin_deg,
+            after_sample.elevation_margin_deg,
+            refinement
+          )
+      end
+
+    case result do
       {:ok, result} ->
         detail =
           result.assumptions
@@ -1157,6 +1008,10 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
       interpolation: :linear_sample_crossing,
       boundary_refinement: :aos_los_linear_margin_interpolation
     }
+  end
+
+  defp event_refinement_metadata(%{mode: :bracketed_root, dense: dense}) do
+    %{interpolation: BoundaryRoot.interpolation(dense), boundary_refinement: @root_model}
   end
 
   defp event_refinement_metadata(%{mode: :bracketed_bisection}) do
@@ -1200,6 +1055,20 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
         :not_flight_fidelity
       ]
     }
+
+    metadata =
+      if refinement.mode == :bracketed_root do
+        Map.merge(metadata, %{
+          root_solver: :chandrupatla,
+          root_scope: BoundaryRoot.interpolation(refinement.dense),
+          root_refinement_model_limits: [
+            :single_bracketed_crossing_selected,
+            :sample_cadence_limited
+          ]
+        })
+      else
+        metadata
+      end
 
     if root_count == 2 do
       Map.put(

@@ -1,6 +1,6 @@
 defmodule Orbital.Events.EventSearch.Source do
   @moduledoc "Finite, explicitly framed state source for opt-in event searches."
-  alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory, Vector3}
+  alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory}
   alias Orbital.Foundation.Arguments
   alias Orbital.Artifact.JsonSafety
   @enforce_keys [:sampler, :start, :stop, :frame, :provenance]
@@ -158,31 +158,6 @@ defmodule Orbital.Events.EventSearch.Source do
   defp interpolate(a, b, t) do
     dt = b.epoch.seconds_since_j2000 - a.epoch.seconds_since_j2000
     u = (t - a.epoch.seconds_since_j2000) / dt
-    u2 = u * u
-    u3 = u2 * u
-
-    p =
-      sum([
-        {a.position_km, 2 * u3 - 3 * u2 + 1},
-        {a.velocity_km_s, (u3 - 2 * u2 + u) * dt},
-        {b.position_km, -2 * u3 + 3 * u2},
-        {b.velocity_km_s, (u3 - u2) * dt}
-      ])
-
-    v =
-      sum([
-        {a.position_km, (6 * u2 - 6 * u) / dt},
-        {a.velocity_km_s, 3 * u2 - 4 * u + 1},
-        {b.position_km, (-6 * u2 + 6 * u) / dt},
-        {b.velocity_km_s, 3 * u2 - 2 * u}
-      ])
-
-    StateVector.new!(p, v, Epoch.new!(t, a.epoch.scale), a.frame)
+    Orbital.Events.Hermite.at_fraction(a, b, dt, u, Epoch.new!(t, a.epoch.scale))
   end
-
-  defp sum(terms),
-    do:
-      Enum.reduce(terms, {0.0, 0.0, 0.0}, fn {v, k}, acc ->
-        Vector3.add(acc, Vector3.scale(v, k))
-      end)
 end

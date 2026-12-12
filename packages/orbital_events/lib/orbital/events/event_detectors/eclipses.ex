@@ -1,16 +1,14 @@
 defmodule Orbital.Events.EventDetectors.Eclipses do
   @moduledoc """
   Use search/7 for shared finite-source contacts, or search_cylindrical/4 for the point-Sun approximation.
-  Existing detect/refinement methods retain the historical reference algorithm;
-  the algorithm descriptions below refer to those paths.
 
   Cylindrical central-body eclipse detection.
 
   The detector treats `:sun_direction` as an inertial vector from the central
   body toward the Sun. A spacecraft sample is eclipsed when it is anti-sunward
-  of the central body and inside the body's cylindrical shadow. Start and end
-  times are linearly interpolated between adjacent samples when the event
-  boundary is bracketed.
+  of the central body and inside the body's cylindrical shadow. The detector solves the shadow
+  margin on the retained dense ephemeris or cubic-Hermite sample pairs.
+  Select :linear_sample_crossing for historical comparisons.
   """
 
   alias Orbital.Foundation.Arguments
@@ -28,6 +26,10 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
 
   alias Orbital.Astro.Environment.SourceBoundProvider.Dataset
 
+  alias Orbital.Events.{BoundaryRoot, SampledBoundary}
+  @linear_model :eclipse_linear_shadow_margin_interpolation
+  @root_model :eclipse_shadow_margin_bracketed_root
+
   @behaviour Orbital.Events.EventDetector
 
   @impl Orbital.Events.EventDetector
@@ -40,7 +42,14 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   @max_container_entries 2_048
   @max_list_length 1_024
   @max_map_size 128
-  @allowed_options [:central_body, :sun_direction, :sun_direction_provider]
+  @allowed_options [
+    :root_tolerance_s,
+    :root_max_iterations,
+    :boundary_refinement,
+    :central_body,
+    :sun_direction,
+    :sun_direction_provider
+  ]
   @central_body_fields [:name, :mu_km3_s2, :equatorial_radius_km, :j2]
   @campaign_dataset_fields [
     :table_id,
@@ -70,13 +79,13 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
       detector: :eclipses,
       model: :cylindrical_central_body_shadow,
       validation_level: :analysis,
-      timing_policy: :sampled_state_linear_boundary,
-      interpolation: :linear_sample_crossing,
-      boundary_refinement: :eclipse_linear_shadow_margin_interpolation,
+      timing_policy: :sampled_state_bracketed_root_refinement,
+      interpolation: :cubic_hermite_state,
+      boundary_refinement: @root_model,
+      supported_boundary_refinements: [:bracketed_root, :linear_sample_crossing],
       lighting_summary_model: :sampled_eclipse_overlap_fraction,
       known_limits: [
         :sample_cadence_limited,
-        :refinement_not_root_solved,
         :fixed_sun_direction,
         :cylindrical_shadow,
         :no_penumbra_model
@@ -132,7 +141,18 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
          {:ok, sun_unit} <- normalize_sun_direction(sun_direction),
          {:ok, samples} <- fixed_sun_samples(trajectory.states, central_body, sun_unit),
          {:ok, events} <- fixed_sun_events(samples, trajectory, central_body, sun_unit),
-         {:ok, annotated_events} <- annotate_events(events, trajectory) do
+         {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
+         {:ok, events} <-
+           SampledBoundary.windows(
+             events,
+             samples,
+             trajectory.assumptions[:dense_ephemeris],
+             controls,
+             @root_model,
+             :eclipse_margin_km,
+             &fixed_margin(&1, sun_unit, central_body)
+           ),
+         {:ok, annotated_events} <- EventTiming.annotate_events(events, trajectory, :eclipses) do
       {:ok, annotated_events}
     end
   end
@@ -144,9 +164,33 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
          {:ok, provider_model} <- provider_sun_model(provider),
          {:ok, samples} <- provider_sun_samples(trajectory, central_body, provider_model),
          {:ok, events} <- provider_sun_events(samples, trajectory, central_body, provider_model),
-         {:ok, annotated_events} <- annotate_events(events, trajectory) do
+         {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
+         {:ok, events} <-
+           SampledBoundary.windows(
+             events,
+             samples,
+             trajectory.assumptions[:dense_ephemeris],
+             controls,
+             @root_model,
+             :eclipse_margin_km,
+             &provider_margin(&1, central_body, provider_model)
+           ),
+         {:ok, annotated_events} <- EventTiming.annotate_events(events, trajectory, :eclipses) do
       {:ok, annotated_events}
     end
+  end
+
+  defp fixed_margin(state, sun, body) do
+    shadow = shadow_geometry(state.position_km, sun, body.equatorial_radius_km)
+
+    if valid_shadow?(shadow),
+      do: {:ok, eclipse_margin_km(shadow)},
+      else: {:error, {:invalid_geometry_result, :shadow}}
+  end
+
+  defp provider_margin(state, body, provider) do
+    with {:ok, sample} <- provider_sun_sample(state, 0, body, provider),
+         do: {:ok, sample.eclipse_margin_km}
   end
 
   defp provider_sun_model(provider) when is_atom(provider), do: provider_sun_model({provider, []})
@@ -250,19 +294,6 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
     end)
     |> case do
       {:ok, events} -> {:ok, Enum.reverse(events)}
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
-  defp annotate_events(events, trajectory) do
-    Enum.reduce_while(events, {:ok, []}, fn event, {:ok, acc} ->
-      case EventTiming.annotate_event(event, trajectory, :eclipses) do
-        %{} = annotated -> {:cont, {:ok, [annotated | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
-    end)
-    |> case do
-      {:ok, annotated} -> {:ok, Enum.reverse(annotated)}
       {:error, reason} -> {:error, reason}
     end
   end
@@ -429,8 +460,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   @doc """
   Refines one bracketed cylindrical eclipse boundary between two sampled states.
 
-  The boundary is linearly interpolated over the same cylindrical shadow margin
-  used by the detector. It is not a penumbra model or a root-solved event time.
+  The default solves the cylindrical shadow margin on the cubic-Hermite state interpolant.
   """
   def refine_eclipse_boundary(before_state, after_state, opts \\ [])
 
@@ -441,15 +471,23 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
       ) do
     with :ok <- validate_opts(opts),
          central_body = Keyword.get(opts, :central_body, CentralBody.earth()),
-         sun_direction = Keyword.get(opts, :sun_direction, @default_sun_direction),
          :ok <- validate_state_pair(before_state, after_state),
          :ok <- validate_central_body(central_body),
-         {:ok, sun_unit} <- normalize_sun_direction(sun_direction) do
+         {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
+         {:ok, sun_at} <-
+           search_sun_geometry(
+             if(controls == :linear,
+               do: Keyword.delete(opts, :sun_direction_provider),
+               else: opts
+             )
+           ),
+         {:ok, sun_unit, _} <- sun_at.(before_state),
+         {:ok, after_sun, _} <- sun_at.(after_state) do
       before_shadow =
         shadow_geometry(before_state.position_km, sun_unit, central_body.equatorial_radius_km)
 
       after_shadow =
-        shadow_geometry(after_state.position_km, sun_unit, central_body.equatorial_radius_km)
+        shadow_geometry(after_state.position_km, after_sun, central_body.equatorial_radius_km)
 
       before_margin = eclipse_margin_km(before_shadow)
       after_margin = eclipse_margin_km(after_shadow)
@@ -457,6 +495,50 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
       cond do
         not bracketed_boundary?(before_margin, after_margin) ->
           {:error, :not_bracketed}
+
+        controls != :linear ->
+          evaluate = fn state ->
+            with {:ok, sun, _} <- sun_at.(state), do: fixed_margin(state, sun, central_body)
+          end
+
+          with {:ok, root} <-
+                 BoundaryRoot.solve(
+                   before_state,
+                   after_state,
+                   before_margin,
+                   after_margin,
+                   nil,
+                   evaluate,
+                   @root_model,
+                   controls
+                 ) do
+            sun_metadata =
+              if Keyword.has_key?(opts, :sun_direction_provider) do
+                %{
+                  before_sun_direction: sun_unit,
+                  after_sun_direction: after_sun,
+                  sun_direction_time_varying: true
+                }
+              else
+                %{sun_direction: sun_unit}
+              end
+
+            {:ok,
+             root
+             |> Map.merge(%{
+               boundary: eclipse_boundary_type(before_margin, after_margin),
+               before_eclipsed: before_shadow.eclipsed,
+               after_eclipsed: after_shadow.eclipsed,
+               before_eclipse_margin_km: before_margin,
+               after_eclipse_margin_km: after_margin,
+               before_shadow_axis_distance_km: before_shadow.axis_distance_km,
+               after_shadow_axis_distance_km: after_shadow.axis_distance_km,
+               central_body_radius_km: central_body.equatorial_radius_km,
+               assumptions:
+                 Map.put(root.assumptions, :shadow_model, :cylindrical_central_body_shadow)
+             })
+             |> Map.merge(sun_metadata)}
+          end
 
         true ->
           fraction = interpolation_fraction(before_margin, after_margin)
@@ -503,7 +585,11 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   defp validate_trajectory(%Trajectory{states: states, assumptions: assumptions}) do
     with {:ok, states} <- bounded_list_items(states, :states, @max_states),
          true <- is_map(assumptions),
-         :ok <- preflight_container(assumptions, :trajectory_assumptions),
+         :ok <-
+           BoundaryRoot.validate_assumptions(
+             assumptions,
+             &preflight_container(&1, :trajectory_assumptions)
+           ),
          :ok <- validate_states(states) do
       :ok
     else
@@ -920,28 +1006,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
     do: {:error, {:invalid_container, field}}
 
   defp eclipsed_groups(samples) do
-    {groups, current_group} =
-      Enum.reduce(samples, {[], []}, fn sample, {groups, current_group} ->
-        cond do
-          sample.eclipsed ->
-            {groups, current_group ++ [sample]}
-
-          current_group == [] ->
-            {groups, []}
-
-          true ->
-            {[current_group | groups], []}
-        end
-      end)
-
-    groups =
-      if current_group == [] do
-        groups
-      else
-        [current_group | groups]
-      end
-
-    Enum.reverse(groups)
+    samples |> Enum.chunk_by(& &1.eclipsed) |> Enum.filter(fn [first | _] -> first.eclipsed end)
   end
 
   defp event_from_group(group, samples, trajectory, central_body, sun_unit) do
@@ -1025,8 +1090,12 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
           group |> Enum.map(& &1.shadow_axis_distance_km) |> Enum.min(),
         maximum_shadow_margin_km: group |> Enum.map(& &1.shadow_margin_km) |> Enum.max(),
         known_limits:
-          capabilities().known_limits
-          |> List.delete(:fixed_sun_direction)
+          [
+            :sample_cadence_limited,
+            :refinement_not_root_solved,
+            :cylindrical_shadow,
+            :no_penumbra_model
+          ]
           |> Kernel.++([:campaign_table_sun_direction, :daily_linear_sun_position_interpolation])
       }
     }

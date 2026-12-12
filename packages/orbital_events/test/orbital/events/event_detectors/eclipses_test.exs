@@ -46,20 +46,47 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
     end
   end
 
+  defmodule TrialSunProvider do
+    alias Orbital.Astro.Environment.FixedSunProvider
+    def capabilities, do: FixedSunProvider.capabilities()
+
+    def fetch(:sun_direction, opts) do
+      t = Keyword.fetch!(opts, :seconds_since_j2000)
+      send(self(), {:sun_query, t})
+
+      if opts[:fail_inside] == true and t > 0 and t < 60 do
+        {:error, :missing_trial_sun}
+      else
+        FixedSunProvider.fetch(:sun_direction, [])
+      end
+    end
+  end
+
+  test "evaluates the Sun provider inside the bracket and preserves provider errors" do
+    earth = CentralBody.earth()
+    tr = trajectory([sunward(earth, 0.0), anti_sunward_inside_shadow(earth, 60.0)])
+    assert {:ok, [event]} = Eclipses.detect(tr, sun_direction_provider: TrialSunProvider)
+    assert_receive {:sun_query, t} when t > 0 and t < 60
+    assert event.metadata.start_boundary_detail.root_solver == :chandrupatla
+
+    assert {:error, :missing_trial_sun} =
+             Eclipses.detect(tr, sun_direction_provider: {TrialSunProvider, [fail_inside: true]})
+  end
+
   test "declares detector capabilities" do
     assert %{
              detector: :eclipses,
              model: :cylindrical_central_body_shadow,
              validation_level: :analysis,
-             timing_policy: :sampled_state_linear_boundary,
-             interpolation: :linear_sample_crossing,
-             boundary_refinement: :eclipse_linear_shadow_margin_interpolation,
+             timing_policy: :sampled_state_bracketed_root_refinement,
+             interpolation: :cubic_hermite_state,
+             boundary_refinement: :eclipse_shadow_margin_bracketed_root,
              lighting_summary_model: :sampled_eclipse_overlap_fraction,
              known_limits: known_limits
            } = Eclipses.capabilities()
 
     assert :sample_cadence_limited in known_limits
-    assert :refinement_not_root_solved in known_limits
+    refute :refinement_not_root_solved in known_limits
     assert :no_penumbra_model in known_limits
   end
 
@@ -95,8 +122,18 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
         sunward(earth, 120.0)
       ])
 
-    assert {:ok, [event]} =
+    assert {:ok, [root_event]} =
              Eclipses.detect(trajectory, central_body: earth, sun_direction: {1.0, 0.0, 0.0})
+
+    assert root_event.metadata.root_solver == :chandrupatla
+    assert root_event.metadata.boundary_refinement == :eclipse_shadow_margin_bracketed_root
+
+    assert {:ok, [event]} =
+             Eclipses.detect(trajectory,
+               boundary_refinement: :linear_sample_crossing,
+               central_body: earth,
+               sun_direction: {1.0, 0.0, 0.0}
+             )
 
     assert event.type == :eclipse
     assert event.starts_at.seconds_since_j2000 == 0.0
@@ -163,15 +200,15 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
              )
 
     assert entry.boundary == :eclipse_entry
-    assert entry.interpolation == :linear_sample_crossing
+    assert entry.interpolation == :cubic_hermite_state
     assert entry.interpolation_fraction > 0.0
     assert entry.interpolation_fraction < 1.0
     assert entry.epoch.seconds_since_j2000 > 0.0
     assert entry.epoch.seconds_since_j2000 < 60.0
     assert entry.before_eclipsed == false
     assert entry.after_eclipsed == true
-    assert entry.assumptions.root_solved == false
-    assert entry.assumptions.event_time_bracket_s == 60.0
+    assert entry.assumptions.root_solved == true
+    assert entry.assumptions.event_time_bracket_s <= 1.0e-6
     assert entry.assumptions.before_epoch_s == 0.0
     assert entry.assumptions.after_epoch_s == 60.0
 

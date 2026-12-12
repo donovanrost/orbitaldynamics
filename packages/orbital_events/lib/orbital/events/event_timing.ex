@@ -6,13 +6,10 @@ defmodule Orbital.Events.EventTiming do
   with explicit source fidelity, discovery controls and per-target root brackets.
   The metadata below belongs to the existing study/artifact pipeline.
 
-  Those event detectors are sampled detectors with linear boundary
-  interpolation as the compatibility default. Access-window callers may opt
-  into detector-local root refinement on an interpolated state path. This
-  module retains the conservative default policy; the access detector adds its
-  tighter local root bracket and explicit interpolation limits without claiming
-  dense propagation or general external validation. The exact-case Orekit
-  J2-drag access contract lives in `Orbital.Evidence.AccessTimingContract`.
+  Sampled detectors refine sign changes on the trajectory interpolant and record
+  the final bracket in their boundary evidence. These generic annotation helpers
+  supply conservative cadence bounds for clipped events and legacy linear results.
+  The pinned access bisection contract lives in `Orbital.Evidence.AccessTimingContract`.
   """
 
   alias Orbital.Foundation.Arguments
@@ -107,6 +104,19 @@ defmodule Orbital.Events.EventTiming do
 
   def annotate_event(_event, _trajectory, _detector, opts) do
     with :ok <- validate_opts(opts), do: {:error, {:invalid_option, :event}}
+  end
+
+  @doc false
+  def annotate_events([], _trajectory, _detector), do: {:ok, []}
+
+  def annotate_events(events, trajectory, detector) do
+    with %{} = timing <- policy(trajectory, detector) do
+      Orbital.Events.SampledBoundary.map(events, fn event ->
+        with {:ok, metadata} <- event_metadata(event) do
+          {:ok, Map.put(event, :metadata, Map.merge(timing, metadata))}
+        end
+      end)
+    end
   end
 
   defp event_metadata(%{metadata: metadata}) when is_map(metadata) do

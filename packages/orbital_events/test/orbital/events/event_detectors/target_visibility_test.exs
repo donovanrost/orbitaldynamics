@@ -15,15 +15,15 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
     assert %{
              detector: :target_visibility,
              validation_level: :analysis,
-             timing_policy: :sampled_state_linear_boundary,
-             interpolation: :linear_sample_crossing,
-             boundary_refinement: :target_visibility_linear_margin_interpolation,
+             timing_policy: :sampled_state_bracketed_root_refinement,
+             interpolation: :cubic_hermite_state,
+             boundary_refinement: :target_visibility_bracketed_root,
              coordinate_model: :geodetic_site_geometry,
              known_limits: known_limits
            } = TargetVisibility.capabilities()
 
     assert :sample_cadence_limited in known_limits
-    assert :refinement_not_root_solved in known_limits
+    refute :refinement_not_root_solved in known_limits
     assert :no_lighting_category_model in known_limits
   end
 
@@ -38,8 +38,18 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
         opposite_earth(earth, 120.0)
       ])
 
-    assert {:ok, [event]} =
+    assert {:ok, [root_event]} =
              TargetVisibility.detect(trajectory, target: target, central_body: earth)
+
+    assert root_event.metadata.root_solver == :chandrupatla
+    assert root_event.metadata.boundary_refinement == :target_visibility_bracketed_root
+
+    assert {:ok, [event]} =
+             TargetVisibility.detect(trajectory,
+               boundary_refinement: :linear_sample_crossing,
+               target: target,
+               central_body: earth
+             )
 
     assert event.type == :target_visibility
     assert event.starts_at.seconds_since_j2000 == 0.0
@@ -99,13 +109,13 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
              )
 
     assert visibility_start.boundary == :visibility_start
-    assert visibility_start.interpolation == :linear_sample_crossing
+    assert visibility_start.interpolation == :cubic_hermite_state
     assert visibility_start.interpolation_fraction > 0.0
     assert visibility_start.interpolation_fraction < 1.0
     assert visibility_start.epoch.seconds_since_j2000 > 0.0
     assert visibility_start.epoch.seconds_since_j2000 < 60.0
-    assert visibility_start.assumptions.root_solved == false
-    assert visibility_start.assumptions.event_time_bracket_s == 60.0
+    assert visibility_start.assumptions.root_solved == true
+    assert visibility_start.assumptions.event_time_bracket_s <= 1.0e-6
     assert visibility_start.assumptions.before_epoch_s == 0.0
     assert visibility_start.assumptions.after_epoch_s == 60.0
 

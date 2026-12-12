@@ -16,15 +16,16 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
     assert %{
              detector: :access_windows,
              validation_level: :analysis,
-             timing_policy: :sampled_state_linear_boundary,
-             interpolation: :linear_sample_crossing,
-             boundary_refinement: :aos_los_linear_margin_interpolation,
+             timing_policy: :sampled_state_bracketed_root_refinement,
+             interpolation: :cubic_hermite_state,
+             boundary_refinement: :aos_los_bracketed_root,
              supported_boundary_refinements: [
+               :bracketed_root,
                :linear_sample_crossing,
                :bracketed_bisection
              ],
              root_refinement_defaults: %{
-               root_tolerance_s: 1.0e-3,
+               root_tolerance_s: 1.0e-6,
                root_max_iterations: 64
              },
              coordinate_model: :geodetic_site_geometry,
@@ -32,7 +33,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
            } = AccessWindows.capabilities()
 
     assert :sample_cadence_limited in known_limits
-    assert :refinement_not_root_solved in known_limits
+    refute :refinement_not_root_solved in known_limits
     assert :root_refinement_interpolated_state_only in known_limits
     assert :root_refinement_not_externally_validated in known_limits
     assert :multiple_crossings_within_sample_not_resolved in known_limits
@@ -50,8 +51,18 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
         opposite_earth(earth, 120.0)
       ])
 
-    assert {:ok, [event]} =
+    assert {:ok, [root_event]} =
              AccessWindows.detect(trajectory, ground_station: station, central_body: earth)
+
+    assert root_event.metadata.root_solver == :chandrupatla
+    assert root_event.metadata.boundary_refinement == :aos_los_bracketed_root
+
+    assert {:ok, [event]} =
+             AccessWindows.detect(trajectory,
+               boundary_refinement: :linear_sample_crossing,
+               ground_station: station,
+               central_body: earth
+             )
 
     assert event.type == :ground_station_access
     assert event.starts_at.seconds_since_j2000 == 0.0
@@ -86,12 +97,6 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
     assert event.metadata.event_time_tolerance_s == 60.0
     assert event.metadata.max_sample_step_s == 60.0
     assert event.metadata.confidence == :bounded_by_sample_cadence
-
-    assert AccessWindows.detect(trajectory,
-             ground_station: station,
-             central_body: earth,
-             boundary_refinement: :linear_sample_crossing
-           ) == AccessWindows.detect(trajectory, ground_station: station, central_body: earth)
   end
 
   test "public API detects access windows" do
@@ -116,13 +121,13 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
              )
 
     assert aos.boundary == :aos
-    assert aos.interpolation == :linear_sample_crossing
+    assert aos.interpolation == :cubic_hermite_state
     assert aos.interpolation_fraction > 0.0
     assert aos.interpolation_fraction < 1.0
     assert aos.epoch.seconds_since_j2000 > 0.0
     assert aos.epoch.seconds_since_j2000 < 60.0
-    assert aos.assumptions.root_solved == false
-    assert aos.assumptions.event_time_bracket_s == 60.0
+    assert aos.assumptions.root_solved == true
+    assert aos.assumptions.event_time_bracket_s <= 1.0e-6
     assert aos.assumptions.before_epoch_s == 0.0
     assert aos.assumptions.after_epoch_s == 60.0
 
@@ -154,6 +159,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
 
     assert {:ok, linear} =
              AccessWindows.refine_aos_los_boundary(before_state, after_state, station,
+               boundary_refinement: :linear_sample_crossing,
                central_body: earth
              )
 
@@ -277,6 +283,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
 
     assert {:ok, linear_los} =
              AccessWindows.refine_aos_los_boundary(before_los, after_los, station,
+               boundary_refinement: :linear_sample_crossing,
                central_body: earth
              )
 

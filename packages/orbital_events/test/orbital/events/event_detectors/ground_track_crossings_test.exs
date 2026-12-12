@@ -179,9 +179,9 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
     assert %{
              detector: :ground_track_crossings,
              validation_level: :analysis,
-             timing_policy: :sampled_state_linear_boundary,
-             interpolation: :linear_sample_crossing,
-             boundary_refinement: :ground_track_linear_margin_interpolation,
+             timing_policy: :sampled_state_bracketed_root_refinement,
+             interpolation: :cubic_hermite_state,
+             boundary_refinement: :ground_track_bracketed_root,
              supported_frames: [:inertial, :body_fixed],
              historical_known_limits: historical_limits,
              coordinate_models: coordinate_models,
@@ -210,8 +210,18 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
         state({1.0, 0.0, 1.0}, 60.0)
       ])
 
-    assert {:ok, [event]} =
+    assert {:ok, [root_event]} =
              GroundTrackCrossings.detect(trajectory, crossing: :latitude, latitude_deg: 0.0)
+
+    assert root_event.metadata.root_solver == :chandrupatla
+    assert root_event.metadata.boundary_refinement == :ground_track_bracketed_root
+
+    assert {:ok, [event]} =
+             GroundTrackCrossings.detect(trajectory,
+               boundary_refinement: :linear_sample_crossing,
+               crossing: :latitude,
+               latitude_deg: 0.0
+             )
 
     assert event.type == :latitude_crossing
     assert event.starts_at.seconds_since_j2000 > 0.0
@@ -495,15 +505,15 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
     assert latitude.boundary == :latitude_crossing
     assert latitude.crossing == :latitude
     assert latitude.crossing_direction == :northbound
-    assert latitude.interpolation == :linear_sample_crossing
+    assert latitude.interpolation == :cubic_hermite_state
     assert latitude.interpolation_fraction > 0.0
     assert latitude.interpolation_fraction < 1.0
     assert latitude.epoch.seconds_since_j2000 > 0.0
     assert latitude.epoch.seconds_since_j2000 < 60.0
-    assert latitude.assumptions.root_solved == false
-    assert latitude.assumptions.confidence == :bounded_by_sample_cadence
+    assert latitude.assumptions.root_solved == true
+    assert latitude.assumptions.confidence == :bounded_root_in_interpolated_state
     assert latitude.assumptions.coordinate_model == :geocentric_spherical_inertial
-    assert latitude.assumptions.event_time_bracket_s == 60.0
+    assert latitude.assumptions.event_time_bracket_s <= 1.0e-6
     assert latitude.assumptions.before_epoch_s == 0.0
     assert latitude.assumptions.after_epoch_s == 60.0
 

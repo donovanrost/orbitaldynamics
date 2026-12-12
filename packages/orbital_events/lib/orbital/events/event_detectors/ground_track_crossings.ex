@@ -7,7 +7,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   projections and bodies without flattening use geocentric latitude.
 
   Historical detect and refinement methods use geocentric spherical coordinates
-  and linearly interpolate crossings between bracketing trajectory samples.
+  and solve crossings on the dense ephemeris or cubic-Hermite sample pairs.
   Their default longitude is inertial. Body-fixed longitude uses the selected
   rotation source.
   """
@@ -25,6 +25,10 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
   alias Orbital.Astro.Environment.SourceBoundProvider
   alias Orbital.Astro.Environment.SourceBoundProvider.Dataset
+
+  alias Orbital.Events.{BoundaryRoot, SampledBoundary}
+  @linear_model :ground_track_linear_margin_interpolation
+  @root_model :ground_track_bracketed_root
 
   @behaviour Orbital.Events.EventDetector
 
@@ -83,6 +87,9 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     :refinement_not_root_solved
   ]
   @allowed_options [
+    :root_tolerance_s,
+    :root_max_iterations,
+    :boundary_refinement,
     :crossing,
     :latitude_deg,
     :longitude_deg,
@@ -130,9 +137,10 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
       model: :ground_track_crossing,
       historical_model: :sampled_geocentric_ground_track_crossing,
       validation_level: :analysis,
-      timing_policy: :sampled_state_linear_boundary,
-      interpolation: :linear_sample_crossing,
-      boundary_refinement: :ground_track_linear_margin_interpolation,
+      timing_policy: :sampled_state_bracketed_root_refinement,
+      interpolation: :cubic_hermite_state,
+      boundary_refinement: @root_model,
+      supported_boundary_refinements: [:bracketed_root, :linear_sample_crossing],
       supported_frames: [:inertial, :body_fixed],
       coordinate_models: [
         :wgs84_geodetic,
@@ -238,7 +246,20 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
          {:ok, samples} <- samples(trajectory, crossing, target_deg, frame, rotation),
          {:ok, events} <-
            crossing_events(samples, crossing, target_deg, trajectory, frame, rotation),
-         {:ok, annotated_events} <- annotate_events(events, trajectory) do
+         {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
+         {:ok, events} <-
+           refine_events(
+             events,
+             samples,
+             trajectory.assumptions[:dense_ephemeris],
+             controls,
+             crossing,
+             target_deg,
+             frame,
+             rotation
+           ),
+         {:ok, annotated_events} <-
+           EventTiming.annotate_events(events, trajectory, :ground_track_crossings) do
       {:ok, annotated_events}
     end
   end
@@ -250,9 +271,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   @doc """
   Refines one bracketed latitude or longitude crossing boundary between two samples.
 
-  The refinement uses the same geocentric latitude/longitude margin and linear
-  interpolation model as `detect/2`. It is useful for artifact metadata and
-  coarse ground-track timing; it is not a root-solved event time.
+  The default solves the geocentric coordinate margin on the cubic-Hermite state interpolant.
   """
   def refine_crossing_boundary(before_state, after_state, opts \\ [])
 
@@ -269,6 +288,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
          {:ok, frame} <- reference_frame(opts),
          {:ok, rotation} <- rotation_model(frame, opts, [before_state, after_state]),
          :ok <- validate_campaign_evidence_option(opts, rotation),
+         {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
          {:ok, before} <-
            ground_track_sample(before_state, 0, crossing, target_deg, frame, rotation),
          {:ok, after_sample} <-
@@ -279,30 +299,51 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
       if bracketed_boundary?(before_margin, after_margin) do
         fraction = interpolation_fraction(before_margin, after_margin)
 
-        {:ok,
-         %{
-           boundary: crossing_type(crossing),
-           crossing: crossing,
-           crossing_direction: crossing_direction(crossing, before_margin, after_margin),
-           epoch: interpolate_epoch(before_state.epoch, after_state.epoch, fraction),
-           interpolation: :linear_sample_crossing,
-           interpolation_fraction: fraction,
-           target_deg: target_deg,
-           before_margin_deg: before_margin,
-           after_margin_deg: after_margin,
-           before_latitude_deg: before.latitude_deg,
-           before_longitude_deg: before.longitude_deg,
-           after_latitude_deg: after_sample.latitude_deg,
-           after_longitude_deg: after_sample.longitude_deg,
-           assumptions:
-             EventTiming.boundary_policy(before_state.epoch, after_state.epoch)
-             |> Map.merge(%{
-               refinement_model: :ground_track_linear_margin_interpolation,
-               coordinate_model: coordinate_model(frame, rotation),
-               frame: frame
-             })
-             |> Map.merge(rotation_assumptions(frame, rotation, before, after_sample))
-         }}
+        result = %{
+          boundary: crossing_type(crossing),
+          crossing: crossing,
+          crossing_direction: crossing_direction(crossing, before_margin, after_margin),
+          epoch: interpolate_epoch(before_state.epoch, after_state.epoch, fraction),
+          interpolation: :linear_sample_crossing,
+          interpolation_fraction: fraction,
+          target_deg: target_deg,
+          before_margin_deg: before_margin,
+          after_margin_deg: after_margin,
+          before_latitude_deg: before.latitude_deg,
+          before_longitude_deg: before.longitude_deg,
+          after_latitude_deg: after_sample.latitude_deg,
+          after_longitude_deg: after_sample.longitude_deg,
+          assumptions:
+            EventTiming.boundary_policy(before_state.epoch, after_state.epoch)
+            |> Map.merge(%{
+              refinement_model: :ground_track_linear_margin_interpolation,
+              coordinate_model: coordinate_model(frame, rotation),
+              frame: frame
+            })
+            |> Map.merge(rotation_assumptions(frame, rotation, before, after_sample))
+        }
+
+        if controls == :linear do
+          {:ok, result}
+        else
+          with {:ok, root} <-
+                 crossing_root(
+                   before,
+                   after_sample,
+                   nil,
+                   controls,
+                   crossing,
+                   target_deg,
+                   frame,
+                   rotation
+                 ) do
+            {:ok,
+             Map.merge(result, %{
+               root
+               | assumptions: Map.merge(result.assumptions, root.assumptions)
+             })}
+          end
+        end
       else
         {:error, :not_bracketed}
       end
@@ -970,7 +1011,11 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   defp validate_trajectory(%Trajectory{states: states, assumptions: assumptions}) do
     with {:ok, states} <- bounded_list_items(states, :states, @max_states),
          true <- is_map(assumptions),
-         :ok <- preflight_container(assumptions, :trajectory_assumptions),
+         :ok <-
+           BoundaryRoot.validate_assumptions(
+             assumptions,
+             &preflight_container(&1, :trajectory_assumptions)
+           ),
          :ok <- validate_states(states) do
       :ok
     else
@@ -1096,17 +1141,62 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     end
   end
 
-  defp annotate_events(events, trajectory) do
-    Enum.reduce_while(events, {:ok, []}, fn event, {:ok, acc} ->
-      case EventTiming.annotate_event(event, trajectory, :ground_track_crossings) do
-        %{} = annotated -> {:cont, {:ok, [annotated | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
+  defp refine_events(events, _, _, :linear, _, _, _, _), do: {:ok, events}
+
+  defp refine_events(events, samples, dense, controls, crossing, target, frame, rotation) do
+    samples = List.to_tuple(samples)
+
+    SampledBoundary.map(events, fn event ->
+      if event.metadata.interpolation == :sampled do
+        {:ok, event}
+      else
+        a = elem(samples, event.metadata.start_sample_index)
+        b = elem(samples, event.metadata.end_sample_index)
+
+        with {:ok, root} <-
+               crossing_root(a, b, dense, controls, crossing, target, frame, rotation) do
+          metadata =
+            Map.merge(
+              event.metadata,
+              Map.merge(root.assumptions, %{
+                boundary_refinement: @root_model,
+                interpolation_fraction: root.interpolation_fraction,
+                timing_boundary: root.assumptions
+              })
+            )
+
+          metadata =
+            if is_list(metadata[:known_limits]),
+              do:
+                Map.update!(
+                  metadata,
+                  :known_limits,
+                  &List.delete(&1, :refinement_not_root_solved)
+                ),
+              else: metadata
+
+          {:ok, %{event | starts_at: root.epoch, metadata: metadata}}
+        end
       end
     end)
-    |> case do
-      {:ok, annotated} -> {:ok, Enum.reverse(annotated)}
-      {:error, reason} -> {:error, reason}
+  end
+
+  defp crossing_root(a, b, dense, controls, crossing, target, frame, rotation) do
+    evaluate = fn state ->
+      with {:ok, sample} <- ground_track_sample(state, 0, crossing, target, frame, rotation),
+           do: {:ok, unwrap_margin(sample.margin_deg, a.margin_deg)}
     end
+
+    BoundaryRoot.solve(
+      a.state,
+      b.state,
+      a.margin_deg,
+      unwrap_margin(b.margin_deg, a.margin_deg),
+      dense,
+      evaluate,
+      @root_model,
+      controls
+    )
   end
 
   defp ground_track_sample(state, index, crossing, target_deg, frame, rotation) do

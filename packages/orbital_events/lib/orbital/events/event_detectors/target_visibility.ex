@@ -1,14 +1,12 @@
 defmodule Orbital.Events.EventDetectors.TargetVisibility do
   @moduledoc """
   Use search/5 for the canonical shared search engine with explicit source and scene.
-  Existing detect/refinement methods retain the historical reference algorithm;
-  the algorithm descriptions below refer to those paths.
 
   Surface-target visibility window detection.
 
   The detector evaluates each propagated sample against a target-local horizon
-  and merges contiguous visible samples. Boundaries are linearly interpolated
-  between adjacent samples when the horizon crossing is bracketed.
+  and merges contiguous visible samples. Boundary times solve the elevation margin
+  on the retained dense ephemeris or cubic-Hermite sample pairs.
   """
 
   alias Orbital.Foundation.Arguments
@@ -24,6 +22,10 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     Foundation.Trajectory
   }
 
+  alias Orbital.Events.{BoundaryRoot, SampledBoundary}
+  @linear_model :target_visibility_linear_margin_interpolation
+  @root_model :target_visibility_bracketed_root
+
   @behaviour Orbital.Events.EventDetector
 
   alias Orbital.Astro.EarthOrientation.Timeline
@@ -36,7 +38,14 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
   @max_container_entries 2_048
   @max_list_length 1_024
   @max_map_size 128
-  @allowed_options [:earth_orientation, :target, :central_body]
+  @allowed_options [
+    :root_tolerance_s,
+    :root_max_iterations,
+    :boundary_refinement,
+    :earth_orientation,
+    :target,
+    :central_body
+  ]
   @central_body_fields [:name, :mu_km3_s2, :equatorial_radius_km, :j2]
   @target_fields [
     :id,
@@ -56,13 +65,13 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
       detector: :target_visibility,
       model: :sampled_surface_target_visibility,
       validation_level: :analysis,
-      timing_policy: :sampled_state_linear_boundary,
-      interpolation: :linear_sample_crossing,
-      boundary_refinement: :target_visibility_linear_margin_interpolation,
+      timing_policy: :sampled_state_bracketed_root_refinement,
+      interpolation: :cubic_hermite_state,
+      boundary_refinement: @root_model,
+      supported_boundary_refinements: [:bracketed_root, :linear_sample_crossing],
       coordinate_model: :geodetic_site_geometry,
       known_limits: [
         :sample_cadence_limited,
-        :refinement_not_root_solved,
         :no_terrain_mask,
         :no_refraction_model,
         :no_lighting_category_model,
@@ -99,7 +108,20 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
              trajectory,
              AccessGeometry.assumptions(timeline, central_body)
            ),
-         {:ok, annotated_events} <- annotate_events(events, trajectory) do
+         {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
+         site = AccessGeometry.site(target, central_body),
+         {:ok, events} <-
+           SampledBoundary.windows(
+             events,
+             samples,
+             trajectory.assumptions[:dense_ephemeris],
+             controls,
+             @root_model,
+             :elevation_margin_deg,
+             &elevation_margin(&1, site, timeline, target)
+           ),
+         {:ok, annotated_events} <-
+           EventTiming.annotate_events(events, trajectory, :target_visibility) do
       {:ok, annotated_events}
     end
   end
@@ -111,8 +133,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
   @doc """
   Refines one bracketed target visibility boundary between two sampled states.
 
-  The refinement is a linear interpolation over target elevation margin. It is
-  not a root-solved event time and remains bounded by the input sample cadence.
+  The default solves the target elevation margin on the cubic-Hermite state interpolant.
   """
   def refine_visibility_boundary(before_state, after_state, target, opts \\ [])
 
@@ -131,6 +152,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
              before_state,
              after_state
            ]),
+         {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
          site = AccessGeometry.site(target, central_body),
          {:ok, before_elevation_deg} <- AccessGeometry.elevation(before_state, site, timeline),
          {:ok, after_elevation_deg} <- AccessGeometry.elevation(after_state, site, timeline) do
@@ -140,6 +162,27 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
       cond do
         not bracketed_boundary?(before_margin, after_margin) ->
           {:error, :not_bracketed}
+
+        controls != :linear ->
+          with {:ok, root} <-
+                 BoundaryRoot.solve(
+                   before_state,
+                   after_state,
+                   before_margin,
+                   after_margin,
+                   nil,
+                   &elevation_margin(&1, site, timeline, target),
+                   @root_model,
+                   controls
+                 ) do
+            {:ok,
+             Map.merge(root, %{
+               boundary: boundary_type(before_margin, after_margin),
+               before_elevation_deg: before_elevation_deg,
+               after_elevation_deg: after_elevation_deg,
+               minimum_elevation_deg: target.minimum_elevation_deg
+             })}
+          end
 
         true ->
           fraction = interpolation_fraction(before_margin, after_margin)
@@ -187,6 +230,11 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
 
   defp validate_inputs(_target, _central_body), do: {:error, {:invalid_option, :target}}
 
+  defp elevation_margin(state, site, timeline, target) do
+    with {:ok, elevation} <- AccessGeometry.elevation(state, site, timeline),
+         do: {:ok, elevation - target.minimum_elevation_deg}
+  end
+
   defp visibility_samples(states, target, site, timeline) do
     states
     |> Enum.with_index()
@@ -225,23 +273,14 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     end
   end
 
-  defp annotate_events(events, trajectory) do
-    Enum.reduce_while(events, {:ok, []}, fn event, {:ok, acc} ->
-      case EventTiming.annotate_event(event, trajectory, :target_visibility) do
-        %{} = annotated -> {:cont, {:ok, [annotated | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
-    end)
-    |> case do
-      {:ok, annotated} -> {:ok, Enum.reverse(annotated)}
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
   defp validate_trajectory(%Trajectory{states: states, assumptions: assumptions}) do
     with {:ok, states} <- bounded_list_items(states, :states, @max_states),
          true <- is_map(assumptions),
-         :ok <- preflight_container(assumptions, :trajectory_assumptions),
+         :ok <-
+           BoundaryRoot.validate_assumptions(
+             assumptions,
+             &preflight_container(&1, :trajectory_assumptions)
+           ),
          :ok <- validate_states(states) do
       :ok
     else
@@ -585,28 +624,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     do: {:error, {:invalid_container, field}}
 
   defp visible_groups(samples) do
-    {groups, current_group} =
-      Enum.reduce(samples, {[], []}, fn sample, {groups, current_group} ->
-        cond do
-          sample.visible ->
-            {groups, current_group ++ [sample]}
-
-          current_group == [] ->
-            {groups, []}
-
-          true ->
-            {[current_group | groups], []}
-        end
-      end)
-
-    groups =
-      if current_group == [] do
-        groups
-      else
-        [current_group | groups]
-      end
-
-    Enum.reverse(groups)
+    samples |> Enum.chunk_by(& &1.visible) |> Enum.filter(fn [first | _] -> first.visible end)
   end
 
   defp event_from_group(group, samples, target, trajectory, assumptions) do
