@@ -299,7 +299,10 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     }
 
     assert {:ok, [event]} =
-             Eclipses.detect(trajectory, central_body: earth, sun_direction: {1.0, 0.0, 0.0})
+             Eclipses.detect_cylindrical(trajectory,
+               central_body: earth,
+               sun_direction: {1.0, 0.0, 0.0}
+             )
 
     starts_at_s = event.starts_at.seconds_since_j2000
     ends_at_s = event.ends_at.seconds_since_j2000

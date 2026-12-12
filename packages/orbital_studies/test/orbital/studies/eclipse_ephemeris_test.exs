@@ -1,0 +1,79 @@
+defmodule Orbital.Studies.EclipseEphemerisTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Studies.{Manifest, Runner, ResultArtifact}
+
+  @kernel Path.expand(
+            "../../../../orbital_astro/test/fixtures/ephemeris/de440s-excerpt.bsp",
+            __DIR__
+          )
+
+  test "a manifest binds the SPK and archives a lunar totality independently of the direction product" do
+    input = %{
+      "schema_version" => 1,
+      "study_id" => "solar_eclipse",
+      "outputs" => ["eclipses"],
+      "sun_direction" => [1, 0, 0],
+      "propagator_opts" => %{"max_step_s" => 5.0},
+      "scenarios" => [
+        %{
+          "id" => "leo",
+          "spacecraft" => %{"id" => "observer", "dry_mass_kg" => 100},
+          "duration_s" => 2400,
+          "output_step_s" => 5,
+          "initial_state" => %{
+            "epoch" => %{"seconds_since_j2000" => 839_826_997, "time_scale" => "tai"},
+            "position_km" => [1684.0321876763066, -6426.068975116824, -2206.7335856217605],
+            "velocity_km_s" => [-3.2393549059560325, -2.9574972091852647, 6.140253277191655]
+          }
+        }
+      ]
+    }
+
+    descriptor = %{
+      "path" => @kernel,
+      "sha256" => Orbital.Artifact.Encoding.sha256_hex(File.read!(@kernel)),
+      "bodies" => ["sun", "moon"]
+    }
+
+    for {source, expected} <- [
+          {input, [:earth]},
+          {Map.put(input, "eclipse_ephemeris", descriptor), [:earth, :moon]}
+        ] do
+      assert {:ok, m} = Manifest.from_map(source)
+      assert {:ok, r} = Runner.run(m.study, m.run_opts)
+      assert r.errors == []
+      assert [e] = r.event_results
+      assert e.source.occulters == expected
+      artifact = ResultArtifact.build(r)
+
+      assert Enum.all?(
+               artifact.eclipse_intervals,
+               &(&1.event_model == "finite_sun_spherical_occultation")
+             )
+
+      if :moon in expected do
+        assert Enum.any?(
+                 r.metadata.run["datasets"],
+                 &(&1["role"] == "eclipse_moon" and
+                     &1["dataset"]["sha256"] == descriptor["sha256"])
+               )
+
+        total =
+          Enum.find(artifact.eclipse_intervals, fn w ->
+            Enum.any?(w.contacts, &(&1["occulter"] == "moon" and &1["regime"] == "umbra"))
+          end)
+
+        assert_in_delta total.umbra_duration_s, 21.8276, 0.01
+        assert total.any_obscuration_duration_s > 1000
+      end
+    end
+
+    assert {:error, {:kernel_digest_mismatch, :file}} =
+             Manifest.from_map(
+               Map.put(input, "eclipse_ephemeris", %{
+                 descriptor
+                 | "sha256" => String.duplicate("0", 64)
+               })
+             )
+  end
+end

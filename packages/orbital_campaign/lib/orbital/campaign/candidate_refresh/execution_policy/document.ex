@@ -175,7 +175,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
         "module" => "events.products",
         "evaluation_api" => "eclipse/2",
         "source_revision" => @eclipse_revision,
-        "shadow_model" => "cylindrical_central_body_shadow",
+        "shadow_model" => "finite_sun_spherical_occultation",
         "interpolation" => "cubic_hermite",
         "candidate_source" => false,
         "archive_only" => true,

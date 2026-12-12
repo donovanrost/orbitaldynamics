@@ -178,32 +178,11 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
 
     assert "search_policy_limited" in access_model_limits
 
-    assert [
-             %{
-               scenario_id: "artifact_1",
-               sample_count: eclipse_sample_count,
-               event_detector: "shared_event_search",
-               event_model: "cylindrical_central_body_shadow",
-               validation_level: "analysis",
-               timing_policy: "bounded_root_on_explicit_state_source",
-               interpolation: "cubic_hermite",
-               boundary_refinement: "shared_scalar_bisection",
-               model_limits: eclipse_model_limits,
-               assumptions: %{
-                 "shadow_model" => "cylindrical_central_body_shadow",
-                 "event_detector" => "shared_event_search",
-                 "event_time_tolerance_s" => +0.0
-               }
-             }
-           ] = artifact.eclipse_intervals
-
-    assert eclipse_sample_count > 0
-    assert "cylindrical_shadow" in eclipse_model_limits
-    assert "no_penumbra_model" in eclipse_model_limits
-
-    assert "search_policy_limited" in eclipse_model_limits
-
-    assert hd(artifact.eclipse_intervals).sun_direction == [-1.0, 0.0, 0.0]
+    # The geometric Sun at the fixture epoch illuminates the entire short arc.
+    assert artifact.eclipse_intervals == []
+    eclipse = Enum.find(result_set.event_results, &(&1.event_type == :eclipse))
+    assert eclipse.source.shadow_model == :finite_sun_spherical_occultation
+    assert eclipse.source.occulters == [:earth]
 
     assert artifact.errors == []
 

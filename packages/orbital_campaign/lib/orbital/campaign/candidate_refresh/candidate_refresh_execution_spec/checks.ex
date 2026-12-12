@@ -143,8 +143,8 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
     {~w(access root_max_iterations), 64},
     {~w(eclipse evaluation_api), "eclipse/2"},
     {~w(eclipse module), "events.products"},
-    {~w(eclipse source_revision), "shared-event-search-hermite-cylindrical.v1"},
-    {~w(eclipse shadow_model), "cylindrical_central_body_shadow"},
+    {~w(eclipse source_revision), "finite-sun-conical-contacts.v1"},
+    {~w(eclipse shadow_model), "finite_sun_spherical_occultation"},
     {~w(eclipse interpolation), "cubic_hermite"},
     {~w(eclipse candidate_source), false},
     {~w(eclipse archive_only), true}

@@ -93,7 +93,7 @@ defmodule OrbitalDynamics do
           j2_exla_cpu: J2ExlaCpu.capabilities()
         },
         access_windows: Orbital.Events.Events.Products.capabilities(:ground_station_access),
-        eclipses: Orbital.Events.Events.Products.capabilities(:cylindrical_central_body_shadow),
+        eclipses: Orbital.Events.Events.Products.capabilities(:finite_sun_spherical_occultation),
         ground_track_crossings:
           Orbital.Events.Events.Products.capabilities(:ground_track_crossing),
         target_visibility: Orbital.Events.Events.Products.capabilities(:target_visibility),

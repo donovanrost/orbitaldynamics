@@ -396,7 +396,7 @@ defmodule OrbitalDynamics.Validation.CorePolicyTest do
     assert ids == [
              "propagator.two_body",
              "event.access_windows",
-             "event.eclipses"
+             "event.eclipses.conical"
            ]
 
     assert OrbitalDynamics.Validation.records_for_result_set(result_set) ==

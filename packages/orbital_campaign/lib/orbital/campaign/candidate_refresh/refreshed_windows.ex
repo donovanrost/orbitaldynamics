@@ -200,10 +200,10 @@ defmodule Orbital.Campaign.CandidateRefresh.RefreshedWindows do
           "starts_at_s" => epoch_seconds(event.starts_at),
           "ends_at_s" => epoch_seconds(event.ends_at),
           "sample_count" => refreshed_window_sample_count(event),
-          "sun_direction" => Encoding.encode_value(Map.get(event.metadata, :sun_direction)),
-          "minimum_shadow_axis_distance_km" =>
-            Map.get(event.metadata, :minimum_shadow_axis_distance_km),
-          "maximum_shadow_margin_km" => Map.get(event.metadata, :maximum_shadow_margin_km),
+          "any_obscuration_duration_s" => Map.get(event.metadata, :any_obscuration_duration_s),
+          "umbra_duration_s" => Map.get(event.metadata, :umbra_duration_s),
+          "occulters" => Encoding.encode_value(Map.get(event.metadata, :occulters)),
+          "contacts" => Encoding.encode_value(Map.get(event.metadata, :contacts)),
           "assumptions" =>
             Encoding.encode_value(
               Map.take(

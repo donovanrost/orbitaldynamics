@@ -73,6 +73,29 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
            "if" => %{
              "properties" => %{
                "id" => %{
+                 "const" => "event.eclipses.conical",
+                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "type" => "string"
+               }
+             }
+           },
+           "then" => %{
+             "properties" => %{
+               "known_limits" => %{
+                 "const" => [
+                   "spherical occulters",
+                   "uniform solar disc",
+                   "sample-cadence limited discovery"
+                 ]
+               },
+               "model" => %{"const" => "finite_sun_spherical_occultation"}
+             }
+           }
+         },
+         %{
+           "if" => %{
+             "properties" => %{
+               "id" => %{
                  "const" => "event.ground_track_crossings",
                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
                  "type" => "string"

@@ -66,7 +66,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @access_revision "shared-event-search-hermite-access-1e-6-64.v1"
 
-  @eclipse_revision "shared-event-search-hermite-cylindrical.v1"
+  @eclipse_revision "finite-sun-conical-contacts.v1"
 
   @atmosphere_capability ExponentialAtmosphereProvider.capabilities()
 
@@ -91,7 +91,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
                      )
 
   @eclipse_capability Orbital.Events.Events.Products.capabilities(
-                        :cylindrical_central_body_shadow
+                        :finite_sun_spherical_occultation
                       )
 
   @access_geometry AccessGeometry.legacy_sphere_assumptions()
@@ -121,6 +121,10 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
     {"event_search", Orbital.Events.EventSearch},
     {"event_search.source", Orbital.Events.EventSearch.Source},
     {"event_search.function", Orbital.Events.EventSearch.Function},
+    {"conical_eclipses", Orbital.Events.EventDetectors.ConicalEclipses},
+    {"shadow_geometry", Orbital.Astro.Environment.Shadow},
+    {"solar_geometry", Orbital.Astro.Environment.SolarGeometry},
+    {"boundary_root", Orbital.Events.BoundaryRoot},
     {"event_search.context", Orbital.Events.EventSearch.Context},
     {"arguments", Orbital.Foundation.Arguments},
     {"artifact.json_safety", Orbital.Artifact.JsonSafety},
@@ -178,7 +182,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
     "constant_earth_rotation_and_analytic_sun",
     "spherical_access_without_terrain_or_refraction",
     "access_roots_bounded_on_interpolated_state_only",
-    "cylindrical_eclipse_without_penumbra",
+    "spherical_earth_eclipse_without_lunar_occultation",
     "access_only_candidate_generation_eclipse_archive_only",
     "external_validation_applies_to_exact_case_only",
     "no_network_config_source_or_campaign_provider_rereads_after_capture",

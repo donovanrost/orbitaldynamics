@@ -232,7 +232,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec do
         "constant_earth_rotation_and_analytic_sun",
         "spherical_access_without_terrain_or_refraction",
         "access_roots_bounded_on_interpolated_state_only",
-        "cylindrical_eclipse_without_penumbra",
+        "spherical_earth_eclipse_without_lunar_occultation",
         "access_only_candidate_generation_eclipse_archive_only",
         "external_validation_applies_to_exact_case_only",
         "no_network_config_source_or_campaign_provider_rereads_after_capture",

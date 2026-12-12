@@ -11,6 +11,7 @@ Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_res
 | `event.access_windows` | analysis | pass | 0 | 0 | 7 |
 | `event.access_windows.bracketed_bisection` | analysis | pass | 0 | 1 | 0 |
 | `event.eclipses` | analysis | pass | 0 | 1 | 8 |
+| `event.eclipses.conical` | analysis | no_evidence | 0 | 0 | 0 |
 | `event.ground_track_crossings` | analysis | pass | 0 | 0 | 5 |
 | `event.target_visibility` | analysis | pass | 0 | 0 | 8 |
 | `force_model.atmospheric_drag` | educational | pass | 0 | 0 | 11 |

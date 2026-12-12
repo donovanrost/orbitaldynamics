@@ -109,9 +109,9 @@
       "external_validation_status": "referenced_not_evaluated_by_runner",
       "ground_station_id": "station_a",
       "model_limit_count": 14,
-      "policy_fingerprint": "e421b3b36e7ac73b709973d5f2fefa1c1b32b4c0f068ed2133838a7b41b07134",
+      "policy_fingerprint": "94a1719d342e3dd497e4098c174f4c0ddf55ec690e4ddd752012922d3866054c",
       "propagation_max_step_s": 10.0,
-      "refresh_id": "candidate_refresh:scenario_a:4741586df6ab0229",
+      "refresh_id": "candidate_refresh:scenario_a:a489e8e0a48d1d87",
       "scenario_id": "scenario_a",
       "schema_contract": "candidate_refresh_execution.v1",
       "snapshot_id": "snapshot_a",
@@ -168,7 +168,7 @@
       "source_window_id": "access_1",
       "source_window_revision": "window-r7",
       "status": "supported",
-      "supported_data_rate_bps": 5.0e5,
+      "supported_data_rate_bps": 500000.0,
       "supported_volume_mb": 7.5
     },
     "fixture_type": "curated_internal_artifact_regression",
@@ -186,14 +186,14 @@
     "model_id": "artifact.downlink_link_budget.v1",
     "reference_case": "fixed single-carrier S-band downlink with positive geometry and RF margin",
     "tolerances": {
-      "c_n0_db_hz": 1.0e-12,
-      "eb_n0_db": 1.0e-12,
-      "geometry_margin_deg": 1.0e-12,
+      "c_n0_db_hz": 1e-12,
+      "eb_n0_db": 1e-12,
+      "geometry_margin_deg": 1e-12,
       "model_limit_count": 0,
-      "pass_fail_margin_db": 1.0e-12,
-      "received_power_dbw": 1.0e-12,
-      "supported_data_rate_bps": 1.0e-9,
-      "supported_volume_mb": 1.0e-12
+      "pass_fail_margin_db": 1e-12,
+      "received_power_dbw": 1e-12,
+      "supported_data_rate_bps": 1e-09,
+      "supported_volume_mb": 1e-12
     },
     "validation_level": "artifact_contract"
   },

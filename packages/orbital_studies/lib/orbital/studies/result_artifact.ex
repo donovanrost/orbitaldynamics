@@ -426,9 +426,10 @@ defmodule Orbital.Studies.ResultArtifact do
           starts_at_s: event.starts_at.seconds_since_j2000,
           ends_at_s: event.ends_at.seconds_since_j2000,
           sample_count: event.metadata.sample_count,
-          sun_direction: encode_value(event.metadata.sun_direction),
-          minimum_shadow_axis_distance_km: event.metadata.minimum_shadow_axis_distance_km,
-          maximum_shadow_margin_km: event.metadata.maximum_shadow_margin_km,
+          any_obscuration_duration_s: event.metadata.any_obscuration_duration_s,
+          umbra_duration_s: event.metadata.umbra_duration_s,
+          occulters: encode_value(event.metadata.occulters),
+          contacts: encode_value(event.metadata.contacts),
           model_limits: eclipse_model_limits(event),
           assumptions:
             encode_value(
@@ -436,6 +437,7 @@ defmodule Orbital.Studies.ResultArtifact do
                 event.metadata,
                 [
                   :shadow_model,
+                  :solar_geometry,
                   :central_body,
                   :central_body_radius_km,
                   :interpolation,
@@ -607,7 +609,7 @@ defmodule Orbital.Studies.ResultArtifact do
 
   defp product_capability_fields(module, _event), do: detector_capability_fields(module)
 
-  defp product_model(Eclipses, _), do: :cylindrical_central_body_shadow
+  defp product_model(Eclipses, _), do: :finite_sun_spherical_occultation
   defp product_model(AccessWindows, %{site_surface: _}), do: :geodetic_ground_access
   defp product_model(AccessWindows, _), do: :spherical_ground_access
   defp product_model(TargetVisibility, %{site_surface: _}), do: :geodetic_target_visibility

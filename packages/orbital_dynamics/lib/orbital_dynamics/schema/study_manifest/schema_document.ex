@@ -103,6 +103,20 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         }),
       "datasets" => Orbital.Studies.DatasetLock.schema(:expected),
       "reference_data_policy" => Orbital.Astro.ReferenceData.Policy.schema(),
+      "eclipse_ephemeris" =>
+        object_property(
+          %{
+            "path" => string_property(),
+            "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
+            "bodies" => %{
+              "type" => "array",
+              "items" => enum_property(~w(sun moon)),
+              "minItems" => 1,
+              "uniqueItems" => true
+            }
+          },
+          ~w(path sha256 bodies)
+        ),
       "earth_orientation" =>
         object_property(
           %{
@@ -143,6 +157,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
             "dry_mass_kg" => number_property(),
             "propellant_mass_kg" => non_negative_number_property(),
             "area_m2" => non_negative_number_property(),
+            "solar_radiation_pressure_area_m2" => non_negative_number_property(),
+            "solar_radiation_pressure_coefficient" => non_negative_number_property(),
             "drag_coefficient" => non_negative_number_property(),
             "id_prefix" => string_property(),
             "epoch" => epoch_schema(),
@@ -390,6 +406,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
       "dry_mass_kg" => number_property(),
       "propellant_mass_kg" => number_property(),
       "area_m2" => number_property(),
+      "solar_radiation_pressure_area_m2" => non_negative_number_property(),
+      "solar_radiation_pressure_coefficient" => non_negative_number_property(),
       "drag_coefficient" => number_property()
     }
   end

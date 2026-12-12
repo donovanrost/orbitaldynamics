@@ -156,8 +156,7 @@ defmodule Orbital.Studies.Runner do
               targets,
               ground_track_crossings,
               central_body,
-              sun_direction,
-              campaign_environment,
+              Keyword.get(opts, :eclipse_positions, []),
               orientation
             )
           end)
@@ -349,7 +348,8 @@ defmodule Orbital.Studies.Runner do
   defp prepare_datasets(study, opts) do
     with {:ok, campaign} <- prepare_campaign_environment(study, opts),
          {:ok, source} <- orientation_source(opts, campaign),
-         {:ok, lock} <- DatasetLock.bind(source, campaign),
+         {:ok, lock} <-
+           DatasetLock.bind(source, campaign, Keyword.get(opts, :eclipse_positions, [])),
          :ok <- DatasetLock.verify_option(opts, lock),
          do: {:ok, campaign, source, lock}
   end
@@ -1124,8 +1124,7 @@ defmodule Orbital.Studies.Runner do
          targets,
          ground_track_crossings,
          central_body,
-         sun_direction,
-         campaign_environment,
+         eclipse_positions,
          orientation
        ) do
     surface_results =
@@ -1150,8 +1149,7 @@ defmodule Orbital.Studies.Runner do
       outputs,
       trajectory_results,
       central_body,
-      sun_direction,
-      campaign_environment
+      eclipse_positions
     )
     |> maybe_add_target_visibility_results(
       outputs,
@@ -1189,16 +1187,14 @@ defmodule Orbital.Studies.Runner do
          outputs,
          trajectory_results,
          central_body,
-         sun_direction,
-         campaign_environment
+         eclipse_positions
        ) do
     if :eclipses in outputs do
       results ++
         eclipse_results(
           trajectory_results,
           central_body,
-          sun_direction,
-          campaign_environment
+          eclipse_positions
         )
     else
       results
@@ -1251,11 +1247,11 @@ defmodule Orbital.Studies.Runner do
     end)
   end
 
-  defp eclipse_results(trajectory_results, central_body, sun_direction, campaign_environment) do
+  defp eclipse_results(trajectory_results, central_body, eclipse_positions) do
     Enum.map(trajectory_results, fn trajectory_result ->
       case Orbital.Events.Events.Products.eclipse(
              trajectory_result.trajectory,
-             eclipse_detector_opts(central_body, sun_direction, campaign_environment)
+             [central_body: central_body] ++ eclipse_positions
            ) do
         {:ok, events} ->
           {:ok,
@@ -1263,12 +1259,10 @@ defmodule Orbital.Studies.Runner do
              scenario_id: trajectory_result.scenario_id,
              event_type: :eclipse,
              events: events,
-             source:
-               %{shadow_model: :cylindrical_central_body_shadow}
-               |> maybe_put_map(
-                 :campaign_environment,
-                 campaign_environment_provenance(campaign_environment)
-               )
+             source: %{
+               shadow_model: :finite_sun_spherical_occultation,
+               occulters: if(eclipse_positions[:moon], do: [:earth, :moon], else: [:earth])
+             }
            }}
 
         {:error, reason} ->
@@ -1278,28 +1272,13 @@ defmodule Orbital.Studies.Runner do
              scenario_index: trajectory_result.scenario_index,
              stage: :eclipses,
              error: reason,
-             source:
-               %{shadow_model: :cylindrical_central_body_shadow}
-               |> maybe_put_map(
-                 :campaign_environment,
-                 campaign_environment_provenance(campaign_environment)
-               )
+             source: %{
+               shadow_model: :finite_sun_spherical_occultation,
+               occulters: if(eclipse_positions[:moon], do: [:earth, :moon], else: [:earth])
+             }
            }}
       end
     end)
-  end
-
-  defp eclipse_detector_opts(central_body, nil, nil), do: [central_body: central_body]
-
-  defp eclipse_detector_opts(central_body, sun_direction, nil) do
-    [central_body: central_body, sun_direction: sun_direction]
-  end
-
-  defp eclipse_detector_opts(central_body, _sun_direction, campaign_environment) do
-    [
-      central_body: central_body,
-      sun_direction_provider: {campaign_environment.provider, campaign_environment.provider_opts}
-    ]
   end
 
   defp target_visibility_results(trajectory_results, targets, central_body) do

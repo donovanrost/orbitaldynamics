@@ -248,8 +248,8 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              %{
                scenario_id: :a,
                event_type: :eclipse,
-               source: %{shadow_model: :cylindrical_central_body_shadow},
-               events: [%{type: :eclipse} | _]
+               source: %{shadow_model: :finite_sun_spherical_occultation, occulters: [:earth]},
+               events: _events
              }
            ] = result_set.event_results
 
@@ -337,7 +337,11 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     ground_track_result =
       Enum.find(result_set.event_results, &(&1.event_type == :ground_track_crossing))
 
-    assert eclipse_result.source.campaign_environment == provenance
+    assert eclipse_result.source == %{
+             shadow_model: :finite_sun_spherical_occultation,
+             occulters: [:earth]
+           }
+
     assert ground_track_result.source.campaign_environment == provenance
 
     artifact =
@@ -571,7 +575,11 @@ defmodule OrbitalDynamics.StudyRunnerTest do
              ]
 
     eclipse_result = Enum.find(result_set.event_results, &(&1.event_type == :eclipse))
-    assert eclipse_result.source == %{shadow_model: :cylindrical_central_body_shadow}
+
+    assert eclipse_result.source == %{
+             shadow_model: :finite_sun_spherical_occultation,
+             occulters: [:earth]
+           }
 
     legacy_artifact = Orbital.Studies.ResultArtifact.build(result_set)
     assert [legacy_crossing | _events] = legacy_artifact.ground_track_crossings

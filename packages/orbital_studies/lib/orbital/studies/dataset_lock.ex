@@ -39,10 +39,28 @@ defmodule Orbital.Studies.DatasetLock do
     end
   end
 
-  def bind(source, campaign) do
+  def bind(source, campaign, positions \\ []) do
     with {:ok, eop} <- orientation_entries(source),
          {:ok, table} <- campaign_entries(campaign) do
-      {:ok, Enum.sort_by(baseline() ++ eop ++ table, & &1["role"])}
+      ephemerides =
+        for {body, %Orbital.Astro.Environment.Ephemeris{provenance: p}} <- positions do
+          dataset =
+            Dataset.new!(%{
+              "kind" => "spk",
+              "source" => "NAIF SPK",
+              "sha256" => p["file_sha256"],
+              "byte_count" => p["size_bytes"],
+              "provenance" => %{}
+            })
+
+          entry("eclipse_" <> Atom.to_string(body), dataset, %{
+            "axes" => "eci_j2000",
+            "observer" => "earth",
+            "target" => Atom.to_string(body)
+          })
+        end
+
+      {:ok, Enum.sort_by(baseline() ++ eop ++ table ++ ephemerides, & &1["role"])}
     end
   end
 

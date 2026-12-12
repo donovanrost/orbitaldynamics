@@ -55,7 +55,7 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
   @event_keys [:type, :starts_at, :ends_at, :metadata]
   @target_source_keys [:target_id]
   @access_source_keys [:ground_station_id]
-  @eclipse_source_keys [:shadow_model, :campaign_environment]
+  @eclipse_source_keys [:shadow_model, :campaign_environment, :occulters]
   @epoch_scales Orbital.Events.EventTiming.supported_time_scales()
   @geometry_metadata_keys [
     :earth_orientation,
@@ -121,6 +121,11 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
                           @precondition_keys ++ @resource_projection_keys
 
   @eclipse_metadata_keys [
+                           :any_obscuration_duration_s,
+                           :umbra_duration_s,
+                           :contacts,
+                           :solar_geometry,
+                           :occulters,
                            :sample_count,
                            :max_sample_step_s,
                            :sun_direction,
@@ -148,6 +153,8 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
     :sun_direction_content_sha256
   ]
   @metadata_numeric_keys [
+    :any_obscuration_duration_s,
+    :umbra_duration_s,
     :target_priority,
     :max_elevation_deg,
     :minimum_elevation_deg,
@@ -209,6 +216,7 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
     :sun_direction_interpolation
   ]
   @metadata_token_list_keys [
+    :occulters,
     :incompatible_activity_types,
     :suppressed_activity_types,
     :root_refinement_model_limits,
@@ -277,6 +285,9 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
     :input_event_time_bracket_s,
     :root_bracket_before_epoch_s,
     :root_bracket_after_epoch_s,
+    :root_bracket_before_margin,
+    :root_bracket_after_margin,
+    :root_estimate_margin,
     :root_bracket_before_margin_deg,
     :root_bracket_after_margin_deg,
     :root_estimate_margin_deg,
@@ -313,6 +324,9 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
     :input_event_time_bracket_s,
     :root_bracket_before_epoch_s,
     :root_bracket_after_epoch_s,
+    :root_bracket_before_margin,
+    :root_bracket_after_margin,
+    :root_estimate_margin,
     :root_bracket_before_margin_deg,
     :root_bracket_after_margin_deg,
     :root_estimate_margin_deg,
@@ -801,6 +815,9 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
   defp preflight_source_value(value, :ground_station_id, :ground_station_access, context),
     do: preflight_id_value(value, :source, context)
 
+  defp preflight_source_value(value, :occulters, :eclipse, context),
+    do: preflight_token_list_value(value, :occulters, context, 1)
+
   defp preflight_source_value(value, :shadow_model, :eclipse, context),
     do: preflight_token_value(value, :source, context)
 
@@ -809,6 +826,10 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
 
   defp preflight_source_value(_value, _key, _event_type, _context),
     do: {:error, {:unsupported_key, :source}}
+
+  defp preflight_metadata_value(value, key, :eclipse, context)
+       when key in [:contacts, :solar_geometry],
+       do: preflight_value(value, key, context, 1)
 
   defp preflight_metadata_value(value, key, _event_type, context)
        when key in @metadata_id_keys,

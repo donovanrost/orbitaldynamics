@@ -143,6 +143,12 @@ defmodule Orbital.Studies.Manifest do
          {:ok, central_body} <- central_body(source),
          {:ok, propagator} <- propagator(source),
          {:ok, scenarios} <- scenarios(source, central_body, propagator),
+         {:ok, eclipse_positions} <-
+           Orbital.Studies.Manifest.EclipseEphemeris.parse(
+             source["eclipse_ephemeris"],
+             base,
+             scenarios
+           ),
          {:ok, mission_plan_metadata} <- mission_plan_metadata(scenarios),
          {:ok, propagator_opts} <- propagator_opts(source, propagator),
          {:ok, outputs} <- outputs(source),
@@ -185,7 +191,9 @@ defmodule Orbital.Studies.Manifest do
           targets: targets,
           ground_track_crossings: ground_track_crossings,
           sun_direction: sun_direction
-        ] ++ [reference_data_policy: policy.settings] ++ eop_opts ++ lock_opts ++ run_options
+        ] ++
+          if(eclipse_positions == [], do: [], else: [eclipse_positions: eclipse_positions]) ++
+          [reference_data_policy: policy.settings] ++ eop_opts ++ lock_opts ++ run_options
 
       {:ok,
        %__MODULE__{
@@ -648,6 +656,8 @@ defmodule Orbital.Studies.Manifest do
       "dry_mass_kg" => Map.get(spec, "dry_mass_kg"),
       "propellant_mass_kg" => Map.get(spec, "propellant_mass_kg"),
       "area_m2" => Map.get(spec, "area_m2"),
+      "solar_radiation_pressure_area_m2" => spec["solar_radiation_pressure_area_m2"],
+      "solar_radiation_pressure_coefficient" => spec["solar_radiation_pressure_coefficient"],
       "drag_coefficient" => Map.get(spec, "drag_coefficient")
     }
     |> Enum.reject(fn {_key, value} -> is_nil(value) end)
@@ -838,6 +848,8 @@ defmodule Orbital.Studies.Manifest do
          {:ok, dry_mass_kg} <- optional_number(spec, "dry_mass_kg"),
          {:ok, propellant_mass_kg} <- optional_number(spec, "propellant_mass_kg"),
          {:ok, area_m2} <- optional_number(spec, "area_m2"),
+         {:ok, srp_area} <- optional_number(spec, "solar_radiation_pressure_area_m2"),
+         {:ok, cr} <- optional_number(spec, "solar_radiation_pressure_coefficient"),
          {:ok, drag_coefficient} <- optional_number(spec, "drag_coefficient"),
          {:ok, id_prefix} <- optional_string(spec, "id_prefix", "manifest_leo"),
          {:ok, epoch} <- optional_epoch(spec),
@@ -852,6 +864,8 @@ defmodule Orbital.Studies.Manifest do
          dry_mass_kg: dry_mass_kg,
          propellant_mass_kg: propellant_mass_kg,
          area_m2: area_m2,
+         solar_radiation_pressure_area_m2: srp_area,
+         solar_radiation_pressure_coefficient: cr,
          drag_coefficient: drag_coefficient,
          id_prefix: id_prefix,
          epoch: epoch,
@@ -867,6 +881,8 @@ defmodule Orbital.Studies.Manifest do
          {:ok, dry_mass_kg} <- required_number(spacecraft, "dry_mass_kg"),
          {:ok, propellant_mass_kg} <- optional_number(spacecraft, "propellant_mass_kg"),
          {:ok, area_m2} <- optional_number(spacecraft, "area_m2"),
+         {:ok, srp_area} <- optional_number(spacecraft, "solar_radiation_pressure_area_m2"),
+         {:ok, cr} <- optional_number(spacecraft, "solar_radiation_pressure_coefficient"),
          {:ok, drag_coefficient} <- optional_number(spacecraft, "drag_coefficient") do
       {:ok,
        Spacecraft.new!(
@@ -875,6 +891,8 @@ defmodule Orbital.Studies.Manifest do
          compact_keyword(
            propellant_mass_kg: propellant_mass_kg,
            area_m2: area_m2,
+           solar_radiation_pressure_area_m2: srp_area,
+           solar_radiation_pressure_coefficient: cr,
            drag_coefficient: drag_coefficient
          )
        )}
@@ -886,6 +904,8 @@ defmodule Orbital.Studies.Manifest do
          {:ok, dry_mass_kg} <- required_number(spec, "dry_mass_kg"),
          {:ok, propellant_mass_kg} <- optional_number(spec, "propellant_mass_kg"),
          {:ok, area_m2} <- optional_number(spec, "area_m2"),
+         {:ok, srp_area} <- optional_number(spec, "solar_radiation_pressure_area_m2"),
+         {:ok, cr} <- optional_number(spec, "solar_radiation_pressure_coefficient"),
          {:ok, drag_coefficient} <- optional_number(spec, "drag_coefficient") do
       {:ok,
        Spacecraft.new!(
@@ -894,6 +914,8 @@ defmodule Orbital.Studies.Manifest do
          compact_keyword(
            propellant_mass_kg: propellant_mass_kg,
            area_m2: area_m2,
+           solar_radiation_pressure_area_m2: srp_area,
+           solar_radiation_pressure_coefficient: cr,
            drag_coefficient: drag_coefficient
          )
        )}

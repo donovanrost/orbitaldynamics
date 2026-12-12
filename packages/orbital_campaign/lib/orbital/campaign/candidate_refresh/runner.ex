@@ -868,8 +868,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
 
   defp detect_eclipse(trajectory, policy) do
     Orbital.Events.Events.Products.eclipse(trajectory,
-      central_body: central_body(policy),
-      sun_direction_provider: Orbital.Astro.Environment.AnalyticSun
+      central_body: central_body(policy)
     )
   end
 
@@ -903,7 +902,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
             scenario_id: trajectory.scenario_id,
             event_type: :eclipse,
             events: eclipse_events,
-            source: %{shadow_model: :cylindrical_central_body_shadow}
+            source: %{shadow_model: :finite_sun_spherical_occultation}
           }
         ],
         errors: [],
