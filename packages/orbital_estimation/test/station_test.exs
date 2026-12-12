@@ -29,7 +29,8 @@ defmodule Orbital.Estimation.StationTest do
     ctx = context()
     site = SurfaceSite.new!(:equator, 0, 0)
 
-    for path <- [:downlink, :two_way],
+    for atmosphere <- [nil, %{dry_m: 2.3, wet_m: 0.07}],
+        path <- [:downlink, :two_way],
         k <- [:range, :range_rate, :azel, :radec, :integrated_rate] do
       n = if k in [:azel, :radec], do: 2, else: 1
       bs = Enum.map(1..n, &{&1, 0.1})
@@ -38,6 +39,8 @@ defmodule Orbital.Estimation.StationTest do
         Station.new(k, site, ctx.state.epoch, List.duplicate(0, n), Matrix.identity(n),
           path: path,
           scaling: if(path == :two_way, do: :half),
+          atmosphere: atmosphere,
+          refraction: atmosphere != nil,
           biases: bs,
           interval: 10.0
         )

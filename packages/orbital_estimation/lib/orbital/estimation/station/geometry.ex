@@ -1,6 +1,7 @@
 defmodule Orbital.Estimation.Station.Geometry do
   @moduledoc false
   import Orbital.Estimation.Station.Differential
+  alias Orbital.Estimation.Station.Atmosphere
   alias Orbital.Foundation.Vector3
   @c 299_792.458
 
@@ -151,8 +152,40 @@ defmodule Orbital.Estimation.Station.Geometry do
       {:invalid, :singular_angles}
     else
       a = atan2(y, x)
-      {:ok, [if(value(a) < 0, do: add(a, 2 * :math.pi()), else: a), atan2(z, sqrt(h2))]}
+      e = atan2(z, sqrt(h2))
+
+      if kind == :azel and s.refraction and value(e) < 0 do
+        {:invalid, :refraction_below_horizon}
+      else
+        elev = if kind == :azel and s.refraction, do: Atmosphere.apparent(e, s.height), else: e
+        {:ok, [if(value(a) < 0, do: add(a, 2 * :math.pi()), else: a), elev]}
+      end
     end
+  end
+
+  defp observable(kind, legs, %{atmosphere: atm} = s) when not is_nil(atm) do
+    Enum.reduce_while(legs, {:ok, [0.0]}, fn leg, {:ok, [acc]} ->
+      sine = dot(leg.unit, leg.up)
+
+      if value(sine) <= 0 do
+        {:halt, {:invalid, :troposphere_below_horizon}}
+      else
+        spin = times(cross(s.omega, leg.up), Map.get(leg, :tag_rate, 1.0))
+
+        ds =
+          add(
+            divide(sub(dot(leg.relative_velocity, leg.up), mul(sine, leg.rate)), leg.length),
+            dot(leg.unit, spin)
+          )
+
+        {delay, rate} = Atmosphere.delay(atm, sine, ds)
+
+        contribution =
+          if kind == :range_rate, do: add(leg.rate, rate), else: add(leg.length, delay)
+
+        {:cont, {:ok, [add(acc, contribution)]}}
+      end
+    end)
   end
 
   defp observable(kind, legs, _) do

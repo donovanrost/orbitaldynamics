@@ -150,7 +150,14 @@ defmodule Orbital.Estimation.Station do
       policy =
         if is_function(ctx.frame_policy, 1), do: ctx.frame_policy.(t), else: ctx.frame_policy
 
-      with {:ok, tr} <- FrameTransform.prepare(Frame.itrf(), ctx.state.frame, t, policy) do
+      with {:ok, atm} <-
+             Orbital.Estimation.Station.Atmosphere.prepare(
+               o.atmosphere,
+               o.site,
+               t,
+               ctx.time_options
+             ),
+           {:ok, tr} <- FrameTransform.prepare(Frame.itrf(), ctx.state.frame, t, policy) do
         {p, v} = FrameTransform.apply(tr, topo.origin, {0, 0, 0})
         {e, n, u} = topo.basis
         omega = Vector3.scale(tr.omega, -1)
@@ -158,6 +165,9 @@ defmodule Orbital.Estimation.Station do
 
         site = %{
           origin: p,
+          atmosphere: atm,
+          refraction: o.refraction,
+          height: o.site.altitude_km,
           velocity: v,
           east: FrameTransform.position(tr, e),
           north: FrameTransform.position(tr, n),
