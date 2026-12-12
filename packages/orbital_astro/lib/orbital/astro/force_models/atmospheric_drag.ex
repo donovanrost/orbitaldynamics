@@ -59,10 +59,10 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   Returns the limits of the registered scalar reference-model validation record.
   """
   def model_limits do
-    ["standalone_evaluator_two_body_drag_and_j2_drag_propagators_only" | spherical_limits()]
+    ["standalone_evaluator_two_body_drag_and_j2_drag_propagators_only" | reference_limits()]
   end
 
-  defp spherical_limits do
+  defp reference_limits do
     [
       :not_integrated_by_accelerated_propagators,
       :constant_earth_rotation,
@@ -135,7 +135,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
          model_limits:
            if(p.atmosphere,
              do: Enum.map(capabilities().known_limits, &Atom.to_string/1),
-             else: spherical_limits()
+             else: ["spherical_reference_altitude" | reference_limits()]
            ),
          assumptions: %{
            force_model: :atmospheric_drag,

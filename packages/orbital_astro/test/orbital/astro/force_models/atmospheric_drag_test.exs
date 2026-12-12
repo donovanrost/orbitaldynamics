@@ -106,7 +106,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDragTest do
     assert result.assumptions.atmosphere_rotation == :constant_rate_co_rotation
     assert result.assumptions.acceleration_unit == :kilometer_per_second_squared
 
-    assert "constant_earth_rotation" in result.model_limits
+    assert "spherical_reference_altitude" in result.model_limits
   end
 
   test "uses configured atmosphere provider parameters without hiding zero density" do
