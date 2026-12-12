@@ -342,7 +342,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
 
   defp boundary!(_attitude, [_ | _] = assets) do
     first =
-      assets |> Enum.map(&hd(&1.trajectory.states).epoch) |> Enum.min_by(& &1.seconds_since_j2000)
+      assets
+      |> Enum.map(&Orbital.MissionAnalysis.Asset.Source.first_epoch/1)
+      |> Enum.min_by(& &1.seconds_since_j2000)
 
     {first.seconds_since_j2000, Atom.to_string(first.scale)}
   end

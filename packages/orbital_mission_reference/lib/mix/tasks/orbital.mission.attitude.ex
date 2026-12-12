@@ -78,7 +78,20 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
         else: Reference.run!(mission, study, options)
 
     if opts[:data_budget] do
-      budget = Orbital.MissionReference.Resource.DataBudget.build(study, report)
+      evidence =
+        if stream? do
+          directory
+          |> Path.join(report["evidence_file"])
+          |> File.stream!(:line)
+          |> Stream.map(&:json.decode/1)
+        end
+
+      budget =
+        Orbital.MissionReference.Resource.DataBudget.build(
+          study,
+          if(evidence, do: Map.put(report, "verification_partitions", evidence), else: report)
+        )
+
       publish(directory, "data_budget.json", [:json.encode(budget), "\n"])
       publish(directory, "data_budget.md", Orbital.DataStorage.markdown(budget))
     end
@@ -96,32 +109,39 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
     file = Path.join(directory, name)
     partial = file <> ".partial"
 
-    try do
-      {report, timings} =
-        File.open!(partial, [:write, :binary, :exclusive], fn io ->
-          write = fn batch -> IO.binwrite(io, [:json.encode(batch), "\n"]) end
-          discover = fn batch -> write.(Map.put(batch, "section", "discovery")) end
+    report_name = String.replace_prefix(name, "evidence-", "opportunities-") <> ".gz"
+    report_file = Path.join(directory, report_name)
+    report_partial = report_file <> ".partial"
 
-          Reference.run_profiled!(
-            mission,
-            study,
-            options ++ [discovery_sink: discover, verification_sink: write]
-          )
+    try do
+      {report, _timings} =
+        File.open!(report_partial, [:write, :binary, :exclusive, :delayed_write], fn report_io ->
+          File.open!(partial, [:write, :binary, :exclusive], fn evidence_io ->
+            write = fn batch -> IO.binwrite(evidence_io, [:json.encode(batch), "\n"]) end
+            discover = fn batch -> write.(Map.put(batch, "section", "discovery")) end
+
+            Reference.run_profiled!(
+              mission,
+              study,
+              options ++
+                [
+                  discovery_sink: discover,
+                  verification_sink: write,
+                  report_sink: {:gzip, fn frame -> IO.binwrite(report_io, frame) end}
+                ]
+            )
+          end)
         end)
 
-      if budget = options[:admission] do
-        # Adding one ETF map entry changes only the two headerless terms.
-        bytes =
-          timings["report_output_bytes"] + :erlang.external_size("evidence_file") +
-            :erlang.external_size(name) - 2
-
-        Admission.check!(:output_bytes, :mission, :bytes, bytes, budget.output_bytes, :output)
-      end
-
       File.rename!(partial, file)
-      Map.put(report, "evidence_file", name)
+      File.rename!(report_partial, report_file)
+
+      report
+      |> Map.put("evidence_file", name)
+      |> put_in(["report_stream", "file"], report_name)
     after
       File.rm(partial)
+      File.rm(report_partial)
     end
   end
 

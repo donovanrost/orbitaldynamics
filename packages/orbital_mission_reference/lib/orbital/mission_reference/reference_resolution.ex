@@ -85,7 +85,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             if(site_index?, do: p.requests, else: []),
             Map.get(p, :anchor_tables, %{}),
             controls[:coarse_scan_s],
-            deferred?,
+            deferred? or match?({:pipeline, _, _}, directory),
             if(controls[:certified_interiors], do: refinement_options[:tracking_lookback_s])
           )
         else
@@ -98,45 +98,53 @@ defmodule Orbital.MissionReference.ReferenceResolution do
            end}
         end
 
+      project_asset = fn asset ->
+        first = hd(asset.trajectory.states)
+        start = first.epoch.seconds_since_j2000 * 1.0
+        stop = List.last(asset.trajectory.states).epoch.seconds_since_j2000 * 1.0
+        count = trunc(:math.floor((stop - start) / step))
+
+        if directory == nil and count > 9998,
+          do: raise(ArgumentError, "too many resolution samples")
+
+        states =
+          if directory do
+            # Streamed trajectories already carry both exact propagated endpoints.
+            # Sampling them again would reconstruct two checkpoint blocks per asset.
+            Enum.map(asset.trajectory.states, fn state ->
+              %{
+                state
+                | epoch: Epoch.new!(state.epoch.seconds_since_j2000 * 1.0, first.epoch.scale)
+              }
+            end)
+          else
+            (Enum.map(0..count, &(start + &1 * step)) ++ [stop])
+            |> Enum.uniq()
+            |> Enum.sort()
+            |> Enum.map(fn t ->
+              {:ok, state} = state_at.(asset, t)
+              %{state | epoch: Epoch.new!(t, first.epoch.scale)}
+            end)
+          end
+
+        assumptions =
+          Map.merge(asset.trajectory.assumptions, %{
+            "state_sampling_model" => "local_RK4_from_fixed_J2_anchors",
+            "integration_anchor_step_s" => anchor_step,
+            "requested_sample_step_s" => step
+          })
+
+        trajectory = %{asset.trajectory | states: states, assumptions: assumptions}
+        %{asset | trajectory: trajectory}
+      end
+
       assets =
-        Enum.map(p.assets, fn asset ->
-          first = hd(asset.trajectory.states)
-          start = first.epoch.seconds_since_j2000 * 1.0
-          stop = List.last(asset.trajectory.states).epoch.seconds_since_j2000 * 1.0
-          count = trunc(:math.floor((stop - start) / step))
+        Enum.map(p.assets, fn
+          %Orbital.MissionAnalysis.Asset.Source{} = source ->
+            %{source | fetch: fn -> project_asset.(source.fetch.()) end}
 
-          if directory == nil and count > 9998,
-            do: raise(ArgumentError, "too many resolution samples")
-
-          states =
-            if directory do
-              # Streamed trajectories already carry both exact propagated endpoints.
-              # Sampling them again would reconstruct two checkpoint blocks per asset.
-              Enum.map(asset.trajectory.states, fn state ->
-                %{
-                  state
-                  | epoch: Epoch.new!(state.epoch.seconds_since_j2000 * 1.0, first.epoch.scale)
-                }
-              end)
-            else
-              (Enum.map(0..count, &(start + &1 * step)) ++ [stop])
-              |> Enum.uniq()
-              |> Enum.sort()
-              |> Enum.map(fn t ->
-                {:ok, state} = state_at.(asset, t)
-                %{state | epoch: Epoch.new!(t, first.epoch.scale)}
-              end)
-            end
-
-          assumptions =
-            Map.merge(asset.trajectory.assumptions, %{
-              "state_sampling_model" => "local_RK4_from_fixed_J2_anchors",
-              "integration_anchor_step_s" => anchor_step,
-              "requested_sample_step_s" => step
-            })
-
-          trajectory = %{asset.trajectory | states: states, assumptions: assumptions}
-          %{asset | trajectory: trajectory}
+          asset ->
+            project_asset.(asset)
         end)
 
       policy = WindowRefinement.new!(Keyword.put(refinement_options, :state_at, state_at))

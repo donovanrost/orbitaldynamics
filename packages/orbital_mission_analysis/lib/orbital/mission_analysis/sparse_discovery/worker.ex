@@ -1,6 +1,71 @@
 defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
   @moduledoc false
 
+  @clock {__MODULE__, :profile}
+
+  @doc false
+  def profile(fun) do
+    previous = Process.put(@clock, {System.monotonic_time(:microsecond), %{}})
+
+    try do
+      case fun.() do
+        {:ok, report, timings} ->
+          {_, counters} = Process.get(@clock)
+          {:ok, report, Map.merge(timings, counters)}
+
+        error ->
+          error
+      end
+    after
+      if previous, do: Process.put(@clock, previous), else: Process.delete(@clock)
+    end
+  end
+
+  defp observed(key) do
+    if profile = Process.get(@clock) do
+      {start, counters} = profile
+
+      unless Map.has_key?(counters, key) do
+        elapsed = (System.monotonic_time(:microsecond) - start) / 1000
+        Process.put(@clock, {start, Map.put(counters, key, elapsed)})
+      end
+    end
+  end
+
+  defp open_slot(start, job, outstanding) do
+    worker = start.(job)
+
+    if profile = Process.get(@clock) do
+      {origin, counters} = profile
+
+      counters =
+        counters
+        |> Map.update("prepared_spacecraft", 1, &(&1 + 1))
+        |> Map.update("peak_prepared_outstanding", outstanding, &max(&1, outstanding))
+
+      Process.put(@clock, {origin, counters})
+    end
+
+    worker
+  end
+
+  def prepare(fun) do
+    if profile = Process.get(@clock) do
+      {start, counters} = profile
+      {us, asset} = :timer.tc(fun)
+
+      Process.put(
+        @clock,
+        {start,
+         Map.update(counters, "trajectory_preparation_worker_ms", us / 1000, &(&1 + us / 1000))}
+      )
+
+      asset
+    else
+      fun.()
+    end
+  end
+
   # Keep the projected sampler and its process-local checkpoint/certificate
   # caches alive while the coordinator issues a credit for each return.
   def stream(jobs, capacity, depth, start, reserve) do
@@ -8,8 +73,12 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
       fn -> {jobs, [], 0} end,
       fn {remaining, slots, used} ->
         case {remaining, slots} do
+          {[_ | _], [{_, _, :plan}]} ->
+            advance(remaining, slots, used, capacity, depth, reserve)
+
           {[{asset, _} = job | rest], _} when length(slots) < capacity ->
-            {[], {rest, slots ++ [{asset.id, start.(job), :plan}], used}}
+            {[],
+             {rest, slots ++ [{asset.id, open_slot(start, job, length(slots) + 1), :plan}], used}}
 
           {[], []} ->
             {:halt, {[], [], used}}
@@ -73,6 +142,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
 
   defp consume(remaining, [{id, worker, {[{cost, us} | rest], granted, pending}} | tail], used) do
     {busy_us, row} = await(worker, :result)
+    observed("first_result_ms")
     state = if rest == [], do: :finished, else: {rest, granted - 1, pending}
     {[{:charged, {:ok, row}, cost, us, busy_us}], {remaining, [{id, worker, state} | tail], used}}
   end
@@ -83,7 +153,17 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
 
     {pid, monitor} =
       Node.spawn_monitor(worker, fn ->
-        watcher = Process.monitor(owner)
+        worker_pid = self()
+        # A worker may be computing without receiving messages when its caller dies.
+        spawn(fn ->
+          caller_monitor = Process.monitor(owner)
+          worker_monitor = Process.monitor(worker_pid)
+
+          receive do
+            {:DOWN, ^caller_monitor, :process, ^owner, _} -> Process.exit(worker_pid, :kill)
+            {:DOWN, ^worker_monitor, :process, ^worker_pid, _} -> :ok
+          end
+        end)
 
         try do
           {prepare_us, {batches, execute}} = :timer.tc(prepare)
@@ -98,9 +178,6 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
                 busy = work_us + if(index == 0, do: prepare_us, else: 0)
                 send(owner, {token, :result, {busy, result}})
                 if elem(result, 0) == :ok, do: {:cont, :ok}, else: {:halt, :ok}
-
-              {:DOWN, ^watcher, :process, ^owner, _} ->
-                exit(:normal)
             end
           end)
         rescue
@@ -124,7 +201,10 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
     end
   end
 
-  defp grant(%{pid: pid, token: token}), do: send(pid, {token, :run})
+  defp grant(%{pid: pid, token: token}) do
+    observed("first_grant_ms")
+    send(pid, {token, :run})
+  end
 
   defp close(%{pid: pid, monitor: monitor, token: token}) do
     # Wait for the sender to exit before flushing any outstanding result.

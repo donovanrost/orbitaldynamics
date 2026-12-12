@@ -45,6 +45,12 @@ Reference.run_profiled(mission, study,
 ```
 
 Set at least one of `mission_work` and `spacecraft_work`. Both count candidate grid samples.
+For typed admission, the reference host propagates one spacecraft when its worker slot
+opens. The first spacecraft receives a discovery grant before the next trajectory starts.
+The slot stays occupied until all its results have been consumed, bounding prepared
+spacecraft ahead of consumption by the worker count. Disk blocks remain available for
+global scheduling and replay. Remote workers receive a portable copy of their own shard.
+The original fleet size determines whether the spool stores dense blocks or checkpoints.
 A worker prepares its spacecraft's sampler once, estimates each surviving request, then packs
 consecutive requests up to `batch_work`. An entire spacecraft is one batch for a discovery
 callback. The coordinator reserves work in manifest order. Each grant permits one batch
@@ -60,9 +66,9 @@ limits. Explicit legacy work budgets can reject after earlier searches have run.
 | --- | --- |
 | `result_bytes` | ETF size of one worker payload (asset ID, rows and packed session map), checked as each pair is added. The encoded whole-asset callback payload must also fit. |
 | `retained_bytes` | Sum of per-pair ETF sizes of the opportunities, asset/request key and packed session kept for scheduling after filtering. The common scene is reattached on the coordinator. |
-| `spool_bytes` | Actual bytes of trajectory blocks across all spacecraft. Workers reserve before writing. An undersized spool reports the first byte beyond its limit, independent of writer order. |
+| `spool_bytes` | Actual bytes of trajectory blocks across all spacecraft. The preparer charges each encoded block before writing in manifest order. An undersized spool reports the first byte beyond its limit, independent of writer order. |
 | `replay_evaluations` | Uncached attitude, resource-step, path-rule and endpoint callbacks, including failed scheduling trials. Subsystem limits also apply. |
-| `output_bytes` | Separate ceilings for cumulative callback payloads and the complete final report, including reference configuration. Both use uncompressed ETF. The report is sized after assembly and before return. |
+| `output_bytes` | Separate ceilings for cumulative callback payloads and the complete final report, including reference configuration. Callbacks and assembled reports use uncompressed ETF. A final report sink charges each write, including framing, in the bytes delivered to the writer. With gzip the charge is compressed bytes. |
 
 The coordinator can hold up to `workers × prefetch_batches × result_bytes` of outstanding result payloads
 in addition to its retained allowance. ETF is an accounting representation. Heap sharing,
@@ -71,8 +77,7 @@ assembly affect actual process RSS. The driver samples child VM RSS once per sec
 `--rss-limit-mib` is set, kills a run on a sampled breach and checks the OS peak at exit.
 
 `{:error, {:admission_rejected, rejection}}` identifies the budget, scope, unit, required
-amount, limit, stage and corrective action. The `:preflight` stage covers work before
-discovery, including reserving space during trajectory preparation. The `:discovery` stage
+amount, limit, stage and corrective action. The `:preflight` stage covers preparation of the affected spacecraft, including its spool writes. Earlier spacecraft may already have entered discovery. Independent budgets can fail at different ordered stage boundaries. The `:discovery` stage
 covers candidate, result and retention limits. The `:replay` stage covers numerical
 callbacks, and `:output` covers publication. Reference site tables accept the same
 fields as inline targets. Use a top-level `sites` list and a request's `site_id` in place
@@ -88,6 +93,30 @@ Stage clocks report elapsed time. The profiled result also reports grid samples,
 spool and retained charges, replay callbacks and output sizes. Worker millisecond counters
 sum observations across parallel workers. The earlier measurements below used the
 admission controls available at the time.
+
+### Publishing a final report
+
+Pass a synchronous `report_sink` alongside `discovery_sink: :summary` to keep certified
+discovery and its request batching. A writer receives JSON Lines iodata and acknowledges
+each write with `:ok`. Use `{:gzip, writer}` for gzip level 1. Each output charge precedes
+its write. The callback's return supplies backpressure. The global scheduler still retains
+its opportunities and sessions, subject to `retained_bytes`.
+
+The first record identifies `mission_report_stream.v1` and declares whether activities and
+decisions reference window evidence. Metadata records carry a key path and value. Large
+containers are split into a container declaration followed by child paths. Table records
+contain an opportunity, activity or selection decision in original list order. Where the
+header declares linked evidence, each decision or activity's `opportunity_id` refers to
+the opportunity's `window_evidence`; a missing value resolves to JSON null. The last record
+contains all three row counts and SHA-256 of every preceding uncompressed record including
+its newline. `Orbital.MissionAnalysis.ReportStream.read!(path)` checks the stream and
+reconstructs the assembled report. This optional reader retains the reconstructed tables.
+
+The attitude CLI's `--stream-evidence` writes the final report and the discovery/verification
+sidecar under unique names. It stages each file with a `.partial` suffix, closes it before
+rename and publishes `report.json` last. The manifest identifies the report stream, byte
+count, row counts and digest. Handled failures remove staged files. A hard interruption can
+leave a partial file or a complete file without a published manifest.
 
 ## Measured capacity
 

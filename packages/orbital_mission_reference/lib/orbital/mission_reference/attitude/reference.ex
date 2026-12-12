@@ -35,7 +35,21 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     end
 
     if Keyword.keyword?(opts) and not is_nil(opts[:discovery_sink]) do
-      Orbital.MissionReference.TrajectoryBlocks.with_store(&plan(mission, study, opts, &1))
+      Orbital.MissionReference.TrajectoryBlocks.with_store(fn directory ->
+        if opts[:admission] do
+          registry = :ets.new(:prepared_spacecraft, [:set, :protected])
+
+          try do
+            Orbital.MissionAnalysis.SparseDiscovery.Worker.profile(fn ->
+              plan(mission, study, opts, {:pipeline, directory, registry})
+            end)
+          after
+            :ets.delete(registry)
+          end
+        else
+          plan(mission, study, opts, directory)
+        end
+      end)
     else
       plan(mission, study, opts, nil)
     end
@@ -61,6 +75,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :coarse_scan_s,
                  :certified_interiors,
                  :verification_sink,
+                 :report_sink,
                  :refined_screen,
                  :batch_scan,
                  :site_index,
@@ -224,9 +239,6 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         |> Keyword.put(:discovery_workers, workers)
       )
 
-    coverage =
-      Orbital.MissionReference.PlanRevision.HorizonExtension.capture(mission, study, p)
-
     {requests, joins} =
       Orbital.MissionReference.PlanRevision.Continuation.attach!(
         mission,
@@ -377,6 +389,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         }
       )
       |> Keyword.put(:shared_demand, opts[:shared_demand])
+      |> Keyword.put(:report_sink, opts[:report_sink])
       |> Keyword.put(:verification_sink, opts[:verification_sink])
       |> Keyword.put(:admission, opts[:admission])
       |> Keyword.put(:sparse_grid_budget, opts[:sparse_grid_budget])
@@ -401,6 +414,17 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           |> Orbital.MissionAnalysis.Resource.SolarDiagnostics.annotate()
 
         report = if designs, do: Map.put(report, "design_provenance", designs), else: report
+
+        coverage =
+          if study["rolling_horizon"] do
+            prepared = Enum.map(p.assets, &Orbital.MissionAnalysis.Asset.Source.fetch!/1)
+
+            Orbital.MissionReference.PlanRevision.HorizonExtension.capture(mission, study, %{
+              p
+              | assets: prepared
+            })
+          end
+
         report = if coverage, do: Map.put(report, "trajectory_coverage", coverage), else: report
 
         if unavailable == [],
@@ -424,7 +448,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                finalize
              )
            end) do
-      times = if opts[:admission], do: Map.put(times, "spool_bytes", p.spool_bytes), else: times
+      times =
+        if opts[:admission], do: Map.put(times, "spool_bytes", p.spool_bytes.()), else: times
+
       {:ok, report, Map.put(times, "preparation_ms", preparation_ms)}
     end
   end

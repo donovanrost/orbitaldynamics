@@ -92,7 +92,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
         end
 
         build = fn batches, i ->
-          asset = elem(assets, i)
+          asset = Orbital.MissionAnalysis.Asset.Source.fetch!(elem(assets, i))
           target = Enum.at(nodes, rem(i, length(nodes)))
 
           build_job(

@@ -6,14 +6,15 @@ defmodule Orbital.MissionAnalysis.Admission do
   share a pool of `workers * prefetch_batches` result grants. The default
   depth is two. Each batch must fit its individual result byte credit.
 
-  Result, retained and output limits count uncompressed Erlang external term
-  bytes, independently of VM heap usage. Retained charges cover opportunities
+  Result, retained, callback and assembled-report charges use uncompressed Erlang
+  external term bytes. A final report writer charges the actual delivered bytes,
+  including framing and any compression. Retained charges cover opportunities
   and packed sessions with their shared scene removed. Spool bytes count exact
   trajectory file writes. A spool rejection reports its first disallowed byte
   offset. Replay counts uncached planning callbacks, including failed trials.
   A coordinator can retain its allowance plus up to `workers * prefetch_batches * result_bytes`
   in outstanding result payloads. The output limit applies independently to
-  cumulative evidence callbacks and to the assembled final report before return.
+  cumulative evidence callbacks and final report publication.
   Runtime metadata and working heaps are outside these ETF payload counts.
   """
   @legacy_grid 3_000_000
@@ -172,7 +173,10 @@ defmodule Orbital.MissionAnalysis.Admission do
 
     case fun.(opts) do
       {:ok, report, timings} ->
-        {us, bytes} = :timer.tc(fn -> check_output!(budget, report) end)
+        {us, bytes} =
+          if opts[:report_sink],
+            do: {0, timings["published_report_bytes"]},
+            else: :timer.tc(fn -> check_output!(budget, report) end)
 
         {:ok, report,
          Map.merge(timings, %{

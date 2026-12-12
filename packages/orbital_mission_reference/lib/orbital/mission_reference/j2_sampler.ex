@@ -16,10 +16,15 @@ defmodule Orbital.MissionReference.J2Sampler do
   @doc false
   def with_state_cache(run) when is_function(run, 0) do
     previous = Process.put(@cache_key, %{})
+    previous_table = Process.delete({__MODULE__, :replay_table})
 
     try do
       run.()
     after
+      if previous_table,
+        do: Process.put({__MODULE__, :replay_table}, previous_table),
+        else: Process.delete({__MODULE__, :replay_table})
+
       if previous == nil, do: Process.delete(@cache_key), else: Process.put(@cache_key, previous)
     end
   end
@@ -36,8 +41,9 @@ defmodule Orbital.MissionReference.J2Sampler do
     tables =
       Map.new(assets, fn asset ->
         if table = Map.get(stored, asset.id) do
-          [first, last] = asset.trajectory.states
-          {asset.id, {table, first.epoch.seconds_since_j2000, last.epoch.seconds_since_j2000}}
+          first = Orbital.MissionAnalysis.Asset.Source.first_epoch(asset)
+          last = Orbital.MissionAnalysis.Asset.Source.last_epoch(asset)
+          {asset.id, {table, first.seconds_since_j2000, last.seconds_since_j2000}}
         else
           states = asset.trajectory.states
 
@@ -78,13 +84,35 @@ defmodule Orbital.MissionReference.J2Sampler do
          portable_sampler(tables, ids, body, anchor_step_s)
 
        ids ->
-         sampler(Map.take(tables, ids), body, anchor_step_s)
+         sampler(project_tables(tables, ids), body, anchor_step_s)
      end}
   end
 
+  defp project_tables(tables, ids) do
+    Map.new(Map.take(tables, ids), fn {id, {table, first, last}} ->
+      {id, {resolve(table), first, last}}
+    end)
+  end
+
+  defp resolve(fetch) when is_function(fetch, 0) do
+    key = {__MODULE__, :replay_table}
+
+    case Process.get(key) do
+      {^fetch, table} ->
+        table
+
+      _ ->
+        table = fetch.()
+        Process.put(key, {fetch, table})
+        table
+    end
+  end
+
+  defp resolve(table), do: table
+
   defp portable_sampler(tables, ids, body, step) do
     {entries, packed} =
-      Enum.map_reduce(Map.take(tables, ids), %{}, fn
+      Enum.map_reduce(project_tables(tables, ids), %{}, fn
         {id, {%Orbital.MissionReference.TrajectoryBlocks{} = table, a, b}}, packed ->
           copy = Orbital.MissionReference.TrajectoryBlocks.portable(table)
           {{id, {copy, a, b}}, Map.put(packed, id, copy)}
@@ -125,6 +153,8 @@ defmodule Orbital.MissionReference.J2Sampler do
 
   defp sample(tables, body, anchor_step_s, asset_id, t) do
     {states, start, stop} = Map.fetch!(tables, asset_id)
+
+    states = resolve(states)
 
     if t < start or t > stop do
       {:error, :state_sampler_outside_coverage}

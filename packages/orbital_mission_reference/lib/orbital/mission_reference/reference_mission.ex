@@ -260,32 +260,59 @@ defmodule Orbital.MissionReference.ReferenceMission do
              trunc(step) == step and trunc(max_step) == max_step and
              fleet_samples * :erlang.external_size(state) > budget.spool_bytes)
 
-      {trajectory, table} =
-        if directory,
-          do:
-            Orbital.MissionReference.TrajectoryBlocks.propagate!(
-              directory,
-              scenario,
-              max_step,
-              checkpoint_asset?,
-              spool
-            ),
-          else: {propagate_reference!(scenario, max_step), nil}
-
       unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,
         do: raise(ArgumentError, "payloads must be a nonempty object")
 
       capabilities =
         Map.new(spec["payloads"], fn {name, payload} -> {model!(name), payload} end)
 
-      asset = Asset.new!(spec["id"], trajectory, capabilities, spec["resource_budgets"])
+      propagate_asset = fn ->
+        {trajectory, table} =
+          if directory,
+            do:
+              Orbital.MissionReference.TrajectoryBlocks.propagate!(
+                spool_directory(directory),
+                scenario,
+                max_step,
+                checkpoint_asset?,
+                spool
+              ),
+            else: {propagate_reference!(scenario, max_step), nil}
+
+        {Asset.new!(spec["id"], trajectory, capabilities, spec["resource_budgets"]), table}
+      end
+
+      {asset, table} =
+        case directory do
+          {:pipeline, _, registry} ->
+            id = spec["id"]
+            fetch = fn -> :ets.lookup_element(registry, id, 2) end
+
+            source = %Orbital.MissionAnalysis.Asset.Source{
+              id: id,
+              capabilities: capabilities,
+              resource_budgets: spec["resource_budgets"],
+              first_epoch: epoch,
+              last_epoch: Epoch.shift(epoch, duration),
+              prepare: fn ->
+                {asset, table} = propagate_asset.()
+                true = :ets.insert_new(registry, {id, asset, table})
+              end,
+              fetch: fetch
+            }
+
+            {source, fn -> :ets.lookup_element(registry, id, 3) end}
+
+          _ ->
+            propagate_asset.()
+        end
 
       {asset, %{"asset_id" => asset.id, "inclination_deg" => inclination, "raan_deg" => raan},
        table}
     end
 
     pairs =
-      if workers == 1 do
+      if workers == 1 or match?({:pipeline, _, _}, directory) do
         Enum.map(config["assets"], propagate)
       else
         config["assets"]
@@ -332,7 +359,16 @@ defmodule Orbital.MissionReference.ReferenceMission do
       }
     }
     |> then(fn p ->
-      if spool, do: Map.put(p, :spool_bytes, :atomics.get(elem(spool, 0), 1)), else: p
+      cond do
+        match?({:pipeline, _, _}, directory) ->
+          Map.put(p, :spool_bytes, fn -> :atomics.get(elem(spool, 0), 1) end)
+
+        spool ->
+          Map.put(p, :spool_bytes, :atomics.get(elem(spool, 0), 1))
+
+        true ->
+          p
+      end
     end)
     |> then(fn p ->
       if directory,
@@ -395,6 +431,9 @@ defmodule Orbital.MissionReference.ReferenceMission do
   defp model!("fixed_attitude"), do: Orbital.MissionAnalysis.Models.FixedAttitude
   defp model!(other), do: raise(ArgumentError, "unsupported reference model: #{inspect(other)}")
   defp fields!(map, keys), do: Support.fields!(map, keys, "reference configuration")
+
+  defp spool_directory({:pipeline, path, _}), do: path
+  defp spool_directory(path), do: path
 
   defp bounded_list!(list, limit, name, minimum \\ 1) do
     unless is_list(list) and length(list) in minimum..limit,

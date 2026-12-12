@@ -24,6 +24,10 @@ defmodule Orbital.MissionAnalysis do
   receives the integration anchors and visibility bounds for its spacecraft.
   Reports retain asset/request order, and physical scheduling reuses the model sessions.
 
+  With a `:report_sink`, final opportunity and decision rows are published in
+  order, and the result carries a `"report_stream"` descriptor. See
+  `Orbital.MissionAnalysis.ReportStream` for the writer and reader contracts.
+
   All times are absolute seconds since J2000 in one explicitly declared scale.
   No frame/time transformation, propagation, command execution, or legacy
   campaign-artifact adaptation is implicit. Every request asks for one continuous
@@ -86,7 +90,7 @@ defmodule Orbital.MissionAnalysis do
                    fn capture -> plan(assets, requests, context, options, capture) end
                  )
                end),
-             do: {:ok, finalize.(report), times}
+             do: finish_report(report, finalize, options[:report_sink], admission, times)
       end)
     else
       {:error, {:invalid_mission_analysis, "invalid mission analysis options"}}
@@ -94,6 +98,24 @@ defmodule Orbital.MissionAnalysis do
   rescue
     error in Admission.Rejection -> {:error, {:admission_rejected, error}}
     error in ArgumentError -> {:error, {:invalid_mission_analysis, Exception.message(error)}}
+  end
+
+  defp finish_report(raw, finalize, sink, admission, times) do
+    {us, {report, bytes}} =
+      :timer.tc(fn ->
+        Orbital.MissionAnalysis.ReportStream.finish(raw, finalize, sink, admission)
+      end)
+
+    times =
+      if bytes,
+        do:
+          Map.merge(times, %{
+            "published_report_bytes" => bytes,
+            "report_publication_ms" => us / 1000
+          }),
+        else: times
+
+    {:ok, report, times}
   end
 
   defp plan(assets, requests, context, opts, capture) do
@@ -162,8 +184,11 @@ defmodule Orbital.MissionAnalysis do
       unless is_boolean(screen) and (not screen or (not include_samples? and is_nil(refinement))),
         do: raise(ArgumentError, "screen_pairs requires compact sampled discovery")
 
+      if is_list(assets) and is_nil(typed) and Enum.any?(assets, &is_struct(&1, Asset.Source)),
+        do: raise(ArgumentError, "spacecraft sources require typed admission")
+
       validate_inputs!(assets, requests, attitude)
-      samples = Enum.sum(Enum.map(assets, &sample_count(&1, refinement)))
+      samples = if is_nil(typed), do: Enum.sum(Enum.map(assets, &sample_count(&1, refinement)))
 
       sink = Keyword.get(opts, :discovery_sink)
 
@@ -221,7 +246,7 @@ defmodule Orbital.MissionAnalysis do
                  )
 
         stored_samples =
-          if sink == :summary and refinement.time_blocks,
+          if is_nil(typed) and sink == :summary and refinement.time_blocks,
             do: Enum.sum(Enum.map(assets, &length(&1.trajectory.states))),
             else: samples
 
@@ -387,6 +412,7 @@ defmodule Orbital.MissionAnalysis do
                  end
                end
              end),
+           assets = Enum.map(assets, &Asset.Source.fetch!/1),
            {scheduling_us, {:ok, activities, decisions, balances, attitude_report, search_report}} <-
              :timer.tc(fn ->
                Orbital.Astro.Environment.Provider.with_epoch_cache(
@@ -416,7 +442,6 @@ defmodule Orbital.MissionAnalysis do
                    else:
                      verify_activity_endpoints(activities, assets, requests, sessions, refinement)
                end) do
-          activities = attach_opportunity_evidence(activities, opportunities, opportunity_search)
           request_by_id = Map.new(requests, &{&1.id, &1})
 
           activities =
@@ -425,7 +450,6 @@ defmodule Orbital.MissionAnalysis do
               if segment, do: Map.put(a, "activity_segment", segment), else: a
             end)
 
-          decisions = attach_opportunity_evidence(decisions, opportunities, opportunity_search)
           scheduled = Enum.group_by(activities, & &1["request_id"], & &1["id"])
 
           reports_by_request = Enum.group_by(reports, & &1["request_id"])
@@ -519,8 +543,7 @@ defmodule Orbital.MissionAnalysis do
            |> then(fn report ->
              if sparse, do: Map.put(report, "sparse_discovery", elem(sparse, 0)), else: report
            end)
-           |> scheduling_evidence(search_report)
-           |> Orbital.MissionAnalysis.ReportData.encode(),
+           |> scheduling_evidence(search_report),
            %{
              "opportunity_generation_ms" => opportunity_us / 1000,
              "scheduling_ms" => scheduling_us / 1000,
@@ -878,6 +901,7 @@ defmodule Orbital.MissionAnalysis do
                  :admission,
                  :shared_demand,
                  :verification_sink,
+                 :report_sink,
                  :discovery_nodes,
                  :window_refinement,
                  :opportunity_search,
@@ -1032,37 +1056,16 @@ defmodule Orbital.MissionAnalysis do
       )
     end)
 
-    Enum.each(assets, fn %Asset{} = asset ->
-      Asset.new!(asset.id, asset.trajectory, asset.capabilities, asset.resource_budgets)
-      states = asset.trajectory.states
+    scale = if requests == [], do: attitude.horizon.start.scale, else: hd(requests).time_scale
 
-      unless is_list(states) and length(states) in 2..10_000,
-        do: raise(ArgumentError, "trajectories require 2..10000 ordered samples")
+    Enum.each(assets, fn
+      %Asset.Source{first_epoch: first, last_epoch: last} ->
+        unless first.scale == scale and last.scale == scale and
+                 first.seconds_since_j2000 < last.seconds_since_j2000,
+               do: raise(ArgumentError, "invalid spacecraft source coverage")
 
-      first = hd(states)
-
-      Enum.reduce(states, nil, fn %StateVector{} = state, previous ->
-        Arguments.vector!(state.position_km, "position_km")
-        Arguments.vector!(state.velocity_km_s, "velocity_km_s")
-        t = Arguments.number!(state.epoch.seconds_since_j2000, "sample epoch", -1.0e12, 1.0e12)
-
-        unless state.epoch.scale ==
-                 if(requests == [],
-                   do: attitude.horizon.start.scale,
-                   else: hd(requests).time_scale
-                 ) and
-                 Frame.compatible?(first.frame, state.frame),
-               do:
-                 raise(
-                   ArgumentError,
-                   "trajectory frames/time scales must be consistent; no implicit conversion"
-                 )
-
-        if previous != nil and t <= previous,
-          do: raise(ArgumentError, "sample epochs must strictly increase")
-
-        t
-      end)
+      %Asset{} = asset ->
+        Asset.validate_trajectory!(asset, scale)
     end)
   end
 
@@ -1490,17 +1493,6 @@ defmodule Orbital.MissionAnalysis do
              if(include?, do: true, else: :summary)
            ),
          do: {:ok, windows, samples, 0, evidence}
-  end
-
-  defp attach_opportunity_evidence(rows, _opportunities, nil), do: rows
-
-  defp attach_opportunity_evidence(rows, opportunities, _) do
-    by_id = Map.new(opportunities, &{&1["id"], &1["window_evidence"]})
-
-    Enum.map(
-      rows,
-      &Map.put(&1, "opportunity_evidence", Map.get(by_id, &1["opportunity_id"], :null))
-    )
   end
 
   defp opportunity_limits(limits, nil), do: limits

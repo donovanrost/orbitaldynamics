@@ -4,7 +4,18 @@ defmodule Orbital.MissionReference.Resource.DataBudget do
   alias Orbital.MissionReference.Design.AllocatedPasses
 
   def build(study, report, policy \\ %{}) do
-    models = get_in(report, ["attitude_planning", "resource_feasibility", "assets"]) || %{}
+    models =
+      if partitions = report["verification_partitions"] do
+        Stream.flat_map(partitions, fn
+          %{"section" => "resource_feasibility", "asset_id" => id, "evidence" => evidence} ->
+            [{id, evidence}]
+
+          _ ->
+            []
+        end)
+      else
+        get_in(report, ["attitude_planning", "resource_feasibility", "assets"]) || %{}
+      end
 
     assets =
       for {asset, evidence} <- models,

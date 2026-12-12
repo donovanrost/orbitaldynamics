@@ -1,5 +1,28 @@
 defmodule Orbital.MissionAnalysis.Attitude.Report do
   @moduledoc false
+  def markdown(%{"format" => "mission_analysis_manifest.v1"} = manifest) do
+    stream = manifest["report_stream"]
+    counts = stream["counts"]
+
+    requests =
+      Enum.map_join(manifest["requests"], "\n", fn r ->
+        "| #{r["request_id"]} | #{r["opportunity_count"]} | #{r["status"]} |"
+      end)
+
+    """
+    # Attitude planning analysis
+
+    #{counts["opportunities"]} physical opportunities, #{counts["activities"]} scheduled activities and #{counts["selection_decisions"]} selection decisions.
+
+    | Request | Opportunities | Status |
+    | --- | --- | --- |
+    #{requests}
+
+    The [final report](#{stream["file"]}) contains ordered opportunities, decisions, timing, attitude and resource evidence.
+    The [discovery and verification file](#{manifest["evidence_file"]}) contains the delivered evidence partitions.
+    """
+  end
+
   def markdown(report) do
     activities = Map.new(report["activities"], &{&1["id"], &1})
 

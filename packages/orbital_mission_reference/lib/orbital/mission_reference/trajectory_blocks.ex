@@ -20,14 +20,38 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
         "orbital-anchors-" <> Base.url_encode64(:crypto.strong_rand_bytes(18))
       )
 
-    File.mkdir!(path)
+    caller = self()
+
+    {keeper, monitor} =
+      spawn_monitor(fn ->
+        watched = Process.monitor(caller)
+        File.mkdir!(path)
+        send(caller, {self(), :ready})
+
+        receive do
+          {:DOWN, ^watched, :process, ^caller, _} -> :ok
+          {^caller, :release} -> :ok
+        end
+
+        File.rm_rf!(path)
+      end)
+
+    receive do
+      {^keeper, :ready} -> :ok
+      {:DOWN, ^monitor, :process, ^keeper, reason} -> exit(reason)
+    end
 
     try do
       fun.(path)
     after
       for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
       Process.delete({__MODULE__, :bounds})
-      File.rm_rf!(path)
+      send(keeper, {caller, :release})
+
+      receive do
+        {:DOWN, ^monitor, :process, ^keeper, :normal} -> :ok
+        {:DOWN, ^monitor, :process, ^keeper, reason} -> exit(reason)
+      end
     end
   end
 

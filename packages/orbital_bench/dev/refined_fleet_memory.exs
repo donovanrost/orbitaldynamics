@@ -21,7 +21,9 @@ defmodule RefinedFleetMemory do
     {MissionAnalysis, :schedule_selected, 9} => "candidate_scheduling",
     {Horizon, :finish, 6} => "final_horizon",
     {Runner, :finish, 5} => "final_resources",
-    {MissionAnalysis, :attach_opportunity_evidence, 3} => "report_assembly",
+    {MissionAnalysis.ReportStream, :finish, 4} => "report_publication",
+    {MissionAnalysis.ReportStream, :read!, 1} => "report_reconstruction",
+    {MissionAnalysis.SparseDiscovery, :run, 11} => "discovery",
     {ConstellationBenchmark, :summarize, 2} => "benchmark_summary"
   }
 
@@ -35,9 +37,8 @@ defmodule RefinedFleetMemory do
     tracer = spawn_link(fn -> progress_loop(owner, file, "preparation") end)
     session = :trace.session_create(:refined_fleet_progress, tracer, [])
 
-    for {module, _, _} = mfa <- Map.keys(@phases) do
-      Code.ensure_loaded!(module)
-      1 = :trace.function(session, mfa, true, [:local])
+    for {module, _, _} = mfa <- Map.keys(@phases), Code.ensure_loaded?(module) do
+      :trace.function(session, mfa, true, [:local])
     end
 
     Code.ensure_loaded!(MissionAnalysis.Admission)
@@ -72,9 +73,8 @@ defmodule RefinedFleetMemory do
     {:ok, pid} = GenServer.start_link(__MODULE__, self())
     session = :trace.session_create(:refined_fleet_memory, pid, [])
 
-    for {module, _, _} = mfa <- Map.keys(@phases) do
-      Code.ensure_loaded!(module)
-      1 = :trace.function(session, mfa, true, [:local])
+    for {module, _, _} = mfa <- Map.keys(@phases), Code.ensure_loaded?(module) do
+      :trace.function(session, mfa, true, [:local])
     end
 
     1 = :trace.function(session, {MissionAnalysis, :analyze_assets, 5}, true, [:local])

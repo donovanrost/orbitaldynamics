@@ -93,7 +93,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     bounds =
       Map.new(assets, fn asset ->
-        source = Map.get(tables, asset.id, asset.trajectory.states)
+        source = Map.get_lazy(tables, asset.id, fn -> asset.trajectory.states end)
 
         prepared_sites = payload_sites[asset.capabilities[illumination]]
 
@@ -225,6 +225,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           {id, {:deferred, ref, _, build}} when is_map_key(packed, id) ->
             {id, {:deferred, ref, Map.fetch!(packed, id), build}}
 
+          {id, {:deferred, ref, fetch, build}} when is_function(fetch, 0) ->
+            {id, {:deferred, ref, fetch.(), build}}
+
           entry ->
             entry
         end)
@@ -245,6 +248,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     {sampler, lookup, limb_lookup, subset}
   end
 
+  defp anchor_states(fetch) when is_function(fetch, 0), do: anchor_states(fetch.())
   defp anchor_states(%TrajectoryBlocks{} = table), do: TrajectoryBlocks.states(table)
   defp anchor_states(states), do: states
 

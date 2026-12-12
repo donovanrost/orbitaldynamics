@@ -299,6 +299,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     # Reserve in canonical asset/batch order. Only the input-side plans
     # (counts and timings) cross the process boundary before a grant.
     start = fn {asset, node} ->
+      asset = Worker.prepare(fn -> Orbital.MissionAnalysis.Asset.Source.prepare!(asset) end)
       shard = project.(asset, node)
 
       Worker.start(node, fn ->

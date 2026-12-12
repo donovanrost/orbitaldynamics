@@ -7,7 +7,7 @@ defmodule Orbital.MissionAnalysis.Resource.SolarDiagnostics do
       if is_map(resources),
         do:
           Enum.flat_map(Enum.sort(resources["assets"]), fn {asset, r} ->
-            for m <- Map.get(r, "models", []),
+            for m <- models(r),
                 solar_model?(m) do
               %{
                 "asset_id" => asset,
@@ -28,6 +28,11 @@ defmodule Orbital.MissionAnalysis.Resource.SolarDiagnostics do
             "observed midpoint samples and shadow-change brackets only; no unique-crossing, root-time or continuous-power guarantee; a zero bracket count does not establish continuous sunlight"
         })
   end
+
+  defp models(%{"models" => %Orbital.MissionAnalysis.NativeData.Completed{value: value}}),
+    do: value
+
+  defp models(row), do: Map.get(row, "models", [])
 
   defp level(level) do
     samples =

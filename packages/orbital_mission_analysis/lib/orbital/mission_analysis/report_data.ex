@@ -24,7 +24,7 @@ defmodule Orbital.MissionAnalysis.ReportData do
 
   def encode(value) when is_map(value) do
     Enum.reduce(value, value, fn {key, old}, result ->
-      name = key!(key)
+      name = field_name!(key)
 
       if name != key and Map.has_key?(value, name),
         do: raise(ArgumentError, "report contains duplicate atom/string field #{name}")
@@ -68,7 +68,8 @@ defmodule Orbital.MissionAnalysis.ReportData do
 
   defp encode_list([]), do: []
   defp encode_list(_), do: raise(ArgumentError, "report contains an improper list")
-  defp key!(v) when is_binary(v), do: encode(v)
-  defp key!(v) when is_atom(v), do: Atom.to_string(v)
-  defp key!(_), do: raise(ArgumentError, "report field names must be atoms or strings")
+  @doc false
+  def field_name!(v) when is_binary(v), do: encode(v)
+  def field_name!(v) when is_atom(v), do: Atom.to_string(v)
+  def field_name!(_), do: raise(ArgumentError, "report field names must be atoms or strings")
 end

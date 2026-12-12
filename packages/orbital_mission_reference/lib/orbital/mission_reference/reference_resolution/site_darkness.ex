@@ -22,10 +22,17 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteDarkness do
     if keys == [] do
       %{}
     else
-      first = Enum.min(for a <- assets, do: hd(a.trajectory.states).epoch.seconds_since_j2000)
+      first =
+        Enum.min(
+          for a <- assets,
+              do: Orbital.MissionAnalysis.Asset.Source.first_epoch(a).seconds_since_j2000
+        )
 
       last =
-        Enum.max(for a <- assets, do: List.last(a.trajectory.states).epoch.seconds_since_j2000)
+        Enum.max(
+          for a <- assets,
+              do: Orbital.MissionAnalysis.Asset.Source.last_epoch(a).seconds_since_j2000
+        )
 
       width = max(300, ceil((last - first) / 288))
 

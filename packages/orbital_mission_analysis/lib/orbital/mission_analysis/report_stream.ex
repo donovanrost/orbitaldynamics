@@ -1,0 +1,245 @@
+defmodule Orbital.MissionAnalysis.ReportStream do
+  @moduledoc """
+  Ordered publication of final mission reports. A report sink accepts JSON Lines
+  iodata and acknowledges each write with `:ok`. Use `{:gzip, writer}` for a
+  gzip file with an exact compressed-byte budget. The last record checksums
+  the preceding bytes and records table lengths. `read!/1` collects a published
+  stream and resolves decision and activity evidence by opportunity ID.
+  """
+  alias Orbital.MissionAnalysis.{Admission, ReportData}
+
+  @tables ~w(opportunities activities selection_decisions)
+  @format "mission_report_stream.v1"
+
+  def finish(raw, finalize, {:gzip, writer}, budget) when is_function(writer, 1) do
+    stream = :zlib.open()
+
+    try do
+      :ok = :zlib.deflateInit(stream, 1, :deflated, 31, 8, :default)
+      publish(raw, finalize, {writer, stream}, budget)
+    after
+      :zlib.close(stream)
+    end
+  end
+
+  def finish(raw, finalize, sink, budget) when is_nil(sink) or is_function(sink, 1),
+    do: publish(raw, finalize, sink, budget)
+
+  def finish(_, _, _, _),
+    do: raise(ArgumentError, "report_sink requires a writer or {:gzip, writer}")
+
+  defp publish(%{"format" => "mission_analysis.v1"} = raw, finalize, sink, budget) do
+    {tables, metadata} = Map.split(raw, @tables)
+    linked = is_map(metadata["opportunity_search"])
+
+    if sink do
+      metadata = finalize.(metadata)
+      emit = fn record, state -> write_record(record, state, sink, budget) end
+      initial = {:crypto.hash_init(:sha256), 0}
+      state = emit.(%{"format" => @format, "linked_evidence" => linked}, initial)
+
+      state =
+        metadata
+        |> Enum.sort()
+        |> Enum.reduce(state, fn {key, value}, state ->
+          emit_value([key], value, state, emit)
+        end)
+
+      {state, counts} =
+        Enum.reduce(@tables, {state, %{}}, fn key, {state, counts} ->
+          {state, n} =
+            rows(tables[key], {state, 0}, fn row, {state, n} ->
+              {emit.(%{"table" => key, "row" => row}, state), n + 1}
+            end)
+
+          {state, Map.put(counts, key, n)}
+        end)
+
+      {hash, bytes} = state
+      digest = digest(hash)
+      trailer = %{"sha256" => digest, "counts" => counts}
+      total = deliver([:json.encode(trailer), "\n"], bytes, sink, budget, :finish)
+
+      descriptor = %{
+        "format" => @format,
+        "sha256" => digest,
+        "counts" => counts,
+        "bytes" => total
+      }
+
+      report =
+        metadata
+        |> Map.take(~w(execution_boundary time_system sparse_discovery))
+        |> Map.put("format", "mission_analysis_manifest.v1")
+        |> Map.put("analyses", [])
+        |> Map.put(
+          "requests",
+          Enum.map(
+            metadata["requests"] || [],
+            &Map.take(&1, ~w(request_id opportunity_count status reasons))
+          )
+        )
+        |> Map.put(
+          "activities",
+          Enum.map(
+            tables["activities"],
+            &Map.take(&1, ~w(id request_id asset_id starts_at_s ends_at_s))
+          )
+        )
+        |> Map.put("report_stream", descriptor)
+
+      {report, total}
+    else
+      tables =
+        Map.new(@tables, fn key ->
+          {key, rows(tables[key], [], &[&1 | &2]) |> Enum.reverse()}
+        end)
+
+      {finalize.(Map.merge(ReportData.encode(metadata), attach(tables, linked))), nil}
+    end
+  end
+
+  defp publish(report, finalize, nil, _budget), do: {finalize.(report), nil}
+
+  defp publish(_, _, _, _),
+    do: raise(ArgumentError, "report_sink requires a mission analysis report")
+
+  defp rows(values, acc, fun), do: Enum.reduce(values, acc, &fun.(ReportData.encode(&1), &2))
+
+  defp attach(tables, false), do: tables
+
+  defp attach(tables, true) do
+    evidence = Map.new(tables["opportunities"], &{&1["id"], &1["window_evidence"]})
+
+    Enum.reduce(~w(activities selection_decisions), tables, fn key, tables ->
+      Map.update!(tables, key, fn rows ->
+        Enum.map(rows, fn row ->
+          Map.put(row, "opportunity_evidence", Map.get(evidence, row["opportunity_id"]) || :null)
+        end)
+      end)
+    end)
+  end
+
+  # Partition nested metadata until each container fits the frame threshold.
+  # Scalars and individual opportunity/decision rows are indivisible.
+  defp emit_value(path, %_{} = value, state, emit) do
+    emit_value(path, ReportData.encode(value), state, emit)
+  end
+
+  defp emit_value(path, value, state, emit) when is_map(value) or is_list(value) do
+    if :erlang.external_size(value) > 65_536 do
+      {type, children} =
+        if is_map(value),
+          do: {"map", Enum.sort(value)},
+          else: {"list", Stream.with_index(value) |> Stream.map(fn {v, i} -> {i, v} end)}
+
+      state = emit.(%{"path" => path, "container" => type}, state)
+
+      Enum.reduce(children, state, fn {key, child}, s ->
+        name = if type == "map", do: ReportData.field_name!(key), else: key
+
+        if key != name and Map.has_key?(value, name),
+          do: raise(ArgumentError, "duplicate report field #{name}")
+
+        emit_value(path ++ [name], child, s, emit)
+      end)
+    else
+      emit.(%{"path" => path, "value" => ReportData.encode(value)}, state)
+    end
+  end
+
+  defp emit_value(path, value, state, emit),
+    do: emit.(%{"path" => path, "value" => ReportData.encode(value)}, state)
+
+  defp write_record(record, {hash, bytes}, sink, budget) do
+    frame = [:json.encode(record), "\n"]
+    total = deliver(frame, bytes, sink, budget, :none)
+    {:crypto.hash_update(hash, frame), total}
+  end
+
+  defp deliver(frame, bytes, {sink, stream}, budget, flush) do
+    compressed = :zlib.deflate(stream, frame, flush)
+    total = deliver(compressed, bytes, sink, budget, flush)
+    if flush == :finish, do: :ok = :zlib.deflateEnd(stream)
+    total
+  end
+
+  defp deliver([], bytes, sink, _budget, _) when is_function(sink, 1), do: bytes
+
+  defp deliver(frame, bytes, sink, budget, _flush) when is_function(sink, 1) do
+    total = bytes + IO.iodata_length(frame)
+
+    if budget,
+      do: Admission.check!(:output_bytes, :mission, :bytes, total, budget.output_bytes, :output)
+
+    case sink.(frame) do
+      :ok -> total
+      error -> raise ArgumentError, "final report write failed: #{inspect(error)}"
+    end
+  end
+
+  defp digest(hash), do: hash |> :crypto.hash_final() |> Base.encode16(case: :lower)
+
+  @doc "Validate a complete report stream and reconstruct the assembled report."
+  def read!(path) do
+    state = %{
+      hash: :crypto.hash_init(:sha256),
+      linked: nil,
+      meta: %{},
+      lists: [],
+      tables: Map.new(@tables, &{&1, []}),
+      done: false
+    }
+
+    state =
+      path
+      |> File.stream!(:line, [:compressed, :read_ahead])
+      |> Enum.reduce(state, fn line, state ->
+        unless String.ends_with?(line, "\n"), do: raise(ArgumentError, "truncated report record")
+        record = :json.decode(line)
+        state = accept(record, state)
+        if state.done, do: state, else: %{state | hash: :crypto.hash_update(state.hash, line)}
+      end)
+
+    unless state.done, do: raise(ArgumentError, "missing report trailer")
+
+    metadata =
+      Enum.reduce(state.lists, state.meta, fn path, meta ->
+        update_in(meta, path, fn items -> Enum.map(Enum.sort(items), &elem(&1, 1)) end)
+      end)
+
+    tables = Map.new(state.tables, fn {key, rows} -> {key, Enum.reverse(rows)} end)
+    Map.merge(metadata, attach(tables, state.linked))
+  end
+
+  defp accept(_, %{done: true}), do: raise(ArgumentError, "record after report trailer")
+
+  defp accept(%{"format" => @format, "linked_evidence" => linked}, %{linked: nil} = s)
+       when is_boolean(linked), do: %{s | linked: linked}
+
+  defp accept(_, %{linked: nil}), do: raise(ArgumentError, "invalid report header")
+
+  defp accept(%{"path" => [_ | _] = p, "container" => kind}, s) when kind in ["list", "map"] do
+    %{
+      s
+      | meta: put_in(s.meta, p, %{}),
+        lists: if(kind == "list", do: [p | s.lists], else: s.lists)
+    }
+  end
+
+  defp accept(%{"path" => [_ | _] = p, "value" => value}, s),
+    do: %{s | meta: put_in(s.meta, p, value)}
+
+  defp accept(%{"table" => key, "row" => row}, s) when key in @tables and is_map(row),
+    do: %{s | tables: Map.update!(s.tables, key, &[row | &1])}
+
+  defp accept(%{"counts" => counts, "sha256" => expected}, s) do
+    unless counts == Map.new(s.tables, fn {k, v} -> {k, length(v)} end) and
+             expected == digest(s.hash),
+           do: raise(ArgumentError, "invalid report trailer")
+
+    %{s | done: true}
+  end
+
+  defp accept(_, _), do: raise(ArgumentError, "invalid report record")
+end

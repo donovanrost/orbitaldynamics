@@ -47,6 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=int)
     parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
+    parser.add_argument("--report-stream", type=Path, help="write a final report stream and verify its digests")
     parser.add_argument("--requests-per-site", type=int, default=1)
     parser.add_argument("--rss-limit-mib", type=int, help="child VM RSS ceiling, sampled every second")
     parser.add_argument("--sites", type=int, default=2000)
@@ -88,6 +89,8 @@ def main():
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.report_stream:
+        command.extend(["--report-stream", str(options.report_stream.resolve())])
     if options.coordinator_name:
         command = ["elixir", "--name", options.coordinator_name, "-S", *command]
     for node in options.discovery_node:
@@ -131,6 +134,7 @@ def main():
         )
         try:
             rss_samples = []
+            phase_rss = {}
             stop = None
             while True:
                 remaining = options.timeout_s - (time.monotonic() - started)
@@ -147,6 +151,9 @@ def main():
                         if sample:
                             rss = int(sample) / 1024
                             rss_samples.append([round(time.monotonic() - started, 1), round(rss, 1)])
+                            phase = progress.read_text() if progress.exists() else "vm_startup"
+                            stats = phase_rss.setdefault(phase, {"first_mib": round(rss, 1), "peak_mib": 0})
+                            stats["peak_mib"] = max(stats["peak_mib"], round(rss, 1))
                             if rss > options.rss_limit_mib:
                                 stop = "rss_limit_exceeded"
                                 break
@@ -168,7 +175,7 @@ def main():
             else:
                 result = json.loads(output)
         if options.rss_limit_mib:
-            result.update(rss_limit_mib=options.rss_limit_mib, rss_samples_mib=rss_samples)
+            result.update(rss_limit_mib=options.rss_limit_mib, rss_samples_mib=rss_samples, phase_rss_mib=phase_rss)
         timeline = progress.with_suffix(".timeline")
         if timeline.is_file():
             phases = []

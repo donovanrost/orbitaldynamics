@@ -17,6 +17,7 @@ size = String.to_integer(size_arg)
       discovery_workers: :integer,
       requests_per_site: :integer,
       admission: :string,
+      report_stream: :string,
       discovery_node: :keep,
       shared_sun: :boolean,
       demand_seconds: :integer,
@@ -392,7 +393,26 @@ started = System.monotonic_time(:millisecond)
 
 result =
   try do
-    {summary, report} = ConstellationBenchmark.run_case!(mission, study, size, controls)
+    {summary, report} =
+      if file = opts[:report_stream] do
+        partial = file <> ".partial"
+        try do
+          {total_us, {_manifest, times}} = :timer.tc(fn ->
+            File.open!(partial, [:write, :exclusive, :binary, :delayed_write], fn io ->
+              opts = Keyword.put(controls, :report_sink, {:gzip, &IO.binwrite(io, &1)})
+              Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
+            end)
+          end)
+          File.rename!(partial, file)
+          RefinedFleetMemory.phase(memory, "report_reconstruction")
+          report = Orbital.MissionAnalysis.ReportStream.read!(file)
+          {ConstellationBenchmark.summarize(report, Map.put(times, "total_ms", total_us / 1000)), report}
+        after
+          File.rm(partial)
+        end
+      else
+        ConstellationBenchmark.run_case!(mission, study, size, controls)
+      end
 
     RefinedFleetMemory.phase(memory, "benchmark_hashes")
 
