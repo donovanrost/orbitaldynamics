@@ -109,6 +109,19 @@ defmodule Orbital.Estimation.OrekitTest do
     [expected | rest] = rows("fit.csv")
     {cov, [[wrms]]} = Enum.split(rest, 7)
 
+    {:ok, evidence} = Orbital.Estimation.Evidence.build(r)
+
+    {:ok, solution} =
+      evidence.solution
+      |> Orbital.Estimation.Evidence.encode()
+      |> Orbital.Estimation.Evidence.decode()
+
+    assert solution["state"] == Problem.state_vector(r.state)
+    assert Orbital.Estimation.Evidence.Product.covariance(solution) == r.covariance
+
+    assert solution["convergence"] |> List.last() |> Map.fetch!("wrms") ==
+             List.last(r.history).wrms
+
     delta =
       Matrix.sub(Problem.state_vector(r.state) ++ [r.parameters[id]], expected)
       |> Enum.map(&abs/1)

@@ -28,6 +28,7 @@ defmodule Orbital.Estimation.Linearization do
         counts = Enum.frequencies_by(records, & &1.status)
 
         summary = %{
+          prior_cost: prior_cost,
           wrms: if(a.count > 0, do: :math.sqrt(a.sum / a.count)),
           accepted: length(accepted),
           edited: Map.get(counts, :edited, 0),

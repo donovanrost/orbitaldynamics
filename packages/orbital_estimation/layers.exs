@@ -10,5 +10,6 @@
   {:filter_models, [paths: ["orbital/estimation/filter/result", "orbital/estimation/filter/noise", "orbital/estimation/filter/observation"]]},
   {:filter_arc, [paths: ["orbital/estimation/filter/arc"]]},
   {:filter, [paths: ["orbital/estimation/filter.ex"]]},
-  {:fit, [paths: ["orbital/estimation.ex"]]}
+  {:fit, [paths: ["orbital/estimation.ex"]]},
+  {:evidence, [paths: ["orbital/estimation/evidence", "orbital/estimation/evidence.ex"]]}
 ]

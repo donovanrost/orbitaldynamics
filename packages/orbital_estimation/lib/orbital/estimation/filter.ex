@@ -310,6 +310,7 @@ defmodule Orbital.Estimation.Filter do
 
       {:ok,
        %FilterResult{
+         configuration: Problem.configuration(p),
          state: %{s.initial_state | epoch: last.epoch},
          covariance: FilterResult.covariance(last),
          covariance_factor: last.covariance_factor,

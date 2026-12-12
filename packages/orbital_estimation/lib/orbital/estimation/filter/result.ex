@@ -10,6 +10,7 @@ defmodule Orbital.Estimation.Filter.Result do
   alias Orbital.Estimation.Filter.Algebra
 
   defstruct [
+    :configuration,
     :state,
     :parameters,
     :parameter_order,

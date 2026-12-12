@@ -12,6 +12,7 @@ defmodule Orbital.Estimation.Station do
   defstruct @enforce_keys ++
               [
                 path: :downlink,
+                track_id: nil,
                 scaling: nil,
                 interval: nil,
                 reference: :end,
@@ -63,6 +64,7 @@ defmodule Orbital.Estimation.Station do
 
       {:ok,
        %Measurement{
+         propagation_epoch: tag,
          epoch: o.epoch,
          epochs: epochs,
          type: o.kind,
@@ -71,9 +73,12 @@ defmodule Orbital.Estimation.Station do
          station_id: o.site.id,
          observed: o.observed,
          covariance: o.covariance,
+         track_id: o.track_id,
          id: o.id,
          enabled: o.enabled,
          parameters: params,
+         parameter_units:
+           Map.new(for {{id, _}, unit} <- Enum.zip(bindings, units), do: {id, unit}),
          data: {o, sites, bindings}
        }}
     end

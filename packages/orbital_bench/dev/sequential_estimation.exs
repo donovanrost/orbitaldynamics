@@ -60,6 +60,40 @@ defmodule SequentialEstimationBench do
     IO.inspect({us, b.termination, b.updates}, label: "batch fit")
   end
 
+  def run("evidence") do
+    alias Orbital.Estimation.Evidence
+    s = EstimationBench.scenario(86400, 10)
+    f = EstimationBench.full(s)
+    z = EstimationBench.observations(s, f)
+    trial = EstimationBench.trial(s, 1)
+    prior = %{mean: Problem.state_vector(trial.initial_state) ++ [2.2,1.2], covariance: options()[:covariance]}
+    batch_opts = Keyword.delete(options(),:covariance) ++ [prior: prior,tolerance: 0.1]
+    dir = Path.join(System.tmp_dir!(), "od-bench-#{System.unique_integer([:positive])}")
+    File.mkdir!(dir)
+    try do
+      for {method, fit} <- [
+        batch: fn -> Estimation.estimate(trial,f,z,batch_opts) end,
+        filter: fn -> Filter.run(trial,f,z,options()) end,
+        smoother: fn -> Filter.run(trial,f,z,options() ++ [smoother: true]) end
+      ] do
+        {us,{:ok,result}} = :timer.tc(fit)
+        IO.inspect({method,us},label: "solver us")
+        for encoding <- [:base64,:json] do
+          {build,{:ok,bundle}} = :timer.tc(fn -> Evidence.build(result,encoding: encoding,history: true) end)
+          IO.inspect({method,encoding,build},label: "build us")
+          for {key,value} <- bundle, value != nil do
+            path = Path.join(dir,to_string(key))
+            {write,:ok} = :timer.tc(fn -> File.write!(path,Evidence.encode(value)) end)
+            {read,{:ok,_}} = :timer.tc(fn -> File.read!(path) |> Evidence.decode() end)
+            IO.inspect({method,encoding,key,write,read,File.stat!(path).size},label: "write us, read us, bytes")
+          end
+        end
+      end
+    after
+      File.rm_rf!(dir)
+    end
+  end
+
   def run("noise") do
     s = EstimationBench.scenario(3600, 10)
     f = EstimationBench.full(s)

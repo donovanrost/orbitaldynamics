@@ -11,6 +11,9 @@ defmodule Orbital.Estimation.Measurement do
   defstruct @enforce_keys ++
               [
                 station_id: nil,
+                track_id: nil,
+                propagation_epoch: nil,
+                parameter_units: %{},
                 parameters: %{},
                 data: nil,
                 raw_transform: nil,

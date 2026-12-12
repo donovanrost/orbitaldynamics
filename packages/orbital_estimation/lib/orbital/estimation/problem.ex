@@ -37,6 +37,40 @@ defmodule Orbital.Estimation.Problem do
     end
   end
 
+  def configuration(p) do
+    forces =
+      case Force.prepare_all(p.forces, p.scenario, :partials) do
+        {:ok, prepared} ->
+          Enum.map(prepared, fn {module, data} ->
+            %{model: module, settings: module.describe(data)}
+          end)
+
+        {:error, _} ->
+          Enum.map(p.forces, fn {module, _} -> %{model: module, identity: :unidentified} end)
+      end
+
+    units =
+      Enum.reduce(p.obs, Map.new(p.force_parameters, &{&1, "1"}), fn o, acc ->
+        Map.merge(acc, o.measurement.parameter_units)
+      end)
+
+    prior = if p.prior, do: Map.take(p.prior, [:mean, :lower])
+
+    p
+    |> Map.take(Keyword.keys(@common ++ @batch))
+    |> Map.drop([:profile, :prior])
+    |> Map.merge(Map.get(p, :options, %{}) |> Map.drop([:profile]))
+    |> Map.merge(%{
+      prior: prior,
+      forces: forces,
+      central_body: p.scenario.central_body,
+      parameter_units: units,
+      initial_state: p.scenario.initial_state,
+      spacecraft: p.scenario.spacecraft,
+      measurement_models: Enum.frequencies_by(p.obs, & &1.model)
+    })
+  end
+
   def shared_keys, do: Keyword.keys(@common)
 
   def prepare_filter(s, forces, measurements, opts) do

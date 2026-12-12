@@ -3,6 +3,8 @@ defmodule Orbital.Estimation.Result do
   alias Orbital.Estimation.Matrix, as: M
 
   defstruct [
+    :configuration,
+    :initial_residuals,
     :state,
     :parameters,
     :parameter_order,
@@ -34,6 +36,8 @@ defmodule Orbital.Estimation.Result do
     %{
       index: o.index,
       id: m.id,
+      track_id: m.track_id,
+      propagation_epoch: m.propagation_epoch || List.last(m.epochs),
       station_id: m.station_id,
       epoch: m.epoch,
       frame: m.frame,

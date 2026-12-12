@@ -16,11 +16,15 @@ defmodule OrbitalEstimation.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger]]
+    [
+      extra_applications: [:logger],
+      env: [artifact_catalogs: [Orbital.Estimation.Evidence.Catalog]]
+    ]
   end
 
   defp deps do
     [
+      {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_ccsds, path: "../orbital_ccsds"},
       {:orbital_astro, path: "../orbital_astro"},
       {:orbital_workspace_tools,

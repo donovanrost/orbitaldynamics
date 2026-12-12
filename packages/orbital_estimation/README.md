@@ -145,3 +145,65 @@ On an Apple M1 with OTP 29.0.5 and Elixir 1.20.4, the one-day case uses 8,641 te
 On a one-hour run with RIC acceleration noise, drifting Cd and smoothing, 212 of 407 ms went to propagation, 30 ms to assembling transitions, 2.9 ms to process-noise accumulation, 47 ms to orthogonal observation updates, 6 ms to other observation work and 44 ms to the backward pass. The remaining time includes covariance prediction, result construction and statistics. The deterministic one-hour batch fit measured 181 ms before and 178 ms after the shared preparation and statistics changes, using five warm runs.
 
 A six-component measurement update took 42, 74, 113 and 168 µs for state dimensions 6, 9, 12 and 15. For a ten-second full-force interval, 13 separate state-only propagations took 28.2 ms versus 6.12 ms for one six-state variational propagation. The independent-filter benchmark processed 64 ten-minute arcs in 2.01 s, 0.527 s and 0.432 s at one, four and eight schedulers.
+
+## Publishing OD evidence
+
+`Orbital.Estimation.Evidence.build(result, history: true)` returns
+`{:ok, %{solution: solution, residuals: rows, history: nodes}}`. Batch fits
+produce two products. Sequential fits optionally publish retained filter and
+smoother nodes. Run the filter with its default observation retention when you
+need an evidence product. A final-only fit returns `{:error, :observations_not_retained}`
+from the builder. Use `Evidence.encode/1` and `Evidence.decode/1` for canonical
+JSON interchange and `Orbital.Artifact.Encoding.content_digest/1` for a logical
+product identity. File-input pins identify the exact original bytes.
+
+The solution contains the frame, time scale, ordered state and parameter axes,
+effective settings, fit diagnostics and requested covariance epochs. Cartesian
+coordinates use km and km/s. Joint lower triangles are packed row by row.
+For a batch covariance, reflect the triangle across the diagonal. For a filter
+factor, fill the upper triangle with zero and form L·Lᵀ. The final smoothed
+state equals the final filtered state. Smoothed reporting epochs use smoothed
+factors. `Orbital.Estimation.Evidence.Product.covariance/1` expands either form.
+
+Residuals preserve the original measurement epoch and scale. The dictionary
+code at row i indexes its corresponding zero-based dictionary. Adjacent
+component offsets bound each row. Each vector column also has its own offsets.
+Equal consecutive vector offsets indicate a missing vector. Numeric values use
+IEEE 754 binary64, little-endian, in base64. For example, Python can read a
+column with `numpy.frombuffer(base64.b64decode(column["data"]), dtype="<f8")`.
+Batch initial and final O−C are in measurement units. Batch whitening uses R.
+Filter whitening uses the pre-update innovation covariance S, packed by lower
+rows in its own vector column. Component statistics summarize accepted rows
+and use population standard deviations. The filter NIS sum includes every
+valid pre-gate innovation, including measurements that exceed the gate.
+
+`Product.markdown(bundle)` renders the fit report. `Product.opm(solution,
+metadata, :xml | :kvn)` exports the Cartesian state and marginal covariance.
+Supply `:object_name`, `:object_id`, `:originator` and UTC `:creation_date` in
+the metadata map. The [study package](../orbital_estimation_study/README.md)
+provides the runnable manifest and a pinned example.
+
+### Evidence performance
+
+Single-scheduler one-day full-force arc with 8,641 GNSS PV fixes and eight axes.
+Reproduce from this package with `ERL_FLAGS='+S 1:1' mix run
+../orbital_bench/dev/estimation.exs filter evidence`. Build includes computing the
+referenced digests. Write includes encoding and local file I/O. Read includes
+decoding and validation. Columns below give elapsed milliseconds and decimal MB.
+Both measurements use identical fit results.
+
+| Fit and encoding | Build ms | Write all ms | Read all ms | Solution bytes | Residual MB | History MB |
+|---|---:|---:|---:|---:|---:|---:|
+| Batch, base64 | 98 | 30 | 78 | 8,450 | 2.17 | — |
+| Batch, JSON numbers | 144 | 44 | 43 | 8,450 | 3.80 | — |
+| Filter, base64 | 284 | 32 | 152 | 8,237 | 4.18 | 4.27 |
+| Filter, JSON numbers | 339 | 152 | 187 | 8,237 | 8.00 | 8.25 |
+| Smoothed filter, base64 | 319 | 50 | 154 | 8,245 | 4.76 | 8.32 |
+| Smoothed filter, JSON numbers | 498 | 194 | 303 | 8,245 | 9.16 | 16.32 |
+
+Base64 reduces total day-case bytes for all three methods. With full node
+history, filter and smoother artifact handling exceeded the 5% time objective
+on this run. Solver wall times before and after diagnostic capture were 15.61
+and 14.57 s for batch, 10.17 and 5.50 s for filter, and 13.93 and 4.99 s for
+smoothing. These single runs used a shared host. The corresponding one-hour
+batch medians over five warm runs were 177.5 and 175.7 ms.

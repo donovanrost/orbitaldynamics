@@ -9,7 +9,7 @@ defmodule Orbital.Estimation.GNSS do
   alias Orbital.Astro.FrameTransform.Prepared
   alias Orbital.Foundation.{Epoch, Frame}
   @enforce_keys [:epoch, :frame, :value, :covariance]
-  defstruct @enforce_keys ++ [id: nil, enabled: true]
+  defstruct @enforce_keys ++ [id: nil, enabled: true, track_id: nil]
 
   def position(epoch, frame, {_, _, _} = r, covariance, opts \\ []),
     do: new(epoch, frame, Tuple.to_list(r), covariance, opts)
@@ -62,6 +62,7 @@ defmodule Orbital.Estimation.GNSS do
 
       {:ok,
        %Measurement{
+         propagation_epoch: epoch,
          epochs: [epoch],
          observed: y,
          covariance: cov,
@@ -73,6 +74,7 @@ defmodule Orbital.Estimation.GNSS do
          raw_lower: raw_lower,
          data: h,
          enabled: fix.enabled,
+         track_id: fix.track_id,
          id: fix.id
        }}
     else

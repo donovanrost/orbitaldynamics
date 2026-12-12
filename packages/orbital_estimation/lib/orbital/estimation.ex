@@ -10,17 +10,18 @@ defmodule Orbital.Estimation do
   def estimate(%Scenario{} = s, forces, measurements, opts)
       when is_list(measurements) and is_list(forces) do
     with {:ok, p} <- Problem.prepare(s, forces, measurements, opts),
-         do: iterate(p, p.x, 0, [], nil, 0)
+         do: iterate(p, p.x, 0, [], nil, 0, nil)
   rescue
     ArithmeticError -> {:error, :numerical_overflow}
   end
 
   def estimate(_, _, _, _), do: {:error, :invalid_estimation_problem}
 
-  defp iterate(p, x, updates, history, previous, increases) do
+  defp iterate(p, x, updates, history, previous, increases, initial) do
     with {:ok, fit} <- Linearization.run(p, x, updates),
          {solve_us, {:ok, step, norm, upper}} <-
            Linearization.timed(p.profile, fn -> SquareRoot.solution(fit.factor) end) do
+      initial = initial || Enum.map(fit.records, & &1.raw)
       stable = previous != nil and previous == fit.accepted
 
       increases =
@@ -61,6 +62,8 @@ defmodule Orbital.Estimation do
 
           {:ok,
            %Result{
+             initial_residuals: initial,
+             configuration: Problem.configuration(p),
              state: fit.scenario.initial_state,
              parameters: fit.parameters,
              parameter_order: p.ids,
@@ -82,7 +85,8 @@ defmodule Orbital.Estimation do
             updates + 1,
             history,
             fit.accepted,
-            increases
+            increases,
+            initial
           )
       end
     else
