@@ -31,6 +31,15 @@ defmodule Orbital.Astro.Environment.NRLMSISE00Test do
     end
   end
 
+  test "GTS7 includes He and O mixing at equality and disables thermal variation at 300 km" do
+    # NRL GTS7 lines 622, 699 and 730 use different strict comparisons.
+    density = fn z -> NRLMSISE00.density(172, 29000, z, 60, -70, 16, 150, 150, 4) end
+    for {z, left, right} <- [{200, 0.0, -5.7421e-8}, {300, 5.86065e-6, -8.89372e-5}] do
+      assert_in_delta density.(z - 1.0e-9) / density.(z) - 1, left, 1.0e-10
+      assert_in_delta density.(z + 1.0e-9) / density.(z) - 1, right, 1.0e-10
+    end
+  end
+
   test "storm driver and anomalous oxygen mass contribution" do
     storm = {100, 100, 100, 100, 100, 100, 100}
 

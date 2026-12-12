@@ -6,6 +6,12 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
   and previous-day observed F10.7 (sfu), and daily Ap or a seven-element Ap tuple.
   Densities are in kg/m³ and both temperatures are in kelvin.
 
+  At 200 km the helium mixing correction still applies. At 300 km the atomic
+  oxygen correction still applies, while the lower thermosphere temperature
+  variation has already switched off. These choices follow GTS7 lines 699,
+  730 and 622 of the NRL distribution, respectively. The density at exactly
+  300 km can therefore differ from both one-sided limits.
+
   Reference: Picone et al. (2002), doi:10.1029/2002JA009430. Equations and
   coefficient data from the NRL distribution:
   https://map.nrl.navy.mil/map/pub/nrl/NRLMSIS/NRLMSISE-00/NRLMSISE-00.FOR
