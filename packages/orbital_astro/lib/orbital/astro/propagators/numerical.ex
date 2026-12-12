@@ -74,6 +74,28 @@ defmodule Orbital.Astro.Propagators.Numerical do
 
   @doc "Propagates Cartesian state and row-major state/parameter Jacobians at each output epoch."
   def propagate_variational(%Scenario{} = s, forces, integrator, opts) do
+    variational(s, forces, integrator, opts, :uniform)
+  end
+
+  @doc "Samples a single variational arc at sorted elapsed seconds, retaining duplicate outputs."
+  def propagate_variational_at(%Scenario{} = s, forces, integrator, times, opts \\ []) do
+    with true <- is_list(times) and times != [],
+         true <-
+           Enum.all?(
+             times,
+             &(Orbital.Foundation.Arguments.finite_number?(&1) and &1 >= 0 and &1 <= s.duration_s)
+           ),
+         true <-
+           Enum.reduce_while(times, -1, fn t, prev ->
+             if t >= prev, do: {:cont, t}, else: {:halt, :unordered}
+           end) != :unordered do
+      variational(s, forces, integrator, opts, times)
+    else
+      _ -> {:error, :invalid_sample_offsets}
+    end
+  end
+
+  defp variational(s, forces, integrator, opts, grid) do
     desc = descriptor(s)
 
     with true <- Keyword.keyword?(opts) and Keyword.keys(opts) -- [:parameters, :partials] == [],
@@ -81,10 +103,17 @@ defmodule Orbital.Astro.Propagators.Numerical do
          config = Map.merge(Map.new(opts), %{scenario: s, forces: forces, integrator: integrator}),
          {:ok, row} <- prepare(config, desc, true),
          {:ok, width} <- Variational.width(row.parameters),
-         :ok <- Variational.budget((row.last_index + 1) * 6 * width),
+         :ok <-
+           Variational.budget(
+             if(grid == :uniform, do: row.last_index + 1, else: length(grid)) * 6 * width
+           ),
          :ok <- ManeuverSupport.validate_scalar_maneuvers(s, nil),
          cursor = Samples.augmented_initial(s, row.integrator, width - 6),
-         times = Scenario.sample_times(s.duration_s, s.output_step_s, :stream),
+         times =
+           if(grid == :uniform,
+             do: Scenario.sample_times(s.duration_s, s.output_step_s, :stream),
+             else: grid
+           ),
          {:ok, states, matrices, last} <-
            Samples.collect_augmented(times, cursor, row.rhs, elem(row.integrator, 0)) do
       assumptions =

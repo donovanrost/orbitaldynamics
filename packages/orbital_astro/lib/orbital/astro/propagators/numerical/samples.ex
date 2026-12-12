@@ -32,14 +32,19 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
   end
 
   def collect_augmented(times, cursor, rhs, module) do
-    Enum.reduce_while(times, {[], [], cursor}, fn time, {states, matrices, prev} ->
-      case checked_sample(prev, time, rhs, module) do
-        {:ok, next} ->
-          {:cont, {[next.state | states], [Variational.matrix(next.columns) | matrices], next}}
+    Enum.reduce_while(times, {[], [], cursor}, fn
+      time, {[state | _] = states, [matrix | _] = matrices, %{elapsed_s: previous} = cursor}
+      when time == previous ->
+        {:cont, {[state | states], [matrix | matrices], cursor}}
 
-        {:error, reason} ->
-          {:halt, {:error, reason, prev}}
-      end
+      time, {states, matrices, prev} ->
+        case checked_sample(prev, time, rhs, module) do
+          {:ok, next} ->
+            {:cont, {[next.state | states], [Variational.matrix(next.columns) | matrices], next}}
+
+          {:error, reason} ->
+            {:halt, {:error, reason, prev}}
+        end
     end)
     |> case do
       {states, matrices, last} when is_list(states) ->

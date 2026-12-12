@@ -15,7 +15,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
         final: c.state,
         final_columns: Map.get(c, :columns),
         origin: c.origin,
-        duration: c.duration
+        duration: c.elapsed_s
       }
     }
   end
