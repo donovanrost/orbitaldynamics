@@ -30,6 +30,10 @@ defmodule Orbital.Campaign.Planner.ProposedContactSpec do
   field :estimated_throughput_mb, :number, required: true
 
   field :source_window, :object, required: true do
+    field :window_policy, :string, enum: ["nominal", "inner"]
+    field :nominal_starts_at_s, :number
+    field :nominal_ends_at_s, :number
+    field :window_margins, :map, schema: %{"additionalProperties" => true}
     field :confidence, :string
     field :duration_s, :number
     field :ends_at_s, :number

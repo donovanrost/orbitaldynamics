@@ -3,20 +3,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateActivityFields do
 
   alias Orbital.Artifact.Encoding
 
-  @event_timing_keys [
-    :interpolation,
-    :boundary_refinement,
-    :start_boundary,
-    :end_boundary,
-    :start_boundary_detail,
-    :end_boundary_detail,
-    :event_timing_policy,
-    :event_detector,
-    :event_time_tolerance_s,
-    :max_sample_step_s,
-    :confidence,
-    :event_search
-  ]
+  @event_timing_keys Orbital.Events.WindowMargins.timing_keys()
 
   def event_timing_keys, do: @event_timing_keys
 

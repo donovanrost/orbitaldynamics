@@ -129,6 +129,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
            Enum.find(
              Keyword.keys(items),
              &(&1 not in [
+                 :window_margins,
                  :central_body,
                  :sun,
                  :moon,

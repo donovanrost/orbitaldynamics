@@ -52,3 +52,18 @@ DE440s by 5688–5692 km, dominated by radial chord sag. At one-minute intervals
 over the three days, the maximum direction difference was 0.0426 arcsec and the
 maximum relative distance error was 3.87 × 10⁻⁵ (approximately the same relative
 error in apparent solar radius). A prepared SPK Sun can be supplied for finer geometry.
+
+## Window uncertainty
+
+Pass `window_margins: {arc, k}` to the access, target-visibility or finite-Sun eclipse
+product using the trajectory returned by covariance propagation with retained DOP853 steps.
+For a physical crossing, the start or end record gives `sigma_s`, the standard deviation
+of the scalar margin divided by the magnitude of its total time derivative. The time
+derivative includes motion of the station or occulting geometry. The widened interval
+stays inside coverage. The inner interval shifts each edge inward by k times its own
+sigma and can be empty. These are marginal, first-order timing estimates.
+
+A clipped edge keeps the study bound. A tangent, a tied constraint or an undefined
+gradient carries a status. The peak record gives the signed interior margin, its sigma
+and whether the nominal window's existence is uncertain. The calculation assumes a
+locally smooth extremum. It operates on windows discovered by the nominal search.

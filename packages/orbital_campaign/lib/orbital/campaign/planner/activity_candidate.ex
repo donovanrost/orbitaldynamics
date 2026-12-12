@@ -8,20 +8,7 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
   alias Orbital.Campaign.AccessEventResultAdmission
   alias Orbital.Events.EventDetectors.Eclipses
 
-  @event_timing_keys [
-    :interpolation,
-    :boundary_refinement,
-    :start_boundary,
-    :end_boundary,
-    :start_boundary_detail,
-    :end_boundary_detail,
-    :event_timing_policy,
-    :event_detector,
-    :event_time_tolerance_s,
-    :max_sample_step_s,
-    :confidence,
-    :event_search
-  ]
+  @event_timing_keys Orbital.Events.WindowMargins.timing_keys()
 
   @max_eclipse_intervals 10_000
   @safe_number_limit 1.0e15
@@ -74,6 +61,7 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
         |> Enum.with_index(1)
         |> Enum.flat_map(fn event_index ->
           Enum.map(contact_activity_types, &contact(result, event_index, policy, &1))
+          |> Enum.reject(&is_nil/1)
         end)
         |> Enum.reject(&(&1["duration_s"] < min_duration_s))
 
@@ -190,8 +178,39 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
   end
 
   def contact(result, {event, index}, policy, type) do
-    starts_at_s = event.starts_at.seconds_since_j2000
-    ends_at_s = event.ends_at.seconds_since_j2000
+    a = event.starts_at.seconds_since_j2000
+    b = event.ends_at.seconds_since_j2000
+    margins = Encoding.encode_value(event.metadata[:window_margins])
+
+    case {Map.get(policy, "contact_window_policy", "nominal"), margins} do
+      {"nominal", nil} ->
+        contact_row(result, {event, index}, policy, type, a, b, %{})
+
+      {"nominal", _} ->
+        contact_row(result, {event, index}, policy, type, a, b, %{
+          "window_policy" => "nominal",
+          "nominal_starts_at_s" => a,
+          "nominal_ends_at_s" => b
+        })
+
+      {"inner",
+       %{
+         "inner" => %{"starts_at_s" => start, "ends_at_s" => stop},
+         "peak" => %{"existence_uncertain" => false}
+       }}
+      when is_number(start) and is_number(stop) and start >= a and stop <= b and start < stop ->
+        contact_row(result, {event, index}, policy, type, start, stop, %{
+          "window_policy" => "inner",
+          "nominal_starts_at_s" => a,
+          "nominal_ends_at_s" => b
+        })
+
+      _ ->
+        nil
+    end
+  end
+
+  defp contact_row(result, {event, index}, policy, type, starts_at_s, ends_at_s, source) do
     ground_station_id = result.source.ground_station_id
     duration_s = ends_at_s - starts_at_s
     downlink_rate_mb_s = numeric_policy_value(policy, "downlink_rate_mb_s", 1.0)
@@ -230,7 +249,8 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
           "max_elevation_deg" => event.metadata.max_elevation_deg,
           "minimum_elevation_deg" => event.metadata.minimum_elevation_deg
         }
-        |> Map.merge(event_timing_metadata(event.metadata)),
+        |> Map.merge(event_timing_metadata(event.metadata))
+        |> Map.merge(source),
       "scheduler_handoff" => %{
         "activity_type" => contact_candidate_scheduler_handoff_type(type),
         "external_id" => id,

@@ -39,6 +39,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
   @max_list_length 1_024
   @max_map_size 128
   @allowed_options [
+    :window_margins,
     :root_tolerance_s,
     :root_max_iterations,
     :boundary_refinement,
@@ -132,7 +133,14 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
            ),
          {:ok, annotated_events} <-
            EventTiming.annotate_events(events, trajectory, :target_visibility) do
-      {:ok, annotated_events}
+      Orbital.Events.WindowMargins.ground(
+        annotated_events,
+        trajectory,
+        opts,
+        target,
+        AccessGeometry.site(target, central_body),
+        timeline
+      )
     end
   end
 
@@ -441,6 +449,12 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
       end
     end)
   end
+
+  defp preflight_option_value(
+         :window_margins,
+         {%Orbital.Astro.Propagators.Numerical.Covariance{}, k}
+       )
+       when is_number(k) and k > 0, do: :ok
 
   defp preflight_option_value(:earth_orientation, %AccessGeometry.Samples{}), do: :ok
   defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok

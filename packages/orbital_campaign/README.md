@@ -32,3 +32,9 @@ cd packages/orbital_campaign && mix test
 ```
 
 Use `Orbital.Campaign.Planner.data_budget(plan, policy)` to reduce the selected plan and its resource projection into a standalone [data budget](../orbital_data_storage/README.md). The interval ledger models known-duration collections uniformly and preserves instantaneous effects.
+
+A scoring policy can select `"contact_window_policy": "inner"` when its access events
+carry covariance margins. The contact uses the inner interval for timing, duration and
+throughput. The source window records the nominal times and producing margins. Missing,
+empty or existence-uncertain inner windows produce no contact candidate. The default
+policy uses nominal times.

@@ -5,6 +5,38 @@ defmodule Orbital.Campaign.CampaignPlannerTest do
   alias Orbital.Foundation.Epoch
   alias Orbital.Studies.ResultSet
 
+  test "inner contact policy preserves nominal source and suppresses grazing or empty margins" do
+    result = access_result(:leo_1, :equator_prime, 100.0, 170.0)
+    [event] = result.events
+
+    margins = %{
+      k: 2,
+      inner: %{starts_at_s: 104.0, ends_at_s: 165.0},
+      peak: %{existence_uncertain: false}
+    }
+
+    build = fn m ->
+      enriched = %{event | metadata: Map.put(event.metadata, :window_margins, m)}
+
+      campaign = %{
+        "targets" => [],
+        "constraints" => %{},
+        "scoring_policy" => %{"contact_window_policy" => "inner"}
+      }
+
+      CampaignPlanner.build(campaign_result_set([%{result | events: [enriched]}]),
+        campaign: campaign
+      )["proposed_contacts"]
+    end
+
+    assert [contact] = build.(margins)
+    assert {contact["starts_at_s"], contact["ends_at_s"]} == {104.0, 165.0}
+    assert contact["source_window"]["nominal_starts_at_s"] == 100.0
+    assert contact["source_window"]["window_policy"] == "inner"
+    assert [] = build.(%{margins | inner: nil})
+    assert [] = build.(%{margins | peak: %{existence_uncertain: true}})
+  end
+
   test "campaign generated IDs and ordering are stable across event result permutations" do
     event_results = [
       access_result(:leo_2, :equator_prime, 150.0, 210.0),

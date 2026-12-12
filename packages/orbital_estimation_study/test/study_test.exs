@@ -1,7 +1,7 @@
 defmodule Orbital.EstimationStudyTest do
   use ExUnit.Case, async: true
   alias Orbital.Artifact.Encoding
-  alias Orbital.Estimation.{Evidence, Filter.Algebra}
+  alias Orbital.Estimation.Evidence
   alias Orbital.Estimation.Evidence.{Columns, Product}
   alias Orbital.EstimationStudy
   alias Orbital.Studies.{Manifest.Kind, Runner, Study}
@@ -80,6 +80,21 @@ defmodule Orbital.EstimationStudyTest do
     assert result.metadata.run["assumptions"]["study_metadata"]["od_solution_sha256"] ==
              summary["solution_digest"]
 
+    assert {:ok, with_covariance} =
+             EstimationStudy.seed(study, path, summary["solution_digest"],
+               covariance: [
+                 forces: [{Orbital.Astro.Propagators.Numerical.Gravity, [degree: 0]}],
+                 margin_sigmas: 2
+               ]
+             )
+
+    assert {:ok, uncertain} = Runner.run(with_covariance)
+    assert uncertain.errors == []
+    [arc] = Orbital.Studies.ResultArtifact.build(uncertain).trajectories
+    [first, last] = arc.assumptions["covariances"]
+    assert length(first["rtn_sigmas"]) == 6
+    assert first["covariance"] != last["covariance"]
+
     assert length(result.trajectory_results) == 1
   end
 
@@ -92,7 +107,9 @@ defmodule Orbital.EstimationStudyTest do
         Map.merge(source, %{
           "method" => method,
           "history" => true,
-          "estimator" => %{"covariance" => Algebra.diagonal([1, 1, 1, 1.0e-5, 1.0e-5, 1.0e-5])}
+          "estimator" => %{
+            "covariance" => Orbital.Foundation.Matrix.diagonal([1, 1, 1, 1.0e-5, 1.0e-5, 1.0e-5])
+          }
         })
 
       path = Path.join(dir, "solution.json")

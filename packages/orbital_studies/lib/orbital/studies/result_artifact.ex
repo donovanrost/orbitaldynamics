@@ -32,20 +32,7 @@ defmodule Orbital.Studies.ResultArtifact do
     "ground_track_crossings" => GroundTrackCrossings,
     "target_visibility" => TargetVisibility
   }
-  @event_timing_keys [
-    :interpolation,
-    :boundary_refinement,
-    :start_boundary,
-    :end_boundary,
-    :start_boundary_detail,
-    :end_boundary_detail,
-    :event_timing_policy,
-    :event_detector,
-    :event_time_tolerance_s,
-    :max_sample_step_s,
-    :confidence,
-    :event_search
-  ]
+  @event_timing_keys Orbital.Events.WindowMargins.timing_keys()
   @derived_numeric_trajectory_fields [
     :final_radius_km,
     :final_speed_km_s,
@@ -258,11 +245,20 @@ defmodule Orbital.Studies.ResultArtifact do
       ends_at_s: epoch_seconds(last_state),
       final_position_km: encode_value(last_state.position_km),
       final_velocity_km_s: encode_value(last_state.velocity_km_s),
-      assumptions: encode_value(trajectory.assumptions)
+      assumptions: encode_value(report_assumptions(trajectory.assumptions))
     }
     |> Map.merge(finite_derived_trajectory_numbers(derived_numbers))
     |> Map.merge(trajectory_capability_fields(trajectory.assumptions))
   end
+
+  defp report_assumptions(%{covariance_solution: {arc, _}} = assumptions) do
+    assumptions
+    |> Map.drop([:covariance_solution, :dense_ephemeris])
+    |> Map.put(:covariances, Orbital.Astro.Propagators.Numerical.Covariance.reporting_rows(arc))
+    |> Orbital.Artifact.Encoding.encode_value()
+  end
+
+  defp report_assumptions(assumptions), do: assumptions
 
   defp finite_derived_trajectory_numbers(numbers) do
     numbers

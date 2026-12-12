@@ -67,23 +67,24 @@ defmodule Orbital.Foundation.BracketedRoot do
 
   @doc "Golden-section search for a negative interior sample, stopping early when one is found."
   @golden 0.6180339887498949
-  def interior_minimum(at, a, b) do
+  def interior_minimum(at, a, b, mode \\ :first_negative)
+      when mode in [:first_negative, :refine] do
     x = b - @golden * (b - a)
     y = a + @golden * (b - a)
-    with {:ok, l} <- at.(x), {:ok, r} <- at.(y), do: minimum(at, a, b, x, y, l, r, 32)
+    with {:ok, l} <- at.(x), {:ok, r} <- at.(y), do: minimum(at, a, b, x, y, l, r, 32, mode)
   end
 
-  defp minimum(_, _, _, _, _, l, r, 0), do: {:ok, min(l, r)}
-  defp minimum(_, _, _, _, _, {g, _} = l, _, _) when g < 0, do: {:ok, l}
-  defp minimum(_, _, _, _, _, _, {g, _} = r, _) when g < 0, do: {:ok, r}
+  defp minimum(_, _, _, _, _, l, r, 0, _), do: {:ok, min(l, r)}
+  defp minimum(_, _, _, _, _, {g, _} = l, _, _, :first_negative) when g < 0, do: {:ok, l}
+  defp minimum(_, _, _, _, _, _, {g, _} = r, _, :first_negative) when g < 0, do: {:ok, r}
 
-  defp minimum(at, a, b, x, y, l, r, n) do
+  defp minimum(at, a, b, x, y, l, r, n, mode) do
     if elem(l, 0) < elem(r, 0) do
       z = y - @golden * (y - a)
-      with {:ok, v} <- at.(z), do: minimum(at, a, y, z, x, v, l, n - 1)
+      with {:ok, v} <- at.(z), do: minimum(at, a, y, z, x, v, l, n - 1, mode)
     else
       z = x + @golden * (b - x)
-      with {:ok, v} <- at.(z), do: minimum(at, x, b, y, z, r, v, n - 1)
+      with {:ok, v} <- at.(z), do: minimum(at, x, b, y, z, r, v, n - 1, mode)
     end
   end
 end

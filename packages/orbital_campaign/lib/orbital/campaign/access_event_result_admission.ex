@@ -3,22 +3,8 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
 
   alias Orbital.Foundation.Epoch
 
-  @event_timing_keys [
-    :interpolation,
-    :boundary_refinement,
-    :start_boundary,
-    :end_boundary,
-    :start_boundary_detail,
-    :end_boundary_detail,
-    :event_timing_policy,
-    :event_detector,
-    :event_time_tolerance_s,
-    :max_sample_step_s,
-    :confidence,
-    :event_search,
-    :known_limits,
-    :validation_level
-  ]
+  @event_timing_keys Orbital.Events.WindowMargins.timing_keys() ++
+                       [:known_limits, :validation_level]
 
   @precondition_keys [
     :spacecraft_available,
@@ -225,6 +211,7 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
     :known_limits
   ]
   @metadata_json_map_keys [
+    :window_margins,
     :earth_orientation,
     :site_surface,
     :event_search,

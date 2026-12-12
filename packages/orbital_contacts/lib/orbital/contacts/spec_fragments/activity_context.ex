@@ -227,6 +227,10 @@ defmodule Orbital.Contacts.SpecFragments.ActivityContext do
   field(:source_timeline_id, :stable_id)
 
   field :source_window, :object do
+    field(:window_policy, :string, enum: ["nominal", "inner"])
+    field(:nominal_starts_at_s, :number)
+    field(:nominal_ends_at_s, :number)
+    field(:window_margins, :map, schema: %{"additionalProperties" => true})
     field(:confidence, :string)
     field(:duration_s, :number)
     field(:ends_at_s, :number)

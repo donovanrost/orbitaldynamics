@@ -42,6 +42,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   @max_list_length 1_024
   @max_map_size 128
   @allowed_options [
+    :window_margins,
     :earth_orientation,
     :ground_station,
     :central_body,
@@ -143,7 +144,14 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
            ),
          {:ok, annotated_events} <-
            EventTiming.annotate_events(events, trajectory, :access_windows) do
-      {:ok, annotated_events}
+      Orbital.Events.WindowMargins.ground(
+        annotated_events,
+        trajectory,
+        opts,
+        station,
+        AccessGeometry.site(station, central_body),
+        timeline
+      )
     end
   end
 
@@ -662,6 +670,12 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
       end
     end)
   end
+
+  defp preflight_option_value(
+         :window_margins,
+         {%Orbital.Astro.Propagators.Numerical.Covariance{}, k}
+       )
+       when is_number(k) and k > 0, do: :ok
 
   defp preflight_option_value(:earth_orientation, %AccessGeometry.Samples{}), do: :ok
   defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok

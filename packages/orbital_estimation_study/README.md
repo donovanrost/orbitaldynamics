@@ -39,3 +39,10 @@ study, then pass the returned study to `Orbital.Studies.Runner.run/2`.
 The seed digest travels in study metadata.
 
 Run `tools/test --jobs 1 orbital_estimation_study` from the repository root.
+
+To propagate the fitted covariance, call `seed(study, path, digest, covariance: config)`.
+Set `forces:` in the configuration to the numerical propagation force sequence for the
+new study, with force selectors aligned to the fitted coefficients. The adapter preserves
+the Cartesian marginal and supported force axes when dropping measurement biases. The
+default integrator retains DOP853 dense output. Set `margin_sigmas:` to a positive
+multiplier to include timing margins in requested study event products.

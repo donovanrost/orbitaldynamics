@@ -30,7 +30,16 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
              end
            end),
          {:ok, windows} <- windows(samples, p, tr.assumptions[:dense_ephemeris], controls) do
-      {:ok, products(windows, p, tr)}
+      Orbital.Events.WindowMargins.annotate(products(windows, p, tr), tr, opts, fn state ->
+        with {:ok, values} <- margins(p, state) do
+          outer = values |> Tuple.to_list() |> Enum.map(&elem(&1, 0)) |> Enum.sort()
+
+          case outer do
+            [a, b | _] when abs(a - b) <= 1.0e-14 -> {:error, :constraint_tie}
+            [active | _] -> {:ok, -active}
+          end
+        end
+      end)
     else
       {:ok, :linear} -> {:error, :conical_eclipse_requires_bracketed_root}
       error -> error

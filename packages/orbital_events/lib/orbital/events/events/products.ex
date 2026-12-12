@@ -366,7 +366,14 @@ defmodule Orbital.Events.Events.Products do
             end
           end
 
-        {:ok, events}
+        if f.condition == :none do
+          {:ok, events}
+        else
+          Orbital.Events.WindowMargins.annotate(events, trajectory, opts, fn state ->
+            with {:ok, v, _, _} <- f.evaluate.(state),
+                 do: {:ok, if(f.condition == :nonpositive, do: -v, else: v)}
+          end)
+        end
       end
     end
   rescue

@@ -156,6 +156,15 @@ defmodule Orbital.Studies.Run do
 
   @doc false
   def compact_options(opts) do
+    opts =
+      case opts[:seed] do
+        %Orbital.Astro.StateCovariance{} = seed ->
+          Keyword.put(opts, :seed, Encoding.encode_value(seed))
+
+        _ ->
+          opts
+      end
+
     case opts[:atmosphere_provider] do
       {Orbital.Astro.Environment.NRLMSISE00, config} ->
         provider =

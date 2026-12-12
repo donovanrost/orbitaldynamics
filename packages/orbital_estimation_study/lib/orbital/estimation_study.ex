@@ -206,7 +206,7 @@ defmodule Orbital.EstimationStudy do
   end
 
   @doc "Loads the content-pinned OD state into a propagation study and records its upstream identity."
-  def seed(study, path, digest) do
+  def seed(study, path, digest, opts \\ []) do
     with {:ok, bytes} <- File.read(path),
          {:ok, %{"schema_contract" => "od_solution.v1"} = s} <- Evidence.decode(bytes),
          true <- Encoding.content_digest(s) == digest,
@@ -233,12 +233,47 @@ defmodule Orbital.EstimationStudy do
           scenario.spacecraft
         end
 
-      {:ok,
-       %{
-         study
-         | scenarios: [%{scenario | initial_state: st, spacecraft: craft}],
-           metadata: Map.put(study.metadata, :od_solution_sha256, digest)
-       }}
+      seeded = %{
+        study
+        | scenarios: [%{scenario | initial_state: st, spacecraft: craft}],
+          metadata: Map.put(study.metadata, :od_solution_sha256, digest)
+      }
+
+      case Keyword.fetch(opts, :covariance) do
+        :error ->
+          {:ok, seeded}
+
+        {:ok, config} when is_list(config) ->
+          with {:ok, cov} <- Product.covariance_seed(s, st),
+               true <- Keyword.keyword?(config) and is_list(config[:forces]) do
+            craft =
+              Enum.reduce(s["parameters"], craft, fn
+                %{"id" => ["force", _, "drag_coefficient"], "value" => v}, c ->
+                  %{c | drag_coefficient: v}
+
+                %{"id" => ["force", _, "solar_radiation_pressure_coefficient"], "value" => v},
+                c ->
+                  %{c | solar_radiation_pressure_coefficient: v}
+
+                _, c ->
+                  c
+              end)
+
+            {:ok,
+             %{
+               seeded
+               | scenarios: [%{scenario | initial_state: st, spacecraft: craft}],
+                 propagator: Orbital.Astro.Propagators.Numerical.Covariance,
+                 propagator_opts: Keyword.put(config, :seed, cov)
+             }}
+          else
+            false -> {:error, :missing_covariance_forces}
+            e -> e
+          end
+
+        _ ->
+          {:error, :invalid_covariance_configuration}
+      end
     else
       false -> {:error, :od_seed_identity_or_frame}
       {:error, _} = e -> e
