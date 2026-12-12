@@ -1,0 +1,49 @@
+defmodule Orbital.Astro.Environment.NRLMSISE00Test do
+  use ExUnit.Case, async: true
+  alias Orbital.Astro.Environment.NRLMSISE00
+
+  # Original NRL GTD7 driver, with density converted from g/cm³ to kg/m³.
+  test "NRL daily Ap cases at the precision of the printed density and temperatures" do
+    cases = [
+      {[172, 29000, 400, 60, -70, 16, 150, 150, 4], 4.075e-12, 1250.54, 1241.42},
+      {[81, 29000, 400, 60, -70, 16, 150, 150, 4], 5.002e-12, 1166.75, 1161.71},
+      {[172, 75000, 1000, 60, -70, 16, 150, 150, 4], 2.757e-15, 1239.89, 1239.89},
+      {[172, 29000, 100, 60, -70, 16, 150, 150, 4], 3.5840000000000003e-07, 1027.32, 206.89},
+      {[172, 29000, 400, 0, -70, 16, 150, 150, 4], 4.81e-12, 1212.4, 1208.14},
+      {[172, 29000, 400, 60, 0, 16, 150, 150, 4], 4.356e-12, 1220.15, 1212.71},
+      {[172, 29000, 400, 60, -70, 4, 150, 150, 4], 2.4710000000000003e-12, 1116.39, 1113.0},
+      {[172, 29000, 400, 60, -70, 16, 70, 150, 4], 1.572e-12, 1031.25, 1024.85},
+      {[172, 29000, 400, 60, -70, 16, 150, 180, 4], 4.564e-12, 1306.05, 1293.37},
+      {[172, 29000, 400, 60, -70, 16, 150, 150, 40], 4.975e-12, 1361.87, 1347.39},
+      {[172, 29000, 0, 60, -70, 16, 150, 150, 4], 1.261, 1027.32, 281.46},
+      {[172, 29000, 10, 60, -70, 16, 150, 150, 4], 0.4059, 1027.32, 227.42},
+      {[172, 29000, 30, 60, -70, 16, 150, 150, 4], 0.01951, 1027.32, 237.44},
+      {[172, 29000, 50, 60, -70, 16, 150, 150, 4], 0.0012950000000000001, 1027.32, 279.56},
+      {[172, 29000, 70, 60, -70, 16, 150, 150, 4], 0.0001148, 1027.32, 219.07}
+    ]
+
+    for {args, density, exosphere, local} <- cases do
+      product = apply(NRLMSISE00, :evaluate, args)
+      half_digit = 0.5 * 10 ** (floor(:math.log10(density)) - 3)
+      assert_in_delta product.neutral_density_kg_m3, density, half_digit
+      assert_in_delta product.temperature_k, local, 0.0051
+      assert_in_delta product.exospheric_temperature_k, exosphere, 0.0051
+    end
+  end
+
+  test "storm driver and anomalous oxygen mass contribution" do
+    storm = {100, 100, 100, 100, 100, 100, 100}
+
+    for {z, rho, t, dt} <- [{400, 5.88e-12, 1409, 0.5}, {100, 2.91e-7, 193.4, 0.05}] do
+      product = NRLMSISE00.evaluate(172, 29000, z, 60, -70, 16, 150, 150, storm)
+      assert_in_delta product.neutral_density_kg_m3, rho, 0.005 * 10 ** floor(:math.log10(rho))
+      assert_in_delta product.temperature_k, t, dt
+    end
+
+    product = NRLMSISE00.evaluate(172, 75000, 1000, 60, -70, 16, 150, 150, 4)
+
+    assert_in_delta product.density_kg_m3 - product.neutral_density_kg_m3,
+                    2.374e4 * 16 * 1.66e-21,
+                    0.0005e4 * 16 * 1.66e-21
+  end
+end
