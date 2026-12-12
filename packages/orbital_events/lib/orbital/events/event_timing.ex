@@ -378,15 +378,15 @@ defmodule Orbital.Events.EventTiming do
   defp reject_generic_alias_collisions(%{} = map) do
     keys = Map.keys(map)
 
-    atom_key_strings =
-      keys
-      |> Enum.filter(&is_atom/1)
-      |> Enum.map(&Atom.to_string/1)
-      |> MapSet.new()
+    if Enum.any?(keys, &is_binary/1) do
+      atom_keys = for key <- keys, is_atom(key), into: MapSet.new(), do: Atom.to_string(key)
 
-    case Enum.find(keys, fn key -> is_binary(key) and MapSet.member?(atom_key_strings, key) end) do
-      nil -> :ok
-      key -> {:error, {:atom_string_alias_collision, key}}
+      case Enum.find(keys, &(is_binary(&1) and MapSet.member?(atom_keys, &1))) do
+        nil -> :ok
+        key -> {:error, {:atom_string_alias_collision, key}}
+      end
+    else
+      :ok
     end
   end
 

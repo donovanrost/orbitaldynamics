@@ -42,23 +42,7 @@ defmodule Orbital.Events.SampledBoundary do
            {:ok, event} <- edge(event, :ends_at, :end_boundary, :end_boundary_detail, refine) do
         details = [event.metadata.start_boundary_detail, event.metadata.end_boundary_detail]
         root_details = Enum.filter(details, & &1.root_solved)
-        count = length(root_details)
-
-        metadata =
-          Map.merge(event.metadata, %{
-            root_solver: :chandrupatla,
-            interpolation: BoundaryRoot.interpolation(dense),
-            boundary_refinement: model,
-            event_timing_policy: :sampled_state_bracketed_root_refinement,
-            root_refined_boundary_count: count,
-            clipped_boundary_count: 2 - count,
-            confidence:
-              case count do
-                2 -> :bounded_root_in_interpolated_state
-                1 -> :mixed_root_refined_and_sample_clipped
-                0 -> :sampled_clipped_no_root
-              end
-          })
+        metadata = Map.merge(event.metadata, window_metadata(root_details, dense, model))
 
         metadata =
           if Map.has_key?(metadata, :known_limits),
@@ -66,20 +50,45 @@ defmodule Orbital.Events.SampledBoundary do
               Map.update!(metadata, :known_limits, &List.delete(&1, :refinement_not_root_solved)),
             else: metadata
 
-        metadata =
-          if count == 2 do
-            Map.put(
-              metadata,
-              :event_time_tolerance_s,
-              Enum.max(Enum.map(root_details, & &1.event_time_tolerance_s))
-            )
-          else
-            metadata
-          end
-
         {:ok, %{event | metadata: metadata}}
       end
     end)
+  end
+
+  defp window_metadata([], _dense, _model), do: clipped_metadata()
+
+  defp window_metadata(details, dense, model) do
+    count = length(details)
+
+    metadata = %{
+      root_solver: :chandrupatla,
+      interpolation: BoundaryRoot.interpolation(dense),
+      boundary_refinement: model,
+      event_timing_policy: :sampled_state_bracketed_root_refinement,
+      root_refined_boundary_count: count,
+      clipped_boundary_count: 2 - count
+    }
+
+    case details do
+      [first, last] ->
+        Map.merge(metadata, %{
+          confidence: :bounded_root_in_interpolated_state,
+          event_time_tolerance_s: max(first.event_time_tolerance_s, last.event_time_tolerance_s)
+        })
+
+      [_] ->
+        Map.put(metadata, :confidence, :mixed_root_refined_and_sample_clipped)
+    end
+  end
+
+  def clipped_metadata do
+    %{
+      interpolation: :clipped_to_sample,
+      boundary_refinement: :clipped_to_sample,
+      confidence: :sampled_clipped_no_root,
+      root_refined_boundary_count: 0,
+      clipped_boundary_count: 2
+    }
   end
 
   defp edge(event, epoch_key, edge_key, detail_key, refine) do

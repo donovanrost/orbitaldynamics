@@ -1024,6 +1024,10 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   defp root_event_metadata(%{mode: :linear_sample_crossing}, _start_detail, _end_detail),
     do: %{}
 
+  defp root_event_metadata(%{mode: :bracketed_root}, %{root_solved: false}, %{root_solved: false}) do
+    Orbital.Events.SampledBoundary.clipped_metadata()
+  end
+
   defp root_event_metadata(refinement, start_detail, end_detail) do
     details = [start_detail, end_detail]
     root_details = Enum.filter(details, &Map.fetch!(&1, :root_solved))

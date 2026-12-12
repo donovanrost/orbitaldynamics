@@ -1156,14 +1156,16 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
         with {:ok, root} <-
                crossing_root(a, b, dense, controls, crossing, target, frame, rotation) do
           metadata =
-            Map.merge(
-              event.metadata,
-              Map.merge(root.assumptions, %{
-                boundary_refinement: @root_model,
-                interpolation_fraction: root.interpolation_fraction,
-                timing_boundary: root.assumptions
-              })
-            )
+            Map.merge(event.metadata, %{
+              root_solver: root.assumptions.root_solver,
+              event_time_tolerance_s: root.assumptions.event_time_tolerance_s,
+              event_timing_policy: root.assumptions.event_timing_policy,
+              confidence: root.assumptions.confidence,
+              interpolation: root.interpolation,
+              boundary_refinement: @root_model,
+              interpolation_fraction: root.interpolation_fraction,
+              timing_boundary: root.assumptions
+            })
 
           metadata =
             if is_list(metadata[:known_limits]),
