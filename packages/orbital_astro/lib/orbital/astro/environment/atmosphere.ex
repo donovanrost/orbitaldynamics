@@ -121,13 +121,51 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   defp sun(_), do: {:error, :invalid_atmosphere_sun}
 
   def next_change(p, t, limit) do
-    with {:ok, a} <- utc(p, t),
-         {:ok, b} <- utc(p, limit),
+    with {:ok, a, b} <- break_interval(p, t, limit),
          next when is_number(next) <- p.driver.next_change(p.state, a, b),
          {:ok, e} <- Epoch.convert(Epoch.new!(next, :utc), p.epoch.scale) do
-      e.seconds_since_j2000
+      candidate = e.seconds_since_j2000 * 1.0
+      previous = EphemerisTime.previous_float(candidate)
+
+      with {:ok, left} <- utc(p, previous),
+           {:ok, right} <- utc(p, candidate) do
+        cond do
+          left >= next -> first_at_edge(p, next, candidate - 1, previous)
+          right < next -> first_at_edge(p, next, candidate, candidate + 1)
+          true -> candidate
+        end
+      end
     else
       _ -> nil
+    end
+  end
+
+  # Backward queries include the limit and exclude the start. A rounded
+  # conversion may map multiple integration times to the same UTC edge.
+  defp break_interval(p, t, limit) when limit < t do
+    with {:ok, a} <- utc(p, EphemerisTime.previous_float(t * 1.0)),
+         {:ok, b} <- utc(p, EphemerisTime.previous_float(limit * 1.0)) do
+      {:ok, EphemerisTime.next_float(a * 1.0), EphemerisTime.next_float(b * 1.0)}
+    end
+  end
+
+  defp break_interval(p, t, limit) do
+    with {:ok, a} <- utc(p, t), {:ok, b} <- utc(p, limit), do: {:ok, a, b}
+  end
+
+  # Locate the first representable integration time on the right of the UTC edge.
+  # Bisection also handles conversions whose rounding spans several adjacent floats.
+  defp first_at_edge(p, edge, lo, hi) do
+    mid = lo + (hi - lo) / 2
+
+    if mid == lo or mid == hi do
+      hi
+    else
+      {:ok, seconds} = utc(p, mid)
+
+      if seconds < edge,
+        do: first_at_edge(p, edge, mid, hi),
+        else: first_at_edge(p, edge, lo, mid)
     end
   end
 
@@ -153,8 +191,24 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   end
 
   defp utc(p, t) do
-    with {:ok, e} <- Epoch.convert(%{p.epoch | seconds_since_j2000: t}, :utc),
-         do: {:ok, e.seconds_since_j2000}
+    epoch = %{p.epoch | seconds_since_j2000: t}
+
+    case Epoch.convert(epoch, :utc) do
+      {:ok, e} ->
+        {:ok, e.seconds_since_j2000}
+
+      {:error, :unrepresentable_utc_leap_second} ->
+        # The UTC scalar omits 23:59:60. Keep that SI second in the final
+        # civil slot until the following midnight becomes representable.
+        with {:ok, tai} <- Epoch.convert(epoch, :tai),
+             {:ok, preceding} <- Epoch.convert(Epoch.shift(tai, -1), :utc) do
+          midnight = floor(preceding.seconds_since_j2000) + 1
+          {:ok, EphemerisTime.previous_float(midnight * 1.0)}
+        end
+
+      error ->
+        error
+    end
   end
 
   def stage(p, t, shared) do

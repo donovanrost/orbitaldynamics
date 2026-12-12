@@ -106,7 +106,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDragTest do
     assert result.assumptions.atmosphere_rotation == :constant_rate_co_rotation
     assert result.assumptions.acceleration_unit == :kilometer_per_second_squared
 
-    assert "standalone_evaluator_two_body_drag_and_j2_drag_propagators_only" in result.model_limits
+    assert "constant_earth_rotation" in result.model_limits
   end
 
   test "uses configured atmosphere provider parameters without hiding zero density" do
@@ -213,10 +213,33 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDragTest do
              AtmosphericDrag.evaluate(state, malformed_mass_spacecraft, earth, [:not_keyword])
   end
 
+  test "empirical evidence identifies the verified model and the configured rotation" do
+    alias Orbital.Astro.Environment.NRLMSISE00
+    alias Orbital.Astro.ReferenceData.MsisWeather
+
+    earth = CentralBody.earth()
+    state = state_at_altitude(earth, 1500.0, {0.0, 7.0, 0.0})
+    craft = Spacecraft.new!(:drag_sat, 100.0, area_m2: 4.0, drag_coefficient: 2.2)
+    {:ok, weather} = MsisWeather.constant(150, 150, 4)
+
+    assert {:ok,
+            %{
+              model: :nrlmsise00,
+              validation_level: :nrl_and_orekit_compared,
+              assumptions: %{atmosphere_rotation: :frozen_pole_co_rotation},
+              density_kg_m3: rho
+            }} =
+             AtmosphericDrag.evaluate(state, craft, earth,
+               atmosphere_provider: {NRLMSISE00, [weather: weather]}
+             )
+
+    assert rho > 0
+  end
+
   test "declares the explicit evaluator and scalar drag integration boundary" do
     assert %{
              force_model: :atmospheric_drag,
-             validation_level: :educational,
+             validation_level: :provider_dependent,
              supported_bodies: [:earth],
              supported_frames: [:eci_j2000],
              public_facades: [:atmospheric_drag_acceleration],

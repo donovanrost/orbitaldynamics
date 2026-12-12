@@ -56,9 +56,16 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
             result =
               for {quality, seconds} <- Enum.sort(exposure) do
                 outcome =
-                  if quality in [:missing, :predicted_monthly, :predicted_daily, :unclassified],
-                    do: Finding.action(Map.get(config, Atom.to_string(quality), "warn")),
-                    else: :pass
+                  case quality do
+                    :missing ->
+                      Finding.action(Map.get(config, "missing", "fail"))
+
+                    q when q in [:predicted_monthly, :predicted_daily, :unclassified] ->
+                      Finding.action(Map.get(config, Atom.to_string(q), "warn"))
+
+                    _ ->
+                      :pass
+                  end
 
                 %Finding{
                   kind: :space_weather,

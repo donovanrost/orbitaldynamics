@@ -4,21 +4,21 @@ defmodule Orbital.Astro.Environment.MsisWeatherTest do
   alias ReferenceData.MsisWeather
   defp epoch(date), do: Date.diff(date, ~D[2000-01-01]) * 86400 - 43200
 
-  defp weather do
+  defp weather(start \\ ~D[2016-12-25], count \\ 11, observed \\ 9) do
     [header, row | _] =
       File.read!("test/fixtures/reference_data/synthetic_sw.csv")
       |> String.split("\n", trim: true)
 
     rows =
-      for i <- 0..10 do
+      for i <- 0..(count - 1) do
         cells = row |> String.split(",") |> List.to_tuple()
-        utc = Date.add(~D[2016-12-25], i)
+        utc = Date.add(start, i)
 
         cells =
           %{
             0 => Date.to_iso8601(utc),
-            24 => Integer.to_string(100 + i),
-            26 => if(i < 9, do: "OBS", else: "PRD"),
+            24 => Integer.to_string(100 + rem(i, 20)),
+            26 => if(i < observed, do: "OBS", else: "PRD"),
             27 => "150"
           }
           |> Enum.reduce(cells, fn {pos, v}, acc -> put_elem(acc, pos, v) end)
@@ -49,6 +49,59 @@ defmodule Orbital.Astro.Environment.MsisWeatherTest do
 
     assert {:error, {:outside_space_weather_coverage, _}} =
              MsisWeather.validate_span(w, epoch(~D[2016-12-25]), t)
+  end
+
+  test "both stage limits select the correct Ap at every three-hour edge on continuous clocks" do
+    alias Orbital.Astro.Environment.{Atmosphere, EphemerisTime, MsisAtmosphere}
+    alias Orbital.Foundation.Epoch
+
+    start = ~D[2014-12-28]
+    first = epoch(~D[2015-01-01])
+    last = epoch(~D[2018-01-01])
+    count = Date.diff(~D[2018-01-02], start) + 1
+    table = weather(start, count, count)
+    ap = {0, 2, 3, 4, 5, 6, 7, 9}
+
+    for scale <- [:tai, :tt, :tdb] do
+      origin = Epoch.convert!(Epoch.new!(first, :utc), scale)
+      config = [weather: table, body_frame: {:uniform_rotation, origin, 0, 7.292115e-5}]
+      assert {:ok, p} = Atmosphere.prepare(MsisAtmosphere, config, origin)
+
+      for edge <- first..last//10800 do
+        converted = Epoch.convert!(Epoch.new!(edge, :utc), scale).seconds_since_j2000
+        stop = Atmosphere.next_change(p, converted - 2, converted + 2)
+        after_stop = EphemerisTime.next_float(stop)
+        assert Atmosphere.next_change(p, after_stop, stop) == stop
+        assert Atmosphere.next_change(p, stop, stop - 1) == nil
+        slot = rem(div(edge - first, 10800), 8)
+        assert stage_ap(p, stop) == elem(ap, slot)
+        assert stage_ap(p, EphemerisTime.previous_float(stop)) == elem(ap, rem(slot + 7, 8))
+
+        if edge == epoch(~D[2017-01-01]) do
+          assert stage_ap(p, stop - 0.75) == 9
+          assert stage_ap(p, stop - 0.25) == 9
+        end
+      end
+
+      assert {:ok, stage} = Atmosphere.stage(p, origin.seconds_since_j2000, nil)
+
+      for z <- [1500, 5000, 36000] do
+        pos = {6378.137 + z, 0, 0}
+        density = MsisAtmosphere.density(stage, pos)
+        assert is_float(density) and density > 0
+        assert {:ok, {_, _, _}} = MsisAtmosphere.density_gradient(stage, pos)
+      end
+
+      assert {:error, {:outside_atmosphere_altitude, _}} =
+               MsisAtmosphere.density(stage, {6300, 0, 0})
+    end
+  end
+
+  defp stage_ap(p, t) do
+    assert {:ok, %{inputs: {_, _, {_, _, indices}, _}}} =
+             Orbital.Astro.Environment.Atmosphere.stage(p, t, nil)
+
+    elem(indices, 1)
   end
 
   test "forecast uses daily Ap while preceding-day flux retains its observed provenance" do

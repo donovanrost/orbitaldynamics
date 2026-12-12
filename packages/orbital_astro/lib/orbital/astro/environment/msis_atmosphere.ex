@@ -135,7 +135,7 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
         _ -> z
       end
 
-    if domain_height >= 0 and domain_height <= 1000 do
+    if domain_height >= 0 do
       lst =
         if (x == 0 and y == 0) or (sx == 0 and sy == 0),
           do: 12.0,

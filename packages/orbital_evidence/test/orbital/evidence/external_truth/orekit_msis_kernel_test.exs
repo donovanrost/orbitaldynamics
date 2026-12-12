@@ -9,7 +9,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitMsisKernelTest do
 
   test "empirical drag density over the Orekit activity and altitude grid" do
     rows = @csv |> File.read!() |> String.split("\n", trim: true) |> tl()
-    assert length(rows) == 64
+    assert length(rows) == 76
 
     for row <- rows do
       [day, sec, z, lat, lon, lst, center, flux, ap, storm, ref] =

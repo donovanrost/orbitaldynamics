@@ -10,6 +10,7 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
   end
 
   def tdb(t, :tdb) when is_number(t), do: t
+  def tdb(t, :tt) when is_number(t), do: TimeScale.tt_to_tdb(t)
   def tdb(t, :tai) when is_number(t), do: t |> TimeScale.tai_to_tt() |> TimeScale.tt_to_tdb()
 
   def tdb(t, :utc) when is_number(t) do
@@ -26,4 +27,16 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
   end
 
   def continuous_span(_, _, _), do: :ok
+
+  @doc false
+  def next_float(value), do: -previous_float(-value)
+
+  @doc false
+  def previous_float(value) when value == 0, do: -5.0e-324
+
+  def previous_float(value) do
+    <<bits::64>> = <<value::float>>
+    <<prev::float>> = <<bits + if(value > 0, do: -1, else: 1)::64>>
+    prev
+  end
 end

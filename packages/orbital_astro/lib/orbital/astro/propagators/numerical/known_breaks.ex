@@ -30,15 +30,7 @@ defmodule Orbital.Astro.Propagators.Numerical.KnownBreaks do
   def left({rhs, switches}, stop), do: {left(rhs, stop), switches}
 
   def left(rhs, stop) do
-    before = previous_float(stop * 1.0)
+    before = Orbital.Astro.Environment.EphemerisTime.previous_float(stop * 1.0)
     fn t, r, v -> rhs.(min(t, before), r, v) end
-  end
-
-  defp previous_float(value) when value == 0, do: -5.0e-324
-
-  defp previous_float(value) do
-    <<bits::64>> = <<value::float>>
-    <<prev::float>> = <<bits + if(value > 0, do: -1, else: 1)::64>>
-    prev
   end
 end

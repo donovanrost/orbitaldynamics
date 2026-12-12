@@ -2700,8 +2700,18 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
       study = %{manifest.study | scenarios: [scenario]}
 
-      for action <- [:allow, :warn, :fail] do
-        policy = %{"space_weather" => %{Atom.to_string(quality) => Atom.to_string(action)}}
+      default = if quality == :missing, do: :fail, else: :warn
+
+      for setting <- [:default, :allow, :warn, :fail] do
+        {action, policy} =
+          case setting do
+            :default ->
+              {default, %{}}
+
+            explicit ->
+              {explicit,
+               %{"space_weather" => %{Atom.to_string(quality) => Atom.to_string(explicit)}}}
+          end
 
         report =
           case Orbital.Studies.Runner.ReferenceDataChecks.assess(study, :nominal, policy) do

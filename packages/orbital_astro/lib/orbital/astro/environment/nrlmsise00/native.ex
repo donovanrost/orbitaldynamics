@@ -16,8 +16,10 @@ defmodule Orbital.Astro.Environment.NRLMSISE00.Native do
   def density(day, sec, z, lat, lon, lst, c, f, ap, nominal) do
     {storm, indices} =
       case ap do
-        {a, b, c, d, e, f, g} ->
-          {true, {a * 1.0, b * 1.0, c * 1.0, d * 1.0, e * 1.0, f * 1.0, g * 1.0}}
+        {daily, current, lag3, lag6, lag9, mean12_33, mean36_57} ->
+          {true,
+           {daily * 1.0, current * 1.0, lag3 * 1.0, lag6 * 1.0, lag9 * 1.0, mean12_33 * 1.0,
+            mean36_57 * 1.0}}
 
         a ->
           {false, {a * 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}}

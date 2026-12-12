@@ -2,12 +2,10 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   @moduledoc """
   Deterministic atmospheric-drag acceleration at one orbital state.
 
-  The evaluator joins explicit spacecraft ballistic properties with a validated
-  atmosphere-density provider and the built-in constant Earth-rotation
-  assumption. `Orbital.Astro.Propagators.TwoBodyDrag` and
-  `Orbital.Astro.Propagators.J2Drag` integrate this acceleration through
-  explicit opt-in scalar propagation paths; default and accelerated
-  propagators do not consume it.
+  TwoBodyDrag, J2Drag and the composable numerical propagator combine spacecraft
+  ballistic properties with the configured density provider. The spherical
+  exponential preset uses constant-rate co-rotation. Spatial drivers use the
+  instantaneous body pole and neglect winds and pole motion within a stage.
   """
 
   alias Orbital.Astro.Environment
@@ -25,12 +23,12 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   def capabilities do
     %{
       force_model: :atmospheric_drag,
-      model: :co_rotating_reference_atmosphere_drag,
-      validation_level: :educational,
+      model: :co_rotating_atmospheric_drag,
+      validation_level: :provider_dependent,
       supported_bodies: [:earth],
       supported_frames: [:eci_j2000],
       default_atmosphere_provider: "environment.provider.atmosphere.exponential_reference",
-      atmosphere_rotation_provider: "environment.provider.earth_rotation.constant_rate",
+      rotation_conventions: [:constant_rate_co_rotation, :frozen_pole_co_rotation],
       public_facades: [:atmospheric_drag_acceleration],
       inputs: [
         :state_position_km,
@@ -58,11 +56,14 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   end
 
   @doc """
-  Returns the declared model limits as artifact-facing strings.
+  Returns the limits of the registered scalar reference-model validation record.
   """
   def model_limits do
+    ["standalone_evaluator_two_body_drag_and_j2_drag_propagators_only" | spherical_limits()]
+  end
+
+  defp spherical_limits do
     [
-      :standalone_evaluator_two_body_drag_and_j2_drag_propagators_only,
       :not_integrated_by_accelerated_propagators,
       :constant_earth_rotation,
       :no_winds,
@@ -102,10 +103,19 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
           {altitude_km, density_kg_m3, atmosphere_velocity_km_s, relative_velocity_km_s,
            acceleration_km_s2, density_product}} <-
            terms(p, state.epoch.seconds_since_j2000, state.position_km, state.velocity_km_s) do
+      {model, validation} =
+        case p.atmosphere do
+          %{driver: Orbital.Astro.Environment.MsisAtmosphere} ->
+            {:nrlmsise00, :nrl_and_orekit_compared}
+
+          _ ->
+            {:co_rotating_reference_atmosphere_drag, :educational}
+        end
+
       {:ok,
        %{
-         model: :co_rotating_reference_atmosphere_drag,
-         validation_level: :educational,
+         model: model,
+         validation_level: validation,
          altitude_km: altitude_km,
          density_kg_m3: density_kg_m3,
          spacecraft_mass_kg: p.mass * 1.0,
@@ -125,7 +135,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
          model_limits:
            if(p.atmosphere,
              do: Enum.map(capabilities().known_limits, &Atom.to_string/1),
-             else: model_limits()
+             else: spherical_limits()
            ),
          assumptions: %{
            force_model: :atmospheric_drag,

@@ -17,7 +17,7 @@ public final class MsisKernelReference {
         Method density = inner.getDeclaredMethod("getDensity", int.class);
         run.setAccessible(true);
         density.setAccessible(true);
-        int[] heights = {0,10,30,50,70,73,90,100,120,150,200,250,300,400,600,1000};
+        int[] heights = {0,10,30,50,70,73,90,100,120,150,200,250,300,400,600,1000,1500,5000,36000};
         try (var out = new PrintWriter(args[0])) {
             out.println("day,ut_s,alt_km,latitude_deg,longitude_deg,lst_h,f107a,f107,ap,storm,density_kg_m3");
             for (int regime = 0; regime < 4; regime++) {
