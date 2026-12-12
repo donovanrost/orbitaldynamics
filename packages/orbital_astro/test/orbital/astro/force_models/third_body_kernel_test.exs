@@ -23,6 +23,17 @@ defmodule Orbital.Astro.ForceModels.ThirdBodyKernelTest do
     end
   end
 
+  test "the distant-body limit has radial stretching and transverse compression" do
+    r = {2.0, 3.0, 4.0}
+    distance = 1.0e9
+    gm = 1.0e11
+    expected = Vector3.scale({4.0, -3.0, -4.0}, gm / distance ** 3)
+    actual = Kernel.evaluate(gm, {distance, 0, 0}, r, false)
+
+    assert Vector3.norm(Vector3.subtract(actual, expected)) <
+             2 * Vector3.norm(r) / distance * Vector3.norm(expected)
+  end
+
   test "singular body positions return domain errors" do
     assert {:error, :third_body_encounter} = Kernel.evaluate(1, {1, 2, 3}, {1, 2, 3}, true)
     assert {:error, :zero_third_body_range} = Kernel.evaluate(1, {0, 0, 0}, {1, 2, 3}, false)

@@ -22,7 +22,9 @@ defmodule Orbital.Astro.ForceModels.Force do
               {:ok, term()} | {:error, term()}
   @doc "Compact checkpoint input for a force whose prepared identity covers its configuration."
   @callback binding(term()) :: term()
-  @optional_callbacks partials: 6, prepare_partials: 2, prepare: 3, binding: 1
+  @doc "Check an item-specific integration interval after its initial epoch is known."
+  @callback validate_span(term(), number(), number()) :: :ok | {:error, term()}
+  @optional_callbacks validate_span: 3, partials: 6, prepare_partials: 2, prepare: 3, binding: 1
 
   def binding_specs(specs, forces) do
     Enum.zip_with(specs, forces, fn {module, _} = spec, {module, prepared} ->

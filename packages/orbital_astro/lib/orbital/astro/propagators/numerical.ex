@@ -184,6 +184,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
          parameters: Map.get(row, :parameters, []),
          descriptions: descriptions,
          last_index: last_index,
+         span_checks:
+           Enum.filter(forces, fn {m, _} -> function_exported?(m, :validate_span, 3) end),
          binding:
            :crypto.hash(
              :sha256,
@@ -265,6 +267,8 @@ defmodule Orbital.Astro.Propagators.Numerical do
     with :ok <- validate_state(state, desc),
          true <- first + count - 1 <= row.last_index,
          scenario = %{row.scenario | initial_state: state},
+         :ok <-
+           validate_spans(row.span_checks, state.epoch.seconds_since_j2000, scenario.duration_s),
          :ok <- ManeuverSupport.validate_scalar_maneuvers(scenario, nil),
          {:ok, start} <- resume(checkpoint, row, state, scenario, first) do
       times =
@@ -300,6 +304,13 @@ defmodule Orbital.Astro.Propagators.Numerical do
       false -> {:error, :sample_out_of_range, nil}
       {:error, reason} -> {:error, reason, nil}
     end
+  end
+
+  defp validate_spans([], _, _), do: :ok
+
+  defp validate_spans([{m, p} | rest], start, duration) do
+    with :ok <- m.validate_span(p, start, start + duration),
+         do: validate_spans(rest, start, duration)
   end
 
   defp resume(nil, %{methods: methods} = row, _, scenario, 0) when is_list(methods),

@@ -1,0 +1,112 @@
+defmodule Orbital.Astro.ForceModels.ThirdBody do
+  @moduledoc """
+  Differential Newtonian gravity for an ordered list of geometric ephemerides.
+  Configure each body as `{positions, gm_km3_s2, source_label}`, using a shared
+  EME2000 SPK position handle or an `AnalyticSun` struct. The observer must be
+  the scenario centre. No light-time or aberration correction is applied.
+  """
+  @behaviour Orbital.Astro.ForceModels.Force
+  alias Orbital.Astro.Environment.{AnalyticSun, Ephemeris, EphemerisTime}
+  alias Orbital.Astro.ForceModels.ThirdBody.Kernel
+  alias Orbital.Foundation.{Arguments, Vector3, LeapSeconds}
+
+  @impl true
+  def prepare([_ | _] = bodies, %{
+        central_body: %{name: center},
+        initial_state: %{frame: %{orientation: :j2000, center: center}, epoch: epoch},
+        duration_s: duration
+      }) do
+    with true <- Enum.all?(bodies, &valid_body?(&1, center)),
+         ids = Enum.map(bodies, fn {p, _, _} -> p.target end),
+         true <- ids == Enum.uniq(ids),
+         :ok <-
+           EphemerisTime.continuous_span(
+             epoch.scale,
+             epoch.seconds_since_j2000,
+             epoch.seconds_since_j2000 + duration
+           ) do
+      {:ok, %{bodies: bodies, scale: epoch.scale}}
+    else
+      false -> {:error, :invalid_third_body_configuration}
+      error -> error
+    end
+  end
+
+  def prepare(_, _), do: {:error, :invalid_third_body_configuration}
+
+  defp valid_body?(
+         {%module{axes: :eci_j2000, observer: observer, target: target}, gm, source},
+         center
+       )
+       when module in [Ephemeris, AnalyticSun] and is_integer(observer) and is_integer(target) and
+              is_binary(source) do
+    observer != target and Ephemeris.body_name(observer) == Atom.to_string(center) and
+      Arguments.finite_number?(gm) and gm > 0 and String.trim(source) != ""
+  end
+
+  defp valid_body?(_, _), do: false
+
+  @impl true
+  def validate_span(%{scale: scale}, start, stop),
+    do: EphemerisTime.continuous_span(scale, start, stop)
+
+  @impl true
+  def binding(p) do
+    %{
+      scale: p.scale,
+      leap_seconds_sha256: if(p.scale == :utc, do: LeapSeconds.provenance().sha256),
+      bodies:
+        Enum.map(p.bodies, fn {pos, gm, source} ->
+          %{
+            target: pos.target,
+            observer: pos.observer,
+            axes: pos.axes,
+            positions: pos.identity,
+            gm_km3_s2: gm,
+            gm_source: source
+          }
+        end)
+    }
+  end
+
+  @impl true
+  def describe(p),
+    do:
+      Map.merge(__MODULE__.binding(p), %{
+        model: :third_body_point_mass,
+        position_only: true,
+        positions_kind: :geometric,
+        light_time: false,
+        aberration: false
+      })
+
+  @impl true
+  def acceleration(p, t, r, _, _) do
+    with tdb when is_number(tdb) <- EphemerisTime.tdb(t, p.scale),
+         do: acceleration(p.bodies, tdb, r, {0.0, 0.0, 0.0})
+  end
+
+  defp acceleration([], _, _, a), do: a
+
+  defp acceleration([{pos, gm, _} | rest], t, r, a) do
+    with {_, _, _} = s <- pos.__struct__.position(pos, t),
+         {_, _, _} = value <- Kernel.evaluate(gm, s, r, false),
+         do: acceleration(rest, t, r, Vector3.add(a, value))
+  end
+
+  @impl true
+  def partials(p, t, r, _, _, []) do
+    with tdb when is_number(tdb) <- EphemerisTime.tdb(t, p.scale),
+         do: gradient(p.bodies, tdb, r, {0.0, 0.0, 0.0}, {0, 0, 0, 0, 0, 0, 0, 0, 0})
+  end
+
+  defp gradient([], _, _, a, g), do: {a, g, nil, []}
+
+  defp gradient([{pos, gm, _} | rest], t, r, a, g) do
+    with {_, _, _} = s <- pos.__struct__.position(pos, t),
+         {{_, _, _} = value, matrix} <- Kernel.evaluate(gm, s, r, true) do
+      sum = for(i <- 0..8, do: elem(g, i) + elem(matrix, i)) |> List.to_tuple()
+      gradient(rest, t, r, Vector3.add(a, value), sum)
+    end
+  end
+end
