@@ -22,7 +22,7 @@ The engine adds the vectors in configuration order. A force module implements
 configuration and scenario template once per configuration row. Supply immutable
 environment inputs there. Each evaluation receives absolute seconds since J2000
 on the declared time scale, Cartesian position and velocity, and an optional
-stage environment (currently nil). Return a vector or a typed error. Describe
+stage environment containing any shared Sun positions and body orientations. Return a vector or a typed error. Describe
 the prepared assumptions and estimable parameters separately for evidence.
 
 RK4 supports fixed steps and adaptive step doubling. Steps restart at each
@@ -30,6 +30,39 @@ output and impulsive burn. A replacement integrator implements
 `Numerical.Integrator` and returns its controller state after each interval. A free-running dense integrator implements
 `Numerical.Stepper`. It initializes an opaque cursor, advances to cover each
 elapsed output offset and supplies interpolation inside its accepted steps.
+
+## Empirical atmospheric drag
+
+Use NRLMSISE-00 for a weather-driven neutral atmosphere between 0 and 1,000 km geodetic altitude. Supply a local CelesTrak SW-All CSV or constant indices. The library reads caller-supplied data offline. Prepare one immutable weather table for all spacecraft using that dataset.
+
+```elixir
+alias Orbital.Astro.{Environment.NRLMSISE00, ReferenceData}
+alias Orbital.Astro.ReferenceData.MsisWeather
+
+{:ok, input} = ReferenceData.ingest(:celestrak_sw_csv, File.read!(path), source: "CelesTrak")
+{:ok, weather} = MsisWeather.prepare(input)
+provider = {NRLMSISE00, [weather: weather, body_frame: {:iers, timeline}]}
+forces = [{Numerical.Gravity, [degree: 2]}, {AtmosphericDrag, [atmosphere_provider: provider]}]
+{:ok, trajectory} = Numerical.propagate(scenario, forces, {Numerical.DOP853, []})
+```
+
+For constant indices use `MsisWeather.constant(previous_flux, centered_flux, ap)`. Flux uses observed Earth-distance F10.7 in solar flux units. The first flux comes from the preceding UTC day and the centered 81-day flux from the current day. Daily Ap selects the daily model. A seven-element Ap tuple selects storm mode. The tuple contains the daily average, four successive three-hour values from the current slot back to nine hours earlier, and two eight-slot means ending 12 and 36 hours earlier. Supply 57 hours of history. Lags follow UTC calendar slots, which can differ from an elapsed-seconds lag across a leap second.
+
+Observed and interpolated daily rows use storm mode. Daily predictions use daily Ap. Monthly predictions interpolate published fields between nodes. A missing Ap value produces a typed error. Exact-byte file and prepared-table digests bind the inputs. Study manifests accept `nrlmsise00` with either `constant_indices` or a `space_weather` object containing a path and SHA-256. A retrieval timestamp supplies the reference date for geomagnetic quality assessment.
+
+Drag uses GTD7D mass density in kg/m³, including anomalous oxygen. Apparent local solar time comes from the terrestrial spacecraft and Sun longitudes, with noon assigned on the exact pole. Air co-rotates around the instantaneous frozen pole. This omits winds, length-of-day changes and pole rate. The default integrator policy splits at UTC three-hour boundaries and evaluates the final stage of the old segment with its old inputs.
+
+The position Jacobian differences density on three terrestrial axes with a 1 m half-step. The thermal and species mixing predicates use the nominal height throughout a stencil. NRL's cutoffs make density discontinuous at some altitudes. The local Jacobian describes the selected branch. A trajectory crossing such a surface can also have a sensitivity to the crossing time that the variational integrator omits.
+
+Against the Orekit one-day 400 km storm arc, the drag-induced position rows of the STM had a relative Frobenius error of 0.00000326 with the full gradient and 0.00196 with a vertical-only gradient. On a 250 × 450 km orbit the 5 s flow differences gave residuals of 0.0000170 and 0.0000151, with a refinement difference of 0.0000316. This bounds a crossing-time contribution only to roughly 0.0001 of the drag-induced position rows on that orbit. The 20 s and 5 s state endpoints differed by 1.70 cm after one day.
+
+The implementation follows the US-government NRL Fortran distribution and the February 2002 coefficients. JB2008 awaits permission to translate the SET software or an independently sourced formulation. [NRL source](https://map.nrl.navy.mil/map/pub/nrl/NRLMSIS/NRLMSISE-00/NRLMSISE-00.FOR) · [Picone et al.](https://doi.org/10.1029/2002JA009430)
+
+Build the optional first-party Rust drag kernel with `native/msis/build` from
+`orbital_astro`. Load it once with
+`NRLMSISE00.Native.load("native/msis/target/release/liborbital_msis")` and
+set `backend: :native` in the empirical provider options. Elixir is the
+default. Both kernels compile the same NRL coefficient table.
 
 ## Third-body gravity
 

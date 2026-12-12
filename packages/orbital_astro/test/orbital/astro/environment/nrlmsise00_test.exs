@@ -34,9 +34,35 @@ defmodule Orbital.Astro.Environment.NRLMSISE00Test do
   test "GTS7 includes He and O mixing at equality and disables thermal variation at 300 km" do
     # NRL GTS7 lines 622, 699 and 730 use different strict comparisons.
     density = fn z -> NRLMSISE00.density(172, 29000, z, 60, -70, 16, 150, 150, 4) end
+
     for {z, left, right} <- [{200, 0.0, -5.7421e-8}, {300, 5.86065e-6, -8.89372e-5}] do
       assert_in_delta density.(z - 1.0e-9) / density.(z) - 1, left, 1.0e-10
       assert_in_delta density.(z + 1.0e-9) / density.(z) - 1, right, 1.0e-10
+    end
+  end
+
+  test "Cartesian radial probe follows the selected thermal and species branches at cutoffs" do
+    alias Orbital.Astro.Environment.MsisAtmosphere
+    identity = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+    stage = {172, 29000, {150, 150, 4}, identity, {1, 0, 0}, {0, 0, 0}, 0, NRLMSISE00}
+
+    for cutoff <- [200, 300], shift <- [-0.001, 0.0, 0.001] do
+      x = 6378.137 + cutoff + shift
+      # Recover the actual representable ellipsoidal height used by the force.
+      {_, _, branch} =
+        Orbital.Foundation.Ellipsoid.from_cartesian(
+          Orbital.Foundation.Ellipsoid.wgs84(),
+          {x, 0, 0}
+        )
+
+      {:ok, {gx, gy, gz}} = MsisAtmosphere.density_gradient(stage, {x, 0, 0})
+      assert is_float(gy) and is_float(gz)
+      f = fn h -> NRLMSISE00.density(172, 29000, branch + h, 0, 0, 12, 150, 150, 4, branch) end
+      # A forward extrapolation avoids using the force's symmetric stencil.
+      direction = if shift <= 0, do: -1, else: 1
+      h = direction * 0.0002
+      slope = (4 * f.(h / 2) - f.(h) - 3 * f.(0)) / h
+      assert_in_delta gx / slope, 1, 2.0e-7
     end
   end
 

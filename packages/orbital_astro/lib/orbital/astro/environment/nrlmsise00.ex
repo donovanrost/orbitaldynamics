@@ -26,7 +26,18 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
 
   def evaluate(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap) do
     {density, neutral, local, exosphere} =
-      outputs(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap)
+      outputs(
+        day,
+        seconds,
+        altitude,
+        latitude,
+        longitude,
+        lst,
+        centered_flux,
+        previous_flux,
+        ap,
+        altitude
+      )
 
     %{
       density_kg_m3: density,
@@ -34,37 +45,81 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
       temperature_k: local,
       exospheric_temperature_k: exosphere
     }
+  rescue
+    ArithmeticError -> {:error, :nonphysical_msis_profile}
   end
 
   @doc "Effective drag mass density (kg/m³), including anomalous oxygen."
   def density(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap),
     do:
-      elem(
-        outputs(
-          day,
-          seconds,
-          altitude,
-          latitude,
-          longitude,
-          lst,
-          centered_flux,
-          previous_flux,
-          ap
-        ),
-        0
+      density(
+        day,
+        seconds,
+        altitude,
+        latitude,
+        longitude,
+        lst,
+        centered_flux,
+        previous_flux,
+        ap,
+        altitude
       )
 
-  defp outputs(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap) do
+  @doc "Density on the thermal and species-mixing branches selected at nominal_altitude (km)."
+  def density(
+        day,
+        seconds,
+        altitude,
+        latitude,
+        longitude,
+        lst,
+        centered_flux,
+        previous_flux,
+        ap,
+        nominal_altitude
+      ) do
+    elem(
+      outputs(
+        day,
+        seconds,
+        altitude,
+        latitude,
+        longitude,
+        lst,
+        centered_flux,
+        previous_flux,
+        ap,
+        nominal_altitude
+      ),
+      0
+    )
+  rescue
+    ArithmeticError -> {:error, :nonphysical_msis_profile}
+  end
+
+  defp outputs(
+         day,
+         seconds,
+         altitude,
+         latitude,
+         longitude,
+         lst,
+         centered_flux,
+         previous_flux,
+         ap,
+         nominal_altitude
+       ) do
     ctx =
       Harmonics.prepare(day, seconds, latitude, longitude, lst, centered_flux, previous_flux, ap)
 
     c = cos(2 * 0.0174533 * latitude)
     gravity = 980.616 * (1 - 0.0026373 * c)
     radius = 2.0e-5 * gravity / (3.085462e-6 + 2.27e-9 * c)
-    z = max(altitude, 72.5)
-    p = thermal(ctx, z, gravity, radius)
+    z = if nominal_altitude >= 72.5, do: altitude, else: 72.5
+    branch = max(nominal_altitude, 72.5)
+    p = thermal(ctx, branch, gravity, radius)
     h = turbopause(ctx)
-    n2 = species(ctx, p, z, 28, 0.0, 2, Coefficients.nitrogen2(), 160, h)
+    n2 = species(ctx, p, z, branch, 28, 0.0, 2, Coefficients.nitrogen2(), 160, h)
 
     species =
       for {mass, alpha, i, coeff, limit} <- [
@@ -75,7 +130,7 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
             {1, -0.38, 5, Coefficients.hydrogen(), 320},
             {14, 0.0, 6, Coefficients.nitrogen(), 450}
           ] do
-        {value, bound, _} = species(ctx, p, z, mass, alpha, i, coeff, limit, 1.0)
+        {value, bound, _} = species(ctx, p, z, branch, mass, alpha, i, coeff, limit, 1.0)
         corrections(i, z, bound, elem(n2, 1), ctx.dfa) * value
       end
 
@@ -83,11 +138,11 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
     {_, temp} = densu(p, z, 0, 0.0)
 
     {gas, hot, temp} =
-      if altitude >= 72.5 do
+      if nominal_altitude >= 72.5 do
         {4 * he + 16 * o + 28 * elem(n2, 0) + 32 * o2 + 40 * ar + h1 + 14 * n,
          anomalous(ctx, p, z), temp}
       else
-        lower(ctx, p, altitude, n2, he, o2, ar)
+        lower(ctx, p, altitude, nominal_altitude, n2, he, o2, ar)
       end
 
     {1.66e-21 * (gas + 16 * hot), 1.66e-21 * gas, temp, p.tinf}
@@ -165,15 +220,15 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
     end
   end
 
-  defp species(ctx, p, z, mass, alpha, i, coeff, limit, h) do
+  defp species(ctx, p, z, branch, mass, alpha, i, coeff, limit, h) do
     base = par(i, 1) * elem(coeff, 0) * exp(elem(Harmonics.upper(ctx, coeff), 0))
     diff = base * elem(densu(p, z, mass, alpha), 0)
 
-    if z <= limit or mass == 28 do
+    if branch <= limit or mass == 28 do
       xmm = par(2, 5)
       b = base * elem(densu(p, par(i, 3) * h, mass - xmm, alpha - 1), 0)
 
-      if z <= limit do
+      if branch <= limit do
         dm = b * elem(densu(p, z, xmm, 0), 0)
         a = par(2, 4) * mix(6, 2) / (xmm - mass)
         y = a * log(dm / diff)
@@ -293,12 +348,12 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
   defp par(i, j), do: elem(@species, i * 10 + j - 1)
   defp mix(i, j), do: elem(@mix, (j - 1) * 25 + i - 1)
 
-  defp lower(ctx, p, z, {n2, _, mixed}, he, o2, ar) do
+  defp lower(ctx, p, z, branch, {n2, _, mixed}, he, o2, ar) do
     # The final GLOBE7 evaluation at 72.5 km supplies the lower-atmosphere Ap response.
     {_, activity} =
       Harmonics.upper(
         ctx,
-        if(z < 62.5, do: Coefficients.nitrogen2(), else: Coefficients.anomalous_oxygen())
+        if(branch < 62.5, do: Coefficients.nitrogen2(), else: Coefficients.anomalous_oxygen())
       )
 
     coeffs = [
@@ -332,10 +387,16 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
         p.radius
       )
 
-    {tm, f} = TemperatureProfile.evaluate(middle, max(32.5, z), par(2, 5), p.gravity)
+    {tm, f} =
+      TemperatureProfile.evaluate(
+        middle,
+        if(branch >= 32.5, do: z, else: 32.5),
+        par(2, 5),
+        p.gravity
+      )
 
     {temp, factor} =
-      if z < 32.5 do
+      if branch < 32.5 do
         g0 =
           gradient.(Coefficients.grad0(), 7, t0, elem(Coefficients.temp0(), 0) * elem(@middle, 6))
 
@@ -353,7 +414,7 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
         {tm, f}
       end
 
-    blend = max(0, (z - 62.5) / 10)
+    blend = if branch >= 62.5, do: (z - 62.5) / 10, else: 0
     nitrogen = mixed * factor * (1 + (n2 / mixed - 1) * blend)
     ratio = fn d, i -> par(i, 2) * (1 + (d / (n2 * par(i, 2)) - 1) * blend) end
     {nitrogen * (28 + 4 * ratio.(he, 0) + 32 * ratio.(o2, 3) + 40 * ratio.(ar, 4)), 0, temp}

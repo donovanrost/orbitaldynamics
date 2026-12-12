@@ -16,8 +16,10 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
   def prepare(opts, epoch) do
     with true <-
            Keyword.keyword?(opts) and
-             Keyword.keys(opts) -- [:weather, :body_frame, :sun, :restart_at_weather_changes] ==
+             Keyword.keys(opts) --
+               [:weather, :body_frame, :sun, :backend, :restart_at_weather_changes] ==
                [],
+         {:ok, kernel} <- kernel(Keyword.get(opts, :backend, :elixir)),
          restart when is_boolean(restart) <- Keyword.get(opts, :restart_at_weather_changes, true),
          %MsisWeather{} = weather <- opts[:weather],
          %{axes: :eci_j2000, target: 10, observer: 399} = sun
@@ -27,6 +29,7 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
            BodyFrame.prepare(Keyword.get(opts, :body_frame, {:iers, Timeline.nominal()}), epoch) do
       {:ok,
        %{
+         kernel: kernel,
          weather: weather,
          restart: restart,
          orientation: orientation,
@@ -35,6 +38,7 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
          epoch: epoch,
          description: %{
            model: :nrlmsise00,
+           backend: Keyword.get(opts, :backend, :elixir),
            convention: :gtd7d_apparent_local_solar_time,
            weather: weather.identity,
            restart_at_weather_changes: restart,
@@ -47,6 +51,16 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
       _ -> {:error, :invalid_nrlmsise00_configuration}
     end
   end
+
+  defp kernel(:elixir), do: {:ok, NRLMSISE00}
+
+  defp kernel(:native) do
+    if NRLMSISE00.Native.available?(),
+      do: {:ok, NRLMSISE00.Native},
+      else: {:error, :msis_native_unavailable}
+  end
+
+  defp kernel(_), do: {:error, :invalid_msis_backend}
 
   def next_break(p, t, limit) do
     with {:ok, u} <- utc(p, t),
@@ -89,7 +103,7 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
 
       {:ok,
        {Date.day_of_year(date), sec, indices, rotation, Matrix.rotate(rotation, sun),
-        Vector3.scale(pole, rate)}}
+        Vector3.scale(pole, rate), seconds, p.kernel}}
     end
   end
 
@@ -101,8 +115,35 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
   def evaluate(stage, r), do: sample(stage, r, :product)
   def density(stage, r), do: sample(stage, r, :density)
 
-  defp sample({day, sec, {f, c, ap}, rotation, {sx, sy, _}, _}, r, mode) do
-    {x, y, _} = fixed = Matrix.rotate(rotation, r)
+  defp sample(stage, r, mode) do
+    fixed_sample(stage, Matrix.rotate(elem(stage, 3), r), mode)
+  end
+
+  def density_gradient(stage, r) do
+    rotation = elem(stage, 3)
+    fixed = Matrix.rotate(rotation, r)
+    {_, _, nominal} = Ellipsoid.from_cartesian(Ellipsoid.wgs84(), fixed)
+    step = 0.001
+
+    Enum.reduce_while(0..2, {:ok, {0, 0, 0}}, fn i, {:ok, g} ->
+      coordinate = elem(fixed, i)
+
+      with plus when is_number(plus) <-
+             fixed_sample(stage, put_elem(fixed, i, coordinate + step), {:probe, nominal}),
+           minus when is_number(minus) <-
+             fixed_sample(stage, put_elem(fixed, i, coordinate - step), {:probe, nominal}) do
+        {:cont, {:ok, put_elem(g, i, (plus - minus) / (2 * step))}}
+      else
+        error -> {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, gradient} -> {:ok, Matrix.rotate(Matrix.transpose(rotation), gradient)}
+      error -> error
+    end
+  end
+
+  defp fixed_sample({day, sec, {f, c, ap}, _, {sx, sy, _}, _, _, kernel}, {x, y, _} = fixed, mode) do
     {lat, lon, z} = Ellipsoid.from_cartesian(Ellipsoid.wgs84(), fixed)
 
     if z >= 0 and z <= 1000 do
@@ -112,8 +153,15 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
           else: 12 + :math.atan2(sx * y - sy * x, sx * x + sy * y) * 12 / :math.pi()
 
       case mode do
-        :density -> NRLMSISE00.density(day, sec, z, lat, lon, lst, c, f, ap)
-        :product -> {:ok, z, NRLMSISE00.evaluate(day, sec, z, lat, lon, lst, c, f, ap)}
+        :density ->
+          kernel.density(day, sec, z, lat, lon, lst, c, f, ap, z)
+
+        {:probe, nominal} ->
+          kernel.density(day, sec, z, lat, lon, lst, c, f, ap, nominal)
+
+        :product ->
+          with %{} = value <- NRLMSISE00.evaluate(day, sec, z, lat, lon, lst, c, f, ap),
+               do: {:ok, z, value}
       end
     else
       {:error, {:outside_atmosphere_altitude, z}}

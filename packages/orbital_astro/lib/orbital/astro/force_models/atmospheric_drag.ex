@@ -310,7 +310,15 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
 
   @impl true
   def prepare_partials(%{atmosphere: atm} = p, _) when not is_nil(atm),
-    do: {:ok, p, %{density_gradient: :cartesian_central_difference}}
+    do:
+      {:ok, p,
+       %{
+         density_gradient: :terrestrial_branchwise_central_difference,
+         step_km: 0.001,
+         storm_arc_relative_stm_residual: 3.26e-6,
+         vertical_only_relative_stm_residual: 1.96e-3,
+         crossing_time_sensitivity: :omitted
+       }}
 
   def prepare_partials(p, policy) do
     cond do
@@ -329,7 +337,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   def partials(%{atmosphere: atm} = p, t, r, v, shared, params) when not is_nil(atm) do
     with {:ok, stage} <- MsisAtmosphere.stage(atm, t, shared),
          rho when is_number(rho) <- MsisAtmosphere.density(stage, r),
-         {:ok, gradient} <- cartesian_gradient(stage, r) do
+         {:ok, gradient} <- MsisAtmosphere.density_gradient(stage, r) do
       omega = elem(stage, 5)
       u = Vector3.subtract(v, Vector3.cross(omega, r))
       a = acceleration_from_density(u, rho, p.area, p.cd, p.mass)
@@ -350,21 +358,6 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
              Vector3.scale(r, slope / (h + p.radius)),
              {0, 0, p.rotation}
            )
-  end
-
-  defp cartesian_gradient(stage, r) do
-    Enum.reduce_while(0..2, {:ok, {0, 0, 0}}, fn i, {:ok, g} ->
-      step = 0.001
-
-      with plus when is_number(plus) <-
-             MsisAtmosphere.density(stage, put_elem(r, i, elem(r, i) + step)),
-           minus when is_number(minus) <-
-             MsisAtmosphere.density(stage, put_elem(r, i, elem(r, i) - step)) do
-        {:cont, {:ok, put_elem(g, i, (plus - minus) / (2 * step))}}
-      else
-        error -> {:halt, error}
-      end
-    end)
   end
 
   defp drag_partials(p, params, rho, u, a, gradient, {wx, wy, wz}) do
@@ -421,7 +414,16 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
         Map.merge(product, %{
           "model" => "nrlmsise00",
           "inputs" => elem(stage, 2),
-          "provenance" => atm.description
+          "provenance" => atm.description,
+          "input_quality" =>
+            Map.keys(
+              Orbital.Astro.ReferenceData.MsisWeather.exposure(
+                atm.weather,
+                elem(stage, 6),
+                elem(stage, 6)
+              )
+            )
+            |> Enum.sort()
         })
 
       {:ok, {z, rho, air, u, acceleration_from_density(u, rho, p.area, p.cd, p.mass), evidence}}
