@@ -96,3 +96,52 @@ end, max_concurrency: workers, ordered: true, timeout: :infinity)
 ```
 
 Run `tools/test --jobs 1 orbital_estimation` at the repository root. The offline tests cover correlated noise, a fixed prior, mixed frames, outlier restoration, force and measurement parameters, Monte Carlo covariance consistency and the [independent Orekit fit](../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_batch_pv/README.md). The [benchmark](../orbital_bench/dev/estimation.exs) also regenerates the synthetic full-force truth fixture from a degree-70 field, NRLMSISE-00, Sun/Moon ephemerides and cannonball SRP.
+
+## Sequential estimation
+
+`Orbital.Estimation.Filter.run/4` estimates the current Cartesian state and parameters from the same GNSS, station, and custom observations as the batch fit. Supply a positive-definite joint covariance about the scenario’s initial state, spacecraft fields and initial measurement parameters. Its axis order is position in km, velocity in km/s, selected force parameters in caller order, then shared measurement parameters in term order.
+
+```elixir
+{:ok, result} =
+  Orbital.Estimation.Filter.run(scenario, forces, measurements,
+    covariance: initial_covariance,
+    force_parameters: [{:force, 1, :drag_coefficient}],
+    process_noise: {:snc, frame: :ric, psd: {1.0e-13, 1.0e-11, 1.0e-13}},
+    parameter_noise: %{{:force, 1, :drag_coefficient} => {:random_walk, 1.0e-10}},
+    smoother: true
+  )
+```
+
+**Estimates and innovations.** Nodes include the initial epoch, declared measurement epochs and requested `output_epochs`. Each contains the post-update physical vector, dense covariance and its authoritative lower-triangular square root. Row *i* of `covariance_factor` contains its first *i* entries, counting from one. Compute directional variance as ‖hL‖² using this factor. Dense binary64 covariance can lose a tightly constrained direction when the largest variance exceeds it by sixteen orders of magnitude. The top-level state, parameters and covariance describe the final filtered estimate. With `smoother: true`, the backward RTS pass adds `smoothed`, `smoothed_covariance` and `smoothed_factor` to each node. Use `history: false` for a single final node and aggregate statistics. This mode omits observation records and requires smoothing to be off.
+
+Observations are processed at the latest epoch they require. Ties follow input order, with each nonlinear model evaluated at the current corrected state. Each record carries its input index and original time tag, frame and units. `raw` is observed minus predicted with the model’s angular or range wrap, `innovation_covariance` is S in the measurement’s original axes, and `whitened` is the innovation solved against S’s Cholesky factor. The squared norm is NIS. Editing gates the entire observation on NIS before committing its update, using the dimension-specific `thresholds` from batch estimation. `postfit` uses the state immediately after that observation and `smoothed` uses all accepted observations. Disabled, geometrically invalid and edited observations retain their status. Integrated range rates retain a correlated copy of each required earlier state until its last use. This supports overlapping counts and measurements inside a count interval. Smoothing an enabled multi-epoch observation returns `{:error, :multi_epoch_smoothing_unsupported}`. Supply a maneuver-free scenario for each filter arc.
+
+**Propagation and noise.** The default `relinearize: {:deviation, 0.01, 1.0e-5}` propagates a nominal variational trajectory over up to 64 upcoming epochs. State and constant-parameter deviations map through the local transition and sensitivity columns. The reference restarts at a window boundary or when the correction exceeds the position or velocity norm threshold. `:every_update` uses classical EKF propagation, restarting from the corrected state. `:never` keeps the original nominal trajectory across windows. The filter defaults to DOP853 with a 30 s maximum step, relative tolerance 1e-13 and absolute tolerances of 1e-10 km and 1e-13 km/s. `integrator:` overrides these settings.
+
+With nil process noise and constant parameters, prediction transports the prior factor through the STM alone. SNC treats each acceleration as continuous white noise with PSD in km²/s³. Integrating acceleration for velocity and integrating (Δt − t) times acceleration for position gives the drift covariance blocks Qrr = DΔt³/3, Qrv = DΔt²/2 and Qvv = DΔt. D is the inertial spectral-density matrix. For `:ric`, the radial, in-track and cross-track axes rotate into inertial coordinates at each subinterval midpoint. The filter transports independent noise factors through subsequent subinterval STMs. The drift formula is exact for rectilinear motion and approximate under orbital forces. Over a twelve-hour GEO gap the largest covariance difference, normalized by component sigmas against a 15 s reference, fell from 6.38e-4 with 600 s subintervals to 5.98e-6 with the default `noise_step_s: 60`.
+
+A parameter random walk takes its PSD in native units squared per second, including for station biases. Its mean remains constant during prediction. With starting injection column e and propagated column c, the subinterval approximates the response by linear interpolation. Integrating the outer product gives qΔt times the sum of mmᵀ and (c−e)(c−e)ᵀ/12, where m = (c+e)/2. This retains orbit–parameter cross terms and gives exactly qΔt for a bias variance.
+
+**Numerical evidence.** Prediction, observation updates and smoothing use orthogonal triangularization of covariance factors. On GEO after a 12 h gap and a 1 mm range observation, the dense Joseph update matched the reference entries within 8.1e-15 in normalized units, yet a subsequent range failed on the fourth observation along the same line of sight. The square-root filter continued through all four and reproduced the analytic range-direction variance of 2.5e-13 km². After the first update its smallest covariance eigenvalue, computed from the singular values of the factor, was 9.86e-13. Expanding the covariance first gave a numerical eigenvalue of −4.41e-11. In LEO with a 10 km prior and 1 cm position fixes, the corresponding smallest eigenvalue was 1.00e-10. Subtractive, Joseph and square-root updates had normalized entry errors of 1.60e-4, 2.6e-16 and 7.9e-10 respectively. [NASA Navigation Filter Best Practices, chapter 8](https://ntrs.nasa.gov/citations/20250002787) · [Kaminski, Bryson & Schmidt, square-root filtering](https://doi.org/10.1109/TAC.1971.1099816)
+
+In 5,000 fixed-seed trials per regime, the mean terminal NEES was 5.990 for LEO GNSS and 6.006 for GEO range. Fixed-epoch NIS means were 6.085 and 0.970 respectively. The tests use one sample per independent run for each statistic. The rectilinear smoother agrees with the correlated batch posterior to roundoff. On nonlinear LEO PV with estimated Cd and GEO station data with a range bias, the smoothed initial estimates differed from batch by at most 0.00143 and 3.1e-9 posterior sigma respectively. On full-force synthetic truth with reduced J2 and exponential-drag filter dynamics, all 183 position components lay within their three-sigma envelopes. [Pinned Orekit KalmanEstimator and RTS references](../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/README.md)
+
+An unscented variant would share observation preparation, noise and result records. It would also need model-aware means and differences for periodic angles and ambiguous ranges, and state-only propagation for the sigma points.
+
+### Sequential performance
+
+From `packages/orbital_estimation`, run `ERL_FLAGS='+S 1:1' mix run ../orbital_bench/dev/estimation.exs filter day`. Substitute `noise`, `kernels` or `batch` for the other single-scheduler measurements. For the fleet benchmark use `ERL_FLAGS='+S 8:8'` and `filter fleet`. These runs use the prepared native gravity and MSIS providers described above.
+
+On an Apple M1 with OTP 29.0.5 and Elixir 1.20.4, the one-day case uses 8,641 ten-second PV measurements, degree-70 gravity, drag, Sun/Moon gravity and SRP. It estimates eight components including Cd and Cr, with deterministic dynamics and a common prior. The largest component difference between default and classical filtered estimates across all nodes was below 0.00005 posterior sigma. Wall times are single runs and include result construction. Retained sizes count BEAM heap words in the returned result.
+
+| Mode | Wall time | Retained result |
+| --- | ---: | ---: |
+| Classical EKF | 51.1 s | 50.5 MiB |
+| Default windowed EKF | 10.8 s | 50.5 MiB |
+| Fixed reference | 4.45 s | 50.5 MiB |
+| Default with RTS | 15.6 s | 83.5 MiB |
+| Converged batch, two updates | 18.2 s | — |
+
+On a one-hour run with RIC acceleration noise, drifting Cd and smoothing, 240 of 482 ms went to propagation, 38 ms to assembling transitions, 4.8 ms to process-noise accumulation, 44 ms to orthogonal observation updates, 6 ms to other observation work and 68 ms to the backward pass. The remaining time includes covariance prediction, result construction and statistics. The deterministic one-hour batch fit measured 181 ms before and 178 ms after the shared preparation and statistics changes, using five warm runs.
+
+A six-component measurement update took 42, 74, 113 and 168 µs for state dimensions 6, 9, 12 and 15. For a ten-second full-force interval, 13 separate state-only propagations took 28.2 ms versus 6.12 ms for one six-state variational propagation. The independent-filter benchmark processed 64 ten-minute arcs in 2.01 s, 0.527 s and 0.432 s at one, four and eight schedulers.

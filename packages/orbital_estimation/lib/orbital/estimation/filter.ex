@@ -202,8 +202,21 @@ defmodule Orbital.Estimation.Filter do
     if a.window && Map.has_key?(a.window.intervals, t) do
       {:ok, a.window, a}
     else
-      ref = if p.options.relinearize == :never, do: a.ref, else: Enum.take(a.x, length(p.x))
-      batch = if p.options.relinearize == :every_update, do: [t], else: Enum.take(times, 64)
+      ref =
+        if match?({:deviation, _, _}, p.options.relinearize),
+          do: Enum.take(a.x, length(p.x)),
+          else: a.ref
+
+      batch = Enum.take(times, 64)
+
+      batch =
+        if p.options.relinearize == :every_update do
+          {outputs, observed} = Enum.split_while(batch, &(not Map.has_key?(p.groups, &1)))
+          outputs ++ Enum.take(observed, 1)
+        else
+          batch
+        end
+
       {us, result} = timed(p, fn -> Arc.window(p, a.t, ref, batch) end)
       with {:ok, w} <- result, do: {:ok, w, charge(a, :propagation_us, us)}
     end

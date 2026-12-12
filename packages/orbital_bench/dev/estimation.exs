@@ -301,6 +301,10 @@ defmodule EstimationBench do
 end
 
 case System.argv() do
+  ["filter",mode] ->
+    Code.require_file("sequential_estimation.exs",__DIR__)
+    apply(SequentialEstimationBench,:run,[mode])
+
   ["shift"] ->
     EstimationBench.shift_validation()
 
