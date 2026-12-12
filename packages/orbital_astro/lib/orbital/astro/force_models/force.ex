@@ -24,7 +24,17 @@ defmodule Orbital.Astro.ForceModels.Force do
   @callback binding(term()) :: term()
   @doc "Check an item-specific integration interval after its initial epoch is known."
   @callback validate_span(term(), number(), number()) :: :ok | {:error, term()}
-  @optional_callbacks validate_span: 3, partials: 6, prepare_partials: 2, prepare: 3, binding: 1
+  @doc "Ephemeris time-scale and prepared handle pairs needed at every stage, in slot order."
+  @callback position_handles(term()) :: [{atom(), struct()}]
+  @doc "Bind stage tuple indices to a force that declares position handles."
+  @callback bind_positions(term(), [non_neg_integer()]) :: term()
+  @optional_callbacks position_handles: 1,
+                      bind_positions: 2,
+                      validate_span: 3,
+                      partials: 6,
+                      prepare_partials: 2,
+                      prepare: 3,
+                      binding: 1
 
   def binding_specs(specs, forces) do
     Enum.zip_with(specs, forces, fn {module, _} = spec, {module, prepared} ->
@@ -70,7 +80,33 @@ defmodule Orbital.Astro.ForceModels.Force do
 
   def compile([{mod, p}]), do: fn t, r, v -> mod.acceleration(p, t, r, v, nil) end
 
-  def compile([first | rest]) do
+  def compile([_, _ | _] = forces) do
+    case Orbital.Astro.Environment.StagePositions.plan(forces) do
+      {_, nil} ->
+        direct(forces)
+
+      {bound, prepare} ->
+        calls =
+          Enum.map(bound, fn {mod, p} ->
+            if function_exported?(mod, :position_handles, 1),
+              do: fn t, r, v, env -> mod.acceleration(p, t, r, v, env) end,
+              else: fn t, r, v, _ -> mod.acceleration(p, t, r, v, nil) end
+          end)
+
+        fn t, r, v ->
+          with {:ok, stage} <- prepare.(t), do: shared(calls, t, r, v, stage, {0.0, 0.0, 0.0})
+        end
+    end
+  end
+
+  defp shared([], _, _, _, _, a), do: a
+
+  defp shared([call | rest], t, r, v, stage, a) do
+    with {_, _, _} = b <- call.(t, r, v, stage),
+         do: shared(rest, t, r, v, stage, Vector3.add(a, b))
+  end
+
+  defp direct([first | rest]) do
     Enum.reduce(rest, compile([first]), fn {mod, p}, previous ->
       fn t, r, v ->
         with {_, _, _} = a <- previous.(t, r, v),

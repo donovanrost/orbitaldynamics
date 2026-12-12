@@ -353,3 +353,65 @@ force options. Normal builds and default tests use Elixir.
 ```elixir
 :ok = GravityField.Native.load("native/gravity_field/target/release/liborbital_gravity_field")
 ```
+
+## Cannonball solar radiation pressure
+
+Add `{Orbital.Astro.ForceModels.SolarRadiationPressure, []}` to the numerical force list.
+Set `solar_radiation_pressure_area_m2` and `solar_radiation_pressure_coefficient`
+on the spacecraft. Its dry and propellant masses sum to the mass used by this model.
+The default analytic Sun illuminates a spherical Earth. Supply prepared geocentric
+position handles as `[sun: sun, moon: moon]` for a kernel Sun and lunar shadow.
+Each shared handle is evaluated once per RHS stage, including in variational propagation.
+
+For spacecraft–Sun displacement **d** = **r** − **s** in km, acceleration in km/s² is
+ν P Cr (A/m) AU² **d** / (1000 |**d**|³). The pressure P defaults to 1361/299792458 Pa.
+Override it with `reference_pressure: {pressure_pa, source_label}`. The nominal solar
+irradiance and solar radius (695700 km) follow [IAU 2015 B3](https://arxiv.org/abs/1510.07674).
+The astronomical unit is 149597870.7 km ([IAU 2012 B2](https://www.iau.org/static/resolutions/IAU2012_English.pdf)).
+The Earth radius comes from the scenario. The lunar mean radius is 1737.4 km
+([IAU WGCCRE](https://doi.org/10.1007/s10569-017-9805-5)).
+
+The visible fraction ν uses a uniform solar disc, spherical occulters and instantaneous
+geometric positions. Atmospheric absorption, refraction, aberration, light time and
+limb darkening are outside the model. Single-body penumbra uses the intersection of
+two apparent discs. Annular containment leaves a visible fraction 1 − (b/a)² for
+angular solar radius a and foreground radius b. The state Jacobian differentiates
+both the inverse-square vector and ν. Full sunlight and saturated umbra have zero
+illumination gradient. At the equal-radius concentric cusp the implementation chooses
+the zero subgradient. The Cr sensitivity evaluates the acceleration at unit Cr,
+including for a spacecraft whose configured Cr is zero.
+
+Mutually overlapping Earth and Moon silhouettes use circular-segment integrals for the
+union clipped to the Sun. Only this branch differences ν spatially, with a 0.0001 km
+step. Against a 0.01 km difference the benchmark geometry gave a gradient difference
+of 1.11 × 10⁻¹² km⁻¹. This is a measured example, not a global bound.
+
+### Stepping across contacts
+
+DOP853 accepts a sorted list of absolute `contact_epochs_s` in the scenario time
+scale. Interior contacts become step endpoints. Locate contacts on a preliminary
+trajectory, or supply previously determined epochs for the same arc. The following
+endpoint differences use an independent 2 s reference and Newtonian gravity plus SRP.
+RHS counts include initialization and dense output where requested.
+
+| Method | LEO 1 day, error (m) | RHS | GEO 7 days, error (m) | RHS |
+|---|---:|---:|---:|---:|
+| Default | 58.313 | 4718 | 0.4033 | 24299 |
+| Restart at every contact | 0.08575 | 8238 | 0.01072 | 25894 |
+| Internal contact endpoints | 0.08783 | 5870 | 0.00809 | 24446 |
+| Uniform step cap (85 s LEO, 125 s GEO) | 9.992 | 12254 | 0.02328 | 58118 |
+
+Contact discovery added 5888 and 30353 RHS evaluations respectively. The default
+accepted 393 LEO steps and 2022 GEO steps. GEO rejected three trials spanning contacts
+at 41040.836 s and 131551.713 s after the start (the latter twice). LEO accepted all
+trials. Internal contact endpoints accepted 489 and 2037 steps with zero rejections.
+
+On an Apple M1 with one BEAM scheduler, repeated median measurements put state-only
+J2 at 0.18–0.19 µs per RHS (baseline 0.18). With Sun and Moon third-body gravity,
+shared SRP added 0.92–0.96 µs in sunlight and 1.55–1.68 µs in penumbra. The sunlit
+0.5 µs target was missed. Separate evaluations took 5.54–5.90 µs in sunlight
+and 6.15–6.53 µs in penumbra versus 3.70–3.97 and 4.32–4.68 µs shared.
+The Earth shadow calculation alone took 0.35–0.39 µs in sunlight and 0.79–0.90 µs
+in penumbra (1.43–1.53 µs with gradient). The mutually overlapping case took
+12–13 µs, or 91–198 µs with gradient. Reproduce from `packages/orbital_events`
+with `ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/solar_pressure.exs`.

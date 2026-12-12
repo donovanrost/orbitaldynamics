@@ -132,8 +132,9 @@ defmodule Orbital.Astro.SphericalScene do
     elevation = degrees(:math.asin(clamp(Vector3.dot(to_spacecraft, up) / range)))
     direction = Vector3.scale(to_spacecraft, -1.0 / range)
     nadir = Arguments.unit!(Vector3.scale(position, -1), "nadir")
-    axial = Vector3.dot(position, sun)
-    perpendicular = Vector3.subtract(position, Vector3.scale(sun, axial))
+
+    {_, _, shadow_margin} =
+      Orbital.Astro.Environment.Shadow.point_sun_cylinder(position, sun, body_radius)
 
     {:ok,
      %{
@@ -141,7 +142,8 @@ defmodule Orbital.Astro.SphericalScene do
        slant_range_km: range,
        target_direction: direction,
        target_sun_elevation_deg: degrees(:math.asin(clamp(Vector3.dot(up, sun)))),
-       spacecraft_sunlit?: not (axial < 0 and Vector3.norm(perpendicular) < body_radius),
+       spacecraft_sunlit?: shadow_margin >= 0,
+       point_sun_margin_km: shadow_margin,
        off_nadir_deg: degrees(:math.acos(clamp(Vector3.dot(direction, nadir)))),
        sun_direction: sun
      }}

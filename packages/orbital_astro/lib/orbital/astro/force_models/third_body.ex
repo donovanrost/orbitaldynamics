@@ -6,7 +6,7 @@ defmodule Orbital.Astro.ForceModels.ThirdBody do
   the scenario centre. No light-time or aberration correction is applied.
   """
   @behaviour Orbital.Astro.ForceModels.Force
-  alias Orbital.Astro.Environment.{AnalyticSun, Ephemeris, EphemerisTime}
+  alias Orbital.Astro.Environment.{AnalyticSun, Ephemeris, EphemerisTime, StagePositions}
   alias Orbital.Astro.ForceModels.ThirdBody.Kernel
   alias Orbital.Foundation.{Arguments, Vector3, LeapSeconds}
 
@@ -98,32 +98,52 @@ defmodule Orbital.Astro.ForceModels.ThirdBody do
       })
 
   @impl true
-  def acceleration(p, t, r, _, _) do
-    with tdb when is_number(tdb) <- EphemerisTime.tdb(t, p.scale),
-         do: acceleration(p.bodies, tdb, r, {0.0, 0.0, 0.0})
-  end
+  def position_handles(p), do: Enum.map(p.bodies, fn {h, _, _} -> {p.scale, h} end)
 
-  defp acceleration([], _, _, a), do: a
-
-  defp acceleration([{pos, gm, _} | rest], t, r, a) do
-    with {_, _, _} = s <- pos.__struct__.position(pos, t),
-         {_, _, _} = value <- Kernel.evaluate(gm, s, r, false),
-         do: acceleration(rest, t, r, Vector3.add(a, value))
+  @impl true
+  def bind_positions(p, slots) do
+    Map.put(
+      p,
+      :stage_bodies,
+      Enum.zip_with(p.bodies, slots, fn {_, gm, label}, i -> {i, gm, label} end)
+    )
   end
 
   @impl true
-  def partials(p, t, r, _, _, []) do
-    with tdb when is_number(tdb) <- EphemerisTime.tdb(t, p.scale),
-         do: gradient(p.bodies, tdb, r, {0.0, 0.0, 0.0}, {0, 0, 0, 0, 0, 0, 0, 0, 0})
+  def acceleration(p, t, r, _, stage) do
+    with tdb when is_number(tdb) or tdb == :prepared <- StagePositions.time(t, p.scale, stage),
+         do: sum_acceleration(Map.get(p, :stage_bodies, p.bodies), tdb, r, {0.0, 0.0, 0.0}, stage)
   end
 
-  defp gradient([], _, _, a, g), do: {a, g, nil, []}
+  defp sum_acceleration([], _, _, a, _), do: a
 
-  defp gradient([{pos, gm, _} | rest], t, r, a, g) do
-    with {_, _, _} = s <- pos.__struct__.position(pos, t),
+  defp sum_acceleration([{pos, gm, _} | rest], t, r, a, stage) do
+    with {_, _, _} = s <- StagePositions.position(pos, t, stage),
+         {_, _, _} = value <- Kernel.evaluate(gm, s, r, false),
+         do: sum_acceleration(rest, t, r, Vector3.add(a, value), stage)
+  end
+
+  @impl true
+  def partials(p, t, r, _, stage, []) do
+    with tdb when is_number(tdb) or tdb == :prepared <- StagePositions.time(t, p.scale, stage),
+         do:
+           gradient(
+             Map.get(p, :stage_bodies, p.bodies),
+             tdb,
+             r,
+             {0.0, 0.0, 0.0},
+             {0, 0, 0, 0, 0, 0, 0, 0, 0},
+             stage
+           )
+  end
+
+  defp gradient([], _, _, a, g, _), do: {a, g, nil, []}
+
+  defp gradient([{pos, gm, _} | rest], t, r, a, g, stage) do
+    with {_, _, _} = s <- StagePositions.position(pos, t, stage),
          {{_, _, _} = value, matrix} <- Kernel.evaluate(gm, s, r, true) do
       sum = for(i <- 0..8, do: elem(g, i) + elem(matrix, i)) |> List.to_tuple()
-      gradient(rest, t, r, Vector3.add(a, value), sum)
+      gradient(rest, t, r, Vector3.add(a, value), sum, stage)
     end
   end
 end

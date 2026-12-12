@@ -78,6 +78,8 @@ defmodule Orbital.Astro.Scenario.Fixture do
         Spacecraft.new!(:"#{id_prefix}_sat_#{index}", dry_mass_kg,
           propellant_mass_kg: propellant_mass_kg,
           area_m2: area_m2,
+          solar_radiation_pressure_area_m2: opts[:solar_radiation_pressure_area_m2],
+          solar_radiation_pressure_coefficient: opts[:solar_radiation_pressure_coefficient],
           drag_coefficient: drag_coefficient
         )
 

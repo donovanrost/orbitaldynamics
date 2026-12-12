@@ -23,7 +23,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
   @impl true
   def prepare(opts) do
     if is_list(opts) and Keyword.keyword?(opts) and
-         Keyword.keys(opts) -- Map.keys(@defaults) == [] do
+         Keyword.keys(opts) -- [:contact_epochs_s | Map.keys(@defaults)] == [] do
       settings = Map.merge(@defaults, Map.new(opts))
 
       if valid?(settings) do
@@ -49,15 +49,24 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
   end
 
   defp valid?(s) do
-    Enum.all?(
-      [s.abs_position_km, s.abs_velocity_km_s, s.min_step_s, s.max_step_s],
-      &(is_number(&1) and &1 > 0)
-    ) and
+    valid_contacts?(Map.get(s, :contact_epochs_s, [])) and
+      Enum.all?(
+        [s.abs_position_km, s.abs_velocity_km_s, s.min_step_s, s.max_step_s],
+        &(is_number(&1) and &1 > 0)
+      ) and
       is_number(s.rel) and s.rel >= 0 and s.min_step_s <= s.max_step_s and
       (is_nil(s.initial_step_s) or (is_number(s.initial_step_s) and s.initial_step_s > 0)) and
       is_integer(s.max_steps) and s.max_steps > 0 and is_integer(s.retain_steps) and
       s.retain_steps >= 0
   end
+
+  defp valid_contacts?(times) when is_list(times) do
+    Enum.count_until(times, 100_001) <= 100_000 and
+      Enum.all?(times, &Orbital.Foundation.Arguments.finite_number?/1) and
+      Enum.chunk_every(times, 2, 1, :discard) |> Enum.all?(fn [a, b] -> a < b end)
+  end
+
+  defp valid_contacts?(_), do: false
 
   @impl true
   def validate_fleet(%{settings: %{retain_steps: 0}}), do: :ok
@@ -73,6 +82,13 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
       node: 0.0,
       y: {s.position_km, s.velocity_km_s},
       first: nil,
+      contact_stops:
+        for(
+          t <- Map.get(cursor.controller.settings, :contact_epochs_s, []),
+          offset = t - s.epoch.seconds_since_j2000,
+          offset > 0 and offset < scenario.duration_s,
+          do: offset
+        ),
       proposal: nil,
       segment: nil,
       retained: [],
@@ -130,6 +146,10 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     )
   end
 
+  defp cover(%{contact_stops: [epoch | rest], node: node} = c, target, rhs) when epoch <= node do
+    cover(%{c | contact_stops: rest}, target, rhs)
+  end
+
   defp cover(c, target, _) when c.node >= target, do: {:ok, c}
 
   defp cover(c, target, rhs) do
@@ -137,6 +157,12 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
       case c.burns do
         [{bt, _} | _] -> min(bt, c.duration)
         [] -> c.duration
+      end
+
+    stop =
+      case c.contact_stops do
+        [contact | _] -> min(stop, contact)
+        [] -> stop
       end
 
     with {:ok, c} <- start_step(c, rhs, stop - c.node),

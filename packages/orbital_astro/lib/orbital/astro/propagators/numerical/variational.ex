@@ -37,6 +37,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
          true <- policy in [:analytic, :central_difference],
          true <- Enum.uniq(selectors) == selectors,
          true <- Enum.all?(selectors, fn {:force, i, _} -> i < length(forces) end) do
+      {forces, stage_plan} = Orbital.Astro.Environment.StagePositions.plan(forces)
+
       Enum.with_index(forces)
       |> Enum.reduce_while({[], []}, fn {{mod, p}, index}, {callbacks, methods} ->
         selected = for {{:force, ^index, name}, j} <- Enum.with_index(selectors), do: {name, j}
@@ -45,6 +47,11 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
 
         case prepare(mod, p, desc, names, policy) do
           {:ok, callback, method} ->
+            callback =
+              if stage_plan != nil and not function_exported?(mod, :position_handles, 1),
+                do: fn t, r, v, _ -> callback.(t, r, v, nil) end,
+                else: callback
+
             {:cont,
              {[{callback, Enum.map(selected, &elem(&1, 1))} | callbacks], [method | methods]}}
 
@@ -56,8 +63,11 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
         {callbacks, methods} when is_list(callbacks) ->
           callbacks = Enum.reverse(callbacks)
 
-          {:ok, fn t, rs, vs -> rhs(callbacks, t, rs, vs, length(selectors)) end,
-           Enum.reverse(methods)}
+          {:ok,
+           fn t, rs, vs ->
+             with {:ok, stage} <- stage_at(stage_plan, t),
+                  do: rhs(callbacks, t, rs, vs, length(selectors), stage)
+           end, Enum.reverse(methods)}
 
         error ->
           error
@@ -67,6 +77,9 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
       error -> error
     end
   end
+
+  defp stage_at(nil, _), do: {:ok, nil}
+  defp stage_at(plan, t), do: plan.(t)
 
   defp prepare(mod, p, desc, names, policy) do
     cond do
@@ -80,7 +93,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
             else: {:ok, p, :analytic}
 
         with {:ok, prepared, method} <- result do
-          {:ok, fn t, r, v -> mod.partials(prepared, t, r, v, nil, names) end, method}
+          {:ok, fn t, r, v, stage -> mod.partials(prepared, t, r, v, stage, names) end, method}
         end
 
       names != [] ->
@@ -88,16 +101,18 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
 
       policy == :central_difference ->
         pos = Map.get(desc, :position_only, false)
-        {:ok, fn t, r, v -> difference(mod, p, t, r, v, pos) end, {:central_difference, @step}}
+
+        {:ok, fn t, r, v, stage -> difference(mod, p, t, r, v, pos, stage) end,
+         {:central_difference, @step}}
 
       true ->
         {:error, {:unsupported_output, {:stm, mod}}}
     end
   end
 
-  defp difference(mod, p, t, r, v, pos) do
+  defp difference(mod, p, t, r, v, pos, stage) do
     f = fn x, y ->
-      case mod.acceleration(p, t, x, y, nil) do
+      case mod.acceleration(p, t, x, y, stage) do
         {:error, _} = error -> throw({:partial, error})
         a -> a
       end
@@ -123,11 +138,11 @@ defmodule Orbital.Astro.Propagators.Numerical.Variational do
     for(i <- 0..2, col <- cols, do: elem(col, i)) |> List.to_tuple()
   end
 
-  defp rhs(callbacks, t, [r | rs], [v | vs], n) do
+  defp rhs(callbacks, t, [r | rs], [v | vs], n, stage) do
     {a, ar, av, dp} =
       Enum.reduce(callbacks, {nil, nil, nil, List.duplicate(@zero, n)}, fn {f, indices},
                                                                            {a, ar, av, dp} ->
-        case f.(t, r, v) do
+        case f.(t, r, v, stage) do
           {:error, _} = error ->
             throw({:partial, error})
 
