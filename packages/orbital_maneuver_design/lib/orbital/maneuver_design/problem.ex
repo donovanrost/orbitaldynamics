@@ -56,8 +56,8 @@ defmodule Orbital.ManeuverDesign.Problem do
         Enum.zip_with(goals, weighted, fn goal, nodes ->
           reference =
             Enum.sum_by(nodes, fn {t, w} ->
-              case Goal.value_gradient(Map.fetch!(states, t), goal.quantity, base.mu) do
-                {:ok, value, _} -> w * value
+              case Goal.value(Map.fetch!(states, t), goal.quantity, base.mu) do
+                {:ok, value} -> w * value
                 {:error, reason} -> throw({:reference, reason})
               end
             end)

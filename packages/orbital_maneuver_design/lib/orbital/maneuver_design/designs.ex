@@ -262,6 +262,38 @@ defmodule Orbital.ManeuverDesign.Designs do
     end
   end
 
+  @doc "Antipodal drag-makeup impulses holding the reference eccentricity along the first radius."
+  def maintenance_pair(base, departure, period, window, target_a, opts \\ []) do
+    with {:ok, base} <- engine(base, opts),
+         {:ok, arc} <-
+           Orbital.Astro.Propagators.Numerical.propagate_at(
+             base.scenario,
+             base.forces,
+             base.integrator,
+             [departure]
+           ),
+         [state] = arc.states,
+         {:ok, phase} <- Goal.value(state, :longitude, base.mu),
+         {:ok, a} <- Goal.value(state, :a, base.mu) do
+      dv = (target_a - a) * speed(base.mu, a) / (4 * a)
+      id = Keyword.get(opts, :id, "makeup")
+
+      burns = [
+        impulse(base, id <> "-1", departure, {0, dv, 0}, opts),
+        impulse(base, id <> "-2", departure + period / 2, {0, dv, 0}, opts)
+      ]
+
+      along = goal({:projected_e, phase}, 0, 1.0e-9, %{window: window})
+
+      with {:ok, [reference]} <- Problem.reference_goals(base, [along]) do
+        build(base, :drag_makeup_pair, burns, Enum.map(burns, &dv_control(&1.id, :dv_2)), [
+          goal(:a, target_a, 1.0e-6, %{window: window}),
+          reference
+        ])
+      end
+    end
+  end
+
   @doc "Change to the requested inclination and ascending node at the next common node."
   def plane_change(base, i, raan, opts \\ []) do
     with {:ok, base} <- engine(base, opts),

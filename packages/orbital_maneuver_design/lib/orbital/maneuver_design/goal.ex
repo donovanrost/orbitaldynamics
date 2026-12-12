@@ -9,6 +9,7 @@ defmodule Orbital.ManeuverDesign.Goal do
   alias Orbital.Foundation.Vector3
   @angles [:longitude, :u, :inclination, :raan]
   def angular?(quantity), do: quantity in @angles
+  def averageable?({:projected_e, phase}), do: Orbital.Foundation.Arguments.finite_number?(phase)
   def averageable?(quantity), do: quantity in [:a, :ex, :ey, :hx, :hy]
 
   def residual(value, target, angular) do
@@ -20,6 +21,43 @@ defmodule Orbital.ManeuverDesign.Goal do
     else
       d
     end
+  end
+
+  @doc "Evaluates an observable without forming the six-column Cartesian Jacobian."
+  def value(state, :a, mu) do
+    radius = Vector3.norm(state.position_km)
+    speed2 = Vector3.dot(state.velocity_km_s, state.velocity_km_s)
+
+    if radius > 0 and 2 * mu > radius * speed2,
+      do: {:ok, 1 / (2 / radius - speed2 / mu)},
+      else: {:error, :unbound_orbit}
+  end
+
+  def value(state, {:projected_e, phase}, mu) when is_number(phase) do
+    with {:ok, ex} <- value(state, :ex, mu),
+         {:ok, ey} <- value(state, :ey, mu),
+         do: {:ok, ex * :math.cos(phase) + ey * :math.sin(phase)}
+  end
+
+  def value(state, {module, argument}, mu) do
+    with {:ok, value, _} <- module.value_gradient(state, argument, mu), do: {:ok, value}
+  end
+
+  def value(state, quantity, mu) do
+    zero = {0, 0, 0}
+    {v, _} = observe(quantity, {state.position_km, zero}, {state.velocity_km_s, zero}, mu)
+    {:ok, v}
+  catch
+    {:domain, reason} -> {:error, reason}
+  end
+
+  def value_gradient(state, {:projected_e, phase}, mu) when is_number(phase) do
+    c = :math.cos(phase)
+    s = :math.sin(phase)
+
+    with {:ok, x, dx} <- value_gradient(state, :ex, mu),
+         {:ok, y, dy} <- value_gradient(state, :ey, mu),
+         do: {:ok, c * x + s * y, Enum.zip_with(dx, dy, &(c * &1 + s * &2))}
   end
 
   def value_gradient(state, {module, argument}, mu),
