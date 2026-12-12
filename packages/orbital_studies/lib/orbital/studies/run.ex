@@ -142,7 +142,7 @@ defmodule Orbital.Studies.Run do
       "status" => Encoding.encode_value(run.status),
       "backend" => Encoding.encode_value(run.backend),
       "node" => Encoding.encode_value(run.node),
-      "options" => Encoding.encode_value(run.options),
+      "options" => Encoding.encode_value(compact_options(run.options)),
       "seed_manifest" => Encoding.encode_value(run.seed_manifest),
       "started_at" => encode_datetime(run.started_at),
       "completed_at" => encode_datetime(run.completed_at),
@@ -152,6 +152,33 @@ defmodule Orbital.Studies.Run do
       "errors" => Encoding.encode_value(run.errors),
       "metadata" => Encoding.encode_value(run.metadata)
     }
+  end
+
+  defp compact_options(opts) do
+    case opts[:atmosphere_provider] do
+      {Orbital.Astro.Environment.NRLMSISE00, config} ->
+        provider =
+          Enum.reduce(config, %{provider: "nrlmsise00"}, fn
+            {:weather, weather}, acc ->
+              Map.put(acc, :weather, weather.identity)
+
+            {:sun, sun}, acc ->
+              Map.put(acc, :sun, sun.identity)
+
+            {:body_frame, {:iers, timeline}}, acc ->
+              Map.put(acc, :body_frame, %{
+                iers: Orbital.Astro.EarthOrientation.Timeline.describe(timeline)
+              })
+
+            {key, value}, acc ->
+              Map.put(acc, key, value)
+          end)
+
+        Keyword.replace!(opts, :atmosphere_provider, provider)
+
+      _ ->
+        opts
+    end
   end
 
   defp valid_datetime_or_nil?(nil), do: true

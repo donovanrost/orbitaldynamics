@@ -196,9 +196,42 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
   end
 
   defp atmosphere_provider_schema do
+    ap = %{"type" => "number", "minimum" => 0, "maximum" => 400}
+    flux = %{"type" => "number", "exclusiveMinimum" => 0}
+
+    constant =
+      object_property(
+        %{
+          "f107" => flux,
+          "f107a" => flux,
+          "ap" => %{
+            "oneOf" => [ap, Map.merge(array_property(ap), %{"minItems" => 7, "maxItems" => 7})]
+          }
+        },
+        ~w(f107 f107a ap)
+      )
+
+    dataset =
+      object_property(
+        %{
+          "path" => string_property(),
+          "sha256" => %{"type" => "string", "pattern" => "^[0-9a-f]{64}$"},
+          "retrieved_at" => %{"type" => "string", "format" => "date-time"}
+        },
+        ~w(path sha256)
+      )
+
     %{
       "oneOf" => [
         enum_property(["exponential_reference"]),
+        object_property(
+          %{"provider" => enum_property(["nrlmsise00"]), "constant_indices" => constant},
+          ~w(provider constant_indices)
+        ),
+        object_property(
+          %{"provider" => enum_property(["nrlmsise00"]), "space_weather" => dataset},
+          ~w(provider space_weather)
+        ),
         object_property(
           %{
             "provider" => enum_property(["exponential_reference"]),

@@ -9,8 +9,9 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
     with {:ok, %Policy{settings: policy}} <- Policy.parse(input),
          :ok <- validate_element_epochs(study.scenarios),
          {:ok, spans} <- utc_spans(study.scenarios, source),
-         {:ok, eop} <- orientation(source, spans, policy) do
-      findings = eop ++ leap(spans, policy) ++ elements(study.scenarios, policy)
+         {:ok, eop} <- orientation(source, spans, policy),
+         {:ok, weather} <- space_weather(study, policy) do
+      findings = eop ++ leap(spans, policy) ++ elements(study.scenarios, policy) ++ weather
 
       report = %{
         policy: policy,
@@ -18,7 +19,11 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
         findings: Enum.map(findings, &Finding.to_map/1),
         summary: %{
           relies_on_predicted:
-            Enum.any?(findings, &(&1.check == :predicted and &1.outcome != :pass)),
+            Enum.any?(
+              findings,
+              &(&1.check in [:predicted, :predicted_daily, :predicted_monthly] and
+                  &1.outcome != :pass)
+            ),
           leap_table_extrapolated: Enum.any?(findings, &(&1.check == :leap_table_expiry)),
           warning_count: Enum.count(findings, &(&1.outcome == :warn))
         }
@@ -27,6 +32,55 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
       if Enum.any?(findings, &(&1.outcome == :fail)),
         do: {:error, {:reference_data_check_failed, report}},
         else: {:ok, report}
+    end
+  end
+
+  defp space_weather(study, policy) do
+    case Keyword.get(study.propagator_opts, :atmosphere_provider) do
+      {Orbital.Astro.Environment.NRLMSISE00, opts} ->
+        weather = Keyword.fetch!(opts, :weather)
+        config = Map.get(policy, "space_weather", %{})
+
+        Enum.reduce_while(study.scenarios, {:ok, []}, fn scenario, {:ok, findings} ->
+          epoch = scenario.initial_state.epoch
+
+          with {:ok, a} <- Epoch.convert(epoch, :utc),
+               {:ok, b} <- Epoch.convert(Epoch.shift(epoch, scenario.duration_s), :utc) do
+            exposure =
+              Orbital.Astro.ReferenceData.MsisWeather.exposure(
+                weather,
+                a.seconds_since_j2000,
+                b.seconds_since_j2000
+              )
+
+            result =
+              for {quality, seconds} <- Enum.sort(exposure) do
+                outcome =
+                  if quality in [:missing, :predicted_monthly, :predicted_daily, :unclassified],
+                    do: Finding.action(Map.get(config, Atom.to_string(quality), "warn")),
+                    else: :pass
+
+                %Finding{
+                  kind: :space_weather,
+                  ref: weather.identity[:file_sha256] || "constant_indices",
+                  check: quality,
+                  measurement: %{
+                    scenario_id: scenario.id,
+                    utc_seconds_since_j2000: [a.seconds_since_j2000, b.seconds_since_j2000],
+                    seconds: seconds
+                  },
+                  outcome: outcome
+                }
+              end
+
+            {:cont, {:ok, findings ++ result}}
+          else
+            error -> {:halt, error}
+          end
+        end)
+
+      _ ->
+        {:ok, []}
     end
   end
 

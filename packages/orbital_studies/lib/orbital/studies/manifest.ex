@@ -150,7 +150,7 @@ defmodule Orbital.Studies.Manifest do
              scenarios
            ),
          {:ok, mission_plan_metadata} <- mission_plan_metadata(scenarios),
-         {:ok, propagator_opts} <- propagator_opts(source, propagator),
+         {:ok, propagator_opts} <- propagator_opts(source, propagator, base),
          {:ok, outputs} <- outputs(source),
          {:ok, ground_stations} <- GroundStationCatalogInput.parse(source),
          {:ok, targets} <- TargetCatalogInput.parse(source),
@@ -1001,20 +1001,27 @@ defmodule Orbital.Studies.Manifest do
     end
   end
 
-  defp propagator_opts(source, propagator) do
+  defp propagator_opts(source, propagator, base) do
     with {:ok, opts} <-
            source
            |> Map.get("propagator_opts", %{})
            |> known_keyword_map("propagator_opts", @propagator_opts) do
-      normalize_propagator_opts(propagator, opts)
+      normalize_propagator_opts(propagator, opts, base)
     end
   end
 
-  defp normalize_propagator_opts(TwoBodyDrag, opts) do
+  defp normalize_propagator_opts(Orbital.Astro.Propagators.J2Drag, opts, base) do
+    case opts[:atmosphere_provider] do
+      %{"provider" => "nrlmsise00"} -> normalize_propagator_opts(TwoBodyDrag, opts, base)
+      _ -> normalize_propagator_opts(:generic, opts, base)
+    end
+  end
+
+  defp normalize_propagator_opts(propagator, opts, base) when propagator == TwoBodyDrag do
     case Keyword.keys(opts) -- [:max_step_s, :atmosphere_provider] do
       [] ->
         with {:ok, atmosphere_provider} <-
-               AtmosphereProviderInput.parse(Keyword.get(opts, :atmosphere_provider)) do
+               AtmosphereProviderInput.parse(Keyword.get(opts, :atmosphere_provider), base) do
           {:ok, maybe_keyword_replace(opts, :atmosphere_provider, atmosphere_provider)}
         end
 
@@ -1023,7 +1030,7 @@ defmodule Orbital.Studies.Manifest do
     end
   end
 
-  defp normalize_propagator_opts(_propagator, opts) do
+  defp normalize_propagator_opts(_propagator, opts, _) do
     if Keyword.has_key?(opts, :atmosphere_provider) do
       {:error, {:unsupported_option, "propagator_opts", "atmosphere_provider"}}
     else

@@ -12,6 +12,60 @@ defmodule Orbital.Studies.Manifest.AtmosphereProviderInput do
     "scale_height_km"
   ]
 
+  alias Orbital.Astro.ReferenceData
+  alias ReferenceData.MsisWeather
+
+  def parse(
+        %{
+          "provider" => "nrlmsise00",
+          "constant_indices" => %{"f107" => f, "f107a" => c, "ap" => ap} = indices
+        } = spec,
+        _
+      )
+      when map_size(spec) == 2 and map_size(indices) == 3 do
+    with {:ok, w} <- MsisWeather.constant(f, c, if(is_list(ap), do: List.to_tuple(ap), else: ap)),
+         do: empirical(w)
+  end
+
+  def parse(
+        %{
+          "provider" => "nrlmsise00",
+          "space_weather" => %{"path" => path, "sha256" => sha} = input
+        } = spec,
+        base
+      )
+      when map_size(spec) == 2 and is_binary(path) and byte_size(path) > 0 do
+    with true <- Map.keys(input) -- ~w(path sha256 retrieved_at) == [],
+         {:ok, retrieved} <- retrieved_at(input["retrieved_at"]),
+         {:ok, data} <-
+           ReferenceData.ingest_file(
+             :celestrak_sw_csv,
+             Path.expand(path, base),
+             %{"sha256" => sha},
+             source: "CelesTrak",
+             retrieved_at: retrieved
+           ),
+         {:ok, w} <- MsisWeather.prepare(data) do
+      empirical(w)
+    else
+      false -> {:error, {:invalid_field, @provider_field}}
+      error -> error
+    end
+  end
+
+  def parse(spec, _), do: parse(spec)
+  defp empirical(w), do: {:ok, {Orbital.Astro.Environment.NRLMSISE00, [weather: w]}}
+  defp retrieved_at(nil), do: {:ok, nil}
+
+  defp retrieved_at(text) when is_binary(text) do
+    case DateTime.from_iso8601(text) do
+      {:ok, t, _} -> {:ok, t}
+      _ -> {:error, {:invalid_field, "space_weather.retrieved_at"}}
+    end
+  end
+
+  defp retrieved_at(_), do: {:error, {:invalid_field, "space_weather.retrieved_at"}}
+
   def parse(nil), do: {:ok, nil}
   def parse("exponential_reference"), do: {:ok, ExponentialAtmosphereProvider}
 

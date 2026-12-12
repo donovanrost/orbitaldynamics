@@ -22,6 +22,13 @@ defmodule Orbital.Astro.ReferenceData.Policy do
           "prediction_lead" => @limit,
           "snapshot_age" => @limit
         }),
+      "space_weather" =>
+        object(
+          Map.new(
+            ~w(missing predicted_daily predicted_monthly unclassified),
+            &{&1, %{"enum" => @actions}}
+          )
+        ),
       "leap_seconds" => object(%{"beyond_expiry" => %{"enum" => @actions}}),
       "catalog" => object(%{"element_age" => @limit}),
       "sgp4_elements" => object(%{"element_age" => @limit})

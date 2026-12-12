@@ -45,7 +45,12 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "exponential_reference"
            ]
 
-    assert Enum.at(atmosphere_provider_schema["oneOf"], 1)["required"] == ["provider"]
+    required_fields =
+      for %{"required" => keys} <- atmosphere_provider_schema["oneOf"], do: keys
+
+    assert ["provider"] in required_fields
+    assert ~w(provider constant_indices) in required_fields
+    assert ~w(provider space_weather) in required_fields
 
     circular_leo_schema =
       schema["properties"]["scenarios"]["items"]["oneOf"]

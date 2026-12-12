@@ -30,7 +30,7 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
     end
   end
 
-  def prepare(%Ingested{value: %SpaceWeather{} = table, dataset: dataset}) do
+  def prepare(%Ingested{value: %SpaceWeather{} = table, dataset: dataset, report: report}) do
     nodes = table.monthly |> Enum.map(fn {date, i} -> {utc(date), i} end) |> Enum.sort()
     origin = if table.first_daily, do: utc(table.first_daily), else: elem(hd(nodes), 0)
     cutover = origin + (table.daily_count - 1) * @day
@@ -51,7 +51,9 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
            convention: @version,
            file_sha256: dataset.sha256,
            table_sha256: digest,
-           source: dataset.source
+           source: dataset.source,
+           retrieved_mjd: table.retrieved_mjd,
+           coverage: report["coverage"]
          }
      }}
   end
@@ -104,6 +106,8 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
 
     outside = max(0, min(b, p.origin) - a) + max(0, b - max(a, p.origin + size * @slot))
     init = if outside > 0 or last < 0 or first >= size, do: %{missing: outside}, else: %{}
+
+    init = Enum.reduce(Enum.uniq(classify(p, a) ++ classify(p, b)), init, &Map.put_new(&2, &1, 0))
 
     Enum.reduce(max(0, first)..min(last, size - 1)//1, init, fn slot, acc ->
       lo = max(a, p.origin + slot * @slot)
