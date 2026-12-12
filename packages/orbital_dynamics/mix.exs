@@ -48,6 +48,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_components, path: "../orbital_components"},
       {:orbital_conjunction, path: "../orbital_conjunction"},
       {:orbital_contacts, path: "../orbital_contacts"},
+      {:orbital_estimation_study, path: "../orbital_estimation_study"},
       {:orbital_estimation, path: "../orbital_estimation"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},

@@ -1,0 +1,38 @@
+{
+  "kind": "orbit_determination",
+  "method": "batch",
+  "object_name": "SYNTHETIC",
+  "object_id": "2000-001A",
+  "originator": "EXAMPLE",
+  "creation_date": "2000-01-01T13:00:00Z",
+  "duration_s": 720,
+  "state": {
+    "value": [
+      7000,
+      0.8,
+      0,
+      0,
+      7.546053290107542,
+      0
+    ],
+    "frame": "eci_j2000",
+    "epoch": {
+      "scale": "utc",
+      "seconds_since_j2000": 0
+    }
+  },
+  "force_profile": "two_body",
+  "reporting_epochs": [
+    {
+      "scale": "utc",
+      "seconds_since_j2000": 360
+    }
+  ],
+  "measurements": [
+    {
+      "format": "gnss",
+      "path": "fixes.json",
+      "sha256": "c19865ed24f53aacbf1768f6dcdd68d689183c6c1c1220acc784a58d694ee727"
+    }
+  ]
+}

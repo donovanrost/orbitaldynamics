@@ -55,6 +55,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 |---|---|
 | [`orbital_foundation`](packages/orbital_foundation/README.md) | Domain-neutral primitives: vectors, quaternions, epochs, frames, state vectors, orbit elements, units. |
 | [`orbital_astro`](packages/orbital_astro/README.md) | Environment and frame providers, force models, propagator behaviours, scenarios and runner, access geometry. |
+| [`orbital_estimation_study`](packages/orbital_estimation_study/README.md) | Run orbit determination from pinned measurement inputs and publish evidence. |
 | [`orbital_estimation`](packages/orbital_estimation/README.md) | Batch orbit determination from onboard GNSS fixes, with covariance and residuals. |
 | [`orbital_conjunction`](packages/orbital_conjunction/README.md) | Short-encounter collision probability at closest approach. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
@@ -221,6 +222,9 @@ graph TD
   orbital_dynamics --> orbital_sgp4
   orbital_dynamics --> orbital_studies
   orbital_dynamics --> orbital_timeline
+  orbital_estimation_study --> orbital_estimation
+  orbital_estimation_study --> orbital_studies
+  orbital_dynamics --> orbital_estimation_study
   orbital_estimation --> orbital_astro
   orbital_events --> orbital_assurance
   orbital_events --> orbital_astro

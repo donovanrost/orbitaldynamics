@@ -102,7 +102,13 @@ defmodule Orbital.Studies.Manifest do
   def from_file(path) when is_binary(path) do
     with {:ok, content} <- File.read(path),
          {:ok, source} <- decode_json(content),
-         {:ok, manifest} <- build(source, Path.dirname(Path.expand(path))) do
+         result <- from_decoded_file(source, path, content),
+         do: result
+  end
+
+  @doc false
+  def from_decoded_file(source, path, content) do
+    with {:ok, manifest} <- build(source, Path.dirname(Path.expand(path))) do
       manifest_metadata = %{
         path: path,
         sha256: Encoding.sha256_hex(content)

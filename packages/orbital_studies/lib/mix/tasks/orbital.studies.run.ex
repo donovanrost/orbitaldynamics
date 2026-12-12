@@ -18,7 +18,7 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
 
   alias Orbital.Studies.ResultArtifact, as: StudyResultArtifact
   alias Orbital.Artifact.CollectionValidation
-  alias Orbital.Studies.Manifest
+  alias Orbital.Studies.Manifest.Kind
   alias Orbital.Studies.Runner, as: StudyRunner
 
   @shortdoc "Runs a study from a JSON manifest"
@@ -30,14 +30,14 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
     opts = parse_args!(args)
     manifest_path = Keyword.fetch!(opts, :manifest)
 
-    {:ok, manifest} =
-      manifest_path
-      |> Manifest.from_file()
-      |> case do
-        {:ok, manifest} -> {:ok, manifest}
-        {:error, reason} -> Mix.raise("invalid study manifest: #{inspect(reason)}")
-      end
+    case Kind.dispatch(manifest_path, opts) do
+      {:propagation, manifest} -> propagate(manifest, manifest_path, opts)
+      {:ok, summary} -> print_summary(summary, Keyword.fetch!(opts, :format))
+      {:error, reason} -> Mix.raise("invalid study manifest: #{inspect(reason)}")
+    end
+  end
 
+  defp propagate(manifest, manifest_path, opts) do
     output_path =
       Keyword.get_lazy(opts, :output, fn -> default_output_path(manifest.study.id) end)
 
@@ -208,6 +208,9 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
     |> IO.iodata_to_binary()
     |> Mix.shell().info()
   end
+
+  defp print_summary(%{"kind" => kind, "output" => output}, "text"),
+    do: Mix.shell().info("#{kind} solution written to #{output}")
 
   defp print_summary(summary, "text") do
     Mix.shell().info("")
