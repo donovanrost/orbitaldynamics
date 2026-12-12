@@ -186,7 +186,9 @@ defmodule Orbital.Estimation.StationFitTest do
     end
 
     diff =
-      Enum.zip_with(d.nodes, c.nodes, fn x, y -> scaled.(x.filtered, y.filtered, y.covariance) end)
+      Enum.zip_with(d.nodes, c.nodes, fn x, y ->
+        scaled.(x.filtered, y.filtered, Orbital.Estimation.Filter.Result.covariance(y))
+      end)
       |> Enum.max()
 
     err =
@@ -198,7 +200,7 @@ defmodule Orbital.Estimation.StationFitTest do
 
     ce =
       Orbital.Estimation.FilterReference.covariance_error(
-        hd(d.nodes).smoothed_covariance,
+        Orbital.Estimation.Filter.Result.covariance(hd(d.nodes), :smoothed),
         b.covariance
       )
 

@@ -78,32 +78,38 @@ defmodule Orbital.Estimation.FilterReferenceTest do
 
       {:ok, r} = Filter.run(s, [{Numerical.Gravity, []}], obs, opts)
       assert r.counts == %{accepted: 8}
-      cases = [{tl(r.nodes), data[mode], :filtered, :covariance}]
+      cases = [{tl(r.nodes), data[mode], :filtered}]
 
       cases =
         if mode == "pv",
-          do: [{r.nodes, data["smooth"], :smoothed, :smoothed_covariance} | cases],
+          do: [{r.nodes, data["smooth"], :smoothed} | cases],
           else: cases
 
-      for {nodes, expected, key, pkey} <- cases do
+      for {nodes, expected, key} <- cases do
         errors =
           Enum.zip_with(nodes, expected, fn n, {_, _, ref, cov} ->
             delta = Enum.map(Matrix.sub(n[key], ref), &abs/1)
             sigma = Enum.map(Matrix.diag(cov), &:math.sqrt/1)
 
             ce =
-              for {row, i} <- Enum.with_index(n[pkey]),
+              for {row, i} <- Enum.with_index(Filter.Result.covariance(n, key)),
                   {v, j} <- Enum.with_index(row),
                   do:
                     abs(v - Enum.at(Enum.at(cov, i), j)) / (Enum.at(sigma, i) * Enum.at(sigma, j))
 
-            [Enum.max(Enum.take(delta, 3)), Enum.max(Enum.drop(delta, 3)), Enum.max(ce)]
+            [
+              Enum.max(Enum.take(delta, 3)),
+              Enum.max(Enum.drop(delta, 3)),
+              Enum.max(ce),
+              Enum.max(Enum.zip_with(delta, sigma, &(&1 / &2)))
+            ]
           end)
           |> Matrix.transpose()
           |> Enum.map(&Enum.max/1)
 
         if System.get_env("OD_METRICS"), do: IO.inspect({mode, key, errors})
-        [pos, vel, cov] = errors
+        [pos, vel, cov, scaled] = errors
+        assert scaled < 0.1
         assert pos < if(mode == "pv", do: 1.0e-7, else: 4.0e-5)
         assert vel < if(mode == "pv", do: 1.0e-9, else: 1.0e-6)
         assert cov < 1.0e-7

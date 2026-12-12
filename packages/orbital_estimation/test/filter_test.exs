@@ -106,8 +106,18 @@ defmodule Orbital.Estimation.FilterTest do
       assert Enum.max(Enum.map(Matrix.sub(tied.filtered, List.last(one.nodes).filtered), &abs/1)) <
                1.0e-11
 
-      assert Orbital.Estimation.FilterReference.covariance_error(tied.covariance, one.covariance) <
+      assert Orbital.Estimation.FilterReference.covariance_error(
+               Filter.Result.covariance(tied),
+               one.covariance
+             ) <
                1.0e-12
+
+      assert Filter.Result.covariance(r, :smoothed) == r.covariance
+
+      refute Enum.any?(
+               r.nodes,
+               &(Map.has_key?(&1, :covariance) or Map.has_key?(&1, :smoothed_covariance))
+             )
 
       first = hd(r.nodes)
 
@@ -117,7 +127,8 @@ defmodule Orbital.Estimation.FilterTest do
       assert Enum.map(r.residuals, & &1.index) == [1, 2, 0, 3]
       assert Enum.all?(r.residuals, &is_list(&1.smoothed))
 
-      for {row, i} <- Enum.with_index(first.smoothed_covariance),
+      for {row, i} <-
+            Enum.with_index(Orbital.Estimation.Filter.Result.covariance(first, :smoothed)),
           {v, j} <- Enum.with_index(row) do
         sigma = Matrix.diag(b.covariance)
 
@@ -182,6 +193,7 @@ defmodule Orbital.Estimation.FilterTest do
     assert length(r.nodes) == 1
     assert r.counts == %{accepted: 1, edited: 1, disabled: 1}
     assert r.residuals == []
+    assert Filter.Result.covariance(r, :smoothed) == nil
     {:ok, full} = Filter.run(s, @forces, z, covariance: Matrix.identity(6))
     assert full.statistics == r.statistics
     assert_in_delta hd(full.residuals).mahalanobis_squared, 1 / 1.0001, 1.0e-12

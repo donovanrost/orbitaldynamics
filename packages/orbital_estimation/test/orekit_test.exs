@@ -98,7 +98,7 @@ defmodule Orbital.Estimation.OrekitTest do
 
     cov_error =
       Orbital.Estimation.FilterReference.covariance_error(
-        first.smoothed_covariance,
+        Orbital.Estimation.Filter.Result.covariance(first, :smoothed),
         batch.covariance
       )
 

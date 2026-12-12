@@ -125,7 +125,6 @@ defmodule Orbital.Estimation.Filter do
         epoch: epoch,
         kind: if(obs == [], do: :output, else: :measurement),
         filtered: Enum.take(a.x, n),
-        covariance: Algebra.covariance(factor),
         covariance_factor: Algebra.pack(factor)
       }
 
@@ -145,7 +144,14 @@ defmodule Orbital.Estimation.Filter do
             Matrix.dot(dr, dr) > r * r or Matrix.dot(dv, dv) > v * v
         end
 
-      a = if reset, do: %{a | window: nil, ref: Enum.take(a.x, n)}, else: a
+      a =
+        if reset do
+          discarded = if p.profile and a.window != nil, do: a.window.remaining, else: 0
+          charge(%{a | window: nil, ref: Enum.take(a.x, n)}, :discarded_nodes, discarded)
+        else
+          a
+        end
+
       loop(p, rest, a)
     end
   end
@@ -305,7 +311,7 @@ defmodule Orbital.Estimation.Filter do
       {:ok,
        %FilterResult{
          state: %{s.initial_state | epoch: last.epoch},
-         covariance: last.covariance,
+         covariance: FilterResult.covariance(last),
          covariance_factor: last.covariance_factor,
          parameters: params,
          parameter_order: p.ids,
@@ -324,7 +330,6 @@ defmodule Orbital.Estimation.Filter do
     last =
       Map.merge(last, %{
         smoothed: last.filtered,
-        smoothed_covariance: last.covariance,
         smoothed_factor: last.covariance_factor
       })
 
@@ -342,8 +347,7 @@ defmodule Orbital.Estimation.Filter do
         node =
           Map.merge(node, %{
             smoothed: x,
-            smoothed_factor: Algebra.pack(factor),
-            smoothed_covariance: Algebra.covariance(factor)
+            smoothed_factor: Algebra.pack(factor)
           })
 
         {[node | out], pred}

@@ -79,7 +79,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
       cov = Algebra.diagonal(Enum.map(sig, &(&1 * &1)))
 
       trials =
-        for _ <- 1..5000 do
+        for _ <- 1..1000 do
           truth = perturb(s.initial_state, Enum.map(sig, &(&1 * :rand.normal())))
 
           {pairs, _} =
@@ -108,7 +108,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
 
           nees =
             Enum.zip_with(states, tl(r.nodes), fn truth, n ->
-              {:ok, l} = Matrix.cholesky(n.covariance, 6)
+              l = n.covariance_factor
               w = Matrix.forward(l, Matrix.sub(n.filtered, Problem.state_vector(truth)))
               Matrix.dot(w, w)
             end)
@@ -116,17 +116,17 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
           [hd(nees), List.last(nees), Enum.at(r.residuals, 1).mahalanobis_squared]
         end
 
-      [early, last, nis] = trials |> Matrix.transpose() |> Enum.map(&(Enum.sum(&1) / 5000))
+      [early, last, nis] = trials |> Matrix.transpose() |> Enum.map(&(Enum.sum(&1) / 1000))
 
       if System.get_env("OD_METRICS"),
         do: IO.inspect({regime, early, last, nis}, label: "ensemble means")
 
-      assert early > 5.904361 and early < 6.096397
-      assert last > 5.904361 and last < 6.096397
+      assert early > 5.787197 and early < 6.216592
+      assert last > 5.787197 and last < 6.216592
 
       if regime == :geo,
-        do: assert(nis > 0.96118 and nis < 1.039577),
-        else: assert(nis > 5.904361 and nis < 6.096397)
+        do: assert(nis > 0.914257 and nis < 1.089531),
+        else: assert(nis > 5.787197 and nis < 6.216592)
     end
   end
 

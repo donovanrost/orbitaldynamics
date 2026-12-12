@@ -65,9 +65,12 @@ defmodule Orbital.Estimation.FidelityTest do
     errors =
       Enum.zip_with(rows, filtered.nodes, fn truth, node ->
         Matrix.sub(Enum.take(node.filtered, 3), Tuple.to_list(truth.position_km))
-        |> Enum.zip_with(Enum.take(Matrix.diag(node.covariance), 3), fn d, v ->
-          abs(d) / :math.sqrt(v)
-        end)
+        |> Enum.zip_with(
+          Enum.take(Enum.map(node.covariance_factor, &Matrix.dot(&1, &1)), 3),
+          fn d, v ->
+            abs(d) / :math.sqrt(v)
+          end
+        )
       end)
       |> List.flatten()
 

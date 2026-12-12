@@ -34,9 +34,13 @@ defmodule SequentialEstimationBench do
 
     sigmas =
       Enum.zip_with(default.nodes, base.nodes, fn a, b ->
-        Enum.zip_with(Matrix.sub(a.filtered, b.filtered), Matrix.diag(b.covariance), fn d, v ->
-          abs(d) / :math.sqrt(v)
-        end)
+        Enum.zip_with(
+          Matrix.sub(a.filtered, b.filtered),
+          Enum.map(b.covariance_factor, &Matrix.dot(&1, &1)),
+          fn d, v ->
+            abs(d) / :math.sqrt(v)
+          end
+        )
       end)
 
     IO.inspect(sigmas |> Matrix.transpose() |> Enum.map(&Enum.max/1),
@@ -156,7 +160,8 @@ defmodule SequentialEstimationBench do
   defp filter(s, f, z, overrides) do
     {us, {:ok, r}} = :timer.tc(fn -> Filter.run(s, f, z, Keyword.merge(options(), overrides)) end)
 
-    IO.inspect({overrides, us, :erts_debug.size(r) * :erlang.system_info(:wordsize), r.profile},
+    IO.inspect(
+      {overrides, us, :erts_debug.size_shared(r) * :erlang.system_info(:wordsize), r.profile},
       label: "options, wall us, retained bytes, stage us"
     )
 

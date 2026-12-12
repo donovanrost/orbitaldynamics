@@ -58,7 +58,15 @@ defmodule Orbital.Estimation.Filter.Arc do
           {time, {st, m}}
         end)
 
-      {:ok, %{samples: samples, intervals: Map.new(intervals), previous: nil, x: x, t: t}}
+      {:ok,
+       %{
+         samples: samples,
+         intervals: Map.new(intervals),
+         remaining: length(intervals),
+         previous: nil,
+         x: x,
+         t: t
+       }}
     end
   end
 
@@ -88,7 +96,9 @@ defmodule Orbital.Estimation.Filter.Arc do
       {:ok, f, q, prev, _, noise_us} ->
         {state, _} = Map.fetch!(w.samples, t)
         ref = Problem.state_vector(state) ++ Enum.drop(w.x, 6)
-        {:ok, f, q, w.x, ref, noise_us, %{w | t: t, previous: prev, x: ref}}
+
+        {:ok, f, q, w.x, ref, noise_us,
+         %{w | t: t, previous: prev, x: ref, remaining: w.remaining - 1}}
 
       e ->
         e
