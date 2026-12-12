@@ -169,12 +169,13 @@ defmodule Orbital.Astro.Propagators.J2Drag do
         position_tolerance_km: @convergence_position_tolerance_km,
         velocity_tolerance_km_s: @convergence_velocity_tolerance_km_s
       },
+      atmosphere_models: [:exponential_reference, :nrlmsise00],
       known_limits: [
         :earth_leo_only,
         :tdb_seconds_since_j2000_only,
         :fixed_spacecraft_mass_area_and_drag_coefficient,
-        :constant_earth_rotation,
-        :no_winds_or_space_weather_calibration,
+        :frozen_pole_co_rotation,
+        :no_winds,
         :j2_only_gravity_perturbation,
         :fixed_step_rk4_only,
         :explicit_earth_leo_numeric_envelope,
@@ -191,8 +192,21 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   Returns the propagator's declared model limits as artifact-facing strings.
   """
   def model_limits do
-    capabilities()
-    |> Map.fetch!(:known_limits)
+    [
+      :earth_leo_only,
+      :tdb_seconds_since_j2000_only,
+      :fixed_spacecraft_mass_area_and_drag_coefficient,
+      :constant_earth_rotation,
+      :no_winds_or_space_weather_calibration,
+      :j2_only_gravity_perturbation,
+      :fixed_step_rk4_only,
+      :explicit_earth_leo_numeric_envelope,
+      :maximum_24_hour_duration,
+      :offline_atmosphere_providers_only,
+      :no_maneuvers_events_covariance_or_accelerated_backend,
+      :internal_step_convergence_not_external_acceptance,
+      :not_flight_certified
+    ]
     |> Enum.map(&Atom.to_string/1)
   end
 
@@ -307,12 +321,15 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   defp capture_environment_policy(%Scenario{} = scenario, opts) do
     provider = Keyword.get(opts, :atmosphere_provider, ExponentialAtmosphereProvider)
 
-    case provider do
-      {Orbital.Astro.Environment.NRLMSISE00, _} ->
-        with {:ok, p} <- AtmosphericDrag.prepare(opts, scenario) do
+    case Orbital.Astro.Environment.Atmosphere.driver(provider) do
+      driver when not is_nil(driver) ->
+        with {:ok, prepared} <- AtmosphericDrag.prepare(opts, scenario),
+             :ok <- validate_empirical_rotation(prepared.rotation) do
+          p = %{prepared | maximum_density: @maximum_density_kg_m3}
+
           cap =
             Map.merge(p.capability, %{
-              "source" => "NRL",
+              "source" => p.atmosphere.description.source,
               "parameters" => p.atmosphere.description,
               "network_access" => false
             })
@@ -329,7 +346,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
              atmosphere_provider: p.provider,
              atmosphere_provider_opts: [],
              atmosphere_capability: cap,
-             atmosphere_source_revision: "2002-02-01",
+             atmosphere_source_revision: p.atmosphere.description.revision,
              earth_rotation_capability: rot,
              earth_rotation_source_revision: "frozen_pole.v1",
              earth_rotation_rate_rad_s: p.rotation,
@@ -343,6 +360,12 @@ defmodule Orbital.Astro.Propagators.J2Drag do
         capture_provider(scenario, opts, provider)
     end
   end
+
+  defp validate_empirical_rotation(rate)
+       when rate >= 0 and rate <= @maximum_earth_rotation_rate_rad_s, do: :ok
+
+  defp validate_empirical_rotation(_),
+    do: {:error, {:unsupported_environment_product, :earth_rotation_rate_rad_s}}
 
   defp capture_provider(scenario, opts, provider) do
     with {:ok, provider_module, provider_opts} <- provider_parts(provider),
@@ -919,7 +942,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
           validation_evidence: :internal_step_convergence_not_external_acceptance,
           model_limits:
             if(match?({:prepared, _}, policy.atmosphere_evaluation),
-              do: ["no_winds" | model_limits() -- ["no_winds_or_space_weather_calibration"]],
+              do: Enum.map(capabilities().known_limits, &Atom.to_string/1),
               else: model_limits()
             )
         }

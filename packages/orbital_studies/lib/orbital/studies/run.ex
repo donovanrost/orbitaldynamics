@@ -154,7 +154,8 @@ defmodule Orbital.Studies.Run do
     }
   end
 
-  defp compact_options(opts) do
+  @doc false
+  def compact_options(opts) do
     case opts[:atmosphere_provider] do
       {Orbital.Astro.Environment.NRLMSISE00, config} ->
         provider =

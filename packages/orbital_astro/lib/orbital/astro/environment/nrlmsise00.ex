@@ -24,6 +24,9 @@ defmodule Orbital.Astro.Environment.NRLMSISE00 do
   @species Coefficients.pdm()
   @middle Coefficients.pavgm()
 
+  def id, do: "nrlmsise00"
+  def atmosphere_driver, do: Orbital.Astro.Environment.MsisAtmosphere
+
   def evaluate(day, seconds, altitude, latitude, longitude, lst, centered_flux, previous_flux, ap) do
     {density, neutral, local, exosphere} =
       outputs(

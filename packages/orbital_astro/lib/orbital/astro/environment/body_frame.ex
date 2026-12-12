@@ -23,9 +23,11 @@ defmodule Orbital.Astro.Environment.BodyFrame do
              %{epoch | seconds_since_j2000: t},
              Frame.earth_inertial_j2000()
            ),
-         do: {:ok, {Matrix.multiply(r.from_tirs, r.to_tirs), elem(r.to_tirs, 2), 7.292115e-5}}
+         do: {:ok, {Matrix.multiply(r.from_tirs, r.to_tirs), r.to_tirs, r.from_tirs, 7.292115e-5}}
   end
 
-  def at({:uniform_rotation, origin, theta, omega}, t, _),
-    do: {:ok, {Matrix.rz(theta + (t - origin) * omega), {0, 0, 1}, omega}}
+  def at({:uniform_rotation, origin, theta, omega}, t, _) do
+    m = Matrix.rz(theta + (t - origin) * omega)
+    {:ok, {m, m, {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}, omega}}
+  end
 end

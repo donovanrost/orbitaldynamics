@@ -223,7 +223,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDragTest do
              known_limits: known_limits
            } = AtmosphericDrag.capabilities()
 
-    assert :standalone_evaluator_two_body_drag_and_j2_drag_propagators_only in known_limits
+    assert :frozen_pole_co_rotation in known_limits
     assert :not_integrated_by_accelerated_propagators in known_limits
   end
 

@@ -173,6 +173,58 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     assert wire.checkpoints === [first.checkpoint, second.checkpoint, first.checkpoint]
   end
 
+  test "prepared empirical drag is identical across packed rows and a weather-boundary continuation",
+       %{s: template} do
+    alias Orbital.Astro.ReferenceData
+    alias ReferenceData.MsisWeather
+    # Give each UTC day a distinct observed flux and keep the three-hour history available.
+    [header, row | _] =
+      File.read!("test/fixtures/reference_data/synthetic_sw.csv")
+      |> String.split("\n", trim: true)
+
+    lines =
+      for i <- 0..6 do
+        row
+        |> String.split(",")
+        |> List.replace_at(0, Date.to_iso8601(Date.add(~D[2020-01-01], i)))
+        |> List.replace_at(24, to_string(100 + i))
+        |> Enum.join(",")
+      end
+
+    {:ok, input} =
+      ReferenceData.ingest(:celestrak_sw_csv, Enum.join([header | lines], "\n"),
+        source: "synthetic"
+      )
+
+    {:ok, weather} = MsisWeather.prepare(input)
+    epoch = Epoch.new!(Date.diff(~D[2020-01-05], ~D[2000-01-01]) * 86400 - 43200 - 17, :utc)
+    state = %{template.initial_state | epoch: epoch}
+    s = %{template | initial_state: state, maneuvers: [], duration_s: 60, output_step_s: 10}
+    desc = Numerical.descriptor(s)
+    frame = {:uniform_rotation, epoch, 0, 7.292115e-5}
+    provider = {Orbital.Astro.Environment.NRLMSISE00, [weather: weather, body_frame: frame]}
+
+    row = %{
+      scenario: s,
+      forces: [{Gravity, []}, {AtmosphericDrag, [atmosphere_provider: provider]}],
+      integrator: {Numerical.DOP853, [max_step_s: 30]}
+    }
+
+    run = fn first, count, opts ->
+      Numerical.propagate_many(desc, [row], [state], [{0, 0, first, count}], opts)
+    end
+
+    {:ok, [{:ok, full}]} = run.(0, 7, [])
+    {:ok, [{:ok, left}]} = run.(0, 2, [])
+    {:ok, [{:ok, right}]} = run.(2, 5, checkpoints: %{0 => left.checkpoint})
+    assert left.states ++ right.states === full.states
+    assert right.checkpoint === full.checkpoint
+    {:ok, binary, jobs} = Packed.encode(desc, [state], [{0, 0, 0, 7}, {0, 0, 0, 7}])
+    {:ok, wire} = Packed.propagate_many(desc, [row], binary, jobs)
+    {:ok, expected, _} = Packed.encode(desc, full.states ++ full.states, [])
+    assert wire.states === expected
+  end
+
   test "continuation at a fractional output after a burn preserves states and adaptive statistics",
        %{state: state, row: row, desc: desc} do
     for mode <- [:fixed_step, :adaptive_step] do

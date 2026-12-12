@@ -1,50 +1,25 @@
 defmodule Orbital.Astro.Environment.MsisAtmosphere do
   @moduledoc false
-  alias Orbital.Astro.Environment.{
-    AnalyticSun,
-    BodyFrame,
-    Ephemeris,
-    EphemerisTime,
-    NRLMSISE00,
-    StagePositions
-  }
-
-  alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
+  @behaviour Orbital.Astro.Environment.Atmosphere
+  alias Orbital.Astro.Environment.NRLMSISE00
+  alias Orbital.Astro.EarthOrientation.Matrix
   alias Orbital.Astro.ReferenceData.MsisWeather
-  alias Orbital.Foundation.{Ellipsoid, Epoch, Vector3}
+  alias Orbital.Foundation.Ellipsoid
 
-  def prepare(opts, epoch) do
-    with true <-
-           Keyword.keyword?(opts) and
-             Keyword.keys(opts) --
-               [:weather, :body_frame, :sun, :backend, :restart_at_weather_changes] ==
-               [],
+  @impl true
+  def prepare_inputs(opts) do
+    with true <- Keyword.keys(opts) -- [:weather, :backend] == [],
          {:ok, kernel} <- kernel(Keyword.get(opts, :backend, :elixir)),
-         restart when is_boolean(restart) <- Keyword.get(opts, :restart_at_weather_changes, true),
-         %MsisWeather{} = weather <- opts[:weather],
-         %{axes: :eci_j2000, target: 10, observer: 399} = sun
-         when is_struct(sun, AnalyticSun) or is_struct(sun, Ephemeris) <-
-           Keyword.get(opts, :sun, %AnalyticSun{}),
-         {:ok, orientation, description} <-
-           BodyFrame.prepare(Keyword.get(opts, :body_frame, {:iers, Timeline.nominal()}), epoch) do
-      {:ok,
+         %MsisWeather{} = weather <- opts[:weather] do
+      {:ok, {weather, kernel},
        %{
-         kernel: kernel,
-         weather: weather,
-         restart: restart,
-         orientation: orientation,
-         sun: sun,
-         sun_slot: sun,
-         epoch: epoch,
-         description: %{
-           model: :nrlmsise00,
-           backend: Keyword.get(opts, :backend, :elixir),
-           convention: :gtd7d_apparent_local_solar_time,
-           weather: weather.identity,
-           restart_at_weather_changes: restart,
-           orientation: description,
-           sun: sun.identity
-         }
+         model: :nrlmsise00,
+         source: "NRL",
+         revision: "2002-02-01",
+         backend: Keyword.get(opts, :backend, :elixir),
+         weather: weather.identity,
+         time_varying_indices: is_nil(weather.constant),
+         convention: :gtd7d_apparent_local_solar_time
        }}
     else
       {:error, _} = error -> error
@@ -62,65 +37,64 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
 
   defp kernel(_), do: {:error, :invalid_msis_backend}
 
-  def next_break(p, t, limit) do
-    with {:ok, u} <- utc(p, t),
-         slot = Integer.floor_div(floor(u) + 43200, 10800) + 1,
-         {:ok, e} <- Epoch.convert(Epoch.new!(slot * 10800 - 43200, :utc), p.epoch.scale),
-         b = e.seconds_since_j2000,
-         true <- b > t and b <= limit do
-      b
-    else
-      _ -> nil
+  @impl true
+  def next_change({%{constant: c}, _}, _, _) when not is_nil(c), do: nil
+
+  def next_change(_, t, limit) do
+    slot = Integer.floor_div(floor(t) + 43200, 10800)
+    edge = slot * 10800 - 43200
+
+    cond do
+      limit > t and edge + 10800 <= limit -> edge + 10800
+      limit < t and edge < t and edge >= limit -> edge
+      limit < t and edge == t and edge - 10800 >= limit -> edge - 10800
+      true -> nil
     end
   end
 
-  def validate_span(p, a, b) do
-    with :ok <- EphemerisTime.continuous_span(p.epoch.scale, a, b),
-         lo when is_number(lo) <- EphemerisTime.tdb(a, p.epoch.scale),
-         hi when is_number(hi) <- EphemerisTime.tdb(b, p.epoch.scale),
-         true <- min(lo, hi) >= p.sun.lo and max(lo, hi) <= p.sun.hi,
-         {:ok, _} <- BodyFrame.at(p.orientation, a, nil),
-         {:ok, _} <- BodyFrame.at(p.orientation, b, nil),
-         {:ok, start} <- utc(p, a),
-         {:ok, stop} <- utc(p, b) do
-      MsisWeather.validate_span(p.weather, start, stop)
-    else
-      false -> {:error, :outside_sun_coverage}
-      {:error, _} = e -> e
-    end
-  end
-
-  def stage(p, t, shared) do
-    with {:ok, seconds} <- utc(p, t),
-         {:ok, indices} <- MsisWeather.model_inputs(p.weather, seconds),
-         tdb when is_number(tdb) or tdb == :prepared <-
-           StagePositions.time(t, p.epoch.scale, shared),
-         {_, _, _} = sun <- StagePositions.position(p.sun_slot, tdb, shared),
-         {:ok, {rotation, pole, rate}} <- BodyFrame.at(p.orientation, t, shared) do
+  @impl true
+  def validate_inputs({weather, _}, a, b), do: MsisWeather.validate_span(weather, a, b)
+  @impl true
+  def stage_inputs({weather, kernel}, seconds) do
+    with {:ok, indices} <- MsisWeather.model_inputs(weather, seconds) do
       day = Integer.floor_div(floor(seconds) + 43200, 86400)
-      sec = seconds - (day * 86_400 - 43_200)
-      date = Date.add(~D[2000-01-01], day)
 
       {:ok,
-       {Date.day_of_year(date), sec, indices, rotation, Matrix.rotate(rotation, sun),
-        Vector3.scale(pole, rate), seconds, p.kernel}}
+       {Date.day_of_year(Date.add(~D[2000-01-01], day)), seconds - (day * 86400 - 43200), indices,
+        kernel}}
     end
   end
 
-  defp utc(p, t) do
-    with {:ok, e} <- Epoch.convert(%{p.epoch | seconds_since_j2000: t}, :utc),
-         do: {:ok, e.seconds_since_j2000}
+  @impl true
+  def partials_method,
+    do: %{
+      density_gradient: :terrestrial_branchwise_central_difference,
+      step_km: 0.001,
+      storm_arc_relative_stm_residual: 3.26e-6,
+      vertical_only_relative_stm_residual: 1.96e-3,
+      crossing_time_sensitivity: :omitted
+    }
+
+  @impl true
+  def evaluate({weather, _}, stage, r) do
+    with {:ok, z, product} <- sample(stage, r, :product) do
+      quality = MsisWeather.exposure(weather, stage.utc, stage.utc) |> Map.keys() |> Enum.sort()
+
+      {:ok, z,
+       Map.merge(product, %{"inputs" => elem(stage.inputs, 2), "input_quality" => quality})}
+    end
   end
 
-  def evaluate(stage, r), do: sample(stage, r, :product)
+  @impl true
   def density(stage, r), do: sample(stage, r, :density)
 
   defp sample(stage, r, mode) do
-    fixed_sample(stage, Matrix.rotate(elem(stage, 3), r), mode)
+    fixed_sample(stage, Matrix.rotate(stage.to_fixed, r), mode)
   end
 
+  @impl true
   def density_gradient(stage, r) do
-    rotation = elem(stage, 3)
+    rotation = stage.to_fixed
     fixed = Matrix.rotate(rotation, r)
     {_, _, nominal} = Ellipsoid.from_cartesian(Ellipsoid.wgs84(), fixed)
     step = 0.001
@@ -143,10 +117,25 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
     end
   end
 
-  defp fixed_sample({day, sec, {f, c, ap}, _, {sx, sy, _}, _, _, kernel}, {x, y, _} = fixed, mode) do
+  defp fixed_sample(_, {x, y, z}, _) when x == 0 and y == 0 and z == 0,
+    do: {:error, :undefined_geodetic_position}
+
+  defp fixed_sample(%{sun_fixed: nil}, _, _), do: {:error, :missing_atmosphere_sun}
+
+  defp fixed_sample(
+         %{inputs: {day, sec, {f, c, ap}, kernel}, sun_fixed: {sx, sy, _}},
+         {x, y, _} = fixed,
+         mode
+       ) do
     {lat, lon, z} = Ellipsoid.from_cartesian(Ellipsoid.wgs84(), fixed)
 
-    if z >= 0 and z <= 1000 do
+    domain_height =
+      case mode do
+        {:probe, nominal} -> nominal
+        _ -> z
+      end
+
+    if domain_height >= 0 and domain_height <= 1000 do
       lst =
         if (x == 0 and y == 0) or (sx == 0 and sy == 0),
           do: 12.0,

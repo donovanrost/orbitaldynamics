@@ -72,6 +72,13 @@ gravities = [
 ]
 
 if groups == [] or "kernel" in groups do
+  exp = Orbital.Astro.Environment.ExponentialAtmosphereProvider
+  params = exp.parameters(exp.capabilities())
+
+  IO.inspect(median.(100_000, fn -> exp.density_at_altitude(400.0, params) end),
+    label: "exponential density us"
+  )
+
   {:ok, {f, c, ap}} = MsisWeather.model_inputs(weather, t)
 
   for mod <- [NRLMSISE00, NRLMSISE00.Native] do
@@ -83,7 +90,9 @@ if groups == [] or "kernel" in groups do
   IO.inspect(
     median.(100_000, fn ->
       Orbital.Foundation.Ellipsoid.from_cartesian(Orbital.Foundation.Ellipsoid.wgs84(), r)
-    end), label: "geodetic us")
+    end),
+    label: "geodetic us"
+  )
 
   IO.inspect(median.(100_000, fn -> MsisWeather.model_inputs(weather, t) end),
     label: "weather lookup us"
@@ -132,4 +141,49 @@ for {name, gravity} <- gravities,
   end
 
   IO.inspect({name, backend, stm, median.(1, run), run.()}, label: "day us")
+end
+
+if "fleet" in groups do
+  config = fn table ->
+    opts = [atmosphere_provider: {NRLMSISE00, [weather: table, body_frame: frame]}]
+    {:ok, p} = AtmosphericDrag.prepare(opts, s)
+    true = :erts_debug.same(table, elem(p.atmosphere.state, 0))
+  end
+
+  for rebuild <- [false, true] do
+    time =
+      median.(1, fn ->
+        for _ <- 1..64 do
+          table =
+            if rebuild do
+              {:ok, rebuilt} = MsisWeather.prepare(input)
+              rebuilt
+            else
+              weather
+            end
+
+          config.(table)
+        end
+      end)
+
+    IO.inspect({rebuild, time}, label: "64 configurations us")
+  end
+end
+
+if groups == [] or "sharing" in groups do
+  gravity = Keyword.fetch!(gravities, :native70)
+
+  drag =
+    {AtmosphericDrag,
+     [atmosphere_provider: {NRLMSISE00, [weather: weather, body_frame: frame, backend: :native]}]}
+
+  {:ok, prepared} = Force.prepare_all([gravity, drag], s, :acceleration)
+  shared = Force.compile(prepared)
+  [gravity_rhs, drag_rhs] = Enum.map(prepared, &Force.compile([&1]))
+  separate = fn -> Orbital.Foundation.Vector3.add(gravity_rhs.(t, r, v), drag_rhs.(t, r, v)) end
+  true = separate.() === shared.(t, r, v)
+
+  IO.inspect({median.(2048, fn -> shared.(t, r, v) end), median.(2048, separate)},
+    label: "shared and separate orientation RHS us"
+  )
 end

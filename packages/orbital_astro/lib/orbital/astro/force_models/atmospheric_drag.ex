@@ -11,7 +11,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   """
 
   alias Orbital.Astro.Environment
-  alias Environment.{MsisAtmosphere, NRLMSISE00}
+  alias Environment.Atmosphere
 
   alias Orbital.Astro.Environment.{ConstantEarthRotationProvider, ExponentialAtmosphereProvider}
 
@@ -46,13 +46,12 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
         :relative_velocity_km_s,
         :density_provider_provenance
       ],
+      atmosphere_models: [:exponential_reference, :nrlmsise00],
       known_limits: [
-        :standalone_evaluator_two_body_drag_and_j2_drag_propagators_only,
         :not_integrated_by_accelerated_propagators,
-        :constant_earth_rotation,
+        :frozen_pole_co_rotation,
         :no_winds,
         :fixed_drag_area_and_coefficient,
-        :reference_atmosphere_not_space_weather_calibrated,
         :not_flight_certified
       ]
     }
@@ -62,8 +61,15 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   Returns the declared model limits as artifact-facing strings.
   """
   def model_limits do
-    capabilities()
-    |> Map.fetch!(:known_limits)
+    [
+      :standalone_evaluator_two_body_drag_and_j2_drag_propagators_only,
+      :not_integrated_by_accelerated_propagators,
+      :constant_earth_rotation,
+      :no_winds,
+      :fixed_drag_area_and_coefficient,
+      :reference_atmosphere_not_space_weather_calibrated,
+      :not_flight_certified
+    ]
     |> Enum.map(&Atom.to_string/1)
   end
 
@@ -118,12 +124,13 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
          earth_rotation_rate_rad_s: p.rotation,
          model_limits:
            if(p.atmosphere,
-             do: model_limits() -- ["reference_atmosphere_not_space_weather_calibrated"],
+             do: Enum.map(capabilities().known_limits, &Atom.to_string/1),
              else: model_limits()
            ),
          assumptions: %{
            force_model: :atmospheric_drag,
-           atmosphere_rotation: :constant_rate_co_rotation,
+           atmosphere_rotation:
+             if(p.atmosphere, do: :frozen_pole_co_rotation, else: :constant_rate_co_rotation),
            density_interpolation: p.capability["interpolation"],
            frame: state.frame.name,
            position_unit: :kilometer,
@@ -138,7 +145,15 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
     @moduledoc false
     @enforce_keys [:density_at, :radius, :mass, :area, :cd, :rotation, :capability]
     defstruct @enforce_keys ++
-                [:rotation_product, :provider, :slope_method, :atmosphere, :original_opts]
+                [
+                  :rotation_product,
+                  :provider,
+                  :slope_method,
+                  :atmosphere,
+                  :original_opts,
+                  :exponential,
+                  :maximum_density
+                ]
   end
 
   @doc false
@@ -163,15 +178,11 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
          :ok <- validate_state_vector(state),
          :ok <- validate_state_frame(state, body),
          {:ok, mass} <- spacecraft_mass(craft),
-         :ok <-
-           validate_non_negative(
-             :altitude_km,
-             Vector3.norm(state.position_km) - body.equatorial_radius_km
-           ),
          :ok <- validate_positive(:spacecraft_mass_kg, mass),
          :ok <- validate_spacecraft_non_negative(:drag_area_m2, craft.area_m2),
          :ok <- validate_spacecraft_non_negative(:drag_coefficient, craft.drag_coefficient),
-         {:ok, prepared} <- prepare_density(opts, state, body, mass, craft),
+         {:ok, prepared} <-
+           prepare_density(opts, state, body, mass, craft),
          :ok <-
            validate_span(
              prepared,
@@ -185,18 +196,26 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   def prepare(_, _), do: {:error, :invalid_drag_configuration}
 
   defp prepare_density(opts, state, body, mass, craft) do
-    case Keyword.get(opts, :atmosphere_provider, @default_atmosphere_provider) do
-      {NRLMSISE00, config} when is_list(config) ->
-        with {:ok, atm} <- MsisAtmosphere.prepare(config, state.epoch) do
-          rate =
-            case atm.orientation do
-              {:uniform_rotation, _, _, w} -> w
-              _ -> 7.292115e-5
-            end
+    provider = Keyword.get(opts, :atmosphere_provider, @default_atmosphere_provider)
+
+    case Atmosphere.driver(provider) do
+      nil ->
+        legacy_density(opts, state, body, mass, craft)
+
+      driver ->
+        {module, config} = provider
+
+        config =
+          if driver == ExponentialAtmosphereProvider,
+            do: Keyword.put(config, :radius_km, body.equatorial_radius_km),
+            else: config
+
+        with {:ok, atm} <- Atmosphere.prepare(driver, config, state.epoch) do
+          model = to_string(atm.description.model)
 
           cap = %{
-            "id" => "environment.provider.atmosphere.nrlmsise00",
-            "model" => "nrlmsise00",
+            "id" => "environment.provider.atmosphere." <> model,
+            "model" => model,
             "interpolation" => "empirical"
           }
 
@@ -213,20 +232,22 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
              mass: mass,
              area: craft.area_m2,
              cd: craft.drag_coefficient,
-             rotation: rate,
+             rotation: atm.rate,
              capability: cap,
              rotation_product: rotation,
-             provider: NRLMSISE00
+             provider: module
            }}
         end
-
-      _ ->
-        legacy_density(opts, state, body, mass, craft)
     end
   end
 
   defp legacy_density(opts, state, body, mass, craft) do
-    with {:ok, mod, provider_opts, cap} <-
+    with :ok <-
+           validate_non_negative(
+             :altitude_km,
+             Vector3.norm(state.position_km) - body.equatorial_radius_km
+           ),
+         {:ok, mod, provider_opts, cap} <-
            validate_atmosphere_provider(
              Keyword.get(opts, :atmosphere_provider, @default_atmosphere_provider),
              state,
@@ -262,7 +283,8 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
           cap
         )
 
-      {:ok, %{prepared | rotation_product: rotation, provider: mod}}
+      exponential = if mod == ExponentialAtmosphereProvider, do: mod.parameters(cap)
+      {:ok, %{prepared | rotation_product: rotation, provider: mod, exponential: exponential}}
     end
   end
 
@@ -272,6 +294,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
 
   @impl true
   def position_handles(%{atmosphere: nil}), do: []
+  def position_handles(%{atmosphere: %{sun: nil}}), do: []
   def position_handles(%{atmosphere: atm}), do: [{atm.epoch.scale, atm.sun}]
 
   @impl true
@@ -279,8 +302,8 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   def bind_positions(p, [slot]), do: put_in(p.atmosphere.sun_slot, slot)
 
   @impl true
-  def known_breaks(%{atmosphere: %{restart: true, weather: %{constant: nil}} = atm}),
-    do: &MsisAtmosphere.next_break(atm, &1, &2)
+  def known_breaks(%{atmosphere: %{restart: true} = atm}),
+    do: &Atmosphere.next_change(atm, &1, &2)
 
   def known_breaks(_), do: nil
 
@@ -293,15 +316,34 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
 
   @impl true
   def validate_span(%{atmosphere: nil}, _, _), do: :ok
-  def validate_span(p, a, b), do: MsisAtmosphere.validate_span(p.atmosphere, a, b)
+  def validate_span(p, a, b), do: Atmosphere.validate_span(p.atmosphere, a, b)
 
   @impl true
   def acceleration(%{atmosphere: atm} = p, t, r, v, shared) when not is_nil(atm) do
-    with {:ok, stage} <- MsisAtmosphere.stage(atm, t, shared),
-         rho when is_number(rho) <- MsisAtmosphere.density(stage, r) do
-      u = Vector3.subtract(v, Vector3.cross(elem(stage, 5), r))
+    with {:ok, stage} <- Atmosphere.stage(atm, t, shared),
+         rho when is_number(rho) <- atm.driver.density(stage, r),
+         :ok <- density_envelope(p, rho) do
+      u = Vector3.subtract(v, Vector3.cross(stage.omega, r))
       acceleration_from_density(u, rho, p.area, p.cd, p.mass)
     end
+  end
+
+  def acceleration(%{exponential: parameters} = p, _t, r, v, _) when not is_nil(parameters) do
+    h = Vector3.norm(r) - p.radius
+
+    with :ok <- validate_non_negative(:altitude_km, h) do
+      u = Vector3.subtract(v, Vector3.cross({0.0, 0.0, p.rotation}, r))
+
+      acceleration_from_density(
+        u,
+        ExponentialAtmosphereProvider.density_at_altitude(h, parameters),
+        p.area,
+        p.cd,
+        p.mass
+      )
+    end
+  rescue
+    ArithmeticError -> {:error, {:environment_provider_error, :atmosphere_density_arithmetic}}
   end
 
   def acceleration(p, t, r, v, _) do
@@ -310,15 +352,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
 
   @impl true
   def prepare_partials(%{atmosphere: atm} = p, _) when not is_nil(atm),
-    do:
-      {:ok, p,
-       %{
-         density_gradient: :terrestrial_branchwise_central_difference,
-         step_km: 0.001,
-         storm_arc_relative_stm_residual: 3.26e-6,
-         vertical_only_relative_stm_residual: 1.96e-3,
-         crossing_time_sensitivity: :omitted
-       }}
+    do: {:ok, p, atm.driver.partials_method()}
 
   def prepare_partials(p, policy) do
     cond do
@@ -335,10 +369,10 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
 
   @impl true
   def partials(%{atmosphere: atm} = p, t, r, v, shared, params) when not is_nil(atm) do
-    with {:ok, stage} <- MsisAtmosphere.stage(atm, t, shared),
-         rho when is_number(rho) <- MsisAtmosphere.density(stage, r),
-         {:ok, gradient} <- MsisAtmosphere.density_gradient(stage, r) do
-      omega = elem(stage, 5)
+    with {:ok, stage} <- Atmosphere.stage(atm, t, shared),
+         rho when is_number(rho) <- atm.driver.density(stage, r),
+         {:ok, gradient} <- atm.driver.density_gradient(stage, r) do
+      omega = stage.omega
       u = Vector3.subtract(v, Vector3.cross(omega, r))
       a = acceleration_from_density(u, rho, p.area, p.cd, p.mass)
       drag_partials(p, params, rho, u, a, gradient, omega)
@@ -404,27 +438,15 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
 
   @doc false
   def terms(%{atmosphere: atm} = p, t, r, v) when not is_nil(atm) do
-    with {:ok, stage} <- MsisAtmosphere.stage(atm, t, nil),
-         {:ok, z, product} <- MsisAtmosphere.evaluate(stage, r) do
-      air = Vector3.cross(elem(stage, 5), r)
+    with {:ok, stage} <- Atmosphere.stage(atm, t, nil),
+         {:ok, z, product} <- atm.driver.evaluate(atm.state, stage, r),
+         :ok <- density_envelope(p, product.density_kg_m3) do
+      air = Vector3.cross(stage.omega, r)
       u = Vector3.subtract(v, air)
       rho = product.density_kg_m3
 
       evidence =
-        Map.merge(product, %{
-          "model" => "nrlmsise00",
-          "inputs" => elem(stage, 2),
-          "provenance" => atm.description,
-          "input_quality" =>
-            Map.keys(
-              Orbital.Astro.ReferenceData.MsisWeather.exposure(
-                atm.weather,
-                elem(stage, 6),
-                elem(stage, 6)
-              )
-            )
-            |> Enum.sort()
-        })
+        Map.merge(product, %{"model" => p.capability["model"], "provenance" => atm.description})
 
       {:ok, {z, rho, air, u, acceleration_from_density(u, rho, p.area, p.cd, p.mass), evidence}}
     end
@@ -441,6 +463,11 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
       {:ok, {altitude, density, air, relative, acceleration, product}}
     end
   end
+
+  defp density_envelope(%{maximum_density: max}, rho)
+       when is_number(rho) and rho >= 0 and (is_nil(max) or rho <= max), do: :ok
+
+  defp density_envelope(_, _), do: {:error, {:unsupported_environment_product, :density_kg_m3}}
 
   @impl true
   def describe(p),

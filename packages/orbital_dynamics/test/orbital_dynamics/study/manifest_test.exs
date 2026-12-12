@@ -2627,6 +2627,114 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            ] = result_set.trajectory_results
   end
 
+  test "runs empirical drag from explicit manifest indices and retains compact provenance" do
+    source =
+      circular_leo_manifest()
+      |> Map.put("propagator", "two_body_drag")
+      |> Map.put("outputs", ["trajectories"])
+      |> Map.put("propagator_opts", %{
+        "atmosphere_provider" => %{
+          "provider" => "nrlmsise00",
+          "constant_indices" => %{"f107" => 105, "f107a" => 107, "ap" => [4, 4, 4, 4, 4, 4, 4]}
+        }
+      })
+      |> Map.put("scenarios", [
+        %{
+          "generator" => "circular_leo",
+          "count" => 1,
+          "duration_s" => 60.0,
+          "output_step_s" => 30.0,
+          "radius_km" => 6778.137,
+          "dry_mass_kg" => 100.0,
+          "area_m2" => 4.0,
+          "drag_coefficient" => 2.2,
+          "id_prefix" => "msis"
+        }
+      ])
+
+    assert {:ok, manifest} = Manifest.from_map(source)
+    assert {:ok, result} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
+
+    assert [%{trajectory: %{assumptions: %{atmosphere: %{weather: %{kind: :constant_indices}}}}}] =
+             result.trajectory_results
+  end
+
+  test "digest-bound empirical weather honors daily and monthly prediction policies" do
+    path =
+      Application.app_dir(
+        :orbital_evidence,
+        "priv/validation/external_truth/orekit_13_1_7_msis/synthetic_weather.csv"
+      )
+
+    digest = Orbital.Artifact.Encoding.sha256_hex(File.read!(path))
+
+    input = %{
+      "provider" => "nrlmsise00",
+      "space_weather" => %{
+        "path" => path,
+        "sha256" => digest,
+        "retrieved_at" => "2020-01-27T12:00:00Z"
+      }
+    }
+
+    source =
+      circular_leo_manifest()
+      |> Map.put("propagator", "two_body_drag")
+      |> Map.put("propagator_opts", %{"atmosphere_provider" => input})
+
+    assert {:ok, manifest} = Manifest.from_map(source)
+    template = hd(manifest.study.scenarios)
+
+    for {date, quality} <- [
+          {~D[2020-01-27], :predicted_daily},
+          {~D[2020-02-03], :predicted_monthly},
+          {~D[2020-04-01], :missing}
+        ] do
+      t = Date.diff(date, ~D[2000-01-01]) * 86400 - 43200 + 3600
+
+      scenario = %{
+        template
+        | duration_s: 60,
+          initial_state: %{template.initial_state | epoch: Orbital.Foundation.Epoch.new!(t, :utc)}
+      }
+
+      study = %{manifest.study | scenarios: [scenario]}
+
+      for action <- [:allow, :warn, :fail] do
+        policy = %{"space_weather" => %{Atom.to_string(quality) => Atom.to_string(action)}}
+
+        report =
+          case Orbital.Studies.Runner.ReferenceDataChecks.assess(study, :nominal, policy) do
+            {:error, {:reference_data_check_failed, r}} when action == :fail -> r
+            {:ok, r} when action != :fail -> r
+          end
+
+        assert Enum.any?(
+                 report.findings,
+                 &match?(
+                   %{
+                     kind: :space_weather,
+                     check: ^quality,
+                     outcome: ^action,
+                     measurement: %{seconds: seconds}
+                   }
+                   when seconds == 60,
+                   &1
+                 )
+               )
+      end
+    end
+
+    invalid =
+      put_in(
+        source,
+        ["propagator_opts", "atmosphere_provider", "space_weather", "sha256"],
+        String.duplicate("0", 64)
+      )
+
+    assert {:error, _} = Manifest.from_map(invalid)
+  end
+
   test "runs reproducible two-body-drag studies from JSON manifests" do
     source =
       circular_leo_manifest()

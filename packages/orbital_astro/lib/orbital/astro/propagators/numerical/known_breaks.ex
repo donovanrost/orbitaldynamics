@@ -19,6 +19,7 @@ defmodule Orbital.Astro.Propagators.Numerical.KnownBreaks do
     Enum.reduce(callbacks, nil, fn f, best ->
       case f.(t, limit) do
         b when is_number(b) and b > t and b <= limit -> if best, do: min(b, best), else: b
+        b when is_number(b) and b < t and b >= limit -> if best, do: max(b, best), else: b
         _ -> best
       end
     end)

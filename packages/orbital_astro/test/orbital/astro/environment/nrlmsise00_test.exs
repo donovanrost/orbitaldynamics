@@ -44,7 +44,12 @@ defmodule Orbital.Astro.Environment.NRLMSISE00Test do
   test "Cartesian radial probe follows the selected thermal and species branches at cutoffs" do
     alias Orbital.Astro.Environment.MsisAtmosphere
     identity = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
-    stage = {172, 29000, {150, 150, 4}, identity, {1, 0, 0}, {0, 0, 0}, 0, NRLMSISE00}
+
+    stage = %Orbital.Astro.Environment.Atmosphere.Stage{
+      inputs: {172, 29000, {150, 150, 4}, NRLMSISE00},
+      to_fixed: identity,
+      sun_fixed: {1, 0, 0}
+    }
 
     for cutoff <- [200, 300], shift <- [-0.001, 0.0, 0.001] do
       x = 6378.137 + cutoff + shift
@@ -63,6 +68,23 @@ defmodule Orbital.Astro.Environment.NRLMSISE00Test do
       h = direction * 0.0002
       slope = (4 * f.(h / 2) - f.(h) - 3 * f.(0)) / h
       assert_in_delta gx / slope, 1, 2.0e-7
+    end
+  end
+
+  test "exact position or Sun rotation axis assigns noon local solar time" do
+    alias Orbital.Astro.Environment.{Atmosphere.Stage, MsisAtmosphere}
+    alias Orbital.Foundation.Ellipsoid
+
+    base = %Stage{
+      inputs: {172, 29000, {150, 150, 4}, NRLMSISE00},
+      to_fixed: {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}
+    }
+
+    for {r, sun} <- [{{0, 0, 6800}, {1, 0, 0}}, {{0, 6800, 0}, {0, 0, 1}}] do
+      {lat, lon, z} = Ellipsoid.from_cartesian(Ellipsoid.wgs84(), r)
+
+      assert MsisAtmosphere.density(%{base | sun_fixed: sun}, r) ==
+               NRLMSISE00.density(172, 29000, z, lat, lon, 12, 150, 150, 4)
     end
   end
 

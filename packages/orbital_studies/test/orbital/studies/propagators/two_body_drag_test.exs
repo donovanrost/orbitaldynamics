@@ -75,7 +75,7 @@ defmodule Orbital.Studies.Propagators.TwoBodyDragTest do
              supported_bodies: [:earth],
              supported_frames: [:eci_j2000],
              atmosphere_provider: :built_in_manifest_or_programmatic_option,
-             manifest_support: :built_in_exponential_atmosphere_provider
+             manifest_support: [:exponential_reference, :nrlmsise00]
            } = TwoBodyDrag.capabilities()
   end
 

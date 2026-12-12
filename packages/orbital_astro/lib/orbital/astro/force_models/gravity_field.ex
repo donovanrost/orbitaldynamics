@@ -125,14 +125,14 @@ defmodule Orbital.Astro.ForceModels.GravityField do
 
   @impl true
   def acceleration(p, t, r, _, stage) do
-    with {:ok, {m, _, _}} <- BodyFrame.at(p.orientation, t, stage),
+    with {:ok, {m, _, _, _}} <- BodyFrame.at(p.orientation, t, stage),
          {_, _, _} = a <- p.module.acceleration(p.kernel, Matrix.rotate(m, r)),
          do: Matrix.rotate(Matrix.transpose(m), a)
   end
 
   @impl true
   def partials(p, t, r, _, stage, []) do
-    with {:ok, {m, _, _}} <- BodyFrame.at(p.orientation, t, stage),
+    with {:ok, {m, _, _, _}} <- BodyFrame.at(p.orientation, t, stage),
          {x, y, z, xx, xy, xz, yy, yz} <- p.module.partials(p.kernel, Matrix.rotate(m, r)) do
       mt = Matrix.transpose(m)
 

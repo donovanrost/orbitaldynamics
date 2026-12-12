@@ -44,12 +44,12 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
       supported_bodies: [:earth],
       supported_frames: [:eci_j2000],
       atmosphere_provider: :built_in_manifest_or_programmatic_option,
-      manifest_support: :built_in_exponential_atmosphere_provider,
+      manifest_support: [:exponential_reference, :nrlmsise00],
+      atmosphere_models: [:exponential_reference, :nrlmsise00],
       known_limits: [
         :fixed_spacecraft_mass_area_and_drag_coefficient,
-        :constant_earth_rotation,
+        :frozen_pole_co_rotation,
         :no_winds,
-        :reference_atmosphere_not_space_weather_calibrated,
         :point_mass_gravity_without_j2_or_higher_order_terms,
         :fixed_step_only,
         :not_flight_certified
@@ -61,8 +61,15 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
   Returns the propagator's declared model limits as artifact-facing strings.
   """
   def model_limits do
-    capabilities()
-    |> Map.fetch!(:known_limits)
+    [
+      :fixed_spacecraft_mass_area_and_drag_coefficient,
+      :constant_earth_rotation,
+      :no_winds,
+      :reference_atmosphere_not_space_weather_calibrated,
+      :point_mass_gravity_without_j2_or_higher_order_terms,
+      :fixed_step_only,
+      :not_flight_certified
+    ]
     |> Enum.map(&Atom.to_string/1)
   end
 
@@ -142,8 +149,17 @@ defmodule Orbital.Astro.Propagators.TwoBodyDrag do
           spacecraft_mass_kg: provenance.spacecraft_mass_kg,
           drag_area_m2: provenance.drag_area_m2,
           drag_coefficient: provenance.drag_coefficient,
-          model_limits: model_limits()
+          model_limits:
+            if(provenance.earth_rotation_model == "frozen_body_pole",
+              do: Enum.map(capabilities().known_limits, &Atom.to_string/1),
+              else: model_limits()
+            )
         }
+        |> Map.merge(
+          if provenance.earth_rotation_model == "frozen_body_pole",
+            do: %{atmosphere: provenance.atmosphere_density_product["provenance"]},
+            else: %{}
+        )
         |> maybe_merge_scenario_metadata(scenario.metadata)
         |> Map.merge(ManeuverSupport.maneuver_assumptions(scenario.maneuvers))
     }

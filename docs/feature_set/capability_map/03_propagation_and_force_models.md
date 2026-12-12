@@ -23,7 +23,7 @@
   evaluator and propagator have validation-registry records plus curated,
   tolerance-backed 400 km reference fixtures. `TwoBodyDrag` is available through
   direct/programmatic `Study` APIs and JSON manifests using the built-in,
-  network-free `exponential_reference` atmosphere provider. Manifest-backed
+  offline `exponential_reference` or `nrlmsise00` atmosphere provider. The empirical option accepts a digest-bound space-weather file or constant indices. Manifest-backed
   circular-LEO scenarios carry dry/propellant mass, area, and drag coefficient;
   custom atmosphere-provider modules remain programmatic-only;
   the opt-in scalar `Propagators.J2Drag` and public `propagate_j2_drag/2` facade
@@ -54,13 +54,11 @@
   unsampled continuous combinations and the broader computability guards are
   not promoted by the external corpus.
 - `partial`: maneuver support is impulsive only; J2 and atmospheric drag are
-  combined only in the bounded scalar `J2Drag` path, not in existing scalar
-  defaults or accelerated backends;
+  combined in the bounded scalar `J2Drag` path and in composable numerical propagation;
   adaptive integration is currently limited to scalar two-body step-doubling and
   is not event/root solved; backend comparisons now have acceptance tiers but
   still lack external reference-tool acceptance evidence; maneuver uncertainty
-  envelopes are review metadata, not propagated state dispersion; drag uses a
-  reference atmosphere without space-weather calibration or winds.
+  envelopes are review metadata, not propagated state dispersion; the drag models assume a co-rotating atmosphere without winds. See the [numerical propagation guide](../../../packages/orbital_astro/docs/numerical_propagation.md#empirical-atmospheric-drag).
 - `near-term`: adaptive/root-solved event workflows beyond scalar two-body
   step-doubling, richer maneuver uncertainty propagation beyond review metadata,
   and cleaner backend contracts for shape and capability limits.

@@ -1010,13 +1010,6 @@ defmodule Orbital.Studies.Manifest do
     end
   end
 
-  defp normalize_propagator_opts(Orbital.Astro.Propagators.J2Drag, opts, base) do
-    case opts[:atmosphere_provider] do
-      %{"provider" => "nrlmsise00"} -> normalize_propagator_opts(TwoBodyDrag, opts, base)
-      _ -> normalize_propagator_opts(:generic, opts, base)
-    end
-  end
-
   defp normalize_propagator_opts(propagator, opts, base) when propagator == TwoBodyDrag do
     case Keyword.keys(opts) -- [:max_step_s, :atmosphere_provider] do
       [] ->

@@ -9,6 +9,61 @@ defmodule Orbital.Astro.Environment.ExponentialAtmosphereProvider do
 
   @behaviour Orbital.Astro.Environment.Provider
 
+  @behaviour Orbital.Astro.Environment.Atmosphere
+  alias Orbital.Foundation.{CentralBody, Vector3}
+
+  def atmosphere_driver, do: __MODULE__
+  @impl Orbital.Astro.Environment.Atmosphere
+  def prepare_inputs(opts) do
+    {radius, opts} = Keyword.pop(opts, :radius_km, CentralBody.earth().equatorial_radius_km)
+
+    with true <- is_number(radius) and radius > 0,
+         {:ok, cap} <- configured_capability(opts) do
+      {:ok, {radius, parameters(cap), cap},
+       %{
+         model: :exponential_reference,
+         source: cap["source"],
+         revision: "1",
+         parameters: cap["parameters"],
+         time_varying_indices: false
+       }}
+    else
+      false -> {:error, :invalid_reference_radius}
+      error -> error
+    end
+  end
+
+  @impl Orbital.Astro.Environment.Atmosphere
+  def validate_inputs(_, _, _), do: :ok
+  @impl Orbital.Astro.Environment.Atmosphere
+  def stage_inputs({radius, params, _}, _), do: {:ok, {radius, params}}
+  @impl Orbital.Astro.Environment.Atmosphere
+  def next_change(_, _, _), do: nil
+  @impl Orbital.Astro.Environment.Atmosphere
+  def partials_method, do: %{density_slope: :analytic}
+  @impl Orbital.Astro.Environment.Atmosphere
+  def density(%{inputs: {radius, params}}, r) do
+    h = Vector3.norm(r) - radius
+    if h >= 0, do: density_at_altitude(h, params), else: {:error, {:invalid_state, :altitude_km}}
+  rescue
+    ArithmeticError -> {:error, {:environment_provider_error, :atmosphere_density_arithmetic}}
+  end
+
+  @impl Orbital.Astro.Environment.Atmosphere
+  def density_gradient(%{inputs: {_, {_, _, scale}}} = stage, r) do
+    with rho when is_number(rho) <- density(stage, r),
+         do: {:ok, Vector3.scale(r, -rho / scale / Vector3.norm(r))}
+  end
+
+  @impl Orbital.Astro.Environment.Atmosphere
+  def evaluate({radius, _, cap}, stage, r) do
+    h = Vector3.norm(r) - radius
+
+    with rho when is_number(rho) <- density(stage, r),
+         {:ok, product} <- fetch_captured(:atmosphere_density, cap, altitude_km: h),
+         do: {:ok, h, Map.put(product, :density_kg_m3, rho)}
+  end
+
   @impl Orbital.Astro.Environment.Provider
   def id, do: "exponential_atmosphere_provider"
 
@@ -86,6 +141,15 @@ defmodule Orbital.Astro.Environment.ExponentialAtmosphereProvider do
     end
   end
 
+  @doc "Prepared spherical-altitude density parameters for a validated capability."
+  def parameters(%{"parameters" => params}),
+    do:
+      {params["reference_altitude_km"], params["reference_density_kg_m3"],
+       params["scale_height_km"]}
+
+  def density_at_altitude(altitude, {reference, rho, height}),
+    do: rho * :math.exp(-(altitude - reference) / height)
+
   def fetch(kind, opts \\ [])
 
   @impl Orbital.Astro.Environment.Provider
@@ -121,8 +185,10 @@ defmodule Orbital.Astro.Environment.ExponentialAtmosphereProvider do
          provider_id when is_binary(provider_id) <- Map.get(capability, "id"),
          model when is_binary(model) <- Map.get(capability, "model") do
       density =
-        reference_density_kg_m3 *
-          :math.exp(-(altitude_km - reference_altitude_km) / scale_height_km)
+        density_at_altitude(
+          altitude_km,
+          {reference_altitude_km, reference_density_kg_m3, scale_height_km}
+        )
 
       {:ok,
        %{

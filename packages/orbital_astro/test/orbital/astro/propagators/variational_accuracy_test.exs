@@ -224,6 +224,43 @@ defmodule Orbital.Astro.Propagators.VariationalAccuracyTest do
     assert_in_delta determinant(Enum.chunk_every(List.last(result.stm), 6)), expected, 1.0e-10
   end
 
+  defp empirical(s) do
+    {:ok, w} =
+      Orbital.Astro.ReferenceData.MsisWeather.constant(150, 150, {20, 50, 30, 10, 4, 4, 4})
+
+    [
+      atmosphere_provider:
+        {Orbital.Astro.Environment.NRLMSISE00,
+         [weather: w, body_frame: {:uniform_rotation, s.initial_state.epoch, 0.0, 7.292115e-5}]}
+    ]
+  end
+
+  test "empirical drag volume contraction follows the time-integrated flow divergence" do
+    s = %{scenario(0.02) | duration_s: 600.0, output_step_s: 5.0}
+    opts = empirical(s)
+    {:ok, p} = AtmosphericDrag.prepare(opts, s)
+    forces = [{Gravity, [degree: 2]}, {AtmosphericDrag, opts}]
+    {:ok, out} = Numerical.propagate_variational(s, forces, {RK4, [max_step_s: 5]}, [])
+
+    samples =
+      for state <- out.trajectory.states do
+        {:ok, product} = AtmosphericDrag.evidence(p, state)
+        -2000 * p.cd * p.area / p.mass * product.density_kg_m3 * product.relative_speed_km_s
+      end
+
+    integral =
+      samples
+      |> Enum.chunk_every(3, 2, :discard)
+      |> Enum.map(fn [a, b, c] -> 5 / 3 * (a + 4 * b + c) end)
+      |> Enum.sum()
+
+    assert integral < 0
+
+    assert_in_delta determinant(Enum.chunk_every(List.last(out.stm), 6)),
+                    :math.exp(integral),
+                    1.0e-10
+  end
+
   defp determinant([[x]]), do: x
 
   defp determinant([row | rest]) do
@@ -245,7 +282,12 @@ defmodule Orbital.Astro.Propagators.VariationalAccuracyTest do
     ]
 
     for {r, v} <- states,
-        {module, opts} <- [{Gravity, []}, {Gravity, [degree: 2]}, {AtmosphericDrag, []}] do
+        {module, opts} <- [
+          {Gravity, []},
+          {Gravity, [degree: 2]},
+          {AtmosphericDrag, []},
+          {AtmosphericDrag, empirical(s)}
+        ] do
       {:ok, p} = module.prepare(opts, s)
 
       {p, params} =

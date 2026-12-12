@@ -1495,7 +1495,7 @@ defmodule Orbital.Studies.Runner do
        ) do
     %{
       propagator: study.propagator,
-      propagator_opts: study.propagator_opts,
+      propagator_opts: StudyRun.compact_options(study.propagator_opts),
       outputs: study.outputs,
       central_body: central_body.name,
       ground_station_ids: Enum.map(ground_stations, & &1.id),
@@ -1545,7 +1545,7 @@ defmodule Orbital.Studies.Runner do
 
   defp run_options(study, run_data) do
     [
-      propagator_opts: study.propagator_opts,
+      propagator_opts: StudyRun.compact_options(study.propagator_opts),
       max_concurrency: Keyword.fetch!(run_data, :max_concurrency),
       effective_task_concurrency: Keyword.fetch!(run_data, :effective_task_concurrency),
       timeout: Keyword.fetch!(run_data, :timeout),
@@ -1738,7 +1738,7 @@ defmodule Orbital.Studies.Runner do
       datasets: Keyword.fetch!(run_data, :datasets),
       model: %{
         propagator: study.propagator,
-        propagator_opts: study.propagator_opts,
+        propagator_opts: StudyRun.compact_options(study.propagator_opts),
         implementation_sha256: module_implementation_sha256(study.propagator)
       },
       run_options: %{
