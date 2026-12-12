@@ -43,56 +43,12 @@ defmodule Orbital.Estimation.Filter.SigmaArc do
     # still uses its own embedded error estimate, contact stops and step cap.
     integrator = initial_step(p.integrator, List.last(times))
 
-    scenarios =
-      Enum.map(keys, fn key ->
-        {s, _} = Problem.scenario(p, key)
-        state = %{s.initial_state | epoch: Epoch.shift(s.initial_state.epoch, t)}
-        s = %{s | initial_state: state, duration_s: List.last(times)}
+    Enum.reduce_while(keys, {:ok, %{}, nil}, fn key, {:ok, acc, descriptions} ->
+      {s, _} = Problem.scenario(p, key)
+      state = %{s.initial_state | epoch: Epoch.shift(s.initial_state.epoch, t)}
+      s = %{s | initial_state: state, duration_s: List.last(times)}
 
-        {key, s}
-      end)
-
-    case {times, integrator, p.force_parameters} do
-      {[dt], {Numerical.DOP853, opts}, []} ->
-        if Keyword.get(opts, :retain_steps, 0) == 0 do
-          endpoints(scenarios, p.forces, integrator, dt)
-        else
-          sample(scenarios, p.forces, integrator, times)
-        end
-
-      _ ->
-        sample(scenarios, p.forces, integrator, times)
-    end
-  end
-
-  # For a common spacecraft the fleet shares force preparation. When force
-  # coefficients vary by sigma point, direct sampled arcs avoid per-item
-  # checkpoint construction. The centre also supplies the force descriptions.
-  defp endpoints([{key, center} | others], forces, integrator, dt) do
-    {keys, members} = Enum.unzip(others)
-    states = Enum.map(members, & &1.initial_state)
-    jobs = Enum.with_index(states, fn _, i -> {i, 0, 0, 2} end)
-    config = %{scenario: %{center | output_step_s: dt}, forces: forces, integrator: integrator}
-
-    with {:ok, arc} <- Numerical.propagate_at(center, forces, integrator, [dt]),
-         seed = %{key => %{dt => Problem.state_vector(hd(arc.states))}},
-         {:ok, results} <-
-           Numerical.propagate_many(Numerical.descriptor(center), [config], states, jobs),
-         {:ok, acc} <- collect_endpoints(keys, results, dt, seed) do
-      {:ok, acc, arc.assumptions.forces}
-    end
-  end
-
-  defp collect_endpoints([], [], _, acc), do: {:ok, acc}
-
-  defp collect_endpoints([key | keys], [{:ok, %{states: [_, st]}} | rest], dt, acc),
-    do: collect_endpoints(keys, rest, dt, Map.put(acc, key, %{dt => Problem.state_vector(st)}))
-
-  defp collect_endpoints(_, [{:error, reason, _} | _], _, _), do: {:error, reason}
-
-  defp sample(scenarios, forces, integrator, times) do
-    Enum.reduce_while(scenarios, {:ok, %{}, nil}, fn {key, s}, {:ok, acc, descriptions} ->
-      case Numerical.propagate_at(s, forces, integrator, times) do
+      case Numerical.propagate_at(s, p.forces, integrator, times) do
         {:ok, arc} ->
           samples =
             Map.new(Enum.zip(times, arc.states), fn {time, st} ->
