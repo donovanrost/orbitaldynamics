@@ -9,8 +9,11 @@ defmodule Mix.Tasks.Compile.Sgp4Rust do
     args = ["native/sgp4/Cargo.toml", target, "orbital_sgp4", library]
 
     case System.cmd(helper, args, stderr_to_stdout: true) do
-      {_, 0} -> {:ok, []}
-      {output, _} -> Mix.raise("SGP4 Rust build failed\n#{output}")
+      {out, 0} ->
+        if String.ends_with?(out, "unchanged\n"), do: {:noop, []}, else: {:ok, []}
+
+      {output, _} ->
+        Mix.raise("SGP4 Rust build failed\n#{output}")
     end
   end
 
@@ -20,7 +23,11 @@ defmodule Mix.Tasks.Compile.Sgp4Rust do
     :ok
   end
 
-  defp cargo_target, do: Path.join(Mix.Project.build_path(), "sgp4_cargo")
+  defp cargo_target do
+    build = Mix.Project.build_path()
+    root = if System.get_env("MIX_BUILD_PATH"), do: build, else: Path.dirname(build)
+    Path.join([root, "cargo", "sgp4"])
+  end
 end
 
 defmodule OrbitalSgp4.MixProject do

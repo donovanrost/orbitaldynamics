@@ -39,7 +39,7 @@ jobs:
             apps/*/deps
             apps/*/_build
             tools/orbital_workspace_tools/_build
-          key: mix-${{ runner.os }}-${{ hashFiles('.tool-versions', 'packages/*/mix.lock', 'apps/*/mix.lock') }}
+          key: mix-${{ runner.os }}-${{ hashFiles('.tool-versions', 'packages/*/mix.lock', 'apps/*/mix.lock', 'packages/*/native/*/Cargo.lock') }}
           restore-keys: mix-${{ runner.os }}-
 
       - name: Fetch dependencies

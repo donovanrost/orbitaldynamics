@@ -92,6 +92,12 @@ defmodule Orbital.Workspace.TestPlanTest do
     assert names(pick(root, found, ["apps/orbital_workbench/lib/a.ex"])) == [:orbital_workbench]
   end
 
+  test "the shared Cargo helper selects each native package" do
+    packages = [:orbital_astro, :orbital_reflector, :orbital_sgp4]
+    units = Map.from_keys(packages ++ [:orbital_foundation], %{})
+    assert {:units, ^packages, _} = TestPlan.classify("tools/build_rust_nif", units, %{})
+  end
+
   test "tools files select only the tools project", %{tmp_dir: root} do
     {root, found} = workspace(root)
 

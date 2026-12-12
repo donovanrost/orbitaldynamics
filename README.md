@@ -9,7 +9,7 @@ workspace of about 30 small packages under `packages/`, bundled for consumers by
 
 ## Quick start
 
-Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.93.1 or later for native packages. With
+Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for SGP4. The optional gravity and illumination kernels require Rust 1.91 or later. With
 [mise](https://mise.jdx.dev/), run `mise install`, and prefix commands with `mise exec --` if your
 shell has another Erlang on its PATH. Artifact identities depend on Erlang's term encoding, so check
 `elixir --version` first.

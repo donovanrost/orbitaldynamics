@@ -12,9 +12,13 @@ case "$(uname -s)" in
   *) echo "Unsupported native platform" >&2; exit 1 ;;
 esac
 built="$target/release/lib$library.$extension"
-if [ "$built" = "$destination" ] || cmp -s "$built" "$destination"; then exit 0; fi
+if [ "$built" = "$destination" ] || cmp -s "$built" "$destination"; then
+  echo unchanged
+  exit 0
+fi
 mkdir -p "$(dirname "$destination")"
 stage=$(mktemp "$destination.XXXXXX")
 trap 'rm -f "$stage"' EXIT
 install -m 755 "$built" "$stage"
 mv -f "$stage" "$destination"
+echo installed

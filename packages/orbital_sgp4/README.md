@@ -2,7 +2,7 @@
 
 Propagate Earth-centered TLE and SGP4 OMM mean elements using Vallado's July 2020
 SGP4/SDP4 implementation. Both readers produce `Orbital.OrbitData.Sgp4Elements`.
-Building this package or the distribution requires Rust 1.93.1 or later and its platform linker. Mix builds the locked Rustler crate in
+Building this package or the distribution requires Rust 1.86 or later and its platform linker. Mix builds the locked Rustler crate in
 release mode on Linux and macOS.
 
 ```elixir
@@ -19,7 +19,9 @@ per absolute UTC epoch and applies it to every object, including the velocity
 term. The returned shape is {objects, epochs, 6}. The states binary contains
 little-endian float64 x, y, z, vx, vy, vz with epoch varying fastest within each
 object. The companion status binary contains one byte per state in the same
-order. Size object tiles for the caller's memory budget at 49 bytes per sample.
+order. The native kernel processes at most 32,768 samples and 16,384 resonance
+integration steps per dirty-scheduler call. Larger public tiles are reassembled
+in order. Size object tiles for the caller's memory budget at 49 bytes per sample.
 
 The default gravity model is WGS-72 with improved operational mode, as in the
 published verification output. Options are `:gravity` (`:wgs72`, `:wgs72old`,

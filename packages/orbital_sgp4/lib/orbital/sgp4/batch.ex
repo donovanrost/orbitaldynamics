@@ -33,6 +33,15 @@ defmodule Orbital.Sgp4.Batch do
   defp packed(handles, times, rotations) do
     limit = Native.sample_limit()
     count = div(byte_size(times), 8)
+
+    if count * length(handles) <= limit do
+      segment(handles, times, rotations) |> binaries()
+    else
+      packed_tiles(handles, times, rotations, count, limit)
+    end
+  end
+
+  defp packed_tiles(handles, times, rotations, count, limit) do
     rows = max(1, div(limit, count))
 
     parts =
@@ -42,9 +51,11 @@ defmodule Orbital.Sgp4.Batch do
         segment(group, binary_part(times, start * 8, n * 8), rotation_slice(rotations, start, n))
       end
 
-    {states, codes} = Enum.unzip(parts)
-    {IO.iodata_to_binary(states), IO.iodata_to_binary(codes)}
+    parts |> Enum.unzip() |> binaries()
   end
+
+  defp binaries({states, _} = pair) when is_binary(states), do: pair
+  defp binaries({states, codes}), do: {IO.iodata_to_binary(states), IO.iodata_to_binary(codes)}
 
   defp segment(handles, times, rotations) do
     case Native.batch(handles, times, rotations) do
@@ -53,7 +64,8 @@ defmodule Orbital.Sgp4.Batch do
     end
   end
 
-  defp split_resonance([handle], times, rotations) do
+  # One epoch fits the native resonance-step budget even at the maximum offset.
+  defp split_resonance([handle], times, rotations) when byte_size(times) >= 16 do
     n = div(byte_size(times), 8)
     left = div(n, 2)
     bytes = left * 8
@@ -65,7 +77,7 @@ defmodule Orbital.Sgp4.Batch do
     )
   end
 
-  defp split_resonance(handles, times, rotations) do
+  defp split_resonance([_, _ | _] = handles, times, rotations) do
     {left, right} = Enum.split(handles, div(length(handles), 2))
     join(segment(left, times, rotations), segment(right, times, rotations))
   end

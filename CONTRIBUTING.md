@@ -4,7 +4,7 @@ Read the root [README](README.md) first for the package map and conventions.
 
 ## Dev loop
 
-Use the toolchain in `.tool-versions` (`mise install`). For native packages install Rust 1.93.1 or later with its platform linker. From the repository root:
+Use the toolchain in `.tool-versions` (`mise install`). For SGP4 install Rust 1.86 or later with its platform linker. The optional gravity and illumination kernels require Rust 1.91 or later. From the repository root:
 
 1. Edit.
 2. `tools/test` runs the tests of the packages your changes affect versus `main`, plus their

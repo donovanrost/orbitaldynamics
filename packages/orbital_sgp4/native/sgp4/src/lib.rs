@@ -14,7 +14,7 @@ struct Model {
 impl rustler::Resource for Model {}
 
 const MAX_MINUTES: f64 = 2_000_000.0;
-const MAX_SAMPLES: usize = 4096;
+const MAX_SAMPLES: usize = 32_768;
 const MAX_STEPS: usize = 16_384;
 
 #[rustler::nif]
@@ -186,8 +186,8 @@ fn batch<'a>(
         list = tail;
     }
     let samples = models.len() * times;
-    let mut states = OwnedBinary::new(samples * 48).ok_or(Error::BadArg)?;
-    let mut status = OwnedBinary::new(samples).ok_or(Error::BadArg)?;
+    let mut states = OwnedBinary::new(samples * 48).ok_or(Error::RaiseAtom("enomem"))?;
+    let mut status = OwnedBinary::new(samples).ok_or(Error::RaiseAtom("enomem"))?;
     let mut steps = 0;
     for (i, model) in models.iter().enumerate() {
         let mut rec = model.record;
