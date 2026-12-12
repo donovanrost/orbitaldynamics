@@ -89,7 +89,13 @@ The production attitude task accepts `--stream-evidence --admission FILE` and re
 worker count from the budget. Staged evidence is removed on a budget rejection.
 The timed driver accepts a JSON object with the same budget fields via `--admission FILE`.
 Use the worker count declared in the envelope and omit the legacy grid-budget option.
-Stage clocks report elapsed time. The profiled result also reports grid samples, actual
+On the pipelined route, `preparation_ms` measures setup before the planner starts.
+`trajectory_preparation_ms` sums coordinator time spent preparing open slots during
+discovery; `max_spacecraft_preparation_ms` is the longest such operation.
+`first_grant_ms` and `first_result_ms` measure the first grant and first consumed
+result from entry into the profiled reference run. `peak_prepared_outstanding`
+counts occupied discovery slots, including a slot waiting for its final result to
+be consumed. The profiled result also reports grid samples, actual
 spool and retained charges, replay callbacks and output sizes. Worker millisecond counters
 sum observations across parallel workers. The earlier measurements below used the
 admission controls available at the time.
@@ -1456,8 +1462,10 @@ from 3,085.5 to 3,952.1 MiB. All five digests, windows and cumulative charges ma
 
 ### FleetDay-6000 admission
 
-The revised run prepared all 6,000 spacecraft, entered discovery at 257.22 s, granted the
-first batch at 258.37 s and received its result at 272.79 s from the start of preparation.
+On the remeasured whole-fleet baseline, the first grant arrived at 165.99 s and its
+result at 180.43 s. Trajectory preparation ran from 0.086 to 163.636 s, leaving
+2.35 s for screen setup, attitude policy and the first grant. The earlier capacity
+run summarized in the table below reached its first grant at 258.37 s.
 After 64 spacecraft, the coordinator had charged 1,062,545,649 retained bytes. Spacecraft
 65 would have raised that to 1,079,081,542 bytes against the 1,073,741,824-byte limit.
 The driver recorded a mission-scoped `retained_bytes` rejection at the discovery stage.
@@ -1477,11 +1485,51 @@ The global scheduler retains every opportunity and its nonempty pair session. At
 observed density, scaling the 64-spacecraft prefix projects **99.6 GB of retained ETF
 payload** at 6,000 spacecraft. Scaling the 48-spacecraft report projects **193 GB of
 encoded output**. These projections use decimal bytes. Whole-job RAM depends on term sharing and working memory.
-A scheduler that consumes partitions incrementally and a report that can publish
-opportunities incrementally would change both costs. At the observed four-worker rate,
+The incremental publisher described below changes the output cost. The retained
+opportunity set still limits the global scheduler. At the observed four-worker rate,
 6,000 spacecraft would take about 7.7 hours of discovery alone if the per-spacecraft
 work stayed constant. Finishing in 30 minutes would require at least 3.33 spacecraft-days/s
 before allowing any time for preparation, scheduling, replay or publication.
 The proposed 30-minute / 32 GiB
 whole-job envelope on a 32-physical-core host still needs an owner decision and a
 measurement on that host.
+
+### Slot-time preparation and incremental publication
+
+These comparisons use the same 2,000 sites, day-long horizon, 40 seconds of demand
+per site, 30-second RK4 J2 anchors, certified interiors and four-worker admission
+envelope. The host was an eight-core Apple M1 with 16 GiB RAM, macOS 15.8,
+OTP 29.0.5 and Elixir 1.20.4. Each measurement starts a fresh production VM.
+The driver allows 600 seconds and 8,192 MiB child RSS. To write a report and
+verify all five science digests, run from the repository root with the admission
+limits given above saved as JSON in `envelope.json`:
+
+```sh
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 64 \
+  --admission envelope.json --workers 4 --sites 2000 --duration-s 86400 \
+  --anchor-step-s 30 --coarse-scan-s 30 --time-blocks --certified-interiors \
+  --demand-seconds 40 --rss-limit-mib 8192 --timeout-s 600 \
+  --illumination-nif packages/orbital_reflector/native/illumination/target/release/liborbital_illumination \
+  --report-stream opportunities.jsonl.gz
+```
+
+Use `--plain-report` with `--report-stream` to write uncompressed records.
+For the assembled-file control, replace both options with
+`--assembled-output report.json` and choose a fresh path. Whole-driver wall
+time and child peak RSS include digest verification. The streaming benchmark
+reconstructs the full report for verification after closing the output file.
+Production publication finishes before this reconstruction.
+
+In the 16-spacecraft assembled report, 41,676 decisions and 41,676 opportunities
+accounted for 259.9 MB and 254.1 MB of JSON respectively. Together they comprised
+about 99% of the report. A decision's attached window evidence is already present
+in the opportunity row. The incremental writer records the opportunity ID and the
+reader restores the attachment when a caller requests the full report.
+
+The single-asset sampler microbenchmark repeatedly queried eight anchor epochs in
+one disk-backed trajectory block. Across ten sets of 100,000 calls, median projected
+sampler cost went from 0.26 to 0.29 µs/call and global replay from 0.26 to
+0.32 µs/call. Alternating two assets exercised the disk-block cache miss path.
+In five matched sets of 2,000 calls, global replay medians were 143 µs/call with
+eager preparation and 122 µs/call with slot-time preparation. The ranges
+overlapped. These are lookup costs on this host, separate from fleet throughput.
