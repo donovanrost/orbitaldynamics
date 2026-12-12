@@ -315,3 +315,98 @@ high-degree gravity, adaptive divergence and real output retention. Reproduce th
 runs with `benchmark_composed_propagation.exs --variational` from `orbital_astro` and the
 kernel runs with `dev/variational_rhs/build.sh` then `mix run dev/variational_rhs/compare.exs`
 from `orbital_bench`.
+
+### Static gravity field and Cartesian STM
+
+Use the Elixir field by default. For high-degree propagation the caller can
+select the field-only Rust CPU kernel. Orientation, other forces, adaptive
+steps, checkpoints and output collection still run through the composable
+propagator. With degree/order 70 and an STM, this reduced a one-day
+integration from 1,715 ms to 252 ms (6.8×). EXLA CPU took 1,498 ms through
+the same scalar stage interface.
+
+These are warm medians on an Apple M1, Elixir 1.20.4, OTP 29.0.5, one BEAM
+scheduler and Rust 1.93.1 in release mode. The field is static, fully
+normalized and synthetic. The orbit starts at (6778.137, 100, 51) km and
+(−0.3, 7.6, 0.81) km/s. DOP853 uses absolute tolerances of 1e-7 km and
+1e-10 km/s and a relative tolerance of 1e-12. The returned states and STMs
+are retained every 900 s. Integration timings include force preparation,
+configuration binding, rotation, calls across the backend boundary and output.
+
+| Field | RHS calls per day | Elixir state / STM (ms) | Rust state / STM (ms) |
+|---|---:|---:|---:|
+| Closed-form J2 | — | 4.36 / 30.1 | — |
+| 20 × 20 | 6,551 | 64.2 / 162 | 10.6 / 43.1 |
+| 70 × 70 | 8,373 | 753 / 1,715 | 73.1 / 252 |
+
+For four independently stepped spacecraft with starting radii offset by
+0, 150, 300 and 450 km, two hours and nine outputs per spacecraft, Elixir
+took 487 ms, Rust 92.1 ms and EXLA 443 ms. The Elixir and Rust fleet results
+each occupied 34,851 bytes in external term format, including checkpoints.
+Over the day, EXLA's largest position difference from Elixir was 3.27 mm
+and its largest relative STM Frobenius difference was 7.91e-10.
+
+#### Cost of a prepared terrestrial field
+
+Both derivative orders use one normalized Cartesian solid-harmonic
+recurrence. A row holds coefficient pairs for each output channel. In an
+Elixir comparison against separate column walks per channel, fusing eight
+channels reduced degree-20 acceleration plus Hessian from 41.9 to 19.4 µs
+and degree-70 from 437 to 185 µs. The state-only preparation builds just
+three channels. The STM path builds eight and recovers the final diagonal
+entry from Laplace's equation.
+
+| Degree and order | Elixir a / a + gradient (µs) | Rust a / a + gradient (µs) | State preparation and binding, Elixir / Rust (ms) |
+|---:|---:|---:|---:|
+| 2 | 0.53 / 1.29 | 0.14 / 0.26 | 0.040 / 0.038 |
+| 8 | 2.15 / 5.18 | 0.26 / 0.56 | 0.139 / 0.163 |
+| 20 | 8.64 / 19.7 | 0.78 / 1.83 | 0.556 / 0.662 |
+| 70 | 87.5 / 183 | 7.02 / 16.6 | 6.83 / 6.95 |
+| 120 | 256 / 569 | 19.7 / 45.9 | 22.1 / 25.2 |
+| 180 | 592 / 1,666 | 50.9 / 108 | 60.9 / 56.5 |
+| 360 | 5,112 / 5,945 | 182 / 410 | 302 / 355 |
+
+At degree 70 the 2,556 retained coefficients cost about 34 ns each for
+Elixir acceleration and 72 ns each with gradient (2.7 and 6.5 ns in Rust).
+The preparation column times a one-state fleet call at its initial epoch and
+includes binding and checkpoint generation. A uniform rotation matrix took
+0.045 µs. A prepared nominal IERS timeline lookup including EME2000 bias
+took 2.69 µs. Tesseral orientation is evaluated at every stage. Native calls
+through field degree 120 use the normal scheduler with a checked degree bound.
+Larger fields run on a dirty CPU scheduler.
+
+The J2 closed form took 0.19 µs per acceleration and 0.25 ms for an hour
+with DOP853. The general degree-two, order-zero field with the same axis
+and coefficients took 0.70 µs and 0.43 ms. The presets keep the closed form.
+
+#### Batched tangent RHS
+
+Inputs contain a Cartesian state and six tangent columns per item. The
+EXLA CPU experiment walks degrees across all orders and items, contracts the
+prepared coefficients, and applies the resulting Hessian to the tangent
+columns. Native timings include one field call per item and BEAM assembly
+of the tangent RHS. All three paths use the same coefficients. The largest
+absolute difference across augmented outputs was 1.31e-16. Warm EXLA
+timings include extracting the output bytes. Term packing is timed separately.
+
+| Items | Elixir (µs) | Rust (µs) | EXLA resident (µs) | EXLA with input transfer (µs) | Term packing (µs) | EXLA first call (ms) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 285 | 18 | 140 | 174 | 1 | 121 |
+| 64 | 11,616 | 1,119 | 1,448 | 1,481 | 72 | 73.5 |
+| 1,024 | 193,440 | 18,028 | 15,442 | 17,082 | 2,732 | 83.5 |
+| 4,096 | 835,267 | 72,874 | 84,380 | 82,238 | 8,468 | 165 |
+
+At 1,024 resident items EXLA had the shortest kernel time. The production
+choice follows the independently stepped orbit and fleet measurements.
+The EXLA integration benchmark submits one augmented item per stage. There
+is no synchronized multi-orbit adaptive EXLA integrator in this comparison.
+
+Reproduce from the repository root with the pinned Elixir toolchain and a
+release Rust build. The batch script uses the bench package's EXLA dependency.
+
+```sh
+(cd packages/orbital_astro && native/gravity_field/build)
+(cd packages/orbital_astro && ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/gravity_layout.exs)
+(cd packages/orbital_astro && ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/gravity_field.exs)
+(cd packages/orbital_bench && ERL_FLAGS="+S 1:1" mix run dev/gravity_batch.exs)
+```
