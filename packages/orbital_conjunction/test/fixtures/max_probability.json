@@ -1,0 +1,106 @@
+[
+  {
+    "miss": [
+      2,
+      0
+    ],
+    "sigma": [
+      1,
+      1
+    ],
+    "radius": 0.0001,
+    "scale": 1.4142135614892115,
+    "probability": 9.196986029286059e-10
+  },
+  {
+    "miss": [
+      1.0001,
+      0
+    ],
+    "sigma": [
+      1,
+      1
+    ],
+    "radius": 1,
+    "scale": 0.014141782065914746,
+    "probability": 0.49435833922835415
+  },
+  {
+    "miss": [
+      1,
+      0
+    ],
+    "sigma": [
+      1,
+      1
+    ],
+    "radius": 1,
+    "scale": 0,
+    "probability": 0.5
+  },
+  {
+    "miss": [
+      0.9999,
+      0
+    ],
+    "sigma": [
+      1,
+      1
+    ],
+    "radius": 1,
+    "scale": 0,
+    "probability": 1
+  },
+  {
+    "miss": [
+      0,
+      0
+    ],
+    "sigma": [
+      1,
+      1
+    ],
+    "radius": 0.1,
+    "scale": 0,
+    "probability": 1
+  },
+  {
+    "miss": [
+      1,
+      0.6
+    ],
+    "sigma": [
+      2,
+      0.5
+    ],
+    "radius": 0.3,
+    "scale": 0.8556262004393155,
+    "probability": 0.02036726966073422
+  },
+  {
+    "miss": [
+      1,
+      40
+    ],
+    "sigma": [
+      10000,
+      1
+    ],
+    "radius": 10,
+    "scale": 27.597343896148246,
+    "probability": 2.3368539745699292e-06
+  },
+  {
+    "miss": [
+      2,
+      0
+    ],
+    "sigma": [
+      1,
+      1
+    ],
+    "radius": 0,
+    "scale": null,
+    "probability": 0
+  }
+]

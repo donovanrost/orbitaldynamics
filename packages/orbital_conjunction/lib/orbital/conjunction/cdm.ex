@@ -14,7 +14,7 @@ defmodule Orbital.Conjunction.Cdm do
          {:ok, epoch} <- Cdm.tca(msg),
          {:ok, p} <- state(a, epoch, opts),
          {:ok, s} <- state(b, epoch, opts),
-         {:ok, result} <- Conjunction.assess(p, cov(a), s, cov(b), r, opts) do
+         {:ok, result} <- Conjunction.assess(p, cov(a, opts), s, cov(b, opts), r, opts) do
       {:ok, %{result | radius_source: source}}
     end
   end
@@ -62,7 +62,19 @@ defmodule Orbital.Conjunction.Cdm do
     end
   end
 
-  defp cov(%{covariance: %{frame: "RTN", values: v}}) do
+  defp cov(%{covariance: %{frame: "RTN", values: v}}, opts) do
+    if opts[:offset_variation] && tuple_size(v) >= 21 do
+      {:rtn, for(i <- 0..5, do: for(j <- 0..5, do: entry(v, max(i, j), min(i, j))))}
+    else
+      position(v)
+    end
+  end
+
+  defp cov(_, _), do: nil
+
+  defp entry(v, i, j), do: elem(v, div(i * (i + 1), 2) + j) / 1.0e6
+
+  defp position(v) do
     [a, b, c, d, e, f] = for i <- 0..5, do: elem(v, i) / 1.0e6
     {:rtn, {{a, b, d}, {b, c, e}, {d, e, f}}}
   end

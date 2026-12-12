@@ -1,0 +1,134 @@
+defmodule Orbital.Conjunction.Kepler do
+  @moduledoc false
+  # Universal-variable two-body propagation. Differentiate Kepler's equation
+  # implicitly to obtain only the three position rows of the Cartesian STM.
+  alias Orbital.Foundation.{CentralBody, Epoch, Matrix, Vector3}
+  @mu CentralBody.earth().mu_km3_s2
+  @root :math.sqrt(@mu)
+
+  @c2 [
+    -4.779477332387385e-14,
+    1.1470745597729725e-11,
+    -2.08767569878681e-09,
+    2.755731922398589e-07,
+    -2.48015873015873e-05,
+    0.001388888888888889,
+    -0.041666666666666664,
+    0.5
+  ]
+  @c3 [
+    -2.8114572543455206e-15,
+    7.647163731819816e-13,
+    -1.6059043836821613e-10,
+    2.505210838544172e-08,
+    -2.7557319223985893e-06,
+    0.0001984126984126984,
+    -0.008333333333333333,
+    0.16666666666666666
+  ]
+
+  def prepare(s, cov) do
+    r = s.position_km
+    v = s.velocity_km_s
+    radius = Vector3.norm(r)
+    alpha = 2 / radius - Vector3.dot(v, v) / @mu
+    sigma = Vector3.dot(r, v) / @root
+    dr = Tuple.to_list(Vector3.scale(r, 1 / radius)) ++ [0, 0, 0]
+    ds = Tuple.to_list(Vector3.scale(v, 1 / @root)) ++ Tuple.to_list(Vector3.scale(r, 1 / @root))
+
+    da =
+      Tuple.to_list(Vector3.scale(r, -2 / radius ** 3)) ++
+        Tuple.to_list(Vector3.scale(v, -2 / @mu))
+
+    %{
+      state: s,
+      r: radius,
+      alpha: alpha,
+      sigma: sigma,
+      beta: 1 - alpha * radius,
+      gradients: Enum.zip([dr, ds, da]),
+      cov: cov
+    }
+  end
+
+  def at(k, t) do
+    with {:ok, _chi, {u1, u2, u3, a2, a3}, radius} <-
+           anomaly(
+             k,
+             @root * t,
+             if(k.alpha > 0, do: @root * t * k.alpha, else: @root * t / k.r),
+             50
+           ) do
+      s = k.state
+      f = 1 - u2 / k.r
+      g = t - u3 / @root
+      pos = combine(s.position_km, f, s.velocity_km_s, g)
+      vel = combine(s.position_km, -@root * u1 / (k.r * radius), s.velocity_km_s, 1 - u2 / radius)
+      dfa = k.sigma * a2 + k.beta * a3 - k.r * u3
+
+      coeffs =
+        Enum.map(k.gradients, fn {dr, ds, da} ->
+          dx = -(u1 * dr + u2 * ds + dfa * da) / radius
+          {u2 * dr / (k.r * k.r) - (u1 * dx + a2 * da) / k.r, -(u2 * dx + a3 * da) / @root}
+        end)
+
+      phi =
+        for i <- 0..2 do
+          for {{df, dg}, j} <- Enum.with_index(coeffs) do
+            elem(s.position_km, i) * df + elem(s.velocity_km_s, i) * dg +
+              cond do
+                j == i -> f
+                j == i + 3 -> g
+                true -> 0
+              end
+          end
+        end
+
+      [[a, _, _], [b, c, _], [d, e, h]] = Matrix.sandwich(phi, k.cov)
+
+      {:ok,
+       {%{s | position_km: pos, velocity_km_s: vel, epoch: Epoch.shift(s.epoch, t)},
+        {:inertial, {{a, b, d}, {b, c, e}, {d, e, h}}}}}
+    end
+  rescue
+    ArithmeticError -> {:error, :propagation_failed}
+  end
+
+  defp combine(a, f, b, g), do: Vector3.add(Vector3.scale(a, f), Vector3.scale(b, g))
+  defp anomaly(_, _, _, 0), do: {:error, :propagation_failed}
+
+  defp anomaly(k, time, x, left) do
+    {u1, u2, u3, _, _} = u = functions(x, k.alpha)
+    radius = k.r + k.sigma * u1 + k.beta * u2
+    dx = (k.r * x + k.sigma * u2 + k.beta * u3 - time) / radius
+
+    if abs(dx) <= 5.0e-15 * max(1, abs(x)),
+      do: {:ok, x, u, radius},
+      else: anomaly(k, time, x - dx, left - 1)
+  end
+
+  defp functions(x, a) do
+    z = a * x * x
+
+    if abs(z) < 0.1 do
+      # Horner series of C2,C3 and their derivatives avoids cancellation at zero.
+      {c2, d2} = poly(z, @c2)
+      {c3, d3} = poly(z, @c3)
+      {x * (1 - z * c3), x * x * c2, x ** 3 * c3, x ** 4 * d2, x ** 5 * d3}
+    else
+      y = :math.sqrt(abs(z))
+
+      {u1, u2} =
+        if z > 0 do
+          {x * :math.sin(y) / y, 2 * :math.sin(y / 2) ** 2 / a}
+        else
+          {x * :math.sinh(y) / y, -2 * :math.sinh(y / 2) ** 2 / a}
+        end
+
+      u3 = (x - u1) / a
+      {u1, u2, u3, (x * u1 - 2 * u2) / (2 * a), (x * u2 - 3 * u3) / (2 * a)}
+    end
+  end
+
+  defp poly(z, cs), do: Enum.reduce(cs, {0.0, 0.0}, fn c, {p, d} -> {c + z * p, p + z * d} end)
+end
