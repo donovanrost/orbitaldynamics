@@ -74,6 +74,38 @@ defmodule Orbital.Estimation.OrekitTest do
     ]
 
     {:ok, r} = Estimation.estimate(s, forces, obs, opts)
+
+    prior = %{
+      mean: Problem.state_vector(state) ++ [2.0],
+      covariance:
+        Orbital.Estimation.Filter.Algebra.diagonal([1, 1, 1, 1.0e-6, 1.0e-6, 1.0e-6, 0.25])
+    }
+
+    {:ok, batch} = Estimation.estimate(s, forces, obs, [prior: prior] ++ opts)
+
+    {:ok, filter} =
+      Orbital.Estimation.Filter.run(
+        s,
+        forces,
+        obs,
+        [covariance: prior.covariance, smoother: true] ++ Keyword.delete(opts, :tolerance)
+      )
+
+    first = hd(filter.nodes)
+    sigma = Enum.map(Matrix.diag(batch.covariance), &:math.sqrt/1)
+    dx = Matrix.sub(first.smoothed, Problem.state_vector(batch.state) ++ [batch.parameters[id]])
+    state_error = Enum.zip_with(dx, sigma, fn d, v -> abs(d) / v end) |> Enum.max()
+
+    cov_error =
+      Orbital.Estimation.FilterReference.covariance_error(
+        first.smoothed_covariance,
+        batch.covariance
+      )
+
+    if System.get_env("OD_METRICS"),
+      do: IO.inspect({state_error, cov_error}, label: "smoothed LEO batch comparison")
+
+    assert state_error < 0.05 and cov_error < 0.01
     [expected | rest] = rows("fit.csv")
     {cov, [[wrms]]} = Enum.split(rest, 7)
 

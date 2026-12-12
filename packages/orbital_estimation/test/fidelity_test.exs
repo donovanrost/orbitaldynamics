@@ -1,7 +1,7 @@
 defmodule Orbital.Estimation.FidelityTest do
   use ExUnit.Case, async: true
   alias Orbital.{Estimation, Astro.Scenario}
-  alias Orbital.Estimation.GNSS
+  alias Orbital.Estimation.{GNSS, Matrix}
   alias Orbital.Astro.ForceModels.{AtmosphericDrag, SolarRadiationPressure}
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Foundation.{Vector3, Epoch, Frame, StateVector, Spacecraft}
@@ -50,6 +50,34 @@ defmodule Orbital.Estimation.FidelityTest do
         editing: false
       )
 
+    filter_cov = GNSS.noise(1.0, 0.001)
+
+    {:ok, filtered} =
+      Orbital.Estimation.Filter.run(
+        s,
+        [{Numerical.Gravity, [degree: 2]}, {AtmosphericDrag, []}],
+        fixes,
+        covariance: filter_cov,
+        editing: false,
+        process_noise: {:snc, [frame: :ric, psd: {1.0e-12, 1.0e-11, 1.0e-12}]}
+      )
+
+    errors =
+      Enum.zip_with(rows, filtered.nodes, fn truth, node ->
+        Matrix.sub(Enum.take(node.filtered, 3), Tuple.to_list(truth.position_km))
+        |> Enum.zip_with(Enum.take(Matrix.diag(node.covariance), 3), fn d, v ->
+          abs(d) / :math.sqrt(v)
+        end)
+      end)
+      |> List.flatten()
+
+    if System.get_env("OD_METRICS"),
+      do:
+        IO.inspect({Enum.count(errors, &(&1 < 3)), length(errors), Enum.max(errors)},
+          label: "mismatched filter within 3 sigma"
+        )
+
+    assert length(filtered.nodes) == length(rows)
     pos = Vector3.norm(Vector3.subtract(r.state.position_km, truth.position_km))
     vel = Vector3.norm(Vector3.subtract(r.state.velocity_km_s, truth.velocity_km_s))
 

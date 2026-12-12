@@ -130,6 +130,68 @@ defmodule Orbital.Estimation.StationFitTest do
     end
   end
 
+  test "mixed GEO station fit with range bias agrees with the default and classical smoothers" do
+    {s, z, policy} = arc(:geo)
+
+    z =
+      Enum.map(z, fn o ->
+        if o.kind == :range,
+          do: %{o | biases: [{:bias, 0.0}], observed: [hd(o.observed) + 0.002]},
+          else: o
+      end)
+
+    cov =
+      Orbital.Estimation.Filter.Algebra.diagonal([0.1, 0.1, 0.1, 1.0e-8, 1.0e-8, 1.0e-8, 0.0004])
+
+    opts = [editing: false, frame_policy: policy, integrator: @integrator]
+
+    {:ok, b} =
+      Estimation.estimate(
+        s,
+        @forces,
+        z,
+        [prior: %{mean: Problem.state_vector(s.initial_state) ++ [0], covariance: cov}] ++ opts
+      )
+
+    {:ok, d} =
+      Orbital.Estimation.Filter.run(s, @forces, z, [covariance: cov, smoother: true] ++ opts)
+
+    {:ok, c} =
+      Orbital.Estimation.Filter.run(
+        s,
+        @forces,
+        z,
+        [covariance: cov, smoother: true, relinearize: :every_update] ++ opts
+      )
+
+    scaled = fn x, y, p ->
+      Enum.zip_with(Matrix.sub(x, y), Matrix.diag(p), fn v, var -> abs(v) / :math.sqrt(var) end)
+      |> Enum.max()
+    end
+
+    diff =
+      Enum.zip_with(d.nodes, c.nodes, fn x, y -> scaled.(x.filtered, y.filtered, y.covariance) end)
+      |> Enum.max()
+
+    err =
+      scaled.(
+        hd(d.nodes).smoothed,
+        Problem.state_vector(b.state) ++ [b.parameters.bias],
+        b.covariance
+      )
+
+    ce =
+      Orbital.Estimation.FilterReference.covariance_error(
+        hd(d.nodes).smoothed_covariance,
+        b.covariance
+      )
+
+    if System.get_env("OD_METRICS"),
+      do: IO.inspect({diff, err, ce}, label: "GEO policy and batch comparison")
+
+    assert diff < 0.01 and err < 0.05 and ce < 0.01
+  end
+
   test "KVN writer and decoder feed a station-only fit" do
     {s, z, p} = arc(:geo)
 
