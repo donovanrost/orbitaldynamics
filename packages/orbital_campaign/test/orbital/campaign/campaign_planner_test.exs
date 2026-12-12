@@ -16,7 +16,10 @@ defmodule Orbital.Campaign.CampaignPlannerTest do
     }
 
     build = fn m ->
-      enriched = %{event | metadata: Map.put(event.metadata, :window_margins, m)}
+      enriched =
+        if m == :absent,
+          do: event,
+          else: %{event | metadata: Map.put(event.metadata, :window_margins, m)}
 
       campaign = %{
         "targets" => [],
@@ -29,8 +32,10 @@ defmodule Orbital.Campaign.CampaignPlannerTest do
       )["proposed_contacts"]
     end
 
-    assert_raise Orbital.Campaign.Planner.ActivityCandidate.MissingWindowMarginsError, fn ->
-      build.(nil)
+    for missing <- [:absent, nil] do
+      assert_raise Orbital.Campaign.Planner.ActivityCandidate.MissingWindowMarginsError, fn ->
+        build.(missing)
+      end
     end
 
     assert [contact] = build.(margins)

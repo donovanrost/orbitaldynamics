@@ -816,6 +816,9 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
   defp preflight_source_value(_value, _key, _event_type, _context),
     do: {:error, {:unsupported_key, :source}}
 
+  defp preflight_metadata_value(nil, :window_margins, :ground_station_access, context),
+    do: {:ok, context}
+
   defp preflight_metadata_value(value, key, :eclipse, context)
        when key in [:contacts, :solar_geometry],
        do: preflight_value(value, key, context, 1)
