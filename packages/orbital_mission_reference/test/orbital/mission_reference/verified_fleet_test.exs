@@ -84,12 +84,22 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
       expected =
         Reference.run!(m, s, global ++ [discovery_workers: 1, sparse_grid_budget: 2_000_000])
 
+      # The peer has its own VM. Count the bounds resolutions there to catch a
+      # change that sends prebuilt screens instead of projecting portable anchors.
+      screen = Orbital.MissionReference.ReferenceResolution.RefinedScreen
+      ^screen = :erpc.call(peer, Code, :ensure_loaded!, [screen])
+      resolve = {screen, :resolve_bounds, 1}
+      1 = :erpc.call(peer, :erlang, :trace_pattern, [resolve, true, [:local, :call_count]])
+
       assert expected ==
                Reference.run!(
                  m,
                  s,
                  global ++ [admission: budget(4), discovery_nodes: [node(), peer]]
                )
+
+      assert {:call_count, 3} == :erpc.call(peer, :erlang, :trace_info, [resolve, :call_count])
+      :erpc.call(peer, :erlang, :trace_pattern, [resolve, false, [:local, :call_count]])
 
       {:ok, local, _} = run(m, s, budget(2), [node()])
       assert {:ok, ^local, distributed} = run(m, s, budget(2), [node(), peer])
