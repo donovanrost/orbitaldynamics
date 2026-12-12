@@ -72,19 +72,11 @@ defmodule Orbital.Conjunction.Kepler do
           {u2 * dr / (k.r * k.r) - (u1 * dx + a2 * da) / k.r, -(u2 * dx + a3 * da) / @root}
         end)
 
-      phi =
-        for i <- 0..2 do
-          for {{df, dg}, j} <- Enum.with_index(coeffs) do
-            elem(s.position_km, i) * df + elem(s.velocity_km_s, i) * dg +
-              cond do
-                j == i -> f
-                j == i + 3 -> g
-                true -> 0
-              end
-          end
-        end
-
-      [x, y, z] = phi
+      {rx, ry, rz} = s.position_km
+      {vx, vy, vz} = s.velocity_km_s
+      x = stm_row(rx, vx, coeffs, {f, 0, 0, g, 0, 0})
+      y = stm_row(ry, vy, coeffs, {0, f, 0, 0, g, 0})
+      z = stm_row(rz, vz, coeffs, {0, 0, f, 0, 0, g})
       # Only the lower triangle of the position block is consumed.
       px = Enum.map(k.cov_columns, &Matrix.dot(x, &1))
       py = Enum.map(k.cov_columns, &Matrix.dot(y, &1))
@@ -102,6 +94,22 @@ defmodule Orbital.Conjunction.Kepler do
     end
   rescue
     ArithmeticError -> {:error, :propagation_failed}
+  end
+
+  defp stm_row(
+         r,
+         v,
+         [{df1, dg1}, {df2, dg2}, {df3, dg3}, {df4, dg4}, {df5, dg5}, {df6, dg6}],
+         {a, b, c, d, e, f}
+       ) do
+    [
+      r * df1 + v * dg1 + a,
+      r * df2 + v * dg2 + b,
+      r * df3 + v * dg3 + c,
+      r * df4 + v * dg4 + d,
+      r * df5 + v * dg5 + e,
+      r * df6 + v * dg6 + f
+    ]
   end
 
   defp combine(a, f, b, g), do: Vector3.add(Vector3.scale(a, f), Vector3.scale(b, g))

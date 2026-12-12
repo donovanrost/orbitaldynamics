@@ -15,57 +15,82 @@ defmodule Orbital.Conjunction.Encounter do
       axis = V.cross(normal, seed)
       u = V.scale(axis, 1 / V.norm(axis))
       w = V.cross(normal, u)
-      cu = Matrix.rotate(c, u)
-      cw = Matrix.rotate(c, w)
-      a = V.dot(u, cu)
-      b = (V.dot(w, cu) + V.dot(u, cw)) / 2
-      d = V.dot(w, cw)
-      # Jacobi's stable tangent avoids subtracting nearly equal trace and gap.
-      delta = (a - d) / 2
-      gap = :math.sqrt(delta * delta + b * b)
+      project_on_plane(dr, normal, speed, u, w, c, r, policy)
+    end
+  end
 
-      t =
-        cond do
-          b == 0 -> 0.0
-          delta >= 0 -> b / (delta + gap)
-          true -> b / (delta - gap)
-        end
+  def known_covariance_bound(
+        %{plane: {{normal, _, _, _, u, w}, _, _}, radius_km: r, relative_speed_km_s: speed},
+        c
+      ) do
+    with {:ok, %{sigma_km: {sx, sz}}} <-
+           project_on_plane({0, 0, 0}, normal, speed, u, w, c, r, :reject) do
+      ratio = sx / sz
+      bound = r / sx * (r / sz) / 2
 
-      cos = 1 / :math.sqrt(1 + t * t)
-      x = V.dot(dr, u)
-      z = V.dot(dr, w)
-      first = {a + t * b, abs(cos * (x + t * z))}
-      second = {d - t * b, abs(cos * (z - t * x))}
-      {{large, xm}, {small, zm}} = if first >= second, do: {first, second}, else: {second, first}
-      floor = (1.0e-4 * r) ** 2
-
-      cond do
-        large <= 0 ->
-          {:error, :nonpositive_projected_covariance}
-
-        small <= 0 and floor == 0 ->
-          {:error, :singular_projected_covariance}
-
-        small < floor and policy == :reject ->
-          {:error, :projected_covariance_requires_remediation}
-
-        true ->
-          sx = :math.sqrt(max(large, floor))
-          sz = :math.sqrt(max(small, floor))
-
-          {:ok,
-           %{
-             miss_km: {xm, zm},
-             sigma_km: {sx, sz},
-             raw_eigenvalues_km2: {large, small},
-             floor_km2: floor,
-             remediated?: small < floor,
-             radius_km: r,
-             relative_speed_km_s: speed,
-             linear_tca_offset_s: -V.dot(dr, normal) / speed,
-             plane: {{normal, cu, cw, c, u, w}, {a, b, d, large * small}, {x, z}}
-           }}
+      if ratio < 1.0e5 and (bound > 0 or r == 0) do
+        %{status: :available, probability: min(1.0, bound * (1 + 1.0e-13 * ratio * ratio))}
+      else
+        %{status: :unavailable, reason: :numerical_range}
       end
+    else
+      {:error, reason} -> %{status: :unavailable, reason: reason}
+    end
+  rescue
+    ArithmeticError -> %{status: :unavailable, reason: :numerical_range}
+  end
+
+  defp project_on_plane(dr, normal, speed, u, w, c, r, policy) do
+    cu = Matrix.rotate(c, u)
+    cw = Matrix.rotate(c, w)
+    a = V.dot(u, cu)
+    b = (V.dot(w, cu) + V.dot(u, cw)) / 2
+    d = V.dot(w, cw)
+    # Jacobi's stable tangent avoids subtracting nearly equal trace and gap.
+    delta = (a - d) / 2
+    gap = :math.sqrt(delta * delta + b * b)
+
+    t =
+      cond do
+        b == 0 -> 0.0
+        delta >= 0 -> b / (delta + gap)
+        true -> b / (delta - gap)
+      end
+
+    cos = 1 / :math.sqrt(1 + t * t)
+    x = V.dot(dr, u)
+    z = V.dot(dr, w)
+    first = {a + t * b, abs(cos * (x + t * z))}
+    second = {d - t * b, abs(cos * (z - t * x))}
+    {{large, xm}, {small, zm}} = if first >= second, do: {first, second}, else: {second, first}
+    floor = (1.0e-4 * r) ** 2
+
+    cond do
+      large <= 0 ->
+        {:error, :nonpositive_projected_covariance}
+
+      small <= 0 and floor == 0 ->
+        {:error, :singular_projected_covariance}
+
+      small < floor and policy == :reject ->
+        {:error, :projected_covariance_requires_remediation}
+
+      true ->
+        sx = :math.sqrt(max(large, floor))
+        sz = :math.sqrt(max(small, floor))
+
+        {:ok,
+         %{
+           miss_km: {xm, zm},
+           sigma_km: {sx, sz},
+           raw_eigenvalues_km2: {large, small},
+           floor_km2: floor,
+           remediated?: small < floor,
+           radius_km: r,
+           relative_speed_km_s: speed,
+           linear_tca_offset_s: -V.dot(dr, normal) / speed,
+           plane: {{normal, cu, cw, c, u, w}, {a, b, d, large * small}, {x, z}}
+         }}
     end
   end
 

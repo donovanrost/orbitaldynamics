@@ -14,16 +14,20 @@ defmodule Orbital.Conjunction.Disc do
 
   def probability(x, z, sx, sz, r) do
     if r / sz <= 3 and r / sz * (z / sz) < 30 and r / sx * (x / sx) < 30 do
-      sum =
-        Enum.reduce(@nodes, 0.0, fn {c, s, w}, acc ->
-          u = (x + r * c) / sx
-          acc + w * :math.exp(-0.5 * u * u) * interval(z / sz, r * s / sz)
-        end)
+      sum = integrate(@nodes, x, z / sz, sx, sz, r, 0.0)
 
       min(1.0, sum * (r / sx))
     else
       segmented(x, z, sx, sz, r)
     end
+  end
+
+  defp integrate([], _, _, _, _, _, sum), do: sum
+
+  defp integrate([{c, s, w} | rest], x, z_standard, sx, sz, r, sum) do
+    u = (x + r * c) / sx
+    term = w * :math.exp(-0.5 * u * u) * interval(z_standard, r * s / sz)
+    integrate(rest, x, z_standard, sx, sz, r, sum + term)
   end
 
   # Integrate in standard deviations of the minor axis. Split at the normal

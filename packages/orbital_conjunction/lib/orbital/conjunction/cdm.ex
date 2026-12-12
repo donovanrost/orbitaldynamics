@@ -31,55 +31,22 @@ defmodule Orbital.Conjunction.Cdm do
          {:ok, s} <- state(b, epoch, opts),
          cp = Map.get(assumed, 0, cov(a, opts)),
          cs = Map.get(assumed, 1, cov(b, opts)),
-         {:ok, result} <- Conjunction.assess(p, cp, s, cs, r, opts) do
-      result = %{result | radius_source: source}
-
-      if map_size(assumed) == 0 do
-        {:ok, result}
-      else
-        bound =
-          case Map.keys(assumed) do
-            [0] -> known_bound(p, s, cs, s, r)
-            [1] -> known_bound(p, s, cp, p, r)
-            _ -> %{status: :unavailable, reason: :no_supplied_covariance}
-          end
-
-        {:ok,
-         result
-         |> Map.from_struct()
-         |> Map.put(:known_covariance_bound, bound)
-         |> Map.put(:offset_variation, %{status: :skipped, reason: :assumed_position_covariance})}
-      end
+         {:ok, result} <- Conjunction.assess(p, cp, s, cs, r, assumption_options(assumed, opts)) do
+      {:ok, %{result | radius_source: source}}
     end
   end
 
-  defp known_bound(p, s, cov, state, r) do
-    alias Orbital.Conjunction.{Covariance, Encounter}
-    alias Orbital.Foundation.Vector3
+  defp assumption_options(blocks, opts) when map_size(blocks) == 0, do: opts
 
-    with {:ok, c, _} <- Covariance.inertial(cov, state),
-         {:ok, %{sigma_km: {sx, sz}}} <-
-           Encounter.project(
-             Vector3.subtract(p.position_km, s.position_km),
-             Vector3.subtract(p.velocity_km_s, s.velocity_km_s),
-             c,
-             r,
-             :reject
-           ) do
-      ratio = sx / sz
-      # Projected eigenvalue roundoff scales with the spectral condition number.
-      bound = r / sx * (r / sz) / 2
-
-      if ratio < 1.0e5 and (bound > 0 or r == 0) do
-        %{status: :available, probability: min(1.0, bound * (1 + 1.0e-13 * ratio * ratio))}
-      else
-        %{status: :unavailable, reason: :numerical_range}
+  defp assumption_options(blocks, opts) do
+    object =
+      case Map.keys(blocks) do
+        [0] -> :primary
+        [1] -> :secondary
+        _ -> :both
       end
-    else
-      {:error, reason} -> %{status: :unavailable, reason: reason}
-    end
-  rescue
-    ArithmeticError -> %{status: :unavailable, reason: :numerical_range}
+
+    Keyword.put(opts, :assumed, object)
   end
 
   defp radius(a, b, opts) do

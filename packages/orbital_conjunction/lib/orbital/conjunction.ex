@@ -26,6 +26,7 @@ defmodule Orbital.Conjunction do
     :remediated?,
     :radius_km,
     :radius_source,
+    :known_covariance_bound,
     method: :foster_alfano_circle,
     max_probability: nil,
     offset_variation: nil
@@ -41,6 +42,11 @@ defmodule Orbital.Conjunction do
 
   Pass `max_probability: true` for the common-scale maximum, optionally
   `[scale_bounds: {lo, hi}, tolerance: 0.001]`. With full 6×6 state covariances,
+  `:max_decision_threshold` and `:variation_pc_floor` take probabilities in [0,1].
+  They gate requested diagnostics by a common-scale upper bound and nominal Pc respectively.
+  Set `:assumed` to `:primary`, `:secondary` or `:both` for assumed RTN position covariance.
+  This always evaluates common-scale sensitivity and the known-object bound when available.
+  A requested variation is marked skipped for position-only assumptions.
   `offset_variation: true` evaluates the Hall statistic. Its options include
   `:boundary` (default 0.8) and `:max_evaluations` (default 513).
   """
@@ -101,7 +107,15 @@ defmodule Orbital.Conjunction do
               npd: npd
             }
 
-            {:ok, diagnostics(nominal, p, cp, s, cs, opts)}
+            bound =
+              case opts[:assumed] do
+                :primary -> Encounter.known_covariance_bound(projected, b)
+                :secondary -> Encounter.known_covariance_bound(projected, a)
+                :both -> %{status: :unavailable, reason: :no_supplied_covariance}
+                nil -> nil
+              end
+
+            {:ok, diagnostics(%{nominal | known_covariance_bound: bound}, p, cp, s, cs, opts)}
           end
         end
     end
@@ -115,12 +129,12 @@ defmodule Orbital.Conjunction do
 
   defp diagnostics(nominal, p, cp, s, cs, opts) do
     maximum =
-      case opts[:max_probability] do
+      case opts[:max_probability] || (opts[:assumed] && true) do
         value when value in [false, nil] ->
           nil
 
         value ->
-          threshold = opts[:max_decision_threshold]
+          threshold = if is_nil(opts[:assumed]), do: opts[:max_decision_threshold]
 
           upper =
             if is_number(threshold), do: Orbital.Conjunction.MaxProbability.upper_bound(nominal)
@@ -134,10 +148,15 @@ defmodule Orbital.Conjunction do
 
     floor = Keyword.get(opts, :variation_pc_floor, 0)
 
+    assumed = opts[:assumed]
+
     variation =
       case opts[:offset_variation] do
         value when value in [false, nil] ->
           nil
+
+        _ when not is_nil(assumed) ->
+          %{status: :skipped, reason: :assumed_position_covariance}
 
         _ when nominal.probability < floor ->
           %{status: :skipped, reason: :below_pc_floor, floor: floor}
@@ -159,11 +178,18 @@ defmodule Orbital.Conjunction do
   defp valid_diagnostics?([]), do: true
 
   defp valid_diagnostics?(opts) do
-    Enum.all?([:max_probability, :offset_variation], fn key ->
-      value = opts[key]
-      value in [nil, true, false] or Keyword.keyword?(value)
-    end)
+    floor = Keyword.get(opts, :variation_pc_floor, 0)
+    threshold = opts[:max_decision_threshold]
+
+    probability?(floor) and (is_nil(threshold) or probability?(threshold)) and
+      opts[:assumed] in [nil, :primary, :secondary, :both] and
+      Enum.all?([:max_probability, :offset_variation], fn key ->
+        value = opts[key]
+        value in [nil, true, false] or Keyword.keyword?(value)
+      end)
   end
+
+  defp probability?(x), do: is_number(x) and x >= 0 and x <= 1
 
   defp options(true), do: []
   defp options(opts), do: opts

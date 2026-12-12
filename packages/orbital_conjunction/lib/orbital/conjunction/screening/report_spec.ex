@@ -252,10 +252,10 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
           unavailable and is_map(e) and is_binary(e["model_id"]) and is_binary(e["model_digest"])
 
         %{"source" => "supplied"} ->
-          not unavailable
+          not unavailable and obj["checks"]["nonzero_covariance"]["status"] != "failed"
 
         %{"source" => "unavailable"} ->
-          unavailable
+          unavailable or obj["checks"]["nonzero_covariance"]["status"] == "failed"
 
         _ ->
           false
@@ -263,12 +263,12 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     end) and "covariance_assumed" in u["flags"] == assumed > 0 and
       "assumed_covariance" in u["flags"] ==
         (assumed > 0 and not (is_number(bound) and bound < threshold)) and
-      diagnostic_decisions?(result, assumed, p)
+      diagnostic_decisions?(result, assumed, p, u["radius"]["m"])
   end
 
-  defp diagnostic_decisions?(%{"error" => _}, _, _), do: true
+  defp diagnostic_decisions?(%{"error" => _}, _, _, _), do: true
 
-  defp diagnostic_decisions?(r, assumed, p) do
+  defp diagnostic_decisions?(r, assumed, p, radius_m) do
     max_pc = r["max_probability"]
     var = r["offset_variation"]
     floor = get_in(p, ["diagnostics", "variation_pc_floor"]) || 0
@@ -277,7 +277,8 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
       case max_pc do
         %{"status" => "skipped", "reason" => "cannot_reach_elevated", "upper_bound" => u} ->
           assumed == 0 and get_in(p, ["diagnostics", "max_probability"]) == "decision_relevant" and
-            is_number(u) and u >= 0 and u < p["pc_thresholds"]["elevated"]
+            is_number(u) and u >= 0 and u < p["pc_thresholds"]["elevated"] and
+            u === upper_bound(r, radius_m)
 
         %{"status" => "skipped"} ->
           false
@@ -301,7 +302,39 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
           var["status"] in ["converged", "unavailable"]
       end
 
-    valid_max and valid_var
+    valid_max and valid_var and valid_bound?(r, assumed)
+  end
+
+  defp upper_bound(%{"miss_km" => [x, z], "sigma_km" => [sx, sz]}, r) when is_number(r) do
+    Orbital.Conjunction.MaxProbability.upper_bound(%{
+      miss_km: {x, z},
+      sigma_km: {sx, sz},
+      radius_km: r / 1000
+    })
+  end
+
+  defp upper_bound(_, _), do: nil
+
+  defp valid_bound?(r, 0), do: not Map.has_key?(r, "known_covariance_bound")
+
+  defp valid_bound?(r, 2),
+    do:
+      r["known_covariance_bound"] == %{
+        "status" => "unavailable",
+        "reason" => "no_supplied_covariance"
+      }
+
+  defp valid_bound?(r, 1) do
+    case r["known_covariance_bound"] do
+      %{"status" => "available", "probability" => u} ->
+        is_number(u) and u >= r["probability"] and u <= 1
+
+      %{"status" => "unavailable", "reason" => reason} ->
+        is_binary(reason) and reason != "no_supplied_covariance"
+
+      _ ->
+        false
+    end
   end
 
   defp diagnostic_flags?(%{"error" => reason}, _flags), do: is_binary(reason)

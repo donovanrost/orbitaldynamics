@@ -280,12 +280,10 @@ defmodule Orbital.OrbitData.Catalog do
 
   def covariance(%{orbit: {:sgp4, gp}} = entry, %CovariancePolicy{rules: rules}, query)
       when not is_nil(rules) do
-    # Keplerian mean-motion estimate using WGS-72 SGP4 gravity and equatorial radius.
-    motion = gp.mean_motion_rev_per_day * (2 * :math.pi() / 86400)
-    a = (398_600.8 / (motion * motion)) ** (1 / 3)
     e = gp.eccentricity
 
     with {:ok, age} <- age_days(entry, query),
+         {:ok, a} <- recovered_axis_km(gp),
          {:ok, evidence} <-
            Orbital.Astro.AssumedCovariance.evaluate(
              rules,
@@ -300,6 +298,9 @@ defmodule Orbital.OrbitData.Catalog do
          frame: :rtn_of_object_at_query_epoch,
          query_epoch: query,
          element_epoch: gp.epoch,
+         mean_element_convention: :sgp4_wgs72_brouwer,
+         perigee_altitude_km: a * (1 - e) - 6378.135,
+         apogee_altitude_km: a * (1 + e) - 6378.135,
          age_s: age * 86400,
          propagated: false
        })}
@@ -328,6 +329,23 @@ defmodule Orbital.OrbitData.Catalog do
        }}
     end
   end
+
+  # Vallado SGP4 initl: recover the Brouwer mean motion before classifying the apsides.
+  defp recovered_axis_km(%{eccentricity: e, inclination_deg: i, mean_motion_rev_per_day: n})
+       when e >= 0 and e < 1 and n > 0 do
+    radius = 6378.135
+    motion = n * (2 * :math.pi() / 86400)
+    ak = (398_600.8 / (motion * motion)) ** (1 / 3) / radius
+    cos_i = :math.cos(i * :math.pi() / 180)
+    d1 = 0.75 * 0.001082616 * (3 * cos_i * cos_i - 1) / (1 - e * e) ** 1.5
+    delta = d1 / (ak * ak)
+    corrected = ak * (1 - delta * delta - delta * (1 / 3 + 134 * delta * delta / 81))
+    {:ok, radius * ak * (1 + d1 / (corrected * corrected)) ** (2 / 3)}
+  rescue
+    ArithmeticError -> {:unsupported, :no_independent_age_calibration}
+  end
+
+  defp recovered_axis_km(_), do: {:unsupported, :no_independent_age_calibration}
 
   @doc "Load the digest-pinned, synthetic offline example."
   def bundled do

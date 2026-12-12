@@ -180,7 +180,8 @@ defmodule Orbital.Conjunction.Screening.Assessment do
           injected ->
             %{"source" => "assumed", "evidence" => Encoding.encode_value(injected)}
 
-          is_nil(block) or checks["nondefault_covariance"]["status"] == "failed" ->
+          is_nil(block) or checks["nonzero_covariance"]["status"] == "failed" or
+              checks["nondefault_covariance"]["status"] == "failed" ->
             %{"source" => "unavailable"}
 
           true ->
@@ -241,11 +242,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
       diagnostics = [
         max_probability: [tolerance: Map.get(p, "dilution_tolerance", 0.001)],
-        offset_variation:
-          if(map_size(injected) == 0,
-            do: [boundary: Map.get(p, "variation_boundary", 0.8)],
-            else: false
-          ),
+        offset_variation: [boundary: Map.get(p, "variation_boundary", 0.8)],
         variation_pc_floor: get_in(p, ["diagnostics", "variation_pc_floor"]) || 0,
         max_decision_threshold:
           if(
@@ -261,7 +258,6 @@ defmodule Orbital.Conjunction.Screening.Assessment do
         {:ok, res} ->
           res
           |> Map.take([
-            :known_covariance_bound,
             :probability,
             :sigma_km,
             :miss_km,
@@ -272,6 +268,11 @@ defmodule Orbital.Conjunction.Screening.Assessment do
             :offset_variation,
             :max_probability
           ])
+          |> Map.merge(
+            if res.known_covariance_bound,
+              do: %{known_covariance_bound: res.known_covariance_bound},
+              else: %{}
+          )
           |> Encoding.encode_value()
 
         {:error, reason} ->

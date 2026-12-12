@@ -181,6 +181,22 @@ defmodule Orbital.Conjunction.ScreeningTest do
              r.report["counts"]["assumed_events"] == 1
 
     assert [] == ReportSpec.issues(r.report, "$")
+
+    for mutate <- [
+          &Map.delete(&1, "known_covariance_bound"),
+          &put_in(&1, ["known_covariance_bound", "probability"], -1.0)
+        ] do
+      altered =
+        update_in(
+          r.report,
+          ["events", Access.at(0), "updates", Access.at(0), "recomputed"],
+          mutate
+        )
+
+      altered = Map.put(altered, "report_sha256", ReportSpec.digest(altered))
+      assert ReportSpec.issues(altered, "$") != []
+    end
+
     assert {:ok, ^r} = Screening.replay(inputs, policy, inject.(binding), r.lock)
     assert {:error, :screening_lock_mismatch} = Screening.replay(inputs, policy, opts, r.lock)
 
@@ -215,6 +231,39 @@ defmodule Orbital.Conjunction.ScreeningTest do
     assert "assumed_covariance" in row(both)["flags"]
   end
 
+  test "known-object density bound for either object across the workbook", c do
+    statuses =
+      for {id, bytes} <- c.files, i <- [0, 1] do
+        {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes)
+        values = elem(msg.objects, i).covariance.values
+        [a, b, d, e, f, g] = for j <- 0..5, do: elem(values, j) / 1.0e6
+        opts = [radius_km: c.refs[id]["radius_km"]]
+        block = {:rtn, [[a, b, e], [b, d, f], [e, f, g]]}
+        assert {:ok, res} = Orbital.Conjunction.Cdm.assess(msg, opts, %{i => block})
+        assert %Orbital.Conjunction{} = res
+
+        case res.known_covariance_bound do
+          %{status: :available, probability: upper} ->
+            assert res.probability <= upper
+            :available
+
+          %{status: :unavailable, reason: reason} ->
+            reason
+        end
+      end
+
+    assert Enum.frequencies(statuses) == %{available: 106}
+  end
+
+  test "invalid diagnostic thresholds are rejected before evaluation", c do
+    {:ok, msg} = Orbital.Ccsds.Cdm.decode(c.template)
+
+    for key <- [:max_decision_threshold, :variation_pc_floor], value <- ["x", -1, 1.1] do
+      assert {:error, :invalid_diagnostic_options} =
+               Orbital.Conjunction.Cdm.assess(msg, [{key, value}, {:radius_km, 0.01}])
+    end
+  end
+
   test "decision thresholds use nominal Pc and report every skipped diagnostic", c do
     base = run(c.files, Map.delete(c.fields, "diagnostics"))
     gated = run(c.files, c.fields)
@@ -244,6 +293,30 @@ defmodule Orbital.Conjunction.ScreeningTest do
     end
 
     assert gated.report["counts"]["diagnostics"]["offset_variation"]["skipped"] > 0
+
+    for {e, i} <- Enum.with_index(gated.report["events"]),
+        hd(e["updates"])["recomputed"]["max_probability"]["status"] == "skipped" do
+      altered =
+        update_in(
+          gated.report,
+          [
+            "events",
+            Access.at(i),
+            "updates",
+            Access.at(0),
+            "recomputed",
+            "max_probability",
+            "upper_bound"
+          ],
+          &(&1 / 2)
+        )
+
+      if altered != gated.report do
+        altered = Map.put(altered, "report_sha256", ReportSpec.digest(altered))
+        assert ReportSpec.issues(altered, "$") != []
+      end
+    end
+
     assert [] == ReportSpec.issues(gated.report, "$")
   end
 
