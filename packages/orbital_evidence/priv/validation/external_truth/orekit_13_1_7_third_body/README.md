@@ -62,7 +62,7 @@ direction to EME2000 using linearly interpolated annual IAU 2006 bases.
 Across 1,801 monthly epochs, interpolation changed the unapproximated rotation
 by at most 1.54e-10 rad in direction and 1.14 km in range.
 [Satellite Orbits, §3.3.2](https://doi.org/10.1007/978-3-642-58351-3)
-[Astronomy on the Personal Computer](https://doi.org/10.1007/978-3-642-03436-6)
+[Astronomy on the Personal Computer](https://doi.org/10.1007/978-3-642-03436-7)
 
 Regenerate the monthly reference from native DE440 with the same pinned jars.
 
