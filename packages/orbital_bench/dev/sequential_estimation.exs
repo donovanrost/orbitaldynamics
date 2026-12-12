@@ -78,14 +78,14 @@ defmodule SequentialEstimationBench do
       ] do
         {us,{:ok,result}} = :timer.tc(fit)
         IO.inspect({method,us},label: "solver us")
-        for encoding <- [:base64,:json] do
-          {build,{:ok,bundle}} = :timer.tc(fn -> Evidence.build(result,encoding: encoding,history: true) end)
-          IO.inspect({method,encoding,build},label: "build us")
+        for history <- if(method == :batch,do: [false],else: [false,true]), encoding <- [:base64,:json] do
+          {build,{:ok,bundle}} = :timer.tc(fn -> Evidence.build(result,encoding: encoding,history: history) end)
+          IO.inspect({method,history,encoding,build},label: "build us")
           for {key,value} <- bundle, value != nil do
             path = Path.join(dir,to_string(key))
             {write,:ok} = :timer.tc(fn -> File.write!(path,Evidence.encode(value)) end)
             {read,{:ok,_}} = :timer.tc(fn -> File.read!(path) |> Evidence.decode() end)
-            IO.inspect({method,encoding,key,write,read,File.stat!(path).size},label: "write us, read us, bytes")
+            IO.inspect({method,history,encoding,key,write,read,File.stat!(path).size},label: "write us, read us, bytes")
           end
         end
       end

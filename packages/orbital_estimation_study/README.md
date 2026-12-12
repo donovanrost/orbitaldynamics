@@ -24,7 +24,7 @@ or one positive sigma per component. Optional keys are `id`, `track_id` and
 adapter. Supply `spacecraft`, `stations` keyed by participant with latitude
 and longitude in degrees, and `noise` keyed by observable in native input
 units. Two-way data also require `scaling` of `half` or `round_trip`.
-The station manifest profile uses nominal Earth orientation. Each imported
+Station and terrestrial GNSS inputs require an explicit `earth_orientation`. Supply a pinned `{path, sha256, format}` using `finals2000a` or `eop_c04`, or select `"nominal_zero"` explicitly for a synthetic run. Each imported
 segment receives its file digest and segment index as a track identity.
 
 The output path contains the solution. Its references identify the adjacent

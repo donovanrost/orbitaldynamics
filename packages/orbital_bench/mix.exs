@@ -31,6 +31,7 @@ defmodule OrbitalBench.MixProject do
       {:orbital_campaign, path: "../orbital_campaign", only: :test},
       {:orbital_components, path: "../orbital_components"},
       {:orbital_contacts, path: "../orbital_contacts"},
+      {:orbital_estimation, path: "../orbital_estimation", only: :test},
       {:orbital_evidence, path: "../orbital_evidence", only: :test},
       {:orbital_foundation, path: "../orbital_foundation"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},

@@ -21,7 +21,9 @@ defmodule Orbital.Estimation do
     with {:ok, fit} <- Linearization.run(p, x, updates),
          {solve_us, {:ok, step, norm, upper}} <-
            Linearization.timed(p.profile, fn -> SquareRoot.solution(fit.factor) end) do
-      initial = initial || Enum.map(fit.records, & &1.raw)
+      initial =
+        initial || %{residuals: Enum.map(fit.records, & &1.raw), forces: fit.force_descriptions}
+
       stable = previous != nil and previous == fit.accepted
 
       increases =
@@ -62,8 +64,9 @@ defmodule Orbital.Estimation do
 
           {:ok,
            %Result{
-             initial_residuals: initial,
-             configuration: Problem.configuration(p),
+             initial_residuals: initial.residuals,
+             reporting_states: fit.reporting_states,
+             configuration: Problem.configuration(p, initial.forces),
              state: fit.scenario.initial_state,
              parameters: fit.parameters,
              parameter_order: p.ids,

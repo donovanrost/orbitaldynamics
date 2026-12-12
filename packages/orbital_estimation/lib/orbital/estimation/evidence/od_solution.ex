@@ -31,7 +31,12 @@ defmodule Orbital.Estimation.Evidence.Solution do
     field(:lower, list_of(:number), required: true)
   end
 
-  field(:reporting_covariances, list_of(:map), required: true)
+  field :reporting_covariances, list_of(:object), required: true do
+    field(:epoch, :map, required: true)
+    field(:state, list_of(:number), required: true)
+    field(:lower, list_of(:number), required: true)
+  end
+
   field(:configuration, :map, required: true)
   field(:convergence, list_of(:map), required: true)
   field(:statistics, list_of(:map), required: true)

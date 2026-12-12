@@ -20,6 +20,8 @@ defmodule Orbital.EstimationStudyTest do
     assert {:ok, s} = Evidence.decode(File.read!(path))
     assert {:ok, ref} = Evidence.decode(File.read!(@reference))
     assert s["outcome"] == ref["outcome"]
+    assert_close(s["joint_covariance"], ref["joint_covariance"])
+    assert_close(s["statistics"], ref["statistics"])
     assert s["inputs"] == ref["inputs"]
     for {x, y} <- Enum.zip(s["state"], ref["state"]), do: assert_in_delta(x, y, 1.0e-8)
 
@@ -111,7 +113,9 @@ defmodule Orbital.EstimationStudyTest do
           a
         end
 
+      assert {:error, _} = Evidence.validate(put_in(h, ["factor", "length"], 0))
       assert length(s["reporting_covariances"]) == 1
+      assert length(hd(s["reporting_covariances"])["state"]) == 6
       assert h["smoothed"]["length"] == if(method == "filter", do: 0, else: h["count"] * 6)
       {:ok, w} = Columns.unpack(r["vectors"]["whitened"]["values"])
       assert_in_delta s["summary"]["nis"]["sum"], sum_squares(w), 1.0e-7
@@ -161,10 +165,14 @@ defmodule Orbital.EstimationStudyTest do
       "sha256" => hash,
       "spacecraft" => "SYNTHETIC",
       "noise" => %{"range" => 1000},
-      "stations" => %{"SITE" => %{"latitude_deg" => 0, "longitude_deg" => 0}}
+      "stations" => %{
+        "SITE" => %{"latitude_deg" => 0, "longitude_deg" => 0, "minimum_elevation_deg" => 90}
+      }
     }
 
     source = Map.update!(source, "measurements", &(&1 ++ [input]))
+    assert {:error, :earth_orientation_required} = EstimationStudy.run(source, @fixtures, [])
+    source = Map.put(source, "earth_orientation", "nominal_zero")
     path = Path.join(dir, "result.json")
 
     assert {:ok, _} =
@@ -175,10 +183,81 @@ defmodule Orbital.EstimationStudyTest do
 
     {:ok, s} = Evidence.decode(File.read!(path))
 
+    assert s["configuration"]["frame_policy"]["kind"] == "nominal_zero"
+    file = Path.join(dir, s["references"]["residuals"] <> ".json")
+    assert {:ok, records} = Evidence.decode(File.read!(file))
+    assert "invalid" in records["dictionaries"]["status"]
+
     assert Enum.any?(s["statistics"], fn g ->
              g["group"]["station_id"] == "SITE" and g["group"]["track_id"] == hash <> "/0"
            end)
   end
+
+  @tag :tmp_dir
+  test "pinned Earth orientation identifies its bytes and keeps the CIP table out of the solution",
+       %{tmp_dir: dir} do
+    c04 = Path.expand("../../orbital_astro/test/fixtures/earth_orientation/c04.txt", __DIR__)
+    digest = c04 |> File.read!() |> Encoding.sha256_hex()
+    input = %{"path" => c04, "format" => "eop_c04", "sha256" => digest}
+    source = JSON.decode!(File.read!(@manifest))
+    epoch = Date.diff(~D[2016-12-30], ~D[2000-01-01]) * 86400
+    offset = fn tag -> Map.update!(tag, "seconds_since_j2000", &(&1 + epoch)) end
+    fixpath = Path.join(dir, "fixes.json")
+
+    fixes =
+      File.read!(Path.join(@fixtures, "fixes.json"))
+      |> JSON.decode!()
+      |> Map.update!("fixes", &Enum.map(&1, fn row -> Map.update!(row, "epoch", offset) end))
+
+    bytes = JSON.encode!(fixes)
+    File.write!(fixpath, bytes)
+
+    source =
+      source
+      |> Map.put("earth_orientation", input)
+      |> update_in(["state", "epoch"], offset)
+      |> Map.update!("reporting_epochs", &Enum.map(&1, offset))
+
+    source =
+      Map.put(source, "measurements", [
+        %{"path" => "fixes.json", "format" => "gnss", "sha256" => Encoding.sha256_hex(bytes)}
+      ])
+
+    out = Path.join(dir, "s.json")
+
+    assert {:ok, _} =
+             EstimationStudy.run(source, dir,
+               output: out,
+               manifest_sha256: Encoding.content_digest(source)
+             )
+
+    assert File.stat!(out).size < 65536
+    assert {:ok, s} = Evidence.decode(File.read!(out))
+    assert get_in(s, ~w(configuration frame_policy source sha256)) == digest
+    assert Enum.any?(s["inputs"], &(&1["sha256"] == digest))
+
+    assert {:error, {:input_content_verification_failed, _}} =
+             EstimationStudy.run(
+               put_in(source, ["earth_orientation", "sha256"], String.duplicate("0", 64)),
+               dir,
+               []
+             )
+  end
+
+  defp assert_close(a, b) when is_number(a) and is_number(b),
+    do: assert_in_delta(a, b, 1.0e-10 * max(abs(b), 1.0e-8))
+
+  defp assert_close(a, b) when is_map(a) and is_map(b) do
+    assert Map.keys(a) |> Enum.sort() == Enum.sort(Map.keys(b))
+    Enum.each(a, fn {k, v} -> assert_close(v, b[k]) end)
+  end
+
+  defp assert_close(a, b) when is_list(a) and is_list(b) do
+    assert length(a) == length(b)
+    Enum.zip_with(a, b, &assert_close/2)
+  end
+
+  defp assert_close(a, b), do: assert(a == b)
 
   defp accepted(r, key) do
     v = r["vectors"][key]

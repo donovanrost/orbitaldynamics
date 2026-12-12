@@ -91,6 +91,16 @@ defmodule Orbital.Estimation.OrekitTest do
         [covariance: prior.covariance, smoother: true] ++ Keyword.delete(opts, :tolerance)
       )
 
+    {:ok, bundle} = Orbital.Estimation.Evidence.build(filter)
+
+    {:ok, stored} =
+      bundle.solution
+      |> Orbital.Estimation.Evidence.encode()
+      |> Orbital.Estimation.Evidence.decode()
+
+    assert Orbital.Estimation.Evidence.Product.covariance(stored) ==
+             Orbital.Estimation.Filter.Result.covariance(filter)
+
     first = hd(filter.nodes)
     sigma = Enum.map(Matrix.diag(batch.covariance), &:math.sqrt/1)
     dx = Matrix.sub(first.smoothed, Problem.state_vector(batch.state) ++ [batch.parameters[id]])

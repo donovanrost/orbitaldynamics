@@ -74,7 +74,15 @@ defmodule Orbital.Estimation.Evidence do
       if batch do
         r.mapped_covariances
         |> Enum.sort_by(fn {e, _} -> e.seconds_since_j2000 end)
-        |> Enum.map(fn {e, p} -> %{epoch: e, lower: List.flatten(Algebra.pack(p))} end)
+        |> Enum.map(fn {e, p} ->
+          %{
+            epoch: e,
+            state:
+              Problem.state_vector(Map.fetch!(r.reporting_states, e)) ++
+                Enum.map(params, & &1.value),
+            lower: List.flatten(Algebra.pack(p))
+          }
+        end)
       else
         epochs = MapSet.new(r.configuration.output_epochs, &(&1.seconds_since_j2000 * 1.0))
 
@@ -82,6 +90,7 @@ defmodule Orbital.Estimation.Evidence do
             MapSet.member?(epochs, n.epoch.seconds_since_j2000 * 1.0),
             do: %{
               epoch: n.epoch,
+              state: Map.get(n, :smoothed, n.filtered),
               lower: List.flatten(Map.get(n, :smoothed_factor, n.covariance_factor))
             }
       end
@@ -129,7 +138,18 @@ defmodule Orbital.Estimation.Evidence do
     do: "unidentified"
 
   defp safe(v) when is_binary(v), do: if(String.valid?(v), do: v, else: "unidentified")
-  defp safe(%_{} = v), do: safe(Map.from_struct(v))
+
+  defp safe(%mod{} = v)
+       when mod in [
+              Orbital.Foundation.StateVector,
+              Orbital.Foundation.Frame,
+              Orbital.Foundation.Epoch,
+              Orbital.Foundation.Spacecraft,
+              Orbital.Foundation.CentralBody,
+              Orbital.Foundation.Ellipsoid
+            ], do: safe(Map.from_struct(v))
+
+  defp safe(%module{}), do: %{"kind" => Atom.to_string(module), "identity" => "unidentified"}
   defp safe(v) when is_map(v), do: Map.new(v, fn {k, x} -> {Encoding.key_string(k), safe(x)} end)
   defp safe(v) when is_tuple(v), do: safe(Tuple.to_list(v))
   defp safe(v) when is_list(v), do: Enum.map(v, &safe/1)
@@ -170,7 +190,10 @@ defmodule Orbital.Estimation.Evidence do
          valid.(p["lower"], k) and
          is_list(p["axes"]) and length(p["axes"]) == n and is_list(p["units"]) and
          length(p["units"]) == n and
-         Enum.all?(s["reporting_covariances"], &valid.(&1["lower"], k)),
+         Enum.all?(
+           s["reporting_covariances"],
+           &(valid.(&1["lower"], k) and valid.(&1["state"], n))
+         ),
        do: :ok,
        else: {:error, :solution_shape}
   end

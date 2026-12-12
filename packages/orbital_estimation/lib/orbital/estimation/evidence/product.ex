@@ -126,9 +126,27 @@ defmodule Orbital.Estimation.Evidence.Product do
       " total.\n\n",
       table(~w(Index Status), Enum.map(Enum.take(flagged, 20), &Tuple.to_list/1)),
       "\n## Configuration and inputs\n\n",
-      cell(s["configuration"]),
-      "\n\n",
-      cell(s["inputs"]),
+      table(
+        ~w(Force Settings),
+        Enum.take(s["configuration"]["forces"], 20)
+        |> Enum.map(&[&1["model"], &1["settings"] || &1["identity"]])
+      ),
+      "\n",
+      table(
+        ~w(Setting Value),
+        s["configuration"]
+        |> Map.take(
+          ~w(editing thresholds tolerance max_iterations warmup divergence_limit integrator relinearize smoother process_noise parameter_noise frame_policy)
+        )
+        |> Enum.sort()
+        |> Enum.map(&Tuple.to_list/1)
+      ),
+      "\n",
+      table(
+        ~w(Input Format SHA-256),
+        Enum.take(s["inputs"], 20)
+        |> Enum.map(&[&1["path"] || &1["kind"], &1["format"], &1["sha256"]])
+      ),
       "\n"
     ])
   end

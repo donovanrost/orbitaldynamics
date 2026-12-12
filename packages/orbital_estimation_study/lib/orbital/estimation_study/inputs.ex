@@ -40,7 +40,8 @@ defmodule Orbital.EstimationStudy.Inputs do
         Map.new(sites, fn {id, s} ->
           {id,
            SurfaceSite.new!(id, Map.fetch!(s, "latitude_deg"), Map.fetch!(s, "longitude_deg"),
-             altitude_km: Map.get(s, "altitude_km", 0)
+             altitude_km: Map.get(s, "altitude_km", 0),
+             minimum_elevation_deg: Map.get(s, "minimum_elevation_deg", 0)
            )}
         end)
 

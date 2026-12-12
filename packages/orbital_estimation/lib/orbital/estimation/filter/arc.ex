@@ -61,6 +61,7 @@ defmodule Orbital.Estimation.Filter.Arc do
       {:ok,
        %{
          samples: samples,
+         force_descriptions: arc.trajectory.assumptions.forces,
          intervals: Map.new(intervals),
          remaining: length(intervals),
          previous: nil,

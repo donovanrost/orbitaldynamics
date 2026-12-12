@@ -168,6 +168,7 @@ graph TD
   orbital_bench -.-> orbital_campaign
   orbital_bench --> orbital_ccsds
   orbital_bench --> orbital_contacts
+  orbital_bench -.-> orbital_estimation
   orbital_bench -.-> orbital_evidence
   orbital_bench --> orbital_foundation
   orbital_bench --> orbital_mission_analysis

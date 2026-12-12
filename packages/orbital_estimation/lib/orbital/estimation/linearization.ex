@@ -8,7 +8,7 @@ defmodule Orbital.Estimation.Linearization do
     {s, params} = Problem.scenario(p, x)
     {prop_us, arc} = timed(p.profile, fn -> propagate(p, s) end)
 
-    with {:ok, states, matrices} <- arc do
+    with {:ok, states, matrices, descriptions} <- arc do
       {factor, prior_cost} = prior(p, x)
       init = %{factor: factor, records: [], sum: 0.0, count: 0, qr_us: 0}
 
@@ -44,6 +44,8 @@ defmodule Orbital.Estimation.Linearization do
            parameters: params,
            records: records,
            matrices: matrices,
+           reporting_states: Map.take(states, p.output_epochs),
+           force_descriptions: descriptions,
            accepted: accepted,
            cost: prior_cost + a.sum,
            summary:
@@ -60,7 +62,7 @@ defmodule Orbital.Estimation.Linearization do
   def timed(true, fun), do: :timer.tc(fun)
   def timed(false, fun), do: {0, fun.()}
 
-  defp propagate(%{offsets: []}, _), do: {:ok, %{}, %{}}
+  defp propagate(%{offsets: []}, _), do: {:ok, %{}, %{}, []}
 
   defp propagate(p, s) do
     with {:ok, result} <-
@@ -79,7 +81,7 @@ defmodule Orbital.Estimation.Linearization do
           {Map.put(ss, epoch, state), Map.put(ms, epoch, m)}
         end)
 
-      {:ok, states, matrices}
+      {:ok, states, matrices, result.trajectory.assumptions.forces}
     end
   end
 

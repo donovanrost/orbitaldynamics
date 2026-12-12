@@ -37,17 +37,14 @@ defmodule Orbital.Estimation.Problem do
     end
   end
 
-  def configuration(p) do
+  def configuration(p, descriptions) do
     forces =
-      case Force.prepare_all(p.forces, p.scenario, :partials) do
-        {:ok, prepared} ->
-          Enum.map(prepared, fn {module, data} ->
-            %{model: module, settings: module.describe(data)}
-          end)
-
-        {:error, _} ->
-          Enum.map(p.forces, fn {module, _} -> %{model: module, identity: :unidentified} end)
-      end
+      Enum.with_index(p.forces, fn {module, _}, i ->
+        case Enum.at(descriptions, i) do
+          nil -> %{model: module, identity: :unidentified}
+          desc -> %{model: module, settings: desc}
+        end
+      end)
 
     units =
       Enum.reduce(p.obs, Map.new(p.force_parameters, &{&1, "1"}), fn o, acc ->
@@ -63,6 +60,7 @@ defmodule Orbital.Estimation.Problem do
     |> Map.merge(%{
       prior: prior,
       forces: forces,
+      frame_policy: policy_identity(p.frame_policy),
       central_body: p.scenario.central_body,
       parameter_units: units,
       initial_state: p.scenario.initial_state,
@@ -70,6 +68,15 @@ defmodule Orbital.Estimation.Problem do
       measurement_models: Enum.frequencies_by(p.obs, & &1.model)
     })
   end
+
+  defp policy_identity(%Orbital.Astro.EarthOrientation.Timeline{source: :nominal}),
+    do: %{kind: :nominal_zero}
+
+  defp policy_identity(%Orbital.Astro.EarthOrientation.Timeline{} = timeline),
+    do: %{kind: :iers, source: Orbital.Astro.EarthOrientation.Timeline.describe(timeline)}
+
+  defp policy_identity(policy) when is_atom(policy), do: policy
+  defp policy_identity(_), do: %{identity: :unidentified}
 
   def shared_keys, do: Keyword.keys(@common)
 

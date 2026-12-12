@@ -11,6 +11,7 @@ defmodule Orbital.Estimation.Result do
     :covariance,
     :correlation,
     :mapped_covariances,
+    :reporting_states,
     :residuals,
     :statistics,
     :history,

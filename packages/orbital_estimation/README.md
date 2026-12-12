@@ -153,7 +153,7 @@ A six-component measurement update took 42, 74, 113 and 168 µs for state dimens
 produce two products. Sequential fits optionally publish retained filter and
 smoother nodes. Run the filter with its default observation retention when you
 need an evidence product. A final-only fit returns `{:error, :observations_not_retained}`
-from the builder. Use `Evidence.encode/1` and `Evidence.decode/1` for canonical
+from the builder. Its retained aggregates omit pre-gate NIS, station and track breakdowns, and intermediate reporting epochs. Use `Evidence.encode/1` and `Evidence.decode/1` for canonical
 JSON interchange and `Orbital.Artifact.Encoding.content_digest/1` for a logical
 product identity. File-input pins identify the exact original bytes.
 
@@ -194,16 +194,20 @@ Both measurements use identical fit results.
 
 | Fit and encoding | Build ms | Write all ms | Read all ms | Solution bytes | Residual MB | History MB |
 |---|---:|---:|---:|---:|---:|---:|
-| Batch, base64 | 98 | 30 | 78 | 8,450 | 2.17 | — |
-| Batch, JSON numbers | 144 | 44 | 43 | 8,450 | 3.80 | — |
-| Filter, base64 | 284 | 32 | 152 | 8,237 | 4.18 | 4.27 |
-| Filter, JSON numbers | 339 | 152 | 187 | 8,237 | 8.00 | 8.25 |
-| Smoothed filter, base64 | 319 | 50 | 154 | 8,245 | 4.76 | 8.32 |
-| Smoothed filter, JSON numbers | 498 | 194 | 303 | 8,245 | 9.16 | 16.32 |
+| Batch, base64 | 134 | 58 | 87 | 8,450 | 2.17 | — |
+| Batch, JSON numbers | 123 | 57 | 91 | 8,450 | 3.80 | — |
+| Filter, base64 | 219 | 25 | 100 | 8,160 | 4.18 | — |
+| Filter, JSON numbers | 210 | 138 | 188 | 8,160 | 8.00 | — |
+| Filter + history, base64 | 282 | 39 | 158 | 8,237 | 4.18 | 4.27 |
+| Filter + history, JSON numbers | 297 | 258 | 335 | 8,237 | 8.00 | 8.25 |
+| Smoothed filter, base64 | 192 | 19 | 118 | 8,168 | 4.76 | — |
+| Smoothed filter, JSON numbers | 158 | 119 | 197 | 8,168 | 9.16 | — |
+| Smoothed filter + history, base64 | 315 | 30 | 232 | 8,245 | 4.76 | 8.32 |
+| Smoothed filter + history, JSON numbers | 431 | 228 | 343 | 8,245 | 9.16 | 16.32 |
 
 Base64 reduces total day-case bytes for all three methods. With full node
 history, filter and smoother artifact handling exceeded the 5% time objective
-on this run. Solver wall times before and after diagnostic capture were 15.61
-and 14.57 s for batch, 10.17 and 5.50 s for filter, and 13.93 and 4.99 s for
-smoothing. These single runs used a shared host. The corresponding one-hour
+on this run. With default products, filter handling used 4.6% of solver time and smoothing used 6.1%. Solver wall times before and after diagnostic capture were 15.61
+and 13.47 s for batch, 10.17 and 7.49 s for filter, and 13.93 and 5.34 s for
+smoothing. The before and after timings are not comparable because shared-host load varied between runs. The corresponding one-hour
 batch medians over five warm runs were 177.5 and 175.7 ms.

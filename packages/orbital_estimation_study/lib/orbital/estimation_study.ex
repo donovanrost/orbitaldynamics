@@ -19,9 +19,11 @@ defmodule Orbital.EstimationStudy do
          {:ok, rows, pins} <- Inputs.load(source["measurements"], base),
          {:ok, s} <- scenario(source),
          {:ok, forces} <- forces(source["force_profile"]),
+         {:ok, policy, eop_pins} <- orientation(source["earth_orientation"], s, rows, base),
          {:ok, config} <- options(source),
+         config = Keyword.put(config, :frame_policy, policy),
          {:ok, result} <- fit(source["method"], s, forces, rows, config),
-         pins = [%{"kind" => "manifest", "sha256" => opts[:manifest_sha256]} | pins],
+         pins = [%{"kind" => "manifest", "sha256" => opts[:manifest_sha256]} | eop_pins ++ pins],
          {:ok, bundle} <-
            Evidence.build(result, inputs: pins, history: Map.get(source, "history", false)),
          {:ok, summary} <- publish(bundle, source, opts) do
@@ -56,6 +58,32 @@ defmodule Orbital.EstimationStudy do
   defp forces("two_body"), do: {:ok, [{Gravity, [degree: 0]}]}
   defp forces("j2"), do: {:ok, [{Gravity, [degree: 2]}]}
   defp forces(_), do: {:error, :unsupported_force_profile}
+
+  defp orientation(nil, _s, rows, _base) do
+    required =
+      Enum.any?(rows, fn
+        %Orbital.Estimation.Station{} -> true
+        %Orbital.Estimation.GNSS{frame: %{name: :itrf}} -> true
+        _ -> false
+      end)
+
+    if required, do: {:error, :earth_orientation_required}, else: {:ok, :frame_bias, []}
+  end
+
+  defp orientation("nominal_zero", _, _, _),
+    do: {:ok, Orbital.Astro.EarthOrientation.Timeline.nominal(), []}
+
+  defp orientation(input, s, _, base) do
+    first = s.initial_state.epoch
+    last = Orbital.Foundation.Epoch.shift(first, s.duration_s)
+
+    with {:ok, [earth_orientation: series]} <-
+           Orbital.Studies.Manifest.EarthOrientationInput.parse(input, base),
+         {:ok, timeline} <- Orbital.Astro.EarthOrientation.Timeline.prepare(series, first, last) do
+      {:ok, timeline,
+       [Map.take(input, ~w(path sha256 format)) |> Map.put("kind", "earth_orientation")]}
+    end
+  end
 
   defp options(source) do
     raw = Map.get(source, "estimator", %{})
@@ -111,12 +139,7 @@ defmodule Orbital.EstimationStudy do
             ),
           else: opts
 
-      policy =
-        if Enum.any?(source["measurements"], &(&1["format"] == "tdm")),
-          do: Orbital.Astro.EarthOrientation.Timeline.nominal(),
-          else: :frame_bias
-
-      {:ok, Keyword.merge(opts, output_epochs: epochs, frame_policy: policy)}
+      {:ok, Keyword.put(opts, :output_epochs, epochs)}
     else
       false -> {:error, :unknown_estimator_option}
       e -> e

@@ -59,6 +59,7 @@ defmodule Orbital.Estimation.Filter do
         sums: %{},
         t: 0.0,
         ref: p.x,
+        force_descriptions: nil,
         window: nil,
         profile: %{}
       }
@@ -224,7 +225,15 @@ defmodule Orbital.Estimation.Filter do
         end
 
       {us, result} = timed(p, fn -> Arc.window(p, a.t, ref, batch) end)
-      with {:ok, w} <- result, do: {:ok, w, charge(a, :propagation_us, us)}
+
+      with {:ok, w} <- result,
+           do:
+             {:ok, w,
+              charge(
+                %{a | force_descriptions: a.force_descriptions || w.force_descriptions},
+                :propagation_us,
+                us
+              )}
     end
   end
 
@@ -310,7 +319,7 @@ defmodule Orbital.Estimation.Filter do
 
       {:ok,
        %FilterResult{
-         configuration: Problem.configuration(p),
+         configuration: Problem.configuration(p, a.force_descriptions || []),
          state: %{s.initial_state | epoch: last.epoch},
          covariance: FilterResult.covariance(last),
          covariance_factor: last.covariance_factor,
