@@ -479,7 +479,7 @@ defmodule Orbital.Studies.ResultArtifact do
           minimum_elevation_deg: event.metadata.minimum_elevation_deg,
           target_priority: event.metadata.target_priority,
           sample_count: event.metadata.sample_count,
-          model_limits: model_limits(TargetVisibility),
+          model_limits: visibility_model_limits(event),
           assumptions:
             encode_value(
               Map.take(
@@ -498,6 +498,18 @@ defmodule Orbital.Studies.ResultArtifact do
         |> Map.merge(product_capability_fields(TargetVisibility, event))
       end)
     end)
+  end
+
+  # Shared-search visibility rows historically exported the sampled linear capability limits.
+  defp visibility_model_limits(%{metadata: %{event_search: _}}) do
+    TargetVisibility.model_limits(:target_visibility_linear_margin_interpolation)
+    |> encode_model_limits()
+  end
+
+  defp visibility_model_limits(event) do
+    event.metadata[:boundary_refinement]
+    |> TargetVisibility.model_limits()
+    |> encode_model_limits()
   end
 
   defp ground_track_crossings(event_results) do

@@ -70,14 +70,24 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
       boundary_refinement: @root_model,
       supported_boundary_refinements: [:bracketed_root, :linear_sample_crossing],
       coordinate_model: :geodetic_site_geometry,
-      known_limits: [
-        :sample_cadence_limited,
+      known_limits: model_limits(@root_model)
+    }
+  end
+
+  @doc false
+  def model_limits(refinement) do
+    timing_limits =
+      if refinement == @linear_model,
+        do: [:sample_cadence_limited, :refinement_not_root_solved],
+        else: [:sample_cadence_limited]
+
+    timing_limits ++
+      [
         :no_terrain_mask,
         :no_refraction_model,
         :no_lighting_category_model,
         :no_sensor_specific_visibility_model
       ]
-    }
   end
 
   @impl Orbital.Events.EventDetector
