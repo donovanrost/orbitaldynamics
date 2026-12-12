@@ -3,7 +3,7 @@ defmodule Mix.Tasks.Compile.Sgp4Rust do
 
   @impl true
   def run(_) do
-    target = Path.join(Mix.Project.build_path(), "sgp4_cargo")
+    target = cargo_target()
     library = Path.join(Mix.Project.app_path(), "priv/sgp4_v1.so")
     helper = Path.expand("../../tools/build_rust_nif", __DIR__)
     args = ["native/sgp4/Cargo.toml", target, "orbital_sgp4", library]
@@ -13,6 +13,14 @@ defmodule Mix.Tasks.Compile.Sgp4Rust do
       {output, _} -> Mix.raise("SGP4 Rust build failed\n#{output}")
     end
   end
+
+  @impl true
+  def clean do
+    File.rm_rf!(cargo_target())
+    :ok
+  end
+
+  defp cargo_target, do: Path.join(Mix.Project.build_path(), "sgp4_cargo")
 end
 
 defmodule OrbitalSgp4.MixProject do

@@ -16,5 +16,5 @@ if [ "$built" = "$destination" ] || cmp -s "$built" "$destination"; then exit 0;
 mkdir -p "$(dirname "$destination")"
 stage=$(mktemp "$destination.XXXXXX")
 trap 'rm -f "$stage"' EXIT
-cp "$built" "$stage"
+install -m 755 "$built" "$stage"
 mv -f "$stage" "$destination"
