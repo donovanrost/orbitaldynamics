@@ -14,7 +14,7 @@
       "network_access": false,
       "parameter_count": 0,
       "schema_contract": "environment_model_capability.v1",
-      "source": "Montenbruck and Gill, Satellite Orbits, section 3.3.2",
+      "source": "Montenbruck and Gill, Satellite Orbits §3.3.2, with the secular longitude of Montenbruck and Pfleger, Astronomy on the Personal Computer (MiniSun)",
       "supported_body_count": 1,
       "time_span": "study_horizon",
       "validation_level": "analysis"
@@ -99,7 +99,7 @@
       "output_count": 2,
       "parameter_count": 0,
       "schema_contract": "environment_provider_capability.v1",
-      "source": "Montenbruck and Gill, Satellite Orbits, section 3.3.2",
+      "source": "Montenbruck and Gill, Satellite Orbits §3.3.2, with the secular longitude of Montenbruck and Pfleger, Astronomy on the Personal Computer (MiniSun)",
       "supported_body_count": 1,
       "validation_level": "analysis"
     },

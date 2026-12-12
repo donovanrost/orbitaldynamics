@@ -98,8 +98,7 @@ defmodule Orbital.Astro.Environment do
   def model_capabilities do
     [
       analytic_sun_direction(),
-      constant_earth_rotation(),
-      fixed_sun_direction({1.0, 0.0, 0.0})
+      constant_earth_rotation()
     ]
   end
 
@@ -300,6 +299,9 @@ defmodule Orbital.Astro.Environment do
          "parameters" => %{"geometry_model" => "simplified_spherical_earth_rotation"}
        }),
        do: legacy_rotation_limits()
+
+  defp known_model_limits(%{"id" => @fixed_sun_id}),
+    do: fixed_sun_direction({1, 0, 0})["known_limits"]
 
   defp known_model_limits(%{"id" => id}) do
     model_capabilities()

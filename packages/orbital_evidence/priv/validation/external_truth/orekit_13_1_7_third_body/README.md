@@ -39,8 +39,38 @@ nonzero fixtures the conditioned evaluation has a maximum relative error of
 5.1e-16. The direct evaluation reaches 1.9e-11 at LEO for Jupiter's barycentre.
 Applying the rationalized formula alone near the solar encounter reaches 5.7e-9.
 
-The analytic Sun comparison uses the 128 TDB/EME2000 solar rows already
-checked into the DE440 reference. From January 1 through December 6, 2026,
-maximum direction and range errors were 0.00963 degrees and 12,204 km.
-In the 30-day GEO comparison with an identical DE440 Moon the final positions
-differed by 8.45 m. These are measured errors over the sampled dates.
+The final differential is the difference of the two codes' changes in position
+when Sun and Moon gravity is switched on. The values below use the position
+vector norm.
+
+| Arc | Third-body displacement (km) | Differential residual (mm), coarse / fine |
+|---|---:|---:|
+| LEO | 0.146197 | 0.01097 / 0.00186 |
+| GEO | 104.4772 | 0.01591 / 0.03062 |
+| Molniya | 41.4223 | 0.02574 / 0.05532 |
+
+The GEO STM discrepancy against Orekit at seven days was 3.99e-10 and 3.70e-11
+for the coarse and fine integrations. These are the largest component errors
+divided by the greater of one and the absolute Orekit component. At one hour,
+the Richardson differences against the analytic STM reached 6.33e-7 for GEO
+and 8.46e-10 for Molniya, using the same normalization on the analytic component.
+
+The analytic Sun uses the base longitude, equation of centre and range from
+Montenbruck & Gill, with the equinox-of-date secular longitude term from
+Montenbruck & Pfleger's MiniSun. The detector converts the ecliptic-of-date
+direction to EME2000 using linearly interpolated annual IAU 2006 bases.
+Across 1,801 monthly epochs, interpolation changed the unapproximated rotation
+by at most 1.54e-10 rad in direction and 1.14 km in range.
+[Satellite Orbits, §3.3.2](https://doi.org/10.1007/978-3-642-58351-3)
+[Astronomy on the Personal Computer](https://doi.org/10.1007/978-3-642-03436-6)
+
+Regenerate the monthly reference from native DE440 with the same pinned jars.
+
+```sh
+java -cp '/path/to/jars/*' SolarReference.java /path/to/native-data > solar_monthly.csv
+```
+
+On the first day of each month from January 1950 through January 2100, maximum
+direction and range errors were 0.01055 degrees and 13,929 km. The analytical
+provider rejects epochs outside that inclusive window. In the 30-day GEO comparison
+with an identical DE440 Moon the final positions differed by 8.45 m.

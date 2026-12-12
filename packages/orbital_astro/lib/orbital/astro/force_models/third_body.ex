@@ -19,13 +19,14 @@ defmodule Orbital.Astro.ForceModels.ThirdBody do
     with true <- Enum.all?(bodies, &valid_body?(&1, center)),
          ids = Enum.map(bodies, fn {p, _, _} -> p.target end),
          true <- ids == Enum.uniq(ids),
+         prepared = %{bodies: bodies, scale: epoch.scale},
          :ok <-
-           EphemerisTime.continuous_span(
-             epoch.scale,
+           validate_span(
+             prepared,
              epoch.seconds_since_j2000,
              epoch.seconds_since_j2000 + duration
            ) do
-      {:ok, %{bodies: bodies, scale: epoch.scale}}
+      {:ok, prepared}
     else
       false -> {:error, :invalid_third_body_configuration}
       error -> error
@@ -47,8 +48,24 @@ defmodule Orbital.Astro.ForceModels.ThirdBody do
   defp valid_body?(_, _), do: false
 
   @impl true
-  def validate_span(%{scale: scale}, start, stop),
-    do: EphemerisTime.continuous_span(scale, start, stop)
+  def validate_span(%{scale: scale, bodies: bodies}, start, stop) do
+    with :ok <- EphemerisTime.continuous_span(scale, start, stop),
+         lo when is_number(lo) <- EphemerisTime.tdb(start, scale),
+         hi when is_number(hi) <- EphemerisTime.tdb(stop, scale) do
+      Enum.reduce_while(bodies, :ok, fn {pos, _, _}, :ok ->
+        cond do
+          lo < pos.lo ->
+            {:halt, {:error, {:outside_ephemeris_coverage, pos.target, pos.observer, lo}}}
+
+          hi > pos.hi ->
+            {:halt, {:error, {:outside_ephemeris_coverage, pos.target, pos.observer, hi}}}
+
+          true ->
+            {:cont, :ok}
+        end
+      end)
+    end
+  end
 
   @impl true
   def binding(p) do

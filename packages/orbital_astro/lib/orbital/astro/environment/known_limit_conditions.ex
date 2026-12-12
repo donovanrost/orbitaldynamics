@@ -12,7 +12,10 @@ defmodule Orbital.Astro.Environment.KnownLimitConditions do
 
   @doc "The `allOf` keyword for the declared environment model capabilities."
   @spec model_keywords() :: map()
-  def model_keywords, do: keywords(Environment.model_capabilities())
+  def model_keywords do
+    # Explicit study vectors still use the fixed-direction artifact contract.
+    keywords([Environment.fixed_sun_direction({1, 0, 0}) | Environment.model_capabilities()])
+  end
 
   @doc "The `allOf` keyword for the declared environment provider capabilities."
   @spec provider_keywords() :: map()

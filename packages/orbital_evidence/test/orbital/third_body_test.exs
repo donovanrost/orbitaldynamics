@@ -148,11 +148,21 @@ defmodule Orbital.Evidence.ThirdBodyTest do
               if System.get_env("THIRD_BODY_METRICS"),
                 do: IO.inspect({i, on, cap, dt, error, out.assumptions.controller})
 
-              assert error < if(i == 0, do: 1.0e-6, else: 1.0e-5)
+              assert error < 1.0e-6
               assert distance(state.velocity_km_s, {number(vx), number(vy), number(vz)}) < 1.0e-8
 
-              for {actual, expected} <- Enum.zip(matrix, Enum.map(stm, &number/1)),
-                  do: assert(abs(actual - expected) < 1.0e-6 * max(1, abs(expected)))
+              assert length(matrix) == length(stm)
+
+              if matrix != [] do
+                residual =
+                  Enum.zip_with(matrix, Enum.map(stm, &number/1), fn a, b ->
+                    abs(a - b) / max(1, abs(b))
+                  end)
+                  |> Enum.max()
+
+                if System.get_env("THIRD_BODY_METRICS"), do: IO.inspect({:stm, cap, dt, residual})
+                assert residual < 2.0e-9
+              end
 
               {state.position_km, residual}
             end
@@ -160,8 +170,15 @@ defmodule Orbital.Evidence.ThirdBodyTest do
 
         [off, on] = deltas
 
-        for {{r0, d0}, {r1, d1}} <- Enum.zip(off, on),
-            do: assert(distance(d0, d1) <= 1.0e-6 + 1.0e-6 * distance(r0, r1))
+        for {{r0, d0}, {r1, d1}} <- Enum.zip(off, on) do
+          differential = distance(d0, d1)
+          displacement = distance(r0, r1)
+
+          if System.get_env("THIRD_BODY_METRICS"),
+            do: IO.inspect({:effect, i, cap, differential, displacement})
+
+          assert differential <= 2.0e-8 + 2.0e-9 * displacement
+        end
       end
     end
   end
@@ -232,6 +249,35 @@ defmodule Orbital.Evidence.ThirdBodyTest do
              ThirdBody.acceleration(prepared, 0, {1, 0, 0}, nil, nil)
   end
 
+  test "coverage failure identifies the first uncovered endpoint before integration", ctx do
+    [sun | _] = ctx.bodies
+    {pos, _, _} = sun
+    s = scenario(1, 3600)
+    start = %{s.initial_state | epoch: Epoch.new!(pos.hi - 1800, :tdb)}
+
+    row = %{
+      scenario: %{s | initial_state: %{start | epoch: Epoch.new!(pos.lo, :tdb)}},
+      forces: [{ThirdBody, [sun]}],
+      integrator: {Numerical.RK4, []}
+    }
+
+    desc = Numerical.descriptor(row.scenario)
+    stop = pos.hi + 1800
+
+    assert {:error, {:outside_ephemeris_coverage, 10, 399, ^stop}} =
+             ThirdBody.prepare([sun], %{s | initial_state: start})
+
+    assert {:ok, [{:error, {:outside_ephemeris_coverage, 10, 399, ^stop}, nil}]} =
+             Numerical.propagate_many(desc, [row], [start], [{0, 0, 0, 1}])
+
+    analytic = %AnalyticSun{}
+
+    for t <- [analytic.lo - 1, analytic.hi + 1] do
+      assert {:error, {:outside_ephemeris_coverage, 10, 399, ^t}} =
+               AnalyticSun.fetch(:sun_direction, tdb_seconds: t)
+    end
+  end
+
   test "UTC intervals are checked for each fleet item and queries use the item's epoch" do
     boundary = NaiveDateTime.diff(~N[2017-01-01 00:00:00], ~N[2000-01-01 12:00:00])
     s = scenario(1, 120)
@@ -290,8 +336,12 @@ defmodule Orbital.Evidence.ThirdBodyTest do
           richardson = Enum.zip_with(fine, coarse, &((4 * &1 - &2) / 3))
           column = matrix |> Enum.drop(col) |> Enum.take_every(6)
 
-          for {x, y} <- Enum.zip(column, richardson),
-              do: assert(abs(x - y) < 3.0e-6 * max(1, abs(x)))
+          residual =
+            Enum.zip_with(column, richardson, fn a, b -> abs(a - b) / max(1, abs(a)) end)
+            |> Enum.max()
+
+          if System.get_env("THIRD_BODY_METRICS"), do: IO.inspect({:richardson, i, col, residual})
+          assert residual < 3.0e-6
 
           column
         end
@@ -317,8 +367,7 @@ defmodule Orbital.Evidence.ThirdBodyTest do
 
   test "analytic solar angle, range and thirty-day GEO displacement", ctx do
     points =
-      for ["TDB", t, "Sun", "EME2000", x, y, z | _] <-
-            rows("../orekit_13_1_7_de440/reference.csv") do
+      for [t, x, y, z] <- tl(rows("solar_monthly.csv")) do
         ref = {number(x), number(y), number(z)}
         a = AnalyticSun.position(%AnalyticSun{}, number(t))
 
@@ -326,8 +375,8 @@ defmodule Orbital.Evidence.ThirdBodyTest do
          abs(Vector3.norm(a) - Vector3.norm(ref))}
       end
 
-    assert length(points) == 128
-    assert Enum.all?(points, fn {angle, range} -> angle < 0.00963 and range < 12204 end)
+    assert length(points) == 1801
+    assert Enum.all?(points, fn {angle, range} -> angle < 0.01055 and range < 13929 end)
     [sun, moon | _] = ctx.bodies
 
     [a, b] =

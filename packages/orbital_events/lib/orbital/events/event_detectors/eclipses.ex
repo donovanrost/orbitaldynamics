@@ -110,6 +110,12 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
           {:ok, fn _ -> {:ok, sun, %{}} end}
         end
 
+      {:ok, Environment.AnalyticSun} ->
+        {:ok,
+         fn state ->
+           Environment.AnalyticSun.geometry(state.epoch, body.name, state.frame.name)
+         end}
+
       {:ok, provider} ->
         with {:ok, model} <- provider_sun_model(provider) do
           {:ok,

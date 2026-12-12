@@ -360,7 +360,6 @@ defmodule Orbital.Astro.EnvironmentTest do
     assert [
              %{"schema_contract" => "environment_model_capability.v1"},
              %{"schema_contract" => "environment_model_capability.v1"}
-             | [_explicit_vector]
            ] = Orbital.Astro.Environment.model_capabilities()
 
     [fixed_sun | _providers] = Orbital.Astro.Environment.provider_capabilities()

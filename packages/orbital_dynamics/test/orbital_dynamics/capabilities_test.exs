@@ -140,7 +140,6 @@ defmodule OrbitalDynamics.CapabilitiesTest do
                "schema_contract" => "environment_model_capability.v1",
                "model" => "constant_earth_rotation"
              }
-             | _
            ] = catalog.environment.models
 
     assert [
@@ -197,7 +196,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
     assert get_in(artifact, ["planning", "optimizer", "validation_level"]) ==
              "artifact_contract"
 
-    assert :null =
+    assert -1_577_880_000 =
              get_in(artifact, [
                "environment",
                "providers",
@@ -206,7 +205,7 @@ defmodule OrbitalDynamics.CapabilitiesTest do
                "starts_at_s"
              ])
 
-    assert :null =
+    assert 3_155_716_800 =
              get_in(artifact, ["environment", "providers", Access.at(0), "coverage", "ends_at_s"])
 
     refute artifact |> :json.encode() |> IO.iodata_to_binary() =~ ~s("nil")

@@ -96,6 +96,27 @@ Preparing the two one-year tables took 3.15 ms. Preparing and binding 64
 configurations took 0.75 ms with shared handles and 223 ms when rebuilt for
 each row. Hashing the compact force binding took 1.74 µs.
 
+The analytic Sun covers 1950-01-01 through 2100-01-01 TDB. The force checks
+the complete arc against the Sun model or SPK table bounds at preparation
+and again for a displaced fleet item. Individual queries also enforce coverage.
+
+Seven-run single-scheduler Apple M1 medians for eclipse search on retained
+trajectories are shown below. The LEO study contains two one-hour scenarios
+at 60-second output cadence. The refresh uses its accepted state and a
+600-second horizon at 10-second cadence. The SPK Sun used DE440s at J2000.
+[Benchmark script](../../orbital_bench/dev/eclipse_sun.exs)
+
+| Eclipse search | Explicit vector | Analytic Sun | SPK Sun |
+|---|---:|---:|---:|
+| LEO access study (2 windows) | 1.72 ms | 2.16 ms | 4.19 ms |
+| Candidate refresh (0 windows) | 0.70 ms | 0.94 ms | 1.87 ms |
+
+Evaluating the precession matrix at every query took 2.79 µs per solar
+position, and the two analytic searches took 3.42 and 1.41 ms. Interpolating
+annual ecliptic basis vectors reduced the position cost to 0.24 µs. The
+built-in analytic geometry path also avoids computing the shadow margin twice
+during a root evaluation.
+
 ## Adaptive integration and dense output
 
 Select `{Numerical.DOP853, options}` for Dormand–Prince 8(5,3). Its internal

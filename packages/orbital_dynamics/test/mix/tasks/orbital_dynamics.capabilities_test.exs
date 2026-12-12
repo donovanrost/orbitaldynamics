@@ -72,7 +72,7 @@ defmodule Mix.Tasks.OrbitalDynamics.CapabilitiesTest do
     assert artifact_contract_count == length(artifact_contracts)
     assert "executable_elixir_validator_is_source_of_truth" in known_limits
 
-    assert :null =
+    assert -1_577_880_000 =
              get_in(artifact, [
                "environment",
                "providers",
@@ -112,7 +112,7 @@ defmodule Mix.Tasks.OrbitalDynamics.CapabilitiesTest do
 
     assert artifact_contract_count == map_size(OrbitalDynamics.artifact_contracts())
 
-    assert :null =
+    assert -1_577_880_000 =
              get_in(artifact, [
                "environment",
                "providers",
