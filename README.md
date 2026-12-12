@@ -62,6 +62,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking, conjunction and attitude data messages in KVN and XML. |
 | [`orbital_sgp4`](packages/orbital_sgp4/README.md) | Vallado SGP4/SDP4 for TLE and OMM, including packed catalog propagation. Mix builds its Rust NIF by default. |
 | [`orbital_orbit_data`](packages/orbital_orbit_data/README.md) | Orbit-data adapter boundary: TLE/OMM/OEM import, covariance rules, planning-state artifacts. |
+| [`orbital_maneuver_design`](packages/orbital_maneuver_design/README.md) | Differential correction of spacecraft maneuvers for orbit raising, phasing, drag makeup and plane changes. |
 | [`orbital_optimization`](packages/orbital_optimization/README.md) | Pareto ranking, bounded local search with certificates, grid and Monte Carlo search. |
 | [`orbital_propagators_nx`](packages/orbital_propagators_nx/README.md) | Nx/EXLA batched two-body and J2 propagators. |
 
@@ -143,6 +144,7 @@ graph TD
   orbital_governance[orbital_governance]
   orbital_lineage[orbital_lineage]
   orbital_link[orbital_link]
+  orbital_maneuver_design[orbital_maneuver_design]
   orbital_mission_analysis[orbital_mission_analysis]
   orbital_mission_reference[orbital_mission_reference]
   orbital_mission_verification[orbital_mission_verification]
@@ -171,6 +173,7 @@ graph TD
   orbital_bench -.-> orbital_estimation
   orbital_bench -.-> orbital_evidence
   orbital_bench --> orbital_foundation
+  orbital_bench -.-> orbital_maneuver_design
   orbital_bench --> orbital_mission_analysis
   orbital_bench --> orbital_mission_reference
   orbital_bench --> orbital_mission_verification
@@ -211,6 +214,9 @@ graph TD
   orbital_dynamics -.-> orbital_evidence
   orbital_dynamics --> orbital_foundation
   orbital_dynamics --> orbital_governance
+  orbital_dynamics --> orbital_maneuver_design
+  orbital_maneuver_design --> orbital_astro
+  orbital_maneuver_design --> orbital_ccsds
   orbital_dynamics --> orbital_link
   orbital_dynamics --> orbital_mission_analysis
   orbital_dynamics -.-> orbital_mission_reference
