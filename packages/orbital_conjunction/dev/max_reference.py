@@ -38,12 +38,31 @@ def maximum(x,z,sx,sz,r):
             h = r*mp.cos(t)
             gaussian = mp.exp(-((r*mp.sin(t)-x)/(k*sx))**2/2)/(mp.sqrt(2*mp.pi)*k*sx)
             return gaussian*h*(mp.erf((h-z)/(mp.sqrt(2)*k*sz))+mp.erf((h+z)/(mp.sqrt(2)*k*sz)))/2
-        p = mp.quad(integrand,[-mp.pi/2,0,mp.pi/2])
+        cuts = [-mp.pi/2,0,mp.pi/2]
+        for j in (-24,-12,-6,-2,0,2,6,12,24):
+            u = (x+j*k*sx)/r
+            if abs(u)<1:
+                cuts.append(mp.asin(u))
+            v = abs(z+j*k*sz)/r
+            if v<1:
+                cuts.extend([-mp.acos(v),mp.acos(v)])
+        p = mp.quad(integrand,sorted(set(cuts)))
     return float(k),float(p)
 
 
 cases = [(2,0,1,1,.0001),(1.0001,0,1,1,1),(1,0,1,1,1),(.9999,0,1,1,1),
          (0,0,1,1,.1),(1,.6,2,.5,.3),(1,40,10000,1,10),(2,0,1,1,0)]
+# Span four ellipse aspect ratios, radii relative to the minor sigma and
+# near-contact, moderate and distant means. Oblique misses rotate the mass
+# relative to the covariance axes without changing the hard body.
+for ar in (1, 10, 100, 10000):
+    for radius, distance in ((.0001,2),(.1,20),(1,2),(10,20)):
+        cases.append((.6*ar*distance,.8*distance,ar,1,radius))
+    cases.append((ar*2,0,ar,1,.1))
+# Strongly curved overlap boundaries at the optimum exercise segmented quadrature.
+cases.extend([(1.001,0,10,1,1),(1.0001,0,100,1,1),
+              (0,.9999,10,1,1),(0,1,10,1,1),(0,1.001,10,1,1),
+              (12,0,10,1,10),(1,0,10000,1,.1)])
 rows = []
 for x,z,sx,sz,r in cases:
     k,p = maximum(*map(mp.mpf,(x,z,sx,sz,r))) if r else (None,0)

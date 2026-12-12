@@ -52,7 +52,7 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
     do: StateVector.new!({x, y, z}, {u, v, w}, Epoch.new!(0), Frame.earth_inertial_j2000())
 
   defp run(row, bytes) do
-    opts = [offset_variation: true, max_probability: true]
+    opts = [offset_variation: [centre: :declared_tca], max_probability: true]
 
     if row["objects"] do
       [{p, a}, {s, b}] =
@@ -61,7 +61,12 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
       Conjunction.assess(p, a, s, b, row["radius_km"], opts)
     else
       {:ok, m} = Orbital.Ccsds.Cdm.decode(bytes[row["id"]])
-      Conjunction.Cdm.assess(m, [radius_km: row["radius_km"]] ++ opts)
+
+      Conjunction.Cdm.assess(m,
+        radius_km: row["radius_km"],
+        offset_variation: true,
+        max_probability: true
+      )
     end
   end
 
@@ -86,6 +91,7 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
             assert Atom.to_string(v.reason) == row["reason"]
           else
             assert v.status == :converged, row["id"]
+            assert v.centre_probability == res.probability and v.centre_offset_s == 0.0
             assert_in_delta v.metric, row["metric"], 0.001, row["id"]
 
             for {actual, expected} <- [{v.minimum, row["minimum"]}, {v.maximum, row["maximum"]}],
@@ -164,6 +170,98 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
                         1.0e-10 * :math.sqrt(at.(i, i) * at.(j, j))
       end
     end
+  end
+
+  test "two-body minimum and extrema are invariant to a displaced input epoch" do
+    rows = read("cara/offset_variation.json")["cases"]
+    first = hd(rows)
+    bytes = JSON.decode!(:zlib.gunzip(File.read!(Path.join(@fixtures, "cara/messages.json.gz"))))
+    {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes[first["id"]])
+
+    objects =
+      for obj <- Tuple.to_list(msg.objects) do
+        st = state(Tuple.to_list(obj.state))
+        values = obj.covariance.values
+
+        local =
+          for i <- 0..5,
+              do:
+                for(
+                  j <- 0..5,
+                  do: elem(values, div(max(i, j) * (max(i, j) + 1), 2) + min(i, j)) / 1.0e6
+                )
+
+        {:ok, cov} = StateCovariance.new(st, {:covariance, local})
+        {:ok, eci} = StateCovariance.from_local(%{cov | axes: :rtn}, st, nil)
+        {st, StateCovariance.matrix(eci)}
+      end
+
+    sheet = Enum.find(rows, &(&1["id"] == "Spreadsheet3"))
+    sheet_objects = Enum.map(sheet["objects"], fn o -> {state(o["state"]), o["covariance"]} end)
+
+    for {pair, r} <- [{objects, first["radius_km"]}, {sheet_objects, sheet["radius_km"]}] do
+      [{p, a}, {s, b}] = pair
+
+      assess = fn p, a, s, b ->
+        {:ok, result} =
+          Conjunction.assess(p, {:inertial, a}, s, {:inertial, b}, r, offset_variation: true)
+
+        result.offset_variation
+      end
+
+      centre = assess.(p, a, s, b)
+      assert centre.status == :converged
+
+      for dt <- [-30.0, -3 * centre.half_width_s, 3 * centre.half_width_s, 30.0] do
+        [{p, a}, {s, b}] = Enum.map(pair, &advance(&1, dt))
+        shifted = assess.(p, a, s, b)
+        assert shifted.status == :converged
+        assert_in_delta shifted.centre_offset_s, centre.centre_offset_s - dt, 1.0e-6
+        assert_in_delta shifted.metric, centre.metric, 1.0e-6
+
+        for key <- [:minimum, :maximum, :centre_probability, :half_width_s],
+            do: assert_in_delta(shifted[key], centre[key], 1.0e-6 * centre[key])
+      end
+    end
+  end
+
+  defp advance({state, cov}, dt) do
+    sign = if dt < 0, do: -1, else: 1
+    reverse = Matrix.diagonal([1, 1, 1, sign, sign, sign])
+    seed = %{state | velocity_km_s: Vector3.scale(state.velocity_km_s, sign)}
+    scenario = Scenario.new!(:shift, Spacecraft.new!(:satellite, 1), seed, duration_s: abs(dt))
+
+    {:ok, arc} =
+      Numerical.propagate_variational_at(
+        scenario,
+        [{Numerical.Gravity, []}],
+        {Numerical.DOP853, [max_step_s: 2]},
+        [abs(dt)]
+      )
+
+    [out] = arc.trajectory.states
+    phi = arc.stm |> hd() |> Enum.chunk_every(6)
+    full = Matrix.sandwich(Matrix.multiply(reverse, Matrix.multiply(phi, reverse)), cov)
+
+    symmetric =
+      Enum.zip_with(full, Matrix.transpose(full), fn row, col ->
+        Enum.zip_with(row, col, fn a, b -> (a + b) / 2 end)
+      end)
+
+    {%{
+       out
+       | epoch: Epoch.shift(state.epoch, dt),
+         velocity_km_s: Vector3.scale(out.velocity_km_s, sign)
+     }, symmetric}
+  end
+
+  test "a stationary maximum of separation cannot centre a Hall interval" do
+    p = state([7000, 0, 0, 0, 7, 0])
+    s = state([-7000, 0, 0, 0, -7, 0])
+    cov = {:inertial, Matrix.identity(6)}
+    assert {:ok, res} = Conjunction.assess(p, cov, s, cov, 0.01, offset_variation: true)
+    assert res.offset_variation.reason == :tca_refinement_failed
+    assert is_number(res.probability)
   end
 
   test "nominal Pc survives unavailable variation" do

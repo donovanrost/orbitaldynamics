@@ -47,7 +47,7 @@ defmodule Orbital.Conjunction.ValidationRecords do
           "Independent dense Cartesian propagation and disc integration on CARA conjunctions"
         ],
         "known_limits" => [
-          "Finite sampling and unremediated full covariances. The diagnostic can produce false alarms."
+          "Finite sampling and unremediated state covariances. Hall’s central 95% calibration interval spans half-widths 0.17–9.8 s. For slow Alfano case 2, V = 0.036 misses an approximately 2.5-fold underestimate."
         ]
       }
     ]

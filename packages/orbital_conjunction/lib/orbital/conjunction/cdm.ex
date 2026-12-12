@@ -10,6 +10,18 @@ defmodule Orbital.Conjunction.Cdm do
 
   @doc "Pass combined `:radius_km` or both wire HBR values. ITRF needs an explicit `:frame_provider`."
   def assess(%Cdm{objects: {a, b}} = msg, opts \\ []) do
+    opts =
+      case Keyword.fetch(opts, :offset_variation) do
+        {:ok, true} ->
+          Keyword.put(opts, :offset_variation, centre: :declared_tca)
+
+        {:ok, settings} when is_list(settings) ->
+          Keyword.put(opts, :offset_variation, Keyword.put_new(settings, :centre, :declared_tca))
+
+        _ ->
+          opts
+      end
+
     with {:ok, r, source} <- radius(a, b, opts),
          {:ok, epoch} <- Cdm.tca(msg),
          {:ok, p} <- state(a, epoch, opts),

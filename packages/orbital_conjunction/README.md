@@ -29,7 +29,11 @@ The result reports the nominal probability, maximum, maximizing scale and region
 
 Pass `offset_variation: true` with two full symmetric 6×6 covariances ordered by position (km) and velocity (km/s). RTN inputs use a block-diagonal, quasi-inertial rotation. For both orbits the library solves the universal-variable two-body Kepler equation and differentiates it to propagate the position covariance with the top three STM rows. At each offset it reprojects both the relative velocity and the miss. The interval is symmetric about TCA with half-width max(|τ₀|, |τ₁|, τ₁−τ₀). Sampling accounts for the half-width as a fraction of the shorter orbital period. It refines the sampled local extrema under a default cap of 513 Pc evaluations.
 
-Hall's statistic is log₁₀(Pmax / ((Pnominal + Pmin)/2)). A value above the default 0.8 boundary flags a possible underestimate and requests review. The result includes the extrema, their offsets, sample count, half-width and threshold. A missing velocity covariance, unusable encounter plane, numerical failure or exhausted budget leaves nominal Pc available and records a reason. For indefinite state covariances, a computable unremediated curve is labelled explicitly. Hall's additional remediated-curve comparison can increase the variation. The test provides a diagnostic over a finite sample and does not establish accuracy for all encounters. [Hall, 2019](https://ntrs.nasa.gov/citations/20190028900) · [Metric definition, slide 17](https://ntrs.nasa.gov/api/citations/20190028901/downloads/20190028901.pdf)
+For direct state inputs the diagnostic finds the nearby two-body minimum of separation, starting from the linear TCA estimate. It verifies positive curvature, restricts refinement to four encounter half-widths around the estimate, and recomputes the bounds and Pc at the centre. CDMs use their declared TCA by default. Direct callers with an authoritative TCA can select `offset_variation: [centre: :declared_tca]`. The result records the centre source, its signed offset from the input epoch, and its probability. Extremum times are relative to that centre. The outer nominal Pc describes the original input epoch.
+
+Hall's statistic is log₁₀(Pmax / ((Pcentre + Pmin)/2)). A value above the default 0.8 boundary flags a possible underestimate and requests review. The result includes the extrema, their offsets, sample count, half-width and threshold. A missing velocity covariance, unusable encounter plane, numerical failure or exhausted budget leaves nominal Pc available and records a reason. For non-positive-definite state covariances, a computable unremediated curve is labelled explicitly. Hall's additional remediated-curve comparison can increase the variation. The test provides a diagnostic over a finite sample and does not establish accuracy for all encounters. [Hall, 2019](https://ntrs.nasa.gov/citations/20190028900) · [Metric definition, slide 17](https://ntrs.nasa.gov/api/citations/20190028901/downloads/20190028901.pdf)
+
+Hall calibrated the boundary on 43,595 conjunctions with median half-width 1.2 s and a central 95% range of 0.17–9.8 s. Check `half_width_over_period` and `half_width_s` for slow encounters. Alfano case 2 has a half-width of 2,935 s and V ≈ 0.036. CARA’s 10⁸-trial MC found 2.499 times nominal Pc (95% interval 2.495–2.503), and Alfano’s independent estimate was 2.529 times nominal. The boundary missed that approximately 2.5-fold underestimate. [CARA Alfano comparison](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DistributedMatlab/ProbabilityOfCollision/Pc3D_Hall_Utils/Output_AlfanoTestCases_Pc3D/A09TestCases_01_12_Distributed.csv)
 
 Screening records both diagnostics under `recomputed`. Set `variation_boundary` or `dilution_tolerance` in the screening policy to override the defaults. A variation boundary crossing requires review. Dilution and unavailable variation are informational.
 
@@ -65,10 +69,10 @@ The benchmark uses inertial KVN states, one namespaced object pair and eight upd
 | Complete screening build | 1,000 CDMs | 10,000 CDMs |
 |---|---:|---:|
 | Baseline (µs/CDM) | 648 | 689 |
-| With maximum and offset variation (µs/CDM) | 4,604 | 2,918 |
+| With maximum and offset variation (µs/CDM) | 3,983 | 3,146 |
 | Peak RSS, baseline (MiB) | 182 | 723 |
-| Peak RSS, with diagnostics (MiB) | 178 | 953 |
+| Peak RSS, with diagnostics (MiB) | 129 | 793 |
 | Serialized bytes, baseline | 6,048,217 | 60,521,847 |
-| Serialized bytes, with diagnostics | 6,837,094 | 68,410,600 |
+| Serialized bytes, with diagnostics | 6,920,094 | 69,240,600 |
 
 In separate timings over the 53 decoded workbook CDMs, median/p99 latency was 14/21 µs for nominal assessment, 123/360 µs with the common-scale maximum and 1,219/6,761 µs with variation. The latter evaluated a median of 28 probabilities per encounter (p99 143). The measured extrema depend on the encounter geometry. The screening build benchmark repeats the same geometry and includes decoding, evidence construction and hashing. Timings on the shared Apple M1 host vary with concurrent work. [Diagnostic benchmark](dev/diagnostics_benchmark.exs)

@@ -13,92 +13,156 @@ defmodule Orbital.Conjunction.OffsetVariation do
     boundary = Keyword.get(opts, :boundary, 0.8)
     cap = Keyword.get(opts, :max_evaluations, 513)
 
-    evidence = %{
-      boundary: boundary,
-      nominal: nominal.probability,
-      bounds_s: nominal.coppola_bounds_s
-    }
+    centre_source = Keyword.get(opts, :centre, :two_body_minimum)
+    evidence = %{boundary: boundary, nominal: nominal.probability, centre_source: centre_source}
 
-    with true <- is_number(boundary) and boundary >= 0 and is_integer(cap) and cap > 0,
+    with true <-
+           is_number(boundary) and boundary >= 0 and is_integer(cap) and cap > 0 and
+             centre_source in [:declared_tca, :two_body_minimum],
          {:ok, a} <- covariance(cp, p),
-         {:ok, b} <- covariance(cs, s),
-         {lo, hi} <- nominal.coppola_bounds_s do
-      half = max(hi - lo, max(abs(lo), abs(hi)))
+         {:ok, b} <- covariance(cs, s) do
+      primary = Kepler.prepare(p, a)
+      secondary = Kepler.prepare(s, b)
 
       npd = %{
         primary: not match?({:ok, _}, Matrix.cholesky(a, 6)),
         secondary: not match?({:ok, _}, Matrix.cholesky(b, 6))
       }
 
-      period = Enum.min(Enum.reject([period(p), period(s)], &is_nil/1), fn -> nil end)
-      fraction = if period, do: half / period
-
       evidence =
         Map.merge(evidence, %{
           covariance_npd: npd,
-          scope: :unremediated_only,
-          half_width_s: half,
-          half_width_over_period: fraction
+          scope: if(npd.primary or npd.secondary, do: :unremediated_only, else: :full)
         })
 
-      segments =
-        max(if(fraction && fraction > 0.01, do: 16, else: 8), 2 * ceil(32 * (fraction || 0)))
+      with {:ok, tc, centre_pc, {lo, hi}} <- centre(centre_source, primary, secondary, nominal) do
+        half = max(hi - lo, max(abs(lo), abs(hi)))
+        period = Enum.min(Enum.reject([period(p), period(s)], &is_nil/1), fn -> nil end)
+        fraction = if period, do: half / period
 
-      with false <- nominal.remediated?,
-           :ok <- budget(segments + 1, cap) do
-        primary = Kepler.prepare(p, a)
-        secondary = Kepler.prepare(s, b)
+        evidence =
+          Map.merge(evidence, %{
+            centre_offset_s: tc,
+            centre_probability: centre_pc,
+            bounds_s: {lo, hi},
+            half_width_s: half,
+            half_width_over_period: fraction
+          })
 
-        sample = fn t ->
-          with {:ok, {pt, {:inertial, pc}}} <- Kepler.at(primary, t),
-               {:ok, {st, {:inertial, sc}}} <- Kepler.at(secondary, t),
-               {:ok, result} <-
-                 Encounter.project(
-                   Vector3.subtract(pt.position_km, st.position_km),
-                   Vector3.subtract(pt.velocity_km_s, st.velocity_km_s),
-                   Covariance.add(pc, sc),
-                   nominal.radius_km,
-                   :reject
-                 ) do
-            {:ok, Encounter.probability(result)}
+        segments =
+          max(if(fraction && fraction > 0.01, do: 16, else: 8), 2 * ceil(32 * (fraction || 0)))
+
+        with :ok <- budget(segments + 1, cap) do
+          sample = fn t ->
+            with {:ok, projection, _} <- project(primary, secondary, tc + t, nominal.radius_km),
+                 do: {:ok, Encounter.probability(projection)}
           end
-        end
 
-        case extrema(sample, half, segments, cap, nominal.probability) do
-          {:ok, {tmin, pmin}, {tmax, pmax}, count} ->
-            midpoint = nominal.probability / 2 + pmin / 2
+          case extrema(sample, half, segments, cap, centre_pc) do
+            {:ok, {tmin, pmin}, {tmax, pmax}, count} ->
+              midpoint = pmin + (centre_pc - pmin) / 2
 
-            values =
-              Map.merge(evidence, %{
-                minimum: pmin,
-                maximum: pmax,
-                midpoint: midpoint,
-                t_minimum_s: tmin,
-                t_maximum_s: tmax,
-                evaluations: count
-              })
+              values =
+                Map.merge(evidence, %{
+                  minimum: pmin,
+                  maximum: pmax,
+                  midpoint: midpoint,
+                  t_minimum_s: tmin,
+                  t_maximum_s: tmax,
+                  evaluations: count
+                })
 
-            if midpoint > 0 do
-              v = :math.log10(pmax) - :math.log10(midpoint)
-              Map.merge(values, %{status: :converged, metric: v, exceeds_boundary?: v > boundary})
-            else
-              unavailable(values, if(pmax == 0, do: :all_underflow, else: :midpoint_underflow))
-            end
+              if midpoint > 0 do
+                v = :math.log10(pmax) - :math.log10(midpoint)
 
-          {:error, reason} ->
-            unavailable(evidence, reason)
+                Map.merge(values, %{
+                  status: :converged,
+                  metric: v,
+                  exceeds_boundary?: v > boundary
+                })
+              else
+                unavailable(values, if(pmax == 0, do: :all_underflow, else: :midpoint_underflow))
+              end
+
+            {:error, reason} ->
+              unavailable(evidence, reason)
+          end
+        else
+          {:error, r} -> unavailable(evidence, r)
         end
       else
-        true -> unavailable(evidence, :projected_covariance_requires_remediation)
         {:error, r} -> unavailable(evidence, r)
       end
     else
       false -> unavailable(evidence, :invalid_variation_options)
-      :unavailable -> unavailable(evidence, :coppola_bounds_unavailable)
       {:error, r} -> unavailable(evidence, r)
     end
   rescue
     ArithmeticError -> %{status: :unavailable, reason: :numerical_range}
+  end
+
+  defp centre(_, _, _, %{coppola_bounds_s: :unavailable}),
+    do: {:error, :coppola_bounds_unavailable}
+
+  defp centre(:declared_tca, _, _, %{remediated?: true}),
+    do: {:error, :projected_covariance_requires_remediation}
+
+  defp centre(:declared_tca, _, _, n), do: {:ok, 0.0, n.probability, n.coppola_bounds_s}
+
+  defp centre(:two_body_minimum, p, s, n) do
+    {lo, hi} = n.coppola_bounds_s
+    seed = n.linear_tca_offset_s
+    trust = 4 * max(abs(lo), max(abs(hi), hi - lo))
+
+    with {:ok, t} <- closest(p, s, seed, seed, trust, 12),
+         {:ok, plane, c} <- project(p, s, t, n.radius_km),
+         {_, _} = bounds <- Encounter.duration(plane, not Covariance.positive?(c)) do
+      {:ok, t, Encounter.probability(plane), bounds}
+    else
+      :unavailable -> {:error, :coppola_bounds_unavailable}
+      error -> error
+    end
+  end
+
+  defp closest(_, _, _, _, _, 0), do: {:error, :tca_refinement_failed}
+
+  defp closest(p, s, t, seed, trust, left) do
+    with {:ok, {pt, _}} <- Kepler.at(p, t), {:ok, {st, _}} <- Kepler.at(s, t) do
+      dr = Vector3.subtract(pt.position_km, st.position_km)
+      dv = Vector3.subtract(pt.velocity_km_s, st.velocity_km_s)
+      da = Vector3.subtract(acceleration(pt.position_km), acceleration(st.position_km))
+      slope = Vector3.dot(dv, dv) + Vector3.dot(dr, da)
+
+      if slope > 0 do
+        step = Vector3.dot(dr, dv) / slope
+
+        cond do
+          abs(step) <= 1.0e-9 * max(1, abs(t)) -> {:ok, t}
+          abs(t - step - seed) > trust -> {:error, :tca_refinement_failed}
+          true -> closest(p, s, t - step, seed, trust, left - 1)
+        end
+      else
+        {:error, :tca_refinement_failed}
+      end
+    end
+  end
+
+  defp acceleration(r),
+    do: Vector3.scale(r, -CentralBody.earth().mu_km3_s2 / Vector3.norm(r) ** 3)
+
+  defp project(p, s, t, r) do
+    with {:ok, {pt, {:inertial, pc}}} <- Kepler.at(p, t),
+         {:ok, {st, {:inertial, sc}}} <- Kepler.at(s, t),
+         c = Covariance.add(pc, sc),
+         {:ok, plane} <-
+           Encounter.project(
+             Vector3.subtract(pt.position_km, st.position_km),
+             Vector3.subtract(pt.velocity_km_s, st.velocity_km_s),
+             c,
+             r,
+             :reject
+           ),
+         do: {:ok, plane, c}
   end
 
   defp unavailable(map, reason), do: Map.merge(map, %{status: :unavailable, reason: reason})
