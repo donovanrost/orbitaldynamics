@@ -13,8 +13,8 @@ defmodule Orbital.Estimation.FilterReferenceTest do
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Spacecraft, SurfaceSite}
 
   @root "../orbital_evidence/priv/validation/external_truth"
-  defp references do
-    File.stream!("#{@root}/orekit_13_1_7_sequential/reference.csv")
+  defp references(suite) do
+    File.stream!("#{@root}/orekit_13_1_7_#{suite}/reference.csv")
     |> Enum.map(fn row ->
       [kind, t, n | rest] = row |> String.trim() |> String.split(",")
       {obs, rv} = rest |> Enum.map(&String.to_float/1) |> Enum.split(String.to_integer(n))
@@ -28,7 +28,14 @@ defmodule Orbital.Estimation.FilterReferenceTest do
   end
 
   test "filtered PV and station estimates and PV smoothing against Orekit at every node" do
-    data = references()
+    compare(:extended, references("sequential"))
+  end
+
+  test "unscented PV and station estimates against independent Orekit at every node" do
+    compare(:unscented, references("unscented"))
+  end
+
+  defp compare(method, data) do
     epoch = Epoch.new!(Date.diff(~D[2024-04-12], ~D[2000-01-01]) * 86400, :utc)
     frame = Frame.earth_inertial_j2000()
     site = SurfaceSite.new!("station", -55, 24, altitude_km: 1)
@@ -70,19 +77,24 @@ defmodule Orbital.Estimation.FilterReferenceTest do
 
       opts = [
         covariance: prior,
-        smoother: mode == "pv",
-        relinearize: :every_update,
+        smoother: mode == "pv" and method == :extended,
+        method: method,
         editing: false,
         frame_policy: policy,
         process_noise: {:snc, [frame: :inertial, psd: {1.0e-12, 1.0e-12, 1.0e-12}]}
       ]
+
+      opts =
+        if method == :extended,
+          do: Keyword.put(opts, :relinearize, :every_update),
+          else: Keyword.put(opts, :sigma_points, alpha: if(mode == "pv", do: 1.0, else: 0.5))
 
       {:ok, r} = Filter.run(s, [{Numerical.Gravity, []}], obs, opts)
       assert r.counts == %{accepted: 8}
       cases = [{tl(r.nodes), data[mode], :filtered}]
 
       cases =
-        if mode == "pv",
+        if opts[:smoother],
           do: [{r.nodes, data["smooth"], :smoothed} | cases],
           else: cases
 
@@ -108,7 +120,7 @@ defmodule Orbital.Estimation.FilterReferenceTest do
           |> Matrix.transpose()
           |> Enum.map(&Enum.max/1)
 
-        if System.get_env("OD_METRICS"), do: IO.inspect({mode, key, errors})
+        if System.get_env("OD_METRICS"), do: IO.inspect({method, mode, key, errors})
         [pos, vel, cov, scaled] = errors
         assert scaled < 0.1
         assert pos < if(mode == "pv", do: 1.0e-7, else: 4.0e-5)
