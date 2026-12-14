@@ -6,7 +6,8 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
   coverage and Bulletin B Earth orientation. No UTC/TDB conversion is performed.
 
   `with_epoch_cache/2` memoises `at/2` per epoch (bounded) for one dataset while a
-  caller-supplied function runs; use `Orbital.Astro.Environment.Provider.with_epoch_cache/2`
+  caller-supplied function runs. It prepares the source-bound sampler on the first
+  cache miss and keeps it when old epochs are evicted. Use `Orbital.Astro.Environment.Provider.with_epoch_cache/2`
   to reach it from engine code without naming this module.
   """
   @behaviour Orbital.Astro.Environment.Provider
@@ -52,7 +53,7 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
         %{environment_provider: __MODULE__, environment_config: %Dataset{} = dataset},
         run
       ) do
-    previous = Process.put(@cache_key, {dataset, %{}})
+    previous = Process.put(@cache_key, {dataset, nil, %{}})
 
     try do
       run.()
@@ -70,42 +71,39 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
   @impl true
   def at(%Epoch{scale: :utc} = epoch, %Dataset{body: "earth", time_scale: "utc"} = dataset) do
     case Process.get(@cache_key) do
-      {^dataset, epochs} ->
+      {^dataset, sampler, epochs} ->
         case Map.fetch(epochs, epoch) do
           {:ok, environment} ->
             {:ok, environment}
 
           :error ->
-            with {:ok, environment} <- environment_at(epoch, dataset) do
+            with {:ok, sampler} <- prepared_sampler(sampler, dataset),
+                 {:ok, environment} <- environment_at(epoch, sampler) do
               epochs = if map_size(epochs) >= @max_epochs, do: %{}, else: epochs
-              Process.put(@cache_key, {dataset, Map.put(epochs, epoch, environment)})
+              Process.put(@cache_key, {dataset, sampler, Map.put(epochs, epoch, environment)})
               {:ok, environment}
             end
         end
 
       _ ->
-        environment_at(epoch, dataset)
+        with {:ok, sampler} <- Provider.prepare_epoch_sampler(dataset) do
+          environment_at(epoch, sampler)
+        end
     end
   end
 
   def at(_epoch, _dataset), do: {:error, :campaign_environment_requires_earth_j2000_utc}
 
-  defp environment_at(epoch, dataset) do
-    opts = [dataset: dataset, seconds_since_j2000: epoch.seconds_since_j2000]
+  defp prepared_sampler(nil, dataset), do: Provider.prepare_epoch_sampler(dataset)
+  defp prepared_sampler(sampler, _dataset), do: {:ok, sampler}
 
-    with {:ok, sun} <- Provider.fetch(:sun_direction, opts),
-         {:ok, timeline} <- Provider.timeline(dataset),
-         {:ok, r} <-
-           Orbital.Astro.EarthOrientation.Timeline.rotation_at(
-             timeline,
-             epoch,
-             Frame.earth_inertial_j2000()
-           ) do
+  defp environment_at(epoch, sampler) do
+    with {:ok, direction, r} <- sampler.(epoch) do
       {:ok,
        %{
          frame: Frame.earth_inertial_j2000(),
          epoch: epoch,
-         sun_direction: sun["sun_direction"],
+         sun_direction: direction,
          fixed_spin: Orbital.Astro.EarthOrientation.Matrix.rotate(r.from_tirs, {0, 0, r.rate}),
          to_fixed: Orbital.Astro.EarthOrientation.Matrix.multiply(r.from_tirs, r.to_tirs)
        }}

@@ -61,6 +61,54 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
     assert Enum.all?(provenance["source_products"], &is_binary(&1["response_sha256"]))
   end
 
+  test "prepared epoch samples match the public products and stay bound to the validated dataset" do
+    alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
+    alias Orbital.Astro.Environment.CachedEnvironment
+    alias Orbital.Foundation.{Epoch, Frame}
+
+    {:ok, dataset} = Provider.load(Provider.checked_in_options())
+    copy = :erlang.binary_to_term(:erlang.term_to_binary(dataset))
+    changed = %{copy | dataset_revision: "changed"}
+    assert {:error, _} = Provider.prepare_epoch_sampler(changed)
+    {:ok, timeline} = Provider.timeline(dataset)
+    context = %{environment_provider: CachedEnvironment, environment_config: dataset}
+
+    CachedEnvironment.with_epoch_cache(context, fn ->
+      for seconds <- [
+            @coverage_start_s,
+            @coverage_start_s + 1,
+            @coverage_start_s + 86_399.5,
+            @coverage_start_s + 86_400,
+            @coverage_start_s + 86_400.5,
+            @coverage_end_s
+          ] do
+        epoch = Epoch.new!(seconds, :utc)
+        frame = Frame.earth_inertial_j2000()
+        {:ok, rotation} = Timeline.rotation_at(timeline, epoch, frame)
+
+        {:ok, sun} =
+          Provider.fetch(:sun_direction, dataset: dataset, seconds_since_j2000: seconds)
+
+        expected = %{
+          epoch: epoch,
+          frame: frame,
+          sun_direction: sun["sun_direction"],
+          to_fixed: Matrix.multiply(rotation.from_tirs, rotation.to_tirs),
+          fixed_spin: Matrix.rotate(rotation.from_tirs, {0, 0, rotation.rate})
+        }
+
+        assert CachedEnvironment.at(epoch, copy) === {:ok, expected}
+        assert CachedEnvironment.at(epoch, dataset) === {:ok, expected}
+        assert {:error, _} = CachedEnvironment.at(epoch, changed)
+      end
+
+      outside = Epoch.new!(@coverage_end_s + 1, :utc)
+
+      assert {:error, {:outside_coverage, :campaign_environment}} =
+               CachedEnvironment.at(outside, dataset)
+    end)
+  end
+
   test "Sun rate bound covers adjacent normalized position chords and rejects uncovered intervals" do
     alias Orbital.Astro.Environment.CachedEnvironment
     alias Orbital.Foundation.Vector3, as: V

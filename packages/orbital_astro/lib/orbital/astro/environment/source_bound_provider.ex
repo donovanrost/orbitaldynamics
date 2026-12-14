@@ -330,6 +330,26 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     end
   end
 
+  @doc false
+  def prepare_epoch_sampler(%Dataset{} = dataset) do
+    with {:ok, timeline} <- timeline(dataset) do
+      samples = dataset.samples
+      frame = Frame.earth_inertial_j2000()
+
+      {:ok,
+       fn
+         %Epoch{scale: :utc, seconds_since_j2000: seconds} = epoch when is_number(seconds) ->
+           with {:ok, direction, _interpolation} <- sun_at(samples, seconds * 1.0),
+                {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, frame) do
+             {:ok, Tuple.to_list(direction), rotation}
+           end
+
+         %Epoch{scale: :utc} ->
+           {:error, {:invalid_option, :seconds_since_j2000}}
+       end}
+    end
+  end
+
   @doc "Read the archived EOP records without building a CIP table."
   def orientation_series(%Dataset{} = dataset) do
     with :ok <- validate_dataset(dataset) do
@@ -371,10 +391,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     with {:ok, dataset} <- dataset_from_opts(opts),
          {:ok, seconds_since_j2000} <- request_seconds(opts),
          :ok <- validate_request_context(dataset, :sun_direction, opts),
-         {:ok, before, after_sample} <-
-           bracketing_samples(dataset.samples, seconds_since_j2000),
-         {:ok, direction, interpolation} <-
-           interpolated_sun_direction(before, after_sample, seconds_since_j2000) do
+         {:ok, direction, interpolation} <- sun_at(dataset.samples, seconds_since_j2000) do
       {:ok,
        common_product(dataset, seconds_since_j2000)
        |> Map.merge(interpolation)
@@ -1175,6 +1192,12 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
           sample ->
             {:ok, sample, sample}
         end
+    end
+  end
+
+  defp sun_at(samples, seconds) do
+    with {:ok, before, after_sample} <- bracketing_samples(samples, seconds) do
+      interpolated_sun_direction(before, after_sample, seconds)
     end
   end
 
