@@ -16,53 +16,10 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   def with_store(fun) when is_function(fun, 1), do: with_store(fn path, _ -> fun.(path) end)
 
   def with_store(fun) when is_function(fun, 2) do
-    path =
-      Path.join(
-        System.tmp_dir!(),
-        "orbital-anchors-" <> Base.url_encode64(:crypto.strong_rand_bytes(18))
-      )
-
-    caller = self()
-
-    {keeper, monitor} =
-      spawn_monitor(fn ->
-        watched = Process.monitor(caller)
-        File.mkdir!(path)
-        {:ok, supervisor} = Task.Supervisor.start_link()
-        send(caller, {self(), :ready, supervisor})
-
-        receive do
-          {:DOWN, ^watched, :process, ^caller, _} -> :ok
-          {^caller, :release} -> :ok
-        end
-
-        Supervisor.stop(supervisor)
-        File.rm_rf!(path)
-      end)
-
-    supervisor =
-      receive do
-        {^keeper, :ready, supervisor} -> supervisor
-        {:DOWN, ^monitor, :process, ^keeper, reason} -> exit(reason)
-      end
-
-    try do
-      fun.(path, supervisor)
-    catch
-      kind, error ->
-        stack = __STACKTRACE__
-        release(caller, keeper, monitor)
-        :erlang.raise(kind, error, stack)
-    else
-      result ->
-        case release(caller, keeper, monitor) do
-          :normal -> result
-          reason -> exit(reason)
-        end
-    after
-      for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
-      Process.delete({__MODULE__, :bounds})
-    end
+    Orbital.MissionAnalysis.Scratch.with_directory("orbital-anchors-", fun)
+  after
+    for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
+    Process.delete({__MODULE__, :bounds})
   end
 
   # Each synchronous slot gets a fresh heap. The store keeper stops its
@@ -85,14 +42,6 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     case Task.await(task, :infinity) do
       {:ok, result} -> result
       {:error, kind, reason, stack} -> :erlang.raise(kind, reason, stack)
-    end
-  end
-
-  defp release(caller, keeper, monitor) do
-    send(keeper, {caller, :release})
-
-    receive do
-      {:DOWN, ^monitor, :process, ^keeper, reason} -> reason
     end
   end
 

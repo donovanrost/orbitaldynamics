@@ -121,6 +121,7 @@ budget = %Admission{
   result_bytes: 32 * 1024 * 1024,
   retained_bytes: Keyword.get(opts, :retained_mib, 192) * 1024 * 1024,
   spool_bytes: 536_870_912,
+  opportunity_spool_bytes: 536_870_912,
   replay_evaluations: 2_000_000_000,
   output_bytes: 4_294_967_296
 }

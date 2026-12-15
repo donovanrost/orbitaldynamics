@@ -1,7 +1,7 @@
 defmodule Orbital.MissionAnalysis.SparseDiscovery do
   @moduledoc false
   alias Orbital.MissionAnalysis.SparseDiscovery.Worker
-  alias Orbital.MissionAnalysis.{Admission, DiscoveryBatch, ReportData}
+  alias Orbital.MissionAnalysis.{Admission, DiscoveryBatch, OpportunityPartitions, ReportData}
 
   def run(
         assets,
@@ -14,7 +14,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         analyze,
         filter,
         nodes \\ [node()],
-        schedule \\ nil
+        schedule \\ nil,
+        partitions \\ nil
       ) do
     template = %{
       policy
@@ -39,7 +40,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
     typed = if budget && budget.result_bytes, do: budget
 
-    premeasure? = typed != nil and filter == :identity
+    premeasure? = typed != nil and filter == :identity and is_nil(partitions)
 
     work = fn {asset, candidates, shard, index} ->
       try do
@@ -157,15 +158,16 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
       schedule.(groups, template, replay_shard)
     else
-      collect_results(results, requests, assets, filter, typed, sink, scene)
+      collect_results(results, requests, assets, filter, typed, sink, scene, partitions)
     end
   catch
     {:admission_failure, reason} -> {:error, reason}
   end
 
-  defp collect_results(results, requests, assets, filter, typed, sink, scene) do
+  defp collect_results(results, requests, assets, filter, typed, sink, scene, partitions) do
     initial = %{
       opportunities: [],
+      partitions: partitions,
       sessions: %{},
       counts: %{},
       reasons: %{},
@@ -193,19 +195,22 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         rows = if filter == :identity, do: rows, else: filter.(rows)
 
         {retained_us, retained} =
-          measurement ||
-            if typed, do: :timer.tc(fn -> retained_size(rows, sessions) end), else: {0, 0}
+          cond do
+            measurement -> measurement
+            typed && is_nil(partitions) -> :timer.tc(fn -> retained_size(rows, sessions) end)
+            true -> {0, 0}
+          end
 
-        if typed,
-          do:
-            Admission.check!(
-              :retained_bytes,
-              :mission,
-              :bytes,
-              acc.retained + retained,
-              typed.retained_bytes,
-              :discovery
-            )
+        if typed && is_nil(partitions) do
+          Admission.check!(
+            :retained_bytes,
+            :mission,
+            :bytes,
+            acc.retained + retained,
+            typed.retained_bytes,
+            :discovery
+          )
+        end
 
         acc = %{
           acc
@@ -220,6 +225,16 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
         case deliver(sink, id, rows, request_count - length(rows)) do
           :ok ->
+            acc =
+              if acc.partitions do
+                %{
+                  acc
+                  | partitions: OpportunityPartitions.append(acc.partitions, id, rows, sessions)
+                }
+              else
+                acc
+              end
+
             {:cont, {:ok, Enum.reduce(rows, acc, &collect(&1, &2, sessions, scene))}}
 
           {:error, why} ->
@@ -258,7 +273,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
             {id, Enum.sort(values)}
           end)
 
-        {:ok, [], acc.sessions, acc.opportunities |> Enum.reverse() |> Enum.concat(),
+        {:ok, [], acc.sessions,
+         acc.partitions || acc.opportunities |> Enum.reverse() |> Enum.concat(),
          if(typed,
            do:
              {summary, reasons,
@@ -534,7 +550,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     reasons = MapSet.new([row["status"] | reasons])
 
     retained =
-      if opportunities == [] do
+      if acc.partitions || opportunities == [] do
         acc.sessions
       else
         session = DiscoveryBatch.restore_session(Map.fetch!(sessions, key), scene)
@@ -544,7 +560,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     %{
       acc
       | opportunities:
-          if(opportunities == [],
+          if(acc.partitions || opportunities == [],
             do: acc.opportunities,
             else: [opportunities | acc.opportunities]
           ),

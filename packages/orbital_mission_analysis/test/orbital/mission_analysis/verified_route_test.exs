@@ -260,6 +260,7 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       result_bytes: 100_000,
       retained_bytes: 100_000,
       spool_bytes: 100_000,
+      opportunity_spool_bytes: 100_000,
       output_bytes: 100_000,
       replay_evaluations: 50
     }
@@ -435,6 +436,7 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       result_bytes: 1000,
       retained_bytes: 5000,
       spool_bytes: 1000,
+      opportunity_spool_bytes: 1000,
       output_bytes: 100_000,
       replay_evaluations: 100
     }

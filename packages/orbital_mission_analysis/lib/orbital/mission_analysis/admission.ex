@@ -8,9 +8,11 @@ defmodule Orbital.MissionAnalysis.Admission do
 
   Result, retained, callback and assembled-report charges use uncompressed Erlang
   external term bytes. A final report writer charges the actual delivered bytes,
-  including framing and any compression. Retained charges cover opportunities
-  and packed sessions with their shared scene removed. Spool bytes count exact
-  trajectory file writes. A spool rejection reports its first disallowed byte
+  including framing and any compression. The retained limit covers resident opportunity
+  data. Shared-demand routing reads one asset at a time and keeps proposals for
+  physical evaluation. Schedulers that require every row charge the full set.
+  The two disk limits count trajectory writes (`spool_bytes`) and framed
+  opportunity partitions (`opportunity_spool_bytes`) independently. A spool rejection reports its first disallowed byte
   offset. Replay counts uncached planning callbacks, including failed trials.
   A coordinator can retain its allowance plus up to `workers * prefetch_batches * result_bytes`
   in outstanding result payloads. The output limit applies independently to
@@ -26,6 +28,7 @@ defmodule Orbital.MissionAnalysis.Admission do
     :result_bytes,
     :retained_bytes,
     :spool_bytes,
+    :opportunity_spool_bytes,
     :output_bytes,
     :replay_evaluations
   ]
@@ -40,6 +43,7 @@ defmodule Orbital.MissionAnalysis.Admission do
           result_bytes: pos_integer(),
           retained_bytes: pos_integer(),
           spool_bytes: pos_integer(),
+          opportunity_spool_bytes: pos_integer(),
           output_bytes: pos_integer(),
           replay_evaluations: pos_integer()
         }
@@ -104,6 +108,7 @@ defmodule Orbital.MissionAnalysis.Admission do
       result_bytes: nil,
       retained_bytes: nil,
       spool_bytes: nil,
+      opportunity_spool_bytes: nil,
       output_bytes: nil,
       replay_evaluations: nil
     }

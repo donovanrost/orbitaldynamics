@@ -43,6 +43,7 @@ defmodule Orbital.MissionAnalysis do
     Admission,
     Budget,
     DiscoveryBatch,
+    OpportunityPartitions,
     PairScreen,
     Scheduling,
     Screening
@@ -83,16 +84,20 @@ defmodule Orbital.MissionAnalysis do
           value -> Admission.validate!(value)
         end
 
-      Admission.with_output(admission, opts, fn options ->
-        with {:ok, report, times} <-
-               Budget.with_admission(admission, fn ->
-                 Orbital.MissionAnalysis.VerificationEvidence.run(
-                   options[:verification_sink],
-                   options[:scheduling] != nil,
-                   fn capture -> plan(assets, requests, context, options, capture) end
-                 )
-               end),
-             do: finish_report(report, finalize, options[:report_sink], admission, times)
+      OpportunityPartitions.with_directory(admission, opts[:shared_demand], fn directory ->
+        Admission.with_output(admission, opts, fn options ->
+          with {:ok, report, times} <-
+                 Budget.with_admission(admission, fn ->
+                   Orbital.MissionAnalysis.VerificationEvidence.run(
+                     options[:verification_sink],
+                     options[:scheduling] != nil,
+                     fn capture ->
+                       plan(assets, requests, context, options, capture, directory)
+                     end
+                   )
+                 end),
+               do: finish_report(report, finalize, options[:report_sink], admission, times)
+        end)
       end)
     else
       {:error, {:invalid_mission_analysis, "invalid mission analysis options"}}
@@ -120,7 +125,7 @@ defmodule Orbital.MissionAnalysis do
     {:ok, report, times}
   end
 
-  defp plan(assets, requests, context, opts, capture) do
+  defp plan(assets, requests, context, opts, capture, directory) do
     try do
       {gap, separation, include_samples?, refinement, attitude, opportunity_search, scheduling} =
         options!(opts)
@@ -393,7 +398,8 @@ defmodule Orbital.MissionAnalysis do
                    analyze,
                    sparse_filter,
                    nodes,
-                   schedule
+                   schedule,
+                   OpportunityPartitions.new(directory, typed, requests, shared)
                  )
                else
                  with {:ok, reports, sessions} <-
@@ -415,25 +421,31 @@ defmodule Orbital.MissionAnalysis do
                end
              end),
            assets = Enum.map(assets, &Asset.Source.fetch!/1),
-           {scheduling_us, {:ok, activities, decisions, balances, attitude_report, search_report}} <-
+           {scheduling_us, {result, sessions, publication, selection_us}} <-
              :timer.tc(fn ->
-               Orbital.Astro.Environment.Provider.with_epoch_cache(
-                 context,
-                 fn ->
+               {selection_us, {rows, loaded_sessions, publication}} =
+                 :timer.tc(fn ->
+                   scheduling_inputs(opportunities, sessions, shared, context, separation)
+                 end)
+
+               result =
+                 Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
                    schedule_selected(
                      assets,
                      requests,
-                     opportunities,
-                     sessions,
+                     rows,
+                     loaded_sessions,
                      attitude,
                      refinement,
                      separation,
                      context,
-                     {scheduling, capture, opts[:shared_demand]}
+                     {scheduling, capture, shared}
                    )
-                 end
-               )
-             end) do
+                 end)
+
+               {result, loaded_sessions, publication, selection_us}
+             end),
+           {:ok, activities, decisions, balances, attitude_report, search_report} <- result do
         with {verification_us, {:ok, activities}} <-
                :timer.tc(fn ->
                  # Configured search verifies every eligible incumbent before
@@ -452,10 +464,11 @@ defmodule Orbital.MissionAnalysis do
               if segment, do: Map.put(a, "activity_segment", segment), else: a
             end)
 
+          fold_started = System.monotonic_time(:microsecond)
           scheduled = Enum.group_by(activities, & &1["request_id"], & &1["id"])
 
           reports_by_request = Enum.group_by(reports, & &1["request_id"])
-          opportunity_counts = Enum.frequencies_by(opportunities, & &1["request_id"])
+          {opportunities, opportunity_counts, skipped} = report_rows(opportunities, publication)
           decisions_by_request = Enum.group_by(decisions, & &1["request_id"])
 
           request_reports =
@@ -484,7 +497,7 @@ defmodule Orbital.MissionAnalysis do
                     else:
                       if(sparse && count == 0,
                         do: Map.fetch!(elem(sparse, 1), request.id),
-                        else: request_reasons(request, pair_reports, decisions, count)
+                        else: request_reasons(pair_reports, decisions, count, skipped)
                       )
                   )
               }
@@ -539,7 +552,11 @@ defmodule Orbital.MissionAnalysis do
              "requests" => request_reports,
              "opportunities" => opportunities,
              "activities" => activities,
-             "selection_decisions" => decisions,
+             "selection_decisions" =>
+               if(match?({_, %MapSet{}}, publication),
+                 do: Stream.concat(decisions, skipped_rows(publication)),
+                 else: decisions
+               ),
              "remaining_resource_budgets" => balances
            }
            |> then(fn report ->
@@ -551,7 +568,18 @@ defmodule Orbital.MissionAnalysis do
              "scheduling_ms" => scheduling_us / 1000,
              "endpoint_verification_ms" => verification_us / 1000
            }
-           |> Map.merge(if(typed, do: elem(sparse, 2), else: %{}))}
+           |> Map.merge(if(typed, do: elem(sparse, 2), else: %{}))
+           |> Map.merge(
+             if directory do
+               %{
+                 "partition_selection_ms" => selection_us / 1000,
+                 "request_summary_ms" =>
+                   (System.monotonic_time(:microsecond) - fold_started) / 1000
+               }
+             else
+               %{}
+             end
+           )}
         else
           {_elapsed, {:error, _} = error} -> error
         end
@@ -565,11 +593,60 @@ defmodule Orbital.MissionAnalysis do
 
         {_elapsed, {:error, _} = error} ->
           error
+
+        {:error, _} = error ->
+          error
       end
     rescue
       error in [ArgumentError, KeyError] ->
         {:error, {:invalid_mission_analysis, Exception.message(error)}}
     end
+  end
+
+  defp scheduling_inputs(%OpportunityPartitions{} = store, _, shared, scene, separation) do
+    chosen =
+      if shared do
+        Scheduling.SharedDemand.select_groups(
+          OpportunityPartitions.groups(store),
+          store.eligible_count,
+          shared.sites,
+          shared.site_change_s,
+          shared.workers,
+          separation,
+          fn path ->
+            OpportunityPartitions.reserve(
+              store,
+              Enum.sum(for w <- path, do: :erlang.external_size(w["id"]))
+            )
+          end
+        )
+      end
+
+    {rows, sessions} = OpportunityPartitions.load(store, chosen, scene)
+
+    if chosen do
+      {{:selected, rows}, sessions, {store, chosen}}
+    else
+      {rows, sessions, {:materialized, rows, store.counts}}
+    end
+  end
+
+  defp scheduling_inputs(rows, sessions, _, _, _), do: {rows, sessions, nil}
+
+  defp report_rows(_, {:materialized, rows, counts}), do: {rows, counts, false}
+
+  defp report_rows(_, {store, selected}) do
+    counts = store.counts
+    {OpportunityPartitions.rows(store), counts, selected != nil}
+  end
+
+  defp report_rows(rows, nil), do: {rows, Enum.frequencies_by(rows, & &1["request_id"]), false}
+
+  defp skipped_rows({store, chosen}) do
+    store
+    |> OpportunityPartitions.identifiers()
+    |> Stream.reject(&MapSet.member?(chosen, &1["id"]))
+    |> Stream.map(&Scheduling.SharedDemand.skipped_decision/1)
   end
 
   defp indexed_within_budget?(assets, select, context, refinement, policy, limit) do
@@ -695,6 +772,9 @@ defmodule Orbital.MissionAnalysis do
        ) do
     if shared && scheduling, do: raise(ArgumentError, "choose one scheduling policy")
 
+    selected? = match?({:selected, _}, opportunities)
+    opportunities = if selected?, do: elem(opportunities, 1), else: opportunities
+
     protected =
       Scheduling.Commitments.bind!(
         if(scheduling, do: scheduling.protected_activities, else: []),
@@ -809,6 +889,14 @@ defmodule Orbital.MissionAnalysis do
                 screen,
                 replay,
                 verify_endpoints
+              )
+
+            selected? ->
+              Scheduling.SharedDemand.evaluate_selected(
+                opportunities,
+                Scheduling.SharedDemand.request_map!(requests, shared.sites),
+                shared.sites,
+                physical
               )
 
             shared ->
@@ -1664,7 +1752,7 @@ defmodule Orbital.MissionAnalysis do
   defp finish([], finished), do: finished
   defp finish(current, finished), do: [Enum.reverse(current) | finished]
 
-  defp request_reasons(request, reports, decisions, count) do
+  defp request_reasons(reports, decisions, count, partitioned?) do
     if count == 0 do
       statuses = Enum.map(reports, & &1["status"])
 
@@ -1678,11 +1766,14 @@ defmodule Orbital.MissionAnalysis do
 
       (statuses ++ rejected) |> Enum.uniq() |> Enum.sort()
     else
-      decisions
-      |> Enum.filter(&(&1["request_id"] == request.id))
-      |> Enum.map(& &1["reason"])
-      |> Enum.uniq()
-      |> Enum.sort()
+      reasons = Enum.map(decisions, & &1["reason"])
+
+      reasons =
+        if partitioned? and length(decisions) < count,
+          do: ["outside_shared_demand_route" | reasons],
+          else: reasons
+
+      reasons |> Enum.uniq() |> Enum.sort()
     end
   end
 end

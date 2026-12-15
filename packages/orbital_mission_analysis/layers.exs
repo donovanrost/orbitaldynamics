@@ -22,6 +22,7 @@
        "orbital/mission_analysis/report_data",
        "orbital/mission_analysis/verification_evidence",
        "orbital/mission_analysis/request",
+       "orbital/mission_analysis/scratch",
        "orbital/mission_analysis/support",
        "orbital/mission_analysis/window_refinement"
      ]
@@ -37,6 +38,7 @@
        "orbital/mission_analysis/sparse_discovery",
        "orbital/mission_analysis/models",
        "orbital/mission_analysis/opportunity",
+       "orbital/mission_analysis/opportunity_partitions",
        "orbital/mission_analysis/pair_screen",
        "orbital/mission_analysis/path/checks",
        "orbital/mission_analysis/path/clearance",

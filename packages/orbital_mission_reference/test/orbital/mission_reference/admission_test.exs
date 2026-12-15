@@ -13,6 +13,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
       result_bytes: 16_000_000,
       retained_bytes: 16_000_000,
       spool_bytes: 16_000_000,
+      opportunity_spool_bytes: 16_000_000,
       output_bytes: 32_000_000,
       replay_evaluations: 1_000_000
     }
@@ -67,6 +68,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
           {:mission_work, :discovery, :grid_samples},
           {:result_bytes, :discovery, :bytes},
           {:retained_bytes, :discovery, :bytes},
+          {:opportunity_spool_bytes, :discovery, :bytes},
           {:spool_bytes, :preflight, :bytes},
           {:replay_evaluations, :replay, :evaluations},
           {:output_bytes, :output, :bytes}

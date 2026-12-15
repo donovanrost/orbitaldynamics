@@ -25,15 +25,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         evaluate
       )
       when is_map(sites) do
-    request_map =
-      Map.new(requests, fn request ->
-        case request.subject do
-          %{id: id} when is_map_key(sites, id) -> {request.id, request}
-          _ -> raise ArgumentError, "shared demand requires a demand entry for every request site"
-        end
-      end)
-
-    Arguments.number!(transition, "site change time", 0, 1.0e12)
+    request_map = request_map!(requests, sites)
 
     windows =
       for o <- opportunities,
@@ -52,6 +44,36 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     chosen = MapSet.new(proposed["selected"])
     {selected, skipped} = Enum.split_with(opportunities, &MapSet.member?(chosen, &1["id"]))
 
+    with {:ok, activities, decisions, balances, attitude, report} <-
+           evaluate_selected(selected, request_map, sites, evaluate) do
+      {:ok, activities, decisions ++ Enum.map(skipped, &skipped_decision/1), balances, attitude,
+       report}
+    end
+  end
+
+  def schedule(_, _, _, _, _),
+    do: raise(ArgumentError, "expected sites, site_change_s and workers for shared demand")
+
+  def request_map!(requests, sites) do
+    Map.new(requests, fn request ->
+      case request.subject do
+        %{id: id} when is_map_key(sites, id) -> {request.id, request}
+        _ -> raise ArgumentError, "shared demand requires a demand entry for every request site"
+      end
+    end)
+  end
+
+  def skipped_decision(o) do
+    %{
+      "asset_id" => o["asset_id"],
+      "request_id" => o["request_id"],
+      "opportunity_id" => o["id"],
+      "reason" => "outside_shared_demand_route",
+      "resource_ids" => []
+    }
+  end
+
+  def evaluate_selected(selected, request_map, sites, evaluate) do
     fixed =
       selected
       |> Enum.sort_by(&{&1["asset_id"], &1["starts_at_s"], &1["id"]})
@@ -69,17 +91,6 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
               "end_s" => a["ends_at_s"]
             }
 
-      skipped =
-        Enum.map(skipped, fn o ->
-          %{
-            "asset_id" => o["asset_id"],
-            "request_id" => o["request_id"],
-            "opportunity_id" => o["id"],
-            "reason" => "outside_shared_demand_route",
-            "resource_ids" => []
-          }
-        end)
-
       report = %{
         "strategy" => "shared_site_demand",
         "trials" => [],
@@ -88,30 +99,25 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         "proposed_count" => length(fixed)
       }
 
-      {:ok, activities, decisions ++ skipped, balances, attitude, report}
+      {:ok, activities, decisions, balances, attitude, report}
     end
   end
 
-  def schedule(_, _, _, _, _),
-    do: raise(ArgumentError, "expected sites, site_change_s and workers for shared demand")
-
   def plan!(windows, sites, transition_s, workers \\ 1, separation \\ 0) do
-    Arguments.number!(transition_s, "site change time", 0, 1.0e12)
+    {gaps, demand} = settings!(sites, transition_s, workers, separation)
 
-    unless is_integer(workers) and workers in 1..64,
-      do: raise(ArgumentError, "invalid worker count")
+    validate_windows!(windows, sites)
 
-    Arguments.number!(separation, "asset separation", 0, 1.0e12)
-    gaps = {separation, max(separation, transition_s)}
+    if length(windows) <= 12 do
+      sorted = Enum.sort_by(windows, &{&1["start_s"], &1["id"]})
+      {_, path} = joint(sorted, demand, sites, gaps, %{}, {0, []})
+      summary(path, sites)
+    else
+      plan_assets(windows, sites, gaps, workers, demand)
+    end
+  end
 
-    demand =
-      Map.new(sites, fn {id, site} ->
-        Arguments.id!(id)
-        Arguments.number!(site["priority"], "site priority", 0, 1.0e15)
-        Arguments.number!(site["demand_s"], "site demand", 0, 1.0e12)
-        {id, site["demand_s"]}
-      end)
-
+  defp validate_windows!(windows, sites) do
     Enum.reduce(windows, MapSet.new(), fn w, seen ->
       # Opportunity IDs contain both the asset and request identifiers.
       id = w["id"]
@@ -129,13 +135,49 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
       MapSet.put(seen, id)
     end)
+  end
 
-    if length(windows) <= 12 do
-      sorted = Enum.sort_by(windows, &{&1["start_s"], &1["id"]})
-      {_, path} = joint(sorted, demand, sites, gaps, %{}, {0, []})
-      summary(path, sites)
+  defp settings!(sites, transition_s, workers, separation) do
+    Arguments.number!(transition_s, "site change time", 0, 1.0e12)
+
+    unless is_integer(workers) and workers in 1..64,
+      do: raise(ArgumentError, "invalid worker count")
+
+    Arguments.number!(separation, "asset separation", 0, 1.0e12)
+    gaps = {separation, max(separation, transition_s)}
+
+    demand =
+      Map.new(sites, fn {id, site} ->
+        Arguments.id!(id)
+        Arguments.number!(site["priority"], "site priority", 0, 1.0e15)
+        Arguments.number!(site["demand_s"], "site demand", 0, 1.0e12)
+        {id, site["demand_s"]}
+      end)
+
+    {gaps, demand}
+  end
+
+  # Each group arrives in asset-ID order. Groups in a parallel wave have disjoint
+  # site ledgers, so a serial scan makes the same decisions with one route resident.
+  def select_groups(groups, eligible_count, sites, transition_s, workers, separation, reserve) do
+    {gaps, demand} = settings!(sites, transition_s, workers, separation)
+
+    groups = Stream.each(groups, &validate_windows!(&1, sites))
+
+    if eligible_count <= 12 do
+      windows = groups |> Enum.concat() |> Enum.sort_by(&{&1["start_s"], &1["id"]})
+      {_, path} = joint(windows, demand, sites, gaps, %{}, {0, []})
+      reserve.(path)
+      MapSet.new(path, & &1["id"])
     else
-      plan_assets(windows, sites, gaps, workers, demand)
+      {selected, _} =
+        Enum.reduce(groups, {MapSet.new(), demand}, fn rows, {selected, remaining} ->
+          path = route(rows, remaining, sites, gaps)
+          reserve.(path)
+          {Enum.reduce(path, selected, &MapSet.put(&2, &1["id"])), debit(remaining, path)}
+        end)
+
+      selected
     end
   end
 
@@ -212,16 +254,17 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
           end
 
         Enum.reduce(paths, {acc, remaining}, fn path, {chosen, ledger} ->
-          ledger =
-            Enum.reduce(path, ledger, fn w, d ->
-              Map.update!(d, w["site"], &max(0, &1 - duration(w)))
-            end)
-
-          {Enum.reverse(path, chosen), ledger}
+          {Enum.reverse(path, chosen), debit(ledger, path)}
         end)
       end)
 
     summary(Enum.reverse(bookings), sites)
+  end
+
+  defp debit(ledger, path) do
+    Enum.reduce(path, ledger, fn window, remaining ->
+      Map.update!(remaining, window["site"], &max(0, &1 - duration(window)))
+    end)
   end
 
   def summary(bookings, sites) do

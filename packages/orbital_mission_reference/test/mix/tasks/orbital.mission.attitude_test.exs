@@ -134,6 +134,7 @@ defmodule Mix.Tasks.Orbital.Mission.AttitudeTest do
       batch_work: 100_000,
       mission_work: 1_000_000,
       spool_bytes: 16_000_000,
+      opportunity_spool_bytes: 16_000_000,
       retained_bytes: 16_000_000,
       result_bytes: 16_000_000,
       output_bytes: 1,

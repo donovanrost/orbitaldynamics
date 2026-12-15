@@ -11,6 +11,7 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
       retained_bytes: 16_000_000,
       result_bytes: 8_000_000,
       spool_bytes: 16_000_000,
+      opportunity_spool_bytes: 16_000_000,
       output_bytes: 32_000_000,
       replay_evaluations: 2_000_000
     }
@@ -100,6 +101,21 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
 
       assert {:call_count, 3} == :erpc.call(peer, :erlang, :trace_info, [resolve, :call_count])
       :erpc.call(peer, :erlang, :trace_pattern, [resolve, false, [:local, :call_count]])
+
+      sites =
+        Map.new(m["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 40}})
+
+      shared = Keyword.put(global, :shared_demand, %{sites: sites, site_change_s: 2, workers: 4})
+
+      control =
+        Reference.run!(m, s, shared ++ [discovery_workers: 1, sparse_grid_budget: 2_000_000])
+
+      assert control ==
+               Reference.run!(
+                 m,
+                 s,
+                 shared ++ [admission: budget(4), discovery_nodes: [node(), peer]]
+               )
 
       {:ok, local, _} = run(m, s, budget(2), [node()])
       assert {:ok, ^local, distributed} = run(m, s, budget(2), [node(), peer])

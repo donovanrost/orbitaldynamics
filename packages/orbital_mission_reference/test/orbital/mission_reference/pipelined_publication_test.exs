@@ -12,6 +12,7 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
       result_bytes: 16_000_000,
       retained_bytes: 32_000_000,
       spool_bytes: 32_000_000,
+      opportunity_spool_bytes: 32_000_000,
       output_bytes: 32_000_000,
       replay_evaluations: 2_000_000
     }
@@ -167,6 +168,54 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     assert times["peak_prepared_outstanding"] in 1..2
     assert times["first_result_ms"] >= times["first_grant_ms"]
     assert ReportStream.read!(path) == expected
+  end
+
+  @tag :tmp_dir
+  test "partitioned shared-demand reports preserve decisions, evidence and replay", %{
+    tmp_dir: directory
+  } do
+    {mission, study} = ConstellationScaling.inputs!(6)
+
+    sites =
+      Map.new(mission["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 40}})
+
+    opts = [
+      include_samples: false,
+      refined_screen: true,
+      discovery_sink: :summary,
+      shared_demand: %{sites: sites, site_change_s: 2, workers: 4}
+    ]
+
+    control =
+      Reference.run!(
+        mission,
+        study,
+        opts ++ [discovery_workers: 1, sparse_grid_budget: 2_000_000]
+      )
+
+    assert control["opportunities"] != []
+
+    for workers <- [1, 4] do
+      path = Path.join(directory, "shared-#{workers}.gz")
+
+      {manifest, stats} =
+        File.open!(path, [:write], fn io ->
+          Reference.run_profiled!(
+            mission,
+            study,
+            opts ++
+              [
+                admission: %{budget() | workers: workers},
+                report_sink: {:gzip, &IO.binwrite(io, &1)}
+              ]
+          )
+        end)
+
+      assert manifest["report_stream"]["bytes"] == File.stat!(path).size
+      assert stats["opportunity_spool_bytes"] > 0
+      assert stats["retained_bytes"] <= budget().retained_bytes
+      assert ReportStream.read!(path) == control
+    end
   end
 
   @tag :tmp_dir
