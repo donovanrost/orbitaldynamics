@@ -19,7 +19,7 @@ defmodule OrbitalWorkbenchWeb.ApiControllerTest do
     body = conn |> get(~p"/api/workspace") |> json_response(200)
     assert body["library_version"] != ""
 
-    assert [%{"name" => "Helios · reference mirror", "params" => %{"altitude_km" => 600}}] =
+    assert [%{"name" => "Helios · reference mirror", "params" => %{"dry_mass_kg" => 250}}] =
              body["spacecraft"]
 
     illumination = Enum.find(body["studies"], &(&1["kind"] == "illumination"))
@@ -106,12 +106,12 @@ defmodule OrbitalWorkbenchWeb.ApiControllerTest do
     }
 
     created = conn |> post(~p"/api/spacecraft", spacecraft: params) |> json_response(201)
-    assert created["params"]["altitude_km"] == 700.0
+    refute Map.has_key?(created["params"], "altitude_km")
 
     bad =
-      conn |> put(~p"/api/spacecraft/#{craft.id}", spacecraft: %{params | "altitude_km" => "20"})
+      conn |> put(~p"/api/spacecraft/#{craft.id}", spacecraft: %{params | "dry_mass_kg" => "-20"})
 
-    assert json_response(bad, 422)["error"] =~ "between 150 and 2000"
+    assert json_response(bad, 422)["error"] =~ "between 1 and 100000"
 
     study_params = %{
       "name" => "Custom study",
@@ -153,7 +153,7 @@ defmodule OrbitalWorkbenchWeb.ApiControllerTest do
 
     assembly =
       built.assembly
-      |> put_in(["bus", "base_load_w"], 42)
+      |> put_in(["bus", "structure_mass_kg"], 42)
       |> put_in(["bus", "thermal", "heat_capacity_j_k"], 9000)
       |> put_in(["bus", "serve_during_uplink"], false)
       |> put_in(["targets", "mass_kg"], 500)
@@ -167,7 +167,7 @@ defmodule OrbitalWorkbenchWeb.ApiControllerTest do
 
     conn
     |> put(~p"/api/spacecraft/#{copy["id"]}/assembly",
-      assembly: put_in(assembly, ["bus", "base_load_w"], 99)
+      assembly: put_in(assembly, ["bus", "structure_mass_kg"], 99)
     )
     |> json_response(200)
 
@@ -187,7 +187,7 @@ defmodule OrbitalWorkbenchWeb.ApiControllerTest do
       |> put(~p"/api/spacecraft/#{built.id}/assembly", assembly: assembly)
       |> json_response(200)
 
-    assert removed["params"]["altitude_km"] == 600
+    refute Map.has_key?(removed["params"], "altitude_km")
     assert removed["params"]["mirror_area_m2"] == nil
 
     renamed =

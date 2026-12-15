@@ -138,7 +138,10 @@ defmodule OrbitalWorkbench.Workbench do
 
     attrs =
       if craft.assembly,
-        do: Configuration.spacecraft_orbit(params, OrbitalWorkbench.Catalog.configuration(craft)),
+        do: %{
+          name: Configuration.name!(params),
+          configuration: OrbitalWorkbench.Catalog.configuration(craft)
+        },
         else: Configuration.spacecraft(params, base)
 
     craft

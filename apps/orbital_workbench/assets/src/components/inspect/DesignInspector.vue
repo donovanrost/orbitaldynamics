@@ -38,11 +38,6 @@ const setThermal = (field: string, raw: string) =>
     const n = Number(raw)
     if (Number.isFinite(n)) asm.bus.thermal[field] = n
   })
-const setMode = (field: "maneuver_w" | "payload_w", raw: string) =>
-  editAssembly(props.id, (asm) => {
-    const n = raw.trim() === "" ? null : Number(raw)
-    if (n === null || (Number.isFinite(n) && n >= 0)) asm.bus.modes = { ...(asm.bus.modes ?? {}), [field]: n }
-  })
 const setServeDuringUplink = (on: boolean) =>
   editAssembly(props.id, (asm) => {
     asm.bus.serve_during_uplink = on
@@ -52,13 +47,9 @@ const setAxis = (raw: string) =>
     const nums = raw.split(/[\s,]+/).filter(Boolean).map(Number)
     if (nums.length === 3 && nums.every(Number.isFinite) && nums.some((x) => x !== 0)) asm.bus.payload_axis = nums
   })
-// Standby is the base load plus the wheels' steady draw; a blank mode load means the same.
-const standby = computed(() => b.value?.steady_load_w ?? 0)
 const THERMAL = [
   ["heat_capacity_j_k", "Heat capacity", "J/K"],
   ["conductance_w_k", "Conductance to sink", "W/K"],
-  ["sink_temperature_k", "Sink temperature", "K"],
-  ["initial_temperature_k", "Initial temperature", "K"],
   ["minimum_temperature_k", "Minimum temperature", "K"],
   ["maximum_temperature_k", "Maximum temperature", "K"],
 ] as const
@@ -87,14 +78,6 @@ const THERMAL = [
       <Field :draft-key="key" field="name" label="Name" :value="craft.name" type="text" />
     </div>
   </Section>
-  <Section title="Orbit">
-    <div class="props">
-      <Field :draft-key="key" field="altitude_km" label="Orbit altitude" :value="p.altitude_km" unit="km" />
-      <Field :draft-key="key" field="node_hour" label="Ascending node local time" :value="p.node_hour" unit="h" />
-      <p class="note">Circular sun-synchronous orbit, flown by illumination studies. Missions set each fleet group's orbit instead.</p>
-    </div>
-  </Section>
-
   <template v-if="a && compiled && b">
     <Section title="Targets">
       <div class="props">
@@ -108,8 +91,6 @@ const THERMAL = [
       <div class="props">
         <label class="k" for="bus-mass">Structure mass</label>
         <span class="inp"><input id="bus-mass" type="number" step="any" :value="a.bus.structure_mass_kg" @change="setBus('structure_mass_kg', ($event.target as HTMLInputElement).value)" /><em>kg</em></span>
-        <label class="k" for="bus-load">Base load</label>
-        <span class="inp"><input id="bus-load" type="number" step="any" :value="a.bus.base_load_w" @change="setBus('base_load_w', ($event.target as HTMLInputElement).value)" /><em>W</em></span>
         <label class="k" for="bus-inertia">Principal moments</label>
         <span class="inp"><input id="bus-inertia" :value="vec(a.bus.principal_moments_kg_m2)" @change="setInertia(($event.target as HTMLInputElement).value)" /><em>kg·m²</em></span>
       </div>
@@ -126,11 +107,6 @@ const THERMAL = [
         </template>
         <label class="k" for="ops-settle">Settling time</label>
         <span class="inp"><input id="ops-settle" type="number" step="any" min="0" :value="a.bus.settling_s ?? 5" @change="setBus('settling_s', ($event.target as HTMLInputElement).value)" /><em>s</em></span>
-        <div class="k">Standby load</div><div class="v">{{ fmtNum(standby, 3) }} W</div>
-        <label class="k" for="ops-man">Maneuver load</label>
-        <span class="inp"><input id="ops-man" type="number" step="any" min="0" :placeholder="`${fmtNum(standby, 3)} (standby)`" :value="a.bus.modes?.maneuver_w ?? ''" @change="setMode('maneuver_w', ($event.target as HTMLInputElement).value)" /><em>W</em></span>
-        <label class="k" for="ops-pay">Payload load</label>
-        <span class="inp"><input id="ops-pay" type="number" step="any" min="0" :placeholder="`${fmtNum(standby, 3)} (standby)`" :value="a.bus.modes?.payload_w ?? ''" @change="setMode('payload_w', ($event.target as HTMLInputElement).value)" /><em>W</em></span>
         <label class="k" for="ops-axis">Mirror normal</label>
         <span class="inp"><input id="ops-axis" :value="vec(a.bus.payload_axis ?? [0, 0, 1])" @change="setAxis(($event.target as HTMLInputElement).value)" /><em>body</em></span>
         <label class="check full">

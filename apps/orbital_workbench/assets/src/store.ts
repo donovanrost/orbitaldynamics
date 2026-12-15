@@ -474,8 +474,6 @@ export async function saveDesign(id: string) {
 }
 
 const DESIGN_DEFAULTS = {
-  altitude_km: 600,
-  node_hour: 18,
   dry_mass_kg: 250,
   energy_wh: 100,
   mirror_area_m2: 400,

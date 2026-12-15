@@ -14,7 +14,7 @@ export const NOUN = { fleet: "fleet group", target: "target", request: "request"
 /** Fields whose draft text is kept as text rather than parsed as a number. */
 const TEXT = new Set(["design_id", "target", "model", "fidelity", "activity_type"])
 /** Numbers that may be left blank to fall back to a default. */
-const OPTIONAL = new Set(["spacing_deg", "booked_at_s"])
+const OPTIONAL = new Set(["spacing_deg", "booked_at_s", "initial_wh", "maneuver_w", "payload_w"])
 /** On/off fields that may be absent from the saved document. */
 const BOOLEAN = new Set(["needs_uplink", "uplink"])
 /** Request times are edited as seconds after the mission epoch. */
@@ -37,6 +37,11 @@ export const itemDrafted = (drafts: Record<string, string> | undefined, kind: It
   Object.keys(drafts ?? {}).some((k) => k.startsWith(itemPrefix(kind, id)))
 
 function parse(field: string, raw: string, before: unknown, what: string): unknown {
+  if (field === "initial_momentum_nms") {
+    const values = raw.trim().split(/[\s,]+/).map(Number)
+    if (values.length !== 3 || !values.every(Number.isFinite)) throw new Error("Initial momentum needs three body-axis values.")
+    return values
+  }
   if (TEXT.has(field) || typeof before === "string") return raw.trim()
   if (typeof before === "boolean" || BOOLEAN.has(field)) return raw.trim() === "true"
   if (raw.trim() === "" && OPTIONAL.has(field)) return null

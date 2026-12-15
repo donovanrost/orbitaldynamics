@@ -64,6 +64,8 @@ const pickDesign = (e: Event) => setDraft(key.value, "spacecraft_id", (e.target 
         <select id="f-design" class="select" :value="designId" @change="pickDesign">
           <option v-for="c in store.spacecraft" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
+        <Field :draft-key="key" field="altitude_km" label="Orbit altitude" :value="p.altitude_km" unit="km" />
+        <Field :draft-key="key" field="node_hour" label="Ascending node local time" :value="p.node_hour" unit="h" />
         <Field :draft-key="key" field="fleet_size" label="Spacecraft" :value="p.fleet_size" />
         <Field :draft-key="key" field="duration_s" label="Horizon" :value="p.duration_s" unit="s" />
         <Field :draft-key="key" field="sample_step_s" label="Sample interval" :value="p.sample_step_s" unit="s" />

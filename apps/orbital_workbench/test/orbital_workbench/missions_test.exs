@@ -27,8 +27,6 @@ defmodule OrbitalWorkbench.MissionsTest do
     assembly =
       Assembly.empty()
       |> put_in(["bus", "structure_mass_kg"], 150)
-      |> put_in(["bus", "base_load_w"], 20)
-      |> put_in(["bus", "modes", "payload_w"], opts[:payload_w])
       |> update_in(["bus", "thermal", "heat_capacity_j_k"], &(opts[:heat_capacity_j_k] || &1))
       |> Map.put(
         "parts",
@@ -56,7 +54,10 @@ defmodule OrbitalWorkbench.MissionsTest do
 
   # One equatorial target passed about 900 s into a 2400 s horizon, so a slew has time to finish.
   defp document(design, fidelity) do
-    doc = Missions.new_document(design)
+    doc =
+      Missions.new_document(design)
+      |> put_in(["fleet", Access.at(0), "operating_conditions", "base_load_w"], 20)
+
     epoch = doc["epoch_s"]
     [req] = doc["requests"]
     [target] = doc["targets"]
@@ -83,6 +84,42 @@ defmodule OrbitalWorkbench.MissionsTest do
     done = Workbench.get_run!(run.id)
     assert done.status == "completed", inspect(done.error)
     {done, hd(done.result["stages"])}
+  end
+
+  test "two fleet groups share a design with independent charge, thermal and optical conditions",
+       ctx do
+    design = build(ctx.craft, ctx.parts, [])
+    doc = document(design, "detailed")
+    [first] = doc["fleet"]
+
+    second =
+      first
+      |> Map.put("id", "second")
+      |> update_in(
+        ["operating_conditions"],
+        &Map.merge(&1, %{
+          "initial_wh" => 150,
+          "sink_temperature_k" => 270,
+          "atmospheric_transmission" => 0.5
+        })
+      )
+
+    {:ok, result} = Missions.compile(%{doc | "fleet" => [first, second]})
+    [a, b] = result["mission"]["assets"]
+    assert a["dry_mass_kg"] == b["dry_mass_kg"]
+    assert a["payloads"]["illumination"]["atmospheric_transmission"] == 0.8
+    assert b["payloads"]["illumination"]["atmospheric_transmission"] == 0.5
+
+    models =
+      Map.new(
+        result["planning"]["resources"]["assets"]["second"],
+        &{&1["model"], &1["configuration"]}
+      )
+
+    assert models["battery"]["initial_wh"] == 150
+    assert models["thermal"]["sink_temperature_k"] == 270
+    refute Map.has_key?(design.configuration, "altitude_km")
+    refute Map.has_key?(design.assembly["bus"]["thermal"], "sink_temperature_k")
   end
 
   test "a converted illumination study compiles to the same manifest and schedule", %{
@@ -152,7 +189,9 @@ defmodule OrbitalWorkbench.MissionsTest do
       [asset] = current["mission"]["assets"]
       assert asset["payloads"]["illumination"]["mirror_area_m2"] == 40
       assert_in_delta asset["resource_budgets"]["energy_wh"], 160, 1.0e-9
-      assert current["designs"][design.id]["configuration"]["payloads"] == asset["payloads"]
+
+      assert current["designs"][design.id]["configuration"]["payloads"] ==
+               OrbitalWorkbench.Missions.Conditions.hardware(asset)["payloads"]
 
       assert asset["dry_mass_kg"] ==
                current["designs"][design.id]["compiled"]["budgets"]["mass_kg"]
@@ -438,20 +477,25 @@ defmodule OrbitalWorkbench.MissionsTest do
   } do
     # 10 kW for 40 s is about 111 Wh: within two 500 Wh packs, beyond one 100 Wh pack's reserve.
     # A large thermal mass keeps that heat from deciding the outcome, so only the battery differs.
-    hot = [payload_w: 10_000, heat_capacity_j_k: 1.0e6]
+    hot = [heat_capacity_j_k: 1.0e6]
+
+    hot_doc = fn design ->
+      document(design, "detailed")
+      |> put_in(["fleet", Access.at(0), "operating_conditions", "payload_w"], 10000)
+    end
 
     # With the default 5 kJ/K node the same draw overheats the bus, which is also a lost service.
-    {_, stage} = run!(document(build(craft, parts, payload_w: 10_000), "detailed"))
+    {_, stage} = run!(hot_doc.(build(craft, parts, [])))
     assert stage["activities"] == []
 
     big = build(craft, parts, hot)
-    {_, stage} = run!(document(big, "detailed"))
+    {_, stage} = run!(hot_doc.(big))
     assert length(stage["activities"]) == 1
 
     small =
       build(craft, parts, hot ++ [battery: "Generic Li-ion pack · 100 Wh", battery_count: 1])
 
-    {_, stage} = run!(document(small, "detailed"))
+    {_, stage} = run!(hot_doc.(small))
     assert stage["activities"] == []
     assert [%{"status" => "unfulfilled"}] = stage["requests"]
   end

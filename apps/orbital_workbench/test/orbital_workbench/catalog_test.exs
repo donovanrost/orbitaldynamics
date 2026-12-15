@@ -76,7 +76,6 @@ defmodule OrbitalWorkbench.CatalogTest do
         {part(parts, "Generic flat mirror · 400 m²"), 1, nil}
       ])
       |> put_in(["bus", "structure_mass_kg"], 150)
-      |> put_in(["bus", "base_load_w"], 20)
 
     assert {:ok, saved} = Catalog.save_assembly(craft, a)
     compiled = Catalog.compile(saved)
@@ -86,7 +85,7 @@ defmodule OrbitalWorkbench.CatalogTest do
     assert b["battery_capacity_wh"] == 1000
     assert_in_delta b["battery_usable_wh"], 800, 1.0e-9
     assert_in_delta b["solar_peak_w"], 2 * 2 * 0.29 * 1361 * 0.9, 1.0e-6
-    assert b["steady_load_w"] == 29
+    assert b["steady_load_w"] == 9
 
     # The study-facing configuration now follows the parts.
     assert_in_delta saved.configuration["dry_mass_kg"], b["mass_kg"], 1.0e-9
@@ -96,7 +95,18 @@ defmodule OrbitalWorkbench.CatalogTest do
     # Each compiled resource model is accepted by the library itself.
     prepared = ReferenceMission.prepare!(Workbench.template("reference_illumination"))
     asset = hd(prepared.assets)
-    models = Map.new(compiled["resource_models"], &{&1["model"], &1["configuration"]})
+
+    models =
+      Map.new(
+        Enum.map(
+          compiled["resource_models"],
+          &OrbitalWorkbench.Missions.Conditions.resource(
+            &1,
+            OrbitalWorkbench.Missions.Conditions.defaults()
+          )
+        ),
+        &{&1["model"], &1["configuration"]}
+      )
 
     for {module, model} <- [
           {Battery, "battery"},

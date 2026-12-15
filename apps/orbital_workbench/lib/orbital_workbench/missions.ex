@@ -45,7 +45,7 @@ defmodule OrbitalWorkbench.Missions do
   def new_document(%Spacecraft{} = design) do
     tpl = Workbench.template("reference_illumination")
     [req] = tpl["requests"]
-    c = design.configuration
+    c = hd(tpl["assets"])
 
     %{
       "format" => @format,
@@ -61,6 +61,7 @@ defmodule OrbitalWorkbench.Missions do
           "count" => 1,
           "altitude_km" => c["altitude_km"],
           "ltan_h" => c["local_time_ascending_node_h"],
+          "operating_conditions" => OrbitalWorkbench.Missions.Conditions.defaults(),
           "phase_deg" => c["initial_argument_of_latitude_deg"] || 0
         }
       ],
@@ -99,6 +100,14 @@ defmodule OrbitalWorkbench.Missions do
             "count" => 1,
             "altitude_km" => a["altitude_km"],
             "ltan_h" => a["local_time_ascending_node_h"],
+            "operating_conditions" =>
+              Map.merge(
+                OrbitalWorkbench.Missions.Conditions.defaults(),
+                Map.take(
+                  get_in(a, ["payloads", "illumination"]) || %{},
+                  ~w(solar_irradiance_w_m2 atmospheric_transmission solar_angular_diameter_deg)
+                )
+              ),
             "phase_deg" => a["initial_argument_of_latitude_deg"] || 0
           }
         end),

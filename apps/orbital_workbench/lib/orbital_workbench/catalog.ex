@@ -281,20 +281,20 @@ defmodule OrbitalWorkbench.Catalog do
       Enum.any?(parts, &bad_vectors?/1) ->
         {:error, "Placement directions must be three numbers that aren't all zero."}
 
-      Enum.any?(~w(structure_mass_kg base_load_w), &(not (is_number(bus[&1]) and bus[&1] >= 0))) ->
-        {:error, "Structure mass and base load must be zero or more."}
+      not (is_number(bus["structure_mass_kg"]) and bus["structure_mass_kg"] >= 0) ->
+        {:error, "Structure mass must be zero or more."}
 
       not (is_nil(bus["settling_s"]) or
                (is_number(bus["settling_s"]) and bus["settling_s"] >= 0 and
                   bus["settling_s"] <= 600)) ->
         {:error, "Settling time must be from 0 to 600 seconds."}
 
-      not is_map(bus["modes"] || %{}) or
+      Enum.any?(~w(base_load_w modes), &Map.has_key?(bus, &1)) or
           Enum.any?(
-            Map.values(bus["modes"] || %{}),
-            &(not (is_nil(&1) or (is_number(&1) and &1 >= 0)))
+            ~w(initial_temperature_k sink_temperature_k),
+            &Map.has_key?(bus["thermal"] || %{}, &1)
           ) ->
-        {:error, "Mode loads must be zero or more, or left empty to match standby."}
+        {:error, "Study operating conditions belong to a mission fleet group."}
 
       not (is_nil(bus["payload_axis"]) or not bad_vector?(bus["payload_axis"])) ->
         {:error, "The payload axis must be three numbers that aren't all zero."}

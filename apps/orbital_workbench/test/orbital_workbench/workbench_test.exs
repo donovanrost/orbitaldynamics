@@ -37,7 +37,7 @@ defmodule OrbitalWorkbench.WorkbenchTest do
     assert {:ok, run} = Workbench.start_run(study.id)
     old = run.inputs
     assert {:ok, _} = Workbench.save_spacecraft(craft.id, design_params("900"))
-    assert Workbench.get_spacecraft!(craft.id).configuration["altitude_km"] == 900
+    refute Map.has_key?(Workbench.get_spacecraft!(craft.id).configuration, "altitude_km")
     assert Workbench.get_run!(run.id).inputs == old
 
     assert Workbench.get_study!(study.id).configuration["mission"]["assets"]
@@ -84,7 +84,9 @@ defmodule OrbitalWorkbench.WorkbenchTest do
                Workbench.create_study(Map.put(study_params(craft.id), "fleet_size", invalid))
     end
 
-    assert {:error, error} = Workbench.save_spacecraft(craft.id, design_params("NaN"))
+    assert {:error, error} =
+             Workbench.create_study(Map.put(study_params(craft.id), "altitude_km", "NaN"))
+
     assert error =~ "altitude"
 
     assert {:error, _} =

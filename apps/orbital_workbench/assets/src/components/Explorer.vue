@@ -223,7 +223,7 @@ function itemMenu(e: MouseEvent, kind: ItemKind, id: string) {
           @contextmenu="menu($event, [{ label: 'Inspect', run: () => select({ kind: 'design', id: c.id }) }, { label: 'New mission from design', run: () => createMission(c) }, { label: 'Duplicate design', run: () => createDesign(c) }])"
         >
           <span class="glyph">◇</span><span class="name">{{ c.name }}</span>
-          <span class="meta"><span v-if="hasDraft(`design:${c.id}`)" style="color: var(--sun)">●</span><template v-else>{{ c.params.altitude_km }} km</template></span>
+          <span class="meta"><span v-if="hasDraft(`design:${c.id}`)" style="color: var(--sun)">●</span><template v-else>{{ c.params.dry_mass_kg }} kg</template></span>
         </button>
         <div class="titem" style="--d: 0; cursor: default"><span class="name" style="color: var(--fg3)">Studies</span></div>
         <button

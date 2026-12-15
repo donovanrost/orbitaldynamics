@@ -24,6 +24,16 @@ const count = computed(() => Number(draft("count") ?? g.value.count) || 1)
 const spacing = computed(() => g.value.spacing_deg ?? Math.min(2, 360 / count.value))
 const run = computed(() => (store.run?.study_id === study.value.id ? store.run : null))
 const inRun = computed(() => (run.value ? groupAssets(g.value).filter((a) => run.value!.assets.some((x) => x.id === a)) : []))
+const conditionFields = [
+  ["base_load_w","Base load","W",0], ["maneuver_w","Maneuver load","W",""], ["payload_w","Payload load","W",""],
+  ["initial_wh","Initial battery energy","Wh",""], ["initial_temperature_k","Initial temperature","K",295],
+  ["sink_temperature_k","Sink temperature","K",290], ["atmospheric_transmission","Atmospheric transmission","",0.8],
+  ["solar_irradiance_w_m2","Solar irradiance","W/m²",1361], ["solar_angular_diameter_deg","Solar angular diameter","°",0.53]
+] as const
+const conditionValue = (name: string, fallback: string | number) => {
+  const value = g.value.operating_conditions?.[name]
+  return typeof value === "number" ? value : fallback
+}
 </script>
 
 <template>
@@ -60,6 +70,16 @@ const inRun = computed(() => (run.value ? groupAssets(g.value).filter((a) => run
       <Field :draft-key="key" :field="f('ltan_h')" label="Node local time" :value="g.ltan_h" unit="h" />
       <Field :draft-key="key" :field="f('phase_deg')" label="Phase at epoch" :value="g.phase_deg" unit="°" />
       <p class="note">Inclination follows from the altitude for a sun-synchronous orbit. Phase is the argument of latitude at the epoch, for the group's first spacecraft.</p>
+    </div>
+  </Section>
+
+  <Section title="Operating conditions">
+    <div class="props">
+      <Field v-for="[name,label,unit,fallback] in conditionFields" :key="name" :draft-key="key"
+        :field="fieldKey('fleet', id, 'operating_conditions', name)" :label="label" :unit="unit" :value="conditionValue(name,fallback)" />
+      <Field :draft-key="key" :field="fieldKey('fleet', id, 'operating_conditions', 'initial_momentum_nms')"
+        label="Initial wheel momentum" type="text" unit="N·m·s" :value="String(g.operating_conditions?.initial_momentum_nms ?? [0,0,0])" />
+      <p class="note">Blank mode loads use standby power. Blank initial energy starts with a full battery.</p>
     </div>
   </Section>
 

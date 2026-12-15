@@ -7,8 +7,8 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
 
   A design's assembly is
 
-      %{"bus" => %{"structure_mass_kg", "principal_moments_kg_m2", "base_load_w", "thermal" => %{…},
-                   "settling_s", "modes" => %{"maneuver_w", "payload_w"}, "payload_axis",
+      %{"bus" => %{"structure_mass_kg", "principal_moments_kg_m2", "thermal" => %{…},
+                   "settling_s", "payload_axis",
                    "serve_during_uplink"},
         "parts" => [%{"id", "component_id", "quantity", "placement"}]}
 
@@ -18,12 +18,6 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
   alias OrbitalWorkbench.Catalog.Kind
 
   @solar_constant_w_m2 1361.0
-  # Study environment assumptions the payload models need; not properties of a part.
-  @mirror_environment %{
-    "atmospheric_transmission" => 0.8,
-    "solar_irradiance_w_m2" => 1361,
-    "solar_angular_diameter_deg" => 0.53
-  }
   @phases ~w(activity brake hold continuation slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
 
   def empty,
@@ -31,19 +25,15 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
       "bus" => %{
         "structure_mass_kg" => 0,
         "principal_moments_kg_m2" => [50, 50, 50],
-        "base_load_w" => 0,
         "thermal" => %{
           "heat_capacity_j_k" => 5000,
           # Enough rejection to hold a ~60 W bus near 303 K against a 290 K sink.
           "conductance_w_k" => 5,
-          "sink_temperature_k" => 290,
-          "initial_temperature_k" => 295,
           "minimum_temperature_k" => 273,
           "maximum_temperature_k" => 318
         },
         # How the design operates in detailed planning. A missing mode load means "same as standby".
         "settling_s" => 5,
-        "modes" => %{"maneuver_w" => nil, "payload_w" => nil},
         "payload_axis" => [0, 0, 1],
         # False when a ground station pass stops the spacecraft serving (antenna vs mirror pointing).
         "serve_during_uplink" => true
@@ -142,7 +132,7 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
           &((v(&1, "area_m2") || 0) * (v(&1, "cell_efficiency") || 0) * @solar_constant_w_m2 *
               conditioning + &2)
         ),
-      "steady_load_w" => (bus["base_load_w"] || 0) + sum(wheels, "steady_power_w"),
+      "steady_load_w" => sum(wheels, "steady_power_w"),
       "wheel_count" => length(wheels),
       "wheel_momentum_nms" => Enum.map(wheels, &v(&1, "momentum_capacity_nms"))
     }
@@ -151,7 +141,7 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
   defp battery([], _panels, _wheels, _bus),
     do: {nil, [issue(:info, "No battery: energy is not modelled for this design.")]}
 
-  defp battery(packs, panels, wheels, bus) do
+  defp battery(packs, panels, wheels, _bus) do
     gaps =
       missing(
         packs,
@@ -175,14 +165,13 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
           &(v(&1, "capacity_wh") * (1 - v(&1, "max_depth_of_discharge")) + &2)
         )
 
-      load = (bus["base_load_w"] || 0) + sum(wheels, "steady_power_w")
+      load = sum(wheels, "steady_power_w")
       {generation, gen_issues} = generation(panels)
 
       {%{
          "id" => "battery",
          "model" => "battery",
          "configuration" => %{
-           "initial_wh" => capacity,
            "capacity_wh" => capacity,
            "reserve_wh" => reserve,
            "charge_efficiency" => weighted.("charge_efficiency"),
@@ -227,7 +216,6 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
          "kind" => "solar_array",
          "shadow_model" => "cylindrical_point_sun",
          "bus_efficiency" => Enum.min(efficiencies, fn -> 1.0 end),
-         "solar_irradiance_w_m2" => @solar_constant_w_m2,
          "panels" =>
            usable
            |> Enum.with_index(1)
@@ -279,7 +267,6 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
              "frame" => "body_principal_axes",
              "wheel_axes_body" => axes,
              "principal_moments_kg_m2" => bus["principal_moments_kg_m2"] || [50, 50, 50],
-             "initial_momentum_nms" => [0, 0, 0],
              "momentum_capacity_nms" => Enum.map(units, &v(&1, "momentum_capacity_nms")),
              "max_motor_torque_nm" => Enum.map(units, &v(&1, "max_torque_nm")),
              "disturbance_torque_body_nm" => [0, 0, 0],
@@ -294,7 +281,7 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
 
   defp thermal(t) do
     keys =
-      ~w(heat_capacity_j_k conductance_w_k sink_temperature_k initial_temperature_k minimum_temperature_k maximum_temperature_k)
+      ~w(heat_capacity_j_k conductance_w_k minimum_temperature_k maximum_temperature_k)
 
     if Enum.all?(keys, &is_number(t[&1])),
       do: %{
@@ -316,12 +303,9 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
         "illumination",
         ~w(mirror_area_m2 mirror_max_dimension_m reflectivity max_mirror_incidence_deg max_tracking_rate_deg_s),
         fn e ->
-          Map.merge(
-            @mirror_environment,
-            Map.new(
-              ~w(mirror_area_m2 mirror_max_dimension_m reflectivity max_mirror_incidence_deg max_tracking_rate_deg_s),
-              &{&1, v(e, &1)}
-            )
+          Map.new(
+            ~w(mirror_area_m2 mirror_max_dimension_m reflectivity max_mirror_incidence_deg max_tracking_rate_deg_s),
+            &{&1, v(e, &1)}
           )
         end
       )

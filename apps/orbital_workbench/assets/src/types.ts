@@ -30,8 +30,6 @@ export interface RunHistoryEntry extends RunSummary {
 }
 
 export interface SpacecraftParams {
-  altitude_km: number
-  node_hour: number
   dry_mass_kg: number
   energy_wh: number
   mirror_area_m2: number
@@ -112,10 +110,8 @@ export interface Assembly {
   bus: {
     structure_mass_kg: number
     principal_moments_kg_m2: number[]
-    base_load_w: number
     thermal: Record<string, number>
     settling_s?: number | null
-    modes?: { maneuver_w?: number | null; payload_w?: number | null }
     payload_axis?: number[] | null
     /** False when an uplink pass stops the spacecraft serving; absent means it can serve. */
     serve_during_uplink?: boolean | null
@@ -168,6 +164,8 @@ export interface Compiled {
 }
 
 export interface StudyParams {
+  altitude_km: number
+  node_hour: number
   spacecraft_id: string | null
   fleet_size: number
   duration_s: number
@@ -190,6 +188,7 @@ export interface DesignRef {
 export type Fidelity = "geometric" | "detailed"
 
 export interface FleetGroup {
+  operating_conditions?: Record<string, number | number[] | null>
   id: string
   design_id: string
   count: number

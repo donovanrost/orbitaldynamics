@@ -32,6 +32,8 @@ The app owns saved designs, studies, run execution and presentation; the library
 
 SQLite data lives under the app directory and full run artifacts under `var/runs/<run-id>/`; back both up together (override `:artifact_directory` when deploying). Single workspace, no authentication. Tests: `mix test` here, or `tools/test orbital_workbench` from the root.
 
+Fleet groups own their orbit and operating conditions. The fleet inspector sets the load, starting charge, wheel momentum, thermal initial and sink temperatures, and illumination environment. A blank starting charge uses the installed battery capacity. The parts catalog supplies hardware properties, and each run captures its mission document and the designs it used.
+
 ## Larger fleet demo
 
 With the dev server stopped, run `mise exec -- mix run priv/repo/large_demo.exs` from this app directory. It adds a synthetic study with 12 spacecraft spaced 30° apart, 36 requests at 12 sites, and a 100-minute horizon at 20-second cadence. It runs the actual library analysis and prints a result URL. Start `mix phx.server` and open that URL to inspect the map, scrollable fleet timeline, requests and checks. Repeating the command reuses the study and creates a fresh run.

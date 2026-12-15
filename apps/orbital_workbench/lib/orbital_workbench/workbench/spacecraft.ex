@@ -14,6 +14,7 @@ defmodule OrbitalWorkbench.Workbench.Spacecraft do
   def changeset(craft, attrs) do
     craft
     |> cast(attrs, [:name, :configuration, :assembly])
+    |> update_change(:configuration, &OrbitalWorkbench.Missions.Conditions.hardware/1)
     |> validate_required([:name, :configuration])
     |> validate_length(:name, max: 80)
   end

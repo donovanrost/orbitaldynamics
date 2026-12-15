@@ -9,6 +9,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
 
   Orbits are circular sun-synchronous, which is what both the manifest and the planner accept.
   """
+  alias OrbitalWorkbench.Missions.Conditions
   alias Orbital.Foundation.Epoch
   alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
   alias Orbital.Astro.Environment.CachedEnvironment
@@ -58,6 +59,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
           {:halt, {:error, "Fleet group #{group["id"]} uses a design that no longer exists."}}
 
         design ->
+          conditions = Conditions.for_group(group)
           count = group["count"] || 1
           spacing = group["spacing_deg"] || min(2, 360 / count)
 
@@ -67,6 +69,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
 
               config =
                 OrbitalWorkbench.Catalog.configuration(design.spacecraft, design.compiled)
+                |> Map.update!("payloads", &Conditions.payloads(&1, conditions))
                 |> Map.merge(%{
                   "id" => id,
                   "altitude_km" => group["altitude_km"],
@@ -75,7 +78,13 @@ defmodule OrbitalWorkbench.Missions.Compiler do
                     wrap_deg((group["phase_deg"] || 0) + (n - 1) * spacing)
                 })
 
-              %{id: id, design_id: group["design_id"], config: config, design: design}
+              %{
+                id: id,
+                design_id: group["design_id"],
+                config: config,
+                design: design,
+                conditions: conditions
+              }
             end
 
           {:cont, {:ok, acc ++ units}}
@@ -313,9 +322,8 @@ defmodule OrbitalWorkbench.Missions.Compiler do
   defp path(a, doc) do
     bus = (a.design.spacecraft.assembly || %{})["bus"] || %{}
     budgets = a.design.compiled["budgets"]
-    wheel_w = budgets["steady_load_w"] - (bus["base_load_w"] || 0)
-    standby = (bus["base_load_w"] || 0) + wheel_w
-    modes = bus["modes"] || %{}
+    standby = a.conditions["base_load_w"] + budgets["steady_load_w"]
+    modes = a.conditions
 
     %{
       "activity_modes" => Map.new(doc["requests"], &{&1["id"], "payload"}),
@@ -332,7 +340,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
           "configuration" => %{
             "mirror_normal_body" => bus["payload_axis"] || [0, 0, 1],
             "back_face_behavior" => "two_sided_reflecting_by_assumption",
-            "solar_angular_radius_deg" => 0.265,
+            "solar_angular_radius_deg" => a.conditions["solar_angular_diameter_deg"] / 2,
             "beam_padding_deg" => 0.02,
             "exclusion_regions" => doc["exclusion_regions"] || []
           }
@@ -360,7 +368,9 @@ defmodule OrbitalWorkbench.Missions.Compiler do
 
   # Mode loads now carry every power draw, so the battery's per-phase loads are zero.
   defp resources(a) do
-    for m <- a.design.compiled["resource_models"] do
+    for row <- a.design.compiled["resource_models"] do
+      m = Conditions.resource(row, a.conditions)
+
       case m["model"] do
         "battery" ->
           update_in(m, ["configuration", "phase_load_w"], &Map.new(&1, fn {k, _} -> {k, 0} end))

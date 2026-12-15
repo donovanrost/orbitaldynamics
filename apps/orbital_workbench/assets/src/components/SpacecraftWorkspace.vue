@@ -180,7 +180,7 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
                 </table>
               </template>
               <h2>Structure &amp; bus<span class="t">{{ fmtNum(a.bus.structure_mass_kg) }} kg</span></h2>
-              <p class="note" style="margin: 4px 0 0 10px">Structure mass, base load, moments of inertia, the thermal node and targets are in the inspector when no part is selected.</p>
+              <p class="note" style="margin: 4px 0 0 10px">Structure mass, moments of inertia, the thermal node and targets are in the inspector when no part is selected.</p>
             </div>
           </template>
         </div>
