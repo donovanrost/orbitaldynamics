@@ -38,7 +38,7 @@ end
 defmodule Orbital.Components.Mass.Equipment do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
-  alias Orbital.Components.{Binding, Design, Fields, Source}
+  alias Orbital.Components.{Binding, Fields, Source}
   field :instance, Fields.stem(), required: true
   field :quantity, integer(min: 1), required: true
   field :unit_mass_kg, :number, min: 0, required: true
@@ -49,7 +49,7 @@ defmodule Orbital.Components.Mass.Equipment do
     field :sha256, Fields.sha(), required: true
   end
 
-  field :binding, nested(Design.Pin), required: true
+  field :binding, nested(Binding.Pin), required: true
   field :selection, nested(Binding.Parameter), required: true
   field :source, Source.type(), required: true
   field :category, Fields.stem(), required: true

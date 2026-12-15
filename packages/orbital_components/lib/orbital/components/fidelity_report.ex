@@ -50,9 +50,9 @@ end
 defmodule Orbital.Components.FidelityReport.Pair do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
-  alias Orbital.Components.{Design, FidelityReport, Fields}
+  alias Orbital.Components.{Binding, FidelityReport, Fields}
   field :origin, nested(Orbital.Components.Origin.Layer)
-  field :binding, nested(Design.Pin), required: true
+  field :binding, nested(Binding.Pin), required: true
 
   field :model, :object, closed: true, required: true do
     field :id, Fields.text(), required: true

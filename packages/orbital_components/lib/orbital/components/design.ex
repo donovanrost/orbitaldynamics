@@ -1,12 +1,3 @@
-defmodule Orbital.Components.Design.Pin do
-  @moduledoc false
-  use Orbital.Artifact.Spec, fragment: true, closed: true
-  alias Orbital.Components.Fields
-  field :id, Fields.record_id(), required: true
-  field :binding_revision, Fields.text(), required: true
-  field :sha256, Fields.sha(), required: true
-end
-
 defmodule Orbital.Components.Design.Mount do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
@@ -17,7 +8,7 @@ end
 defmodule Orbital.Components.Design.Instance do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
-  alias Orbital.Components.{Design, Fields}
+  alias Orbital.Components.{Binding, Design, Fields}
   field :id, Fields.stem(), required: true
 
   field :component, :object, required: true, closed: true do
@@ -25,7 +16,7 @@ defmodule Orbital.Components.Design.Instance do
     field :record_revision, Fields.text(), required: true
   end
 
-  field :bindings, list_of(nested(Design.Pin), min: 1), required: true
+  field :bindings, list_of(nested(Binding.Pin), min: 1), required: true
   field :maturity, Fields.stem(), required: true
   field :quantity, integer(min: 1), required: true
   field :mounting, list_of(nested(Design.Mount))

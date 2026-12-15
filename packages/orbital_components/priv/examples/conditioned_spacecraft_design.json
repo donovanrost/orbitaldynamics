@@ -240,14 +240,14 @@
       },
       "source": {
         "transcription": "assumed",
-        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, section 2.1 equipment and system margin assumptions."
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, R-M1-4 equipment maturity minima (R-M1-41, R-M2-42 as printed, R-M1-43)."
       }
     },
     "system_margin": {
       "fraction": 0.2,
       "source": {
         "transcription": "assumed",
-        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, section 2.1 equipment and system margin assumptions."
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, R-M1-1 and R-M1-2: system margin on nominal dry mass including equipment maturity margins."
       }
     },
     "allowances": [

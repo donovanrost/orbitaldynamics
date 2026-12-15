@@ -56,10 +56,17 @@ defmodule Orbital.MissionReference.Design.Conditions do
         compiled.hardware["resources"]
         |> Enum.with_index()
         |> Enum.map_reduce(%{}, fn {row, i}, origins ->
-          {config, fields} = row_inputs(row["model"], row["configuration"], inputs, context)
+          path = "$.resources[#{i}].configuration"
 
-          {Map.put(row, "configuration", config),
-           Map.merge(origins, prefix(fields, "$.resources[#{i}].configuration"))}
+          {config, fields} =
+            row_inputs(
+              row["model"],
+              row["configuration"],
+              inputs,
+              Keyword.put(context, :configuration_path, path)
+            )
+
+          {Map.put(row, "configuration", config), Map.merge(origins, prefix(fields, path))}
         end)
 
       {payloads, origins} =
@@ -113,11 +120,22 @@ defmodule Orbital.MissionReference.Design.Conditions do
     {:invalid, error} -> {:error, [error]}
   end
 
-  defp row_inputs("battery", config, inputs, _) do
+  defp row_inputs("battery", config, inputs, context) do
     {config, fields} = add({config, %{}}, inputs, ~w(initial_wh phase_load_w))
 
     {config, fields} =
       if dep = inputs["max_depth_of_discharge"] do
+        if inputs["reserve_wh"],
+          do:
+            throw(
+              {:invalid,
+               Conditions.problem(
+                 "$.policy.reserve_wh",
+                 "conflicting_conditions",
+                 "reserve_wh and max_depth_of_discharge both specify the battery reserve"
+               )}
+            )
+
         unless is_number(dep.value) and dep.value >= 0 and dep.value <= 1,
           do:
             throw(
@@ -125,7 +143,14 @@ defmodule Orbital.MissionReference.Design.Conditions do
             )
 
         {Map.put(config, "reserve_wh", config["capacity_wh"] * (1 - dep.value)),
-         Map.put(fields, "reserve_wh", Conditions.origin(dep))}
+         Map.put(
+           fields,
+           "reserve_wh",
+           Map.put(Conditions.origin(dep), "derived", %{
+             "rule" => "capacity_times_retained_fraction",
+             "hardware_path" => context[:configuration_path] <> ".capacity_wh"
+           })
+         )}
       else
         add({config, fields}, inputs, ["reserve_wh"])
       end

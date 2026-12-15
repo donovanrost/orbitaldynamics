@@ -45,7 +45,7 @@ end
 defmodule Orbital.Components.Compilation.Selection do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
-  alias Orbital.Components.{Design, Fields}
+  alias Orbital.Components.{Binding, Fields}
 
   field :origin, :object, closed: true do
     field :component, nested(Orbital.Components.Origin.Record), required: true
@@ -54,7 +54,7 @@ defmodule Orbital.Components.Compilation.Selection do
 
   field :instance, Fields.stem(), required: true
   field :quantity, integer(min: 1), required: true
-  field :binding, nested(Design.Pin), required: true
+  field :binding, nested(Binding.Pin), required: true
 
   field :component, :object, required: true, closed: true do
     field :id, Fields.record_id(), required: true

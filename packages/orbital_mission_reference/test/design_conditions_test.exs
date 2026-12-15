@@ -67,6 +67,17 @@ defmodule Orbital.MissionReference.DesignConditionsTest do
 
     refute left["conditions_sha256"] == right["conditions_sha256"]
     refute trace_a == trace_b
+    reserve = left["study_binding"]["provenance"]["$.resources[0].configuration.reserve_wh"]
+    assert reserve["condition"]["subtree_path"] == "$.policy.max_depth_of_discharge.value"
+
+    assert reserve["derived"] == %{
+             "rule" => "capacity_times_retained_fraction",
+             "hardware_path" => "$.resources[0].configuration.capacity_wh"
+           }
+
+    assert left["compilation"]["provenance"][reserve["derived"]["hardware_path"]]["derived"][
+             "rule"
+           ] == "sum_installed_energy_wh"
 
     assert left["compilation"]["mass_budget_sha256"] ==
              Encoding.content_digest(left["mass_budget"])
@@ -84,6 +95,8 @@ defmodule Orbital.MissionReference.DesignConditionsTest do
            "$.loads.initial_wh"},
           {put_in(ctx.conditions, ["loads", "max_charge_terminal_w"], value),
            "condition_shadows_hardware", "$.loads.max_charge_terminal_w"},
+          {put_in(ctx.conditions, ["policy", "reserve_wh"], value), "conflicting_conditions",
+           "$.policy.reserve_wh"},
           {put_in(ctx.conditions, ["loads", "unrecognized"], value), "unknown_condition",
            "$.loads.unrecognized"},
           {update_in(ctx.conditions, ["initial_state"], &Map.delete(&1, "initial_wh")),

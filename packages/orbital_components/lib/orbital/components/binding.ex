@@ -1,3 +1,12 @@
+defmodule Orbital.Components.Binding.Pin do
+  @moduledoc false
+  use Orbital.Artifact.Spec, fragment: true, closed: true
+  alias Orbital.Components.Fields
+  field :id, Fields.record_id(), required: true
+  field :binding_revision, Fields.text(), required: true
+  field :sha256, Fields.sha(), required: true
+end
+
 defmodule Orbital.Components.Binding.Parameter do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true

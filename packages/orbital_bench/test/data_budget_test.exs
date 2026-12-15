@@ -130,6 +130,39 @@ defmodule Orbital.Bench.DataBudgetTest do
     assert id == pass["id"] and offered == 0
     assert :ok = Budget.verify(%{"study" => study, "mission" => mission}, report, b)
 
+    load = fn name ->
+      Application.app_dir(:orbital_components, "priv/examples/recorder_spacecraft_#{name}.json")
+      |> File.read!()
+      |> JSON.decode!()
+    end
+
+    src = %{"transcription" => "assumed", "basis" => "Study recorder allocation"}
+
+    conditions =
+      load.("conditions")
+      |> put_in(["initial_state", "initial_bit"], %{
+        "value" => 1.0e6,
+        "unit" => "bit",
+        "source" => src
+      })
+      |> put_in(["loads", "allocated_passes"], %{"value" => wrapper, "source" => src})
+
+    designed =
+      study
+      |> Map.delete("data_storage_operations")
+      |> update_in(["resources", "assets"], &Map.delete(&1, "demo-1"))
+      |> Map.put("spacecraft_designs", %{"demo-1" => load.("design")})
+      |> Map.put("operating_conditions", %{"demo-1" => conditions})
+
+    mission = update_in(mission, ["assets", Access.at(0)], &Map.delete(&1, "dry_mass_kg"))
+
+    planned =
+      Reference.run!(mission, designed, catalog_snapshot: Orbital.Components.Catalog.load!())
+
+    ledger = DataBudget.build(designed, planned)
+    assert ledger["spacecraft"]["demo-1"]["contacts"]["dl_1"]["capacity_id"] == pass["id"]
+    assert :ok = DataStorage.replay(ledger)
+
     invalid =
       put_in(
         study,
