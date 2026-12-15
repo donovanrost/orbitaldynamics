@@ -46,7 +46,9 @@ defmodule RefinedFleetMemory do
           evaluated: 0,
           selected: 0,
           failures: %{},
-          resource_assessments: 0
+          resource_assessments: 0,
+          active_assessment: nil,
+          resource_by_timeline_length: %{}
         })
       end)
 
@@ -82,7 +84,9 @@ defmodule RefinedFleetMemory do
         ]
 
     1 = :trace.function(session, {Evaluator, :proposal_decision, 3}, failures, [:local])
-    1 = :trace.function(session, {Runner, :assess, 5}, true, [:local])
+    timeline_length = [{[:_, :"$1", :_, :_, :_], [], [{:message, {:length, :"$1"}}]}]
+    1 = :trace.function(session, {Runner, :assess, 5}, timeline_length, [:local])
+    1 = :trace.function(session, {Runner, :brief, 1}, true, [:local])
 
     # Capture slot occupancy without copying a trajectory or result into the tracer.
     :trace.function(
@@ -137,11 +141,36 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, stats)
 
-      {:trace, ^owner, :call, {Runner, :assess, 5}} ->
+      {:trace, ^owner, :call, {Runner, :assess, 5}, n} ->
         progress_loop(owner, file, phase, %{
           stats
-          | resource_assessments: stats.resource_assessments + 1
+          | resource_assessments: stats.resource_assessments + 1,
+            active_assessment: {Integer.to_string(n), System.monotonic_time(:microsecond)}
         })
+
+      {:trace, ^owner, :call, {Runner, :brief, 1}} ->
+        stats =
+          case stats.active_assessment do
+            {length, start} ->
+              us = System.monotonic_time(:microsecond) - start
+
+              groups =
+                Map.update(
+                  stats.resource_by_timeline_length,
+                  length,
+                  %{count: 1, us: us},
+                  fn row ->
+                    %{count: row.count + 1, us: row.us + us}
+                  end
+                )
+
+              %{stats | active_assessment: nil, resource_by_timeline_length: groups}
+
+            nil ->
+              stats
+          end
+
+        progress_loop(owner, file, phase, stats)
 
       :snapshot ->
         if phase == "physical_verification" do
@@ -169,7 +198,7 @@ defmodule RefinedFleetMemory do
       end
 
     report =
-      Map.merge(Map.delete(stats, :start_ms), %{
+      Map.merge(Map.drop(stats, [:start_ms, :active_assessment]), %{
         rejected: stats.evaluated - stats.selected,
         elapsed_ms: System.monotonic_time(:millisecond) - stats.start_ms,
         replay_callbacks: count

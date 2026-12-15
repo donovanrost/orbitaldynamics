@@ -108,6 +108,7 @@ def main():
                         help="finish after closing the report, skipping in-memory benchmark reconstruction")
     parser.add_argument("--report-stream", type=Path, help="write a final report stream and verify its digests")
     parser.add_argument("--requests-per-site", type=int, default=1)
+    parser.add_argument("--verification-budget", type=int, help="attitude, path and resource evaluation ceiling for each model family")
     parser.add_argument("--rss-limit-mib", type=int, help="child VM RSS ceiling, sampled every second")
     parser.add_argument("--sites", type=int, default=2000)
     parser.add_argument("--duration-s", type=int, default=86400)
@@ -150,6 +151,8 @@ def main():
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.verification_budget is not None:
+        command.extend(["--verification-budget", str(options.verification_budget)])
     if options.plain_report and not options.report_stream:
         parser.error("--plain-report requires --report-stream")
     if options.assembled_output and options.report_stream:
@@ -292,6 +295,7 @@ def main():
         )
     if options.rss_limit_mib and result["status"] == "completed" and result["peak_child_rss_mib"] > options.rss_limit_mib:
         result["status"] = "rss_limit_exceeded"
+    result["verification_budget"] = options.verification_budget
     result["design"] = options.design
     result["availability"] = options.availability if options.duration_s == 86400 else "fixture"
     if options.publication_only and result["status"] == "completed" and options.demand_seconds:

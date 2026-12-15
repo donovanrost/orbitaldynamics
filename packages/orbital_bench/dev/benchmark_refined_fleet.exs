@@ -35,6 +35,7 @@ size = String.to_integer(size_arg)
       sparse_grid_budget: :integer,
       spacecraft_grid_budget: :integer,
       path_budget: :integer,
+      verification_budget: :integer,
       pair_budget: :integer,
       path_cache_entries: :integer,
       profile_path: :boolean,
@@ -128,6 +129,15 @@ study =
         else: acc
     end
   )
+
+study =
+  if limit = opts[:verification_budget] do
+    Enum.reduce(~w(attitude path_constraints resources), study, fn section, acc ->
+      put_in(acc, [section, "max_evaluations"], limit)
+    end)
+  else
+    study
+  end
 
 study =
   if opts[:pair_budget],
