@@ -85,7 +85,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
 
   defp idle_pose(asset, study, mission, sun, roll) do
     alias Orbital.Astro.Propagators.J2
-    alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector}
+    alias Orbital.Foundation.{Arguments, CentralBody, Epoch, Frame, StateVector, Vector3}
     alias Orbital.MissionAnalysis.Attitude.IdlePose
     id = asset["id"]
     body = CentralBody.earth()
@@ -106,13 +106,35 @@ defmodule Orbital.MissionReference.ConstellationScaling do
       |> Stream.take(721)
 
     rules = study["path_constraints"]["assets"][id]["rules"]
-    limb = Enum.find(rules, &(&1["id"] == "limb_axis"))
     battery = Enum.find(study["resources"]["assets"][id], &(&1["model"] == "battery"))
-    [panel] = battery["configuration"]["generation"]["panels"]
-    axis = panel["normal_body"]
 
-    unless axis == limb["configuration"]["body_axis"],
-      do: raise(ArgumentError, "idle pose requires a limb rule on the panel axis")
+    axis =
+      case get_in(battery, ["configuration", "generation", "panels"]) do
+        [%{"normal_body" => axis}] ->
+          Arguments.unit!(axis, "idle panel normal")
+
+        _ ->
+          raise ArgumentError,
+                "fleet-day idle attitude requires one body-mounted solar panel for #{id}"
+      end
+
+    limb =
+      rules
+      |> Enum.filter(fn rule ->
+        c = rule["configuration"]
+
+        rule["model"] == "angular" and c["reference"]["kind"] == "body_limb" and
+          Vector3.norm(
+            Vector3.subtract(
+              Arguments.unit!(c["body_axis"], "limb axis"),
+              axis
+            )
+          ) <= 1.0e-12
+      end)
+      |> Enum.max_by(& &1["configuration"]["minimum_angle_deg"], fn ->
+        raise ArgumentError,
+              "fleet-day idle attitude requires a body-limb angular rule on the panel axis for #{id}"
+      end)
 
     {pose, evidence} =
       IdlePose.resolve!(

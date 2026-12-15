@@ -35,6 +35,25 @@ defmodule Orbital.Bench.PlanRevision.ThermalTest do
     refute Enum.any?(without["activities"], &(&1["request_id"] == "service"))
   end
 
+  test "independent replay follows terminal cooling after the final service", c do
+    study = put_in(c.study, ["horizon", "terminals", "demo-3", "mode"], "cool")
+    snapshot = Reference.create!(c.mission, study)
+    checked = Checker.snapshot(snapshot)
+    assert checked["status"] == "passed", inspect(checked["issues"])
+
+    final_temperature = fn snapshot ->
+      snapshot["payload"]["report"]["attitude_planning"]["resource_feasibility"]["assets"][
+        "demo-3"
+      ]["models"]
+      |> Enum.find(&(&1["id"] == "node"))
+      |> Map.fetch!("levels")
+      |> hd()
+      |> get_in(["final_state", "temperature_k"])
+    end
+
+    assert final_temperature.(snapshot) < final_temperature.(c.root)
+  end
+
   test "temperature packet is required, quality-bounded and carried through a running cooldown",
        c do
     u = Prediction.update!(c.root, @t + 25)
