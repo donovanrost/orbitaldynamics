@@ -105,6 +105,10 @@ defmodule Orbital.Workspace.GateTest do
     assert summary =~ "GATE FAIL: step 3 exited 2; 1 step(s) not run"
   end
 
+  test "an empty gate plan reports success" do
+    assert Gate.summary(:ok, [], []) =~ "GATE PASS: 0 steps in 0.0s"
+  end
+
   test "run returns ok when every step passes" do
     steps = for n <- 1..2, do: %{label: "step #{n}", dir: ".", cmd: "x", args: []}
     assert {:ok, results} = Gate.run(steps, fn _ -> 0 end)

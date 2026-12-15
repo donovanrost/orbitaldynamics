@@ -179,7 +179,7 @@ defmodule Orbital.Workspace.Gate do
       end
 
     skipped = length(planned) - length(results)
-    total = results |> Enum.map(& &1.seconds) |> Enum.sum() |> Float.round(1)
+    total = results |> Enum.reduce(0.0, &(&1.seconds + &2)) |> Float.round(1)
 
     footer =
       case outcome do
