@@ -248,10 +248,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                 end)
 
               decision =
-                Map.merge(decision, %{
-                  "reason" => "selected",
-                  "attitude_assessment" => Map.delete(assessment, "activity_path_evidence")
-                })
+                proposal_decision(
+                  decision,
+                  "selected",
+                  Map.delete(assessment, "activity_path_evidence")
+                )
 
               {:cont,
                {:ok, [activity | activities], [decision | decisions],
@@ -261,7 +262,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               {:cont,
                {:ok, activities,
                 [
-                  Map.merge(decision, %{"reason" => reason, "attitude_assessment" => assessment})
+                  proposal_decision(decision, reason, assessment)
                   | decisions
                 ], balances, cache}}
 
@@ -286,6 +287,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           error
       end
     end
+  end
+
+  defp proposal_decision(decision, reason, assessment) do
+    Map.merge(decision, %{"reason" => reason, "attitude_assessment" => assessment})
   end
 
   defp finish_paths(assets, policy, state_at, result, cache) do

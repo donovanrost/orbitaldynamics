@@ -142,7 +142,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
     fields!(
       config,
       ~w(mission_id epoch_s duration_s sample_step_s max_step_s solar_year_s max_sample_gap_s asset_separation_s assets requests) ++
-        Enum.filter(~w(scheduling constellation), &Map.has_key?(config, &1))
+        Enum.filter(~w(scheduling constellation demand_distribution), &Map.has_key?(config, &1))
     )
 
     id = Arguments.id!(config["mission_id"])

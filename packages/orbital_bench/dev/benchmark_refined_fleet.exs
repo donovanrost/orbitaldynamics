@@ -10,6 +10,7 @@ size = String.to_integer(size_arg)
     strict: [
       screen: :boolean,
       design: :string,
+      availability: :string,
       site_index: :boolean,
       sparse: :boolean,
       batch_scan: :boolean,
@@ -85,8 +86,16 @@ Code.require_file("refined_fleet_digest.exs", __DIR__)
 memory = if opts[:profile_memory], do: RefinedFleetMemory.start()
 progress = RefinedFleetMemory.track_progress(System.get_env("ORBITAL_FLEET_PROGRESS_FILE"))
 design = Keyword.get(opts,:design,"illumination")
-builder = if opts[:duration_s] == 86400, do: &ConstellationScaling.fleet_day_inputs!/4, else: &ConstellationScaling.fleet_inputs!/4
-{mission, study} = builder.(design,size, Keyword.get(opts, :sites, 25), Keyword.get(opts, :requests_per_site, 1))
+sites = Keyword.get(opts, :sites, 25)
+requests_per_site = Keyword.get(opts, :requests_per_site, 1)
+
+{mission, study} =
+  if opts[:duration_s] == 86400 do
+    availability = Keyword.get(opts, :availability, "twilight")
+    ConstellationScaling.fleet_day_inputs!(design, size, sites, requests_per_site, availability)
+  else
+    ConstellationScaling.fleet_inputs!(design, size, sites, requests_per_site)
+  end
 # Extend request close times and the terminal boundary with the ephemeris.
 duration = Keyword.get(opts, :duration_s, mission["duration_s"])
 unless duration in 250..86_400, do: raise(ArgumentError, "expected a 250..86400 second study")
@@ -545,7 +554,7 @@ result =
           bookings = manifest["activities"]
           credited = Enum.sum(for a <- bookings, do: a["ends_at_s"] - a["starts_at_s"])
           %{"status" => "completed", "report_stream" => stream, "timings" => times,
-            "scheduled_seconds" => credited, "bookings" => length(bookings), "schedule_sha256" => Orbital.Artifact.Encoding.content_digest(bookings),
+            "demand_distribution" => mission["demand_distribution"], "scheduled_seconds" => credited, "bookings" => length(bookings), "schedule_sha256" => Orbital.Artifact.Encoding.content_digest(bookings),
             "design_sha256" => mission["constellation"]["design_sha256"], "state_sha256" => mission["constellation"]["state_sha256"]}
         else
           RefinedFleetMemory.phase(memory, "report_reconstruction")

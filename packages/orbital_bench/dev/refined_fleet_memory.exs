@@ -9,7 +9,10 @@ defmodule RefinedFleetMemory do
     MissionAnalysis.Resource.Runner
   }
 
+  alias MissionAnalysis.Attitude.Evaluator
+
   @phases %{
+    {MissionAnalysis, :scheduling_inputs, 5} => "route_selection",
     {Orbital.MissionReference.ReferenceMission, :prepare, 6} => "trajectory_preparation",
     {Orbital.MissionReference.ReferenceResolution.RefinedScreen, :projectable!, 9} =>
       "screen_preparation",
@@ -35,16 +38,60 @@ defmodule RefinedFleetMemory do
   def track_progress(file) do
     owner = self()
     record_phase(file, "preparation")
-    tracer = spawn_link(fn -> progress_loop(owner, file, "preparation") end)
+
+    tracer =
+      spawn_link(fn ->
+        progress_loop(owner, file, "preparation", %{
+          total: 0,
+          evaluated: 0,
+          selected: 0,
+          failures: %{},
+          resource_assessments: 0
+        })
+      end)
+
     session = :trace.session_create(:refined_fleet_progress, tracer, [])
 
     for {module, _, _} = mfa <- Map.keys(@phases), Code.ensure_loaded?(module) do
       :trace.function(session, mfa, true, [:local])
     end
 
+    # Trace only scalar summaries. A fit return includes the planner cache.
+    Code.ensure_loaded!(Evaluator)
+    proposal_count = [{[:_, :"$1", :_, :_, :_, :_, :_], [], [{:message, {:length, :"$1"}}]}]
+    1 = :trace.function(session, {Evaluator, :evaluate_candidates, 7}, proposal_count, [:local])
+
+    failures =
+      for scope <- ~w(incoming activity outgoing terminal),
+          status <- ~w(unknown violated) do
+        head = %{
+          "attempts" => [
+            %{"reason" => :"$2", "path_checks" => %{scope => %{"status" => status}}} | :_
+          ]
+        }
+
+        {[:_, :"$1", head], [], [{:message, {{:"$1", :"$2", scope}}}]}
+      end
+
+    failures =
+      failures ++
+        [
+          {[:_, :"$1", %{"attempts" => [%{"reason" => :"$2"} | :_]}], [],
+           [{:message, {{:"$1", :"$2", ""}}}]},
+          {[:_, :"$1", :_], [], [{:message, {{:"$1", "", ""}}}]}
+        ]
+
+    1 = :trace.function(session, {Evaluator, :proposal_decision, 3}, failures, [:local])
+    1 = :trace.function(session, {Runner, :assess, 5}, true, [:local])
+
     # Capture slot occupancy without copying a trajectory or result into the tracer.
-    :trace.function(session, {MissionAnalysis.SparseDiscovery.Worker, :prepared, 1},
-      [{[:"$1"], [], [{:message, :"$1"}]}], [:local])
+    :trace.function(
+      session,
+      {MissionAnalysis.SparseDiscovery.Worker, :prepared, 1},
+      [{[:"$1"], [], [{:message, :"$1"}]}],
+      [:local]
+    )
+
     Code.ensure_loaded!(MissionAnalysis.Admission)
     spec = [{[:retained_bytes, :mission, :bytes, :"$1", :_, :discovery], [], [{:message, :"$1"}]}]
     1 = :trace.function(session, {MissionAnalysis.Admission, :check!, 6}, spec, [:local])
@@ -52,19 +99,84 @@ defmodule RefinedFleetMemory do
     session
   end
 
-  defp progress_loop(owner, file, phase) do
+  defp progress_loop(owner, file, phase, stats) do
     receive do
       {:trace, ^owner, :call, {MissionAnalysis.SparseDiscovery.Worker, :prepared, 1}, outstanding} ->
-        File.write!(file <> ".prepared", "#{System.monotonic_time(:millisecond)} #{outstanding}\n", [:append])
-        progress_loop(owner, file, phase)
+        File.write!(
+          file <> ".prepared",
+          "#{System.monotonic_time(:millisecond)} #{outstanding}\n",
+          [:append]
+        )
+
+        progress_loop(owner, file, phase, stats)
+
       {:trace, ^owner, :call, {MissionAnalysis.Admission, :check!, 6}, bytes} ->
-        File.write!(file <> ".retained", "#{System.monotonic_time(:millisecond)} #{bytes}\n", [:append])
-        progress_loop(owner, file, phase)
+        File.write!(file <> ".retained", "#{System.monotonic_time(:millisecond)} #{bytes}\n", [
+          :append
+        ])
+
+        progress_loop(owner, file, phase, stats)
+
+      {:trace, ^owner, :call, {Evaluator, :evaluate_candidates, 7}, total} ->
+        stats = %{stats | total: total} |> Map.put(:start_ms, System.monotonic_time(:millisecond))
+        record_phase(file, "physical_verification")
+        snapshot(owner, file, stats)
+        Process.send_after(self(), :snapshot, 10_000)
+        progress_loop(owner, file, "physical_verification", stats)
+
+      {:trace, ^owner, :call, {Evaluator, :proposal_decision, 3}, {reason, first, scope}} ->
+        stats = %{stats | evaluated: stats.evaluated + 1}
+
+        stats =
+          if reason == "selected" do
+            %{stats | selected: stats.selected + 1}
+          else
+            key = Enum.reject([scope, first, reason], &(&1 == "")) |> Enum.join(" / ")
+            update_in(stats.failures, &Map.update(&1, key, 1, fn n -> n + 1 end))
+          end
+
+        progress_loop(owner, file, phase, stats)
+
+      {:trace, ^owner, :call, {Runner, :assess, 5}} ->
+        progress_loop(owner, file, phase, %{
+          stats
+          | resource_assessments: stats.resource_assessments + 1
+        })
+
+      :snapshot ->
+        if phase == "physical_verification" do
+          snapshot(owner, file, stats)
+          Process.send_after(self(), :snapshot, 10_000)
+        end
+
+        progress_loop(owner, file, phase, stats)
+
       {:trace, ^owner, :call, mfa} ->
+        if phase == "physical_verification", do: snapshot(owner, file, stats)
         next = Map.fetch!(@phases, mfa)
         if next != phase, do: record_phase(file, next)
-        progress_loop(owner, file, next)
+        progress_loop(owner, file, next, stats)
     end
+  end
+
+  defp snapshot(owner, file, stats) do
+    key = {:dictionary, {MissionAnalysis.Budget, :admission}}
+
+    count =
+      case :erlang.process_info(owner, key) do
+        {^key, {used, _limit}} -> used
+        _ -> :null
+      end
+
+    report =
+      Map.merge(Map.delete(stats, :start_ms), %{
+        rejected: stats.evaluated - stats.selected,
+        elapsed_ms: System.monotonic_time(:millisecond) - stats.start_ms,
+        replay_callbacks: count
+      })
+
+    File.write!(file <> ".schedule.new", :json.encode(report))
+    File.rename!(file <> ".schedule.new", file <> ".schedule")
   end
 
   def record_output_phase(phase) do

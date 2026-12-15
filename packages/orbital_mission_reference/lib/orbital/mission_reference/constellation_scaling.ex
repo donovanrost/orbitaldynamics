@@ -19,19 +19,20 @@ defmodule Orbital.MissionReference.ConstellationScaling do
     build_inputs(size, sites * requests_per_site, design, requests_per_site)
   end
 
-  def fleet_day_inputs!(design, size, sites, requests_per_site \\ 1) do
+  def fleet_day_inputs!(design, size, sites, requests_per_site \\ 1, availability \\ "twilight")
+      when availability in ["all-day", "twilight", "twilight-wide"] and
+             (is_map(design) or design in ["mixed", "illumination"]) and is_integer(size) and
+             size in 1..6000 and is_integer(sites) and sites in 1..2000 and
+             is_integer(requests_per_site) and requests_per_site in 1..100 do
     alias Orbital.Foundation.{Quaternion, Vector3}
-    {mission, study} = fleet_inputs!(design, size, sites, requests_per_site)
+
+    {mission, study} =
+      build_inputs(size, sites * requests_per_site, design, requests_per_site, availability)
+
     sun = List.to_tuple(mission["constellation"]["sun_direction"])
     delta = 86_400 - mission["duration_s"]
 
-    mission =
-      mission
-      |> Map.put("duration_s", 86_400)
-      |> Map.update!(
-        "requests",
-        &Enum.map(&1, fn r -> Map.update!(r, "ends_at_s", fn t -> t + delta end) end)
-      )
+    mission = Map.put(mission, "duration_s", 86_400)
 
     study =
       study
@@ -66,7 +67,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
     {%{mission | "assets" => assets}, study}
   end
 
-  defp build_inputs(size, demand, design, requests_per_site) do
+  defp build_inputs(size, demand, design, requests_per_site, availability \\ nil) do
     distinct? = design != nil
 
     m =
@@ -104,6 +105,26 @@ defmodule Orbital.MissionReference.ConstellationScaling do
 
         Map.put(q, "id", if(i < 9 and not distinct?, do: q["id"], else: "request-#{i + 1}"))
       end
+
+    {indexed, distribution} =
+      case availability do
+        nil ->
+          {Enum.with_index(requests), nil}
+
+        "all-day" ->
+          delta = 86_400 - m["duration_s"]
+
+          {Enum.with_index(requests, fn q, i ->
+             {Map.update!(q, "ends_at_s", &(&1 + delta)), i}
+           end), %{"rule" => "all-day"}}
+
+        twilight ->
+          width = if twilight == "twilight", do: 1, else: 2
+          __MODULE__.Demand.windows(requests, m["epoch_s"], requests_per_site, width)
+      end
+
+    requests = Enum.map(indexed, &elem(&1, 0))
+    m = if distribution, do: Map.put(m, "demand_distribution", distribution), else: m
 
     {assets, m} =
       if distinct? do
@@ -154,8 +175,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
             if path == ["path_constraints", "assets"] do
               Map.new(original, fn {id, template} ->
                 modes =
-                  requests
-                  |> Enum.with_index()
+                  indexed
                   |> Map.new(fn {q, j} ->
                     original_request = Enum.at(m["requests"], rem(j, 9))
                     {q["id"], template["activity_modes"][original_request["id"]]}
@@ -190,13 +210,17 @@ defmodule Orbital.MissionReference.ConstellationScaling do
       sites = requests |> Enum.map(& &1["target"]) |> Enum.uniq_by(& &1["id"])
 
       references =
-        requests
-        |> Enum.with_index()
+        indexed
         |> Enum.map(fn {r, index} ->
+          offset =
+            if availability in ["twilight", "twilight-wide"],
+              do: 0,
+              else: rem(index, requests_per_site)
+
           r
           |> Map.put("site_id", r["target"]["id"])
           |> Map.delete("target")
-          |> Map.update!("starts_at_s", &(&1 + rem(index, requests_per_site)))
+          |> Map.update!("starts_at_s", &(&1 + offset))
         end)
 
       {mission |> Map.put("sites", sites) |> Map.put("requests", references), s}

@@ -1,5 +1,6 @@
 """Run the production reference planner on one fleet with a ten-minute deadline."""
 
+from collections import Counter
 import argparse
 import gzip
 import hashlib
@@ -48,6 +49,7 @@ def published_service(path, compressed, site_by_request, demand):
     """Audit final per-asset verdicts without reconstructing the opportunity table."""
     statuses = {"horizon_coverage": {}, "resource_feasibility": {}}
     bookings = []
+    decisions = Counter()
     physics = hashlib.sha256()
 
     def read_status(parts, value):
@@ -75,16 +77,20 @@ def published_service(path, compressed, site_by_request, demand):
                         read_status(parts, row["value"])
             elif row.get("table") == "activities":
                 bookings.append(row["row"])
+            elif row.get("table") == "selection_decisions":
+                decisions[row["row"]["reason"]] += 1
 
     verified = [row for row in bookings if all(
         verdict.get(row["asset_id"]) == "supported" for verdict in statuses.values()
     )]
     delivered = {}
     for row in verified:
-        site = site_by_request[row["request_id"]]
+        site = site_by_request[row["request_id"].removesuffix("-wrap")]
         delivered[site] = delivered.get(site, 0) + row["ends_at_s"] - row["starts_at_s"]
     return {
         "verified_bookings": len(verified),
+        "asset_verdicts": {part: dict(Counter(rows.values())) for part, rows in statuses.items()},
+        "decision_reasons": dict(decisions),
         "credited_s": sum(min(seconds, demand) for seconds in delivered.values()),
         "physical_frames_sha256": physics.hexdigest(),
     }
@@ -92,6 +98,7 @@ def published_service(path, compressed, site_by_request, demand):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"], default="twilight")
     parser.add_argument("--design", choices=["illumination", "mixed"], default="illumination")
     parser.add_argument("assets", type=int)
     parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
@@ -138,7 +145,7 @@ def main():
     directory = Path(__file__).resolve().parents[2] / "orbital_mission_reference"
     command = [
         "mix", "run", "--no-compile", "../orbital_bench/dev/benchmark_refined_fleet.exs",
-        str(options.assets), "--design", options.design, "--sites", str(options.sites), "--duration-s", str(options.duration_s),
+        str(options.assets), "--availability", options.availability, "--design", options.design, "--sites", str(options.sites), "--duration-s", str(options.duration_s),
         "--discovery-workers", str(options.workers), "--sparse", "--shared-sun",
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
@@ -226,6 +233,11 @@ def main():
                     os.killpg(proc.pid, signal.SIGKILL)
                 proc.communicate()
                 result = {"status": stop, "last_phase": progress.read_text() if progress.exists() else "vm_startup"}
+                for key, pattern in [
+                    ("trajectory_spool_bytes_at_stop", "orbital-anchors-*/*"),
+                    ("opportunity_spool_bytes_at_stop", "orbital-opportunities-*/partitions"),
+                ]:
+                    result[key] = sum(f.stat().st_size for f in Path(scratch).glob(pattern) if f.is_file())
         except BaseException:
             if proc.poll() is None:
                 os.killpg(proc.pid, signal.SIGKILL)
@@ -238,6 +250,9 @@ def main():
                 result = {"status": "failed", "exit_code": proc.returncode}
             else:
                 result = json.loads(output)
+        schedule_progress = progress.with_suffix(".schedule")
+        if schedule_progress.is_file():
+            result["proposal_progress"] = json.loads(schedule_progress.read_text())
         if options.rss_limit_mib:
             result.update(rss_limit_mib=options.rss_limit_mib, rss_samples_mib=rss_samples, phase_rss_mib=phase_rss)
             if result["status"] == "completed" and (options.assembled_output or options.report_stream):
@@ -278,6 +293,7 @@ def main():
     if options.rss_limit_mib and result["status"] == "completed" and result["peak_child_rss_mib"] > options.rss_limit_mib:
         result["status"] = "rss_limit_exceeded"
     result["design"] = options.design
+    result["availability"] = options.availability if options.duration_s == 86400 else "fixture"
     if options.publication_only and result["status"] == "completed" and options.demand_seconds:
         # The fixture numbers requests consecutively within each site's demand group.
         sites = {f"request-{i + 1}": i // options.requests_per_site

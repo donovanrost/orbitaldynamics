@@ -10,6 +10,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       workers: :integer,
       prefetch_batches: :integer,
       design: :string,
+      availability: :string,
       planner: :string,
       resources: :boolean,
       force_recompute: :boolean,
@@ -30,9 +31,10 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
 size = Keyword.get(opts, :assets, 6)
 sites = Keyword.get(opts, :sites, 2000)
 workers = Keyword.get(opts, :workers, 4)
-design = Keyword.get(opts,:design,"illumination")
+design = Keyword.get(opts, :design, "illumination")
 planner = Keyword.get(opts, :planner, "bounded")
-{mission,study} = ConstellationScaling.fleet_day_inputs!(design,size,sites)
+availability = Keyword.get(opts, :availability, "twilight")
+{mission, study} = ConstellationScaling.fleet_day_inputs!(design, size, sites, 1, availability)
 
 mission =
   if tokens = opts[:tokens] do
@@ -182,6 +184,7 @@ result = %{
   design: design,
   workload: "day-service",
   constellation: mission["constellation"],
+  demand_distribution: mission["demand_distribution"],
   tokens_per_spacecraft: hd(mission["assets"])["resource_budgets"]["observation_tokens"],
   limb_intervals: controls[:limb_intervals],
   beam_intervals: controls[:beam_intervals],
@@ -203,6 +206,13 @@ result = %{
   score: demand["weighted_score"],
   credited_s: Enum.sum(Map.values(demand["credited_s"])),
   unmet_s: Enum.sum(Map.values(demand["unmet_s"])),
+  science_sha256:
+    Map.take(
+      report,
+      ~w(activities demand assets relaxed_proposal_score verified_score proposal_score_gap)
+    )
+    |> Orbital.MissionAnalysis.Support.ReplayCache.digest()
+    |> Base.encode16(case: :lower),
   schedule_sha256:
     Base.encode16(:crypto.hash(:sha256, :erlang.term_to_binary(bookings, [:deterministic])),
       case: :lower

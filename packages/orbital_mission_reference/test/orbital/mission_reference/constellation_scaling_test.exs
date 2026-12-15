@@ -123,6 +123,31 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
     end
   end
 
+  test "local twilight demand windows preserve both sides of UTC midnight and the mode binding" do
+    {m, s} = ConstellationScaling.fleet_day_inputs!("mixed", 1, 2000)
+    {other, _} = ConstellationScaling.fleet_day_inputs!("illumination", 2, 2000)
+    assert other["requests"] == m["requests"]
+    assert m["demand_distribution"]["centre_sun_at_or_below_minus_6_deg"] == 1255
+    groups = Enum.group_by(m["requests"], & &1["target"]["id"])
+    assert map_size(groups) == 2000
+    assert length(m["requests"]) == 2084
+
+    for {_, segments} <- groups do
+      assert Enum.sum(for r <- segments, do: r["ends_at_s"] - r["starts_at_s"]) == 3600
+
+      for r <- segments do
+        assert r["starts_at_s"] >= m["epoch_s"]
+        assert r["ends_at_s"] <= m["epoch_s"] + 86400
+        assert Map.has_key?(s["path_constraints"]["assets"]["demo-1"]["activity_modes"], r["id"])
+      end
+    end
+
+    # The first site is at 180 W and has an evening window.
+    [first] = groups["site-0"]
+    assert first["starts_at_s"] - m["epoch_s"] == 6.5 * 3600
+    assert first["ends_at_s"] - m["epoch_s"] == 7.5 * 3600
+  end
+
   test "one-million subsystem budgets and fixture sizes remain bounded" do
     for {n, d} <- [{5, 9}, {101, 9}, {6, 0}, {100, 101}, {6.0, 9}],
         do: assert_raise(ArgumentError, fn -> ConstellationScaling.clustered_inputs!(n, d) end)
