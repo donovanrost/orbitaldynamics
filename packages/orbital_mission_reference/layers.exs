@@ -9,7 +9,6 @@
        "orbital/mission_reference/j2_sampler",
        "orbital/mission_reference/trajectory_blocks",
        "orbital/mission_reference/models",
-       "orbital/mission_reference/orbit_design",
        "orbital/mission_reference/path",
        "orbital/mission_reference/reference_mission",
        "orbital/mission_reference/reference_resolution",

@@ -6,7 +6,7 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
   @opts [refined_screen: true, limb_intervals: true, beam_intervals: true, include_samples: false]
 
   test "idle bounds enclose every reference cadence and preserve scheduled battery checks" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     exact = Reference.run!(mission, study, @opts)
     bounded = Reference.run!(mission, study, Keyword.put(@opts, :idle_battery_bounds, true))
 
@@ -48,7 +48,7 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
   end
 
   test "idle recorder bound covers exact storage in either model order and falls back on overload" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     id = "demo-2"
 
     row = %{
@@ -122,7 +122,7 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
   end
 
   test "each certificate consumes one evaluation from the configured resource budget" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     opts = Keyword.put(@opts, :idle_battery_bounds, true)
     report = Reference.run!(mission, study, opts)
     count = report["attitude_planning"]["resource_feasibility"]["model_evaluation_count"]
@@ -135,7 +135,7 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
   end
 
   test "an idle reserve crossing and unknown panel configuration retain full replay evidence" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
 
     study =
       study

@@ -3,10 +3,10 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
   alias Orbital.MissionReference.{ConstellationScaling, ReferenceMission}
 
   test "nested 100-spacecraft fixture preserves the six-asset baseline and fixed numerical controls" do
-    {m, s} = ConstellationScaling.inputs!(6)
+    {m, s} = ConstellationScaling.clustered_inputs!(6)
     original = ReferenceMission.load!("priv/studies/small_constellation.json")
     assert m === original
-    {large, study} = ConstellationScaling.inputs!(100)
+    {large, study} = ConstellationScaling.clustered_inputs!(100)
     assert length(large["assets"]) == 100 and length(large["requests"]) == 9
     assert Enum.take(large["assets"], 6) === m["assets"]
     assert large["requests"] === m["requests"]
@@ -26,7 +26,7 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
   end
 
   test "demand can grow explicitly and mode bindings remain complete" do
-    {m, s} = ConstellationScaling.inputs!(100, 100)
+    {m, s} = ConstellationScaling.clustered_inputs!(100, 100)
     assert length(m["requests"]) == 100
     ids = Enum.map(m["requests"], & &1["id"])
     assert Enum.uniq(ids) == ids
@@ -36,7 +36,7 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
   end
 
   test "full target fixture reuses each template's complete request mode bindings" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6000, 2000)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6000, 2000)
     assert length(mission["assets"]) == 6000
     templates = study["path_constraints"]["assets"]
     assert map_size(templates["demo-6"]["activity_modes"]) == 2000
@@ -44,7 +44,7 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
   end
 
   test "2,000 distinct sites are admitted only for disk-backed anchor preparation" do
-    {mission, _study} = ConstellationScaling.distinct_inputs!(6, 2000)
+    {mission, _study} = ConstellationScaling.fleet_inputs!("illumination", 6, 2000)
     assert length(Enum.uniq_by(mission["requests"], & &1["target"]["id"])) == 2000
 
     assert_raise ArgumentError, ~r/requests must contain 0..100 entries/, fn ->
@@ -61,9 +61,71 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
     end)
   end
 
+  test "the published prefixes preserve plane, phase, state, and shell proportions" do
+    for design <- ["illumination", "mixed"] do
+      {full, _} = ConstellationScaling.fleet_inputs!(design, 6000, 1)
+      all = full["constellation"]["members"]
+      target = Enum.frequencies_by(all, & &1["shell"])
+      assert length(Enum.uniq_by(all, &{&1["shell"], &1["plane"], &1["slot"]})) == 6000
+
+      for size <- [16, 64, 500, 2000] do
+        {prefix, _} = ConstellationScaling.fleet_inputs!(design, size, 1)
+        members = prefix["constellation"]["members"]
+        assert members == Enum.take(all, size)
+        assert prefix["assets"] == Enum.take(full["assets"], size)
+        actual = Enum.frequencies_by(members, & &1["shell"])
+
+        for {shell, count} <- target do
+          assert abs(actual[shell] - size * count / 6000) <= 1
+        end
+
+        if design == "illumination" do
+          # Preserve the populated terminator planes' larger share even in small subsets.
+          plane_counts = Enum.frequencies_by(members, &{&1["shell"], &1["plane"]})
+
+          for {{shell, plane}, n} <- Enum.frequencies_by(all, &{&1["shell"], &1["plane"]}) do
+            assert abs(Map.get(plane_counts, {shell, plane}, 0) - size * n / 6000) <= 1
+          end
+        end
+
+        if size == 16 do
+          assert length(Enum.uniq_by(members, &{&1["shell"], &1["plane"]})) == size
+          assert length(Enum.uniq_by(members, &floor(&1["nodal_phase_deg"] / 90))) == 4
+        end
+      end
+    end
+  end
+
+  test "an authored design expands at the mission entry point and survives JSON round-trip" do
+    {expanded, _study} = ConstellationScaling.fleet_inputs!("mixed", 6, 1)
+
+    authored =
+      expanded
+      |> Map.put("constellation", expanded["constellation"]["design"])
+      |> Map.update!("assets", &Enum.map(&1, fn asset -> Map.delete(asset, "initial_state") end))
+
+    prepared =
+      authored
+      |> :json.encode()
+      |> IO.iodata_to_binary()
+      |> :json.decode()
+      |> ReferenceMission.prepare!()
+
+    assert prepared.metadata["configuration"] == expanded
+    mislabeled = put_in(expanded, ["constellation", "members"], [])
+    assert_raise ArgumentError, ~r/provenance/, fn -> ReferenceMission.prepare!(mislabeled) end
+
+    [first | rest] = expanded["assets"]
+    altered = put_in(first, ["initial_state", "position_km"], [7000, 0, 0])
+
+    assert_raise ArgumentError, ~r/provenance/, fn ->
+      ReferenceMission.prepare!(%{expanded | "assets" => [altered | rest]})
+    end
+  end
+
   test "one-million subsystem budgets and fixture sizes remain bounded" do
     for {n, d} <- [{5, 9}, {101, 9}, {6, 0}, {100, 101}, {6.0, 9}],
-        do: assert_raise(ArgumentError, fn -> ConstellationScaling.inputs!(n, d) end)
+        do: assert_raise(ArgumentError, fn -> ConstellationScaling.clustered_inputs!(n, d) end)
 
     constructors = [
       fn n ->

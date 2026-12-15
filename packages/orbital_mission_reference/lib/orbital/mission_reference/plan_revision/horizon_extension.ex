@@ -17,7 +17,7 @@ defmodule Orbital.MissionReference.PlanRevision.HorizonExtension do
           m["assets"],
           &Map.take(
             &1,
-            ~w(id altitude_km local_time_ascending_node_h initial_argument_of_latitude_deg dry_mass_kg)
+            ~w(id initial_state altitude_km local_time_ascending_node_h initial_argument_of_latitude_deg dry_mass_kg)
           )
         )
     }

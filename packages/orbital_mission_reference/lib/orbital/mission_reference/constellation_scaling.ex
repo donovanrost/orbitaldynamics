@@ -1,29 +1,28 @@
 defmodule Orbital.MissionReference.ConstellationScaling do
-  @moduledoc "Opt-in nested 6–100 spacecraft analysis benchmark; fixed or explicitly scaled demand, bounded runtime/memory and optional stack sampling."
+  @moduledoc "Reference fleet-day design inputs and the separate short clustered contention benchmark."
   alias Orbital.MissionReference.{ReferenceMission, ConstellationBenchmark}
   alias Orbital.MissionReference.PlanRevision.Snapshot
 
-  def inputs!(size, demand \\ 9) do
+  @doc "Short clustered contention fixture. Six members reproduce the original reference study."
+  def clustered_inputs!(size, demand \\ 9) do
     unless is_integer(size) and size in 6..100 and is_integer(demand) and demand in 1..100,
       do: raise(ArgumentError, "scaling requires 6..100 spacecraft and 1..100 requests")
 
-    build_inputs(size, demand, false)
+    build_inputs(size, demand, nil, 1)
   end
 
-  def distinct_inputs!(size, sites \\ 25, requests_per_site \\ 1)
-      when is_integer(size) and size in 6..6000 and is_integer(sites) and sites in 1..2000 and
-             is_integer(requests_per_site) and requests_per_site in 1..100,
-      do: build_inputs(size, sites * requests_per_site, true, requests_per_site)
+  @doc "Build a nested fleet from a named design or a JSON-decoded design map."
+  def fleet_inputs!(design, size, sites \\ 25, requests_per_site \\ 1)
+      when (is_map(design) or design in ["illumination", "mixed"]) and is_integer(size) and
+             size in 1..6000 and is_integer(sites) and sites in 1..2000 and
+             is_integer(requests_per_site) and requests_per_site in 1..100 do
+    build_inputs(size, sites * requests_per_site, design, requests_per_site)
+  end
 
-  @doc "Full-day variant with the panel facing the sunward orbit normal at the initial epoch."
-  def day_inputs!(size, sites, requests_per_site \\ 1) do
-    alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
-    alias Orbital.Foundation.{CentralBody, Epoch, Quaternion, Vector3}
-    alias Orbital.MissionReference.OrbitDesign
-
-    {mission, study} = distinct_inputs!(size, sites, requests_per_site)
-    {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
-    {:ok, environment} = CachedEnvironment.at(Epoch.new!(mission["epoch_s"], :utc), dataset)
+  def fleet_day_inputs!(design, size, sites, requests_per_site \\ 1) do
+    alias Orbital.Foundation.{Quaternion, Vector3}
+    {mission, study} = fleet_inputs!(design, size, sites, requests_per_site)
+    sun = List.to_tuple(mission["constellation"]["sun_direction"])
     delta = 86_400 - mission["duration_s"]
 
     mission =
@@ -45,29 +44,11 @@ defmodule Orbital.MissionReference.ConstellationScaling do
     study =
       Enum.reduce(mission["assets"], study, fn asset, acc ->
         id = asset["id"]
-        radians = :math.pi() / 180
-
-        node =
-          radians *
-            OrbitDesign.raan_deg!(environment.sun_direction, asset["local_time_ascending_node_h"])
-
-        inc =
-          radians *
-            OrbitDesign.sun_synchronous_inclination_deg!(
-              CentralBody.earth(),
-              asset["altitude_km"],
-              mission["solar_year_s"]
-            )
-
-        normal =
-          {:math.sin(node) * :math.sin(inc), -:math.cos(node) * :math.sin(inc), :math.cos(inc)}
-
-        panel =
-          if Vector3.dot(normal, List.to_tuple(environment.sun_direction)) < 0,
-            do: Vector3.scale(normal, -1),
-            else: normal
-
-        {:ok, pose} = Quaternion.from_direction({:math.cos(node), :math.sin(node), 0.0}, panel)
+        r = List.to_tuple(asset["initial_state"]["position_km"])
+        v = List.to_tuple(asset["initial_state"]["velocity_km_s"])
+        {hx, hy, _} = normal = Vector3.cross(r, v)
+        panel = if Vector3.dot(normal, sun) < 0, do: Vector3.scale(normal, -1), else: normal
+        {:ok, pose} = Quaternion.from_direction({-hy, hx, 0.0}, panel)
         q = Tuple.to_list(pose)
 
         acc
@@ -79,20 +60,15 @@ defmodule Orbital.MissionReference.ConstellationScaling do
         )
       end)
 
-    {mission, study}
-  end
-
-  @doc "Day-service workload with a declared allowance of 48 observation tokens per spacecraft."
-  def day_service_inputs!(size, sites, requests_per_site \\ 1) do
-    {mission, study} = day_inputs!(size, sites, requests_per_site)
-
     assets =
       Enum.map(mission["assets"], &put_in(&1, ["resource_budgets", "observation_tokens"], 48))
 
     {%{mission | "assets" => assets}, study}
   end
 
-  defp build_inputs(size, demand, distinct?, requests_per_site \\ 1) do
+  defp build_inputs(size, demand, design, requests_per_site) do
+    distinct? = design != nil
+
     m =
       ReferenceMission.load!(
         Application.app_dir(:orbital_mission_reference, "priv/studies/small_constellation.json")
@@ -129,27 +105,37 @@ defmodule Orbital.MissionReference.ConstellationScaling do
         Map.put(q, "id", if(i < 9 and not distinct?, do: q["id"], else: "request-#{i + 1}"))
       end
 
-    assets =
-      for i <- 0..(size - 1) do
-        a = Enum.at(m["assets"], rem(i, 6))
+    {assets, m} =
+      if distinct? do
+        {members, provenance} = expand!(design, size, m)
 
-        {phase, local_time} =
-          if distinct? do
-            {rem(i * 137, 360), rem(div(i, 360) + 18, 24)}
-          else
+        assets =
+          Enum.with_index(members, fn member, i ->
+            Enum.at(m["assets"], rem(i, 6))
+            |> Map.drop(
+              ~w(altitude_km local_time_ascending_node_h initial_argument_of_latitude_deg)
+            )
+            |> Map.put("id", "demo-#{i + 1}")
+            |> Map.put("initial_state", member["initial_state"])
+          end)
+
+        {assets, Map.put(m, "constellation", provenance)}
+      else
+        assets =
+          for i <- 0..(size - 1) do
+            a = Enum.at(m["assets"], rem(i, 6))
             group = div(i, 6)
             angle = a["initial_argument_of_latitude_deg"] + 0.25 * group
 
-            {angle - 360 * :math.floor(angle / 360),
-             a["local_time_ascending_node_h"] + 0.01 * group}
+            %{
+              a
+              | "id" => "demo-#{i + 1}",
+                "initial_argument_of_latitude_deg" => angle - 360 * :math.floor(angle / 360),
+                "local_time_ascending_node_h" => a["local_time_ascending_node_h"] + 0.01 * group
+            }
           end
 
-        %{
-          a
-          | "id" => "demo-#{i + 1}",
-            "initial_argument_of_latitude_deg" => phase,
-            "local_time_ascending_node_h" => local_time
-        }
+        {assets, m}
       end
 
     s =
@@ -217,6 +203,18 @@ defmodule Orbital.MissionReference.ConstellationScaling do
     end
   end
 
+  defp expand!(name, size, m) when name in ["illumination", "mixed"] do
+    design =
+      ReferenceMission.load!(
+        Application.app_dir(:orbital_mission_reference, "priv/constellations/#{name}.json")
+      )
+
+    expand!(design, size, m)
+  end
+
+  defp expand!(design, size, mission) when is_map(design),
+    do: Orbital.MissionReference.Design.Constellation.expand!(design, size, mission)
+
   def run_case!(size, demand, opts) do
     unless Keyword.keyword?(opts), do: raise(ArgumentError, "scaling controls must be keywords")
     opts = Keyword.put_new(opts, :full_diagnostics, false)
@@ -235,7 +233,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
              is_boolean(opts[:full_diagnostics]),
            do: raise(ArgumentError, "invalid scaling resource controls")
 
-    {mission, study} = inputs!(size, demand)
+    {mission, study} = clustered_inputs!(size, demand)
 
     task =
       Task.async(fn ->

@@ -18,7 +18,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
   alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
   alias Orbital.MissionAnalysis
-  alias Orbital.{MissionAnalysis.Asset, MissionReference.OrbitDesign, MissionAnalysis.Request}
+  alias Orbital.{MissionAnalysis.Asset, Astro.OrbitDesign, MissionAnalysis.Request}
   alias Orbital.Foundation.Arguments
   alias Orbital.Astro.SphericalScene
   alias Orbital.Astro.Environment.CachedEnvironment
@@ -133,7 +133,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
          workers \\ 1,
          budget \\ nil
        ) do
-    config = resolve_sites!(config)
+    config =
+      config |> resolve_sites!() |> Orbital.MissionReference.Design.Constellation.resolve!()
 
     unless is_integer(workers) and workers in 1..64,
       do: raise(ArgumentError, "discovery_workers must be in 1..64")
@@ -141,7 +142,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
     fields!(
       config,
       ~w(mission_id epoch_s duration_s sample_step_s max_step_s solar_year_s max_sample_gap_s asset_separation_s assets requests) ++
-        Enum.filter(~w(scheduling), &Map.has_key?(config, &1))
+        Enum.filter(~w(scheduling constellation), &Map.has_key?(config, &1))
     )
 
     id = Arguments.id!(config["mission_id"])
@@ -208,40 +209,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
     fleet_samples = length(config["assets"]) * (ceil(duration / step) + 1)
 
     propagate = fn spec ->
-      fields!(
-        spec,
-        ~w(id altitude_km local_time_ascending_node_h initial_argument_of_latitude_deg dry_mass_kg payloads resource_budgets)
-      )
-
-      altitude = Arguments.number!(spec["altitude_km"], "altitude_km", 150, 2000)
-
-      inclination =
-        OrbitDesign.sun_synchronous_inclination_deg!(body, altitude, solar_year)
-
-      raan =
-        OrbitDesign.raan_deg!(environment.sun_direction, spec["local_time_ascending_node_h"])
-
-      phase =
-        Arguments.number!(
-          spec["initial_argument_of_latitude_deg"],
-          "initial_argument_of_latitude_deg",
-          0,
-          360
-        )
-
-      state =
-        OrbitElements.to_state!(
-          %{
-            semi_major_axis_km: body.equatorial_radius_km + altitude,
-            eccentricity: 0.0,
-            inclination_deg: inclination,
-            raan_deg: raan,
-            argument_of_latitude_deg: phase
-          },
-          body,
-          epoch: epoch,
-          frame: frame
-        )
+      {state, inclination, raan} =
+        initial_orbit!(spec, body, epoch, frame, solar_year, environment)
 
       spacecraft =
         Spacecraft.new!(spec["id"], Arguments.positive!(spec["dry_mass_kg"], "dry_mass_kg"))
@@ -352,12 +321,20 @@ defmodule Orbital.MissionReference.ReferenceMission do
         "mission_id" => id,
         "configuration" => config,
         "orbit_estimates" => Enum.map(pairs, &elem(&1, 1)),
-        "limits" => [
-          "Earth circular orbit reference adapter, not company spacecraft specifications",
-          "first-order mean J2 sun-synchronous inclination initialized as osculating elements; no exact repeat guarantee",
-          "ascending-node local solar time estimated from initial Sun right ascension; not a mean-Sun ephemeris",
-          "J2-only propagation; no drag, maneuvers, orbit determination uncertainty, or station keeping"
-        ]
+        "limits" =>
+          if(config["constellation"],
+            do: [
+              "Earth circular orbit reference adapter, not company spacecraft specifications",
+              "Calibrated J2 shell seeds resolved to osculating J2000 Cartesian states at the mission epoch",
+              "J2-only propagation about J2000 z; no drag, maneuvers, orbit determination uncertainty, or station keeping"
+            ],
+            else: [
+              "Earth circular orbit reference adapter, not company spacecraft specifications",
+              "first-order mean J2 sun-synchronous inclination initialized as osculating elements; no exact repeat guarantee",
+              "ascending-node local solar time estimated from initial Sun right ascension; not a mean-Sun ephemeris",
+              "J2-only propagation; no drag, maneuvers, orbit determination uncertainty, or station keeping"
+            ]
+          )
       }
     }
     |> then(fn p ->
@@ -377,6 +354,61 @@ defmodule Orbital.MissionReference.ReferenceMission do
         do: Map.put(p, :anchor_tables, Map.new(pairs, fn {a, _, table} -> {a.id, table} end)),
         else: p
     end)
+  end
+
+  defp initial_orbit!(%{"initial_state" => cart} = spec, body, epoch, frame, _, _) do
+    fields!(spec, ~w(id initial_state dry_mass_kg payloads resource_budgets))
+    fields!(cart, ~w(position_km velocity_km_s))
+
+    state =
+      Orbital.Foundation.StateVector.new!(
+        Arguments.vector!(cart["position_km"], "position_km"),
+        Arguments.vector!(cart["velocity_km_s"], "velocity_km_s"),
+        epoch,
+        frame
+      )
+
+    elements = OrbitElements.from_state!(state, body)
+    {state, elements.inclination_deg, elements.raan_deg}
+  end
+
+  defp initial_orbit!(spec, body, epoch, frame, solar_year, environment) do
+    fields!(
+      spec,
+      ~w(id altitude_km local_time_ascending_node_h initial_argument_of_latitude_deg dry_mass_kg payloads resource_budgets)
+    )
+
+    altitude = Arguments.number!(spec["altitude_km"], "altitude_km", 150, 2000)
+
+    inclination =
+      OrbitDesign.sun_synchronous_inclination_deg!(body, altitude, solar_year)
+
+    raan =
+      OrbitDesign.raan_deg!(environment.sun_direction, spec["local_time_ascending_node_h"])
+
+    phase =
+      Arguments.number!(
+        spec["initial_argument_of_latitude_deg"],
+        "initial_argument_of_latitude_deg",
+        0,
+        360
+      )
+
+    state =
+      OrbitElements.to_state!(
+        %{
+          semi_major_axis_km: body.equatorial_radius_km + altitude,
+          eccentricity: 0.0,
+          inclination_deg: inclination,
+          raan_deg: raan,
+          argument_of_latitude_deg: phase
+        },
+        body,
+        epoch: epoch,
+        frame: frame
+      )
+
+    {state, inclination, raan}
   end
 
   defp legacy_request_limit(:anchors, directory) when is_binary(directory), do: 2000

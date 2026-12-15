@@ -3,7 +3,7 @@ alias Orbital.Foundation.Vector3
 alias Orbital.MissionReference.{ConstellationScaling, ReferenceMission}
 alias Orbital.MissionReference.ReferenceResolution.{RefinedScreen, SiteIndex}
 
-{mission, _study} = ConstellationScaling.distinct_inputs!(32)
+{mission, _study} = ConstellationScaling.fleet_inputs!("illumination", 32)
 prepared = ReferenceMission.prepare_anchors!(%{mission | "sample_step_s" => 1, "max_step_s" => 1})
 template = hd(prepared.requests)
 

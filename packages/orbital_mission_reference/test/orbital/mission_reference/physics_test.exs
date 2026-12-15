@@ -4,7 +4,7 @@ defmodule Orbital.MissionReference.PhysicsTest do
 
   alias Orbital.{
     MissionAnalysis.Evaluation,
-    MissionReference.OrbitDesign,
+    Astro.OrbitDesign,
     MissionAnalysis.Request
   }
 

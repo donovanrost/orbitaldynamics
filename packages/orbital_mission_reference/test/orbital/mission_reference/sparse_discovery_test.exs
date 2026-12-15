@@ -4,7 +4,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
   test "streamed anchors preserve epochs across disk blocks and clean up after failure" do
     alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     level = %{study["resolution_level"] | "sample_step_s" => 7}
     opts = [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32]
     {:ok, full} = ReferenceResolution.prepare(mission, level, opts, true, true)
@@ -37,7 +37,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
   test "deferred certificates and portable anchors reproduce eager shards after the store closes" do
     alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
-    {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 25)
     opts = [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32]
     controls = [anchor_step_s: 30, coarse_scan_s: 30, time_blocks: true]
     level = study["resolution_level"]
@@ -101,7 +101,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     alias Orbital.Astro.SphericalScene
     alias Orbital.Foundation.Vector3
     alias Orbital.MissionReference.ReferenceResolution.SiteDarkness
-    {mission, study} = ConstellationScaling.distinct_inputs!(6, 1)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 1, 1)
     [q] = mission["requests"]
     target = %{q["target"] | "latitude_deg" => 0, "longitude_deg" => 179.99}
 
@@ -116,7 +116,6 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     mission = %{
       mission
       | "duration_s" => 86400,
-        "assets" => Enum.take(mission["assets"], 1),
         "requests" => requests
     }
 
@@ -172,7 +171,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
   test "summary admission charges the same certified intervals as the fine search" do
     alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
     alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
-    {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 25)
     opts = [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32]
 
     TrajectoryBlocks.with_store(fn dir ->
@@ -214,7 +213,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
   end
 
   test "subinterval certificates at 30-second anchors preserve fine scan opportunities" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+    {mission, study} = Orbital.MissionReference.ShortArcFixture.inputs!()
 
     opts = [
       anchor_step_s: 30,
@@ -234,12 +233,11 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
   test "checkpoint replay exactly reproduces dense anchors including a shortened last step" do
     alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
-    {mission, _} = ConstellationScaling.distinct_inputs!(6, 1)
+    {mission, _} = ConstellationScaling.fleet_inputs!("illumination", 1, 1)
 
     mission = %{
       mission
-      | "assets" => Enum.take(mission["assets"], 1),
-        "duration_s" => 407,
+      | "duration_s" => 407,
         "sample_step_s" => 3,
         "max_step_s" => 1
     }
@@ -257,12 +255,11 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
   test "one-day streamed reference trajectories retain their exact terminal epoch" do
     alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
-    {mission, _study} = ConstellationScaling.distinct_inputs!(6, 1)
+    {mission, _study} = ConstellationScaling.fleet_inputs!("illumination", 1, 1)
 
     mission = %{
       mission
-      | "assets" => Enum.take(mission["assets"], 1),
-        "duration_s" => 86400,
+      | "duration_s" => 86400,
         "sample_step_s" => 1,
         "max_step_s" => 1
     }
@@ -289,7 +286,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
   end
 
   test "sparse enumeration preserves scheduling, fallback rows and repeated-site windows" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     [first, second | rest] = mission["requests"]
     second = %{second | "target" => first["target"], "starts_at_s" => first["starts_at_s"] + 1}
     mission = %{mission | "requests" => [first, second | rest]}
@@ -337,7 +334,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
   end
 
   test "coarse summary pruning preserves windows when colocated customers have different requirements" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     [first, second | rest] = mission["requests"]
 
     second =
@@ -365,7 +362,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
   end
 
   test "verification partitions reconstruct the chosen horizon and resources, including search trials" do
-    {m, base} = ConstellationScaling.distinct_inputs!(6)
+    {m, base} = ConstellationScaling.fleet_inputs!("illumination", 6)
 
     for study <- [
           base,
@@ -491,7 +488,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
   end
 
   test "explicit sparse grid budgets admit bounded work and reject an undersized mission" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     opts = [refined_screen: true, discovery_sink: :summary, include_samples: false]
     baseline = Reference.run!(mission, study, opts)
 
@@ -520,7 +517,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
   end
 
   test "a slow sink controls delivery and a rejected batch stops the run" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     parent = self()
 
     task =

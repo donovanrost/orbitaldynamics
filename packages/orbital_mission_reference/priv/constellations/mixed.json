@@ -1,0 +1,70 @@
+{
+  "shells": [
+    {
+      "type": "walker_delta",
+      "id": "mid-a",
+      "altitude_km": 550,
+      "inclination_deg": 53,
+      "planes": 72,
+      "total": 1584,
+      "phasing": 1,
+      "raan_deg": 0,
+      "phase_deg": 0
+    },
+    {
+      "type": "walker_delta",
+      "id": "high",
+      "altitude_km": 570,
+      "inclination_deg": 70,
+      "planes": 36,
+      "total": 720,
+      "phasing": 1,
+      "raan_deg": 0,
+      "phase_deg": 0
+    },
+    {
+      "type": "walker_delta",
+      "id": "polar",
+      "altitude_km": 560,
+      "inclination_deg": 97.6,
+      "planes": 6,
+      "total": 348,
+      "phasing": 1,
+      "raan_deg": 0,
+      "phase_deg": 0
+    },
+    {
+      "type": "walker_delta",
+      "id": "low",
+      "altitude_km": 590,
+      "inclination_deg": 33,
+      "planes": 28,
+      "total": 896,
+      "phasing": 1,
+      "raan_deg": 0,
+      "phase_deg": 0
+    },
+    {
+      "type": "walker_delta",
+      "id": "mid-low",
+      "altitude_km": 610,
+      "inclination_deg": 42,
+      "planes": 36,
+      "total": 1296,
+      "phasing": 1,
+      "raan_deg": 0,
+      "phase_deg": 0
+    },
+    {
+      "type": "walker_delta",
+      "id": "mid-b",
+      "altitude_km": 630,
+      "inclination_deg": 51.9,
+      "planes": 34,
+      "total": 1156,
+      "phasing": 1,
+      "raan_deg": 0,
+      "phase_deg": 0
+    }
+  ]
+}

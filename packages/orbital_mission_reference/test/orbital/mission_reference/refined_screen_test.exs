@@ -205,7 +205,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
   end
 
   test "each shard samples only its own spacecraft from the original off-grid anchors" do
-    {mission, _study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, _study} = ConstellationScaling.fleet_inputs!("illumination", 6)
 
     for screened? <- [false, true] do
       {:ok, p} =
@@ -252,7 +252,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
   end
 
   test "local discovery shards preserve the complete refined report across different anchor and output meshes" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(33)
+    {mission, study} = ConstellationScaling.clustered_inputs!(33)
     study = put_in(study, ["resolution_level", "sample_step_s"], 5)
 
     opts = [
@@ -270,7 +270,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
   end
 
   test "final Sun reuse preserves all physical samples, including different angle limits" do
-    {m, s} = ConstellationScaling.distinct_inputs!(6)
+    {m, s} = ConstellationScaling.fleet_inputs!("illumination", 6)
 
     # The two idle assets need a real sampled failure to exercise cross-asset
     # result sharing when supported transition samples can use phase proofs.
@@ -331,7 +331,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
   end
 
   test "exhaustive and screened refined windows, decisions and complete physical replay agree" do
-    {m, s} = ConstellationScaling.distinct_inputs!(6)
+    {m, s} = Orbital.MissionReference.ShortArcFixture.inputs!()
     first = Reference.run!(m, s, include_samples: false)
     second = Reference.run!(m, s, include_samples: false, refined_screen: true)
 

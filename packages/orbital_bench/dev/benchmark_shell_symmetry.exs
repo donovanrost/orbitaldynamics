@@ -1,76 +1,119 @@
-# Compare exact reference members with an axial rotation and a circular-orbit
-# phase shift. These sampled residuals are not exclusion certificates.
-alias Orbital.Foundation.{CentralBody, Vector3}
+# Independently propagate the seed and a member for one day under the same J2 dynamics.
+alias Orbital.Astro.{Constellation, Propagators.J2}
+alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Vector3}
+alias Orbital.MissionReference.ReferenceMission
+body = CentralBody.earth()
+epoch = Epoch.new!(0, :utc)
+frame = Frame.earth_inertial_j2000()
+year = 31_556_925.216
 
-alias Orbital.MissionReference.{
-  ConstellationScaling,
-  J2Sampler,
-  ReferenceMission,
-  TrajectoryBlocks
-}
+for name <- ["illumination", "mixed"] do
+  design =
+    ReferenceMission.load!(
+      Application.app_dir(:orbital_mission_reference, "priv/constellations/#{name}.json")
+    )
 
-{mission, _} = ConstellationScaling.distinct_inputs!(720, 1)
+  {us, {_, calibrations}} =
+    :timer.tc(fn -> Constellation.expand!(design, 6000, [1, 0, 0], year) end)
 
-members =
-  for plane <- 0..1,
-      phase <- [0, 1],
-      do:
-        Enum.find(
-          Enum.slice(mission["assets"], plane * 360, 360),
-          &(&1["initial_argument_of_latitude_deg"] == phase)
-        )
+  IO.inspect({name, :expansion_ms, us / 1000})
 
-mission =
-  Map.merge(mission, %{
-    "assets" => members,
-    "duration_s" => 86400,
-    "sample_step_s" => 30,
-    "max_step_s" => 1
-  })
-
-TrajectoryBlocks.with_store(fn dir ->
-  p = ReferenceMission.prepare_anchors!(mission, dir)
-  body = CentralBody.earth()
-  {sample, _} = J2Sampler.projectable!(p.assets, body, 30, p.anchor_tables)
-  [ref | _] = p.assets
-  base = hd(members)
-
-  period =
-    2 * :math.pi() *
-      :math.sqrt(:math.pow(body.equatorial_radius_km + base["altitude_km"], 3) / body.mu_km3_s2)
-
-  estimates = Map.new(p.metadata["orbit_estimates"], &{&1["asset_id"], &1["raan_deg"]})
-
-  results =
-    for {asset, spec} <- Enum.zip(p.assets, members) do
-      phase = spec["initial_argument_of_latitude_deg"]
-      tau = period * phase / 360
-      delta = (estimates[asset.id] - estimates[ref.id]) * :math.pi() / 180
-
-      errors =
-        for dt <- 0..trunc(86400 - tau)//60 do
-          t = mission["epoch_s"] + dt
-          {:ok, predicted} = sample.(ref, t + tau)
-          {:ok, actual} = sample.(asset, t)
-          {x, y, z} = predicted.position_km
-
-          rotated =
-            {:math.cos(delta) * x - :math.sin(delta) * y,
-             :math.sin(delta) * x + :math.cos(delta) * y, z}
-
-          1000 * Vector3.norm(Vector3.subtract(rotated, actual.position_km))
+  bands =
+    for shell <- design["shells"] do
+      # A separate single-plane design fixes the phase offset at 45 degrees on each shell.
+      test_shell =
+        case shell["type"] do
+          "sso" -> %{shell | "planes" => [%{"count" => 8, "phase_deg" => 0, "ltan_h" => 12}]}
+          _ -> %{shell | "planes" => 1, "total" => 8, "phasing" => 0}
         end
 
-      %{
-        asset: asset.id,
-        phase_deg: phase,
-        shift_s: tau,
-        raan_delta_deg: estimates[asset.id] - estimates[ref.id],
-        initial_error_m: hd(errors),
-        max_sampled_error_m: Enum.max(errors),
-        epochs: length(errors)
-      }
+      {members, _} = Constellation.expand!(%{"shells" => [test_shell]}, 8, [1, 0, 0], year)
+      [base, shifted | _] = Enum.sort_by(members, & &1["slot"])
+
+      state = fn member ->
+        cart = member["initial_state"]
+
+        StateVector.new!(
+          List.to_tuple(cart["position_km"]),
+          List.to_tuple(cart["velocity_km_s"]),
+          epoch,
+          frame
+        )
+      end
+
+      seed = state.(base)
+      member = state.(shifted)
+      cal = calibrations[shell["id"]]
+      period = cal["period_s"]
+      tau = period / 8
+      angle = -cal["node_rate_deg_s"] * tau * :math.pi() / 180
+
+      rotate = fn {x, y, z} ->
+        {x * :math.cos(angle) - y * :math.sin(angle), x * :math.sin(angle) + y * :math.cos(angle),
+         z}
+      end
+
+      {:ok, reference} = J2.coast(seed, body, tau, 10)
+
+      {_, _, errors, radii} =
+        Enum.reduce(0..1440, {reference, member, [], []}, fn minute,
+                                                             {ref, actual, errors, radii} ->
+          {ref, actual} =
+            if minute == 0 do
+              {ref, actual}
+            else
+              {:ok, r} = J2.coast(ref, body, 60, 10)
+              {:ok, a} = J2.coast(actual, body, 60, 10)
+              {r, a}
+            end
+
+          err = Vector3.norm(Vector3.subtract(rotate.(ref.position_km), actual.position_km))
+
+          {ref, actual, [1000 * err | errors],
+           [Vector3.norm(actual.position_km) - body.equatorial_radius_km | radii]}
+        end)
+
+      phase = fn s ->
+        r = s.position_km
+        {x, y, _} = h = Vector3.cross(r, s.velocity_km_s)
+        n = {-y, x, 0}
+
+        :math.atan2(Vector3.dot(Vector3.cross(n, r), h) / Vector3.norm(h), Vector3.dot(n, r)) *
+          180 /
+          :math.pi()
+      end
+
+      dt = floor(86400 / period) * period
+      {:ok, a} = J2.coast(seed, body, dt, 10)
+      {:ok, b} = J2.coast(member, body, dt, 10)
+      drift = phase.(b) - phase.(a) - (phase.(member) - phase.(seed))
+
+      drift = drift - 360 * round(drift / 360)
+
+      unless abs(drift) <= 0.005 and Enum.max(errors) <= 1.0,
+        do: raise("phase preservation failed for #{shell["id"]}")
+
+      if shell["type"] == "sso" and abs(cal["node_rate_deg_s"] * year / 360 - 1) > 1.0e-6,
+        do: raise("SSO rate outside tolerance for #{shell["id"]}")
+
+      IO.puts(
+        :json.encode(
+          Map.merge(cal, %{
+            "shell" => shell["id"],
+            "drift_deg" => drift,
+            "max_residual_m" => Enum.max(errors),
+            "altitude_band_km" => Tuple.to_list(Enum.min_max(radii)),
+            "design_altitude_km" => shell["altitude_km"]
+          })
+        )
+      )
+
+      Enum.min_max(radii)
     end
 
-  IO.puts(:json.encode(results))
-end)
+  if name == "illumination" do
+    for [{_, upper}, {lower, _}] <- Enum.chunk_every(bands, 2, 1, :discard) do
+      unless upper < lower, do: raise("twilight shell radius bands overlap")
+    end
+  end
+end

@@ -1,6 +1,7 @@
 """Run the production reference planner on one fleet with a ten-minute deadline."""
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -43,8 +44,55 @@ def revisions(root):
     }
 
 
+def published_service(path, compressed, site_by_request, demand):
+    """Audit final per-asset verdicts without reconstructing the opportunity table."""
+    statuses = {"horizon_coverage": {}, "resource_feasibility": {}}
+    bookings = []
+    physics = hashlib.sha256()
+
+    def read_status(parts, value):
+        if len(parts) == 5:
+            if parts[-1] == "status":
+                statuses[parts[1]][parts[3]] = value
+            return
+        if not isinstance(value, dict):
+            return
+        for key, child in value.items():
+            if len(parts) == 1 and key not in statuses:
+                continue
+            if len(parts) == 2 and key != "assets":
+                continue
+            read_status([*parts, key], child)
+
+    with (gzip.open if compressed else open)(path, "rb") as stream:
+        for line in stream:
+            row = json.loads(line)
+            parts = row.get("path", [])
+            if parts[:1] == ["attitude_planning"]:
+                physics.update(line)
+                if "value" in row and (len(parts) == 1 or parts[1] in statuses):
+                    if len(parts) < 3 or parts[2] == "assets":
+                        read_status(parts, row["value"])
+            elif row.get("table") == "activities":
+                bookings.append(row["row"])
+
+    verified = [row for row in bookings if all(
+        verdict.get(row["asset_id"]) == "supported" for verdict in statuses.values()
+    )]
+    delivered = {}
+    for row in verified:
+        site = site_by_request[row["request_id"]]
+        delivered[site] = delivered.get(site, 0) + row["ends_at_s"] - row["starts_at_s"]
+    return {
+        "verified_bookings": len(verified),
+        "credited_s": sum(min(seconds, demand) for seconds in delivered.values()),
+        "physical_frames_sha256": physics.hexdigest(),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--design", choices=["illumination", "mixed"], default="illumination")
     parser.add_argument("assets", type=int)
     parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
     parser.add_argument("--assembled-output", type=Path, help="measure whole-report JSON serialization and write")
@@ -90,7 +138,7 @@ def main():
     directory = Path(__file__).resolve().parents[2] / "orbital_mission_reference"
     command = [
         "mix", "run", "--no-compile", "../orbital_bench/dev/benchmark_refined_fleet.exs",
-        str(options.assets), "--sites", str(options.sites), "--duration-s", str(options.duration_s),
+        str(options.assets), "--design", options.design, "--sites", str(options.sites), "--duration-s", str(options.duration_s),
         "--discovery-workers", str(options.workers), "--sparse", "--shared-sun",
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
@@ -229,6 +277,13 @@ def main():
         )
     if options.rss_limit_mib and result["status"] == "completed" and result["peak_child_rss_mib"] > options.rss_limit_mib:
         result["status"] = "rss_limit_exceeded"
+    result["design"] = options.design
+    if options.publication_only and result["status"] == "completed" and options.demand_seconds:
+        # The fixture numbers requests consecutively within each site's demand group.
+        sites = {f"request-{i + 1}": i // options.requests_per_site
+                 for i in range(options.sites * options.requests_per_site)}
+        result.update(published_service(options.report_stream, not options.plain_report,
+                                        sites, options.demand_seconds))
     result["point_backend"] = "native" if options.illumination_nif and not options.elixir_points else "elixir"
     result["host"] = revisions(directory.parents[1])
     if options.illumination_nif:

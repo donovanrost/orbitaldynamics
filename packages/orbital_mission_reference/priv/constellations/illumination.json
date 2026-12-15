@@ -1,0 +1,232 @@
+{
+  "shells": [
+    {
+      "id": "twilight-560",
+      "altitude_km": 560,
+      "type": "sso",
+      "planes": [
+        {
+          "ltan_h": 4.8125,
+          "count": 75,
+          "phase_deg": 0.0
+        },
+        {
+          "ltan_h": 5.3125,
+          "count": 150,
+          "phase_deg": 0.419
+        },
+        {
+          "ltan_h": 5.8125,
+          "count": 300,
+          "phase_deg": 0.838
+        },
+        {
+          "ltan_h": 6.3125,
+          "count": 150,
+          "phase_deg": 1.257
+        },
+        {
+          "ltan_h": 6.8125,
+          "count": 75,
+          "phase_deg": 1.676
+        },
+        {
+          "ltan_h": 16.8125,
+          "count": 75,
+          "phase_deg": 1.11
+        },
+        {
+          "ltan_h": 17.3125,
+          "count": 150,
+          "phase_deg": 1.529
+        },
+        {
+          "ltan_h": 17.8125,
+          "count": 300,
+          "phase_deg": 1.948
+        },
+        {
+          "ltan_h": 18.3125,
+          "count": 150,
+          "phase_deg": 2.367
+        },
+        {
+          "ltan_h": 18.8125,
+          "count": 75,
+          "phase_deg": 2.786
+        }
+      ]
+    },
+    {
+      "id": "twilight-600",
+      "altitude_km": 600,
+      "type": "sso",
+      "planes": [
+        {
+          "ltan_h": 4.9375,
+          "count": 75,
+          "phase_deg": 0.71
+        },
+        {
+          "ltan_h": 5.4375,
+          "count": 150,
+          "phase_deg": 1.129
+        },
+        {
+          "ltan_h": 5.9375,
+          "count": 300,
+          "phase_deg": 1.548
+        },
+        {
+          "ltan_h": 6.4375,
+          "count": 150,
+          "phase_deg": 1.967
+        },
+        {
+          "ltan_h": 6.9375,
+          "count": 75,
+          "phase_deg": 2.386
+        },
+        {
+          "ltan_h": 16.9375,
+          "count": 75,
+          "phase_deg": 1.82
+        },
+        {
+          "ltan_h": 17.4375,
+          "count": 150,
+          "phase_deg": 2.239
+        },
+        {
+          "ltan_h": 17.9375,
+          "count": 300,
+          "phase_deg": 2.658
+        },
+        {
+          "ltan_h": 18.4375,
+          "count": 150,
+          "phase_deg": 3.077
+        },
+        {
+          "ltan_h": 18.9375,
+          "count": 75,
+          "phase_deg": 3.496
+        }
+      ]
+    },
+    {
+      "id": "twilight-640",
+      "altitude_km": 640,
+      "type": "sso",
+      "planes": [
+        {
+          "ltan_h": 5.0625,
+          "count": 75,
+          "phase_deg": 1.42
+        },
+        {
+          "ltan_h": 5.5625,
+          "count": 150,
+          "phase_deg": 1.839
+        },
+        {
+          "ltan_h": 6.0625,
+          "count": 300,
+          "phase_deg": 2.258
+        },
+        {
+          "ltan_h": 6.5625,
+          "count": 150,
+          "phase_deg": 2.677
+        },
+        {
+          "ltan_h": 7.0625,
+          "count": 75,
+          "phase_deg": 3.096
+        },
+        {
+          "ltan_h": 17.0625,
+          "count": 75,
+          "phase_deg": 2.53
+        },
+        {
+          "ltan_h": 17.5625,
+          "count": 150,
+          "phase_deg": 2.949
+        },
+        {
+          "ltan_h": 18.0625,
+          "count": 300,
+          "phase_deg": 3.368
+        },
+        {
+          "ltan_h": 18.5625,
+          "count": 150,
+          "phase_deg": 3.787
+        },
+        {
+          "ltan_h": 19.0625,
+          "count": 75,
+          "phase_deg": 4.206
+        }
+      ]
+    },
+    {
+      "id": "twilight-680",
+      "altitude_km": 680,
+      "type": "sso",
+      "planes": [
+        {
+          "ltan_h": 5.1875,
+          "count": 75,
+          "phase_deg": 2.13
+        },
+        {
+          "ltan_h": 5.6875,
+          "count": 150,
+          "phase_deg": 2.549
+        },
+        {
+          "ltan_h": 6.1875,
+          "count": 300,
+          "phase_deg": 2.968
+        },
+        {
+          "ltan_h": 6.6875,
+          "count": 150,
+          "phase_deg": 3.387
+        },
+        {
+          "ltan_h": 7.1875,
+          "count": 75,
+          "phase_deg": 3.806
+        },
+        {
+          "ltan_h": 17.1875,
+          "count": 75,
+          "phase_deg": 3.24
+        },
+        {
+          "ltan_h": 17.6875,
+          "count": 150,
+          "phase_deg": 3.659
+        },
+        {
+          "ltan_h": 18.1875,
+          "count": 300,
+          "phase_deg": 4.078
+        },
+        {
+          "ltan_h": 18.6875,
+          "count": 150,
+          "phase_deg": 4.497
+        },
+        {
+          "ltan_h": 19.1875,
+          "count": 75,
+          "phase_deg": 4.916
+        }
+      ]
+    }
+  ]
+}

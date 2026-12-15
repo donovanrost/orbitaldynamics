@@ -5,7 +5,7 @@ defmodule OpportunityRetentionVerification do
   def run(dir) do
     if File.exists?(dir), do: raise("fresh output directory required")
     File.mkdir_p!(dir)
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     runs =
       for full? <- [true, false] do

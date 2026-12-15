@@ -21,7 +21,7 @@ defmodule PathCacheLifetimeVerification do
         {Path.expand(file), File.read!(Path.join(baseline_dir, name))}
       end)
 
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
     previous = Code.compiler_options(ignore_module_conflict: true)
 
     try do

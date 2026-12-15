@@ -31,7 +31,7 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
   end
 
   test "ordered commits preserve verified bookings and capped demand across worker counts" do
-    {m, s} = ConstellationScaling.inputs!(6)
+    {m, s} = ConstellationScaling.clustered_inputs!(6)
 
     results =
       for n <- [1, 2, 4] do
@@ -62,7 +62,7 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
 
   @tag :integration
   test "loopback worker verifies the same full timelines as the coordinator" do
-    {m, s} = ConstellationScaling.inputs!(6)
+    {m, s} = ConstellationScaling.clustered_inputs!(6)
 
     if !Node.alive?() do
       {:ok, _} = Node.start(:"verified_fleet_test@127.0.0.1", :longnames)

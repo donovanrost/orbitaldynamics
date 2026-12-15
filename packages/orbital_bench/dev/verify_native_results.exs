@@ -17,7 +17,7 @@ defmodule NativeResultsVerification do
     current = Enum.map(files, &{Path.expand(&1), File.read!(&1)})
     baseline = Enum.map(files, &{Path.expand(&1), File.read!(Path.join(baseline_dir, &1))})
     options = Code.compiler_options(ignore_module_conflict: true)
-    {m, s} = ConstellationScaling.inputs!(6)
+    {m, s} = ConstellationScaling.clustered_inputs!(6)
 
     try do
       outcomes =

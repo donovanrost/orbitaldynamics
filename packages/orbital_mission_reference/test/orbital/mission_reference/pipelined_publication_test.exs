@@ -31,7 +31,7 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
   end
 
   test "failed preparation settles preceding spacecraft and releases the store and workers" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6, 2)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 2)
     mission = put_in(mission, ["assets", Access.at(2), "resource_budgets"], :invalid)
 
     delivered = fn batch ->
@@ -66,7 +66,7 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
   end
 
   test "spool exhaustion names the same first unreservable byte at every worker count" do
-    {m, s} = ConstellationScaling.distinct_inputs!(6, 2)
+    {m, s} = ConstellationScaling.fleet_inputs!("illumination", 6, 2)
 
     for workers <- [1, 2, 4] do
       assert {:error,
@@ -127,7 +127,7 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
   test "published rows and rolling-horizon checkpoints reproduce whole-fleet planning", %{
     tmp_dir: directory
   } do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6, 4)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 4)
     mission = Map.update!(mission, "duration_s", &(&1 + 10))
 
     study =
@@ -174,7 +174,7 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
   test "partitioned shared-demand reports preserve decisions, evidence and replay", %{
     tmp_dir: directory
   } do
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     sites =
       Map.new(mission["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 40}})
@@ -219,7 +219,7 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
   end
 
   test "gzip publication returns the resident rejection and releases the partition file" do
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     sites =
       Map.new(mission["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 40}})

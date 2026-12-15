@@ -29,7 +29,7 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
   end
 
   test "an additional visible cap keeps exact first beam violations" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = Orbital.MissionReference.ShortArcFixture.inputs!()
     opts = [include_samples: false, refined_screen: true, limb_intervals: true]
     key = ["attitude_planning", "horizon_coverage", "assets", "demo-4", "terminal_path_evidence"]
 
@@ -85,7 +85,7 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
   end
 
   test "unknown optics and blocked terminal modes retain exact reflected-beam evidence" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
 
     study =
       study
@@ -114,7 +114,7 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
   end
 
   test "a hold with passing block endpoints and an interior violation retains every first issue" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = Orbital.MissionReference.ShortArcFixture.inputs!()
     p = ReferenceMission.prepare!(%{mission | "sample_step_s" => 1, "max_step_s" => 1})
     asset = Enum.find(p.assets, &(&1.id == "demo-2"))
     states = asset.trajectory.states

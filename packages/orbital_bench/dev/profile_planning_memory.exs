@@ -138,7 +138,7 @@ defmodule PlanningMemoryProbe do
     unless mode in ["natural", "natural_gc", "retained"],
       do: raise("mode must be natural, natural_gc or retained")
 
-    {mission, study} = ConstellationScaling.inputs!(size, demand)
+    {mission, study} = ConstellationScaling.clustered_inputs!(size, demand)
     if File.exists?(dir), do: raise("fresh output directory required")
     File.mkdir_p!(dir)
     owner = self()

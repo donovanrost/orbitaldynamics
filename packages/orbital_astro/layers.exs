@@ -16,6 +16,8 @@
    [
      paths: [
        "orbital/astro/access_geometry",
+       "orbital/astro/orbit_design",
+       "orbital/astro/constellation",
        "orbital/astro/assumed_covariance",
        "orbital/astro/batch_propagator",
        "orbital/astro/environment",

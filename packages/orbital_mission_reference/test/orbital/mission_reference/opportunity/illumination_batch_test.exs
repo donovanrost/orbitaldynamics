@@ -17,7 +17,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
   if System.get_env("ORBITAL_TEST_ILLUMINATION_NIF") do
     test "native certified interiors preserve window edges and scheduling with fewer evaluations" do
       alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
-      {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+      {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 25)
 
       opts = [
         include_samples: false,
@@ -289,7 +289,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
     alias Orbital.MissionAnalysis.Opportunity.{Policy, Runner}
     alias Orbital.MissionReference.{ConstellationScaling, ReferenceResolution}
 
-    {mission, study} = ConstellationScaling.distinct_inputs!(6, 25)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 25)
 
     {:ok, prepared} =
       ReferenceResolution.prepare(

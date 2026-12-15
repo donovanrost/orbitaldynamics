@@ -168,7 +168,7 @@ defmodule Mix.Tasks.Orbital.Mission.AttitudeTest do
 
   @tag :tmp_dir
   test "compact proofs appear in both CLI reports", %{tmp_dir: dir} do
-    {mission, study} = Orbital.MissionReference.ConstellationScaling.distinct_inputs!(6)
+    {mission, study} = Orbital.MissionReference.ShortArcFixture.inputs!()
     File.write!(Path.join(dir, "mission.json"), :json.encode(mission))
     input = Path.join(dir, "study.json")
     File.write!(input, :json.encode(%{study | "mission_manifest" => "mission.json"}))

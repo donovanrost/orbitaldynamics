@@ -1,4 +1,4 @@
-defmodule Orbital.MissionReference.OrbitDesign do
+defmodule Orbital.Astro.OrbitDesign do
   @moduledoc "First-order circular J2 sun-synchronous orbit estimates, with explicit inputs."
   alias Orbital.Foundation.Arguments
 

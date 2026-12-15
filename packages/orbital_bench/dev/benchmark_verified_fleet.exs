@@ -9,7 +9,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       sites: :integer,
       workers: :integer,
       prefetch_batches: :integer,
-      workload: :string,
+      design: :string,
       planner: :string,
       resources: :boolean,
       force_recompute: :boolean,
@@ -30,14 +30,9 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
 size = Keyword.get(opts, :assets, 6)
 sites = Keyword.get(opts, :sites, 2000)
 workers = Keyword.get(opts, :workers, 4)
-profile = Keyword.get(opts, :workload, "day-service")
+design = Keyword.get(opts,:design,"illumination")
 planner = Keyword.get(opts, :planner, "bounded")
-
-{mission, study} =
-  case profile do
-    "inherited" -> ConstellationScaling.day_inputs!(size, sites)
-    "day-service" -> ConstellationScaling.day_service_inputs!(size, sites)
-  end
+{mission,study} = ConstellationScaling.fleet_day_inputs!(design,size,sites)
 
 mission =
   if tokens = opts[:tokens] do
@@ -184,7 +179,9 @@ demand = Orbital.MissionAnalysis.Scheduling.SharedDemand.summary(bookings, specs
 by_id = Map.new(verified, &{&1["opportunity_id"], &1["asset_id"]})
 
 result = %{
-  workload: profile,
+  design: design,
+  workload: "day-service",
+  constellation: mission["constellation"],
   tokens_per_spacecraft: hd(mission["assets"])["resource_budgets"]["observation_tokens"],
   limb_intervals: controls[:limb_intervals],
   beam_intervals: controls[:beam_intervals],

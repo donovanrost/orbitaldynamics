@@ -29,7 +29,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
   end
 
   test "site references preserve independent windows and reject ambiguous locations" do
-    {referenced, study} = ConstellationScaling.distinct_inputs!(6, 2, 2)
+    {referenced, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 2, 2)
     assert length(referenced["sites"]) == 2
     inline = ReferenceMission.resolve_sites!(referenced)
     [a, b, c, d] = inline["requests"]
@@ -51,7 +51,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
   end
 
   test "more than two thousand requests at fewer sites reach typed spool admission" do
-    {mission, study} = ConstellationScaling.distinct_inputs!(6, 1001, 2)
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 1001, 2)
     assert length(mission["requests"]) == 2002
     assert length(mission["sites"]) == 1001
 
@@ -60,7 +60,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
   end
 
   test "each exhausted resource reports the responsible operation and attempted charge" do
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     for {field, stage, unit} <- [
           {:batch_work, :discovery, :grid_samples},
@@ -179,7 +179,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
   end
 
   test "unsupported reference models fail before trajectory preparation" do
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     mission =
       Map.update!(mission, "requests", fn [first | rest] ->
@@ -191,7 +191,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
   end
 
   test "shared-demand worker count preserves the cumulative replay allowance" do
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     sites =
       Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
@@ -223,7 +223,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
   end
 
   test "compact replay preserves cadences and first witnesses under one typed budget" do
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
     opts = [include_samples: false, refined_screen: true, discovery_sink: :summary]
 
     {:ok, full, baseline} =
@@ -278,7 +278,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
   defp omit_samples(value), do: value
 
   test "callback output is charged before invoking the external sink" do
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
     owner = self()
 
     sink = fn payload ->
@@ -344,7 +344,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
   end
 
   test "a mission work ceiling carries through later spacecraft" do
-    {mission, study} = ConstellationScaling.inputs!(6)
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
     assert {:ok, _, %{"candidate_grid_samples" => total}} = run(mission, study, envelope())
 
     assert {:error, {:admission_rejected, %{budget: :mission_work, required: ^total}}} =

@@ -241,6 +241,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         |> Keyword.put(:discovery_workers, workers)
       )
 
+    mission = Map.merge(mission, p.resolved_orbits)
+
     {requests, joins} =
       Orbital.MissionReference.PlanRevision.Continuation.attach!(
         mission,
@@ -405,7 +407,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     finalize = fn
       %{"format" => "verified_fleet_summary.v1"} = report ->
-        report
+        if mission["constellation"],
+          do: Map.put(report, "constellation", mission["constellation"]),
+          else: report
 
       report ->
         report =
@@ -414,6 +418,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
             "baseline_configuration" => source_mission
           })
           |> Orbital.MissionAnalysis.Resource.SolarDiagnostics.annotate()
+
+        report =
+          if mission["constellation"],
+            do: Map.put(report, "constellation", mission["constellation"]),
+            else: report
 
         report = if designs, do: Map.put(report, "design_provenance", designs), else: report
 
