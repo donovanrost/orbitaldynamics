@@ -22,6 +22,8 @@ cd packages/orbital_mission_reference && mix test
 
 ## Configurable reference missions
 
+The [fleet-day designs](../orbital_mission_analysis/docs/mission_planning/fleet_day_designs.md) provide two 6,000-member constellations and reproducible nested subsets.
+
 The opt-in [100-spacecraft scaling study](../orbital_mission_analysis/docs/mission_planning/constellation_scaling.md) records current planning time, memory limits and CPU hotspots, with a reproducible bounded benchmark. [Compact opportunity retention](../orbital_mission_analysis/docs/mission_planning/opportunity_retention.md) releases dense diagnostics after audits while preserving planning outcomes. [Memory attribution](../orbital_mission_analysis/docs/mission_planning/planning_memory_attribution.md) identifies the remaining path-cache and report costs. [Path-cache lifetime](../orbital_mission_analysis/docs/mission_planning/path_cache_lifetime.md) describes releasing entries after final asset checks. [Native results](../orbital_mission_analysis/docs/mission_planning/native_results.md) separates path/resource computation from report projection. [Domain admission](../orbital_mission_analysis/docs/mission_planning/domain_admission.md) keeps diagnostic validation at output boundaries.
 
 An opt-in, mission-independent analysis runner now supports flat-mirror

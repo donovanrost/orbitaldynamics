@@ -1,0 +1,67 @@
+# Fleet-day constellation designs
+
+A fleet day uses a fixed epoch, 2,000 fixed illumination sites and a continuous 24-hour horizon. Its spacecraft are selected from either of two 6,000-member designs. A run at 16, 64, 500 or 2,000 spacecraft takes a prefix of the same ordered design. The sites, payload templates and spacecraft already in the prefix keep their identities as the fleet grows.
+
+## Running a design
+
+From `orbital_mission_reference`, build a mission and planning study with
+`ConstellationScaling.fleet_day_inputs!("illumination", 64, 2000)` or replace the name with `"mixed"`.
+The first argument also accepts a decoded design map. To author a mission manifest directly, set its `constellation` field to the contents of a design file. Supply one asset per requested member with its ID, dry mass, payloads and resource budgets. The adapter assigns orbits in asset order. Each resolved asset has an `initial_state` containing J2000 `position_km` and `velocity_km_s` at the mission's UTC epoch.
+
+The run records the original design and its digest, generator version, subset order, shell calibration, epoch Sun vector, each member's shell/plane/slot and the digest of the ordered Cartesian states. A resolved manifest can be saved and read back. The flat altitude, local-time and argument-of-latitude fields on independently authored SSO assets retain their first-order circular initialization.
+
+## Twilight demand
+
+Sites are indexed from zero. The benchmark assigns even-indexed sites an evening window from 18:30 to 19:30 local mean solar time and odd-indexed sites a morning window from 04:30 to 05:30. UTC is local mean solar time minus east longitude divided by 15°/h. A window crossing UTC midnight produces two request segments with the same site ID, priority and shared 40-second demand. The fleet still propagates and replays the continuous 24-hour horizon. The 2,000 sites produce 2,084 request segments.
+
+At window centre on 1 January 2026, 1,255 sites (62.75%) meet the −6° solar-elevation limit in the checked-in environment model. Local twilight depends on latitude and season. This count describes the midpoints only. The planner evaluates visibility, actual illumination and all remaining constraints throughout each request.
+
+Both drivers accept `--availability twilight`, `--availability twilight-wide` (two hours centred on the same local times), and `--availability all-day` (the inherited request bounds extended across the day). The study records the selected rule, and sparse runs record each site’s assigned interval in the requests. Demand is identical across designs and subset sizes.
+
+## Illumination fleet
+
+Four shells at 560, 600, 640 and 680 km have 1,500 members each. Each has two sets of five planes, centred near 06:00 and 18:00 ascending-node local solar time. Within each set the offsets are −1, −0.5, 0, +0.5 and +1 hour, with 75, 150, 300, 150 and 75 members. The shell centres are staggered by 7.5 minutes between adjacent shells. The study staggers starting phases by 0.419° per plane within each family, another 1.11° in the evening family, and 0.71° per successive shell. The design file records these offsets to 0.001°. [Illumination design](../../../orbital_mission_reference/priv/constellations/illumination.json)
+
+A sunlit mirror can serve a dark site near twilight. At 600 km a spacecraft directly overhead can remain outside the cylindrical Earth shadow until the Sun is about 24° below the site's horizon. The useful band depends on latitude, elevation and incidence constraints. A plane close to the terminator offers both evening and morning crossings. Using both ascending-node families distributes seasonal eclipse exposure. Sun-synchronous nodal motion maintains the orientation relative to the Sun on average. The manifest converts local time to RAAN using the apparent Sun direction from the checked-in model at the epoch.
+
+## Mixed-inclination fleet
+
+All six shells use Walker delta phasing. The 53°, 70° and 97.6° shells use layouts from the FCC's 2021 authorization. The other three use the 2019 application, with four extra members per low-inclination plane to bring the total to 6,000. Each shell uses a study assumption of inter-plane phase factor one. The polar shell uses the filed inclination directly. [Mixed design](../../../orbital_mission_reference/priv/constellations/mixed.json) · [FCC 21-48](https://docs.fcc.gov/public/attachments/FCC-21-48A1_Rcd.pdf) · [2019 Technical Appendix, Table 1](https://fcc.report/IBFS/SAT-LOA-20190704-00057/1773885.pdf#page=4)
+
+| Inclination | Mean altitude (km) | Planes × members | Total |
+| ---: | ---: | ---: | ---: |
+| 53° | 550 | 72 × 22 | 1,584 |
+| 97.6° | 560 | 6 × 58 | 348 |
+| 70° | 570 | 36 × 20 | 720 |
+| 33° | 590 | 28 × 32 | 896 |
+| 42° | 610 | 36 × 36 | 1,296 |
+| 51.9° | 630 | 34 × 34 | 1,156 |
+
+## Geometry and propagation
+
+For Walker inclination and integers `t/p/f`, the plane spacing is 360°/p for delta or 180°/p for star, the slot spacing is 360°p/t, and the offset between adjacent planes is 360°f/t. The design phase denotes elapsed time since the ascending node in fractions of a draconitic period. Shell selection interleaves proportional midpoint ranks. Within each shell, midpoint ranks preserve the different plane occupancies. Spread plane ranks break ties, and a plane-dependent rotation of the slot order distributes nodal phases. [STK Walker conventions](https://help.agi.com/stk/Content/stk/tools-12.htm)
+
+The first-order secular J2 node rate gives the initial estimate of SSO inclination (Vallado, *Fundamentals of Astrodynamics and Applications*, secular perturbations). With the constants and sidereal-day conversion in Vallado’s Example 11-2, the circular formula gives 98.62682° at 800 km. The shipped designs instead use the reference mission’s specified solar year of 31,556,925.216 seconds. The 705 km result rounds to 98.2° in NASA’s worked example. [Vallado Example 11-2](https://github.com/CelesTrak/fundamentals-of-astrodynamics/blob/main/software/matlab/ex11_2.m) · [NASA worked example](https://ntrs.nasa.gov/api/citations/20205004141/downloads/Introduction%20to%20Orbitalaft%20Engineers%20CHARTS%20REV%20A.pdf#page=108)
+
+Each shell starts with one circular osculating seed at its ascending node. RK4 uses the production J2 acceleration and a 10 s maximum step. The generator locates the next ascending node by bisection and integrates radius and osculating inclination with time-weighted trapezoids. It adjusts seed radius and inclination until the mean radius matches the requested altitude plus Earth's equatorial radius. For Walker shells it targets mean inclination. For SSO it targets the **measured** nodal advance of 360° per specified solar year. At 600 km the first-order inclination is 97.7877°, the calibrated seed inclination is 97.7713°, and the mean inclination is 97.7765°.
+
+A member at phase time τ takes the seed state at τ. Both vectors rotate about J2000 z by the design RAAN less the seed's secular nodal advance over τ. An autonomous, axisymmetric J2 field admits this rotation and time translation. The seed has zero two-body eccentricity at the initial node, while the perturbed orbit's osculating elements vary over time. A frozen-eccentricity seed would change the radial excursion.
+
+The previous initialization put two members in one 600 km SSO plane at osculating arguments of latitude 0° and 45°. Their separation fell to 34.213° after 86,400 s. The following checks propagate new 45° pairs independently. The angular change compares osculating separation at the last whole nodal period before 24 hours with its initial value. The largest one-day difference between a member and the rotated, time-shifted seed was below 0.01 mm on a 60 s comparison grid. The angular residual includes periodic terms from eccentricity and apsidal motion. The 0.005° test bound applies to this pair and duration.
+
+| Shell | One-day sampled altitude band (km) | Change in separation (°) |
+| --- | ---: | ---: |
+| Twilight 560 | 557.42–564.83 | +0.001001 |
+| Twilight 600 | 597.44–604.81 | +0.000906 |
+| Twilight 640 | 637.45–644.78 | +0.000882 |
+| Twilight 680 | 677.47–684.76 | +0.000859 |
+| 53° | 545.52–556.48 | −0.001302 |
+| 97.6° | 557.43–564.83 | +0.001002 |
+| 70° | 567.17–575.30 | +0.000485 |
+| 33° | 582.85–598.07 | −0.004463 |
+| 42° | 604.06–617.33 | −0.002894 |
+| 51.9° | 625.43–636.50 | −0.001320 |
+
+These are geocentric radii minus equatorial radius, sampled each minute. The 40 km mean spacing leaves disjoint sampled bands for the twilight fleet. Mixed shells have 10–20 km nominal spacing. Station keeping, drag and conjunction analysis require additional models. Both designs propagate about the numerical model's fixed J2000 z axis.
+
+Reproduce the shell calibrations, expansion timings and residuals from the reference package with `MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_shell_symmetry.exs`. The [fleet scaling guide](refined_fleet_scaling.md) reports service and end-to-end measurements.

@@ -1,8 +1,6 @@
 # Refined fleet capacity
 
-The capacity target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon in one workload**. The number of requests per site and their availability windows are separate demand parameters. Record them alongside opportunity count, schedule results, discovery time, end-to-end time and peak memory. The original in-memory scheduler reached spacecraft 65 at its 1 GiB retention ceiling. The partitioned scheduler budgets scratch disk and resident opportunity data independently. See the [measured resource envelopes](#measured-resource-envelopes) for the completed sizes, timings and limiting resource.
-
-The benchmark uses the same 25 distinct illumination sites and distributed orbit initialization as the sampled fleet benchmark. It uses the existing small-constellation attitude, path, horizon and battery policies. Across fleet sizes it holds the 250-second horizon, 1-second J2 anchors and output states, 2-second event scans, 0.01-second root tolerance, 0.5-second inward margins, and one-million-evaluation subsystem budgets fixed. The synthetic initialization can violate a path constraint on an idle spacecraft. A completed analysis records that violation.
+The fleet-day target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon**. The [constellation designs](fleet_day_designs.md) define the four-shell twilight fleet and six-shell mixed-inclination fleet, including their calibrated J2 states and nested subsets. The short 250-second screening experiments below use their own horizons and controls.
 
 From the package directory, run one size per VM. Append `--screen` for the optimized planner. On macOS, `/usr/bin/time -l` reports peak RSS in bytes.
 
@@ -127,6 +125,158 @@ sidecar under unique names. It stages each file with a `.partial` suffix, closes
 rename and publishes `report.json` last. The manifest identifies the report stream, byte
 count, row counts and digest. Handled failures remove staged files. A hard interruption can
 leave a partial file or a complete file without a published manifest.
+
+## Calibrated fleet-day measurements
+
+Expanding and calibrating the full 6,000 members took 0.274 s for the four-shell illumination design and 0.258 s for the six-shell mixed design in one production run each. The [design guide](fleet_day_designs.md) gives the numerical checks and shell radius bands.
+
+In the all-day density control, the 16-member mixed fleet began candidate scheduling 61.235 s after preparation started. It reached the 600 s wall deadline in scheduling, with peak child RSS of 1,447.5 MiB. The deadline preceded publication, so bookings, credited seconds and final digests are unavailable for this control.
+
+With one-hour local twilight windows, the same 16-member mixed fleet found 4,173 eligible windows. Replaying its saved routing indices through the production shared-demand selector yielded 1,520 proposals in 46 ms. The end-to-end pilot entered candidate scheduling at 14.117 s. The pilot exhausted its 100,000,000 replay-callback allowance on the next callback, after 1,110.117 s of candidate scheduling and 1,133.03 s wall time. That rate was approximately 90,100 callbacks/s. The pilot spent 65,789 callbacks per queued proposal. Its trace did not count completed evaluations. Peak child RSS was 1,178 MiB. Final resource replay and publication had yet to start, so the verified booking count is unknown.
+
+The two full-demand 16-spacecraft retries use a two-hour deadline, an 8 GiB RSS ceiling, a mission allowance of two billion replay callbacks, and two billion evaluations each for attitude, path and resources. Physical rules and sampling are identical to the pilot.
+
+For each insertion, the global evaluator checks the incoming transition and activity, then the outgoing transition or terminal hold. A proposal that passes these checks reaches the resource evaluator, which constructs the spacecraft timeline from its initial pose to its terminal boundary with the insertion included. Caching and interval proofs can reduce the number of callbacks needed to evaluate that timeline. The timed driver records proposal counts, first-attempt failure reasons, resource assessments and cumulative replay callbacks every ten seconds during physical verification. A selection at this stage is provisional until final horizon and resource replay finish.
+
+The day workload gives each spacecraft 48 observation tokens. Compact replay admits up to 350,000 path samples per segment and 200,000 resource intervals per asset for the full horizon at the original cadence. The report driver streams the complete opportunity, decision and activity tables. It credits a booking only when both the final horizon and resource verdicts for that spacecraft are supported, up to 40 seconds per site across all its request segments.
+
+### Both fleets at 16 spacecraft, full twilight demand
+
+The mixed-fleet global report verified **28 bookings and 560 seconds** of service. All 16 spacecraft passed final horizon and resource checks. Of 4,173 eligible windows, the route selector proposed 1,520 in 0.182 s. Physical verification rejected 1,492 proposals and took 3,352.4 s, or 2.21 s per proposal. It consumed 303,108,273 callbacks, approximately 90,400/s. The report retained all 4,173 decisions, including 2,653 windows outside the proposed route.
+
+The illumination fleet verified **56 bookings and 1,120 seconds**. All 16 spacecraft passed both final checks. Route selection took 0.277 s for 8,131 opportunities. Physical verification took 1,765.2 s for 2,222 proposals (0.79 s per proposal and 154,565,543 callbacks). Incoming path checks accounted for 2,050 first-attempt failures, followed by resource violations (70), kinematic transitions (36), terminal path checks (9) and tracking acceleration (1). The 126 resource reassessments averaged about four seconds across timelines of one to eleven activities. The two designs had identical demand and physical checks, yet the design with more proposals needed fewer callbacks.
+
+| Phase or resource | Mixed | Illumination |
+| --- | ---: | ---: |
+| Preparation | 0.131 s | 0.132 s |
+| Opportunity generation | 13.710 s | 20.640 s |
+| Scheduling including final replay | 3,536.383 s | 1,948.225 s |
+| Report publication | 1.148 s | 1.701 s |
+| Total wall time | 3,552.470 s | 1,971.853 s |
+| Peak child RSS | 1,728.3 MiB | 2,358.7 MiB |
+| Trajectory / opportunity spool (bytes) | 16,135,808 / 4,178,992 | 16,135,808 / 8,146,511 |
+
+Mixed-fleet first-attempt failures comprised 1,227 incoming path checks, 97 terminal path checks, one activity path check, 147 resource violations and 20 kinematic transitions. The 175 resource reassessments took 694 s combined. Mean times for timelines of one, two and three activities were 4.00, 3.89 and 4.01 s (52, 57 and 59 samples). Lengths four and five had six samples and one sample respectively. The nearly flat cost across lengths one to three is consistent with work dominated by the full-day horizon. The trace did not time each proposal by its final decision, so the remaining 2,658 s cannot be assigned to incoming-path failures.
+
+| Mixed 16 digest | SHA-256 |
+| --- | --- |
+| Report stream | `98ad370a9f3d0930e3e5331765788e56a4e9aae9d4b27b229fdc68890d4c2286` |
+| Schedule | `a37818e18d3e8a636523a971bc724344fcad14efca97e4b9f5da3a85b74f3ec3` |
+| Physical evidence frames | `62806097ae8b3dfd28913103137e3d3737a89231bdcef69e6321ede5cdce470c` |
+
+| Illumination 16 digest | SHA-256 |
+| --- | --- |
+| Report stream | `448681c92d420c83e0efa09812922dbffb0c7d8b777e787bdf4e432248a86426` |
+| Schedule | `7e7cf6e70365c5bb5b5da695c3ca717d2ae5bca7247092c9dd0dafb03f31fd7e` |
+| Physical evidence frames | `f07702a5a8917aaf9bb7bc081a97476279c0fa0a67f09d0b77fc6e7d67392018` |
+
+If the full-demand proposal count grows linearly with fleet size and physical checks keep the measured mean cost, 64 spacecraft would take about 3.7 hours in proposal verification alone. Finite shared demand can change the proposal count. The 64-spacecraft global variant uses `--reduced-demand`. All 2,000 sites retain their visibility windows, but only site indices 0 and 1 in each block of 16 carry positive demand. That gives 250 active sites, evenly split between morning and evening, with 10,000 seconds of total demand. The bounded driver retains the full 80,000 seconds of demand.
+
+### Mixed fleet at 64 spacecraft, reduced twilight demand
+
+The 30-minute run reached route selection after 51.049 s and selected 351 proposals in 0.219 s. At the last snapshot it had evaluated 276, provisionally selected 10 and rejected 266. It had used 164,825,984 replay callbacks over 1,740.633 s of physical verification. First-attempt rejections comprised 153 incoming path checks, 108 resource violations, four terminal path checks and one incoming kinematic transition. Peak child RSS was 974.4 MiB. At the deadline, the trajectory and opportunity spools occupied 64,543,232 and 13,033,693 bytes. The run ended before final replay, leaving verified service and final digests unknown. At the measured pace, the 351 proposals would take approximately 37 minutes to evaluate, before final replay and publication.
+
+Before the 64-spacecraft deadline, verification consumed approximately 597,000 callbacks and 6.3 s per evaluated proposal, compared with 199,000 callbacks and 2.2 s in the completed mixed-16 run. Throughput was similar (94,700 versus 90,400 callbacks/s). The 64-spacecraft prefix reached resource assessment about 43 times per 100 evaluated proposals, compared with 12 at 16. For each insertion the evaluator filters the schedule to the proposing spacecraft and checks that spacecraft’s timeline. Other spacecraft receive their final horizon and resource checks after candidate evaluation. Fleet size, active demand and proposal mix all differ between these two measurements, so they cannot establish a fleet-size scaling law alone.
+
+Each reduced-demand 64-spacecraft case that reaches the 30-minute deadline receives one two-hour retry with the same demand, fidelity, callback limits and RSS ceiling.
+
+### Illumination fleet at 64 spacecraft, reduced twilight demand
+
+The global report verified **23 bookings and 460 seconds of service** across the 250 active sites’ combined demand of 10,000 seconds. All 64 spacecraft passed final horizon and resource checks. Discovery found 31,381 windows across the full 2,000 sites. Route selection took 0.458 s and proposed 350 bookings. Physical checks took 913.293 s and 85,287,189 callbacks. The 327 first-attempt rejections comprised 302 incoming path violations, 16 resource violations, five incoming kinematic failures and four terminal path violations.
+
+| Measurement | Result |
+| --- | ---: |
+| Preparation | 0.143 s |
+| Opportunity generation | 72.979 s |
+| Scheduling including final replay | 1,615.805 s |
+| Publication | 5.111 s |
+| Wall time | 1,695.142 s |
+| Peak child RSS | 975.3 MiB |
+| Trajectory / opportunity spool (bytes) | 64,543,232 / 31,429,590 |
+
+| Illumination 64 digest | SHA-256 |
+| --- | --- |
+| Report stream | `7c54876bd08eef15b2f5e0f1a273b1d78c2ae4a58fa2d050c70d7d5dc391c2b8` |
+| Schedule | `0ef0d7638c6947ad593ef016d85078881dc0b24d137c6a454db4491a446088bf` |
+| Physical evidence frames | `3c57fbe8d7c03382e902a6debd843083310bab2251d83ed47157fdc2c40374e2` |
+
+### Bounded verified service at full twilight demand
+
+The bounded mixed-16 run found the same 4,173 opportunities as the global driver. It verified **one booking for 20 seconds** out of 80,000 seconds requested. The global driver credited 560 seconds on the same inputs. The bounded driver used 129 trials (one accepted, 128 rejected). Every spacecraft stopped at its eight-repair limit. The run had no separate trial cap.
+
+The bounded illumination-16 run verified **20 bookings for 400 seconds** from 8,131 opportunities. It accepted 20 trials and rejected 128. All 16 spacecraft reached the same eight-repair limit. The global planner credited 1,120 seconds on the identical illumination workload.
+
+| Bounded 16 measurement | Mixed | Illumination |
+| --- | ---: | ---: |
+| Preparation | 0.139 s | 0.139 s |
+| Discovery and setup | 19.008 s | 22.092 s |
+| Scheduling wall time | 78.730 s | 261.415 s |
+| Report sizing | 0.137 ms | 0.176 ms |
+| Planner / process wall time | 81.497 / 82.05 s | 265.785 / 266.33 s |
+| Peak process RSS | 932.2 MiB | 1,133.9 MiB |
+| Trajectory spool | 16,135,808 bytes | 16,135,808 bytes |
+| Replay evaluations | 22,277,741 | 56,575,564 |
+
+Discovery and scheduling overlap in this driver. Each worker consumes its asset’s opportunities directly, without a global opportunity spool. Report sizing measures the compact summary before the benchmark writes its JSON result.
+
+| Bounded mixed 16 digest | SHA-256 |
+| --- | --- |
+| Science summary | `90d3b55b6d990ba0c37a347e8c27ba03ca2ae213ab5d3dd3f7458aee1e1f3eef` |
+| Schedule | `30fe39a0de22a0ba234f3747392d93412080a0e6cd18e74a06575584f58133cf` |
+| Physical evidence | `1e1c3703396b78d2b0fee6eecd6c9ace20438a04537c0fc69b5bd8fd9b9b82ce` |
+
+| Bounded illumination 16 digest | SHA-256 |
+| --- | --- |
+| Science summary | `3787d222ab91d583509ac75df7372d607693ec8cbde01935b857b98b315cc0b3` |
+| Schedule | `dfc7ff986450a568c4e69a148d82bbe7431d6499c357da8def1056f579a13d97` |
+| Physical evidence | `e832c31f8410af9f0c886064c09c7f567cf9af2456a88cb14ea1dc7157f9695d` |
+
+### Bounded verified service at 64 spacecraft
+
+With full demand, the mixed fleet verified **18 bookings and 360 seconds**, compared with one booking and 20 seconds at 16. The 64-spacecraft run found 12,987 opportunities and completed 530 trials, with 18 accepted and 512 rejected. Every spacecraft reached the eight-repair limit. It used 94,424,191 replay evaluations.
+
+With the same demand and repair limit, illumination-64 verified **107 bookings and 2,140 seconds** from 31,381 opportunities. It accepted 107 trials and rejected 512. Every spacecraft reached its repair limit. The run used 249,183,862 replay evaluations.
+
+| Bounded 64 measurement | Mixed | Illumination |
+| --- | ---: | ---: |
+| Preparation | 0.146 s | 0.149 s |
+| Discovery and setup | 78.982 s | 91.294 s |
+| Scheduling wall time | 338.720 s | 1,071.123 s |
+| Report sizing | 0.242 ms | 0.319 ms |
+| Planner / process wall time | 341.522 / 342.10 s | 1,075.671 / 1,076.27 s |
+| Peak process RSS | 892.8 MiB | 1,312.9 MiB |
+| Trajectory spool | 64,543,232 bytes | 64,543,232 bytes |
+
+| Bounded mixed 64 digest | SHA-256 |
+| --- | --- |
+| Science summary | `3f9f5c62ce489fe7d9d951526956febba736e8bcf3c4b2a08b1a4660827d7531` |
+| Schedule | `55e1a5389937a52c34d3f5277e43509e419c0bc8c8614872ef23b53aa782a91d` |
+| Physical evidence | `c0c521ed3737388b2fa7d40f7966b11e20264bbfaeb7cd84c80614fed35f750b` |
+
+| Bounded illumination 64 digest | SHA-256 |
+| --- | --- |
+| Science summary | `f0c35667ca096680596fa48e7e5dfd839da321d844a54fede2bf29b0921358fb` |
+| Schedule | `de37044e51f682d175cd7ff9a069e6ba8442cd6a51f68590150d931b5ff187db` |
+| Physical evidence | `27d52eb78255cb3581d24542b66fefedb6f65f8cc1b677337c8ed879dd9c6518` |
+
+### Bounded discovery probes at 6,000 spacecraft
+
+Both probes used full twilight demand and four workers. Each ended during discovery at the 600-second deadline with four spacecraft in flight. The processed prefixes interleave shells and planes.
+
+| Discovery measurement | Mixed | Illumination |
+| --- | ---: | ---: |
+| Elapsed (s) | 600.026 | 600.026 |
+| Spacecraft processed / prepared | 755 / 759 | 563 / 567 |
+| Spacecraft processed per second | 1.26 | 0.94 |
+| Peak child RSS (MiB) | 423.3 | 467.0 |
+| Trajectory spool at deadline (bytes) | 12,559,932 | 9,382,716 |
+| Opportunity spool at deadline (bytes) | 151,062,108 | 279,852,091 |
+
+If these rates hold across all 6,000 members, **discovery alone would take about 79 minutes for the mixed fleet and 107 minutes for the illumination fleet**. The illumination prefix wrote about 497 kB of opportunity data per processed spacecraft versus 200 kB for the mixed prefix. Opportunity density and throughput may vary among the remaining members. Scheduling, final replay and publication would take additional time.
+
+## Historical screening and scheduling experiments
+
+The following performance comparisons used the earlier synthetic geometry unless a distinct fixture is identified. They isolate changes to screening, replay, storage and publication on those inputs. Their rates and science digests describe those experiments only.
 
 ## Measured capacity
 
@@ -1228,8 +1378,8 @@ independent run of the same numerical code.
 
 #### Reference assumptions and search quality
 
-`ConstellationScaling.day_inputs!/2` retains one observation token per spacecraft.
-`day_service_inputs!/2` supplies 48 as an assumed daily operations allowance.
+The historical inherited-budget workload retained one observation token per spacecraft.
+The separate day-service workload supplied 48 as an assumed daily operations allowance.
 In both, the panel faces the sunward orbit normal at the initial epoch. The
 terminal mode assumes the mirror is stowed throughout return to standby.
 Between services the transition mode continues to reflect. In the original eight-total-trial six-spacecraft run, 32 distinct
@@ -1427,7 +1577,7 @@ MIX_ENV=prod mix compile
 /usr/bin/time -l env MIX_ENV=prod mix run --no-compile \
   ../orbital_bench/dev/benchmark_verified_fleet.exs \
   --illumination-nif ../orbital_reflector/native/illumination/target/release/liborbital_illumination \
-  --workload day-service --assets 6 --sites 2000 --workers 4 --max-repairs 8
+  --design illumination --assets 6 --sites 2000 --workers 4 --max-repairs 8
 ```
 
 Use `--max-repairs 16` for the search-effort sensitivity and `--force-recompute`
