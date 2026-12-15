@@ -232,10 +232,10 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
     assert totals == {422, 410, 216}
   end
 
-  test "a delayed first worker and a lost second worker commit the same ledger exactly once" do
-    alias Orbital.MissionAnalysis.{Admission, Budget}
+  defp run_fleet(ids, demand, evaluate, project \\ fn _, _ -> fn -> {nil, nil, nil} end end) do
+    alias Orbital.MissionAnalysis.Admission
     alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet
-    assets = for id <- ["first", "second"], do: %{id: id}
+    assets = for id <- ids, do: %{id: id}
     requests = [%{id: "r", subject: %{id: "site"}}]
 
     wave =
@@ -252,10 +252,10 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       max_evaluations: 50
     }
 
-    opts = %{sites: %{"site" => %{"demand_s" => 4, "priority" => 1}}, site_change_s: 0}
+    opts = %{sites: %{"site" => %{"demand_s" => demand, "priority" => 1}}, site_change_s: 0}
 
     budget = %Admission{
-      workers: 2,
+      workers: length(ids),
       batch_work: 1000,
       result_bytes: 100_000,
       retained_bytes: 100_000,
@@ -263,6 +263,24 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       output_bytes: 100_000,
       replay_evaluations: 50
     }
+
+    VerifiedFleet.run(
+      wave,
+      assets,
+      requests,
+      %{state_at: nil, reference_screen: nil, limb_lookup: nil},
+      project,
+      policy,
+      nil,
+      opts,
+      budget,
+      [node()],
+      evaluate
+    )
+  end
+
+  test "a delayed first worker and a lost second worker commit the same ledger exactly once" do
+    alias Orbital.MissionAnalysis.Budget
 
     run = fn fault ->
       attempts = :atomics.new(1, [])
@@ -295,19 +313,7 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
         {:ok, activities, [], %{}, %{}, %{}}
       end
 
-      VerifiedFleet.run(
-        wave,
-        assets,
-        requests,
-        %{state_at: nil, reference_screen: nil, limb_lookup: nil},
-        fn _, _ -> fn -> {nil, nil, nil} end end,
-        policy,
-        nil,
-        opts,
-        budget,
-        [node()],
-        evaluate
-      )
+      run_fleet(~w(first second), 4, evaluate)
     end
 
     assert {:bounded_schedule, report, %{"worker_loss_retries" => 0}} = run.(false)
@@ -318,6 +324,102 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
 
     assert [%{"asset_id" => "first"}] = report["activities"]
     assert report["demand"]["credited_s"] == %{"site" => 4}
+  end
+
+  test "an early retry is checked against the ledger even when it fails" do
+    parent = self()
+
+    for {head_books?, outcome} <- [
+          {true, :error},
+          {true, :setup_error},
+          {false, :error},
+          {false, :ok}
+        ] do
+      attempts = :atomics.new(1, [])
+
+      project = fn asset, _node ->
+        fn ->
+          if asset.id == "third" and outcome == :setup_error and
+               :atomics.add_get(attempts, 1, 1) == 2 do
+            send(parent, {:third, 8})
+            raise ArgumentError, "early setup failed"
+          end
+
+          {nil, nil, nil}
+        end
+      end
+
+      evaluate = fn asset, [window], _, _, _, shared ->
+        remaining = shared.sites["site"]["demand_s"]
+        Orbital.MissionAnalysis.Budget.charge!("attitude")
+
+        if {asset.id, remaining} in [{"first", 12}, {"second", 8}] do
+          send(parent, {:waiting, asset.id, self()})
+
+          receive do
+            :proceed -> :ok
+          after
+            5_000 -> raise "timed out waiting for test coordinator"
+          end
+        end
+
+        if asset.id == "third", do: send(parent, {:third, remaining})
+
+        if asset.id == "third" and remaining == 8 and outcome == :error do
+          raise ArgumentError, "early verification failed"
+        end
+
+        activities =
+          for _ <- [asset], asset.id != "second" or head_books? do
+            %{
+              "asset_id" => asset.id,
+              "id" => asset.id,
+              "opportunity_id" => window["id"],
+              "request_id" => "r",
+              "starts_at_s" => 0,
+              "ends_at_s" => 4
+            }
+          end
+
+        {:ok, activities, [], %{}, %{}, %{}}
+      end
+
+      task =
+        Task.async(fn ->
+          try do
+            run_fleet(~w(first second third), 12, evaluate, project)
+          rescue
+            e in ArgumentError -> {:failed, e.message}
+          end
+        end)
+
+      assert_receive {:waiting, "first", first}, 5_000
+      assert_receive {:third, 12}, 5_000
+      send(first, :proceed)
+      assert_receive {:waiting, "second", second}, 5_000
+      assert_receive {:third, 8}, 5_000
+      send(second, :proceed)
+
+      case {head_books?, outcome} do
+        {false, :error} ->
+          assert {:failed, "early verification failed"} = Task.await(task)
+
+        _ ->
+          assert {:bounded_schedule, report, times} = Task.await(task)
+          assert times["committed_attempt_timings_ms"]["early_replans"] == 1
+          assert times["stale_retries"] == 2
+          stages = times["committed_attempt_timings_ms"]
+          assert stages["stale_early_replans"] == if(head_books?, do: 1, else: 0)
+          assert stages["early_replan_callbacks"] == if(outcome == :setup_error, do: 0, else: 1)
+          assert stages["early_replan_ms"] > 0
+          assert times["peak_active_workers"] <= 3
+
+          assert Enum.map(report["activities"], & &1["asset_id"]) ==
+                   if(head_books?, do: ~w(first second third), else: ~w(first third))
+
+          if head_books?, do: assert_receive({:third, 4})
+      end
+    end
   end
 
   test "ordered discovery preserves a final empty asset across permuted worker completions" do

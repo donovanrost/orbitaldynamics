@@ -54,6 +54,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
 
       try do
         plan = fn job, snapshot, proofs ->
+          counter = if job.early_replan, do: {:early_replan, counter}, else: counter
+
           local = fn ->
             {sample, screen, limb} = job.shard.()
             policy = %{template | state_at: sample, reference_screen: screen, limb_lookup: limb}
@@ -200,7 +202,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
   defp now_us, do: System.monotonic_time(:microsecond)
 
   defp ingest(pool, {last?, index, _, _, bytes, _} = batch, ctx) do
-    pool = poll(pool) |> commit_ready(ctx)
+    pool = poll(pool) |> advance(ctx)
     partial_bytes = pool.partial_bytes + bytes
     limit = ctx.envelope.retained_bytes
     Admission.check!(:retained_bytes, :mission, :bytes, partial_bytes, limit, :discovery)
@@ -263,7 +265,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
   end
 
   defp dispatch(pool, ctx, index, entry, proofs) do
-    task = start_plan(ctx.supervisor, ctx.plan, entry.job, entry.snapshot, proofs)
+    job = Map.put(entry.job, :early_replan, entry.phase == :lookahead)
+    task = start_plan(ctx.supervisor, ctx.plan, job, entry.snapshot, proofs)
     registry = {__MODULE__, pool.supervisor}
     Process.put(registry, Map.put(Process.get(registry, %{}), task.ref, task))
     active = Map.put(pool.active, task.ref, index)
@@ -277,7 +280,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
   end
 
   defp drain_until(pool, ctx, blocked) do
-    pool = commit_ready(pool, ctx)
+    pool = advance(pool, ctx)
 
     if reason = blocked.(pool) do
       start = now_us()
@@ -316,6 +319,30 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     {index, active} = Map.pop!(pool.active, ref)
     state = %{pool.state | wait_us: pool.state.wait_us + now_us() - started}
     %{pool | active: active, ready: Map.put(pool.ready, index, reply), state: state}
+  end
+
+  defp advance(pool, ctx) do
+    pool = commit_ready(pool, ctx)
+    index = pool.head + 1
+
+    # Try only the immediate successor while the head runs. A later commit
+    # still validates the snapshot, including when the head changed it again.
+    with true <- map_size(pool.active) < ctx.envelope.workers,
+         %{phase: :proposal} = entry <- pool.jobs[index],
+         {:ok, {{:ok, _, _, _, _}, _, _}} = reply <- pool.ready[index],
+         fresh = Map.take(pool.state.remaining, entry.job.ids),
+         true <- fresh != entry.snapshot,
+         {:dispatch, next, proofs} <- head_action(reply, entry, fresh) do
+      dispatch(
+        %{pool | ready: Map.delete(pool.ready, index)},
+        ctx,
+        index,
+        %{next | phase: :lookahead},
+        proofs
+      )
+    else
+      _ -> pool
+    end
   end
 
   defp commit_ready(pool, ctx) do
@@ -380,6 +407,40 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     end
   end
 
+  defp head_action({:ok, {{:early_replan, result, calls}, us, losses}}, entry, fresh) do
+    speculative =
+      Map.merge(entry.speculative, %{
+        "early_replans" => 1,
+        "stale_early_replans" => if(entry.snapshot != fresh, do: 1, else: 0),
+        "early_replan_ms" => us / 1000,
+        "early_replan_callbacks" => calls
+      })
+
+    entry = %{entry | speculative: speculative}
+
+    case result do
+      {:ok, _, _, _, _} ->
+        head_action({:ok, {result, us, losses}}, entry, fresh)
+
+      _ when entry.snapshot != fresh ->
+        next = %{
+          entry
+          | phase: :fresh,
+            snapshot: fresh,
+            prior_us: entry.prior_us + us,
+            losses: entry.losses + losses
+        }
+
+        {:dispatch, next, %{}}
+
+      {:raised, e, stack} ->
+        reraise(e, stack)
+
+      error ->
+        error
+    end
+  end
+
   defp head_action({:ok, {:raised, e, stack}}, _, _), do: reraise(e, stack)
 
   defp head_action({:exit, reason}, %{phase: :recovered} = entry, _),
@@ -399,16 +460,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
   end
 
   defp head_action({:ok, {{:ok, b, d, times, proofs}, us, losses}}, entry, fresh) do
-    if entry.phase == :proposal and entry.snapshot != fresh do
+    if entry.snapshot != fresh do
       speculative = Map.new(times, fn {k, v} -> {"speculative_" <> k, v} end)
+
+      speculative = Map.merge(entry.speculative, speculative, fn _, a, b -> a + b end)
 
       next = %{
         entry
         | phase: :fresh,
           stale: true,
           snapshot: fresh,
-          prior_us: us,
-          losses: losses,
+          prior_us: entry.prior_us + us,
+          losses: entry.losses + losses,
           speculative: speculative
       }
 
@@ -431,9 +494,20 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
   end
 
   defp guarded_plan(plan, job, snapshot, proofs) do
-    plan.(job, snapshot, proofs)
-  rescue
-    e -> {:raised, e, __STACKTRACE__}
+    started = now_us()
+
+    try do
+      plan.(job, snapshot, proofs)
+    rescue
+      e ->
+        failure = {:raised, e, __STACKTRACE__}
+
+        # Evaluation errors carry the worker counter. Setup can fail before
+        # that counter opens, but still consumes time on the early attempt.
+        if job.early_replan,
+          do: {{:early_replan, failure, 0}, now_us() - started, 0},
+          else: failure
+    end
   end
 
   defp compact_result({:ok, activities, _, _, att, report}, job, by_request, stages) do

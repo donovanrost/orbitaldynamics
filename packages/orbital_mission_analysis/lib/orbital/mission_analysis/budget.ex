@@ -124,6 +124,23 @@ defmodule Orbital.MissionAnalysis.Budget do
     end
   end
 
+  def with_worker_counters({:early_replan, counter}, work) do
+    with_worker_counters(counter, fn ->
+      key = {__MODULE__, :fleet}
+      tally = :counters.new(1, [])
+      Process.put(key, {:counted, Process.get(key), tally})
+
+      result =
+        try do
+          work.()
+        rescue
+          exception -> {:raised, exception, __STACKTRACE__}
+        end
+
+      {:early_replan, result, :counters.get(tally, 1)}
+    end)
+  end
+
   def with_worker_counters({:leases, bank}, work) do
     wallet = :ets.new(:replay_wallet, [:public, :set])
 
@@ -212,14 +229,23 @@ defmodule Orbital.MissionAnalysis.Budget do
     :ok
   end
 
+  defp charge_worker!(nil, _), do: :ok
+
+  defp charge_worker!({owner, _, _, _} = counter, kind) when owner == node(),
+    do: charge_fleet!(counter, kind)
+
+  defp charge_worker!({:wallet, bank, wallet}, kind),
+    do: __MODULE__.Leases.charge!(bank, wallet, kind)
+
+  defp charge_worker!({:counted, counter, tally}, kind) do
+    charge_worker!(counter, kind)
+    :counters.add(tally, 1, 1)
+  end
+
   def charge!(kind) when kind in @kinds do
     fleet = Process.get({__MODULE__, :fleet})
 
-    case fleet do
-      {owner, _, _, _} = counter when owner == node() -> charge_fleet!(counter, kind)
-      {:wallet, bank, wallet} -> __MODULE__.Leases.charge!(bank, wallet, kind)
-      nil -> :ok
-    end
+    charge_worker!(fleet, kind)
 
     if entry = is_nil(fleet) && Process.get({__MODULE__, :admission}) do
       {used, limit} = entry
