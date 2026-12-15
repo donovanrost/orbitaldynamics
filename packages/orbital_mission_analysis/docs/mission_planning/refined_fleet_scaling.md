@@ -126,6 +126,85 @@ rename and publishes `report.json` last. The manifest identifies the report stre
 count, row counts and digest. Handled failures remove staged files. A hard interruption can
 leave a partial file or a complete file without a published manifest.
 
+## Matched power-aware fleet-day trials
+
+Each global trial used 2,000 twilight sites and a 24-hour horizon. The 16-member cases used full demand and the 64-member cases used the same 250 active sites as their controls. Each configuration ran once. The baseline used active transition holds and an orbit-normal terminal pose. The revised study kept the initial pose and used the declared standby windows and parking maneuvers. Final horizon and resource replay supported every credited booking. The four revised runs had no final violations.
+
+| Fleet | Policy | Bookings | Service (s) | Final resource violations | Wall (s) | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed 16 | before | 28 | 560.0 | 0 | 3753.3 | 1733.5 |
+| Mixed 16 | after | 256 | 5120.0 | 0 | 3776.2 | 1975.8 |
+| Illumination 16 | before | 56 | 1120.0 | 0 | 1962.4 | 2368.7 |
+| Illumination 16 | after | 375 | 7500.0 | 0 | 3947.1 | 2336.8 |
+| Mixed 64 | before | 15 | 300.0 | 3 | 3171.3 | 1159.3 |
+| Mixed 64 | after | 161 | 3220.0 | 0 | 2618.9 | 968.6 |
+| Illumination 64 | before | 23 | 460.0 | 0 | 1671.2 | 1024.0 |
+| Illumination 64 | after | 87 | 1740.0 | 0 | 1883.4 | 862.8 |
+
+The proposal set stayed fixed within each comparison. More illumination proposals passed the incoming path check and reached full resource replay, increasing elapsed time on both illumination workloads. Mixed-64 resource rejections fell from 143 to one, and the run finished sooner. The table gives first-attempt rejection counts. Kinematics includes incoming, outgoing and tracking failures. Tokens are the static activity resource budget.
+
+| Fleet | Policy | Proposed | Incoming path | Activity path | Terminal path | Resource replay | Tokens | Kinematics |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed 16 | before | 1520 | 1227 | 1 | 97 | 147 | 0 | 20 |
+| Mixed 16 | after | 1520 | 1079 | 4 | 64 | 34 | 0 | 83 |
+| Illumination 16 | before | 2222 | 2050 | 0 | 9 | 70 | 0 | 37 |
+| Illumination 16 | after | 2222 | 1445 | 10 | 132 | 11 | 172 | 77 |
+| Mixed 64 | before | 351 | 185 | 1 | 6 | 143 | 0 | 1 |
+| Mixed 64 | after | 351 | 164 | 1 | 16 | 1 | 0 | 8 |
+| Illumination 64 | before | 350 | 302 | 0 | 4 | 16 | 0 | 5 |
+| Illumination 64 | after | 350 | 226 | 3 | 27 | 0 | 0 | 7 |
+
+| Fleet | Policy | Discovery (s) | Candidate verification (s) | Final horizon (s) | Final resources (s) | Publication (s) | Candidate replay callbacks | Resource assessments | Mean assessment (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed 16 | before | 13.5 | 3550.7 | 122.7 | 64.0 | 1.2 | 303108216 | 175 | 4.18 |
+| Mixed 16 | after | 13.6 | 3676.6 | 17.4 | 65.8 | 1.4 | 345095913 | 290 | 4.07 |
+| Illumination 16 | before | 19.8 | 1757.3 | 118.1 | 64.0 | 1.7 | 154565576 | 126 | 3.98 |
+| Illumination 16 | after | 19.8 | 3848.3 | 9.8 | 65.3 | 2.2 | 339099379 | 386 | 4.07 |
+| Mixed 64 | before | 50.5 | 2400.9 | 472.1 | 242.9 | 3.4 | 224955235 | 158 | 3.92 |
+| Mixed 64 | after | 52.1 | 2049.3 | 254.7 | 258.0 | 3.0 | 193890077 | 162 | 4.08 |
+| Illumination 64 | before | 72.1 | 900.6 | 451.2 | 240.4 | 5.1 | 85287194 | 39 | 4.01 |
+| Illumination 64 | after | 73.0 | 1157.3 | 387.4 | 258.4 | 5.3 | 113600946 | 87 | 3.96 |
+
+Final incoming transitions are counted once per booking. Every spacecraft also had one terminal transition. In the baseline every incoming wait retained the active mode. The final resource timer for each revised spacecraft includes its resource assessment and evidence preparation.
+
+| Fleet | Parked | Standby in place | Active in place | Terminal | Unbooked assets | Idle replay total (s) | Mean per idle asset (s) | 6,000 idle assets serially (h, projected) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed 16 | 96 | 92 | 68 | 16 | 1 | 4.51 | 4.51 | 7.5 |
+| Illumination 16 | 101 | 167 | 107 | 16 | 0 | 0.0 | — | — |
+| Mixed 64 | 125 | 29 | 7 | 64 | 24 | 99.94 | 4.16 | 6.9 |
+| Illumination 64 | 54 | 28 | 5 | 64 | 46 | 188.5 | 4.1 | 6.8 |
+
+Parking fit both maneuvers and the required dwell in every parked case. Insufficient park dwell accounted for all other incoming placements (160 mixed-16, 274 illumination-16, 36 mixed-64 and 33 illumination-64).
+
+In the transition microbenchmark, direct construction took 14.26 µs and parked construction took 55.76 µs. Evaluating the same parked path took 1.231 ms with implicit modes and 1.297 ms with explicit phase modes. The candidate callback counter aggregates path and resource work. The resource assessment counts and timers above measure the resource portion separately.
+
+The three mixed-64 spacecraft that previously exhausted their batteries had small solar beta angles at the epoch. The new pose tilted the panel toward the Sun while preserving room for the limb rule. Minimum margins are the lowest values across all three resource cadences.
+
+| Spacecraft | Epoch beta (deg) | Tilt (deg) | Epoch incidence cosine, before / after | Bookings | Revised reserve margin (Wh) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| demo-20 | +1.870 | 21.129 | 0.0326 / 0.4078 | 5 | +11.10 |
+| demo-51 | −0.234 | 20.945 | 0.0041 / 0.3812 | 0 | +26.40 |
+| demo-58 | +1.541 | 21.212 | 0.0269 / 0.4089 | 0 | +22.51 |
+
+A separate zero-booking replay disabled the idle battery certificate and sampled the full day at 10, 2 and 0.5 seconds. All four spacecraft passed horizon and resource checks at every cadence. The lowest stored energy observed was 34.47 Wh for mixed demo-20, 34.40 Wh for demo-51, 30.51 Wh for demo-58 and 28.65 Wh for illumination demo-1. Each previously failing mixed spacecraft had reached 0 Wh with the baseline pose, 8 Wh below reserve.
+
+The following SHA-256 digests identify the published report stream, the schedule and the physical evidence frames. Both versions ran from the same checkout path because the environment evidence records its source file path.
+
+<details><summary>Fleet-day evidence digests</summary>
+
+| Fleet | Policy | Report stream | Schedule | Physical frames |
+| --- | ---: | ---: | ---: | ---: |
+| Mixed 16 | before | `75071af91bda16e54fcd39b4b6c97f05421b8b9993ffff43d93a0263d0dc809d` | `a37818e18d3e8a636523a971bc724344fcad14efca97e4b9f5da3a85b74f3ec3` | `11ad9c88dce8042d3a5ffc216421348a8199d7bdf20ccc4a2f0773a932864949` |
+| Mixed 16 | after | `69a5551887c2b773375987a11528fc55988b6133f0c80a5b142aad026ad238ec` | `4272847ac103a3e4c60f0ad8c2db5e2302d41ac30c9e1196b647de7ca28d5bc2` | `6706b8aecaa8c6c29bcb98f7004c65ac4766c818bc8be72af39563d042a533cc` |
+| Illumination 16 | before | `1e8c18e95ef64008d063f9a0c09f0272a07ebeacdf8b57675ea63466e3c34e2d` | `7e7cf6e70365c5bb5b5da695c3ca717d2ae5bca7247092c9dd0dafb03f31fd7e` | `9cf2a4626c9d3636f024f7eb0c0ba79f11645c9b68d550e4edd435c96aed951d` |
+| Illumination 16 | after | `02f86c3de81e8e780877572ce36623e40713fc3750cbf2d61c5a3d27e1d01fb6` | `938980f0c8381e455851d9c22a0ead8c41fb974523e075bbaae52e210ba88b8f` | `be63ae4d1d28f32db5e76b1d19811a06a9a817024c9788c2d5fb6ec28be6dd54` |
+| Mixed 64 | before | `354fe1f718d472547924426283ad80935929a29f435722a469c47c69b58e87f2` | `32f4a2606dde56beec6b7cf1fb2f5d71b081f7c4c3224d365746c900d987bb52` | `a1b867b915cd1ead598c5d139335d18fbf4baa0b6fc464c157fee0dddac8b8a4` |
+| Mixed 64 | after | `ba3fa21fa8d5fc8c952f6e34eb0de8fe7a942ae9c021910b5a7973c3883369e4` | `d73cbb2119bea6a5fbf0ae6f7ef2f0d15a2233f33ff35ca9e1548dcb066a5e2d` | `47997f1db09a238c298a56202a87457052e9b92fd6abba80979b8961be778fe1` |
+| Illumination 64 | before | `80629494459f05fa6944098308e9f2dddde7ab53e1c4d674077d2b84549d2261` | `0ef0d7638c6947ad593ef016d85078881dc0b24d137c6a454db4491a446088bf` | `ebe8a952ca66b67aaf101060611d7377a7a3fa2acef5f20a634d13874c8ffba1` |
+| Illumination 64 | after | `26ed39b9821b6053782c7fda5369636e21b5f34414cd117650c70e3d273ac210` | `218fcc7cc217adc77bac948573c6f64f1f56e14154981a9803ba65e8b87a1e9d` | `6281b03d2154d3d42836d280a9f00344622631616934c207e04a52c97aaade78` |
+
+</details>
+
 ## Calibrated fleet-day measurements
 
 Expanding and calibrating the full 6,000 members took 0.274 s for the four-shell illumination design and 0.258 s for the six-shell mixed design in one production run each. The [design guide](fleet_day_designs.md) gives the numerical checks and shell radius bands.
@@ -180,9 +259,9 @@ The two-hour retry completed in **3,136.673 s**, verifying **15 bookings and 300
 
 Physical verification took 2,373.036 s and 224,955,305 callbacks, about 641,000 callbacks and 6.76 s per proposal. Mixed-16 used 199,000 callbacks and 2.21 s per proposal. Callback throughput was similar (94,800 versus 90,400/s). At 64 spacecraft, 45 proposals per 100 reached resource assessment versus 12 at 16. For each insertion the evaluator filters the schedule to the proposing spacecraft and checks that spacecraft’s timeline. Other spacecraft receive their final horizon and resource checks after candidate evaluation. Fleet size, active demand and proposal mix all differ between these measurements.
 
-The retained first-attempt evidence identifies the main resource failure behind the 45-versus-12 comparison. In mixed-64, 141 of 143 resource rejections crossed battery reserve during an incoming transition hold: 128 in umbra and 13 in sunlight. The other two occurred during slew cruise. Those holds allowed 2,589–85,984 s of waiting after subtracting the required maneuver time (median 43,389 s). Illumination-64 had 15 such holds among 16 resource rejections, all in umbra. The fixture assigns every transition phase the reflecting maneuver mode at 100 W, including fixed-attitude waits. Using the 20 W optically blocked standby mode during a wait would require a different mode policy and a fresh verification.
+The retained first-attempt evidence identifies the main resource failure behind the 45-versus-12 comparison. In mixed-64, 141 of 143 resource rejections crossed battery reserve during an incoming transition hold: 128 in umbra and 13 in sunlight. The other two occurred during slew cruise. Those holds allowed 2,589–85,984 s of waiting after subtracting the required maneuver time (median 43,389 s). Illumination-64 had 15 such holds among 16 resource rejections, all in umbra. The baseline charged 100 W in reflecting maneuver mode throughout these waits. The power-aware fleet-day study uses 20 W optically blocked standby when the switching windows and dwell fit. In the matched mixed-64 run, resource rejections fell from 143 to one. Final replay supported all 64 spacecraft and all 161 bookings, up from 15 bookings on the baseline.
 
-Only five of the 143 mixed resource rejections involved the three spacecraft that also failed while idle. In the final standby hold, demo-20 and demo-58 first crossed battery reserve in umbra, and demo-51 crossed it in sunlight with a panel incidence cosine of 0.0044. The idle panel points along the sunward orbit normal. At the epoch, **310 of 6,000 mixed members and zero of 6,000 illumination members** have absolute solar beta angle below 3°, a proxy for nearly edge-on panel illumination. Service credit requires supported resource and horizon verdicts on the booked spacecraft, excluding all three from credit.
+Only five of the 143 mixed resource rejections involved the three spacecraft that also failed while idle. In the final standby hold, demo-20 and demo-58 first crossed battery reserve in umbra, and demo-51 crossed it in sunlight with a panel incidence cosine of 0.0044. The baseline idle panel pointed along the sunward orbit normal. At the epoch, **310 of 6,000 mixed members and zero of 6,000 illumination members** have absolute solar beta angle below 3°, a proxy for nearly edge-on panel illumination. In the revised run demo-20 served five bookings. Demo-51 and demo-58 remained idle. Their respective minimum margins above the 8 Wh reserve were 11.10, 26.40 and 22.51 Wh.
 
 | Mixed 64 retry measurement | Result |
 | --- | ---: |
