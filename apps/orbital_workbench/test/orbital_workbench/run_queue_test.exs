@@ -34,7 +34,7 @@ defmodule OrbitalWorkbench.RunQueueTest do
     await_idle()
   end
 
-  # Stopping the queue mid-query would leave the shared SQLite sandbox busy for the next test.
+  # Let the queue finish its final database query before the test supervisor stops it.
   defp await_idle do
     if :sys.get_state(RunQueue) != nil do
       Process.sleep(10)

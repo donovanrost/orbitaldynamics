@@ -6,12 +6,9 @@ defmodule OrbitalWorkbench.DataCase do
   You may define functions here to be used as helpers in
   your tests.
 
-  Finally, if the test case interacts with the database,
-  we enable the SQL sandbox, so changes done to the database
-  are reverted at the end of every test. If you are using
-  PostgreSQL, you can even run database tests asynchronously
-  by setting `use OrbitalWorkbench.DataCase, async: true`, although
-  this option is not recommended for other databases.
+  SQLite sandbox tests run synchronously. The test pool has one connection so
+  each test's transaction rolls back before the next checkout. Stop processes
+  that use the Repo before their test ends.
   """
 
   use ExUnit.CaseTemplate
@@ -33,10 +30,15 @@ defmodule OrbitalWorkbench.DataCase do
   end
 
   @doc """
-  Sets up the sandbox based on the test tags.
+  Starts a shared sandbox owner for a synchronous test.
   """
-  def setup_sandbox(tags) do
-    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(OrbitalWorkbench.Repo, shared: not tags[:async])
+  def setup_sandbox(%{async: true}) do
+    raise ArgumentError,
+          "SQLite sandbox tests must run synchronously. Remove async: true from the case."
+  end
+
+  def setup_sandbox(_tags) do
+    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(OrbitalWorkbench.Repo, shared: true)
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
   end
 

@@ -5,14 +5,10 @@ config :orbital_workbench,
   seed_catalog: false,
   artifact_directory: Path.expand("../tmp/test-runs", __DIR__)
 
-# Configure your database
-#
-# The MIX_TEST_PARTITION environment variable can be used
-# to provide built-in test partitioning in CI environment.
-# Run `mix help test` for more information.
 config :orbital_workbench, OrbitalWorkbench.Repo,
   database: Path.expand("../orbital_workbench_test.db", __DIR__),
-  pool_size: 5,
+  # A single connection makes the next checkout wait for the previous sandbox rollback.
+  pool_size: 1,
   pool: Ecto.Adapters.SQL.Sandbox
 
 # We don't run a server during test. If one is required,

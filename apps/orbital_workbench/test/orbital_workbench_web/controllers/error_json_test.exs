@@ -1,5 +1,5 @@
 defmodule OrbitalWorkbenchWeb.ErrorJSONTest do
-  use OrbitalWorkbenchWeb.ConnCase, async: true
+  use ExUnit.Case, async: true
 
   test "renders 404" do
     assert OrbitalWorkbenchWeb.ErrorJSON.render("404.json", %{}) == %{
