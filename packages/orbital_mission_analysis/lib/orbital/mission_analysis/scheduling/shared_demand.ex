@@ -54,6 +54,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   def schedule(_, _, _, _, _),
     do: raise(ArgumentError, "expected sites, site_change_s and workers for shared demand")
 
+  @doc false
   def request_map!(requests, sites) do
     Map.new(requests, fn request ->
       case request.subject do
@@ -63,6 +64,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     end)
   end
 
+  @doc false
   def skipped_decision(o) do
     %{
       "asset_id" => o["asset_id"],
@@ -73,6 +75,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     }
   end
 
+  @doc false
   def evaluate_selected(selected, request_map, sites, evaluate) do
     fixed =
       selected
@@ -159,6 +162,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
   # Each group arrives in asset-ID order. Groups in a parallel wave have disjoint
   # site ledgers, so a serial scan makes the same decisions with one route resident.
+  @doc false
   def select_groups(groups, eligible_count, sites, transition_s, workers, separation, reserve) do
     {gaps, demand} = settings!(sites, transition_s, workers, separation)
 
