@@ -339,9 +339,9 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
       {:ok,
        fn
          %Epoch{scale: :utc, seconds_since_j2000: seconds} = epoch when is_number(seconds) ->
-           with {:ok, direction, _interpolation} <- sun_at(samples, seconds * 1.0),
+           with {:ok, direction, position, _interpolation} <- sun_at(samples, seconds * 1.0),
                 {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, frame) do
-             {:ok, Tuple.to_list(direction), rotation}
+             {:ok, Tuple.to_list(direction), position, rotation}
            end
 
          %Epoch{scale: :utc} ->
@@ -391,7 +391,8 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     with {:ok, dataset} <- dataset_from_opts(opts),
          {:ok, seconds_since_j2000} <- request_seconds(opts),
          :ok <- validate_request_context(dataset, :sun_direction, opts),
-         {:ok, direction, interpolation} <- sun_at(dataset.samples, seconds_since_j2000) do
+         {:ok, direction, _position, interpolation} <-
+           sun_at(dataset.samples, seconds_since_j2000) do
       {:ok,
        common_product(dataset, seconds_since_j2000)
        |> Map.merge(interpolation)
@@ -1197,13 +1198,13 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
 
   defp sun_at(samples, seconds) do
     with {:ok, before, after_sample} <- bracketing_samples(samples, seconds) do
-      interpolated_sun_direction(before, after_sample, seconds)
+      interpolated_sun(before, after_sample, seconds)
     end
   end
 
-  defp interpolated_sun_direction(sample, sample, _seconds_since_j2000) do
+  defp interpolated_sun(sample, sample, _seconds_since_j2000) do
     with {:ok, direction} <- normalize_vector(sample.sun_position_km) do
-      {:ok, direction,
+      {:ok, direction, sample.sun_position_km,
        %{
          "interpolation" => "source_sample_exact",
          "before_epoch_s" => sample.seconds_since_j2000,
@@ -1213,7 +1214,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     end
   end
 
-  defp interpolated_sun_direction(before, after_sample, seconds_since_j2000) do
+  defp interpolated_sun(before, after_sample, seconds_since_j2000) do
     fraction = interpolation_fraction(before, after_sample, seconds_since_j2000)
 
     position =
@@ -1222,7 +1223,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
       |> Vector3.add(Vector3.scale(after_sample.sun_position_km, fraction))
 
     with {:ok, direction} <- normalize_vector(position) do
-      {:ok, direction,
+      {:ok, direction, position,
        %{
          "interpolation" => "linear_position_then_normalize",
          "before_epoch_s" => before.seconds_since_j2000,

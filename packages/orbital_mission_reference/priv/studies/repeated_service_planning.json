@@ -534,7 +534,6 @@
                 }
               ],
               "solar_radius_km": 695700,
-              "solar_distance_km": 149597870.7,
               "event_search": {
                 "max_check_step_s": 20,
                 "time_tolerance_s": 0.01,
@@ -633,7 +632,6 @@
                 }
               ],
               "solar_radius_km": 695700,
-              "solar_distance_km": 149597870.7,
               "event_search": {
                 "max_check_step_s": 20,
                 "time_tolerance_s": 0.01,
@@ -732,7 +730,6 @@
                 }
               ],
               "solar_radius_km": 695700,
-              "solar_distance_km": 149597870.7,
               "event_search": {
                 "max_check_step_s": 20,
                 "time_tolerance_s": 0.01,

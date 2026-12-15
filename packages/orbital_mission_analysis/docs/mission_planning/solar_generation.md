@@ -23,8 +23,8 @@ bus efficiency 0.9 and fixed irradiance 1,361 W/m². Its battery starts at 35 Wh
 with 50 Wh capacity and 8 Wh reserve. These storage inputs differ from the
 previous declared-power example; the two studies are not a controlled hardware
 comparison. The 10-, 2- and 0.5-second resource cadences yield approximately
-25.89558/25.93060/25.93048 Wh final energy, with a 0.03503 Wh spread.
-The minimum-state energy range is 22.95973–22.99476 Wh. All support the declared
+25.79200/25.82334/25.82207 Wh final energy, with a 0.03134 Wh spread.
+The minimum-state energy range is 22.87357–22.90491 Wh. All support the declared
 reserve. No contact is discovered in this short example under its search policy.
 Zero-power samples can result from the panel pointing away from the Sun.
 
@@ -39,14 +39,14 @@ existing checked state/environment adapters.
 
 | Resource cadence | Final battery Wh |
 | --- | --- |
-| 60 s | 1094.04499 |
-| 20 s | 1094.04443 |
-| 5 s | 1094.04437 |
+| 60 s | 1094.04510 |
+| 20 s | 1094.04424 |
+| 5 s | 1094.04432 |
 
-The shared search finds outer contacts at about +1461.86035/+3599.57520 s
-and total-shadow contacts at +1470.44434/+3590.98145 s. Each final bracket is
+The shared search finds outer contacts at about +1461.78223/+3599.64355 s
+and total-shadow contacts at +1470.52246/+3590.91309 s. Each final bracket is
 0.009765625 s wide relative to the runtime state source. No antumbra contact is
-discovered in this case. The final-energy spread is about 0.00062 Wh, compared
+discovered in this case. The final-energy spread is about 0.00086 Wh, compared
 with approximately 1.01422 Wh in the previous binary-shadow, midpoint-only
 example. This compares numerical sensitivity, not a controlled physical truth.
 
@@ -65,7 +65,6 @@ Set the battery's `generation` configuration to:
   "kind": "solar_array",
   "shadow_model": "finite_sun",
   "solar_radius_km": 695700,
-  "solar_distance_km": 149597870.7,
   "event_search": {
     "max_check_step_s": 20,
     "time_tolerance_s": 0.01,
@@ -102,16 +101,18 @@ this bus power, then applies its own charge/discharge efficiency to the remainin
 storage flow. Panel, bus and battery efficiencies each apply once at their
 respective boundaries.
 
-The finite-Sun model places a spherical Sun at the declared constant range
-along the environment's body-to-Sun direction. Shared occultation geometry
+The reference environment interpolates the geocentric Sun position in km.
+A direction-only environment takes an explicit positive `solar_distance_km`
+when the shadow or irradiance calculation requires range. Each configuration
+has one range source. Shared occultation geometry
 computes apparent angular radii and uniform angular-disk overlap, distinguishing
 sunlight, penumbra, umbra and antumbra. `sunlight_factor` is its visible fraction.
 The panel normal uses the spacecraft-to-Sun center ray. Multiplying disk-area
 fraction by center-ray cosine is a separable approximation, not a projected
 finite-disk radiance integral, especially near a panel's 90-degree incidence edge.
 
-For the optional `cylindrical_point_sun` model, omit solar radius, distance and
-event-search fields. Its binary factor is zero for anti-sunward positions inside
+For the optional `cylindrical_point_sun` model, omit solar radius and event-search
+fields. Its binary factor is zero for anti-sunward positions inside
 the cylindrical body shadow and one otherwise; exact model tangency is sunlight.
 It retains midpoint-only shadow sampling. The reported cylindrical shadow margin
 is `max(dot(r,s), norm(r-dot(r,s)*s)-body_radius)` in km; for finite Sun this is a
@@ -120,8 +121,12 @@ legacy diagnostic, not a contact margin or physical uncertainty bound.
 The scene explicitly supplies the spherical body, inertial frame, time scale,
 Sun-direction provider and finite environment coverage. The solar model captures
 body radius, frame, scale and environment/source metadata in assumptions.
-Irradiance is a separate fixed input; it is not inferred from the Sun-direction
-provider or automatically scaled with Sun distance.
+For fixed irradiance use `solar_irradiance_w_m2`. To scale the normal-incident
+flux with distance, replace this field with
+`{"irradiance":{"kind":"inverse_square","reference_irradiance_w_m2":1361,"reference_distance_km":149597870.7}}`.
+Flux equals the reference value times the squared ratio of reference distance
+to spacecraft–Sun distance. Panel incidence uses the same center ray. The
+cylindrical shadow remains the parallel-ray approximation.
 
 Known finite environment-coverage edges are integration boundaries. A step
 outside them is unknown, even if its midpoint alone would fall inside coverage.
@@ -130,6 +135,40 @@ explicit `null` panel/irradiance/efficiency parameter is unknown, never guessed 
 zero generation. Configuration fields are strict. Invalid frames, epochs,
 parameters or provider failures remain errors. Unknown propagation leaves a null
 final state and an explicit uncovered suffix, as with other resource models.
+
+## Rated panels
+
+Each panel can carry a `rating` object. Record the AM0 reference
+temperature in K, reference irradiance in W/m² and the basis of its efficiency.
+A cell-area efficiency requires the cell-to-assembly area fraction `packing`.
+For an assembly-area efficiency, `included` lists any measured wiring or
+mismatch losses already reflected in the rating. Applying either loss again
+is an error. Wiring ends at the conditioner input. The conditioner clips the
+sum of panel terminal powers before its bus efficiency applies.
+
+| Quantity | Calculation |
+| --- | --- |
+| Temperature factor | `1 + gamma_pmp_per_k × (solar_array_temperature_k − reference_temperature_k)` |
+| End-of-life factor | Product of the named remaining-power factors |
+| Effective area (m²) | Assembly area × reference efficiency × packing, wiring, mismatch, temperature and life factors |
+| Available terminal power (W) | Operating flux × effective area × illuminated fraction × positive center-ray cosine |
+
+Reference irradiance identifies the efficiency measurement. The linear model
+uses operating irradiance once. For each life effect the study supplies either
+a direct remaining factor or a fractional annual loss compounded over
+`array_age_years`. Radiation uses a direct remaining factor paired with the
+corresponding `fluence_1mev_e_cm2`. The other categories are `ultraviolet`,
+`micrometeoroid`, `thermal_cycling` and `contamination`. Absent categories
+have unit factor and are identified in the derivation. A lumped inherent
+degradation factor would overlap assembly and temperature terms.
+
+For a numerical check, the AZUR 4×8 bare cell has 30.18 cm² active area,
+2.411 V and 0.504 A at its beginning-of-life maximum-power point. These give
+1.215 W, or approximately 403 W/m² at 28 °C and 1367 W/m². The relative Pmp
+temperature slope is the sum of the relative Vmp and Imp slopes at the
+chosen fluence. The test also checks the tabulated degraded power at
+10¹⁵ equivalent electrons/cm². [AZUR 3G30-Advanced, p. 2](https://www.azurspace.com/media/uploads/file_links/file/bdb_00010891-01-00_tj3g30-advanced_4x8.pdf)
+and [NASA Small Spacecraft Technology State of the Art, power](https://www.nasa.gov/smallsat-institute/sst-soa/power-subsystems/).
 
 ## Replaceable generation providers
 
@@ -190,8 +229,7 @@ or grazes may remain undiscovered; zero contacts does not prove continuous
 sunlight. Root bounds apply to the supplied numerical model only.
 
 The model omits body flattening, atmosphere, terrain, reflected/albedo power,
-array self-shadowing, deployment/hinges, mode-dependent inhibition, degradation,
-thermal effects, maximum-power tracking and regulator dynamics. Panels remain
+array self-shadowing, deployment/hinges, mode-dependent inhibition, thermal transients, maximum-power tracking and regulator dynamics. Panels remain
 fixed to the body in every mode. Finite-Sun disk overlap does not provide an
 operations acceptance certificate or a conservative energy bound.
 

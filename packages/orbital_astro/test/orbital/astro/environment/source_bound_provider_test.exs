@@ -89,7 +89,25 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
         {:ok, sun} =
           Provider.fetch(:sun_direction, dataset: dataset, seconds_since_j2000: seconds)
 
+        [first | _] = dataset.samples
+        a = Enum.find(Enum.reverse(dataset.samples), &(&1.seconds_since_j2000 <= seconds))
+        b = Enum.find(dataset.samples, &(&1.seconds_since_j2000 >= seconds))
+
+        fraction =
+          if a == b,
+            do: 0.0,
+            else:
+              (seconds - a.seconds_since_j2000) / (b.seconds_since_j2000 - a.seconds_since_j2000)
+
+        alias Orbital.Foundation.Vector3, as: V
+
+        position =
+          V.add(V.scale(a.sun_position_km, 1 - fraction), V.scale(b.sun_position_km, fraction))
+
+        assert V.norm(first.sun_position_km) > 147_000_000
+
         expected = %{
+          sun_position_km: position,
           epoch: epoch,
           frame: frame,
           sun_direction: sun["sun_direction"],

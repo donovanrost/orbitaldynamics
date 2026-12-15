@@ -83,6 +83,192 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     assert_in_delta watts, 400, 1.0e-10
   end
 
+  defp rated_panel do
+    %{
+      "basis" => "cell",
+      "reference_irradiance_w_m2" => 1367,
+      "reference_temperature_k" => 301.15,
+      "spectrum" => "AM0",
+      "packing" => 0.8,
+      "wiring" => 0.98,
+      "mismatch" => 0.99,
+      "gamma_pmp_per_k" => -0.002
+    }
+  end
+
+  test "rated conversion separates packing, temperature, radiation, time losses and bus conversion" do
+    c =
+      put_in(config(), ["panels", Access.at(0), "rating"], rated_panel())
+      |> Map.merge(%{
+        "solar_array_temperature_k" => 321.15,
+        "array_age_years" => 2,
+        "life_losses" => %{
+          "ultraviolet" => %{"annual_rate" => 0.1},
+          "radiation" => %{"factor" => 0.9, "fluence_1mev_e_cm2" => 1.0e15}
+        }
+      })
+
+    {:ok, session, assumptions} = SolarArray.prepare(nil, scene(), c)
+    {:ok, watts, metrics} = SolarArray.evaluate(input(), session)
+    assert_in_delta watts, 400 * 0.8 * 0.98 * 0.99 * 0.96 * 0.9 * 0.81, 1.0e-10
+    assert hd(metrics["panels"])["unshadowed_incident_w"] == 2000
+    factors = hd(assumptions["panel_ratings"])["factors"]
+    assert_in_delta factors["ultraviolet"]["factor"], 0.81, 1.0e-12
+    assert factors["contamination"]["rule"] == "not_applied"
+  end
+
+  test "rating rejects overlapping loss categories and incomplete measurement conditions" do
+    r = rated_panel()
+
+    for {rating, study} <- [
+          {Map.delete(r, "packing"), %{}},
+          {Map.put(r, "basis", "assembly"), %{}},
+          {r
+           |> Map.delete("packing")
+           |> Map.merge(%{"basis" => "assembly", "included" => ["wiring"]}), %{}},
+          {r, %{"solar_array_temperature_k" => 1000}},
+          {r, %{}},
+          {Map.delete(r, "gamma_pmp_per_k"), %{"solar_array_temperature_k" => 300}},
+          {r,
+           %{
+             "solar_array_temperature_k" => 300,
+             "array_age_years" => 1,
+             "life_losses" => %{"ultraviolet" => %{"factor" => 0.9, "annual_rate" => 0.1}}
+           }},
+          {r,
+           %{
+             "solar_array_temperature_k" => 300,
+             "life_losses" => %{"radiation" => %{"factor" => 0.9}}
+           }}
+        ] do
+      c = put_in(config(), ["panels", Access.at(0), "rating"], rating) |> Map.merge(study)
+      assert_raise ArgumentError, fn -> session(c) end
+    end
+  end
+
+  test "AZUR 3G30-Advanced 4x8 bare cell reproduces tabulated maximum power and NASA density" do
+    area = 30.18e-4
+    bol = 2.411 * 0.504
+    gamma = -0.0067 / 2.411 + 0.00024 / 0.504
+
+    rating =
+      Map.merge(rated_panel(), %{
+        "packing" => 1,
+        "wiring" => 1,
+        "mismatch" => 1,
+        "gamma_pmp_per_k" => gamma
+      })
+
+    c =
+      config()
+      |> Map.merge(%{
+        "solar_irradiance_w_m2" => 1367,
+        "solar_array_temperature_k" => 301.15,
+        "bus_efficiency" => 1
+      })
+
+    c =
+      update_in(
+        c,
+        ["panels", Access.at(0)],
+        &Map.merge(&1, %{
+          "area_m2" => area,
+          "efficiency" => bol / (1367 * area),
+          "rating" => rating
+        })
+      )
+
+    {:ok, watts, _} = SolarArray.evaluate(input(), session(c))
+    assert_in_delta watts / area, 403, 1
+    # Independently tabulated BOL and 1e15 electron efficiencies rounded to 0.1 percent.
+    c =
+      Map.put(c, "life_losses", %{
+        "radiation" => %{"factor" => 26.2 / 29.5, "fluence_1mev_e_cm2" => 1.0e15}
+      })
+
+    {:ok, watts, _} = SolarArray.evaluate(input(), session(c))
+    assert_in_delta watts, 2.230 * 0.484, 0.003
+
+    {:ok, hot, _} =
+      SolarArray.evaluate(input(), session(Map.put(c, "solar_array_temperature_k", 311.15)))
+
+    assert_in_delta hot / watts, 1 + 10 * gamma, 1.0e-12
+  end
+
+  test "inverse square uses spacecraft range, and one range source is required" do
+    g =
+      config()
+      |> Map.delete("solar_irradiance_w_m2")
+      |> Map.put("irradiance", %{
+        "kind" => "inverse_square",
+        "reference_distance_km" => 50,
+        "reference_irradiance_w_m2" => 1000
+      })
+
+    assert_raise ArgumentError, fn -> session(g) end
+    {:ok, w, _} = SolarArray.evaluate(input(), session(Map.put(g, "solar_distance_km", 102)))
+    assert_in_delta w, 100, 1.0e-12
+
+    alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
+    {:ok, d} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+
+    sc =
+      SphericalScene.new!(
+        CentralBody.earth(),
+        Frame.earth_inertial_j2000(),
+        :utc,
+        {CachedEnvironment, d}
+      )
+
+    assert_raise ArgumentError, fn -> session(Map.put(g, "solar_distance_km", 102), sc) end
+    epoch = Epoch.new!(d.coverage["starts_at_s"], :utc)
+    {:ok, env} = CachedEnvironment.at(epoch, d)
+    position = Vector3.scale(List.to_tuple(env.sun_direction), 7000)
+    state = StateVector.new!(position, {0, 0, 0}, epoch, sc.frame)
+
+    i = %{
+      input()
+      | spacecraft_state: state,
+        epoch_s: epoch.seconds_since_j2000,
+        interval_start_s: epoch.seconds_since_j2000,
+        interval_end_s: epoch.seconds_since_j2000,
+        pointing: Pointing.new!(sc.frame, {1, 0, 0, 0})
+    }
+
+    g = put_in(g, ["irradiance", "reference_distance_km"], 149_597_870.7)
+    {:ok, w, _} = SolarArray.evaluate(i, session(g, sc))
+    range = Vector3.norm(Vector3.subtract(env.sun_position_km, position))
+    assert_in_delta w, 400 * :math.pow(149_597_870.7 / range, 2) * hd(env.sun_direction), 1.0e-10
+  end
+
+  test "analytic solar ranges give the observed seasonal inverse-square swing" do
+    alias Orbital.Astro.Environment.AnalyticSun
+
+    for {utc, range} <- [
+          {~U[2026-01-03 17:16:00Z], 147_099_894},
+          {~U[2026-07-06 17:31:00Z], 152_087_774}
+        ] do
+      t = DateTime.diff(utc, ~U[2000-01-01 12:00:00Z]) + 69.184
+      distance = Vector3.norm(AnalyticSun.position(%AnalyticSun{}, t))
+      assert_in_delta distance, range, 15_000
+
+      g =
+        config()
+        |> Map.delete("solar_irradiance_w_m2")
+        |> Map.merge(%{
+          "solar_distance_km" => distance,
+          "irradiance" => %{
+            "kind" => "inverse_square",
+            "reference_distance_km" => 149_597_870.7,
+            "reference_irradiance_w_m2" => 1361
+          }
+        })
+
+      assert {:ok, w, _} = SolarArray.evaluate(input(), session(g))
+      assert_in_delta w, 0.4 * 1361 * :math.pow(149_597_870.7 / (range - 2), 2), 0.12
+    end
+  end
+
   test "regulator caps the sum of panel terminal powers before bus conversion" do
     [panel] = config()["panels"]
     c = Map.put(config(), "panels", [panel, %{panel | "id" => "second"}])

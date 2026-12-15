@@ -147,13 +147,13 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
   end
 
   defp maximum_generation(s) do
-    if is_number(s.irradiance) and is_number(s.bus_efficiency) and
+    if s.reference_distance == nil and is_number(s.irradiance) and is_number(s.bus_efficiency) and
          Enum.all?(
            s.panels,
-           &(is_tuple(&1.normal) and is_number(&1.area) and is_number(&1.efficiency))
+           &(is_tuple(&1.normal) and is_number(&1.effective_area))
          ) do
       peak =
-        Enum.sum(for p <- s.panels, do: s.irradiance * p.area * p.efficiency * s.bus_efficiency)
+        Enum.sum(for p <- s.panels, do: s.irradiance * p.effective_area * s.bus_efficiency)
 
       if peak * (1 + @roundoff) < 1.0e12, do: {:ok, peak}, else: :unknown
     end
@@ -215,11 +215,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
   defp resolved_solar_geometry?(%{shadow_model: "cylindrical_point_sun"}, _, _), do: true
 
   defp resolved_solar_geometry?(solar, far, radius) do
-    distance = solar.solar_distance
-    guard = 1.0e-5 + @roundoff * (distance + far + solar.solar_radius + radius)
+    {minimum, maximum} = solar.range_bounds
+    guard = 1.0e-5 + @roundoff * (maximum + far + solar.solar_radius + radius)
     # The apparent-disk overlap formula squares the angular source radius.
     # Leave extremely small disks to the numerical evaluator.
-    solar.solar_radius / (distance + far) > 1.0e-12 and
-      distance - far - solar.solar_radius > far + radius + guard
+    solar.solar_radius / (maximum + far) > 1.0e-12 and
+      minimum - far - solar.solar_radius > far + radius + guard
   end
 end

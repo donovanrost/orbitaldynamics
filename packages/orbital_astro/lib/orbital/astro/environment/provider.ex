@@ -86,7 +86,8 @@ defmodule Orbital.Astro.Environment.Provider do
   @doc """
   Each sample carries the frame, epoch and inertial Sun direction. Physical Earth
   providers return the terrestrial rotation matrix in `:to_fixed`. Synthetic
-  scalar providers return `:rotation_angle_rad`.
+  scalar providers return `:rotation_angle_rad`. Providers declaring solar range bounds
+  also supply `:sun_position_km` in the scene frame.
   """
   @callback at(Orbital.Foundation.Epoch.t(), config :: term()) :: {:ok, map()} | {:error, term()}
 
@@ -116,7 +117,10 @@ defmodule Orbital.Astro.Environment.Provider do
 
   @doc "Density derivative in kg/m³ per kilometre, evaluated from the captured density product."
   @callback density_slope(map()) :: number()
-  @optional_callbacks density_slope: 1,
+  @doc "Range envelope in km for geocentric Sun positions returned by at/2 throughout coverage."
+  @callback sun_range_bounds(term()) :: {number(), number()}
+  @optional_callbacks sun_range_bounds: 1,
+                      density_slope: 1,
                       sun_direction_rate_bound: 2,
                       capabilities: 0,
                       fetch: 2,

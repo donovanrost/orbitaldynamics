@@ -6,7 +6,10 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   alias Orbital.MissionAnalysis.Support
   alias Orbital.Foundation.Arguments
   alias Orbital.Astro.SphericalScene
+  alias Orbital.Astro.EarthOrientation.Matrix
   alias Orbital.Foundation.Quaternion, as: Q
+
+  alias __MODULE__.Rating
 
   def id, do: "mission_analysis.resource_generation.solar_array"
 
@@ -62,13 +65,62 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       ]
     }
 
+  def rated_declarations do
+    base = fidelity_declaration()
+
+    for basis <- ~w(cell assembly) do
+      parameters =
+        for {name, unit} <-
+              [{"gamma_pmp_per_k", "1/K"}, {"wiring", "1"}, {"mismatch", "1"}] ++
+                if(basis == "cell", do: [{"packing", "1"}], else: []),
+            into: base["binding_parameters"] do
+          {name,
+           %{
+             "unit" => unit,
+             "property" => name,
+             "required" => name == "packing",
+             "description" => "Photovoltaic rating parameter #{name}."
+           }}
+        end
+
+      limits =
+        Enum.reject(base["not_represented"], &(&1["id"] in ~w(temperature degradation))) ++
+          [
+            %{
+              "id" => "optical_and_thermal_response",
+              "description" =>
+                "No cover-glass response, spectral mismatch, thermal transients, angular response beyond cosine or irradiance variability beyond distance scaling.",
+              "properties" => [],
+              "conditions" => []
+            }
+          ]
+
+      %{
+        base
+        | "model" => %{"id" => id(), "variant" => "rated_#{basis}_v2"},
+          "binding_parameters" =>
+            put_in(
+              parameters,
+              ["efficiency", "description"],
+              "#{basis}-area conversion efficiency at the recorded AM0 reference conditions."
+            ),
+          "not_represented" => limits
+      }
+    end
+  end
+
   def prepare(asset, context, c) do
     Support.fields!(
       c,
-      ~w(kind panels solar_irradiance_w_m2 bus_efficiency shadow_model) ++
-        Map.keys(Map.take(c, ["max_array_input_w"])) ++
+      ~w(kind panels bus_efficiency shadow_model) ++
+        Map.keys(
+          Map.take(
+            c,
+            ~w(max_array_input_w solar_irradiance_w_m2 irradiance solar_distance_km solar_array_temperature_k life_losses array_age_years)
+          )
+        ) ++
         if(c["shadow_model"] == "finite_sun",
-          do: ~w(solar_radius_km solar_distance_km event_search),
+          do: ~w(solar_radius_km event_search),
           else: []
         ),
       "solar array"
@@ -80,10 +132,6 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     if c["shadow_model"] == "finite_sun" do
       Arguments.positive!(c["solar_radius_km"], "solar radius")
-      Arguments.positive!(c["solar_distance_km"], "solar distance")
-
-      unless c["solar_distance_km"] > c["solar_radius_km"],
-        do: raise(ArgumentError, "Sun distance must exceed radius")
 
       Support.fields!(
         c["event_search"],
@@ -100,7 +148,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         do: raise(ArgumentError, "solar tolerance must be below search step")
     end
 
-    nullable!(c["solar_irradiance_w_m2"], "solar irradiance", 0, 1.0e8)
+    {flux, ref_distance} = irradiance!(c)
     nullable!(c["bus_efficiency"], "solar bus efficiency", 0, 1)
 
     if Map.has_key?(c, "max_array_input_w"),
@@ -109,9 +157,14 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     unless is_list(c["panels"]) and length(c["panels"]) in 1..32,
       do: raise(ArgumentError, "1..32 explicit solar panels required")
 
-    panels =
+    {panels, ratings} =
       Enum.map(c["panels"], fn p ->
-        Support.fields!(p, ~w(id area_m2 efficiency normal_body), "solar panel")
+        Support.fields!(
+          p,
+          ~w(id area_m2 efficiency normal_body) ++ Map.keys(Map.take(p, ["rating"])),
+          "solar panel"
+        )
+
         Arguments.id!(p["id"])
         nullable!(p["area_m2"], "panel area", 0, 1.0e8)
         nullable!(p["efficiency"], "panel efficiency", 0, 1)
@@ -121,8 +174,10 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
             do: :unknown,
             else: Arguments.unit!(p["normal_body"], "panel body normal")
 
-        %{id: p["id"], area: p["area_m2"], efficiency: p["efficiency"], normal: normal}
+        {area, rating} = Rating.derive(p, c)
+        {%{id: p["id"], area: p["area_m2"], effective_area: area, normal: normal}, rating}
       end)
+      |> Enum.unzip()
 
     if length(Enum.uniq_by(panels, & &1.id)) != length(panels),
       do: raise(ArgumentError, "duplicate solar panel IDs")
@@ -138,6 +193,25 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     environment =
       if scene, do: scene.environment_provider.describe(scene.environment_config), else: :null
+
+    distance = c["solar_distance_km"]
+    needs_range = c["shadow_model"] == "finite_sun" or ref_distance != nil
+
+    bounds =
+      if scene && function_exported?(scene.environment_provider, :sun_range_bounds, 1),
+        do: scene.environment_provider.sun_range_bounds(scene.environment_config)
+
+    provider_range = bounds != nil
+
+    if distance != nil do
+      Arguments.positive!(distance, "Sun distance")
+
+      unless needs_range and not provider_range and distance > (c["solar_radius_km"] || 0),
+        do: raise(ArgumentError, "unused, competing or invalid solar distance")
+    end
+
+    if needs_range and scene != nil and not provider_range and distance == nil,
+      do: raise(ArgumentError, "environment requires an explicit solar distance")
 
     coverage =
       case environment do
@@ -157,12 +231,15 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
        shadow_model: c["shadow_model"],
        solar_radius: c["solar_radius_km"],
        solar_distance: c["solar_distance_km"],
+       range_bounds: bounds || {distance, distance},
        search: c["event_search"],
        scene: scene,
        coverage: coverage,
        panels: panels,
        input_limit: c["max_array_input_w"],
-       irradiance: c["solar_irradiance_w_m2"],
+       irradiance: flux,
+       reference_distance: ref_distance,
+       unknown_panels: Enum.any?(panels, &(&1.effective_area == :null or &1.normal == :unknown)),
        bus_efficiency: c["bus_efficiency"]
      },
      %{
@@ -172,6 +249,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
            else: "body_fixed_solar_array_v1"
          ),
        "configuration" => c,
+       "panel_ratings" => ratings,
        "body" => if(scene, do: Atom.to_string(scene.body.name), else: :null),
        "radius_km" => if(scene, do: scene.body.equatorial_radius_km, else: :null),
        "frame" =>
@@ -189,13 +267,13 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
        "limits" => [
          if(c["shadow_model"] == "finite_sun",
            do:
-             "simultaneous spherical Sun/body; uniform angular-disk overlap; declared constant Sun range along environment direction; no limb darkening, atmosphere or light-time",
+             "simultaneous spherical Sun/body; uniform angular-disk overlap; provider or declared Sun range; no limb darkening, atmosphere or light-time",
            else:
              "spherical opaque body, parallel point-Sun rays, binary cylindrical shadow; no penumbra"
          ),
          "visible disk area fraction times center-ray panel cosine is a separable approximation, not a finite-disk projected irradiance integral near panel edges",
          "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing",
-         "declared fixed irradiance and efficiencies; no Sun-distance scaling, thermal, degradation, wiring or regulator dynamics",
+         "rated linear power versus irradiance; constant study temperature and life factors; no IV curve or regulator dynamics",
          "midpoint power integration; finite-Sun contact search uses the runtime state source with explicit discovery limits; contact brackets do not bound integrated energy error"
        ]
      }}
@@ -218,11 +296,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         {:unknown, :solar_environment_outside_coverage}
 
       session.input_limit == :null or session.irradiance == :null or
-        session.bus_efficiency == :null or
-          Enum.any?(
-            session.panels,
-            &(&1.area == :null or &1.efficiency == :null or &1.normal == :unknown)
-          ) ->
+        session.bus_efficiency == :null or session.unknown_panels ->
         {:unknown, :solar_configuration_unknown}
 
       input.epoch_s != input.spacecraft_state.epoch.seconds_since_j2000 ->
@@ -258,24 +332,100 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     margin = max(axial, perpendicular - radius)
 
     if s.shadow_model == "finite_sun" do
-      with {:ok, g, ray} <- finite_geometry(input.spacecraft_state, environment, s) do
-        panel_power(input, s, ray, g.metadata["visible_fraction"], g.metadata["regime"], margin)
+      with {:ok, g, ray, range} <- finite_geometry(input.spacecraft_state, environment, s) do
+        panel_power(
+          input,
+          s,
+          ray,
+          flux(s, range),
+          g.metadata["visible_fraction"],
+          g.metadata["regime"],
+          margin
+        )
       end
     else
       lit = not (axial < 0 and perpendicular < radius)
 
-      panel_power(
-        input,
-        s,
-        sun,
-        if(lit, do: 1.0, else: 0.0),
-        if(lit, do: "none", else: "umbra"),
-        margin
-      )
+      ray =
+        if s.reference_distance do
+          ray_to_sun(r, sun_position(environment, s))
+        else
+          {:ok, sun, nil}
+        end
+
+      with {:ok, direction, range} <- ray do
+        panel_power(
+          input,
+          s,
+          direction,
+          flux(s, range),
+          if(lit, do: 1.0, else: 0.0),
+          if(lit, do: "none", else: "umbra"),
+          margin
+        )
+      end
     end
   end
 
-  defp panel_power(input, s, sun, fraction, regime, margin) do
+  defp irradiance!(%{"irradiance" => block} = c) do
+    if Map.has_key?(c, "solar_irradiance_w_m2"), do: raise(ArgumentError, "duplicate irradiance")
+
+    case block do
+      %{
+        "kind" => "inverse_square",
+        "reference_distance_km" => d,
+        "reference_irradiance_w_m2" => f
+      }
+      when map_size(block) == 3 ->
+        Arguments.positive!(d, "reference distance")
+        Arguments.positive!(f, "reference irradiance")
+        {f, d}
+
+      %{"kind" => "fixed", "solar_irradiance_w_m2" => f} when map_size(block) == 2 ->
+        irradiance!(%{"solar_irradiance_w_m2" => f})
+
+      _ ->
+        raise ArgumentError, "invalid irradiance specification"
+    end
+  end
+
+  defp irradiance!(c) do
+    f = c["solar_irradiance_w_m2"]
+    nullable!(f, "solar irradiance", 0, 1.0e8)
+    {f, nil}
+  end
+
+  defp flux(%{reference_distance: nil, irradiance: f}, _), do: f
+
+  defp flux(s, range) do
+    ratio = s.reference_distance / range
+    s.irradiance * ratio * ratio
+  end
+
+  defp sun_position(%{sun_position_km: position}, _), do: position
+  defp sun_position(env, s), do: V.scale(env.sun_direction, s.solar_distance)
+
+  defp ray_to_sun(position, sun) do
+    ray = V.subtract(sun, position)
+    distance = V.norm(ray)
+
+    if distance > 0,
+      do: {:ok, V.scale(ray, 1 / distance), distance},
+      else: {:error, :undefined_solar_range}
+  end
+
+  # All body normals share the same attitude at a sample. Form the active
+  # Hamilton rotation once, then apply three dot products per panel.
+  defp body_rotation(q) do
+    {w, x, y, z} = Q.new!(q)
+
+    {{1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)},
+     {2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)},
+     {2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)}}
+  end
+
+  defp panel_power(input, s, sun, irradiance, fraction, regime, margin) do
+    rotation = body_rotation(input.pointing.quaternion)
     sunlit = fraction > 0
 
     {power_key, panel_to_output} =
@@ -285,10 +435,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     {panels, total} =
       Enum.map_reduce(s.panels, 0, fn p, sum ->
-        normal = Q.rotate(input.pointing.quaternion, p.normal)
+        normal = Matrix.rotate(rotation, p.normal)
         cosine = max(-1.0, min(1.0, V.dot(normal, sun)))
-        incident = s.irradiance * p.area * max(0.0, cosine)
-        power = fraction * incident * p.efficiency * panel_to_output
+        projected = irradiance * max(0.0, cosine)
+        incident = projected * p.area
+        power = fraction * projected * p.effective_area * panel_to_output
 
         {%{
            "id" => p.id,
@@ -340,7 +491,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
           "solar." <> kind,
           fn state ->
             with {:ok, env} <- contact_environment(scene, state),
-                 {:ok, g, _} <- finite_geometry(state, env, session) do
+                 {:ok, g, _, _} <- finite_geometry(state, env, session) do
               # Environment direction need not supply a derivative. Do not use
               # apparent-rate estimates based on an invented solar velocity.
               {:ok, Map.fetch!(g, field), nil, g.metadata}
@@ -394,7 +545,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   end
 
   defp finite_geometry(state, environment, session) do
-    sun_position = V.scale(environment.sun_direction, session.solar_distance)
+    sun_position = sun_position(environment, session)
     sun = %{state | position_km: sun_position, velocity_km_s: {0, 0, 0}}
     body = %{state | position_km: {0, 0, 0}, velocity_km_s: {0, 0, 0}}
 
@@ -405,9 +556,9 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
              session.solar_radius,
              body,
              session.scene.body.equatorial_radius_km
-           ) do
-      ray = V.subtract(sun_position, state.position_km)
-      {:ok, geometry, V.scale(ray, 1 / V.norm(ray))}
+           ),
+         {:ok, ray, range} <- ray_to_sun(state.position_km, sun_position) do
+      {:ok, geometry, ray, range}
     end
   end
 

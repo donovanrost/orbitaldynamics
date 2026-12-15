@@ -98,16 +98,36 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
   defp prepared_sampler(sampler, _dataset), do: {:ok, sampler}
 
   defp environment_at(epoch, sampler) do
-    with {:ok, direction, r} <- sampler.(epoch) do
+    with {:ok, direction, position, r} <- sampler.(epoch) do
       {:ok,
        %{
          frame: Frame.earth_inertial_j2000(),
          epoch: epoch,
          sun_direction: direction,
+         sun_position_km: position,
          fixed_spin: Orbital.Astro.EarthOrientation.Matrix.rotate(r.from_tirs, {0, 0, r.rate}),
          to_fixed: Orbital.Astro.EarthOrientation.Matrix.multiply(r.from_tirs, r.to_tirs)
        }}
     end
+  end
+
+  @impl true
+  def sun_range_bounds(%Dataset{samples: samples}) do
+    # The norm on a linear chord is bounded above by its larger endpoint.
+    # Triangle inequality supplies a conservative lower bound throughout it.
+    alias Orbital.Foundation.Vector3, as: V
+
+    samples
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.reduce(nil, fn [a, b], bounds ->
+      peak = max(V.norm(a.sun_position_km), V.norm(b.sun_position_km))
+      lower = peak - V.norm(V.subtract(a.sun_position_km, b.sun_position_km))
+
+      case bounds do
+        nil -> {lower, peak}
+        {lo, hi} -> {min(lo, lower), max(hi, peak)}
+      end
+    end)
   end
 
   @impl true
