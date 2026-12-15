@@ -240,13 +240,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
       mode = get_in(seg.mode, ["parameters", "power_load_w"])
       phase = c["phase_load_w"][seg.phase]
 
-      if seg.scope == "terminal" and match?({:motion, _, _, _}, seg.replay_identity) and
+      if seg.scope == "terminal" and original_phase?(seg.replay_identity) and
            is_number(mode) and
            mode >= 0 and mode <= 1.0e12 and is_number(phase),
          do: {:cont, {:ok, max(prev, mode + phase)}},
          else: {:halt, :unknown}
     end)
   end
+
+  # Motion.phase_clock follows the original phase when replaying a remap.
+  # Its rates and quaternion may differ from the enclosing phase's fields.
+  defp original_phase?({:motion, _, phase, _}), do: is_nil(phase["source_phase"])
+  defp original_phase?(_), do: false
 
   defp maximum_generation(s, far) do
     with true <- is_number(s.irradiance) and is_number(s.bus_efficiency) and not s.unknown_panels,

@@ -510,6 +510,63 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     })
   end
 
+  test "ephemeris chord bounds enclose geocentric, spacecraft and solar-limb directions" do
+    :rand.seed(:exsss, {47, 91, 135})
+    radius = 150_000_000.0
+    far = 7500.0
+    solar_radius = 696_000.0
+    base = session(finite_config())
+
+    for max_angle <- [1.0, 30.0], _ <- 1..180 do
+      normal = random_unit()
+      direction = random_unit()
+      tangent = unit(Vector3.cross(direction, random_unit()))
+      angle = max_angle * :rand.uniform() * :math.pi() / 180
+      first = Vector3.scale(direction, radius)
+
+      last =
+        Vector3.add(
+          Vector3.scale(direction, radius * :math.cos(angle)),
+          Vector3.scale(tangent, radius * :math.sin(angle))
+        )
+
+      chord = Vector3.subtract(last, first)
+      u = :rand.uniform()
+      sun = Vector3.add(first, Vector3.scale(chord, u))
+      position = Vector3.scale(random_unit(), far * :rand.uniform())
+      ray = Vector3.subtract(sun, position)
+
+      model = %{
+        base
+        | panels: [%{hd(base.panels) | normal: normal}],
+          range_bounds:
+            {radius - Vector3.norm(chord), max(Vector3.norm(first), Vector3.norm(last))},
+          solar_radius: solar_radius
+      }
+
+      bound = SolarArray.fixed_pose_bound(model, [1, 0, 0, 0], first, last, far)
+      [%{"minimum_cosine" => lower}] = bound["panels"]
+
+      # The array is one-sided. A back-facing panel has zero projected area.
+      for sample <- [first, sun, last], actual <- [sample, Vector3.subtract(sample, position)] do
+        assert lower <= max(0, Vector3.dot(normal, unit(actual)))
+      end
+
+      {axis, error, _} = SolarArray.shadow_envelope(model, first, last, far)
+      disc_ray = unit(Vector3.add(ray, Vector3.scale(random_unit(), solar_radius)))
+      assert far * Vector3.norm(Vector3.subtract(disc_ray, axis)) <= error
+    end
+  end
+
+  defp random_unit do
+    z = 2 * :rand.uniform() - 1
+    theta = 2 * :math.pi() * :rand.uniform()
+    xy = :math.sqrt(1 - z * z)
+    {xy * :math.cos(theta), xy * :math.sin(theta), z}
+  end
+
+  defp unit(v), do: Vector3.scale(v, 1 / Vector3.norm(v))
+
   test "motion-ball and fixed-array lower bounds enclose sampled power across eclipse geometries" do
     # With a unit body and orbital radius 2, the cylindrical grazing beta is 30 degrees.
     for {geometry, count} <- [{finite_config(), 32}, {config(), 8}],
