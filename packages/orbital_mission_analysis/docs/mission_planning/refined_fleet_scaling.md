@@ -1,6 +1,6 @@
 # Refined fleet capacity
 
-The capacity target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon in one workload**. The number of requests per site and their availability windows are separate demand parameters. Record them alongside opportunity count, schedule results, discovery time, end-to-end time and peak memory. The budgeted run admitted the full fleet and stopped at the 1 GiB retention ceiling during discovery. See the [measured resource envelopes](#measured-resource-envelopes) for the completed sizes, timings and limiting resource.
+The capacity target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon in one workload**. The number of requests per site and their availability windows are separate demand parameters. Record them alongside opportunity count, schedule results, discovery time, end-to-end time and peak memory. The original in-memory scheduler reached spacecraft 65 at its 1 GiB retention ceiling. The partitioned scheduler budgets scratch disk and resident opportunity data independently. See the [measured resource envelopes](#measured-resource-envelopes) for the completed sizes, timings and limiting resource.
 
 The benchmark uses the same 25 distinct illumination sites and distributed orbit initialization as the sampled fleet benchmark. It uses the existing small-constellation attitude, path, horizon and battery policies. Across fleet sizes it holds the 250-second horizon, 1-second J2 anchors and output states, 2-second event scans, 0.01-second root tolerance, 0.5-second inward margins, and one-million-evaluation subsystem budgets fixed. The synthetic initialization can violate a path constraint on an idle spacecraft. A completed analysis records that violation.
 
@@ -36,7 +36,8 @@ alias Orbital.MissionReference.Attitude.Reference
 budget = %Orbital.MissionAnalysis.Admission{
   workers: 4, mission_work: 18_000_000_000, spacecraft_work: 3_000_000,
   batch_work: 3_000_000, result_bytes: 33_554_432, retained_bytes: 1_073_741_824,
-  spool_bytes: 536_870_912, replay_evaluations: 100_000_000, output_bytes: 4_294_967_296
+  spool_bytes: 536_870_912, opportunity_spool_bytes: 51_539_607_552,
+  replay_evaluations: 100_000_000, output_bytes: 4_294_967_296
 }
 
 Reference.run_profiled(mission, study,
@@ -67,8 +68,9 @@ limits. Explicit legacy work budgets can reject after earlier searches have run.
 | Limit | Accounting unit and scope |
 | --- | --- |
 | `result_bytes` | ETF size of one worker payload (asset ID, rows and packed session map), checked as each pair is added. The encoded whole-asset callback payload must also fit. |
-| `retained_bytes` | Sum of per-pair ETF sizes of the opportunities, asset/request key and packed session kept for scheduling after filtering. The common scene is reattached on the coordinator. |
+| `retained_bytes` | Peak uncompressed opportunity data admitted on the coordinator. Global shared-demand routing charges the directory and request metadata, one asset’s routing data, selected IDs and proposed rows and sessions, and each decoded publication batch. Other scheduling policies that require every opportunity charge their materialized inputs. The bounded verified scheduler charges uncommitted spacecraft. |
 | `spool_bytes` | Actual bytes of trajectory blocks across all spacecraft. The preparer charges each encoded block before writing in manifest order. An undersized spool reports the first byte beyond its limit, independent of writer order. |
+| `opportunity_spool_bytes` | Actual framed bytes written to the coordinator’s opportunity spool, including its routing index and packed sessions. The first byte beyond the limit rejects the write. |
 | `replay_evaluations` | Uncached attitude, resource-step, path-rule and endpoint callbacks, including failed scheduling trials. Subsystem limits also apply. |
 | `output_bytes` | Separate ceilings for cumulative callback payloads and the complete final report, including reference configuration. Callbacks and assembled reports use uncompressed ETF. A final report sink charges each write, including framing, in the bytes delivered to the writer. With gzip the charge is compressed bytes. |
 
@@ -108,8 +110,7 @@ admission controls available at the time.
 Pass a synchronous `report_sink` alongside `discovery_sink: :summary` to keep certified
 discovery and its request batching. A writer receives JSON Lines iodata and acknowledges
 each write with `:ok`. Use `{:gzip, writer}` for gzip level 1. Each output charge precedes
-its write. The callback's return supplies backpressure. The global scheduler still retains
-its opportunities and sessions, subject to `retained_bytes`.
+its write. The callback's return supplies backpressure. Shared-demand scheduling reads spacecraft partitions in asset-ID order, then publishes opportunity rows in discovery order. An assembled report and the optional reconstruction step each materialize the output tables.
 
 The first record identifies `mission_report_stream.v1` and declares whether activities and
 decisions reference window evidence. Metadata records carry a key path and value. Large
@@ -368,7 +369,7 @@ mix orbital.mission.attitude --study priv/studies/small_constellation_planning.j
   --output-dir results --stream-evidence --discovery-workers 4
 ```
 
-The report names its evidence file. Discovery records are ordered by input spacecraft, then by input request within each batch. The spatial index supplies candidate sites and time spans. All requests at each hit site are checked against their own time windows. Unsupported models, absent capabilities, activity segments, unindexed sites and unknown trajectory enclosures use ordinary pair analysis. Indexed exclusions contribute counts by request and spacecraft. Each evaluated candidate retains its detailed evidence in the stream. The coordinator keeps opportunities and their sessions for the global scheduler.
+The report names its evidence file. Discovery records are ordered by input spacecraft, then by input request within each batch. The spatial index supplies candidate sites and time spans. All requests at each hit site are checked against their own time windows. Unsupported models, absent capabilities, activity segments, unindexed sites and unknown trajectory enclosures use ordinary pair analysis. Indexed exclusions contribute counts by request and spacecraft. Each evaluated candidate retains its detailed evidence in the stream. With typed admission the coordinator spools nonempty pairs for scheduling.
 
 The J2 propagator writes lossless blocks of 64 ordered anchors to temporary files. Each sampler process caches its last block and can revisit either side of a block boundary for off-grid RK4 queries, tracking lookback and replay. The solver uses the original cadence and continuous propagation state. The logical output-state count still participates in admission. Blocks and temporary trial files are removed when a run returns or raises.
 
@@ -1587,12 +1588,12 @@ require the global opportunity set and had not begun.
 | 48 | 487.13 | 797,054,430 |
 | 64 | 554.19 | 1,062,545,649 |
 
-The global scheduler retains every opportunity and its nonempty pair session. At the
+The in-memory control retained every opportunity and its nonempty pair session. At the
 observed density, scaling the 64-spacecraft prefix projects **99.6 GB of retained ETF
 payload** at 6,000 spacecraft. Scaling the 48-spacecraft report projects **193 GB of
 encoded output**. These projections use decimal bytes. Whole-job RAM depends on term sharing and working memory.
 The incremental publisher described below changes the output cost. The retained
-opportunity set still limits the global scheduler. At the observed four-worker rate,
+opportunity set limited this in-memory control. At the observed four-worker rate,
 6,000 spacecraft would take about 7.7 hours of discovery alone if the per-spacecraft
 work stayed constant. Finishing in 30 minutes would require at least 3.33 spacecraft-days/s
 before allowing any time for preparation, scheduling, replay or publication.
@@ -1706,3 +1707,120 @@ At six spacecraft the new preparation-plus-discovery time was within 0.3 s of ea
 On the 6,000-spacecraft pair, first grant was 169.89 s eager and 2.07 s with supervised preparation. Whole-driver peak RSS was 1,803.7 and 1,658.6 MiB respectively. Both stopped on spacecraft 65 at the same 1,079,081,542-byte retained charge. Wall time through rejection was 449.81 and 322.83 s. The pipeline prepared 68 spacecraft with at most 4 outstanding. Before isolating trajectory heaps the same pipeline peaked at 2,313–2,845 MiB.
 
 At 64 spacecraft the isolated pipeline wrote 168,099,632 bytes in 16.26 s. The whole-driver OS peak of 5,694.5 MiB includes subsequent reconstruction and hash verification. All five science digests matched at each completed size.
+
+### Partitioned global shared-demand scheduling
+
+The coordinator appends ordered batches of nonempty pairs to a single run-local scratch file. A frame holds a compact routing index and the corresponding full
+opportunities, keys and packed sessions. Both sections use ETF level-1 compression.
+The in-memory directory records contiguous byte ranges for spacecraft. The route
+scan reads those ranges in lexicographic asset-ID order, which determines priority
+at contested sites. Up to twelve eligible windows across the fleet still use the
+joint search. Larger inputs use the existing per-asset route calculation against
+the running site ledger. Physical evaluation and endpoint verification receive the
+full records and sessions for proposed placements. Publication scans discovery
+order for opportunities and then uses the index to emit skipped decisions after
+the physical decisions. A worker result still uses the uncompressed result credit.
+
+In an instrumented 16-spacecraft day, all 16 ledger waves had one spacecraft.
+The route proposed 2,739 windows from 2,315 distinct asset/request pairs.
+The 41,676 opportunities and 17,234 nonempty pairs accounted for the following
+uncompressed ETF charges on the in-memory control. Field sizes include their
+ETF framing, so stand-alone field measurements do not sum to the enclosing
+record size.
+
+| Data | Bytes | Average |
+| --- | ---: | ---: |
+| Whole retained charge | 265,769,000 | 6,377 B/opportunity |
+| Opportunity lists | 255,078,210 | 6,121 B/opportunity |
+| Window evidence values | 245,381,632 | 5,888 B/opportunity |
+| Opportunity IDs | 1,828,916 | 44 B/opportunity |
+| Packed sessions | 10,158,516 | 589 B/nonempty pair |
+| Remaining pair keys and framing | 532,274 | 31 B/nonempty pair |
+
+Batch encoding of the same records used 265,751,878 uncompressed bytes.
+The shared-term heap measurement was 259,936,760 bytes. Compressed batches
+used 37,120,038 bytes (891 B/opportunity, 14.0% of uncompressed ETF).
+Summed across the workers, encoding took 1.278 s, writes took 0.029 s,
+and reading and decoding immediately after writing took 0.829 s. These
+measurements include filesystem caching. They correspond to 208 MB/s of
+input for encoding, 1.30 GB/s of compressed writes and 321 MB/s of decoded
+output. The production spool adds a compact index and frame headers.
+
+The timed driver accepts `--publication-only` with `--report-stream` for sizes
+where reconstructing the completed report would exceed the benchmark VM's
+memory. This mode returns the final manifest checksum, table counts and actual
+published bytes after closing the file. The ordinary benchmark reconstructs
+the file and computes the five science digests. Set an explicit `--timeout-s`
+for runs longer than the default 600 seconds.
+
+Two fresh-VM pairs at 64 spacecraft ran in opposite order. All five science
+digests matched in both pairs, and the gzip files were byte-identical
+(168,099,632 bytes). Each run proposed 2,793 windows. The first partitioned
+run preceded the additional charge for skipped-request IDs; the second
+includes that reservation.
+
+| 64-spacecraft day | In memory, first | Partitioned, second | Partitioned, first | In memory, second |
+| --- | ---: | ---: | ---: | ---: |
+| Whole driver wall (s) | 367.16 | 362.26 | 366.09 | 364.03 |
+| Discovery (s) | 247.49 | 250.65 | 251.78 | 247.06 |
+| Scheduling including physical evaluation (s) | 44.71 | 32.38 | 33.56 | 42.69 |
+| Partition routing and proposal loading within scheduling (s) | — | 2.65 | 2.61 | — |
+| Request summary fold (s) | — | 0.032 | 0.039 | — |
+| Publication (s) | 15.06 | 20.10 | 20.23 | 14.96 |
+| Partition construction, encoding and writing (s) | — | 6.25 | 6.36 | — |
+| Partition payload reads including decoding (s) | — | 4.89 | 4.92 | — |
+| Peak admitted resident bytes | 1,062,545,649 | 35,776,558 | 35,800,800 | 1,062,545,649 |
+| Opportunity spool bytes | 0 | 150,911,265 | 150,911,265 | 0 |
+| Sampled peak RSS through production publication (MiB) | 3,861.6 | 1,241.5 | 1,124.1 | 4,162.4 |
+| OS peak child RSS including reconstruction and hashing (MiB) | 6,465.9 | 6,784.0 | 6,659.0 | 6,545.0 |
+
+The wall-time ranges overlap. Reading the partition payloads increased
+publication time by about 5 s. Per-asset routing and proposal loading together
+took less than 1% of whole-driver wall time, including the second scan of
+the compact index to locate proposals. All four runs used 64,543,232 bytes
+of trajectory disk and made 390,801 replay callbacks.
+
+On the 8-core M1 with 16 GiB RAM, the 6,000-spacecraft control reached spacecraft
+65 after 236.36 s and requested 1,079,081,542 retained bytes against the
+1,073,741,824-byte limit. Peak child RSS was 2,646.6 MiB. The partitioned run
+used the same four-worker envelope and the separate 48 GiB opportunity-disk
+allowance. At its 600 s deadline it had reached spacecraft 172, with a peak
+discovery charge of 17,318,679 bytes and peak child RSS of 693.8 MiB.
+Spacecraft 64, 128 and 172 reached admission at 223.79, 445.47 and 598.03 s
+from preparation. The stored opportunities occupied 386.8 MB at spacecraft 164.
+Scheduling and report publication had yet to start on either capped run.
+
+At 128 spacecraft the partitioned run completed in 588.41 s and published
+333,263 opportunities, 333,263 selection decisions and zero accepted activities.
+The 335,273,927-byte gzip file matched its manifest size. Peak resident charge
+was 35,873,700 bytes and peak child RSS was 1,440.5 MiB through completion.
+Opportunity partitions occupied 301,895,252 bytes and trajectory blocks occupied
+129,086,464 bytes. Opportunity generation took 497.82 s, scheduling including
+physical evaluation 50.53 s, and publication 38.92 s. The 3.41 s spent selecting
+and loading proposals is included in scheduling. The driver skipped reconstruction
+for this run.
+
+The extended 6,000-spacecraft attempt uses the following JSON envelope. It
+retains the 1 GiB resident cap, four workers and the default two batch credits
+per worker. The 32 GiB output limit applies to the compressed report. The
+512 MiB trajectory ceiling selects checkpoints at this fleet size: the adapter
+uses all 6,000 spacecraft when estimating dense anchor bytes. A previous run
+measured 99,288,000 bytes for the full set of checkpoint files. The 128-spacecraft
+opportunity and report densities project to 28.3 GiB of combined disk usage
+including the full declared trajectory allowance. The driver uses
+`--publication-only --timeout-s 43200 --rss-limit-mib 8192`.
+
+```json
+{
+  "workers": 4,
+  "mission_work": 18000000000,
+  "spacecraft_work": 3000000,
+  "batch_work": 3000000,
+  "result_bytes": 33554432,
+  "retained_bytes": 1073741824,
+  "spool_bytes": 536870912,
+  "opportunity_spool_bytes": 51539607552,
+  "replay_evaluations": 100000000,
+  "output_bytes": 34359738368
+}
+```
