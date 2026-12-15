@@ -1180,9 +1180,13 @@ window of at most `workers * prefetch_batches` assets. The retained-byte limit
 can apply backpressure sooner. The report records both peaks and the largest
 individual asset payload.
 The coordinator commits in input order. It replans an asset when an earlier
-commit changed a site that asset read. Only the coordinator debits demand.
+commit changed a site that asset read. With spare capacity, the immediate
+successor can retry a completed stale proposal once while the head runs.
+If its snapshot changes again, it retries at the head. Only the coordinator debits demand.
 A lost scheduling worker can retry locally. All attempted replay callbacks
-count against the same mission budget, including work spent on rejected trials.
+count against the same mission budget, including work spent on rejected trials
+and early retries. A replay budget that fits head-only replanning can be exhausted
+by this extra work.
 Distributed workers reserve up to 1,024 callback credits of one kind at a time.
 The final grant can be partial. A worker returns unused credits at completion.
 The coordinator recalls unused credits before rejecting a charge, and forfeits
@@ -1429,6 +1433,105 @@ Use `--max-repairs 16` for the search-effort sensitivity and `--force-recompute`
 for independent replay. The `--loopback` option starts a second local BEAM
 node. The `--planner global` and `--planner greedy` options apply the same
 verified-credit calculation to the comparison planners.
+
+#### Where the ordered scheduler spends time
+
+On a repeated 16-spacecraft day-service workload, the first uninstrumented
+control took 927.21 s end to end, including 911.78 s in scheduling. The first
+asset needed 208.02 s. The 15 fresh replans ran in commit order and took
+703.31 s in total. Only 0.45 s remained for all gaps in that chain, including
+waiting for a worker slot. Across all 31 attempts, 0.62 worker-seconds fell
+outside arc screening, selection and verification. At 64 spacecraft the first
+plan took 209.93 s and ordered fresh replans took 1,850.96 s, leaving 21.14 s
+of 2,082.03 scheduling seconds for all other gaps.
+
+A separate trace matched both control digests and all 120,838,720 callbacks.
+For each asset it recorded which proofs remained cached when the proposal
+finished, then timed the fresh attempt’s misses that produced cacheable
+results. Only 26 of 761 distinct path misses matched a retained proposal key.
+They cost 0.133 worker-seconds together. None of 4,481 distinct resource
+prefix misses matched. The proposal caches used 5.0 MiB in total and never
+evicted an entry. Carrying those caches between workers offers little reuse on
+this workload. The existing whole-route memo supplied 38 hits across committed
+attempts.
+
+For four of the 15 stale proposals, the last predecessor that changed a site
+in the proposal’s snapshot committed at least two places earlier. Those four
+fresh attempts consumed 227.20 worker-seconds. Only the portion that can run
+before the asset becomes head can shorten the serial chain.
+
+On the six-spacecraft day, a separate diagnostic recorded the next two ranked
+alternatives before each verification trial. After a rejection, the next trial
+was among those alternatives in all 35 cases across the five fresh replans.
+To estimate the available overlap, the calculation let both alternatives start
+immediately at each choice, reused the measured verification durations, retained
+results only for the same incumbent and assumed zero contention or transfer
+cost. This reduced 166.72 s of fresh verification by only 1.34 s. Successful
+insertions changed the route and its proof signature. Trials following those
+insertions account for much of the verification time.
+
+OTP call-time tracing on the first spacecraft’s worker attributed 8.98% of
+traced time to vector dot products, 5.02% to Earth-orientation matrix rotation
+and 4.02% to environment dataset validation. These are exclusive shares
+among functions traced in the mission-analysis, reflector, foundation and
+astrodynamics packages. Tracing increased that worker’s elapsed time from
+191.59 to 546.14 s. The diagnostic matched the control’s schedule, physical
+digest and callback count; its wall time is excluded from comparisons.
+
+The first spacecraft made 17,393,995 dataset-validation calls. One validated
+the dataset, 192,662 hits saw the same heap term, and 17,201,332 hits saw
+an equal copy. The validation cache kept the first validated term while the
+worker consumed equivalent copies. An untraced hit on the checked-in dataset
+took 0.041 µs for the same term and 1.47 µs for a copy, projecting to 25.3 s
+of the 191.59 s plan. The epoch cache has a shorter retention period because it records the
+dataset supplied on each successful miss. With the prepared sampler, its
+dataset check saw the same term on 8,745,417 of 8,745,480 lookups, an equal
+copy on the remaining 63, and no mismatches.
+
+#### Verified fleet day comparisons
+
+Runs used fresh production VMs on an eight-core Apple M1 with 16 GiB RAM, macOS 15.8, Erlang/OTP 29 and Elixir 1.20.4. Run the six-spacecraft command above with `--assets 16` or `--assets 64`, `--prefetch-batches 2` and `--retained-mib 192`. All configurations used four workers, 2,000 sites, eight repairs and no total-trial override. The control used asynchronous head replanning and the original environment sampler. Runs executed one at a time.
+
+For each configuration, wall times are individual measurements in execution order. Other timing and memory columns are medians. Worker occupancy is summed worker time divided by scheduling wall time and four worker slots. Replans include early attempts that went stale and required another retry at the head.
+
+| Spacecraft | Configuration | End-to-end runs (s) | Median scheduling (s) | Replans | Replay callbacks | Worker-s | Occupancy | Peak RSS (MiB) |
+| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | Control | 927.21, 927.07, 930.88 | 911.78 | 15 | 120,838,720 | 1,887.26 | 51.8% | 1,491 |
+| 16 | Early retry | 971.73, 914.37, 933.58 | 917.56 | 25 | 139,454,776 | 2,254.02 | 61.5% | 1,520 |
+| 16 | Prepared sampler | 749.18, 740.20, 736.87 | 725.33 | 15 | 120,838,720 | 1,514.82 | 52.2% | 1,434 |
+| 16 | Both | 747.09, 734.97, 734.37 | 719.95 | 25 | 139,454,776 | 1,801.09 | 62.4% | 1,505 |
+| 64 | Control | 2,098.89, 2,113.55 | 2,089.46 | 63 | 301,368,153 | 4,922.31 | 58.9% | 1,704 |
+| 64 | Early retry | 1,961.53, 1,969.57 | 1,948.00 | 106 | 338,231,998 | 5,946.92 | 76.3% | 1,832 |
+| 64 | Prepared sampler | 1,702.67, 1,690.80 | 1,681.61 | 63 | 301,368,153 | 3,973.91 | 59.1% | 1,704 |
+| 64 | Both | 1,588.59, 1,587.12 | 1,572.31 | 106 | 338,231,998 | 4,860.26 | 77.3% | 1,745 |
+
+The early-retry experiment gave the head first claim on worker capacity, then used one spare slot for the immediate successor if its completed proposal was stale. Each successor could retry early once. Commit still validated its ledger snapshot. All attempts charged the shared mission budget. A tight replay allowance can therefore reject a workload that fits with head-only replanning. The following costs are included in the totals above.
+
+| Spacecraft | Configuration | Early retries | Stale again | Early callbacks | Median early worker-s |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 16 | Early retry | 13 | 10 | 41,599,376 | 669.37 |
+| 16 | Both | 13 | 10 | 41,599,376 | 525.78 |
+| 64 | Early retry | 55–56 | 43 | 100,789,646–102,131,231 | 1,770.16 |
+| 64 | Both | 56 | 43 | 102,131,231 | 1,459.35 |
+
+Every configuration verified 64 bookings and 1,280 credited seconds at 16 spacecraft and 168 bookings and 3,360 seconds at 64. The schedule and physical digests matched the controls in every run. At six spacecraft all configurations verified 26 bookings and 520 seconds. The clean six-spacecraft sampler comparison reduced wall time from 381.81 to 309.90 s, first-plan time from 191.59 to 155.31 s and fresh replan time from 174.26 to 138.35 s with exactly 35,795,152 callbacks.
+
+The prepared sampler and one early successor retry reduced median wall time
+from 927.21 to 734.97 s at 16 spacecraft (20.7%) and from 2,106.22 to
+1,587.86 s at 64 (24.6%). Compared with the prepared sampler alone, the early
+retry saved a further 108.88 s at 64, exceeding the larger within-configuration
+range of 11.87 s. At 16, the 5.23 s difference was within the 12.72 s range.
+The combined configuration charged 15.4% more callbacks at 16 and 12.2% more
+at 64 than the control. Its six-spacecraft run took 308.01 s and charged
+43,683,272 callbacks across eight replans.
+
+The scheduler keeps both changes. Ordered verification still limits wall time
+when successive assets compete for the same sites. The control profiles left
+little time to recover by prioritizing a ready head or reusing setup, little
+overlap in the proposal’s path and resource proofs, and little savings from
+trying alternative insertions concurrently. Preparing the environment sampler
+shortens each plan. An early successor retry can overlap that work with the
+current head at the cost of more callbacks.
 
 ### Full-day capacity
 
