@@ -451,10 +451,19 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         ),
       "fixture.artifact.component_fidelity_report.v1" =>
         Evidence.artifact_observations("component_fidelity_report.v1", compilation.fidelity),
-      "fixture.artifact.spacecraft_design.v1" =>
-        Evidence.artifact_observations("spacecraft_design.v1", design),
-      "fixture.artifact.spacecraft_design_compilation.v1" =>
-        Evidence.artifact_observations("spacecraft_design_compilation.v1", compilation.evidence),
+      "fixture.artifact.spacecraft_mass_budget.v1" =>
+        Evidence.artifact_observations("spacecraft_mass_budget.v1", compilation.mass_budget),
+      "fixture.artifact.operating_conditions.v1" =>
+        Evidence.artifact_observations(
+          "operating_conditions.v1",
+          Application.app_dir(:orbital_components, "priv/examples/spacecraft_conditions.json")
+          |> File.read!()
+          |> Orbital.Components.Catalog.decode!()
+        ),
+      "fixture.artifact.spacecraft_design.v2" =>
+        Evidence.artifact_observations("spacecraft_design.v2", design),
+      "fixture.artifact.spacecraft_design_compilation.v2" =>
+        Evidence.artifact_observations("spacecraft_design_compilation.v2", compilation.evidence),
       "fixture.artifact.component_record.v1" =>
         Evidence.artifact_observations(
           "component_record.v1",
@@ -851,9 +860,18 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
 
     design = path |> File.read!() |> JSON.decode!()
 
-    {:ok, %{system: system}} =
+    conditions =
+      Application.app_dir(
+        :orbital_components,
+        "priv/examples/propulsion_spacecraft_conditions.json"
+      )
+      |> File.read!()
+      |> JSON.decode!()
+
+    {:ok, compiled} =
       Orbital.Propulsion.compile(design, Orbital.Components.Catalog.load!())
 
+    {:ok, %{system: system}} = Orbital.Propulsion.instantiate(compiled, conditions)
     system
   end
 

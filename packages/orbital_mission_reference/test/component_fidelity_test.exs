@@ -16,7 +16,14 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
     assert FidelityReport.issues(r) == []
     assert Enum.all?(r["entries"], &(&1["origin"]["id"] == "builtin"))
     entries = Map.new(r["entries"], &{&1["component"]["id"], &1})
-    pair = fn name -> hd(entries["example." <> name]["bindings"]) end
+
+    pair = fn name ->
+      Enum.find(
+        entries["example." <> name]["bindings"],
+        &(&1["model"]["id"] != "components.mass_properties")
+      )
+    end
+
     battery = pair.("battery")
     assert battery["parameters"]["capacity_wh"]["ancestors"] == ~w(nominal_voltage rated_charge)
     assert battery["facts"]["mass"]["effects"] == ["mass"]
@@ -45,8 +52,9 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
     for name <- ~w(panel mirror),
         do: assert(Enum.any?(pair.(name)["not_represented"], &(&1["facts"] == [])))
 
-    assert Enum.sort(Map.keys(entries["example.transceiver"]["unbound_facts"])) ==
-             ~w(frequency modulation output_ambient output_hot)
+    [radio_mass] = entries["example.transceiver"]["bindings"]
+    assert radio_mass["facts"]["mass"]["usage"] == "selected"
+    assert radio_mass["facts"]["frequency"]["effects"] == ["non_mass_properties"]
 
     for entry <- r["entries"], b <- entry["bindings"] do
       refute Map.has_key?(b, "validation_record")

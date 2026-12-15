@@ -57,7 +57,14 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
             "Read and write limits are independent. Compression is upstream and usable capacity stays fixed."
         }
       ],
-      "out_of_scope" => []
+      "out_of_scope" => [
+        %{
+          "id" => "mass",
+          "description" => "Part mass is accounted for in the dry-mass budget.",
+          "properties" => ["mass"],
+          "conditions" => []
+        }
+      ]
     }
   end
 

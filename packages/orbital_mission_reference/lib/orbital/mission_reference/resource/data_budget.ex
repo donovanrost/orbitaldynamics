@@ -50,7 +50,18 @@ defmodule Orbital.MissionReference.Resource.DataBudget do
 
   defp ledger(study, report, asset, model) do
     cfg = model["assumptions"]
-    operations = get_in(study, ["data_storage_operations", asset]) || %{}
+
+    operations =
+      case get_in(study, ["operating_conditions", asset, "loads"]) do
+        nil ->
+          get_in(study, ["data_storage_operations", asset]) || %{}
+
+        loads ->
+          loads
+          |> Map.take(~w(allocated_passes downlink_contacts))
+          |> Map.new(fn {k, p} -> {k, p["value"]} end)
+      end
+
     resolved = AllocatedPasses.expand!(operations, asset, report["time_system"]["scale"])
 
     if resolved["downlink_contacts"] && resolved["downlink_contacts"] != cfg["downlink_contacts"],

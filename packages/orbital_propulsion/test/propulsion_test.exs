@@ -9,14 +9,26 @@ defmodule Orbital.PropulsionTest do
       |> File.read!()
       |> JSON.decode!()
 
-    %{catalog: Catalog.load!(), design: design}
+    %{
+      catalog: Catalog.load!(),
+      design: design,
+      conditions:
+        Application.app_dir(
+          :orbital_components,
+          "priv/examples/propulsion_spacecraft_conditions.json"
+        )
+        |> File.read!()
+        |> JSON.decode!()
+    }
   end
 
   test "pinned statistics produce a common flow and the vector resultant", %{
     catalog: c,
-    design: d
+    design: d,
+    conditions: conditions
   } do
-    {:ok, %{system: s, evidence: evidence}} = Propulsion.compile(d, c)
+    {:ok, %{evidence: evidence} = compiled} = Propulsion.compile(d, c)
+    {:ok, %{system: s}} = Propulsion.instantiate(compiled, conditions)
     {:ok, p} = Propulsion.operating_point(s, "bol")
     assert_in_delta p.thrust_n, 3.93923101205, 1.0e-10
     assert_in_delta p.isp_s, 220 * :math.cos(:math.pi() / 18), 1.0e-12
@@ -36,7 +48,8 @@ defmodule Orbital.PropulsionTest do
         Map.put(member, "indices", [0, 2])
       ])
 
-    {:ok, %{system: partial}} = Propulsion.compile(d, c)
+    {:ok, compiled} = Propulsion.compile(d, c)
+    {:ok, %{system: partial}} = Propulsion.instantiate(compiled, conditions)
     axis = partial.modes["bol"].axis_body
     assert Enum.at(axis, 1) > 0
     assert Enum.at(axis, 1) == Enum.at(axis, 2)
@@ -49,37 +62,82 @@ defmodule Orbital.PropulsionTest do
                     1.0e-12
   end
 
-  test "volume constrains loading independently of the mass rating", %{catalog: c, design: d} do
-    tank_key = {"example.tank", "1"}
-    binding_key = {"example.tank_value", "1"}
-    record = put_in(c.records[tank_key], ["facts", "volume_m3", "value"], 0.001)
+  test "loading and sizing basis affect the pool while preserving compiled modes and dry mass evidence",
+       ctx do
+    design = put_in(ctx.design, ["mass", "system_margin", "fraction"], 0.2)
+    {:ok, c} = Propulsion.compile(design, ctx.catalog)
+    {:ok, first} = Propulsion.instantiate(c, ctx.conditions)
 
-    binding =
-      put_in(
-        c.bindings[binding_key],
-        ["component", "sha256"],
-        Orbital.Components.Record.digest(record)
-      )
-
-    snapshot = %{
-      c
-      | records: Map.put(c.records, tank_key, record),
-        bindings: Map.put(c.bindings, binding_key, binding)
+    basis = %{
+      "value" => "basic",
+      "source" => ctx.conditions["initial_state"]["loaded_kg"]["source"]
     }
 
-    d =
-      update_in(d, ["instances"], fn instances ->
-        Enum.map(instances, fn
-          %{"id" => "tank", "bindings" => [pin]} = i ->
-            %{i | "bindings" => [%{pin | "sha256" => Binding.digest(binding)}]}
+    doc =
+      ctx.conditions
+      |> put_in(["policy", "dry_mass_basis"], basis)
+      |> put_in(["initial_state", "loaded_kg", "value"], 4)
 
-          i ->
-            i
-        end)
+    {:ok, second} = Propulsion.instantiate(c, doc)
+    assert first.system.dry_mass_kg == 54
+    assert second.system.dry_mass_kg == 45
+    assert first.system.mass_budget_sha256 == second.system.mass_budget_sha256
+    assert first.evidence["compilation_sha256"] == second.evidence["compilation_sha256"]
+    refute first.evidence["conditions"]["sha256"] == second.evidence["conditions"]["sha256"]
+
+    assert second.evidence["provenance"]["$.loaded_kg"]["condition"]["subtree_path"] ==
+             "$.initial_state.loaded_kg.value"
+
+    for {value, path} <- [
+          {201, "$.initial_state.loaded_kg.value"},
+          {-1, "$.initial_state.loaded_kg.value"}
+        ] do
+      assert {:error, [%{"path" => ^path}]} =
+               Propulsion.instantiate(
+                 c,
+                 put_in(doc, ["initial_state", "loaded_kg", "value"], value)
+               )
+    end
+  end
+
+  test "volume constrains loading independently of the mass rating", %{catalog: c, design: d} do
+    tank_key = {"example.tank", "1"}
+    record = put_in(c.records[tank_key], ["facts", "volume_m3", "value"], 0.001)
+
+    {bindings, instances} =
+      Enum.map_reduce(d["instances"], c.bindings, fn
+        %{"id" => "tank"} = tank, index ->
+          {pins, index} =
+            Enum.map_reduce(tank["bindings"], index, fn pin, acc ->
+              key = {pin["id"], pin["binding_revision"]}
+
+              binding =
+                put_in(acc[key]["component"]["sha256"], Orbital.Components.Record.digest(record))[
+                  key
+                ]
+
+              {Map.put(pin, "sha256", Binding.digest(binding)), Map.put(acc, key, binding)}
+            end)
+
+          {Map.put(tank, "bindings", pins), index}
+
+        other, index ->
+          {other, index}
       end)
 
+    snapshot = %{c | records: Map.put(c.records, tank_key, record), bindings: instances}
+    {:ok, compiled} = Propulsion.compile(Map.put(d, "instances", bindings), snapshot)
+
+    conditions =
+      Application.app_dir(
+        :orbital_components,
+        "priv/examples/propulsion_spacecraft_conditions.json"
+      )
+      |> File.read!()
+      |> JSON.decode!()
+
     assert {:error, [%{"message" => "load exceeds tank volume"}]} =
-             Propulsion.compile(d, snapshot)
+             Propulsion.instantiate(compiled, conditions)
   end
 
   test "rejects invalid masses, mounts, cancellation and unsupported ratings", %{
@@ -89,8 +147,16 @@ defmodule Orbital.PropulsionTest do
     [cluster | rest] = d["instances"]
 
     for bad <- [
-          put_in(d, ["parameters", "loaded_kg", "value"], 201),
-          put_in(d, ["parameters", "dry_mass_kg", "unit"], "s"),
+          put_in(d, ["parameters", "loaded_kg"], %{
+            "value" => 201,
+            "unit" => "kg",
+            "source" => d["parameters"]["modes"]["source"]
+          }),
+          put_in(d, ["parameters", "dry_mass_kg"], %{
+            "value" => 1,
+            "unit" => "s",
+            "source" => d["parameters"]["modes"]["source"]
+          }),
           Map.put(d, "instances", [Map.delete(cluster, "mounting") | rest]),
           Map.put(d, "instances", [
             Map.put(cluster, "mounting", List.duplicate(%{"axis_body" => [2, 0, 0]}, 4)) | rest

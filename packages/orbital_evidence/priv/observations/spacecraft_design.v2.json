@@ -1,5 +1,5 @@
 {
-  "contract": "spacecraft_design.v1",
+  "contract": "spacecraft_design.v2",
   "observations": {
     "design_revision": "design_revision",
     "instances": {
@@ -7,6 +7,6 @@
         "$.instances"
       ]
     },
-    "solar_irradiance": "parameters.solar_irradiance_w_m2.value"
+    "system_margin_fraction": "mass.system_margin.fraction"
   }
 }

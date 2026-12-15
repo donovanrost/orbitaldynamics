@@ -12,8 +12,18 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
       |> JSON.decode!()
 
     catalog = Catalog.load!()
-    {:ok, %{system: s}} = Propulsion.compile(design, catalog)
-    %{system: s, design: design, catalog: catalog}
+
+    conditions =
+      Application.app_dir(
+        :orbital_components,
+        "priv/examples/propulsion_spacecraft_conditions.json"
+      )
+      |> File.read!()
+      |> JSON.decode!()
+
+    {:ok, compiled} = Propulsion.compile(design, catalog)
+    {:ok, %{system: s}} = Propulsion.instantiate(compiled, conditions)
+    %{system: s, design: design, catalog: catalog, conditions: conditions}
   end
 
   defp allocation(values) do
@@ -88,7 +98,11 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     assert BudgetSpec.issues(Map.put(p, "propellant_used_kg", 3)) != []
   end
 
-  test "ESA Annex A phase masses from a reverse-derived starting load", %{catalog: c, design: d} do
+  test "ESA Annex A phase masses from a reverse-derived starting load", %{
+    catalog: c,
+    design: d,
+    conditions: conditions
+  } do
     f = File.read!(Path.join(__DIR__, "fixtures/esa_eop_budget.json")) |> JSON.decode!()
     # The reference mission uses axial thrust with an explicit efficiency.
     [cluster | rest] = d["instances"]
@@ -111,16 +125,33 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     d =
       d
       |> Map.put("instances", [cluster | rest])
-      |> put_in(["parameters", "dry_mass_kg", "value"], f["dry_mass_kg"])
-      |> put_in(["parameters", "loaded_kg", "value"], f["initial_loaded_kg"])
-      |> put_in(["parameters", "reserves", "value"], reserves)
       |> update_in(
         ["parameters", "modes", "value"],
         &Map.new(&1, fn {k, v} -> {k, Map.put(v, "efficiency", f["propulsive_efficiency"])} end)
       )
       |> put_in(["parameters", "modes", "source", "basis"], f["source"])
 
-    {:ok, %{system: s}} = Propulsion.compile(d, c)
+    {:ok, preliminary} = Propulsion.compile(d, c)
+    equipment = Enum.sum_by(preliminary.mass_budget["equipment"], & &1["basic_kg"])
+    balance = f["dry_mass_kg"] - equipment
+    assert balance >= 0
+
+    d =
+      d
+      |> put_in(["mass", "allowances", Access.at(0), "value"], balance)
+      |> put_in(
+        ["mass", "allowances", Access.at(0), "source", "basis"],
+        f["source"] <> "; published aggregate less installed synthetic catalog equipment."
+      )
+
+    conditions =
+      conditions
+      |> put_in(["initial_state", "loaded_kg", "value"], f["initial_loaded_kg"])
+      |> put_in(["policy", "reserves", "value"], reserves)
+
+    {:ok, compiled} = Propulsion.compile(d, c)
+    {:ok, %{system: s}} = Propulsion.instantiate(compiled, conditions)
+    assert s.dry_mass_kg == 730
     r = report(s, f["entries"])
     assert r["status"] == "pass"
     phases = Enum.group_by(r["rows"], & &1["phase"], & &1["propellant_used_kg"])

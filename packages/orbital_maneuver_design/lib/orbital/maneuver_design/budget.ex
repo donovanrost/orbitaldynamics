@@ -32,6 +32,8 @@ defmodule Orbital.ManeuverDesign.Budget do
       "catalog_sha256" => system.catalog_sha256,
       "design_sha256" => system.design_sha256,
       "g0_m_s2" => Propulsion.g0(),
+      "mass_budget_sha256" => system.mass_budget_sha256,
+      "dry_mass_basis" => system.dry_mass_basis,
       "dry_mass_kg" => system.dry_mass_kg,
       "loaded_kg" => system.loaded_kg,
       "max_load_kg" => system.max_load_kg,

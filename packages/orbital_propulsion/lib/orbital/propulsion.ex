@@ -1,12 +1,18 @@
 defmodule Orbital.Propulsion do
   @moduledoc "Compile pinned tank and thruster ratings into named, constant vacuum operating points."
   alias Orbital.Artifact.{Encoding, Spec}
-  alias Orbital.Components.{Design, FidelityDeclaration}
+  alias Orbital.Components.{Design, FidelityDeclaration, Mass, OperatingConditions}
   alias Orbital.Foundation.{Spacecraft, Vector3}
   alias Orbital.Propulsion.Fidelity
   @g0 9.80665
   def g0, do: @g0
   defdelegate fidelity_declarations(), to: Fidelity, as: :declarations
+
+  @conditions %{
+    "initial_state" => %{"loaded_kg" => "kg"},
+    "policy" => %{"reserves" => nil, "dry_mass_basis" => nil},
+    "envelope" => %{"equipment_temperature_k" => "K"}
+  }
 
   def compile(
         design,
@@ -19,7 +25,8 @@ defmodule Orbital.Propulsion do
         } = snapshot
       )
       when is_map(records) and is_map(bindings) do
-    with {:ok, entries} <- Design.resolve(design, snapshot) do
+    with {:ok, entries} <- Design.resolve(design, snapshot),
+         {:ok, budget} <- Mass.build(design, snapshot, entries) do
       selected =
         Enum.filter(entries, &String.starts_with?(&1.binding["model"]["id"], "propulsion."))
 
@@ -63,22 +70,25 @@ defmodule Orbital.Propulsion do
       tank = hd(tanks)
       require_value(tank.instance["quantity"] == 1, tank.path, "expected one tank")
       params = design["parameters"]
-      dry = mass(params, "dry_mass_kg")
-      loaded = mass(params, "loaded_kg")
-      max_load = tank.values["max_load_kg"]
 
-      require_value(
-        dry > 0 and loaded <= max_load,
-        "$.parameters",
-        "expected positive dry mass and load within tank rating"
-      )
+      for key <- Map.keys(params) -- ["modes"] do
+        kind =
+          if Enum.any?(@conditions, fn {_, names} -> Map.has_key?(names, key) end),
+            do: "condition_in_design",
+            else: "unknown_parameter"
 
-      reserves = reserves(get_in(params, ["reserves", "value"]) || [], max_load)
-      held = Enum.sum_by(reserves, & &1["mass_kg"])
-      floor = dry + held
-      usable = loaded - held
-      require_value(usable >= 0, "$.parameters.reserves", "reserves exceed loaded mass")
-      ullage = ullage(tank.values, loaded)
+        throw(
+          {:issues,
+           [
+             OperatingConditions.problem(
+               "$.parameters.#{key}",
+               kind,
+               "unexpected propulsion design input"
+             )
+           ]}
+        )
+      end
+
       units = Map.new(thrusters, fn e -> {{e.instance["id"], e.binding["id"]}, units(e)} end)
 
       origins =
@@ -101,13 +111,13 @@ defmodule Orbital.Propulsion do
         end
 
       evidence = %{
+        "mass_budget_sha256" => Encoding.content_digest(budget),
         "catalog_sha256" => catalog,
         "design_sha256" => Encoding.content_digest(design),
         "parameters" => params,
         "origins" => origins
       }
 
-      digest = Encoding.content_digest(evidence)
       modes = get_in(params, ["modes", "value"])
 
       require_value(
@@ -116,21 +126,113 @@ defmodule Orbital.Propulsion do
         "expected named operating modes"
       )
 
-      points = Map.new(modes, fn {name, mode} -> {name, point(name, mode, units, digest)} end)
+      points = Map.new(modes, fn {name, mode} -> {name, point(name, mode, units)} end)
+
+      hardware = %{id: design["id"], tank: tank.values, modes: points}
+      evidence = Map.put(evidence, "hardware_sha256", Encoding.content_digest(hardware))
+      digest = Encoding.content_digest(evidence)
+      targets = Map.put(declarations, Mass.model(), Mass.fidelity_declaration())
+      fidelity_entries = Enum.filter(entries, &Map.has_key?(targets, &1.binding["model"]))
+
+      fidelity =
+        Orbital.Components.Fidelity.compiled(
+          design,
+          snapshot,
+          fidelity_entries,
+          evidence,
+          targets,
+          %{}
+        )
+
+      hardware_names = ["dry_mass_kg", "modes" | Enum.flat_map(entries, &Map.keys(&1.values))]
+
+      {:ok,
+       %{
+         hardware: hardware,
+         evidence: evidence,
+         digest: digest,
+         mass_budget: budget,
+         hardware_names: hardware_names,
+         fidelity: fidelity
+       }}
+    end
+  catch
+    {:issues, issues} -> {:error, issues}
+  end
+
+  def compile(_, _), do: {:error, [Spec.issue("$.catalog", "expected a catalog snapshot")]}
+
+  def instantiate(compiled, document) do
+    with {:ok, inputs} <-
+           OperatingConditions.inputs(document, @conditions, compiled.hardware_names),
+         {:ok, basis, dry} <- Mass.select(compiled.mass_budget, inputs["dry_mass_basis"]),
+         {:ok, findings} <-
+           OperatingConditions.temperature_findings(
+             inputs["equipment_temperature_k"],
+             compiled.fidelity
+           ) do
+      load =
+        inputs["loaded_kg"] ||
+          throw(
+            {:issues,
+             [
+               OperatingConditions.problem(
+                 "$.initial_state.loaded_kg",
+                 "missing_condition",
+                 "required propellant load"
+               )
+             ]}
+          )
+
+      loaded = load.value
+      tank = compiled.hardware.tank
+      max_load = tank["max_load_kg"]
+
+      require_value(
+        is_number(loaded) and loaded >= 0 and loaded <= max_load,
+        load.path,
+        "expected load within tank rating"
+      )
+
+      require_value(dry > 0, "$.mass", "expected positive dry mass")
+
+      reserves =
+        reserves(if(inputs["reserves"], do: inputs["reserves"].value, else: []), max_load)
+
+      held = Enum.sum_by(reserves, & &1["mass_kg"])
+      require_value(held <= loaded, "$.policy.reserves.value", "reserves exceed loaded mass")
+
+      origins =
+        Enum.reduce(inputs, %{}, fn {key, input}, acc ->
+          OperatingConditions.trace(input, "$." <> key, acc)
+        end)
+
+      evidence =
+        OperatingConditions.evidence(document, compiled.digest, origins, findings)
+        |> Map.put("dry_mass_basis", basis)
+
+      digest = Encoding.content_digest(evidence)
+
+      modes =
+        Map.new(compiled.hardware.modes, fn {name, mode} ->
+          {name, Map.put(mode, :system_digest, digest)}
+        end)
 
       system = %{
-        id: design["id"],
+        id: compiled.hardware.id,
         digest: digest,
-        catalog_sha256: catalog,
-        design_sha256: evidence["design_sha256"],
-        modes: points,
+        modes: modes,
         reserves: reserves,
         dry_mass_kg: dry,
+        dry_mass_basis: basis,
+        mass_budget_sha256: compiled.evidence["mass_budget_sha256"],
+        design_sha256: compiled.evidence["design_sha256"],
+        catalog_sha256: compiled.evidence["catalog_sha256"],
         loaded_kg: loaded,
         max_load_kg: max_load,
-        floor_kg: floor,
-        usable_kg: usable,
-        ullage_m3: ullage
+        floor_kg: dry + held,
+        usable_kg: loaded - held,
+        ullage_m3: ullage(tank, loaded)
       }
 
       {:ok, %{system: system, evidence: evidence}}
@@ -138,8 +240,6 @@ defmodule Orbital.Propulsion do
   catch
     {:issues, issues} -> {:error, issues}
   end
-
-  def compile(_, _), do: {:error, [Spec.issue("$.catalog", "expected a catalog snapshot")]}
 
   def operating_point(system, name), do: Map.fetch(system.modes, name)
 
@@ -161,13 +261,6 @@ defmodule Orbital.Propulsion do
     )
   end
 
-  defp mass(params, key) do
-    case params[key] do
-      %{"unit" => "kg", "value" => v} when is_number(v) and v >= 0 -> v
-      _ -> fail("$.parameters." <> key, "expected a nonnegative mass in kg")
-    end
-  end
-
   defp reserves(rows, max_load) when is_list(rows) do
     Enum.map(rows, fn row ->
       case row do
@@ -177,16 +270,16 @@ defmodule Orbital.Propulsion do
           Map.put(row, "mass_kg", if(basis == "kg", do: v, else: v * max_load))
 
         _ ->
-          fail("$.parameters.reserves", "invalid sourced reserve")
+          fail("$.policy.reserves.value", "invalid sourced reserve")
       end
     end)
   end
 
-  defp reserves(_, _), do: fail("$.parameters.reserves", "expected list")
+  defp reserves(_, _), do: fail("$.policy.reserves.value", "expected list")
 
   defp ullage(%{"volume_m3" => volume, "density_kg_m3" => density}, load) do
     free = volume - load / density
-    require_value(free >= 0, "$.parameters.loaded_kg", "load exceeds tank volume")
+    require_value(free >= 0, "$.initial_state.loaded_kg.value", "load exceeds tank volume")
     free
   end
 
@@ -218,7 +311,7 @@ defmodule Orbital.Propulsion do
     end
   end
 
-  defp point(name, %{"members" => members} = mode, units, digest)
+  defp point(name, %{"members" => members} = mode, units)
        when is_list(members) and members != [] do
     path = "$.parameters.modes." <> name
 
@@ -275,7 +368,6 @@ defmodule Orbital.Propulsion do
 
     %{
       mode: name,
-      system_digest: digest,
       thrust_n: force * efficiency,
       isp_s: force * efficiency / (mdot * @g0),
       mass_flow_kg_s: mdot,
@@ -284,7 +376,7 @@ defmodule Orbital.Propulsion do
     }
   end
 
-  defp point(name, _, _, _),
+  defp point(name, _, _),
     do: fail("$.parameters.modes." <> name, "expected a nonempty member list")
 
   defp require_value(true, _, _), do: :ok

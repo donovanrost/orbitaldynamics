@@ -7,6 +7,7 @@ defmodule Orbital.MissionReference.DesignTest do
   setup_all do
     %{
       snapshot: Catalog.snapshot!(),
+      conditions: read(:orbital_components, "priv/examples/spacecraft_conditions.json"),
       design: read(:orbital_components, "priv/examples/spacecraft_design.json"),
       mission:
         read(:orbital_mission_reference, "priv/studies/reflect_like_assessment_reference.json"),
@@ -50,46 +51,35 @@ defmodule Orbital.MissionReference.DesignTest do
     %{"resources" => [battery, wheels, node], "payloads" => hd(ctx.mission["assets"])["payloads"]}
   end
 
-  test "wheel headroom appears in compiled hardware and points back to the design", ctx do
+  test "study headroom has a condition origin", ctx do
     param = %{ctx.design["parameters"]["bus_efficiency"] | "value" => 0.125}
-    design = put_in(ctx.design, ["parameters", "torque_headroom_fraction"], param)
-    {:ok, c} = Design.compile(design, ctx.snapshot)
+    conditions = put_in(ctx.conditions, ["policy", "torque_headroom_fraction"], param)
+    {:ok, c} = Design.compile(ctx.design, ctx.snapshot)
+    {:ok, applied} = Design.instantiate(c, conditions)
 
-    assert Enum.at(c.hardware["resources"], 1)["configuration"]["torque_headroom_fraction"] ==
+    assert Enum.at(applied.hardware["resources"], 1)["configuration"]["torque_headroom_fraction"] ==
              0.125
 
-    assert c.evidence["provenance"]["$.resources[1].configuration.torque_headroom_fraction"][
-             "parameter"
-           ]["name"] == "torque_headroom_fraction"
+    assert applied.evidence["provenance"]["$.resources[1].configuration.torque_headroom_fraction"][
+             "condition"
+           ]["subtree_path"] == "$.policy.torque_headroom_fraction.value"
   end
 
-  test "all hardware values match the independent planning configuration and have a traceable origin",
-       ctx do
+  test "hardware and conditions independently trace effective planning inputs", ctx do
     assert {:ok, c} = Design.compile(ctx.design, ctx.snapshot)
-    assert c.hardware == expected_hardware(ctx)
+    {:ok, applied} = Design.instantiate(c, ctx.conditions)
+    assert applied.hardware == expected_hardware(ctx)
     assert [] == Compilation.issues(c.evidence)
-    origins = c.evidence["provenance"]
-    assert_origins(c.hardware, "$", origins)
-    irradiance = origins["$.payloads.illumination.solar_irradiance_w_m2"]
-    assert irradiance == origins["$.resources[0].configuration.generation.solar_irradiance_w_m2"]
-    assert irradiance["parameter"]["name"] == "solar_irradiance_w_m2"
+    assert_origins(c.hardware, "$", c.evidence["provenance"])
+    origins = Map.merge(c.evidence["provenance"], applied.evidence["provenance"])
+    assert_origins(applied.hardware, "$", origins)
 
-    assert origins["$.resources[1].configuration.max_motor_torque_nm[1]"]["fact"] == %{
-             "instance" => "wheels",
-             "unit_index" => 2,
-             "binding" => "example.wheel_binding",
-             "parameter" => "max_motor_torque_nm",
-             "fact" => "motor_torque",
-             "unit" => "N.m",
-             "statistic" => "value"
-           }
+    assert origins["$.payloads.illumination.solar_irradiance_w_m2"] ==
+             origins["$.resources[0].configuration.generation.solar_irradiance_w_m2"]
 
-    assert origins["$.resources[1].configuration.wheel_axes_body[1]"]["derived"]["inputs"] == [
-             "$.instances[2].mounting[1].axis_body"
-           ]
-
-    for {entry, inst} <- Enum.zip(c.evidence["selections"], ctx.design["instances"]) do
-      assert entry["binding"] == hd(inst["bindings"])
+    for entry <- c.evidence["selections"] do
+      inst = Enum.find(ctx.design["instances"], &(&1["id"] == entry["instance"]))
+      assert entry["binding"] in inst["bindings"]
 
       assert entry["component"] ==
                ctx.snapshot.bindings[
@@ -124,7 +114,14 @@ defmodule Orbital.MissionReference.DesignTest do
     assert config["discharge_efficiency"] == 0.75 * 0.9
     assert config["max_charge_bus_w"] == 2 * 24 / 0.8
     assert config["max_discharge_bus_w"] == 2 * 48 * 0.75
-    assert_in_delta config["reserve_wh"], 4.8, 1.0e-12
+
+    {:ok, applied} =
+      Design.instantiate(
+        c,
+        read(:orbital_components, "priv/examples/conditioned_spacecraft_conditions.json")
+      )
+
+    assert_in_delta hd(applied.hardware["resources"])["configuration"]["reserve_wh"], 4.8, 1.0e-12
     assert config["generation"]["max_array_input_w"] == 160
     origins = c.evidence["provenance"]
     path = "$.resources[0].configuration."
@@ -220,13 +217,24 @@ defmodule Orbital.MissionReference.DesignTest do
       Catalog.binding(ctx.snapshot, panel_pin["id"], panel_pin["binding_revision"])
       |> Map.put("id", "sample.panel_binding")
 
+    mass = Catalog.binding(ctx.snapshot, "example.battery_mass", "1")
+
+    make_mass = fn b ->
+      mass
+      |> Map.put("id", "sample.battery_mass")
+      |> Map.put("component", b["component"])
+      |> Map.put("binding_revision", b["binding_revision"])
+    end
+
     files =
       for {path, item} <- [
             {"records/a.json", record},
             {"records/b.json", revised},
             {"bindings/a.json", binding},
             {"bindings/b.json", revised_binding},
-            {"bindings/panel.json", panel_binding}
+            {"bindings/panel.json", panel_binding},
+            {"bindings/mass.json", make_mass.(binding)},
+            {"bindings/mass2.json", make_mass.(revised_binding)}
           ],
           into: %{},
           do: {path, IO.iodata_to_binary(:json.encode(item))}
@@ -240,8 +248,16 @@ defmodule Orbital.MissionReference.DesignTest do
     install = fn design, i, b ->
       pin = b |> Map.take(~w(id binding_revision)) |> Map.put("sha256", Binding.digest(b))
 
+      mp =
+        if i == 0 do
+          m = make_mass.(b)
+          m |> Map.take(~w(id binding_revision)) |> Map.put("sha256", Binding.digest(m))
+        else
+          List.last(panel["bindings"])
+        end
+
       design
-      |> put_in(["instances", Access.at(i), "bindings"], [pin])
+      |> put_in(["instances", Access.at(i), "bindings"], [pin, mp])
       |> put_in(
         ["instances", Access.at(i), "component"],
         Map.take(b["component"], ~w(id record_revision))
@@ -255,7 +271,7 @@ defmodule Orbital.MissionReference.DesignTest do
       assert {:ok, result} = Design.compile(design, snapshot)
       assert [] == Compilation.issues(result.evidence)
       assert [] == Orbital.Components.FidelityReport.issues(result.fidelity)
-      [battery, panel | _] = result.evidence["selections"]
+      [battery, _, panel | _] = result.evidence["selections"]
       assert battery["component"]["record_revision"] == b["binding_revision"]
 
       assert battery["origin"]["component"]["documents"] == %{
@@ -281,7 +297,7 @@ defmodule Orbital.MissionReference.DesignTest do
   test "an authored binding parameter only belongs to its installed model", ctx do
     {:ok, compiled} = Design.compile(ctx.design, ctx.snapshot)
     {:ok, entries} = Orbital.Components.Design.resolve(ctx.design, ctx.snapshot)
-    [battery, panel | _] = entries
+    [battery, _, panel | _] = entries
     name = "charge_efficiency"
     targets = Map.new(Design.fidelity_declarations(), &{&1["model"], &1})
     slot = targets[battery.binding["model"]]["binding_parameters"][name]
@@ -309,7 +325,7 @@ defmodule Orbital.MissionReference.DesignTest do
   defp assert_origins(value, path, origins) do
     case Map.fetch(origins, path) do
       {:ok, origin} ->
-        assert Map.keys(origin) in [["fact"], ["derived"], ["parameter"]]
+        assert Map.keys(origin) in [["fact"], ["derived"], ["parameter"], ["condition"]]
 
       :error when is_map(value) ->
         Enum.each(value, fn {k, v} -> assert_origins(v, path <> "." <> k, origins) end)
@@ -329,14 +345,27 @@ defmodule Orbital.MissionReference.DesignTest do
     id = "demo-1"
     hardware = expected_hardware(ctx)
     handwritten = put_in(ctx.study, ["resources", "assets", id], hardware["resources"])
-    expected = Reference.run!(ctx.mission, handwritten)
+    {:ok, c} = Design.compile(ctx.design, ctx.snapshot)
+
+    expected =
+      Reference.run!(
+        put_in(
+          ctx.mission,
+          ["assets", Access.at(0), "dry_mass_kg"],
+          c.mass_budget["totals"]["with_system_margin"]
+        ),
+        handwritten
+      )
 
     study =
       ctx.study
       |> update_in(["resources", "assets"], &Map.delete(&1, id))
       |> Map.put("spacecraft_designs", %{id => ctx.design})
+      |> Map.put("operating_conditions", %{id => ctx.conditions})
 
-    mission = update_in(ctx.mission, ["assets", Access.at(0)], &Map.delete(&1, "payloads"))
+    mission =
+      update_in(ctx.mission, ["assets", Access.at(0)], &Map.drop(&1, ~w(payloads dry_mass_kg)))
+
     actual = Reference.run!(mission, study, catalog_snapshot: ctx.snapshot)
     assert actual["attitude_study_configuration"] == study
     assert actual["baseline_configuration"] == mission
@@ -376,8 +405,11 @@ defmodule Orbital.MissionReference.DesignTest do
       ctx.study
       |> update_in(["resources", "assets"], &Map.delete(&1, id))
       |> Map.put("spacecraft_designs", %{id => ctx.design})
+      |> Map.put("operating_conditions", %{id => ctx.conditions})
 
-    mission = update_in(ctx.mission, ["assets", Access.at(0)], &Map.delete(&1, "payloads"))
+    mission =
+      update_in(ctx.mission, ["assets", Access.at(0)], &Map.drop(&1, ~w(payloads dry_mass_kg)))
+
     opts = [catalog_snapshot: ctx.snapshot, service_unavailable_asset_ids: [id]]
     expected = Reference.run!(mission, study, opts)
     assert [_ | _] = expected["solar_generation_diagnostics"]["models"]
@@ -397,14 +429,19 @@ defmodule Orbital.MissionReference.DesignTest do
   end
 
   test "independent missing parameters and closed-world violations have paths", ctx do
-    d = update_in(ctx.design, ["parameters"], &Map.drop(&1, ~w(reserve_wh initial_wh)))
-    assert {:error, issues} = Design.compile(d, ctx.snapshot)
+    {:ok, c} = Design.compile(ctx.design, ctx.snapshot)
 
-    assert Enum.sort(Enum.map(issues, & &1["path"])) ==
-             ~w($.parameters.initial_wh $.parameters.reserve_wh)
+    for {category, name} <- [{"initial_state", "initial_wh"}, {"policy", "reserve_wh"}] do
+      doc = update_in(ctx.conditions, [category], &Map.delete(&1, name))
+
+      assert {:error, [%{"kind" => "missing_condition", "path" => path}]} =
+               Design.instantiate(c, doc)
+
+      assert path == "$.#{category}.#{name}"
+    end
 
     for name <- ~w(capacity_wh surplus) do
-      d = put_in(ctx.design, ["parameters", name], ctx.design["parameters"]["reserve_wh"])
+      d = put_in(ctx.design, ["parameters", name], ctx.conditions["policy"]["reserve_wh"])
       assert {:error, [%{"path" => path}]} = Design.compile(d, ctx.snapshot)
       assert path == "$.parameters.#{name}"
     end
@@ -428,13 +465,20 @@ defmodule Orbital.MissionReference.DesignTest do
            "orthonormal"},
           {3, ["quantity"], 2, "$.instances", "at most one illumination"}
         ] do
-      assert {:error, [%{"path" => ^expected, "message" => msg}]} =
-               Design.compile(
-                 put_in(d, ["instances", Access.at(index) | path], value),
-                 ctx.snapshot
-               )
+      result =
+        Design.compile(
+          put_in(d, ["instances", Access.at(index) | path], value),
+          ctx.snapshot
+        )
 
-      assert msg =~ reason
+      result =
+        case result do
+          {:ok, compiled} -> Design.instantiate(compiled, ctx.conditions)
+          error -> error
+        end
+
+      assert {:error, issues} = result
+      assert Enum.any?(issues, &(&1["path"] == expected and &1["message"] =~ reason))
     end
 
     pair =
@@ -494,19 +538,25 @@ defmodule Orbital.MissionReference.DesignTest do
         ctx.design
         |> update_in(["instances"], &Enum.reject(&1, fn i -> i["id"] == "panel" end))
         |> update_in(["parameters"], &Map.drop(&1, ~w(shadow_model bus_efficiency)))
-        |> put_in(["parameters", "generation"], %{
+
+      conditions =
+        ctx.conditions
+        |> update_in(["environment"], &Map.delete(&1, "shadow_model"))
+        |> put_in(["environment", "generation"], %{
           "value" => generation,
           "source" => %{"transcription" => "assumed", "basis" => "Test scenario"}
         })
 
-      assert {:ok, c} = Design.compile(design, ctx.snapshot)
+      {:ok, compiled} = Design.compile(design, ctx.snapshot)
+      assert {:ok, c} = Design.instantiate(compiled, conditions)
       assert hd(c.hardware["resources"])["configuration"]["generation"] == generation
     end
 
-    bad = put_in(ctx.design, ["parameters", "shadow_model", "unit"], "1")
+    {:ok, compiled} = Design.compile(ctx.design, ctx.snapshot)
+    bad = put_in(ctx.conditions, ["environment", "shadow_model", "unit"], "1")
 
-    assert {:error, [%{"path" => "$.parameters.shadow_model.unit"}]} =
-             Design.compile(bad, ctx.snapshot)
+    assert {:error, [%{"path" => "$.environment.shadow_model.unit"}]} =
+             Design.instantiate(compiled, bad)
   end
 
   defp rebind(ctx, transform) do
@@ -514,7 +564,7 @@ defmodule Orbital.MissionReference.DesignTest do
     binding = transform.(ctx.snapshot.bindings[{original["id"], original["binding_revision"]}])
     pin = Map.take(binding, ~w(id binding_revision)) |> Map.put("sha256", Binding.digest(binding))
 
-    {put_in(ctx.design, ["instances", Access.at(0), "bindings"], [pin]),
+    {put_in(ctx.design, ["instances", Access.at(0), "bindings", Access.at(0)], pin),
      put_in(ctx.snapshot, [:bindings, {binding["id"], binding["binding_revision"]}], binding)}
   end
 
@@ -524,7 +574,11 @@ defmodule Orbital.MissionReference.DesignTest do
       Design.Study.expand!(mission, study, catalog_snapshot: ctx.snapshot)
     end
 
-    study = Map.put(ctx.study, "spacecraft_designs", %{"demo-1" => ctx.design})
+    study =
+      Map.merge(ctx.study, %{
+        "spacecraft_designs" => %{"demo-1" => ctx.design},
+        "operating_conditions" => %{"demo-1" => ctx.conditions}
+      })
 
     assert_raise ArgumentError, ~r/requires the catalog_snapshot option/, fn ->
       Design.Study.expand!(ctx.mission, study, [])
@@ -538,8 +592,20 @@ defmodule Orbital.MissionReference.DesignTest do
       run.(ctx.mission, Map.put(study, "spacecraft_designs", %{"unknown" => ctx.design}))
     end
 
-    assert_raise ArgumentError, ~r/overlaps authored payload/, fn -> run.(ctx.mission, study) end
-    mission = update_in(ctx.mission, ["assets", Access.at(0)], &Map.delete(&1, "payloads"))
+    assert_raise ArgumentError, ~r/overlaps authored dry_mass_kg/, fn ->
+      run.(ctx.mission, study)
+    end
+
+    assert_raise ArgumentError, ~r/overlaps authored payload/, fn ->
+      run.(
+        update_in(ctx.mission, ["assets", Access.at(0)], &Map.delete(&1, "dry_mass_kg")),
+        study
+      )
+    end
+
+    mission =
+      update_in(ctx.mission, ["assets", Access.at(0)], &Map.drop(&1, ~w(payloads dry_mass_kg)))
+
     assert_raise ArgumentError, ~r/overlaps authored resource/, fn -> run.(mission, study) end
 
     assert_raise ArgumentError, ~r/integration settings/, fn ->

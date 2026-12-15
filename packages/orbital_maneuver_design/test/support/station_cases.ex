@@ -24,7 +24,16 @@ defmodule Orbital.ManeuverDesign.StationCases do
       |> File.read!()
       |> JSON.decode!()
 
-    {:ok, %{system: sys}} = Propulsion.compile(design, Orbital.Components.Catalog.load!())
+    conditions =
+      Application.app_dir(
+        :orbital_components,
+        "priv/examples/propulsion_spacecraft_conditions.json"
+      )
+      |> File.read!()
+      |> JSON.decode!()
+
+    {:ok, compiled} = Propulsion.compile(design, Orbital.Components.Catalog.load!())
+    {:ok, %{system: sys}} = Propulsion.instantiate(compiled, conditions)
     body = CentralBody.earth()
 
     epoch =

@@ -37,6 +37,31 @@ Binding layer `builtin` (public).
 
 - Part mass does not enter this model. Matching facts: mass.
 
+### point_mass_v1
+
+Binding `example.battery_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 0.95 kg from `mass` (value). Range or tolerance is unused.
+
+#### Recorded facts
+
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `battery_sheet`. No conditions recorded.
+- `nominal_energy` (quantity) — unused, matches non_mass_properties. Derived. Multiply rated charge in A.h by nominal pack voltage in V. No conditions recorded.
+- `nominal_voltage` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_sheet`. No conditions recorded.
+- `rated_charge` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: nominal_energy, nominal_voltage, rated_charge.
+
 ## example.battery · revision 2
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `battery_sheet` matches its cited SHA-256, `battery_terminal_sheet` matches its cited SHA-256.
@@ -57,28 +82,58 @@ Binding layer `builtin` (public).
 
 #### Recorded facts
 
-- `charge_current` (quantity) — ancestor, input to max_charge_terminal_w. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
-- `discharge_current` (quantity) — ancestor, input to max_discharge_terminal_w. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
+- `charge_current` (quantity) — ancestor, input to max_charge_terminal_w, matches temperature, terminal_rating_variation. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
+- `discharge_current` (quantity) — ancestor, input to max_discharge_terminal_w, matches temperature, terminal_rating_variation. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
 - `mass` (quantity) — unused, matches mass. Transcribed from `battery_sheet`. No conditions recorded.
-- `max_charge_terminal_w` (quantity) — selected, selected by max_charge_terminal_w. Derived. Multiply the continuous current by the terminal voltage at its rated operating point. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
-- `max_discharge_terminal_w` (quantity) — selected, selected by max_discharge_terminal_w. Derived. Multiply the continuous current by the terminal voltage at its rated operating point. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
+- `max_charge_terminal_w` (quantity) — selected, selected by max_charge_terminal_w, matches temperature, terminal_rating_variation. Derived. Multiply the continuous current by the terminal voltage at its rated operating point. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
+- `max_discharge_terminal_w` (quantity) — selected, selected by max_discharge_terminal_w, matches temperature, terminal_rating_variation. Derived. Multiply the continuous current by the terminal voltage at its rated operating point. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
 - `nominal_energy` (quantity) — selected, selected by capacity_wh. Derived. Multiply rated charge in A.h by nominal pack voltage in V. No conditions recorded.
 - `nominal_voltage` (quantity) — ancestor, input to capacity_wh. Transcribed from `battery_sheet`. No conditions recorded.
 - `rated_charge` (quantity) — ancestor, input to capacity_wh. Transcribed from `battery_sheet`. No conditions recorded.
-- `rating_voltage` (quantity) — ancestor, input to max_charge_terminal_w, max_discharge_terminal_w. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C..
+- `rating_voltage` (quantity) — ancestor, input to max_charge_terminal_w, max_discharge_terminal_w, matches temperature, terminal_rating_variation. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
 
 #### Effects outside the model
 
-- Capacity and efficiencies are constant with temperature. No matching fact in this record.
+- Capacity and efficiencies are constant with temperature. Matching facts: charge_current, discharge_current, max_charge_terminal_w, max_discharge_terminal_w, rating_voltage.
 - Capacity does not fade with age or cycles. No matching fact in this record.
 - The energy balance has no terminal voltage state. No matching fact in this record.
 - Capacity does not vary with discharge rate. No matching fact in this record.
 - Stored energy has no passive self-discharge term. No matching fact in this record.
-- Continuous terminal ratings are constant with temperature, state of charge, pulse duration and voltage sag. No matching fact in this record.
+- Continuous terminal ratings are constant with temperature, state of charge, pulse duration and voltage sag. Matching facts: charge_current, discharge_current, max_charge_terminal_w, max_discharge_terminal_w, rating_voltage.
 
 #### Other out-of-scope properties
 
 - Part mass does not enter this model. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.battery_rated_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 0.95 kg from `mass` (value). Range or tolerance is unused.
+
+#### Recorded facts
+
+- `charge_current` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
+- `discharge_current` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `battery_sheet`. No conditions recorded.
+- `max_charge_terminal_w` (quantity) — unused, matches non_mass_properties. Derived. Multiply the continuous current by the terminal voltage at its rated operating point. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
+- `max_discharge_terminal_w` (quantity) — unused, matches non_mass_properties. Derived. Multiply the continuous current by the terminal voltage at its rated operating point. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
+- `nominal_energy` (quantity) — unused, matches non_mass_properties. Derived. Multiply rated charge in A.h by nominal pack voltage in V. No conditions recorded.
+- `nominal_voltage` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_sheet`. No conditions recorded.
+- `rated_charge` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_sheet`. No conditions recorded.
+- `rating_voltage` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_terminal_sheet`. Recorded conditions: operating_point Continuous rating at 12 V pack-terminal voltage and 25 °C., temperature 25 Cel.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: charge_current, discharge_current, max_charge_terminal_w, max_discharge_terminal_w, nominal_energy, nominal_voltage, rated_charge, rating_voltage.
 
 ## example.conditioner · revision 1
 
@@ -99,18 +154,74 @@ Binding layer `builtin` (public).
 
 #### Recorded facts
 
-- `array_conversion_efficiency` (quantity) — selected, selected by array_conversion_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C..
-- `charge_regulator_efficiency` (quantity) — selected, selected by charge_regulator_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C..
-- `discharge_regulator_efficiency` (quantity) — selected, selected by discharge_regulator_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C..
-- `max_array_input_w` (quantity) — selected, selected by max_array_input_w, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C..
+- `array_conversion_efficiency` (quantity) — selected, selected by array_conversion_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C., temperature 25 Cel.
+- `charge_regulator_efficiency` (quantity) — selected, selected by charge_regulator_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C., temperature 25 Cel.
+- `discharge_regulator_efficiency` (quantity) — selected, selected by discharge_regulator_efficiency, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C., temperature 25 Cel.
+- `mass` (quantity) — unused, matches mass. Transcribed from `conditioner_sheet`. No conditions recorded.
+- `max_array_input_w` (quantity) — selected, selected by max_array_input_w, matches operating_point. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C., temperature 25 Cel.
 
 #### Effects outside the model
 
 - Constant conversion at the specified operating point. No I–V tracking, operating-point capture, per-channel limits or load-dependent efficiency. Matching facts: array_conversion_efficiency, charge_regulator_efficiency, discharge_regulator_efficiency, max_array_input_w.
 
+#### Other out-of-scope properties
+
+- Part mass is accounted for in the dry-mass budget. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.conditioner_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 1.5 kg from `mass` (value).
+
+#### Recorded facts
+
+- `array_conversion_efficiency` (quantity) — unused, matches non_mass_properties. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C., temperature 25 Cel.
+- `charge_regulator_efficiency` (quantity) — unused, matches non_mass_properties. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C., temperature 25 Cel.
+- `discharge_regulator_efficiency` (quantity) — unused, matches non_mass_properties. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C., temperature 25 Cel.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `conditioner_sheet`. No conditions recorded.
+- `max_array_input_w` (quantity) — unused, matches non_mass_properties. Transcribed from `conditioner_sheet`. Recorded conditions: operating_point Nominal input voltages at 25 °C., temperature 25 Cel.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: array_conversion_efficiency, charge_regulator_efficiency, discharge_regulator_efficiency, max_array_input_w.
+
 ## example.electric · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `electric_sheet` matches its cited SHA-256.
+
+### point_mass_v1
+
+Binding `example.electric_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 2 kg from `mass` (value).
+
+#### Recorded facts
+
+- `isp_s` (quantity) — unused, matches non_mass_properties. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `electric_sheet`. No conditions recorded.
+- `rated_power_w` (quantity) — unused, matches non_mass_properties. Transcribed from `electric_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — unused, matches non_mass_properties. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: isp_s, rated_power_w, thrust_n.
 
 ### fixed_operating_point_v1
 
@@ -131,6 +242,7 @@ Binding layer `builtin` (public).
 #### Recorded facts
 
 - `isp_s` (quantity) — selected, selected by isp_s, matches pressure_dependence, power_throttling. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
+- `mass` (quantity) — unused, matches dry_mass. Transcribed from `electric_sheet`. No conditions recorded.
 - `rated_power_w` (quantity) — selected, selected by rated_power_w, matches power_throttling. Transcribed from `electric_sheet`. No conditions recorded.
 - `thrust_n` (quantity) — selected, selected by thrust_n, matches pressure_dependence, power_throttling. Transcribed from `electric_sheet`. Recorded conditions: input_power 400 W.
 
@@ -145,7 +257,7 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
-- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. Matching facts: mass.
 
 ## example.mirror · revision 1
 
@@ -165,6 +277,7 @@ Binding layer `builtin` (public).
 
 #### Recorded facts
 
+- `mass` (quantity) — unused, matches mass. Transcribed from `mirror_sheet`. No conditions recorded.
 - `mirror_area_m2` (quantity) — selected, selected by mirror_area_m2. Transcribed from `mirror_sheet`. No conditions recorded.
 - `mirror_max_dimension_m` (quantity) — selected, selected by mirror_max_dimension_m. Transcribed from `mirror_sheet`. No conditions recorded.
 - `reflectivity` (quantity) — selected, selected by reflectivity. Transcribed from `mirror_sheet`. No conditions recorded.
@@ -178,11 +291,64 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
-- Part mass does not enter this model. No matching fact in this record.
+- Part mass does not enter this model. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.mirror_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 65 kg from `mass` (value).
+
+#### Recorded facts
+
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `mirror_sheet`. No conditions recorded.
+- `mirror_area_m2` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `mirror_max_dimension_m` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `reflectivity` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: mirror_area_m2, mirror_max_dimension_m, reflectivity.
 
 ## example.monoprop · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `monoprop_sheet` matches its cited SHA-256.
+
+### point_mass_v1
+
+Binding `example.monoprop_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 0.5 kg from `mass` (value).
+
+#### Recorded facts
+
+- `isp_s` (quantity) — unused, matches non_mass_properties. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `max_duty_fraction` (quantity) — unused, matches non_mass_properties. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `max_firing_s` (quantity) — unused, matches non_mass_properties. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `minimum_impulse_ns` (quantity) — unused, matches non_mass_properties. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `qualified_impulse_ns` (quantity) — unused, matches non_mass_properties. Transcribed from `monoprop_sheet`. No conditions recorded.
+- `thrust_n` (quantity) — unused, matches non_mass_properties. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: isp_s, max_duty_fraction, max_firing_s, minimum_impulse_ns, qualified_impulse_ns, thrust_n.
 
 ### fixed_operating_point_v1
 
@@ -203,6 +369,7 @@ Binding layer `builtin` (public).
 #### Recorded facts
 
 - `isp_s` (quantity) — selected, selected by isp_s, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
+- `mass` (quantity) — unused, matches dry_mass. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `max_firing_s` (quantity) — selected, selected by max_firing_s, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
@@ -220,7 +387,7 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
-- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. Matching facts: mass.
 
 ### fixed_operating_point_v1
 
@@ -241,6 +408,7 @@ Binding layer `builtin` (public).
 #### Recorded facts
 
 - `isp_s` (quantity) — selected, selected by isp_s, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
+- `mass` (quantity) — unused, matches dry_mass. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `max_firing_s` (quantity) — selected, selected by max_firing_s, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
@@ -258,7 +426,7 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
-- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. Matching facts: mass.
 
 ### fixed_operating_point_v1
 
@@ -279,6 +447,7 @@ Binding layer `builtin` (public).
 #### Recorded facts
 
 - `isp_s` (quantity) — selected, selected by isp_s, matches pressure_dependence. Transcribed from `monoprop_sheet`. Recorded conditions: inlet_pressure Minimum, typical and maximum at 1, 2 and 3 MPa respectively.
+- `mass` (quantity) — unused, matches dry_mass. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `max_duty_fraction` (quantity) — selected, selected by max_duty_fraction, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `max_firing_s` (quantity) — selected, selected by max_firing_s, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
 - `minimum_impulse_ns` (quantity) — selected, selected by minimum_impulse_ns, matches pulse_efficiency. Transcribed from `monoprop_sheet`. No conditions recorded.
@@ -296,7 +465,7 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
-- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. Matching facts: mass.
 
 ## example.panel · revision 1
 
@@ -317,6 +486,7 @@ Binding layer `builtin` (public).
 
 - `area_m2` (quantity) — selected, selected by area_m2. Transcribed from `panel_sheet`. No conditions recorded.
 - `efficiency` (quantity) — selected, selected by efficiency. Transcribed from `panel_sheet`. No conditions recorded.
+- `mass` (quantity) — unused, matches mass. Transcribed from `panel_sheet`. No conditions recorded.
 
 #### Effects outside the model
 
@@ -326,11 +496,62 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
-- Part mass does not enter this model. No matching fact in this record.
+- Part mass does not enter this model. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.panel_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 4 kg from `mass` (value).
+
+#### Recorded facts
+
+- `area_m2` (quantity) — unused, matches non_mass_properties. Transcribed from `panel_sheet`. No conditions recorded.
+- `efficiency` (quantity) — unused, matches non_mass_properties. Transcribed from `panel_sheet`. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `panel_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: area_m2, efficiency.
 
 ## example.reaction_wheel · revision 2
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `reaction_wheel_sheet` matches its cited SHA-256.
+
+### point_mass_v1
+
+Binding `example.reaction_wheel_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 1.25 kg from `mass` (value).
+
+#### Recorded facts
+
+- `bidirectional` (boolean) — unused, matches non_mass_properties. Assumed. The example assumes symmetric drive capability. The source shows positive speeds only. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `max_speed` (quantity) — unused, matches non_mass_properties. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `momentum_capacity` (quantity) — unused, matches non_mass_properties. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `motor_torque` (quantity) — unused, matches non_mass_properties. Derived. Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range. No conditions recorded.
+- `torque_speed` (curve) — unused, matches non_mass_properties. Digitized from `reaction_wheel_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: bidirectional, max_speed, momentum_capacity, motor_torque, torque_speed.
 
 ### orthogonal_three_wheel_momentum.v1
 
@@ -346,6 +567,7 @@ Binding layer `builtin` (public).
 #### Recorded facts
 
 - `bidirectional` (boolean) — ancestor, input to max_motor_torque_nm. Assumed. The example assumes symmetric drive capability. The source shows positive speeds only. No conditions recorded.
+- `mass` (quantity) — unused, matches mass. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
 - `max_speed` (quantity) — unused, matches speed. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
 - `momentum_capacity` (quantity) — selected, selected by momentum_capacity_nms. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
 - `motor_torque` (quantity) — selected, selected by max_motor_torque_nm, matches torque_speed. Derived. Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range. No conditions recorded.
@@ -361,7 +583,7 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
-- Part mass does not enter this model. No matching fact in this record.
+- Part mass does not enter this model. Matching facts: mass.
 
 ## example.recorder · revision 1
 
@@ -381,18 +603,73 @@ Binding layer `builtin` (public).
 
 #### Recorded facts
 
-- `max_read_bit_s` (quantity) — selected, selected by max_read_bit_s. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C..
-- `max_write_bit_s` (quantity) — selected, selected by max_write_bit_s. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C..
-- `usable_capacity_bit` (quantity) — selected, selected by usable_capacity_bit. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C..
+- `mass` (quantity) — unused, matches mass. Transcribed from `recorder_sheet`. No conditions recorded.
+- `max_read_bit_s` (quantity) — selected, selected by max_read_bit_s. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `max_write_bit_s` (quantity) — selected, selected by max_write_bit_s. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `usable_capacity_bit` (quantity) — selected, selected by usable_capacity_bit. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
 
 #### Effects outside the model
 
 - The recorder tracks aggregate volume. The derived data budget attributes playback by FIFO and rejects incoming overflow. No matching fact in this record.
 - Read and write limits are independent. Compression is upstream and usable capacity stays fixed. No matching fact in this record.
 
+#### Other out-of-scope properties
+
+- Part mass is accounted for in the dry-mass budget. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.recorder_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 0.5 kg from `mass` (value).
+
+#### Recorded facts
+
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `recorder_sheet`. No conditions recorded.
+- `max_read_bit_s` (quantity) — unused, matches non_mass_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `max_write_bit_s` (quantity) — unused, matches non_mass_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `usable_capacity_bit` (quantity) — unused, matches non_mass_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: max_read_bit_s, max_write_bit_s, usable_capacity_bit.
+
 ## example.tank · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `tank_sheet` matches its cited SHA-256.
+
+### point_mass_v1
+
+Binding `example.tank_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 10 kg from `mass` (value).
+
+#### Recorded facts
+
+- `density_kg_m3` (quantity) — unused, matches non_mass_properties. Transcribed from `tank_sheet`. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `tank_sheet`. No conditions recorded.
+- `max_load_kg` (quantity) — unused, matches non_mass_properties. Transcribed from `tank_sheet`. No conditions recorded.
+- `volume_m3` (quantity) — unused, matches non_mass_properties. Transcribed from `tank_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: density_kg_m3, max_load_kg, volume_m3.
 
 ### single_pool_v1
 
@@ -409,6 +686,7 @@ Binding layer `builtin` (public).
 #### Recorded facts
 
 - `density_kg_m3` (quantity) — selected, selected by density_kg_m3, matches pressurant. Transcribed from `tank_sheet`. No conditions recorded.
+- `mass` (quantity) — unused, matches dry_mass. Transcribed from `tank_sheet`. No conditions recorded.
 - `max_load_kg` (quantity) — selected, selected by max_load_kg, matches multiple_pools. Transcribed from `tank_sheet`. No conditions recorded.
 - `volume_m3` (quantity) — selected, selected by volume_m3, matches pressurant. Transcribed from `tank_sheet`. No conditions recorded.
 
@@ -420,15 +698,34 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
-- Part mass enters the separately sourced assembly dry mass. No matching fact in this record.
+- Part mass enters the separately sourced assembly dry mass. Matching facts: mass.
 
 ## example.transceiver · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `transceiver_sheet` matches its cited SHA-256.
 
-No bound model. All recorded facts are unbound.
+### point_mass_v1
 
-- `frequency` (quantity) — unbound. Transcribed from `transceiver_sheet`. No conditions recorded.
-- `modulation` (text) — unbound. Transcribed from `transceiver_sheet`. No conditions recorded.
-- `output_ambient` (quantity) — unbound. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 25 Cel.
-- `output_hot` (quantity) — unbound. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 60 Cel.
+Binding `example.transceiver_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 1 kg from `mass` (value).
+
+#### Recorded facts
+
+- `frequency` (quantity) — unused, matches non_mass_properties. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `modulation` (text) — unused, matches non_mass_properties. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `output_ambient` (quantity) — unused, matches non_mass_properties. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 25 Cel.
+- `output_hot` (quantity) — unused, matches non_mass_properties. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 60 Cel.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: frequency, modulation, output_ambient, output_hot.

@@ -1,7 +1,16 @@
 defmodule Orbital.MissionReference.Design do
   @moduledoc "Compile a versioned spacecraft design into reference planner resource rows and payloads."
   alias Orbital.Artifact.{Dataset, Spec}
-  alias Orbital.Components.{Compilation, Design, Fidelity, FidelityDeclaration}
+
+  alias Orbital.Components.{
+    Compilation,
+    Design,
+    Fidelity,
+    FidelityDeclaration,
+    Mass,
+    OperatingConditions
+  }
+
   alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, ReactionWheels, Thermal}
   alias Orbital.MissionReference.Design.{Inputs, Power}
   alias Orbital.Reflector.Models.Illumination
@@ -21,19 +30,21 @@ defmodule Orbital.MissionReference.Design do
         Illumination
       ],
       & &1.fidelity_declaration()
-    ) ++ [Battery.rated_fidelity_declaration(), Power.fidelity_declaration()]
+    ) ++
+      [
+        Battery.rated_fidelity_declaration(),
+        Power.fidelity_declaration(),
+        Mass.fidelity_declaration()
+      ]
   end
 
   defp targets, do: Map.new(fidelity_declarations(), &{&1["model"], &1})
 
   @thermal %{
-    "initial_temperature_k" => "K",
     "heat_capacity_j_k" => "J/K",
-    "sink_temperature_k" => "K",
     "conductance_w_k" => "W/K",
     "minimum_temperature_k" => "K",
-    "maximum_temperature_k" => "K",
-    "phase_heat_w" => "W"
+    "maximum_temperature_k" => "K"
   }
 
   def compile(
@@ -45,7 +56,8 @@ defmodule Orbital.MissionReference.Design do
         } = snapshot
       )
       when is_map(bindings) and is_map(records) do
-    with {:ok, _} <- Dataset.from_map(Dataset.to_map(dataset)),
+    with [] <- conditions_in_design(design),
+         {:ok, _} <- Dataset.from_map(Dataset.to_map(dataset)),
          {:ok, entries} <- Design.resolve(design, snapshot),
          targets = targets(),
          [] <- selection_issues(entries, snapshot, targets) do
@@ -59,6 +71,19 @@ defmodule Orbital.MissionReference.Design do
 
   def compile(_, _),
     do: {:error, [Spec.issue("$.catalog", "expected a verified catalog snapshot")]}
+
+  defp conditions_in_design(%{"parameters" => params}) when is_map(params) do
+    for key <- Map.keys(params),
+        key in Orbital.MissionReference.Design.Conditions.names(),
+        do:
+          OperatingConditions.problem(
+            "$.parameters.#{key}",
+            "condition_in_design",
+            "study input belongs in operating conditions"
+          )
+  end
+
+  defp conditions_in_design(_), do: []
 
   defp selection_issues(entries, snapshot, targets) do
     fields =
@@ -172,19 +197,9 @@ defmodule Orbital.MissionReference.Design do
 
   defp recorder_row([], _), do: nil
 
-  defp recorder_row([entry], params) do
-    optional =
-      Map.take(%{"reserve_bit" => "bit", "phase_data_rate_bit_s" => "bit/s"}, Map.keys(params))
-
-    config = facts(entry)
-    {capacity, config} = Map.pop!(config, "usable_capacity_bit")
-
-    row(
-      "recorder",
-      "data_storage",
-      config |> Map.put("capacity_bit", capacity) |> Map.merge(parameters(params, optional)),
-      entry.path
-    )
+  defp recorder_row([entry], _) do
+    {capacity, config} = Map.pop!(facts(entry), "usable_capacity_bit")
+    row("recorder", "data_storage", Map.put(config, "capacity_bit", capacity), entry.path)
   end
 
   defp wheel_row([], _), do: nil
@@ -202,9 +217,6 @@ defmodule Orbital.MissionReference.Design do
   defp payloads([mirror], params) do
     operating =
       parameters(params, %{
-        "atmospheric_transmission" => "1",
-        "solar_irradiance_w_m2" => "W/m2",
-        "solar_angular_diameter_deg" => "deg",
         "max_mirror_incidence_deg" => "deg",
         "max_tracking_rate_deg_s" => "deg/s"
       })
@@ -223,19 +235,38 @@ defmodule Orbital.MissionReference.Design do
           do: Spec.issue("$.parameters.#{name}", "unused parameter or shadows a bound fact")
 
     issues = state.errors ++ unused
-    issues = if issues == [], do: model_issues(hardware), else: issues
 
-    if issues == [] do
-      evidence = Compilation.build(design, snapshot, entries, hardware, state.origins)
+    with [] <- issues,
+         {:ok, budget} <- Mass.build(design, snapshot, entries) do
+      evidence = Compilation.build(design, snapshot, entries, hardware, state.origins, budget)
 
       fidelity =
         Fidelity.compiled(design, snapshot, entries, evidence, targets, state.binding_paths)
 
-      {:ok, %{hardware: hardware, evidence: evidence, fidelity: fidelity}}
+      names =
+        Map.keys(params) ++
+          Enum.flat_map(entries, &Map.keys(&1.values)) ++
+          hardware_fields(hardware) ++ ["dry_mass_kg"]
+
+      {:ok,
+       %{
+         hardware: hardware,
+         evidence: evidence,
+         fidelity: fidelity,
+         mass_budget: budget,
+         hardware_names: Enum.uniq(names)
+       }}
     else
-      {:error, Enum.uniq(issues)}
+      {:error, _} = error -> error
+      issues -> {:error, Enum.uniq(issues)}
     end
   end
+
+  defp hardware_fields(map) when is_map(map),
+    do: Map.keys(map) ++ Enum.flat_map(Map.values(map), &hardware_fields/1)
+
+  defp hardware_fields(list) when is_list(list), do: Enum.flat_map(list, &hardware_fields/1)
+  defp hardware_fields(_), do: []
 
   defp count(entries), do: Enum.sum_by(entries, & &1.instance["quantity"])
 
@@ -264,48 +295,14 @@ defmodule Orbital.MissionReference.Design do
     capacity = Enum.sum_by(batteries, &(&1.instance["quantity"] * &1.values["capacity_wh"]))
 
     capacity = Inputs.derived(capacity, "sum_installed_energy_wh", inputs)
-    config = parameters(params, %{"initial_wh" => "Wh", "phase_load_w" => "W"})
+    config = Map.put(Power.storage(batteries, conditioner, params), "capacity_wh", capacity)
 
-    Map.merge(config, Power.storage(batteries, conditioner, params))
-    |> Map.put("reserve_wh", Power.reserve(params, capacity))
-    |> Map.put("capacity_wh", capacity)
-    |> Map.put("generation", generation(panels, conditioner, params))
-  end
-
-  defp generation([], _, params) do
-    case params["generation"] do
-      %{"value" => %{"kind" => kind}} when kind in ["constant", "piecewise_constant"] ->
-        Inputs.parameter(params, "generation", nil)
-
-      nil ->
-        Inputs.parameter(params, "generation", nil)
-
-      _ ->
-        {:error,
-         Spec.issue(
-           "$.parameters.generation",
-           "expected declared constant or piecewise_constant bus power"
-         )}
-    end
+    if panels == [],
+      do: config,
+      else: Map.put(config, "generation", generation(panels, conditioner, params))
   end
 
   defp generation(panels, conditioner, params) do
-    config =
-      parameters(params, %{
-        "solar_irradiance_w_m2" => "W/m2",
-        "shadow_model" => nil
-      })
-
-    finite =
-      if get_in(params, ["shadow_model", "value"]) == "finite_sun",
-        do:
-          parameters(params, %{
-            "solar_radius_km" => "km",
-            "solar_distance_km" => "km",
-            "event_search" => nil
-          }),
-        else: %{}
-
     list =
       for e <- panels, n <- 1..e.instance["quantity"] do
         %{
@@ -320,8 +317,7 @@ defmodule Orbital.MissionReference.Design do
         }
       end
 
-    Map.merge(config, Power.array(conditioner, params))
-    |> Map.merge(finite)
+    Power.array(conditioner, params)
     |> Map.put("kind", Inputs.derived("solar_array", "bound_generation_model", [hd(panels).path]))
     |> Map.put("panels", list)
   end
@@ -338,19 +334,8 @@ defmodule Orbital.MissionReference.Design do
     config =
       parameters(params, %{
         "principal_moments_kg_m2" => "kg.m2",
-        "initial_momentum_nms" => "N.m.s",
-        "disturbance_torque_body_nm" => "N.m",
-        "max_unload_torque_body_nm" => "N.m",
-        "unload_modes" => "N.m"
+        "max_unload_torque_body_nm" => "N.m"
       })
-
-    headroom = Map.take(params, ~w(momentum_headroom_fraction torque_headroom_fraction))
-
-    config =
-      Map.merge(
-        config,
-        Map.new(headroom, fn {key, _} -> {key, Inputs.parameter(params, key, "1")} end)
-      )
 
     units = for e <- entries, n <- 1..e.instance["quantity"], do: {e, n}
 
@@ -365,6 +350,17 @@ defmodule Orbital.MissionReference.Design do
       "max_motor_torque_nm" =>
         Enum.map(units, fn {e, n} -> Inputs.fact(e, "max_motor_torque_nm", n) end)
     })
+  end
+
+  def instantiate(compiled, document, context \\ []) do
+    with {:ok, result} <-
+           Orbital.MissionReference.Design.Conditions.apply(compiled, document, context),
+         [] <- model_issues(result.hardware) do
+      {:ok, result}
+    else
+      {:error, _} = error -> error
+      issues -> {:error, issues}
+    end
   end
 
   defp model_issues(hardware) do

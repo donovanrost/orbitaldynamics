@@ -11,40 +11,70 @@ defmodule Orbital.MissionReference.Design.Study do
     ids = Enum.map(mission["assets"], & &1["id"])
     unless Map.keys(designs) -- ids == [], do: raise(ArgumentError, "design names unknown asset")
 
-    {assets, {study, evidence}} =
-      Enum.map_reduce(mission["assets"], {Map.delete(study, "spacecraft_designs"), %{}}, fn asset,
-                                                                                            {study,
-                                                                                             refs} ->
+    conditions = study["operating_conditions"]
+
+    unless is_map(conditions) and
+             MapSet.equal?(MapSet.new(Map.keys(designs)), MapSet.new(Map.keys(conditions))),
+           do: raise(ArgumentError, "operating_conditions must name exactly the designed assets")
+
+    operations = study["data_storage_operations"] || %{}
+
+    if Enum.any?(Map.keys(designs), &Map.has_key?(operations, &1)),
+      do: raise(ArgumentError, "data_storage_operations overlaps a designed asset")
+
+    scale = get_in(study, ["horizon", "time_scale"])
+    initial = {Map.drop(study, ["spacecraft_designs", "operating_conditions"]), %{}, %{}}
+
+    {assets, {study, evidence, _cache}} =
+      Enum.map_reduce(mission["assets"], initial, fn asset, {study, refs, cache} = acc ->
         id = asset["id"]
 
         case Map.fetch(designs, id) do
           :error ->
-            {asset, {study, refs}}
+            {asset, acc}
 
           {:ok, design} ->
-            case Design.compile(design, snapshot) do
-              {:ok, %{hardware: hardware, evidence: evidence, fidelity: fidelity}} ->
-                payloads = Map.get(asset, "payloads", %{})
+            if Map.has_key?(asset, "dry_mass_kg"),
+              do: raise(ArgumentError, "design overlaps authored dry_mass_kg for #{id}")
 
-                merged =
-                  Map.merge(payloads, hardware["payloads"], fn name, _, _ ->
-                    raise ArgumentError, "design overlaps authored payload #{name} for #{id}"
-                  end)
+            digest = Encoding.content_digest(design)
 
-                study = install_resources!(study, id, hardware["resources"])
+            {compiled, fidelity_digest} =
+              case Map.fetch(cache, digest) do
+                {:ok, cached} ->
+                  cached
 
-                ref = %{
-                  "sha256" => fidelity["compilation_sha256"],
-                  "compilation" => evidence,
-                  "fidelity" => fidelity,
-                  "fidelity_sha256" => Encoding.content_digest(fidelity)
-                }
+                :error ->
+                  compiled = unwrap!(Design.compile(design, snapshot), id)
+                  {compiled, Encoding.content_digest(compiled.fidelity)}
+              end
 
-                {Map.put(asset, "payloads", merged), {study, Map.put(refs, id, ref)}}
+            result =
+              unwrap!(
+                Design.instantiate(compiled, conditions[id], asset: id, time_scale: scale),
+                id
+              )
 
-              {:error, issues} ->
-                raise ArgumentError, "invalid design for #{id}: #{inspect(issues)}"
-            end
+            merged =
+              Map.merge(asset["payloads"] || %{}, result.hardware["payloads"], fn name, _, _ ->
+                raise ArgumentError, "design overlaps authored payload #{name} for #{id}"
+              end)
+
+            asset = Map.merge(asset, %{"payloads" => merged, "dry_mass_kg" => result.dry_mass_kg})
+            study = install_resources!(study, id, result.hardware["resources"])
+
+            ref = %{
+              "sha256" => compiled.fidelity["compilation_sha256"],
+              "compilation" => compiled.evidence,
+              "mass_budget" => compiled.mass_budget,
+              "fidelity" => compiled.fidelity,
+              "fidelity_sha256" => fidelity_digest,
+              "study_binding" => result.evidence,
+              "conditions_sha256" => result.evidence["conditions"]["sha256"]
+            }
+
+            {asset,
+             {study, Map.put(refs, id, ref), Map.put(cache, digest, {compiled, fidelity_digest})}}
         end
       end)
 
@@ -54,12 +84,20 @@ defmodule Orbital.MissionReference.Design.Study do
   def expand!(_, %{"spacecraft_designs" => _}, _),
     do: raise(ArgumentError, "spacecraft_designs must map asset ids to designs")
 
+  def expand!(_, %{"operating_conditions" => _}, _),
+    do: raise(ArgumentError, "operating_conditions requires spacecraft_designs")
+
   def expand!(mission, study, opts) do
     if Keyword.has_key?(opts, :catalog_snapshot),
       do: raise(ArgumentError, "catalog_snapshot requires spacecraft_designs")
 
     {mission, storage_operations!(study), nil}
   end
+
+  defp unwrap!({:ok, value}, _), do: value
+
+  defp unwrap!({:error, issues}, id),
+    do: raise(ArgumentError, "invalid design or conditions for #{id}: #{inspect(issues)}")
 
   def storage_operations!(%{"data_storage_operations" => operations} = study)
       when is_map(operations) do

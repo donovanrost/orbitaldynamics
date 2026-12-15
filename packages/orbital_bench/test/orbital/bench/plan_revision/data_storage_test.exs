@@ -123,12 +123,38 @@ defmodule Orbital.Bench.PlanRevision.DataStorageTest do
 
     snapshot = Catalog.snapshot!()
 
+    conditions =
+      Application.app_dir(
+        :orbital_components,
+        "priv/examples/recorder_spacecraft_conditions.json"
+      )
+      |> File.read!()
+      |> Catalog.decode!()
+
+    source = %{"transcription" => "assumed", "basis" => "Recorder study inputs"}
+    operations = c.study["data_storage_operations"]["demo-1"]
+
+    conditions =
+      conditions
+      |> put_in(["initial_state", "initial_bit"], %{
+        "value" => operations["initial_bit"],
+        "unit" => "bit",
+        "source" => source
+      })
+      |> put_in(["loads", "downlink_contacts"], %{
+        "value" => operations["downlink_contacts"],
+        "source" => source
+      })
+
     compiled =
       c.study
       |> put_in(["resources", "assets"], %{})
       |> Map.put("spacecraft_designs", %{"demo-1" => design})
+      |> Map.put("operating_conditions", %{"demo-1" => conditions})
+      |> Map.delete("data_storage_operations")
 
-    report = Planner.run!(c.mission, compiled, catalog_snapshot: snapshot)
+    designed = update_in(c.mission, ["assets", Access.at(0)], &Map.delete(&1, "dry_mass_kg"))
+    report = Planner.run!(designed, compiled, catalog_snapshot: snapshot)
 
     assert report["attitude_planning"]["resource_feasibility"] ==
              c.root["payload"]["report"]["attitude_planning"]["resource_feasibility"]

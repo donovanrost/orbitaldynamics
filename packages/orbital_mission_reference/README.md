@@ -110,11 +110,10 @@ mix orbital.mission.verify --output-dir tmp/verification_baseline
 
 ## Catalog-assembled hardware
 
-An attitude study may supply a `spacecraft_designs` object mapping asset ids to designs.
+An attitude study may supply a `spacecraft_designs` object mapping asset ids to designs and a matching `operating_conditions` object.
 Pass the verified catalog with `catalog_snapshot:` on the reference planner call. Each
 design supplies its emitted payload entries and its asset's resource model list. Omit
-those authored entries and keep the resource integration settings, mass and budgets
-in their respective manifests. The report records the source inputs and per-asset
+those authored entries and the asset’s dry mass, which comes from the design mass budget. Keep the study integration settings and mission scheduling budgets. The report records the source inputs and per-asset
 compilation evidence. Revision, operations and independent verification workflows
 currently require authored hardware. See [spacecraft designs](../orbital_components/README.md#spacecraft-designs)
 for the example and provenance format.
@@ -128,6 +127,6 @@ Add `--data-budget` to write `data_budget.json` and `data_budget.md` beside the 
 A recorder can consume integrated link evidence through `data_storage_operations.<asset>.allocated_passes`. This object contains `epoch_origin` (J2000), `time_scale` matching the horizon, a nonempty `source` for the epoch declaration, and `contacts` holding the effectively allocated contact rows with their bound pass artifacts. Each asset selects one contact input form. A zero-yield allocated pass appears in the contact summary.
 
 
-The study's `data_storage_operations` maps an asset to its initial volume and allocated contact intervals. Each half-open interval supplies a contact ID, start and end in seconds since J2000 on the horizon’s time scale (UTC in the example), information rate after channel coding, protocol efficiency, and source. A segmented pass can repeat its ID. The model accepts up to 512 non-overlapping intervals per recorder. The single-recorder component design in `orbital_components/priv/examples/recorder_spacecraft_design.json` supplies the same hardware ratings as the study. Initial volume and contact allocation can change between runs of that design.
+For a designed recorder, use `initial_state.initial_bit` for the starting volume and `loads.allocated_passes` or `loads.downlink_contacts` for playback. The study retains the original sourced allocation and checks its asset and horizon time scale. For authored recorders, `data_storage_operations` maps an asset to its initial volume and allocated contact intervals. Each half-open interval supplies a contact ID, start and end in seconds since J2000 on the horizon’s time scale (UTC in the example), information rate after channel coding, protocol efficiency, and source. A segmented pass can repeat its ID. The model accepts up to 512 non-overlapping intervals per recorder. The single-recorder component design in `orbital_components/priv/examples/recorder_spacecraft_design.json` supplies the same hardware ratings as the study. Initial volume and contact allocation can change between runs of that design.
 
 The planner rejects candidates that exceed capacity, consume reserved headroom or exceed write bandwidth. Sample metrics separate overflow from write-rate losses. During an enabled contact the recorder limits playback to the available bits, transmitter cap and read bandwidth. Summing `downlinked_bit` from sample metrics for one cadence yields the delivered volume by contact ID. The state fields accumulate over the current planning horizon.

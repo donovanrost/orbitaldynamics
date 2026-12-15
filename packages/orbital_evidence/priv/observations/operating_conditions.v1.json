@@ -1,0 +1,7 @@
+{
+  "contract": "operating_conditions.v1",
+  "observations": {
+    "initial_wh": "initial_state.initial_wh.value",
+    "solar_irradiance": "environment.solar_irradiance_w_m2.value"
+  }
+}

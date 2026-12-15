@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "95eec7fd16c42feb8bc24b5d4759060eecf77673d1f94b79d10064c5dd537195"
+        "sha256": "90f7ff86bca077fb93ea4ed58cfec6f816b55d7da2a62fbe5dcbee5deede0313"
       }
     ],
     "provenance": {},
-    "sha256": "c4365012862a4f2fc618891aa26d8a8d9cf4bc4bd8057c5d9b04ab360d057ca7",
+    "sha256": "3c4ff94c9f51ea279b3fdc68f22a35f9c0db9ea80222d22d2a0ec4d8dff2d90c",
     "source": "composed"
   },
   "entries": [
@@ -162,6 +162,130 @@
             "charge_efficiency": { "source": "not_bound" },
             "discharge_efficiency": { "source": "not_bound" }
           }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.battery_mass",
+            "sha256": "3468714141f646db83a127dda930664838f39611f6dae5fc9f29ba21e45fc543"
+          },
+          "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Pack mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "nominal_energy": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "energy",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "rated_charge",
+                  "nominal_voltage"
+                ],
+                "method": "Multiply rated charge in A.h by nominal pack voltage in V.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "nominal_voltage": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "nominal_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Nominal voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "rated_charge": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "rated_charge",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Rated charge",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "nominal_energy",
+                "nominal_voltage",
+                "rated_charge"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": true,
+              "value": 0.95
+            }
+          }
         }
       ],
       "component": {
@@ -182,7 +306,7 @@
           "binding": {
             "binding_revision": "2",
             "id": "example.battery_binding",
-            "sha256": "e4d4c05d716e516fbd4e6a5504ff6d3d17f2c674dabad25b04f71c023fbc089b"
+            "sha256": "0e2483b916d1c2e4491a62255fba1b8a86f2de619879b93f15d2dd4e2da0489b"
           },
           "facts": {
             "charge_current": {
@@ -191,9 +315,16 @@
                 "max_charge_terminal_w"
               ],
               "conditions": {
-                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
-              "effects": [],
+              "effects": [
+                "temperature",
+                "terminal_rating_variation"
+              ],
               "property": "charge_current",
               "selected_by": [],
               "source": {
@@ -213,9 +344,16 @@
                 "max_discharge_terminal_w"
               ],
               "conditions": {
-                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
-              "effects": [],
+              "effects": [
+                "temperature",
+                "terminal_rating_variation"
+              ],
               "property": "discharge_current",
               "selected_by": [],
               "source": {
@@ -252,9 +390,16 @@
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
-              "effects": [],
+              "effects": [
+                "temperature",
+                "terminal_rating_variation"
+              ],
               "property": "max_charge_terminal_w",
               "selected_by": [
                 "max_charge_terminal_w"
@@ -274,9 +419,16 @@
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
-              "effects": [],
+              "effects": [
+                "temperature",
+                "terminal_rating_variation"
+              ],
               "property": "max_discharge_terminal_w",
               "selected_by": [
                 "max_discharge_terminal_w"
@@ -356,9 +508,16 @@
                 "max_discharge_terminal_w"
               ],
               "conditions": {
-                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." }
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
-              "effects": [],
+              "effects": [
+                "temperature",
+                "terminal_rating_variation"
+              ],
               "property": "rating_voltage",
               "selected_by": [],
               "source": {
@@ -380,7 +539,13 @@
           "not_represented": [
             {
               "description": "Capacity and efficiencies are constant with temperature.",
-              "facts": [],
+              "facts": [
+                "charge_current",
+                "discharge_current",
+                "max_charge_terminal_w",
+                "max_discharge_terminal_w",
+                "rating_voltage"
+              ],
               "id": "temperature"
             },
             {
@@ -405,7 +570,13 @@
             },
             {
               "description": "Continuous terminal ratings are constant with temperature, state of charge, pulse duration and voltage sag.",
-              "facts": [],
+              "facts": [
+                "charge_current",
+                "discharge_current",
+                "max_charge_terminal_w",
+                "max_discharge_terminal_w",
+                "rating_voltage"
+              ],
               "id": "terminal_rating_variation"
             }
           ],
@@ -468,12 +639,271 @@
               "value": 48
             }
           }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.battery_rated_mass",
+            "sha256": "05b9509d07db62887ae546b343f9378caac60538cb25223e219fae5e0ec05e63"
+          },
+          "facts": {
+            "charge_current": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "charge_current",
+              "selected_by": [],
+              "source": {
+                "document": "battery_terminal_sheet",
+                "locator": {
+                  "row": "charge_current",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "discharge_current": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "discharge_current",
+              "selected_by": [],
+              "source": {
+                "document": "battery_terminal_sheet",
+                "locator": {
+                  "row": "discharge_current",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Pack mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_charge_terminal_w": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_charge_terminal_w",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "rating_voltage",
+                  "charge_current"
+                ],
+                "method": "Multiply the continuous current by the terminal voltage at its rated operating point.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_discharge_terminal_w": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_discharge_terminal_w",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "rating_voltage",
+                  "discharge_current"
+                ],
+                "method": "Multiply the continuous current by the terminal voltage at its rated operating point.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "nominal_energy": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "energy",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "rated_charge",
+                  "nominal_voltage"
+                ],
+                "method": "Multiply rated charge in A.h by nominal pack voltage in V.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "nominal_voltage": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "nominal_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Nominal voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "rated_charge": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "rated_charge",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Rated charge",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "rating_voltage": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "rating_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_terminal_sheet",
+                "locator": {
+                  "row": "rating_voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "charge_current",
+                "discharge_current",
+                "max_charge_terminal_w",
+                "max_discharge_terminal_w",
+                "nominal_energy",
+                "nominal_voltage",
+                "rated_charge",
+                "rating_voltage"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": true,
+              "value": 0.95
+            }
+          }
         }
       ],
       "component": {
         "id": "example.battery",
         "record_revision": "2",
-        "sha256": "48552bbe0d1973c8d6bf9f35346899de02d8fa3a4b9b2c6c43f1eeb25ba12d2c"
+        "sha256": "c044a7332162a5cc6c7fbf6980525dfd4c5a6d45a80c7d44a82814a3635ebdbe"
       },
       "origin": {
         "curation": "unreviewed",
@@ -491,14 +921,18 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.conditioner_binding",
-            "sha256": "ece38134f126b5fb53538c7475942e4718cdd15dd07ed09e0211abdc5f6c49ee"
+            "sha256": "26585f1b63a6570c8d35a9aa8c740e0ad093276b73ab4eec1199525092a0541a"
           },
           "facts": {
             "array_conversion_efficiency": {
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Nominal input voltages at 25 °C." }
+                "operating_point": { "text": "Nominal input voltages at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
               "effects": [
                 "operating_point"
@@ -522,7 +956,11 @@
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Nominal input voltages at 25 °C." }
+                "operating_point": { "text": "Nominal input voltages at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
               "effects": [
                 "operating_point"
@@ -546,7 +984,11 @@
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Nominal input voltages at 25 °C." }
+                "operating_point": { "text": "Nominal input voltages at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
               "effects": [
                 "operating_point"
@@ -566,11 +1008,31 @@
               "type": "quantity",
               "usage": "selected"
             },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
             "max_array_input_w": {
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Nominal input voltages at 25 °C." }
+                "operating_point": { "text": "Nominal input voltages at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
               "effects": [
                 "operating_point"
@@ -611,7 +1073,15 @@
             "distribution": "public",
             "id": "builtin"
           },
-          "out_of_scope": [],
+          "out_of_scope": [
+            {
+              "description": "Part mass is accounted for in the dry-mass budget.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
           "parameters": {
             "array_conversion_efficiency": {
               "ancestors": [],
@@ -658,12 +1128,181 @@
               "value": 160
             }
           }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.conditioner_mass",
+            "sha256": "b690cba5ea7c683f367362c9f85c09a2bec6bd431ada7aba79ca2b2dbe584839"
+          },
+          "facts": {
+            "array_conversion_efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal input voltages at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "array_conversion_efficiency",
+              "selected_by": [],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": {
+                  "row": "array_conversion_efficiency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "charge_regulator_efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal input voltages at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "charge_regulator_efficiency",
+              "selected_by": [],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": {
+                  "row": "charge_regulator_efficiency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "discharge_regulator_efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal input voltages at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "discharge_regulator_efficiency",
+              "selected_by": [],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": {
+                  "row": "discharge_regulator_efficiency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_array_input_w": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal input voltages at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_array_input_w",
+              "selected_by": [],
+              "source": {
+                "document": "conditioner_sheet",
+                "locator": {
+                  "row": "max_array_input_w",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "array_conversion_efficiency",
+                "charge_regulator_efficiency",
+                "discharge_regulator_efficiency",
+                "max_array_input_w"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1.5
+            }
+          }
         }
       ],
       "component": {
         "id": "example.conditioner",
         "record_revision": "1",
-        "sha256": "430b309aeab784c236c835704f4f12175d28692267a3787c9e30847fd3d21b88"
+        "sha256": "79e678415a9d88aa29a23574843100a9ce77ef85f80b6a75919d48662043e165"
       },
       "origin": {
         "curation": "unreviewed",
@@ -677,8 +1316,132 @@
         {
           "binding": {
             "binding_revision": "1",
+            "id": "example.electric_mass",
+            "sha256": "bed925ad5d7e70fb96b12e81eb86fa37ed303b3e7bc4b0bd24bed05b30c5ae3b"
+          },
+          "facts": {
+            "isp_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "input_power": {
+                  "unit": "W",
+                  "value": 400
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "specific_impulse",
+              "selected_by": [],
+              "source": {
+                "document": "electric_sheet",
+                "locator": { "row": "isp_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "electric_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "rated_power_w": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "input_power",
+              "selected_by": [],
+              "source": {
+                "document": "electric_sheet",
+                "locator": { "row": "rated_power_w" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "thrust_n": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "input_power": {
+                  "unit": "W",
+                  "value": 400
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "thrust",
+              "selected_by": [],
+              "source": {
+                "document": "electric_sheet",
+                "locator": { "row": "thrust_n" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "isp_s",
+                "rated_power_w",
+                "thrust_n"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 2
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
             "id": "example.electric_value",
-            "sha256": "82daec2bbd6bca351fbfcd973c49f29887bc33f7cf2e67987999df121195b9e4"
+            "sha256": "79d9cd4ec06051792155925be2e0e18d27eb547d550c087c0c49dadf5718f520"
           },
           "facts": {
             "isp_s": {
@@ -705,6 +1468,22 @@
               },
               "type": "quantity",
               "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "dry_mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "electric_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
             },
             "rated_power_w": {
               "alternatives": {},
@@ -800,7 +1579,9 @@
           "out_of_scope": [
             {
               "description": "Part mass enters the separately sourced assembly dry mass.",
-              "facts": [],
+              "facts": [
+                "mass"
+              ],
               "id": "dry_mass"
             }
           ],
@@ -848,7 +1629,7 @@
       "component": {
         "id": "example.electric",
         "record_revision": "1",
-        "sha256": "934c8cd2982f463d9653b84b51e486e5b4356afca5e34e3ece0ea949b731e4c0"
+        "sha256": "1c96c3100d8b2972da71d4e9a41be015d3127070cd0cd67374d28c14b732ef1a"
       },
       "origin": {
         "curation": "unreviewed",
@@ -863,9 +1644,25 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.mirror_binding",
-            "sha256": "55c86b2b9e2893e90d2ae825c788ccaf205aa18099a10dc105d4aec1ac5ce092"
+            "sha256": "f565ddc5ef1f46690747dcfd27f3029210a327b1a5b5a7e6f8408a397b089da8"
           },
           "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
             "mirror_area_m2": {
               "alternatives": {},
               "ancestor_of": [],
@@ -957,7 +1754,9 @@
           "out_of_scope": [
             {
               "description": "Part mass does not enter this model.",
-              "facts": [],
+              "facts": [
+                "mass"
+              ],
               "id": "mass"
             }
           ],
@@ -996,12 +1795,133 @@
               "value": 0.9
             }
           }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.mirror_mass",
+            "sha256": "6d2dbbf168656c0ee1c5fe2222985d83dd7845e58161760381566c12560c7d47"
+          },
+          "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "mirror_area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "mirror_area_m2",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mirror_max_dimension_m": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "mirror_max_dimension_m",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_max_dimension_m",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "reflectivity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "reflectivity",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "reflectivity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "mirror_area_m2",
+                "mirror_max_dimension_m",
+                "reflectivity"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 65
+            }
+          }
         }
       ],
       "component": {
         "id": "example.mirror",
         "record_revision": "1",
-        "sha256": "61452b91a33ab8686a7fcb39735d029b2396a609f2130805d0ac1d0b59ffab6f"
+        "sha256": "131b37836cca4d0b4d834aec80a508fed2a066e47a93994bcd8decdfbc6f9640"
       },
       "origin": {
         "curation": "unreviewed",
@@ -1015,8 +1935,177 @@
         {
           "binding": {
             "binding_revision": "1",
+            "id": "example.monoprop_mass",
+            "sha256": "d474f514702292a942505cfbea8018a67087cafddcb9ff50d0faee18408193d9"
+          },
+          "facts": {
+            "isp_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "specific_impulse",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "isp_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_duty_fraction": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "duty_fraction",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "max_duty_fraction" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_firing_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_continuous_firing",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "max_firing_s" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "minimum_impulse_ns": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "minimum_impulse_bit",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "minimum_impulse_ns" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "qualified_impulse_ns": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "qualified_total_impulse",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "qualified_impulse_ns" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "thrust_n": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "inlet_pressure": { "text": "Minimum, typical and maximum at 1, 2 and 3 MPa respectively" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "thrust",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "thrust_n" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "isp_s",
+                "max_duty_fraction",
+                "max_firing_s",
+                "minimum_impulse_ns",
+                "qualified_impulse_ns",
+                "thrust_n"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.5
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
             "id": "example.monoprop_max",
-            "sha256": "9ede461cf3169a515683f9f1fed6a440b44413b1814015f7441339ba08a0ba0f"
+            "sha256": "21c7d4f495d06c9ff230e3bc27281f4f9222dee3dee51688500c69ec5fb40e58"
           },
           "facts": {
             "isp_s": {
@@ -1039,6 +2128,22 @@
               },
               "type": "quantity",
               "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "dry_mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
             },
             "max_duty_fraction": {
               "alternatives": {},
@@ -1182,7 +2287,9 @@
           "out_of_scope": [
             {
               "description": "Part mass enters the separately sourced assembly dry mass.",
-              "facts": [],
+              "facts": [
+                "mass"
+              ],
               "id": "dry_mass"
             }
           ],
@@ -1260,7 +2367,7 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.monoprop_min",
-            "sha256": "5236279ec119d5717c99d1d19f3aab2c15dc691530f4887eafe7f158611758c1"
+            "sha256": "426095931fca9170b94890ef258017ac3681fa69e5a2ca0567c22bfcd1a23b0d"
           },
           "facts": {
             "isp_s": {
@@ -1283,6 +2390,22 @@
               },
               "type": "quantity",
               "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "dry_mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
             },
             "max_duty_fraction": {
               "alternatives": {},
@@ -1426,7 +2549,9 @@
           "out_of_scope": [
             {
               "description": "Part mass enters the separately sourced assembly dry mass.",
-              "facts": [],
+              "facts": [
+                "mass"
+              ],
               "id": "dry_mass"
             }
           ],
@@ -1504,7 +2629,7 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.monoprop_typ",
-            "sha256": "c274df152c36c775a4cd214928692d09a2d00f5a9f9c00150392def328f62064"
+            "sha256": "1c5c78594f5715d42c78edd94436cd4bb76f76626ec881314fe6b3ea21c67cc3"
           },
           "facts": {
             "isp_s": {
@@ -1527,6 +2652,22 @@
               },
               "type": "quantity",
               "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "dry_mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "monoprop_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
             },
             "max_duty_fraction": {
               "alternatives": {},
@@ -1670,7 +2811,9 @@
           "out_of_scope": [
             {
               "description": "Part mass enters the separately sourced assembly dry mass.",
-              "facts": [],
+              "facts": [
+                "mass"
+              ],
               "id": "dry_mass"
             }
           ],
@@ -1748,7 +2891,7 @@
       "component": {
         "id": "example.monoprop",
         "record_revision": "1",
-        "sha256": "c1507c70ad8f53a64abce6f6dae06faef237f461ba20064bd685edeace4a86c2"
+        "sha256": "e7259d1d7cdaa08a54c4063ff883897558e73d3cb6eadf9ab776a7b9347cce41"
       },
       "origin": {
         "curation": "unreviewed",
@@ -1763,7 +2906,7 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.panel_binding",
-            "sha256": "575a20d7b9bfc8fa730fa021324e736273b9857f4f9ccfda718a997c2704dcd9"
+            "sha256": "f3c778e8c10bb4ee62a4bd69f15b16ad2794d6e8a4d90add7673966f12c1a838"
           },
           "facts": {
             "area_m2": {
@@ -1803,6 +2946,22 @@
               },
               "type": "quantity",
               "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "panel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
             }
           },
           "model": {
@@ -1833,7 +2992,9 @@
           "out_of_scope": [
             {
               "description": "Part mass does not enter this model.",
-              "facts": [],
+              "facts": [
+                "mass"
+              ],
               "id": "mass"
             }
           ],
@@ -1861,12 +3022,113 @@
               "value": 0.3
             }
           }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.panel_mass",
+            "sha256": "7f03dd34c2a045f79cd329ab90b1393c44417fe4cb11b1c7dea42567912f3b37"
+          },
+          "facts": {
+            "area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "area_m2",
+              "selected_by": [],
+              "source": {
+                "document": "panel_sheet",
+                "locator": {
+                  "row": "area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "efficiency",
+              "selected_by": [],
+              "source": {
+                "document": "panel_sheet",
+                "locator": {
+                  "row": "efficiency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "panel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "area_m2",
+                "efficiency"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 4
+            }
+          }
         }
       ],
       "component": {
         "id": "example.panel",
         "record_revision": "1",
-        "sha256": "202601bcef911337da9d010beccb063838f91ff2375f387f684f5ccf29ef2a03"
+        "sha256": "f532feb808169510ccfe870a2077abd8c9c77f0c1314205bffaa4aaeb2f5a08f"
       },
       "origin": {
         "curation": "unreviewed",
@@ -1880,8 +3142,162 @@
         {
           "binding": {
             "binding_revision": "1",
+            "id": "example.reaction_wheel_mass",
+            "sha256": "f3ef032377888fb11a5a8f054ea4b9e7d5998d7d65ffe581e77a24b313ac6043"
+          },
+          "facts": {
+            "bidirectional": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "bidirectional",
+              "selected_by": [],
+              "source": {
+                "basis": "The example assumes symmetric drive capability. The source shows positive speeds only.",
+                "transcription": "assumed"
+              },
+              "type": "boolean",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_speed": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_speed",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Maximum speed",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "momentum_capacity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "momentum_capacity",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Momentum capacity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "motor_torque": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "available_torque",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "torque_speed",
+                  "bidirectional"
+                ],
+                "method": "Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "torque_speed": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "available_torque",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "figure": "1" },
+                "transcription": "digitized"
+              },
+              "type": "curve",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "bidirectional",
+                "max_speed",
+                "momentum_capacity",
+                "motor_torque",
+                "torque_speed"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1.25
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
             "id": "example.wheel_binding",
-            "sha256": "6f838d84a0726dac5fe35ed15f3cb268662453f66c98f227ca0bfa5786d771e3"
+            "sha256": "72e2d66748a964507d60a0b0d75cb8152ed9d5cd7ab209ca9b4c7e551e39f504"
           },
           "facts": {
             "bidirectional": {
@@ -1898,6 +3314,22 @@
               },
               "type": "boolean",
               "usage": "ancestor"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
             },
             "max_speed": {
               "alternatives": {},
@@ -2020,7 +3452,9 @@
           "out_of_scope": [
             {
               "description": "Part mass does not enter this model.",
-              "facts": [],
+              "facts": [
+                "mass"
+              ],
               "id": "mass"
             }
           ],
@@ -2056,7 +3490,7 @@
       "component": {
         "id": "example.reaction_wheel",
         "record_revision": "2",
-        "sha256": "b9a8f96e60e1d730962423c7046fda6f32ab92b04d6945886be194d33ecc6a76"
+        "sha256": "c0e9cbcf8a2ce9bcc318112abb36235e5b3381ed118bb6e8f7189fd90045bd71"
       },
       "origin": {
         "curation": "unreviewed",
@@ -2071,14 +3505,34 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.recorder_binding",
-            "sha256": "c7a2aaf8c0395abe78660905dbf8c4e599f43799aa495f19daae40bc3b5b92d5"
+            "sha256": "c639e89398a004125286a70e40bbd6517815072eec8a054e4ecd6ecd60370d25"
           },
           "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
             "max_read_bit_s": {
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Nominal supply at 25 °C." }
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
               "effects": [],
               "property": "max_read_bit_s",
@@ -2100,7 +3554,11 @@
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Nominal supply at 25 °C." }
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
               "effects": [],
               "property": "max_write_bit_s",
@@ -2122,7 +3580,11 @@
               "alternatives": {},
               "ancestor_of": [],
               "conditions": {
-                "operating_point": { "text": "Nominal supply at 25 °C." }
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
               },
               "effects": [],
               "property": "usable_capacity_bit",
@@ -2161,7 +3623,15 @@
             "distribution": "public",
             "id": "builtin"
           },
-          "out_of_scope": [],
+          "out_of_scope": [
+            {
+              "description": "Part mass is accounted for in the dry-mass budget.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
           "parameters": {
             "max_read_bit_s": {
               "ancestors": [],
@@ -2197,12 +3667,154 @@
               "value": 8000000000
             }
           }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.recorder_mass",
+            "sha256": "f6e40857a9f8d71c8337a51a9bba716f5c70efd4c64b55047aa98945e0f7405e"
+          },
+          "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_read_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_read_bit_s",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_read_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_write_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_write_bit_s",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_write_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "usable_capacity_bit": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "usable_capacity_bit",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "usable_capacity_bit",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "max_read_bit_s",
+                "max_write_bit_s",
+                "usable_capacity_bit"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.5
+            }
+          }
         }
       ],
       "component": {
         "id": "example.recorder",
         "record_revision": "1",
-        "sha256": "9024cabcee9d2b9f527f2ce4bed23b746b4ae6e64163dd21e19bbac835d23b0b"
+        "sha256": "c0fb1a6119f49cebd3fd3fab04c1ed503f790e1564e9770ad4b0b60eef26191d"
       },
       "origin": {
         "curation": "unreviewed",
@@ -2216,8 +3828,120 @@
         {
           "binding": {
             "binding_revision": "1",
+            "id": "example.tank_mass",
+            "sha256": "7425120711b08462a11f7dc2a15283713041cec65cde7fae93be3dce6b484bb7"
+          },
+          "facts": {
+            "density_kg_m3": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "density",
+              "selected_by": [],
+              "source": {
+                "document": "tank_sheet",
+                "locator": { "row": "density_kg_m3" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "tank_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_load_kg": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_propellant_load",
+              "selected_by": [],
+              "source": {
+                "document": "tank_sheet",
+                "locator": { "row": "max_load_kg" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "volume_m3": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "volume",
+              "selected_by": [],
+              "source": {
+                "document": "tank_sheet",
+                "locator": { "row": "volume_m3" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "density_kg_m3",
+                "max_load_kg",
+                "volume_m3"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 10
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
             "id": "example.tank_value",
-            "sha256": "1e5b4ac7f4d22d17771a4df6488fbe6bc7e6c02a6d9d37b37a86416c62fb6165"
+            "sha256": "276dd25d9d1d7b850833071f046cd6496a92e511ff487916386b1a06454a4e96"
           },
           "facts": {
             "density_kg_m3": {
@@ -2237,6 +3961,22 @@
               },
               "type": "quantity",
               "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "dry_mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "tank_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
             },
             "max_load_kg": {
               "alternatives": {},
@@ -2308,7 +4048,9 @@
           "out_of_scope": [
             {
               "description": "Part mass enters the separately sourced assembly dry mass.",
-              "facts": [],
+              "facts": [
+                "mass"
+              ],
               "id": "dry_mass"
             }
           ],
@@ -2352,7 +4094,7 @@
       "component": {
         "id": "example.tank",
         "record_revision": "1",
-        "sha256": "86a29ee0316e3e801499f8959b4ac40a6817fba790977a998ba2d107a2bb94e2"
+        "sha256": "86f821eb049a8808033a35633ecd8256985c9c972acd07ffea6f1a65d86a89f2"
       },
       "origin": {
         "curation": "unreviewed",
@@ -2362,99 +4104,171 @@
       }
     },
     {
-      "bindings": [],
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.transceiver_mass",
+            "sha256": "05ab025c535360dbbffe27fa77d53ae7ac22fd4fcf5e8e656f941b56c811b2b0"
+          },
+          "facts": {
+            "frequency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "frequency",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "Operating frequency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "modulation": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "modulation",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "Modulation",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "text",
+              "usage": "unused"
+            },
+            "output_ambient": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "rf_output_power",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "RF output at 25 °C",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "output_hot": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 60
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "rf_output_power",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "RF output at 60 °C",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "frequency",
+                "modulation",
+                "output_ambient",
+                "output_hot"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            }
+          }
+        }
+      ],
       "component": {
         "id": "example.transceiver",
         "record_revision": "1",
-        "sha256": "7c2205e80ea9da1b50fbf01743fbb5fa847665b718217e30f3da15d9636577ad"
+        "sha256": "c8da360103e8eda5703da959f8e22b1ffb30a8dc7bcbdb3ab24da4e747e25ff3"
       },
       "origin": {
         "curation": "unreviewed",
         "distribution": "public",
         "documents": { "transceiver_sheet": "verified" },
         "id": "builtin"
-      },
-      "unbound_facts": {
-        "frequency": {
-          "alternatives": {},
-          "ancestor_of": [],
-          "effects": [],
-          "property": "frequency",
-          "selected_by": [],
-          "source": {
-            "document": "transceiver_sheet",
-            "locator": {
-              "row": "Operating frequency",
-              "table": "1"
-            },
-            "transcription": "transcribed"
-          },
-          "type": "quantity",
-          "usage": "unbound"
-        },
-        "modulation": {
-          "alternatives": {},
-          "ancestor_of": [],
-          "effects": [],
-          "property": "modulation",
-          "selected_by": [],
-          "source": {
-            "document": "transceiver_sheet",
-            "locator": {
-              "row": "Modulation",
-              "table": "1"
-            },
-            "transcription": "transcribed"
-          },
-          "type": "text",
-          "usage": "unbound"
-        },
-        "output_ambient": {
-          "alternatives": {},
-          "ancestor_of": [],
-          "conditions": {
-            "temperature": {
-              "unit": "Cel",
-              "value": 25
-            }
-          },
-          "effects": [],
-          "property": "rf_output_power",
-          "selected_by": [],
-          "source": {
-            "document": "transceiver_sheet",
-            "locator": {
-              "row": "RF output at 25 °C",
-              "table": "1"
-            },
-            "transcription": "transcribed"
-          },
-          "type": "quantity",
-          "usage": "unbound"
-        },
-        "output_hot": {
-          "alternatives": {},
-          "ancestor_of": [],
-          "conditions": {
-            "temperature": {
-              "unit": "Cel",
-              "value": 60
-            }
-          },
-          "effects": [],
-          "property": "rf_output_power",
-          "selected_by": [],
-          "source": {
-            "document": "transceiver_sheet",
-            "locator": {
-              "row": "RF output at 60 °C",
-              "table": "1"
-            },
-            "transcription": "transcribed"
-          },
-          "type": "quantity",
-          "usage": "unbound"
-        }
       }
     }
   ],

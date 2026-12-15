@@ -21,6 +21,8 @@ defmodule Orbital.ManeuverDesign.BudgetSpec do
     field(:shortfall_m_s, :number, min: 0)
   end
 
+  field(:dry_mass_basis, enum(~w(basic predicted with_system_margin)), required: true)
+  field(:mass_budget_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
   field(:dry_mass_kg, :number, min: 0, required: true)
   field(:loaded_kg, :number, min: 0, required: true)
   field(:max_load_kg, :number, min: 0, required: true)

@@ -1,0 +1,8 @@
+{
+  "contract": "spacecraft_mass_budget.v1",
+  "observations": {
+    "basic_kg": "totals.basic",
+    "growth_kg": "totals.growth",
+    "dry_kg": "totals.with_system_margin"
+  }
+}

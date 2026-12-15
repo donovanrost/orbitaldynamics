@@ -40,7 +40,14 @@ defmodule Orbital.MissionReference.Design.Power do
           "conditions" => ["operating_point"]
         }
       ],
-      "out_of_scope" => []
+      "out_of_scope" => [
+        %{
+          "id" => "mass",
+          "description" => "Part mass is accounted for in the dry-mass budget.",
+          "properties" => ["mass"],
+          "conditions" => []
+        }
+      ]
     }
   end
 
@@ -54,24 +61,6 @@ defmodule Orbital.MissionReference.Design.Power do
         else: %{}
 
     Map.put(limits, "bus_efficiency", Inputs.fact(unit, "array_conversion_efficiency"))
-  end
-
-  def reserve(params, capacity) do
-    if Map.has_key?(params, "max_depth_of_discharge") do
-      depth =
-        checked(
-          Inputs.parameter(params, "max_depth_of_discharge", "1"),
-          "$.parameters.max_depth_of_discharge",
-          0,
-          1
-        )
-
-      Inputs.calculate("capacity_times_retained_fraction", [capacity, depth], fn wh, dod ->
-        wh * (1 - dod)
-      end)
-    else
-      Inputs.parameter(params, "reserve_wh", "Wh")
-    end
   end
 
   def storage([first | _] = packs, conditioner, params) do

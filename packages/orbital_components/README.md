@@ -162,6 +162,19 @@ The reference example uses 5% equipment growth for off-the-shelf parts, 10% for 
 
 The regression reproduces the ECHO service module at the displayed precision of 544.81 kg. For the payload module, the displayed basic masses and growth sum to 827.19 kg. The published total is 827.18 kg. Both calculations agree to within one hundredth of a kilogram after applying the system margin and rounding. [ESA ECHO CDF presentation, slide 14](https://sci.esa.int/documents/34944/36626/1567258949049-ECHO_CDF_external_final_presentation.pdf)
 
+### Compilation cost
+
+Warm medians on an Apple M1, in microseconds, from 31 measured calls after warm-up. The mass column measures the roll-up with resolved pins and is included in hardware compilation time.
+
+| Bundled design | Previous combined compile | Hardware compile | Instantiate | Mass |
+| --- | ---: | ---: | ---: | ---: |
+| Reference | 1,168 | 1,322 | 240 | 7 |
+| Power conditioner | 1,531 | 1,933 | 295 | 8 |
+| Recorder | 193 | 363 | 14 | 2 |
+| Propulsion | 1,057 | 1,284 | 52 | 5 |
+
+Expanding 1,000 assets with the reference design took 0.686 s, down from 3.103 s (five measured expansions after warm-up). Each expansion now reuses the compilation and fidelity digest across assets with the same design content. Resolving each installed record once also shares validation and hashing between its behavior and mass bindings.
+
 ## Component fidelity reports
 
 The [catalog report](../../docs/component_fidelity_report.md) lists each pinned part's selected

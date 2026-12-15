@@ -7,7 +7,9 @@ design = Application.app_dir(:orbital_components, "priv/examples/propulsion_spac
          |> File.read!() |> JSON.decode!()
 catalog = Catalog.load!()
 compile = fn -> Propulsion.compile(design, catalog) end
-{:ok, %{system: system}} = compile.()
+conditions = Application.app_dir(:orbital_components, "priv/examples/propulsion_spacecraft_conditions.json") |> File.read!() |> JSON.decode!()
+{:ok, compiled} = compile.()
+{:ok, %{system: system}} = Propulsion.instantiate(compiled, conditions)
 entry = %{"mode" => "bol", "category" => "drag", "phase" => "OP", "delta_v_m_s" => 0.01, "source" => "Timing case"}
 
 measure = fn label, iterations, f ->

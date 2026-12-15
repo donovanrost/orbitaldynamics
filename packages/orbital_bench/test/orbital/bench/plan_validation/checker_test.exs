@@ -60,12 +60,15 @@ defmodule Orbital.Bench.PlanValidation.CheckerTest do
 
     mission =
       load.(:orbital_mission_reference, "priv/studies/reflect_like_assessment_reference.json")
-      |> update_in(["assets", Access.at(0)], &Map.delete(&1, "payloads"))
+      |> update_in(["assets", Access.at(0)], &Map.drop(&1, ~w(payloads dry_mass_kg)))
 
     study =
       load.(:orbital_mission_reference, "priv/studies/reflect_like_assessment_planning.json")
       |> update_in(["resources", "assets"], &Map.delete(&1, "demo-1"))
       |> Map.put("spacecraft_designs", %{"demo-1" => design})
+      |> Map.put("operating_conditions", %{
+        "demo-1" => load.(:orbital_components, "priv/examples/spacecraft_conditions.json")
+      })
 
     report =
       Orbital.MissionReference.Attitude.Reference.run!(mission, study,
