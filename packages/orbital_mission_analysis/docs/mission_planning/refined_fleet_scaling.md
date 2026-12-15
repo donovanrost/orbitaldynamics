@@ -1790,6 +1790,8 @@ Spacecraft 64, 128 and 172 reached admission at 223.79, 445.47 and 598.03 s
 from preparation. The stored opportunities occupied 386.8 MB at spacecraft 164.
 Scheduling and report publication had yet to start on either capped run.
 
+The 128-spacecraft in-memory control also rejected spacecraft 65 at
+1,079,081,542 bytes, in 257.91 s with 2,663.8 MiB peak child RSS.
 At 128 spacecraft the partitioned run completed in 588.41 s and published
 333,263 opportunities, 333,263 selection decisions and zero accepted activities.
 The 335,273,927-byte gzip file matched its manifest size. Peak resident charge
@@ -1799,6 +1801,20 @@ Opportunity partitions occupied 301,895,252 bytes and trajectory blocks occupied
 physical evaluation 50.53 s, and publication 38.92 s. The 3.41 s spent selecting
 and loading proposals is included in scheduling. The driver skipped reconstruction
 for this run.
+
+| Spacecraft | Nonempty opportunity rows | Peak resident charge (bytes) | Opportunity spool (bytes) |
+| ---: | ---: | ---: | ---: |
+| 6 | 15,612 | 34,262,655 | 14,135,110 |
+| 16 | 41,676 | 35,339,199 | 37,748,687 |
+| 64 | 166,606 | 35,800,800 | 150,911,265 |
+| 128 | 333,263 | 35,873,700 | 301,895,252 |
+
+The 6- and 16-spacecraft completed reports also matched the in-memory control
+byte for byte in gzip form, including request summaries and physical decisions.
+On the separate bounded verified-service workload, the six-spacecraft run
+preserved 26 bookings and 520 credited seconds. The 16-spacecraft run preserved
+64 bookings and 1,280 credited seconds. Schedule and physical digests matched
+their controls at both sizes.
 
 The extended 6,000-spacecraft attempt uses the following JSON envelope. It
 retains the 1 GiB resident cap, four workers and the default two batch credits
