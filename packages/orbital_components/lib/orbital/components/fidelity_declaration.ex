@@ -41,6 +41,7 @@ defmodule Orbital.Components.FidelityDeclaration do
   field :binding_parameters,
         map_of(nested(__MODULE__.Parameter), key_pattern: Fields.stem_pattern()), required: true
 
+  field :named_parameter_unit, enum(Fields.units())
   field :not_represented, list_of(nested(__MODULE__.Effect)), required: true
   field :out_of_scope, list_of(nested(__MODULE__.Effect)), required: true
   field :validation_record, Fields.text()
@@ -50,11 +51,19 @@ defmodule Orbital.Components.FidelityDeclaration do
     if ids == Enum.uniq(ids), do: [], else: [issue(path, "duplicate effect id")]
   end
 
+  @doc "Resolve named state slots alongside any fixed slots in a model declaration."
+  def parameters(%{"named_parameter_unit" => unit} = d, binding) do
+    named = Map.new(binding["parameters"], fn {name, _} -> {name, %{"unit" => unit}} end)
+    Map.merge(named, d["binding_parameters"])
+  end
+
+  def parameters(d, _), do: d["binding_parameters"]
+
   @doc "Check model compatibility after the generic resolver has verified the binding and record."
   def selection_issues(nil, _, _, path), do: [issue(path, "unsupported model or variant")]
 
   def selection_issues(d, binding, kind, path) do
-    parameters = d["binding_parameters"]
+    parameters = parameters(d, binding)
     selected = binding["parameters"]
 
     kinds =

@@ -1,0 +1,31 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.transceiver_rating",
+  "binding_revision": "1",
+  "model": {
+    "id": "components.electrical_load",
+    "variant": "state_power_v1"
+  },
+  "parameters": {
+    "off": {
+      "fact": "off_power",
+      "unit": "W",
+      "statistic": "value"
+    },
+    "receive": {
+      "fact": "receive_power",
+      "unit": "W",
+      "statistic": "value"
+    },
+    "transmit": {
+      "fact": "transmit_power",
+      "unit": "W",
+      "statistic": "value"
+    }
+  },
+  "component": {
+    "id": "example.transceiver",
+    "record_revision": "2",
+    "sha256": "0b9ea576a255f347f8df0eb346f986d4205ede787a7bb322558f8bf0fedbd8eb"
+  }
+}

@@ -130,3 +130,16 @@ A recorder can consume integrated link evidence through `data_storage_operations
 For a designed recorder, use `initial_state.initial_bit` for the starting volume and `loads.allocated_passes` or `loads.downlink_contacts` for playback. The study retains the original sourced allocation and checks its asset and horizon time scale. For authored recorders, `data_storage_operations` maps an asset to its initial volume and allocated contact intervals. Each half-open interval supplies a contact ID, start and end in seconds since J2000 on the horizon’s time scale (UTC in the example), information rate after channel coding, protocol efficiency, and source. A segmented pass can repeat its ID. The model accepts up to 512 non-overlapping intervals per recorder. The single-recorder component design in `orbital_components/priv/examples/recorder_spacecraft_design.json` supplies the same hardware ratings as the study. Initial volume and contact allocation can change between runs of that design.
 
 The planner rejects candidates that exceed capacity, consume reserved headroom or exceed write bandwidth. Sample metrics separate overflow from write-rate losses. During an enabled contact the recorder limits playback to the available bits, transmitter cap and read bandwidth. Summing `downlinked_bit` from sample metrics for one cadence yields the delivered volume by contact ID. The state fields accumulate over the current planning horizon.
+
+## Catalog power in a planning study
+
+A designed asset with electrical-load bindings supplies a sourced
+`loads.mode_equipment_states` assignment for each declared path mode.
+Within each mode, map each bound instance to terms containing `state`,
+`units` and `fraction`. The sum of unit counts times occupation fractions
+must equal the installed count to within one part in a billion. Assign off
+and standby explicitly. The expansion installs the summed input watts in
+the mode and rejects an authored wattage at the same path. The design
+provenance lists each contribution and unbound instance. In the
+[rated example](../orbital_components/priv/examples/rated_spacecraft_conditions.json),
+standby draws 5 W, maneuver 14 W and reflecting 30 W before phase increments.

@@ -1,0 +1,154 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.transceiver",
+  "record_revision": "2",
+  "kind": "transceiver",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-R1"
+  },
+  "documents": {
+    "transceiver_sheet": {
+      "title": "EX-R1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "020223b0f28e8cd0bde6907920e8226b046d405999c1af7b0f7403a8cc7b7226"
+    }
+  },
+  "facts": {
+    "output_ambient": {
+      "type": "quantity",
+      "property": "rf_output_power",
+      "unit": "dB[mW]",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "RF output at 25 °C"
+        },
+        "document": "transceiver_sheet"
+      },
+      "value": 30,
+      "printed_unit": "dBm",
+      "conditions": {
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
+        }
+      }
+    },
+    "output_hot": {
+      "type": "quantity",
+      "property": "rf_output_power",
+      "unit": "dB[mW]",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "RF output at 60 °C"
+        },
+        "document": "transceiver_sheet"
+      },
+      "value": 27,
+      "printed_unit": "dBm",
+      "conditions": {
+        "temperature": {
+          "value": 60,
+          "unit": "Cel"
+        }
+      }
+    },
+    "frequency": {
+      "type": "quantity",
+      "property": "frequency",
+      "unit": "MHz",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Operating frequency"
+        },
+        "document": "transceiver_sheet"
+      },
+      "min": 2200,
+      "typ": 2250,
+      "max": 2300
+    },
+    "modulation": {
+      "type": "text",
+      "property": "modulation",
+      "value": "BPSK",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Modulation"
+        },
+        "document": "transceiver_sheet"
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 1,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "transceiver_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
+      }
+    },
+    "off_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 0,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "off"
+        }
+      }
+    },
+    "receive_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 8,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "receive"
+        }
+      }
+    },
+    "transmit_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 28,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "transmit"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

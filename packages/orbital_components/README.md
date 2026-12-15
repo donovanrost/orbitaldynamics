@@ -191,3 +191,14 @@ and its digest under each asset in `design_provenance`.
 
 Run `mix orbital.mission.component_fidelity` from `packages/orbital_mission_reference` to
 regenerate the catalog index and its [JSON artifact](../../docs/component_fidelity_report.json).
+
+## Rated arrays and equipment loads
+
+The [rated design](priv/examples/rated_spacecraft_design.json) pairs with
+[sourced operating conditions](priv/examples/rated_spacecraft_conditions.json).
+A photovoltaic binding selects cell-area or assembly-area efficiency and its
+AM0 measurement conditions. A `components.electrical_load` binding maps state
+names to per-unit DC input power facts in watts. For example, the radio draws
+8 W receiving and 28 W transmitting. Giving it 75% receive time and 25%
+transmit time adds 13 W to the reflecting mode. Its RF output rating is a
+separate physical quantity.

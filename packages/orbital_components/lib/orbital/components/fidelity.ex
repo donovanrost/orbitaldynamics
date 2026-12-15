@@ -145,7 +145,7 @@ defmodule Orbital.Components.Fidelity do
 
   defp pair(binding, pin, facts, declaration, authored) do
     params =
-      Map.new(declaration["binding_parameters"], fn {name, _} ->
+      Map.new(FidelityDeclaration.parameters(declaration, binding), fn {name, _} ->
         row =
           case binding["parameters"][name] do
             nil ->

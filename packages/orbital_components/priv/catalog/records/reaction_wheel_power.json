@@ -1,0 +1,171 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.reaction_wheel",
+  "record_revision": "3",
+  "kind": "reaction_wheel",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-W1"
+  },
+  "documents": {
+    "reaction_wheel_sheet": {
+      "title": "EX-W1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "b1642b28249a348ccfaefedb0a6858371572fd2bbbad0c61114ae767dd7d7f6c"
+    }
+  },
+  "facts": {
+    "torque_speed": {
+      "type": "curve",
+      "property": "available_torque",
+      "x": {
+        "quantity": "speed",
+        "unit": "{rev}/min",
+        "printed_unit": "rpm"
+      },
+      "y": {
+        "quantity": "torque",
+        "unit": "N.m",
+        "printed_unit": "N·m"
+      },
+      "points": [
+        [
+          0,
+          0.04
+        ],
+        [
+          3000,
+          0.04
+        ],
+        [
+          6000,
+          0.02
+        ]
+      ],
+      "source": {
+        "transcription": "digitized",
+        "locator": {
+          "figure": "1"
+        },
+        "document": "reaction_wheel_sheet"
+      }
+    },
+    "bidirectional": {
+      "type": "boolean",
+      "property": "bidirectional",
+      "value": true,
+      "source": {
+        "transcription": "assumed",
+        "basis": "The example assumes symmetric drive capability. The source shows positive speeds only."
+      }
+    },
+    "momentum_capacity": {
+      "property": "momentum_capacity",
+      "type": "quantity",
+      "unit": "N.m.s",
+      "printed_unit": "N·m·s",
+      "value": 0.2,
+      "source": {
+        "transcription": "transcribed",
+        "document": "reaction_wheel_sheet",
+        "locator": {
+          "table": "1",
+          "row": "Momentum capacity"
+        }
+      }
+    },
+    "max_speed": {
+      "property": "max_speed",
+      "type": "quantity",
+      "unit": "{rev}/min",
+      "printed_unit": "rpm",
+      "value": 6000,
+      "source": {
+        "transcription": "transcribed",
+        "document": "reaction_wheel_sheet",
+        "locator": {
+          "table": "1",
+          "row": "Maximum speed"
+        }
+      }
+    },
+    "motor_torque": {
+      "property": "available_torque",
+      "type": "quantity",
+      "value": 0.02,
+      "unit": "N.m",
+      "source": {
+        "transcription": "derived",
+        "inputs": [
+          "torque_speed",
+          "bidirectional"
+        ],
+        "method": "Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range."
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 1.25,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "reaction_wheel_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
+      }
+    },
+    "off_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 0,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "off"
+        }
+      }
+    },
+    "standby_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 1,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "standby"
+        }
+      }
+    },
+    "track_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 4,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "track"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

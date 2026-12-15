@@ -87,6 +87,85 @@ defmodule Orbital.MissionReference.DesignConditionsTest do
            ]["condition"]["subtree_path"] == "$.loads.phase_load_w.value.activity"
   end
 
+  test "catalog duty assignments drive the same battery replay as hand-computed mode totals",
+       ctx do
+    alias Orbital.MissionReference.ReferenceMission
+    design = example("rated_spacecraft_design")
+    doc = example("rated_spacecraft_conditions")
+
+    mission =
+      ReferenceMission.load!("priv/studies/reflect_like_assessment_reference.json")
+      |> update_in(["assets", Access.at(0)], &Map.drop(&1, ~w(payloads dry_mass_kg)))
+
+    study =
+      ReferenceMission.load!("priv/studies/reflect_like_assessment_planning.json")
+      |> update_in(["resources", "assets"], &Map.delete(&1, "demo-1"))
+      |> Map.merge(%{
+        "spacecraft_designs" => %{"demo-1" => design},
+        "operating_conditions" => %{"demo-1" => doc}
+      })
+
+    path = ["path_constraints", "assets", "demo-1", "modes"]
+
+    assert_raise ArgumentError, ~r/overlaps authored power_load_w/, fn ->
+      Design.Study.expand!(mission, study, catalog_snapshot: ctx.snapshot)
+    end
+
+    study =
+      update_in(study, path, &Map.new(&1, fn {k, p} -> {k, Map.delete(p, "power_load_w")} end))
+
+    assert_raise ArgumentError, ~r/cover declared modes/, fn ->
+      Design.Study.expand!(mission, update_in(study, path, &Map.delete(&1, "standby")),
+        catalog_snapshot: ctx.snapshot
+      )
+    end
+
+    {expanded_mission, expanded, refs} =
+      Design.Study.expand!(mission, study, catalog_snapshot: ctx.snapshot)
+
+    totals = %{"standby" => 5, "maneuver" => 14, "reflecting" => 30}
+    modes = get_in(expanded, path)
+    assert Map.new(modes, fn {mode, p} -> {mode, p["power_load_w"]} end) == totals
+    binding = refs["demo-1"]["study_binding"]
+    terms = binding["mode_loads"]["modes"]["reflecting"]["terms"]
+    assert Enum.find(terms, &(&1["state"] == "transmit"))["contribution_w"] == 7
+    assert "mirror" in binding["mode_loads"]["unbound_instances"]
+    assert [panel | _] = binding["panel_ratings"]
+    assert panel["factors"]["packing"]["factor"] == 0.85
+
+    authored =
+      put_in(
+        expanded,
+        path,
+        Map.new(get_in(study, path), fn {k, p} -> {k, Map.put(p, "power_load_w", totals[k])} end)
+      )
+
+    expected = Reference.run!(expanded_mission, authored)
+    actual = Reference.run!(mission, study, catalog_snapshot: ctx.snapshot)
+    assert actual["attitude_planning"] == expected["attitude_planning"]
+    assert actual["activities"] == expected["activities"]
+  end
+
+  test "each mode must account for every installed equipment unit", ctx do
+    {:ok, c} = Design.compile(example("rated_spacecraft_design"), ctx.snapshot)
+    doc = example("rated_spacecraft_conditions")
+    path = ["loads", "mode_equipment_states", "value", "standby"]
+    terms = get_in(doc, path)
+
+    for bad <- [
+          Map.delete(terms, "wheels"),
+          Map.put(terms, "extra", []),
+          put_in(terms, ["wheels", Access.at(0), "units"], 4),
+          put_in(terms, ["wheels", Access.at(0), "units"], 1.5),
+          put_in(terms, ["wheels", Access.at(0), "fraction"], 1.1),
+          put_in(terms, ["wheels", Access.at(0), "fraction"], 0.5),
+          put_in(terms, ["wheels", Access.at(0), "state"], "missing")
+        ] do
+      assert {:error, [issue]} = Design.instantiate(c, put_in(doc, path, bad))
+      assert String.starts_with?(issue["path"], "$.loads.mode_equipment_states.value.standby")
+    end
+  end
+
   test "condition conflicts identify kind and original input path", ctx do
     value = ctx.conditions["initial_state"]["initial_wh"]
 

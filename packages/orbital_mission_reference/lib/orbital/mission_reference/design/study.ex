@@ -63,6 +63,8 @@ defmodule Orbital.MissionReference.Design.Study do
             asset = Map.merge(asset, %{"payloads" => merged, "dry_mass_kg" => result.dry_mass_kg})
             study = install_resources!(study, id, result.hardware["resources"])
 
+            study = install_loads!(study, id, result.evidence["mode_loads"])
+
             ref = %{
               "sha256" => compiled.fidelity["compilation_sha256"],
               "compilation" => compiled.evidence,
@@ -139,6 +141,26 @@ defmodule Orbital.MissionReference.Design.Study do
   def require_authored!(study, report \\ %{}) do
     if match?(%{"spacecraft_designs" => _}, study) or match?(%{"design_provenance" => _}, report),
       do: raise(ArgumentError, "compiled spacecraft designs are unsupported in this workflow")
+  end
+
+  defp install_loads!(study, _, nil), do: study
+
+  defp install_loads!(study, id, %{"modes" => totals}) do
+    path = ["path_constraints", "assets", id, "modes"]
+    modes = get_in(study, path)
+
+    unless is_map(modes) and MapSet.new(Map.keys(modes)) == MapSet.new(Map.keys(totals)),
+      do: raise(ArgumentError, "equipment activities must cover declared modes for #{id}")
+
+    installed =
+      Map.new(modes, fn {name, params} ->
+        if Map.has_key?(params, "power_load_w"),
+          do: raise(ArgumentError, "design overlaps authored power_load_w for #{id}.#{name}")
+
+        {name, Map.put(params, "power_load_w", totals[name]["power_load_w"])}
+      end)
+
+    put_in(study, path, installed)
   end
 
   defp install_resources!(study, _, []), do: study

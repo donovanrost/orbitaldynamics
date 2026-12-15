@@ -31,9 +31,11 @@ defmodule Orbital.MissionReference.Design do
       ],
       & &1.fidelity_declaration()
     ) ++
+      Orbital.MissionAnalysis.Resource.Generation.SolarArray.rated_declarations() ++
       [
         Battery.rated_fidelity_declaration(),
         Power.fidelity_declaration(),
+        Orbital.Components.ElectricalLoad.fidelity_declaration(),
         Mass.fidelity_declaration()
       ]
   end
@@ -67,6 +69,8 @@ defmodule Orbital.MissionReference.Design do
       {:error, _} = error -> error
       issues -> {:error, issues}
     end
+  catch
+    {:invalid_design, issue} -> {:error, [issue]}
   end
 
   def compile(_, _),
@@ -153,7 +157,18 @@ defmodule Orbital.MissionReference.Design do
   defp assemble(design, snapshot, entries, targets) do
     grouped = Enum.group_by(entries, & &1.binding["model"]["id"])
     batteries = Map.get(grouped, @battery, [])
-    panels = Map.get(grouped, @panel, [])
+
+    panels =
+      for e <- Map.get(grouped, @panel, []),
+          do:
+            Map.put(
+              e,
+              :efficiency_fact,
+              snapshot.records[e.record_key]["facts"][
+                e.binding["parameters"]["efficiency"]["fact"]
+              ]
+            )
+
     wheels = Map.get(grouped, @wheel, [])
     mirrors = Map.get(grouped, @mirror, [])
     recorders = Map.get(grouped, DataStorage.id(), [])
@@ -250,6 +265,7 @@ defmodule Orbital.MissionReference.Design do
 
       {:ok,
        %{
+         electrical_loads: Orbital.Components.ElectricalLoad.compile(entries),
          hardware: hardware,
          evidence: evidence,
          fidelity: fidelity,
@@ -315,11 +331,68 @@ defmodule Orbital.MissionReference.Design do
           "area_m2" => Inputs.fact(e, "area_m2", n),
           "efficiency" => Inputs.fact(e, "efficiency", n)
         }
+        |> Map.merge(panel_rating(e, n))
       end
 
     Power.array(conditioner, params)
     |> Map.put("kind", Inputs.derived("solar_array", "bound_generation_model", [hd(panels).path]))
     |> Map.put("panels", list)
+  end
+
+  defp panel_rating(%{binding: %{"model" => %{"variant" => "body_fixed_solar_array_v1"}}}, _),
+    do: %{}
+
+  defp panel_rating(e, n) do
+    basis = if e.binding["model"]["variant"] == "rated_cell_v2", do: "cell", else: "assembly"
+    c = e.efficiency_fact["conditions"] || %{}
+
+    temp =
+      case c["temperature"] do
+        %{"value" => t, "unit" => "K"} -> t
+        %{"value" => t, "unit" => "Cel"} -> t + 273.15
+        _ -> nil
+      end
+
+    flux =
+      case c["irradiance"] do
+        %{"value" => f, "unit" => "W/m2"} -> f
+        _ -> nil
+      end
+
+    boundary = get_in(c, ["included", "text"])
+
+    unless temp && flux && get_in(c, ["spectrum", "text"]) == "AM0" &&
+             get_in(c, ["basis", "text"]) == basis &&
+             boundary in ["none", "mismatch", "wiring", "mismatch,wiring"],
+           do:
+             throw(
+               {:invalid_design,
+                Spec.issue(e.path, "invalid efficiency measurement conditions or boundary")}
+             )
+
+    included = if boundary == "none", do: [], else: String.split(boundary, ",")
+
+    path =
+      ~s($snapshot.records["#{elem(e.record_key, 0)}"]["#{elem(e.record_key, 1)}"].facts.#{e.binding["parameters"]["efficiency"]["fact"]}.conditions)
+
+    rating =
+      Map.new(
+        %{
+          "basis" => basis,
+          "included" => included,
+          "spectrum" => "AM0",
+          "reference_temperature_k" => temp,
+          "reference_irradiance_w_m2" => flux
+        },
+        fn {k, v} -> {k, Inputs.derived(v, "efficiency_measurement_conditions", [path])} end
+      )
+
+    numeric =
+      for name <- Map.keys(e.values) -- ~w(area_m2 efficiency),
+          into: rating,
+          do: {name, Inputs.fact(e, name, n)}
+
+    %{"rating" => numeric}
   end
 
   defp mount(e, n, key) do
@@ -355,15 +428,12 @@ defmodule Orbital.MissionReference.Design do
   def instantiate(compiled, document, context \\ []) do
     with {:ok, result} <-
            Orbital.MissionReference.Design.Conditions.apply(compiled, document, context),
-         [] <- model_issues(result.hardware) do
-      {:ok, result}
-    else
-      {:error, _} = error -> error
-      issues -> {:error, issues}
+         {:ok, evidence} <- validate_models(result.hardware, result.evidence) do
+      {:ok, %{result | evidence: evidence}}
     end
   end
 
-  defp model_issues(hardware) do
+  defp validate_models(hardware, evidence) do
     resources =
       for {row, index} <- Enum.with_index(hardware["resources"]) do
         module =
@@ -372,27 +442,38 @@ defmodule Orbital.MissionReference.Design do
             "data_storage" => DataStorage,
             "thermal" => Thermal,
             "reaction_wheels" => ReactionWheels
-          }[
-            row["model"]
-          ]
+          }[row["model"]]
 
         validate("$.resources[#{index}].configuration", fn ->
-          module.prepare(nil, nil, row["configuration"])
+          {:ok, _, assumptions} = module.prepare(nil, nil, row["configuration"])
+          get_in(assumptions, ["generation_assumptions", "panel_ratings"])
         end)
       end
 
     payloads =
-      for {"illumination", payload} <- hardware["payloads"],
-          do: validate("$.payloads.illumination", fn -> Illumination.payload!(payload) end)
+      for {"illumination", payload} <- hardware["payloads"] do
+        validate("$.payloads.illumination", fn ->
+          Illumination.payload!(payload)
+          nil
+        end)
+      end
 
-    List.flatten(resources ++ payloads)
+    case for {:error, issue} <- resources ++ payloads, do: issue do
+      [] ->
+        case for {:ok, ratings} when is_list(ratings) <- resources, do: ratings do
+          [ratings] -> {:ok, Map.put(evidence, "panel_ratings", ratings)}
+          [] -> {:ok, evidence}
+        end
+
+      issues ->
+        {:error, issues}
+    end
   end
 
   defp validate(path, fun) do
-    fun.()
-    []
+    {:ok, fun.()}
   rescue
-    e in [ArgumentError, KeyError, FunctionClauseError, ArithmeticError] ->
-      [Spec.issue(path, Exception.message(e))]
+    e in [ArgumentError, KeyError, FunctionClauseError, BadMapError, ArithmeticError] ->
+      {:error, Spec.issue(path, Exception.message(e))}
   end
 end

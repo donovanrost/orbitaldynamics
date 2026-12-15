@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "90f7ff86bca077fb93ea4ed58cfec6f816b55d7da2a62fbe5dcbee5deede0313"
+        "sha256": "bed292dbd7fa0398ca25e51d9bb00db1f05dc64a1ed83012911ebd2b1123e171"
       }
     ],
     "provenance": {},
-    "sha256": "3c4ff94c9f51ea279b3fdc68f22a35f9c0db9ea80222d22d2a0ec4d8dff2d90c",
+    "sha256": "a322a62d8573addd74e4b98faaaeddfca81dab98e9f1f24cb8271b159aa7cfd3",
     "source": "composed"
   },
   "entries": [
@@ -3141,6 +3141,415 @@
       "bindings": [
         {
           "binding": {
+            "binding_revision": "2",
+            "id": "example.panel_mass",
+            "sha256": "d81a93dbdfe66182612c5258d8a86bb59b650048156a0fd217ba17f29d851051"
+          },
+          "facts": {
+            "area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "area_m2",
+              "selected_by": [],
+              "source": {
+                "document": "panel_sheet",
+                "locator": {
+                  "row": "area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "basis": { "text": "cell" },
+                "included": { "text": "none" },
+                "irradiance": {
+                  "unit": "W/m2",
+                  "value": 1367
+                },
+                "spectrum": { "text": "AM0" },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 28
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "efficiency",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic covered-cell AM0 efficiency at the stated irradiance and temperature.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "gamma_pmp_per_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "gamma_pmp_per_k",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "relative_vmp_slope",
+                  "relative_imp_slope"
+                ],
+                "method": "Sum of the relative Vmp and Imp temperature slopes.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "panel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "packing": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "packing",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "relative_imp_slope": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "relative_imp_slope",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic relative maximum-power-point slope at the reference temperature.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "relative_vmp_slope": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "relative_vmp_slope",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic relative maximum-power-point slope at the reference temperature.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "area_m2",
+                "efficiency",
+                "gamma_pmp_per_k",
+                "packing",
+                "relative_imp_slope",
+                "relative_vmp_slope"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 4
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.panel_rating",
+            "sha256": "47d91706617ed70c15e5c367b58e46133b7486bc530f04067350682a529ee507"
+          },
+          "facts": {
+            "area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "area_m2",
+              "selected_by": [
+                "area_m2"
+              ],
+              "source": {
+                "document": "panel_sheet",
+                "locator": {
+                  "row": "area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "efficiency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "basis": { "text": "cell" },
+                "included": { "text": "none" },
+                "irradiance": {
+                  "unit": "W/m2",
+                  "value": 1367
+                },
+                "spectrum": { "text": "AM0" },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 28
+                }
+              },
+              "effects": [],
+              "property": "efficiency",
+              "selected_by": [
+                "efficiency"
+              ],
+              "source": {
+                "basis": "Synthetic covered-cell AM0 efficiency at the stated irradiance and temperature.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "gamma_pmp_per_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "gamma_pmp_per_k",
+              "selected_by": [
+                "gamma_pmp_per_k"
+              ],
+              "source": {
+                "inputs": [
+                  "relative_vmp_slope",
+                  "relative_imp_slope"
+                ],
+                "method": "Sum of the relative Vmp and Imp temperature slopes.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "panel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "packing": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "packing",
+              "selected_by": [
+                "packing"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "relative_imp_slope": {
+              "alternatives": {},
+              "ancestor_of": [
+                "gamma_pmp_per_k"
+              ],
+              "effects": [],
+              "property": "relative_imp_slope",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic relative maximum-power-point slope at the reference temperature.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            },
+            "relative_vmp_slope": {
+              "alternatives": {},
+              "ancestor_of": [
+                "gamma_pmp_per_k"
+              ],
+              "effects": [],
+              "property": "relative_vmp_slope",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic relative maximum-power-point slope at the reference temperature.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource_generation.solar_array",
+            "variant": "rated_cell_v2"
+          },
+          "not_represented": [
+            {
+              "description": "The power calculation omits current-voltage curves and maximum power point tracking.",
+              "facts": [],
+              "id": "electrical"
+            },
+            {
+              "description": "No cover-glass response, spectral mismatch, thermal transients, angular response beyond cosine or irradiance variability beyond distance scaling.",
+              "facts": [],
+              "id": "optical_and_thermal_response"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "area_m2": {
+              "ancestors": [],
+              "selection": {
+                "fact": "area_m2",
+                "statistic": "value",
+                "unit": "m2"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 2
+            },
+            "efficiency": {
+              "ancestors": [],
+              "selection": {
+                "fact": "efficiency",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.3
+            },
+            "gamma_pmp_per_k": {
+              "ancestors": [
+                "relative_imp_slope",
+                "relative_vmp_slope"
+              ],
+              "selection": {
+                "fact": "gamma_pmp_per_k",
+                "statistic": "value",
+                "unit": "1/K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": -0.002
+            },
+            "mismatch": { "source": "not_bound" },
+            "packing": {
+              "ancestors": [],
+              "selection": {
+                "fact": "packing",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.85
+            },
+            "wiring": { "source": "not_bound" }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.panel",
+        "record_revision": "2",
+        "sha256": "167ab2ff97254286038ed195be801d84271ea9b86f849076d79ca610197c1cf2"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "panel_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
             "binding_revision": "1",
             "id": "example.reaction_wheel_mass",
             "sha256": "f3ef032377888fb11a5a8f054ea4b9e7d5998d7d65ffe581e77a24b313ac6043"
@@ -3503,6 +3912,708 @@
       "bindings": [
         {
           "binding": {
+            "binding_revision": "2",
+            "id": "example.reaction_wheel_mass",
+            "sha256": "6d444bff65d1a1372df75279a33de807733618066b5ba9d3058fd612a42bad6d"
+          },
+          "facts": {
+            "bidirectional": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "bidirectional",
+              "selected_by": [],
+              "source": {
+                "basis": "The example assumes symmetric drive capability. The source shows positive speeds only.",
+                "transcription": "assumed"
+              },
+              "type": "boolean",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_speed": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_speed",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Maximum speed",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "momentum_capacity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "momentum_capacity",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Momentum capacity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "motor_torque": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "available_torque",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "torque_speed",
+                  "bidirectional"
+                ],
+                "method": "Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "off_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "off" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "standby_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "standby" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "torque_speed": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "available_torque",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "figure": "1" },
+                "transcription": "digitized"
+              },
+              "type": "curve",
+              "usage": "unused"
+            },
+            "track_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "track" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "bidirectional",
+                "max_speed",
+                "momentum_capacity",
+                "motor_torque",
+                "off_power",
+                "standby_power",
+                "torque_speed",
+                "track_power"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1.25
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.reaction_wheel_rating",
+            "sha256": "b362cfbd62687fee74fc036b0f0d2882d47e6daf59bedd605005a06fec51e8c1"
+          },
+          "facts": {
+            "bidirectional": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "bidirectional",
+              "selected_by": [],
+              "source": {
+                "basis": "The example assumes symmetric drive capability. The source shows positive speeds only.",
+                "transcription": "assumed"
+              },
+              "type": "boolean",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_speed": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "max_speed",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Maximum speed",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "momentum_capacity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "momentum_capacity",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Momentum capacity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "motor_torque": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "available_torque",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "torque_speed",
+                  "bidirectional"
+                ],
+                "method": "Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "off_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "off" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "off"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "standby_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "standby" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "standby"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "torque_speed": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "available_torque",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "figure": "1" },
+                "transcription": "digitized"
+              },
+              "type": "curve",
+              "usage": "unused"
+            },
+            "track_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "track" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "track"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "components.electrical_load",
+            "variant": "state_power_v1"
+          },
+          "not_represented": [],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only equipment input power enters the mode balance.",
+              "facts": [
+                "bidirectional",
+                "mass",
+                "max_speed",
+                "momentum_capacity",
+                "motor_torque",
+                "torque_speed"
+              ],
+              "id": "other_properties"
+            }
+          ],
+          "parameters": {
+            "off": {
+              "ancestors": [],
+              "selection": {
+                "fact": "off_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0
+            },
+            "standby": {
+              "ancestors": [],
+              "selection": {
+                "fact": "standby_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            },
+            "track": {
+              "ancestors": [],
+              "selection": {
+                "fact": "track_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 4
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "2",
+            "id": "example.wheel_binding",
+            "sha256": "d577be63b8540f62ae1f2d25897d69a7c826b783ffb2b3b6eccc78a15513f4c9"
+          },
+          "facts": {
+            "bidirectional": {
+              "alternatives": {},
+              "ancestor_of": [
+                "max_motor_torque_nm"
+              ],
+              "effects": [],
+              "property": "bidirectional",
+              "selected_by": [],
+              "source": {
+                "basis": "The example assumes symmetric drive capability. The source shows positive speeds only.",
+                "transcription": "assumed"
+              },
+              "type": "boolean",
+              "usage": "ancestor"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_speed": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "speed"
+              ],
+              "property": "max_speed",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Maximum speed",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "momentum_capacity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "momentum_capacity",
+              "selected_by": [
+                "momentum_capacity_nms"
+              ],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": {
+                  "row": "Momentum capacity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "motor_torque": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "torque_speed"
+              ],
+              "property": "available_torque",
+              "selected_by": [
+                "max_motor_torque_nm"
+              ],
+              "source": {
+                "inputs": [
+                  "torque_speed",
+                  "bidirectional"
+                ],
+                "method": "Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "off_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "off" }
+              },
+              "effects": [
+                "motor_power"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "standby_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "standby" }
+              },
+              "effects": [
+                "motor_power"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "torque_speed": {
+              "alternatives": {},
+              "ancestor_of": [
+                "max_motor_torque_nm"
+              ],
+              "effects": [
+                "torque_speed"
+              ],
+              "property": "available_torque",
+              "selected_by": [],
+              "source": {
+                "document": "reaction_wheel_sheet",
+                "locator": { "figure": "1" },
+                "transcription": "digitized"
+              },
+              "type": "curve",
+              "usage": "ancestor"
+            },
+            "track_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "track" }
+              },
+              "effects": [
+                "motor_power"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource.reaction_wheels",
+            "variant": "orthogonal_three_wheel_momentum.v1"
+          },
+          "not_represented": [
+            {
+              "description": "Momentum is checked directly, without rotor speed conversion or a separate speed limit.",
+              "facts": [
+                "max_speed"
+              ],
+              "id": "speed"
+            },
+            {
+              "description": "Bearing friction is omitted.",
+              "facts": [],
+              "id": "friction"
+            },
+            {
+              "description": "Imbalance and wheel-induced jitter are omitted.",
+              "facts": [],
+              "id": "jitter"
+            },
+            {
+              "description": "Motor power consumption is omitted.",
+              "facts": [
+                "off_power",
+                "standby_power",
+                "track_power"
+              ],
+              "id": "motor_power"
+            },
+            {
+              "description": "The torque limit is constant throughout the speed range. Optional slew timing uses this limit and momentum capacity for a nominal zero-total-momentum eigenaxis maneuver. Its duration is an upper bound on the fastest unconstrained reorientation under those assumptions.",
+              "facts": [
+                "motor_torque",
+                "torque_speed"
+              ],
+              "id": "torque_speed"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "max_motor_torque_nm": {
+              "ancestors": [
+                "bidirectional",
+                "torque_speed"
+              ],
+              "selection": {
+                "fact": "motor_torque",
+                "statistic": "value",
+                "unit": "N.m"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.02
+            },
+            "momentum_capacity_nms": {
+              "ancestors": [],
+              "selection": {
+                "fact": "momentum_capacity",
+                "statistic": "value",
+                "unit": "N.m.s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.2
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.reaction_wheel",
+        "record_revision": "3",
+        "sha256": "4262377ffb307f37b7c12aab4ad72b40e766530f373cd6a62258a4c406543f85"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "reaction_wheel_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
             "binding_revision": "1",
             "id": "example.recorder_binding",
             "sha256": "c639e89398a004125286a70e40bbd6517815072eec8a054e4ecd6ecd60370d25"
@@ -3624,6 +4735,11 @@
             "id": "builtin"
           },
           "out_of_scope": [
+            {
+              "description": "The battery model accounts for electrical input power.",
+              "facts": [],
+              "id": "equipment_power"
+            },
             {
               "description": "Part mass is accounted for in the dry-mass budget.",
               "facts": [
@@ -3815,6 +4931,663 @@
         "id": "example.recorder",
         "record_revision": "1",
         "sha256": "c0fb1a6119f49cebd3fd3fab04c1ed503f790e1564e9770ad4b0b60eef26191d"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "recorder_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "2",
+            "id": "example.recorder_binding",
+            "sha256": "ddce48e6fe1ea11688312fbf584a7b57327ea359cd141ffcda3a6821d581833a"
+          },
+          "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_read_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [],
+              "property": "max_read_bit_s",
+              "selected_by": [
+                "max_read_bit_s"
+              ],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_read_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_write_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [],
+              "property": "max_write_bit_s",
+              "selected_by": [
+                "max_write_bit_s"
+              ],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_write_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "off_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "off" }
+              },
+              "effects": [
+                "equipment_power"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "standby_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "standby" }
+              },
+              "effects": [
+                "equipment_power"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "usable_capacity_bit": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [],
+              "property": "usable_capacity_bit",
+              "selected_by": [
+                "usable_capacity_bit"
+              ],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "usable_capacity_bit",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "write_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "write" }
+              },
+              "effects": [
+                "equipment_power"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "data_storage",
+            "variant": "fluid_recorder_v1"
+          },
+          "not_represented": [
+            {
+              "description": "The recorder tracks aggregate volume. The derived data budget attributes playback by FIFO and rejects incoming overflow.",
+              "facts": [],
+              "id": "data_management"
+            },
+            {
+              "description": "Read and write limits are independent. Compression is upstream and usable capacity stays fixed.",
+              "facts": [],
+              "id": "controller"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "The battery model accounts for electrical input power.",
+              "facts": [
+                "off_power",
+                "standby_power",
+                "write_power"
+              ],
+              "id": "equipment_power"
+            },
+            {
+              "description": "Part mass is accounted for in the dry-mass budget.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "max_read_bit_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_read_bit_s",
+                "statistic": "value",
+                "unit": "bit/s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 80000000
+            },
+            "max_write_bit_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "max_write_bit_s",
+                "statistic": "value",
+                "unit": "bit/s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 40000000
+            },
+            "usable_capacity_bit": {
+              "ancestors": [],
+              "selection": {
+                "fact": "usable_capacity_bit",
+                "statistic": "value",
+                "unit": "bit"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 8000000000
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "2",
+            "id": "example.recorder_mass",
+            "sha256": "feee3c25ccc5d6337722a2da45a7fe69cb4adb567eb4ebda9e4811b1b7fed7ec"
+          },
+          "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "max_read_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_read_bit_s",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_read_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_write_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "max_write_bit_s",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_write_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "off_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "off" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "standby_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "standby" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "usable_capacity_bit": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "usable_capacity_bit",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "usable_capacity_bit",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "write_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "write" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "max_read_bit_s",
+                "max_write_bit_s",
+                "off_power",
+                "standby_power",
+                "usable_capacity_bit",
+                "write_power"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.5
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.recorder_rating",
+            "sha256": "05db2d9581c33ca2fce2c67447b262823bfa5313329c58b5b1215de961b498e5"
+          },
+          "facts": {
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_read_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "other_properties"
+              ],
+              "property": "max_read_bit_s",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_read_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "max_write_bit_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "other_properties"
+              ],
+              "property": "max_write_bit_s",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "max_write_bit_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "off_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "off" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "off"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "standby_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "standby" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "standby"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "usable_capacity_bit": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "operating_point": { "text": "Nominal supply at 25 °C." },
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "other_properties"
+              ],
+              "property": "usable_capacity_bit",
+              "selected_by": [],
+              "source": {
+                "document": "recorder_sheet",
+                "locator": {
+                  "row": "usable_capacity_bit",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "write_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "write" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "write"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "components.electrical_load",
+            "variant": "state_power_v1"
+          },
+          "not_represented": [],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only equipment input power enters the mode balance.",
+              "facts": [
+                "mass",
+                "max_read_bit_s",
+                "max_write_bit_s",
+                "usable_capacity_bit"
+              ],
+              "id": "other_properties"
+            }
+          ],
+          "parameters": {
+            "off": {
+              "ancestors": [],
+              "selection": {
+                "fact": "off_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0
+            },
+            "standby": {
+              "ancestors": [],
+              "selection": {
+                "fact": "standby_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 2
+            },
+            "write": {
+              "ancestors": [],
+              "selection": {
+                "fact": "write_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 5
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.recorder",
+        "record_revision": "2",
+        "sha256": "a1dfe8b9732a5b285f1ce2ab71966582ae99578e704b14c03e5fc9c59b2d6f91"
       },
       "origin": {
         "curation": "unreviewed",
@@ -4263,6 +6036,455 @@
         "id": "example.transceiver",
         "record_revision": "1",
         "sha256": "c8da360103e8eda5703da959f8e22b1ffb30a8dc7bcbdb3ab24da4e747e25ff3"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "transceiver_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "2",
+            "id": "example.transceiver_mass",
+            "sha256": "d5f02bc424339797da6b07a1e4b4cd179c64b9811a10272be1be4c86a483898e"
+          },
+          "facts": {
+            "frequency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "frequency",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "Operating frequency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "modulation": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "modulation",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "Modulation",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "text",
+              "usage": "unused"
+            },
+            "off_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "off" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "output_ambient": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "rf_output_power",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "RF output at 25 °C",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "output_hot": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 60
+                }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "rf_output_power",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "RF output at 60 °C",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "receive_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "receive" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "transmit_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "transmit" }
+              },
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "equipment_input_power",
+              "selected_by": [],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "frequency",
+                "modulation",
+                "off_power",
+                "output_ambient",
+                "output_hot",
+                "receive_power",
+                "transmit_power"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.transceiver_rating",
+            "sha256": "a803c6aa8ee75ff8177955fee1b3dd3399894178d0c305daa5244f29d93d1944"
+          },
+          "facts": {
+            "frequency": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "frequency",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "Operating frequency",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "modulation": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "modulation",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "Modulation",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "text",
+              "usage": "unused"
+            },
+            "off_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "off" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "off"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "output_ambient": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 25
+                }
+              },
+              "effects": [
+                "other_properties"
+              ],
+              "property": "rf_output_power",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "RF output at 25 °C",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "output_hot": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "temperature": {
+                  "unit": "Cel",
+                  "value": 60
+                }
+              },
+              "effects": [
+                "other_properties"
+              ],
+              "property": "rf_output_power",
+              "selected_by": [],
+              "source": {
+                "document": "transceiver_sheet",
+                "locator": {
+                  "row": "RF output at 60 °C",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "receive_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "receive" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "receive"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "transmit_power": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "conditions": {
+                "state": { "text": "transmit" }
+              },
+              "effects": [],
+              "property": "equipment_input_power",
+              "selected_by": [
+                "transmit"
+              ],
+              "source": {
+                "basis": "Synthetic design example at the equipment input.",
+                "transcription": "assumed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "components.electrical_load",
+            "variant": "state_power_v1"
+          },
+          "not_represented": [],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only equipment input power enters the mode balance.",
+              "facts": [
+                "frequency",
+                "mass",
+                "modulation",
+                "output_ambient",
+                "output_hot"
+              ],
+              "id": "other_properties"
+            }
+          ],
+          "parameters": {
+            "off": {
+              "ancestors": [],
+              "selection": {
+                "fact": "off_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0
+            },
+            "receive": {
+              "ancestors": [],
+              "selection": {
+                "fact": "receive_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 8
+            },
+            "transmit": {
+              "ancestors": [],
+              "selection": {
+                "fact": "transmit_power",
+                "statistic": "value",
+                "unit": "W"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 28
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.transceiver",
+        "record_revision": "2",
+        "sha256": "0b9ea576a255f347f8df0eb346f986d4205ede787a7bb322558f8bf0fedbd8eb"
       },
       "origin": {
         "curation": "unreviewed",

@@ -15,7 +15,14 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
     {:ok, r} = Fidelity.catalog(ctx.snapshot, ctx.declarations)
     assert FidelityReport.issues(r) == []
     assert Enum.all?(r["entries"], &(&1["origin"]["id"] == "builtin"))
-    entries = Map.new(r["entries"], &{&1["component"]["id"], &1})
+
+    entries =
+      Map.new(
+        Enum.reject(r["entries"], fn e ->
+          Enum.any?(e["bindings"], &(&1["model"]["variant"] in ~w(state_power_v1 rated_cell_v2)))
+        end),
+        &{&1["component"]["id"], &1}
+      )
 
     pair = fn name ->
       Enum.find(

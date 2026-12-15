@@ -55,7 +55,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
         %{
           "id" => "motor_power",
           "description" => "Motor power consumption is omitted.",
-          "properties" => ["motor_power"],
+          "properties" => ["motor_power", "equipment_input_power"],
           "conditions" => []
         },
         %{

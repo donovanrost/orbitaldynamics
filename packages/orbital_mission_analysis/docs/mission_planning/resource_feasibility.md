@@ -198,3 +198,13 @@ independent review found no remaining blocker. Full integration/exhaustive
 suites were not rerun. The battery model has analytic regression checks; the
 existing Orekit baseline does not independently validate power inputs or battery
 hardware.
+
+
+### Equipment power in the battery balance
+
+For a catalog-powered design, the study expands the per-mode duty assignments
+into the same `power_load_w` used by sampled battery replay. The phase
+value in `phase_load_w` is *incremental* bus power above that mode load.
+Put a consuming device in the mode total or the phase increment once.
+The sourced occupation and per-state wattage are retained in design evidence.
+See [rated solar generation](solar_generation.md) for the supply side of the balance.

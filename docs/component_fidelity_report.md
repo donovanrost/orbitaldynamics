@@ -522,6 +522,72 @@ Binding layer `builtin` (public).
 
 - Only the selected dry mass contributes to the roll-up. Matching facts: area_m2, efficiency.
 
+## example.panel · revision 2
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `panel_sheet` matches its cited SHA-256.
+
+### point_mass_v1
+
+Binding `example.panel_mass`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 4 kg from `mass` (value).
+
+#### Recorded facts
+
+- `area_m2` (quantity) — unused, matches non_mass_properties. Transcribed from `panel_sheet`. No conditions recorded.
+- `efficiency` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic covered-cell AM0 efficiency at the stated irradiance and temperature. Recorded conditions: basis cell, included none, irradiance 1367 W/m2, spectrum AM0, temperature 28 Cel.
+- `gamma_pmp_per_k` (quantity) — unused, matches non_mass_properties. Derived. Sum of the relative Vmp and Imp temperature slopes. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `panel_sheet`. No conditions recorded.
+- `packing` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. No conditions recorded.
+- `relative_imp_slope` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic relative maximum-power-point slope at the reference temperature. No conditions recorded.
+- `relative_vmp_slope` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic relative maximum-power-point slope at the reference temperature. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: area_m2, efficiency, gamma_pmp_per_k, packing, relative_imp_slope, relative_vmp_slope.
+
+### rated_cell_v2
+
+Binding `example.panel_rating`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `area_m2` — 2 m2 from `area_m2` (value).
+- `efficiency` — 0.3 (dimensionless) from `efficiency` (value).
+- `gamma_pmp_per_k` — -0.002 1/K from `gamma_pmp_per_k` (value).
+- `mismatch` — No fact selected.
+- `packing` — 0.85 (dimensionless) from `packing` (value).
+- `wiring` — No fact selected.
+
+#### Recorded facts
+
+- `area_m2` (quantity) — selected, selected by area_m2. Transcribed from `panel_sheet`. No conditions recorded.
+- `efficiency` (quantity) — selected, selected by efficiency. Assumed. Synthetic covered-cell AM0 efficiency at the stated irradiance and temperature. Recorded conditions: basis cell, included none, irradiance 1367 W/m2, spectrum AM0, temperature 28 Cel.
+- `gamma_pmp_per_k` (quantity) — selected, selected by gamma_pmp_per_k. Derived. Sum of the relative Vmp and Imp temperature slopes. No conditions recorded.
+- `mass` (quantity) — unused, matches mass. Transcribed from `panel_sheet`. No conditions recorded.
+- `packing` (quantity) — selected, selected by packing. Assumed. Synthetic design example at the equipment input. No conditions recorded.
+- `relative_imp_slope` (quantity) — ancestor, input to gamma_pmp_per_k. Assumed. Synthetic relative maximum-power-point slope at the reference temperature. No conditions recorded.
+- `relative_vmp_slope` (quantity) — ancestor, input to gamma_pmp_per_k. Assumed. Synthetic relative maximum-power-point slope at the reference temperature. No conditions recorded.
+
+#### Effects outside the model
+
+- The power calculation omits current-voltage curves and maximum power point tracking. No matching fact in this record.
+- No cover-glass response, spectral mismatch, thermal transients, angular response beyond cosine or irradiance variability beyond distance scaling. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Part mass does not enter this model. Matching facts: mass.
+
 ## example.reaction_wheel · revision 2
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `reaction_wheel_sheet` matches its cited SHA-256.
@@ -585,6 +651,103 @@ Binding layer `builtin` (public).
 
 - Part mass does not enter this model. Matching facts: mass.
 
+## example.reaction_wheel · revision 3
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `reaction_wheel_sheet` matches its cited SHA-256.
+
+### point_mass_v1
+
+Binding `example.reaction_wheel_mass`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 1.25 kg from `mass` (value).
+
+#### Recorded facts
+
+- `bidirectional` (boolean) — unused, matches non_mass_properties. Assumed. The example assumes symmetric drive capability. The source shows positive speeds only. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `max_speed` (quantity) — unused, matches non_mass_properties. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `momentum_capacity` (quantity) — unused, matches non_mass_properties. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `motor_torque` (quantity) — unused, matches non_mass_properties. Derived. Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range. No conditions recorded.
+- `off_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state off.
+- `standby_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state standby.
+- `torque_speed` (curve) — unused, matches non_mass_properties. Digitized from `reaction_wheel_sheet`. No conditions recorded.
+- `track_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state track.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: bidirectional, max_speed, momentum_capacity, motor_torque, off_power, standby_power, torque_speed, track_power.
+
+### state_power_v1
+
+Binding `example.reaction_wheel_rating`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `off` — 0 W from `off_power` (value).
+- `standby` — 1 W from `standby_power` (value).
+- `track` — 4 W from `track_power` (value).
+
+#### Recorded facts
+
+- `bidirectional` (boolean) — unused, matches other_properties. Assumed. The example assumes symmetric drive capability. The source shows positive speeds only. No conditions recorded.
+- `mass` (quantity) — unused, matches other_properties. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `max_speed` (quantity) — unused, matches other_properties. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `momentum_capacity` (quantity) — unused, matches other_properties. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `motor_torque` (quantity) — unused, matches other_properties. Derived. Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range. No conditions recorded.
+- `off_power` (quantity) — selected, selected by off. Assumed. Synthetic design example at the equipment input. Recorded conditions: state off.
+- `standby_power` (quantity) — selected, selected by standby. Assumed. Synthetic design example at the equipment input. Recorded conditions: state standby.
+- `torque_speed` (curve) — unused, matches other_properties. Digitized from `reaction_wheel_sheet`. No conditions recorded.
+- `track_power` (quantity) — selected, selected by track. Assumed. Synthetic design example at the equipment input. Recorded conditions: state track.
+
+#### Other out-of-scope properties
+
+- Only equipment input power enters the mode balance. Matching facts: bidirectional, mass, max_speed, momentum_capacity, motor_torque, torque_speed.
+
+### orthogonal_three_wheel_momentum.v1
+
+Binding `example.wheel_binding`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `max_motor_torque_nm` — 0.02 N.m from `motor_torque` (value).
+- `momentum_capacity_nms` — 0.2 N.m.s from `momentum_capacity` (value).
+
+#### Recorded facts
+
+- `bidirectional` (boolean) — ancestor, input to max_motor_torque_nm. Assumed. The example assumes symmetric drive capability. The source shows positive speeds only. No conditions recorded.
+- `mass` (quantity) — unused, matches mass. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `max_speed` (quantity) — unused, matches speed. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `momentum_capacity` (quantity) — selected, selected by momentum_capacity_nms. Transcribed from `reaction_wheel_sheet`. No conditions recorded.
+- `motor_torque` (quantity) — selected, selected by max_motor_torque_nm, matches torque_speed. Derived. Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range. No conditions recorded.
+- `off_power` (quantity) — unused, matches motor_power. Assumed. Synthetic design example at the equipment input. Recorded conditions: state off.
+- `standby_power` (quantity) — unused, matches motor_power. Assumed. Synthetic design example at the equipment input. Recorded conditions: state standby.
+- `torque_speed` (curve) — ancestor, input to max_motor_torque_nm, matches torque_speed. Digitized from `reaction_wheel_sheet`. No conditions recorded.
+- `track_power` (quantity) — unused, matches motor_power. Assumed. Synthetic design example at the equipment input. Recorded conditions: state track.
+
+#### Effects outside the model
+
+- Momentum is checked directly, without rotor speed conversion or a separate speed limit. Matching facts: max_speed.
+- Bearing friction is omitted. No matching fact in this record.
+- Imbalance and wheel-induced jitter are omitted. No matching fact in this record.
+- Motor power consumption is omitted. Matching facts: off_power, standby_power, track_power.
+- The torque limit is constant throughout the speed range. Optional slew timing uses this limit and momentum capacity for a nominal zero-total-momentum eigenaxis maneuver. Its duration is an upper bound on the fastest unconstrained reorientation under those assumptions. Matching facts: motor_torque, torque_speed.
+
+#### Other out-of-scope properties
+
+- Part mass does not enter this model. Matching facts: mass.
+
 ## example.recorder · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `recorder_sheet` matches its cited SHA-256.
@@ -615,6 +778,7 @@ Binding layer `builtin` (public).
 
 #### Other out-of-scope properties
 
+- The battery model accounts for electrical input power. No matching fact in this record.
 - Part mass is accounted for in the dry-mass budget. Matching facts: mass.
 
 ### point_mass_v1
@@ -641,6 +805,96 @@ Binding layer `builtin` (public).
 #### Other out-of-scope properties
 
 - Only the selected dry mass contributes to the roll-up. Matching facts: max_read_bit_s, max_write_bit_s, usable_capacity_bit.
+
+## example.recorder · revision 2
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `recorder_sheet` matches its cited SHA-256.
+
+### fluid_recorder_v1
+
+Binding `example.recorder_binding`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `max_read_bit_s` — 80000000 bit/s from `max_read_bit_s` (value).
+- `max_write_bit_s` — 40000000 bit/s from `max_write_bit_s` (value).
+- `usable_capacity_bit` — 8000000000 bit from `usable_capacity_bit` (value).
+
+#### Recorded facts
+
+- `mass` (quantity) — unused, matches mass. Transcribed from `recorder_sheet`. No conditions recorded.
+- `max_read_bit_s` (quantity) — selected, selected by max_read_bit_s. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `max_write_bit_s` (quantity) — selected, selected by max_write_bit_s. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `off_power` (quantity) — unused, matches equipment_power. Assumed. Synthetic design example at the equipment input. Recorded conditions: state off.
+- `standby_power` (quantity) — unused, matches equipment_power. Assumed. Synthetic design example at the equipment input. Recorded conditions: state standby.
+- `usable_capacity_bit` (quantity) — selected, selected by usable_capacity_bit. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `write_power` (quantity) — unused, matches equipment_power. Assumed. Synthetic design example at the equipment input. Recorded conditions: state write.
+
+#### Effects outside the model
+
+- The recorder tracks aggregate volume. The derived data budget attributes playback by FIFO and rejects incoming overflow. No matching fact in this record.
+- Read and write limits are independent. Compression is upstream and usable capacity stays fixed. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- The battery model accounts for electrical input power. Matching facts: off_power, standby_power, write_power.
+- Part mass is accounted for in the dry-mass budget. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.recorder_mass`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 0.5 kg from `mass` (value).
+
+#### Recorded facts
+
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `recorder_sheet`. No conditions recorded.
+- `max_read_bit_s` (quantity) — unused, matches non_mass_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `max_write_bit_s` (quantity) — unused, matches non_mass_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `off_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state off.
+- `standby_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state standby.
+- `usable_capacity_bit` (quantity) — unused, matches non_mass_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `write_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state write.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: max_read_bit_s, max_write_bit_s, off_power, standby_power, usable_capacity_bit, write_power.
+
+### state_power_v1
+
+Binding `example.recorder_rating`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `off` — 0 W from `off_power` (value).
+- `standby` — 2 W from `standby_power` (value).
+- `write` — 5 W from `write_power` (value).
+
+#### Recorded facts
+
+- `mass` (quantity) — unused, matches other_properties. Transcribed from `recorder_sheet`. No conditions recorded.
+- `max_read_bit_s` (quantity) — unused, matches other_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `max_write_bit_s` (quantity) — unused, matches other_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `off_power` (quantity) — selected, selected by off. Assumed. Synthetic design example at the equipment input. Recorded conditions: state off.
+- `standby_power` (quantity) — selected, selected by standby. Assumed. Synthetic design example at the equipment input. Recorded conditions: state standby.
+- `usable_capacity_bit` (quantity) — unused, matches other_properties. Transcribed from `recorder_sheet`. Recorded conditions: operating_point Nominal supply at 25 °C., temperature 25 Cel.
+- `write_power` (quantity) — selected, selected by write. Assumed. Synthetic design example at the equipment input. Recorded conditions: state write.
+
+#### Other out-of-scope properties
+
+- Only equipment input power enters the mode balance. Matching facts: mass, max_read_bit_s, max_write_bit_s, usable_capacity_bit.
 
 ## example.tank · revision 1
 
@@ -729,3 +983,63 @@ Binding layer `builtin` (public).
 #### Other out-of-scope properties
 
 - Only the selected dry mass contributes to the roll-up. Matching facts: frequency, modulation, output_ambient, output_hot.
+
+## example.transceiver · revision 2
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `transceiver_sheet` matches its cited SHA-256.
+
+### point_mass_v1
+
+Binding `example.transceiver_mass`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 1 kg from `mass` (value).
+
+#### Recorded facts
+
+- `frequency` (quantity) — unused, matches non_mass_properties. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `modulation` (text) — unused, matches non_mass_properties. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `off_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state off.
+- `output_ambient` (quantity) — unused, matches non_mass_properties. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 25 Cel.
+- `output_hot` (quantity) — unused, matches non_mass_properties. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 60 Cel.
+- `receive_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state receive.
+- `transmit_power` (quantity) — unused, matches non_mass_properties. Assumed. Synthetic design example at the equipment input. Recorded conditions: state transmit.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: frequency, modulation, off_power, output_ambient, output_hot, receive_power, transmit_power.
+
+### state_power_v1
+
+Binding `example.transceiver_rating`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `off` — 0 W from `off_power` (value).
+- `receive` — 8 W from `receive_power` (value).
+- `transmit` — 28 W from `transmit_power` (value).
+
+#### Recorded facts
+
+- `frequency` (quantity) — unused, matches other_properties. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `mass` (quantity) — unused, matches other_properties. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `modulation` (text) — unused, matches other_properties. Transcribed from `transceiver_sheet`. No conditions recorded.
+- `off_power` (quantity) — selected, selected by off. Assumed. Synthetic design example at the equipment input. Recorded conditions: state off.
+- `output_ambient` (quantity) — unused, matches other_properties. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 25 Cel.
+- `output_hot` (quantity) — unused, matches other_properties. Transcribed from `transceiver_sheet`. Recorded conditions: temperature 60 Cel.
+- `receive_power` (quantity) — selected, selected by receive. Assumed. Synthetic design example at the equipment input. Recorded conditions: state receive.
+- `transmit_power` (quantity) — selected, selected by transmit. Assumed. Synthetic design example at the equipment input. Recorded conditions: state transmit.
+
+#### Other out-of-scope properties
+
+- Only equipment input power enters the mode balance. Matching facts: frequency, mass, modulation, output_ambient, output_hot.

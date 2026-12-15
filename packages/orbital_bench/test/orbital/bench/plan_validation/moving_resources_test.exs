@@ -222,6 +222,79 @@ defmodule Orbital.Bench.PlanValidation.MovingResourcesTest do
     assert result["expected_battery"]["demo-3"]["battery"]["curtailed_wh"] > 0
   end
 
+  test "independent battery checker accepts expanded catalog activities with constant generation",
+       ctx do
+    load = fn name ->
+      Application.app_dir(:orbital_components, "priv/examples/" <> name <> ".json")
+      |> File.read!()
+      |> Orbital.Components.Catalog.decode!()
+    end
+
+    legacy = load.("spacecraft_design")
+    radio = Enum.find(load.("rated_spacecraft_design")["instances"], &(&1["id"] == "transceiver"))
+    packs = Enum.find(legacy["instances"], &(&1["id"] == "packs"))
+
+    design = %{
+      legacy
+      | "instances" => [packs, radio],
+        "parameters" => Map.take(legacy["parameters"], ~w(charge_efficiency discharge_efficiency))
+    }
+
+    [battery | others] = ctx.study["resources"]["assets"]["demo-3"]
+    c = battery["configuration"]
+    source = %{"transcription" => "assumed", "basis" => "Constant-generation checker example."}
+
+    activities =
+      for {m, state} <- [{"idle", "off"}, {"work", "receive"}, {"desaturate", "transmit"}],
+          into: %{},
+          do: {m, %{"transceiver" => [%{"units" => 1, "fraction" => 1, "state" => state}]}}
+
+    conditions = %{
+      "schema_contract" => "operating_conditions.v1",
+      "id" => "example.radio_study",
+      "revision" => "1",
+      "initial_state" => %{
+        "initial_wh" => %{"value" => c["initial_wh"], "unit" => "Wh", "source" => source}
+      },
+      "policy" => %{
+        "reserve_wh" => %{"value" => c["reserve_wh"], "unit" => "Wh", "source" => source}
+      },
+      "environment" => %{"generation" => %{"value" => c["generation"], "source" => source}},
+      "loads" => %{
+        "phase_load_w" => %{"value" => c["phase_load_w"], "unit" => "W", "source" => source},
+        "mode_equipment_states" => %{"value" => activities, "source" => source}
+      }
+    }
+
+    mission = update_in(ctx.mission, ["assets", Access.at(0)], &Map.delete(&1, "dry_mass_kg"))
+
+    study =
+      ctx.study
+      |> update_in(["resources", "assets"], &Map.delete(&1, "demo-3"))
+      |> update_in(
+        ["path_constraints", "assets", "demo-3", "modes"],
+        &Map.new(&1, fn {k, p} -> {k, Map.delete(p, "power_load_w")} end)
+      )
+      |> Map.merge(%{
+        "spacecraft_designs" => %{"demo-3" => design},
+        "operating_conditions" => %{"demo-3" => conditions}
+      })
+
+    {m, s, _} =
+      Orbital.MissionReference.Design.Study.expand!(mission, study,
+        catalog_snapshot: Orbital.Components.Catalog.snapshot!()
+      )
+
+    s = update_in(s, ["resources", "assets", "demo-3"], &(&1 ++ others))
+
+    assert get_in(s, ["path_constraints", "assets", "demo-3", "modes", "work", "power_load_w"]) ==
+             8
+
+    result = Reference.create!(m, s) |> Checker.snapshot()
+    assert result["status"] == "passed", inspect(result["issues"])
+    assert is_map(result["expected_battery"]["demo-3"]["battery"])
+  end
+
   test "old moving artifacts without kinematic evidence remain partial", c do
     old =
       update_in(c.snapshot, levels("wheels"), fn ls ->

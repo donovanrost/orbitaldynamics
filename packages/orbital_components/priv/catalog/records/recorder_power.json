@@ -1,0 +1,152 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.recorder",
+  "record_revision": "2",
+  "kind": "mass_memory",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-R1"
+  },
+  "documents": {
+    "recorder_sheet": {
+      "title": "EX-R1 recorder ratings",
+      "revision": "A",
+      "publisher": "Example Space Instruments",
+      "origin": "synthetic_example",
+      "sha256": "f2853c023bc702b50acf40d581f814fa5c04c5393eafa63e4ef5404b242cf6ae"
+    }
+  },
+  "facts": {
+    "usable_capacity_bit": {
+      "type": "quantity",
+      "property": "usable_capacity_bit",
+      "unit": "bit",
+      "value": 8000000000,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal supply at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "recorder_sheet",
+        "locator": {
+          "table": "1",
+          "row": "usable_capacity_bit"
+        }
+      }
+    },
+    "max_write_bit_s": {
+      "type": "quantity",
+      "property": "max_write_bit_s",
+      "unit": "bit/s",
+      "value": 40000000,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal supply at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "recorder_sheet",
+        "locator": {
+          "table": "1",
+          "row": "max_write_bit_s"
+        }
+      }
+    },
+    "max_read_bit_s": {
+      "type": "quantity",
+      "property": "max_read_bit_s",
+      "unit": "bit/s",
+      "value": 80000000,
+      "conditions": {
+        "operating_point": {
+          "text": "Nominal supply at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
+        }
+      },
+      "source": {
+        "transcription": "transcribed",
+        "document": "recorder_sheet",
+        "locator": {
+          "table": "1",
+          "row": "max_read_bit_s"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 0.5,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "recorder_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
+      }
+    },
+    "off_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 0,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "off"
+        }
+      }
+    },
+    "standby_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 2,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "standby"
+        }
+      }
+    },
+    "write_power": {
+      "type": "quantity",
+      "property": "equipment_input_power",
+      "unit": "W",
+      "value": 5,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      },
+      "conditions": {
+        "state": {
+          "text": "write"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

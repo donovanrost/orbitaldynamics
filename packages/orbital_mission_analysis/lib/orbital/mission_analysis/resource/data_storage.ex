@@ -59,6 +59,12 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
       ],
       "out_of_scope" => [
         %{
+          "id" => "equipment_power",
+          "description" => "The battery model accounts for electrical input power.",
+          "properties" => ["equipment_input_power"],
+          "conditions" => []
+        },
+        %{
           "id" => "mass",
           "description" => "Part mass is accounted for in the dry-mass budget.",
           "properties" => ["mass"],

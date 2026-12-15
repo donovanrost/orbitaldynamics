@@ -1,0 +1,125 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.panel",
+  "record_revision": "2",
+  "kind": "solar_panel",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-P1"
+  },
+  "documents": {
+    "panel_sheet": {
+      "title": "EX-P1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "9bf9e8ccb65c29b1e9bd2480db7e91cf888dac9a0fa585ebae53bf30092a8041"
+    }
+  },
+  "facts": {
+    "area_m2": {
+      "type": "quantity",
+      "property": "area_m2",
+      "unit": "m2",
+      "value": 2,
+      "source": {
+        "transcription": "transcribed",
+        "document": "panel_sheet",
+        "locator": {
+          "table": "1",
+          "row": "area_m2"
+        }
+      }
+    },
+    "efficiency": {
+      "type": "quantity",
+      "property": "efficiency",
+      "unit": "1",
+      "value": 0.3,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic covered-cell AM0 efficiency at the stated irradiance and temperature."
+      },
+      "conditions": {
+        "temperature": {
+          "value": 28,
+          "unit": "Cel"
+        },
+        "irradiance": {
+          "value": 1367,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "basis": {
+          "text": "cell"
+        },
+        "included": {
+          "text": "none"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 4,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "panel_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
+      }
+    },
+    "packing": {
+      "type": "quantity",
+      "property": "packing",
+      "unit": "1",
+      "value": 0.85,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic design example at the equipment input."
+      }
+    },
+    "gamma_pmp_per_k": {
+      "type": "quantity",
+      "property": "gamma_pmp_per_k",
+      "unit": "1/K",
+      "value": -0.002,
+      "source": {
+        "transcription": "derived",
+        "inputs": [
+          "relative_vmp_slope",
+          "relative_imp_slope"
+        ],
+        "method": "Sum of the relative Vmp and Imp temperature slopes."
+      }
+    },
+    "relative_vmp_slope": {
+      "type": "quantity",
+      "property": "relative_vmp_slope",
+      "value": -0.0025,
+      "unit": "1/K",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic relative maximum-power-point slope at the reference temperature."
+      }
+    },
+    "relative_imp_slope": {
+      "type": "quantity",
+      "property": "relative_imp_slope",
+      "value": 0.0005,
+      "unit": "1/K",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic relative maximum-power-point slope at the reference temperature."
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

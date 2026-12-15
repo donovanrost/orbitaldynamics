@@ -1,0 +1,36 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.panel_rating",
+  "binding_revision": "1",
+  "model": {
+    "id": "mission_analysis.resource_generation.solar_array",
+    "variant": "rated_cell_v2"
+  },
+  "parameters": {
+    "area_m2": {
+      "fact": "area_m2",
+      "unit": "m2",
+      "statistic": "value"
+    },
+    "efficiency": {
+      "fact": "efficiency",
+      "unit": "1",
+      "statistic": "value"
+    },
+    "packing": {
+      "fact": "packing",
+      "unit": "1",
+      "statistic": "value"
+    },
+    "gamma_pmp_per_k": {
+      "fact": "gamma_pmp_per_k",
+      "unit": "1/K",
+      "statistic": "value"
+    }
+  },
+  "component": {
+    "id": "example.panel",
+    "record_revision": "2",
+    "sha256": "167ab2ff97254286038ed195be801d84271ea9b86f849076d79ca610197c1cf2"
+  }
+}

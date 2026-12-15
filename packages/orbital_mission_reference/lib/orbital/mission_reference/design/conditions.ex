@@ -15,6 +15,10 @@ defmodule Orbital.MissionReference.Design.Conditions do
       "generation" => nil,
       "solar_irradiance_w_m2" => "W/m2",
       "shadow_model" => nil,
+      "irradiance" => nil,
+      "solar_array_temperature_k" => "K",
+      "life_losses" => nil,
+      "array_age_years" => "a",
       "atmospheric_transmission" => "1",
       "solar_angular_diameter_deg" => "deg",
       "solar_radius_km" => "km",
@@ -25,6 +29,7 @@ defmodule Orbital.MissionReference.Design.Conditions do
     },
     "loads" => %{
       "phase_load_w" => "W",
+      "mode_equipment_states" => nil,
       "phase_heat_w" => "W",
       "phase_data_rate_bit_s" => "bit/s",
       "downlink_contacts" => nil,
@@ -48,6 +53,12 @@ defmodule Orbital.MissionReference.Design.Conditions do
 
   def apply(compiled, document, context) do
     with {:ok, inputs} <- Conditions.inputs(document, @units, compiled.hardware_names),
+         {:ok, load_report} <-
+           Orbital.Components.ElectricalLoad.derive(
+             compiled.electrical_loads,
+             inputs["mode_equipment_states"],
+             Enum.map(compiled.fidelity["entries"], & &1["instance"])
+           ),
          {:ok, basis, dry_mass} <-
            Orbital.Components.Mass.select(compiled.mass_budget, inputs["dry_mass_basis"]),
          {:ok, findings} <-
@@ -89,7 +100,8 @@ defmodule Orbital.MissionReference.Design.Conditions do
 
       used = Enum.map(origins, fn {_, ref} -> ref["condition"]["name"] end)
 
-      case Map.keys(inputs) -- (Enum.uniq(used) ++ ["equipment_temperature_k"]) do
+      case Map.keys(inputs) --
+             (Enum.uniq(used) ++ ["equipment_temperature_k", "mode_equipment_states"]) do
         [] ->
           {:ok,
            %{
@@ -103,6 +115,9 @@ defmodule Orbital.MissionReference.Design.Conditions do
                  findings
                )
                |> Map.put("dry_mass_basis", basis)
+               |> then(fn evidence ->
+                 if load_report, do: Map.put(evidence, "mode_loads", load_report), else: evidence
+               end)
            }}
 
         unused ->
@@ -156,8 +171,16 @@ defmodule Orbital.MissionReference.Design.Conditions do
       end
 
     if generation = config["generation"] do
+      # A payload can independently require fixed irradiance while the array scales with distance.
+      flux = if inputs["irradiance"], do: "irradiance", else: "solar_irradiance_w_m2"
+
       {generation, gen_fields} =
-        add({generation, %{}}, inputs, ~w(shadow_model solar_irradiance_w_m2))
+        add(
+          {generation, %{}},
+          inputs,
+          ["shadow_model", flux],
+          ~w(solar_array_temperature_k life_losses array_age_years solar_distance_km)
+        )
 
       {generation, gen_fields} =
         if generation["shadow_model"] == "finite_sun",
@@ -165,7 +188,7 @@ defmodule Orbital.MissionReference.Design.Conditions do
             add(
               {generation, gen_fields},
               inputs,
-              ~w(solar_radius_km solar_distance_km event_search)
+              ~w(solar_radius_km event_search)
             ),
           else: {generation, gen_fields}
 
