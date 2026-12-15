@@ -82,6 +82,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
 
           assert %{budget: ^field, stage: ^stage, unit: ^unit, limit: 1} = r
           assert r.required > r.limit
+          if field == :opportunity_spool_bytes, do: assert(r.required == r.limit + 1)
           assert r.hint != ""
 
           assert (case field do

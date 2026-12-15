@@ -33,6 +33,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
 
   def with_directory(_, _, fun) do
     Scratch.with_directory("orbital-opportunities-", fn directory, _ ->
+      # The coordinator owns the raw descriptor for discovery, routing and publication.
       File.open!(Path.join(directory, "partitions"), [:raw, :binary, :read, :write], fn io ->
         meter = :atomics.new(5, [])
 

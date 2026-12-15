@@ -218,6 +218,61 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     end
   end
 
+  test "gzip publication returns the resident rejection and releases the partition file" do
+    {mission, study} = ConstellationScaling.inputs!(6)
+
+    sites =
+      Map.new(mission["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 40}})
+
+    controls = [
+      include_samples: false,
+      refined_screen: true,
+      discovery_sink: :summary,
+      shared_demand: %{sites: sites, site_change_s: 2, workers: 1},
+      report_sink: {:gzip, fn _ -> :ok end}
+    ]
+
+    envelope = %{budget() | workers: 1}
+    {:ok, _, stats} = Reference.run_profiled(mission, study, controls ++ [admission: envelope])
+    peak = stats["retained_bytes"]
+
+    task =
+      Task.async(fn ->
+        receive do: (:start -> :ok)
+
+        Reference.run_profiled(
+          mission,
+          study,
+          controls ++ [admission: %{envelope | retained_bytes: peak - 1}]
+        )
+      end)
+
+    # Capture this run's raw file path without depending on other tests' scratch directories.
+    session = :trace.session_create(:partition_publication, self(), [])
+
+    try do
+      spec = [{[:"$1", [:raw, :binary, :read, :write], :_], [], [{:message, :"$1"}]}]
+      :trace.function(session, {File, :open!, 3}, spec, [:local])
+      :trace.process(session, task.pid, true, [:call, :arity])
+      send(task.pid, :start)
+
+      assert {:error,
+              {:admission_rejected,
+               %Admission.Rejection{
+                 budget: :retained_bytes,
+                 stage: :output,
+                 required: ^peak
+               }}} = Task.await(task, 10_000)
+
+      pid = task.pid
+      assert_receive {:trace, ^pid, :call, {File, :open!, 3}, path}
+      assert Path.basename(path) == "partitions"
+      refute File.exists?(Path.dirname(path))
+    after
+      :trace.session_destroy(session)
+    end
+  end
+
   @tag :tmp_dir
   test "each frame requires an acknowledgement and fits the remaining output allowance", %{
     tmp_dir: directory

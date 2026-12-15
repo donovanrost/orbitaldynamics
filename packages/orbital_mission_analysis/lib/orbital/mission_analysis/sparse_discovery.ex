@@ -40,7 +40,10 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
     typed = if budget && budget.result_bytes, do: budget
 
-    premeasure? = typed != nil and filter == :identity and is_nil(partitions)
+    if typed && is_nil(schedule) && is_nil(partitions),
+      do: raise(ArgumentError, "admitted discovery requires an opportunity partition store")
+
+    premeasure? = typed != nil and filter == :identity and is_function(schedule)
 
     work = fn {asset, candidates, shard, index} ->
       try do
@@ -172,13 +175,11 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       counts: %{},
       reasons: %{},
       evaluations: 0,
-      retained: 0,
       grid: 0,
       batches: 0,
       busy_us: 0,
       estimate_us: 0,
       result_us: 0,
-      retained_us: 0,
       scanned_s: 0.0
     }
 
@@ -190,36 +191,16 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       result -> {result, 0, 0, 0}
     end)
     |> Enum.reduce_while({:ok, initial}, fn
-      {{:ok, {:ok, id, rows, sessions, worker_us, measurement}}, cost, estimate_us, busy_us},
+      {{:ok, {:ok, id, rows, sessions, worker_us, _measurement}}, cost, estimate_us, busy_us},
       {:ok, acc} ->
         rows = if filter == :identity, do: rows, else: filter.(rows)
 
-        {retained_us, retained} =
-          cond do
-            measurement -> measurement
-            typed && is_nil(partitions) -> :timer.tc(fn -> retained_size(rows, sessions) end)
-            true -> {0, 0}
-          end
-
-        if typed && is_nil(partitions) do
-          Admission.check!(
-            :retained_bytes,
-            :mission,
-            :bytes,
-            acc.retained + retained,
-            typed.retained_bytes,
-            :discovery
-          )
-        end
-
         acc = %{
           acc
-          | retained: acc.retained + retained,
-            grid: acc.grid + cost,
+          | grid: acc.grid + cost,
             batches: acc.batches + 1,
             busy_us: acc.busy_us + busy_us,
             result_us: acc.result_us + worker_us,
-            retained_us: acc.retained_us + retained_us,
             estimate_us: acc.estimate_us + estimate_us
         }
 
@@ -283,9 +264,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
                 "discovery_batches" => acc.batches,
                 "discovery_worker_busy_ms" => acc.busy_us / 1000,
                 "admission_worker_result_ms" => acc.result_us / 1000,
-                "admission_retained_ms" => acc.retained_us / 1000,
-                "admission_worker_estimate_ms" => acc.estimate_us / 1000,
-                "retained_bytes" => acc.retained
+                "admission_worker_estimate_ms" => acc.estimate_us / 1000
               }},
            else: {summary, reasons}
          )}

@@ -497,7 +497,13 @@ defmodule Orbital.MissionAnalysis do
                     else:
                       if(sparse && count == 0,
                         do: Map.fetch!(elem(sparse, 1), request.id),
-                        else: request_reasons(pair_reports, decisions, count, skipped)
+                        else:
+                          request_reasons(
+                            pair_reports,
+                            decisions,
+                            count,
+                            MapSet.member?(skipped, request.id)
+                          )
                       )
                   )
               }
@@ -553,7 +559,7 @@ defmodule Orbital.MissionAnalysis do
              "opportunities" => opportunities,
              "activities" => activities,
              "selection_decisions" =>
-               if(match?({_, %MapSet{}}, publication),
+               if(match?(%{chosen: _}, publication),
                  do: Stream.concat(decisions, skipped_rows(publication)),
                  else: decisions
                ),
@@ -625,7 +631,16 @@ defmodule Orbital.MissionAnalysis do
     {rows, sessions} = OpportunityPartitions.load(store, chosen, scene)
 
     if chosen do
-      {{:selected, rows}, sessions, {store, chosen}}
+      proposed = Enum.frequencies_by(rows, & &1["request_id"])
+
+      skipped =
+        for {id, count} <- store.counts,
+            count > Map.get(proposed, id, 0),
+            into: MapSet.new(),
+            do: id
+
+      OpportunityPartitions.reserve(store, :erlang.external_size(skipped))
+      {{:selected, rows}, sessions, %{store: store, chosen: chosen, skipped: skipped}}
     else
       {rows, sessions, {:materialized, rows, store.counts}}
     end
@@ -633,16 +648,16 @@ defmodule Orbital.MissionAnalysis do
 
   defp scheduling_inputs(rows, sessions, _, _, _), do: {rows, sessions, nil}
 
-  defp report_rows(_, {:materialized, rows, counts}), do: {rows, counts, false}
+  defp report_rows(_, {:materialized, rows, counts}), do: {rows, counts, MapSet.new()}
 
-  defp report_rows(_, {store, selected}) do
-    counts = store.counts
-    {OpportunityPartitions.rows(store), counts, selected != nil}
+  defp report_rows(_, %{store: store, skipped: skipped}) do
+    {OpportunityPartitions.rows(store), store.counts, skipped}
   end
 
-  defp report_rows(rows, nil), do: {rows, Enum.frequencies_by(rows, & &1["request_id"]), false}
+  defp report_rows(rows, nil),
+    do: {rows, Enum.frequencies_by(rows, & &1["request_id"]), MapSet.new()}
 
-  defp skipped_rows({store, chosen}) do
+  defp skipped_rows(%{store: store, chosen: chosen}) do
     store
     |> OpportunityPartitions.identifiers()
     |> Stream.reject(&MapSet.member?(chosen, &1["id"]))
@@ -1752,7 +1767,7 @@ defmodule Orbital.MissionAnalysis do
   defp finish([], finished), do: finished
   defp finish(current, finished), do: [Enum.reverse(current) | finished]
 
-  defp request_reasons(reports, decisions, count, partitioned?) do
+  defp request_reasons(reports, decisions, count, skipped?) do
     if count == 0 do
       statuses = Enum.map(reports, & &1["status"])
 
@@ -1769,7 +1784,7 @@ defmodule Orbital.MissionAnalysis do
       reasons = Enum.map(decisions, & &1["reason"])
 
       reasons =
-        if partitioned? and length(decisions) < count,
+        if skipped?,
           do: ["outside_shared_demand_route" | reasons],
           else: reasons
 

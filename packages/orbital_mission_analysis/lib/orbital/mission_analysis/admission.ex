@@ -10,7 +10,8 @@ defmodule Orbital.MissionAnalysis.Admission do
   external term bytes. A final report writer charges the actual delivered bytes,
   including framing and any compression. The retained limit covers resident opportunity
   data. Shared-demand routing reads one asset at a time and keeps proposals for
-  physical evaluation. Schedulers that require every row charge the full set.
+  physical evaluation. Their charge remains reserved through publication.
+  Schedulers that require every row charge the full set.
   The two disk limits count trajectory writes (`spool_bytes`) and framed
   opportunity partitions (`opportunity_spool_bytes`) independently. A spool rejection reports its first disallowed byte
   offset. Replay counts uncached planning callbacks, including failed trials.
