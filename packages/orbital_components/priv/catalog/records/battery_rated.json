@@ -94,6 +94,10 @@
       "conditions": {
         "operating_point": {
           "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -113,6 +117,10 @@
       "conditions": {
         "operating_point": {
           "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -132,6 +140,10 @@
       "conditions": {
         "operating_point": {
           "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -151,6 +163,10 @@
       "conditions": {
         "operating_point": {
           "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -170,6 +186,10 @@
       "conditions": {
         "operating_point": {
           "text": "Continuous rating at 12 V pack-terminal voltage and 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {

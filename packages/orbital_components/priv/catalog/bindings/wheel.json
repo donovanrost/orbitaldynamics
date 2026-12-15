@@ -5,7 +5,7 @@
   "component": {
     "id": "example.reaction_wheel",
     "record_revision": "2",
-    "sha256": "b9a8f96e60e1d730962423c7046fda6f32ab92b04d6945886be194d33ecc6a76"
+    "sha256": "c0e9cbcf8a2ce9bcc318112abb36235e5b3381ed118bb6e8f7189fd90045bd71"
   },
   "model": {
     "id": "mission_analysis.resource.reaction_wheels",

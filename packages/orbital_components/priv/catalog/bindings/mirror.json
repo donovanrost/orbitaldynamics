@@ -5,7 +5,7 @@
   "component": {
     "id": "example.mirror",
     "record_revision": "1",
-    "sha256": "61452b91a33ab8686a7fcb39735d029b2396a609f2130805d0ac1d0b59ffab6f"
+    "sha256": "131b37836cca4d0b4d834aec80a508fed2a066e47a93994bcd8decdfbc6f9640"
   },
   "model": {
     "id": "mission_analysis.model.illumination",

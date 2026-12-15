@@ -15,6 +15,7 @@ defmodule Orbital.Components.FidelityDeclaration.Effect do
   field :id, Fields.stem(), required: true
   field :description, Fields.text(), required: true
   field :properties, list_of(Fields.stem()), required: true
+  field :properties_except, list_of(Fields.stem(), min: 1)
   field :conditions, list_of(Fields.stem()), required: true
 end
 
@@ -35,7 +36,7 @@ defmodule Orbital.Components.FidelityDeclaration do
     field :variant, Fields.text(), required: true
   end
 
-  field :component_kinds, list_of(Fields.stem(), min: 1), required: true
+  field :component_kinds, one_of([enum(["any"]), list_of(Fields.stem(), min: 1)]), required: true
 
   field :binding_parameters,
         map_of(nested(__MODULE__.Parameter), key_pattern: Fields.stem_pattern()), required: true
@@ -57,7 +58,9 @@ defmodule Orbital.Components.FidelityDeclaration do
     selected = binding["parameters"]
 
     kinds =
-      if kind in d["component_kinds"], do: [], else: [issue(path, "unsupported component kind")]
+      if d["component_kinds"] == "any" or kind in d["component_kinds"],
+        do: [],
+        else: [issue(path, "unsupported component kind")]
 
     missing =
       for {name, %{"required" => true}} <- parameters,

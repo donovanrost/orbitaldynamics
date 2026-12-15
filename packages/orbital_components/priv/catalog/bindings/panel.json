@@ -5,7 +5,7 @@
   "component": {
     "id": "example.panel",
     "record_revision": "1",
-    "sha256": "202601bcef911337da9d010beccb063838f91ff2375f387f684f5ccf29ef2a03"
+    "sha256": "f532feb808169510ccfe870a2077abd8c9c77f0c1314205bffaa4aaeb2f5a08f"
   },
   "model": {
     "id": "mission_analysis.resource_generation.solar_array",

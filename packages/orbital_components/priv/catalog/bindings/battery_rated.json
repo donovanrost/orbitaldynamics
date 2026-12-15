@@ -5,7 +5,7 @@
   "component": {
     "id": "example.battery",
     "record_revision": "2",
-    "sha256": "48552bbe0d1973c8d6bf9f35346899de02d8fa3a4b9b2c6c43f1eeb25ba12d2c"
+    "sha256": "c044a7332162a5cc6c7fbf6980525dfd4c5a6d45a80c7d44a82814a3635ebdbe"
   },
   "model": {
     "id": "mission_analysis.resource.battery",

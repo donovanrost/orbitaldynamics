@@ -13,7 +13,7 @@
       "revision": "A",
       "publisher": "Example Space Instruments",
       "origin": "synthetic_example",
-      "sha256": "075ed2498f9c719b6cc8b87fecbf1d06aa730bd570a06b8f71ae4a066c58ad75"
+      "sha256": "dbb80f41f4edc80b1674fc41d9b23ae16ba2725904f51dc9cee16d442ffcb46a"
     }
   },
   "facts": {
@@ -25,6 +25,10 @@
       "conditions": {
         "operating_point": {
           "text": "Nominal input voltages at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -44,6 +48,10 @@
       "conditions": {
         "operating_point": {
           "text": "Nominal input voltages at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -63,6 +71,10 @@
       "conditions": {
         "operating_point": {
           "text": "Nominal input voltages at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -82,6 +94,10 @@
       "conditions": {
         "operating_point": {
           "text": "Nominal input voltages at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -90,6 +106,19 @@
         "locator": {
           "table": "1",
           "row": "max_array_input_w"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 1.5,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "conditioner_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
         }
       }
     }

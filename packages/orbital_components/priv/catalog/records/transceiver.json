@@ -13,7 +13,7 @@
       "publisher": "Example Space Instruments",
       "revision": "A",
       "origin": "synthetic_example",
-      "sha256": "8750fd2914c0979fd8237e3bb4308ea291e7e3678a8a07f6a2dd88b25c6f9fc6"
+      "sha256": "020223b0f28e8cd0bde6907920e8226b046d405999c1af7b0f7403a8cc7b7226"
     }
   },
   "facts": {
@@ -86,6 +86,19 @@
           "row": "Modulation"
         },
         "document": "transceiver_sheet"
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 1,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "transceiver_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
       }
     }
   },

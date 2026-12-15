@@ -19,3 +19,5 @@ torque (N·m)
 | --- | --- |
 | Momentum capacity | 0.20 N·m·s |
 | Maximum speed | 6000 rpm |
+
+- Per-unit dry mass (kg): 1.25

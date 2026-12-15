@@ -13,7 +13,7 @@
       "publisher": "Example Space Instruments",
       "revision": "A",
       "origin": "synthetic_example",
-      "sha256": "482db61bf4b8f1a256877dbbe31d959b25dfeb963b43cdad9e840db914e9931c"
+      "sha256": "a47aa5adedd2ad21894ff8e1049516cf58c6b8161465b0a9ebf72af4e105faa4"
     }
   },
   "facts": {
@@ -56,6 +56,19 @@
         "locator": {
           "table": "1",
           "row": "reflectivity"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 65,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "mirror_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
         }
       }
     }

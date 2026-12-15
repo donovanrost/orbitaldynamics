@@ -13,7 +13,7 @@
       "revision": "A",
       "publisher": "Example Space Instruments",
       "origin": "synthetic_example",
-      "sha256": "b87c1f30b67652104656d9393fe2f35b1de04f181fadb2399e112c11431a9954"
+      "sha256": "f2853c023bc702b50acf40d581f814fa5c04c5393eafa63e4ef5404b242cf6ae"
     }
   },
   "facts": {
@@ -25,6 +25,10 @@
       "conditions": {
         "operating_point": {
           "text": "Nominal supply at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -44,6 +48,10 @@
       "conditions": {
         "operating_point": {
           "text": "Nominal supply at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -63,6 +71,10 @@
       "conditions": {
         "operating_point": {
           "text": "Nominal supply at 25 °C."
+        },
+        "temperature": {
+          "value": 25,
+          "unit": "Cel"
         }
       },
       "source": {
@@ -71,6 +83,19 @@
         "locator": {
           "table": "1",
           "row": "max_read_bit_s"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 0.5,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "recorder_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
         }
       }
     }

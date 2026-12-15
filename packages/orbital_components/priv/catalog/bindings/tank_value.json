@@ -5,7 +5,7 @@
   "component": {
     "id": "example.tank",
     "record_revision": "1",
-    "sha256": "86a29ee0316e3e801499f8959b4ac40a6817fba790977a998ba2d107a2bb94e2"
+    "sha256": "86f821eb049a8808033a35633ecd8256985c9c972acd07ffea6f1a65d86a89f2"
   },
   "model": {
     "id": "propulsion.tank",

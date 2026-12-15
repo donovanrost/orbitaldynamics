@@ -1,0 +1,21 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.conditioner_mass",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.conditioner",
+    "record_revision": "1",
+    "sha256": "79e678415a9d88aa29a23574843100a9ce77ef85f80b6a75919d48662043e165"
+  },
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass",
+      "unit": "kg",
+      "statistic": "value"
+    }
+  }
+}

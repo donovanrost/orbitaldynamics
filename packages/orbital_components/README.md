@@ -125,7 +125,7 @@ Instance order fixes the ordering of wheel axes, capacities and torque limits. E
 pin includes its revision and canonical JSON SHA-256. The binding identifies the exact
 component revision and record digest. The compiler rejects unsupported variants, incorrect
 units, repeated or unused inputs, and parameters that shadow a bound value. Use a sourced
-parameter for operating state or a model assumption. Its unit applies to the supplied
+design parameter for hardware configuration and a sourced study condition for operating state. Its unit applies to the supplied
 scalar or homogeneous subtree. Omit the unit for choice strings and mixed-unit configurations such as declared
 generation or event search. Mounting vectors use the planner body frame, whose axes
 are the principal axes of `principal_moments_kg_m2`, and must have unit length within 1e-10.
@@ -135,35 +135,32 @@ a power conditioner and uses the continuous terminal ratings on the second
 battery revision. The two 24 W charge ratings and the 80% charge regulator
 allow 60 W from the bus. The two 48 W discharge ratings and 75% discharge
 regulator can deliver 72 W. Its 160 W array input limit and 90% conversion
-give a 144 W maximum solar contribution to the bus. The design declares
-cell efficiencies separately and derives the reserve from maximum depth of
-discharge. See the [planning power model](../orbital_mission_analysis/docs/mission_planning/solar_generation.md#power-conditioning-and-storage-limits).
+give a 144 W maximum solar contribution to the bus. The design declares cell efficiencies. The study selects maximum depth of discharge to derive its reserve. See the [planning power model](../orbital_mission_analysis/docs/mission_planning/solar_generation.md#power-conditioning-and-storage-limits).
 
-From an application that includes the reference planner:
+In an application that includes the reference planner, compile the design once and instantiate it for each study.
 
 ```elixir
 alias Orbital.Components.Catalog
-snapshot = Catalog.snapshot!()
-design = :orbital_components |> Application.app_dir("priv/examples/spacecraft_design.json")
-         |> File.read!() |> Catalog.decode!()
-{:ok, %{hardware: hardware, evidence: evidence}} =
-  Orbital.MissionReference.Design.compile(design, snapshot)
+alias Orbital.MissionReference.Design
+load = fn name ->
+  Application.app_dir(:orbital_components, "priv/examples/#{name}.json")
+  |> File.read!() |> Catalog.decode!()
+end
+{:ok, compiled} = Design.compile(load.("spacecraft_design"), Catalog.snapshot!())
+{:ok, study} = Design.instantiate(compiled, load.("spacecraft_conditions"))
 ```
 
-The hardware map contains reference planning resource rows and payload configurations.
-The compilation artifact records the design digest, catalog dataset descriptor, selected
-records and bindings, and the origin of each configuration value. Provenance keys address
-hardware paths. Source paths starting with `$` address the input design, and `$snapshot`
-addresses its resolved catalog. Fact unit indices are one-based. The hardware digest
-stays stable when an unrelated component is added. The compilation digest changes because
-it includes the exact catalog dataset.
+The compilation records the design digest, catalog dataset, selected pins, dry-mass budget digest and origins of hardware values. The study adds initial state, loads, environment and policy. Each category maps input names to sourced values. Supply a unit for numeric inputs. For example, `initial_state.initial_wh` uses Wh and `loads.phase_load_w` uses W for every entry in the phase map. A study-binding report records the conditions digest and the path to each supplied value. A temperature envelope in kelvin can identify a selected measurement taken outside the study range. It also identifies used facts whose measurement temperature is unavailable.
 
-To consume a design, add it under the asset id in the attitude study's `spacecraft_designs`
-map and pass `catalog_snapshot: snapshot` to `Orbital.MissionReference.Attitude.Reference.run!/3`.
-Omit that asset's authored resource row list and any payload entries supplied by the design.
-The study supplies the integration settings and the mission supplies dry mass and scheduling
-budgets. The report retains both source manifests and embeds the compilation in
-`design_provenance` for each designated asset.
+Pass designs and conditions under matching asset ids in the attitude study's `spacecraft_designs` and `operating_conditions` maps. Pass the catalog snapshot in the planner options. The compiler supplies dry mass, resource rows and the design's payloads. The mission retains scheduling budgets. The report embeds hardware and study-binding evidence under `design_provenance`. [Example conditions](priv/examples/spacecraft_conditions.json)
+
+### Dry mass
+
+Every instance pins one `components.mass_properties` binding selecting a positive per-unit mass in kilograms and declares a maturity category. This includes units with several behavior bindings and parts used only for their mass. Installed basic mass is quantity times the selected statistic. Each allowance supplies either kilograms or a fraction of total basic equipment mass. Apply the sourced category growth fraction to each equipment and allowance row. Predicted dry mass is the sum of basic masses and growth. System margin is a separate fraction of predicted dry mass. The budget preserves the source, selected statistic, record digest and pin for each equipment contribution.
+
+The reference example uses 5% equipment growth for off-the-shelf parts, 10% for minor modifications and 20% for new developments. Its 20% system margin applies after equipment growth. The synthetic harness allowance uses basic equipment mass as its denominator. ESA defines its own harness minimum against nominal dry mass. Programs using AIAA S-120A can supply their chosen maturity and subsystem fractions in the policy. The report labels the ESA-style multiplicative system margin explicitly. [ESA margin philosophy, §2.1.1](https://sci.esa.int/documents/34375/36249/1567260131067-Margin_philosophy_for_science_assessment_studies_1.3.pdf)
+
+The regression reproduces the ECHO service module at the displayed precision of 544.81 kg. For the payload module, the displayed basic masses and growth sum to 827.19 kg. The published total is 827.18 kg. Both calculations agree to within one hundredth of a kilogram after applying the system margin and rounding. [ESA ECHO CDF presentation, slide 14](https://sci.esa.int/documents/34944/36626/1567258949049-ECHO_CDF_external_final_presentation.pdf)
 
 ## Component fidelity reports
 

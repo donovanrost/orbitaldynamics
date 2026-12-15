@@ -6,3 +6,5 @@ Synthetic specifications for software verification.
 - isp_s (s): 1200
 - rated_power_w (W): 400
 Vacuum performance at rated input power.
+
+- Per-unit dry mass (kg): 2

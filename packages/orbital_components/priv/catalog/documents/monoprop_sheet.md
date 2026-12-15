@@ -9,3 +9,5 @@ Synthetic specifications for software verification.
 - qualified_impulse_ns (N.s): 50000
 - max_duty_fraction (1): 0.8
 Thrust and Isp minimum, typical and maximum apply at 1, 2 and 3 MPa respectively
+
+- Per-unit dry mass (kg): 0.5

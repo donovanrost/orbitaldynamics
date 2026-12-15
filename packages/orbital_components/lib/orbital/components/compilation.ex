@@ -71,9 +71,9 @@ end
 defmodule Orbital.Components.Compilation do
   @moduledoc "Content-addressed evidence for hardware compiled from a component snapshot."
   use Orbital.Artifact.Spec,
-    contract: "spacecraft_design_compilation.v1",
+    contract: "spacecraft_design_compilation.v2",
     family: "spacecraft_design_compilation",
-    version: 1,
+    version: 2,
     closed: true,
     json_boundary: true
 
@@ -100,6 +100,7 @@ defmodule Orbital.Components.Compilation do
         ),
         required: true
 
+  field :mass_budget_sha256, Fields.sha(), required: true
   field :hardware_sha256, Fields.sha(), required: true
 
   def semantic_checks(%{"catalog" => descriptor}, path) do
@@ -109,7 +110,7 @@ defmodule Orbital.Components.Compilation do
     end
   end
 
-  def build(design, snapshot, entries, hardware, origins) do
+  def build(design, snapshot, entries, hardware, origins, mass_budget) do
     selections =
       for e <- entries do
         %{
@@ -126,11 +127,12 @@ defmodule Orbital.Components.Compilation do
       end
 
     %{
-      "schema_contract" => "spacecraft_design_compilation.v1",
+      "schema_contract" => "spacecraft_design_compilation.v2",
       "design" =>
         Map.take(design, ~w(id design_revision))
         |> Map.put("sha256", Encoding.content_digest(design)),
       "catalog" => Dataset.to_map(snapshot.dataset),
+      "mass_budget_sha256" => Encoding.content_digest(mass_budget),
       "hardware_sha256" => Encoding.content_digest(hardware),
       "selections" => selections,
       "provenance" => origins

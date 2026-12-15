@@ -5,7 +5,7 @@
   "component": {
     "id": "example.conditioner",
     "record_revision": "1",
-    "sha256": "430b309aeab784c236c835704f4f12175d28692267a3787c9e30847fd3d21b88"
+    "sha256": "79e678415a9d88aa29a23574843100a9ce77ef85f80b6a75919d48662043e165"
   },
   "model": {
     "id": "mission_reference.power_conditioning",

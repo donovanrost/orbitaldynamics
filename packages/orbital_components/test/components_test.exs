@@ -41,7 +41,7 @@ defmodule Orbital.ComponentsTest do
           do: {Path.relative_to(path, root), File.read!(path)}
 
     meta = Map.take(Dataset.to_map(d), ~w(kind source provenance))
-    assert length(d.members) == 34
+    assert length(d.members) == 45
     assert Dataset.collection!(meta, files) == d
 
     assert Dataset.collection!(meta, Map.update!(files, "records/battery.json", &(&1 <> " "))).sha256 !=

@@ -1,0 +1,21 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.tank_mass",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.tank",
+    "record_revision": "1",
+    "sha256": "86f821eb049a8808033a35633ecd8256985c9c972acd07ffea6f1a65d86a89f2"
+  },
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass",
+      "unit": "kg",
+      "statistic": "value"
+    }
+  }
+}

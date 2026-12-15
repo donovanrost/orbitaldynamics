@@ -1,5 +1,5 @@
 {
-  "schema_contract": "spacecraft_design.v1",
+  "schema_contract": "spacecraft_design.v2",
   "id": "example.recorder_spacecraft",
   "design_revision": "1",
   "instances": [
@@ -14,10 +14,68 @@
         {
           "id": "example.recorder_binding",
           "binding_revision": "1",
-          "sha256": "c7a2aaf8c0395abe78660905dbf8c4e599f43799aa495f19daae40bc3b5b92d5"
+          "sha256": "c639e89398a004125286a70e40bbd6517815072eec8a054e4ecd6ecd60370d25"
+        },
+        {
+          "id": "example.recorder_mass",
+          "binding_revision": "1",
+          "sha256": "f6e40857a9f8d71c8337a51a9bba716f5c70efd4c64b55047aa98945e0f7405e"
         }
-      ]
+      ],
+      "maturity": "off_the_shelf"
     }
   ],
-  "parameters": {}
+  "parameters": {},
+  "mass": {
+    "growth_policy": {
+      "fractions": {
+        "off_the_shelf": 0.05,
+        "minor_modification": 0.1,
+        "new_design": 0.2
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, section 2.1 equipment and system margin assumptions."
+      }
+    },
+    "system_margin": {
+      "fraction": 0.2,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, section 2.1 equipment and system margin assumptions."
+      }
+    },
+    "allowances": [
+      {
+        "name": "structure",
+        "basis": "kg",
+        "value": 15,
+        "category": "new_design",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      },
+      {
+        "name": "harness",
+        "basis": "fraction_of_basic_equipment",
+        "value": 0.05,
+        "category": "minor_modification",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      },
+      {
+        "name": "installation",
+        "basis": "kg",
+        "value": 1,
+        "category": "off_the_shelf",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      }
+    ]
+  }
 }

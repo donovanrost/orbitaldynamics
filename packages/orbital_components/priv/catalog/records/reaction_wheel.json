@@ -13,7 +13,7 @@
       "publisher": "Example Space Instruments",
       "revision": "A",
       "origin": "synthetic_example",
-      "sha256": "8b32d21b972dbe279ee0c420561ea2030a6d38a0c206c92d4fc08175a52d24cf"
+      "sha256": "b1642b28249a348ccfaefedb0a6858371572fd2bbbad0c61114ae767dd7d7f6c"
     }
   },
   "facts": {
@@ -103,6 +103,19 @@
           "bidirectional"
         ],
         "method": "Minimum of the digitized samples under assumed piecewise-linear interpolation and symmetric drive over the sampled speed range."
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 1.25,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "reaction_wheel_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
       }
     }
   },

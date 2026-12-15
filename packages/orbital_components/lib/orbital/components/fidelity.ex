@@ -176,6 +176,8 @@ defmodule Orbital.Components.Fidelity do
            ids =
              for {id, f} <- facts,
                  f["property"] in e["properties"] or
+                   (is_list(e["properties_except"]) and
+                      f["property"] not in e["properties_except"]) or
                    Enum.any?(e["conditions"], &Map.has_key?(f["conditions"] || %{}, &1)),
                  do: id
 

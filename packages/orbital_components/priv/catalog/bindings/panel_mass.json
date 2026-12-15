@@ -1,0 +1,21 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.panel_mass",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.panel",
+    "record_revision": "1",
+    "sha256": "f532feb808169510ccfe870a2077abd8c9c77f0c1314205bffaa4aaeb2f5a08f"
+  },
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass",
+      "unit": "kg",
+      "statistic": "value"
+    }
+  }
+}

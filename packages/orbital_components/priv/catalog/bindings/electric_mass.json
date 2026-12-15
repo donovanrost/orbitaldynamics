@@ -1,0 +1,21 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.electric_mass",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.electric",
+    "record_revision": "1",
+    "sha256": "1c96c3100d8b2972da71d4e9a41be015d3127070cd0cd67374d28c14b732ef1a"
+  },
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass",
+      "unit": "kg",
+      "statistic": "value"
+    }
+  }
+}

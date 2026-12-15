@@ -1,5 +1,5 @@
 {
-  "schema_contract": "spacecraft_design.v1",
+  "schema_contract": "spacecraft_design.v2",
   "id": "example.propulsion_design",
   "design_revision": "1",
   "instances": [
@@ -13,17 +13,22 @@
         {
           "id": "example.monoprop_min",
           "binding_revision": "1",
-          "sha256": "5236279ec119d5717c99d1d19f3aab2c15dc691530f4887eafe7f158611758c1"
+          "sha256": "426095931fca9170b94890ef258017ac3681fa69e5a2ca0567c22bfcd1a23b0d"
         },
         {
           "id": "example.monoprop_typ",
           "binding_revision": "1",
-          "sha256": "c274df152c36c775a4cd214928692d09a2d00f5a9f9c00150392def328f62064"
+          "sha256": "1c5c78594f5715d42c78edd94436cd4bb76f76626ec881314fe6b3ea21c67cc3"
         },
         {
           "id": "example.monoprop_max",
           "binding_revision": "1",
-          "sha256": "9ede461cf3169a515683f9f1fed6a440b44413b1814015f7441339ba08a0ba0f"
+          "sha256": "21c7d4f495d06c9ff230e3bc27281f4f9222dee3dee51688500c69ec5fb40e58"
+        },
+        {
+          "id": "example.monoprop_mass",
+          "binding_revision": "1",
+          "sha256": "d474f514702292a942505cfbea8018a67087cafddcb9ff50d0faee18408193d9"
         }
       ],
       "quantity": 4,
@@ -56,7 +61,8 @@
             -0.17364817766693033
           ]
         }
-      ]
+      ],
+      "maturity": "actual"
     },
     {
       "id": "electric",
@@ -68,7 +74,12 @@
         {
           "id": "example.electric_value",
           "binding_revision": "1",
-          "sha256": "82daec2bbd6bca351fbfcd973c49f29887bc33f7cf2e67987999df121195b9e4"
+          "sha256": "79d9cd4ec06051792155925be2e0e18d27eb547d550c087c0c49dadf5718f520"
+        },
+        {
+          "id": "example.electric_mass",
+          "binding_revision": "1",
+          "sha256": "bed925ad5d7e70fb96b12e81eb86fa37ed303b3e7bc4b0bd24bed05b30c5ae3b"
         }
       ],
       "quantity": 1,
@@ -80,7 +91,8 @@
             0
           ]
         }
-      ]
+      ],
+      "maturity": "actual"
     },
     {
       "id": "tank",
@@ -92,29 +104,19 @@
         {
           "id": "example.tank_value",
           "binding_revision": "1",
-          "sha256": "1e5b4ac7f4d22d17771a4df6488fbe6bc7e6c02a6d9d37b37a86416c62fb6165"
+          "sha256": "276dd25d9d1d7b850833071f046cd6496a92e511ff487916386b1a06454a4e96"
+        },
+        {
+          "id": "example.tank_mass",
+          "binding_revision": "1",
+          "sha256": "7425120711b08462a11f7dc2a15283713041cec65cde7fae93be3dce6b484bb7"
         }
       ],
-      "quantity": 1
+      "quantity": 1,
+      "maturity": "actual"
     }
   ],
   "parameters": {
-    "dry_mass_kg": {
-      "value": 45,
-      "source": {
-        "transcription": "assumed",
-        "basis": "Example spacecraft mass budget."
-      },
-      "unit": "kg"
-    },
-    "loaded_kg": {
-      "value": 5,
-      "source": {
-        "transcription": "assumed",
-        "basis": "Example spacecraft mass budget."
-      },
-      "unit": "kg"
-    },
     "modes": {
       "value": {
         "bol": {
@@ -154,20 +156,36 @@
         "transcription": "assumed",
         "basis": "Co-fired sets in the example spacecraft design."
       }
-    },
-    "reserves": {
-      "value": [
-        {
-          "name": "residual",
-          "basis": "fraction_of_max_load",
-          "value": 0.001,
-          "source": "Example tank residual allowance"
-        }
-      ],
+    }
+  },
+  "mass": {
+    "growth_policy": {
+      "fractions": {
+        "actual": 0
+      },
       "source": {
         "transcription": "assumed",
-        "basis": "Example reserve policy."
+        "basis": "Synthetic propulsion mass budget uses actual masses and zero system margin."
       }
-    }
+    },
+    "system_margin": {
+      "fraction": 0,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic propulsion mass budget uses actual masses and zero system margin."
+      }
+    },
+    "allowances": [
+      {
+        "name": "remaining_bus",
+        "basis": "kg",
+        "value": 31.0,
+        "category": "actual",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Balance of the 45 kg synthetic propulsion example bus."
+        }
+      }
+    ]
   }
 }

@@ -1,0 +1,33 @@
+{
+  "schema_contract": "operating_conditions.v1",
+  "id": "example.propulsion_design_study",
+  "revision": "1",
+  "initial_state": {
+    "loaded_kg": {
+      "value": 5,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example spacecraft mass budget."
+      },
+      "unit": "kg"
+    }
+  },
+  "loads": {},
+  "environment": {},
+  "policy": {
+    "reserves": {
+      "value": [
+        {
+          "name": "residual",
+          "basis": "fraction_of_max_load",
+          "value": 0.001,
+          "source": "Example tank residual allowance"
+        }
+      ],
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example reserve policy."
+      }
+    }
+  }
+}

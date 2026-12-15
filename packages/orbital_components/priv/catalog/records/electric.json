@@ -13,7 +13,7 @@
       "publisher": "Example Space Instruments",
       "revision": "A",
       "origin": "synthetic_example",
-      "sha256": "bc92459780228ff9b778c9babb6235fcb4655eb54618450931a19f744d01072a"
+      "sha256": "65b628732a88d72ce09b0c0a4f9a9ec028321e9ad6d5666521799401387ae3da"
     }
   },
   "facts": {
@@ -67,6 +67,19 @@
         }
       },
       "value": 400
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 2,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "electric_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
+      }
     }
   },
   "curation": {

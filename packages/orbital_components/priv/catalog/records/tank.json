@@ -13,7 +13,7 @@
       "publisher": "Example Space Instruments",
       "revision": "A",
       "origin": "synthetic_example",
-      "sha256": "6ef56f3a6534e7bcab2589b92777aee0d8242b8641b7c5068b3b430f12592130"
+      "sha256": "979bb7cbfbadc9f11aebc78873e9540866d215261b8e2bc54119daefd7b75eb4"
     }
   },
   "facts": {
@@ -55,6 +55,19 @@
         }
       },
       "value": 1000
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 10,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "tank_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
+      }
     }
   },
   "curation": {

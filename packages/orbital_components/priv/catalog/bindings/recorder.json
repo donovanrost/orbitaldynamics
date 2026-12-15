@@ -5,7 +5,7 @@
   "component": {
     "id": "example.recorder",
     "record_revision": "1",
-    "sha256": "9024cabcee9d2b9f527f2ce4bed23b746b4ae6e64163dd21e19bbac835d23b0b"
+    "sha256": "c0fb1a6119f49cebd3fd3fab04c1ed503f790e1564e9770ad4b0b60eef26191d"
   },
   "model": {
     "id": "data_storage",

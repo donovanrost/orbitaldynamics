@@ -5,7 +5,7 @@
   "component": {
     "id": "example.monoprop",
     "record_revision": "1",
-    "sha256": "c1507c70ad8f53a64abce6f6dae06faef237f461ba20064bd685edeace4a86c2"
+    "sha256": "e7259d1d7cdaa08a54c4063ff883897558e73d3cb6eadf9ab776a7b9347cce41"
   },
   "model": {
     "id": "propulsion.thruster",

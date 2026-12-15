@@ -10,3 +10,5 @@ Fictional manufacturer: Example Space Instruments. Synthetic teaching data, revi
 | RF output at 60 °C | 27 dBm |
 | Operating frequency | 2200 min, 2250 typical, 2300 max MHz |
 | Modulation | BPSK |
+
+- Per-unit dry mass (kg): 1

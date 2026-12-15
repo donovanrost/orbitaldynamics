@@ -1,0 +1,21 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.recorder_mass",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.recorder",
+    "record_revision": "1",
+    "sha256": "c0fb1a6119f49cebd3fd3fab04c1ed503f790e1564e9770ad4b0b60eef26191d"
+  },
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass",
+      "unit": "kg",
+      "statistic": "value"
+    }
+  }
+}

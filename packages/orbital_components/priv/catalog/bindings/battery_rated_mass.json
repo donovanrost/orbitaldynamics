@@ -1,0 +1,21 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.battery_rated_mass",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.battery",
+    "record_revision": "2",
+    "sha256": "c044a7332162a5cc6c7fbf6980525dfd4c5a6d45a80c7d44a82814a3635ebdbe"
+  },
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass",
+      "unit": "kg",
+      "statistic": "value"
+    }
+  }
+}
