@@ -49,6 +49,8 @@ def main():
     parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
     parser.add_argument("--assembled-output", type=Path, help="measure whole-report JSON serialization and write")
     parser.add_argument("--plain-report", action="store_true", help="write uncompressed final report records")
+    parser.add_argument("--publication-only", action="store_true",
+                        help="finish after closing the report, skipping in-memory benchmark reconstruction")
     parser.add_argument("--report-stream", type=Path, help="write a final report stream and verify its digests")
     parser.add_argument("--requests-per-site", type=int, default=1)
     parser.add_argument("--rss-limit-mib", type=int, help="child VM RSS ceiling, sampled every second")
@@ -80,8 +82,10 @@ def main():
         parser.error("--discovery-node requires --coordinator-name")
     if options.combine_workers and not options.illumination_nif:
         parser.error("--combine-workers requires --illumination-nif")
-    if not 1 <= options.timeout_s <= 600:
-        parser.error("--timeout-s must be in 1..600")
+    if options.timeout_s < 1:
+        parser.error("--timeout-s must be positive")
+    if options.publication_only and not options.report_stream:
+        parser.error("--publication-only requires --report-stream")
 
     directory = Path(__file__).resolve().parents[2] / "orbital_mission_reference"
     command = [
@@ -99,6 +103,8 @@ def main():
         command.extend(["--assembled-output", str(options.assembled_output.resolve())])
     if options.plain_report:
         command.append("--plain-report")
+    if options.publication_only:
+        command.append("--publication-only")
     if options.report_stream:
         command.extend(["--report-stream", str(options.report_stream.resolve())])
     if options.coordinator_name:

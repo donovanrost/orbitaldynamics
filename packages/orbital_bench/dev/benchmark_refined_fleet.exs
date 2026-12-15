@@ -18,6 +18,7 @@ size = String.to_integer(size_arg)
       requests_per_site: :integer,
       admission: :string,
       report_stream: :string,
+      publication_only: :boolean,
       plain_report: :boolean,
       assembled_output: :string,
       discovery_node: :keep,
@@ -393,31 +394,8 @@ profile =
 
 started = System.monotonic_time(:millisecond)
 
-result =
-  try do
-    {summary, report} =
-      if file = opts[:report_stream] do
-        partial = file <> ".partial"
-        try do
-          {total_us, {_manifest, times}} = :timer.tc(fn ->
-            File.open!(partial, [:write, :exclusive, :binary, :delayed_write], fn io ->
-              writer = &IO.binwrite(io, &1)
-              sink = if opts[:plain_report], do: writer, else: {:gzip, writer}
-              opts = Keyword.put(controls, :report_sink, sink)
-              Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
-            end)
-          end)
-          File.rename!(partial, file)
-          RefinedFleetMemory.phase(memory, "report_reconstruction")
-          report = Orbital.MissionAnalysis.ReportStream.read!(file)
-          {ConstellationBenchmark.summarize(report, Map.put(times, "total_ms", total_us / 1000)), report}
-        after
-          File.rm(partial)
-        end
-      else
-        ConstellationBenchmark.run_case!(mission, study, size, controls)
-      end
-
+defmodule RefinedFleetSummary do
+  def measure(summary, report, mission, study, opts, memory) do
     summary = if file = opts[:assembled_output] do
       RefinedFleetMemory.record_output_phase("assembled_json_publication")
       {us, :ok} = :timer.tc(fn -> File.write!(file, [:json.encode(report), "\n"], [:exclusive]) end)
@@ -537,6 +515,40 @@ result =
       Map.put(result, "hold_outcomes", RefinedFleetPathProfile.hold_outcomes(report))
     else
       result
+    end
+  end
+end
+
+result =
+  try do
+    if file = opts[:report_stream] do
+      partial = file <> ".partial"
+      try do
+        {total_us, {manifest, times}} = :timer.tc(fn ->
+          File.open!(partial, [:write, :exclusive, :binary, :delayed_write], fn io ->
+            writer = &IO.binwrite(io, &1)
+            sink = if opts[:plain_report], do: writer, else: {:gzip, writer}
+            opts = Keyword.put(controls, :report_sink, sink)
+            Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
+          end)
+        end)
+        File.rename!(partial, file)
+        times = Map.put(times, "total_ms", total_us / 1000)
+        if opts[:publication_only] do
+          stream = manifest["report_stream"]
+          if File.stat!(file).size != stream["bytes"], do: raise("published file size differs from manifest")
+          %{"status" => "completed", "report_stream" => stream, "timings" => times}
+        else
+          RefinedFleetMemory.phase(memory, "report_reconstruction")
+          report = Orbital.MissionAnalysis.ReportStream.read!(file)
+          RefinedFleetSummary.measure(ConstellationBenchmark.summarize(report, times), report, mission, study, opts, memory)
+        end
+      after
+        File.rm(partial)
+      end
+    else
+      {summary, report} = ConstellationBenchmark.run_case!(mission, study, size, controls)
+      RefinedFleetSummary.measure(summary, report, mission, study, opts, memory)
     end
   rescue
     e in Orbital.MissionAnalysis.Admission.Rejection ->

@@ -24,6 +24,7 @@ defmodule RefinedFleetMemory do
     {MissionAnalysis.ReportStream, :finish, 4} => "report_publication",
     {MissionAnalysis.ReportStream, :read!, 1} => "report_reconstruction",
     {MissionAnalysis.SparseDiscovery, :run, 11} => "discovery",
+    {MissionAnalysis.SparseDiscovery, :run, 12} => "discovery",
     {ConstellationBenchmark, :summarize, 2} => "benchmark_summary"
   }
 
