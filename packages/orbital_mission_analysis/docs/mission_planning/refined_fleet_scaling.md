@@ -176,9 +176,24 @@ If the full-demand proposal count grows linearly with fleet size and physical ch
 
 The 30-minute run reached route selection after 51.049 s and selected 351 proposals in 0.219 s. At the last snapshot it had evaluated 276, provisionally selected 10 and rejected 266. It had used 164,825,984 replay callbacks over 1,740.633 s of physical verification. First-attempt rejections comprised 153 incoming path checks, 108 resource violations, four terminal path checks and one incoming kinematic transition. Peak child RSS was 974.4 MiB. At the deadline, the trajectory and opportunity spools occupied 64,543,232 and 13,033,693 bytes. The run ended before final replay, leaving verified service and final digests unknown. At the measured pace, the 351 proposals would take approximately 37 minutes to evaluate, before final replay and publication.
 
-Before the 64-spacecraft deadline, verification consumed approximately 597,000 callbacks and 6.3 s per evaluated proposal, compared with 199,000 callbacks and 2.2 s in the completed mixed-16 run. Throughput was similar (94,700 versus 90,400 callbacks/s). The 64-spacecraft prefix reached resource assessment about 43 times per 100 evaluated proposals, compared with 12 at 16. For each insertion the evaluator filters the schedule to the proposing spacecraft and checks that spacecraft’s timeline. Other spacecraft receive their final horizon and resource checks after candidate evaluation. Fleet size, active demand and proposal mix all differ between these two measurements, so they cannot establish a fleet-size scaling law alone.
+The two-hour retry completed in **3,136.673 s**, verifying **15 bookings and 300 seconds**. All 64 horizon checks passed. Resource checks passed on 61 spacecraft, including every spacecraft with a booking, and found violations on three unbooked spacecraft. Of the 12,987 opportunities, the selector proposed 351 in 0.223 s. First-attempt rejections comprised 185 incoming path failures, 143 resource violations, six terminal path failures, one activity path failure and one incoming kinematic failure.
 
-Each reduced-demand 64-spacecraft case that reaches the 30-minute deadline receives one two-hour retry with the same demand, fidelity, callback limits and RSS ceiling.
+Physical verification took 2,373.036 s and 224,955,305 callbacks, about 641,000 callbacks and 6.76 s per proposal. Mixed-16 used 199,000 callbacks and 2.21 s per proposal. Callback throughput was similar (94,800 versus 90,400/s). At 64 spacecraft, 45 proposals per 100 reached resource assessment versus 12 at 16. For each insertion the evaluator filters the schedule to the proposing spacecraft and checks that spacecraft’s timeline. Other spacecraft receive their final horizon and resource checks after candidate evaluation. Fleet size, active demand and proposal mix all differ between these measurements.
+
+| Mixed 64 retry measurement | Result |
+| --- | ---: |
+| Preparation | 0.140 s |
+| Opportunity generation | 51.186 s |
+| Scheduling including final replay | 3,081.405 s |
+| Publication | 2.869 s |
+| Peak child RSS | 953.8 MiB |
+| Trajectory / opportunity spool (bytes) | 64,543,232 / 13,033,693 |
+
+| Mixed 64 digest | SHA-256 |
+| --- | --- |
+| Report stream | `f0e6fbe365588c3b029aef4388cddd00b27b3a02c157744c2d5ac3a4b9072004` |
+| Schedule | `32f4a2606dde56beec6b7cf1fb2f5d71b081f7c4c3224d365746c900d987bb52` |
+| Physical evidence frames | `5b5404184fc5982b3050474de47a314eefd266875e25fd1e8006a72141728f3c` |
 
 ### Illumination fleet at 64 spacecraft, reduced twilight demand
 
