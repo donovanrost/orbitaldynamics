@@ -47,6 +47,47 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
     end
   end
 
+  test "inverse-square idle certificate bounds generation at every sampled cadence" do
+    {m, s} = ConstellationScaling.fleet_inputs!("illumination", 6)
+    path = ["resources", "assets", "demo-2", Access.at(0), "configuration", "generation"]
+
+    s =
+      update_in(s, path, fn g ->
+        g
+        |> Map.delete("solar_irradiance_w_m2")
+        |> Map.put("irradiance", %{
+          "kind" => "inverse_square",
+          "reference_distance_km" => 149_597_870.7,
+          "reference_irradiance_w_m2" => 1361
+        })
+      end)
+
+    model = fn opts ->
+      Reference.run!(m, s, Keyword.put(opts, :service_unavailable_asset_ids, ["demo-2"]))
+      |> get_in([
+        "attitude_planning",
+        "resource_feasibility",
+        "assets",
+        "demo-2",
+        "models",
+        Access.at(0)
+      ])
+    end
+
+    assert %{"reserve_certificate" => %{"maximum_generation_w" => upper}, "levels" => []} =
+             model.(Keyword.put(@opts, :idle_battery_bounds, true))
+
+    measured =
+      for level <- model.(include_samples: true)["levels"],
+          sample <- level["samples"],
+          watts = sample["metrics"]["generation_w"],
+          is_number(watts),
+          do: watts
+
+    assert measured != []
+    assert Enum.max(measured) <= upper
+  end
+
   test "idle recorder bound covers exact storage in either model order and falls back on overload" do
     {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)
     id = "demo-2"

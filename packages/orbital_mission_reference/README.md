@@ -143,3 +143,6 @@ the mode and rejects an authored wattage at the same path. The design
 provenance lists each contribution and unbound instance. In the
 [rated example](../orbital_components/priv/examples/rated_spacecraft_conditions.json),
 standby draws 5 W, maneuver 14 W and reflecting 30 W before phase increments.
+The example studies the array at 310 K and two years of age. A 1% annual
+ultraviolet loss and a 0.90 radiation remaining factor reduce its effective
+area from 0.500973 m² at operating temperature to 0.441903 m².

@@ -143,7 +143,10 @@ temperature in K, reference irradiance in W/m² and the basis of its efficiency.
 A cell-area efficiency requires the cell-to-assembly area fraction `packing`.
 For an assembly-area efficiency, `included` lists any measured wiring or
 mismatch losses already reflected in the rating. Applying either loss again
-is an error. Wiring ends at the conditioner input. The conditioner clips the
+is an error. For installation-specific losses, provide sourced unit-one design
+parameters `array_wiring` and `array_mismatch`. Each applies to every rated
+panel and must be absent from both the selected hardware facts and the
+measurement boundary. Wiring ends at the conditioner input. The conditioner clips the
 sum of panel terminal powers before its bus efficiency applies.
 
 | Quantity | Calculation |
@@ -166,7 +169,7 @@ For a numerical check, the AZUR 4×8 bare cell has 30.18 cm² active area,
 2.411 V and 0.504 A at its beginning-of-life maximum-power point. These give
 1.215 W, or approximately 403 W/m² at 28 °C and 1367 W/m². The relative Pmp
 temperature slope is the sum of the relative Vmp and Imp slopes at the
-chosen fluence. The test also checks the tabulated degraded power at
+chosen fluence. AZUR gives a Vmp slope of −6.7 mV/°C at beginning of life and −7.2 mV/°C at 10¹⁵ electrons/cm², over 28–140 °C. Select the coefficient at the studied fluence and treat temperatures outside its measurement range as extrapolations. The test also checks the tabulated degraded power at
 10¹⁵ equivalent electrons/cm². [AZUR 3G30-Advanced, p. 2](https://www.azurspace.com/media/uploads/file_links/file/bdb_00010891-01-00_tj3g30-advanced_4x8.pdf)
 and [NASA Small Spacecraft Technology State of the Art, power](https://www.nasa.gov/smallsat-institute/sst-soa/power-subsystems/).
 

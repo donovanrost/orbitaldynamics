@@ -331,7 +331,7 @@ defmodule Orbital.MissionReference.Design do
           "area_m2" => Inputs.fact(e, "area_m2", n),
           "efficiency" => Inputs.fact(e, "efficiency", n)
         }
-        |> Map.merge(panel_rating(e, n))
+        |> Map.merge(panel_rating(e, n, params))
       end
 
     Power.array(conditioner, params)
@@ -339,10 +339,22 @@ defmodule Orbital.MissionReference.Design do
     |> Map.put("panels", list)
   end
 
-  defp panel_rating(%{binding: %{"model" => %{"variant" => "body_fixed_solar_array_v1"}}}, _),
-    do: %{}
+  defp panel_rating(
+         %{binding: %{"model" => %{"variant" => "body_fixed_solar_array_v1"}}} = e,
+         _,
+         params
+       ) do
+    if Enum.any?(~w(array_wiring array_mismatch), &Map.has_key?(params, &1)),
+      do:
+        throw(
+          {:invalid_design,
+           Spec.issue(e.path, "installation losses require a rated panel measurement boundary")}
+        )
 
-  defp panel_rating(e, n) do
+    %{}
+  end
+
+  defp panel_rating(e, n, params) do
     basis = if e.binding["model"]["variant"] == "rated_cell_v2", do: "cell", else: "assembly"
     c = e.efficiency_fact["conditions"] || %{}
 
@@ -359,18 +371,26 @@ defmodule Orbital.MissionReference.Design do
         _ -> nil
       end
 
-    boundary = get_in(c, ["included", "text"])
+    included =
+      case get_in(c, ["included", "text"]) do
+        "none" ->
+          []
 
-    unless temp && flux && get_in(c, ["spectrum", "text"]) == "AM0" &&
-             get_in(c, ["basis", "text"]) == basis &&
-             boundary in ["none", "mismatch", "wiring", "mismatch,wiring"],
+        value when is_binary(value) ->
+          value |> String.split(",") |> Enum.map(&String.trim/1) |> Enum.uniq() |> Enum.sort()
+
+        _ ->
+          [:missing]
+      end
+
+    unless is_number(temp) and is_number(flux) and get_in(c, ["spectrum", "text"]) == "AM0" and
+             get_in(c, ["basis", "text"]) == basis and included -- ~w(mismatch wiring) == [] and
+             (basis == "assembly" or included == []),
            do:
              throw(
                {:invalid_design,
                 Spec.issue(e.path, "invalid efficiency measurement conditions or boundary")}
              )
-
-    included = if boundary == "none", do: [], else: String.split(boundary, ",")
 
     path =
       ~s($snapshot.records["#{elem(e.record_key, 0)}"]["#{elem(e.record_key, 1)}"].facts.#{e.binding["parameters"]["efficiency"]["fact"]}.conditions)
@@ -392,7 +412,28 @@ defmodule Orbital.MissionReference.Design do
           into: rating,
           do: {name, Inputs.fact(e, name, n)}
 
-    %{"rating" => numeric}
+    rating =
+      Enum.reduce(~w(wiring mismatch), numeric, fn effect, acc ->
+        name = "array_" <> effect
+
+        if Map.has_key?(params, name) do
+          if Map.has_key?(numeric, effect) or effect in included,
+            do:
+              throw(
+                {:invalid_design,
+                 Spec.issue(
+                   "$.parameters.#{name}",
+                   "already supplied by the panel binding or measurement boundary"
+                 )}
+              )
+
+          Map.put(acc, effect, Inputs.parameter(params, name, "1"))
+        else
+          acc
+        end
+      end)
+
+    %{"rating" => rating}
   end
 
   defp mount(e, n, key) do
@@ -445,8 +486,13 @@ defmodule Orbital.MissionReference.Design do
           }[row["model"]]
 
         validate("$.resources[#{index}].configuration", fn ->
-          {:ok, _, assumptions} = module.prepare(nil, nil, row["configuration"])
-          get_in(assumptions, ["generation_assumptions", "panel_ratings"])
+          case module.prepare(nil, nil, row["configuration"]) do
+            {:ok, _, assumptions} ->
+              {:ok, get_in(assumptions, ["generation_assumptions", "panel_ratings"])}
+
+            {:error, reason} ->
+              {:error, reason}
+          end
         end)
       end
 
@@ -454,7 +500,7 @@ defmodule Orbital.MissionReference.Design do
       for {"illumination", payload} <- hardware["payloads"] do
         validate("$.payloads.illumination", fn ->
           Illumination.payload!(payload)
-          nil
+          {:ok, nil}
         end)
       end
 
@@ -471,7 +517,10 @@ defmodule Orbital.MissionReference.Design do
   end
 
   defp validate(path, fun) do
-    {:ok, fun.()}
+    case fun.() do
+      {:ok, _} = ok -> ok
+      {:error, reason} -> {:error, Spec.issue(path, inspect(reason))}
+    end
   rescue
     e in [ArgumentError, KeyError, FunctionClauseError, BadMapError, ArithmeticError] ->
       {:error, Spec.issue(path, Exception.message(e))}

@@ -45,8 +45,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
          true <- a <= start and b >= stop,
          true <- valid_environment?(scene, asset, start, stop),
          boxes = lookup.(refinement.state_at, scene, asset.id),
-         true <- valid_geometry?(boxes, solar, start, stop),
-         {:ok, peak_generation} <- maximum_generation(solar) do
+         {:ok, far} <- geometry_envelope(boxes, solar, start, stop),
+         {:ok, peak_generation} <- maximum_generation(solar, far) do
       hours = (stop - start) / 3600
       discharge = load * hours / config["discharge_efficiency"]
       # At most max_intervals updates, with clipped state in [0, capacity].
@@ -146,18 +146,23 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
     end)
   end
 
-  defp maximum_generation(s) do
-    if s.reference_distance == nil and is_number(s.irradiance) and is_number(s.bus_efficiency) and
-         Enum.all?(
-           s.panels,
-           &(is_tuple(&1.normal) and is_number(&1.effective_area))
-         ) do
-      peak =
-        Enum.sum(for p <- s.panels, do: s.irradiance * p.effective_area * s.bus_efficiency)
-
+  defp maximum_generation(s, far) do
+    with true <- is_number(s.irradiance) and is_number(s.bus_efficiency) and not s.unknown_panels,
+         {:ok, irradiance} <- peak_flux(s, far) do
+      peak = Enum.sum_by(s.panels, &(irradiance * &1.effective_area * s.bus_efficiency))
       if peak * (1 + @roundoff) < 1.0e12, do: {:ok, peak}, else: :unknown
     end
   end
+
+  defp peak_flux(%{reference_distance: nil, irradiance: flux}, _), do: {:ok, flux}
+
+  defp peak_flux(%{range_bounds: {minimum, _}} = s, far) when minimum > far do
+    # Triangle inequality bounds the topocentric distance throughout every box.
+    ratio = s.reference_distance / (minimum - far)
+    {:ok, s.irradiance * ratio * ratio}
+  end
+
+  defp peak_flux(_, _), do: :unknown
 
   defp valid_grids?(grids, start, stop) do
     Enum.all?(grids, fn
@@ -191,25 +196,29 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
   defp valid_environment?(_, _, _, _), do: false
 
-  defp valid_geometry?(boxes, solar, start, stop) do
+  defp geometry_envelope(boxes, solar, start, stop) do
     radius = solar.scene.body.equatorial_radius_km
     # Prove finite-Sun geometry has a well-defined depth order at every midpoint.
     boxes
-    |> Enum.reduce_while(start, fn
-      {a, b, _, _}, t when b <= t or a >= stop ->
-        {:cont, t}
+    |> Enum.reduce_while({start, 0}, fn
+      {a, b, _, _}, {t, _} = acc when b <= t or a >= stop ->
+        {:cont, acc}
 
-      {a, b, c, d}, t when is_tuple(c) and a <= t ->
+      {a, b, c, d}, {t, peak} when is_tuple(c) and a <= t ->
         r = Vector3.norm(c)
         far = r + d
 
         if r - d > radius + 1.0e-6 and resolved_solar_geometry?(solar, far, radius),
-          do: {:cont, min(b, stop)},
+          do: {:cont, {min(b, stop), max(peak, far)}},
           else: {:halt, nil}
 
       _, _ ->
         {:halt, nil}
-    end) == stop
+    end)
+    |> case do
+      {through, peak} when through == stop -> {:ok, peak}
+      _ -> :unknown
+    end
   end
 
   defp resolved_solar_geometry?(%{shadow_model: "cylindrical_point_sun"}, _, _), do: true

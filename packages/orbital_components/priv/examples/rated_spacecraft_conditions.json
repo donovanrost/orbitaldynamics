@@ -210,6 +210,29 @@
         "basis": "Synthetic reference mission activity and environment."
       },
       "unit": "K"
+    },
+    "array_age_years": {
+      "value": 2,
+      "unit": "a",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic two-year study duration."
+      }
+    },
+    "life_losses": {
+      "value": {
+        "ultraviolet": {
+          "annual_rate": 0.01
+        },
+        "radiation": {
+          "factor": 0.9,
+          "fluence_1mev_e_cm2": 1000000000000000.0
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic annual ultraviolet loss and maximum-power remaining fraction at the stated electron-equivalent fluence."
+      }
     }
   },
   "policy": {

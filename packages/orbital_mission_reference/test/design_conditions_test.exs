@@ -146,6 +146,98 @@ defmodule Orbital.MissionReference.DesignConditionsTest do
     assert actual["activities"] == expected["activities"]
   end
 
+  test "array installation factors are sourced once and must lie outside the panel measurement",
+       ctx do
+    design = example("rated_spacecraft_design")
+    doc = example("rated_spacecraft_conditions")
+
+    factor = %{
+      "value" => 0.95,
+      "unit" => "1",
+      "source" => %{"transcription" => "assumed", "basis" => "Installed harness efficiency"}
+    }
+
+    with_harness = put_in(design, ["parameters", "array_wiring"], factor)
+    assert {:ok, c} = Design.compile(with_harness, ctx.snapshot)
+    assert {:ok, result} = Design.instantiate(c, doc)
+
+    assert_in_delta hd(result.evidence["panel_ratings"])["effective_area_m2"],
+                    0.44190327357 * 0.95,
+                    1.0e-12
+
+    origin =
+      c.evidence["provenance"]["$.resources[0].configuration.generation.panels[0].rating.wiring"]
+
+    assert origin["parameter"]["name"] == "array_wiring"
+
+    for variant <- ["bound", "included"] do
+      {design, snapshot} = panel_with_wiring(with_harness, ctx.snapshot, variant)
+
+      assert {:error, [%{"path" => "$.parameters.array_wiring"}]} =
+               Design.compile(design, snapshot)
+
+      assert {:ok, compiled} =
+               Design.compile(
+                 update_in(design, ["parameters"], &Map.delete(&1, "array_wiring")),
+                 snapshot
+               )
+
+      assert {:ok, result} = Design.instantiate(compiled, doc)
+      rule = hd(result.evidence["panel_ratings"])["factors"]["wiring"]["rule"]
+      assert rule == if(variant == "bound", do: "hardware_factor", else: "included_in_efficiency")
+    end
+  end
+
+  defp panel_with_wiring(design, snapshot, variant) do
+    alias Orbital.Components.{Binding, Record}
+    key = {"example.panel", "2"}
+    record = snapshot.records[key]
+
+    record =
+      if variant == "bound" do
+        put_in(record, ["facts", "wiring"], %{record["facts"]["packing"] | "property" => "wiring"})
+      else
+        record
+        |> put_in(["facts", "efficiency", "conditions", "basis", "text"], "assembly")
+        |> put_in(
+          ["facts", "efficiency", "conditions", "included", "text"],
+          "wiring, mismatch, wiring"
+        )
+      end
+
+    snapshot = put_in(snapshot.records[key], record)
+    path = ["instances", Access.filter(&(&1["id"] == "panel")), "bindings"]
+    [pins] = get_in(design, path)
+
+    {pins, snapshot} =
+      Enum.map_reduce(pins, snapshot, fn pin, snap ->
+        k = {pin["id"], pin["binding_revision"]}
+        b = put_in(snap.bindings[k], ["component", "sha256"], Record.digest(record))
+
+        b =
+          cond do
+            pin["id"] != "example.panel_rating" ->
+              b
+
+            variant == "bound" ->
+              put_in(b, ["parameters", "wiring"], %{
+                "fact" => "wiring",
+                "statistic" => "value",
+                "unit" => "1"
+              })
+
+            true ->
+              b
+              |> put_in(["model", "variant"], "rated_assembly_v2")
+              |> update_in(["parameters"], &Map.delete(&1, "packing"))
+          end
+
+        {%{pin | "sha256" => Binding.digest(b)}, put_in(snap.bindings[k], b)}
+      end)
+
+    {put_in(design, path, pins), snapshot}
+  end
+
   test "each mode must account for every installed equipment unit", ctx do
     {:ok, c} = Design.compile(example("rated_spacecraft_design"), ctx.snapshot)
     doc = example("rated_spacecraft_conditions")
