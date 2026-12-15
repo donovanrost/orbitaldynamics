@@ -256,6 +256,11 @@ def main():
                 result = {"status": "failed", "exit_code": proc.returncode}
             else:
                 result = json.loads(output)
+        final_resources = progress.with_suffix(".resources")
+        if final_resources.is_file():
+            result["final_resource_assessments"] = [
+                json.loads(line) for line in final_resources.read_text().splitlines()
+            ]
         schedule_progress = progress.with_suffix(".schedule")
         if schedule_progress.is_file():
             result["proposal_progress"] = json.loads(schedule_progress.read_text())

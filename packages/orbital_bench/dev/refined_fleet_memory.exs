@@ -88,6 +88,17 @@ defmodule RefinedFleetMemory do
     1 = :trace.function(session, {Runner, :assess, 5}, timeline_length, [:local])
     1 = :trace.function(session, {Runner, :brief, 1}, true, [:local])
 
+    # Trace only the asset identifier when final resource assessment completes.
+    Code.ensure_loaded!(MissionAnalysis.VerificationEvidence)
+
+    1 =
+      :trace.function(
+        session,
+        {MissionAnalysis.VerificationEvidence, :retain, 4},
+        [{[:_, "resource_feasibility", :"$1", :_], [], [{:message, :"$1"}]}],
+        [:local]
+      )
+
     # Capture slot occupancy without copying a trajectory or result into the tracer.
     :trace.function(
       session,
@@ -147,6 +158,23 @@ defmodule RefinedFleetMemory do
           | resource_assessments: stats.resource_assessments + 1,
             active_assessment: {Integer.to_string(n), System.monotonic_time(:microsecond)}
         })
+
+      {:trace, ^owner, :call, {MissionAnalysis.VerificationEvidence, :retain, 4}, id} ->
+        case stats.active_assessment do
+          {length, start} when phase == "final_resources" ->
+            row = %{
+              asset_id: id,
+              activities: String.to_integer(length),
+              elapsed_us: System.monotonic_time(:microsecond) - start
+            }
+
+            File.write!(file <> ".resources", [:json.encode(row), "\n"], [:append])
+
+          _ ->
+            :ok
+        end
+
+        progress_loop(owner, file, phase, %{stats | active_assessment: nil})
 
       {:trace, ^owner, :call, {Runner, :brief, 1}} ->
         stats =
