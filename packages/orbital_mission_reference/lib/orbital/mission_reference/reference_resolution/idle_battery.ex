@@ -156,7 +156,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
   defp peak_flux(%{reference_distance: nil, irradiance: flux}, _), do: {:ok, flux}
 
-  defp peak_flux(%{range_bounds: {minimum, _}} = s, far) when minimum > far do
+  defp peak_flux(%{range_bounds: {minimum, _}} = s, far)
+       when is_number(minimum) and minimum > far do
     # Triangle inequality bounds the topocentric distance throughout every box.
     ratio = s.reference_distance / (minimum - far)
     {:ok, s.irradiance * ratio * ratio}
