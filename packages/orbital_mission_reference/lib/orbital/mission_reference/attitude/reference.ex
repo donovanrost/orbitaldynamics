@@ -270,7 +270,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         Support.fields!(
           a,
           ~w(max_rate_deg_s max_accel_deg_s2 settling_s initial pointing_configurations) ++
-            Map.keys(Map.take(a, ~w(rigid_body wheel_timing_resource_id))),
+            Map.keys(Map.take(a, ~w(rigid_body wheel_timing_resource_id wait_policy))),
           "asset attitude"
         )
 
@@ -310,6 +310,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           initial: initial,
           pointing_configurations: configs
         }
+
+        value =
+          if Map.has_key?(a, "wait_policy"),
+            do: Map.put(value, :wait_policy, a["wait_policy"]),
+            else: value
 
         value =
           if get_in(study, ["saved_motion", "assets", id]),
@@ -509,6 +514,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
               Support.fields!(
                 t,
                 ~w(strategy frame quaternion_wxyz mode) ++
+                  Map.keys(Map.take(t, ["pose_derivation"])) ++
                   if(t["strategy"] in ["activity_boundary", "execution_boundary"],
                     do: ["angular_velocity_inertial_deg_s"],
                     else: []
@@ -533,6 +539,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                 quaternion: t["quaternion_wxyz"],
                 mode: if(t["mode"] == :null, do: :unknown, else: t["mode"])
               }
+
+              value =
+                if Map.has_key?(t, "pose_derivation"),
+                  do: Map.put(value, :pose_derivation, t["pose_derivation"]),
+                  else: value
 
               if t["strategy"] in ["activity_boundary", "execution_boundary"],
                 do:

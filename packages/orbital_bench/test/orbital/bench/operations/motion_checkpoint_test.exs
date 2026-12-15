@@ -117,6 +117,44 @@ defmodule Orbital.Bench.Operations.MotionCheckpointTest do
     end
   end
 
+  test "standby and switch loads survive independent checks and a mid-dwell checkpoint", c do
+    wait = %{
+      "initial_mode" => "work",
+      "hold_mode" => "idle",
+      "switch_mode" => "work",
+      "entry_s" => 2,
+      "exit_s" => 3,
+      "minimum_dwell_s" => 5,
+      "park_minimum_dwell_s" => 5,
+      "park_quaternion_wxyz" => Tuple.to_list(Q.increment({0, 0, 5}))
+    }
+
+    study = put_in(c.study, ["attitude", "assets", "demo-3", "wait_policy"], wait)
+    snapshot = Reference.create!(c.mission, study)
+    [plan] = snapshot["payload"]["report"]["attitude_planning"]["transitions"]
+    assert plan["hold_placement"] == "parked"
+    checker = Orbital.MissionVerification.PlanValidation.Checker.snapshot(snapshot)
+    assert checker["status"] == "passed", inspect(checker["issues"])
+    phases = plan["phases"]
+
+    for phase <- Enum.filter(phases, &(&1["mode_window"] in ["enter", "dwell", "exit"])) do
+      t = @epoch + (phase["starts_after_s"] + phase["ends_after_s"]) / 2
+      replay = Execution.run!(snapshot, step(t))
+      assert replay.update["assets"]["demo-3"]["mode"] == phase["mode_name"]
+      child = Advance.run!(snapshot, replay.update)
+      assert child.review["status"] == "ready_for_review", inspect(child.review)
+
+      assert child.revised_snapshot["payload"]["inputs"]["study"]["attitude"]["assets"]["demo-3"][
+               "wait_policy"
+             ]["initial_mode"] == phase["mode_name"]
+
+      checked =
+        Orbital.MissionVerification.PlanValidation.Checker.snapshot(child.revised_snapshot)
+
+      assert checked["status"] == "passed", inspect(checked["issues"])
+    end
+  end
+
   test "repeated checkpoints retain the acquisition destination and do not restart or brake the slew",
        c do
     first = Execution.run!(c.root, step(@epoch + 42))

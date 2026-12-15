@@ -32,6 +32,7 @@
    [
      paths: [
        "orbital/mission_analysis/attitude/horizon",
+       "orbital/mission_analysis/attitude/idle_pose",
        "orbital/mission_analysis/attitude/profile",
        "orbital/mission_analysis/attitude/report",
        "orbital/mission_analysis/discovery_batch",

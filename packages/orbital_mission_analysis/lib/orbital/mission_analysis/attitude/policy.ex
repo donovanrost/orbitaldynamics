@@ -64,7 +64,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
                      :wheel_timing_resource_id,
                      :rigid_body,
                      :continuation_request_id,
-                     :saved_motion
+                     :saved_motion,
+                     :wait_policy
                    ]
                ) ==
                  Enum.sort(
@@ -127,6 +128,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
           initial: initial,
           pointing_configurations: configs
         }
+
+        normalized =
+          if Map.has_key?(a, :wait_policy) do
+            modes = (path && get_in(path.assets, [id, :modes])) || %{}
+            wait = Orbital.MissionAnalysis.Motion.Wait.new!(a.wait_policy, modes)
+            Map.put(normalized, :wait_policy, wait)
+          else
+            normalized
+          end
 
         normalized =
           if Map.has_key?(a, :rigid_body),
@@ -272,6 +282,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
                 {Orbital.Artifact.Identifier.of(m), c}
               end)
           }
+
+          described =
+            if a[:wait_policy],
+              do: Map.put(described, "wait_policy", a.wait_policy),
+              else: described
 
           described =
             if a[:rigid_body],

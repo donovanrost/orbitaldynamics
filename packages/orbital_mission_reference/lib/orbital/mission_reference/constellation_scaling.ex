@@ -52,9 +52,25 @@ defmodule Orbital.MissionReference.ConstellationScaling do
         {:ok, pose} = Quaternion.from_direction({-hy, hx, 0.0}, panel)
         q = Tuple.to_list(pose)
 
+        {park, derivation} = idle_pose(asset, acc, mission, sun, {-hy, hx, 0.0})
+        park = Tuple.to_list(park)
+
+        wait = %{
+          "hold_mode" => "standby",
+          "switch_mode" => "maneuver",
+          "initial_mode" => "standby",
+          "entry_s" => 5,
+          "exit_s" => 5,
+          "minimum_dwell_s" => 60,
+          "park_minimum_dwell_s" => 6000,
+          "park_quaternion_wxyz" => park
+        }
+
         acc
+        |> put_in(["attitude", "assets", id, "wait_policy"], wait)
+        |> put_in(["horizon", "terminals", id, "pose_derivation"], derivation)
         |> put_in(["attitude", "assets", id, "initial", "quaternion_wxyz"], q)
-        |> put_in(["horizon", "terminals", id, "quaternion_wxyz"], q)
+        |> put_in(["horizon", "terminals", id, "quaternion_wxyz"], park)
         |> put_in(
           ["path_constraints", "assets", id, "modes", "standby", "optical_behavior"],
           "blocked_by_assumption"
@@ -65,6 +81,59 @@ defmodule Orbital.MissionReference.ConstellationScaling do
       Enum.map(mission["assets"], &put_in(&1, ["resource_budgets", "observation_tokens"], 48))
 
     {%{mission | "assets" => assets}, study}
+  end
+
+  defp idle_pose(asset, study, mission, sun, roll) do
+    alias Orbital.Astro.Propagators.J2
+    alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector}
+    alias Orbital.MissionAnalysis.Attitude.IdlePose
+    id = asset["id"]
+    body = CentralBody.earth()
+
+    first =
+      StateVector.new!(
+        List.to_tuple(asset["initial_state"]["position_km"]),
+        List.to_tuple(asset["initial_state"]["velocity_km_s"]),
+        Epoch.new!(mission["epoch_s"], :utc),
+        Frame.earth_inertial_j2000()
+      )
+
+    states =
+      Stream.iterate(first, fn state ->
+        {:ok, next} = J2.coast(state, body, 120, 30)
+        next
+      end)
+      |> Stream.take(721)
+
+    rules = study["path_constraints"]["assets"][id]["rules"]
+    limb = Enum.find(rules, &(&1["id"] == "limb_axis"))
+    battery = Enum.find(study["resources"]["assets"][id], &(&1["model"] == "battery"))
+    [panel] = battery["configuration"]["generation"]["panels"]
+    axis = panel["normal_body"]
+
+    unless axis == limb["configuration"]["body_axis"],
+      do: raise(ArgumentError, "idle pose requires a limb rule on the panel axis")
+
+    {pose, evidence} =
+      IdlePose.resolve!(
+        states,
+        body.equatorial_radius_km,
+        sun,
+        axis,
+        {0, 0, 1},
+        roll,
+        limb["configuration"]["minimum_angle_deg"],
+        1.0
+      )
+
+    {pose,
+     Map.merge(evidence, %{
+       "reference_epoch_s" => mission["epoch_s"],
+       "sample_step_s" => 120,
+       "integration_step_s" => 30,
+       "design_rule_id" => limb["id"],
+       "replay_rule_ids" => Enum.map(rules, & &1["id"])
+     })}
   end
 
   defp build_inputs(size, demand, design, requests_per_site, availability \\ nil) do

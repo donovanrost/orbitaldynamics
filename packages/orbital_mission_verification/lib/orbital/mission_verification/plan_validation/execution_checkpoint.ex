@@ -124,8 +124,11 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
 
             models = get_in(source, ["study", "resources", "assets", asset["id"]]) || []
 
+            wait = get_in(source, ["study", "attitude", "assets", asset["id"], "wait_policy"])
+
             fields =
               ~w(quaternion_wxyz angular_velocity_inertial_deg_s battery_energy_wh resource_budgets) ++
+                if(wait, do: ["mode"], else: []) ++
                 if(Enum.any?(models, &(&1["model"] == "reaction_wheels")),
                   do: ["wheel_momentum_nms"],
                   else: []
@@ -141,6 +144,11 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
 
             state_valid =
               Enum.sort(Map.keys(a)) == Enum.sort(fields) and
+                (is_nil(wait) or
+                   Map.has_key?(
+                     source["study"]["path_constraints"]["assets"][asset["id"]]["modes"],
+                     a["mode"]
+                   )) and
                 vector?(a["quaternion_wxyz"], 4) and
                 abs(Enum.sum(Enum.map(a["quaternion_wxyz"], &(&1 * &1))) - 1) <= 1.0e-6 and
                 vector?(a["angular_velocity_inertial_deg_s"], 3) and

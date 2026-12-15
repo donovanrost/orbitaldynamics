@@ -386,6 +386,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
             "angular_velocity_inertial_deg_s" => a["angular_velocity_inertial_deg_s"]
           })
 
+        s =
+          if get_in(s, ["attitude", "assets", id, "wait_policy"]),
+            do: put_in(s, ["attitude", "assets", id, "wait_policy", "initial_mode"], a["mode"]),
+            else: s
+
         if get_in(s, ["resources", "assets", id]),
           do:
             update_in(s, ["resources", "assets", id], fn models ->

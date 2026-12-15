@@ -65,7 +65,7 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
     assets =
       Map.new(source["mission"]["assets"], fn asset ->
         id = asset["id"]
-        pose = pose!(report, id, t)
+        pose = pose!(report, source["study"], id, t)
 
         models = get_in(source, ["study", "resources", "assets", id]) || []
 
@@ -146,17 +146,24 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
     sample["state"]
   end
 
-  defp pose!(report, id, t) do
+  defp pose!(report, study, id, t) do
     endpoint =
       for a <- report["activities"],
           a["asset_id"] == id,
           p <- a["attitude_profile"],
           p["epoch_s"] == t,
-          do: p
+          do: {a, p}
+
+    path = study["path_constraints"]["assets"][id]
+    wait = study["attitude"]["assets"][id]["wait_policy"]
 
     case endpoint do
-      [p | _] ->
-        Map.take(p, ~w(quaternion_wxyz angular_velocity_inertial_deg_s))
+      [{activity, p} | _] ->
+        pose = Map.take(p, ~w(quaternion_wxyz angular_velocity_inertial_deg_s))
+
+        if wait,
+          do: Map.put(pose, "mode", path["activity_modes"][activity["request_id"]]),
+          else: pose
 
       [] ->
         if Enum.any?(
@@ -188,10 +195,22 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
 
         pose = Motion.at_epoch(plan, t)
 
-        %{
+        result = %{
           "quaternion_wxyz" => Tuple.to_list(pose.quaternion),
           "angular_velocity_inertial_deg_s" => Tuple.to_list(pose.angular_velocity_deg_s)
         }
+
+        if wait do
+          fallback =
+            if plan == terminal,
+              do: study["horizon"]["terminals"][id]["mode"],
+              else: path["transition_mode"]
+
+          phase = Motion.phase_at_epoch(plan, t)
+          Map.put(result, "mode", Map.get(phase, "mode_name", fallback))
+        else
+          result
+        end
     end
   end
 end

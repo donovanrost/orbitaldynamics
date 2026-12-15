@@ -290,7 +290,10 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         )
         |> case do
           {:ok, rows, cache} ->
-            {:ok, %{"status" => "supported", "saved_motion_sections" => rows}, cache}
+            section_key =
+              if plan["hold_placement"], do: "mode_sections", else: "saved_motion_sections"
+
+            {:ok, %{"status" => "supported", section_key => rows}, cache}
 
           other ->
             other
@@ -824,6 +827,9 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
   def brief(%{"levels" => levels} = e),
     do: %{e | "levels" => Enum.map(levels, &Map.delete(&1, "samples"))}
+
+  def brief(%{"mode_sections" => sections} = evidence),
+    do: %{evidence | "mode_sections" => Enum.map(sections, &brief/1)}
 
   def brief(e), do: e
 

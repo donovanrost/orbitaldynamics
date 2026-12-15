@@ -65,7 +65,10 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
         a = e["last_update"]["assets"][id]
         initial = source["study"]["attitude"]["assets"][id]["initial"]
 
-        unless is_map(a) and is_map(initial) and initial["epoch_s"] == e["as_of_s"] and
+        wait = get_in(source, ["study", "attitude", "assets", id, "wait_policy"])
+
+        unless is_map(a) and (is_nil(wait) or wait["initial_mode"] == a["mode"]) and
+                 is_map(initial) and initial["epoch_s"] == e["as_of_s"] and
                  initial["time_scale"] == "utc" and initial["frame"] == "eci_j2000" and
                  initial["quaternion_wxyz"] == a["quaternion_wxyz"] and
                  initial["angular_velocity_inertial_deg_s"] ==
@@ -295,15 +298,22 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
       recorders = Enum.filter(models, &(&1["model"] == "data_storage"))
       thermals = Enum.filter(models, &(&1["model"] == "thermal"))
 
+      wait = get_in(source, ["study", "attitude", "assets", id, "wait_policy"])
+
       S.fields!(
         a,
         ~w(quaternion_wxyz angular_velocity_inertial_deg_s battery_energy_wh resource_budgets) ++
+          if(wait, do: ["mode"], else: []) ++
           if(wheels != [], do: ["wheel_momentum_nms"], else: []) ++
           if(recorders != [], do: ["data_storage_bit"], else: []) ++
           if(thermals != [], do: ["thermal_temperature_k"], else: []) ++
           if(Map.has_key?(a, "quality"), do: ["quality"], else: []),
         "asset state"
       )
+
+      if wait &&
+           not Map.has_key?(source["study"]["path_constraints"]["assets"][id]["modes"], a["mode"]),
+         do: raise(ArgumentError, "state update requires a declared operating mode")
 
       Quaternion.new!(a["quaternion_wxyz"])
       norm_squared = Enum.sum(Enum.map(a["quaternion_wxyz"], &(&1 * &1)))
@@ -511,6 +521,11 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
         }
 
         s = put_in(s, ["attitude", "assets", id, "initial"], initial)
+
+        s =
+          if s["attitude"]["assets"][id]["wait_policy"],
+            do: put_in(s, ["attitude", "assets", id, "wait_policy", "initial_mode"], a["mode"]),
+            else: s
 
         s =
           update_in(

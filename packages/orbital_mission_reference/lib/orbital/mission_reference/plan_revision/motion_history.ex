@@ -105,14 +105,16 @@ defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
         &(origin + &1["starts_after_s"] <= t and t < origin + &1["ends_after_s"])
       )
 
-    if current != nil and Enum.at(phases, current)["kind"] != "hold" and r["starts_at_s"] <= t and
+    if current != nil and committed_phase?(Enum.at(phases, current)) and r["starts_at_s"] <= t and
          t < r["ends_at_s"] do
-      block = phases |> Enum.drop(current) |> Enum.take_while(&(&1["kind"] != "hold"))
+      block = phases |> Enum.drop(current) |> Enum.take_while(&committed_phase?/1)
       min(r["ends_at_s"], origin + List.last(block)["ends_after_s"])
     else
       nil
     end
   end
+
+  defp committed_phase?(p), do: p["kind"] != "hold" or p["mode_window"] in ["enter", "exit"]
 
   def pins(snapshot, t) do
     future(snapshot, t)["assets"]

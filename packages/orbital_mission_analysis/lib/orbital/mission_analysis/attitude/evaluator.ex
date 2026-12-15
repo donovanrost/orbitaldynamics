@@ -992,7 +992,13 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
       source =
         if previous,
-          do: List.last(previous["attitude_profile"]),
+          do:
+            Orbital.MissionAnalysis.Motion.Wait.activity_end(
+              List.last(previous["attitude_profile"]),
+              policy,
+              asset.id,
+              previous["request_id"]
+            ),
           else: initial_pose(policy.assets[asset.id].initial)
 
       with {:ok, first, cache} <-
@@ -1001,18 +1007,21 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
              Profile.sample(asset, request, session, stop, config, policy, state_at, cache) do
         incoming = Motion.acquire(source, first, policy.assets[asset.id], request.id)
 
+        endpoint =
+          Orbital.MissionAnalysis.Motion.Wait.activity_end(last, policy, asset.id, request.id)
+
         outgoing =
           cond do
             following ->
               Motion.acquire(
-                last,
+                endpoint,
                 hd(following["attitude_profile"]),
                 policy.assets[asset.id],
                 following["request_id"]
               )
 
             policy.horizon ->
-              Horizon.transition(asset, last, policy)
+              Horizon.transition(asset, endpoint, policy)
 
             true ->
               {:ok, %{"status" => "no_successor"}}
@@ -1247,8 +1256,13 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                   })
 
                 {:cont,
-                 {:ok, [plan | plans], List.last(activity["attitude_profile"]), activity["id"],
-                  cache}}
+                 {:ok, [plan | plans],
+                  Orbital.MissionAnalysis.Motion.Wait.activity_end(
+                    List.last(activity["attitude_profile"]),
+                    policy,
+                    id,
+                    activity["request_id"]
+                  ), activity["id"], cache}}
 
               {_, reason, _, _} ->
                 {:halt, {:error, {:final_path_verification_failed, reason}}}

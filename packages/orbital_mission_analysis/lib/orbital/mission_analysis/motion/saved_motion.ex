@@ -113,6 +113,7 @@ defmodule Orbital.MissionAnalysis.Motion.SavedMotion do
               "source_phase" => clock,
               "mode_name" => Map.get(phase, "mode_name", r["mode"])
             }
+            |> Map.merge(Map.take(phase, ~w(leg mode_window)))
           ]
         else
           []
@@ -217,6 +218,11 @@ defmodule Orbital.MissionAnalysis.Motion.SavedMotion do
     if is_map(r) and source["epoch_s"] == r["starts_at_s"] do
       plan = clip(r)
       last = pose(plan, plan["destination_epoch_s"])
+
+      last =
+        if limits[:wait_policy],
+          do: Map.put(last, "source_mode", List.last(plan["phases"])["mode_name"]),
+          else: last
 
       with true <- dest["epoch_s"] >= last["epoch_s"],
            true <- matches?(source, pose(plan, plan["source_epoch_s"])),

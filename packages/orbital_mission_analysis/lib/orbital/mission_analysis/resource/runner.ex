@@ -237,7 +237,13 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                     asset.id,
                     get_in(policy.path_constraints.assets, [asset.id, :transition_mode])
                   )
-                ) ++ [segment], List.last(a["attitude_profile"])}}
+                ) ++ [segment],
+              Orbital.MissionAnalysis.Motion.Wait.activity_end(
+                List.last(a["attitude_profile"]),
+                policy,
+                asset.id,
+                a["request_id"]
+              )}}
 
           {:infeasible, _} ->
             {:halt, {:infeasible, "resource_timeline_transition_infeasible"}}

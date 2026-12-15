@@ -58,50 +58,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Thermal do
       heat = hd(phase)
       h = i["study"]["horizon"]
       policy = get_in(i, ["study", "path_constraints", "assets", asset])
-      acts = Enum.filter(r["activities"], &(&1["asset_id"] == asset))
-      terminal = h["terminals"][asset]
-
-      terminal_heat =
-        Map.take(
-          policy["modes"][terminal["mode"]] || %{},
-          ~w(thermal_heat_w thermal_rejection_w_k)
-        )
-
-      idle_heat =
-        Map.take(
-          policy["modes"][policy["transition_mode"]] || %{},
-          ~w(thermal_heat_w thermal_rejection_w_k)
-        )
-
-      unless (map_size(terminal_heat) == 2 and terminal_heat == idle_heat) or
-               (terminal["strategy"] == "activity_boundary" and
-                  Enum.any?(
-                    acts,
-                    &(&1["ends_at_s"] == h["ends_at_s"] and
-                        policy["activity_modes"][&1["request_id"]] == terminal["mode"])
-                  )),
-             do: throw({:unsupported, "thermal terminal mode differs from idle"})
-
-      times =
-        ([h["starts_at_s"], h["ends_at_s"]] ++
-           Enum.flat_map(acts, &[&1["starts_at_s"], &1["ends_at_s"]]))
-        |> Enum.map(&(&1 * 1.0))
-        |> Enum.uniq()
-        |> Enum.sort()
+      timeline = Orbital.MissionVerification.PlanValidation.ResourceTimeline.segments(i, r, asset)
+      times = [h["starts_at_s"] | Enum.map(timeline, & &1.b)]
 
       {segments, last} =
-        Enum.map_reduce(Enum.chunk_every(times, 2, 1, :discard), c["initial_temperature_k"], fn [
-                                                                                                  a,
-                                                                                                  b
-                                                                                                ],
-                                                                                                t ->
-          act = Enum.find(acts, &(&1["starts_at_s"] <= a and &1["ends_at_s"] >= b))
-
-          mode =
-            if act,
-              do: policy["activity_modes"][act["request_id"]],
-              else: policy["transition_mode"]
-
+        Enum.map_reduce(timeline, c["initial_temperature_k"], fn %{a: a, b: b, mode: mode}, t ->
           params = policy["modes"][mode]
           q = params["thermal_heat_w"]
           extra = params["thermal_rejection_w_k"]

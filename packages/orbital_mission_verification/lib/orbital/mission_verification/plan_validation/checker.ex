@@ -441,8 +441,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           "angular_velocity_inertial_deg_s" => a["angular_velocity_inertial_deg_s"]
         }
 
+        wait = get_in(i, ["study", "attitude", "assets", asset["id"], "wait_policy"])
+
         check(
-          initial == expected and asset["resource_budgets"] == a["resource_budgets"],
+          initial == expected and (is_nil(wait) or wait["initial_mode"] == a["mode"]) and
+            asset["resource_budgets"] == a["resource_budgets"],
           "ledger_state_binding",
           path <> "/" <> asset["id"],
           "raw state attitude or budgets differ from planning initial conditions"

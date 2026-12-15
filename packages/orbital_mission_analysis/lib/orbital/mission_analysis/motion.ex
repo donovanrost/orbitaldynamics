@@ -49,6 +49,14 @@ defmodule Orbital.MissionAnalysis.Motion do
   end
 
   def transition(source, destination, limits, hold_position \\ :before_slew) do
+    case limits[:wait_policy] do
+      nil -> direct_transition(source, destination, limits, hold_position)
+      policy -> __MODULE__.Wait.plan(source, destination, limits, hold_position, policy)
+    end
+  end
+
+  @doc false
+  def direct_transition(source, destination, limits, hold_position) do
     q0 = Q.new!(source["quaternion_wxyz"])
     q1 = Q.new!(destination["quaternion_wxyz"])
 
@@ -186,24 +194,24 @@ defmodule Orbital.MissionAnalysis.Motion do
             "terminal_rate_residual_deg_s" => V.norm(V.subtract(w, w1))
           })
 
-        if limits[:rigid_body] do
-          torque =
-            Orbital.MissionAnalysis.Motion.RigidBody.transition(plan, limits.rigid_body)
-
-          plan = Map.put(plan, "rigid_body_torque", torque)
-
-          if torque["status"] == "supported",
-            do: {:ok, plan},
-            else:
-              {:infeasible,
-               plan
-               |> Map.put("status", "violated")
-               |> Map.put("reason", "rigid_body_torque_exceeds_limit")}
-        else
-          {:ok, plan}
-        end
+        check_torque(plan, limits)
     end
   end
+
+  @doc false
+  def check_torque(plan, %{rigid_body: model}) do
+    torque = Orbital.MissionAnalysis.Motion.RigidBody.transition(plan, model)
+    plan = Map.put(plan, "rigid_body_torque", torque)
+
+    if torque["status"] == "supported" do
+      {:ok, plan}
+    else
+      {:infeasible,
+       Map.merge(plan, %{"status" => "violated", "reason" => "rigid_body_torque_exceeds_limit"})}
+    end
+  end
+
+  def check_torque(plan, _limits), do: {:ok, plan}
 
   defp phase_limits(nil, _, _, _, v, a), do: {v, a, nil}
   defp phase_limits(_, _, _, speed, v, a) when speed == 0, do: {v, a, :null}

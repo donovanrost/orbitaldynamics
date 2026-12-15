@@ -65,9 +65,9 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
 
     case remaining do
       [current | _] ->
-        if current["kind"] != "hold" and origin + current["starts_after_s"] <= t and
+        if committed_phase?(current) and origin + current["starts_after_s"] <= t and
              row["starts_at_s"] <= t and t < row["ends_at_s"] do
-          block = Enum.take_while(remaining, &(&1["kind"] != "hold"))
+          block = Enum.take_while(remaining, &committed_phase?/1)
           min(row["ends_at_s"], origin + List.last(block)["ends_after_s"])
         end
 
@@ -75,6 +75,8 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
         nil
     end
   end
+
+  defp committed_phase?(p), do: p["kind"] != "hold" or p["mode_window"] in ["enter", "exit"]
 
   def future(parent, t) do
     assets =

@@ -43,7 +43,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
                   angular_velocity_deg_s: Arguments.vector!(w, "boundary angular velocity")
               }
 
-            %{frame: %Frame{}, quaternion: q, mode: mode} = t when map_size(t) == 3 ->
+            %{frame: %Frame{}, quaternion: q, mode: mode} = t
+            when map_size(t) == 3 or
+                   (map_size(t) == 4 and is_map_key(t, :pose_derivation) and
+                      is_map(t.pose_derivation)) ->
               unless mode == :unknown or is_binary(mode),
                 do: raise(ArgumentError, "terminal mode must be declared or :unknown")
 
@@ -88,6 +91,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
                  "frame_orientation" => Atom.to_string(t.frame.orientation),
                  "mode" => if(t.mode == :unknown, do: :null, else: t.mode)
                }
+               |> then(fn row ->
+                 if t[:pose_derivation],
+                   do: Map.put(row, "pose_derivation", t.pose_derivation),
+                   else: row
+               end)
                |> then(fn row ->
                  if t[:boundary],
                    do:
@@ -169,6 +177,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
         if(t[:boundary], do: Tuple.to_list(t.angular_velocity_deg_s), else: [0, 0, 0])
     }
 
+    destination =
+      if policy.assets[asset.id][:wait_policy],
+        do: Map.put(destination, "terminal_mode", t.mode),
+        else: destination
+
     Orbital.MissionAnalysis.Motion.SavedMotion.terminal(
       source,
       destination,
@@ -206,7 +219,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     finish_assets(Enum.sort(assets), activities, policy, state_at, cache, %{}, done)
   end
 
-  defp finish_assets([], _activities, _policy, _state_at, cache, reports, done) do
+  defp finish_assets([], _activities, policy, _state_at, cache, reports, done) do
     statuses = Enum.map(reports, fn {_, r} -> r["status"] end)
 
     status =
@@ -221,7 +234,12 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
         "status" => status,
         "assets" => reports,
         "limits" =>
-          "Full declared horizon at tested epochs only; includes all idle assets. Terminal modes and instantaneous switches are assumptions, not hardware validation."
+          if(Enum.any?(policy.assets, fn {_, a} -> a[:wait_policy] != nil end),
+            do:
+              "Sampled full-horizon coverage includes idle assets. Declared wait policies specify terminal mode switch timing.",
+            else:
+              "Full declared horizon at tested epochs only; includes all idle assets. Terminal modes and instantaneous switches are assumptions, not hardware validation."
+          )
       }
 
     done.(report, cache)
@@ -270,7 +288,13 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
         nil ->
           source =
             if last,
-              do: List.last(last["attitude_profile"]),
+              do:
+                Orbital.MissionAnalysis.Motion.Wait.activity_end(
+                  List.last(last["attitude_profile"]),
+                  policy,
+                  id,
+                  last["request_id"]
+                ),
               else: pose(policy.assets[id].initial)
 
           case transition(asset, source, policy) do

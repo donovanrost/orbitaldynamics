@@ -66,29 +66,16 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
 
       if not stationary, do: throw({:moving, c})
       h = i["study"]["horizon"]
-      acts = Enum.filter(r["activities"], &(&1["asset_id"] == asset))
       modes = get_in(i, ["study", "path_constraints", "assets", asset])
-      requests = Map.new(i["mission"]["requests"], &{&1["id"], &1})
+      timeline = Orbital.MissionVerification.PlanValidation.ResourceTimeline.segments(i, r, asset)
 
-      times =
-        [h["starts_at_s"], h["ends_at_s"]] ++
-          Enum.flat_map(acts, &[&1["starts_at_s"], &1["ends_at_s"]])
-
-      times = Enum.sort(Enum.uniq(times))
+      times = [h["starts_at_s"] | Enum.map(timeline, & &1.b)]
 
       segments =
-        Enum.map(Enum.chunk_every(times, 2, 1, :discard), fn [a, b] ->
-          active = Enum.find(acts, &(&1["starts_at_s"] <= a and &1["ends_at_s"] >= b))
-
-          mode =
-            if active,
-              do: modes["activity_modes"][active["request_id"]],
-              else: modes["transition_mode"]
-
+        Enum.map(timeline, fn segment ->
+          mode = segment.mode
           unload = c["unload_modes"][mode]
-
-          unloading =
-            active && requests[active["request_id"]]["activity_type"] == "momentum_unload"
+          unloading = segment.activity_type == "momentum_unload"
 
           valid_mode =
             if unloading,
@@ -108,7 +95,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
               &(&1 + &2)
             )
 
-          %{a: a, b: b, motor: Enum.map(c["wheel_axes_body"], &dot(&1, external))}
+          %{a: segment.a, b: segment.b, motor: Enum.map(c["wheel_axes_body"], &dot(&1, external))}
         end)
 
       at = fn t -> momentum(c["initial_momentum_nms"], segments, t) end
