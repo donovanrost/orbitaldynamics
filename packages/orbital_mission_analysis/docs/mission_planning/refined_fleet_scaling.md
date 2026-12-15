@@ -1775,7 +1775,16 @@ includes that reservation.
 | OS peak child RSS including reconstruction and hashing (MiB) | 6,465.9 | 6,784.0 | 6,659.0 | 6,545.0 |
 
 The wall-time ranges overlap. Reading the partition payloads increased
-publication time by about 5 s. Per-asset routing and proposal loading together
+publication time by about 5 s, a 34% increase over the in-memory control.
+Scaling the 64-spacecraft means linearly to 6,000 spacecraft projects roughly
+1,410 s for publication plus 480 s for the partitioned path. That serial stage
+alone would consume about 31 minutes on this host. The projection uses four
+workers on an 8-core M1. The provisional 30-minute target assumes a different,
+32-physical-core host. Scheduling including physics averaged 43.70 s on the
+control and 32.97 s on the branch. The measurements do not isolate a cause
+for that difference.
+
+Per-asset routing and proposal loading together
 took less than 1% of whole-driver wall time, including the second scan of
 the compact index to locate proposals. All four runs used 64,543,232 bytes
 of trajectory disk and made 390,801 replay callbacks.
@@ -1809,6 +1818,12 @@ for this run.
 | 64 | 166,606 | 35,800,800 | 150,911,265 |
 | 128 | 333,263 | 35,873,700 | 301,895,252 |
 
+The 34–36 MB resident charge includes the retained proposals and sessions,
+request and site metadata, the compact index, and space for decoding a
+spacecraft batch. Shared-site demand caps the proposal set on these runs, and
+each spacecraft generates roughly the same number of opportunities. More
+demand can retain more proposals, and a denser batch needs more decode space.
+
 The 6- and 16-spacecraft completed reports also matched the in-memory control
 byte for byte in gzip form, including request summaries and physical decisions.
 On the separate bounded verified-service workload, the six-spacecraft run
@@ -1816,27 +1831,18 @@ preserved 26 bookings and 520 credited seconds. The 16-spacecraft run preserved
 64 bookings and 1,280 credited seconds. Schedule and physical digests matched
 their controls at both sizes.
 
-The extended 6,000-spacecraft attempt uses the following JSON envelope. It
-retains the 1 GiB resident cap, four workers and the default two batch credits
-per worker. The 32 GiB output limit applies to the compressed report. The
-512 MiB trajectory ceiling selects checkpoints at this fleet size: the adapter
-uses all 6,000 spacecraft when estimating dense anchor bytes. A previous run
-measured 99,288,000 bytes for the full set of checkpoint files. The 128-spacecraft
-opportunity and report densities project to 28.3 GiB of combined disk usage
-including the full declared trajectory allowance. The driver uses
-`--publication-only --timeout-s 43200 --rss-limit-mib 8192`.
+A second 6,000-spacecraft run with the same resident and opportunity-disk
+limits was stopped deliberately during discovery. At the last 30-second
+sample, 3,510.7 s after monitoring began, 1,003 spacecraft batches had
+reached admission and the partition file occupied 2,368,798,749 bytes. The
+largest resident charge seen by this sampler was 20,231,605 bytes. The manual
+stop left no final RSS summary or published report. The 600 s run provides
+the measured peak RSS above.
 
-```json
-{
-  "workers": 4,
-  "mission_work": 18000000000,
-  "spacecraft_work": 3000000,
-  "batch_work": 3000000,
-  "result_bytes": 33554432,
-  "retained_bytes": 1073741824,
-  "spool_bytes": 536870912,
-  "opportunity_spool_bytes": 51539607552,
-  "replay_evaluations": 100000000,
-  "output_bytes": 34359738368
-}
-```
+For this geometry, linear projections from the four-worker measurements on
+the 8-core M1 give about 3.5 s of discovery and 2.36 MB of opportunity disk
+per spacecraft. At 6,000 spacecraft this implies about 5.8 hours of discovery,
+14.2 GB of opportunity disk and, separately, about 31 minutes of serial
+publication. Discovery wall time was the first limit reached. Each partition
+is keyed by asset, so planes and shells can have different opportunity
+densities. A different constellation requires fresh measurements.
