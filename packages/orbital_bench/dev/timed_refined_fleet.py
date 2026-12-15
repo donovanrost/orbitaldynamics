@@ -118,6 +118,7 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout-s", type=int, default=600)
     parser.add_argument("--demand-seconds", type=int)
+    parser.add_argument("--reduced-demand", action="store_true", help="activate two adjacent sites in each group of sixteen")
     parser.add_argument("--illumination-nif", type=Path)
     parser.add_argument("--anchor-step-s", type=int)
     parser.add_argument("--coarse-scan-s", type=int, choices=range(15, 31))
@@ -151,6 +152,8 @@ def main():
         "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.reduced_demand:
+        command.append("--reduced-demand")
     if options.verification_budget is not None:
         command.extend(["--verification-budget", str(options.verification_budget)])
     if options.plain_report and not options.report_stream:

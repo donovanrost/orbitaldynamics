@@ -26,6 +26,7 @@ size = String.to_integer(size_arg)
       discovery_node: :keep,
       shared_sun: :boolean,
       demand_seconds: :integer,
+      reduced_demand: :boolean,
       illumination_nif: :string,
       anchor_step_s: :integer,
       coarse_scan_s: :integer,
@@ -181,16 +182,35 @@ end
 
 controls = if opts[:admission] && duration == 86400, do: Keyword.put(controls, :verification_sink, :compact_replay), else: controls
 
-controls =
+if opts[:reduced_demand] && (duration != 86400 || !opts[:demand_seconds]) do
+  raise ArgumentError, "--reduced-demand requires a fleet day and --demand-seconds"
+end
+
+{controls, mission} =
   if demand = opts[:demand_seconds] do
     sites =
       Map.new(mission["requests"], fn r ->
-        {r["site_id"] || r["target"]["id"], %{"demand_s" => demand, "priority" => r["value"]}}
+        site = r["site_id"] || r["target"]["id"]
+        "site-" <> index = site
+        active = !opts[:reduced_demand] || rem(String.to_integer(index), 16) < 2
+        {site, %{"demand_s" => if(active, do: demand, else: 0), "priority" => r["value"]}}
       end)
 
-    Keyword.put(controls, :shared_demand, %{sites: sites, site_change_s: 2, workers: workers})
+    mission =
+      if opts[:reduced_demand] do
+        update_in(mission, ["demand_distribution"], &Map.merge(&1, %{
+          "active_site_rule" => "zero-based site index modulo 16 is 0 or 1",
+          "active_site_count" => Enum.count(sites, fn {_, spec} -> spec["demand_s"] > 0 end),
+          "active_site_demand_s" => demand,
+          "other_site_demand_s" => 0
+        }))
+      else
+        mission
+      end
+
+    {Keyword.put(controls, :shared_demand, %{sites: sites, site_change_s: 2, workers: workers}), mission}
   else
-    controls
+    {controls, mission}
   end
 
 # One VM per run. OTP call-time counters avoid copying arguments or report terms.
