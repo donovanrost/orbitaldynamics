@@ -4,6 +4,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   alias Orbital.MissionAnalysis.Resource.Policy
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
+  alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Motion
   alias Orbital.Foundation.Pointing
   alias Orbital.MissionAnalysis.Path.Result
@@ -325,7 +326,12 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp evaluate(asset, segments, policy, state_at, cache, idle?) do
     cache = Map.put(cache, :resource_state_at, state_at)
-    {models, cache} = search_boundaries(asset, policy, state_at, cache)
+
+    {models, cache} =
+      Budget.time_stage("resource_boundary_search", fn ->
+        search_boundaries(asset, policy, state_at, cache)
+      end)
+
     boundaries = Enum.flat_map(models, & &1.boundaries)
 
     cache =
@@ -334,20 +340,22 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         else: cache
 
     grids =
-      Enum.map(policy.resources.sample_steps_s, fn step ->
-        grid =
-          if policy.resources.compact_replay do
-            compact_intervals(
-              segments,
-              boundaries,
-              step,
-              policy.resources.max_intervals_per_asset
-            )
-          else
-            intervals(segments, boundaries, step, policy.resources.max_intervals_per_asset)
-          end
+      Budget.time_stage("resource_grid", fn ->
+        Enum.map(policy.resources.sample_steps_s, fn step ->
+          grid =
+            if policy.resources.compact_replay do
+              compact_intervals(
+                segments,
+                boundaries,
+                step,
+                policy.resources.max_intervals_per_asset
+              )
+            else
+              intervals(segments, boundaries, step, policy.resources.max_intervals_per_asset)
+            end
 
-        {step, grid}
+          {step, grid}
+        end)
       end)
 
     proofs =
@@ -373,7 +381,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         covered =
           Enum.any?(others, fn model ->
             model.module == Orbital.MissionAnalysis.Resource.Battery and
-              match?(%{"method" => "zero_generation_idle_reserve_bound"}, proofs[model.id])
+              match?(%{"method" => "solar_lower_bound_idle_reserve"}, proofs[model.id])
           end)
 
         Map.merge(
@@ -407,7 +415,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
              }
            }, charge(cache)}
         else
-          replay_model(model, asset, grids, policy, state_at, cache)
+          Budget.time_stage("resource_sampled_replay", fn ->
+            replay_model(model, asset, grids, policy, state_at, cache)
+          end)
         end
       end)
 

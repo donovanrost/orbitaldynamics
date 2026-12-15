@@ -424,6 +424,58 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
      {2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)}}
   end
 
+  # Allow for direction normalization, quaternion products and the finite-disc
+  # evaluator's angular comparisons, including nearly tangent configurations.
+  @bound_guard 1.0e-10
+
+  @doc "A cone enclosing rays to the entire solar disc from the position envelope."
+  def shadow_envelope(s, first, last, far) do
+    axis = V.scale(first, 1 / V.norm(first))
+    {minimum, _} = s.range_bounds
+    disc = if s.shadow_model == "finite_sun", do: far + s.solar_radius, else: 0.0
+    # For vectors x,y with |x| >= minimum, normalization changes direction
+    # by at most 2 |x-y| / minimum. The interpolated Sun stays on the chord.
+    chord = V.norm(V.subtract(last, first))
+    delta = 2 * (chord + disc) / minimum + @bound_guard
+    {axis, far * delta + @bound_guard * (1 + far), s.scene.body.equatorial_radius_km}
+  end
+
+  @doc "True when every ray from a motion ball misses the spherical occulter."
+  def fully_lit?({center, reach}, {axis, direction_error_km, radius}) do
+    guard = reach + direction_error_km
+    V.dot(center, axis) > guard or V.norm(V.cross(center, axis)) > radius + guard
+  end
+
+  @doc "Lower bus generation in full sunlight for one fixed inertial pose."
+  def fixed_pose_bound(s, q, first, last, far) do
+    {_, maximum} = s.range_bounds
+    distance = (maximum + far) * (1 + @bound_guard)
+    irradiance = flux(s, distance) * (1 - @bound_guard)
+    rotation = body_rotation(q)
+
+    {panels, power} =
+      Enum.map_reduce(s.panels, 0.0, fn p, sum ->
+        normal = Matrix.rotate(rotation, p.normal)
+        projection = min(V.dot(normal, first), V.dot(normal, last))
+        # Covers both topocentric rays and the geocentric fixed-flux model.
+        cosine = max(0.0, (projection - far - distance * @bound_guard) / distance)
+
+        {%{"id" => p.id, "minimum_cosine" => cosine},
+         sum + irradiance * cosine * p.effective_area}
+      end)
+
+    accepted = if is_number(s.input_limit), do: min(power, s.input_limit), else: power
+    watts = accepted * s.bus_efficiency * (1 - @bound_guard)
+
+    %{
+      "minimum_lit_generation_w" => watts,
+      "panels" => panels,
+      "quaternion_wxyz" => q,
+      "minimum_irradiance_w_m2" => irradiance,
+      "maximum_sun_distance_km" => distance
+    }
+  end
+
   defp panel_power(input, s, sun, irradiance, fraction, regime, margin) do
     rotation = body_rotation(input.pointing.quaternion)
     sunlit = fraction > 0

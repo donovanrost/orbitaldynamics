@@ -510,6 +510,74 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     })
   end
 
+  test "motion-ball and fixed-array lower bounds enclose sampled power across eclipse geometries" do
+    # With a unit body and orbital radius 2, the cylindrical grazing beta is 30 degrees.
+    for {geometry, count} <- [{finite_config(), 32}, {config(), 8}],
+        inverse_square <- [true, false] do
+      panels =
+        for i <- 1..count do
+          normal = Enum.at([[1, 0, 0], [-1, 0, 0], [1.0e-12, 1, 0]], rem(i, 3))
+          %{"id" => "p-#{i}", "area_m2" => 2, "efficiency" => 0.25, "normal_body" => normal}
+        end
+
+      geometry = Map.merge(geometry, %{"panels" => panels, "max_array_input_w" => 800})
+
+      geometry =
+        if inverse_square do
+          geometry
+          |> Map.delete("solar_irradiance_w_m2")
+          |> Map.merge(%{
+            "solar_distance_km" => 100,
+            "irradiance" => %{
+              "kind" => "inverse_square",
+              "reference_distance_km" => 100,
+              "reference_irradiance_w_m2" => 1000
+            }
+          })
+        else
+          geometry
+        end
+
+      model = session(geometry)
+      # The fixed provider supplies an exact Sun direction. Supply the
+      # corresponding geocentric distance envelope used by the bound.
+      model = %{model | range_bounds: {100, 100}}
+      first = {100, 0, 0}
+      envelope = SolarArray.shadow_envelope(model, first, first, 2.1)
+
+      for beta <- [0, 29.9, 30.1, 85],
+          q <- [[1, 0, 0, 0], Tuple.to_list(Quaternion.increment({0, 0, 89.99}))] do
+        bound = SolarArray.fixed_pose_bound(model, q, first, first, 2.1)
+        angle = beta * :math.pi() / 180
+
+        position = fn u ->
+          {2 * :math.cos(u) * :math.cos(angle), 2 * :math.sin(u),
+           2 * :math.cos(u) * :math.sin(angle)}
+        end
+
+        classifications =
+          for i <- 0..71 do
+            u = i * :math.pi() / 36
+            lit = SolarArray.fully_lit?({position.(u), 0.09}, envelope)
+
+            for offset <- [-0.04, 0, 0.04] do
+              {:ok, watts, metrics} = SolarArray.evaluate(input(position.(u + offset), q), model)
+
+              if lit do
+                assert metrics["visible_fraction"] == 1
+                assert watts >= bound["minimum_lit_generation_w"]
+              end
+            end
+
+            lit
+          end
+
+        assert Enum.any?(classifications)
+        if beta == 0, do: assert(false in classifications)
+      end
+    end
+  end
+
   test "finite-Sun power distinguishes full sunlight, penumbra and umbra" do
     s = session(finite_config())
     assert {:ok, lit, m} = SolarArray.evaluate(input(), s)

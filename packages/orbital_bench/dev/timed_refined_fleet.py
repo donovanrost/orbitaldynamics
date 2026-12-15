@@ -104,6 +104,8 @@ def main():
     parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
     parser.add_argument("--assembled-output", type=Path, help="measure whole-report JSON serialization and write")
     parser.add_argument("--plain-report", action="store_true", help="write uncompressed final report records")
+    parser.add_argument("--no-idle-battery-bounds", action="store_true",
+                        help="sample idle batteries at every configured cadence")
     parser.add_argument("--publication-only", action="store_true",
                         help="finish after closing the report, skipping in-memory benchmark reconstruction")
     parser.add_argument("--report-stream", type=Path, help="write a final report stream and verify its digests")
@@ -149,9 +151,11 @@ def main():
         "mix", "run", "--no-compile", "../orbital_bench/dev/benchmark_refined_fleet.exs",
         str(options.assets), "--availability", options.availability, "--design", options.design, "--sites", str(options.sites), "--duration-s", str(options.duration_s),
         "--discovery-workers", str(options.workers), "--sparse", "--shared-sun",
-        "--beam-intervals", "--idle-battery-bounds", "--path-budget", "100000000",
+        "--beam-intervals", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if not options.no_idle_battery_bounds:
+        command.append("--idle-battery-bounds")
     if options.reduced_demand:
         command.append("--reduced-demand")
     if options.verification_budget is not None:

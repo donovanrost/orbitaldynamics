@@ -23,6 +23,28 @@ defmodule Orbital.MissionAnalysis.Resource.BatteryTest do
   defp input(load),
     do: %{epoch_s: 0, phase: "hold", mode: %{"parameters" => %{"power_load_w" => load}}}
 
+  test "reserve bound discards clipped surplus before a later eclipse" do
+    phase = %{
+      "starts_at_s" => 0,
+      "ends_at_s" => 7200,
+      "load_w" => 90,
+      "minimum_lit_generation_w" => 1000
+    }
+
+    session = prepared(Map.merge(config(), %{"initial_wh" => 300, "reserve_wh" => 225}))
+    # The first hour charges a full pack. Only its capacity is available
+    # for the second hour at 90 W / 0.9, even with abundant sunlight earlier.
+    assert {200.0, 7200, 200.0, 3600.0} ==
+             Battery.reserve_bound(session, [phase], [{0, 3600}], 0)
+
+    limited =
+      prepared(Map.merge(config(), %{"max_charge_bus_w" => 25, "max_discharge_bus_w" => 45}))
+
+    # First hour stores 20 Wh; the second discharges 50 Wh at the limit.
+    assert {170.0, 7200, 170.0, 3600.0} ==
+             Battery.reserve_bound(limited, [phase], [{0, 3600}], 0)
+  end
+
   test "watt-second conversion and distinct charge/discharge efficiencies are analytic" do
     c = config()
     session = prepared(c)

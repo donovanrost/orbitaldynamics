@@ -337,9 +337,42 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     end
   end
 
-  defp balance(state, load, phase, generation, generation_metrics, dt, session) do
+  @doc "Minimum energy, its epoch, ending energy and credited seconds for chronological phase bounds."
+  def reserve_bound(session, phases, sunlit_runs, start) do
+    initial = session.configuration["initial_wh"]
+
+    Enum.reduce(phases, {initial, start, initial, 0.0}, fn phase, state ->
+      generation = phase["minimum_lit_generation_w"]
+      load = phase["load_w"]
+      first = phase["starts_at_s"]
+      last = phase["ends_at_s"]
+
+      {state, through} =
+        Enum.reduce(sunlit_runs, {state, first}, fn {left, right}, {state, through} ->
+          a = max(first, left)
+          b = min(last, right)
+
+          if generation > 0 and b > a do
+            state = advance_bound(state, -load, through, a, 0, session)
+            {advance_bound(state, generation - load, a, b, b - a, session), b}
+          else
+            {state, through}
+          end
+        end)
+
+      advance_bound(state, -load, through, last, 0, session)
+    end)
+  end
+
+  defp advance_bound({low, epoch, energy, lit}, net, a, b, credit, session) do
+    {_, rate} = storage_power(net, session)
+    next = max(0.0, min(session.configuration["capacity_wh"], energy + rate * (b - a) / 3600))
+    {min(low, next), if(next < low, do: b, else: epoch), next, lit + credit}
+  end
+
+  # Limit bus power and convert it to signed stored-energy rate in watts.
+  defp storage_power(net, session) do
     c = session.configuration
-    net = generation - load - phase
 
     available =
       cond do
@@ -358,6 +391,14 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         do: available * c["charge_efficiency"],
         else: available / c["discharge_efficiency"]
 
+    {available, battery_power}
+  end
+
+  defp balance(state, load, phase, generation, generation_metrics, dt, session) do
+    c = session.configuration
+    net = generation - load - phase
+
+    {available, battery_power} = storage_power(net, session)
     raw = state["energy_wh"] + battery_power * dt / 3600
     energy = max(0.0, min(c["capacity_wh"], raw))
 

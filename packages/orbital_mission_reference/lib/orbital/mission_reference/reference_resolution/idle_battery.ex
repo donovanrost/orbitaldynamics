@@ -1,5 +1,16 @@
 defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
-  @moduledoc "Zero-generation idle reserve bound: a battery that cannot dip below its reserve needs no sampled replay."
+  @moduledoc """
+  Conservative battery reserve on an idle reference trajectory.
+
+  Each replay step freezes power at its midpoint. Eroding a fully lit run by
+  the largest measured midpoint distance ensures every credited instant has
+  a lit midpoint on every replay grid. Within each motion phase the load and
+  fixed-pose generation floor apply to the same midpoint. Signed stored power
+  and clipping to battery capacity are monotone, so chronological integration
+  of this lower input bounds even a replay that first fills and then drains.
+  Canonical terminal slews evaluate a closed-form quaternion on a clamped
+  phase clock, so they need no pointing provider and receive zero generation.
+  """
   alias Orbital.Foundation.{Frame, Vector3}
   alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
   alias Orbital.Astro.Environment.CachedEnvironment
@@ -34,7 +45,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
              ~w(initial_wh capacity_wh reserve_wh discharge_efficiency charge_efficiency),
              &is_number(config[&1])
            ),
-         true <- valid_grids?(grids, start, stop),
+         {:ok, erosion} <- grid_erosion(grids, start, stop),
          {:ok, load} <- maximum_load(segments, config),
          true <-
            session.known_parameters and
@@ -43,8 +54,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
          %{environment_provider: CachedEnvironment} = scene <- solar.scene,
          {a, b} <- solar.coverage,
          true <- a <= start and b >= stop,
-         true <- valid_environment?(scene, asset, start, stop),
-         boxes = lookup.(refinement.state_at, scene, asset.id),
+         {first, last} <- sun_chord(scene, asset, start, stop),
+         {minimum_range, maximum_range}
+         when is_number(minimum_range) and minimum_range > 0 and
+                is_number(maximum_range) and maximum_range >= minimum_range <- solar.range_bounds,
+         boxes = lookup.(refinement.state_at, scene, {:solar_cells, asset.id}),
          {:ok, far} <- geometry_envelope(boxes, solar, start, stop),
          {:ok, peak_generation} <- maximum_generation(solar, far) do
       hours = (stop - start) / 3600
@@ -52,28 +66,52 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
       # At most max_intervals updates, with clipped state in [0, capacity].
       # Pad the analytical envelope for roundoff in the sampled reference replay.
       slack =
-        @roundoff * (policy.resources.max_intervals_per_asset + 1) *
+        @roundoff *
+          (policy.resources.max_intervals_per_asset + 2 * length(boxes) + 2 * length(segments) + 1) *
           (1 + config["capacity_wh"] + discharge + peak_generation * hours)
 
-      lower = config["initial_wh"] - discharge - slack
+      base = %{
+        "method" => "solar_lower_bound_idle_reserve",
+        "starts_at_s" => start,
+        "ends_at_s" => stop,
+        "maximum_load_w" => load,
+        "maximum_generation_w" => peak_generation,
+        "upper_energy_wh" =>
+          min(
+            config["capacity_wh"],
+            config["initial_wh"] +
+              peak_generation * hours * config["charge_efficiency"] + slack
+          ),
+        "maximum_unserved_wh" => 0.0,
+        "roundoff_allowance_wh" => slack,
+        "midpoint_erosion_s" => erosion,
+        "cell_count" => length(boxes),
+        "bus_efficiency" => solar.bus_efficiency,
+        "array_input_limit_w" => solar.input_limit || :null
+      }
 
-      if lower > config["reserve_wh"] do
-        %{
-          "method" => "zero_generation_idle_reserve_bound",
-          "starts_at_s" => start,
-          "ends_at_s" => stop,
-          "maximum_load_w" => load,
-          "maximum_generation_w" => peak_generation,
-          "lower_energy_wh" => lower,
-          "upper_energy_wh" =>
-            min(
-              config["capacity_wh"],
-              config["initial_wh"] + peak_generation * hours * config["charge_efficiency"] + slack
-            ),
-          "lower_reserve_margin_wh" => lower - config["reserve_wh"],
-          "maximum_unserved_wh" => 0.0,
-          "roundoff_allowance_wh" => slack
-        }
+      zero = config["initial_wh"] - discharge
+
+      {lowest, epoch, ending, lit_seconds, phases} =
+        if zero - slack > config["reserve_wh"] do
+          {zero, stop, zero, 0.0, []}
+        else
+          shadow = SolarArray.shadow_envelope(solar, first, last, far)
+          runs = sunlight_runs(boxes, shadow, start, stop, erosion)
+          lower_trajectory(segments, runs, session, {first, last, far}, start)
+        end
+
+      if lowest - slack > config["reserve_wh"] do
+        Map.merge(base, %{
+          "lower_energy_wh" => lowest - slack,
+          "lower_reserve_margin_wh" => lowest - slack - config["reserve_wh"],
+          "minimum_at_s" => epoch,
+          "end_lower_energy_wh" => ending - slack,
+          "credited_sunlight_s" => lit_seconds,
+          "phase_bounds" => phases,
+          "assumptions" =>
+            "Anchor motion balls enclose the replay sampler. Moving phases and possible penumbra receive zero generation. Stored energy is clipped at capacity."
+        })
       end
     else
       _ -> nil
@@ -134,12 +172,76 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
     end)
   end
 
+  defp sunlight_runs(boxes, shadow, start, stop, erosion) do
+    boxes
+    |> Enum.reduce([], fn {a, b, center, reach}, runs ->
+      lo = max(a, start)
+      hi = min(b, stop)
+
+      if hi > lo and SolarArray.fully_lit?({center, reach}, shadow) do
+        case runs do
+          [{left, ^lo} | rest] -> [{left, hi} | rest]
+          _ -> [{lo, hi} | runs]
+        end
+      else
+        runs
+      end
+    end)
+    |> Enum.reverse()
+    |> Enum.flat_map(fn {a, b} ->
+      if a + erosion < b - erosion, do: [{a + erosion, b - erosion}], else: []
+    end)
+  end
+
+  defp lower_trajectory(segments, runs, session, {first, last, far}, start) do
+    phases =
+      Enum.map(segments, fn seg ->
+        {:motion, origin, phase, _} = seg.replay_identity
+
+        load =
+          seg.mode["parameters"]["power_load_w"] +
+            session.configuration["phase_load_w"][seg.phase]
+
+        # Only credit an interval within the original phase clock. Rounded end
+        # times can extend the first or last resource segment to a horizon edge.
+        stationary =
+          phase["angular_velocity_inertial_deg_s"] == [0, 0, 0] and
+            phase["angular_acceleration_inertial_deg_s2"] == [0, 0, 0] and
+            seg.start >= origin + phase["starts_after_s"] and
+            seg.stop <= origin + phase["ends_after_s"]
+
+        pose =
+          if stationary do
+            SolarArray.fixed_pose_bound(
+              session.generation_session,
+              phase["quaternion_wxyz"],
+              first,
+              last,
+              far
+            )
+          else
+            %{"minimum_lit_generation_w" => 0.0}
+          end
+
+        Map.merge(pose, %{
+          "phase" => seg.phase,
+          "starts_at_s" => seg.start,
+          "ends_at_s" => seg.stop,
+          "load_w" => load
+        })
+      end)
+
+    {low, epoch, ending, lit} = Battery.reserve_bound(session, phases, runs, start)
+    {low, epoch, ending, lit, phases}
+  end
+
   defp maximum_load(segments, c) do
     Enum.reduce_while(segments, {:ok, 0.0}, fn seg, {:ok, prev} ->
       mode = get_in(seg.mode, ["parameters", "power_load_w"])
       phase = c["phase_load_w"][seg.phase]
 
-      if seg.scope == "terminal" and seg.phase in ["hold", "settle"] and is_number(mode) and
+      if seg.scope == "terminal" and match?({:motion, _, _, _}, seg.replay_identity) and
+           is_number(mode) and
            mode >= 0 and mode <= 1.0e12 and is_number(phase),
          do: {:cont, {:ok, max(prev, mode + phase)}},
          else: {:halt, :unknown}
@@ -165,20 +267,33 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
   defp peak_flux(_, _), do: :unknown
 
-  defp valid_grids?(grids, start, stop) do
-    Enum.all?(grids, fn
-      {_, {:ok, intervals}} ->
-        Enum.reduce_while(intervals, start, fn {_, a, b}, previous ->
-          mid = a + (b - a) / 2
-          if a == previous and a < mid and mid < b, do: {:cont, b}, else: {:halt, nil}
-        end) == stop
+  defp grid_erosion(grids, start, stop) do
+    Enum.reduce_while(grids, {:ok, 0.0}, fn
+      {_, {:ok, intervals}}, {:ok, bound} ->
+        result =
+          Enum.reduce_while(intervals, {start, bound}, fn {_, a, b}, {previous, half} ->
+            mid = a + (b - a) / 2
 
-      _ ->
-        false
+            if a == previous and a < mid and mid < b,
+              do: {:cont, {b, max(half, max(mid - a, b - mid))}},
+              else: {:halt, :unknown}
+          end)
+
+        case result do
+          {^stop, half} -> {:cont, {:ok, half}}
+          _ -> {:halt, :unknown}
+        end
+
+      _, _ ->
+        {:halt, :unknown}
     end)
+    |> case do
+      {:ok, half} -> {:ok, half + @roundoff * (1 + max(abs(start), abs(stop)))}
+      other -> other
+    end
   end
 
-  defp valid_environment?(
+  defp sun_chord(
          %{environment_config: %{body: "earth", time_scale: "utc"}} = scene,
          asset,
          start,
@@ -186,16 +301,20 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
        ) do
     first = hd(asset.trajectory.states)
 
-    Frame.compatible?(scene.frame, Frame.earth_inertial_j2000()) and
-      Frame.compatible?(scene.frame, first.frame) and scene.time_scale == :utc and
-      first.epoch.scale == :utc and
-      Enum.any?(Enum.chunk_every(scene.environment_config.samples, 2, 1, :discard), fn [a, b] ->
-        a.seconds_since_j2000 <= start and b.seconds_since_j2000 >= stop and
-          Vector3.dot(a.sun_position_km, b.sun_position_km) > 0
+    if Frame.compatible?(scene.frame, Frame.earth_inertial_j2000()) and
+         Frame.compatible?(scene.frame, first.frame) and scene.time_scale == :utc and
+         first.epoch.scale == :utc do
+      scene.environment_config.samples
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.find_value(fn [a, b] ->
+        if a.seconds_since_j2000 <= start and b.seconds_since_j2000 >= stop and
+             Vector3.dot(a.sun_position_km, b.sun_position_km) > 0,
+           do: {a.sun_position_km, b.sun_position_km}
       end)
+    end
   end
 
-  defp valid_environment?(_, _, _, _), do: false
+  defp sun_chord(_, _, _, _), do: nil
 
   defp geometry_envelope(boxes, solar, start, stop) do
     radius = solar.scene.body.equatorial_radius_km

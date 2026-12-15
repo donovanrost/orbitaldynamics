@@ -108,7 +108,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               []
             end
 
-          balls = if limb?, do: Enum.map(legacy_balls, &elem(&1, 1))
+          balls = if limb?, do: {Enum.map(legacy_balls, &elem(&1, 1)), source}
 
           {rotating, coarse} =
             if coarse_s do
@@ -174,22 +174,29 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     limb_for = fn owner_sampler, asset_bounds ->
       if limb? do
-        fn current_sampler, current_scene, id ->
+        fn current_sampler, current_scene, query ->
+          {id, kind} =
+            case query do
+              {:solar_cells, id} -> {id, :solar_cells}
+              id -> {id, :limb}
+            end
+
           if current_sampler === owner_sampler and current_scene === scene do
             case Map.get(asset_bounds, id) do
               {:deferred, ref, source, _} ->
                 # Final limb replay needs only motion balls. Building the site
                 # index or native optical certificates here repeats discovery.
                 TrajectoryBlocks.screen_bounds(
-                  {:deferred, {ref, :limb}, source,
+                  {:deferred, {ref, kind}, source,
                    fn table ->
-                     for states <- blocks(anchor_states(table), 16),
-                         do: ball(states, step, radius, acceleration)
+                     motion_balls(table, kind, step, radius, acceleration)
                    end}
                 )
 
-              {_, balls, _, _, _} ->
-                balls
+              {_, {balls, source}, _, _, _} ->
+                if kind == :limb,
+                  do: balls,
+                  else: motion_balls(source, kind, step, radius, acceleration)
 
               nil ->
                 []
@@ -256,6 +263,16 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   defp resolve_bounds(projected),
     do: Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
+
+  defp motion_balls(source, :solar_cells, step, radius, acceleration) do
+    for states <- blocks(anchor_states(source), 1),
+        do: centered_ball(states, step, radius, acceleration)
+  end
+
+  defp motion_balls(source, :limb, step, radius, acceleration) do
+    for states <- blocks(anchor_states(source), 16),
+        do: ball(states, step, radius, acceleration)
+  end
 
   defp anchor_states(fetch) when is_function(fetch, 0), do: anchor_states(fetch.())
   defp anchor_states(%TrajectoryBlocks{} = table), do: TrajectoryBlocks.states(table)

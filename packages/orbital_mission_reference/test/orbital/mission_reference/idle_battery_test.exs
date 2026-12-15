@@ -47,6 +47,64 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
     end
   end
 
+  test "terminal slew followed by a sunlit hold certifies below the sampled minimum" do
+    {mission, study} = ConstellationScaling.fleet_day_inputs!("mixed", 1, 1)
+
+    mission =
+      mission
+      |> Map.drop(["constellation", "demand_distribution"])
+      |> Map.merge(%{"duration_s" => 7200, "requests" => []})
+
+    study =
+      study
+      |> put_in(["horizon", "ends_at_s"], mission["epoch_s"] + 7200)
+      |> put_in(["path_constraints", "assets", "demo-1", "activity_modes"], %{})
+      |> put_in(["resources", "sample_steps_s"], [30, 10])
+      |> put_in(["resources", "max_intervals_per_asset"], 10000)
+      |> put_in(["resources", "max_evaluations"], 1_000_000)
+      |> put_in(["attitude", "max_evaluations"], 1_000_000)
+      |> put_in(["path_constraints", "max_samples_per_segment"], 10000)
+      |> put_in(["path_constraints", "sample_steps_s"], [30, 10])
+      |> put_in(["path_constraints", "max_evaluations"], 1_000_000)
+
+    run = fn study, options ->
+      report = Reference.run!(mission, study, options)
+      [model] = report["attitude_planning"]["resource_feasibility"]["assets"]["demo-1"]["models"]
+      model
+    end
+
+    opts = Keyword.put(@opts, :anchor_step_s, 30)
+    sampled = run.(study, opts)
+    bounded_opts = Keyword.put(opts, :idle_battery_bounds, true)
+    certified = run.(study, bounded_opts)
+    assert %{"reserve_certificate" => bound, "levels" => []} = certified
+    assert bound["credited_sunlight_s"] > 0
+
+    assert Enum.any?(
+             bound["phase_bounds"],
+             &(&1["phase"] == "slew_accelerate" and &1["minimum_lit_generation_w"] == 0)
+           )
+
+    for level <- sampled["levels"] do
+      assert level["status"] == "supported"
+      assert bound["lower_energy_wh"] <= level["state_extrema"]["energy_wh"]["min"]
+    end
+
+    lowest = Enum.min_by(sampled["levels"], & &1["state_extrema"]["energy_wh"]["min"])
+
+    tight =
+      put_in(
+        study,
+        ["resources", "assets", "demo-1", Access.at(0), "configuration", "reserve_wh"],
+        lowest["state_extrema"]["energy_wh"]["min"] + 0.001
+      )
+
+    assert %{"status" => "violated"} = run.(tight, bounded_opts)
+
+    tiny_grid = put_in(study, ["resources", "max_intervals_per_asset"], 1)
+    assert %{"status" => "unknown"} = run.(tiny_grid, bounded_opts)
+  end
+
   test "inverse-square idle certificate bounds generation at every sampled cadence" do
     {m, s} = ConstellationScaling.fleet_inputs!("illumination", 6)
     path = ["resources", "assets", "demo-2", Access.at(0), "configuration", "generation"]
