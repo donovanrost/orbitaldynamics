@@ -154,6 +154,17 @@ The proposal set stayed fixed within each comparison. More illumination proposal
 | Illumination 64 | before | 350 | 302 | 0 | 4 | 16 | 0 | 5 |
 | Illumination 64 | after | 350 | 226 | 3 | 27 | 0 | 0 | 7 |
 
+The increase in incoming kinematic rejections came entirely from gaps after a previous booking that were too short for the direct maneuver. Those first-attempt counts rose from 13 to 76 for mixed-16, 13 to 53 for illumination-16, 1 to 8 for mixed-64 and 0 to 2 for illumination-64. Counts for initial gaps and endpoint-rate limits stayed constant in each pair. The planner solves the direct transition before considering parking and keeps the direct route when parking does not fit. Across all four revised trials, zero attempts reported `insufficient_terminal_mode_entry_time`. That reason would count as an outgoing transition in the Kinematics column.
+
+The terminal path check covers the brake, mode switch, slew and final hold. The reported violations occurred on the route from the activity attitude to the terminal pose. Every revised fleet passed its final hold. The planner evaluated the specified eigenaxis slew without searching for an alternate route around the Earth limb. The largest increase was in illumination-16, where 110 requests encountered the limb rule on the terminal route. Each cell below counts requests with at least one terminal issue for that rule. A request can encounter both rules or fail on multiple proposals.
+
+| Fleet | Limb rule, before → after | Sun rule, before → after |
+| --- | ---: | ---: |
+| Mixed 16 | 89 → 46 | 14 → 19 |
+| Illumination 16 | 7 → 110 | 2 → 11 |
+| Mixed 64 | 2 → 11 | 4 → 5 |
+| Illumination 64 | 2 → 24 | 2 → 4 |
+
 | Fleet | Policy | Discovery (s) | Candidate verification (s) | Final horizon (s) | Final resources (s) | Publication (s) | Candidate replay callbacks | Resource assessments | Mean assessment (s) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Mixed 16 | before | 13.5 | 3550.7 | 122.7 | 64.0 | 1.2 | 303108216 | 175 | 4.18 |
