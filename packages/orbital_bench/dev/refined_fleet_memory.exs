@@ -48,6 +48,7 @@ defmodule RefinedFleetMemory do
           failures: %{},
           resource_assessments: 0,
           active_assessment: nil,
+          horizon_started: nil,
           resource_by_timeline_length: %{}
         })
       end)
@@ -88,14 +89,19 @@ defmodule RefinedFleetMemory do
     1 = :trace.function(session, {Runner, :assess, 5}, timeline_length, [:local])
     1 = :trace.function(session, {Runner, :brief, 1}, true, [:local])
 
-    # Trace only the asset identifier when final resource assessment completes.
+    # Trace scalar endpoints to time final checks separately for idle and booked assets.
+    1 = :trace.function(session, {Horizon, :finish_asset, 6}, true, [:local])
     Code.ensure_loaded!(MissionAnalysis.VerificationEvidence)
 
     1 =
       :trace.function(
         session,
         {MissionAnalysis.VerificationEvidence, :retain, 4},
-        [{[:_, "resource_feasibility", :"$1", :_], [], [{:message, :"$1"}]}],
+        [
+          {[:_, "resource_feasibility", :"$1", :_], [], [{:message, :"$1"}]},
+          {[:_, "horizon_coverage", :"$1", %{"scheduled_activity_count" => :"$2"}], [],
+           [{:message, {{:"$1", :"$2"}}}]}
+        ],
         [:local]
       )
 
@@ -158,6 +164,17 @@ defmodule RefinedFleetMemory do
           | resource_assessments: stats.resource_assessments + 1,
             active_assessment: {Integer.to_string(n), System.monotonic_time(:microsecond)}
         })
+
+      {:trace, ^owner, :call, {Horizon, :finish_asset, 6}} ->
+        started = System.monotonic_time(:microsecond)
+        progress_loop(owner, file, phase, %{stats | horizon_started: started})
+
+      {:trace, ^owner, :call, {MissionAnalysis.VerificationEvidence, :retain, 4}, {id, count}}
+      when is_integer(stats.horizon_started) ->
+        elapsed = System.monotonic_time(:microsecond) - stats.horizon_started
+        row = %{asset_id: id, activities: count, elapsed_us: elapsed}
+        File.write!(file <> ".horizon", [:json.encode(row), "\n"], [:append])
+        progress_loop(owner, file, phase, %{stats | horizon_started: nil})
 
       {:trace, ^owner, :call, {MissionAnalysis.VerificationEvidence, :retain, 4}, id} ->
         case stats.active_assessment do
