@@ -339,30 +339,68 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
   @doc "Minimum energy, its epoch, ending energy and credited seconds for chronological phase bounds."
   def reserve_bound(session, phases, sunlit_runs, start) do
-    initial = session.configuration["initial_wh"]
+    {_, result} =
+      phase_bounds(session, phases, sunlit_runs, start, session.configuration["initial_wh"])
 
-    Enum.reduce(phases, {initial, start, initial, 0.0}, fn phase, state ->
-      generation = phase["minimum_lit_generation_w"]
-      load = phase["load_w"]
-      first = phase["starts_at_s"]
-      last = phase["ends_at_s"]
-
-      {state, through} =
-        Enum.reduce(sunlit_runs, {state, first}, fn {left, right}, {state, through} ->
-          a = max(first, left)
-          b = min(last, right)
-
-          if generation > 0 and b > a do
-            state = advance_bound(state, -load, through, a, 0, session)
-            {advance_bound(state, generation - load, a, b, b - a, session), b}
-          else
-            {state, through}
-          end
-        end)
-
-      advance_bound(state, -load, through, last, 0, session)
-    end)
+    result
   end
+
+  @doc """
+  Transfer a lower bound on charge through ordered phases and disjoint lit runs.
+  Returns each phase's input, minimum and output, and the route minimum, epoch,
+  ending energy and credited sunlight duration. Each signed power interval clips
+  at capacity before the next interval, including within a single phase.
+  """
+  def phase_bounds(session, phases, runs, start, initial) do
+    {rows, {_, result}} =
+      Enum.map_reduce(phases, {runs, {initial, start, initial, 0.0}}, fn phase,
+                                                                         {runs,
+                                                                          {low, epoch, energy,
+                                                                           lit}} ->
+        first = phase["starts_at_s"]
+        last = phase["ends_at_s"]
+        runs = Enum.drop_while(runs, fn {_, b} -> b <= first end)
+        state = {energy, first, energy, 0.0}
+
+        {minimum, at, ending, seconds} =
+          integrate(
+            runs,
+            first,
+            last,
+            phase["load_w"],
+            phase["minimum_lit_generation_w"],
+            session,
+            state
+          )
+
+        row =
+          Map.merge(phase, %{
+            "start_lower_energy_wh" => energy,
+            "lower_energy_wh" => minimum,
+            "minimum_at_s" => at,
+            "end_lower_energy_wh" => ending,
+            "credited_sunlight_s" => seconds
+          })
+
+        {row,
+         {runs,
+          {min(low, minimum), if(minimum < low, do: at, else: epoch), ending, lit + seconds}}}
+      end)
+
+    {rows, result}
+  end
+
+  defp integrate([{a, b} | tail], t, last, load, watts, session, state)
+       when a < last and watts > 0 do
+    left = max(t, a)
+    right = min(last, b)
+    state = advance_bound(state, -load, t, left, 0, session)
+    state = advance_bound(state, watts - load, left, right, right - left, session)
+    integrate(tail, right, last, load, watts, session, state)
+  end
+
+  defp integrate(_, t, last, load, _, session, state),
+    do: advance_bound(state, -load, t, last, 0, session)
 
   defp advance_bound({low, epoch, energy, lit}, net, a, b, credit, session) do
     {_, rate} = storage_power(net, session)

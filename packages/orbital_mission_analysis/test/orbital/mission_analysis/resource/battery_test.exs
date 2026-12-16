@@ -45,6 +45,55 @@ defmodule Orbital.MissionAnalysis.Resource.BatteryTest do
              Battery.reserve_bound(limited, [phase], [{0, 3600}], 0)
   end
 
+  test "edited phase bounds enclose sampled energy at every boundary after clipping" do
+    :rand.seed(:exsss, {18, 21, 7})
+    base = config() |> Map.merge(%{"max_charge_bus_w" => 80, "initial_wh" => 299})
+    battery = prepared(base)
+    lit = prepared(put_in(base, ["generation", "power_w"], 500))
+    # Keep a fixed illumination history while editing the order and membership
+    # of the loads. The first interval fills the pack on every grid.
+    runs = [{0, 600}, {1000, 1600}, {2000, 2500}]
+
+    for _ <- 1..12 do
+      loads = for _ <- 1..8, do: :rand.uniform(120)
+
+      for order <- [loads, Enum.reverse(loads), List.delete_at(loads, 3)], step <- [10, 2, 0.5] do
+        phases =
+          Enum.with_index([0 | order], fn load, i ->
+            %{
+              "starts_at_s" => i * 300,
+              "ends_at_s" => (i + 1) * 300,
+              "load_w" => load,
+              "minimum_lit_generation_w" => if(rem(i, 3) == 1, do: 0, else: 450)
+            }
+          end)
+
+        {rows, _} = Battery.phase_bounds(battery, phases, runs, 0, 299)
+        assert hd(rows)["end_lower_energy_wh"] == 300
+
+        Enum.reduce(rows, Battery.initial(battery), fn row, state ->
+          assert row["start_lower_energy_wh"] <= state["energy_wh"] + 1.0e-8
+
+          {last, minimum} =
+            Enum.reduce(1..round(300 / step), {state, state["energy_wh"]}, fn i,
+                                                                              {previous, low} ->
+              t = row["starts_at_s"] + (i - 0.5) * step
+
+              session =
+                if Enum.any?(runs, fn {a, b} -> t >= a and t < b end), do: lit, else: battery
+
+              {:ok, next, _} = Battery.step(previous, input(row["load_w"]), step, session)
+              {next, min(low, next["energy_wh"])}
+            end)
+
+          assert row["end_lower_energy_wh"] <= last["energy_wh"] + 1.0e-8
+          assert row["lower_energy_wh"] <= minimum + 1.0e-8
+          last
+        end)
+      end
+    end
+  end
+
   test "watt-second conversion and distinct charge/discharge efficiencies are analytic" do
     c = config()
     session = prepared(c)
