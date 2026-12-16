@@ -86,14 +86,26 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
         {asset, scene, query, expected, restore}
       end)
 
-    result =
-      Task.async(fn ->
-        {sampler, screen} = restore.()
-        {sampler.(asset, query), screen.(sampler, scene, asset, :coarse_levels)}
-      end)
-      |> Task.await()
+    session = :trace.session_create(:portable_bounds, self(), [])
+    prepare = {Orbital.Astro.Environment.SourceBoundProvider, :prepare_epoch_sampler, 1}
 
-    assert result === expected
+    try do
+      1 = :trace.function(session, prepare, true, [:call_time])
+
+      task =
+        Task.async(fn ->
+          1 = :trace.process(session, self(), true, [:call])
+          {sampler, screen} = restore.()
+          :trace.process(session, self(), false, [:call])
+          {sampler.(asset, query), screen.(sampler, scene, asset, :coarse_levels)}
+        end)
+
+      assert Task.await(task) === expected
+      pid = task.pid
+      assert {:call_time, [{^pid, 1, _, _}]} = :trace.info(session, prepare, :call_time)
+    after
+      :trace.session_destroy(session)
+    end
   end
 
   test "daylight exclusions retain every sampled dark epoch across day boundaries and thresholds" do

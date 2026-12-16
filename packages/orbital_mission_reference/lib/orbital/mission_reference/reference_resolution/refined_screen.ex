@@ -24,7 +24,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.{PairScreen, SampledScreen}
-  alias Orbital.Astro.Environment.CachedEnvironment
+  alias Orbital.Astro.Environment.{CachedEnvironment, Provider}
 
   # Construct both callbacks from the same immutable anchors. Comparing the
   # actual sampler and scene also prevents reusing bounds after replacing either.
@@ -248,10 +248,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         fn ->
           # Small screens are built once on the discovery node. Their temporary
           # allocations die with the task before the worker starts sampling.
+          prepare = fn -> resolve_bounds(projected, scene) end
+
           ready =
             if bounds_mode == :worker_task,
-              do: TrajectoryBlocks.prepare!(fn -> resolve_bounds(projected) end),
-              else: resolve_bounds(projected)
+              do: TrajectoryBlocks.prepare!(prepare),
+              else: prepare.()
 
           {shard_sampler, lookup(shard_sampler, scene, ready, known, night)}
         end
@@ -261,8 +263,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     {sampler, lookup, limb_lookup, subset}
   end
 
-  defp resolve_bounds(projected),
-    do: Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
+  defp resolve_bounds(projected, scene) do
+    # Rotating balls and illumination bounds sample the same anchor epochs.
+    Provider.with_epoch_cache(scene, fn ->
+      Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
+    end)
+  end
 
   defp motion_balls(source, :solar_cells, step, radius, acceleration) do
     for states <- blocks(anchor_states(source), 1),
