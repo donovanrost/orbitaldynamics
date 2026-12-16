@@ -126,7 +126,215 @@ rename and publishes `report.json` last. The manifest identifies the report stre
 count, row counts and digest. Handled failures remove staged files. A hard interruption can
 leave a partial file or a complete file without a published manifest.
 
+## Verified demand and route screening
+
+These measurements supersede the [standby comparison](#standby-between-bookings)
+for route selection. **C** is the archived standby planner, which assigned
+demand before verification. **F** gives later spacecraft the demand left by
+earlier verified bookings, with route screens and battery checkpoints off.
+**S** uses the same ledger with [route screening](attitude_planning.md#screening-shared-demand-routes)
+and checkpoints. S is the default for compact partitioned shared demand with
+attitude verification and more than twelve eligible windows.
+
+### Delivered service and acceptance
+
+Feedback increased verified service in every fleet. F and S delivered
+identical schedules. The first table retains the old denominators so the
+effect of the larger shortlist is visible. Eligible here means the shortlist
+after static token refusals. Rates are bookings divided by shortlist and
+eligible counts respectively.
+
+| Fleet | Run | Bookings | Credited s | Shortlist | Token refusals | Eligible | All / eligible | Wall s | Peak MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mixed 16 | C | 436 | 8720 | 1520 | 84 | 1436 | 28.7% / 30.4% | 819.0 | 1694.4 |
+| Mixed 16 | F | 480 | 9600 | 2237 | 268 | 1969 | 21.5% / 24.4% | 694.6 | 1775.2 |
+| Mixed 16 | S | 480 | 9600 | 2237 | 268 | 1969 | 21.5% / 24.4% | 366.8 | 1264.4 |
+| Illumination 16 | C | 501 | 10020 | 2222 | 620 | 1602 | 22.5% / 31.3% | 450.3 | 1835.3 |
+| Illumination 16 | F | 706 | 14120 | 4896 | 1727 | 3169 | 14.4% / 22.3% | 428.4 | 2553.0 |
+| Illumination 16 | S | 706 | 14120 | 4896 | 1727 | 3169 | 14.4% / 22.3% | 306.1 | 1498.6 |
+| Mixed 64 | C | 175 | 3500 | 351 | 0 | 351 | 49.9% / 49.9% | 702.6 | 932.8 |
+| Mixed 64 | F | 287 | 5740 | 674 | 0 | 674 | 42.6% / 42.6% | 799.1 | 1238.7 |
+| Mixed 64 | S | 287 | 5740 | 674 | 0 | 674 | 42.6% / 42.6% | 766.3 | 933.7 |
+| Illumination 64 | C | 131 | 2620 | 350 | 0 | 350 | 37.4% / 37.4% | 660.7 | 911.7 |
+| Illumination 64 | F | 295 | 5900 | 1219 | 0 | 1219 | 24.2% / 24.2% | 751.1 | 1541.1 |
+| Illumination 64 | S | 295 | 5900 | 1219 | 0 | 1219 | 24.2% / 24.2% | 753.2 | 1093.7 |
+
+A spacecraft can spend at most 48 tokens. Summing the smaller of 48 and
+each spacecraft's shortlist gives ceilings of 687, 768, 674 and 1,186
+bookings in table order. Even perfect physical success on illumination 16
+could therefore deliver at most 15.7% of the expanded shortlist. The
+earlier 34.6% ceiling used the shorter C list.
+
+In S the incoming screen stops infeasible acquisitions and witnessed
+limb violations before tracking. Physical proposals include every battery
+refusal. The last column adds acquisition refusals back to the denominator
+because C already detected them before tracking. All four rates still
+exceed 50% under this convention.
+
+| Fleet | Limb | Acquisition | Physical | Accepted | Physical median / p90 ms | Including acquisition |
+|---|---:|---:|---:|---:|---:|---:|
+| Mixed 16 | 1130 | 183 | 656 | 73.2% | 25.18 / 937.17 | 480 / 839 = 57.2% |
+| Illumination 16 | 2089 | 166 | 914 | 77.2% | 25.19 / 41.05 | 706 / 1080 = 65.4% |
+| Mixed 64 | 338 | 16 | 320 | 89.7% | 20.50 / 296.88 | 287 / 336 = 85.4% |
+| Illumination 64 | 837 | 31 | 351 | 84.0% | 19.05 / 247.04 | 295 / 382 = 77.2% |
+
+### Rejections and paired audit
+
+Incoming totals include kinematics and path failures. Each triple is
+initial / parked / chained. A failed acquisition may have no plan, so its
+source is recorded only as initial or previous booking. The final two
+columns divide C by the residual count, first after both incoming checks,
+then counting acquisition refusals as physical.
+
+| Fleet | C incoming | F incoming | Limb stopped | Limb remaining | Other incoming remaining | Reduction | Including acquisition |
+|---|---:|---:|---|---|---|---:|---:|
+| Mixed 16 | 926 | 1398 | 262 / 816 / 52 | 2 / 0 / 43 | Sun 5 / 34 / 1 | 926 / 85 = 10.9× | 926 / 268 = 3.5× |
+| Illumination 16 | 1038 | 2300 | 75 / 1959 / 55 | 0 / 3 / 46 | Beam 0 / 1 / 0 | 1038 / 50 = 20.8× | 1038 / 216 = 4.8× |
+| Mixed 64 | 167 | 369 | 117 / 216 / 5 | 0 / 0 / 5 | Sun 1 / 9 / 0 | 167 / 15 = 11.1× | 167 / 31 = 5.4× |
+| Illumination 64 | 207 | 873 | 290 / 530 / 17 | 2 / 1 / 3 | None | 207 / 6 = 34.5× | 207 / 37 = 5.6× |
+
+The fivefold target holds for incoming checks after screening. Counting
+acquisition as physical misses it at 16 members. In table order, insufficient
+time accounted for 182, 147, 16 and 27 refusals, endpoint rates for 1, 19,
+0 and 4. Of these combined totals 4, 2, 0 and 18 were initial. The remaining
+limb failures require checks beyond the moving-section probe. Other
+physical failures were activity path (12, 28, 6, 18), terminal path
+(46, 110, 12, 25), outgoing timing (0, 19, 0, 7), tracking (0, 1, 0, 0)
+and battery (33, 0, 0, 0).
+
+**The battery target was missed.** Mixed 16 had 27 resource failures in C
+and 33 in both F and S, against a target of at most five. The optimistic
+bound caught all 33 before full fallback, after path verification. Of
+these, 21 followed park and 12 were chained. The ledger offers more
+windows and the bound saves replay work without altering feasibility.
+Only a verified booking spends demand. Combined incoming and resource
+failures fell from 953 to 118 (8.1×), or to 301 (3.2×) if acquisition
+counts as physical. The other three fleets had no resource failures.
+
+The audit joined F and S by opportunity ID on the same committed prefix.
+All 56,672 decision rows matched in order, selection, attempted starts and
+statuses. Schedule and per-asset verdict hashes matched in every pair.
+Every asset passed independent horizon and resource checks. Of 1,346,
+2,255, 354 and 868 witnessed refusals (including battery), the control
+rejected every one. Scope and rule agreed except on five illumination-16
+starts and one illumination-64 start. The earlier limb probe preempted
+four outgoing timing failures and one tracking acceleration failure at 16,
+and one outgoing timing failure at 64. This changes the attempt-reason
+digest on both illumination runs.
+
+### Where the time went
+
+All stages are seconds except the last two columns, which cover the whole
+shortlist in milliseconds. Selection includes the per-asset ledger fold.
+Rebuild is the interval before final horizon verification less timed
+decisions, so it also includes coordination and interleaved selection.
+Stages overlap. Timings are single runs on the same M1 Pro as C, one
+fleet VM at a time. Some controls overlapped compilation and tests.
+Small differences are sensitive to host load.
+
+| Fleet | Run | Discovery | Selection | Decisions | Rebuild | Horizon | Resources | Publish | Median ms | p90 ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mixed 16 | C | 13.32 | 0.17 | 624.15 | 96.62 | 19.1 | 62.83 | 1.47 | 7.22 | 288.66 |
+| Mixed 16 | F | 13.36 | 0.13 | 485.23 | 100.09 | 24.36 | 67.73 | 2.59 | 6.05 | 31.72 |
+| Mixed 16 | S | 13.4 | 0.13 | 169.41 | 94.68 | 22.71 | 64.08 | 1.38 | 0.39 | 30.58 |
+| Illumination 16 | C | 18.77 | 0.27 | 253.69 | 90.6 | 21.2 | 62.43 | 2.05 | 6.36 | 28.54 |
+| Illumination 16 | F | 21.43 | 0.49 | 199.34 | 86.74 | 43.3 | 71.52 | 4.11 | 6.52 | 33.61 |
+| Illumination 16 | S | 19.12 | 0.27 | 97.09 | 77.4 | 41.38 | 67.77 | 2.11 | 0.34 | 24.51 |
+| Mixed 64 | C | 51.3 | 0.21 | 16.68 | 227.49 | 243.09 | 159.5 | 2.91 | 16.39 | 269.83 |
+| Mixed 64 | F | 64.11 | 0.36 | 25.4 | 308.86 | 179.04 | 215.22 | 3.06 | 12.94 | 43.49 |
+| Mixed 64 | S | 49.73 | 0.28 | 23.26 | 303.35 | 178.19 | 207.29 | 3.06 | 9.52 | 39.48 |
+| Illumination 64 | C | 69.13 | 0.44 | 10.13 | 100.0 | 389.67 | 84.64 | 5.19 | 9.67 | 29.44 |
+| Illumination 64 | F | 69.13 | 0.73 | 26.03 | 231.2 | 253.84 | 163.98 | 5.49 | 7.79 | 30.46 |
+| Illumination 64 | S | 69.48 | 0.83 | 20.03 | 237.4 | 258.52 | 160.83 | 5.5 | 0.51 | 31.2 |
+
+At 64 members S took 9% and 14% longer than C. Mixed rebuilt 112 extra
+bookings and illumination 164. Rebuild and final resource times rose on
+both. Wall seconds per verified booking fell from 4.01 to 2.67 and from
+5.04 to 2.55 respectively. On identical service, S saved 2.14 and 6.00
+seconds in decisions versus F, with effectively flat total wall time on
+illumination 64. At 16 members the larger gains include battery reuse.
+
+The arc column averages acquisition and probe time over all eligible
+arcs. Probe and energy cells give calls / mean milliseconds per call.
+A pass includes deferral. The last column divides the F minus S decision
+time by early incoming refusals. It includes all changes in verification
+cost, especially battery savings at 16. It cannot isolate the causal
+saving of one limb check.
+
+| Fleet | Run | Arcs | Arc ms | Limb pass | Limb refuse | Energy pass | Energy refuse | Net ms per early refusal |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Mixed 16 | S | 1969 | 0.245 | 438 / 0.362 | 1130 / 0.193 | 81 / 12.445 | 33 / 6.388 | 240.534 |
+| Illumination 16 | S | 3169 | 0.237 | 601 / 0.331 | 2089 / 0.177 | 24 / 12.804 | — | 45.344 |
+| Mixed 64 | S | 674 | 0.348 | 300 / 0.391 | 338 / 0.241 | — | — | 6.062 |
+| Illumination 64 | S | 1219 | 0.249 | 330 / 0.304 | 837 / 0.158 | — | — | 6.921 |
+
+Arc screening took 0.483, 0.752, 0.235 and 0.304 seconds in total.
+The optimistic energy test took 1.008 seconds on mixed passes and 0.211
+on refusals, and 0.307 seconds on illumination passes. Neither 64-member
+case needed it. Mixed 16 needed full sampled fallback on 81 of 114
+inconclusive bounds and illumination 16 on all 24. The two reused 231
+and 63 cadence checkpoints, skipping 10,146,782 and 1,684,091 intervals.
+
+On mixed 16, disabling only checkpoints preserved every decision,
+attempt reason, schedule and final verdict. Wall time rose from 366.8 to
+538.8 seconds and decisions from 169.4 to 341.5 seconds. The sampled
+resource timer (including final checks) was 519.3 seconds in F, 378.6
+with screens alone and 207.7 with checkpoints. Thus the observed drop
+before checkpoint reuse was 140.7 seconds across 33 avoided full
+rejections, about 4.26 seconds each, and reuse saved a further 170.9
+seconds on that timer. These are paired differences subject to run noise.
+
+### Bounded route trials
+
+Each asset had eight repairs and up to 32 extra screen refusals.
+Every run spent all 128 repairs. Early refusals let search try other
+extensions. Each winning route passed independent replay. Both controls
+reproduced C schedules and physical evidence hashes.
+
+| Fleet | Control bookings / s credited | Screened bookings / s credited | Wall s control / screened | Incoming / outgoing limb | Assets reaching cap | Audit wall s |
+|---|---:|---:|---:|---:|---:|---:|
+| Mixed 16 | 83 / 1660 | 161 / 3220 | 121.34 / 276.31 | 317 / 24 | 8 | 292.50 |
+| Illumination 16 | 88 / 1760 | 186 / 3720 | 310.91 / 424.61 | 461 / 21 | 12 | 447.89 |
+
+The additional service costs time, particularly on mixed, where seconds
+per booking rose from 1.46 to 1.72. On committed attempts the extension
+probes took 0.210 and 0.256 worker seconds respectively. The battery
+screen took 0.990 and 0.505 seconds across 81 and 40 calls with no
+refusals. A battery refusal would still cost a full path check without
+using a repair. Speculative attempts add work outside these counters.
+
+The audit separately replayed each refused draft before continuing the
+same search. It preserved both screened schedules, physical evidence
+hashes and witness sequences. All 341 mixed and 482 illumination drafts
+failed replay. Scope and rule matched the first reported failure on 253
+and 310 drafts, and a later reported failure on 88 and 169. Three outgoing
+illumination witnesses instead had activity and incoming limb failures
+in the audit. No refusal removed a feasible draft.
+
+### Reproducing the route comparison
+
+Use the [standby admission file and production build](#reproducing-the-standby-comparison).
+Use a fresh report path per run. Change the design and size, adding
+`--reduced-demand` at 64. Add `--no-route-screens` for F or
+`--no-battery-checkpoints` for the checkpoint comparison.
+
+```sh
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 16 \
+  --design mixed --availability twilight --admission "$ADMISSION" \
+  --time-blocks --certified-interiors --demand-seconds 40 \
+  --anchor-step-s 30 --coarse-scan-s 30 --rss-limit-mib 8192 \
+  --verification-budget 2000000000 --timeout-s 9600 \
+  --illumination-nif "$NIF" --report-stream "$REPORT" --publication-only
+```
+
+For bounded planning repeat the [16-member command](#bounded-planner)
+with each design. Use `--no-route-screens` for the control and
+`--audit-screens` for the separate refusal replay.
+
 ## Standby between bookings
+
+For the historical C results and the commands in this section, use
+revision `c01962edc`. Current runs use [verified demand](#verified-demand-and-route-screening).
 
 The [fixed standby policy](fleet_day_designs.md#battery-aware-waits-and-terminal-attitude)
 increased verified service on both primary workloads. The median physical
