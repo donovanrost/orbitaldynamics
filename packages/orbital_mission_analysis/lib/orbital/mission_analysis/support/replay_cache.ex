@@ -24,6 +24,33 @@ defmodule Orbital.MissionAnalysis.Support.ReplayCache do
     end
   end
 
+  def without_reuse(work) do
+    previous = Process.delete(__MODULE__)
+
+    try do
+      work.()
+    after
+      if previous, do: Process.put(__MODULE__, previous)
+    end
+  end
+
+  # Job-local, immutable inputs. Unlike route proofs these do not grow with
+  # search effort and should not be evicted when the route cache fills.
+  def prepare(key, work) do
+    case Process.get(__MODULE__) do
+      nil ->
+        work.()
+
+      %{^key => value} ->
+        value
+
+      data ->
+        value = work.()
+        Process.put(__MODULE__, Map.put(data, key, value))
+        value
+    end
+  end
+
   def active?, do: Process.get(__MODULE__) != nil
   def digest(term), do: :crypto.hash(:sha256, :erlang.term_to_binary(term, [:deterministic]))
 

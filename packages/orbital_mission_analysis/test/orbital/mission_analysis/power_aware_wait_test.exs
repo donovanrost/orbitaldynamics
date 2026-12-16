@@ -110,7 +110,9 @@ defmodule Orbital.MissionAnalysis.PowerAwareWaitTest do
       end
     end
 
-    {:ok, moving} = Motion.transition(pose(60, -5, 2), pose(300, 120, -4), limits)
+    source = Map.put(pose(60, -5, 2), "source_mode", "active")
+    {:ok, moving} = Motion.transition(source, pose(300, 120, -4), limits)
+    assert hd(moving["phases"])["mode_name"] == "active"
     assert moving["hold_placement"] == "parked"
     continuity(moving)
   end

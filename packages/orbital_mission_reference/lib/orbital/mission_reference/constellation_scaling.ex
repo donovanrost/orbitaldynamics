@@ -24,7 +24,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
              (is_map(design) or design in ["mixed", "illumination"]) and is_integer(size) and
              size in 1..6000 and is_integer(sites) and sites in 1..2000 and
              is_integer(requests_per_site) and requests_per_site in 1..100 do
-    alias Orbital.Foundation.{Quaternion, Vector3}
+    alias Orbital.Foundation.Vector3
 
     {mission, study} =
       build_inputs(size, sites * requests_per_site, design, requests_per_site, availability)
@@ -47,10 +47,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
         id = asset["id"]
         r = List.to_tuple(asset["initial_state"]["position_km"])
         v = List.to_tuple(asset["initial_state"]["velocity_km_s"])
-        {hx, hy, _} = normal = Vector3.cross(r, v)
-        panel = if Vector3.dot(normal, sun) < 0, do: Vector3.scale(normal, -1), else: normal
-        {:ok, pose} = Quaternion.from_direction({-hy, hx, 0.0}, panel)
-        q = Tuple.to_list(pose)
+        {hx, hy, _} = Vector3.cross(r, v)
 
         {park, derivation} = idle_pose(asset, acc, mission, sun, {-hy, hx, 0.0})
         park = Tuple.to_list(park)
@@ -62,14 +59,14 @@ defmodule Orbital.MissionReference.ConstellationScaling do
           "entry_s" => 5,
           "exit_s" => 5,
           "minimum_dwell_s" => 60,
-          "park_minimum_dwell_s" => 6000,
+          "park_minimum_dwell_s" => 60,
           "park_quaternion_wxyz" => park
         }
 
         acc
         |> put_in(["attitude", "assets", id, "wait_policy"], wait)
         |> put_in(["horizon", "terminals", id, "pose_derivation"], derivation)
-        |> put_in(["attitude", "assets", id, "initial", "quaternion_wxyz"], q)
+        |> put_in(["attitude", "assets", id, "initial", "quaternion_wxyz"], park)
         |> put_in(["horizon", "terminals", id, "quaternion_wxyz"], park)
         |> put_in(
           ["path_constraints", "assets", id, "modes", "standby", "optical_behavior"],

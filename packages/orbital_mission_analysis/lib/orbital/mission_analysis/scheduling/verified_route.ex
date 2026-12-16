@@ -217,7 +217,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       )
     end
 
-    validate = fn path ->
+    validate = fn path, verify_route ->
       bookings =
         Enum.map(path, fn s ->
           %{
@@ -229,7 +229,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
           }
         end)
 
-      with {:ok, activities, decisions, balances, attitude} <- replay.(bookings) do
+      with {:ok, activities, decisions, balances, attitude} <- verify_route.(bookings) do
         if attitude["planning_status"] == "supported" or path == [] do
           case endpoints.(activities) do
             {:ok, verified} ->
@@ -276,7 +276,11 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       end
     end
 
+    audit = options[:audit_route]
+    check = fn path -> validate.(path, replay) end
+
     initial = %{
+      winning_path: [],
       failures: [],
       pruned: pruned,
       origin: origin,
@@ -295,7 +299,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       replayed: 0
     }
 
-    with {:ok, activities, decisions, balances, attitude, stats} <-
+    with {:ok, a, d, b, r, stats} <-
            extend(
              {repairs, trials},
              [],
@@ -303,9 +307,11 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
              MapSet.new(),
              MapSet.new(),
              choose,
-             validate,
+             check,
              initial
-           ) do
+           ),
+         {:ok, activities, decisions, balances, attitude} <-
+           audit_winner(audit, validate, stats.winning_path, {:ok, a, d, b, r}, asset.id) do
       actual =
         for a <- activities,
             do: %{
@@ -364,6 +370,22 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
     end
   catch
     {:route_pointing_failed, why} -> {:error, {:route_pointing_failed, why}}
+  end
+
+  defp audit_winner(nil, _, _, result, _), do: result
+  defp audit_winner(_, _, [], result, _), do: result
+
+  defp audit_winner(audit, validate, path, {:ok, _, _, _, trial}, id) do
+    Orbital.MissionAnalysis.Budget.time_stage("independent_route_replay", fn ->
+      case validate.(path, audit) do
+        {:ok, activities, decisions, balances, final} ->
+          {:ok, activities, decisions, balances,
+           Map.merge(final, Map.take(trial, ~w(standby_certificates)))}
+
+        {:error, why} ->
+          {:error, {:standby_audit_disagreement, id, why}}
+      end
+    end)
   end
 
   defp resource_failure(%{"models" => models, "status" => status}, path, _)
@@ -518,7 +540,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
           {:ok, _, _, _, _} ->
             extend(limits, proposal, result, MapSet.new(), excluded, choose, validate, %{
               stats
-              | accepted: stats.accepted + 1,
+              | winning_path: proposal,
+                accepted: stats.accepted + 1,
                 unresolved: Map.delete(stats.unresolved, key(slot))
             })
 
@@ -620,7 +643,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
     att =
       att
       |> Map.take(
-        ~w(planning_status path_status model_evaluation_count path_constraints physical_sha256)
+        ~w(planning_status path_status model_evaluation_count path_constraints physical_sha256 standby_certificates)
       )
       |> Map.put("resource_feasibility", resource)
 

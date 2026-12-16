@@ -177,6 +177,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         fn current_sampler, current_scene, query ->
           {id, kind} =
             case query do
+              {:standby_cells, id} -> {id, :standby_cells}
               {:solar_cells, id} -> {id, :solar_cells}
               id -> {id, :limb}
             end
@@ -268,6 +269,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     Provider.with_epoch_cache(scene, fn ->
       Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
     end)
+  end
+
+  defp motion_balls(source, :standby_cells, step, radius, acceleration) do
+    for [a, b] <- blocks(anchor_states(source), 1),
+        {_, ball} <- subinterval_balls(a, b, step, radius, acceleration),
+        do: ball
   end
 
   defp motion_balls(source, :solar_cells, step, radius, acceleration) do
@@ -530,6 +537,15 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defp check_proofs(_, _, _, _), do: []
 
   @impl true
+  def standby(refinement, asset, policy, state_at, cache) do
+    ReferenceResolution.Standby.prepare(refinement, asset, policy, state_at, cache)
+  end
+
+  @impl true
+  def reserve_certificate(model, _asset, segments, {:route, prepared}, policy, _state_at, _cache) do
+    IdleBattery.route(model.session, segments, prepared, policy)
+  end
+
   def reserve_certificate(model, asset, segments, grids, policy, state_at, cache) do
     Orbital.MissionAnalysis.Budget.time_stage("idle_reserve_certificate", fn ->
       proof = IdleBattery.certify(model, asset, segments, grids, policy, state_at, cache)

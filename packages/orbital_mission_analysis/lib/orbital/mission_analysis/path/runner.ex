@@ -191,7 +191,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     replay_path(
       fn ->
         {:motion, asset.id, scope, mode, plan, cache.path.policy.sample_steps_s,
-         cache[:limb_intervals]}
+         cache[:limb_intervals], get_in(cache, [:proposal_bounds, asset.id, :path])}
       end,
       cache,
       fn ->
@@ -272,17 +272,9 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
             a = origin + p["starts_after_s"]
             b = origin + p["ends_after_s"]
 
-            case evaluate_path(
-                   asset,
-                   a,
-                   b,
-                   [a, b],
-                   scope,
-                   Map.get(p, "mode_name", mode),
-                   at,
-                   state_at,
-                   cache
-                 ) do
+            section_mode = Map.get(p, "mode_name", mode)
+
+            case section(asset, p, a, b, scope, section_mode, at, state_at, cache) do
               {:ok, e, cache} -> {:cont, {:ok, rows ++ [e], cache}}
               other -> {:halt, other}
             end
@@ -313,6 +305,46 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
       end
 
     finish_transition(sampled, asset, plan, rules)
+  end
+
+  # A right-sided query at the end of a hold belongs to the next phase.
+  # Evaluate both endpoints in this section's mode even with a continuous
+  # interior proof. Neighbouring sections check their own modes separately.
+  defp section(asset, phase, a, b, scope, mode, at, state_at, cache) do
+    policy = cache.path && cache.path.policy
+    proof = get_in(cache, [:proposal_bounds, asset.id, :path])
+
+    if is_map(proof) and proof["method"] == "fixed_inertial_enclosure" and proof["mode"] == mode and
+         a >= proof["starts_at_s"] and b <= proof["ends_at_s"] and b > a and
+         phase["kind"] == "hold" and is_nil(phase["source_phase"]) and
+         phase["angular_velocity_inertial_deg_s"] == [0, 0, 0] and
+         phase["angular_acceleration_inertial_deg_s2"] == [0, 0, 0] and
+         Orbital.Foundation.Quaternion.distance_deg(
+           phase["quaternion_wxyz"],
+           proof["quaternion_wxyz"]
+         ) < 1.0e-9 and
+         Enum.all?(policy.sample_steps_s, fn step ->
+           ceil((b - a) / step) + 2 <= policy.max_samples_per_segment and a + step > a and
+             b - step < b
+         end) do
+      with {:ok, _, cache} <- evaluate_path(asset, a, a, [a], scope, mode, at, state_at, cache),
+           {:ok, _, cache} <- evaluate_path(asset, b, b, [b], scope, mode, at, state_at, cache) do
+        Orbital.MissionAnalysis.Budget.count_stage("certified_standby_dwells")
+
+        {:ok,
+         %{
+           "status" => "supported",
+           "scope" => scope,
+           "mode" => mode,
+           "starts_at_s" => a,
+           "ends_at_s" => b,
+           "method" => "standby_certificate",
+           "tested_endpoints" => [a, b]
+         }, cache}
+      end
+    else
+      evaluate_path(asset, a, b, [a, b], scope, mode, at, state_at, cache)
+    end
   end
 
   defp finish_transition(result, _, _, []), do: result

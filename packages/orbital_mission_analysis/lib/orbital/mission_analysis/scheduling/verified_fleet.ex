@@ -545,6 +545,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           )
       })
 
+    diag =
+      case get_in(att, ["standby_certificates", job.asset.id]) do
+        nil -> diag
+        proof -> Map.put(diag, "standby_certificate", proof)
+      end
+
     calls = %{
       "attitude_evaluations" => att["model_evaluation_count"] || 0,
       "path_evaluations" =>

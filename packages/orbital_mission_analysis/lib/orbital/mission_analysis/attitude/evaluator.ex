@@ -10,6 +10,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   alias Orbital.MissionAnalysis.Path.Runner, as: PathRunner
   alias Orbital.MissionAnalysis.Attitude.{Profile, Horizon}
   alias Orbital.MissionAnalysis.Motion
+  alias Orbital.MissionAnalysis.Support.ReplayCache
+  alias Orbital.MissionAnalysis.{Budget, Screening}
 
   def prepare(assets, requests, sessions, policy, context) do
     assets = Map.new(assets, &{&1.id, &1})
@@ -294,9 +296,42 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   end
 
   defp finish_paths(assets, policy, state_at, result, cache) do
-    with {:ok, transitions, cache} <-
-           final_transitions(result.activities, policy, assets, state_at, cache) do
-      finish_horizon(assets, policy, state_at, Map.put(result, :transitions, transitions), cache)
+    {bounds, clean} = Map.pop(cache, :proposal_bounds, %{})
+    reports = standby_reports(bounds)
+
+    if cache[:route_trial] == true and result.activities != [] and map_size(assets) == 1 and
+         map_size(reports) == 1 do
+      # A bounded trial has exactly one asset. seed_protected checked every
+      # acquisition, activity, return and tail against the complete draft.
+      # Only the winning path will be materialised and checked again.
+      trial = Map.merge(result, %{transitions: [], horizon: %{"status" => "supported"}})
+      finish_resources(assets, policy, state_at, trial, PathRunner.release(cache))
+    else
+      # Independently rebuild the commanded motion. Do not carry forward
+      # sampled rule entries or interval evidence from proposal checks.
+      clean =
+        if map_size(reports) > 0 do
+          clean |> put_in([:path, :values], %{}) |> Map.put(:standby_reports, reports)
+        else
+          clean
+        end
+
+      with {:ok, transitions, clean} <-
+             final_transitions(result.activities, policy, assets, state_at, clean) do
+        finish_horizon(
+          assets,
+          policy,
+          state_at,
+          Map.put(result, :transitions, transitions),
+          clean
+        )
+      end
+    end
+  end
+
+  defp standby_reports(bounds) do
+    for {id, %{path: proof} = prepared} <- bounds, into: %{} do
+      {id, Map.put(proof, "energy", Map.get(prepared, :ledger, :null))}
     end
   end
 
@@ -331,28 +366,54 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     Orbital.MissionAnalysis.Budget.record_stage("final_resources", started)
 
     with {:ok, resources, cache} <- result_resources do
-      {:ok, result.activities, Enum.reverse(result.decisions), result.balances,
-       %{
-         "resource_feasibility" => resources,
-         "planning_status" => planning_status(result.horizon, resources),
-         "horizon_coverage" => result.horizon,
-         "model_evaluation_count" => cache.evaluations,
-         "path_constraints" => PathRunner.describe(cache.path),
-         "path_status" =>
-           cond do
-             result.horizon != :null -> result.horizon["status"]
-             cache.path == nil -> "not_enabled"
-             result.activities == [] -> "no_scheduled_path"
-             true -> "supported_at_tested_epochs"
-           end,
-         "transitions" => result.transitions,
-         "limits" => [
-           "activity profiles and physical eligibility are sampled, not continuously certified",
-           "initial state, mount transforms and roll rules are declared assumptions",
-           "motion phases are a constructed kinematic path, not spacecraft commands or actuator validation"
-         ]
-       }}
+      report = %{
+        "resource_feasibility" => resources,
+        "planning_status" => planning_status(result.horizon, resources),
+        "horizon_coverage" => result.horizon,
+        "model_evaluation_count" => cache.evaluations,
+        "path_constraints" => PathRunner.describe(cache.path),
+        "path_status" =>
+          cond do
+            result.horizon != :null -> result.horizon["status"]
+            cache.path == nil -> "not_enabled"
+            result.activities == [] -> "no_scheduled_path"
+            true -> "supported_at_tested_epochs"
+          end,
+        "transitions" => result.transitions,
+        "limits" => [
+          "activity profiles and physical eligibility are sampled, not continuously certified",
+          "initial state, mount transforms and roll rules are declared assumptions",
+          "motion phases are a constructed kinematic path, not spacecraft commands or actuator validation"
+        ]
+      }
+
+      reports = cache[:standby_reports] || standby_reports(cache[:proposal_bounds] || %{})
+
+      report =
+        if map_size(reports) > 0,
+          do: Map.put(report, "standby_certificates", reports),
+          else: report
+
+      case audit(result.activities, cache[:standby_reports] || %{}, result.horizon, resources) do
+        :ok -> {:ok, result.activities, Enum.reverse(result.decisions), result.balances, report}
+        error -> error
+      end
     end
+  end
+
+  @doc false
+  def audit(activities, reports, horizon, resources) do
+    Enum.reduce_while(activities, :ok, fn activity, _ ->
+      id = activity["asset_id"]
+
+      if Map.has_key?(reports, id) and
+           (get_in(horizon, ["assets", id, "status"]) != "supported" or
+              (resources != :null and get_in(resources, ["assets", id, "status"]) != "supported")) do
+        {:halt, {:error, {:standby_audit_disagreement, id}}}
+      else
+        {:cont, :ok}
+      end
+    end)
   end
 
   @doc false
@@ -426,6 +487,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
   @doc false
   def replay_trial(runtime, bookings, refinement, separation, state_at) do
+    runtime = put_in(runtime, [:initial_cache, :route_trial], true)
     replay = fn r -> replay_bookings(r, bookings, refinement, separation, state_at) end
     cache = runtime.initial_cache
     policies = Enum.reject([runtime.policy.path_constraints, runtime.policy.resources], &is_nil/1)
@@ -957,6 +1019,33 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     end
   end
 
+  defp prepare_bounds(
+         asset,
+         policy,
+         %{standby_bounds: true} = refinement,
+         state_at,
+         %{idle_battery_source: {state_at, refinement}} = cache
+       ) do
+    bounds = Map.get(cache, :proposal_bounds, %{})
+
+    if Map.has_key?(bounds, asset.id) or is_nil(policy.assets[asset.id][:wait_policy]) or
+         is_nil(policy.horizon) or is_nil(cache.path) do
+      cache
+    else
+      # The coarse screen and final cadence set must share the larger erosion.
+      prepared =
+        ReplayCache.prepare({:standby, asset.id}, fn ->
+          Budget.time_stage("standby_preparation", fn ->
+            Screening.standby(refinement, asset, policy, state_at, cache)
+          end)
+        end)
+
+      Map.put(cache, :proposal_bounds, Map.put(bounds, asset.id, prepared))
+    end
+  end
+
+  defp prepare_bounds(_, _, _, _, cache), do: cache
+
   defp try_start(
          asset,
          request,
@@ -987,6 +1076,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
            )
        }, cache}
     else
+      cache = prepare_bounds(asset, policy, refinement, state_at, cache)
       previous = timeline |> Enum.filter(&(&1["ends_at_s"] <= start)) |> List.last()
       following = Enum.find(timeline, &(&1["starts_at_s"] >= stop))
 

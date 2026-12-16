@@ -51,7 +51,7 @@ defmodule Orbital.MissionAnalysis.Screening do
               model :: map(),
               asset :: struct(),
               segments :: list(),
-              grids :: list(),
+              grids :: list() | {:route, map()},
               policy :: map(),
               state_at :: function(),
               cache :: map()
@@ -94,7 +94,13 @@ defmodule Orbital.MissionAnalysis.Screening do
   def certified_interiors(refinement, asset, session, request),
     do: call(refinement, :certified_interiors, [refinement, asset, session, request], [])
 
-  @optional_callbacks certified_interiors: 4,
+  @doc "Prepare fixed-pose path and solar bounds for one immutable planning job."
+  @callback standby(struct(), struct(), map(), function(), map()) :: map() | nil
+  def standby(refinement, asset, policy, state_at, cache),
+    do: call(refinement, :standby, [refinement, asset, policy, state_at, cache], nil)
+
+  @optional_callbacks standby: 5,
+                      certified_interiors: 4,
                       projected_selector: 4,
                       indexed_samples: 6,
                       request_selector: 4,

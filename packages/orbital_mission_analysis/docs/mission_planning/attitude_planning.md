@@ -27,6 +27,66 @@ are not Reflect spacecraft specifications. Existing mission and trade/resolution
 commands retain their original policies unless attitude planning is explicitly
 enabled.
 
+## Standby between bookings
+
+A study can declare a fixed parking quaternion and a wait policy. When both
+maneuvers, their settling and switch windows, and the minimum dwell fit,
+the spacecraft returns to park after a service and departs from park for
+the next one. Closely spaced services can share a sortie. The planner then
+checks their direct transition, including any stopped wait, in the actual
+attitude and mode. A saved command retains its original phase clock.
+
+For the [fleet-day designs](fleet_day_designs.md), compact reference planning
+with `idle_battery_bounds: true` also enables `standby_bounds`. Set
+`standby_bounds: false` to check every proposed wait and replay the same
+battery policy from the initial charge. This switch leaves the selected
+candidates, motion policy and final checks unchanged.
+
+### What the path certificate covers
+
+For each spacecraft the reference planner tests the parked pose over the
+whole horizon. A position enclosure with centre **c** and radius *d* covers
+a quarter of an integration anchor interval. If a ray from an enclosed
+position intersects Earth, a parallel ray from **c** intersects a sphere of
+radius *R + d*. Subtracting the angular radius of this larger sphere from
+the angle to nadir gives a lower clearance bound. The planner requires
+continuous coverage and a strictly positive margin after numerical padding.
+It bounds the Sun angle using the environment provider's direction rate.
+The reflector check confirms the declared optical block.
+
+Only a stationary hold at this pose in the certified mode may skip interior
+samples. Both endpoints are evaluated in the hold mode. Adjacent phases
+are checked in their own modes, including reflecting switch windows. A
+missing enclosure, unrecognised rule or different pose keeps the ordinary
+sampling grid for that particular wait.
+
+### Battery state at phase boundaries
+
+The compact verifier integrates the declared bus and phase loads in time
+order. It credits a stationary panel's minimum generation only in fully lit
+intervals shortened at each end by half the longest integration step plus
+a rounding allowance. This ensures that the midpoint used by every replay
+grid lies in sunlight whenever generation is credited. Slews and service
+receive zero generation credit. The verifier still checks that service
+pointing exists at the required resource midpoints.
+
+Each update applies the charge or discharge efficiency and power limits,
+then clips stored energy to capacity. A full battery cannot save a surplus
+for a later eclipse. After an insertion the planner propagates the bounds
+through the revised timeline, including every downstream phase. An
+inconclusive bound, unsupported resource model or unresolved mesh sends the
+whole timeline to sampled replay from the declared initial state.
+
+The detailed report stores the path proof and the latest accepted energy
+history under `attitude_planning.standby_certificates`, keyed by spacecraft.
+The bounded summary carries `standby_certificate` on its asset row. For
+`phase_energy_lower_bound`, each phase gives its span, scope, mode, load,
+generation floor and lower bounds on entering, minimum and ending energy.
+Activity scopes identify requests. A sampled fallback records
+`sampled_full_timeline`. Final transition, horizon and resource checks run
+without these certificates on booked spacecraft. A disagreement stops
+publication. Wholly idle spacecraft retain the separate idle reserve check.
+
 ## Explicit initial state, mounts and roll
 
 The study names its mission file relative to the study file and declares:

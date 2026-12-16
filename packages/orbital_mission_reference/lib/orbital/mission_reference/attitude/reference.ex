@@ -83,6 +83,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :site_index,
                  :limb_intervals,
                  :beam_intervals,
+                 :standby_bounds,
                  :idle_battery_bounds
                ] == [] and
              length(Keyword.keys(opts)) == length(Enum.uniq(Keyword.keys(opts))),
@@ -167,6 +168,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     unless is_boolean(idle?) and (not idle? or limb?),
       do: raise(ArgumentError, "idle_battery_bounds requires compact reference interval bounds")
+
+    standby? = Keyword.get(opts, :standby_bounds, idle?)
+
+    unless is_boolean(standby?) and (not standby? or idle?),
+      do: raise(ArgumentError, "standby_bounds requires idle_battery_bounds")
 
     unavailable = Keyword.get(opts, :service_unavailable_asset_ids, [])
 
@@ -389,6 +395,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         &%{
           &1
           | beam_intervals: beam?,
+            standby_bounds: standby?,
             idle_battery_bounds: idle?,
             batch_scan: batch?,
             summarize_empty_intervals:

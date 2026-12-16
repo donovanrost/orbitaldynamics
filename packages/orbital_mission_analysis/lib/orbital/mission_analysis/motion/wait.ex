@@ -180,6 +180,12 @@ defmodule Orbital.MissionAnalysis.Motion.Wait do
            duration(hold) >=
              switch_time + max(config["minimum_dwell_s"], config["park_minimum_dwell_s"]) do
       [brake | arrival] = Enum.drop(incoming["phases"], -1)
+
+      brake =
+        if source["source_mode"],
+          do: Map.put(brake, "mode_name", source["source_mode"]),
+          else: brake
+
       [stopped | _] = arrival
       switch = entry_window(stopped, entry, config, "to_park")
 

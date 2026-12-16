@@ -50,6 +50,16 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
   test "terminal slew followed by a sunlit hold certifies below the sampled minimum" do
     {mission, study} = ConstellationScaling.fleet_day_inputs!("mixed", 1, 1)
 
+    # The fleet now starts at park. Exercise a nonzero acquisition explicitly.
+    alias Orbital.Foundation.Quaternion
+    path = ["attitude", "assets", "demo-1", "initial", "quaternion_wxyz"]
+
+    study =
+      update_in(study, path, fn q ->
+        Quaternion.multiply(Quaternion.new!(q), Quaternion.increment({1.0, 0.0, 0.0}))
+        |> Tuple.to_list()
+      end)
+
     mission =
       mission
       |> Map.drop(["constellation", "demand_distribution"])

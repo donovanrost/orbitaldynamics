@@ -1,0 +1,201 @@
+defmodule Orbital.MissionReference.StandbyTest do
+  use ExUnit.Case, async: false
+  alias Orbital.MissionAnalysis.{Admission, Attitude.Evaluator}
+
+  alias Orbital.MissionReference.{
+    Attitude.Reference,
+    ConstellationScaling,
+    ReferenceResolution.Standby
+  }
+
+  defp inputs do
+    {m, s} = ConstellationScaling.clustered_inputs!(6)
+
+    s =
+      Enum.reduce(m["assets"], s, fn a, s ->
+        id = a["id"]
+        q = s["horizon"]["terminals"][id]["quaternion_wxyz"]
+
+        wait = %{
+          "hold_mode" => "standby",
+          "switch_mode" => "maneuver",
+          "initial_mode" => "standby",
+          "entry_s" => 5,
+          "exit_s" => 5,
+          "minimum_dwell_s" => 5,
+          "park_minimum_dwell_s" => 5,
+          "park_quaternion_wxyz" => q
+        }
+
+        s
+        |> put_in(["attitude", "assets", id, "wait_policy"], wait)
+        |> put_in(
+          ["path_constraints", "assets", id, "modes", "standby", "optical_behavior"],
+          "blocked_by_assumption"
+        )
+      end)
+
+    budget = %Admission{
+      workers: 2,
+      spacecraft_work: 3_000_000,
+      batch_work: 3_000_000,
+      result_bytes: 33_554_432,
+      retained_bytes: 268_435_456,
+      spool_bytes: 536_870_912,
+      opportunity_spool_bytes: 536_870_912,
+      replay_evaluations: 200_000_000,
+      output_bytes: 4_294_967_296
+    }
+
+    opts = [
+      admission: budget,
+      discovery_sink: :summary,
+      verification_sink: :compact_replay,
+      refined_screen: true,
+      include_samples: false,
+      idle_battery_bounds: true,
+      limb_intervals: true,
+      beam_intervals: true,
+      anchor_step_s: 30
+    ]
+
+    {m, s, opts}
+  end
+
+  test "compact planning certifies the dwell and bounds every selected timeline before independent replay" do
+    {m, s, opts} = inputs()
+    fast = Reference.run!(m, s, opts)
+    full = Reference.run!(m, s, [standby_bounds: false] ++ opts)
+    assert fast["activities"] == full["activities"]
+    assert length(fast["activities"]) == 6
+
+    decisions = fn rep ->
+      Enum.map(rep["selection_decisions"], &Map.take(&1, ~w(asset_id opportunity_id reason)))
+    end
+
+    assert decisions.(fast) == decisions.(full)
+    att = fast["attitude_planning"]
+    assert att["planning_status"] == "supported"
+    assert map_size(att["standby_certificates"]) == 6
+
+    for {_, proof} <- att["standby_certificates"] do
+      assert proof["method"] == "fixed_inertial_enclosure"
+      assert proof["rules"]["limb_axis"]["lower_clearance_deg"] > 0
+    end
+
+    for d <- fast["selection_decisions"], d["reason"] == "selected" do
+      id = d["asset_id"]
+      attempt = List.last(d["attitude_assessment"]["attempts"])
+      [model] = attempt["resource_checks"]["models"]
+
+      assert %{"method" => "phase_energy_lower_bound"} = model["reserve_certificate"]
+      refute Map.has_key?(model["reserve_certificate"], "phase_bounds")
+      phases = att["standby_certificates"][id]["energy"]["phase_bounds"]
+
+      assert Enum.any?(phases, &(&1["phase"] == "activity"))
+
+      assert Enum.all?(Enum.chunk_every(phases, 2, 1, :discard), fn [a, b] ->
+               a["ends_at_s"] == b["starts_at_s"] and
+                 a["end_lower_energy_wh"] == b["start_lower_energy_wh"]
+             end)
+
+      [final] = att["resource_feasibility"]["assets"][id]["models"]
+      assert final["levels"] != []
+
+      for level <- final["levels"] do
+        assert model["reserve_certificate"]["lower_energy_wh"] <=
+                 level["state_extrema"]["energy_wh"]["min"]
+      end
+    end
+
+    assert att["horizon_coverage"] == full["attitude_planning"]["horizon_coverage"]
+
+    assert att["resource_feasibility"]["assets"] ==
+             full["attitude_planning"]["resource_feasibility"]["assets"]
+  end
+
+  test "saved acquisition clocks bypass fresh standby certificates" do
+    {mission, study, opts} = inputs()
+    full = Reference.run!(mission, study, [standby_bounds: false] ++ opts)
+
+    source = %{
+      "payload" => %{"inputs" => %{"mission" => mission, "study" => study}, "report" => full}
+    }
+
+    records = Orbital.MissionReference.PlanRevision.MotionHistory.records(source)
+    revised = Map.put(study, "saved_motion", %{"assets" => records})
+    run = Reference.run!(mission, revised, opts)
+    assert run == Reference.run!(mission, revised, [standby_bounds: false] ++ opts)
+    refute Map.has_key?(run["attitude_planning"], "standby_certificates")
+
+    assert Enum.any?(run["attitude_planning"]["transitions"], fn plan ->
+             Enum.any?(plan["phases"], &is_map(&1["source_phase"]))
+           end)
+  end
+
+  test "a pessimistic reserve bound retries from the original charge" do
+    {m, s, opts} = inputs()
+    report = Reference.run!(m, s, opts)
+    [a | _] = report["activities"]
+    id = a["asset_id"]
+    att = report["attitude_planning"]
+    low = att["standby_certificates"][id]["energy"]["lower_energy_wh"]
+    [model] = att["resource_feasibility"]["assets"][id]["models"]
+    minimum = Enum.min(Enum.map(model["levels"], & &1["state_extrema"]["energy_wh"]["min"]))
+    assert low < minimum
+
+    tightened =
+      put_in(
+        s,
+        ["resources", "assets", id, Access.at(0), "configuration", "reserve_wh"],
+        (low + minimum) / 2
+      )
+
+    fast = Reference.run!(m, tightened, opts)
+    assert fast["activities"] == report["activities"]
+
+    assert fast["attitude_planning"]["standby_certificates"][id]["energy"]["method"] ==
+             "sampled_full_timeline"
+  end
+
+  test "bounded stale reruns and forced recomputation publish the independently replayed winner" do
+    {m, s, opts} = inputs()
+    sites = Map.new(m["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+
+    run = fn accel, force ->
+      shared = %{mode: :bounded, sites: sites, site_change_s: 2, force_recompute: force}
+      Reference.run_profiled!(m, s, [shared_demand: shared, standby_bounds: accel] ++ opts)
+    end
+
+    {fast, times} = run.(true, false)
+    assert fast["activities"] != []
+    assert times["stale_retries"] > 0
+    assert {^fast, _} = run.(true, true)
+    assert Enum.any?(fast["assets"], &is_map(&1["standby_certificate"]))
+    {control, _} = run.(false, false)
+
+    assert update_in(fast, ["assets"], fn rows ->
+             Enum.map(rows, &Map.delete(&1, "standby_certificate"))
+           end) == control
+  end
+
+  test "limb enclosure declines gaps, grazing rays and non-exterior cells" do
+    session = %{scene: %{body: %{equatorial_radius_km: 1}}, low: 0, high: 180}
+    cell = fn a, b, d -> {a, b, {0, 2, 0}, d} end
+    ray = {1, 0, 0}
+    assert Standby.limb([cell.(0, 1, 0.1), cell.(1, 2, 0.1)], 0, 2, ray, session)
+    refute Standby.limb([cell.(0, 1, 0.1), cell.(1.1, 2, 0.1)], 0, 2, ray, session)
+    refute Standby.limb([cell.(0, 2, 1.1)], 0, 2, ray, session)
+    refute Standby.limb([cell.(0, 2, 0)], 0, 2, {0.5, -:math.sqrt(0.75), 0}, session)
+  end
+
+  test "a failed final check cannot publish a booking accepted by a bound" do
+    ok = %{"assets" => %{"a" => %{"status" => "supported"}}}
+    bad = put_in(ok, ["assets", "a", "status"], "violated")
+
+    for {h, r} <- [{bad, ok}, {ok, bad}] do
+      assert {:error, {:standby_audit_disagreement, "a"}} =
+               Evaluator.audit([%{"asset_id" => "a"}], %{"a" => %{}}, h, r)
+    end
+  end
+end

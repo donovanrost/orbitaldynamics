@@ -895,6 +895,24 @@ defmodule Orbital.MissionAnalysis do
                 )
               end
 
+              shared =
+                if refinement && refinement.standby_bounds &&
+                     attitude.assets[asset.id][:wait_policy] do
+                  Map.put(shared, :audit_route, fn bookings ->
+                    Orbital.MissionAnalysis.Support.ReplayCache.without_reuse(fn ->
+                      Orbital.MissionAnalysis.Attitude.Evaluator.replay_bookings(
+                        runtime,
+                        bookings,
+                        %{refinement | standby_bounds: false},
+                        separation,
+                        state_at
+                      )
+                    end)
+                  end)
+                else
+                  shared
+                end
+
               Scheduling.VerifiedRoute.run(
                 asset,
                 opportunities,
@@ -1059,6 +1077,7 @@ defmodule Orbital.MissionAnalysis do
           |> Map.put(:screening, r.screening)
           |> Map.put(:reference_screen, r.reference_screen)
           |> Map.put(:discovery_shard, r.discovery_shard)
+          |> Map.put(:standby_bounds, not include and r.standby_bounds)
           |> Map.put(:idle_battery_bounds, not include and r.idle_battery_bounds)
           |> Map.put(:beam_intervals, not include and r.beam_intervals)
           |> Map.put(:limb_lookup, if(opts[:include_samples] == false, do: r.limb_lookup))

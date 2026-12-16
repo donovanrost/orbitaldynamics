@@ -1,6 +1,6 @@
 defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
   @moduledoc """
-  Conservative battery reserve on an idle reference trajectory.
+  Conservative battery reserve on idle and booked reference trajectories.
 
   Each replay step freezes power at its midpoint. Eroding a fully lit run by
   the largest measured midpoint distance ensures every credited instant has
@@ -46,21 +46,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
              &is_number(config[&1])
            ),
          {:ok, erosion} <- grid_erosion(grids, start, stop),
-         {:ok, load} <- maximum_load(segments, config),
+         {:ok, load} <- maximum_load(segments, config, :idle),
          true <-
            session.known_parameters and
              (is_nil(session.discharge_limit) or load <= session.discharge_limit),
-         true <- solar.input_limit != :null,
-         %{environment_provider: CachedEnvironment} = scene <- solar.scene,
-         {a, b} <- solar.coverage,
-         true <- a <= start and b >= stop,
-         {first, last} <- sun_chord(scene, asset, start, stop),
-         {minimum_range, maximum_range}
-         when is_number(minimum_range) and minimum_range > 0 and
-                is_number(maximum_range) and maximum_range >= minimum_range <- solar.range_bounds,
-         boxes = lookup.(refinement.state_at, scene, {:solar_cells, asset.id}),
-         {:ok, far} <- geometry_envelope(boxes, solar, start, stop),
-         {:ok, peak_generation} <- maximum_generation(solar, far) do
+         {:ok, {first, last, far, boxes, peak_generation}} <-
+           solar_envelope(solar, lookup, refinement, asset, start, stop) do
       hours = (stop - start) / 3600
       discharge = load * hours / config["discharge_efficiency"]
       # At most max_intervals updates, with clipped state in [0, capacity].
@@ -155,6 +146,106 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
   def certify(_, _, _, _, _, _, _), do: nil
 
+  defp solar_envelope(solar, lookup, refinement, asset, start, stop) do
+    with true <- solar.input_limit != :null,
+         %{environment_provider: CachedEnvironment} = scene <- solar.scene,
+         {a, b} <- solar.coverage,
+         true <- a <= start and b >= stop,
+         {first, last} <- sun_chord(scene, asset, start, stop),
+         {minimum_range, maximum_range}
+         when is_number(minimum_range) and minimum_range > 0 and
+                is_number(maximum_range) and maximum_range >= minimum_range <- solar.range_bounds,
+         boxes = lookup.(refinement.state_at, scene, {:solar_cells, asset.id}),
+         {:ok, far} <- geometry_envelope(boxes, solar, start, stop),
+         {:ok, peak_generation} <- maximum_generation(solar, far) do
+      {:ok, {first, last, far, boxes, peak_generation}}
+    else
+      _ -> :unknown
+    end
+  end
+
+  # The mesh discards uniform ticks indistinguishable from a mandatory edge.
+  # The edge replaces that tick within a few ulps. Leave an absolute epoch
+  # guard on either side, and require well-resolved ticks in the mesh check.
+  def prepare_route(asset, policy, refinement, cache) do
+    start = policy.horizon.start.seconds_since_j2000
+    stop = policy.horizon.stop.seconds_since_j2000
+
+    with %{prepared: prepared} <- cache.resource,
+         [
+           %{
+             module: Battery,
+             session:
+               %Battery.Session{known_parameters: true, generation_module: SolarArray} = session
+           }
+         ] <- prepared[asset.id],
+         solar = session.generation_session,
+         {:ok, {first, last, far, boxes, peak}} <-
+           solar_envelope(solar, refinement.limb_lookup, refinement, asset, start, stop) do
+      guard = @roundoff * (1 + max(abs(start), abs(stop)))
+      erosion = Enum.max(policy.resources.sample_steps_s) / 2 + guard
+      shadow = SolarArray.shadow_envelope(solar, first, last, far)
+
+      %{
+        runs: sunlight_runs(boxes, shadow, start, stop, erosion),
+        chord: {first, last, far},
+        peak: peak,
+        guard: guard,
+        erosion: erosion,
+        cells: length(boxes)
+      }
+    else
+      _ -> nil
+    end
+  end
+
+  def route(session, segments, prepared, policy) do
+    c = session.configuration
+    start = policy.horizon.start.seconds_since_j2000
+    hours = (policy.horizon.stop.seconds_since_j2000 - start) / 3600
+
+    with {:ok, load} <- maximum_load(segments, c, :route),
+         true <- is_nil(session.discharge_limit) or load <= session.discharge_limit do
+      slack =
+        @roundoff *
+          (policy.resources.max_intervals_per_asset + 2 * prepared.cells + 2 * length(segments) +
+             1) *
+          (1 + c["capacity_wh"] + hours * (load / c["discharge_efficiency"] + prepared.peak))
+
+      phases =
+        Enum.zip_with(phase_inputs(segments, session, prepared.chord), segments, fn phase, seg ->
+          Map.merge(phase, %{"scope" => seg.scope, "mode" => seg.mode["name"]})
+        end)
+
+      {rows, {low, epoch, ending, lit}} =
+        Battery.phase_bounds(session, phases, prepared.runs, start, c["initial_wh"])
+
+      if low - slack > c["reserve_wh"] do
+        rows =
+          for row <- rows do
+            Enum.reduce(
+              ~w(start_lower_energy_wh lower_energy_wh end_lower_energy_wh),
+              row,
+              fn field, acc -> Map.update!(acc, field, &(&1 - slack)) end
+            )
+          end
+
+        %{
+          "method" => "phase_energy_lower_bound",
+          "lower_energy_wh" => low - slack,
+          "minimum_at_s" => epoch,
+          "end_lower_energy_wh" => ending - slack,
+          "credited_sunlight_s" => lit,
+          "roundoff_allowance_wh" => slack,
+          "midpoint_erosion_s" => prepared.erosion,
+          "phase_bounds" => rows
+        }
+      end
+    else
+      _ -> nil
+    end
+  end
+
   defp storage_write_bound(segments, recorder) do
     Enum.reduce_while(segments, {:ok, 0}, fn segment, {:ok, peak} ->
       params = segment.mode["parameters"] || %{}
@@ -193,54 +284,62 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
     end)
   end
 
-  defp lower_trajectory(segments, runs, session, {first, last, far}, start) do
-    phases =
-      Enum.map(segments, fn seg ->
-        {:motion, origin, phase, _} = seg.replay_identity
-
-        load =
-          seg.mode["parameters"]["power_load_w"] +
-            session.configuration["phase_load_w"][seg.phase]
-
-        # Only credit an interval within the original phase clock. Rounded end
-        # times can extend the first or last resource segment to a horizon edge.
-        stationary =
-          phase["angular_velocity_inertial_deg_s"] == [0, 0, 0] and
-            phase["angular_acceleration_inertial_deg_s2"] == [0, 0, 0] and
-            seg.start >= origin + phase["starts_after_s"] and
-            seg.stop <= origin + phase["ends_after_s"]
-
-        pose =
-          if stationary do
-            SolarArray.fixed_pose_bound(
-              session.generation_session,
-              phase["quaternion_wxyz"],
-              first,
-              last,
-              far
-            )
-          else
-            %{"minimum_lit_generation_w" => 0.0}
-          end
-
-        Map.merge(pose, %{
-          "phase" => seg.phase,
-          "starts_at_s" => seg.start,
-          "ends_at_s" => seg.stop,
-          "load_w" => load
-        })
-      end)
-
+  defp lower_trajectory(segments, runs, session, chord, start) do
+    phases = phase_inputs(segments, session, chord)
     {low, epoch, ending, lit} = Battery.reserve_bound(session, phases, runs, start)
     {low, epoch, ending, lit, phases}
   end
 
-  defp maximum_load(segments, c) do
+  defp phase_inputs(segments, session, {first, last, far}) do
+    Enum.map(segments, fn seg ->
+      {origin, phase} =
+        case seg.replay_identity do
+          {:motion, origin, phase, _} -> {origin, phase}
+          {:activity, _} -> {nil, nil}
+        end
+
+      load =
+        seg.mode["parameters"]["power_load_w"] +
+          session.configuration["phase_load_w"][seg.phase]
+
+      # Only credit an interval within the original phase clock. Rounded end
+      # times can extend the first or last resource segment to a horizon edge.
+      stationary =
+        phase["angular_velocity_inertial_deg_s"] == [0, 0, 0] and
+          phase["angular_acceleration_inertial_deg_s2"] == [0, 0, 0] and
+          seg.start >= origin + phase["starts_after_s"] and
+          seg.stop <= origin + phase["ends_after_s"]
+
+      pose =
+        if stationary do
+          SolarArray.fixed_pose_bound(
+            session.generation_session,
+            phase["quaternion_wxyz"],
+            first,
+            last,
+            far
+          )
+        else
+          %{"minimum_lit_generation_w" => 0.0}
+        end
+
+      Map.merge(pose, %{
+        "phase" => seg.phase,
+        "starts_at_s" => seg.start,
+        "ends_at_s" => seg.stop,
+        "load_w" => load
+      })
+    end)
+  end
+
+  defp maximum_load(segments, c, kind) do
     Enum.reduce_while(segments, {:ok, 0.0}, fn seg, {:ok, prev} ->
       mode = get_in(seg.mode, ["parameters", "power_load_w"])
       phase = c["phase_load_w"][seg.phase]
 
-      if seg.scope == "terminal" and original_phase?(seg.replay_identity) and
+      if (((seg.scope == "terminal" or kind == :route) and original_phase?(seg.replay_identity)) or
+            (kind == :route and seg.phase == "activity" and
+               match?({:activity, _}, seg.replay_identity))) and
            is_number(mode) and
            mode >= 0 and mode <= 1.0e12 and is_number(phase),
          do: {:cont, {:ok, max(prev, mode + phase)}},

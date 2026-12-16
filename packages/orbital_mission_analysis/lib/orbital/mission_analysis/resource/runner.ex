@@ -143,6 +143,15 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   def brief(report) do
     Map.update(report, "models", [], fn models ->
       Enum.map(models, fn m ->
+        m =
+          case m do
+            %{"reserve_certificate" => %{"method" => "phase_energy_lower_bound"} = proof} ->
+              Map.put(m, "reserve_certificate", Map.delete(proof, "phase_bounds"))
+
+            _ ->
+              m
+          end
+
         Map.update!(m, "levels", fn levels -> Enum.map(levels, &Map.delete(&1, "samples")) end)
       end)
     end)
@@ -339,6 +348,137 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         do: Map.put(cache, :resource_mesh, {segments, boundaries}),
         else: cache
 
+    {proof, cache} =
+      route_proof(asset, models, segments, boundaries, policy, state_at, cache, idle?)
+
+    if proof do
+      [model] = models
+      Budget.count_stage("phase_energy_certificates")
+
+      row = %{
+        "id" => model.id,
+        "status" => "supported",
+        "levels" => [],
+        "reserve_certificate" => proof,
+        "resolution_status" => "certified_by_energy_bound"
+      }
+
+      cache = put_in(cache, [:proposal_bounds, asset.id, :ledger], proof)
+
+      {:ok, %{"status" => "supported", "models" => [row]},
+       cache |> charge() |> Map.delete(:resource_state_at)}
+    else
+      case sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
+        {:ok, %{"status" => "supported"} = report, next} ->
+          # Keep only the last accepted ledger. A rejected insertion cannot
+          # overwrite it, and a sampled success supersedes an earlier bound.
+          if get_in(next, [:proposal_bounds, asset.id]) do
+            fallback = %{"method" => "sampled_full_timeline"}
+            {:ok, report, put_in(next, [:proposal_bounds, asset.id, :ledger], fallback)}
+          else
+            {:ok, report, next}
+          end
+
+        other ->
+          other
+      end
+    end
+  end
+
+  defp route_proof(
+         asset,
+         [
+           %{module: Orbital.MissionAnalysis.Resource.Battery, boundary_status: :complete} = model
+         ],
+         segments,
+         boundaries,
+         policy,
+         state_at,
+         %{proposal_bounds: bounds} = cache,
+         false
+       ) do
+    with %{energy: %{} = energy} <- bounds[asset.id],
+         true <- route_mesh?(segments, boundaries, policy, energy.guard),
+         proof when is_map(proof) <-
+           Budget.time_stage("phase_energy_bound", fn ->
+             Orbital.MissionAnalysis.Screening.reserve_certificate(
+               model,
+               asset,
+               segments,
+               {:route, energy},
+               policy,
+               state_at,
+               cache
+             )
+           end) do
+      # A zero generation credit is not a proof that activity pointing exists.
+      # Check exactly the midpoints used by the sampled model, including newly
+      # introduced activities. A miss always takes the ordinary replay path.
+      activities = Enum.filter(segments, &(&1.phase == "activity"))
+      known = get_in(cache, [:activity_inputs, asset.id]) || MapSet.new()
+      key = fn s -> {s.replay_identity, s.start, s.stop, policy.resources.sample_steps_s} end
+      pending = Enum.reject(activities, &MapSet.member?(known, key.(&1)))
+
+      intervals =
+        Stream.flat_map(pending, fn segment ->
+          Stream.flat_map(policy.resources.sample_steps_s, fn step ->
+            segment_intervals(segment, boundaries, step)
+          end)
+        end)
+
+      case Enum.reduce_while(intervals, {:ok, cache}, fn {s, a, b}, {:ok, ctx} ->
+             case input(asset, s, a + (b - a) / 2, state_at, ctx) do
+               {:ok, _, ctx} -> {:cont, {:ok, ctx}}
+               {_, _, ctx} -> {:halt, {:fallback, ctx}}
+             end
+           end) do
+        {:ok, ctx} ->
+          inputs =
+            Map.put(Map.get(ctx, :activity_inputs, %{}), asset.id, MapSet.new(activities, key))
+
+          {proof, Map.put(ctx, :activity_inputs, inputs)}
+
+        {:fallback, ctx} ->
+          Budget.count_stage("phase_energy_fallbacks")
+          {nil, ctx}
+      end
+    else
+      _ ->
+        Budget.count_stage("phase_energy_fallbacks")
+        {nil, cache}
+    end
+  end
+
+  defp route_proof(_, _, _, _, _, _, cache, _), do: {nil, cache}
+
+  # Allow an extra uniform tick for floating-point rounding, plus one
+  # per mandatory interior edge. SampleMesh omits a tick too close to an edge
+  # for a midpoint. Check the mandatory edges themselves without walking the day.
+  defp route_mesh?(segments, boundaries, policy, guard) do
+    step = Enum.min(policy.resources.sample_steps_s)
+    first = policy.horizon.start.seconds_since_j2000
+    last = policy.horizon.stop.seconds_since_j2000
+    edges = Enum.sort(boundaries) |> Enum.dedup_by(&(&1 * 1.0))
+    limit = policy.resources.max_intervals_per_asset
+
+    step > 4 * guard and policy.resources.compact_replay and
+      Enum.reduce_while(segments, {first, 0}, fn s, {prev, n} ->
+        critical = [s.start] ++ Enum.filter(edges, &(&1 > s.start and &1 < s.stop)) ++ [s.stop]
+        count = n + ceil((s.stop - s.start) / step) + length(critical) - 1
+
+        if s.start == prev and count <= limit and
+             Enum.all?(Enum.chunk_every(critical, 2, 1, :discard), fn [a, b] ->
+               mid = a + (b - a) / 2
+               a < mid and mid < b
+             end), do: {:cont, {s.stop, count}}, else: {:halt, :unknown}
+      end)
+      |> case do
+        {t, _} -> t == last
+        _ -> false
+      end
+  end
+
+  defp sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
     grids =
       Budget.time_stage("resource_grid", fn ->
         Enum.map(policy.resources.sample_steps_s, fn step ->
@@ -479,9 +619,16 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
           nil ->
             result =
-              if function_exported?(model.module, :search_boundaries, 2),
-                do: model.module.search_boundaries(model.session, source),
-                else: {:ok, [], :null}
+              if function_exported?(model.module, :search_boundaries, 2) do
+                search = fn -> model.module.search_boundaries(model.session, source) end
+
+                if model.module == Orbital.MissionAnalysis.Resource.Battery and
+                     Orbital.MissionAnalysis.Resource.Model.reusable?(model),
+                   do: ReplayCache.prepare({:boundaries, key}, search),
+                   else: search.()
+              else
+                {:ok, [], :null}
+              end
 
             searches = Map.put(searches, key, [{state_at, result} | entries])
             {result, Map.put(cache, :resource_boundary_searches, searches)}

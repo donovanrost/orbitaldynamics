@@ -127,6 +127,10 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
     {m, s} = ConstellationScaling.fleet_day_inputs!("mixed", 1, 2000)
     {other, _} = ConstellationScaling.fleet_day_inputs!("illumination", 2, 2000)
     assert other["requests"] == m["requests"]
+    wait = s["attitude"]["assets"]["demo-1"]["wait_policy"]
+    park = wait["park_quaternion_wxyz"]
+    assert park == s["attitude"]["assets"]["demo-1"]["initial"]["quaternion_wxyz"]
+    assert park == s["horizon"]["terminals"]["demo-1"]["quaternion_wxyz"]
     assert m["demand_distribution"]["centre_sun_at_or_below_minus_6_deg"] == 1255
     groups = Enum.group_by(m["requests"], & &1["target"]["id"])
     assert map_size(groups) == 2000
