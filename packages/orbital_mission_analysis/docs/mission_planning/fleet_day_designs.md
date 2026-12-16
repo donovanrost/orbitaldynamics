@@ -72,4 +72,29 @@ The spacecraft begins and ends the day at the same fixed parking attitude. It ti
 
 The fleet-day study declares 5 s each for entry and exit in the 100 W maneuver mode and a minimum 60 s in the 20 W, optically blocked standby mode. These are synthetic operating assumptions. Each switch window costs 0.139 Wh at the bus before generation and battery losses. A 60 s dwell saves 1.33 Wh relative to holding at 100 W. The spacecraft starts in standby. If a gap fits both slews, settling, switches and the declared parking dwell, the spacecraft returns to park and departs for the next activity. Shorter gaps use the stopped source attitude. A return to park keeps the preceding activity mode through braking and switches at rest before the return slew. The departure switch and acquisition slew use the maneuver mode. The [standby verification model](attitude_planning.md#standby-between-bookings) describes which intervals can use the fixed-pose certificate. All slews incur the configured phase loads. Each transition records the selected placement, phase times and mode overrides so the resource and path evaluators replay the same commands.
 
+### Choosing the minimum park dwell
+
+The first two members of each design used the full 2,000-site twilight day
+and 40 s demand per site. Only the park dwell varied. In-place standby
+kept its 60 s threshold. Run the [global benchmark](refined_fleet_scaling.md)
+with size 2 and `--park-dwell` set to the value in the table. Incoming and
+terminal columns count rejected proposals by the first attempted start.
+Each triplet gives limb only, Sun only and both. Every activity path
+failure involved the limb alone.
+
+| Design | Park dwell (s) | Bookings | Incoming | Activity | Terminal | Battery |
+|---|---:|---:|---:|---:|---:|---:|
+| Illumination | 60 | 96 | 192 / 0 / 0 | 7 | 10 / 1 / 0 | 1 |
+| Illumination | 600 | 96 | 149 / 0 / 0 | 6 | 42 / 7 / 1 | 3 |
+| Illumination | 6,000 | 96 | 291 / 3 / 0 | 7 | 58 / 10 / 3 | 4 |
+| Mixed | 60 | 96 | 108 / 20 / 0 | 5 | 10 / 11 / 0 | 13 |
+| Mixed | 600 | 96 | 108 / 20 / 0 | 5 | 10 / 11 / 0 | 13 |
+| Mixed | 6,000 | 73 | 170 / 15 / 1 | 5 | 17 / 10 / 0 | 6 |
+
+The 60 s setting was the shortest tested dwell that filled all 96 tokens
+in both subsets. At 6,000 s the mixed pair lost 23 bookings (460 s).
+Token saturation limits what this subset can establish about larger fleets.
+
+### Input preparation cost
+
 Three production runs with 2,000 sites gave median input-build times of 0.273 s (mixed) and 0.275 s (illumination) for 64 spacecraft. At 256 spacecraft the medians were 0.947 s and 0.952 s. Extending the measured 64-to-256 slope gives about 21 s for 6,000 spacecraft on this host. The measurements include mission and study construction, including the extra J2 arc used to design each idle pose. The 6,000-spacecraft time is an extrapolation.
