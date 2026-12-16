@@ -77,13 +77,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
   @doc false
   def evaluate_selected(selected, request_map, sites, evaluate) do
-    fixed =
-      selected
-      |> Enum.sort_by(&{&1["asset_id"], &1["starts_at_s"], &1["id"]})
-      |> Enum.map(fn o ->
-        %{o | "ends_at_s" => o["starts_at_s"] + request_map[o["request_id"]].duration_s}
-      end)
+    evaluate_routes(fixed_starts(selected, request_map), request_map, sites, evaluate)
+  end
 
+  defp fixed_starts(selected, request_map) do
+    selected
+    |> Enum.sort_by(&{&1["asset_id"], &1["starts_at_s"], &1["id"]})
+    |> Enum.map(fn o ->
+      %{o | "ends_at_s" => o["starts_at_s"] + request_map[o["request_id"]].duration_s}
+    end)
+  end
+
+  def evaluate_routes(fixed, request_map, sites, evaluate) do
     with {:ok, activities, decisions, balances, attitude} <- evaluate.(fixed, []) do
       actual =
         for a <- activities,
@@ -99,10 +104,43 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         "trials" => [],
         "status" => "asset_routes_evaluated",
         "demand" => summary(actual, sites),
-        "proposed_count" => length(fixed)
+        "proposed_count" => length(decisions)
       }
 
+      {sessions, attitude} =
+        if is_map(attitude), do: Map.pop(attitude, :route_sessions), else: {nil, attitude}
+
+      report =
+        if sessions || Enum.any?(decisions, &screened?/1) do
+          static =
+            Enum.count(
+              decisions,
+              &(&1["reason"] in ["insufficient_resource_budget", "undeclared_resource_budget"])
+            )
+
+          screened = Enum.count(decisions, &screened?/1)
+
+          Map.merge(report, %{
+            "ledger_feedback" => not is_nil(sessions),
+            "shortlisted_count" => length(decisions),
+            "static_refusals" => static,
+            "screen_refusals" => screened,
+            "proposed_count" => length(decisions) - static - screened,
+            "accepted_count" => length(activities)
+          })
+        else
+          report
+        end
+
+      report = if sessions, do: Map.put(report, :route_sessions, sessions), else: report
       {:ok, activities, decisions, balances, attitude, report}
+    end
+  end
+
+  defp screened?(decision) do
+    case get_in(decision, ["attitude_assessment", "attempts"]) do
+      [_ | _] = attempts -> Enum.all?(attempts, &is_map(&1["route_screen"]))
+      _ -> false
     end
   end
 
@@ -183,6 +221,48 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
       selected
     end
+  end
+
+  # Only committed activities consume shared demand. Keep the evaluator state
+  # across groups so final replay still sees a single ordered fleet timeline.
+  def fold_routes(store, scene, options, separation, requests, initial, evaluate) do
+    alias Orbital.MissionAnalysis.{Budget, OpportunityPartitions}
+    sites = options.sites
+    {gaps, demand} = settings!(sites, options.site_change_s, options.workers, separation)
+
+    OpportunityPartitions.ranges(store)
+    |> Enum.reduce_while({initial, demand}, fn range, {state, remaining} ->
+      {fixed, sessions} =
+        Budget.time_stage("ledger_selection", fn ->
+          rows = OpportunityPartitions.group(store, range)
+          validate_windows!(rows, sites)
+          path = route(rows, remaining, sites, gaps)
+
+          OpportunityPartitions.reserve(
+            store,
+            Enum.sum(for w <- path, do: :erlang.external_size(w["id"]))
+          )
+
+          ids = MapSet.new(path, & &1["id"])
+          {selected, sessions} = OpportunityPartitions.load(store, ids, scene, range)
+          {fixed_starts(selected, requests), sessions}
+        end)
+
+      case evaluate.(fixed, sessions, state) do
+        {:ok, next, accepted} ->
+          ledger =
+            Enum.reduce(accepted, remaining, fn a, ledger ->
+              id = requests[a["request_id"]].subject.id
+              Map.update!(ledger, id, &max(0, &1 - (a["ends_at_s"] - a["starts_at_s"])))
+            end)
+
+          {:cont, {next, ledger}}
+
+        error ->
+          {:halt, {error, remaining}}
+      end
+    end)
+    |> elem(0)
   end
 
   # On small contested fixtures an earlier spacecraft may need to give up a

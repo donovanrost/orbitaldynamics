@@ -177,6 +177,85 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     end
   end
 
+  # A negative witness on any requested mesh rules out the acquisition.
+  # Only mode sections have a phase-local clock. Never extrapolate a park
+  # departure from a different origin or use a stationary hold certificate
+  # on the moving part of a slew.
+  def probe(asset, plan, state_at, %{path: %{policy: %{compact_replay: true}} = path} = cache) do
+    with %{rules: rules} = config <- path.policy.assets[asset.id],
+         rule when not is_nil(rule) <-
+           Enum.find(rules, fn r ->
+             r.module == Orbital.MissionAnalysis.Path.Checks.Angular and
+               path.sessions[{asset.id, r.id}].session.kind == "body_limb"
+           end),
+         true <-
+           Orbital.Astro.Environment.Provider.deterministic?(
+             path.sessions[{asset.id, rule.id}].session.scene
+           ),
+         true <- Enum.any?(plan["phases"], &Map.has_key?(&1, "mode_name")) do
+      origin = plan["source_epoch_s"]
+      step = Enum.max(path.policy.sample_steps_s)
+
+      Enum.reduce_while(plan["phases"], {nil, cache}, fn phase, {nil, cache} ->
+        a = origin + phase["starts_after_s"]
+        b = origin + phase["ends_after_s"]
+
+        mode =
+          mode_descriptor(path, asset.id, Map.get(phase, "mode_name", config.transition_mode))
+
+        if mode && phase["kind"] != "hold" && b > a && a + step > a && b - step < b &&
+             ceil((b - a) / step) + 2 <= min(128, path.policy.max_samples_per_segment) do
+          times = Orbital.MissionAnalysis.Support.SampleMesh.epochs(a, b, step, [a, b], :path)
+
+          case probe_times(times, asset, plan, mode, rule, state_at, cache) do
+            {nil, _} = next -> {:cont, next}
+            result -> {:halt, result}
+          end
+        else
+          {:cont, {nil, cache}}
+        end
+      end)
+    else
+      _ -> {nil, cache}
+    end
+  end
+
+  def probe(_, _, _, cache), do: {nil, cache}
+
+  defp probe_times(times, asset, plan, mode, rule, state_at, cache) do
+    Enum.reduce_while(times, {nil, cache}, fn t, {nil, cache} ->
+      case state_at.(asset, t) do
+        {:ok, state} ->
+          phase = Motion.phase_at_epoch(plan, t)
+          q = Motion.kinematics_at_phase(phase, plan["source_epoch_s"], t).quaternion
+          point = Pointing.new!(state.frame, q)
+          key = {state.epoch.seconds_since_j2000 * 1.0, point.quaternion, mode}
+          {row, cache} = evaluate_rule(asset, {state, point, mode, key}, rule, cache)
+
+          if row["status"] == "violated" do
+            witness = %{
+              "scope" => "incoming",
+              "phase" => phase["kind"],
+              "epoch_s" => t,
+              "mode" => mode["name"],
+              "rule_id" => rule.id,
+              "metrics" => row["metrics"]
+            }
+
+            {:halt, {witness, cache}}
+          else
+            {:cont, {nil, cache}}
+          end
+
+        _ ->
+          {:halt, {nil, cache}}
+      end
+    end)
+  catch
+    {:path_evaluation_failed, {:path_rule_error, _, _}, cache} -> {nil, cache}
+    {:path_evaluation_failed, :path_evaluation_budget_exhausted, cache} -> {nil, cache}
+  end
+
   def transition(asset, plan, scope, state_at, cache) do
     mode =
       case cache.path do

@@ -59,6 +59,26 @@ defmodule Orbital.MissionAnalysis.Scheduling.PartitionSelectionTest do
               :ok
             end)
 
+          if eligible > 12 do
+            options = %{sites: sites, workers: 2, site_change_s: 2}
+            requests = Map.new(requests, &{&1.id, &1})
+
+            run = fn refuse ->
+              SharedDemand.fold_routes(store, nil, options, 0, requests, [], fn rows,
+                                                                                sessions,
+                                                                                seen ->
+                for row <- rows,
+                    do: assert(sessions[{row["asset_id"], row["request_id"]}] == :session)
+
+                {:ok, seen ++ Enum.map(rows, & &1["id"]),
+                 Enum.reject(rows, &(&1["asset_id"] == refuse))}
+              end)
+            end
+
+            assert run.(nil) == ["demo-10red"]
+            assert run.("demo-10") == ["demo-10red", "demo-2red"]
+          end
+
           expected = SharedDemand.plan!(windows, sites, 2, 4)["selected"]
           assert Enum.sort(selected) == expected
 

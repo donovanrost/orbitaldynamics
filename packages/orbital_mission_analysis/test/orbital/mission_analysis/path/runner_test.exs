@@ -405,6 +405,65 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
     assert cache.path.evaluations == 2
   end
 
+  test "a coarse limb witness rejects on the same initial, parked and chained acquisition" do
+    {scene, _, _} = sun_scene()
+    p = %{policy("pass", [2, 0.25]) | compact_replay: true}
+    custom = %{path: Runner.prepare(p, %{"a" => asset()}, [request()], scene)}
+    rule = angular(%{"kind" => "body_limb"}) |> put_in([:configuration, "minimum_angle_deg"], 20)
+    p = put_in(p.assets["a"].rules, [rule])
+    cache = %{path: Runner.prepare(p, %{"a" => asset()}, [request()], scene)}
+    sample = fn _, t -> {:ok, state(t)} end
+
+    pose = fn t, angle ->
+      %{
+        "epoch_s" => t,
+        "quaternion_wxyz" => Tuple.to_list(Quaternion.increment({0, 0, angle})),
+        "angular_velocity_inertial_deg_s" => [0, 0, 0]
+      }
+    end
+
+    wait = %{
+      "hold_mode" => "off",
+      "switch_mode" => "on",
+      "initial_mode" => "off",
+      "entry_s" => 1,
+      "exit_s" => 1,
+      "minimum_dwell_s" => 1,
+      "park_minimum_dwell_s" => 30,
+      "park_quaternion_wxyz" => [1, 0, 0, 0]
+    }
+
+    limits = %{
+      initial: initial(),
+      max_rate_deg_s: 10,
+      max_accel_deg_s2: 10,
+      settling_s: 1,
+      wait_policy: wait
+    }
+
+    for {t, angle, placement} <- [
+          {0, 0, "in_place_standby"},
+          {10, 45, "parked"},
+          {60, 45, "in_place_standby"}
+        ] do
+      {:ok, plan} = Motion.acquire(pose.(t, angle), pose.(85, 175), limits, "r")
+      assert plan["hold_placement"] == placement
+      assert {nil, ^custom} = Runner.probe(asset(), plan, sample, custom)
+
+      assert {%{"rule_id" => "angular", "epoch_s" => epoch}, checked} =
+               Runner.probe(asset(), plan, sample, cache)
+
+      assert checked.path.evaluations > 0
+
+      assert {:infeasible, :path_constraint_violated, evidence, _} =
+               Runner.transition(asset(), plan, "incoming_transition", sample, cache)
+
+      assert hd(evidence["levels"])["first_issue"]["epoch_s"] == epoch
+      limited = put_in(cache.path.policy.max_samples_per_segment, 1)
+      assert {nil, ^limited} = Runner.probe(asset(), plan, sample, limited)
+    end
+  end
+
   test "sampled limb rules use only the sample budget" do
     {scene, _, _} = sun_scene()
     p = policy("pass", [100], budget: 2)

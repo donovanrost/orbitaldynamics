@@ -184,7 +184,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
         runtime.policy.max_candidate_starts
       )
 
-    {screen_us, {slots, feasible, finish}} = :timer.tc(fn -> screen.(slots) end)
+    {screen_us, {slots, feasible, finish, probe}} = :timer.tc(fn -> screen.(slots) end)
 
     {dp_us, {relaxed, pruned}} =
       :timer.tc(fn ->
@@ -277,10 +277,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
     end
 
     audit = options[:audit_route]
-    check = fn path -> validate.(path, replay) end
+    check = fn path -> validate.(path, &replay.(&1, false)) end
+    energy_check = fn path -> validate.(path, &replay.(&1, true)) end
 
     initial = %{
       winning_path: [],
+      probe: if(Map.get(options, :route_screens, true), do: probe),
+      probe_cache: runtime.initial_cache,
+      energy_check: energy_check,
+      probe_limit: 4 * repairs,
+      probe_memo: %{},
+      screen_refusals: [],
+      audit_screens: Map.get(options, :audit_screens, false),
       failures: [],
       pruned: pruned,
       origin: origin,
@@ -341,6 +349,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
          "relaxed_proposal_score" => relaxed_score,
          "verified_score" => demand["weighted_score"],
          "proposal_score_gap" => relaxed_score - demand["weighted_score"],
+         "screen_refusals" => Enum.reverse(stats.screen_refusals),
+         "screen_limit" => stats.probe_limit,
          "accepted_trials" => stats.accepted,
          "rejected_trials" => stats.rounds - stats.accepted,
          "status" => attitude["planning_status"],
@@ -548,16 +558,34 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       nil ->
         {_, slot, proposal} = candidate
 
-        stats = %{
-          stats
-          | rounds: stats.rounds + 1,
-            proposed: stats.proposed + 1,
-            attempted: MapSet.put(stats.attempted, key(slot))
-        }
-
-        {result, stats} = verify(proposal, validate, stats)
+        stats = %{stats | attempted: MapSet.put(stats.attempted, key(slot))}
+        {result, stats} = check_extension(slot, proposal, validate, stats)
 
         case result do
+          {:screened, edge, witness} ->
+            row =
+              Map.merge(witness, %{
+                "candidate_opportunity_id" => slot.id,
+                "candidate_starts_at_s" => slot.start
+              })
+
+            row = if stats.audit_screens, do: audit_refusal!(validate.(proposal), row), else: row
+            stats = %{stats | screen_refusals: [row | stats.screen_refusals]}
+            # An energy witness applies only to this draft. Unlike a failed
+            # directed edge it cannot exclude any edge in a different prefix.
+            excluded = if edge, do: MapSet.put(excluded, edge), else: excluded
+
+            extend(
+              limits,
+              path,
+              incumbent,
+              MapSet.put(tried, key(slot)),
+              excluded,
+              choose,
+              validate,
+              stats
+            )
+
           {:ok, _, _, _, _} ->
             extend(limits, proposal, result, MapSet.new(), excluded, choose, validate, %{
               stats
@@ -601,6 +629,71 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
     end
   end
 
+  defp check_extension(slot, proposal, validate, stats) do
+    screen? = not is_nil(stats.probe) and length(stats.screen_refusals) < stats.probe_limit
+
+    case if(screen?, do: screen_extension(slot, proposal, stats), else: {nil, stats}) do
+      {{edge, witness}, stats} ->
+        {{:screened, edge, witness}, stats}
+
+      {nil, stats} ->
+        case verify(proposal, if(screen?, do: stats.energy_check, else: validate), stats) do
+          {{:error, {:energy_screen, witness}}, stats} ->
+            {{:screened, nil, witness}, stats}
+
+          {result, stats} ->
+            {result, %{stats | rounds: stats.rounds + 1, proposed: stats.proposed + 1}}
+        end
+    end
+  end
+
+  # A successful insertion replaces one edge by at most two. Rejections
+  # constrain only the directed edge, never the slot under a new predecessor.
+  defp screen_extension(slot, proposal, stats) do
+    {prior, [_ | rest]} = Enum.split_while(proposal, &(&1.id != slot.id))
+    edges = [{List.last(prior), slot}] ++ if(rest == [], do: [], else: [{slot, hd(rest)}])
+
+    Enum.reduce_while(edges, {nil, stats}, fn {from, to}, {_, stats} ->
+      edge = {if(from, do: key(from)), key(to)}
+
+      {witness, stats} =
+        case Map.fetch(stats.probe_memo, edge) do
+          {:ok, value} ->
+            {value, stats}
+
+          :error ->
+            {value, cache} =
+              Orbital.MissionAnalysis.Budget.time_stage("extension_screen", fn ->
+                stats.probe.(from, to, stats.probe_cache)
+              end)
+
+            {value,
+             %{stats | probe_memo: Map.put(stats.probe_memo, edge, value), probe_cache: cache}}
+        end
+
+      if witness do
+        row =
+          Map.merge(witness, %{
+            "from" => if(from, do: from.id, else: :null),
+            "to" => to.id,
+            "starts_at_s" => to.start
+          })
+
+        {:halt, {{edge, Orbital.MissionAnalysis.ReportData.encode(row)}, stats}}
+      else
+        {:cont, {nil, stats}}
+      end
+    end)
+  end
+
+  defp audit_refusal!({:error, {:bookings_rejected, failures}}, witness),
+    do: Map.put(witness, "audit", Enum.map(failures, &elem(&1, 1)))
+
+  defp audit_refusal!({:error, {:booking_rejected, _, failure}}, witness),
+    do: Map.put(witness, "audit", [failure])
+
+  defp audit_refusal!(_, _), do: raise("route screen disagreement")
+
   defp verify(path, validate, stats) do
     signature = Enum.map(path, &key/1)
 
@@ -617,10 +710,11 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
            | replay_us: stats.replay_us + us,
              replayed: stats.replayed + 1,
              memo:
-               if(stats.reusable,
-                 do: Map.put(stats.memo, signature, compact_proof(result)),
-                 else: %{}
-               )
+               cond do
+                 not stats.reusable -> %{}
+                 match?({:error, {:energy_screen, _}}, result) -> stats.memo
+                 true -> Map.put(stats.memo, signature, compact_proof(result))
+               end
          }}
     end
   end

@@ -138,6 +138,68 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     end
   end
 
+  test "fixed-start timing refusal retains the exact transition evidence" do
+    run = fn screens ->
+      options = %{
+        sequential: true,
+        global: true,
+        checkpoints: false,
+        screens: screens,
+        first_start: 2
+      }
+
+      {:ok, _, [decision | _], _, _} = run("battery", Resource.Battery, @battery, @modes, options)
+      hd(decision["attitude_assessment"]["attempts"])
+    end
+
+    screened = run.(true)
+    assert screened["route_screen"]["rule_id"] == "insufficient_transition_time"
+    assert Map.delete(screened, "route_screen") == run.(false)
+  end
+
+  test "sampled battery prefixes end before the replaced return and preserve every level" do
+    modes = Map.put(@modes, "bad", @modes["good"])
+
+    for load <- [180, 3600] do
+      modes = put_in(modes, ["good", "power_load_w"], load)
+
+      run = fn checkpoints ->
+        options = %{sequential: true, global: true, checkpoints: checkpoints, screens: false}
+
+        Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+          run("battery", Resource.Battery, @battery, modes, options)
+        end)
+      end
+
+      {{:ok, activities, decisions, balances, _}, counts} = run.(true)
+      assert counts["battery_prefix_hits"] == 2
+      assert counts["battery_intervals_reused"] > 0
+      assert {{:ok, ^activities, ^decisions, ^balances, _}, _} = run.(false)
+      last = List.last(decisions)["attitude_assessment"]["attempts"] |> hd()
+      assert length(hd(last["resource_checks"]["models"])["levels"]) == 2
+      assert last["incoming"]["hold_placement"] == "parked"
+    end
+  end
+
+  test "a reserve refusal from an optimistic state agrees with sampled battery replay" do
+    run = fn screens ->
+      options = %{sequential: true, global: true, checkpoints: false, screens: screens}
+      run("battery", Resource.Battery, @battery, @modes, options)
+    end
+
+    assert {:ok, activities, [first | _], balances, _} = run.(true)
+    assert {:ok, ^activities, [control | _], ^balances, _} = run.(false)
+    assert first["reason"] == control["reason"]
+    [attempt] = first["attitude_assessment"]["attempts"]
+
+    assert %{"rule_id" => "battery_reserve", "phase" => "activity", "upper_energy_wh" => energy} =
+             attempt["route_screen"]
+
+    assert energy < 1
+    [full] = control["attitude_assessment"]["attempts"]
+    assert full["resource_checks"]["status"] == "violated"
+  end
+
   defp run(name, module, config, modes, options \\ %{}) do
     frame = Frame.new!(:quality_inertial, :synthetic, :synthetic)
     state = fn t -> StateVector.new!({2000, 0, 0}, {0, 0, 0}, Epoch.new!(t, :tai), frame) end
@@ -152,7 +214,10 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
 
     requests =
       for {id, angle, priority} <- [{"bad", 30, 2}, {"good", 0, 1}] do
-        start = if options[:sequential] == true and id == "good", do: 60, else: 25
+        start =
+          if options[:sequential] == true and id == "good",
+            do: 60,
+            else: Map.get(options, :first_start, 25)
 
         Request.new!(id, Model, %{id: id},
           activity_type: "service",
@@ -216,6 +281,22 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
           }),
         else: limits
 
+    limits =
+      if options[:global] do
+        Map.put(limits, :wait_policy, %{
+          "hold_mode" => "recovery",
+          "initial_mode" => "recovery",
+          "switch_mode" => "recovery",
+          "entry_s" => 1,
+          "exit_s" => 1,
+          "minimum_dwell_s" => 1,
+          "park_minimum_dwell_s" => 1,
+          "park_quaternion_wxyz" => [1, 0, 0, 0]
+        })
+      else
+        limits
+      end
+
     horizon = %{
       start: Epoch.new!(0, :tai),
       stop: Epoch.new!(100, :tai),
@@ -263,15 +344,27 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
             "ends_at_s" => r.ends_at_s
           }
 
-    VerifiedRoute.run(
-      asset,
-      windows,
-      runtime,
-      Map.merge(options, %{sites: sites, site_change_s: 0}),
-      0,
-      &Attitude.Evaluator.screen_slots(runtime, asset, &1, state_at),
-      &Attitude.Evaluator.replay_bookings(runtime, &1, ref, 0, state_at),
-      &{:ok, &1}
-    )
+    if options[:global] do
+      runtime =
+        runtime
+        |> put_in([:initial_cache, :route_screens], options.screens)
+        |> put_in([:initial_cache, :energy_screen], options.screens)
+        |> put_in([:initial_cache, :battery_checkpoints], options.checkpoints)
+
+      Attitude.Evaluator.evaluate(runtime, windows, ref, 0, state_at, [], true)
+    else
+      VerifiedRoute.run(
+        asset,
+        windows,
+        runtime,
+        Map.merge(options, %{sites: sites, site_change_s: 0}),
+        0,
+        &Attitude.Evaluator.screen_slots(runtime, asset, &1, state_at),
+        fn bookings, _ ->
+          Attitude.Evaluator.replay_bookings(runtime, bookings, ref, 0, state_at)
+        end,
+        &{:ok, &1}
+      )
+    end
   end
 end

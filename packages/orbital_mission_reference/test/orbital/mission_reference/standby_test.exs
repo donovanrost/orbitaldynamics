@@ -62,6 +62,39 @@ defmodule Orbital.MissionReference.StandbyTest do
     {m, s, opts}
   end
 
+  test "ordered feedback preserves the screened schedule and independent verdicts across worker counts" do
+    {m, s, opts} = inputs()
+    sites = Map.new(m["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+
+    run = fn workers, screens ->
+      shared = %{
+        sites: sites,
+        workers: workers,
+        site_change_s: 2,
+        ledger_feedback: true,
+        route_screens: screens
+      }
+
+      options =
+        opts
+        |> Keyword.put(:shared_demand, shared)
+        |> Keyword.update!(:admission, &%{&1 | workers: workers})
+
+      report = Reference.run!(m, s, options)
+      assert report["scheduling_search"]["ledger_feedback"]
+      assert report["activities"] != []
+      assert length(report["selection_decisions"]) == length(report["opportunities"])
+      att = report["attitude_planning"]
+      assert att["planning_status"] == "supported"
+
+      {report["activities"],
+       Enum.map(report["selection_decisions"], &Map.take(&1, ~w(opportunity_id reason))),
+       att["horizon_coverage"], att["resource_feasibility"]["assets"]}
+    end
+
+    assert run.(1, false) == run.(3, true)
+  end
+
   test "compact planning certifies the dwell and bounds every selected timeline before independent replay" do
     {m, s, opts} = inputs()
     fast = Reference.run!(m, s, opts)

@@ -135,6 +135,13 @@ defmodule Orbital.MissionAnalysis do
 
       shared = opts[:shared_demand]
 
+      if shared != nil and not is_map(shared),
+        do: raise(ArgumentError, "shared_demand must be a map")
+
+      for key <- [:ledger_feedback, :route_screens, :battery_checkpoints, :audit_screens],
+          not is_boolean(Map.get(shared || %{}, key, false)),
+          do: raise(ArgumentError, "#{key} must be boolean")
+
       if is_map(shared) and Map.has_key?(shared, :mode) do
         unless (shared.mode == :bounded and compact and typed) && attitude && attitude.horizon &&
                  is_nil(scheduling) && opts[:discovery_sink] == :summary,
@@ -425,8 +432,22 @@ defmodule Orbital.MissionAnalysis do
              :timer.tc(fn ->
                {selection_us, {rows, loaded_sessions, publication}} =
                  :timer.tc(fn ->
-                   scheduling_inputs(opportunities, sessions, shared, context, separation)
+                   if match?(%OpportunityPartitions{eligible_count: n} when n > 12, opportunities) &&
+                        shared && attitude && compact && Map.get(shared, :ledger_feedback, false) do
+                     {{:feedback, opportunities, context, shared}, %{}, nil}
+                   else
+                     scheduling_inputs(opportunities, sessions, shared, context, separation)
+                   end
                  end)
+
+               shared =
+                 if shared &&
+                      match?(
+                        %OpportunityPartitions{eligible_count: n} when n <= 12,
+                        opportunities
+                      ),
+                    do: Map.put(shared, :route_screens, false),
+                    else: shared
 
                result =
                  Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
@@ -443,7 +464,17 @@ defmodule Orbital.MissionAnalysis do
                    )
                  end)
 
-               {result, loaded_sessions, publication, selection_us}
+               case result do
+                 {:ok, a, decisions, balances, att, %{route_sessions: sessions} = report} ->
+                   chosen = MapSet.new(decisions, & &1["opportunity_id"])
+                   publication = publication_index(opportunities, chosen, decisions)
+
+                   {{:ok, a, decisions, balances, att, Map.delete(report, :route_sessions)},
+                    sessions, publication, selection_us}
+
+                 _ ->
+                   {result, loaded_sessions, publication, selection_us}
+               end
              end),
            {:ok, activities, decisions, balances, attitude_report, search_report} <- result do
         with {verification_us, {:ok, activities}} <-
@@ -631,22 +662,26 @@ defmodule Orbital.MissionAnalysis do
     {rows, sessions} = OpportunityPartitions.load(store, chosen, scene)
 
     if chosen do
-      proposed = Enum.frequencies_by(rows, & &1["request_id"])
-
-      skipped =
-        for {id, count} <- store.counts,
-            count > Map.get(proposed, id, 0),
-            into: MapSet.new(),
-            do: id
-
-      OpportunityPartitions.reserve(store, :erlang.external_size(skipped))
-      {{:selected, rows}, sessions, %{store: store, chosen: chosen, skipped: skipped}}
+      {{:selected, rows}, sessions, publication_index(store, chosen, rows)}
     else
       {rows, sessions, {:materialized, rows, store.counts}}
     end
   end
 
   defp scheduling_inputs(rows, sessions, _, _, _), do: {rows, sessions, nil}
+
+  defp publication_index(store, chosen, rows) do
+    proposed = Enum.frequencies_by(rows, & &1["request_id"])
+
+    skipped =
+      for {id, count} <- store.counts,
+          count > Map.get(proposed, id, 0),
+          into: MapSet.new(),
+          do: id
+
+    OpportunityPartitions.reserve(store, :erlang.external_size(skipped))
+    %{store: store, chosen: chosen, skipped: skipped}
+  end
 
   defp report_rows(_, {:materialized, rows, counts}), do: {rows, counts, MapSet.new()}
 
@@ -787,13 +822,14 @@ defmodule Orbital.MissionAnalysis do
        ) do
     if shared && scheduling, do: raise(ArgumentError, "choose one scheduling policy")
 
+    feedback? = match?({:feedback, _, _, _}, opportunities)
     selected? = match?({:selected, _}, opportunities)
     opportunities = if selected?, do: elem(opportunities, 1), else: opportunities
 
     protected =
       Scheduling.Commitments.bind!(
         if(scheduling, do: scheduling.protected_activities, else: []),
-        opportunities,
+        if(feedback?, do: [], else: opportunities),
         requests,
         assets,
         separation
@@ -825,6 +861,20 @@ defmodule Orbital.MissionAnalysis do
         if capture && runtime,
           do: put_in(runtime, [:initial_cache, :verification_capture], capture),
           else: runtime
+
+      runtime =
+        if runtime && shared && (selected? or feedback?) && Map.get(shared, :route_screens, true) &&
+             attitude.path_constraints && attitude.path_constraints.compact_replay do
+          runtime
+          |> put_in([:initial_cache, :route_screens], true)
+          |> put_in([:initial_cache, :energy_screen], true)
+          |> put_in(
+            [:initial_cache, :battery_checkpoints],
+            Map.get(shared, :battery_checkpoints, true)
+          )
+        else
+          runtime
+        end
 
       physical = fn ordered, reservations ->
         if attitude do
@@ -876,9 +926,9 @@ defmodule Orbital.MissionAnalysis do
             shared && shared[:mode] == :verified ->
               [asset] = assets
 
-              replay = fn bookings ->
+              replay = fn bookings, energy? ->
                 Orbital.MissionAnalysis.Attitude.Evaluator.replay_trial(
-                  runtime,
+                  put_in(runtime, [:initial_cache, :energy_screen], energy?),
                   bookings,
                   refinement,
                   separation,
@@ -922,6 +972,14 @@ defmodule Orbital.MissionAnalysis do
                 screen,
                 replay,
                 verify_endpoints
+              )
+
+            feedback? ->
+              Scheduling.SharedDemand.evaluate_routes(
+                opportunities,
+                runtime.requests,
+                shared.sites,
+                physical
               )
 
             selected? ->

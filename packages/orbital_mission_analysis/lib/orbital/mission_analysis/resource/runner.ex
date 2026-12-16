@@ -118,6 +118,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
           {:cont, {:ok, Map.put(reports, id, report), cache}}
 
+        {:screened, witness, _cache} ->
+          {:halt, {:error, {:energy_screen, witness}}}
+
         {:error, reason, _cache} ->
           {:halt, {:error, reason}}
       end
@@ -337,7 +340,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   end
 
   defp evaluate(asset, segments, policy, state_at, cache, idle?) do
-    cache = Map.put(cache, :resource_state_at, state_at)
+    cache = cache |> Map.delete(:resource_mesh) |> Map.put(:resource_state_at, state_at)
 
     {models, cache} =
       Budget.time_stage("resource_boundary_search", fn ->
@@ -347,9 +350,18 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     boundaries = Enum.flat_map(models, & &1.boundaries)
 
     cache =
-      if policy.resources.compact_replay and ReplayCache.active?(),
-        do: Map.put(cache, :resource_mesh, {segments, boundaries}),
-        else: cache
+      cond do
+        policy.resources.compact_replay and ReplayCache.active?() ->
+          Map.put(cache, :resource_mesh, {segments, boundaries})
+
+        not idle? && policy.resources.compact_replay && cache[:battery_checkpoints] &&
+          match?([%{module: Battery, boundary_status: :complete}], models) &&
+            Battery.replay_deterministic?(hd(models).session) ->
+          Map.put(cache, :resource_mesh, {:append, segments, boundaries})
+
+        true ->
+          cache
+      end
 
     {proof, cache} =
       route_proof(asset, models, segments, boundaries, policy, state_at, cache, idle?)
@@ -371,22 +383,101 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       {:ok, %{"status" => "supported", "models" => [row]},
        cache |> charge() |> Map.delete(:resource_state_at)}
     else
-      case sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
-        {:ok, %{"status" => "supported"} = report, next} ->
-          # Keep only the last accepted ledger. A rejected insertion cannot
-          # overwrite it, and a sampled success supersedes an earlier bound.
-          if get_in(next, [:proposal_bounds, asset.id]) do
-            fallback = %{"method" => "sampled_full_timeline"}
-            {:ok, report, put_in(next, [:proposal_bounds, asset.id, :ledger], fallback)}
-          else
-            {:ok, report, next}
-          end
+      with {nil, cache} <-
+             energy_screen(asset, models, segments, boundaries, policy, state_at, cache) do
+        case sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
+          {:ok, %{"status" => "supported"} = report, next} ->
+            # Keep only the last accepted ledger. A rejected insertion cannot
+            # overwrite it, and a sampled success supersedes an earlier bound.
+            if get_in(next, [:proposal_bounds, asset.id]) do
+              fallback = %{"method" => "sampled_full_timeline"}
+              {:ok, report, put_in(next, [:proposal_bounds, asset.id, :ledger], fallback)}
+            else
+              {:ok, report, next}
+            end
 
-        other ->
-          other
+          other ->
+            other
+        end
+      else
+        {witness, cache} -> {:screened, witness, Map.delete(cache, :resource_state_at)}
       end
     end
   end
+
+  # For fixed mode and generation inputs, adding the same increment and
+  # clipping to [0, capacity] preserves order. A reserve breach starting
+  # full therefore also occurs (or occurred earlier) on the real timeline.
+  defp energy_screen(
+         asset,
+         [%{module: Battery, boundary_status: :complete} = model],
+         segments,
+         boundaries,
+         policy,
+         state_at,
+         %{energy_screen: true} = cache
+       ) do
+    with true <- model.session.known_parameters,
+         true <- policy.resources.compact_replay and Battery.replay_deterministic?(model.session),
+         true <- route_mesh?(segments, boundaries, policy, 0.0),
+         %{start: start} <- Enum.find(Enum.reverse(segments), &(&1.phase == "activity")) do
+      Budget.count_stage("energy_screen_count")
+
+      Budget.time_stage("energy_screen", fn ->
+        step = Enum.max(policy.resources.sample_steps_s)
+        config = model.session.configuration
+
+        initial =
+          if start - 3600 <= hd(segments).start,
+            do: model.initial,
+            else: Map.put(model.initial, "energy_wh", config["capacity_wh"])
+
+        # Keep the original clock even when the cut lies inside a long hold.
+        segments
+        |> Stream.drop_while(&(&1.stop < start - 3600))
+        |> Stream.flat_map(&segment_intervals(&1, boundaries, step))
+        |> Stream.drop_while(fn {_, a, _} -> a < start - 3600 end)
+        |> Stream.take_while(fn {_, a, _} -> a <= start + 3600 end)
+        |> Stream.take(2048)
+        |> Enum.reduce_while({nil, initial, cache}, fn {s, a, b}, {_, state, ctx} ->
+          with {:ok, sample, ctx} <- input(asset, s, a + (b - a) / 2, state_at, ctx) do
+            sample = Map.merge(sample, %{interval_start_s: a, interval_end_s: b})
+            {next, result, ctx} = call(model, state, sample, b - a, ctx)
+
+            cond do
+              Result.status(result) == "unknown" ->
+                {:halt, {nil, state, ctx}}
+
+              next["energy_wh"] < config["reserve_wh"] ->
+                witness = %{
+                  "scope" => "resources",
+                  "rule_id" => "battery_reserve",
+                  "phase" => s.phase,
+                  "mode" => s.mode["name"],
+                  "epoch_s" => b,
+                  "sample_step_s" => step,
+                  "upper_energy_wh" => next["energy_wh"],
+                  "reserve_wh" => config["reserve_wh"],
+                  "load_w" => result.metrics["load_w"]
+                }
+
+                {:halt, {witness, next, ctx}}
+
+              true ->
+                {:cont, {nil, next, ctx}}
+            end
+          else
+            {_, _, ctx} -> {:halt, {nil, state, ctx}}
+          end
+        end)
+        |> then(fn {witness, _, ctx} -> {witness, ctx} end)
+      end)
+    else
+      _ -> {nil, cache}
+    end
+  end
+
+  defp energy_screen(_, _, _, _, _, _, cache), do: {nil, cache}
 
   defp route_proof(
          asset,
@@ -778,6 +869,61 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     |> Stream.map(fn [a, b] -> {segment, a, b} end)
   end
 
+  # Appending replaces the entire terminal maneuver. Save only the prefix
+  # through the last activity, one compact accumulator per cadence. No closure
+  # crosses the cut, and the next segment starts on its own original grid.
+  defp append_level(asset, model, segments, boundaries, step, initial, cache, advance) do
+    last = length(segments) - Enum.find_index(Enum.reverse(segments), &(&1.phase == "activity"))
+
+    fingerprint = fn n ->
+      prefix = segments |> Enum.take(n) |> Enum.map(&Map.drop(&1, [:at, :kinematics_at]))
+      ReplayCache.digest({asset.id, model.id, model.initial, step, boundaries, prefix})
+    end
+
+    {n, acc} =
+      case get_in(cache, [:battery_prefix, step]) do
+        {n, digest, saved} when n <= last ->
+          if fingerprint.(n) == digest do
+            Budget.count_stage("battery_prefix_hits")
+            Budget.count_stage("battery_intervals_reused", saved.propagated)
+            {n, saved}
+          else
+            {0, initial}
+          end
+
+        _ ->
+          {0, initial}
+      end
+
+    segments
+    |> Enum.drop(n)
+    |> Enum.with_index(n + 1)
+    |> Enum.reduce_while({acc, cache}, fn {segment, index}, {acc, ctx} ->
+      intervals = segment_intervals(segment, boundaries, step)
+
+      intervals =
+        if index == 1,
+          do: Stream.concat([{segment, segment.start, segment.start}], intervals),
+          else: intervals
+
+      {next, ctx} = Enum.reduce_while(intervals, {acc, ctx}, advance)
+
+      cond do
+        next.uncovered != [] or next.last != segment.stop ->
+          {:halt, {next, ctx}}
+
+        index == last and next.first_issue == :null ->
+          labels =
+            Map.put(Map.get(ctx, :battery_prefix, %{}), step, {index, fingerprint.(index), next})
+
+          {:cont, {next, Map.put(ctx, :battery_prefix, labels)}}
+
+        true ->
+          {:cont, {next, ctx}}
+      end
+    end)
+  end
+
   # A checkpoint includes all prefix evidence as well as the full model state.
   # Parent digests prevent using a checkpoint after any change to its prefix.
   defp checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, advance) do
@@ -974,6 +1120,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     {acc, cache} =
       case cache[:resource_mesh] do
+        {:append, segments, boundaries} ->
+          append_level(asset, model, segments, boundaries, step, initial, cache, advance)
+
         {segments, boundaries} ->
           if Orbital.MissionAnalysis.Resource.Model.reusable?(model) do
             checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, advance)

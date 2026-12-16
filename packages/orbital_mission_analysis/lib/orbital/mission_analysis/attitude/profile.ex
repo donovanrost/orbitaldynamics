@@ -68,7 +68,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Profile do
         policy,
         refinement,
         state_at,
-        cache
+        cache,
+        endpoints \\ nil
       ) do
     count = trunc(:math.floor((stop - start) / policy.profile_step_s))
 
@@ -81,9 +82,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Profile do
         |> Enum.sort()
 
       Enum.reduce_while(times, {:ok, [], cache}, fn t, {:ok, points, cache} ->
+        sampled =
+          case endpoints do
+            {first, _} when t === start -> {:ok, first, cache}
+            {_, last} when t === stop -> {:ok, last, cache}
+            _ -> sample(asset, request, session, t, configuration, policy, state_at, cache)
+          end
+
         result =
-          with {:ok, point, cache} <-
-                 sample(asset, request, session, t, configuration, policy, state_at, cache),
+          with {:ok, point, cache} <- sampled,
                {:ok, evaluation, cache} <-
                  physical(asset, request, session, t, policy, refinement, state_at, cache) do
             limits = policy.assets[asset.id]

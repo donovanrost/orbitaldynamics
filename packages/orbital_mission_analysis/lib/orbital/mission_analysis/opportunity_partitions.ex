@@ -249,16 +249,18 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
       check(store, store.eligible_bytes + store.largest_index, :scheduling)
     end
 
-    store.assets
-    |> Enum.sort_by(&elem(&1, 0))
-    |> Stream.map(fn {asset, start, stop, group_size} ->
-      check(store, group_size, :scheduling)
+    Stream.map(ranges(store), &group(store, &1))
+  end
 
-      Enum.flat_map(frames(store, start, stop), fn {index, _} ->
-        for {_, _, _, stop} = entry <- read(store, index, :scheduling),
-            stop != nil,
-            do: window(store, asset, entry)
-      end)
+  def ranges(store), do: Enum.sort_by(store.assets, &elem(&1, 0))
+
+  def group(store, {asset, start, stop, group_size}) do
+    check(store, group_size, :scheduling)
+
+    Enum.flat_map(frames(store, start, stop), fn {index, _} ->
+      for {_, _, _, stop} = entry <- read(store, index, :scheduling),
+          stop != nil,
+          do: window(store, asset, entry)
     end)
   end
 
@@ -281,9 +283,11 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
     end)
   end
 
-  def load(store, chosen, scene) do
+  def load(store, chosen, scene), do: load(store, chosen, scene, {nil, 0, store.bytes, 0})
+
+  def load(store, chosen, scene, {_, start, stop, _}) do
     {rows, sessions} =
-      Enum.reduce(frames(store, 0, store.bytes), {[], %{}}, fn {index, frame}, acc ->
+      Enum.reduce(frames(store, start, stop), {[], %{}}, fn {index, frame}, acc ->
         if is_nil(chosen) or
              Enum.any?(
                read(store, index, :scheduling),
