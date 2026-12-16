@@ -268,28 +268,44 @@ All ten enclosures were conclusive, with minimum limb clearances from
 
 ### Bounded planner
 
+The bounded planner independently replays the winning route. If a demand
+snapshot goes stale, the retry can reuse that completed audit only for
+the same immutable job, prepared sessions and ordered list of opportunity
+IDs and start and stop times. The audit uses ordinary sampled replay
+entries. A path proved with a standby certificate has a different cache
+key and cannot stand in for a sampled path. Forced recomputation bypasses
+both forms of reuse.
+
+Each row gives single, isolated process wall times including VM startup.
+The control disables standby bounds and keeps the same operating policy.
+
+| Fleet | Bookings | Credited s | Repair failures | Control s | Accelerated s | Audits reused on committed attempts |
+|---|---:|---:|---:|---:|---:|---:|
+| Illumination 2 | 5 | 100 | 16 | 40.19 | 24.28 | 1 |
+| Illumination 16 | 88 | 1,760 | 128 | 691.14 | 296.13 | 5 |
+| Mixed 16 | 83 | 1,660 | 128 | — | 119.13 | 8 |
+
+Both illumination pairs matched in accepted and rejected trial counts,
+ordered repair decisions, schedule and physical evidence digests, and
+every asset field except the standby certificate. All final path and
+resource checks passed. At 16 members, acceleration reduced illumination
+wall time by 57%. On the two-member case, repeating the audit on stale
+retries and disabling exact sampled reuse had cost 49.31 s end to end.
+The retry itself fell from 20.72 to 0.41 s with reuse. The earlier
+16-member runs without these audit optimizations took 419.63 s for
+illumination and 248.30 s for mixed, with identical schedules and physical
+evidence to the corresponding accelerated rows.
+
 The [earlier verified fleet comparison](#verified-fleet-day-comparisons)
 measured 64 illumination bookings (1,280 s) at 16 members and a median
-734.97 s end to end with both optimizations. With the same planner
-settings, the current illumination run verified **88 bookings (1,760 s)
-in 419.63 s**. Mixed verified **83 bookings (1,660 s) in 248.30 s**,
-up from one booking (20 s) in the older full-demand experiment. All 32
-path and resource verdicts were supported. These are single, isolated
-process wall times including VM startup. The historical host and policy
-differ, so this comparison does not isolate acceleration.
-
-A matched two-member illumination pair used the same settings with
-standby bounds enabled and disabled. Both accepted five trials, rejected
-16 and delivered the same five bookings (100 s). The recorded repair
-decisions, schedule and physical evidence digests, and both members’
-final path and resource verdicts matched. Only the standby certificate
-differed in the asset rows. Skipping intermediate horizon checks preserved
-the outcome for this pair. The accelerated run was slower on this small
-case (49.31 s versus 39.76 s).
+734.97 s end to end with both optimizations. The older full-demand mixed
+experiment verified one booking (20 s). Those historical results use a
+different host and policy. Only the illumination rows above have matched
+controls for this policy.
 
 From `packages/orbital_mission_reference`, repeat with each design.
-For the matched pair use `--assets 2` and add `--no-standby-bounds`
-to the control.
+Use `--assets 2` for the smaller pair and add `--no-standby-bounds`
+for each control.
 
 ```sh
 /usr/bin/time -lp env MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_verified_fleet.exs \
