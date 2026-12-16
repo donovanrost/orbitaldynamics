@@ -61,7 +61,12 @@ defmodule RefinedFleetMemory do
 
     # Trace only scalar summaries. A fit return includes the planner cache.
     Code.ensure_loaded!(Evaluator)
-    proposal_count = [{[:_, :"$1", :_, :_, :_, :_, :_], [], [{:message, {:length, :"$1"}}]}]
+
+    proposal_count = [
+      {[:_, {:feedback, :_, :_, :_}, :_, :_, :_, :_, :_], [], [{:message, 0}]},
+      {[:_, :"$1", :_, :_, :_, :_, :_], [], [{:message, {:length, :"$1"}}]}
+    ]
+
     1 = :trace.function(session, {Evaluator, :evaluate_candidates, 7}, proposal_count, [:local])
 
     failures =
@@ -76,7 +81,9 @@ defmodule RefinedFleetMemory do
         {[:_, :"$1", head], [], [{:message, {{:"$1", :"$2", scope}}}]}
       end
 
+    screened = %{"attempts" => [%{"route_screen" => %{"rule_id" => :"$1"}}]}
     failures =
+      [{[:_, :_, screened], [], [{:message, {{"screened", :"$1", "route"}}}]}] ++
       failures ++
         [
           {[:_, :"$1", %{"attempts" => [%{"reason" => :"$2"} | :_]}], [],
@@ -250,6 +257,7 @@ defmodule RefinedFleetMemory do
 
     report =
       Map.merge(Map.drop(stats, [:start_ms, :previous_stamp, :active_assessment]), %{
+        total: max(stats.total, stats.evaluated),
         rejected: stats.evaluated - stats.selected,
         elapsed_ms: System.monotonic_time(:millisecond) - stats.start_ms,
         replay_callbacks: count

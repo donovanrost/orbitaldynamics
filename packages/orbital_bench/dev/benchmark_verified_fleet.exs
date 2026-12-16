@@ -15,6 +15,8 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       planner: :string,
       resources: :boolean,
       force_recompute: :boolean,
+      route_screens: :boolean,
+      audit_screens: :boolean,
       tokens: :integer,
       max_rounds: :integer,
       max_trials: :integer,
@@ -100,6 +102,8 @@ shared =
     "bounded" ->
       Map.merge(shared, %{
         mode: :bounded,
+        route_screens: Keyword.get(opts, :route_screens, true),
+        audit_screens: Keyword.get(opts, :audit_screens, false),
         force_recompute: Keyword.get(opts, :force_recompute, false),
         max_trials: opts[:max_trials] || opts[:max_rounds],
         max_repairs: Keyword.get(opts, :max_repairs, 8)
