@@ -125,6 +125,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
             "shortlisted_count" => length(decisions),
             "static_refusals" => static,
             "screen_refusals" => screened,
+            "battery_upper_bound_refusals" =>
+              Enum.count(decisions, fn decision ->
+                Enum.any?(
+                  get_in(decision, ["attitude_assessment", "attempts"]) || [],
+                  &(get_in(&1, ["route_screen", "scope"]) == "resources")
+                )
+              end),
             "proposed_count" => length(decisions) - static - screened,
             "accepted_count" => length(activities)
           })
@@ -139,8 +146,11 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
   defp screened?(decision) do
     case get_in(decision, ["attitude_assessment", "attempts"]) do
-      [_ | _] = attempts -> Enum.all?(attempts, &is_map(&1["route_screen"]))
-      _ -> false
+      [_ | _] = attempts ->
+        Enum.all?(attempts, &(get_in(&1, ["route_screen", "scope"]) == "incoming"))
+
+      _ ->
+        false
     end
   end
 

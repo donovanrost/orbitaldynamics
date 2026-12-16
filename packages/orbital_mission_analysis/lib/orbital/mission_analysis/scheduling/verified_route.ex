@@ -674,6 +674,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       if witness do
         row =
           Map.merge(witness, %{
+            "scope" => if(to.id == slot.id, do: "incoming", else: "outgoing"),
             "from" => if(from, do: from.id, else: :null),
             "to" => to.id,
             "starts_at_s" => to.start

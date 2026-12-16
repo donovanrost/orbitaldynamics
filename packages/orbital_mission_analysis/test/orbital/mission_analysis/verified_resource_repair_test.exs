@@ -154,7 +154,8 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
 
     screened = run.(true)
     assert screened["route_screen"]["rule_id"] == "insufficient_transition_time"
-    assert Map.delete(screened, "route_screen") == run.(false)
+    refute Map.has_key?(screened, "outgoing")
+    assert Map.delete(screened, "route_screen") == Map.delete(run.(false), "outgoing")
   end
 
   test "sampled battery prefixes end before the replaced return and preserve every level" do

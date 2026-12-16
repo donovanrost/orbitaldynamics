@@ -421,9 +421,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
          true <- policy.resources.compact_replay and Battery.replay_deterministic?(model.session),
          true <- route_mesh?(segments, boundaries, policy, 0.0),
          %{start: start} <- Enum.find(Enum.reverse(segments), &(&1.phase == "activity")) do
-      Budget.count_stage("energy_screen_count")
-
-      Budget.time_stage("energy_screen", fn ->
+      Budget.time_screen("energy_screen", fn ->
         step = Enum.max(policy.resources.sample_steps_s)
         config = model.session.configuration
 

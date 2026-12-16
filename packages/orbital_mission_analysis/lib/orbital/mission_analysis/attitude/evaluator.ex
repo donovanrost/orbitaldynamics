@@ -1166,13 +1166,27 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             ),
           else: initial_pose(policy.assets[asset.id].initial)
 
+      neighbors = %{
+        "previous" =>
+          if(previous,
+            do: Orbital.MissionAnalysis.Scheduling.Explanation.placement(previous),
+            else: :null
+          ),
+        "following" =>
+          if(following,
+            do: Orbital.MissionAnalysis.Scheduling.Explanation.placement(following),
+            else: :null
+          )
+      }
+
+      # Evaluate both endpoint callbacks before the gate so an unavailable
+      # exit pose or provider error keeps its normal priority.
       with {:ok, first, cache} <-
              Profile.sample(asset, request, session, start, config, policy, state_at, cache),
            {:ok, last, cache} <-
-             Profile.sample(asset, request, session, stop, config, policy, state_at, cache) do
-        started = if cache[:route_screens], do: System.monotonic_time(:microsecond)
-        incoming = Motion.acquire(source, first, policy.assets[asset.id], request.id)
-
+             Profile.sample(asset, request, session, stop, config, policy, state_at, cache),
+           {:continue, incoming, cache} <-
+             acquire(asset, request, source, first, policy, state_at, cache) do
         endpoint =
           Orbital.MissionAnalysis.Motion.Wait.activity_end(last, policy, asset.id, request.id)
 
@@ -1196,38 +1210,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         details = %{
           "incoming" => brief(incoming),
           "outgoing" => brief(outgoing),
-          "timeline_neighbors" => %{
-            "previous" =>
-              if(previous,
-                do: Orbital.MissionAnalysis.Scheduling.Explanation.placement(previous),
-                else: :null
-              ),
-            "following" =>
-              if(following,
-                do: Orbital.MissionAnalysis.Scheduling.Explanation.placement(following),
-                else: :null
-              )
-          }
+          "timeline_neighbors" => neighbors
         }
-
-        {witness, cache} =
-          if cache[:route_screens] do
-            Budget.count_stage("arcs_screened")
-
-            result =
-              case {incoming, outgoing} do
-                {{:infeasible, reason}, _} -> {timing_witness("incoming", start, reason), cache}
-                {_, {:infeasible, reason}} -> {timing_witness("outgoing", stop, reason), cache}
-                {{:ok, plan}, _} -> PathRunner.probe(asset, plan, state_at, cache)
-              end
-
-            Budget.record_stage("arc_screen", started)
-            result
-          else
-            {nil, cache}
-          end
-
-        details = if witness, do: Map.put(details, "route_screen", witness), else: details
 
         case {incoming, outgoing} do
           {{:infeasible, _}, _} ->
@@ -1235,9 +1219,6 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
           {_, {:infeasible, _}} ->
             {:infeasible, :outgoing_transition, details, cache}
-
-          {{:ok, _}, {:ok, _}} when not is_nil(witness) ->
-            {:infeasible, :path_constraint_violated, details, cache}
 
           {{:ok, _}, {:ok, _}} ->
             fit(
@@ -1257,12 +1238,47 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             )
         end
       else
+        {:screened, reason, incoming, witness, cache} ->
+          {:infeasible, reason,
+           %{
+             "incoming" => brief(incoming),
+             "timeline_neighbors" => neighbors,
+             "route_screen" => witness
+           }, cache}
+
         {status, reason, cache} when status in [:infeasible, :unknown] ->
           {status, reason, %{}, cache}
 
         error ->
           error
       end
+    end
+  end
+
+  defp acquire(asset, request, source, first, policy, state_at, cache) do
+    started = if cache[:route_screens], do: System.monotonic_time(:microsecond)
+    incoming = Motion.acquire(source, first, policy.assets[asset.id], request.id)
+
+    if started do
+      Budget.count_stage("arcs_screened")
+
+      result =
+        case incoming do
+          {:infeasible, reason} ->
+            witness = timing_witness("incoming", first["epoch_s"], reason)
+            {:screened, :incoming_transition, incoming, witness, cache}
+
+          {:ok, plan} ->
+            case PathRunner.probe(asset, plan, state_at, cache) do
+              {nil, cache} -> {:continue, incoming, cache}
+              {witness, cache} -> {:screened, :path_constraint_violated, incoming, witness, cache}
+            end
+        end
+
+      Budget.record_stage("arc_screen", started)
+      result
+    else
+      {:continue, incoming, cache}
     end
   end
 

@@ -186,6 +186,19 @@ defmodule Orbital.MissionAnalysis.Budget do
     end
   end
 
+  def time_screen(name, work) do
+    if Process.get({__MODULE__, :stage_times}) do
+      start = System.monotonic_time(:microsecond)
+      {witness, _} = result = work.()
+      outcome = name <> if(witness, do: "_refused", else: "_passed")
+      record_stage(outcome, start)
+      count_stage(outcome <> "_count")
+      result
+    else
+      work.()
+    end
+  end
+
   def count_stage(name, n \\ 1) do
     key = {__MODULE__, :stage_times}
     if times = Process.get(key), do: Process.put(key, Map.update(times, name, n, &(&1 + n)))

@@ -196,24 +196,26 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
       origin = plan["source_epoch_s"]
       step = Enum.max(path.policy.sample_steps_s)
 
-      Enum.reduce_while(plan["phases"], {nil, cache}, fn phase, {nil, cache} ->
-        a = origin + phase["starts_after_s"]
-        b = origin + phase["ends_after_s"]
+      Orbital.MissionAnalysis.Budget.time_screen("limb_probe", fn ->
+        Enum.reduce_while(plan["phases"], {nil, cache}, fn phase, {nil, cache} ->
+          a = origin + phase["starts_after_s"]
+          b = origin + phase["ends_after_s"]
 
-        mode =
-          mode_descriptor(path, asset.id, Map.get(phase, "mode_name", config.transition_mode))
+          mode =
+            mode_descriptor(path, asset.id, Map.get(phase, "mode_name", config.transition_mode))
 
-        if mode && phase["kind"] != "hold" && b > a && a + step > a && b - step < b &&
-             ceil((b - a) / step) + 2 <= min(128, path.policy.max_samples_per_segment) do
-          times = Orbital.MissionAnalysis.Support.SampleMesh.epochs(a, b, step, [a, b], :path)
+          if mode && phase["kind"] != "hold" && b > a && a + step > a && b - step < b &&
+               ceil((b - a) / step) + 2 <= min(128, path.policy.max_samples_per_segment) do
+            times = Orbital.MissionAnalysis.Support.SampleMesh.epochs(a, b, step, [a, b], :path)
 
-          case probe_times(times, asset, plan, mode, rule, state_at, cache) do
-            {nil, _} = next -> {:cont, next}
-            result -> {:halt, result}
+            case probe_times(times, asset, plan, mode, rule, state_at, cache) do
+              {nil, _} = next -> {:cont, next}
+              result -> {:halt, result}
+            end
+          else
+            {:cont, {nil, cache}}
           end
-        else
-          {:cont, {nil, cache}}
-        end
+        end)
       end)
     else
       _ -> {nil, cache}

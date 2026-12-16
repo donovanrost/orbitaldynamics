@@ -81,7 +81,7 @@ defmodule RefinedFleetMemory do
         {[:_, :"$1", head], [], [{:message, {{:"$1", :"$2", scope}}}]}
       end
 
-    screened = %{"attempts" => [%{"route_screen" => %{"rule_id" => :"$1"}}]}
+    screened = %{"attempts" => [%{"route_screen" => %{"scope" => "incoming", "rule_id" => :"$1"}}]}
     failures =
       [{[:_, :_, screened], [], [{:message, {{"screened", :"$1", "route"}}}]}] ++
       failures ++
