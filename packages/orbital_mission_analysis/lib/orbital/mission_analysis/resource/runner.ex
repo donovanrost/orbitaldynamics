@@ -10,6 +10,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   alias Orbital.MissionAnalysis.Path.Result
   alias Orbital.Artifact.JsonSafety
 
+  # On the paired fleet days, 180 s covered short maneuvers while avoiding long idle grids.
+  @local_replay_limit_s 180
+
   def prepare(nil, _, _, _, _), do: nil
 
   def prepare(%Policy{} = p, assets, requests, sessions, context) do
@@ -476,7 +479,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
       {transfers, {next, cache}} =
         Enum.map_reduce(segments, {%{}, cache}, fn s, {next, ctx} ->
-          if s.stop - s.start <= 180 do
+          if s.stop - s.start <= @local_replay_limit_s do
             key = ReplayCache.digest({s.replay_identity, s.mode, s.start, s.stop, steps})
 
             {values, ctx} =

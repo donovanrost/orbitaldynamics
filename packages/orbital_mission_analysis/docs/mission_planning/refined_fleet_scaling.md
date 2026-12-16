@@ -196,10 +196,29 @@ transitions and tracking acceleration.
 | Illumination 64 | C | 200 (57.1%) | 3 | 9 | 0 (0.0%) | 7 | 0 |
 
 In C, 952 of 953 failed illumination-16 incoming paths violated the limb
-rule and one failed the reflected-beam check. Of those 953 paths, 877
-used both park maneuvers. On mixed-64 the incoming failures comprised 154
-limb and five Sun failures. One more booking would have cleared 50% on
-mixed-64. A certificate for stationary standby cannot clear these slews.
+rule and one failed the reflected-beam check. On mixed-64 the incoming
+failures comprised 154 limb and five Sun failures. One more booking would
+have cleared 50% on mixed-64.
+
+The incoming limb failures mostly occurred when leaving the fixed park
+pose. The table splits the first attempted start by the source of the
+acquisition. Initial departures have no previous booking. After a return
+to park, every reported limb failure was in maneuver mode after braking
+and the entry switch, placing it on the departure leg. Chained paths go
+directly from a prior booking, with a possible wait at the stopped source
+attitude. They include failures during that wait.
+
+| C fleet | From initial park | After return to park | Chained | Total |
+|---|---:|---:|---:|---:|
+| Illumination 16 | 25 | 876 | 51 | 952 |
+| Mixed 64 | 72 | 78 | 4 | 154 |
+| Mixed 16 | 249 | 428 | 55 | 732 |
+| Illumination 64 | 56 | 138 | 6 | 200 |
+
+A stationary standby certificate cannot clear a departing slew. For
+route selection, testing only direct links between activities would miss
+901 of 952 incoming limb failures on illumination-16 and 150 of 154 on
+mixed-64.
 
 ### Stage times and controls
 
@@ -249,20 +268,33 @@ All ten enclosures were conclusive, with minimum limb clearances from
 
 ### Bounded planner
 
-With four workers, full twilight demand and eight repairs per member, the
-16-member illumination run verified 88 bookings (1,760 s) in 426.1 s of
-planner time. Mixed verified 83 (1,660 s) in 284.9 s. All 32 path and
-resource verdicts were supported. The earlier bounded measurements below
-gave 20 and one booking respectively. They used an older policy, so the
-service comparison cannot isolate the effect of acceleration. Gate and
-test compilation overlapped part of the mixed run.
+The [earlier verified fleet comparison](#verified-fleet-day-comparisons)
+measured 64 illumination bookings (1,280 s) at 16 members and a median
+734.97 s end to end with both optimizations. With the same planner
+settings, the current illumination run verified **88 bookings (1,760 s)
+in 419.63 s**. Mixed verified **83 bookings (1,660 s) in 248.30 s**,
+up from one booking (20 s) in the older full-demand experiment. All 32
+path and resource verdicts were supported. These are single, isolated
+process wall times including VM startup. The historical host and policy
+differ, so this comparison does not isolate acceleration.
+
+A matched two-member illumination pair used the same settings with
+standby bounds enabled and disabled. Both accepted five trials, rejected
+16 and delivered the same five bookings (100 s). The recorded repair
+decisions, schedule and physical evidence digests, and both members’
+final path and resource verdicts matched. Only the standby certificate
+differed in the asset rows. Skipping intermediate horizon checks preserved
+the outcome for this pair. The accelerated run was slower on this small
+case (49.31 s versus 39.76 s).
 
 From `packages/orbital_mission_reference`, repeat with each design.
+For the matched pair use `--assets 2` and add `--no-standby-bounds`
+to the control.
 
 ```sh
-MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_verified_fleet.exs \
+/usr/bin/time -lp env MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_verified_fleet.exs \
   --illumination-nif "$NIF" --design illumination --assets 16 --sites 2000 \
-  --workers 4 --max-repairs 8
+  --workers 4 --max-repairs 8 --prefetch-batches 2 --retained-mib 192
 ```
 
 ### Reproducing the standby comparison
