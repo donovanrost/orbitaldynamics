@@ -184,7 +184,10 @@ defmodule Orbital.MissionReference.StandbyTest do
     {fast, times} = run.(true, false)
     assert fast["activities"] != []
     assert times["stale_retries"] > 0
-    assert {^fast, _} = run.(true, true)
+    assert Map.get(times["committed_attempt_timings_ms"], "independent_route_reused", 0) > 0
+    assert {^fast, forced} = run.(true, true)
+    refute Map.has_key?(forced["committed_attempt_timings_ms"], "independent_route_reused")
+    assert forced["committed_attempt_timings_ms"]["independent_route_replay"] > 0
     assert Enum.any?(fast["assets"], &is_map(&1["standby_certificate"]))
     {control, _} = run.(false, false)
 

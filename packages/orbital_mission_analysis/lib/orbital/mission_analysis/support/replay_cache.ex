@@ -24,16 +24,6 @@ defmodule Orbital.MissionAnalysis.Support.ReplayCache do
     end
   end
 
-  def without_reuse(work) do
-    previous = Process.delete(__MODULE__)
-
-    try do
-      work.()
-    after
-      if previous, do: Process.put(__MODULE__, previous)
-    end
-  end
-
   # Job-local, immutable inputs. Unlike route proofs these do not grow with
   # search effort and should not be evicted when the route cache fills.
   def prepare(key, work) do

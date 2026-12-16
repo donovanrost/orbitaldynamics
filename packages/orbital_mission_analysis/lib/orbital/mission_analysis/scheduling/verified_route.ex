@@ -310,8 +310,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
              check,
              initial
            ),
-         {:ok, activities, decisions, balances, attitude} <-
-           audit_winner(audit, validate, stats.winning_path, {:ok, a, d, b, r}, asset.id) do
+         {{:ok, activities, decisions, balances, attitude}, memo} <-
+           audit_winner(audit, validate, stats, {:ok, a, d, b, r}, asset.id) do
       actual =
         for a <- activities,
             do: %{
@@ -362,7 +362,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
            "route_selection" => stats.select_us / 1000,
            "verification" => stats.replay_us / 1000
          },
-         :route_proofs => if(reusable, do: {binding, stats.memo}, else: %{}),
+         :route_proofs => if(reusable, do: {binding, memo}, else: %{}),
          "verification_reused" => stats.avoided,
          "verification_performed" => stats.replayed,
          "proposed_count" => stats.proposed
@@ -372,20 +372,41 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
     {:route_pointing_failed, why} -> {:error, {:route_pointing_failed, why}}
   end
 
-  defp audit_winner(nil, _, _, result, _), do: result
-  defp audit_winner(_, _, [], result, _), do: result
+  defp audit_winner(nil, _, stats, result, _), do: {result, stats.memo}
+  defp audit_winner(_, _, %{winning_path: []} = stats, result, _), do: {result, stats.memo}
 
-  defp audit_winner(audit, validate, path, {:ok, _, _, _, trial}, id) do
-    Orbital.MissionAnalysis.Budget.time_stage("independent_route_replay", fn ->
-      case validate.(path, audit) do
-        {:ok, activities, decisions, balances, final} ->
-          {:ok, activities, decisions, balances,
-           Map.merge(final, Map.take(trial, ~w(standby_certificates)))}
+  defp audit_winner(audit, validate, stats, {:ok, _, _, _, trial}, id) do
+    # Only the last independent audit crosses a snapshot retry. It shares
+    # the immutable job and session binding of the route memo, but never
+    # looks up a trial proof as evidence for the winner.
+    signature = Enum.map(stats.winning_path, &{&1.id, &1.start, &1.stop})
 
-        {:error, why} ->
-          {:error, {:standby_audit_disagreement, id, why}}
-      end
-    end)
+    case stats.memo[:audited_winner] do
+      {^signature, audited} when stats.reusable ->
+        Orbital.MissionAnalysis.Budget.count_stage("independent_route_reused")
+        {with_certificate(audited, trial), stats.memo}
+
+      _ ->
+        Orbital.MissionAnalysis.Budget.time_stage("independent_route_replay", fn ->
+          case validate.(stats.winning_path, audit) do
+            {:ok, _, _, _, _} = audited ->
+              memo =
+                if stats.reusable,
+                  do: Map.put(stats.memo, :audited_winner, {signature, compact_proof(audited)}),
+                  else: stats.memo
+
+              {with_certificate(audited, trial), memo}
+
+            {:error, why} ->
+              {:error, {:standby_audit_disagreement, id, why}}
+          end
+        end)
+    end
+  end
+
+  defp with_certificate({:ok, activities, decisions, balances, final}, trial) do
+    {:ok, activities, decisions, balances,
+     Map.merge(final, Map.take(trial, ~w(standby_certificates)))}
   end
 
   defp resource_failure(%{"models" => models, "status" => status}, path, _)

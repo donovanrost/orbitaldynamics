@@ -899,15 +899,15 @@ defmodule Orbital.MissionAnalysis do
                 if refinement && refinement.standby_bounds &&
                      attitude.assets[asset.id][:wait_policy] do
                   Map.put(shared, :audit_route, fn bookings ->
-                    Orbital.MissionAnalysis.Support.ReplayCache.without_reuse(fn ->
-                      Orbital.MissionAnalysis.Attitude.Evaluator.replay_bookings(
-                        runtime,
-                        bookings,
-                        %{refinement | standby_bounds: false},
-                        separation,
-                        state_at
-                      )
-                    end)
+                    # Exact sampled paths include the standby proof in their key.
+                    # A full replay with no proof cannot hit a certified hold.
+                    Orbital.MissionAnalysis.Attitude.Evaluator.replay_bookings(
+                      runtime,
+                      bookings,
+                      %{refinement | standby_bounds: false},
+                      separation,
+                      state_at
+                    )
                   end)
                 else
                   shared
