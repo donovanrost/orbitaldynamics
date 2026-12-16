@@ -1799,6 +1799,7 @@ cost. This reduced 166.72 s of fresh verification by only 1.34 s. Successful
 insertions changed the route and its proof signature. Trials following those
 insertions account for much of the verification time.
 
+On the historical six-spacecraft control before sampler preparation,
 OTP call-time tracing on the first spacecraft’s worker attributed 8.98% of
 traced time to vector dot products, 5.02% to Earth-orientation matrix rotation
 and 4.02% to environment dataset validation. These are exclusive shares
@@ -1816,6 +1817,93 @@ of the 191.59 s plan. The epoch cache has a shorter retention period because it 
 dataset supplied on each successful miss. With the prepared sampler, its
 dataset check saw the same term on 8,745,417 of 8,745,480 lookups, an equal
 copy on the remaining 63, and no mismatches.
+
+#### Campaign dataset validation on the twilight fleet day
+
+The six-spacecraft command above now uses a data-defined illumination
+constellation and local-twilight demand (`fleet_day_inputs!`). It verified
+38 bookings and 760 credited seconds. The old `day_service_inputs!` workload
+verified 26 bookings and 520 seconds. The two workloads and hosts differ,
+so the historical 191.59 s first plan is unsuitable as a timing baseline here.
+
+Run the command twice in fresh production VMs, adding
+`--profile-first-plan time` and then `--profile-first-plan counts`. Use the
+local bounded planner. The benchmark writes the profile as JSON to standard
+error and the ordinary report to standard output. The timing mode traces
+only the first planning worker with OTP `call_time` across the four packages
+above. The counting mode instruments in-memory copies of the modules to
+distinguish identical heap terms from equal copies. Its outside-scope counts
+cover the entire run. Omit both flags for elapsed-time measurements.
+
+The prepared sampler had already removed repeated validation from the first
+plan. The timeline admitted the dataset once and its descriptor reused the
+same term once. File evidence, semantic hashing, canonicalization and the
+validation functions together took 3,464 µs of 126.18 s exclusive traced
+time (0.00275%) in the control. After scoping discovery, the same two
+calls accounted for 3,598 µs of 129.03 s (0.00279%). The first worker took
+128.39 and 131.30 s under tracing. In both profiles tracing allowed four
+early retries instead of two, adding 37,805 attitude callbacks for a total
+of 35,122,239. These timings are for attribution only.
+
+In the control, vector dot products accounted for 9.89%, matrix rotation
+5.45% and Earth-orientation series lookup 3.49%. The epoch cache compared
+the same term 2,155,914 times and an equal copy 150 times, with no mismatches.
+A separate pinned tuple match took 0.0016 µs and 1.34 µs respectively
+(medians of seven loops of 100,000). That projects to about 3.6 ms including
+loop overhead. The full `at/2` function also manages epoch lookup, insertion
+and eviction, so its 1.37% exclusive share overstates comparison cost.
+
+The received planning closure contained two copies of the dataset and the
+job contained three. Together these occupied 47,600 of 14,344,280 flat heap
+bytes across the worker arguments. Median spawn and reply time rose from
+4.97 to 5.59 µs with one captured dataset (seven rounds of 1,000). The
+provider keeps exact admission checks for caller-supplied values. A claimed
+digest alone cannot distinguish a changed sample carrying its old identity.
+
+The remaining repeated preparation was in discovery. Each of six builders
+made 28,800 calls through spherical scene geometry and 2,880 for native
+interval midpoints. Resolving a discovery shard now opens one bounded epoch
+cache, sharing the sampler and rotations between the rotating balls and
+illumination bounds. Each builder recorded 14,806 hits, 16,874 misses and
+four cache resets. The sampler survives resets. The scope ends before batch
+analysis. Site darkness still samples 288 distinct epochs outside a scope,
+and setup makes three other calls.
+
+For each spacecraft, fresh tasks built the same shard in control/scoped
+order ABBA then BAAB, with one worker and all 2,000 sites. Every complete
+bounds term, including the native certificates, matched exactly. Mean time
+over 24 builds per configuration fell from 614.2 to 575.6 ms per member
+(6.3%). All six per-member medians fell. Sampling task memory at roughly
+1 ms intervals gave median peaks of 16.8 and 23.3 MB and maxima of 19.9 and
+23.5 MB. Four concurrent tasks at those maxima would use about 80 and 94 MB
+respectively, excluding the rest of the VM. The six builds saved about
+0.23 worker-seconds in total. Whole-run measurements cannot resolve a saving
+that small.
+
+The following untraced comparisons ran serially in fresh production VMs
+on an eight-core Apple M1 Pro with 16 GiB RAM, macOS 26.6.2, OTP 29 and
+Elixir 1.20.4. Use the six-spacecraft command above, varying `--assets`
+and `--design` as indicated. Each row lists control, scoped, scoped and
+control runs in that order. The final controls loaded the saved original
+screen module. An earlier six-spacecraft control took 45.27 s for the first
+plan and 174.84 s overall. The observed ranges overlap.
+
+| Design | Spacecraft | Measurement (s) | Control | Scoped | Scoped | Control |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Illumination | 6 | First plan | 40.90 | 41.33 | 40.86 | 44.20 |
+| Illumination | 6 | Whole run | 167.88 | 169.15 | 168.48 | 175.32 |
+| Illumination | 16 | Whole run | 653.39 | 641.13 | 627.29 | 633.93 |
+| Mixed | 16 | Whole run | 308.79 | 313.18 | 301.83 | 315.34 |
+
+Within each row, the schedule, physical and science digests matched, as
+did replay callbacks by category. The six-spacecraft runs charged 35,084,434
+callbacks. At 16 spacecraft the illumination design verified 83 bookings
+and charged 158,529,297 callbacks. The mixed design verified 49 bookings
+and charged 78,787,547 callbacks. A separate six-spacecraft comparison
+with `--workers 1` disabled early retries and matched all 25,904,380
+callbacks and the same report digests. The driver also verified the
+checked-in input separately after planning. Both its byte and semantic
+digests matched across all paired runs.
 
 #### Verified fleet day comparisons
 
