@@ -193,10 +193,15 @@ then counting acquisition refusals as physical.
 | Mixed 64 | 167 | 369 | 117 / 216 / 5 | 0 / 0 / 5 | Sun 1 / 9 / 0 | 167 / 15 = 11.1× | 167 / 31 = 5.4× |
 | Illumination 64 | 207 | 873 | 290 / 530 / 17 | 2 / 1 / 3 | None | 207 / 6 = 34.5× | 207 / 37 = 5.6× |
 
-The fivefold target holds for incoming checks after screening. Counting
-acquisition as physical misses it at 16 members. In table order, insufficient
-time accounted for 182, 147, 16 and 27 refusals, endpoint rates for 1, 19,
-0 and 4. Of these combined totals 4, 2, 0 and 18 were initial. The remaining
+Counting acquisition as physical, as C did, the fivefold reduction in
+incoming failures was met at 64 members (5.4× and 5.6×) and missed at 16
+(3.5× and 4.8×). S moves the same acquisition check earlier. Excluding
+those refusals gives reductions of 10.9× to 34.5×. Against F on identical
+shortlists, counting acquisition as physical gives reductions of 5.2×,
+10.6×, 11.9× and 23.6× in table order.
+
+Insufficient time accounted for 182, 147, 16 and 27 refusals and endpoint
+rates for 1, 19, 0 and 4. Of these combined totals 4, 2, 0 and 18 were initial. The remaining
 limb failures require checks beyond the moving-section probe. Other
 physical failures were activity path (12, 28, 6, 18), terminal path
 (46, 110, 12, 25), outgoing timing (0, 19, 0, 7), tracking (0, 1, 0, 0)

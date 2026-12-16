@@ -264,11 +264,12 @@ may fail earlier in an unscreened replay.
 
 After the path checks, the existing [phase energy bound](#battery-state-at-phase-boundaries)
 can certify reserve. When the lower bound is inconclusive, the planner can
-also prove a refusal for a deterministic battery model. It starts with full
-capacity at a cut up to one hour before the last activity, or the initial
-charge if the interval includes the horizon start. It evaluates up to 2,048
-original coarse intervals starting no later than an hour after the
-activity starts. These can include the return maneuver and terminal hold. Each mode and phase sets the load. At fixed
+also prove a refusal for a deterministic battery model. It evaluates at most
+2,048 original coarse intervals that begin between one hour before and
+one hour after the start of the last activity. The initial charge applies
+when the window reaches the horizon start. Otherwise the planner assumes
+full capacity at the cut. The intervals can include the return maneuver
+and terminal hold. Each mode and phase sets the load. At fixed
 generation and load, adding the same stored-energy increment and clipping
 at zero and capacity preserves charge order. A breach even from this upper
 bound rules out the route. Otherwise sampled replay decides.
