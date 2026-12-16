@@ -126,6 +126,183 @@ rename and publishes `report.json` last. The manifest identifies the report stre
 count, row counts and digest. Handled failures remove staged files. A hard interruption can
 leave a partial file or a complete file without a published manifest.
 
+## Standby between bookings
+
+The [fixed standby policy](fleet_day_designs.md#battery-aware-waits-and-terminal-attitude)
+increased verified service on both primary workloads. The median physical
+decision took **7.48 ms on illumination-16** and **16.39 ms on mixed-64**.
+Both met the 100 ms median target. **Neither met the greater-than-50%
+acceptance target.** The figures below supersede earlier per-proposal
+measurements in this guide, which used different initial attitudes, wait
+policies or verification methods.
+
+A uses the prior power-aware policy and idle battery certificate. C starts
+at the terminal pose, parks when a 60 s dwell fits and uses
+[standby and phase energy bounds](attitude_planning.md#standby-between-bookings).
+Both retain the global selector, 48 observation tokens per member and the
+original independent final checks. The 16-member cases use full twilight
+demand and the 64-member cases activate 250 of 2,000 sites. Each booking
+delivers 20 s against 40 s requested per active site.
+
+| Fleet | Run | Verified bookings | Credited s | Physical / all proposals | Accepted physical / all | Wall s | Peak MiB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Illumination 16 | A | 375 | 7500 | 2050 / 2222 | 18.29% / 16.88% | 3895.2 | 2414.1 |
+| Illumination 16 | C | 501 | 10020 | 1602 / 2222 | 31.27% / 22.55% | 450.3 | 1835.3 |
+| Mixed 64 | A | 161 | 3220 | 351 / 351 | 45.87% / 45.87% | 2494.2 | 1070.0 |
+| Mixed 64 | C | 175 | 3500 | 351 / 351 | 49.86% / 49.86% | 702.6 | 932.8 |
+| Mixed 16 | A | 256 | 5120 | 1520 / 1520 | 16.84% / 16.84% | 3813.1 | 1743.0 |
+| Mixed 16 | C | 436 | 8720 | 1436 / 1520 | 30.36% / 28.68% | 819.0 | 1694.4 |
+| Illumination 64 | A | 87 | 1740 | 350 / 350 | 24.86% / 24.86% | 1705.7 | 928.0 |
+| Illumination 64 | C | 131 | 2620 | 350 / 350 | 37.43% / 37.43% | 660.7 | 911.7 |
+
+The physical denominator excludes only static token refusals. All path,
+kinematic, endpoint and resource failures count. The original all-proposals
+rate is shown alongside it. On illumination-16 even perfect verification
+could use at most 768 tokens for 2,222 proposals (34.56%). The actual
+allocation across assets tightens this to 744 (33.48%). On mixed-64 no
+member received more than 29 proposals, so all 351 fit (100% ceiling).
+
+### Decision times and refusals
+
+Times in milliseconds measure monotonic intervals between coordinator
+decisions. The first starts at candidate evaluation and includes setup.
+It is shown separately and included in the distributions. The median
+averages the middle pair for even populations. The p90 uses nearest rank.
+
+| Fleet | Run | First | Median physical / all | p90 physical / all |
+|---|---|---:|---:|---:|
+| Illumination 16 | A | 11835.23 | 82.19 / 75.57 | 8279.92 / 8050.97 |
+| Illumination 16 | C | 615.51 | 7.48 / 6.36 | 32.47 / 28.54 |
+| Mixed 64 | A | 98.61 | 5048.73 / 5048.73 | 11590.52 / 11590.52 |
+| Mixed 64 | C | 126.06 | 16.39 / 16.39 | 269.83 / 269.83 |
+| Mixed 16 | A | 193.34 | 223.37 / 223.37 | 8002.53 / 8002.53 |
+| Mixed 16 | C | 230.26 | 7.75 / 7.22 | 3870.76 / 288.66 |
+| Illumination 64 | A | 11040.47 | 994.13 / 994.13 | 10273.83 / 10273.83 |
+| Illumination 64 | C | 423.69 | 9.67 / 9.67 | 29.44 / 29.44 |
+
+Each refusal is classified by the first attempted start. The percentages
+use the physical denominator. Kinematics includes incoming and outgoing
+transitions and tracking acceleration.
+
+| Fleet | Run | Incoming path | Activity path | Terminal path | Battery | Kinematics | Tokens |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Illumination 16 | A | 1445 (70.5%) | 10 | 132 | 11 (0.5%) | 77 | 172 |
+| Illumination 16 | C | 953 (59.5%) | 13 | 38 | 0 (0.0%) | 97 | 620 |
+| Mixed 64 | A | 164 (46.7%) | 1 | 16 | 1 (0.3%) | 8 | 0 |
+| Mixed 64 | C | 159 (45.3%) | 1 | 8 | 0 (0.0%) | 8 | 0 |
+| Mixed 16 | A | 1079 (71.0%) | 4 | 64 | 34 (2.2%) | 83 | 0 |
+| Mixed 16 | C | 770 (53.6%) | 9 | 38 | 27 (1.9%) | 156 | 84 |
+| Illumination 64 | A | 226 (64.6%) | 3 | 27 | 0 (0.0%) | 7 | 0 |
+| Illumination 64 | C | 200 (57.1%) | 3 | 9 | 0 (0.0%) | 7 | 0 |
+
+In C, 952 of 953 failed illumination-16 incoming paths violated the limb
+rule and one failed the reflected-beam check. Of those 953 paths, 877
+used both park maneuvers. On mixed-64 the incoming failures comprised 154
+limb and five Sun failures. One more booking would have cleared 50% on
+mixed-64. A certificate for stationary standby cannot clear these slews.
+
+### Stage times and controls
+
+All stage times are seconds. Decisions sum the individual intervals.
+Rebuild covers the time from the last decision to the horizon pass,
+including reconstructing and checking final transitions. The remaining
+wall time includes process startup, preparation and reporting overhead.
+
+| Fleet | Run | Discovery | Selection | Decisions | Rebuild | Horizon | Resources | Publication |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Illumination 16 | A | 18.79 | 0.26 | 3696.42 | 103.37 | 9.4 | 63.55 | 2.18 |
+| Illumination 16 | C | 18.77 | 0.27 | 253.69 | 90.6 | 21.2 | 62.43 | 2.05 |
+| Mixed 64 | A | 50.34 | 0.22 | 1779.66 | 237.81 | 254.91 | 166.83 | 3.04 |
+| Mixed 64 | C | 51.3 | 0.21 | 16.68 | 227.49 | 243.09 | 159.5 | 2.91 |
+| Mixed 16 | A | 13.13 | 0.16 | 3617.46 | 100.52 | 17.18 | 61.95 | 1.41 |
+| Mixed 16 | C | 13.32 | 0.17 | 624.15 | 96.62 | 19.1 | 62.83 | 1.47 |
+| Illumination 64 | A | 68.57 | 0.43 | 1061.79 | 97.87 | 385.36 | 85.05 | 5.17 |
+| Illumination 64 | C | 69.13 | 0.44 | 10.13 | 100.0 | 389.67 | 84.64 | 5.19 |
+
+The corresponding B controls used C’s policy with `--no-standby-bounds`.
+They retained the idle-only battery shortcut. The 2,222 illumination-16
+and 351 mixed-64 proposals matched C exactly in count, schedule, decision
+outcomes including attempted starts, and per-asset horizon and resource
+verdicts. These comparisons hash the published values independently of
+sample versus certificate evidence. The published transition, horizon and
+per-asset resource frames were byte-identical. The overall attitude digest
+changes because evaluation counts differ and C adds standby certificates.
+B took 4,884.6 and 2,589.9 s,
+respectively. All primary runs passed the final checks without a reserve
+violation or audit disagreement.
+
+| C fleet | Certified waits | Battery proofs | Full fallbacks | Prepare s | Analytical energy s | Local replay s |
+|---|---:|---:|---:|---:|---:|---:|
+| Illumination 16 | 1703 | 446 | 55 | 0.615 | 0.186 | 4.353 |
+| Mixed 64 | 491 | 175 | 0 | 1.175 | 0.019 | 0.149 |
+| Mixed 16 | 1443 | 317 | 146 | 0.511 | 0.172 | 4.052 |
+| Illumination 64 | 430 | 131 | 0 | 0.927 | 0.030 | 0.253 |
+
+On the two-member illumination subset, sampling short phases when the
+first bound was inconclusive reduced full fallbacks from 95 to one and
+wall time from 402.5 to 37.9 s. On the mixed pair they fell from 105 to
+53 and wall time from 422.8 to 229.0 s. Both comparisons preserved
+all 96 bookings, decisions and verdicts. A separate idle-day comparison
+used one member from each of the four illumination and six mixed shells.
+All ten enclosures were conclusive, with minimum limb clearances from
+0.834° to 3.733°. All ten independent horizon replays passed.
+
+### Bounded planner
+
+With four workers, full twilight demand and eight repairs per member, the
+16-member illumination run verified 88 bookings (1,760 s) in 426.1 s of
+planner time. Mixed verified 83 (1,660 s) in 284.9 s. All 32 path and
+resource verdicts were supported. The earlier bounded measurements below
+gave 20 and one booking respectively. They used an older policy, so the
+service comparison cannot isolate the effect of acceleration. Gate and
+test compilation overlapped part of the mixed run.
+
+From `packages/orbital_mission_reference`, repeat with each design.
+
+```sh
+MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_verified_fleet.exs \
+  --illumination-nif "$NIF" --design illumination --assets 16 --sites 2000 \
+  --workers 4 --max-repairs 8
+```
+
+### Reproducing the standby comparison
+
+Single production runs used an eight-core Apple M1 Pro, macOS 26.6.2,
+Elixir 1.20.4 and OTP 29. Only one fleet run was active at a time. The
+first baseline overlapped compilation and tests. The one-minute load average at C startup ranged from 1.94 to 3.17. Single-run timings
+include host variability. A used revision `e2dc7fb16` with an external
+monotonic trace of the same two evaluator calls. C and B used the
+instrumented driver. Run from the repository root after the production
+build, with the native illumination library and admission file specified
+by absolute paths. Substitute the design and size, adding
+`--reduced-demand` at 64 and using a fresh output file per run.
+
+```sh
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 16 \
+  --design illumination --availability twilight --admission "$ADMISSION" \
+  --time-blocks --certified-interiors --demand-seconds 40 \
+  --anchor-step-s 30 --coarse-scan-s 30 --rss-limit-mib 8192 \
+  --verification-budget 2000000000 --timeout-s 24000 \
+  --illumination-nif "$NIF" --report-stream "$REPORT" --publication-only
+```
+
+The admission file for these runs was
+
+```json
+{
+  "workers": 4,
+  "mission_work": 18000000000,
+  "spacecraft_work": 3000000,
+  "batch_work": 3000000,
+  "result_bytes": 33554432,
+  "retained_bytes": 1073741824,
+  "spool_bytes": 536870912,
+  "opportunity_spool_bytes": 51539607552,
+  "replay_evaluations": 2000000000,
+  "output_bytes": 4294967296
+}
+```
+
 ## Matched power-aware fleet-day trials
 
 Each global trial used 2,000 twilight sites and a 24-hour horizon. The 16-member cases used full demand and the 64-member cases used the same 250 active sites as their controls. Each configuration ran once. The baseline used active transition holds and an orbit-normal terminal pose. The revised study kept the initial pose and used the declared standby windows and parking maneuvers. Final horizon and resource replay supported every credited booking. The four revised runs had no final violations.

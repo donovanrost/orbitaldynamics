@@ -715,6 +715,9 @@ IO.puts(
       "limb_intervals" => limb?,
       "beam_intervals" => beam?,
       "idle_battery_bounds" => idle?,
+      "standby_bounds" => Keyword.get(controls, :standby_bounds, false),
+      "park_minimum_dwell_s" =>
+        get_in(study, ["attitude", "assets", hd(mission["assets"])["id"], "wait_policy", "park_minimum_dwell_s"]) || :null,
       "propagation_ms" => if(opts[:sparse] && workers > 1, do: :null, else: propagation),
       # Only the coordinator is traced. Use opportunity_generation_ms for parallel wall time.
       "discovery_probe_ms" => if(workers == 1, do: discovery, else: :null),

@@ -209,6 +209,7 @@ result = %{
   limb_intervals: controls[:limb_intervals],
   beam_intervals: controls[:beam_intervals],
   idle_battery_bounds: controls[:idle_battery_bounds],
+  standby_bounds: controls[:standby_bounds],
   contested_sites:
     bookings
     |> Enum.group_by(& &1["site"])
