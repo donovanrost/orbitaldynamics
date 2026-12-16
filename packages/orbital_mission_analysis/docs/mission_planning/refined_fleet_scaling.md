@@ -178,12 +178,12 @@ The terminal path check covers the brake, mode switch, slew and final hold. The 
 
 Final incoming transitions are counted once per booking. Every spacecraft also had one terminal transition. In the baseline every incoming wait retained the active mode. The final resource timer for each revised spacecraft includes its resource assessment and evidence preparation.
 
-| Fleet | Parked | Standby in place | Active in place | Terminal | Unbooked assets | Idle replay total (s) | Mean per idle asset (s) | 6,000 idle assets serially (h, projected) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Mixed 16 | 96 | 92 | 68 | 16 | 1 | 4.51 | 4.51 | 7.5 |
-| Illumination 16 | 101 | 167 | 107 | 16 | 0 | 0.0 | — | — |
-| Mixed 64 | 125 | 29 | 7 | 64 | 24 | 99.94 | 4.16 | 6.9 |
-| Illumination 64 | 54 | 28 | 5 | 64 | 46 | 188.5 | 4.1 | 6.8 |
+| Fleet | Parked | Standby in place | Active in place | Terminal | Unbooked assets | Idle replay total (s) | Mean per idle asset (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed 16 | 96 | 92 | 68 | 16 | 1 | 4.51 | 4.51 |
+| Illumination 16 | 101 | 167 | 107 | 16 | 0 | 0.0 | — |
+| Mixed 64 | 125 | 29 | 7 | 64 | 24 | 99.94 | 4.16 |
+| Illumination 64 | 54 | 28 | 5 | 64 | 46 | 188.5 | 4.1 |
 
 Parking fit both maneuvers and the required dwell in every parked case. Insufficient park dwell accounted for all other incoming placements (160 mixed-16, 274 illumination-16, 36 mixed-64 and 33 illumination-64).
 
@@ -528,6 +528,60 @@ At 2,000 spacecraft, the refined planner completed with 8,645 resource evaluatio
 ```sh
 /usr/bin/time -l env MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 2000 --beam-intervals --shared-sun --idle-battery-bounds --profile-path
 ```
+
+### Full-day idle controls
+
+Both 64-member fleet prefixes ran with empty schedules. They include all ten shells. Every member certified, and its lower bound was below the sampled minimum at each of 10, 2 and 0.5 seconds. The separation below is the lowest replay energy across those cadences minus the certified floor. These deterministic prefixes cover the design geometries but do not establish a hit rate for the remaining fleet members.
+
+| Design | Shell | Certified / tested | Smallest separation (Wh) | Largest separation (Wh) |
+| --- | --- | ---: | ---: | ---: |
+| Illumination | twilight-560 | 16 / 16 | 1.20 | 14.65 |
+| Illumination | twilight-600 | 16 / 16 | 1.19 | 14.50 |
+| Illumination | twilight-640 | 16 / 16 | 1.18 | 14.52 |
+| Illumination | twilight-680 | 16 / 16 | 1.18 | 12.68 |
+| Mixed | high | 8 / 8 | 1.00 | 2.45 |
+| Mixed | low | 9 / 9 | 0.84 | 1.93 |
+| Mixed | mid-a | 17 / 17 | 0.96 | 8.62 |
+| Mixed | mid-b | 12 / 12 | 0.98 | 6.55 |
+| Mixed | mid-low | 14 / 14 | 0.99 | 3.15 |
+| Mixed | polar | 4 / 4 | 1.32 | 1.43 |
+
+Mean wall times per idle member on the development host are shown below. The certificate timer includes traversal of the actual cadence grids to measure midpoint erosion. Contact search and grid construction run in both modes. The horizon column measures the separate path check in this all-idle experiment.
+
+| Design | Mode | Contact search (s) | Grid construction (s) | Certificate (s) | Sampled model replay (s) | Final resources (s) | Horizon (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed | Replay | 0.310 | 0.028 | — | 4.509 | 4.847 | 8.910 |
+| Mixed | Bound | 0.343 | 0.029 | 0.044 | — | 0.417 | 8.584 |
+| Illumination | Replay | 0.270 | 0.024 | — | 3.591 | 3.885 | 7.179 |
+| Illumination | Bound | 0.251 | 0.022 | 0.032 | — | 0.306 | 7.129 |
+
+A separate trace of mixed demo-51 recorded 445,418 body-limb and 445,418 blocked-beam callbacks in final horizon verification, with no sampled Sun-angle callbacks. The path cadences were 5, 1 and 0.25 seconds. The final horizon pass requests interval proofs for the terminal hold. Beam interval proofs require a reflecting mode, while this spacecraft declares blocked optics in standby. The limb proof uses 16-anchor motion balls and requires the entire ball to lie above Earth's surface. At 30-second anchor spacing, a full block spans 480 seconds, and its position spread exceeds the orbital altitude. Each affected rule therefore falls back to its sampled path. The trace counts callbacks and does not measure their individual CPU times.
+
+### Paired fleet-day schedules
+
+The same clean build ran with and without idle battery certification on an eight-core Apple M1 with Elixir 1.20.4 and OTP 29. Each pair used global verified scheduling, 2,000 twilight sites and a 24-hour horizon. The 16-member cases used full demand and the 64-member cases used 250 active sites. The timed driver enables the certificate by default. Pass `--no-idle-battery-bounds` for the control.
+
+All four pairs produced identical schedules, selection decisions and individual spacecraft verdicts. All 71 unbooked spacecraft across the four runs certified, and every lower bound was below the corresponding replay minimum at every cadence. The all-resources column sums the final assessments for booked and unbooked members.
+
+| Fleet | Bookings | Idle assets | Idle resources, replay → bound (s) | All final resources, replay → bound (s) | Wall, replay → bound (s) |
+| --- | --- | --- | --- | --- | --- |
+| Mixed 16 | 256 | 1 | 4.23 → 0.75 | 66.02 → 110.54 | 3,844.59 → 4,987.67 |
+| Illumination 16 | 375 | 0 | 0.00 → 0.00 | 64.42 → 76.18 | 3,915.62 → 5,958.13 |
+| Mixed 64 | 161 | 24 | 100.31 → 8.85 | 261.30 → 183.30 | 2,644.81 → 3,315.90 |
+| Illumination 64 | 87 | 46 | 191.34 → 15.15 | 262.23 → 86.41 | 1,913.72 → 1,784.21 |
+
+Illumination-64 finished 129.51 seconds sooner (6.8%). Wall time increased in the other three pairs, including illumination-16, where every spacecraft had a booking. Each configuration ran once. The measurements establish the idle resource savings and do not establish a consistent whole-planner speedup.
+
+### Serial projection for 6,000 idle spacecraft
+
+Each projection multiplies the mean measured time for unbooked spacecraft in that design's 64-member scheduled run by 6,000. Both designs had a 100% certificate hit rate among those members. At a lower hit rate, resource time would include sampled fallback for each miss. Horizon times come from separate per-spacecraft measurements in each run and vary between runs. The combined column covers only final horizon and resource verification for a hypothetical all-idle fleet. Discovery, scheduling, publication and booked timelines would add work in a full fleet-day run.
+
+| Fleet | Mode | Idle members timed | Mean horizon (s) | Mean resources (s) | 6,000 horizons (h) | 6,000 resources (h) | 6,000 combined (h) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mixed | Replay | 24 | 8.00 | 4.18 | 13.33 | 6.97 | 20.30 |
+| Mixed | Bound | 24 | 10.15 | 0.37 | 16.92 | 0.61 | 17.53 |
+| Illumination | Replay | 46 | 7.79 | 4.16 | 12.99 | 6.93 | 19.92 |
+| Illumination | Bound | 46 | 8.11 | 0.33 | 13.52 | 0.55 | 14.06 |
 
 ## Local parallel opportunity generation
 
