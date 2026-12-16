@@ -384,6 +384,8 @@ defmodule Orbital.MissionAnalysis do
                            :site_change_s,
                            :max_rounds,
                            :max_repairs,
+                           :route_screens,
+                           :audit_screens,
                            :max_trials,
                            :force_recompute
                          ]),

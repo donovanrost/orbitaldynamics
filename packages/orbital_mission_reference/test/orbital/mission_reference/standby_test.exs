@@ -214,6 +214,13 @@ defmodule Orbital.MissionReference.StandbyTest do
     end
 
     {fast, times} = run.(true, false)
+    assert Map.has_key?(times["committed_attempt_timings_ms"], "extension_screen")
+
+    disabled = %{mode: :bounded, sites: sites, site_change_s: 2, route_screens: false}
+    {plain, timings} = Reference.run_profiled!(m, s, [shared_demand: disabled] ++ opts)
+    refute Map.has_key?(timings["committed_attempt_timings_ms"], "extension_screen")
+    assert Enum.all?(plain["assets"], &(&1["screen_refusals"] == []))
+
     assert fast["activities"] != []
     assert times["stale_retries"] > 0
     assert Map.get(times["committed_attempt_timings_ms"], "independent_route_reused", 0) > 0
