@@ -297,6 +297,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
   defp finish_paths(assets, policy, state_at, result, cache) do
     {bounds, clean} = Map.pop(cache, :proposal_bounds, %{})
+    clean = Map.drop(clean, [:phase_transfers, :activity_inputs])
     reports = standby_reports(bounds)
 
     if cache[:route_trial] == true and result.activities != [] and map_size(assets) == 1 and

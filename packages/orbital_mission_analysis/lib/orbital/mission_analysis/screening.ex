@@ -46,7 +46,7 @@ defmodule Orbital.MissionAnalysis.Screening do
   @callback interval_proofs(cache :: map(), asset :: struct(), plan :: map(), mode :: term()) ::
               [{String.t(), String.t(), [map()]}]
 
-  @doc "A reserve certificate for one resource model over the horizon, or nil."
+  @doc "A reserve certificate, a request for local battery transfers on a route, or nil."
   @callback reserve_certificate(
               model :: map(),
               asset :: struct(),
@@ -55,7 +55,7 @@ defmodule Orbital.MissionAnalysis.Screening do
               policy :: map(),
               state_at :: function(),
               cache :: map()
-            ) :: map() | nil
+            ) :: map() | {:refine, (list() -> map() | nil)} | nil
 
   @doc "True when the refinement can build per-shard samplers for local discovery workers."
   @callback portable_discovery?(refinement :: struct()) :: boolean()

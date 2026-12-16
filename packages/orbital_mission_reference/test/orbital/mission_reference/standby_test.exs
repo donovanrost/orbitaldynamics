@@ -154,7 +154,21 @@ defmodule Orbital.MissionReference.StandbyTest do
     fast = Reference.run!(m, tightened, opts)
     assert fast["activities"] == report["activities"]
 
-    assert fast["attitude_planning"]["standby_certificates"][id]["energy"]["method"] ==
+    refined = fast["attitude_planning"]["standby_certificates"][id]["energy"]
+    assert Enum.any?(refined["phase_bounds"], &(&1["method"] == "sampled_phase_transfer"))
+    assert refined["lower_energy_wh"] <= minimum
+
+    marginal =
+      put_in(
+        tightened,
+        ["resources", "assets", id, Access.at(0), "configuration", "reserve_wh"],
+        minimum - 1.0e-8
+      )
+
+    fallback = Reference.run!(m, marginal, opts)
+    assert fallback["activities"] == report["activities"]
+
+    assert fallback["attitude_planning"]["standby_certificates"][id]["energy"]["method"] ==
              "sampled_full_timeline"
   end
 

@@ -362,16 +362,22 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         runs = Enum.drop_while(runs, fn {_, b} -> b <= first end)
         state = {energy, first, energy, 0.0}
 
+        {transfers, phase} = Map.pop(phase, :transfers)
+
         {minimum, at, ending, seconds} =
-          integrate(
-            runs,
-            first,
-            last,
-            phase["load_w"],
-            phase["minimum_lit_generation_w"],
-            session,
-            state
-          )
+          if transfers do
+            transfer_bound(transfers, energy)
+          else
+            integrate(
+              runs,
+              first,
+              last,
+              phase["load_w"],
+              phase["minimum_lit_generation_w"],
+              session,
+              state
+            )
+          end
 
         row =
           Map.merge(phase, %{
@@ -388,6 +394,51 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
       end)
 
     {rows, result}
+  end
+
+  # A sequence of capacity-clipped increments maps x to min(x + delta,
+  # ceiling). Track the smallest prefix of each term and where it occurred.
+  # Omitting the zero floor is conservative. The reserve check requires
+  # positive charge throughout before a transfer can support a booking.
+  @doc false
+  def transfer(session, start) do
+    cap = session.configuration["capacity_wh"]
+    {0.0, 0.0, start, cap, cap, start}
+  end
+
+  @doc false
+  def extend_transfer({delta, least, at, ceiling, low, epoch}, input, a, b, session) do
+    case session.generation_module.evaluate(input, session.generation_session) do
+      {:ok, watts, _} when is_number(watts) and watts >= 0 and watts <= 1.0e12 ->
+        load = input.mode["parameters"]["power_load_w"]
+        net = watts - load - session.configuration["phase_load_w"][input.phase]
+        {_, rate} = storage_power(net, session)
+        increment = rate * (b - a) / 3600
+        delta = delta + increment
+        ceiling = min(session.configuration["capacity_wh"], ceiling + increment)
+
+        {:ok,
+         {delta, min(least, delta), if(delta < least, do: b, else: at), ceiling,
+          min(low, ceiling), if(ceiling < low, do: b, else: epoch)}}
+
+      _ ->
+        :unknown
+    end
+  end
+
+  defp transfer_bound(transfers, energy) do
+    Enum.reduce(transfers, nil, fn {delta, least, at, ceiling, low, epoch}, acc ->
+      {minimum, time} = min({energy + least, at}, {low, epoch})
+      ending = min(energy + delta, ceiling)
+
+      case acc do
+        nil ->
+          {minimum, time, ending, 0.0}
+
+        {old, t, last, _} ->
+          {min(minimum, old), if(minimum < old, do: time, else: t), min(last, ending), 0.0}
+      end
+    end)
   end
 
   defp integrate([{a, b} | tail], t, last, load, watts, session, state)

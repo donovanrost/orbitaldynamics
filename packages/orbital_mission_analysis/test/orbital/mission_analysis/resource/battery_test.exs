@@ -23,6 +23,36 @@ defmodule Orbital.MissionAnalysis.Resource.BatteryTest do
   defp input(load),
     do: %{epoch_s: 0, phase: "hold", mode: %{"parameters" => %{"power_load_w" => load}}}
 
+  test "sampled transfers preserve clipped prefixes at different starting charges" do
+    session = prepared(put_in(config(), ["generation", "power_w"], 100))
+    loads = [145, 0, 0, 0, 190, 0]
+
+    transfer =
+      Enum.reduce(Enum.with_index(loads), Battery.transfer(session, 0), fn {load, i}, acc ->
+        {:ok, next} = Battery.extend_transfer(acc, input(load), i * 3600, (i + 1) * 3600, session)
+        next
+      end)
+
+    phase = %{"starts_at_s" => 0, "ends_at_s" => 21600, transfers: [transfer]}
+
+    for initial <- [70, 135, 250, 300] do
+      {last, min_energy} =
+        Enum.reduce(
+          loads,
+          {%{Battery.initial(session) | "energy_wh" => initial}, initial},
+          fn load, {state, low} ->
+            {:ok, next, _} = Battery.step(state, input(load), 3600, session)
+            {next, min(low, next["energy_wh"])}
+          end
+        )
+
+      {[row], {low, _, ending, _}} = Battery.phase_bounds(session, [phase], [], 0, initial)
+      assert_in_delta ending, last["energy_wh"], 1.0e-10
+      assert_in_delta low, min_energy, 1.0e-10
+      refute Map.has_key?(row, :transfers)
+    end
+  end
+
   test "reserve bound discards clipped surplus before a later eclipse" do
     phase = %{
       "starts_at_s" => 0,

@@ -217,32 +217,58 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
           Map.merge(phase, %{"scope" => seg.scope, "mode" => seg.mode["name"]})
         end)
 
-      {rows, {low, epoch, ending, lit}} =
-        Battery.phase_bounds(session, phases, prepared.runs, start, c["initial_wh"])
+      case route_certificate(session, phases, prepared, start, slack) do
+        nil ->
+          {:refine,
+           fn transfers ->
+             refined =
+               Enum.zip_with(phases, transfers, fn
+                 phase, nil ->
+                   phase
 
-      if low - slack > c["reserve_wh"] do
-        rows =
-          for row <- rows do
-            Enum.reduce(
-              ~w(start_lower_energy_wh lower_energy_wh end_lower_energy_wh),
-              row,
-              fn field, acc -> Map.update!(acc, field, &(&1 - slack)) end
-            )
-          end
+                 phase, samples ->
+                   phase
+                   |> Map.put(:transfers, samples)
+                   |> Map.put("method", "sampled_phase_transfer")
+               end)
 
-        %{
-          "method" => "phase_energy_lower_bound",
-          "lower_energy_wh" => low - slack,
-          "minimum_at_s" => epoch,
-          "end_lower_energy_wh" => ending - slack,
-          "credited_sunlight_s" => lit,
-          "roundoff_allowance_wh" => slack,
-          "midpoint_erosion_s" => prepared.erosion,
-          "phase_bounds" => rows
-        }
+             route_certificate(session, refined, prepared, start, slack)
+           end}
+
+        proof ->
+          proof
       end
     else
       _ -> nil
+    end
+  end
+
+  defp route_certificate(session, phases, prepared, start, slack) do
+    c = session.configuration
+
+    {rows, {low, epoch, ending, lit}} =
+      Battery.phase_bounds(session, phases, prepared.runs, start, c["initial_wh"])
+
+    if low - slack > c["reserve_wh"] do
+      rows =
+        for row <- rows do
+          Enum.reduce(
+            ~w(start_lower_energy_wh lower_energy_wh end_lower_energy_wh),
+            row,
+            fn field, acc -> Map.update!(acc, field, &(&1 - slack)) end
+          )
+        end
+
+      %{
+        "method" => "phase_energy_lower_bound",
+        "lower_energy_wh" => low - slack,
+        "minimum_at_s" => epoch,
+        "end_lower_energy_wh" => ending - slack,
+        "credited_sunlight_s" => lit,
+        "roundoff_allowance_wh" => slack,
+        "midpoint_erosion_s" => prepared.erosion,
+        "phase_bounds" => rows
+      }
     end
   end
 

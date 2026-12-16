@@ -66,16 +66,26 @@ The compact verifier integrates the declared bus and phase loads in time
 order. It credits a stationary panel's minimum generation only in fully lit
 intervals shortened at each end by half the longest integration step plus
 a rounding allowance. This ensures that the midpoint used by every replay
-grid lies in sunlight whenever generation is credited. Slews and service
-receive zero generation credit. The verifier still checks that service
+grid lies in sunlight whenever generation is credited. The first pass gives
+slews and service zero generation credit. The verifier still checks that service
 pointing exists at the required resource midpoints.
 
 Each update applies the charge or discharge efficiency and power limits,
 then clips stored energy to capacity. A full battery cannot save a surplus
 for a later eclipse. After an insertion the planner propagates the bounds
-through the revised timeline, including every downstream phase. An
-inconclusive bound, unsupported resource model or unresolved mesh sends the
-whole timeline to sampled replay from the declared initial state.
+through the revised timeline, including every downstream phase.
+
+If this first pass cannot prove reserve, the verifier samples phases up to
+180 seconds long on every original resource grid. For each grid it stores
+the cumulative change *d* and the ending charge *c* for a full battery,
+allowing negative values to keep the estimate conservative. The ending
+bound for input *x* is `min(x + d, c)`. The minimum over the phase has the
+same form using the smallest prefix values of *d* and *c*. The verifier
+takes the lower envelope across grids at each boundary. These
+`sampled_phase_transfer` rows use the actual midpoint power, including
+during motion. Longer phases retain their analytical bounds. If reserve
+remains uncertain, or the model or mesh is unsupported, the verifier
+replays the whole timeline from the declared initial state.
 
 The detailed report stores the path proof and the latest accepted energy
 history under `attitude_planning.standby_certificates`, keyed by spacecraft.

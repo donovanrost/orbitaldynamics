@@ -1,7 +1,7 @@
 defmodule Orbital.MissionAnalysis.Resource.Runner do
   @moduledoc false
   alias Orbital.MissionAnalysis.Support.ReplayCache
-  alias Orbital.MissionAnalysis.Resource.Policy
+  alias Orbital.MissionAnalysis.Resource.{Battery, Policy}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
   alias Orbital.MissionAnalysis.Budget
@@ -399,7 +399,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
        ) do
     with %{energy: %{} = energy} <- bounds[asset.id],
          true <- route_mesh?(segments, boundaries, policy, energy.guard),
-         proof when is_map(proof) <-
+         result <-
            Budget.time_stage("phase_energy_bound", fn ->
              Orbital.MissionAnalysis.Screening.reserve_certificate(
                model,
@@ -410,7 +410,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                state_at,
                cache
              )
-           end) do
+           end),
+         {proof, cache} when is_map(proof) <-
+           refine_route(result, asset, model, segments, boundaries, policy, state_at, cache) do
       # A zero generation credit is not a proof that activity pointing exists.
       # Check exactly the midpoints used by the sampled model, including newly
       # introduced activities. A miss always takes the ordinary replay path.
@@ -443,6 +445,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           {nil, ctx}
       end
     else
+      {nil, next} ->
+        Budget.count_stage("phase_energy_fallbacks")
+        {nil, next}
+
       _ ->
         Budget.count_stage("phase_energy_fallbacks")
         {nil, cache}
@@ -450,6 +456,69 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   end
 
   defp route_proof(_, _, _, _, _, _, cache, _), do: {nil, cache}
+
+  # Restrict refinement to short phases. Longer holds retain the analytical
+  # floor. Cache only the current draft's exact phase clocks for each asset.
+  defp refine_route(
+         {:refine, finish},
+         asset,
+         model,
+         segments,
+         boundaries,
+         policy,
+         state_at,
+         cache
+       ) do
+    Budget.time_stage("local_battery_replay", fn ->
+      steps = policy.resources.sample_steps_s
+      known = get_in(cache, [:phase_transfers, asset.id]) || %{}
+      source = {asset, model.session, state_at, boundaries}
+
+      {transfers, {next, cache}} =
+        Enum.map_reduce(segments, {%{}, cache}, fn s, {next, ctx} ->
+          if s.stop - s.start <= 180 do
+            key = ReplayCache.digest({s.replay_identity, s.mode, s.start, s.stop, steps})
+
+            {values, ctx} =
+              case Map.fetch(known, key) do
+                {:ok, values} -> {values, ctx}
+                :error -> Enum.map_reduce(steps, ctx, &sample_transfer(s, &1, source, &2))
+              end
+
+            if Enum.any?(values, &is_nil/1),
+              do: {nil, {next, ctx}},
+              else: {values, {Map.put(next, key, values), ctx}}
+          else
+            {nil, {next, ctx}}
+          end
+        end)
+
+      tables = Map.put(Map.get(cache, :phase_transfers, %{}), asset.id, next)
+      {finish.(transfers), Map.put(cache, :phase_transfers, tables)}
+    end)
+  end
+
+  defp refine_route(proof, _, _, _, _, _, _, cache), do: {proof, cache}
+
+  defp sample_transfer(segment, step, {asset, session, state_at, boundaries}, cache) do
+    initial = Battery.transfer(session, segment.start)
+
+    Enum.reduce_while(segment_intervals(segment, boundaries, step), {initial, cache}, fn
+      {s, a, b}, {transfer, ctx} ->
+        case input(asset, s, a + (b - a) / 2, state_at, ctx) do
+          {:ok, sample, ctx} ->
+            ctx = charge(ctx)
+
+            case Battery.extend_transfer(transfer, sample, a, b, session) do
+              {:ok, next} -> {:cont, {next, ctx}}
+              :unknown -> {:halt, {nil, ctx}}
+            end
+
+          {_, _, ctx} ->
+            {:halt, {nil, ctx}}
+        end
+    end)
+  end
 
   # Allow an extra uniform tick for floating-point rounding, plus one
   # per mandatory interior edge. SampleMesh omits a tick too close to an edge
