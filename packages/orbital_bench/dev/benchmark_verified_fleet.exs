@@ -25,6 +25,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       loopback: :boolean,
       limb_intervals: :boolean,
       beam_intervals: :boolean,
+      standby_bounds: :boolean,
       idle_battery_bounds: :boolean
     ]
   )
@@ -136,6 +137,7 @@ controls = [
   certified_interiors: true,
   limb_intervals: Keyword.get(opts, :limb_intervals, true),
   beam_intervals: Keyword.get(opts, :beam_intervals, true),
+  standby_bounds: Keyword.get(opts, :standby_bounds, Keyword.get(opts, :idle_battery_bounds, true)),
   idle_battery_bounds: Keyword.get(opts, :idle_battery_bounds, true),
   shared_demand: shared,
   discovery_nodes: if(nodes == [], do: [node()], else: nodes)

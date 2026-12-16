@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 import resource
 import signal
+import statistics
 import sys
 import subprocess
 import tempfile
@@ -51,6 +52,7 @@ def published_service(path, compressed, site_by_request, demand):
     bookings = []
     decisions = Counter()
     physics = hashlib.sha256()
+    choices = hashlib.sha256()
 
     def read_status(parts, value):
         if len(parts) == 5:
@@ -78,7 +80,16 @@ def published_service(path, compressed, site_by_request, demand):
             elif row.get("table") == "activities":
                 bookings.append(row["row"])
             elif row.get("table") == "selection_decisions":
-                decisions[row["row"]["reason"]] += 1
+                decision = row["row"]
+                decisions[decision["reason"]] += 1
+                # Evidence differs when a certificate replaces sample rows.
+                # Bind every choice and attempted start without those payloads.
+                choice = {k: v for k, v in decision.items() if k != "attitude_assessment"}
+                choice["attempts"] = [
+                    [a.get("start_s"), a.get("status"), a.get("reason")]
+                    for a in (decision.get("attitude_assessment") or {}).get("attempts", [])
+                ]
+                choices.update(json.dumps(choice, sort_keys=True).encode() + b"\n")
 
     verified = [row for row in bookings if all(
         verdict.get(row["asset_id"]) == "supported" for verdict in statuses.values()
@@ -91,6 +102,8 @@ def published_service(path, compressed, site_by_request, demand):
         "verified_bookings": len(verified),
         "asset_verdicts": {part: dict(Counter(rows.values())) for part, rows in statuses.items()},
         "decision_reasons": dict(decisions),
+        "decision_outcomes_sha256": choices.hexdigest(),
+        "asset_verdicts_sha256": hashlib.sha256(json.dumps(statuses, sort_keys=True).encode()).hexdigest(),
         "credited_s": sum(min(seconds, demand) for seconds in delivered.values()),
         "physical_frames_sha256": physics.hexdigest(),
     }
@@ -104,6 +117,8 @@ def main():
     parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
     parser.add_argument("--assembled-output", type=Path, help="measure whole-report JSON serialization and write")
     parser.add_argument("--plain-report", action="store_true", help="write uncompressed final report records")
+    parser.add_argument("--no-standby-bounds", action="store_true")
+    parser.add_argument("--park-dwell", type=int)
     parser.add_argument("--no-idle-battery-bounds", action="store_true",
                         help="sample idle batteries at every configured cadence")
     parser.add_argument("--publication-only", action="store_true",
@@ -154,6 +169,10 @@ def main():
         "--beam-intervals", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.no_standby_bounds:
+        command.append("--no-standby-bounds")
+    if options.park_dwell is not None:
+        command.extend(["--park-dwell", str(options.park_dwell)])
     if not options.no_idle_battery_bounds:
         command.append("--idle-battery-bounds")
     if options.reduced_demand:
@@ -268,6 +287,22 @@ def main():
         schedule_progress = progress.with_suffix(".schedule")
         if schedule_progress.is_file():
             result["proposal_progress"] = json.loads(schedule_progress.read_text())
+        proposals = progress.with_suffix(".proposals")
+        if proposals.is_file():
+            rows = [line.split() for line in proposals.read_text().splitlines(keepends=True)
+                    if line.endswith("\n")]
+            for key, durations in (
+                ("proposal_timing_us", [int(t) for t, _ in rows]),
+                ("physical_timing_us", [int(t) for t, reason in rows
+                                        if reason != "insufficient_resource_budget"]),
+            ):
+                if durations:
+                    result[key] = {
+                        "count": len(durations), "first": durations[0],
+                        "median": statistics.median(durations),
+                        "p90": sorted(durations)[(9 * len(durations) - 1) // 10],
+                        "total": sum(durations),
+                    }
         if options.rss_limit_mib:
             result.update(rss_limit_mib=options.rss_limit_mib, rss_samples_mib=rss_samples, phase_rss_mib=phase_rss)
             if result["status"] == "completed" and (options.assembled_output or options.report_stream):

@@ -47,6 +47,8 @@ size = String.to_integer(size_arg)
       limb_intervals: :boolean,
       beam_intervals: :boolean,
       beam_outcomes: :boolean,
+      standby_bounds: :boolean,
+      park_dwell: :integer,
       idle_battery_bounds: :boolean
     ]
   )
@@ -111,6 +113,19 @@ mission = %{
 }
 
 study = update_in(study, ["horizon", "ends_at_s"], &(&1 + delta))
+study =
+  if dwell = opts[:park_dwell] do
+    unless duration == 86400 and dwell >= 0, do: raise(ArgumentError, "invalid fleet-day park dwell")
+
+    update_in(study, ["attitude", "assets"], fn assets ->
+      Map.new(assets, fn {id, config} ->
+        {id, put_in(config, ["wait_policy", "park_minimum_dwell_s"], dwell)}
+      end)
+    end)
+  else
+    study
+  end
+
 beam? = Keyword.get(opts, :beam_intervals, false)
 idle? = Keyword.get(opts, :idle_battery_bounds, false)
 limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false)
@@ -154,6 +169,7 @@ controls =
       site_index: Keyword.get(opts, :site_index, true),
       limb_intervals: limb?,
       beam_intervals: beam?,
+      standby_bounds: Keyword.get(opts, :standby_bounds, idle?),
       idle_battery_bounds: idle?
     ],
     else: [include_samples: false]
@@ -536,7 +552,7 @@ defmodule RefinedFleetSummary do
       if opts[:interval_shadow] do
         Code.require_file("refined_interval_shadow.exs", __DIR__)
         anchor_step = opts[:anchor_step_s] || study["resolution_level"]["max_step_s"]
-        stats = RefinedIntervalShadow.run(mission, study, anchor_step, report)
+        stats = apply(RefinedIntervalShadow, :run, [mission, study, anchor_step, report])
 
         if (stats["scalar_disagreements"] || 0) > 0 or
              (stats["excluded_window_s"] || 0) > 1.0e-5 or
@@ -568,14 +584,17 @@ result =
     if file = opts[:report_stream] do
       partial = file <> ".partial"
       try do
-        {total_us, {manifest, times}} = :timer.tc(fn ->
-          File.open!(partial, [:write, :exclusive, :binary, :delayed_write], fn io ->
-            writer = &IO.binwrite(io, &1)
-            sink = if opts[:plain_report], do: writer, else: {:gzip, writer}
-            opts = Keyword.put(controls, :report_sink, sink)
-            Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
+        {total_us, {{manifest, times}, stages}} = :timer.tc(fn ->
+          Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+            File.open!(partial, [:write, :exclusive, :binary, :delayed_write], fn io ->
+              writer = &IO.binwrite(io, &1)
+              sink = if opts[:plain_report], do: writer, else: {:gzip, writer}
+              opts = Keyword.put(controls, :report_sink, sink)
+              Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
+            end)
           end)
         end)
+        times = Map.put(times, "verification_stages", stages)
         File.rename!(partial, file)
         times = Map.put(times, "total_ms", total_us / 1000)
         if opts[:publication_only] do

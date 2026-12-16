@@ -116,13 +116,13 @@ defmodule RefinedFleetMemory do
     Code.ensure_loaded!(MissionAnalysis.Admission)
     spec = [{[:retained_bytes, :mission, :bytes, :"$1", :_, :discovery], [], [{:message, :"$1"}]}]
     1 = :trace.function(session, {MissionAnalysis.Admission, :check!, 6}, spec, [:local])
-    1 = :trace.process(session, owner, true, [:call, :arity])
+    1 = :trace.process(session, owner, true, [:call, :arity, :monotonic_timestamp])
     session
   end
 
   defp progress_loop(owner, file, phase, stats) do
     receive do
-      {:trace, ^owner, :call, {MissionAnalysis.SparseDiscovery.Worker, :prepared, 1}, outstanding} ->
+      {:trace_ts, ^owner, :call, {MissionAnalysis.SparseDiscovery.Worker, :prepared, 1}, outstanding, _stamp} ->
         File.write!(
           file <> ".prepared",
           "#{System.monotonic_time(:millisecond)} #{outstanding}\n",
@@ -131,22 +131,28 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, stats)
 
-      {:trace, ^owner, :call, {MissionAnalysis.Admission, :check!, 6}, bytes} ->
+      {:trace_ts, ^owner, :call, {MissionAnalysis.Admission, :check!, 6}, bytes, _stamp} ->
         File.write!(file <> ".retained", "#{System.monotonic_time(:millisecond)} #{bytes}\n", [
           :append
         ])
 
         progress_loop(owner, file, phase, stats)
 
-      {:trace, ^owner, :call, {Evaluator, :evaluate_candidates, 7}, total} ->
-        stats = %{stats | total: total} |> Map.put(:start_ms, System.monotonic_time(:millisecond))
+      {:trace_ts, ^owner, :call, {Evaluator, :evaluate_candidates, 7}, total, stamp} ->
+        stats = %{stats | total: total}
+          |> Map.put(:start_ms, System.monotonic_time(:millisecond))
+          |> Map.put(:previous_stamp, stamp)
         record_phase(file, "physical_verification")
         snapshot(owner, file, stats)
         Process.send_after(self(), :snapshot, 10_000)
         progress_loop(owner, file, "physical_verification", stats)
 
-      {:trace, ^owner, :call, {Evaluator, :proposal_decision, 3}, {reason, first, scope}} ->
-        stats = %{stats | evaluated: stats.evaluated + 1}
+      {:trace_ts, ^owner, :call, {Evaluator, :proposal_decision, 3}, {reason, first, scope}, stamp} ->
+        # Consecutive coordinator decisions include all rejected candidates
+        # and retries. The first interval also includes evaluator setup.
+        us = System.convert_time_unit(stamp - stats.previous_stamp, :native, :microsecond)
+        File.write!(file <> ".proposals", [Integer.to_string(us), " ", reason, "\n"], [:append])
+        stats = %{stats | evaluated: stats.evaluated + 1, previous_stamp: stamp}
 
         stats =
           if reason == "selected" do
@@ -158,25 +164,25 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, stats)
 
-      {:trace, ^owner, :call, {Runner, :assess, 5}, n} ->
+      {:trace_ts, ^owner, :call, {Runner, :assess, 5}, n, _stamp} ->
         progress_loop(owner, file, phase, %{
           stats
           | resource_assessments: stats.resource_assessments + 1,
             active_assessment: {Integer.to_string(n), System.monotonic_time(:microsecond)}
         })
 
-      {:trace, ^owner, :call, {Horizon, :finish_asset, 6}} ->
+      {:trace_ts, ^owner, :call, {Horizon, :finish_asset, 6}, _stamp} ->
         started = System.monotonic_time(:microsecond)
         progress_loop(owner, file, phase, %{stats | horizon_started: started})
 
-      {:trace, ^owner, :call, {MissionAnalysis.VerificationEvidence, :retain, 4}, {id, count}}
+      {:trace_ts, ^owner, :call, {MissionAnalysis.VerificationEvidence, :retain, 4}, {id, count}, _stamp}
       when is_integer(stats.horizon_started) ->
         elapsed = System.monotonic_time(:microsecond) - stats.horizon_started
         row = %{asset_id: id, activities: count, elapsed_us: elapsed}
         File.write!(file <> ".horizon", [:json.encode(row), "\n"], [:append])
         progress_loop(owner, file, phase, %{stats | horizon_started: nil})
 
-      {:trace, ^owner, :call, {MissionAnalysis.VerificationEvidence, :retain, 4}, id} ->
+      {:trace_ts, ^owner, :call, {MissionAnalysis.VerificationEvidence, :retain, 4}, id, _stamp} ->
         case stats.active_assessment do
           {length, start} when phase == "final_resources" ->
             row = %{
@@ -193,7 +199,7 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, %{stats | active_assessment: nil})
 
-      {:trace, ^owner, :call, {Runner, :brief, 1}} ->
+      {:trace_ts, ^owner, :call, {Runner, :brief, 1}, _stamp} ->
         stats =
           case stats.active_assessment do
             {length, start} ->
@@ -225,7 +231,7 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, stats)
 
-      {:trace, ^owner, :call, mfa} ->
+      {:trace_ts, ^owner, :call, mfa, _stamp} ->
         if phase == "physical_verification", do: snapshot(owner, file, stats)
         next = Map.fetch!(@phases, mfa)
         if next != phase, do: record_phase(file, next)
@@ -243,7 +249,7 @@ defmodule RefinedFleetMemory do
       end
 
     report =
-      Map.merge(Map.drop(stats, [:start_ms, :active_assessment]), %{
+      Map.merge(Map.drop(stats, [:start_ms, :previous_stamp, :active_assessment]), %{
         rejected: stats.evaluated - stats.selected,
         elapsed_ms: System.monotonic_time(:millisecond) - stats.start_ms,
         replay_callbacks: count
