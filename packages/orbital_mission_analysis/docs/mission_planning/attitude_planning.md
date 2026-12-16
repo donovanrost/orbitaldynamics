@@ -241,9 +241,59 @@ request and numeric epoch. Budget exhaustion aborts the analysis instead of
 returning a partially checked schedule. Source samplers/model callbacks must stay
 deterministic under the captured assumptions.
 
-Slew energy is not charged automatically, and static activity costs are not a
-power or thermal model. There is no global optimization, rolling repair or
-simultaneous independently controlled payload scheduling in this slice.
+### Screening shared-demand routes
+
+The compact fleet planner separates the relaxed shortlist from physical
+proposals. It first checks non-replenishing activity budgets. For each
+remaining fixed start, it samples both endpoints and plans acquisition from
+the committed predecessor with the verifier's endpoint rates, agility limits,
+mode switches and wait policy. An infeasible acquisition stops the attempt
+before outgoing or terminal planning. Survivors reuse the poses and plan.
+On mode-tagged plans it also probes the built-in body-limb rule on moving
+sections, using the coarsest requested grid and both section boundaries.
+The clock starts at the actual section origin, even on a departure from a
+fixed park attitude. At phase boundaries the planner uses the verifier's
+phase ownership and the section's mode.
+
+A violated sample rules out that transition. Passing a probe proves nothing
+about other samples, other rules or the continuous path. Untagged plans,
+stationary holds, unsupported rules and sections whose estimated sample
+count exceeds the smaller of 128 and the configured limit go through ordinary
+verification. The screen does not change the wait policy. A different rule
+may fail earlier in an unscreened replay.
+
+After the path checks, the existing [phase energy bound](#battery-state-at-phase-boundaries)
+can certify reserve. When the lower bound is inconclusive, the planner can
+also prove a refusal for a deterministic battery model. It starts with full
+capacity at a cut up to one hour before the last activity, or the initial
+charge if the interval includes the horizon start. It evaluates up to 2,048
+original coarse intervals starting no later than an hour after the
+activity starts. These can include the return maneuver and terminal hold. Each mode and phase sets the load. At fixed
+generation and load, adding the same stored-energy increment and clipping
+at zero and capacity preserves charge order. A breach even from this upper
+bound rules out the route. Otherwise sampled replay decides.
+
+For successive appends the planner retains one sampled battery checkpoint
+per cadence at the last activity end. Reuse requires an identical prefix,
+including motion phases, modes, absolute times, initial state and mesh
+boundaries. The previous terminal transition is always replaced. Final
+checks discard proposal checkpoints and rebuild the timeline independently.
+
+Each refused start carries a `route_screen` witness in its attempt. The
+shared-demand summary distinguishes the shortlist, static refusals, screen
+refusals, physical proposals and accepted bookings. Battery refusals still
+count as physical proposals because the path has been checked. Callbacks count
+against the same evaluation limits as verification. Set `route_screens: false`
+in `shared_demand` for an unscreened control, or `battery_checkpoints: false`
+to isolate checkpoint reuse.
+
+The bounded planner keeps its relaxed timing search. Before spending a
+trial it probes both changed edges when present, memoizing by directed pair of
+opportunity IDs and start epochs. A path refusal excludes just that edge.
+A battery refusal applies only to that draft and consumes a path replay
+without spending a repair. After four screen refusals per
+allowed repair, search resumes with ordinary trials. The winner still goes
+through independent replay under the standby policy.
 
 ## Optional path constraints
 

@@ -71,7 +71,6 @@ defmodule Orbital.MissionReference.StandbyTest do
         sites: sites,
         workers: workers,
         site_change_s: 2,
-        ledger_feedback: true,
         route_screens: screens
       }
 

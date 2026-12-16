@@ -138,7 +138,7 @@ defmodule Orbital.MissionAnalysis do
       if shared != nil and not is_map(shared),
         do: raise(ArgumentError, "shared_demand must be a map")
 
-      for key <- [:ledger_feedback, :route_screens, :battery_checkpoints, :audit_screens],
+      for key <- [:route_screens, :battery_checkpoints, :audit_screens],
           not is_boolean(Map.get(shared || %{}, key, false)),
           do: raise(ArgumentError, "#{key} must be boolean")
 
@@ -433,21 +433,12 @@ defmodule Orbital.MissionAnalysis do
                {selection_us, {rows, loaded_sessions, publication}} =
                  :timer.tc(fn ->
                    if match?(%OpportunityPartitions{eligible_count: n} when n > 12, opportunities) &&
-                        shared && attitude && compact && Map.get(shared, :ledger_feedback, false) do
+                        shared && attitude && compact do
                      {{:feedback, opportunities, context, shared}, %{}, nil}
                    else
                      scheduling_inputs(opportunities, sessions, shared, context, separation)
                    end
                  end)
-
-               shared =
-                 if shared &&
-                      match?(
-                        %OpportunityPartitions{eligible_count: n} when n <= 12,
-                        opportunities
-                      ),
-                    do: Map.put(shared, :route_screens, false),
-                    else: shared
 
                result =
                  Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
@@ -863,7 +854,7 @@ defmodule Orbital.MissionAnalysis do
           else: runtime
 
       runtime =
-        if runtime && shared && (selected? or feedback?) && Map.get(shared, :route_screens, true) &&
+        if feedback? && Map.get(shared, :route_screens, true) &&
              attitude.path_constraints && attitude.path_constraints.compact_replay do
           runtime
           |> put_in([:initial_cache, :route_screens], true)

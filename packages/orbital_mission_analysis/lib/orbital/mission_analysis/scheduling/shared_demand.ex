@@ -111,7 +111,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         if is_map(attitude), do: Map.pop(attitude, :route_sessions), else: {nil, attitude}
 
       report =
-        if sessions || Enum.any?(decisions, &screened?/1) do
+        if sessions do
           static =
             Enum.count(
               decisions,
@@ -121,7 +121,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
           screened = Enum.count(decisions, &screened?/1)
 
           Map.merge(report, %{
-            "ledger_feedback" => not is_nil(sessions),
+            "ledger_feedback" => true,
             "shortlisted_count" => length(decisions),
             "static_refusals" => static,
             "screen_refusals" => screened,

@@ -147,7 +147,6 @@ def main():
     parser.add_argument("--certified-interiors", action="store_true")
     parser.add_argument("--no-route-screens", action="store_true")
     parser.add_argument("--no-battery-checkpoints", action="store_true")
-    parser.add_argument("--ledger-feedback", action="store_true")
     options = parser.parse_args()
     if options.rss_limit_mib is not None and options.rss_limit_mib <= 0:
         parser.error("--rss-limit-mib must be positive")
@@ -176,8 +175,6 @@ def main():
         command.append("--no-battery-checkpoints")
     if options.no_route_screens:
         command.append("--no-route-screens")
-    if options.ledger_feedback:
-        command.append("--ledger-feedback")
     if options.no_standby_bounds:
         command.append("--no-standby-bounds")
     if options.park_dwell is not None:
@@ -355,7 +352,6 @@ def main():
     if options.rss_limit_mib and result["status"] == "completed" and result["peak_child_rss_mib"] > options.rss_limit_mib:
         result["status"] = "rss_limit_exceeded"
     result["route_screens"] = not options.no_route_screens
-    result["ledger_feedback"] = options.ledger_feedback
     result["battery_checkpoints"] = not (options.no_battery_checkpoints or options.no_route_screens)
     result["verification_budget"] = options.verification_budget
     result["design"] = options.design

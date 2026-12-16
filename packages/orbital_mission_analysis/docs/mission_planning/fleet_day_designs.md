@@ -18,6 +18,17 @@ At window centre on 1 January 2026, 1,255 sites (62.75%) meet the −6° solar-e
 
 Both drivers accept `--availability twilight`, `--availability twilight-wide` (two hours centred on the same local times), and `--availability all-day` (the inherited request bounds extended across the day). The study records the selected rule, and sparse runs record each site’s assigned interval in the requests. Demand is identical across designs and subset sizes.
 
+### Shared demand across spacecraft
+
+With `shared_demand` and attitude verification, compact partitioned planning
+routes one spacecraft at a time in asset-ID order. Each verified 20-second
+booking reduces that site's remaining demand by up to 20 seconds. A static
+budget refusal, a [screen refusal](attitude_planning.md#screening-shared-demand-routes)
+or a failed physical check leaves the demand available to later spacecraft,
+including for a request split at midnight. Earlier spacecraft keep their
+bookings. The planner does not search for another start inside a global
+window. The joint search for up to twelve eligible windows is unchanged.
+
 ## Illumination fleet
 
 Four shells at 560, 600, 640 and 680 km have 1,500 members each. Each has two sets of five planes, centred near 06:00 and 18:00 ascending-node local solar time. Within each set the offsets are −1, −0.5, 0, +0.5 and +1 hour, with 75, 150, 300, 150 and 75 members. The shell centres are staggered by 7.5 minutes between adjacent shells. The study staggers starting phases by 0.419° per plane within each family, another 1.11° in the evening family, and 0.71° per successive shell. These fixed offsets distinguish the starting phases of neighbouring planes, families and shells. They provide no conjunction-avoidance guarantee. The design file records them to 0.001°. [Illumination design](../../../orbital_mission_reference/priv/constellations/illumination.json)

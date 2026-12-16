@@ -26,7 +26,6 @@ size = String.to_integer(size_arg)
       discovery_node: :keep,
       shared_sun: :boolean,
       demand_seconds: :integer,
-      ledger_feedback: :boolean,
       route_screens: :boolean,
       battery_checkpoints: :boolean,
       reduced_demand: :boolean,
@@ -231,7 +230,6 @@ end
       sites: sites,
       site_change_s: 2,
       workers: workers,
-      ledger_feedback: Keyword.get(opts, :ledger_feedback, false),
       route_screens: Keyword.get(opts, :route_screens, true),
       battery_checkpoints: Keyword.get(opts, :battery_checkpoints, true)
     }
