@@ -54,7 +54,7 @@ original work ceilings. Its performance comparison uses the unchanged six-satell
 nine-request, 250-second study and all original numerical/path/resource controls.
 It does not mix timings from the differently configured larger Rust study.
 
-The standalone benchmark reloads the original provider and current provider in
+The historical benchmark at commit `a8380c7cd` reloads the original provider and the reuse implementation in
 one isolated Mix VM, outside timing. It uses the real source filename so checked-in
 data paths match. Two repetitions alternate baseline/reuse then reuse/baseline.
 Full reports, hashes, counters, assignments and margins are saved. The planning
@@ -62,7 +62,8 @@ clock includes preparation, discovery, scheduling and final report assembly; the
 separate workflow clock also includes encoding, compression, hashing and main-report
 persistence. Compilation, tiny summary assembly/writing and warm-up are excluded;
 no warm-up run is discarded. Avoid concurrent CPU-heavy work for timing runs.
-This script is for an isolated benchmark VM, not a running application instance.
+The commands below use that commit's pre-workspace layout in an isolated benchmark VM.
+For the current fleet-day profiler, see [the scaling guide](refined_fleet_scaling.md#where-the-ordered-scheduler-spends-time).
 
 ```sh
 mkdir -p tmp

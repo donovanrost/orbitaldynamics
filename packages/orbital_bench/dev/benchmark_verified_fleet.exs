@@ -5,6 +5,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
 {opts, [], []} =
   OptionParser.parse(System.argv(),
     strict: [
+      profile_first_plan: :string,
       assets: :integer,
       sites: :integer,
       workers: :integer,
@@ -140,12 +141,22 @@ controls = [
   discovery_nodes: if(nodes == [], do: [node()], else: nodes)
 ]
 
+profile = opts[:profile_first_plan]
+
+if profile do
+  true = planner == "bounded" and nodes == []
+  Code.require_file("first_plan_profile.exs", __DIR__)
+  FirstPlanProfile.start(profile, hd(mission["assets"])["id"])
+end
+
 {us, {report, times}} =
   try do
     :timer.tc(fn -> Reference.run_profiled!(mission, study, controls) end)
   after
     if peer, do: :peer.stop(peer)
   end
+
+if profile, do: FirstPlanProfile.finish()
 
 by_request = Map.new(mission["requests"], &{&1["id"], &1["target"]["id"]})
 
@@ -180,7 +191,14 @@ demand = Orbital.MissionAnalysis.Scheduling.SharedDemand.summary(bookings, specs
 
 by_id = Map.new(verified, &{&1["opportunity_id"], &1["asset_id"]})
 
+# The compact report omits input provenance. Fingerprint the same pinned table
+# used by ReferenceMission separately, outside the planning clock.
+alias Orbital.Astro.Environment.SourceBoundProvider
+{:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+provenance = SourceBoundProvider.provenance(dataset)
+
 result = %{
+  environment: Map.take(provenance, ~w(content_sha256 dataset_semantic_sha256)),
   design: design,
   workload: "day-service",
   constellation: mission["constellation"],
