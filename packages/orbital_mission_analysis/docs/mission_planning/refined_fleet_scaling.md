@@ -561,7 +561,7 @@ A separate trace of mixed demo-51 recorded 445,418 body-limb and 445,418 blocked
 
 The same clean build ran with and without idle battery certification on an eight-core Apple M1 with Elixir 1.20.4 and OTP 29. Each pair used global verified scheduling, 2,000 twilight sites and a 24-hour horizon. The 16-member cases used full demand and the 64-member cases used 250 active sites. The timed driver enables the certificate by default. Pass `--no-idle-battery-bounds` for the control.
 
-All four pairs produced identical schedules, selection decisions and individual spacecraft verdicts. All 71 unbooked spacecraft across the four runs certified, and every lower bound was below the corresponding replay minimum at every cadence. The all-resources column sums the final assessments for booked and unbooked members.
+All four pairs produced identical schedules, selection decisions and individual spacecraft verdicts. All 71 unbooked spacecraft across the four runs certified, and every lower bound was below the corresponding replay minimum at every cadence. The all-resources column includes booked members, whose resource checks use identical code in both arms. Variation in their timings reflects host drift.
 
 | Fleet | Bookings | Idle assets | Idle resources, replay → bound (s) | All final resources, replay → bound (s) | Wall, replay → bound (s) |
 | --- | --- | --- | --- | --- | --- |
@@ -570,18 +570,31 @@ All four pairs produced identical schedules, selection decisions and individual 
 | Mixed 64 | 161 | 24 | 100.31 → 8.85 | 261.30 → 183.30 | 2,644.81 → 3,315.90 |
 | Illumination 64 | 87 | 46 | 191.34 → 15.15 | 262.23 → 86.41 | 1,913.72 → 1,784.21 |
 
-Illumination-64 finished 129.51 seconds sooner (6.8%). Wall time increased in the other three pairs, including illumination-16, where every spacecraft had a booking. Each configuration ran once. The measurements establish the idle resource savings and do not establish a consistent whole-planner speedup.
+All four controls ran before the four enabled runs. Illumination-16 had no idle spacecraft and its wall time still rose 52%, so the wall deltas in this series cannot isolate the effect of certification. The planner checks final resources one spacecraft at a time after the horizon pass. At equal timing for the other stages, the measured idle-resource savings would reduce wall time by 91.46 s for mixed-64 and 176.19 s for illumination-64.
+
+### Order-balanced 64-member wall times
+
+A second host (eight-core Apple M1 Pro, Elixir 1.20.4, OTP 29) ran the four cases back to back in the order shown below. Each pair used the original 64-member inputs. A control recorded before the host change is excluded. Within each pair, schedules, selection decisions, horizon verdicts and model statuses matched. All 24 mixed and 46 illumination idle members certified with lower energy bounds at or below the control minimum at every cadence.
+
+| Fleet | Mode | Idle resources (s) | Wall (s) | Load before (1, 5, 15 min) | Load after (1, 5, 15 min) |
+| --- | --- | ---: | ---: | --- | --- |
+| Mixed | Replay | 97.94 | 2,540.09 | 5.62, 7.75, 5.66 | 1.73, 2.30, 2.63 |
+| Mixed | Bound | 8.16 | 2,538.85 | 1.73, 2.30, 2.63 | 2.10, 2.25, 2.39 |
+| Illumination | Bound | 14.21 | 1,706.87 | 2.10, 2.25, 2.39 | 2.56, 2.46, 2.57 |
+| Illumination | Replay | 191.41 | 1,913.26 | 2.56, 2.46, 2.57 | 2.45, 2.56, 2.66 |
+
+Mixed saved 89.77 s in idle resources and 1.24 s overall (0.05%). The control started under higher host load, and the enabled run reached final horizon verification about 75 s later and spent another 11 s longer in that pass. Illumination saved 177.20 s in idle resources and 206.40 s overall (10.8%). The idle-stage reductions reproduced on both hosts. Each wall-time delta is a single observation that includes variation in other stages.
 
 ### Serial projection for 6,000 idle spacecraft
 
-Each projection multiplies the mean measured time for unbooked spacecraft in that design's 64-member scheduled run by 6,000. Both designs had a 100% certificate hit rate among those members. At a lower hit rate, resource time would include sampled fallback for each miss. Horizon times come from separate per-spacecraft measurements in each run and vary between runs. The combined column covers only final horizon and resource verification for a hypothetical all-idle fleet. Discovery, scheduling, publication and booked timelines would add work in a full fleet-day run.
+Both designs certified every unbooked member of their original M1 64-member scheduled run (24 mixed and 46 illumination). The table extrapolates the mean time per idle spacecraft to 6,000 at that hit rate. At a lower hit rate, each miss would incur sampled replay. The horizon pass runs the same code in both modes, so each design uses one mean pooled across both measurements of each spacecraft. The separate arm means ranged from 8.00 to 10.15 s for mixed and from 7.79 to 8.11 s for illumination. The combined hours cover final horizon and resource verification for a hypothetical all-idle fleet. Discovery, scheduling, publication and booked timelines add work in a full fleet-day run.
 
-| Fleet | Mode | Idle members timed | Mean horizon (s) | Mean resources (s) | 6,000 horizons (h) | 6,000 resources (h) | 6,000 combined (h) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Mixed | Replay | 24 | 8.00 | 4.18 | 13.33 | 6.97 | 20.30 |
-| Mixed | Bound | 24 | 10.15 | 0.37 | 16.92 | 0.61 | 17.53 |
-| Illumination | Replay | 46 | 7.79 | 4.16 | 12.99 | 6.93 | 19.92 |
-| Illumination | Bound | 46 | 8.11 | 0.33 | 13.52 | 0.55 | 14.06 |
+| Fleet | Mode | Pooled horizon (s) | Resources (s) | 6,000 horizons (h) | 6,000 resources (h) | 6,000 combined (h) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Mixed | Replay | 9.08 | 4.18 | 15.13 | 6.97 | 22.09 |
+| Mixed | Bound | 9.08 | 0.37 | 15.13 | 0.61 | 15.74 |
+| Illumination | Replay | 7.95 | 4.16 | 13.25 | 6.93 | 20.18 |
+| Illumination | Bound | 7.95 | 0.33 | 13.25 | 0.55 | 13.80 |
 
 ## Local parallel opportunity generation
 
