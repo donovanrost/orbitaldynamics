@@ -72,43 +72,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Windows do
 
     intersections = subtract_unknown(intersections, unknown, policy.time_tolerance_s, [])
 
-    windows =
-      for w <- intersections do
-        first = w["starts_at_s"] + policy.entry_margin_s
-        last = w["ends_at_s"] - policy.exit_margin_s
-
-        reason =
-          cond do
-            (policy.entry_margin_s > 0 and first <= w["starts_at_s"]) or
-                (policy.exit_margin_s > 0 and last >= w["ends_at_s"]) ->
-              "timing_margin_below_epoch_resolution"
-
-            last <= first ->
-              "removed_by_mission_timing_margins"
-
-            last - first < duration ->
-              "insufficient_duration_after_bounds_and_margins"
-
-            true ->
-              "accepted"
-          end
-
-        Map.merge(w, %{
-          "before_mission_margins" => %{
-            "starts_at_s" => w["starts_at_s"],
-            "ends_at_s" => w["ends_at_s"]
-          },
-          "starts_at_s" => first,
-          "ends_at_s" => last,
-          "sample_count" => 0,
-          "entry_margin_s" => policy.entry_margin_s,
-          "exit_margin_s" => policy.exit_margin_s,
-          "required_duration_s" => duration,
-          "status" => if(reason == "accepted", do: "accepted", else: "rejected"),
-          "reason" => reason,
-          "limiting_constraints" => %{"entry" => ids(w["entry"]), "exit" => ids(w["exit"])}
-        })
-      end
+    windows = Enum.map(intersections, &apply_margins(&1, policy, duration))
 
     %{
       "windows" => windows,
@@ -122,7 +86,46 @@ defmodule Orbital.MissionAnalysis.Opportunity.Windows do
     }
   end
 
-  defp edge(%{"kind" => "estimated_event"} = b, t, side, id, tolerance) do
+  @doc false
+  def apply_margins(w, policy, duration) do
+    first = w["starts_at_s"] + policy.entry_margin_s
+    last = w["ends_at_s"] - policy.exit_margin_s
+
+    reason =
+      cond do
+        (policy.entry_margin_s > 0 and first <= w["starts_at_s"]) or
+            (policy.exit_margin_s > 0 and last >= w["ends_at_s"]) ->
+          "timing_margin_below_epoch_resolution"
+
+        last <= first ->
+          "removed_by_mission_timing_margins"
+
+        last - first < duration ->
+          "insufficient_duration_after_bounds_and_margins"
+
+        true ->
+          "accepted"
+      end
+
+    Map.merge(w, %{
+      "before_mission_margins" => %{
+        "starts_at_s" => w["starts_at_s"],
+        "ends_at_s" => w["ends_at_s"]
+      },
+      "starts_at_s" => first,
+      "ends_at_s" => last,
+      "sample_count" => 0,
+      "entry_margin_s" => policy.entry_margin_s,
+      "exit_margin_s" => policy.exit_margin_s,
+      "required_duration_s" => duration,
+      "status" => if(reason == "accepted", do: "accepted", else: "rejected"),
+      "reason" => reason,
+      "limiting_constraints" => %{"entry" => ids(w["entry"]), "exit" => ids(w["exit"])}
+    })
+  end
+
+  @doc false
+  def edge(%{"kind" => "estimated_event"} = b, t, side, id, tolerance) do
     inside =
       if side == :entry,
         do: b["bracket_end_s"] + tolerance,
@@ -146,7 +149,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Windows do
     }
   end
 
-  defp edge(b, t, _, id, _) do
+  def edge(b, t, _, id, _) do
     %{
       "constraint_id" => id,
       "kind" => "observed_or_search_clip",

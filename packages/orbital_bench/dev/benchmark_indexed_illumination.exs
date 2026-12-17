@@ -2,7 +2,7 @@
 alias Orbital.MissionReference.ReferenceMission
 alias Orbital.Reflector.Models.Illumination
 alias Illumination.{Indexed, Native}
-alias Native.KernelV4
+alias Native.KernelV5
 
 [path, directory] = System.argv()
 File.mkdir_p!(directory)
@@ -65,7 +65,7 @@ for size <- [1, 8, 32, 64, 256, 1024, 4096] do
 
   indices = for {s, c, p} <- work, into: <<>>, do: <<s::32, c::32, p || 0xFFFFFFFF::32>>
   File.write!(Path.join(directory, "work-#{size}.bin"), indices)
-  run = fn -> KernelV4.evaluate_indexed(packed, site, indices) end
+  run = fn -> KernelV5.evaluate_indexed(packed, site, indices) end
   {cold, output} = :timer.tc(run)
   File.write!(Path.join(directory, "result-#{size}.bin"), output)
   active = Enum.take(states, size)
@@ -145,7 +145,7 @@ for size <- [1, 8, 32, 64, 256, 1024, 4096] do
       native_dirty_us: us.(run),
       native_normal_us:
         if(size == 1,
-          do: us.(fn -> KernelV4.evaluate_one(packed, site, indices) end),
+          do: us.(fn -> KernelV5.evaluate_one(packed, site, indices) end),
           else: :null
         ),
       input_pack_us: us.(pack_batch),
@@ -193,7 +193,7 @@ File.write!(Path.join(directory, "work-threshold.bin"), indices)
 
 File.write!(
   Path.join(directory, "result-threshold.bin"),
-  KernelV4.evaluate_indexed(packed, sites, indices)
+  KernelV5.evaluate_indexed(packed, sites, indices)
 )
 
 domain_states = packed <> <<0::1024>>
@@ -208,7 +208,7 @@ File.write!(Path.join(directory, "work-domain.bin"), domain_work)
 
 File.write!(
   Path.join(directory, "result-domain.bin"),
-  KernelV4.evaluate_indexed(domain_states, site, domain_work)
+  KernelV5.evaluate_indexed(domain_states, site, domain_work)
 )
 
 all = asset.trajectory.states

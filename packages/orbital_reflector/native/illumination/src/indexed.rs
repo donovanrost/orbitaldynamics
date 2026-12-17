@@ -5,7 +5,7 @@ use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 const STATE: usize = 16 * 8;
 const SITE: usize = 20 * 8;
 const WORK: usize = 12;
-const OUTPUT: usize = 5 + (20 + 1 + 11) * 8;
+pub(super) const OUTPUT: usize = 5 + (20 + 1 + 11) * 8;
 const NONE: u32 = u32::MAX;
 const LIMIT: usize = 4096;
 
@@ -43,7 +43,7 @@ fn tracking(a: &[f64; 20], b: &[f64; 20], dt: f64) -> Option<f64> {
     )
 }
 
-fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut [u8]) {
+pub(super) fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut [u8]) {
     dst.fill(0);
     if !(0..20).all(|i| read(site, i).is_finite()) || read(site, 6) <= 0.0 || read(site, 7) <= 0.0 {
         dst[0] = 3;

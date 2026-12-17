@@ -164,8 +164,13 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               )
             end
 
+          search =
+            if coarse_s && Orbital.Reflector.Models.Illumination.Native.available() && bounds_mode do
+              Orbital.Reflector.Models.Illumination.Search.prepare(scene, anchors)
+            end
+
           {rotating, balls, SiteIndex.intervals(sites, rotating), levels,
-           {interior_lookback, interiors}}
+           {interior_lookback, interiors, search}}
         end
 
         {asset.id,
@@ -316,12 +321,15 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       if current_sampler === sampler and current_scene === scene do
         {rotating, _, sites, coarse, certificates} =
           TrajectoryBlocks.screen_bounds(
-            Map.get(bounds, asset && asset.id, {[], nil, %{}, nil, {nil, nil}})
+            Map.get(bounds, asset && asset.id, {[], nil, %{}, nil, {nil, nil, nil}})
           )
 
         case query do
+          :search_source ->
+            elem(certificates, 2)
+
           {:interiors, lookback, request, session} ->
-            with {bound_lookback, indexed} when bound_lookback == lookback and is_map(indexed) <-
+            with {bound_lookback, indexed, _} when bound_lookback == lookback and is_map(indexed) <-
                    certificates,
                  {packed, spans} <- Map.get(indexed, request.id),
                  true <- packed == NativeIntervals.pack_site(session) do
@@ -450,6 +458,39 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   def candidate_intervals(_, _, _, _), do: nil
+
+  @impl true
+  def search_batch(
+        %{reference_screen: lookup, summarize_empty_intervals: true} = refinement,
+        asset,
+        requests,
+        scene,
+        policy
+      )
+      when is_function(lookup, 4) do
+    alias Orbital.Reflector.Models.Illumination
+
+    with {:module, __MODULE__} <- Function.info(lookup, :module),
+         {:native, 5} <- Illumination.Native.point_backend(),
+         {:ok, payload} <- Map.fetch(asset.capabilities, Illumination),
+         source when is_reference(source) <-
+           lookup.(refinement.state_at, scene, asset, :search_source) do
+      inputs =
+        for %{model: Illumination, segment: nil, subject: %{altitude_km: h}} = q <- requests,
+            h == 0,
+            q.starts_at_s < q.ends_at_s,
+            {:ok, session, _} <- [Illumination.prepare(q, payload, scene)],
+            spans when is_list(spans) <- [candidate_intervals(refinement, asset, session, q)] do
+          {q, session, spans, certified_interiors(refinement, asset, session, q)}
+        end
+
+      Illumination.Search.run(source, inputs, refinement, policy)
+    else
+      _ -> %{}
+    end
+  end
+
+  def search_batch(_, _, _, _, _), do: %{}
 
   @impl true
   def certified_interiors(

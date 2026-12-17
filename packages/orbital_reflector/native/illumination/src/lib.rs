@@ -1,4 +1,8 @@
 mod interval;
+#[path = "../../j2.rs"]
+mod j2;
+mod search;
+mod timeline;
 use std::f64::consts::PI;
 
 type V = [f64; 3];
@@ -90,7 +94,7 @@ mod indexed;
 
 #[rustler::nif]
 fn abi_version() -> u32 {
-    4
+    5
 }
 
-rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV4");
+rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV5");

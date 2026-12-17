@@ -315,6 +315,22 @@ defmodule Orbital.MissionAnalysis do
                if select do
                  analyze = fn asset, candidates, local, credit ->
                    Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
+                     results =
+                       if sink == :summary and opportunity_search != nil and
+                            local.search_backend != :reference do
+                         Orbital.MissionAnalysis.Screening.search_batch(
+                           local,
+                           asset,
+                           candidates,
+                           context,
+                           opportunity_search
+                         )
+                       else
+                         %{}
+                       end
+
+                     local = %{local | batch_results: results}
+
                      Orbital.MissionAnalysis.SparseDiscovery.analyze_batch(
                        asset,
                        candidates,
@@ -1131,6 +1147,7 @@ defmodule Orbital.MissionAnalysis do
           |> Map.put(:time_blocks, r.time_blocks)
           |> Map.put(:summarize_empty_intervals, r.summarize_empty_intervals)
           |> Map.put(:batch_scan, r.batch_scan)
+          |> Map.put(:search_backend, r.search_backend)
           |> Map.put(:minimum_sample_count, r.minimum_sample_count)
           |> Map.put(:screening, r.screening)
           |> Map.put(:reference_screen, r.reference_screen)

@@ -76,6 +76,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :time_blocks,
                  :coarse_scan_s,
                  :certified_interiors,
+                 :search_backend,
                  :verification_sink,
                  :report_sink,
                  :refined_screen,
@@ -156,6 +157,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                "certified_interiors requires native illumination, coarse screening and summary discovery"
              )
 
+    backend = Keyword.get(opts, :search_backend, :native)
+    unless backend in [:native, :reference], do: raise(ArgumentError, "invalid search_backend")
     limb? = Keyword.get(opts, :limb_intervals, false)
 
     unless is_boolean(limb?) and (not limb? or screen),
@@ -421,6 +424,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
             standby_bounds: standby?,
             idle_battery_bounds: idle?,
             batch_scan: batch?,
+            search_backend: backend,
             summarize_empty_intervals:
               opts[:discovery_sink] == :summary and is_integer(opts[:coarse_scan_s]),
             time_blocks:

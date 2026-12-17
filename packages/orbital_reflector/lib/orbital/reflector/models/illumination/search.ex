@@ -1,0 +1,243 @@
+defmodule Orbital.Reflector.Models.Illumination.Search do
+  @moduledoc false
+  alias Orbital.Astro.Environment.{CachedEnvironment, PackedTimeline}
+  alias Orbital.Astro.Propagators.Numerical.Gravity
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV5
+
+  def prepare(
+        %{environment_provider: CachedEnvironment, time_scale: :utc, body: body} = scene,
+        anchors
+      ) do
+    with {:ok, data} <- PackedTimeline.pack(scene.environment_config) do
+      rows =
+        for %{epoch: %{seconds_since_j2000: t}, position_km: {x, y, z}, velocity_km_s: {u, v, w}} <-
+              anchors,
+            into: <<>> do
+          <<t::float-native, x::float-native, y::float-native, z::float-native, u::float-native,
+            v::float-native, w::float-native>>
+        end
+
+      if byte_size(rows) in 112..5_600_000 do
+        KernelV5.prepare(
+          data,
+          rows,
+          Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2)
+        )
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  def prepare(_, _), do: nil
+
+  alias Orbital.Reflector.Models.Illumination
+  alias Illumination.Indexed
+  alias Orbital.MissionAnalysis.Opportunity.Windows
+  import Bitwise
+
+  @reasons {nil, "timing_margin_below_epoch_resolution", "removed_by_mission_timing_margins",
+            "insufficient_duration_after_bounds_and_margins", "candidate_endpoint_not_eligible",
+            "observed_model_contradiction"}
+
+  def run(source, inputs, refinement, policy) do
+    specs = Illumination.margin_columns()
+    ids = List.to_tuple(Enum.map(specs, &elem(&1, 0)))
+
+    controls =
+      for x <- [
+            policy.max_check_step_s,
+            policy.time_tolerance_s,
+            refinement.tracking_lookback_s,
+            policy.entry_margin_s,
+            policy.exit_margin_s,
+            policy.max_iterations,
+            policy.max_evaluations,
+            if(refinement.time_blocks, do: 1, else: 0) | Enum.map(specs, &elem(&1, 2))
+          ],
+          into: <<>>,
+          do: <<x::float>>
+
+    inputs
+    |> Enum.chunk_every(8)
+    |> Enum.reduce(%{}, fn chunk, acc ->
+      work =
+        for {q, session, spans, inside} <- chunk, into: <<>> do
+          row =
+            <<q.starts_at_s::float, q.ends_at_s::float, q.duration_s::float,
+              Indexed.pack_site(session)::binary, length(spans)::32, pack(spans)::binary,
+              pack(inside)::binary>>
+
+          <<byte_size(row)::32, row::binary>>
+        end
+
+      results = KernelV5.search(source, controls, work)
+
+      {rows, <<>>} =
+        Enum.reduce(chunk, {acc, results}, fn {q, _, spans, _},
+                                              {rows,
+                                               <<n::32, data::binary-size(n), rest::binary>>} ->
+          case data do
+            <<0, groups::binary>> ->
+              empty =
+                if refinement.time_blocks and q.ends_at_s - q.starts_at_s > 1800 and spans != [],
+                  do: 0.0,
+                  else: 0
+
+              decode = fn session -> decode(groups, session, policy, q.duration_s, ids, empty) end
+              {Map.put(rows, q.id, decode), rest}
+
+            <<_fallback>> ->
+              {rows, rest}
+          end
+        end)
+
+      rows
+    end)
+  end
+
+  defp pack(spans), do: for({a, b} <- spans, into: <<>>, do: <<a::float, b::float>>)
+
+  defp decode(data, session, policy, duration, ids, empty) do
+    groups = groups(data, {session, policy, duration, ids}, [])
+    all = Enum.flat_map(groups, & &1.windows)
+    accepted = Enum.filter(all, &(&1["status"] == "accepted"))
+
+    status =
+      cond do
+        not Enum.any?(groups, & &1.unknown) -> "complete_under_search_policy"
+        accepted == [] -> "unknown"
+        true -> "partial_under_search_policy"
+      end
+
+    counts =
+      Enum.reduce(groups, %{"evaluated" => 0, "feasible" => 0, "failures" => %{}}, fn g, c ->
+        %{
+          "evaluated" => c["evaluated"] + g.evaluated,
+          "feasible" => c["feasible"] + g.feasible,
+          "failures" => Map.merge(c["failures"], g.failures, fn _, x, y -> x + y end)
+        }
+      end)
+
+    {:ok, accepted, [],
+     %{
+       "windows" => all,
+       "status" => status,
+       "block_count" => length(groups),
+       "fine_scanned_s" => Enum.reduce(groups, empty, &(&1.fine + &2)),
+       "total_evaluation_count" => Enum.sum(Enum.map(groups, & &1.spent)),
+       "block_sample_counts" => counts
+     }}
+  end
+
+  defp groups(<<>>, _, acc), do: Enum.reverse(acc)
+
+  defp groups(
+         <<unknown, s::32, f::32, es::32, ef::32, evaluated::32, feasible::32,
+           fail::binary-size(44), fine::float, skipped::float, ng::32, rest::binary>>,
+         {_, _, _, ids} = ctx,
+         acc
+       ) do
+    {gaps, <<nw::32, tail::binary>>} = Enum.map_reduce(1..ng//1, rest, fn _, b -> gap(b, ids) end)
+    {windows, tail} = Enum.map_reduce(1..nw//1, tail, fn _, b -> window(b, ctx) end)
+
+    failures =
+      for {n, i} <- Enum.with_index(for(<<v::32 <- fail>>, do: v)),
+          n > 0,
+          into: %{},
+          do: {elem(ids, i), n}
+
+    group = %{
+      unknown: unknown == 1,
+      spent: s + f + es + ef,
+      fine: fine,
+      evaluated: evaluated,
+      feasible: feasible,
+      failures: failures,
+      windows: windows,
+      source: s,
+      functions: f,
+      endpoints: {es, ef},
+      skipped: skipped,
+      gaps: gaps
+    }
+
+    groups(tail, ctx, [group | acc])
+  end
+
+  defp gap(<<a::float, b::float, n, keys::binary-size(n), rest::binary>>, ids) do
+    {%{
+       "starts_at_s" => a,
+       "ends_at_s" => b,
+       "constraints" => for(<<i <- keys>>, do: elem(ids, i))
+     }, rest}
+  end
+
+  defp window(<<0, count::32, rest::binary>>, {session, policy, duration, ids}) do
+    {a, entry, rest} = edge(rest, ids, :entry, policy.time_tolerance_s)
+
+    {b, exit, <<x::binary-size(261), y::binary-size(261), rest::binary>>} =
+      edge(rest, ids, :exit, policy.time_tolerance_s)
+
+    w =
+      Windows.apply_margins(
+        %{"starts_at_s" => a, "ends_at_s" => b, "entry" => entry, "exit" => exit},
+        policy,
+        duration
+      )
+
+    checks = [
+      Illumination.endpoint(x, session, w["starts_at_s"]),
+      Illumination.endpoint(y, session, w["ends_at_s"])
+    ]
+
+    {Map.merge(w, %{"sample_count" => count, "endpoint_checks" => checks}), rest}
+  end
+
+  defp window(<<code, rest::binary>>, _),
+    do: {%{"status" => "rejected", "reason" => elem(@reasons, code)}, rest}
+
+  defp edge(<<time::float, clips::16, n, rest::binary>>, ids, side, tol) do
+    {roots, <<unknown, rest::binary>>} =
+      Enum.map_reduce(1..n//1, rest, fn _, <<i, a::float, b::float, t::float, tail::binary>> ->
+        bracket = %{
+          "kind" => "estimated_event",
+          "estimate_s" => t,
+          "bracket_start_s" => a,
+          "bracket_end_s" => b,
+          "midpoint_time_bound_s" => (b - a) / 2,
+          "timing_target" => "event_function_zero"
+        }
+
+        {{i, Windows.edge(bracket, t, side, elem(ids, i), tol)}, tail}
+      end)
+
+    if unknown == 1 do
+      {g, rest} = gap(rest, ids)
+
+      {time,
+       [
+         %{
+           "constraint_id" => "unknown_region",
+           "kind" => "known_side_of_unknown_interval",
+           "inside_at_s" => time,
+           "unknown_interval" => g
+         }
+       ], rest}
+    else
+      clips_by_id =
+        for i <- 0..10, (clips &&& 1 <<< i) != 0 do
+          {i, Windows.edge(%{"kind" => "scan_or_search_clip"}, time, side, elem(ids, i), tol)}
+        end
+
+      edges = Enum.map(Enum.sort(roots ++ clips_by_id), &elem(&1, 1))
+
+      edges =
+        if (clips &&& 2048) != 0,
+          do: [%{"constraint_id" => "request_or_coverage", "kind" => "search_clip"} | edges],
+          else: edges
+
+      {time, edges, rest}
+    end
+  end
+end

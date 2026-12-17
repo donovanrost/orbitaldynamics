@@ -186,7 +186,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     with {:ok, row} <- numerical_row(state, previous, session), do: {:ok, full_row(row)}
   end
 
-  defp numerical_row(state, prior, %{backend: {:native, 4}} = session) do
+  defp numerical_row(state, prior, %{backend: {:native, 5}} = session) do
     native_row(Indexed.one(state, prior, session), session)
   end
 
@@ -222,7 +222,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     with {:ok, rows} <- numerical_batch(pairs, session), do: {:ok, Enum.map(rows, &full_row/1)}
   end
 
-  defp numerical_batch(pairs, %{backend: {:native, 4}} = session) do
+  defp numerical_batch(pairs, %{backend: {:native, 5}} = session) do
     results = Enum.map(native_pairs(pairs, session), &native_row(&1, session))
 
     case Enum.find(results, &match?({:error, _}, &1)) do
@@ -601,6 +601,18 @@ defmodule Orbital.Reflector.Models.Illumination do
     for {{id, _, _}, [false, _, _]} <- Enum.zip(@layout, row["values"]), do: id
   end
 
+  @doc false
+  def endpoint(
+        <<0, known::16, passed::16, geometry::binary-size(160), rate::float, _::binary>>,
+        session,
+        t
+      ) do
+    {:ok, row} =
+      native_row({:ok, geometry, if(bit?(known, 7), do: rate), known, passed, <<>>}, session)
+
+    Map.put(decode(row), "epoch_s", t)
+  end
+
   defp decode(row) do
     raw = full_row(row)
     validated = Evaluation.new!(raw.checks, raw.metrics)
@@ -614,7 +626,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   @impl true
-  def compact_opportunity(%{backend: {:native, 4}} = session, source, lookback, batch?) do
+  def compact_opportunity(%{backend: {:native, 5}} = session, source, lookback, batch?) do
     scalar = fn state, prior, session -> compact_native(Indexed.one(state, prior, session)) end
 
     batch = fn pairs, session ->

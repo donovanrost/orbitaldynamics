@@ -137,14 +137,21 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
   defp advance(remaining, slots, used, capacity, depth, reserve) do
     case Enum.split_while(slots, fn {_, _, state} -> state != :plan end) do
       {before, [{id, worker, :plan} | tail]} ->
-        costs = await(worker, :plan)
-        total = reserve.(id, costs, used)
-        count = length(costs)
-        # Legacy admission bounded work but allowed a whole asset's results
-        # to be returned together. Preserve that concurrency and memory model.
-        grants = if depth == :all, do: count, else: 1
-        Enum.each(1..grants, fn _ -> grant(worker) end)
-        {[], {remaining, before ++ [{id, worker, {costs, grants, count - grants}} | tail], total}}
+        case plan_or_result(worker, before) do
+          {:result, result} ->
+            consume(remaining, slots, used, result)
+
+          {:plan, costs} ->
+            total = reserve.(id, costs, used)
+            count = length(costs)
+            # Legacy admission bounded work but allowed a whole asset's results
+            # to be returned together. Preserve that concurrency and memory model.
+            grants = if depth == :all, do: count, else: 1
+            Enum.each(1..grants, fn _ -> grant(worker) end)
+
+            {[],
+             {remaining, before ++ [{id, worker, {costs, grants, count - grants}} | tail], total}}
+        end
 
       {_, []} ->
         slots =
@@ -155,7 +162,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
             refill(slots, capacity * depth - outstanding)
           end
 
-        consume(remaining, slots, used)
+        [{_, worker, _} | _] = slots
+        consume(remaining, slots, used, await(worker, :result))
     end
   end
 
@@ -178,8 +186,34 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
     if left == free, do: slots, else: refill(slots, left)
   end
 
-  defp consume(remaining, [{id, worker, {[{cost, us} | rest], granted, pending}} | tail], used) do
-    {busy_us, row} = await(worker, :result)
+  # A completed head frees a slot even if a later worker is still building its
+  # screen. Only race the final grant, preserving reservation and result order.
+  defp plan_or_result(%{token: plan, pid: pid, monitor: monitor}, [
+         {_, %{token: head}, {[_], 1, 0}} | _
+       ]) do
+    receive do
+      {^plan, :plan, costs} ->
+        {:plan, costs}
+
+      {^head, :result, result} ->
+        {:result, result}
+
+      {^plan, :raised, error, stack} ->
+        reraise(error, stack)
+
+      {:DOWN, ^monitor, :process, ^pid, reason} ->
+        throw({:admission_failure, {:discovery_worker_exit, reason}})
+    end
+  end
+
+  defp plan_or_result(worker, _), do: {:plan, await(worker, :plan)}
+
+  defp consume(
+         remaining,
+         [{id, worker, {[{cost, us} | rest], granted, pending}} | tail],
+         used,
+         {busy_us, row}
+       ) do
     observed("first_result_ms")
     state = if rest == [], do: :finished, else: {rest, granted - 1, pending}
     {[{:charged, {:ok, row}, cost, us, busy_us}], {remaining, [{id, worker, state} | tail], used}}

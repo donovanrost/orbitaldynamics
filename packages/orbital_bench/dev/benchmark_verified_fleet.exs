@@ -6,6 +6,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
   OptionParser.parse(System.argv(),
     strict: [
       discovery_only: :boolean,
+      search_backend: :string,
       probe_seconds: :integer,
       profile_first_plan: :string,
       assets: :integer,
@@ -159,7 +160,7 @@ controls = [
   anchor_step_s: 30,
   coarse_scan_s: 30,
   time_blocks: true,
-  certified_interiors: true,
+  search_backend: if(opts[:search_backend] == "reference", do: :reference, else: :native),
   limb_intervals: Keyword.get(opts, :limb_intervals, true),
   beam_intervals: Keyword.get(opts, :beam_intervals, true),
   standby_bounds:

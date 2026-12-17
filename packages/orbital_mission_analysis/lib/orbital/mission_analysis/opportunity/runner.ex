@@ -5,6 +5,13 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
   alias Orbital.MissionAnalysis.Opportunity.{Windows, Functions, Endpoints}
 
   def run(asset, request, session, refinement, policy, include_samples? \\ true) do
+    case include_samples? == :summary && Map.get(refinement.batch_results, request.id) do
+      decode when is_function(decode, 1) -> decode.(session)
+      _ -> reference(asset, request, session, refinement, policy, include_samples?)
+    end
+  end
+
+  defp reference(asset, request, session, refinement, policy, include_samples?) do
     summary? = include_samples? == :summary
     include_samples? = include_samples? == true
     states = asset.trajectory.states
