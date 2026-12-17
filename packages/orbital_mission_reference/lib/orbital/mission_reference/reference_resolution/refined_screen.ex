@@ -274,7 +274,15 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   defp motion_balls(source, :moving_cells, step, radius, acceleration) do
-    motion_balls(source, :standby_cells, step, radius, acceleration) |> List.to_tuple()
+    # Keep the full day off the worker heap across resource replay. Unknown
+    # cells leave gaps, which can never yield a certificate.
+    for [a, b] <- blocks(anchor_states(source), 1),
+        {_, {left, right, {x, y, z}, reach}} <-
+          subinterval_balls(a, b, step, radius, acceleration),
+        into: <<>>,
+        do:
+          <<left::float-native, right::float-native, x::float-native, y::float-native,
+            z::float-native, reach::float-native>>
   end
 
   defp motion_balls(source, :path_anchors, step, _, _) do

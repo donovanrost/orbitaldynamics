@@ -66,11 +66,20 @@ defmodule Orbital.MissionReference.ReferenceResolution.LimbIntervals do
         is_function(lookup, 3) and Function.info(lookup, :module) == {:module, RefinedScreen},
         Orbital.Astro.Environment.Provider.covers_span?(s.scene, a, b),
         cells = lookup.(refinement.state_at, s.scene, {:moving_cells, asset.id}),
-        is_tuple(cells),
+        is_binary(cells),
         ranges = intervals(cells, phase, origin, s, finest, a, b),
         ranges != [],
         into: %{},
         do: {rule.id, {a, b, ranges}}
+  end
+
+  @cell_bytes 48
+  defp cell(cells, i) do
+    <<a::float-native, b::float-native, x::float-native, y::float-native, z::float-native,
+      d::float-native>> =
+      binary_part(cells, i * @cell_bytes, @cell_bytes)
+
+    {a, b, {x, y, z}, d}
   end
 
   # Only intersecting cells are visited. A cell ending at a boundary
@@ -80,18 +89,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.LimbIntervals do
   defp lower_bound(cells, t, i, j) do
     m = div(i + j, 2)
 
-    if elem(elem(cells, m), 1) <= t,
+    if elem(cell(cells, m), 1) <= t,
       do: lower_bound(cells, t, m + 1, j),
       else: lower_bound(cells, t, i, m)
   end
 
   def intervals(cells, phase, origin, s, finest, a, b) do
-    first = lower_bound(cells, a, 0, tuple_size(cells))
-    last = lower_bound(cells, b, first, tuple_size(cells))
+    count = div(byte_size(cells), @cell_bytes)
+    first = lower_bound(cells, a, 0, count)
+    last = lower_bound(cells, b, first, count)
 
-    for i <- first..min(last, tuple_size(cells) - 1)//1,
-        {left, right, center, d} = elem(cells, i),
-        center != :unknown,
+    for i <- first..min(last, count - 1)//1,
+        {left, right, center, d} = cell(cells, i),
         lo = max(left, a),
         hi = min(right, b),
         hi - lo >= finest,

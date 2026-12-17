@@ -60,7 +60,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
         plan = fn job, snapshot, proofs ->
           counter = if job.early_replan, do: {:early_replan, counter}, else: counter
 
-          local = fn ->
+          replay = fn ->
             {sample, screen, limb} = job.shard.()
             policy = %{template | state_at: sample, reference_screen: screen, limb_lookup: limb}
 
@@ -88,6 +88,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
               end)
             end)
           end
+
+          local = fn -> with_path_binaries(template, replay) end
 
           {elapsed, {result, losses}} =
             :timer.tc(fn ->
@@ -214,6 +216,29 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
         Supervisor.stop(supervisor)
       end
     end)
+  end
+
+  # A worker can retain about 1 MiB of binary data across the entire
+  # replay (trajectory, packed anchors and moving bounds). If that exceeds
+  # the old binary heap threshold, minor collections keep becoming full
+  # sweeps. Allow room for the live set and temporary chunks. This is a
+  # collection threshold in words, not a heap allocation or admission limit.
+  defp with_path_binaries(%{path_batch: nil, moving_limb: false}, replay), do: replay.()
+
+  defp with_path_binaries(_, replay) do
+    {:garbage_collection, settings} = Process.info(self(), :garbage_collection)
+    previous = settings[:min_bin_vheap_size]
+
+    Process.flag(
+      :min_bin_vheap_size,
+      max(previous, div(2 * 1024 * 1024, :erlang.system_info(:wordsize)))
+    )
+
+    try do
+      replay.()
+    after
+      Process.flag(:min_bin_vheap_size, previous)
+    end
   end
 
   defp build_job(batches, asset, target, shard, attitude, by_request) do
