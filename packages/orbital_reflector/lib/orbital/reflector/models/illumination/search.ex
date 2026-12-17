@@ -61,7 +61,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
   @fallbacks {nil, :evaluation_budget, :epoch_resolution, :iteration_limit, :unsupported_source,
               :chunk_limit}
   def run(source, inputs, refinement, policy) do
-    specs = Illumination.margin_columns()
+    specs = Illumination.search_columns!()
     ids = List.to_tuple(Enum.map(specs, &elem(&1, 0)))
 
     controls =
@@ -88,22 +88,16 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
     eligible
     |> Enum.chunk_every(8)
     |> Enum.reduce(fallback, fn chunk, acc ->
-      work =
-        for {q, session, spans, inside} <- chunk, into: <<>> do
-          row =
-            <<q.starts_at_s::float, q.ends_at_s::float, q.duration_s::float,
-              Indexed.pack_site(session)::binary, length(spans)::32, pack(spans)::binary,
-              pack(inside)::binary>>
-
-          <<byte_size(row)::32, row::binary>>
-        end
-
+      work = for input <- chunk, into: <<>>, do: pack_request(input)
       results = KernelV5.search(source, controls, work)
 
       {rows, <<>>} =
-        Enum.reduce(chunk, {acc, results}, fn {q, _, spans, _},
+        Enum.reduce(chunk, {acc, results}, fn {q, _, spans, _} = input,
                                               {rows,
                                                <<n::32, data::binary-size(n), rest::binary>>} ->
+          data =
+            if data == <<6>>, do: retry(source, controls, input, refinement, policy), else: data
+
           case data do
             <<0, groups::binary>> ->
               empty =
@@ -120,6 +114,45 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
         end)
 
       rows
+    end)
+  end
+
+  defp pack_request({q, session, spans, inside}) do
+    row =
+      <<q.starts_at_s::float, q.ends_at_s::float, q.duration_s::float,
+        Indexed.pack_site(session)::binary, length(spans)::32, pack(spans)::binary,
+        pack(inside)::binary>>
+
+    <<byte_size(row)::32, row::binary>>
+  end
+
+  # Exhausting the shared dirty-call allowance is a scheduling decision.
+  # Reissue each affected pair alone with its own budget. If it spans multiple
+  # independent search blocks, preserve their original cadence origin and
+  # restart each with the same per-block budget as Runner.search_blocks.
+  defp retry(source, controls, {q, session, spans, inside}, refinement, policy) do
+    groups =
+      if refinement.time_blocks and q.ends_at_s - q.starts_at_s > 1800 do
+        Orbital.MissionAnalysis.Opportunity.Runner.group_spans(
+          spans,
+          q.starts_at_s,
+          q.ends_at_s,
+          policy.max_check_step_s
+        )
+      else
+        [spans]
+      end
+
+    Enum.reduce_while(groups, <<0>>, fn group, acc ->
+      work = pack_request({q, session, group, inside})
+      <<_::32, result::binary>> = KernelV5.search(source, controls, work)
+
+      case result do
+        <<0, records::binary>> -> {:cont, <<acc::binary, records::binary>>}
+        # An isolated group cannot spend more observations than its budget.
+        <<6>> -> {:halt, <<1>>}
+        failure -> {:halt, failure}
+      end
     end)
   end
 

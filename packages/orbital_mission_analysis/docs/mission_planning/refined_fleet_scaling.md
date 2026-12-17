@@ -3135,7 +3135,8 @@ discovery worker. The anchor stream has 56-byte rows of seven native-endian
 doubles, UTC seconds since J2000 followed by inertial position in km and
 velocity in km/s. Sampling uses the latest anchor at or before the query
 and the same single J2 RK4 step as path verification. The source also holds
-prepared Sun positions, Bulletin B interpolation data, leap offsets, the
+prepared Sun positions, observed Bulletin B interpolation data, a constant
+UTC offset, the
 celestial pole table and the frame bias. Only position transformations are
 needed. Length of day affects the velocity transformation.
 
@@ -3151,8 +3152,10 @@ trees. The native screen requires one anchor interval per coarse block,
 a step of 15 to 60 seconds and at most 4,096 eligible requests. Unsupported
 geometry or an unresolved enclosure sends the screen to the reference builder.
 
-Each dirty CPU search call handles up to eight requests and 4,096 new
-complete observations. The worker preserves the original grid origin,
+A multi-request dirty CPU call handles up to eight requests and 4,096
+new complete observations. If that allowance runs out, the worker retries
+each affected request independently in Rust. Each independent block can
+use the policy budget up to 100,000 charges. The worker preserves the original grid origin,
 touching edge cells, block grouping, root brackets and bisection stopping
 order. It tests midpoints, removes unknown spans with the same time guards
 and checks trimmed endpoints in a fresh evaluation context. Cached states
@@ -3164,9 +3167,13 @@ Use `search_backend: :reference` for the Elixir search and enclosure
 control with the same point kernel. Full evidence, unsupported sources,
 non-surface requests and other models keep the reference search. A pair
 that encounters an evaluation or iteration limit, insufficient epoch
-precision, unsupported source coverage or a chunk limit restarts in the
+precision, unsupported source coverage or an input size limit restarts in the
 reference runner with its original budget. No partial result is used.
-Neither backend establishes continuous coverage between samples.
+The Elixir runner checks coverage, model support and visibility exclusion
+before using any batch result. Series with a changing TAI−UTC offset,
+missing position data or an unsupported interpolation policy stay with
+the reference sampler. Neither backend establishes continuous coverage
+between samples.
 
 ### Isolated partitioned discovery
 
@@ -3206,6 +3213,9 @@ M64 charged 20,367,560 over 716,684 seconds. The four complete runs used
 13,992, 9,566, 56,388 and 29,211 native pair results respectively, with
 zero reference retries. Compressed partition lengths differed by at most
 three bytes. The hash covers the retained rows before compression.
+After moving batch decoding behind the common coverage and exclusion
+checks, a repeat took 4.114 s at I16 and 15.513 s at I64 (0.242 s/member
+at I64). Both hashes and charge totals matched again with zero retries.
 
 ### Bounded probes of 6,000 spacecraft
 

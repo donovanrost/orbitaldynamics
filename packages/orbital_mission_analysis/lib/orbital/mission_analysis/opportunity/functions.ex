@@ -14,6 +14,9 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
   def find_check(sample, id), do: Enum.find(sample["checks"], &(&1["id"] == id))
 
   @doc false
+  def margin_condition, do: :nonnegative
+
+  @doc false
   def from_observation(evaluation, lookback, specs, overrides, lookup) do
     specs =
       Enum.map(specs, fn
@@ -61,7 +64,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
         end,
         units: unit,
         value_tolerance: tolerance,
-        condition: :nonnegative,
+        condition: margin_condition(),
         assumptions: %{
           "strict_condition" => strict,
           "source" => "complete_named_model_checks",

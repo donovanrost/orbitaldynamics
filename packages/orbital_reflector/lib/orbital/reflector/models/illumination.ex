@@ -412,6 +412,26 @@ defmodule Orbital.Reflector.Models.Illumination do
     Enum.map(@event_specs, fn spec -> {elem(spec, 0), elem(spec, 1), elem(spec, 2)} end)
   end
 
+  @doc false
+  def search_columns! do
+    layout = Enum.map(@layout, fn {id, comparison, _} -> {id, comparison == :strict_min} end)
+
+    specs =
+      Enum.map(@event_specs, fn
+        {id, _, _, strict} -> {id, strict}
+        {id, _, _} -> {id, false}
+      end)
+
+    strict_columns = for {{_, true}, i} <- Enum.with_index(specs), do: i
+
+    unless Functions.margin_condition() == :nonnegative and length(specs) == 11 and
+             specs === layout and strict_columns == [0] do
+      raise ArgumentError, "illumination event columns disagree with native search ABI"
+    end
+
+    margin_columns()
+  end
+
   @doc "Coordinate and layout identity for an indexed illumination evaluation."
   defdelegate batch_descriptor(session), to: Indexed
 

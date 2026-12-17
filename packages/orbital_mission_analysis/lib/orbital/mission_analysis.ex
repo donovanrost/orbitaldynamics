@@ -338,16 +338,7 @@ defmodule Orbital.MissionAnalysis do
                        sink,
                        credit,
                        fn r ->
-                         analyze_pair(
-                           asset,
-                           r,
-                           context,
-                           gap,
-                           false,
-                           local,
-                           opportunity_search,
-                           nil
-                         )
+                         discovery_pair(asset, r, context, gap, local, opportunity_search)
                        end
                      )
                    end)
@@ -1452,6 +1443,11 @@ defmodule Orbital.MissionAnalysis do
 
   defp opportunity_id(asset, request, index),
     do: "opportunity:#{byte_size(asset)}:#{asset}:#{byte_size(request)}:#{request}:#{index}"
+
+  @doc false
+  def discovery_pair(asset, request, context, gap, refinement, policy) do
+    analyze_pair(asset, request, context, gap, false, refinement, policy, nil)
+  end
 
   defp analyze_pair(
          asset,

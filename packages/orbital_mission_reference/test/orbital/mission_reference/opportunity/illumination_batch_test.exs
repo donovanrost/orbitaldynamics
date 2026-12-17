@@ -51,21 +51,67 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
       assert is_reference(source)
       refute Search.prepare(scene, anchors, 29)
       refute Search.prepare(%{scene | time_scale: :tai}, anchors, 30)
+      {:ok, timeline} = SourceBoundProvider.timeline(dataset)
+      offset = elem(elem(timeline.source.columns, 9), 0)
+      cip = timeline.cip
+      edges = [cip.first_tt_s - 32.184 - offset, cip.last_tt_s - 32.184 - offset]
+      assert edges == [start, stop]
+
+      boundaries =
+        for i <- 0..trunc((stop - start) / 86400),
+            dt <- [-0.125, -1.0e-6, 0.0, 1.0e-6, 0.125],
+            t = start + i * 86400 + dt,
+            t >= start and t <= stop,
+            do: t
+
+      grid = for i <- 0..trunc((stop - start) / 37), do: start + i * 37
+      :rand.seed(:exsss, {17, 42, 9})
+      random = for _ <- 1..2000, do: start + (stop - start) * :rand.uniform()
       # At this epoch LLVM combining sin and cos used to alter the last bit.
       times =
-        [820_560_880.0, start, start + 29.999999, start + 30, start + 30.125, stop - 0.125, stop] ++
-          for i <- 1..5, offset <- [-0.125, 0.0, 0.125], do: start + 43200 * i + offset
+        [820_560_880.0, start + 29.999999, start + 30, start + 30.125] ++
+          edges ++ boundaries ++ grid ++ random
 
-      expected =
-        for t <- times, into: <<>> do
-          {:ok, s} = sample.(asset, t)
-          {x, y, z} = s.position_km
-          {:ok, row} = Indexed.pack_state(s, scene)
-          <<x::float, y::float, z::float, row::binary>>
+      CachedEnvironment.with_epoch_cache(scene, fn ->
+        for chunk <- Enum.chunk_every(times, 1024) do
+          expected =
+            for t <- chunk, into: <<>> do
+              {:ok, s} = sample.(asset, t)
+              {x, y, z} = s.position_km
+              {:ok, row} = Indexed.pack_state(s, scene)
+              <<x::float, y::float, z::float, row::binary>>
+            end
+
+          assert KernelV5.states(source, for(t <- chunk, into: <<>>, do: <<t::float-native>>)) ===
+                   expected
         end
+      end)
+    end
 
-      assert KernelV5.states(source, for(t <- times, into: <<>>, do: <<t::float-native>>)) ===
-               expected
+    test "unsupported Earth orientation series stay with the reference sampler" do
+      alias Orbital.Astro.Environment.{PackedTimeline, SourceBoundProvider}
+      {:ok, d} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+      {:ok, t} = SourceBoundProvider.timeline(d)
+      columns = t.source.columns
+
+      replace = fn k, x ->
+        put_in(t.source.columns, put_elem(columns, k, put_elem(elem(columns, k), 1, x)))
+      end
+
+      for invalid <- [
+            replace.(9, elem(elem(columns, 9), 0) + 1),
+            replace.(7, :absent),
+            replace.(2, nil),
+            %{t | predicted: :reject},
+            put_in(t.source.provenance.column_set, :bulletin_a)
+          ] do
+        assert PackedTimeline.pack_prepared(d, invalid) == :unsupported
+      end
+    end
+
+    defp retained(asset, q, scene, refinement, policy) do
+      Orbital.MissionAnalysis.discovery_pair(asset, q, scene, 30, refinement, policy)
+      |> Orbital.MissionAnalysis.SparseDiscovery.retain(:summary)
     end
 
     test "the fused screen and batch search agree with independent full-day proofs and compact search" do
@@ -97,7 +143,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
             [asset],
             30,
             scene,
-            false,
+            true,
             mission.requests,
             %{},
             30,
@@ -151,26 +197,79 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
           {q, session}
         end
 
-      candidates =
-        for {q, s} <- requests, is_nil(Screening.exclusion(reference, asset, s, q)), do: q
+      candidates = mission.requests
 
-      results = Screening.search_batch(native, asset, candidates, scene, policy)
-      assert map_size(results) > 0
+      production = %{
+        policy
+        | time_tolerance_s: 0.01,
+          entry_margin_s: 0.5,
+          exit_margin_s: 0.5,
+          max_iterations: 64
+      }
 
-      charges =
-        for {q, s} <- requests, Map.has_key?(results, q.id) do
-          {:ok, windows, _, e} = Runner.run(asset, q, s, reference, policy, :summary)
-          {:ok, ^windows, [], fast} = results[q.id].(s)
-          for k <- ~w(status total_evaluation_count), do: assert(fast[k] === e[k])
-          assert fast["fine_scanned_s"] === (e["fine_scanned_s"] || 0)
+      for controls <- [
+            policy,
+            production,
+            %{production | entry_margin_s: 1.0e-10},
+            %{production | exit_margin_s: 3600}
+          ] do
+        results = Screening.search_batch(native, asset, candidates, scene, controls)
+        assert map_size(results) == length(candidates)
+        accelerated = %{native | batch_results: results}
 
-          if e["block_sample_counts"],
-            do: assert(fast["block_sample_counts"] === e["block_sample_counts"])
+        evidence =
+          for {q, s} <- requests do
+            assert is_function(results[q.id], 1)
+            {:ok, windows, _, e} = Runner.run(asset, q, s, reference, controls, :summary)
+            {:ok, ^windows, _, fast} = Runner.run(asset, q, s, accelerated, controls, :summary)
+            for k <- ~w(status total_evaluation_count), do: assert(fast[k] === e[k])
+            assert (fast["fine_scanned_s"] || 0) === (e["fine_scanned_s"] || 0)
 
-          e["total_evaluation_count"]
+            if e["block_sample_counts"],
+              do: assert(fast["block_sample_counts"] === e["block_sample_counts"])
+
+            assert retained(asset, q, scene, accelerated, controls) ===
+                     retained(asset, q, scene, reference, controls)
+
+            fast
+          end
+
+        assert Enum.sum(Enum.map(evidence, & &1["total_evaluation_count"])) > 0
+        reasons = for e <- evidence, w <- e["windows"], do: w["reason"]
+
+        cond do
+          controls.entry_margin_s == 1.0e-10 ->
+            assert "timing_margin_below_epoch_resolution" in reasons
+
+          controls.exit_margin_s == 3600 ->
+            assert "removed_by_mission_timing_margins" in reasons
+
+          true ->
+            assert "accepted" in reasons
         end
+      end
 
-      assert Enum.sum(charges) > 0
+      # Narrow the query to one invisible cell. A precomputed decoder must
+      # never override the reference exclusion, even if already present.
+      start = hd(asset.trajectory.states).epoch.seconds_since_j2000
+
+      {excluded, session} =
+        Enum.find_value(requests, fn {q, s} ->
+          narrow = %{q | starts_at_s: start, ends_at_s: start + 30}
+          if Screening.exclusion(native, asset, s, narrow), do: {narrow, s}
+        end)
+
+      blocked = %{
+        native
+        | batch_results: %{excluded.id => fn _ -> flunk("decoded an excluded request") end}
+      }
+
+      assert {:ok, [], [],
+              %{"status" => "excluded_by_visibility_bound", "total_evaluation_count" => 0}} =
+               Runner.run(asset, excluded, session, blocked, policy, :summary)
+
+      assert retained(asset, excluded, scene, blocked, policy) ===
+               retained(asset, excluded, scene, reference, policy)
 
       for {limit, reason} <- [
             {%{policy | max_evaluations: 1}, :evaluation_budget},
@@ -187,6 +286,27 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
 
       [{q, s} | _] = requests
       source = native.reference_screen.(native.state_at, scene, asset, :search_source)
+
+      # Over 4096 complete observations but within one 100k evaluation
+      # budget. The following small pair must also stay native.
+      heavy = %{q | starts_at_s: start + 2, ends_at_s: start + 4112}
+      light = %{heavy | id: "light", ends_at_s: start + 42}
+      dense = %{native | screening: nil, tracking_lookback_s: 2, time_blocks: false}
+      limit = %{production | max_evaluations: 100_000}
+
+      inputs =
+        for request <- [heavy, light],
+            do: {request, s, [{request.starts_at_s, request.ends_at_s}], []}
+
+      batch = Illumination.Search.run(source, inputs, dense, limit)
+
+      for request <- [heavy, light] do
+        assert is_function(batch[request.id], 1)
+        {:ok, windows, _, expected} = Runner.run(asset, request, s, dense, limit, :summary)
+        {:ok, ^windows, [], actual} = batch[request.id].(s)
+        assert actual["total_evaluation_count"] === expected["total_evaluation_count"]
+        if request == heavy, do: assert(actual["block_sample_counts"]["evaluated"] > 4096)
+      end
 
       fallback = fn request, spans, controls ->
         Illumination.Search.run(source, [{request, s, spans, []}], native, controls)[request.id]

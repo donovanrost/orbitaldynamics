@@ -179,7 +179,7 @@ controls = [
 
 if opts[:discovery_only] do
   # This budget admits a single batch per spacecraft, so every append is a completed member.
-  reference = {Orbital.MissionAnalysis.Opportunity.Runner, :reference, 6}
+  reference = {Orbital.MissionAnalysis.Opportunity.Runner, :search, 10}
   native = {Orbital.Reflector.Models.Illumination.Search, :decode, 6}
 
   for {mod, _, _} = mfa <- [reference, native] do

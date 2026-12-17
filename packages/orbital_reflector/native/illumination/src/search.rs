@@ -15,6 +15,7 @@ const RESOLUTION: u8 = 2;
 const ITERATIONS: u8 = 3;
 const DOMAIN: u8 = 4;
 const LIMIT: u8 = 5;
+const RETRY: u8 = 6;
 const ALL: u16 = 2047;
 const CLIP: u16 = 2048;
 struct Policy {
@@ -62,7 +63,7 @@ impl Cache<'_, '_> {
     fn row(&mut self, t: f64) -> Result<&Row> {
         let key = t.to_bits();
         if let std::collections::hash_map::Entry::Vacant(slot) = self.rows.entry(key) {
-            self.batch.remaining = self.batch.remaining.checked_sub(1).ok_or(LIMIT)?;
+            self.batch.remaining = self.batch.remaining.checked_sub(1).ok_or(RETRY)?;
             self.sources.insert(key);
             let current = self.batch.state(t)?;
             let prev = t - self.policy.lookback;
@@ -797,10 +798,14 @@ fn search<'a>(
     {
         return Err(Error::BadArg);
     }
+    // Singleton calls may spend a full search budget. Multi-pair calls
+    // yield after 4096 observations, returning uncompleted work for retry.
+    let single = work.len() >= 4
+        && u32::from_be_bytes(work[..4].try_into().unwrap()) as usize == work.len() - 4;
     let mut batch = Batch {
         source: &src,
         states: HashMap::new(),
-        remaining: 4096,
+        remaining: if single { p.budget } else { 4096 },
     };
     let mut input = &work[..];
     let mut bytes = vec![];

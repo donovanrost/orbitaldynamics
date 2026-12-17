@@ -5,31 +5,11 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
   alias Orbital.MissionAnalysis.Opportunity.{Windows, Functions, Endpoints}
 
   def run(asset, request, session, refinement, policy, include_samples? \\ true) do
-    case include_samples? == :summary && Map.get(refinement.batch_results, request.id) do
-      decode when is_function(decode, 1) -> decode.(session)
-      _ -> reference(asset, request, session, refinement, policy, include_samples?)
-    end
-  end
-
-  defp reference(asset, request, session, refinement, policy, include_samples?) do
     summary? = include_samples? == :summary
     include_samples? = include_samples? == true
     states = asset.trajectory.states
     first = hd(states)
     last = List.last(states)
-
-    source =
-      Source.new!(
-        fn t -> refinement.state_at.(asset, t) end,
-        first.epoch,
-        last.epoch,
-        first.frame,
-        %{
-          "evaluation" => "planning_runtime_state_sampler",
-          "asset_id" => asset.id,
-          "trajectory_assumptions" => asset.trajectory.assumptions
-        }
-      )
 
     start = max(request.starts_at_s, first.epoch.seconds_since_j2000)
     stop = min(request.ends_at_s, last.epoch.seconds_since_j2000)
@@ -62,18 +42,37 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
              "total_evaluation_count" => 0
            }}
         else
-          search(
-            asset,
-            request,
-            session,
-            refinement,
-            policy,
-            source,
-            start,
-            stop,
-            include_samples?,
-            summary?
-          )
+          case summary? && Map.get(refinement.batch_results, request.id) do
+            decode when is_function(decode, 1) ->
+              decode.(session)
+
+            _ ->
+              source =
+                Source.new!(
+                  fn t -> refinement.state_at.(asset, t) end,
+                  first.epoch,
+                  last.epoch,
+                  first.frame,
+                  %{
+                    "evaluation" => "planning_runtime_state_sampler",
+                    "asset_id" => asset.id,
+                    "trajectory_assumptions" => asset.trajectory.assumptions
+                  }
+                )
+
+              search(
+                asset,
+                request,
+                session,
+                refinement,
+                policy,
+                source,
+                start,
+                stop,
+                include_samples?,
+                summary?
+              )
+          end
         end
     end
   end
@@ -146,19 +145,24 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
     end
   end
 
+  @doc false
+  def group_spans(intervals, start, stop, step) do
+    groups = for {a, b} <- intervals, b >= start and a <= stop, do: {max(a, start), min(b, stop)}
+
+    Enum.reduce(groups, [], fn {a, b}, acc ->
+      case acc do
+        [[{_, r} | _] = group | tail] when a - r <= 3 * step -> [[{a, b} | group] | tail]
+        _ -> [[{a, b}] | acc]
+      end
+    end)
+    |> Enum.reverse()
+    |> Enum.map(&Enum.reverse/1)
+  end
+
   # Retain the original cadence origin, full source and lookback. Only split in
   # certified gaps wider than two grid cells; no bracket or window spans that gap.
   defp search_blocks(intervals, start, stop, step, run) do
-    groups = for {a, b} <- intervals, b >= start and a <= stop, do: {max(a, start), min(b, stop)}
-
-    groups =
-      Enum.reduce(groups, [], fn {a, b}, acc ->
-        case acc do
-          [[{_, r} | _] = group | tail] when a - r <= 3 * step -> [[{a, b} | group] | tail]
-          _ -> [[{a, b}] | acc]
-        end
-      end)
-      |> Enum.reverse()
+    groups = group_spans(intervals, start, stop, step)
 
     initial = %{
       windows: [],
@@ -172,7 +176,7 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
     }
 
     Enum.reduce_while(groups, {:ok, initial}, fn group, {:ok, acc} ->
-      case run.(Enum.reverse(group)) do
+      case run.(group) do
         {:ok, windows, samples, evidence} ->
           failures = for s <- samples, c <- s["checks"], not c["passed"], do: c["id"]
 
