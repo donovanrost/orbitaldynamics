@@ -137,7 +137,8 @@ defmodule Orbital.Astro.Environment.Provider do
 
   @doc "Whether an environment query used only for validation can be elided."
   def covers_span?(%{environment_provider: provider} = scene, a, b) do
-    function_exported?(provider, :covers_span?, 3) and provider.covers_span?(scene, a, b) == true
+    Code.ensure_loaded?(provider) and function_exported?(provider, :covers_span?, 3) and
+      provider.covers_span?(scene, a, b) == true
   end
 
   @doc """
