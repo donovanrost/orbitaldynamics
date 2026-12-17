@@ -17,7 +17,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.PartitionSelectionTest do
       for site <- Map.keys(sites),
           do: %{id: site, subject: %{id: site}, duration_s: 4}
 
-    budget = %{opportunity_spool_bytes: 1_000_000, retained_bytes: 1_000_000}
+    budget = %{workers: 4, opportunity_spool_bytes: 1_000_000, retained_bytes: 1_000_000}
 
     for eligible <- [12, 13] do
       result =
@@ -85,8 +85,20 @@ defmodule Orbital.MissionAnalysis.Scheduling.PartitionSelectionTest do
           assert Enum.map(Partitions.rows(store), & &1["asset_id"]) ==
                    Enum.map(inputs, &elem(&1, 0)) ++ ["short"]
 
-          assert Enum.to_list(Partitions.identifiers(store)) ==
-                   Enum.map(Partitions.rows(store), &Map.take(&1, ~w(id asset_id request_id)))
+          {4, reader, ranges} = Partitions.readers(store)
+
+          assert Enum.flat_map(
+                   ranges,
+                   &Partitions.with_rows(reader, &1, fn rows -> Enum.to_list(rows) end)
+                 ) ==
+                   Enum.to_list(Partitions.rows(store))
+
+          tight = %{
+            store
+            | budget: %{budget | retained_bytes: store.metadata_bytes + store.largest_frame}
+          }
+
+          assert {1, _, ^ranges} = Partitions.readers(tight)
 
           {rows, sessions} = Partitions.load(store, selected, nil)
           assert Enum.sort(Enum.map(rows, & &1["id"])) == expected

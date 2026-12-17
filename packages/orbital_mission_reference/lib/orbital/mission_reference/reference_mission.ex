@@ -78,8 +78,16 @@ defmodule Orbital.MissionReference.ReferenceMission do
   def prepare_anchors!(config, directory, checkpoints? \\ false, workers \\ 1),
     do: prepare(config, :anchors, directory, checkpoints?, workers)
 
-  def prepare_anchors!(config, directory, checkpoints?, workers, budget, backend \\ :native),
-    do: prepare(config, :anchors, directory, checkpoints?, workers, budget, backend)
+  def prepare_anchors!(
+        config,
+        directory,
+        checkpoints?,
+        workers,
+        budget,
+        backend \\ :native,
+        selected \\ nil
+      ),
+      do: prepare(config, :anchors, directory, checkpoints?, workers, budget, backend, selected)
 
   @doc "Resolves manifest site references to the target used by the numerical models."
   def resolve_sites!(%{"sites" => sites} = config) when is_list(sites) do
@@ -134,7 +142,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
          checkpoints? \\ false,
          workers \\ 1,
          budget \\ nil,
-         backend \\ :native
+         backend \\ :native,
+         selected \\ nil
        ) do
     config =
       config |> resolve_sites!() |> Orbital.MissionReference.Design.Constellation.resolve!()
@@ -215,8 +224,18 @@ defmodule Orbital.MissionReference.ReferenceMission do
     spool = if budget, do: {:atomics.new(1, []), budget.spool_bytes}
     mesh = Preparation.new(directory, backend, body, duration, step, max_step)
 
+    # Resolve the entire constellation and choose checkpoint layout at the
+    # original fleet size before limiting propagation to requested members.
+    specs =
+      if selected,
+        do: Enum.filter(config["assets"], &MapSet.member?(selected, &1["id"])),
+        else: config["assets"]
+
+    if selected && length(specs) != MapSet.size(selected),
+      do: raise(ArgumentError, "unknown replay asset")
+
     jobs =
-      Enum.map(config["assets"], fn spec ->
+      Enum.map(specs, fn spec ->
         {state, inclination, raan} =
           initial_orbit!(spec, body, epoch, frame, solar_year, environment)
 
@@ -294,6 +313,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
                 # Projection of the new slot runs synchronously before the next
                 # preparation. Keep only this member's full rows for discovery.
                 if rows do
+                  :ets.update_counter(registry, :native_count, {2, 1}, {:native_count, 0})
                   dense = %{table | path: {:packed, make_ref(), rows}, replay: nil}
                   :ets.insert(registry, {:latest, id, dense})
                 end

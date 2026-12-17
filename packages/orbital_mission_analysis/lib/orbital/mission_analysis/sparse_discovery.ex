@@ -65,6 +65,9 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
           end
 
         case result do
+          {:ok, _, _, _, _, _} = measured ->
+            measured
+
           {:ok, id, rows, sessions, us} ->
             measurement = if premeasure?, do: :timer.tc(fn -> retained_size(rows, sessions) end)
             {:ok, id, rows, sessions, us, measurement}
@@ -180,6 +183,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       busy_us: 0,
       estimate_us: 0,
       result_us: 0,
+      native_results: 0,
       scanned_s: 0.0
     }
 
@@ -191,7 +195,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       result -> {result, 0, 0, 0}
     end)
     |> Enum.reduce_while({:ok, initial}, fn
-      {{:ok, {:ok, id, rows, sessions, worker_us, _measurement}}, cost, estimate_us, busy_us},
+      {{:ok, {:ok, id, rows, sessions, worker_us, native}}, cost, estimate_us, busy_us},
       {:ok, acc} ->
         rows = if filter == :identity, do: rows, else: filter.(rows)
 
@@ -201,6 +205,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
             batches: acc.batches + 1,
             busy_us: acc.busy_us + busy_us,
             result_us: acc.result_us + worker_us,
+            native_results: acc.native_results + (native || 0),
             estimate_us: acc.estimate_us + estimate_us
         }
 
@@ -245,6 +250,11 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
           "excluded_by_request" => excluded,
           "opportunity_evaluation_count" => acc.evaluations
         }
+
+        summary =
+          if acc.partitions && acc.partitions.shared?,
+            do: Map.put(summary, "native_batch_results", acc.native_results),
+            else: summary
 
         reasons =
           Map.new(excluded, fn {id, omitted} ->

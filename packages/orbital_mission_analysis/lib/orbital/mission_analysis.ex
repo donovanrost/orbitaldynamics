@@ -75,6 +75,15 @@ defmodule Orbital.MissionAnalysis do
 
   @doc "Finalizes an adapter report before checking its external output size."
   def run_profiled(assets, requests, context, opts, finalize) when is_function(finalize, 1) do
+    execute(assets, requests, context, opts, finalize, nil)
+  end
+
+  @doc false
+  def replay_windows(assets, requests, context, opts, summaries) do
+    execute(assets, requests, context, opts, &Function.identity/1, summaries)
+  end
+
+  defp execute(assets, requests, context, opts, finalize, replay) do
     if Keyword.keyword?(opts) do
       Orbital.MissionAnalysis.ReportStream.validate_options!(opts)
 
@@ -92,7 +101,7 @@ defmodule Orbital.MissionAnalysis do
                      options[:verification_sink],
                      options[:scheduling] != nil,
                      fn capture ->
-                       plan(assets, requests, context, options, capture, directory)
+                       plan(assets, requests, context, options, capture, directory, replay)
                      end
                    )
                  end),
@@ -125,7 +134,7 @@ defmodule Orbital.MissionAnalysis do
     {:ok, report, times}
   end
 
-  defp plan(assets, requests, context, opts, capture, directory) do
+  defp plan(assets, requests, context, opts, capture, directory, replay) do
     try do
       {gap, separation, include_samples?, refinement, attitude, opportunity_search, scheduling} =
         options!(opts)
@@ -313,6 +322,9 @@ defmodule Orbital.MissionAnalysis do
       with {opportunity_us, {:ok, reports, sessions, opportunities, sparse}} <-
              :timer.tc(fn ->
                if select do
+                 count_backends =
+                   not is_nil(typed) and not is_nil(shared) and not is_map_key(shared, :mode)
+
                  analyze = fn asset, candidates, local, credit ->
                    Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
                      results =
@@ -341,6 +353,13 @@ defmodule Orbital.MissionAnalysis do
                          discovery_pair(asset, r, context, gap, local, opportunity_search)
                        end
                      )
+                     |> case do
+                       {:ok, id, rows, sessions, us} when count_backends ->
+                         {:ok, id, rows, sessions, us, map_size(results)}
+
+                       other ->
+                         other
+                     end
                    end)
                  end
 
@@ -436,6 +455,9 @@ defmodule Orbital.MissionAnalysis do
                  end
                end
              end),
+           nil <-
+             replay &&
+               {:replayed, Orbital.MissionAnalysis.WindowEvidence.verify!(opportunities, replay)},
            assets = Enum.map(assets, &Asset.Source.fetch!/1),
            {scheduling_us, {result, sessions, publication, selection_us}} <-
              :timer.tc(fn ->
@@ -616,6 +638,9 @@ defmodule Orbital.MissionAnalysis do
           {_elapsed, {:error, _} = error} -> error
         end
       else
+        {:replayed, windows} ->
+          {:ok, windows, %{}}
+
         {us, {:bounded_schedule, report, times}} ->
           {:ok, report,
            Map.merge(times, %{

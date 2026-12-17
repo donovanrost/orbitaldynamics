@@ -22,6 +22,31 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
   @doc "Typed planner failures for review workflows; malformed reference inputs still raise."
   def run_profiled(mission, study, opts \\ []) do
+    execute(mission, study, opts, nil)
+  end
+
+  @doc """
+  Recompute the evidence of shared-demand summary rows, keyed by opportunity ID.
+  Pass the original mission, study and admitted summary discovery options. The
+  report sink is ignored. Only the requested spacecraft are propagated. No
+  scheduling is performed. A missing window or digest mismatch raises.
+  """
+  def window_evidence!(mission, study, opts, [_ | _] = summaries) do
+    unless is_struct(opts[:admission], Admission) and is_map(opts[:shared_demand]) and
+             opts[:shared_demand][:mode] == nil and opts[:discovery_sink] == :summary,
+           do: raise(ArgumentError, "replay requires admitted shared-demand summary discovery")
+
+    opts =
+      opts |> Keyword.delete(:report_sink) |> Keyword.put(:verification_sink, :compact_replay)
+
+    case execute(mission, study, opts, summaries) do
+      {:ok, windows, _} -> windows
+      {:error, {:admission_rejected, error}} -> raise error
+      {:error, why} -> raise ArgumentError, "evidence replay failed: #{inspect(why)}"
+    end
+  end
+
+  defp execute(mission, study, opts, replay) do
     if Keyword.keyword?(opts), do: Orbital.MissionAnalysis.ReportStream.validate_options!(opts)
 
     if Keyword.keyword?(opts) and not is_nil(opts[:admission]) do
@@ -43,23 +68,23 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
           try do
             Orbital.MissionAnalysis.SparseDiscovery.Worker.profile(fn ->
-              plan(mission, study, opts, {:pipeline, directory, registry, supervisor})
+              plan(mission, study, opts, {:pipeline, directory, registry, supervisor}, replay)
             end)
           after
             :ets.delete(registry)
           end
         else
-          plan(mission, study, opts, directory)
+          plan(mission, study, opts, directory, replay)
         end
       end)
     else
-      plan(mission, study, opts, nil)
+      plan(mission, study, opts, nil, replay)
     end
   rescue
     error in Admission.Rejection -> {:error, {:admission_rejected, error}}
   end
 
-  defp plan(source_mission, source_study, opts, directory) do
+  defp plan(source_mission, source_study, opts, directory, replay) do
     unless Keyword.keyword?(opts) and
              Keyword.keys(opts) --
                [
@@ -270,6 +295,10 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           :sparse_grid_budget,
           :admission
         ])
+        |> Keyword.put(
+          :selected_assets,
+          replay && MapSet.new(replay, &Map.fetch!(&1, "asset_id"))
+        )
         |> Keyword.put(:discovery_workers, workers)
       )
 
@@ -468,6 +497,38 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
         report = if designs, do: Map.put(report, "design_provenance", designs), else: report
 
+        report =
+          if report["evidence_digest"] && opts[:admission] do
+            {:pipeline, _, registry, _} = directory
+
+            provenance = %{
+              "environment" =>
+                p.context.environment_config
+                |> Orbital.Astro.Environment.SourceBoundProvider.provenance()
+                |> Map.take(~w(content_sha256 dataset_semantic_sha256)),
+              "mission_sha256" => Orbital.Artifact.Encoding.content_digest(source_mission),
+              "study_sha256" => Orbital.Artifact.Encoding.content_digest(source_study),
+              "architecture" => to_string(:erlang.system_info(:system_architecture)),
+              "native_prepared_assets" => :ets.lookup_element(registry, :native_count, 2, 0),
+              "native_batch_results" => report["sparse_discovery"]["native_batch_results"],
+              "options" =>
+                opts
+                |> Keyword.take(
+                  ~w(anchor_step_s coarse_scan_s certified_interiors time_blocks batch_scan search_backend prepare_backend site_index refined_screen discovery_sink service_unavailable_asset_ids)a
+                )
+                |> Map.new()
+                |> Orbital.MissionAnalysis.ReportData.encode(),
+              "admission" =>
+                Orbital.MissionAnalysis.ReportData.encode(
+                  Map.take(opts[:admission], [:batch_work, :spool_bytes])
+                )
+            }
+
+            Map.put(report, "evidence_replay", provenance)
+          else
+            report
+          end
+
         coverage =
           if study["rolling_horizon"] do
             prepared = Enum.map(p.assets, &Orbital.MissionAnalysis.Asset.Source.fetch!/1)
@@ -493,13 +554,23 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     with {:ok, report, times} <-
            J2Sampler.with_state_cache(fn ->
-             MissionAnalysis.run_profiled(
-               available_assets,
-               p.requests,
-               p.context,
-               options,
-               finalize
-             )
+             if replay do
+               MissionAnalysis.replay_windows(
+                 available_assets,
+                 p.requests,
+                 p.context,
+                 options,
+                 replay
+               )
+             else
+               MissionAnalysis.run_profiled(
+                 available_assets,
+                 p.requests,
+                 p.context,
+                 options,
+                 finalize
+               )
+             end
            end) do
       times =
         if opts[:admission], do: Map.put(times, "spool_bytes", p.spool_bytes.()), else: times

@@ -40,7 +40,11 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
             rescue
               error -> {:error, error, __STACKTRACE__}
             end
-          end, max_concurrency: workers, timeout: :infinity, ordered: true)
+          end,
+          max_concurrency: workers,
+          timeout: :infinity,
+          ordered: true
+        )
         |> Enum.map(fn
           {:ok, {:error, error, stack}} -> reraise error, stack
           {:ok, descriptor} -> descriptor

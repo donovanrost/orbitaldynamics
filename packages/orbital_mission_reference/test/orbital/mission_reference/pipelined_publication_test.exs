@@ -214,7 +214,13 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
       assert manifest["report_stream"]["bytes"] == File.stat!(path).size
       assert stats["opportunity_spool_bytes"] > 0
       assert stats["retained_bytes"] <= budget().retained_bytes
-      assert ReportStream.read!(path) == control
+      published = ReportStream.read!(path)
+      assert published["evidence_replay"]["native_batch_results"] == 0
+
+      assert published
+             |> Map.delete("evidence_replay")
+             |> update_in(["sparse_discovery"], &Map.delete(&1, "native_batch_results")) ==
+               control
     end
   end
 
@@ -481,6 +487,36 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
         assert Orbital.Artifact.Encoding.content_digest(row["window_evidence"]) ==
                  row["evidence_sha256"]
       end
+    end
+  end
+
+  test "replay checks the original pair and source-window digest, without scheduling" do
+    {mission, study, opts} = fleet()
+    report = Reference.run!(mission, study, opts)
+    rows = report["opportunities"]
+    skipped = Enum.find(rows, &(&1["disposition"] == "outside_route"))
+    assert skipped
+
+    [first | _] =
+      selected = Enum.uniq_by([skipped | Enum.reverse(rows)], & &1["asset_id"]) |> Enum.take(2)
+
+    windows = Reference.window_evidence!(mission, study, opts, selected)
+
+    for row <- selected do
+      window = Map.fetch!(windows, row["id"])
+      assert Orbital.Artifact.Encoding.content_digest(window) == row["evidence_sha256"]
+      assert window["entry_margin_s"] == row["entry_margin_s"]
+      assert window["exit_margin_s"] == row["exit_margin_s"]
+    end
+
+    assert_raise ArgumentError, ~r/window evidence mismatch/, fn ->
+      Reference.window_evidence!(mission, study, opts, [
+        %{first | "evidence_sha256" => String.duplicate("a", 64)}
+      ])
+    end
+
+    assert_raise ArgumentError, ~r/missing replayed/, fn ->
+      Reference.window_evidence!(mission, study, opts, [%{first | "id" => "missing"}])
     end
   end
 

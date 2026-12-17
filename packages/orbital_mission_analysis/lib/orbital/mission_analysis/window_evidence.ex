@@ -49,4 +49,39 @@ defmodule Orbital.MissionAnalysis.WindowEvidence do
   def resolve(%{"window_evidence" => window}), do: window
   def resolve(%{"evidence_sha256" => hash}), do: %{"evidence_sha256" => hash, "on_demand" => true}
   def resolve(_), do: :null
+
+  @doc false
+  def verify!(store, summaries) do
+    wanted = Map.new(summaries, &{Map.fetch!(&1, "id"), &1})
+    if map_size(wanted) != length(summaries), do: raise(ArgumentError, "duplicate opportunity id")
+
+    found =
+      store
+      |> Orbital.MissionAnalysis.OpportunityPartitions.rows()
+      |> Enum.reduce(%{}, fn row, found ->
+        id = row["id"]
+
+        case wanted[id] do
+          nil ->
+            found
+
+          expected ->
+            window = ReportData.encode(Map.fetch!(row, "window_evidence"))
+
+            unless expected["asset_id"] == row["asset_id"] and
+                     expected["request_id"] == row["request_id"] and
+                     expected["starts_at_s"] == row["starts_at_s"] and
+                     expected["ends_at_s"] == row["ends_at_s"] and
+                     Encoding.content_digest(window) == expected["evidence_sha256"],
+                   do: raise(ArgumentError, "window evidence mismatch for #{id}")
+
+            Map.put(found, id, window)
+        end
+      end)
+
+    if map_size(found) != map_size(wanted),
+      do: raise(ArgumentError, "missing replayed opportunity")
+
+    found
+  end
 end
