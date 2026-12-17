@@ -29,6 +29,7 @@ defmodule Orbital.Astro.EarthOrientation.CIPTable do
 
   def build(_, _, _), do: {:error, :invalid_tt_span}
 
+  # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
   def lookup(%__MODULE__{first_tt_s: first, last_tt_s: last, step_s: h, samples: samples}, tt)
       when is_number(tt) and tt >= first and tt <= last do
     {k, weights} = stencil(tt, first, h)

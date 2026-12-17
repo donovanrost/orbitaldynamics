@@ -215,6 +215,7 @@ defmodule Orbital.Astro.EarthOrientation.Model do
   def polar(xp, yp, sp),
     do: Matrix.rx(-yp) |> Matrix.multiply(Matrix.ry(-xp)) |> Matrix.multiply(Matrix.rz(sp))
 
+  # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
   def celestial(x, y, s) do
     a = 1 / (1 + :math.sqrt(1 - x * x - y * y))
 

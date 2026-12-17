@@ -1196,6 +1196,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     end
   end
 
+  # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
   defp sun_at(samples, seconds) do
     with {:ok, before, after_sample} <- bracketing_samples(samples, seconds) do
       interpolated_sun(before, after_sample, seconds)

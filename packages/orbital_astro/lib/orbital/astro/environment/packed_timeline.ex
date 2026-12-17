@@ -6,12 +6,20 @@ defmodule Orbital.Astro.Environment.PackedTimeline do
   # Native-endian f64 rows. Only the position transformation is needed.
   # LOD affects spin (velocity), never the position or Sun direction.
   def pack(dataset) do
-    with {:ok,
-          %{
-            source: %{provenance: %{column_set: :bulletin_b}} = s,
-            cip: %CIPTable{} = cip,
-            predicted: :allow
-          }} <- SourceBoundProvider.timeline(dataset) do
+    case SourceBoundProvider.timeline(dataset) do
+      {:ok, timeline} -> pack_prepared(dataset, timeline)
+      _ -> :unsupported
+    end
+  end
+
+  @doc false
+  def pack_prepared(dataset, timeline) do
+    with %{
+           source: %{provenance: %{column_set: :bulletin_b}} = s,
+           cip: %CIPTable{} = cip,
+           predicted: :allow
+         } <- timeline,
+         true <- supported?(s.columns) do
       bias = Matrix.transpose(Model.bias()) |> Tuple.to_list() |> Enum.flat_map(&Tuple.to_list/1)
       header = floats([cip.first_tt_s, cip.last_tt_s, cip.step_s | bias])
       knots = for xyz <- Tuple.to_list(cip.samples), into: <<>>, do: floats(Tuple.to_list(xyz))
@@ -43,6 +51,16 @@ defmodule Orbital.Astro.Environment.PackedTimeline do
     else
       _ -> :unsupported
     end
+  end
+
+  # The native sampler uses a single UTC offset and requires a complete
+  # position series. Bulletin B may omit LOD, which only affects velocity.
+  defp supported?(columns) do
+    offsets = Tuple.to_list(elem(columns, 9))
+
+    Enum.all?(offsets, &(&1 == hd(offsets) and is_number(&1))) and
+      Enum.all?(0..4, fn k -> Enum.all?(Tuple.to_list(elem(columns, k)), &is_number/1) end) and
+      Enum.all?(6..8, fn k -> Enum.all?(Tuple.to_list(elem(columns, k)), &(&1 == :observed)) end)
   end
 
   defp floats(xs), do: for(x <- xs, into: <<>>, do: <<x::float-native>>)

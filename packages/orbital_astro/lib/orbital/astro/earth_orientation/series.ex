@@ -375,6 +375,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     end
   end
 
+  # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
   defp interpolate(s, k, g, a, a, _), do: {at(s, k, a), at(s, g, a), :node}
 
   defp interpolate(s, k, g, a, b, {f, cubic}) do
