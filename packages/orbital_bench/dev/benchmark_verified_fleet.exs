@@ -1,4 +1,5 @@
 # From orbital_mission_reference: MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_verified_fleet.exs
+alias Orbital.Astro.Propagators.J2.Batch
 alias Orbital.MissionAnalysis.Admission
 alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
 
@@ -6,6 +7,9 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
   OptionParser.parse(System.argv(),
     strict: [
       discovery_only: :boolean,
+      preparation_only: :boolean,
+      prepare_nif: :string,
+      prepare_backend: :string,
       search_backend: :string,
       probe_seconds: :integer,
       profile_first_plan: :string,
@@ -51,7 +55,64 @@ workers = Keyword.get(opts, :workers, 4)
 design = Keyword.get(opts, :design, "illumination")
 planner = if opts[:discovery_only], do: "global", else: Keyword.get(opts, :planner, "bounded")
 availability = Keyword.get(opts, :availability, "twilight")
-{mission, study} = ConstellationScaling.fleet_day_inputs!(design, size, sites, 1, availability)
+if path = opts[:prepare_nif], do: :ok = Batch.load(path)
+
+preparation =
+  case opts[:prepare_backend] do
+    nil ->
+      if Batch.available?(), do: :native, else: :reference
+
+    "native" ->
+      unless Batch.available?(),
+        do: raise(ArgumentError, "native preparation requires --prepare-nif")
+
+      :native
+
+    "reference" ->
+      :reference
+
+    _ ->
+      raise ArgumentError, "prepare backend must be native or reference"
+  end
+
+{setup_us, {mission, study}} =
+  :timer.tc(fn ->
+    ConstellationScaling.fleet_day_inputs!(design, size, sites, 1, availability)
+  end)
+
+if opts[:preparation_only] do
+  alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
+  config = %{mission | "sample_step_s" => 30, "max_step_s" => 1}
+  budget = %{spool_bytes: 536_870_912}
+
+  TrajectoryBlocks.with_store(fn directory ->
+    {us, result} =
+      :timer.tc(fn ->
+        ReferenceMission.prepare_anchors!(
+          config,
+          directory,
+          :bounded,
+          workers,
+          budget,
+          preparation
+        )
+      end)
+
+    IO.puts(
+      :json.encode(%{
+        design: design,
+        spacecraft: length(result.assets),
+        workers: workers,
+        backend: preparation,
+        setup_ms: setup_us / 1000,
+        preparation_ms: us / 1000,
+        spool_bytes: result.spool_bytes
+      })
+    )
+  end)
+
+  System.halt(0)
+end
 
 mission =
   if tokens = opts[:tokens] do
@@ -106,6 +167,7 @@ nodes = Keyword.get_values(opts, :discovery_node) |> Enum.map(&String.to_atom/1)
     :ok = :erpc.call(target, :code, :add_paths, [:code.get_path()])
     {:ok, _} = :erpc.call(target, Application, :ensure_all_started, [:orbital_mission_reference])
     :ok = :erpc.call(target, Orbital.Reflector.Models.Illumination.Native, :load!, [nif])
+    if path = opts[:prepare_nif], do: :ok = :erpc.call(target, Batch, :load, [Path.expand(path)])
     {peer, [node(), target]}
   else
     {nil, nodes}
@@ -168,6 +230,7 @@ controls = [
   coarse_scan_s: 30,
   time_blocks: true,
   search_backend: backend,
+  prepare_backend: preparation,
   limb_intervals: Keyword.get(opts, :limb_intervals, true),
   beam_intervals: Keyword.get(opts, :beam_intervals, true),
   standby_bounds:
