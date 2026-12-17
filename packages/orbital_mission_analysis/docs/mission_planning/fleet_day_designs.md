@@ -18,6 +18,13 @@ At window centre on 1 January 2026, 1,255 sites (62.75%) meet the −6° solar-e
 
 Both drivers accept `--availability twilight`, `--availability twilight-wide` (two hours centred on the same local times), and `--availability all-day` (the inherited request bounds extended across the day). The study records the selected rule, and sparse runs record each site’s assigned interval in the requests. Demand is identical across designs and subset sizes.
 
+The verified fleet benchmark uses [native illumination discovery](refined_fleet_scaling.md#native-illumination-discovery)
+for eligible summary runs. It keeps the full day for horizon screening and
+limits interior proofs to the request and its timing guard. Use
+`--discovery-only` to stop after writing opportunity partitions and
+`--search-backend reference` for the Elixir search control. Certified
+interiors are enabled by default on this workload.
+
 ### Shared demand across spacecraft
 
 With `shared_demand` and attitude verification, compact partitioned planning

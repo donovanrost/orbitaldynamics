@@ -1957,12 +1957,16 @@ endpoint verification, unknown intervals and conservative boundary placement.
 
 ## Production discovery with certified interiors
 
-The reference planner accepts `certified_interiors: true` for compact, indexed
-summary discovery with a coarse scan and the illumination NIF loaded. Add
-`--certified-interiors` to the timed benchmark command above and omit
-`--interval-shadow` to measure production skipping. Run the same command
-without either flag for the baseline. The default continues to use the full
-fine scan within candidate intervals.
+The reference planner enables certified interiors by default for indexed
+summary discovery with an integer coarse scan, native illumination and an
+integer tracking lookback of at least one second. Use
+`certified_interiors: false` or `--no-certified-interiors` with the refined
+fleet benchmark to scan the full candidate grid. Omit `--interval-shadow`
+when timing production skipping. On the six-spacecraft clustered fixture,
+the 54 window identities and boundaries stayed fixed. Fine scan fell from
+7,920 to 582 pair-seconds and evaluation charges from 192,489 to 25,077.
+The first window's sample count fell from 151 to 15. Scheduling and
+remaining resource budgets matched after excluding sample counts.
 
 The planner computes source-bound certificates on the original J2 anchors
 and matches each certificate to its prepared optics, site and tracking
@@ -3113,3 +3117,199 @@ one millisecond. The measured kernel stayed within the
 Caller latency includes scheduling and VM work and has no such bound.
 The standard and two timing builds of I16 finished in 129.71, 127.51
 and 129.86 seconds respectively, with identical digests and asset records.
+
+## Native illumination discovery
+
+For the 24-hour twilight workload with 2,000 sites, four workers processed
+an illumination spacecraft-day in **0.212 s** at 64 spacecraft. A two-minute
+probe of the 6,000-member manifest gave **0.210 s** after startup. Mixed
+took 0.159 s and 0.162 s respectively. These are discovery times. The
+planner still has to route bookings and verify the resulting activities.
+
+### Search and coverage
+
+Compact, coarse indexed summary discovery can run a batch of illumination
+searches after admission. The optional illumination library uses ABI 5.
+The reference adapter builds one immutable source per spacecraft on the
+discovery worker. The anchor stream has 56-byte rows of seven native-endian
+doubles, UTC seconds since J2000 followed by inertial position in km and
+velocity in km/s. Sampling uses the latest anchor at or before the query
+and the same single J2 RK4 step as path verification. The source also holds
+prepared Sun positions, Bulletin B interpolation data, leap offsets, the
+celestial pole table and the frame bias. Only position transformations are
+needed. Length of day affects the velocity transformation.
+
+For the 30-second anchor and coarse cadence, the worker builds rotating
+horizon balls and finer enclosures in chunks of 128 anchor intervals.
+Visibility covers the entire day so candidate selection and grid charges
+do not depend on the certificate optimization. Interior proofs use whole
+cells overlapping a request extended on both sides by at least 30 seconds
+plus tracking lookback. Adjacent runs merge across chunk boundaries. A
+proof without prior history starts no earlier than anchor plus lookback.
+Other meshes can use the Elixir enclosure builder and time-bucketed site
+trees. The native screen requires one anchor interval per coarse block,
+a step of 15 to 60 seconds and at most 4,096 eligible requests. Unsupported
+geometry or an unresolved enclosure sends the screen to the reference builder.
+
+Each dirty CPU search call handles up to eight requests and 4,096 new
+complete observations. The worker preserves the original grid origin,
+touching edge cells, block grouping, root brackets and bisection stopping
+order. It tests midpoints, removes unknown spans with the same time guards
+and checks trimmed endpoints in a fresh evaluation context. Cached states
+are shared across the batch. Source and function charges remain local to
+each search group. Elixir builds detailed evidence for accepted windows
+from the returned limiting constraints, brackets and endpoint rows.
+
+Use `search_backend: :reference` for the Elixir search and enclosure
+control with the same point kernel. Full evidence, unsupported sources,
+non-surface requests and other models keep the reference search. A pair
+that encounters an evaluation or iteration limit, insufficient epoch
+precision, unsupported source coverage or a chunk limit restarts in the
+reference runner with its original budget. No partial result is used.
+Neither backend establishes continuous coverage between samples.
+
+### Isolated partitioned discovery
+
+Use the [verified fleet command](#reproduction) with both release libraries
+loaded and append `--discovery-only`. This uses the global partitioned
+driver from the fleet-day probes with the same demand, screening, worker
+credits and path controls as the bounded planner. Collection stops after
+the final partition append, before scheduling. Use `--search-backend reference`
+to run the control. Change `--assets` to 64 or 6000 and `--design` to
+`mixed` as needed. For the large probes add `--probe-seconds 120`.
+The probe stops at the first completed member after the deadline. This
+workload fits one admitted batch per spacecraft.
+
+The host and settings match the sampled path measurements above. Before
+uses the production search at `7e2afb851` with the isolated timer and
+deterministic retained-row hash added. Setup is time to first grant,
+including the first screen. Busy and admission estimates are worker
+seconds per spacecraft. Admission is included in busy. Return measures
+result handling and write measures partition append, both in aggregate
+seconds. Collection wall includes startup and hashing. Peak RSS covers
+the whole VM. Timers overlap.
+
+| Case | Search | Setup s | Busy s/member | Admission s/member | Return s | Write s | Wall s | Wall s/member | RSS MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| I16 | Before | 0.908 | 3.856 | 0.092 | 0.040 | 0.294 | 18.783 | 1.174 | 446 |
+| I16 | Native | 0.467 | 0.518 | 0.093 | 0.025 | 0.299 | 3.851 | 0.241 | 366 |
+| M16 | Before | 0.837 | 2.052 | 0.047 | 0.021 | 0.154 | 13.396 | 0.837 | 395 |
+| M16 | Native | 0.421 | 0.306 | 0.048 | 0.013 | 0.153 | 2.935 | 0.183 | 349 |
+| I64 | Before | 0.925 | 3.711 | 0.097 | 0.158 | 1.143 | 70.665 | 1.104 | 504 |
+| I64 | Native | 0.518 | 0.497 | 0.081 | 0.099 | 1.149 | 13.556 | 0.212 | 439 |
+| M64 | Before | 0.863 | 1.662 | 0.034 | 0.067 | 0.470 | 49.951 | 0.780 | 407 |
+| M64 | Native | 0.458 | 0.241 | 0.029 | 0.042 | 0.471 | 10.160 | 0.159 | 397 |
+
+All four retained-row hashes, evaluation totals and fine-scan durations
+matched. I64 charged 57,022,152 evaluations over 2,043,400 fine-scan seconds.
+M64 charged 20,367,560 over 716,684 seconds. The four complete runs used
+13,992, 9,566, 56,388 and 29,211 native pair results respectively, with
+zero reference retries. Compressed partition lengths differed by at most
+three bytes. The hash covers the retained rows before compression.
+
+### Bounded probes of 6,000 spacecraft
+
+| Design | Search | Completed | Setup s | Wall s | Busy s/member | Return s | Write s | RSS MiB | s/member after setup | Projected min |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Illumination | Before | 112 | 2.138 | 120.703 | 3.553 | 0.274 | 2.039 | 565 | 1.059 | 105.9 |
+| Illumination | Native | 563 | 2.107 | 120.139 | 0.612 | 0.900 | 10.076 | 507 | 0.210 | 21.0 |
+| Mixed | Before | 144 | 2.073 | 120.402 | 1.634 | 0.141 | 1.096 | 487 | 0.822 | 82.2 |
+| Mixed | Native | 729 | 1.934 | 120.035 | 0.334 | 0.477 | 5.406 | 464 | 0.162 | 16.2 |
+
+The projection multiplies elapsed time after first grant by 6,000 divided
+by completed spacecraft. Neither probe completed a fleet day at this size.
+The earlier estimates of roughly 107 and 79 minutes were for the previous
+search. Prefix composition, host load and opportunity density affect the
+rate. The two new prefixes had zero reference search calls and at most
+four prepared spacecraft outstanding.
+
+### Bounded planning and replay
+
+Omit `--discovery-only` for the full planner. The before measurements
+come from the native path runs at `8894bea20` (`native-i16.out`,
+`native-m16.out`, `native-i64.out`, `native-m64.out`). Only documentation
+and a path test changed between that revision and the discovery baseline.
+The inputs, four-worker envelope, two prefetched batches per worker,
+192 MiB retained limit, eight repairs and native path settings match.
+
+| Case | Before wall s | Native wall s | Bookings | Credited s | Peak uncommitted / limit |
+|---|---:|---:|---:|---:|---:|
+| I16 | 129.71 | 122.62 | 186 | 3,720 | 8 / 8 |
+| M16 | 165.10 | 159.98 | 161 | 3,220 | 8 / 8 |
+| I64 | 405.79 | 391.63 | 664 | 13,280 | 8 / 8 |
+| M64 | 659.18 | 638.86 | 1,168 | 23,360 | 8 / 8 |
+
+Schedule, physical and science SHA-256 digests matched for every case.
+The coordinator may consume the final result from the first worker
+while a later worker is preparing its plan. Reservations and results stay
+in manifest order. The number of speculative replay evaluations can vary
+with timing. The peak and limit were identical before and after. Discovery
+overlaps planning, so isolated time savings do not add directly to the
+end-to-end speedup. These are single observations on a shared host.
+
+### Where discovery time goes
+
+Separate instrumented runs measured worker seconds per spacecraft. I-prefix
+uses the first 64 completed members of the 6,000-member manifest. Bounds
+include source preparation and the native screen. Search includes candidate
+selection and the native call. Pair processing includes evidence decoding.
+Append runs on the coordinator. Nested times are included in their parents.
+
+| Case | Busy | Bounds | Admission | Search | Of which native call | Pair processing | Of which decode | Append |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| I64 | 0.516 | 0.080 | 0.082 | 0.192 | 0.106 | 0.125 | 0.032 | 0.020 |
+| M64 | 0.249 | 0.071 | 0.029 | 0.072 | 0.040 | 0.056 | 0.012 | 0.008 |
+| I-prefix | 0.600 | 0.171 | 0.083 | 0.192 | 0.104 | 0.124 | 0.031 | 0.021 |
+
+Preparing each trajectory took about 0.10 s on the coordinator and
+overlapped the workers. The larger manifest also reconstructs anchors
+from checkpoints during worker preparation. The screen itself took
+0.052 s at I64 and 0.051 s on the prefix. Candidate and admission work
+remains significant even when the native search returns few windows.
+
+In the isolated I16 control, bounds used 0.726 worker-seconds per
+spacecraft, including 0.455 for interiors. Admission took 0.093.
+Pair processing took 3.257, including 2.787 for event search. Within
+event search, grid evaluation took 1.178, interval refinement 0.340,
+window midpoints 0.778 and audits 0.019. Reconstructing samples took
+0.064, composing windows 0.012 and probing endpoints 0.055.
+
+A separate I16 build with timers inside Rust measured 0.120 worker-seconds
+per spacecraft in the kernel. Initial grid observations took 0.030,
+per-constraint grid lookups and accounting 0.022, bisection 0.017,
+midpoint evaluation 0.035, boundary handling and audit 0.003, final
+gap composition 0.0001, endpoint handling 0.002 and encoding 0.001.
+Within those phases, sampling states took 0.032 and evaluating the optical
+model took 0.012. The 1,755 calls had a median measured kernel time of
+1.11 ms and a 99th percentile of 2.02 ms. Instrumentation adds overhead.
+
+### Numerical checks and kernel throughput
+
+On the same 13,992 I16 pairs, the isolated Elixir search took 49.216
+worker-seconds, or 3,517 µs per pair. The native calls took 1.758
+worker-seconds, or 126 µs per pair. Including batch packing and lazy
+evidence decoding gave 2.510 worker-seconds, or 179 µs per pair.
+With 820,101 complete model observations, including endpoint probes,
+these correspond to about 16,700, 467,000 and 327,000 observations per
+worker-second respectively. The native calls receive candidate spans
+already prepared by the adapter. The Elixir search obtains those spans
+itself. Use collection wall for the whole discovery comparison.
+
+The paired check compared accepted windows, rejection reasons, search
+status, block counts of observations and failures, source and function
+charges, excluded unknown intervals, certified grid gaps and fresh
+endpoint charges. All 9,088 reference searches agreed, including 101
+unblocked searches with no grid points. In those cases the compact
+response omits the empty group and charges zero. Every one of 1,640,202
+packed epoch observations, including lookbacks, matched the Elixir J2
+position and fixed-frame bytes. An independent 186,403-epoch check
+included each integer second of the first day, 100,000 seeded random
+epochs and the remaining day and dataset edges. This bit-level result
+is specific to the tested arm64 macOS host.
+
+Across I16, M16, I64 and M64 the screen comparison covered 333,440
+spacecraft/request combinations, counting the repeated prefixes. It
+matched rotating balls, coarse and fine enclosures, full visibility,
+night spans, exclusions, candidate intervals, proofs clipped to the request
+plus one fine step on either side, and indexed admission charges. Every
+screen used the fused implementation on these workloads.
