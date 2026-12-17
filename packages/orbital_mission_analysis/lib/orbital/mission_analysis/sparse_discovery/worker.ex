@@ -188,8 +188,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
 
   # A completed head frees a slot even if a later worker is still building its
   # screen. Only race the final grant, preserving reservation and result order.
-  defp plan_or_result(%{token: plan, pid: pid, monitor: monitor}, [
-         {_, %{token: head}, {[_], 1, 0}} | _
+  defp plan_or_result(%{token: plan, monitor: monitor}, [
+         {_, %{token: head, monitor: head_monitor}, {[_], 1, 0}} | _
        ]) do
     receive do
       {^plan, :plan, costs} ->
@@ -198,10 +198,10 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
       {^head, :result, result} ->
         {:result, result}
 
-      {^plan, :raised, error, stack} ->
+      {token, :raised, error, stack} when token == head or token == plan ->
         reraise(error, stack)
 
-      {:DOWN, ^monitor, :process, ^pid, reason} ->
+      {:DOWN, ref, :process, _, reason} when ref == head_monitor or ref == monitor ->
         throw({:admission_failure, {:discovery_worker_exit, reason}})
     end
   end
