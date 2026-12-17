@@ -38,6 +38,13 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
     ]
   )
 
+backend =
+  case Keyword.get(opts, :search_backend, "native") do
+    "native" -> :native
+    "reference" -> :reference
+    _ -> raise ArgumentError, "search backend must be native or reference"
+  end
+
 size = Keyword.get(opts, :assets, 6)
 sites = Keyword.get(opts, :sites, 2000)
 workers = Keyword.get(opts, :workers, 4)
@@ -160,7 +167,7 @@ controls = [
   anchor_step_s: 30,
   coarse_scan_s: 30,
   time_blocks: true,
-  search_backend: if(opts[:search_backend] == "reference", do: :reference, else: :native),
+  search_backend: backend,
   limb_intervals: Keyword.get(opts, :limb_intervals, true),
   beam_intervals: Keyword.get(opts, :beam_intervals, true),
   standby_bounds:
@@ -202,7 +209,7 @@ if opts[:discovery_only] do
            busy_ms: acc.busy_us / 1000,
            estimate_ms: acc.estimate_us / 1000,
            result_ms: acc.result_us / 1000,
-           partition_ms: :atomics.get(acc.partitions.meter, 4) / 1000,
+           partition_ms: Orbital.MissionAnalysis.OpportunityPartitions.write_ms(acc.partitions),
            bytes: acc.partitions.bytes,
            evaluations: acc.evaluations,
            fine_scanned_s: acc.scanned_s,

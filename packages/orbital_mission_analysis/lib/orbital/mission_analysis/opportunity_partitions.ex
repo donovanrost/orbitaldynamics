@@ -28,6 +28,8 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
     bytes: 0
   ]
 
+  def write_ms(%{meter: meter}), do: :atomics.get(meter, @write_us) / 1000
+
   def with_directory(nil, _, fun), do: fun.(nil)
   def with_directory(_, %{mode: :bounded}, fun), do: fun.(nil)
 

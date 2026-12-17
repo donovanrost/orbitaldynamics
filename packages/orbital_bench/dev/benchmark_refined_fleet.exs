@@ -60,6 +60,8 @@ if opts[:spacecraft_grid_budget] && opts[:sparse_grid_budget], do: raise(Argumen
 if opts[:interval_shadow] && !opts[:illumination_nif],
   do: raise(ArgumentError, "--interval-shadow requires --illumination-nif")
 
+opts = if opts[:interval_shadow], do: Keyword.put_new(opts, :certified_interiors, false), else: opts
+
 worker_names = Keyword.get_values(opts, :discovery_node)
 if length(worker_names) > 64, do: raise(ArgumentError, "at most 64 discovery nodes")
 nodes = if worker_names == [], do: [node()], else: Enum.map(worker_names, &String.to_atom/1)
@@ -535,7 +537,11 @@ defmodule RefinedFleetSummary do
             report["analyses"],
             &get_in(&1, ["opportunity_evidence", "refined_visibility_bound"])
           ),
-      "certified_interiors" => opts[:certified_interiors] == true,
+      "certified_interiors" => Keyword.get(opts, :certified_interiors,
+        opts[:sparse] == true and is_integer(opts[:coarse_scan_s]) and
+          Orbital.Reflector.Models.Illumination.Native.available() and
+          study["refinement"]["tracking_lookback_s"] >= 1 and
+          trunc(study["refinement"]["tracking_lookback_s"]) == study["refinement"]["tracking_lookback_s"]),
       "window_boundaries_sha256" =>
         report["opportunities"]
         |> Enum.map(&Map.take(&1, ~w(id asset_id request_id starts_at_s ends_at_s)))
