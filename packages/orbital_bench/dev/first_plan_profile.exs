@@ -4,7 +4,7 @@ defmodule FirstPlanProfile do
   alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
   alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet
 
-  def start(mode, id) when mode in ["time", "counts"] do
+  def start(mode, id) when mode in ["time", "audit", "counts"] do
     :ets.new(__MODULE__, [:named_table, :public])
     previous = Code.compiler_options(ignore_module_conflict: true)
 
@@ -40,7 +40,8 @@ defmodule FirstPlanProfile do
       Code.compiler_options(previous)
     end
 
-    session = if mode == "time", do: trace_session()
+    session = if mode != "counts", do: trace_session()
+    :ets.insert(__MODULE__, {:audit, mode == "audit"})
     :ets.insert(__MODULE__, {:config, id, session})
   end
 
@@ -79,9 +80,10 @@ defmodule FirstPlanProfile do
   def run(plan, job, snapshot, proofs) do
     [{:config, id, session}] = :ets.lookup(__MODULE__, :config)
 
-    if job.asset.id == id do
-      true = :ets.insert_new(__MODULE__, {:worker, self()})
+    audit = :ets.lookup_element(__MODULE__, :audit, 2)
 
+    if job.asset.id == id and Map.has_key?(job, :audit_bookings) == audit and
+         :ets.insert_new(__MODULE__, {:worker, self()}) do
       if session do
         1 = :trace.process(session, self(), true, [:call])
 

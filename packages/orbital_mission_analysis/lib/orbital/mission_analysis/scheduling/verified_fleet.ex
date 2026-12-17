@@ -778,6 +778,16 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
         )
     }
 
+    stages =
+      if job[:audit_bookings] do
+        Map.new(stages, fn
+          {"sampled_path_" <> _ = name, v} -> {"audit_" <> name, v}
+          entry -> entry
+        end)
+      else
+        stages
+      end
+
     counts = Map.take(report, ~w(verification_reused verification_performed))
 
     {:ok, bookings, diag, times |> Map.merge(counts) |> Map.merge(stages) |> Map.merge(calls),

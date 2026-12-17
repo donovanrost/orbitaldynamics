@@ -1,7 +1,7 @@
 defmodule Orbital.MissionAnalysis.Path.Runner do
   @moduledoc false
   alias Orbital.MissionAnalysis.Path.{Check, IntervalIndex, Policy, Result}
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.MissionAnalysis.{Budget, Motion}
   alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.Foundation.Pointing
   alias Orbital.Artifact.JsonSafety
@@ -225,7 +225,16 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   def probe(_, _, _, cache), do: {nil, cache}
 
   defp probe_times(times, asset, plan, mode, rule, state_at, cache) do
+    Budget.time_stage("sampled_path_probe", fn ->
+      run_probe(times, asset, plan, mode, rule, state_at, cache)
+    end)
+  end
+
+  defp run_probe(times, asset, plan, mode, rule, state_at, cache) do
     Enum.reduce_while(times, {nil, cache}, fn t, {nil, cache} ->
+      Budget.count_stage("sampled_path_probe_samples")
+      Budget.count_stage("sampled_path_probe_decisions")
+
       case state_at.(asset, t) do
         {:ok, state} ->
           phase = Motion.phase_at_epoch(plan, t)
@@ -392,6 +401,24 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   # Evaluate both endpoints in this section's mode even with a continuous
   # interior proof. Neighbouring sections check their own modes separately.
   defp section(asset, phase, a, b, scope, mode, at, state_at, cache) do
+    result =
+      check_section(
+        asset,
+        phase,
+        a,
+        b,
+        scope,
+        mode,
+        at,
+        state_at,
+        Map.put(cache, :path_section, phase)
+      )
+
+    index = tuple_size(result) - 1
+    put_elem(result, index, Map.delete(elem(result, index), :path_section))
+  end
+
+  defp check_section(asset, phase, a, b, scope, mode, at, state_at, cache) do
     policy = cache.path && cache.path.policy
     proof = get_in(cache, [:proposal_bounds, asset.id, :path])
 
@@ -652,7 +679,47 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     {:path_evaluation_failed, reason, failed_cache} -> {:error, reason, failed_cache}
   end
 
-  defp level(
+  defp level(asset, start, stop, boundaries, scope, mode, step, at, state_at, cache) do
+    kind =
+      case cache[:path_section] do
+        %{"kind" => "hold"} when stop - start > 10 -> "long_hold"
+        %{"kind" => "hold"} -> "short_hold"
+        nil when scope == "activity" -> "activity"
+        nil -> "multi"
+        _ -> "moving"
+      end
+
+    caller = if scope == "terminal_transition_and_hold", do: "horizon", else: "verification"
+    stage = "sampled_path_" <> caller <> "_" <> kind
+
+    {row, next} =
+      Budget.time_stage(stage, fn ->
+        sample_level(
+          asset,
+          start,
+          stop,
+          boundaries,
+          scope,
+          mode,
+          step,
+          at,
+          state_at,
+          Map.put(cache, :path_stage, stage)
+        )
+      end)
+
+    n = row["tested_sample_count"]
+    Budget.count_stage(stage <> "_samples", n)
+
+    Budget.count_stage(
+      stage <> "_decisions",
+      n * length(cache.path.policy.assets[asset.id].rules)
+    )
+
+    {row, Map.delete(next, :path_stage)}
+  end
+
+  defp sample_level(
          asset,
          start,
          stop,
@@ -860,7 +927,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
     case cached(runtime, asset.id, key) do
       {:ok, result} ->
-        {result, cache}
+        cached_sample(result, cache)
 
       :error ->
         captured = runtime.sessions[{asset.id, rule.id}]
@@ -868,9 +935,14 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
         case sun_key && Map.get(runtime.shared_sun, sun_key) do
           nil -> invoke_rule(asset, state, point, mode, rule, cache, captured, key, sun_key)
-          result -> {result, cache}
+          result -> cached_sample(result, cache)
         end
     end
+  end
+
+  defp cached_sample(result, cache) do
+    Budget.count_stage((cache[:path_stage] || "sampled_path_probe") <> "_cache_hits")
+    {result, cache}
   end
 
   # A check may declare that its result depends only on a key it can compute
