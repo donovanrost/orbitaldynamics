@@ -359,7 +359,10 @@ by `/usr/bin/time -l`. Folding retains dictionaries and decodes a block
 at a time, increasing its peak. Full reads benefit from shared terms.
 In the full planner, one-second peak RSS through publication was
 749 → 861 MiB for illumination 64 and 738 → 742 MiB for mixed 64.
-Earlier stages set both peaks.
+All four peaks occurred during physical verification, before publication.
+The 112 MiB illumination difference reflects variation between planner
+runs. In the paired publication control with the same inputs, the
+illumination peak fell from 710 to 596 MiB.
 
 | Fleet | Publication first / peak | Opportunity fold | Full read |
 | --- | ---: | ---: | ---: |
