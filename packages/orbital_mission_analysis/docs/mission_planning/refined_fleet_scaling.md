@@ -3413,14 +3413,17 @@ The eager benchmark uses up to 16 spacecraft per dirty CPU call with an
 8 MiB output limit. The planner instead starts one supervised producer
 with a singleton, then advances up to four members per chunk, within
 the same byte limit. One-second output reduces the chunk to one member.
-The coordinator commits the native results in slot order, including
-validation, file writes and table publication. A failed batch falls back to scalar preparation
-in slot order. The producer cannot charge a later slot or leave files
+A supervised task handles each slot's validation and writes on a fresh
+heap. The coordinator waits for the task and publishes its table in order.
+A failed batch falls back to scalar preparation in slot order. The producer cannot charge a later slot or leave files
 behind after cancellation.
 
 The coordinator keeps the current member's full rows available to the
 discovery worker until it projects the shard. Later replay uses the
-stored table. This avoids retaining the complete fleet in memory. In
+stored table. This avoids retaining the complete fleet in memory.
+The isolated 12.83 ms reconstruction cost was about 2.3–2.5% of
+illumination worker time per member and 4.8–5.3% for mixed. Both
+exceed the 2% threshold for keeping the direct handoff. In the initial
 two-minute probes, reconstructing from seeds on the worker took 550 and
 269 worker-ms per completed member for illumination and mixed. Handing
 off the rows took 511 and 241 respectively. These are summed busy times
@@ -3435,8 +3438,8 @@ that overlaps discovery in the producer.
 
 | Design | First grant (s) | Completed in 120 s | Coordinator preparation (s) | Peak RSS (MiB) | Projected discovery (min) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Illumination | 2.00 → 1.78 | 550 → 804 | 56.76 → 0.88 | 526 → 475 | 21.5 → 14.7 |
-| Mixed | 1.93 → 1.74 | 718 → 1,430 | 72.12 → 5.33 | 448 → 447 | 16.5 → 8.3 |
+| Illumination | 2.00 → 1.75 | 550 → 795 | 56.76 → 0.97 | 526 → 463 | 21.5 → 14.9 |
+| Mixed | 1.93 → 1.72 | 718 → 1,431 | 72.12 → 5.32 | 448 → 473 | 16.5 → 8.3 |
 
 The projection scales elapsed time after the first grant by 6,000 divided
 by completed members. At most four discovery slots were open. These are
@@ -3445,18 +3448,27 @@ does not add to the projection because preparation runs during discovery.
 
 ### Planner progress and result checks
 
-A separate 30-second run of each 6,000-member bounded planner counted
-discovery results consumed by the scheduler, one per member on this
-workload. Timing began at planner invocation after fleet generation.
-Illumination consumed nine results in each version and mixed consumed
-ten. First grant moved from 17.59 to 18.75 s for illumination and from
-17.61 to 18.18 s for mixed. Peak driver RSS moved from 4,031 to 4,664 MiB
-and 4,097 to 4,154 MiB, respectively. The slowest slot in each native
-probe took about 0.79 s. In a separate illumination trace, two major
-coordinator garbage collections occupied 788 ms of the first 792 ms slot.
-These runs show no improvement in whole-planner
-startup. They stop before the final audit and give no full-fleet planning
-time estimate.
+We also measured the first 30 seconds of the 6,000-member bounded
+planner after fleet generation. Each pair ran in fresh VMs, reversing
+order for the second pair. The table reports the original and native
+results in that order, regardless of execution order. RSS covers the
+whole driver. Each discovery result consumed by the scheduler represents
+one member on this workload.
+
+| Design | First run in pair | First grant (s) | Slowest slot (ms) | Peak RSS (MiB) | Results consumed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Illumination | Native | 17.225 / 17.336 | 129.45 / 2.83 | 4,086 / 4,242 | 9 / 9 |
+| Illumination | Original | 17.298 / 17.298 | 129.15 / 2.79 | 4,097 / 3,958 | 9 / 9 |
+| Mixed | Original | 17.404 / 17.439 | 130.13 / 3.93 | 4,978 / 4,044 | 10 / 10 |
+| Mixed | Native | 17.446 / 17.452 | 129.57 / 2.92 | 4,088 / 4,157 | 10 / 10 |
+
+In an earlier version, two major garbage collections on the coordinator
+occupied 788 ms of the first 792 ms slot in an illumination trace.
+Isolating slot preparation on supervised task heaps brought the slowest
+slot below 4 ms. Mean first grant was 56 ms later for illumination and
+20 ms later for mixed, within the 73 ms and 42 ms spreads of the original
+runs. The RSS difference changed sign with run order. These probes show
+no clear whole-planner startup gain and stop before final audit.
 
 For the complete prefix runs, both versions used the same four-worker
 bounded planner and release illumination and path kernels. Isolated discovery
@@ -3465,15 +3477,15 @@ on all four prefixes.
 
 | Design | Discovery before / after (s) | Planner before / after (s) | Bookings |
 | --- | ---: | ---: | ---: |
-| Illumination 16 | 4.05 / 2.86 | 122.81 / 121.71 | 186 |
-| Mixed 16 | 2.83 / 2.11 | 159.02 / 162.41 | 161 |
-| Illumination 64 | 15.68 / 9.45 | 389.27 / 385.27 | 664 |
-| Mixed 64 | 10.46 / 5.62 | 646.55 / 648.42 | 1,168 |
+| Illumination 16 | 4.05 / 2.91 | 122.81 / 122.11 | 186 |
+| Mixed 16 | 2.83 / 2.11 | 159.02 / 167.50 | 161 |
+| Illumination 64 | 15.68 / 9.52 | 389.27 / 389.83 | 664 |
+| Mixed 64 | 10.46 / 5.77 | 646.55 / 652.05 | 1,168 |
 
 All non-timing planner outputs matched, including every spacecraft record
 and the schedule, physical and science digests. The planner overlaps
-discovery with verification. These observations show little change in
-total planner time.
+discovery with verification. Total planner time changed by less than 1% in three
+cases. Mixed 16 took 5.3% longer in this single comparison.
 
 The release integration tests compare every stored row, dense and replayed,
 for 17 members of each design spread across the 6,000-member fleet, plus
