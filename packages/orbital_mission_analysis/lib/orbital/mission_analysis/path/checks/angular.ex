@@ -1,10 +1,11 @@
 defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
-  @moduledoc "Sun, spherical Earth/body-limb and fixed inertial angular envelopes for a declared body axis."
+  @moduledoc "Sun, spherical central-body and lunar limb and fixed inertial angular envelopes for a declared body axis."
   @behaviour Orbital.MissionAnalysis.Path.Check
   alias Orbital.MissionAnalysis.Path.CheckResult
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Foundation.Arguments
-  alias Orbital.Astro.Environment.Provider
+  alias Orbital.Astro.Environment.{Moon, Provider}
+  alias Orbital.MissionAnalysis.Path.Clearance
   alias Orbital.Foundation.Frame
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.Support, as: S
@@ -32,7 +33,7 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
           S.fields!(reference, ~w(kind direction), "inertial reference")
           Arguments.unit!(reference["direction"], "inertial direction")
 
-        k when k in ["sun", "body_limb"] ->
+        k when k in ["sun", "body_limb", "moon_limb"] ->
           S.fields!(reference, ~w(kind), "environment reference")
 
           unless match?(%SphericalScene{}, context),
@@ -41,6 +42,10 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
                 ArgumentError,
                 "environment angular rules require an explicit spherical scene"
               )
+
+          if k == "moon_limb" and
+               not match?(%Moon{scale: scale} when scale == context.time_scale, context.moon),
+             do: raise(ArgumentError, "moon_limb requires a Moon ephemeris attached to the scene")
 
           nil
 
@@ -53,15 +58,22 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
     if low > high, do: raise(ArgumentError, "angular envelope minimum exceeds maximum")
     first = hd(asset.trajectory.states)
 
+    assumptions = %{
+      "configuration" => config,
+      "reference_frame" => Atom.to_string(first.frame.name),
+      "limits" => [
+        "spherical apparent limb, no atmosphere/refraction/terrain",
+        "declared body axis and angular thresholds, not spacecraft requirements"
+      ]
+    }
+
+    assumptions =
+      if kind == "moon_limb",
+        do: Map.put(assumptions, "moon", Moon.describe(context.moon)),
+        else: assumptions
+
     {:ok, %{axis: axis, kind: kind, direction: direction, scene: context, low: low, high: high},
-     %{
-       "configuration" => config,
-       "reference_frame" => Atom.to_string(first.frame.name),
-       "limits" => [
-         "spherical apparent limb, no atmosphere/refraction/terrain",
-         "declared body axis and angular thresholds, not spacecraft requirements"
-       ]
-     }}
+     assumptions}
   end
 
   @impl true
@@ -149,15 +161,18 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
            Orbital.MissionAnalysis.Motion.Cone.extrema(phase, origin, session.axis, ref) do
       # All angles are between 0 and 180. Only the frozen-reference extrema
       # have known attaining witnesses, hence opposite signs for violation tests.
-      lower = max(0.0, low - drift - @roundoff_deg)
-      upper = min(180.0, high + drift + @roundoff_deg)
+      {outer_low, outer_high, at_min, at_max} =
+        Clearance.limits({low, high}, drift, {0, 0}, @roundoff_deg)
+
+      lower = max(0.0, outer_low)
+      upper = min(180.0, outer_high)
 
       status =
         cond do
           lower >= session.low and upper <= session.high ->
             "supported"
 
-          low + drift + @roundoff_deg < session.low or high - drift - @roundoff_deg > session.high ->
+          at_min < session.low or at_max > session.high ->
             "violated"
 
           true ->
@@ -240,6 +255,13 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
   defp reference(state, %{kind: "sun"} = s) do
     with {:ok, e} <- SphericalScene.environment_at(s.scene, state),
          do: {:ok, e.sun_direction, 0.0}
+  end
+
+  defp reference(state, %{kind: "moon_limb", scene: scene}) do
+    with :ok <- SphericalScene.validate_state(scene, state),
+         {:ok, u, alpha} <-
+           Moon.disc(scene.moon, state.epoch.seconds_since_j2000, state.position_km),
+         do: {:ok, u, SphericalScene.degrees(alpha)}
   end
 
   defp reference(state, %{kind: "body_limb", scene: scene}) do

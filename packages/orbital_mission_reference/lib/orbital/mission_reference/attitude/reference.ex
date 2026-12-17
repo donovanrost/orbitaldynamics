@@ -83,9 +83,14 @@ defmodule Orbital.MissionReference.Attitude.Reference do
   end
 
   defp environment(context) do
-    context.environment_config
-    |> Orbital.Astro.Environment.SourceBoundProvider.provenance()
-    |> Map.take(~w(content_sha256 dataset_semantic_sha256))
+    provenance =
+      context.environment_config
+      |> Orbital.Astro.Environment.SourceBoundProvider.provenance()
+      |> Map.take(~w(content_sha256 dataset_semantic_sha256))
+
+    if context.moon,
+      do: Map.put(provenance, "moon_sha256", context.moon.source.identity),
+      else: provenance
   end
 
   defp execute(mission, study, opts, replay) do
@@ -153,6 +158,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :limb_intervals,
                  :path_kernel,
                  :moving_limb,
+                 :moon,
                  :beam_intervals,
                  :standby_bounds,
                  :idle_horizon_bounds,
@@ -337,6 +343,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         site_index?,
         directory,
         Keyword.take(opts, [
+          :moon,
           :anchor_step_s,
           :coarse_scan_s,
           :search_backend,

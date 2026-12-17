@@ -218,7 +218,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               {:moving_cells, id} -> {id, :moving_cells}
               {:path_anchors, id} -> {id, :path_anchors}
               {:standby_cells, id} -> {id, :standby_cells}
-              {:solar_cells, id} -> {id, :solar_cells}
+              {:centered_cells, id} -> {id, :centered_cells}
               id -> {id, :limb}
             end
 
@@ -336,7 +336,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     {step, cells}
   end
 
-  defp motion_balls(source, :solar_cells, step, radius, acceleration) do
+  defp motion_balls(source, :centered_cells, step, radius, acceleration) do
     for states <- blocks(anchor_states(source), 1),
         do: centered_ball(states, step, radius, acceleration)
   end
@@ -603,7 +603,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   def indexed_samples(_, _, _, _, _, full), do: full
 
   @impl true
-  defdelegate moving_intervals(refinement, asset, phase, cache), to: LimbIntervals
+  def position_cells(refinement, asset, scene) do
+    lookup = refinement.limb_lookup
+
+    if is_function(lookup, 3) and Function.info(lookup, :module) == {:module, __MODULE__},
+      do: lookup.(refinement.state_at, scene, {:moving_cells, asset.id})
+  end
 
   @impl true
   def interval_proofs(cache, asset, plan, mode) do

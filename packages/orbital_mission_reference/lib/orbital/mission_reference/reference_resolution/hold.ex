@@ -4,7 +4,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
   alias Orbital.Astro.Environment.Provider
   alias Orbital.Foundation.{Frame, Pointing, Quaternion, Vector3}
   alias Orbital.MissionAnalysis.{Budget, Motion}
-  alias Orbital.MissionAnalysis.Path.{Checks.Angular, Result}
+  alias Orbital.MissionAnalysis.Path.{Checks.Angular, Clearance, Result}
   alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
   alias Orbital.Reflector.Path.{Checks.ReflectedBeam, Native}
 
@@ -63,7 +63,24 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
     rules =
       for rule <- cache.path.policy.assets[asset.id].rules do
         entry = cache.path.sessions[{asset.id, rule.id}]
-        {entry.module, entry.session, checks.entries[{phase, rule.id}]}
+
+        proof =
+          case entry do
+            %{module: Angular, session: %{kind: "moon_limb"} = s} ->
+              with cells when is_binary(cells) <-
+                     RefinedScreen.position_cells(refinement, asset, s.scene),
+                   axis = Quaternion.rotate(Motion.phase_at(phase, 0.0).quaternion, s.axis),
+                   %{} <- Clearance.hold(cells, a, b, axis, s) do
+                %{"status" => "supported"}
+              else
+                _ -> nil
+              end
+
+            _ ->
+              checks.entries[{phase, rule.id}]
+          end
+
+        {entry.module, entry.session, proof}
       end
 
     limbs = for {Angular, %{kind: "body_limb"} = s, _} <- rules, do: s
@@ -115,8 +132,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
 
   defp eligible?({Angular, %{kind: "body_limb", scene: scene}, nil}, scene), do: true
 
-  defp eligible?({Angular, %{kind: "sun", scene: scene}, %{"status" => "supported"}}, scene),
-    do: true
+  defp eligible?({Angular, %{kind: kind, scene: scene}, %{"status" => "supported"}}, scene)
+       when kind in ["sun", "moon_limb"],
+       do: true
 
   defp eligible?({Angular, %{kind: "inertial"}, %{"status" => "supported"}}, _), do: true
   defp eligible?({ReflectedBeam, %{scene: scene}, nil}, scene), do: true
@@ -168,6 +186,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
         false
     end
   end
+
+  defp supported?({Angular, %{kind: "moon_limb", scene: scene}, _}, state, _point, _mode),
+    do: Orbital.Astro.SphericalScene.validate_state(scene, state) == :ok
 
   defp supported?({Angular, session, _}, state, point, _mode),
     do: Angular.phase_admission(session).(state, point) == :ok

@@ -1,11 +1,11 @@
 defmodule Orbital.MissionReference.StandbyTest do
   use ExUnit.Case, async: false
+  alias Orbital.MissionAnalysis.Path.Clearance
   alias Orbital.MissionAnalysis.{Admission, Attitude.Evaluator}
 
   alias Orbital.MissionReference.{
     Attitude.Reference,
-    ConstellationScaling,
-    ReferenceResolution.Standby
+    ConstellationScaling
   }
 
   defp inputs do
@@ -249,14 +249,36 @@ defmodule Orbital.MissionReference.StandbyTest do
   end
 
   test "limb enclosure declines gaps, grazing rays and non-exterior cells" do
-    session = %{scene: %{body: %{equatorial_radius_km: 1}}, low: 0, high: 180}
+    session = %{kind: "body_limb", scene: %{body: %{equatorial_radius_km: 1}}, low: 0, high: 180}
     cell = fn a, b, d -> {a, b, {0, 2, 0}, d} end
     ray = {1, 0, 0}
-    assert Standby.limb([cell.(0, 1, 0.1), cell.(1, 2, 0.1)], 0, 2, ray, session)
-    refute Standby.limb([cell.(0, 1, 0.1), cell.(1.1, 2, 0.1)], 0, 2, ray, session)
-    refute Standby.limb([{0, 2, :unknown, 0}], 0, 2, ray, session)
-    refute Standby.limb([cell.(0, 2, 1.1)], 0, 2, ray, session)
-    refute Standby.limb([cell.(0, 2, 0)], 0, 2, {0.5, -:math.sqrt(0.75), 0}, session)
+
+    assert Clearance.hold(
+             [cell.(0, 1, 0.1), cell.(1, 2, 0.1)],
+             0,
+             2,
+             ray,
+             session
+           )
+
+    refute Clearance.hold(
+             [cell.(0, 1, 0.1), cell.(1.1, 2, 0.1)],
+             0,
+             2,
+             ray,
+             session
+           )
+
+    refute Clearance.hold([{0, 2, :unknown, 0}], 0, 2, ray, session)
+    refute Clearance.hold([cell.(0, 2, 1.1)], 0, 2, ray, session)
+
+    refute Clearance.hold(
+             [cell.(0, 2, 0)],
+             0,
+             2,
+             {0.5, -:math.sqrt(0.75), 0},
+             session
+           )
   end
 
   test "a failed final check cannot publish a booking accepted by a bound" do

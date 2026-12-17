@@ -72,6 +72,7 @@ defmodule Orbital.MissionReference.IdleHorizonTest do
       }
     ]
 
+    rules = if c.scene.moon, do: rules ++ [angular.("moon_limb", [0, 0, 1])], else: rules
     modes = %{"wait" => %{"optical_behavior" => opts[:behavior] || "blocked_by_assumption"}}
 
     path =
@@ -248,5 +249,20 @@ defmodule Orbital.MissionReference.IdleHorizonTest do
                  "wait"
                )
     end
+  end
+
+  test "the Moon is covered by both the idle proof and fixed terminal intervals", c do
+    c = Orbital.MissionReference.LunarFixture.attach(c)
+    fast = replay(c)
+    terminal = replay(c, enabled: false)
+    assert fast["status"] == "supported"
+    assert fast["status"] == terminal["status"]
+    cert = fast["terminal_path_evidence"]["idle_horizon_certificate"]
+    assert cert["rules"]["moon_limb"]["lower_clearance_deg"] > 0
+
+    assert Enum.any?(
+             terminal["terminal_path_evidence"]["limb_interval_proofs"],
+             &(&1["rule_id"] == "moon_limb" and &1["lower_clearance_deg"] > 0)
+           )
   end
 end

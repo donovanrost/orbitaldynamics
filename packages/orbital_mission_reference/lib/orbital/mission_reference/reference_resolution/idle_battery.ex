@@ -155,7 +155,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
          {minimum_range, maximum_range}
          when is_number(minimum_range) and minimum_range > 0 and
                 is_number(maximum_range) and maximum_range >= minimum_range <- solar.range_bounds,
-         boxes = lookup.(refinement.state_at, scene, {:solar_cells, asset.id}),
+         boxes = lookup.(refinement.state_at, scene, {:centered_cells, asset.id}),
          {:ok, far} <- geometry_envelope(boxes, solar, start, stop),
          {:ok, peak_generation} <- maximum_generation(solar, far) do
       {:ok, {first, last, far, boxes, peak_generation}}

@@ -3,8 +3,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.Standby do
   Horizon-wide bounds for a fixed inertial wait. The sampled orbit used to
   design the attitude is never used as evidence of path clearance.
   """
-  alias Orbital.Foundation.{Frame, Pointing, Quaternion, Vector3}
-  alias Orbital.MissionAnalysis.Path.{Checks.Angular, Result}
+  alias Orbital.Foundation.{Frame, Pointing, Quaternion}
+  alias Orbital.MissionAnalysis.Path.{Checks.Angular, Clearance, Result}
   alias Orbital.MissionReference.ReferenceResolution.{IdleBattery, RefinedScreen}
   alias Orbital.Reflector.Path.Checks.ReflectedBeam
 
@@ -125,9 +125,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.Standby do
     Enum.map_reduce(entries, nil, fn {id, entry}, geometry ->
       bound =
         case entry do
-          %{module: Angular, session: %{kind: "body_limb"} = s} ->
+          %{module: Angular, session: %{kind: kind} = s}
+          when kind in ["body_limb", "moon_limb"] ->
             with {spacing, cells} <- cells_for.(s.scene),
-                 %{} = proof <- limb(cells, start, stop, Quaternion.rotate(q, s.axis), s) do
+                 %{} = proof <-
+                   Clearance.hold(cells, start, stop, Quaternion.rotate(q, s.axis), s) do
               {proof, spacing, length(cells)}
             else
               _ -> nil
@@ -164,49 +166,5 @@ defmodule Orbital.MissionReference.ReferenceResolution.Standby do
         other -> {{id, other || :null}, geometry}
       end
     end)
-  end
-
-  # If a ray from any enclosed position intersects Earth, the parallel ray
-  # from the cell centre must intersect Earth inflated by the cell radius.
-  # The inflated disc also bounds positive clearance by angular separation.
-  def limb(cells, start, stop, axis, s) do
-    radius = s.scene.body.equatorial_radius_km
-
-    cells
-    |> Enum.reduce_while({start, 181.0, nil}, fn
-      {a, b, _, _}, {t, _, _} = acc when b <= t or a >= stop ->
-        {:cont, acc}
-
-      {a, b, c, d}, {t, low, where} when a <= t and is_tuple(c) and d >= 0 ->
-        r = Vector3.norm(c)
-
-        if r > radius + d and s.low >= 0 and s.high >= 180 do
-          angle = :math.atan2(Vector3.norm(Vector3.cross(axis, c)), -Vector3.dot(axis, c))
-          clearance = (angle - :math.asin((radius + d) / r)) * 180 / :math.pi() - @guard_deg
-
-          case clearance do
-            x when x <= s.low -> {:halt, nil}
-            x when x < low -> {:cont, {min(b, stop), x, [t, min(b, stop)]}}
-            _ -> {:cont, {min(b, stop), low, where}}
-          end
-        else
-          {:halt, nil}
-        end
-
-      _, _ ->
-        {:halt, nil}
-    end)
-    |> case do
-      {through, low, interval} when through == stop ->
-        %{
-          "method" => "inflated_limb_disc",
-          "lower_clearance_deg" => low,
-          "limiting_interval_s" => interval,
-          "minimum_angle_deg" => s.low
-        }
-
-      _ ->
-        nil
-    end
   end
 end

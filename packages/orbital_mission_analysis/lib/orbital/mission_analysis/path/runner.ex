@@ -1,6 +1,15 @@
 defmodule Orbital.MissionAnalysis.Path.Runner do
   @moduledoc false
-  alias Orbital.MissionAnalysis.Path.{Batch, Check, IntervalIndex, Policy, Result}
+  alias Orbital.MissionAnalysis.Path.{
+    Batch,
+    Check,
+    Checks.Angular,
+    Clearance,
+    IntervalIndex,
+    Policy,
+    Result
+  }
+
   alias Orbital.MissionAnalysis.{Budget, Motion}
   alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.Foundation.Pointing
@@ -351,6 +360,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
             origin: origin,
             state_at: state_at,
             rows: [],
+            refutations: [],
             entries: %{},
             failure: nil,
             owner: nil,
@@ -404,17 +414,37 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
             other
         end
       else
-        evaluate_path(
-          asset,
-          origin,
-          plan["destination_epoch_s"],
-          boundaries,
-          scope,
-          mode,
-          at,
-          state_at,
-          cache
-        )
+        result =
+          evaluate_path(
+            asset,
+            origin,
+            plan["destination_epoch_s"],
+            boundaries,
+            scope,
+            mode,
+            at,
+            state_at,
+            cache
+          )
+
+        # An untagged transition shares one sample grid across phases.
+        # Preserve that grid and its witnesses, then check each sweep.
+        case result do
+          {:ok, evidence,
+           %{
+             path_source: {^state_at, %{moving_limb: true, state_at: ^state_at} = refinement},
+             path: %{policy: %{compact_replay: true}}
+           } = next} ->
+            checked =
+              Enum.reduce(plan["phases"], next, fn phase, acc ->
+                moving_checks(acc, refinement, asset, phase, "sampled_path_multi")
+              end)
+
+            {:ok, evidence, Map.delete(checked, :moving_proofs)}
+
+          _ ->
+            result
+        end
       end
 
     if track_phase, do: finish_transition(sampled, asset, plan, rules), else: sampled
@@ -496,7 +526,9 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     if cache.phase_checks.failure,
       do: throw({:path_evaluation_failed, elem(cache.phase_checks.failure, 1), cache})
 
+    refutations = cache.phase_checks.refutations
     {rows, cache} = take_phase_rows(cache)
+    rows = if refutations == [], do: rows, else: rows ++ Enum.reverse(refutations)
     evidence = attach_phase_rows(evidence, rows)
 
     if Enum.any?(rows, &(&1["status"] == "violated")),
@@ -764,25 +796,72 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
     case cache do
       %{
-        path_source: {^state_at, %{moving_limb: true} = refinement},
+        path_source: {^state_at, %{moving_limb: true, state_at: ^state_at} = refinement},
         path_section: %{"kind" => kind} = phase,
         path: %{policy: %{compact_replay: true}},
         phase_checks: _
       }
       when kind != "hold" and not is_map_key(cache, :moving_proofs) ->
-        proofs =
-          Orbital.MissionAnalysis.Screening.moving_intervals(refinement, asset, phase, cache)
-
-        Budget.count_stage(
-          stage <> "_certificates",
-          Enum.sum_by(proofs, fn {_, {_, _, spans}} -> length(spans) end)
-        )
-
-        Map.put(cache, :moving_proofs, proofs)
+        moving_checks(cache, refinement, asset, phase, stage)
 
       _ ->
         cache
     end
+  end
+
+  defp moving_checks(cache, refinement, asset, phase, stage) do
+    origin = cache.phase_checks.origin
+    a = origin + phase["starts_after_s"]
+    b = origin + phase["ends_after_s"]
+    finest = Enum.min(cache.path.policy.sample_steps_s)
+    rules = cache.path.policy.assets[asset.id].rules
+
+    {proofs, rows} =
+      for rule <- rules,
+          %{module: Angular, session: %{kind: kind} = s} <- [
+            cache.path.sessions[{asset.id, rule.id}]
+          ],
+          kind in ["body_limb", "moon_limb"],
+          b > a and is_nil(phase["source_phase"]),
+          phase["angular_velocity_inertial_deg_s"] != [0, 0, 0] or
+            phase["angular_acceleration_inertial_deg_s2"] != [0, 0, 0],
+          Orbital.Astro.Environment.Provider.covers_span?(s.scene, a, b),
+          cells = Orbital.MissionAnalysis.Screening.position_cells(refinement, asset, s.scene),
+          is_binary(cells),
+          reduce: {%{}, cache.phase_checks.refutations} do
+        {proofs, rows} ->
+          {ranges, decision} = Clearance.sweep(cells, phase, origin, s, finest)
+          Budget.count_stage(stage <> "_certificates", length(ranges))
+          proofs = if ranges == [], do: proofs, else: Map.put(proofs, rule.id, {a, b, ranges})
+
+          # The compact replay keeps successful spans transient. Only an
+          # otherwise passing path needs a continuous violation as evidence.
+          case decision do
+            {:violated, bounds} ->
+              Budget.count_stage(stage <> "_refuted")
+
+              row = %{
+                "phase" => phase["kind"],
+                "starts_after_s" => phase["starts_after_s"],
+                "ends_after_s" => phase["ends_after_s"],
+                "rule_id" => rule.id,
+                "coverage" => "continuous_fixed_axis_phase",
+                "status" => "violated",
+                "bounds" => bounds
+              }
+
+              {proofs, [row | rows]}
+
+            :supported ->
+              Budget.count_stage(stage <> "_fully_certified")
+              {proofs, rows}
+
+            :sampled ->
+              {proofs, rows}
+          end
+      end
+
+    cache |> put_in([:phase_checks, :refutations], rows) |> Map.put(:moving_proofs, proofs)
   end
 
   defp sample_level(

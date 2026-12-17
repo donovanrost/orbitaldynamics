@@ -77,6 +77,11 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             ReferenceMission.prepare!(anchor_config)
         end
 
+      p =
+        if moon = controls[:moon],
+          do: %{p | context: Orbital.Astro.SphericalScene.with_moon!(p.context, moon)},
+          else: p
+
       {state_at, screen, limb_lookup, subset} =
         if screen? do
           Orbital.MissionReference.ReferenceResolution.RefinedScreen.projectable!(

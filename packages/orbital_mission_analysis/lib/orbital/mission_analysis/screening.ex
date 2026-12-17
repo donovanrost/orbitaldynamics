@@ -99,10 +99,10 @@ defmodule Orbital.MissionAnalysis.Screening do
   def standby(refinement, asset, policy, state_at, cache),
     do: call(refinement, :standby, [refinement, asset, policy, state_at, cache], nil)
 
-  @doc "Supported interior epoch ranges by rule for one moving compact mode section."
-  @callback moving_intervals(struct(), struct(), map(), map()) :: map()
-  def moving_intervals(refinement, asset, phase, cache),
-    do: call(refinement, :moving_intervals, [refinement, asset, phase, cache], %{})
+  @doc "Packed spacecraft position balls for the refinement's exact sampler and scene."
+  @callback position_cells(struct(), struct(), struct()) :: binary() | nil
+  def position_cells(refinement, asset, scene),
+    do: call(refinement, :position_cells, [refinement, asset, scene], nil)
 
   @doc "Return summary decoders keyed by request ID. Missing keys and fallback tuples use the scalar runner."
   @callback search_batch(struct(), struct(), list(), term(), struct()) :: map()
@@ -116,7 +116,7 @@ defmodule Orbital.MissionAnalysis.Screening do
 
   @optional_callbacks search_batch: 5,
                       idle_horizon: 6,
-                      moving_intervals: 4,
+                      position_cells: 3,
                       standby: 5,
                       certified_interiors: 4,
                       projected_selector: 4,
