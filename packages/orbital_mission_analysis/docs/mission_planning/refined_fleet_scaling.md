@@ -2870,3 +2870,246 @@ per spacecraft. At 6,000 spacecraft this implies about 5.8 hours of discovery,
 publication. Discovery wall time was the first limit reached. Each partition
 is keyed by asset, so planes and shells can have different opportunity
 densities. A different constellation requires fresh measurements.
+
+## Sampled path verification
+
+The independent winner audit revisits each selected route and the final
+horizon on all requested meshes. Its path time includes state generation,
+attitude, rule evaluation, caches, proof admission and evidence. The
+[attitude guide](attitude_planning.md#batched-sampled-replay) describes the
+optional kernel, numerical guards, budget semantics and scalar fallbacks.
+
+### Where the work went
+
+On six illumination spacecraft and 2,000 sites, exclusive call-time traces
+of the first planning worker and its separate audit gave 6.06 and 61.38
+seconds. Dot products accounted for 8.93% and 10.06%, matrix rotations
+4.41% and 5.40%, and the Earth orientation modules 18.71% and 25.26%.
+Only 0.74% of 1,032,759 audit environment lookups hit the epoch cache.
+The two rule entry points together spent 0.53 seconds of exclusive audit
+time across 1,571,272 callbacks. Use `--profile-first-plan time` and
+`--profile-first-plan audit` in separate VMs to distinguish the two jobs.
+
+An independent timer run across all workers measured about 98,000 rule
+callbacks per path worker-second. Long fixed holds in the audit alone
+took 87.60 of 93.58 path worker-seconds (93.6%). This explains why the
+kernel starts from packed propagation anchors and returns decisions and
+margins for a complete chunk. The reference engine uses the same chunks,
+charges and cache policy. It calls the original state sampler and
+`evaluate/4` on each unproved rule, with phase admission for proven rules.
+Both engines bypass per-sample result caching and evidence substitution
+inside eligible interiors. Scalar review owns all published evidence.
+
+### Reproduction
+
+Build both libraries with `native/illumination/build` and `native/path/build`
+from `orbital_reflector`. From `orbital_mission_reference`, run one case
+per fresh production VM.
+
+```sh
+MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_verified_fleet.exs \
+  --illumination-nif ../orbital_reflector/native/illumination/target/release/liborbital_illumination \
+  --design illumination --assets 16 --sites 2000 --workers 4 \
+  --max-repairs 8 --prefetch-batches 2 --retained-mib 192 \
+  --path-kernel native --path-nif ../orbital_reflector/native/path/target/release/liborbital_path
+```
+
+Replace the last line with `--path-kernel reference` for the matched
+control. Both enable moving limb certificates by default in this benchmark.
+Use `--no-moving-limb` to isolate them. The bounded planner covers 24 hours.
+I and M denote `illumination` and `mixed`, followed by the spacecraft count.
+The host was an eight-core M1 Pro with 16 GiB, macOS 26.6.2, OTP 29.0.5,
+Elixir 1.20.4 and Rust 1.100.0.
+
+The **main** rows are the uninstrumented starting revision. **Timed** adds
+the path timers and counters to that revision. **Coverage** adds only the
+validated provider shortcut. **Control** and **native** include batching,
+moving certificates and the common mesh changes. Discovery includes setup.
+Coordinator includes waiting. Verification sums committed and speculative
+proposal verification. Audit includes all independent replay work. Times
+are seconds, with verification and audit in worker-seconds. Concurrent
+stages overlap. Path M and Total M give millions of path and total replay
+charges, including bulk reservations.
+
+| Case | Run | Wall | Discovery | Coordinator | Verification | Audit | Path M | Total M |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| I16 | main | 194.85 | 18.76 | 175.91 | 238.50 | 341.69 | 29.10 | 44.67 |
+| I16 | timed | 192.10 | 18.95 | 172.96 | 232.66 | 355.31 | 29.08 | 44.14 |
+| I16 | coverage | 163.01 | 19.09 | 143.72 | 239.57 | 302.89 | 29.13 | 44.25 |
+| I16 | control | 140.92 | 18.86 | 121.86 | 254.76 | 165.73 | 30.96 | 47.28 |
+| I16 | native | 129.71 | 18.93 | 110.57 | 256.68 | 78.23 | 30.98 | 47.35 |
+| M16 | main | 210.08 | 14.79 | 195.11 | 218.21 | 315.82 | 26.44 | 42.05 |
+| M16 | timed | 219.71 | 14.98 | 204.53 | 227.78 | 341.08 | 26.44 | 42.05 |
+| M16 | coverage | 208.31 | 14.91 | 193.21 | 224.48 | 284.61 | 26.44 | 42.06 |
+| M16 | control | 180.27 | 14.81 | 165.27 | 219.59 | 160.99 | 29.42 | 45.09 |
+| M16 | native | 165.10 | 14.76 | 150.15 | 218.70 | 76.72 | 29.41 | 45.09 |
+| I64 | main | 584.25 | 71.72 | 512.32 | 628.55 | 1438.27 | 111.19 | 155.92 |
+| I64 | timed | 588.67 | 72.86 | 515.59 | 662.78 | 1428.52 | 111.47 | 157.64 |
+| I64 | coverage | 572.16 | 72.45 | 499.49 | 714.43 | 1222.19 | 111.66 | 160.15 |
+| I64 | control | 412.68 | 74.14 | 338.31 | 667.82 | 670.51 | 118.64 | 166.01 |
+| I64 | native | 405.79 | 71.24 | 334.34 | 777.44 | 318.88 | 119.23 | 172.32 |
+| M64 | main | 749.08 | 62.39 | 686.48 | 1126.47 | 1420.87 | 105.12 | 171.89 |
+| M64 | timed | 710.06 | 60.09 | 649.75 | 1047.89 | 1340.55 | 105.05 | 171.55 |
+| M64 | coverage | 732.40 | 59.95 | 672.24 | 1113.65 | 1215.93 | 105.08 | 173.40 |
+| M64 | control | 614.98 | 60.60 | 554.17 | 1100.68 | 688.32 | 126.81 | 196.65 |
+| M64 | native | 659.18 | 60.37 | 598.59 | 1218.94 | 328.76 | 127.03 | 203.61 |
+
+### Path time by caller
+
+All entries are worker-seconds. Proposal includes speculative verification
+and proposal horizon checks. Audit route and horizon are separate parts
+of the independent winner audit. The last column includes all callers.
+
+| Case | Run | Proposal | Probes | Audit route | Audit horizon | Audit total | All |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| I16 | timed | 12.35 | 0.51 | 225.88 | 58.92 | 284.81 | 297.66 |
+| I16 | coverage | 13.34 | 0.46 | 184.09 | 48.81 | 232.90 | 246.71 |
+| I16 | control | 13.02 | 0.46 | 77.83 | 18.49 | 96.32 | 109.80 |
+| I16 | native | 12.97 | 0.46 | 6.65 | 0.50 | 7.15 | 20.58 |
+| M16 | timed | 7.07 | 0.34 | 215.37 | 54.14 | 269.51 | 276.92 |
+| M16 | coverage | 7.22 | 0.31 | 172.07 | 41.96 | 214.03 | 221.56 |
+| M16 | control | 7.17 | 0.32 | 74.87 | 17.03 | 91.90 | 99.39 |
+| M16 | native | 6.92 | 0.33 | 5.88 | 0.46 | 6.35 | 13.60 |
+| I64 | timed | 40.93 | 1.70 | 886.81 | 250.45 | 1137.26 | 1179.89 |
+| I64 | coverage | 45.80 | 1.60 | 727.78 | 202.77 | 930.56 | 977.95 |
+| I64 | control | 39.32 | 1.44 | 302.54 | 77.82 | 380.37 | 421.13 |
+| I64 | native | 47.12 | 1.76 | 24.79 | 2.07 | 26.86 | 75.74 |
+| M64 | timed | 52.71 | 2.04 | 872.40 | 185.51 | 1057.91 | 1112.66 |
+| M64 | coverage | 56.98 | 1.87 | 763.75 | 158.06 | 921.80 | 980.65 |
+| M64 | control | 53.73 | 1.89 | 342.63 | 60.80 | 403.44 | 459.05 |
+| M64 | native | 57.11 | 2.06 | 36.98 | 1.70 | 38.68 | 97.85 |
+
+### Time by path kind
+
+These worker-seconds sum across callers. Long holds exceed ten seconds,
+short holds include the boundary, and multi denotes unpartitioned
+multi-phase grids.
+
+| Case | Run | Long hold | Short hold | Moving | Multi | Activity | Probe |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| I16 | timed | 280.36 | 1.58 | 10.35 | 3.60 | 1.27 | 0.51 |
+| I16 | coverage | 228.46 | 1.71 | 10.79 | 3.94 | 1.36 | 0.46 |
+| I16 | control | 92.77 | 1.67 | 9.84 | 3.81 | 1.26 | 0.46 |
+| I16 | native | 3.02 | 1.71 | 10.17 | 3.90 | 1.32 | 0.46 |
+| M16 | timed | 265.37 | 1.02 | 7.35 | 2.01 | 0.83 | 0.34 |
+| M16 | coverage | 209.91 | 1.09 | 7.27 | 2.13 | 0.85 | 0.31 |
+| M16 | control | 88.49 | 1.05 | 6.66 | 2.07 | 0.80 | 0.32 |
+| M16 | native | 2.54 | 1.03 | 6.73 | 2.14 | 0.83 | 0.33 |
+| I64 | timed | 1121.79 | 5.87 | 36.41 | 9.93 | 4.19 | 1.70 |
+| I64 | coverage | 914.88 | 6.51 | 39.18 | 11.07 | 4.72 | 1.60 |
+| I64 | control | 367.04 | 5.80 | 32.68 | 10.19 | 3.98 | 1.44 |
+| I64 | native | 11.92 | 6.94 | 38.56 | 11.82 | 4.75 | 1.76 |
+| M64 | timed | 1028.80 | 7.23 | 51.70 | 16.75 | 6.14 | 2.04 |
+| M64 | coverage | 891.18 | 7.66 | 53.98 | 18.83 | 7.13 | 1.87 |
+| M64 | control | 378.36 | 7.61 | 46.50 | 18.24 | 6.46 | 1.89 |
+| M64 | native | 11.41 | 8.13 | 49.73 | 19.51 | 7.01 | 2.06 |
+
+### Throughput and parity
+
+All four native runs reproduced the Elixir control's science, schedule
+and physical digests, bookings, credited seconds and complete spacecraft
+records. All of these also matched the unmodified starting revision.
+The table gives millions of requested decisions and rates per worker-second.
+Gains are multiples of the timed starting rate, calculated before rounding.
+
+| Case | Run | Audit M | Audit M per s | Audit gain | All M | All M per s | All gain |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| I16 | timed | 45.75 | 0.16 | 1.00 | 48.31 | 0.16 | 1.00 |
+| I16 | coverage | 45.75 | 0.20 | 1.22 | 48.45 | 0.20 | 1.21 |
+| I16 | control | 45.75 | 0.48 | 2.96 | 48.50 | 0.44 | 2.72 |
+| I16 | native | 45.75 | 6.40 | 39.85 | 48.56 | 2.36 | 14.54 |
+| M16 | timed | 43.93 | 0.16 | 1.00 | 45.42 | 0.16 | 1.00 |
+| M16 | coverage | 43.93 | 0.21 | 1.26 | 45.42 | 0.21 | 1.25 |
+| M16 | control | 43.93 | 0.48 | 2.93 | 45.51 | 0.46 | 2.79 |
+| M16 | native | 43.93 | 6.92 | 42.45 | 45.48 | 3.34 | 20.39 |
+| I64 | timed | 176.13 | 0.15 | 1.00 | 184.41 | 0.16 | 1.00 |
+| I64 | coverage | 176.13 | 0.19 | 1.22 | 184.95 | 0.19 | 1.21 |
+| I64 | control | 176.13 | 0.46 | 2.99 | 184.43 | 0.44 | 2.80 |
+| I64 | native | 176.13 | 6.56 | 42.34 | 186.50 | 2.46 | 15.75 |
+| M64 | timed | 188.58 | 0.18 | 1.00 | 199.80 | 0.18 | 1.00 |
+| M64 | coverage | 188.58 | 0.20 | 1.15 | 199.87 | 0.20 | 1.14 |
+| M64 | control | 188.58 | 0.47 | 2.62 | 200.55 | 0.44 | 2.43 |
+| M64 | native | 188.58 | 4.88 | 27.35 | 201.40 | 2.06 | 11.46 |
+
+| Case | Bookings | Native ticks | Flagged ambiguous | Moving spans | Limb skips | Cache hits |
+|---|---:|---:|---:|---:|---:|---:|
+| I16 | 186 | 15,000,583 | 0 | 38,109 | 631,681 | 901,041 |
+| M16 | 161 | 14,392,534 | 0 | 25,211 | 451,727 | 537,370 |
+| I64 | 664 | 57,870,559 | 0 | 141,002 | 2,386,469 | 3,195,933 |
+| M64 | 1,168 | 61,038,153 | 0 | 183,755 | 3,420,393 | 4,443,034 |
+
+Audit gain compares requested rule decisions per path worker-second with
+the timed starting revision. A requested decision counts once whether
+computed, cached or established by proof. A probe requests one rule.
+Each ordinary fleet tick requests three. The audit totals match exactly
+across engines. The aggregate includes proposals, speculative work,
+probes and final horizons. Speculation changes with worker timing, so
+both gains use each run's actual decision count. The starting revision
+charged 94–98 thousand path callbacks per path worker-second. Bulk
+reservations can increase charges even as path time falls.
+
+The 16-spacecraft audits gained **39.85× and 42.45×**. Across all path
+work the gains were **14.54× and 20.39×**. At 64 the corresponding audit
+gains were 42.34× and 27.35×, with aggregate gains of 15.75× and 11.46×.
+These include the scalar coverage shortcut and runner changes. Comparing
+the native and control rows isolates the gain from changing the batch
+engine. Long holds account for most of the reduction. Moving checks and
+multi-phase grids dominate the remaining path work. Discovery, resource
+replay, ordering and overlap limit the end-to-end improvement to 12–33%.
+
+On M64 the native run took 44 seconds longer than the matched Elixir
+control despite saving 365 audit path worker-seconds. Speculative
+verification rose from 654 to 791 worker-seconds. Faster verification
+of individual winners does not ensure a shorter coordinator wait.
+
+The timer comparison changed wall time by −1.4%, +4.6%, +0.8% and −5.2%
+in table order. These are single runs with different speculative work
+and some concurrent development and compilation during the baseline.
+They measure observed variation with instrumentation enabled. They
+cannot resolve the cost of the timers alone.
+
+For the I16 native run, disabling moving proofs gave 21.17 path
+worker-seconds versus 20.58 enabled, with wall times of 129.14 and
+129.71 seconds. All digests and asset records matched. The 631,681 skips
+count only limb decisions. State generation and other checks still run.
+There is no demonstrated wall-time gain from this option alone.
+
+The packed trajectory, moving index and anchors together can exceed
+the VM's default threshold for collecting off-heap binaries. On the
+I16 day a worker retained about 124,000 words against a 46,422-word
+threshold. Repeated full collections during resource replay took the
+packed build to 349 seconds. A temporary 2 MiB minimum threshold for
+these workers reduced this to 130 seconds with identical results.
+The worker restores its prior setting on exit.
+
+### Kernel measurements and limits
+
+Run `MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_path_kernel.exs`
+from the same directory. With states supplied at every tick, the limb
+and blocked-optics pair measured 1.76 million scalar and 79.47 million
+native decisions per second (45.05×). With 30-second anchors and 512
+quarter-second ticks, median, p99 and maximum call times were 65.8,
+86.0 and 103.2 microseconds in the isolated benchmark.
+
+The differential corpus included 12,000 J2 positions, near-parallel
+and antiparallel axes, grazing sight lines straddling each inclusive
+limit, inside and near-surface states, and blocked and unknown optics.
+Positions matched exactly. The largest measured absolute difference in
+either angular margin was zero degrees on this host. The replay floors
+of 1e−10 degrees and 1e−8 km are empirical. They do not relax a threshold
+or guarantee identical transcendental functions on another platform.
+No ambiguous first flag triggered replay across 148,301,829 native
+interior ticks in the four measured fleet days.
+
+A separate I16 run timed 28,275 full 512-tick calls from Elixir. Median,
+p99 and maximum elapsed times were 69.3, 94.3 and 6,349.9 microseconds.
+Ten exceeded one millisecond. A paired timing build measured monotonic
+time inside the Rust function through result construction and outside
+the call in the same run. Across 28,275 calls, Rust took 68.9, 78.5 and
+628.2 microseconds respectively, with none over one millisecond. The
+caller observed 69.1, 93.0 and 4,483.3 microseconds, with seven over
+one millisecond. The measured kernel stayed within the
+[normal scheduler guideline](https://www.erlang.org/doc/apps/erts/erl_nif.html#long-running-nifs).
+Caller latency includes scheduling and VM work and has no such bound.
+The standard and two timing builds of I16 finished in 129.71, 127.51
+and 129.86 seconds respectively, with identical digests and asset records.

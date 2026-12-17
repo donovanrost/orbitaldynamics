@@ -60,6 +60,77 @@ are checked in their own modes, including reflecting switch windows. A
 missing enclosure, unrecognised rule or different pose keeps the ordinary
 sampling grid for that particular wait.
 
+### Batched sampled replay
+
+Compact reference runs with `refined_screen: true`, `include_samples: false` and
+`limb_intervals: true` can select `path_kernel: :native`. First build and load
+the [optional path library](../../../orbital_reflector/README.md#optional-native-path-checks).
+An explicit native request fails if the library is missing. Set
+`path_kernel: :reference` for the same chunks and accounting using Elixir.
+For every tick up to the first issue, this control calls the original
+sampler, `evaluate/4` for unproved rules and phase admission for proven
+ones. Like native replay it bypasses result caching and proof-row
+substitution inside chunks. Only the runner reconstructs evidence.
+Omitting the option keeps ordinary per-sample dispatch.
+
+The accelerated case is a fixed, zero-rate mode section with at least
+32 interior ticks, one body-limb rule, and at most one non-reflecting
+optical-mode check. Any Sun or inertial rules must already have a
+supported continuous phase proof. Blocked and unknown modes retain their
+per-tick semantics. The runner checks the actual phase owner and handles
+both endpoints in Elixir, including a right endpoint owned by the next
+phase. Tracking, reflecting optics, custom rules, saved phase clocks and
+nonuniform anchors use the scalar evaluator.
+
+The sampler must be the same one that owns the original Earth J2 anchors.
+The fast mesh uses exact quarter-second multiples from 0.25 to 5 seconds
+and uniformly spaced anchors from 5 to 60 seconds. At each requested epoch
+the worker starts from the preceding anchor, evaluates the position part
+of the same RK4 step, checks the state domain and computes both angular
+margins. No interior epoch is omitted. The body-limb angle needs no Earth
+rotation. Both evaluators validate the state and can omit the environment
+lookup only when the provider guarantees the entire requested span.
+The campaign provider admits its validated Sun and Bulletin B table after
+preparing the celestial pole timeline. Other providers without this
+guarantee and epochs outside coverage retain their ordinary error paths.
+
+A limb margin within 1e−10 degrees of zero or a radius within 1e−8 km of
+the surface triggers scalar review. These empirical bands affect only
+replay. Elixir rechecks a flagged chunk and builds the first failing row,
+including any proof-backed rules, using the original thresholds. All
+retained samples and witnesses come from Elixir.
+
+Both batch engines reserve the unproved rules for the entire chunk before
+work and bypass the per-sample result cache in its interior. Chunk sizes
+grow from 64 to 512 ticks. A reservation remains charged if the worker
+exits or a violation ends the tested prefix early. Reconstructing a failing
+witness can incur additional scalar charges. Counts and exhaustion points
+can therefore differ from ordinary replay. Local trial budgets, distributed
+leases and levels without room for the interior and endpoint under the
+path or shared limits keep scalar dispatch. Concurrent reservations may
+still exhaust a shared limit.
+
+### Moving limb certificates
+
+Set `moving_limb: true` independently to certify portions of moving
+fixed-axis phases. The reference screen intersects each phase with
+quarter-anchor position enclosures. For a ball of radius *d* centred
+at distance *r* from Earth, the direction to nadir can move by at most
+`asin(d/r)`. The apparent Earth radius lies between `asin(R/(r+d))`
+and `asin(R/(r−d))`. The verifier combines these bounds with the
+minimum and maximum angle of the swept axis against the centre nadir,
+using the original phase clock and 1e−8 degrees of outward padding.
+It can bisect an inconclusive interval three times while retaining
+leaves at least as long as the finest requested step.
+
+Only strictly supported intervals replace limb evaluations. The state,
+other rules and both section endpoints are still checked. If another
+rule fails, the verifier reconstructs the limb result for that witness.
+The profiled fleet report counts proved intervals and skipped limb
+evaluations separately under `committed_attempt_timings_ms`, with suffixes
+`_certificates` and `_certified_skips`. A skipped limb evaluation does
+not count as a skipped epoch. See the [fleet measurements](refined_fleet_scaling.md#sampled-path-verification).
+
 ### Battery state at phase boundaries
 
 The compact verifier integrates the declared bus and phase loads in time
