@@ -9,7 +9,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   `ReferenceResolution`.
   """
   @behaviour Orbital.MissionAnalysis.Screening
-  alias Orbital.Foundation.{CentralBody, Vector3}
+  alias Orbital.Foundation.{CentralBody, Frame, Vector3}
   alias Orbital.MissionReference.{J2Sampler, TrajectoryBlocks}
   alias Orbital.{MissionAnalysis.Path.Check, MissionReference.ReferenceResolution.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
@@ -344,7 +344,13 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   defp native_anchors(fetch) when is_function(fetch, 0), do: native_anchors(fetch.())
-  defp native_anchors(%TrajectoryBlocks{} = table), do: TrajectoryBlocks.rows(table)
+
+  defp native_anchors(%TrajectoryBlocks{first: first} = table) do
+    if first.epoch.scale == :utc and Frame.compatible?(first.frame, Frame.earth_inertial_j2000()),
+      do: TrajectoryBlocks.rows(table),
+      else: TrajectoryBlocks.states(table)
+  end
+
   defp native_anchors(states), do: states
 
   defp anchor_states(fetch) when is_function(fetch, 0), do: anchor_states(fetch.())

@@ -50,6 +50,9 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
       source = Search.prepare(scene, anchors, 30)
       assert is_reference(source)
       refute Search.prepare(scene, anchors, 29)
+      [a, b | _] = anchors
+      refute Search.prepare(scene, [a, %{b | frame: Frame.earth_fixed()}], 30)
+      refute Search.prepare(scene, [a, %{b | epoch: %{b.epoch | scale: :tai}}], 30)
       refute Search.prepare(%{scene | time_scale: :tai}, anchors, 30)
       {:ok, timeline} = SourceBoundProvider.timeline(dataset)
       offset = elem(elem(timeline.source.columns, 9), 0)

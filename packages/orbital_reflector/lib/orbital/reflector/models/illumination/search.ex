@@ -2,6 +2,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
   @moduledoc false
   alias Orbital.Astro.Environment.{CachedEnvironment, PackedTimeline}
   alias Orbital.Astro.Propagators.Numerical.Gravity
+  alias Orbital.Foundation.Frame
   alias Orbital.Reflector.Models.Illumination.Native.KernelV5
 
   def prepare(
@@ -33,15 +34,19 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
   defp pack(anchors, step) do
     # A rounded anchor gap longer than step may require two RK4 steps.
     # Never use the one-step kernel on such a table.
+    inertial = Frame.earth_inertial_j2000()
+
     {rows, _} =
       Enum.reduce_while(anchors, {<<>>, nil}, fn
         %{
           epoch: %{seconds_since_j2000: t, scale: :utc},
+          frame: frame,
           position_km: {x, y, z},
           velocity_km_s: {u, v, w}
         },
         {rows, previous} ->
-          if (is_nil(previous) or (t > previous and t - previous <= step)) and
+          if Frame.compatible?(frame, inertial) and
+               (is_nil(previous) or (t > previous and t - previous <= step)) and
                byte_size(rows) < 5_600_000 do
             {:cont,
              {<<rows::binary, t::float-native, x::float-native, y::float-native, z::float-native,

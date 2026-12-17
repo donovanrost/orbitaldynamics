@@ -282,14 +282,12 @@ defmodule Orbital.MissionReference.ReferenceMission do
               first_epoch: epoch,
               last_epoch: Epoch.shift(epoch, duration),
               prepare: fn ->
-                rows = Preparation.take(producer, id)
-
-                {asset, _, table} =
-                  if rows do
-                    finish.(job, rows)
-                  else
-                    TrajectoryBlocks.prepare!(supervisor, fn -> finish.(job, nil) end)
-                  end
+                # Keep allocations and file IO off the coordinator's fleet-sized heap.
+                {{asset, _, table}, rows} =
+                  TrajectoryBlocks.prepare!(supervisor, fn ->
+                    rows = Preparation.take(producer, id)
+                    {finish.(job, rows), rows}
+                  end)
 
                 true = :ets.insert_new(registry, {id, asset, table})
 
