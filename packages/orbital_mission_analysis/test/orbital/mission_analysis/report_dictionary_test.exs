@@ -2,7 +2,7 @@ defmodule Orbital.MissionAnalysis.ReportDictionaryTest do
   use ExUnit.Case, async: true
   alias Orbital.Artifact.Encoding
   alias Orbital.MissionAnalysis.ReportStream
-  alias Orbital.MissionAnalysis.ReportStream.{Blocks, Dictionary}
+  alias Orbital.MissionAnalysis.ReportStream.{Blocks, Dictionary, InputDigest}
 
   defp term(0), do: Enum.random([1, 1.0, -0.0, 0.0, :null, false, true, "星", ""])
 
@@ -173,6 +173,23 @@ defmodule Orbital.MissionAnalysis.ReportDictionaryTest do
 
     assert_raise ArgumentError, ~r/missing report ordinal/, fn ->
       Blocks.restore(head, Map.update!(state.blocks, "activities", &Map.delete(&1, 1)))
+    end
+  end
+
+  test "streamed study and policy checksums match canonical expanded inputs" do
+    common = %{"request-α" => "survey", "request-2" => "reflecting"}
+
+    assets =
+      [common, %{}, Map.delete(common, "request-2"), common, Map.put(common, "request-2", "park")]
+      |> Enum.with_index()
+      |> Map.new(fn {modes, i} ->
+        {"asset-#{i}", %{"activity_modes" => modes, "rules" => [%{"value" => 1.0}]}}
+      end)
+
+    for policy <- [%{}, %{"assets" => %{}}, %{"assets" => assets, "flags" => [true, :null, 1]}] do
+      study = %{"path_constraints" => policy, "attitude" => %{"assets" => assets}, "z" => []}
+      assert InputDigest.study(study) == Encoding.content_digest(study)
+      assert InputDigest.policy(policy) == Encoding.content_digest(policy)
     end
   end
 end

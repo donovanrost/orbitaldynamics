@@ -67,7 +67,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     %{
       "mission_sha256" => Orbital.Artifact.Encoding.content_digest(mission),
-      "study_sha256" => Orbital.Artifact.Encoding.content_digest(study),
+      "study_sha256" => Orbital.MissionAnalysis.ReportStream.InputDigest.study(study),
       "options" => Orbital.MissionAnalysis.ReportData.encode(options),
       "admission" =>
         Orbital.MissionAnalysis.ReportData.encode(

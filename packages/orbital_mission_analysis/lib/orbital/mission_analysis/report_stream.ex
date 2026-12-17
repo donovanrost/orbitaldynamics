@@ -20,8 +20,7 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     WindowEvidence
   }
 
-  alias Orbital.Artifact.Encoding
-  alias __MODULE__.{Blocks, Dictionary, Directory}
+  alias __MODULE__.{Blocks, Dictionary, Directory, InputDigest}
 
   @tables ~w(opportunities activities selection_decisions)
   @format "mission_report_stream.v2"
@@ -466,20 +465,20 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   defp policy_digest(metadata) do
     case policies(metadata) do
       [] -> :null
-      [policy | _] -> Encoding.content_digest(policy)
+      [policy | _] -> InputDigest.policy(policy)
     end
   end
 
   defp verify_inputs!(metadata, digest) do
     if expected = field(metadata, ~w(evidence_replay study_sha256)) do
-      unless Encoding.content_digest(metadata["attitude_study_configuration"]) == expected,
+      unless InputDigest.study(metadata["attitude_study_configuration"]) == expected,
         do: raise(ArgumentError, "invalid report study digest")
     end
 
     policies = policies(metadata)
 
     unless (policies == [] and digest == :null) or
-             (policies != [] and Enum.all?(policies, &(Encoding.content_digest(&1) == digest))),
+             (policies != [] and Enum.all?(policies, &(InputDigest.policy(&1) == digest))),
            do: raise(ArgumentError, "invalid report policy digest")
   end
 
