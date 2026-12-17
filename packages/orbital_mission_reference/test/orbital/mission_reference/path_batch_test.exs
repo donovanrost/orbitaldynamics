@@ -16,6 +16,16 @@ defmodule Orbital.MissionReference.PathBatchTest do
     def evaluate(_, _, _, _), do: {:ok, Result.new!([%{id: "custom", status: :supported}], %{})}
   end
 
+  defmodule ScalarEnvironment do
+    defdelegate at(epoch, data), to: CachedEnvironment
+  end
+
+  defmodule Conservative do
+    @behaviour Orbital.MissionAnalysis.Path.Batch
+    defdelegate prepare(refinement, asset, mode, cache, a, b), to: Hold
+    def check(_, :reference, _, _, _), do: {:issue, 2}
+  end
+
   setup do
     {:ok, data} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
 
@@ -40,6 +50,21 @@ defmodule Orbital.MissionReference.PathBatchTest do
     asset = %{id: "sat", trajectory: %{states: states}, capabilities: %{}}
     {sample, _, lookup} = RefinedScreen.build!([asset], 30, scene, true)
     %{asset: asset, scene: scene, sample: sample, lookup: lookup}
+  end
+
+  test "limb evaluation preserves full provider results and coverage errors", %{scene: scene} do
+    point = Pointing.new!(scene.frame, {1, 0, 0, 0})
+    full = %{scene | environment_provider: ScalarEnvironment}
+
+    for t <- [820_497_599.999, 820_497_600.0, @start, 820_756_800.0, 820_756_800.001] do
+      state =
+        StateVector.new!({7000.0, 0.0, 0.0}, {0.0, 7.4, 0.0}, Epoch.new!(t, :utc), scene.frame)
+
+      rule = %{kind: "body_limb", scene: scene, axis: {0, 1, 0}, low: -180, high: 180}
+      result = Angular.evaluate(state, point, %{}, rule)
+      assert result === Angular.evaluate(state, point, %{}, %{rule | scene: full})
+      assert match?({:ok, _}, result) == (t >= 820_497_600.0 and t <= 820_756_800.0)
+    end
   end
 
   defp phase(kind) do
@@ -109,7 +134,7 @@ defmodule Orbital.MissionReference.PathBatchTest do
       state_at: c.sample,
       limb_lookup: c.lookup,
       screening: RefinedScreen,
-      path_batch: if(engine, do: {Hold, engine}),
+      path_batch: if(engine, do: {Keyword.get(opts, :backend, Hold), engine}),
       moving_limb: opts[:certify] == true
     }
 
@@ -146,6 +171,17 @@ defmodule Orbital.MissionReference.PathBatchTest do
     sampler = c.sample
     other = %{c | sample: fn a, t -> sampler.(a, t) end}
     refute elem(run(other, :reference), 1)[@name <> "_reference"]
+  end
+
+  test "scalar review clears a conservative flag and continues to the true first issue", c do
+    for opts <- [[], [high: 27]] do
+      {result, stats} = run(c, :reference, [backend: Conservative] ++ opts)
+      assert stats[@name <> "_reference"]
+      scalar = elem(run(c, nil, opts), 0)
+
+      assert Tuple.delete_at(result, tuple_size(result) - 1) ===
+               Tuple.delete_at(scalar, tuple_size(scalar) - 1)
+    end
   end
 
   @tag :integration

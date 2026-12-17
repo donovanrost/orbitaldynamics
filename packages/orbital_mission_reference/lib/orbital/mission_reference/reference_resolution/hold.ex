@@ -122,6 +122,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
     end
   end
 
+  # Same chunks, upfront charges and uncached ticks as native. Apply phase
+  # admission to proven rules and evaluate/4 to the others. Only the runner
+  # substitutes evidence and adjudicates a flagged tick at its actual epoch.
   def check(data, :reference, start, step, count) do
     Enum.reduce_while(0..(count - 1), :supported, fn i, _ ->
       with {:ok, state} <- data.state_at.(data.asset, start + i * step),

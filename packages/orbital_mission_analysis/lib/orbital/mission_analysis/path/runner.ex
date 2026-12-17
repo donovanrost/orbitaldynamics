@@ -862,11 +862,15 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         result
 
       {:cont, {_, first, _, _, cache} = acc} ->
+        resume = fn index, acc ->
+          Enum.reduce_while(index..(interior + 1), acc, fn i, acc ->
+            visit.(if(i > interior, do: stop, else: start + i * step), acc)
+          end)
+        end
+
         case batch.(cache) do
           :scalar ->
-            Enum.reduce_while(1..(interior + 1), acc, fn i, acc ->
-              visit.(if(i > interior, do: stop, else: start + i * step), acc)
-            end)
+            resume.(1, acc)
 
           {:ok, next} ->
             prior = %{first | "epoch_s" => start + interior * step}
@@ -874,9 +878,9 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
           {:issue, index, next} ->
             prior = %{first | "epoch_s" => start + (index - 1) * step}
-            # Reconstruct the first unsupported row with scalar proof substitution.
-            {:halt, result} = visit.(start + index * step, {[], prior, index, step, next})
-            result
+            # The scalar visitor owns adjudication and proof substitution.
+            # If it clears the flagged tick, continue through the right endpoint.
+            resume.(index, {[], prior, index, step, next})
         end
     end
   end
@@ -913,13 +917,13 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
             if Map.has_key?(row, "phase_proof_index") or
                  Map.has_key?(row, "interval_proof_index") or
                  Map.has_key?(row, "beam_interval_proof_index") or
-                 Map.has_key?(row, :moving_proof),
+                 Map.has_key?(row, "moving_proof"),
                do: evaluate_rule(asset, sample, rule, c),
                else: {row, c}
           end)
         else
           if is_map_key(cache, :moving_proofs) do
-            for %{moving_proof: true} <- rules,
+            for %{"moving_proof" => true} <- rules,
                 do: Budget.count_stage(cache.path_stage <> "_certified_skips")
           end
 
@@ -968,7 +972,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
     if t > a and t < b and Enum.any?(ranges, fn {lo, hi} -> t >= lo and t <= hi end) and
          Orbital.Astro.SphericalScene.validate_state(scene, state) == :ok do
-      {%{"status" => "supported", moving_proof: true}, cache}
+      {%{"status" => "supported", "moving_proof" => true}, cache}
     else
       sample_rule(asset, sample, rule, cache)
     end

@@ -220,12 +220,21 @@ defmodule Orbital.MissionAnalysis.Budget do
   # individual callback charges. Distributed leases and local trial budgets
   # retain their existing tick-by-tick semantics.
   @doc false
-  def batch_allowed? do
+  def batch_allowed?(required) do
     not active?() and is_nil(Process.get({__MODULE__, :admission})) and
       case Process.get({__MODULE__, :fleet}) do
-        nil -> true
-        {owner, _, _, _} -> owner == node()
-        _ -> false
+        nil ->
+          true
+
+        {owner, table, limit, limits} when owner == node() ->
+          # This check only selects the scalar fallback. Concurrent workers
+          # still compete through the atomic reservation before every chunk.
+          :ets.lookup_element(table, :mission, 2, 0) + required <= limit and
+            (is_nil(limits["path"]) or
+               :ets.lookup_element(table, "path", 2, 0) + required <= limits["path"])
+
+        _ ->
+          false
       end
   end
 

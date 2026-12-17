@@ -19,8 +19,7 @@ defmodule Orbital.MissionAnalysis.Path.Batch do
       b * 8_388_608 == trunc(b * 8_388_608)
   end
 
-  # Restrict regrouping of start + i*step to exact binary ticks. Within one
-  # binade all these sums are exact, including the first tick of each chunk.
+  # The left endpoint has already established the owner and phase proofs.
   def interior(
         %{
           path_source: {sampler, %{path_batch: {backend, engine}} = refinement},
@@ -42,9 +41,10 @@ defmodule Orbital.MissionAnalysis.Path.Batch do
            is_nil(phase["source_phase"]) and
              phase["angular_velocity_inertial_deg_s"] == [0, 0, 0] and
              phase["angular_acceleration_inertial_deg_s2"] == [0, 0, 0],
-         true <- Budget.batch_allowed?(),
          {:ok, prepared, cost} <- backend.prepare(refinement, asset, mode, cache, start, stop),
-         true <- cache.path.evaluations + cost * ticks <= cache.path.policy.max_evaluations do
+         required = cost * ticks + length(cache.path.policy.assets[asset.id].rules),
+         true <- cache.path.evaluations + required <= cache.path.policy.max_evaluations,
+         true <- Budget.batch_allowed?(required) do
       chunks({backend, engine, prepared, cost}, start, step, 1, ticks, 64, cache)
     else
       _ -> :scalar

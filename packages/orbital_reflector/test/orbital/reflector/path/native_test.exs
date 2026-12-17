@@ -66,6 +66,42 @@ defmodule Orbital.Reflector.Path.NativeTest do
     assert Enum.max(errors) * 1000 <= 1.0e-10
   end
 
+  test "grazing sight lines straddle both inclusive angular limits", %{scene: scene, point: point} do
+    radius = scene.body.equatorial_radius_km
+
+    errors =
+      for x <- [radius + 2.0e-8, 7000.0, 42000.0],
+          sign <- [-1, 1],
+          delta <- [-1.0e-8, -1.0e-11, 0.0, 1.0e-11, 1.0e-8],
+          side <- [:low, :high] do
+        state =
+          StateVector.new!({x, 0.0, 0.0}, {0.0, 7.0, 0.0}, Epoch.new!(@t, :utc), scene.frame)
+
+        angle = :math.asin(radius / x) + delta * :math.pi() / 180
+        axis = {-:math.cos(angle), sign * :math.sin(angle), 0.0}
+        {low, high} = if side == :low, do: {0.0, 180.0}, else: {-180.0, 0.0}
+        rule = %{kind: "body_limb", scene: scene, axis: axis, low: low, high: high}
+        params = Native.parameters(scene.body, axis, low, high)
+
+        {_,
+         <<status, 0, ^x::float-native, 0.0::float-native, 0.0::float-native, lo::float-native,
+           hi::float-native>>} =
+          Native.sample(pack(state), params, @t, 1.0, 1, 0)
+
+        {:ok, %{checks: [lower, upper]}} = Angular.evaluate(state, point, %{}, rule)
+
+        if abs(delta) < 1.0e-10 do
+          assert status == 2
+        else
+          assert status == if(lower.margin >= 0 and upper.margin >= 0, do: 0, else: 1)
+        end
+
+        max(abs(lo - lower.margin), abs(hi - upper.margin))
+      end
+
+    assert Enum.max(errors) * 1000 <= 1.0e-10
+  end
+
   test "near thresholds and inside states require scalar replay, unknown optics cannot pass", %{
     scene: scene,
     point: point
