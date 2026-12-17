@@ -27,11 +27,13 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
   @doc """
   Recompute the evidence of shared-demand summary rows, keyed by opportunity ID.
-  Pass the original mission, study and admitted summary discovery options. The
+  Pass the original mission, study, admitted summary discovery options and
+  the published `evidence_replay` provenance object. The
   report sink is ignored. Only the requested spacecraft are propagated. No
   scheduling is performed. A missing window or digest mismatch raises.
   """
-  def window_evidence!(mission, study, opts, [_ | _] = summaries) do
+  def window_evidence!(mission, study, opts, provenance, [_ | _] = summaries)
+      when is_map(provenance) do
     unless is_struct(opts[:admission], Admission) and is_map(opts[:shared_demand]) and
              opts[:shared_demand][:mode] == nil and opts[:discovery_sink] == :summary,
            do: raise(ArgumentError, "replay requires admitted shared-demand summary discovery")
@@ -39,11 +41,51 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     opts =
       opts |> Keyword.delete(:report_sink) |> Keyword.put(:verification_sink, :compact_replay)
 
-    case execute(mission, study, opts, summaries) do
+    case execute(mission, study, opts, %{provenance: provenance, rows: summaries}) do
       {:ok, windows, _} -> windows
       {:error, {:admission_rejected, error}} -> raise error
       {:error, why} -> raise ArgumentError, "evidence replay failed: #{inspect(why)}"
     end
+  end
+
+  defp replay_inputs(mission, study, opts) do
+    controls = [
+      anchor_step_s: study["resolution_level"]["max_step_s"],
+      coarse_scan_s: nil,
+      time_blocks: false,
+      batch_scan: true,
+      search_backend: :native,
+      prepare_backend: :native,
+      site_index: true,
+      refined_screen: false,
+      discovery_sink: nil,
+      certified_interiors: false,
+      service_unavailable_asset_ids: []
+    ]
+
+    options = Map.new(controls, fn {key, default} -> {key, Keyword.get(opts, key, default)} end)
+
+    %{
+      "mission_sha256" => Orbital.Artifact.Encoding.content_digest(mission),
+      "study_sha256" => Orbital.Artifact.Encoding.content_digest(study),
+      "options" => Orbital.MissionAnalysis.ReportData.encode(options),
+      "admission" =>
+        Orbital.MissionAnalysis.ReportData.encode(
+          Map.take(opts[:admission], [:batch_work, :spool_bytes])
+        )
+    }
+  end
+
+  defp check_replay!(provenance, inputs) do
+    for {key, value} <- inputs,
+        provenance[key] !== value,
+        do: raise(ArgumentError, "replay inputs differ: #{key}")
+  end
+
+  defp environment(context) do
+    context.environment_config
+    |> Orbital.Astro.Environment.SourceBoundProvider.provenance()
+    |> Map.take(~w(content_sha256 dataset_semantic_sha256))
   end
 
   defp execute(mission, study, opts, replay) do
@@ -265,6 +307,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     opts = Keyword.put_new(opts, :certified_interiors, certify)
 
+    if replay,
+      do: check_replay!(replay.provenance, replay_inputs(source_mission, source_study, opts))
+
     if Map.has_key?(mission, "scheduling"),
       do:
         raise(
@@ -297,11 +342,12 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         ])
         |> Keyword.put(
           :selected_assets,
-          replay && MapSet.new(replay, &Map.fetch!(&1, "asset_id"))
+          replay && MapSet.new(replay.rows, &Map.fetch!(&1, "asset_id"))
         )
         |> Keyword.put(:discovery_workers, workers)
       )
 
+    if replay, do: check_replay!(replay.provenance, %{"environment" => environment(p.context)})
     mission = Map.merge(mission, p.resolved_orbits)
 
     {requests, joins} =
@@ -501,28 +547,13 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           if report["evidence_digest"] && opts[:admission] do
             {:pipeline, _, registry, _} = directory
 
-            provenance = %{
-              "environment" =>
-                p.context.environment_config
-                |> Orbital.Astro.Environment.SourceBoundProvider.provenance()
-                |> Map.take(~w(content_sha256 dataset_semantic_sha256)),
-              "mission_sha256" => Orbital.Artifact.Encoding.content_digest(source_mission),
-              "study_sha256" => Orbital.Artifact.Encoding.content_digest(source_study),
-              "architecture" => to_string(:erlang.system_info(:system_architecture)),
-              "native_prepared_assets" => :ets.lookup_element(registry, :native_count, 2, 0),
-              "native_batch_results" => report["sparse_discovery"]["native_batch_results"],
-              "options" =>
-                opts
-                |> Keyword.take(
-                  ~w(anchor_step_s coarse_scan_s certified_interiors time_blocks batch_scan search_backend prepare_backend site_index refined_screen discovery_sink service_unavailable_asset_ids)a
-                )
-                |> Map.new()
-                |> Orbital.MissionAnalysis.ReportData.encode(),
-              "admission" =>
-                Orbital.MissionAnalysis.ReportData.encode(
-                  Map.take(opts[:admission], [:batch_work, :spool_bytes])
-                )
-            }
+            provenance =
+              Map.merge(replay_inputs(source_mission, source_study, opts), %{
+                "environment" => environment(p.context),
+                "architecture" => to_string(:erlang.system_info(:system_architecture)),
+                "native_prepared_assets" => :ets.lookup_element(registry, :native_count, 2, 0),
+                "native_batch_results" => report["sparse_discovery"]["native_batch_results"]
+              })
 
             Map.put(report, "evidence_replay", provenance)
           else
@@ -560,7 +591,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  p.requests,
                  p.context,
                  options,
-                 replay
+                 replay.rows
                )
              else
                MissionAnalysis.run_profiled(

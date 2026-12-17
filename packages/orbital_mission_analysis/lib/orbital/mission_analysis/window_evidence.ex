@@ -46,6 +46,29 @@ defmodule Orbital.MissionAnalysis.WindowEvidence do
   end
 
   @doc false
+  def validate!(%{"disposition" => status, "evidence_sha256" => hash} = row)
+      when status in ["proposed", "booked", "shortlisted_refused", "outside_route"] and
+             is_binary(hash) and byte_size(hash) == 64 do
+    valid =
+      case Map.fetch(row, "window_evidence") do
+        {:ok, window} when is_map(window) ->
+          status in ["proposed", "booked"] and Encoding.content_digest(window) == hash
+
+        :error ->
+          status in ["shortlisted_refused", "outside_route"] and
+            match?({:ok, _}, Base.decode16(hash, case: :lower))
+
+        _ ->
+          false
+      end
+
+    unless valid, do: raise(ArgumentError, "invalid window evidence link")
+    row
+  end
+
+  def validate!(_), do: raise(ArgumentError, "invalid window evidence summary")
+
+  @doc false
   def resolve(%{"window_evidence" => window}), do: window
   def resolve(%{"evidence_sha256" => hash}), do: %{"evidence_sha256" => hash, "on_demand" => true}
   def resolve(_), do: :null

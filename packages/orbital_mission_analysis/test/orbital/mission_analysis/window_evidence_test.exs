@@ -21,6 +21,21 @@ defmodule Orbital.MissionAnalysis.WindowEvidenceTest do
 
     row = %{"id" => "part", "starts_at_s" => 10, "ends_at_s" => 20, "window_evidence" => window}
     summary = WindowEvidence.summary(row, %{})
+    assert WindowEvidence.validate!(summary) == summary
+    inline = WindowEvidence.summary(row, %{"part" => "booked"})
+    assert WindowEvidence.validate!(inline) == inline
+
+    for invalid <- [
+          Map.put(summary, "window_evidence", wire),
+          Map.delete(inline, "window_evidence"),
+          put_in(inline, ["window_evidence", "sample_count"], 0),
+          Map.put(summary, "evidence_sha256", String.duplicate("x", 64))
+        ] do
+      assert_raise ArgumentError, ~r/invalid window evidence/, fn ->
+        WindowEvidence.validate!(invalid)
+      end
+    end
+
     refute Map.has_key?(summary, "window_evidence")
     assert summary["evidence_sha256"] == digest
     assert WindowEvidence.resolve(summary) == %{"evidence_sha256" => digest, "on_demand" => true}

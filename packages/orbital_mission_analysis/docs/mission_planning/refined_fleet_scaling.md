@@ -204,11 +204,13 @@ rows = ReportStream.reduce_opportunities!(path, [], fn row, found ->
   if row["id"] == wanted_id, do: [row | found], else: found
 end)
 [summary] = rows
-windows = Reference.window_evidence!(mission, study, options, [summary])
+manifest = Path.join(path, "manifest.json") |> File.read!() |> :json.decode()
+windows = Reference.window_evidence!(mission, study, options, manifest["evidence_replay"], rows)
 window = Map.fetch!(windows, wanted_id)
 ```
 
-Batch lookups to share preparation. Replay resolves the original fleet
+Batch lookups to share preparation. Replay checks input fingerprints and
+controls before propagation. It resolves the original fleet
 and checkpoint policy, propagates only the selected spacecraft, and repeats
 indexed discovery with the full request set and original batch policy. It
 stops before scheduling, checks the pair, bounds and digest, and raises on

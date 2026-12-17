@@ -501,7 +501,8 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     [first | _] =
       selected = Enum.uniq_by([skipped | Enum.reverse(rows)], & &1["asset_id"]) |> Enum.take(2)
 
-    windows = Reference.window_evidence!(mission, study, opts, selected)
+    windows =
+      Reference.window_evidence!(mission, study, opts, report["evidence_replay"], selected)
 
     for row <- selected do
       window = Map.fetch!(windows, row["id"])
@@ -510,14 +511,36 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
       assert window["exit_margin_s"] == row["exit_margin_s"]
     end
 
+    assert_raise ArgumentError, ~r/replay inputs differ: mission_sha256/, fn ->
+      Reference.window_evidence!(
+        Map.put(mission, "mission_id", "altered"),
+        study,
+        opts,
+        report["evidence_replay"],
+        selected
+      )
+    end
+
+    assert_raise ArgumentError, ~r/replay inputs differ: options/, fn ->
+      Reference.window_evidence!(
+        mission,
+        study,
+        Keyword.put(opts, :batch_scan, false),
+        report["evidence_replay"],
+        selected
+      )
+    end
+
     assert_raise ArgumentError, ~r/window evidence mismatch/, fn ->
-      Reference.window_evidence!(mission, study, opts, [
+      Reference.window_evidence!(mission, study, opts, report["evidence_replay"], [
         %{first | "evidence_sha256" => String.duplicate("a", 64)}
       ])
     end
 
     assert_raise ArgumentError, ~r/missing replayed/, fn ->
-      Reference.window_evidence!(mission, study, opts, [%{first | "id" => "missing"}])
+      Reference.window_evidence!(mission, study, opts, report["evidence_replay"], [
+        %{first | "id" => "missing"}
+      ])
     end
   end
 

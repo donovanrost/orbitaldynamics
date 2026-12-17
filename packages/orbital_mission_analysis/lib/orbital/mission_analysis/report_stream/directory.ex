@@ -90,16 +90,25 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
   end
 
   defp write(path, name, charge, fun) do
-    File.open!(
-      Path.join(path, name),
-      [:exclusive, :write, :binary, :raw, :delayed_write],
-      fn io ->
-        fun.(fn frame ->
-          charge.(frame)
-          :file.write(io, frame)
-        end)
+    file = Path.join(path, name)
+    io = File.open!(file, [:exclusive, :write, :binary, :raw, :delayed_write])
+
+    try do
+      fun.(fn frame ->
+        charge.(frame)
+        :file.write(io, frame)
+      end)
+    after
+      # Delayed writes can report the first disk failure at close.
+      case :file.close(io) do
+        :ok ->
+          :ok
+
+        {:error, reason} ->
+          :file.close(io)
+          raise File.Error, reason: reason, action: "close", path: file
       end
-    )
+    end
   end
 
   defp filename(i), do: "opportunities-#{i}.jsonl.gz"
@@ -193,7 +202,7 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
           do: raise(ArgumentError, "invalid opportunity record")
 
         {:crypto.hash_update(hash, line), :erlang.crc32(crc, line), size + byte_size(line),
-         count + 1, fun.(row, acc)}
+         count + 1, fun.(WindowEvidence.validate!(row), acc)}
       end)
 
     unless count > 0 and count == shard["opportunities"] and digest(hash) == shard["sha256"] and

@@ -389,6 +389,13 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     do: %{s | meta: put_in(s.meta, p, value)}
 
   defp accept(%{"table" => key, "row" => row}, s) when key in @tables and is_map(row) do
+    if key == "opportunities" and is_map_key(s.meta, "evidence_digest") do
+      unless s.meta["evidence_digest"] == WindowEvidence.scheme(),
+        do: raise(ArgumentError, "unknown window evidence digest")
+
+      WindowEvidence.validate!(row)
+    end
+
     s = %{s | counts: Map.update!(s.counts, key, &(&1 + 1))}
     if s.mode == :fold, do: s, else: %{s | tables: Map.update!(s.tables, key, &[row | &1])}
   end
