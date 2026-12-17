@@ -20,10 +20,11 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     WindowEvidence
   }
 
-  alias __MODULE__.Directory
+  alias Orbital.Artifact.Encoding
+  alias __MODULE__.{Blocks, Dictionary, Directory}
 
   @tables ~w(opportunities activities selection_decisions)
-  @format "mission_report_stream.v1"
+  @format "mission_report_stream.v2"
 
   @doc false
   def validate_options!(opts) do
@@ -66,8 +67,8 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
       case sink do
         {:directory, path} ->
-          Directory.publish(path, raw, index, budget, fn head, writer ->
-            write(head, finalize, {:gzip, writer}, budget)
+          Directory.publish(path, raw, index, budget, fn head, writer, workers ->
+            gzip(writer, &publish(head, finalize, &1, budget, workers))
           end)
 
         _ ->
@@ -110,18 +111,36 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     end
   end
 
-  defp publish(%{"format" => "mission_analysis.v1"} = raw, finalize, sink, budget) do
+  defp publish(%{"format" => "mission_analysis.v1"} = raw, finalize, sink, budget, workers \\ nil) do
     {tables, metadata} = Map.split(raw, @tables)
     linked = is_map(metadata["opportunity_search"])
 
     if sink do
       metadata = finalize.(metadata)
+
+      {head, blocks} =
+        if workers do
+          Blocks.split(Map.merge(metadata, tables))
+        else
+          {Map.merge(metadata, tables), []}
+        end
+
+      {inline, fields} = Map.split(head, @tables)
       emit = fn record, state -> write_record(record, state, sink, budget) end
-      initial = {:crypto.hash_init(:sha256), 0}
-      state = emit.(%{"format" => @format, "linked_evidence" => linked}, initial)
+      initial = {:crypto.hash_init(:sha256), 0, %Dictionary{}}
 
       state =
-        metadata
+        emit.(
+          %{
+            "format" => @format,
+            "linked_evidence" => linked,
+            "policy_sha256" => policy_digest(metadata)
+          },
+          initial
+        )
+
+      state =
+        fields
         |> Enum.sort()
         |> Enum.reduce(state, fn {key, value}, state ->
           emit_value([key], value, state, emit)
@@ -130,22 +149,43 @@ defmodule Orbital.MissionAnalysis.ReportStream do
       {state, counts} =
         Enum.reduce(@tables, {state, %{}}, fn key, {state, counts} ->
           {state, n} =
-            rows(key, tables[key], {state, 0}, fn row, {state, n} ->
+            rows(key, inline[key], {state, 0}, fn row, {state, n} ->
               {emit.(%{"table" => key, "row" => row}, state), n + 1}
             end)
 
           {state, Map.put(counts, key, n)}
         end)
 
-      {hash, bytes} = state
+      {state, counts} =
+        if workers do
+          counts =
+            Enum.reduce(~w(activities selection_decisions), counts, fn key, acc ->
+              Map.put(acc, key, length(tables[key]))
+            end)
+
+          state =
+            blocks
+            |> Blocks.encode(workers)
+            |> Enum.reduce(state, fn {frame, weight}, {hash, bytes, dict} ->
+              total = deliver(frame, bytes, sink, budget, :none)
+              {:crypto.hash_update(hash, frame), total, %{dict | total: dict.total + weight}}
+            end)
+
+          {state, counts}
+        else
+          {state, counts}
+        end
+
+      {hash, bytes, dict} = state
       digest = digest(hash)
-      trailer = %{"sha256" => digest, "counts" => counts}
+      trailer = %{"sha256" => digest, "counts" => counts, "weight" => dict.total}
       total = deliver([:json.encode(trailer), "\n"], bytes, sink, budget, :finish)
 
       descriptor = %{
         "format" => @format,
         "sha256" => digest,
         "counts" => counts,
+        "weight" => dict.total,
         "bytes" => total
       }
 
@@ -214,41 +254,87 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     end)
   end
 
-  # Partition nested metadata until each container fits the frame threshold.
-  # Scalars and individual opportunity/decision rows are indivisible.
-  defp emit_value(path, %_{} = value, state, emit) do
-    emit_value(path, ReportData.encode(value), state, emit)
-  end
+  @chunk 131_072
 
-  defp emit_value(path, value, state, emit) when is_map(value) or is_list(value) do
-    if :erlang.external_size(value) > 65_536 do
-      {type, children} =
-        if is_map(value),
-          do: {"map", Enum.sort(value)},
-          else: {"list", Stream.with_index(value) |> Stream.map(fn {v, i} -> {i, v} end)}
+  # Split large branches recursively. Keep consecutive siblings together so
+  # paths are paid once per chunk and repeated maps stay visible to the codec.
+  defp emit_value(path, %_{} = value, state, emit),
+    do: emit_value(path, ReportData.encode(value), state, emit)
 
-      state = emit.(%{"path" => path, "container" => type}, state)
+  defp emit_value(path, value, state, emit) do
+    if (is_map(value) or is_list(value)) and :erlang.external_size(value) > @chunk do
+      {kind, entries} =
+        if is_map(value) do
+          {"map", Enum.sort(value)}
+        else
+          {"list", Stream.with_index(value, fn v, i -> {i, v} end)}
+        end
 
-      Enum.reduce(children, state, fn {key, child}, s ->
-        name = if type == "map", do: ReportData.field_name!(key), else: key
+      state = emit.(%{"path" => path, "container" => kind}, state)
 
-        if key != name and Map.has_key?(value, name),
-          do: raise(ArgumentError, "duplicate report field #{name}")
+      {state, pending, _} =
+        Enum.reduce(entries, {state, [], 0}, fn {key, child}, {state, pending, size} ->
+          name = if kind == "map", do: ReportData.field_name!(key), else: key
 
-        emit_value(path ++ [name], child, s, emit)
-      end)
+          if key != name and Map.has_key?(value, name),
+            do: raise(ArgumentError, "duplicate report field #{name}")
+
+          n = :erlang.external_size(child) + :erlang.external_size(name)
+
+          cond do
+            n > @chunk ->
+              state = flush(path, pending, state, emit)
+              {emit_value(path ++ [name], child, state, emit), [], 0}
+
+            size + n > @chunk ->
+              {flush(path, pending, state, emit), [{name, child}], n}
+
+            true ->
+              {state, [{name, child} | pending], size + n}
+          end
+        end)
+
+      flush(path, pending, state, emit)
     else
       emit.(%{"path" => path, "value" => ReportData.encode(value)}, state)
     end
   end
 
-  defp emit_value(path, value, state, emit),
-    do: emit.(%{"path" => path, "value" => ReportData.encode(value)}, state)
+  defp flush(_, [], state, _), do: state
 
-  defp write_record(record, {hash, bytes}, sink, budget) do
+  defp flush(path, [{i, _} | _] = entries, state, emit) when is_integer(i) do
+    values = Enum.reverse(entries) |> Enum.map(&elem(&1, 1))
+
+    emit.(
+      %{"path" => path, "offset" => i + 1 - length(values), "value" => ReportData.encode(values)},
+      state
+    )
+  end
+
+  defp flush(path, entries, state, emit) do
+    emit.(
+      %{"path" => path, "chunk" => true, "value" => ReportData.encode(Map.new(entries))},
+      state
+    )
+  end
+
+  defp transform(%{"value" => v} = record, dict, fun) do
+    {v, dict} = fun.(v, dict)
+    {%{record | "value" => v}, dict}
+  end
+
+  defp transform(%{"row" => v} = record, dict, fun) do
+    {v, dict} = fun.(v, dict)
+    {%{record | "row" => v}, dict}
+  end
+
+  defp transform(record, dict, _), do: {record, dict}
+
+  defp write_record(record, {hash, bytes, dict}, sink, budget) do
+    {record, dict} = transform(record, dict, &Dictionary.encode/2)
     frame = [:json.encode(record), "\n"]
     total = deliver(frame, bytes, sink, budget, :none)
-    {:crypto.hash_update(hash, frame), total}
+    {:crypto.hash_update(hash, frame), total, dict}
   end
 
   @doc false
@@ -300,11 +386,20 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
   @doc false
   def read_file!(path, mode \\ :assemble) do
+    {report, hash, counts, _} = read_weighted!(path, mode)
+    {report, hash, counts}
+  end
+
+  @doc false
+  def read_weighted!(path, mode) do
     gzip = gzip_trailer!(path)
 
     state = %{
       hash: :crypto.hash_init(:sha256),
       linked: nil,
+      dict: %Dictionary{},
+      policy: nil,
+      blocks: %{},
       mode: mode,
       counts: Map.new(@tables, &{&1, 0}),
       meta: %{},
@@ -320,8 +415,8 @@ defmodule Orbital.MissionAnalysis.ReportStream do
       |> File.stream!(:line, [:compressed, :read_ahead])
       |> Enum.reduce(state, fn line, state ->
         unless String.ends_with?(line, "\n"), do: raise(ArgumentError, "truncated report record")
-        record = :json.decode(line)
-        state = accept(record, state)
+        {record, dict} = transform(:json.decode(line), state.dict, &Dictionary.decode/2)
+        state = accept(record, %{state | dict: dict})
 
         state =
           if gzip,
@@ -346,9 +441,46 @@ defmodule Orbital.MissionAnalysis.ReportStream do
       end)
 
     tables = Map.new(state.tables, fn {key, rows} -> {key, Enum.reverse(rows)} end)
+
+    {tables, metadata} =
+      Map.merge(metadata, tables) |> Blocks.restore(state.blocks) |> Map.split(@tables)
+
     tables = if mode == :assemble, do: attach(tables, state.linked), else: tables
 
-    {Map.merge(metadata, tables), digest(state.hash), state.counts}
+    if mode != :fold, do: verify_inputs!(metadata, state.policy)
+    {Map.merge(metadata, tables), digest(state.hash), state.counts, state.dict.total}
+  end
+
+  defp field(value, []), do: value
+  defp field(map, [key | path]) when is_map(map), do: field(map[key], path)
+  defp field(_, _), do: nil
+
+  defp policies(metadata) do
+    [
+      field(metadata, ~w(assumptions attitude path_constraints)),
+      field(metadata, ~w(attitude_planning path_constraints policy))
+    ]
+    |> Enum.filter(&is_map/1)
+  end
+
+  defp policy_digest(metadata) do
+    case policies(metadata) do
+      [] -> :null
+      [policy | _] -> Encoding.content_digest(policy)
+    end
+  end
+
+  defp verify_inputs!(metadata, digest) do
+    if expected = field(metadata, ~w(evidence_replay study_sha256)) do
+      unless Encoding.content_digest(metadata["attitude_study_configuration"]) == expected,
+        do: raise(ArgumentError, "invalid report study digest")
+    end
+
+    policies = policies(metadata)
+
+    unless (policies == [] and digest == :null) or
+             (policies != [] and Enum.all?(policies, &(Encoding.content_digest(&1) == digest))),
+           do: raise(ArgumentError, "invalid report policy digest")
   end
 
   # OTP's transparent gzip file reader accepts a truncated gzip footer even
@@ -369,10 +501,15 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
   defp accept(_, %{done: true}), do: raise(ArgumentError, "record after report trailer")
 
-  defp accept(%{"format" => @format, "linked_evidence" => linked}, %{linked: nil} = s)
-       when is_boolean(linked), do: %{s | linked: linked}
+  defp accept(
+         %{"format" => @format, "linked_evidence" => linked, "policy_sha256" => policy},
+         %{linked: nil} = s
+       )
+       when is_boolean(linked), do: %{s | linked: linked, policy: policy}
 
   defp accept(_, %{linked: nil}), do: raise(ArgumentError, "invalid report header")
+
+  defp accept(%{"block" => wire}, s), do: Blocks.accept(wire, s)
 
   defp accept(%{"path" => [key | _]}, %{mode: :fold} = s)
        when key not in ["evidence_digest", "evidence_replay"], do: s
@@ -384,6 +521,22 @@ defmodule Orbital.MissionAnalysis.ReportStream do
         lists: if(kind == "list", do: [p | s.lists], else: s.lists)
     }
   end
+
+  defp accept(%{"path" => [_ | _] = p, "offset" => start, "value" => items}, s)
+       when is_integer(start) and start >= 0 and is_list(items) do
+    %{
+      s
+      | meta:
+          update_in(
+            s.meta,
+            p,
+            &Map.merge(&1, Map.new(Enum.with_index(items, fn v, i -> {i + start, v} end)))
+          )
+    }
+  end
+
+  defp accept(%{"path" => [_ | _] = p, "chunk" => true, "value" => items}, s) when is_map(items),
+    do: %{s | meta: update_in(s.meta, p, &Map.merge(&1, items))}
 
   defp accept(%{"path" => [_ | _] = p, "value" => value}, s),
     do: %{s | meta: put_in(s.meta, p, value)}
@@ -397,11 +550,22 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     end
 
     s = %{s | counts: Map.update!(s.counts, key, &(&1 + 1))}
-    if s.mode == :fold, do: s, else: %{s | tables: Map.update!(s.tables, key, &[row | &1])}
+
+    case s.mode do
+      :fold ->
+        s
+
+      {:head, visit} when key == "opportunities" ->
+        visit.(row)
+        s
+
+      _ ->
+        %{s | tables: Map.update!(s.tables, key, &[row | &1])}
+    end
   end
 
-  defp accept(%{"counts" => counts, "sha256" => expected}, s) do
-    unless counts == s.counts and
+  defp accept(%{"counts" => counts, "sha256" => expected, "weight" => weight}, s) do
+    unless weight === s.dict.total and counts == s.counts and
              expected == digest(s.hash),
            do: raise(ArgumentError, "invalid report trailer")
 

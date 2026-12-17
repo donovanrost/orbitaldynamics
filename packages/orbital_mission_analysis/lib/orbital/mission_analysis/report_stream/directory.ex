@@ -1,9 +1,10 @@
 defmodule Orbital.MissionAnalysis.ReportStream.Directory do
   @moduledoc false
   alias Orbital.Artifact.Encoding
+  alias Orbital.MissionAnalysis.ReportStream.Dictionary
   alias Orbital.MissionAnalysis.{Admission, OpportunityPartitions, ReportStream, WindowEvidence}
 
-  @format "mission_report_directory.v1"
+  @format "mission_report_directory.v2"
   @head "head.jsonl.gz"
   @manifest "manifest.json"
 
@@ -22,7 +23,7 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
     try do
       {report, _} =
         write(path, @head, charge, fn writer ->
-          publish_head.(%{raw | "opportunities" => []}, writer)
+          publish_head.(%{raw | "opportunities" => []}, writer, workers)
         end)
 
       shards = publish_shards(ranges, index, reader, path, charge, workers)
@@ -132,11 +133,14 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
 
     write(path, name, charge, fn writer ->
       ReportStream.gzip(writer, fn sink ->
-        {hash, bytes, count} =
-          Enum.reduce(rows, {:crypto.hash_init(:sha256), 0, 0}, fn row, {hash, bytes, count} ->
-            frame = [:json.encode(WindowEvidence.summary(row, statuses)), "\n"]
+        {hash, bytes, count, dict} =
+          Enum.reduce(rows, {:crypto.hash_init(:sha256), 0, 0, %Dictionary{}}, fn row,
+                                                                                  {hash, bytes,
+                                                                                   count, dict} ->
+            {wire, dict} = Dictionary.encode(WindowEvidence.summary(row, statuses), dict)
+            frame = [:json.encode(wire), "\n"]
             total = ReportStream.deliver(frame, bytes, sink, nil, :none)
-            {:crypto.hash_update(hash, frame), total, count + 1}
+            {:crypto.hash_update(hash, frame), total, count + 1, dict}
           end)
 
         total = ReportStream.deliver([], bytes, sink, nil, :finish)
@@ -146,7 +150,8 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
           "file" => name,
           "sha256" => digest(hash),
           "bytes" => total,
-          "opportunities" => count
+          "opportunities" => count,
+          "weight" => dict.total
         }
       end)
     end)
@@ -174,9 +179,10 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
            do: raise(ArgumentError, "invalid report manifest")
 
     file = checked_path(path, @head, head)
-    {report, hash, counts} = ReportStream.read_file!(file, mode)
+    {report, hash, counts, weight} = ReportStream.read_weighted!(file, mode)
 
-    unless hash == head["sha256"] and counts == head["counts"] and counts["opportunities"] == 0 and
+    unless weight === head["weight"] and hash == head["sha256"] and counts == head["counts"] and
+             counts["opportunities"] == 0 and
              report["evidence_digest"] == manifest["evidence_digest"] and
              Map.get(report, "evidence_replay", :null) == manifest["evidence_replay"],
            do: raise(ArgumentError, "invalid report head")
@@ -204,22 +210,23 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
 
   defp read_shard!(file, shard, acc, fun) do
     trailer = ReportStream.gzip_trailer!(file)
-    initial = {:crypto.hash_init(:sha256), 0, 0, 0, acc}
+    initial = {:crypto.hash_init(:sha256), 0, 0, 0, acc, %Dictionary{}}
 
-    {hash, crc, size, count, acc} =
+    {hash, crc, size, count, acc, dict} =
       file
       |> File.stream!(:line, [:compressed, :read_ahead])
-      |> Enum.reduce(initial, fn line, {hash, crc, size, count, acc} ->
-        row = :json.decode(line)
+      |> Enum.reduce(initial, fn line, {hash, crc, size, count, acc, dict} ->
+        {row, dict} = Dictionary.decode(:json.decode(line), dict)
 
         unless String.ends_with?(line, "\n") and row["asset_id"] == shard["asset_id"],
           do: raise(ArgumentError, "invalid opportunity record")
 
         {:crypto.hash_update(hash, line), :erlang.crc32(crc, line), size + byte_size(line),
-         count + 1, fun.(WindowEvidence.validate!(row), acc)}
+         count + 1, fun.(WindowEvidence.validate!(row), acc), dict}
       end)
 
-    unless count > 0 and count == shard["opportunities"] and digest(hash) == shard["sha256"] and
+    unless dict.total === shard["weight"] and count > 0 and count == shard["opportunities"] and
+             digest(hash) == shard["sha256"] and
              trailer == {crc, rem(size, 0x1_0000_0000)},
            do: raise(ArgumentError, "invalid opportunity shard")
 

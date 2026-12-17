@@ -316,7 +316,11 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
       ReportStream.finish(report, &Function.identity/1, &IO.binwrite(io, &1), nil)
     end)
 
-    File.write!(path, String.replace(File.read!(path), ~s("id":"1"), ~s("id":"2"), global: false))
+    File.write!(
+      path,
+      String.replace(File.read!(path), ~s(["id"],"1"), ~s(["id"],"2"), global: false)
+    )
+
     assert_raise ArgumentError, ~r/invalid report trailer/, fn -> ReportStream.read!(path) end
   end
 
@@ -585,6 +589,7 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
 
     for shards <- [
           [second, first | rest],
+          [%{first | "weight" => first["weight"] + 1}, second | rest],
           [%{first | "sha256" => String.duplicate("0", 64)}, second | rest]
         ] do
       changed = Map.delete(%{manifest | "shards" => shards}, "sha256")

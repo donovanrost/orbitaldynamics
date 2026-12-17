@@ -43,6 +43,10 @@ window. The joint search for up to twelve eligible windows is unchanged.
 For the global planner, [publish partitioned window summaries and replay evidence](refined_fleet_scaling.md#shared-demand-windows-and-replay).
 Only proposed and booked opportunities include the full source window.
 Other opportunities retain its digest for verification on demand.
+The [stream dictionary](refined_fleet_scaling.md#dictionary-records) shares
+request-mode defaults and sparse overrides across the study, assumptions
+and path policy. Reading the report restores the explicit request maps
+and checks their enclosing study and policy digests.
 
 The [bounded planner](refined_fleet_scaling.md#parallel-audits-for-bounded-verified-routes)
 can plan later spacecraft while earlier winners undergo independent replay.

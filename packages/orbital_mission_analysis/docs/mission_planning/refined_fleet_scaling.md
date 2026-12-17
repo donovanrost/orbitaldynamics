@@ -112,15 +112,61 @@ discovery and its request batching. A writer receives JSON Lines iodata and ackn
 each write with `:ok`. Use `{:gzip, writer}` for gzip level 1. Each output charge precedes
 its write. The callback's return supplies backpressure. Shared-demand scheduling reads spacecraft partitions in asset-ID order, then publishes opportunity rows in discovery order. An assembled report and the optional reconstruction step each materialize the output tables.
 
-The first record identifies `mission_report_stream.v1` and declares whether activities and
-decisions reference window evidence. Metadata records carry a key path and value. Large
-containers are split into a container declaration followed by child paths. Table records
-contain an opportunity, activity or selection decision in original list order. Where the
-header declares linked evidence, each decision or activity's `opportunity_id` refers to
-the opportunity by ID. Shared-demand windows use the evidence links below. The last record
-contains all three row counts and SHA-256 of every preceding uncompressed record including
-its newline. `Orbital.MissionAnalysis.ReportStream.read!(path)` checks the stream and
-reconstructs the assembled report. This optional reader retains the reconstructed tables.
+The first record identifies `mission_report_stream.v2` and declares whether
+activities and decisions reference window evidence. Metadata records carry
+a key path and a dictionary-encoded value. Large containers start with a
+container declaration. Map chunks merge sibling keys at that path and list
+chunks carry a zero-based offset. The writer targets 128 KiB of Erlang
+external size per chunk. A scalar or one table row is indivisible. Table
+records identify the table and encode one row. Linked decisions and
+activities use `opportunity_id` to refer to the corresponding window.
+The trailer records all three counts, expanded weight and SHA-256 over
+all preceding uncompressed lines including newlines.
+
+`Orbital.MissionAnalysis.ReportStream.read!(path)` reconstructs the same
+logical report as the assembled API. It checks the canonical SHA-256 of
+the expanded source study against `evidence_replay.study_sha256` when
+available, and verifies the path-policy descriptions in assumptions and
+planning against the header's `policy_sha256`. The input language and
+planner lookups are unchanged.
+
+#### Dictionary records
+
+Each stream and each opportunity shard starts with empty dictionaries.
+Scalars are JSON literals. An array is `[-1, ...elements]`. An object is
+`[shape, ...values]` with values in sorted key order. A shape is a literal
+list of unique UTF-8 keys in byte order on first use and a zero-based
+integer thereafter. Intern literal shapes in encounter order while both
+limits allow it, up to 4,096 shapes and 2 MiB of shape weight. Over-limit
+shapes stay literal.
+
+For scalar maps of at least 16 entries the writer also tries
+`[-3, shape, default, index, replacement, ...]` when one value covers at
+least half the keys. The most frequent value wins with a deterministic
+JSON tie break. Override indexes strictly increase from zero or above.
+The shorter encoding wins, preferring the ordinary object on ties. A
+request absent from the shape remains absent. For example, a fleet of
+identical mode maps shares one request shape and one default. A variant
+can reuse that shape and override only the affected request positions.
+
+A reference `[-2, slot]` resolves a previously completed container. Assign
+slots in postorder, visiting object values in shape order and arrays in
+list order. References do not allocate slots. A scalar weighs one plus
+its UTF-8 byte length for strings, or one for other scalars. A container
+weighs one plus the weights of its keys and values. A shape weighs one
+plus its keys. The reader limits each payload to 16 MiB of expanded
+weight, including the full weight of each reference, and checks file
+totals independently of the checksums.
+
+| Dictionary | Eligible containers | First slot | Entries | Weight budget |
+| --- | --- | ---: | ---: | ---: |
+| Wide | Maps with at least 256 keys weighing at most 262,144 | 131,072 | 256 | 8 MiB |
+| Ordinary | Other containers weighing 80 through 4,096 | 0 | 131,072 | 64 MiB |
+
+Before an insertion that would exceed either bound, clear that dictionary
+and restart at its first slot. This keeps wide request maps available
+across unrelated evidence rows. The limits bound retained dictionary
+content. Weight is a protocol unit, not measured process memory.
 
 The attitude CLI's `--stream-evidence` writes the final report and the discovery/verification
 sidecar under unique names. It stages each file with a `.partial` suffix, closes it before
@@ -165,18 +211,25 @@ For admitted shared demand, pass `report_sink: {:directory, path}` with
 a **new** directory path. The writer creates these files.
 
 * `head.jsonl.gz` uses the single-stream framing with metadata, real
-  decisions, activities and an empty opportunity table.
+  decisions, activities and an empty opportunity table. Evidence blocks
+  group activities, decisions, transitions, standby certificates, horizon
+  coverage, resource results and solar diagnostics by spacecraft, including
+  spacecraft with no opportunities. Each block starts fresh dictionaries
+  and contains triples of section, original list ordinal or asset ID, and
+  value. Blocks target 4 MiB of input external size and keep individual
+  entries intact. Workers encode one bounded batch at a time. The writer
+  emits blocks in order and the reader restores original list positions.
 * Each nonempty spacecraft partition produces one
-  `opportunities-N.jsonl.gz`, starting at zero. Each line is one summary
-  object. Shards follow input spacecraft order, with discovery order
+  `opportunities-N.jsonl.gz`, starting at zero. Each line is one dictionary-encoded
+  summary. Shards follow input spacecraft order, with discovery order
   within each shard. Each worker opens its own scratch reader. The
   worker count and space for simultaneously decoded frames limit
   concurrency.
 * `manifest.json` is renamed into place last. Its format is
-  `mission_report_directory.v1`. It records the order, evidence scheme,
+  `mission_report_directory.v2`. It records the order, evidence scheme,
   replay provenance, aggregate wire row counts, head descriptor and ordered
   shard descriptors. Each shard descriptor records spacecraft ID, filename,
-  row count, compressed bytes and SHA-256 over all uncompressed lines
+  row count, expanded weight, compressed bytes and SHA-256 over all uncompressed lines
   including newlines. The head digest excludes its trailer. The manifest
   digest covers the canonical object excluding its own `sha256` field.
   The returned descriptor counts all files including the manifest against
