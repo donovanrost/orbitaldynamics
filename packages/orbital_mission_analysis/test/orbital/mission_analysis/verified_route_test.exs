@@ -365,6 +365,101 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
     end
   end
 
+  test "earlier audits take precedence over proposal failures in either completion order" do
+    parent = self()
+
+    for failure <- [:error, :raise, :exit],
+        order <- [:audit_first, :proposal_first, :audit_passes] do
+      evaluate = fn asset, [window], _, _, _, shared ->
+        case {asset.id, shared.audit_bookings} do
+          {"first", nil} ->
+            booking = %{
+              "asset_id" => asset.id,
+              "id" => asset.id,
+              "opportunity_id" => window["id"],
+              "request_id" => "r",
+              "starts_at_s" => 0,
+              "ends_at_s" => 4
+            }
+
+            {:ok, [booking], [], %{}, %{}, %{audit_required: true}}
+
+          {"first", bookings} ->
+            send(parent, {:audit, self()})
+
+            receive do
+              :release -> :ok
+            after
+              5000 -> raise "audit release timed out"
+            end
+
+            if order == :audit_passes,
+              do: {:ok, bookings, [], %{}, %{}, %{}},
+              else: {:error, :earlier_audit}
+
+          {"second", nil} ->
+            if shared.sites["site"]["demand_s"] == 8 do
+              {:ok, [], [], %{}, %{}, %{}}
+            else
+              send(parent, {:proposal, self()})
+
+              receive do
+                :release -> :ok
+              after
+                5000 -> raise "proposal release timed out"
+              end
+
+              case failure do
+                :error -> {:error, :later_proposal}
+                :raise -> raise ArgumentError, "later proposal"
+                :exit -> Process.exit(self(), :kill)
+              end
+            end
+        end
+      end
+
+      task =
+        Task.async(fn ->
+          try do
+            run_fleet(~w(first second), 8, evaluate)
+          rescue
+            e in ArgumentError -> {:raised, e.message}
+          end
+        end)
+
+      assert_receive {:audit, audit}, 5000
+      assert_receive {:proposal, proposal}, 5000
+
+      if order != :audit_first do
+        send(proposal, :release)
+
+        if failure == :exit do
+          assert_receive {:proposal, retry}, 5000
+          send(retry, :release)
+        end
+
+        assert Task.yield(task, 25) == nil
+      end
+
+      send(audit, :release)
+      result = Task.await(task)
+
+      case {order, failure} do
+        {:audit_passes, :error} ->
+          assert result == {:error, :later_proposal}
+
+        {:audit_passes, :raise} ->
+          assert result == {:raised, "later proposal"}
+
+        {:audit_passes, :exit} ->
+          assert result == {:error, {:scheduling_worker_failed, "second", :killed}}
+
+        _ ->
+          assert result == {:error, :earlier_audit}
+      end
+    end
+  end
+
   test "a delayed first worker and a lost second worker commit the same ledger exactly once" do
     alias Orbital.MissionAnalysis.Budget
 

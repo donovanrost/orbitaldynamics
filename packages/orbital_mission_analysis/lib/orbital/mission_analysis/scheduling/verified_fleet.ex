@@ -463,9 +463,27 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
 
             debit_ready(pool, ctx)
 
-          error ->
+          {:error, {:admission_rejected, _}} = error ->
             throw({:fleet_error, error})
+
+          failure ->
+            fail_in_order(pool, ctx, failure)
         end
+    end
+  end
+
+  # Freeze the debit cursor and stop pulling discovery batches. Only the
+  # already debited prefix can supersede this failure, including on retry.
+  defp fail_in_order(pool, ctx, failure) do
+    pool = publish_ready(pool, ctx)
+
+    if pool.publish == pool.head do
+      case failure do
+        {:raised, e, stack} -> reraise(e, stack)
+        error -> throw({:fleet_error, error})
+      end
+    else
+      pool |> start_audits(ctx) |> receive_result(:infinity) |> fail_in_order(ctx, failure)
     end
   end
 
@@ -479,7 +497,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     |> Map.put(:audit_bookings, bookings)
   end
 
-  # Only fill spare slots when admission or the final drain needs progress.
+  # Reserve slots for incoming proposals until blocked. Discovery kept the
+  # head supplied throughout the measured fleet days.
   defp start_audits(pool, ctx) do
     pool.jobs
     |> Enum.filter(fn {_, entry} -> entry.phase == :queued end)
@@ -606,9 +625,6 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       _ when entry.snapshot != fresh ->
         retry_failure(entry, fresh, us, losses)
 
-      {:raised, e, stack} ->
-        reraise(e, stack)
-
       error ->
         error
     end
@@ -620,7 +636,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
   defp head_action({:ok, {:raised, _, _}}, entry, fresh) when entry.snapshot != fresh,
     do: retry_failure(entry, fresh, 0, 0)
 
-  defp head_action({:ok, {:raised, e, stack}}, _, _), do: reraise(e, stack)
+  defp head_action({:ok, {:raised, _, _} = failure}, _, _), do: failure
 
   defp head_action({:exit, reason}, %{phase: :recovered} = entry, _),
     do: {:error, {:scheduling_worker_failed, entry.job.asset.id, reason}}
