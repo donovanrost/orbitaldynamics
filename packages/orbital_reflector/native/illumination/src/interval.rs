@@ -201,7 +201,9 @@ impl Block {
         let dot0 = dot(d, self.sun);
         let delta = dr / lo + ds + PAD;
         let cos_lo = ((1. + dot0 - delta).max(0.) / 2.).sqrt();
-        let cos_hi = ((1. + dot0 + delta).min(2.).max(0.) / 2.).sqrt();
+        // min chooses the conservative upper bound for an unordered value.
+        let upper = (1. + dot0 + delta).min(2.);
+        let cos_hi = (upper.max(0.) / 2.).sqrt();
         let area = |dist: f64| std::f64::consts::PI * (slope * dist / 2.).powi(2);
         // Each tuple bounds a signed pass margin, with outward slack in its units.
         let margins = [
@@ -232,7 +234,7 @@ impl Block {
             if high < -pad {
                 return [EXCLUDED, (i + 1) as u8];
             }
-            if !(low > pad) && unresolved == 0 {
+            if low.partial_cmp(&pad) != Some(std::cmp::Ordering::Greater) && unresolved == 0 {
                 unresolved = (i + 1) as u8;
             }
         }
@@ -246,7 +248,9 @@ impl Block {
         let motion = (self.speed + ground_radius * self.omega) * l + 2. * self.error;
         let chord = (motion / lo + self.sun_rate * l + PAD) / (2. * cos_lo);
         let rate = 2. * (chord / 2.).min(1.).asin().to_degrees() / l;
-        if l >= self.duration || !(rate + 1e-7 < max_rate) {
+        if l >= self.duration
+            || (rate + 1e-7).partial_cmp(&max_rate) != Some(std::cmp::Ordering::Less)
+        {
             [UNKNOWN, 8]
         } else {
             [INTERIOR, 0]
@@ -269,13 +273,13 @@ fn classify_interval<'a>(
         b.history_error = (history >= 0.).then_some(history);
         b
     });
-    if sites.len() % (15 * 8) != 0 || sites.len() / (15 * 8) > 4096 {
+    if !sites.len().is_multiple_of(15 * 8) || sites.len() / (15 * 8) > 4096 {
         return Err(Error::BadArg);
     }
     // Per site: count, then (end sixteenth, class, reason) for each run.
     let mut packed = Vec::new();
     let mut runs = Vec::with_capacity(16);
-    for src in sites.chunks_exact(15 * 8) {
+    for src in sites.as_chunks::<{ 15 * 8 }>().0 {
         runs.clear();
         let site = fields(src)?;
         match &block {

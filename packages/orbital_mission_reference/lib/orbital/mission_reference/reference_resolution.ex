@@ -89,7 +89,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
               {:pipeline, _, _, _} when not deferred? -> :worker_task
               _ -> deferred?
             end,
-            if(controls[:certified_interiors], do: refinement_options[:tracking_lookback_s])
+            if(controls[:certified_interiors], do: refinement_options[:tracking_lookback_s]),
+            Keyword.get(controls, :search_backend, :native)
           )
         else
           {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), anchor_step)

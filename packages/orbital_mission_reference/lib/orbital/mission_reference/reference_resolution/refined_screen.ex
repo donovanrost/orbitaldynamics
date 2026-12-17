@@ -47,7 +47,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         tables \\ %{},
         coarse_s \\ nil,
         bounds_mode \\ false,
-        interior_lookback \\ nil
+        interior_lookback \\ nil,
+        backend \\ :native
       ) do
     body = CentralBody.earth()
     unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
@@ -100,7 +101,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         prepared_sites = payload_sites[asset.capabilities[illumination]]
 
         build = fn source ->
-          anchors = Enum.to_list(anchor_states(source))
+          anchors = anchor_states(source)
+
+          count =
+            case source do
+              %TrajectoryBlocks{size: size} -> size
+              states when is_list(states) -> length(states)
+              _ -> 0
+            end
 
           legacy_balls =
             if limb? or is_nil(coarse_s) do
@@ -113,13 +121,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           balls = if limb?, do: {Enum.map(legacy_balls, &elem(&1, 1)), source}
 
           search =
-            if coarse_s && Orbital.Reflector.Models.Illumination.Native.available() && bounds_mode do
-              Orbital.Reflector.Models.Illumination.Search.prepare(scene, anchors)
+            if backend == :native && coarse_s && bounds_mode && count in 2..100_000 &&
+                 Orbital.Reflector.Models.Illumination.Native.point_backend() == {:native, 5} do
+              Orbital.Reflector.Models.Illumination.Search.prepare(scene, anchors, step)
             end
 
           fast =
             if search && stride == 1 && step >= 15 do
-              NativeIntervals.screen(search, prepared_sites, length(anchors), [
+              NativeIntervals.screen(search, prepared_sites, count, [
                 rotation_rate,
                 sun_rate,
                 acceleration,

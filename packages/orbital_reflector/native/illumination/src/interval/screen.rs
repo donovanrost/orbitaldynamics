@@ -188,7 +188,7 @@ fn screen<'a>(
         return Ok(None);
     };
     let mut runs = Vec::with_capacity(16);
-    for (i, row) in sites.chunks_exact(136).enumerate() {
+    for (i, row) in sites.as_chunks::<136>().0.iter().enumerate() {
         let site = std::array::from_fn(|j| read(row, j));
         let up = [site[0], site[1], site[2]];
         let offset = dot(up, [site[12], site[13], site[14]]) - 1e-8;

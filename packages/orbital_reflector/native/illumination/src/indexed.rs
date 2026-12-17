@@ -116,7 +116,9 @@ pub(super) fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut 
     dst[1..3].copy_from_slice(&known.to_be_bytes());
     dst[3..5].copy_from_slice(&passed.to_be_bytes());
     for (bytes, v) in dst[5..]
-        .chunks_exact_mut(8)
+        .as_chunks_mut::<8>()
+        .0
+        .iter_mut()
         .zip(g.into_iter().chain([rate.unwrap_or(0.0)]).chain(margins))
     {
         bytes.copy_from_slice(&v.to_be_bytes());
@@ -160,9 +162,9 @@ fn run<'a>(
     sites: Binary<'a>,
     work: Binary<'a>,
 ) -> NifResult<Binary<'a>> {
-    if states.len() % STATE != 0
-        || sites.len() % SITE != 0
-        || work.len() % WORK != 0
+    if !states.len().is_multiple_of(STATE)
+        || !sites.len().is_multiple_of(SITE)
+        || !work.len().is_multiple_of(WORK)
         || work.len() / WORK > LIMIT
         || states.len() / STATE > 2 * LIMIT
         || sites.len() / SITE > LIMIT
@@ -171,8 +173,10 @@ fn run<'a>(
     }
     let mut out = OwnedBinary::new(work.len() / WORK * OUTPUT).ok_or(Error::BadArg)?;
     for (indices, dst) in work
-        .chunks_exact(WORK)
-        .zip(out.as_mut_slice().chunks_exact_mut(OUTPUT))
+        .as_chunks::<WORK>()
+        .0
+        .iter()
+        .zip(out.as_mut_slice().as_chunks_mut::<OUTPUT>().0)
     {
         let index = |i: usize| u32::from_be_bytes(indices[4 * i..4 * i + 4].try_into().unwrap());
         let prior = match index(2) {

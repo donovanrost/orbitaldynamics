@@ -6,18 +6,34 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
 
   def prepare(
         %{environment_provider: CachedEnvironment, time_scale: :utc, body: body} = scene,
-        anchors
+        anchors,
+        step
       ) do
     with {:ok, data} <- PackedTimeline.pack(scene.environment_config) do
-      rows =
-        for %{epoch: %{seconds_since_j2000: t}, position_km: {x, y, z}, velocity_km_s: {u, v, w}} <-
-              anchors,
-            into: <<>> do
-          <<t::float-native, x::float-native, y::float-native, z::float-native, u::float-native,
-            v::float-native, w::float-native>>
-        end
+      # A rounded anchor gap longer than step may require two RK4 steps.
+      # Never use the one-step kernel on such a table.
+      {rows, _} =
+        Enum.reduce_while(anchors, {<<>>, nil}, fn
+          %{
+            epoch: %{seconds_since_j2000: t, scale: :utc},
+            position_km: {x, y, z},
+            velocity_km_s: {u, v, w}
+          },
+          {rows, previous} ->
+            if (is_nil(previous) or (t > previous and t - previous <= step)) and
+                 byte_size(rows) < 5_600_000 do
+              {:cont,
+               {<<rows::binary, t::float-native, x::float-native, y::float-native,
+                  z::float-native, u::float-native, v::float-native, w::float-native>>, t}}
+            else
+              {:halt, {<<>>, nil}}
+            end
 
-      if byte_size(rows) in 112..5_600_000 do
+          _, _ ->
+            {:halt, {<<>>, nil}}
+        end)
+
+      if byte_size(rows) >= 112 do
         KernelV5.prepare(
           data,
           rows,
@@ -29,7 +45,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
     end
   end
 
-  def prepare(_, _), do: nil
+  def prepare(_, _, _), do: nil
 
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Indexed
@@ -40,6 +56,10 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
             "insufficient_duration_after_bounds_and_margins", "candidate_endpoint_not_eligible",
             "observed_model_contradiction"}
 
+  # A failed group invalidates the entire pair. The runner recomputes it
+  # from scratch with the reference sampler and the original budget.
+  @fallbacks {nil, :evaluation_budget, :epoch_resolution, :iteration_limit, :unsupported_source,
+              :chunk_limit}
   def run(source, inputs, refinement, policy) do
     specs = Illumination.margin_columns()
     ids = List.to_tuple(Enum.map(specs, &elem(&1, 0)))
@@ -58,9 +78,16 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
           into: <<>>,
           do: <<x::float>>
 
-    inputs
+    {eligible, oversized} =
+      Enum.split_with(inputs, fn {_, _, spans, inside} ->
+        length(spans) <= 4096 and length(inside) <= 4096
+      end)
+
+    fallback = Map.new(oversized, fn {q, _, _, _} -> {q.id, {:fallback, :chunk_limit}} end)
+
+    eligible
     |> Enum.chunk_every(8)
-    |> Enum.reduce(%{}, fn chunk, acc ->
+    |> Enum.reduce(fallback, fn chunk, acc ->
       work =
         for {q, session, spans, inside} <- chunk, into: <<>> do
           row =
@@ -87,8 +114,8 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
               decode = fn session -> decode(groups, session, policy, q.duration_s, ids, empty) end
               {Map.put(rows, q.id, decode), rest}
 
-            <<_fallback>> ->
-              {rows, rest}
+            <<code>> ->
+              {Map.put(rows, q.id, {:fallback, elem(@fallbacks, code)}), rest}
           end
         end)
 

@@ -104,7 +104,7 @@ defmodule Orbital.MissionAnalysis.Screening do
   def moving_intervals(refinement, asset, phase, cache),
     do: call(refinement, :moving_intervals, [refinement, asset, phase, cache], %{})
 
-  @doc "Return lazy summary searches keyed by request ID. Missing keys use the scalar runner."
+  @doc "Return summary decoders keyed by request ID. Missing keys and fallback tuples use the scalar runner."
   @callback search_batch(struct(), struct(), list(), term(), struct()) :: map()
   def search_batch(refinement, asset, requests, scene, policy),
     do: call(refinement, :search_batch, [refinement, asset, requests, scene, policy], %{})

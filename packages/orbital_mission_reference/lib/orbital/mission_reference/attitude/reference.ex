@@ -262,6 +262,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         Keyword.take(opts, [
           :anchor_step_s,
           :coarse_scan_s,
+          :search_backend,
           :certified_interiors,
           :time_blocks,
           :sparse_grid_budget,

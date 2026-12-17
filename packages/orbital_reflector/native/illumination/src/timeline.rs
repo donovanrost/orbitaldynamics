@@ -5,6 +5,7 @@ use rustler::{Binary, Env, Error, NifResult, OwnedBinary, ResourceArc};
 use std::f64::consts::{PI, TAU};
 type Matrix = [V; 3];
 const AS2R: f64 = PI / 648000.0;
+#[cfg_attr(test, derive(Default))]
 pub struct Source {
     header: [f64; 12],
     cip: Vec<V>,
@@ -61,6 +62,8 @@ fn mul(a: Matrix, b: Matrix) -> Matrix {
     let cols = std::array::from_fn(|i| b.map(|r| r[i]));
     a.map(|r| rotate(cols, r))
 }
+// Keep sin and cos separate as in the BEAM. LLVM's combined sincos
+// can round differently on arm64, changing the last bit of a margin.
 fn rz(t: f64) -> Matrix {
     let c = t.cos();
     let s = std::hint::black_box(t).sin();
@@ -209,7 +212,7 @@ impl Source {
         let m = self.orientation(t)?;
         let sun = self.sun_at(t)?;
         let mut out = [0; 128];
-        for (b, n) in out.chunks_exact_mut(8).zip(
+        for (b, n) in out.as_chunks_mut::<8>().0.iter_mut().zip(
             rotate(m, r)
                 .into_iter()
                 .chain(rotate(m, sun))
@@ -231,9 +234,9 @@ fn states<'a>(env: Env<'a>, src: ResourceArc<Source>, times: Binary<'a>) -> NifR
     }
     let epochs = rows::<1>(&times)?;
     let mut out = OwnedBinary::new(epochs.len() * 152).ok_or(Error::BadArg)?;
-    for (row, [t]) in out.chunks_exact_mut(152).zip(epochs) {
+    for (row, [t]) in out.as_chunks_mut::<152>().0.iter_mut().zip(epochs) {
         let (position, data) = src.state(t).ok_or(Error::BadArg)?;
-        for (b, n) in row[..24].chunks_exact_mut(8).zip(position) {
+        for (b, n) in row[..24].as_chunks_mut::<8>().0.iter_mut().zip(position) {
             b.copy_from_slice(&n.to_be_bytes())
         }
         row[24..].copy_from_slice(&data);

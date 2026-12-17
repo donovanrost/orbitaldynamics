@@ -15,9 +15,199 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
   end
 
   if System.get_env("ORBITAL_TEST_ILLUMINATION_NIF") do
+    test "native states preserve J2 and every fixed-frame packed field across anchor and day boundaries" do
+      alias Orbital.Astro.SphericalScene
+      alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
+      alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector}
+      alias Orbital.MissionReference.J2Sampler
+      alias Illumination.{Indexed, Search, Native.KernelV5}
+
+      {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+
+      scene =
+        SphericalScene.new!(
+          CentralBody.earth(),
+          Frame.earth_inertial_j2000(),
+          :utc,
+          {CachedEnvironment, dataset}
+        )
+
+      start = dataset.coverage["starts_at_s"]
+      stop = dataset.coverage["ends_at_s"]
+
+      anchors =
+        for i <- 0..trunc((stop - start) / 30) do
+          StateVector.new!(
+            {6900.0, 200.0, -70.0},
+            {-1.0, 6.75, -3.64},
+            Epoch.new!(start + i * 30, :utc),
+            scene.frame
+          )
+        end
+
+      asset = %{id: "probe", trajectory: %{states: anchors}}
+      sample = J2Sampler.new!([asset], scene.body, 30)
+      source = Search.prepare(scene, anchors, 30)
+      assert is_reference(source)
+      refute Search.prepare(scene, anchors, 29)
+      refute Search.prepare(%{scene | time_scale: :tai}, anchors, 30)
+      # At this epoch LLVM combining sin and cos used to alter the last bit.
+      times =
+        [820_560_880.0, start, start + 29.999999, start + 30, start + 30.125, stop - 0.125, stop] ++
+          for i <- 1..5, offset <- [-0.125, 0.0, 0.125], do: start + 43200 * i + offset
+
+      expected =
+        for t <- times, into: <<>> do
+          {:ok, s} = sample.(asset, t)
+          {x, y, z} = s.position_km
+          {:ok, row} = Indexed.pack_state(s, scene)
+          <<x::float, y::float, z::float, row::binary>>
+        end
+
+      assert KernelV5.states(source, for(t <- times, into: <<>>, do: <<t::float-native>>)) ===
+               expected
+    end
+
+    test "the fused screen and batch search agree with independent full-day proofs and compact search" do
+      alias Orbital.MissionAnalysis.{Screening, WindowRefinement}
+      alias Orbital.MissionAnalysis.Opportunity.{Policy, Runner}
+      alias Orbital.MissionReference.{ConstellationScaling, ReferenceResolution.RefinedScreen}
+
+      {config, _} = ConstellationScaling.fleet_day_inputs!("illumination", 1, 32)
+
+      mission =
+        ReferenceMission.prepare_anchors!(%{config | "sample_step_s" => 30, "max_step_s" => 30})
+
+      [asset] = mission.assets
+      scene = mission.context
+
+      policy =
+        Policy.new!(
+          max_check_step_s: 2,
+          time_tolerance_s: 0.1,
+          max_iterations: 32,
+          max_evaluations: 50000,
+          entry_margin_s: 0,
+          exit_margin_s: 0
+        )
+
+      build = fn deferred ->
+        {sampler, lookup, _, _} =
+          RefinedScreen.projectable!(
+            [asset],
+            30,
+            scene,
+            false,
+            mission.requests,
+            %{},
+            30,
+            deferred,
+            1
+          )
+
+        base =
+          WindowRefinement.new!(
+            state_at: sampler,
+            tracking_lookback_s: 1,
+            time_tolerance_s: 0.1,
+            max_extra_evaluations: 512
+          )
+
+        %{
+          base
+          | screening: RefinedScreen,
+            reference_screen: lookup,
+            minimum_sample_count: 43201,
+            summarize_empty_intervals: true,
+            time_blocks: true,
+            batch_scan: true
+        }
+      end
+
+      native = build.(true)
+      reference = build.(false)
+
+      assert native.reference_screen.(native.state_at, scene, asset, :night_spans) ===
+               reference.reference_screen.(reference.state_at, scene, asset, :night_spans)
+
+      requests =
+        for q <- mission.requests do
+          {:ok, session, _} = Illumination.prepare(q, asset.capabilities[Illumination], scene)
+
+          screen = fn r ->
+            proofs =
+              for {a, b} <- Screening.certified_interiors(r, asset, session, q),
+                  x = max(a, q.starts_at_s - 2),
+                  y = min(b, q.ends_at_s + 2),
+                  x < y,
+                  do: {x, y}
+
+            {Screening.exclusion(r, asset, session, q),
+             Screening.candidate_intervals(r, asset, session, q), proofs,
+             RefinedScreen.indexed_samples(r, asset, q, scene, 2, 43201)}
+          end
+
+          assert screen.(native) === screen.(reference)
+          {q, session}
+        end
+
+      candidates =
+        for {q, s} <- requests, is_nil(Screening.exclusion(reference, asset, s, q)), do: q
+
+      results = Screening.search_batch(native, asset, candidates, scene, policy)
+      assert map_size(results) > 0
+
+      charges =
+        for {q, s} <- requests, Map.has_key?(results, q.id) do
+          {:ok, windows, _, e} = Runner.run(asset, q, s, reference, policy, :summary)
+          {:ok, ^windows, [], fast} = results[q.id].(s)
+          for k <- ~w(status total_evaluation_count), do: assert(fast[k] === e[k])
+          assert fast["fine_scanned_s"] === (e["fine_scanned_s"] || 0)
+
+          if e["block_sample_counts"],
+            do: assert(fast["block_sample_counts"] === e["block_sample_counts"])
+
+          e["total_evaluation_count"]
+        end
+
+      assert Enum.sum(charges) > 0
+
+      for {limit, reason} <- [
+            {%{policy | max_evaluations: 1}, :evaluation_budget},
+            {%{policy | max_iterations: 1}, :iteration_limit}
+          ] do
+        limited = Screening.search_batch(native, asset, candidates, scene, limit)
+        assert {:fallback, reason} in Map.values(limited)
+
+        for {q, s} <- requests, match?({:fallback, _}, limited[q.id]) do
+          assert Runner.run(asset, q, s, %{native | batch_results: limited}, limit, :summary) ===
+                   Runner.run(asset, q, s, reference, limit, :summary)
+        end
+      end
+
+      [{q, s} | _] = requests
+      source = native.reference_screen.(native.state_at, scene, asset, :search_source)
+
+      fallback = fn request, spans, controls ->
+        Illumination.Search.run(source, [{request, s, spans, []}], native, controls)[request.id]
+      end
+
+      assert fallback.(%{q | starts_at_s: q.starts_at_s - 86401}, [], policy) ==
+               {:fallback, :unsupported_source}
+
+      assert fallback.(q, List.duplicate({q.starts_at_s, q.ends_at_s}, 4097), policy) ==
+               {:fallback, :chunk_limit}
+
+      assert fallback.(q, [{q.starts_at_s, q.ends_at_s}], %{
+               policy
+               | max_check_step_s: 0.00001,
+                 time_tolerance_s: 0.000001
+             }) == {:fallback, :epoch_resolution}
+    end
+
     test "native certified interiors preserve window edges and scheduling with fewer evaluations" do
       alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
-      {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6, 25)
+      {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
       opts = [
         include_samples: false,

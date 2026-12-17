@@ -710,7 +710,7 @@ fn spans(b: &[u8]) -> Result<Vec<Span>> {
     }
     let mut out = vec![];
     let mut prev = f64::NEG_INFINITY;
-    for r in b.chunks_exact(16) {
+    for r in b.as_chunks::<16>().0 {
         let (a, z) = (read(r, 0), read(r, 1));
         if !a.is_finite() || !z.is_finite() || a > z || a < prev {
             return Err(DOMAIN);
@@ -822,4 +822,125 @@ fn search<'a>(
     let mut out = OwnedBinary::new(bytes.len()).ok_or(Error::BadArg)?;
     out.copy_from_slice(&bytes);
     Ok(out.release(env))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn touching_cells_and_proof_edges_keep_the_original_grid_origin() {
+        let spans = [(13., 15.), (17., 19.)];
+        let (rows, fine, skipped) = grid(11., 22., 2., &spans, &[(12., 20.)]).unwrap();
+        assert_eq!(rows, [vec![11., 13., 19., 21.]]);
+        assert_eq!((fine, skipped), (4., 6.));
+        // A prior anchor may prove only from anchor + lookback. A proof
+        // running past the shortened final cell still retains the last epoch.
+        let spans = [(11., 22.)];
+        let run = |proof| grid(11., 22., 2., &spans, &[proof]).unwrap();
+        assert_eq!(run((10., 25.)), run((9., 24.)));
+        assert_eq!(run((12., 25.)).0, [vec![11., 13., 22.]]);
+        assert_eq!(run((9., 24.)).0, [vec![11., 22.]]);
+        assert_eq!(grid(1e16, 1e16 + 4., 1., &[], &[]), Err(RESOLUTION));
+        assert_eq!(grid(0., 10001., 1., &[(0., 10001.)], &[]), Err(LIMIT));
+    }
+
+    #[test]
+    fn midpoint_evaluation_and_exact_zero_precede_width_termination() {
+        let root = |iterations, value| bisect(0., 1., -1., 1., iterations, |_| Ok(value));
+        assert_eq!(root(0, Some(0.)).unwrap_err(), ITERATIONS);
+        assert!(root(1, None).unwrap().is_none());
+        let r = root(1, Some(0.)).unwrap().unwrap();
+        assert_eq!((r.lo, r.hi, r.t), (0.5, 0.5, 0.5));
+        let r = root(1, Some(0.1)).unwrap().unwrap();
+        assert_eq!((r.lo, r.hi, r.t), (0., 1., 0.5));
+        assert_eq!(midpoint(1., 1.0_f64.next_up()), Err(RESOLUTION));
+    }
+
+    #[test]
+    fn tied_edges_and_unknown_contacts_preserve_order_and_need_representable_guards() {
+        let window = |a, b, id| (Edge::clip(a, id), Edge::clip(b, id));
+        let ws = intersect(&[window(0., 9., 1)], &[window(0., 8., 2)]);
+        assert_eq!((ws[0].0.clips, ws[0].1.clips), (3, 2));
+        let gap = |lo, hi, id| Gap {
+            lo,
+            hi,
+            ids: vec![id],
+            issue: Issue::Scan,
+        };
+        let gs = merge(vec![gap(3., 4., 2), gap(4., 5., 1), gap(5., 5., 2)]);
+        assert_eq!(gs[0].ids, [2, 1]);
+        assert!(matches!(gs[0].issue, Issue::Merged));
+        assert!(subtract(ws.clone(), &gs, 1e-20).is_empty());
+        let split = subtract(ws, &gs, 0.25);
+        assert_eq!((split[0].1.time, split[1].0.time), (2.75, 5.25));
+        assert!(split[0].1.gap.is_some() && split[1].0.gap.is_some());
+    }
+
+    // Supply the same compact margins as the point kernel so the detector
+    // can be exercised at contacts that are unlikely in real trajectories.
+    fn detect(id: usize, samples: &[Option<f64>]) -> (Vec<Window>, Vec<Gap>, Vec<Gap>) {
+        let source = Source::default();
+        let mut batch = Batch {
+            source: &source,
+            states: HashMap::new(),
+            remaining: 0,
+        };
+        let policy = Policy {
+            step: 2.,
+            tol: 0.01,
+            lookback: 1.,
+            entry: 0.,
+            exit: 0.,
+            iterations: 32,
+            budget: 1000,
+            blocks: false,
+            near: [1e-12; 11],
+        };
+        let mut rows = HashMap::new();
+        for (i, x) in samples.iter().enumerate() {
+            let mut row = [0; OUTPUT];
+            if let Some(value) = x {
+                row[1..3].copy_from_slice(&(1_u16 << id).to_be_bytes());
+                let offset = 5 + 8 * (21 + id);
+                row[offset..offset + 8].copy_from_slice(&value.to_be_bytes());
+            }
+            rows.insert((i as f64).to_bits(), row);
+        }
+        let mut cache = Cache {
+            batch: &mut batch,
+            site: &[],
+            policy: &policy,
+            sources: HashSet::new(),
+            rows,
+            checks: 0,
+        };
+        let mut detector = Detector {
+            cache: &mut cache,
+            id,
+            seen: HashMap::new(),
+        };
+        let times: Vec<_> = (0..samples.len()).step_by(2).map(|i| i as f64).collect();
+        let (mut gaps, mut strict) = (vec![], vec![]);
+        let ws = detector.run(&times, &mut gaps, &mut strict).unwrap();
+        (ws, gaps, strict)
+    }
+
+    #[test]
+    fn grazing_plateaus_hidden_crossings_unknowns_and_strict_contacts() {
+        let (p, z, n) = (Some(1.), Some(0.), Some(-1.));
+        assert!(matches!(detect(1, &[z, z, z]).1[0].issue, Issue::Plateau));
+        assert!(matches!(
+            detect(1, &[p, n, p]).1[0].issue,
+            Issue::Crossing(_)
+        ));
+        assert!(matches!(detect(1, &[p, None, p]).1[0].issue, Issue::Window));
+        assert!(matches!(detect(1, &[None, p, p]).1[0].issue, Issue::Scan));
+        assert!(matches!(detect(1, &[p, None, n]).1[0].issue, Issue::Root));
+        let (ws, gaps, strict) = detect(0, &[p, p, z, p, p]);
+        assert!(gaps.is_empty());
+        assert!(matches!(strict[0].issue, Issue::Strict));
+        assert_eq!(subtract(ws, &strict, 0.01).len(), 2);
+        assert!(detect(1, &[p, p, z, p, p]).2.is_empty());
+    }
 }
