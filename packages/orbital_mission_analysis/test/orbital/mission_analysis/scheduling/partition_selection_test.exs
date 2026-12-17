@@ -54,6 +54,21 @@ defmodule Orbital.MissionAnalysis.Scheduling.PartitionSelectionTest do
 
           assert store.eligible_count == eligible
 
+          {4, reader, ranges} = Partitions.readers(store)
+
+          assert Enum.flat_map(
+                   ranges,
+                   &Partitions.with_rows(reader, &1, fn rows -> Enum.to_list(rows) end)
+                 ) ==
+                   Enum.to_list(Partitions.rows(store))
+
+          tight = %{
+            store
+            | budget: %{budget | retained_bytes: store.metadata_bytes + store.largest_frame}
+          }
+
+          assert {1, _, ^ranges} = Partitions.readers(tight)
+
           selected =
             SharedDemand.select_groups(Partitions.groups(store), eligible, sites, 2, 4, 0, fn _ ->
               :ok
@@ -84,21 +99,6 @@ defmodule Orbital.MissionAnalysis.Scheduling.PartitionSelectionTest do
 
           assert Enum.map(Partitions.rows(store), & &1["asset_id"]) ==
                    Enum.map(inputs, &elem(&1, 0)) ++ ["short"]
-
-          {4, reader, ranges} = Partitions.readers(store)
-
-          assert Enum.flat_map(
-                   ranges,
-                   &Partitions.with_rows(reader, &1, fn rows -> Enum.to_list(rows) end)
-                 ) ==
-                   Enum.to_list(Partitions.rows(store))
-
-          tight = %{
-            store
-            | budget: %{budget | retained_bytes: store.metadata_bytes + store.largest_frame}
-          }
-
-          assert {1, _, ^ranges} = Partitions.readers(tight)
 
           {rows, sessions} = Partitions.load(store, selected, nil)
           assert Enum.sort(Enum.map(rows, & &1["id"])) == expected

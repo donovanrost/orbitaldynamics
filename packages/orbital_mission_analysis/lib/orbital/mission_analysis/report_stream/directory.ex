@@ -25,30 +25,7 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
           publish_head.(%{raw | "opportunities" => []}, writer)
         end)
 
-      shards =
-        ranges
-        |> Stream.with_index()
-        |> Stream.map(fn {{asset, _, _, _} = range, i} ->
-          {range, i, Map.get(index, asset, %{})}
-        end)
-        |> Task.async_stream(
-          fn {range, i, statuses} ->
-            try do
-              OpportunityPartitions.with_rows(reader, range, fn rows ->
-                shard(path, i, elem(range, 0), rows, statuses, charge)
-              end)
-            rescue
-              error -> {:error, error, __STACKTRACE__}
-            end
-          end,
-          max_concurrency: workers,
-          timeout: :infinity,
-          ordered: true
-        )
-        |> Enum.map(fn
-          {:ok, {:error, error, stack}} -> reraise error, stack
-          {:ok, descriptor} -> descriptor
-        end)
+      shards = publish_shards(ranges, index, reader, path, charge, workers)
 
       head = Map.put(report["report_stream"], "file", @head)
 
@@ -84,6 +61,32 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
         File.rm_rf(path)
         reraise error, __STACKTRACE__
     end
+  end
+
+  defp publish_shards(ranges, index, reader, path, charge, workers) do
+    ranges
+    |> Stream.with_index()
+    |> Stream.map(fn {{asset, _, _, _} = range, i} ->
+      {range, i, Map.get(index, asset, %{})}
+    end)
+    |> Task.async_stream(
+      fn {range, i, statuses} ->
+        try do
+          OpportunityPartitions.with_rows(reader, range, fn rows ->
+            shard(path, i, elem(range, 0), rows, statuses, charge)
+          end)
+        rescue
+          error -> {:error, error, __STACKTRACE__}
+        end
+      end,
+      max_concurrency: workers,
+      timeout: :infinity,
+      ordered: true
+    )
+    |> Enum.map(fn
+      {:ok, {:error, error, stack}} -> reraise error, stack
+      {:ok, descriptor} -> descriptor
+    end)
   end
 
   defp write(path, name, charge, fun) do
@@ -132,7 +135,7 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
 
   defp digest(hash), do: :crypto.hash_final(hash) |> Base.encode16(case: :lower)
 
-  def reduce!(path, acc, fun) do
+  def reduce!(path, acc, fun, mode) do
     {checksum, manifest} =
       Path.join(path, @manifest) |> File.read!() |> :json.decode() |> Map.pop!("sha256")
 
@@ -148,7 +151,7 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
            do: raise(ArgumentError, "invalid report manifest")
 
     file = checked_path(path, @head, head)
-    {report, hash, counts} = ReportStream.read_file!(file, false)
+    {report, hash, counts} = ReportStream.read_file!(file, mode)
 
     unless hash == head["sha256"] and counts == head["counts"] and counts["opportunities"] == 0 and
              report["evidence_digest"] == manifest["evidence_digest"] and

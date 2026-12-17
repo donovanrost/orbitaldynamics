@@ -450,7 +450,8 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
 
     assert stats["published_report_bytes"] == manifest["report_stream"]["bytes"]
     assert ReportStream.read!(path) == control
-    {head, ids} = ReportStream.reduce_opportunities!(path, [], &[&1["id"] | &2])
+    ids = ReportStream.reduce_opportunities!(path, [], &[&1["id"] | &2])
+    {head, _, _} = ReportStream.read_file!(Path.join(path, "head.jsonl.gz"), :head)
     assert Enum.reverse(ids) == Enum.map(control["opportunities"], & &1["id"])
 
     assert Enum.uniq(Enum.map(control["opportunities"], & &1["asset_id"])) ==

@@ -5,6 +5,12 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   gzip file with an exact compressed-byte budget. The last record checksums
   the preceding bytes and records table lengths. `read!/1` collects a published
   stream and resolves decision and activity evidence by opportunity ID.
+
+  For admitted shared demand, `{:directory, new_path}` writes one gzip
+  shard per nonempty spacecraft and publishes `manifest.json` last. Use
+  `reduce_opportunities!/3` to verify and fold without assembling the report.
+  Only proposed or booked windows carry inline evidence. Other decisions
+  link to a digest for on-demand replay.
   """
   alias Orbital.MissionAnalysis.{
     Admission,
@@ -272,7 +278,7 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   @doc "Validate a complete report stream and reconstruct the assembled report."
   def read!(path) do
     if File.dir?(path) do
-      {head, rows} = Directory.reduce!(path, [], &[&1 | &2])
+      {head, rows} = Directory.reduce!(path, [], &[&1 | &2], :head)
       {tables, metadata} = Map.split(head, @tables)
       Map.merge(metadata, attach(Map.put(tables, "opportunities", Enum.reverse(rows)), true))
     else
@@ -282,19 +288,25 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   end
 
   @doc """
-  Fold a published directory's opportunities in discovery order. Returns
-  `{head, accumulator}`. Use the accumulator only after successful validation
-  of the entire report. The head contains real decisions without attachments.
+  Fold a published directory's opportunities in discovery order. The
+  accumulator is returned only after all files validate. A callback can
+  see a prefix of a corrupt shard, so defer side effects until success.
+  Metadata and decision tables are checked without retaining them.
   """
-  def reduce_opportunities!(path, acc, fun), do: Directory.reduce!(path, acc, fun)
+  def reduce_opportunities!(path, acc, fun) do
+    {_, result} = Directory.reduce!(path, acc, fun, :fold)
+    result
+  end
 
   @doc false
-  def read_file!(path, attach? \\ true) do
+  def read_file!(path, mode \\ :assemble) do
     gzip = gzip_trailer!(path)
 
     state = %{
       hash: :crypto.hash_init(:sha256),
       linked: nil,
+      mode: mode,
+      counts: Map.new(@tables, &{&1, 0}),
       meta: %{},
       lists: [],
       tables: Map.new(@tables, &{&1, []}),
@@ -334,10 +346,9 @@ defmodule Orbital.MissionAnalysis.ReportStream do
       end)
 
     tables = Map.new(state.tables, fn {key, rows} -> {key, Enum.reverse(rows)} end)
-    tables = if attach?, do: attach(tables, state.linked), else: tables
+    tables = if mode == :assemble, do: attach(tables, state.linked), else: tables
 
-    {Map.merge(metadata, tables), digest(state.hash),
-     Map.new(state.tables, fn {k, v} -> {k, length(v)} end)}
+    {Map.merge(metadata, tables), digest(state.hash), state.counts}
   end
 
   # OTP's transparent gzip file reader accepts a truncated gzip footer even
@@ -363,6 +374,9 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
   defp accept(_, %{linked: nil}), do: raise(ArgumentError, "invalid report header")
 
+  defp accept(%{"path" => [key | _]}, %{mode: :fold} = s)
+       when key not in ["evidence_digest", "evidence_replay"], do: s
+
   defp accept(%{"path" => [_ | _] = p, "container" => kind}, s) when kind in ["list", "map"] do
     %{
       s
@@ -374,11 +388,13 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   defp accept(%{"path" => [_ | _] = p, "value" => value}, s),
     do: %{s | meta: put_in(s.meta, p, value)}
 
-  defp accept(%{"table" => key, "row" => row}, s) when key in @tables and is_map(row),
-    do: %{s | tables: Map.update!(s.tables, key, &[row | &1])}
+  defp accept(%{"table" => key, "row" => row}, s) when key in @tables and is_map(row) do
+    s = %{s | counts: Map.update!(s.counts, key, &(&1 + 1))}
+    if s.mode == :fold, do: s, else: %{s | tables: Map.update!(s.tables, key, &[row | &1])}
+  end
 
   defp accept(%{"counts" => counts, "sha256" => expected}, s) do
-    unless counts == Map.new(s.tables, fn {k, v} -> {k, length(v)} end) and
+    unless counts == s.counts and
              expected == digest(s.hash),
            do: raise(ArgumentError, "invalid report trailer")
 
