@@ -67,10 +67,10 @@ Compact reference runs with `refined_screen: true`, `include_samples: false` and
 the [optional path library](../../../orbital_reflector/README.md#optional-native-path-checks).
 An explicit native request fails if the library is missing. Set
 `path_kernel: :reference` for the same chunks and accounting using Elixir.
-For every tick up to the first issue, this control calls the original
+For every uncached tick up to the first issue, this control calls the original
 sampler, `evaluate/4` for unproved rules and phase admission for proven
-ones. Like native replay it bypasses result caching and proof-row
-substitution inside chunks. Only the runner reconstructs evidence.
+ones. Both engines use the same compact grid cache. Only the runner
+reconstructs evidence.
 Omitting the option keeps ordinary per-sample dispatch.
 
 The accelerated case is a fixed, zero-rate mode section with at least
@@ -84,7 +84,7 @@ nonuniform anchors use the scalar evaluator.
 
 The sampler must be the same one that owns the original Earth J2 anchors.
 The fast mesh uses exact quarter-second multiples from 0.25 to 5 seconds
-and uniformly spaced anchors from 5 to 60 seconds. At each requested epoch
+and uniformly spaced anchors from 5 to 60 seconds. At each uncached epoch
 the worker starts from the preceding anchor, evaluates the position part
 of the same RK4 step, checks the state domain and computes both angular
 margins. No interior epoch is omitted. The body-limb angle needs no Earth
@@ -96,19 +96,32 @@ guarantee and epochs outside coverage retain their ordinary error paths.
 
 A limb margin within 1e−10 degrees of zero or a radius within 1e−8 km of
 the surface triggers scalar review. These empirical bands affect only
-replay. Elixir rechecks a flagged chunk and builds the first failing row,
-including any proof-backed rules, using the original thresholds. All
-retained samples and witnesses come from Elixir.
+replay. Both engines stop at the first flag. Elixir checks that tick
+against the original thresholds, reconstructs any proof-backed rows and
+continues in scalar mode if the flag clears. Only Elixir produces retained
+samples and witnesses.
 
-Both batch engines reserve the unproved rules for the entire chunk before
-work and bypass the per-sample result cache in its interior. Chunk sizes
-grow from 64 to 512 ticks. A reservation remains charged if the worker
-exits or a violation ends the tested prefix early. Reconstructing a failing
-witness can incur additional scalar charges. Counts and exhaustion points
-can therefore differ from ordinary replay. Local trial budgets, distributed
-leases and levels without room for the interior and endpoint under the
-path or shared limits keep scalar dispatch. Concurrent reservations may
-still exhaust a shared limit.
+A charge covers one uncached rule decision. The guard and scalar review
+of that rule at the flagged epoch share one charge. Other rules needed
+for the witness pay separately on a miss. On nested grids both engines
+skip coincident ticks in the previous supported range. Each asset keeps
+one such range, including across adjacent outgoing and incoming checks of
+the same hold. Reuse requires matching sampler, backend, orientation, mode,
+origin and unproved rules within the same prepared runtime. Each section
+must independently establish eligibility and its own phase proofs.
+Every retained decision consumes a cache slot. Rotation and asset release
+discard the range. Scalar replay can retain other individual rows, so
+counts can still differ.
+
+Local workers, including speculative retries, reserve chunks of up to
+512 ticks before entering either engine. Chunks start at 64 ticks and
+shrink to fit the local path, shared path and mission limits. If no full
+tick fits, the scalar visitor handles the remainder one rule at a time.
+After a flag only the unstarted suffix is returned. A worker lost before
+settlement forfeits its reservation. Other workers can therefore encounter
+a full budget while a chunk is in flight. Use one worker for reproducible
+admission near a limit. Local trial budgets and distributed leases retain
+scalar dispatch.
 
 ### Moving limb certificates
 

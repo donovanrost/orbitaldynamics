@@ -362,6 +362,13 @@ proposal once, lowest index first. A stale early retry gets a final fresh
 attempt at the head. Errors from obsolete snapshots are discarded except
 for admission failures.
 
+After each debit the coordinator signals local proposals whose candidate
+site balances have changed. These workers finish the current trial and stop
+before the next check. Completed trials stay charged. The retry can reuse
+their proofs under the same session and route identity checks. The head
+still validates the snapshot, including for an early retry. Remote workers
+finish their proposals and use the same ordered validation.
+
 The winning local route determines the debit. An independent sampled check
 can reject the run but cannot select a different route. The coordinator
 therefore applies the validated debit immediately and queues the check
@@ -3260,7 +3267,8 @@ across engines. The aggregate includes proposals, speculative work,
 probes and final horizons. Speculation changes with worker timing, so
 both gains use each run's actual decision count. The starting revision
 charged 94–98 thousand path callbacks per path worker-second. Bulk
-reservations can increase charges even as path time falls.
+reservations increased charges in that implementation. See
+[settled batch charges](#settled-batch-charges) for the current comparison.
 
 The 16-spacecraft audits gained **39.85× and 42.45×**. Across all path
 work the gains were **14.54× and 20.39×**. At 64 the corresponding audit
@@ -3705,3 +3713,159 @@ root run:
 tools/test --jobs 1 --only-changed orbital_mission_reference -- \
   test/orbital/mission_reference/trajectory_batch_test.exs --include integration
 ```
+
+## Settled batch charges
+
+On mixed-64 the native kernel now finishes in **504.0 s** against
+**534.6 s** for the matched Elixir control. Native path charges are
+**2.4%** above scalar on that day and 0.6–1.8% above scalar on the other
+three. This comparison supersedes the earlier bulk reservation results.
+
+The two changes address different costs. A bounded grid cache avoids
+repeating supported decisions. Separately, workers stop obsolete proposals
+between trials. Before these changes, mixed-64 native and control charged
+almost the same path work, far below either two-billion limit. The slower
+native run spent 165 additional worker-seconds verifying stale proposals.
+Faster audits changed which proposals ran against outdated balances.
+
+### Attribution
+
+Millions of path decisions, native minus scalar on the starting build.
+Lost hits compare identical audit sample counts. The audit delta includes
+phase checks. Stale counts cover sampled levels in discarded attempts.
+The remainder includes committed proposal differences and charges outside
+sampled levels. The last two columns show physical skips on the final
+native build, separated into partial grid hits and whole repeated levels.
+The distinction measures coverage, not the identity of every earlier
+scalar cache entry.
+
+| Case | Excess | Lost audit hits | Audit delta | Stale delta | Remainder | Partial skips | Whole levels |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| I16 | 2.156 | 2.056 | 2.056 | 0.064 | 0.036 | 1.149 | 0.752 |
+| M16 | 3.217 | 3.162 | 3.162 | 0.089 | −0.034 | 1.638 | 1.096 |
+| I64 | 8.774 | 7.953 | 7.954 | 0.666 | 0.154 | 4.703 | 2.717 |
+| M64 | 23.468 | 22.909 | 22.911 | 0.568 | −0.010 | 10.492 | 10.180 |
+
+No indexed interval substitutions occurred in these samples. Moving proof
+coverage in the audits matched. Bulk charges caused 451, 437, 1,739 and
+1,858 audit cache rotations in table order. Their effect on individual
+hits is included in lost reuse. Each illumination run flagged four ticks,
+with 16 decisions beyond the flags and at most eight duplicate witness
+charges. Neither mixed run flagged a chunk. Returning the unused suffix
+and paying once for scalar review matter near a tight limit, but explain
+almost none of the measured excess.
+
+An intermediate mixed-64 native run reused only nested grids within each
+section. It skipped 11.85 million audit decisions and still charged 115.12
+million path decisions. Retaining the last supported grid in the asset
+partition also covers repeated transitions. The two tuples describing
+a range and its key occupy 12 machine words plus referenced values,
+the rule ID list and the partition entry. Storage for the range is
+independent of tick count. Each decision still advances the insertion
+count. See [batch replay](attitude_planning.md#batched-sampled-replay)
+for rotation, worker loss and scalar fallback.
+
+### Elapsed time and worker time
+
+Use the [reproduction command](#reproduction) with native discovery and
+the [trajectory preparation library](#batched-trajectory-preparation)
+via `--prepare-nif ../orbital_astro/native/j2_batch/target/release/liborbital_j2_batch`.
+For scalar omit both path options and pass `--moving-limb`. Control uses
+`--path-kernel reference`. Each fresh production VM ran one full day on
+the eight-core host, with four workers, 2,000 sites and the same limits.
+The starting build includes stage counters. Before and scalar rows are
+single runs. Final batch rows average two runs per engine, in opposite
+orders. Native, control, control, native on mixed-64 took 503.59, 535.91,
+533.38 and 504.50 seconds respectively.
+
+All times are seconds. Preparation, discovery with setup and coordinator
+time overlap. Committed verification, independent audits and stale
+verification are worker-seconds. The final two columns are subsets of
+stale and committed verification spent on early retries.
+
+| Case and build | Wall | Prep | Discovery | Coordinator | Committed | Audit | Stale | Early stale | Early committed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| I16 before scalar | 163.8 | 0.0 | 2.2 | 161.3 | 91.0 | 311.7 | 168.2 | 43.3 | 0.0 |
+| I16 before control | 135.0 | 0.0 | 2.3 | 132.6 | 85.6 | 171.0 | 164.9 | 20.7 | 0.0 |
+| I16 before native | 120.8 | 0.0 | 2.2 | 118.3 | 83.3 | 77.3 | 165.5 | 20.2 | 0.0 |
+| I16 after scalar | 128.8 | 0.0 | 2.3 | 126.3 | 83.7 | 275.1 | 69.4 | 23.6 | 0.0 |
+| I16 after control | 112.9 | 0.0 | 2.3 | 110.4 | 83.3 | 165.6 | 73.6 | 27.7 | 0.0 |
+| I16 after native | 98.2 | 0.0 | 2.3 | 95.7 | 81.0 | 74.6 | 76.4 | 31.9 | 0.0 |
+| M16 before scalar | 201.5 | 0.0 | 1.7 | 199.6 | 85.7 | 280.6 | 133.4 | 2.3 | 0.0 |
+| M16 before control | 177.8 | 0.0 | 1.7 | 175.9 | 85.1 | 166.9 | 133.3 | 2.4 | 0.0 |
+| M16 before native | 161.2 | 0.0 | 1.7 | 159.3 | 77.0 | 78.9 | 141.5 | 2.6 | 0.0 |
+| M16 after scalar | 123.6 | 0.0 | 1.7 | 121.7 | 87.8 | 258.0 | 24.6 | 2.2 | 0.0 |
+| M16 after control | 106.9 | 0.0 | 1.7 | 105.0 | 90.4 | 157.4 | 27.5 | 7.2 | 7.8 |
+| M16 after native | 91.3 | 0.0 | 1.7 | 89.4 | 80.4 | 73.9 | 41.4 | 6.8 | 2.2 |
+| I64 before scalar | 518.7 | 0.1 | 7.8 | 510.7 | 263.0 | 1159.6 | 396.0 | 68.4 | 0.0 |
+| I64 before control | 401.2 | 0.2 | 7.6 | 393.4 | 246.8 | 678.0 | 403.7 | 32.3 | 0.0 |
+| I64 before native | 393.1 | 0.2 | 7.6 | 385.4 | 245.8 | 316.9 | 513.6 | 166.2 | 0.0 |
+| I64 after scalar | 417.9 | 0.1 | 7.8 | 409.9 | 258.0 | 1080.7 | 216.0 | 50.1 | 0.0 |
+| I64 after control | 331.7 | 0.2 | 7.6 | 323.9 | 246.2 | 647.1 | 203.6 | 46.6 | 0.0 |
+| I64 after native | 286.2 | 0.2 | 7.6 | 278.4 | 240.6 | 298.3 | 267.1 | 110.4 | 0.0 |
+| M64 before scalar | 707.2 | 0.1 | 4.0 | 702.9 | 471.2 | 1172.5 | 602.3 | 173.6 | 54.2 |
+| M64 before control | 608.2 | 0.1 | 3.4 | 604.6 | 443.0 | 704.6 | 640.2 | 206.0 | 53.6 |
+| M64 before native | 668.6 | 0.2 | 4.1 | 664.2 | 436.1 | 340.7 | 804.9 | 219.2 | 60.2 |
+| M64 after scalar | 598.3 | 0.1 | 4.0 | 594.0 | 585.2 | 1087.0 | 318.7 | 70.7 | 27.7 |
+| M64 after control | 534.6 | 0.2 | 3.4 | 531.0 | 550.6 | 628.5 | 386.6 | 112.2 | 35.6 |
+| M64 after native | 504.0 | 0.2 | 3.4 | 500.4 | 527.5 | 309.7 | 435.8 | 114.3 | 34.8 |
+
+Mixed-64 native discarded 86 proposals before and 95 on average after,
+including 32 stopped between trials. Time blocked behind the head fell
+from 627.5 to 473.7 s and idle capacity during those waits fell from
+1,024 to 676 worker-seconds. Occupancy rose from 60.4% to 64.7%.
+Control discarded 70 then 80.5, including 30.5 stopped early. Head
+blocking fell from 518.2 to 474.9 s and occupancy was 74.7% then 74.6%.
+More attempts can finish with less wasted work. A trial giving audits
+priority over later proposals slowed the control to 768 s, and one more
+speculative retry left native slower at 632 versus 575 s. Both policies
+were dropped. The attempt bound and winner audit order remain unchanged.
+
+### Replay decisions
+
+Millions of decisions. Path comprises committed proposal levels, audit
+route and horizon levels, stale proposal levels and the remaining path
+charges outside these levels. All includes the other replay kinds.
+Proposals can reuse completed trials, so their totals depend on dispatch
+order even for winners.
+
+| Case and build | Path | Committed | Audit route | Audit horizon | Stale | Other path | All |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| I16 before scalar | 28.817 | 0.276 | 22.292 | 5.807 | 0.422 | 0.020 | 45.128 |
+| I16 before control | 30.958 | 0.311 | 24.239 | 5.917 | 0.472 | 0.020 | 47.294 |
+| I16 before native | 30.973 | 0.311 | 24.239 | 5.917 | 0.486 | 0.020 | 47.343 |
+| I16 after scalar | 28.791 | 0.278 | 22.292 | 5.807 | 0.395 | 0.019 | 40.202 |
+| I16 after control | 28.951 | 0.280 | 22.427 | 5.822 | 0.403 | 0.019 | 40.558 |
+| I16 after native | 28.960 | 0.281 | 22.427 | 5.822 | 0.410 | 0.019 | 40.804 |
+| M16 before scalar | 26.197 | 0.185 | 20.422 | 5.395 | 0.183 | 0.013 | 41.815 |
+| M16 before control | 29.409 | 0.207 | 23.489 | 5.490 | 0.210 | 0.013 | 45.053 |
+| M16 before native | 29.414 | 0.149 | 23.489 | 5.490 | 0.272 | 0.015 | 45.088 |
+| M16 after scalar | 26.112 | 0.196 | 20.422 | 5.395 | 0.089 | 0.010 | 35.774 |
+| M16 after control | 26.563 | 0.197 | 20.851 | 5.385 | 0.119 | 0.011 | 36.481 |
+| M16 after native | 26.584 | 0.178 | 20.851 | 5.385 | 0.159 | 0.012 | 36.803 |
+| I64 before scalar | 110.383 | 0.933 | 84.000 | 24.197 | 1.190 | 0.063 | 157.776 |
+| I64 before control | 118.642 | 1.083 | 91.608 | 24.543 | 1.344 | 0.065 | 166.042 |
+| I64 before native | 119.157 | 1.072 | 91.608 | 24.543 | 1.856 | 0.078 | 171.684 |
+| I64 after scalar | 110.197 | 0.959 | 84.000 | 24.197 | 0.986 | 0.055 | 148.659 |
+| I64 after control | 110.702 | 0.950 | 84.515 | 24.195 | 0.983 | 0.059 | 148.026 |
+| I64 after native | 111.067 | 0.931 | 84.515 | 24.195 | 1.356 | 0.070 | 151.624 |
+| M64 before scalar | 103.562 | 1.337 | 81.482 | 19.212 | 1.453 | 0.078 | 172.020 |
+| M64 before control | 126.778 | 1.403 | 104.097 | 19.508 | 1.685 | 0.084 | 196.518 |
+| M64 before native | 127.031 | 1.312 | 104.097 | 19.508 | 2.021 | 0.093 | 203.623 |
+| M64 after scalar | 103.458 | 1.507 | 81.482 | 19.212 | 1.185 | 0.072 | 164.391 |
+| M64 after control | 105.822 | 1.461 | 83.766 | 19.081 | 1.434 | 0.080 | 169.038 |
+| M64 after native | 105.962 | 1.394 | 83.766 | 19.081 | 1.633 | 0.088 | 170.797 |
+
+Across all 32 runs, the schedule, science and physical digests, complete
+spacecraft rows, credited seconds and audit sample counts matched within
+each case. Bookings were 186, 161, 664 and 1,168 respectively.
+
+The isolated `benchmark_path_kernel.exs` measured 10,000 calls of 512
+ticks with RK4. Median and p99 were 66.46 and 86.58 µs before, 67.58
+and 81.13 µs after, and 50.67 and 58.00 µs with every fourth tick reused.
+The production call now returns two integers instead of 21,504 bytes of
+row data. The diagnostic call still exposes positions and margins using
+the same math. Rebuild the path library for ABI 2. In a separate local
+worker loop, seven runs of one million scalar path charges with both
+limits enabled took a median 305 ms before and 118 ms after replacing
+local ETS increments with bounded atomic compare-and-exchange.
