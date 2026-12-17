@@ -254,6 +254,7 @@ defmodule Orbital.MissionReference.StandbyTest do
     ray = {1, 0, 0}
     assert Standby.limb([cell.(0, 1, 0.1), cell.(1, 2, 0.1)], 0, 2, ray, session)
     refute Standby.limb([cell.(0, 1, 0.1), cell.(1.1, 2, 0.1)], 0, 2, ray, session)
+    refute Standby.limb([{0, 2, :unknown, 0}], 0, 2, ray, session)
     refute Standby.limb([cell.(0, 2, 1.1)], 0, 2, ray, session)
     refute Standby.limb([cell.(0, 2, 0)], 0, 2, {0.5, -:math.sqrt(0.75), 0}, session)
   end

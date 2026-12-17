@@ -292,6 +292,23 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     )
   end
 
+  # A final idle certificate belongs only to this independently constructed
+  # terminal plan. Never read or populate the proposal replay cache with it.
+  def certified_terminal(asset, plan, mode, state_at, cache, proof) do
+    result =
+      transition_uncached(
+        asset,
+        plan,
+        "terminal_transition_and_hold",
+        mode,
+        state_at,
+        Map.put(cache, :idle_horizon_proof, proof)
+      )
+
+    index = tuple_size(result) - 1
+    put_elem(result, index, Map.delete(elem(result, index), :idle_horizon_proof))
+  end
+
   defp replay_path(identity, cache, work) do
     if ReplayCache.active?() and cache.path != nil and cache.path.policy.compact_replay do
       key = ReplayCache.digest(identity.())
@@ -502,6 +519,9 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
   defp attach_phase_rows(evidence, []), do: evidence
 
+  defp attach_phase_rows(%{"idle_horizon_certificate" => _} = evidence, rows),
+    do: Map.put(evidence, "angular_phase_checks", rows)
+
   defp attach_phase_rows(evidence, rows) do
     Map.merge(evidence, %{
       "angular_phase_checks" => rows,
@@ -674,6 +694,17 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
             "sampled path checks only; no continuous or mode-switch-mechanism certification"
         }
 
+        evidence =
+          if proof = cache[:idle_horizon_proof] do
+            Map.merge(evidence, %{
+              "idle_horizon_certificate" => proof,
+              "limits" =>
+                "The enclosure covers the stationary suffix. Each level reports sampled and skipped ticks up to its stopping point."
+            })
+          else
+            evidence
+          end
+
         case status do
           "supported" -> {:ok, evidence, cache}
           "violated" -> {:infeasible, :path_constraint_violated, evidence, cache}
@@ -789,32 +820,44 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
       true ->
         compact = cache.path.policy.compact_replay
 
-        times =
-          if compact do
-            Orbital.MissionAnalysis.Support.SampleMesh.epochs(
-              start,
-              stop,
-              step,
-              boundaries,
-              :path
-            )
-          else
-            (Enum.map(0..count, &(start + &1 * step)) ++ boundaries ++ [stop])
-            |> Enum.filter(&(&1 >= start and &1 <= stop))
-            |> Enum.map(&(&1 * 1.0))
-            |> Enum.uniq()
-            |> Enum.sort()
+        {times, skipped} =
+          cond do
+            cache[:idle_horizon_proof] != nil ->
+              Orbital.MissionAnalysis.Support.SampleMesh.certified_suffix(
+                start,
+                stop,
+                step,
+                boundaries,
+                cache.idle_horizon_proof["starts_at_s"]
+              )
+
+            compact ->
+              {Orbital.MissionAnalysis.Support.SampleMesh.epochs(
+                 start,
+                 stop,
+                 step,
+                 boundaries,
+                 :path
+               ), 0}
+
+            true ->
+              {(Enum.map(0..count, &(start + &1 * step)) ++ boundaries ++ [stop])
+               |> Enum.filter(&(&1 >= start and &1 <= stop))
+               |> Enum.map(&(&1 * 1.0))
+               |> Enum.uniq()
+               |> Enum.sort(), 0}
           end
 
         # A section has only its two endpoints and the uniform interior.
         # Keep the original mesh for general boundaries and precision limits.
         section? =
-          compact and boundaries == [start, stop] and Batch.regular?(start, stop, step)
+          compact and skipped == 0 and boundaries == [start, stop] and
+            Batch.regular?(start, stop, step)
 
         interior = if section?, do: ceil((stop - start) / step) - 1
         total = if section?, do: interior + 2, else: Enum.count(times)
 
-        if total > maximum do
+        if total + skipped > maximum do
           {%{
              "sample_step_s" => step,
              "status" => "unknown",
@@ -844,19 +887,34 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
           samples = Enum.reverse(samples)
           status = last["status"]
 
-          {%{
-             "sample_step_s" => step,
-             "status" => status,
-             "tested_sample_count" => tested,
-             "largest_tested_interval_s" => largest,
-             "coverage" =>
-               if(status == "supported",
-                 do: "all_requested_path_samples",
-                 else: "prefix_stopped_at_first_unsupported_sample"
-               ),
-             "first_issue" => if(status == "supported", do: :null, else: last),
-             "samples" => samples
-           }, cache}
+          row = %{
+            "sample_step_s" => step,
+            "status" => status,
+            "tested_sample_count" => tested,
+            "largest_tested_interval_s" => largest,
+            "coverage" =>
+              if(status == "supported",
+                do: "all_requested_path_samples",
+                else: "prefix_stopped_at_first_unsupported_sample"
+              ),
+            "first_issue" => if(status == "supported", do: :null, else: last),
+            "samples" => samples
+          }
+
+          if skipped > 0 and last["epoch_s"] == stop do
+            Budget.count_stage("idle_horizon_skipped", skipped)
+
+            {Map.merge(row, %{
+               "certified_skip_count" => skipped,
+               "coverage" =>
+                 if(status == "supported",
+                   do: "sampled_and_certified",
+                   else: "sampled_and_certified_to_first_issue"
+                 )
+             }), cache}
+          else
+            {row, cache}
+          end
         end
     end
   end

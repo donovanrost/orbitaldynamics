@@ -30,6 +30,7 @@ defmodule Orbital.MissionAnalysis.WindowRefinement do
                 moving_limb: false,
                 beam_intervals: false,
                 standby_bounds: false,
+                idle_horizon_bounds: false,
                 idle_battery_bounds: false
               ]
 

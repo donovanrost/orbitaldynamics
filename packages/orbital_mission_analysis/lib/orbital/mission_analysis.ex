@@ -871,6 +871,13 @@ defmodule Orbital.MissionAnalysis do
         end
 
       runtime =
+        if attitude && refinement && refinement.idle_horizon_bounds do
+          put_in(runtime, [:initial_cache, :idle_horizon_source], {state_at, refinement})
+        else
+          runtime
+        end
+
+      runtime =
         if attitude && refinement && refinement.idle_battery_bounds do
           put_in(runtime, [:initial_cache, :idle_battery_source], {state_at, refinement})
         else
@@ -1157,6 +1164,7 @@ defmodule Orbital.MissionAnalysis do
           |> Map.put(:reference_screen, r.reference_screen)
           |> Map.put(:discovery_shard, r.discovery_shard)
           |> Map.put(:standby_bounds, not include and r.standby_bounds)
+          |> Map.put(:idle_horizon_bounds, not include and r.idle_horizon_bounds)
           |> Map.put(:idle_battery_bounds, not include and r.idle_battery_bounds)
           |> Map.put(:path_batch, if(not include, do: r.path_batch))
           |> Map.put(:moving_limb, not include and r.moving_limb)

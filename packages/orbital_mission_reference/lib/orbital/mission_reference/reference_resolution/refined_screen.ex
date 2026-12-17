@@ -328,9 +328,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   defp motion_balls(source, :standby_cells, step, radius, acceleration) do
-    for [a, b] <- blocks(anchor_states(source), 1),
-        {_, ball} <- subinterval_balls(a, b, step, radius, acceleration),
-        do: ball
+    cells =
+      for [a, b] <- blocks(anchor_states(source), 1),
+          {_, ball} <- subinterval_balls(a, b, step, radius, acceleration),
+          do: ball
+
+    {step, cells}
   end
 
   defp motion_balls(source, :solar_cells, step, radius, acceleration) do
@@ -640,6 +643,23 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   defp check_proofs(_, _, _, _), do: []
+
+  @impl true
+  def idle_horizon(refinement, asset, plan, terminal, state_at, cache) do
+    alias Orbital.MissionAnalysis.Budget
+
+    Budget.time_stage("idle_horizon_preparation", fn ->
+      case ReferenceResolution.Standby.certify(refinement, asset, plan, terminal, state_at, cache) do
+        %{} = proof ->
+          Budget.count_stage("idle_horizon_certified")
+          proof
+
+        reason ->
+          Budget.count_stage("idle_horizon_fallback_" <> Atom.to_string(reason))
+          nil
+      end
+    end)
+  end
 
   @impl true
   def standby(refinement, asset, policy, state_at, cache) do

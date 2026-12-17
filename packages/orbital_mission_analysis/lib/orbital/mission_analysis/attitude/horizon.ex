@@ -229,17 +229,23 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
         true -> "supported"
       end
 
+    {certified, cache} = Map.pop(cache, :certified_idle_horizon, false)
+
     report =
       %{
         "status" => status,
         "assets" => reports,
         "limits" =>
-          if(Enum.any?(policy.assets, fn {_, a} -> a[:wait_policy] != nil end),
-            do:
-              "Sampled full-horizon coverage includes idle assets. Declared wait policies specify terminal mode switch timing.",
-            else:
+          cond do
+            certified ->
+              "Sampled horizon checks include stationary idle intervals certified by enclosure. Mode switches remain declared assumptions."
+
+            Enum.any?(policy.assets, fn {_, a} -> a[:wait_policy] != nil end) ->
+              "Sampled full-horizon coverage includes idle assets. Declared wait policies specify terminal mode switch timing."
+
+            true ->
               "Full declared horizon at tested epochs only; includes all idle assets. Terminal modes and instantaneous switches are assumptions, not hardware validation."
-          )
+          end
       }
 
     done.(report, cache)
@@ -302,7 +308,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
               {:result, "violated", base, evidence, source["epoch_s"], cache}
 
             {:ok, plan} ->
-              case final_check(asset, plan, policy, state_at, cache) do
+              case final_check(asset, plan, policy, state_at, cache, last == nil) do
                 {status, evidence, cache} when status == :ok ->
                   {:result, "supported", Map.put(base, "terminal_motion", plan), evidence,
                    source["epoch_s"], cache}
@@ -358,7 +364,44 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     end
   end
 
-  defp final_check(asset, plan, policy, state_at, cache) do
+  defp final_check(asset, plan, policy, state_at, cache, idle?) do
+    terminal = policy.horizon.terminals[asset.id]
+
+    proof =
+      with true <- idle?,
+           %{
+             idle_horizon_source: {^state_at, %{idle_horizon_bounds: true} = refinement},
+             path: %{policy: %{compact_replay: true}}
+           } <- cache,
+           false <- Map.has_key?(terminal, :boundary),
+           false <- Enum.any?(plan["phases"], &Map.has_key?(&1, "mode_name")) do
+        Orbital.MissionAnalysis.Screening.idle_horizon(
+          refinement,
+          asset,
+          plan,
+          terminal,
+          state_at,
+          cache
+        )
+      else
+        _ -> nil
+      end
+
+    if proof do
+      Runner.certified_terminal(
+        asset,
+        plan,
+        terminal.mode,
+        state_at,
+        Map.put(cache, :certified_idle_horizon, true),
+        proof
+      )
+    else
+      sampled_terminal(asset, plan, policy, state_at, cache)
+    end
+  end
+
+  defp sampled_terminal(asset, plan, policy, state_at, cache) do
     proofs =
       Orbital.MissionAnalysis.Screening.interval_proofs(
         cache,

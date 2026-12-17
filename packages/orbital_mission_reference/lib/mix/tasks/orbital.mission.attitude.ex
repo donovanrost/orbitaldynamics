@@ -19,6 +19,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
           stream_evidence: :boolean,
           limb_intervals: :boolean,
           beam_intervals: :boolean,
+          idle_horizon_bounds: :boolean,
           idle_battery_bounds: :boolean
         ]
       )
@@ -27,7 +28,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
              is_binary(opts[:study]),
            do:
              Mix.raise(
-               "required: --study PATH --output-dir DIRECTORY [--admission BUDGET.json | --discovery-workers N] [--screen-pairs] [--stream-evidence] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds]"
+               "required: --study PATH --output-dir DIRECTORY [--admission BUDGET.json | --discovery-workers N] [--screen-pairs] [--stream-evidence] [--limb-intervals] [--beam-intervals] [--idle-battery-bounds] [--no-idle-horizon-bounds]"
              )
 
     Mix.Task.run("app.start")
@@ -36,7 +37,11 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
     mission = ReferenceMission.load!(mission_path)
     beam? = Keyword.get(opts, :beam_intervals, false)
     idle? = Keyword.get(opts, :idle_battery_bounds, false)
-    limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false)
+
+    limb? =
+      idle? or beam? or Keyword.get(opts, :limb_intervals, false) or
+        Keyword.get(opts, :idle_horizon_bounds, false)
+
     stream? = Keyword.get(opts, :stream_evidence, false)
     screen = stream? or limb? or Keyword.get(opts, :screen_pairs, false)
 
@@ -68,6 +73,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
         refined_screen: screen,
         limb_intervals: limb?,
         beam_intervals: beam?,
+        idle_horizon_bounds: Keyword.get(opts, :idle_horizon_bounds, limb?),
         idle_battery_bounds: idle?,
         include_samples: not screen
       ] ++ concurrency

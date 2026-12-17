@@ -155,6 +155,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :moving_limb,
                  :beam_intervals,
                  :standby_bounds,
+                 :idle_horizon_bounds,
                  :idle_battery_bounds
                ] == [] and
              length(Keyword.keys(opts)) == length(Enum.uniq(Keyword.keys(opts))),
@@ -246,6 +247,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     unless is_boolean(beam?) and (not beam? or limb?),
       do: raise(ArgumentError, "beam_intervals requires limb_intervals")
+
+    horizon? = Keyword.get(opts, :idle_horizon_bounds, limb?)
+
+    unless is_boolean(horizon?) and (not horizon? or limb?),
+      do: raise(ArgumentError, "idle_horizon_bounds requires compact reference interval bounds")
 
     idle? = Keyword.get(opts, :idle_battery_bounds, false)
 
@@ -500,6 +506,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
               if(kernel, do: {Orbital.MissionReference.ReferenceResolution.Hold, kernel}),
             moving_limb: moving,
             standby_bounds: standby?,
+            idle_horizon_bounds: horizon?,
             idle_battery_bounds: idle?,
             batch_scan: batch?,
             search_backend: backend,

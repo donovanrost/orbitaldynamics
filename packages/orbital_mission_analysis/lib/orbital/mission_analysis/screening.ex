@@ -109,7 +109,13 @@ defmodule Orbital.MissionAnalysis.Screening do
   def search_batch(refinement, asset, requests, scene, policy),
     do: call(refinement, :search_batch, [refinement, asset, requests, scene, policy], %{})
 
+  @doc "Certify the stationary suffix of an unbooked terminal plan, or retain sampled replay."
+  @callback idle_horizon(struct(), struct(), map(), map(), function(), map()) :: map() | nil
+  def idle_horizon(refinement, asset, plan, terminal, state_at, cache),
+    do: call(refinement, :idle_horizon, [refinement, asset, plan, terminal, state_at, cache], nil)
+
   @optional_callbacks search_batch: 5,
+                      idle_horizon: 6,
                       moving_intervals: 4,
                       standby: 5,
                       certified_interiors: 4,
