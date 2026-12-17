@@ -55,7 +55,7 @@ defmodule Orbital.Astro.Environment.MoonTest do
         end
       end
 
-    assert length(rows) >= 128
+    assert length(rows) == 256
   end
 
   test "closed balls enclose one-second samples throughout the excerpt", %{scene: scene, h: h} do
@@ -110,6 +110,22 @@ defmodule Orbital.Astro.Environment.MoonTest do
     m = Moon.new!(%{m.source | pieces: pieces}, :tdb)
     assert :unknown == Moon.enclosure(m, 4, 6)
     assert :unknown == Moon.enclosure(m, 4, 5)
-    assert {:ok, {400_000.0, 0.0, 0.0}, _} = Moon.enclosure(m, 5, 5)
+    assert {:ok, centre, _} = Moon.enclosure(m, 5, 5)
+    assert centre == {400_000.0, 0.0, 0.0}
+
+    # Midnight UTC at the start of 2017 straddles a one-second TAI offset change.
+    utc = 536_500_800
+    mid = utc + 69
+    grid = {mid - 5, 10, 0, {row.(mid, 350_000.0)}}
+
+    m =
+      Moon.new!(
+        %{h | lo: mid - 5, hi: mid + 5, pieces: [{mid - 5, mid + 5, true, true, [grid]}]},
+        :utc
+      )
+
+    assert {:ok, _, _} = Moon.enclosure(m, utc - 2, utc - 1)
+    assert {:ok, _, _} = Moon.enclosure(m, utc, utc + 1)
+    assert :unknown == Moon.enclosure(m, utc - 1, utc)
   end
 end

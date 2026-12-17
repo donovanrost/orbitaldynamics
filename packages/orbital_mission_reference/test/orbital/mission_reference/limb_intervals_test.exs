@@ -270,4 +270,38 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
       assert level["first_issue"]["status"] == "violated"
     end
   end
+
+  test "the compact reference planner binds a supplied lunar source to the rule" do
+    {mission, study} = Orbital.MissionReference.ShortArcFixture.inputs!()
+    t = mission["epoch_s"]
+    moon = Orbital.MissionReference.LunarFixture.handle(t, t + mission["duration_s"])
+
+    rule = %{
+      "id" => "moon_axis",
+      "model" => "angular",
+      "configuration" => %{
+        "body_axis" => [1, 0, 0],
+        "reference" => %{"kind" => "moon_limb"},
+        "minimum_angle_deg" => 10,
+        "maximum_angle_deg" => 180
+      }
+    }
+
+    study = update_in(study, ["path_constraints", "assets", "demo-4", "rules"], &(&1 ++ [rule]))
+
+    report =
+      Reference.run!(mission, study,
+        moon: moon,
+        include_samples: false,
+        refined_screen: true,
+        limb_intervals: true,
+        moving_limb: true
+      )
+
+    captured = report["attitude_planning"]["path_constraints"]["captured_rules"]
+
+    assert Enum.any?(captured, fn r ->
+             get_in(r, ["assumptions", "moon", "source", "prepared_sha256"]) == moon.identity
+           end)
+  end
 end

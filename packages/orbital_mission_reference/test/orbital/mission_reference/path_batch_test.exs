@@ -261,6 +261,12 @@ defmodule Orbital.MissionReference.PathBatchTest do
       Native.load!("../orbital_reflector/native/path/target/release/liborbital_path")
     end
 
+    lunar = Orbital.MissionReference.LunarFixture.attach(c)
+    {expected, _} = run(lunar, :reference, moon: 10)
+    {actual, stats} = run(lunar, :native, moon: 10)
+    assert actual === expected
+    assert stats[@name <> "_native"] > 0
+
     for limit <- [11, 12, 131, 132] do
       policy = %{
         max_evaluations: 1000,
@@ -377,6 +383,11 @@ defmodule Orbital.MissionReference.PathBatchTest do
 
       assert {{:infeasible, :path_constraint_violated, ev, _}, _} =
                run(c, nil, [certify: true] ++ opts)
+
+      untagged = Keyword.put(opts, :phase, Map.delete(p, "mode_name"))
+
+      assert {{:infeasible, :path_constraint_violated, _, _}, _} =
+               run(c, nil, [certify: true] ++ untagged)
 
       row = Enum.find(ev["angular_phase_checks"], &(&1["rule_id"] == id))
       assert row["status"] == "violated"
