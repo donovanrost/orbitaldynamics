@@ -1,0 +1,56 @@
+# Post-run audit in a separate VM. Leave decoding and checksum validation to
+# the library and stream implicit skips in discovery order to the caller.
+Code.require_file("refined_fleet_digest.exs", __DIR__)
+
+alias Orbital.MissionAnalysis.ReportStream
+
+[path, skips] = System.argv()
+
+head =
+  File.open!(skips, [:write, :binary, :raw, :delayed_write], fn io ->
+    visit = fn row ->
+      if row["disposition"] == "outside_route" do
+        :ok = :file.write(io, [:json.encode(Map.take(row, ~w(asset_id request_id id))), "\n"])
+      end
+    end
+
+    if File.dir?(path) do
+      {head, _} =
+        ReportStream.Directory.reduce!(path, nil, fn row, _ -> visit.(row) end, :head)
+
+      head
+    else
+      {head, _, _} = ReportStream.read_file!(path, {:head, visit})
+      head
+    end
+  end)
+
+planning = head["attitude_planning"]
+
+statuses =
+  Map.new(~w(horizon_coverage resource_feasibility), fn key ->
+    assets = get_in(planning, [key, "assets"]) || %{}
+    {key, Map.new(assets, fn {id, asset} -> {id, asset["status"]} end)}
+  end)
+
+choices =
+  Enum.map(head["selection_decisions"], fn decision ->
+    {assessment, fields} = Map.pop(decision, "attitude_assessment")
+
+    attempts =
+      for attempt <- if(is_map(assessment), do: assessment["attempts"] || [], else: []) do
+        [attempt["start_s"], attempt["status"], attempt["reason"]]
+      end
+
+    Map.put(fields, "attempts", attempts)
+  end)
+
+IO.binwrite(
+  :json.encode(%{
+    statuses: statuses,
+    bookings:
+      Enum.map(head["activities"], &Map.take(&1, ~w(asset_id request_id starts_at_s ends_at_s))),
+    choices: choices,
+    physics_sha256: RefinedFleetDigest.physics(planning)
+  })
+)

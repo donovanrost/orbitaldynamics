@@ -2,7 +2,6 @@
 
 from collections import Counter
 import argparse
-import gzip
 import hashlib
 import json
 import os
@@ -46,77 +45,31 @@ def revisions(root):
     }
 
 
-def published_service(path, compressed, site_by_request, demand):
-    """Audit final per-asset verdicts without reconstructing the opportunity table."""
-    statuses = {"horizon_coverage": {}, "resource_feasibility": {}}
-    bookings = []
+def published_service(path, site_by_request, demand):
+    """Audit the checked logical report after the timed planner process exits."""
+    directory = Path(__file__).resolve().parents[2] / "orbital_mission_reference"
     decisions = Counter()
-    physics = hashlib.sha256()
     choices = hashlib.sha256()
-
-    def read_status(parts, value):
-        if len(parts) == 5:
-            if parts[-1] == "status":
-                statuses[parts[1]][parts[3]] = value
-            return
-        if not isinstance(value, dict):
-            return
-        for key, child in value.items():
-            if len(parts) == 1 and key not in statuses:
-                continue
-            if len(parts) == 2 and key != "assets":
-                continue
-            read_status([*parts, key], child)
-
-    directory = path if path.is_dir() else None
-    if directory:
-        path = directory / "head.jsonl.gz"
-    compact = bool(directory)
-    with (gzip.open if compressed else open)(path, "rb") as stream:
-        for line in stream:
-            row = json.loads(line)
-            parts = row.get("path", [])
-            if parts == ["evidence_digest"]:
-                compact = True
-            if parts[:1] == ["attitude_planning"]:
-                physics.update(line)
-                if "value" in row and (len(parts) == 1 or parts[1] in statuses):
-                    if len(parts) < 3 or parts[2] == "assets":
-                        read_status(parts, row["value"])
-            elif row.get("table") == "activities":
-                bookings.append(row["row"])
-            elif row.get("table") == "selection_decisions":
-                decision = row["row"]
-                decisions[decision["reason"]] += 1
-                # Evidence differs when a certificate replaces sample rows.
-                # Bind every choice and attempted start without those payloads.
-                choice = {k: v for k, v in decision.items() if k != "attitude_assessment"}
-                choice["attempts"] = [
-                    [a.get("start_s"), a.get("status"), a.get("reason")]
-                    for a in (decision.get("attitude_assessment") or {}).get("attempts", [])
-                ]
+    with tempfile.TemporaryDirectory(prefix="fleet-audit-") as scratch:
+        skips = Path(scratch) / "skips.jsonl"
+        audit = json.loads(subprocess.check_output(
+            ["mix", "run", "--no-compile", "../orbital_bench/dev/audit_published_fleet.exs",
+             str(path.resolve()), str(skips)],
+            cwd=directory, env={**os.environ, "MIX_ENV": "prod"}, timeout=600,
+        ))
+        statuses = audit["statuses"]
+        bookings = audit["bookings"]
+        for choice in audit["choices"]:
+            decisions[choice["reason"]] += 1
+            choices.update(json.dumps(choice, sort_keys=True).encode() + b"\n")
+        with skips.open("rb") as stream:
+            for line in stream:
+                row = json.loads(line)
+                choice = {"asset_id": row["asset_id"], "request_id": row["request_id"],
+                          "opportunity_id": row["id"], "resource_ids": [], "attempts": [],
+                          "reason": "outside_shared_demand_route"}
+                decisions[choice["reason"]] += 1
                 choices.update(json.dumps(choice, sort_keys=True).encode() + b"\n")
-
-    # Real decisions come first. Restore implicit skips in original discovery
-    # order so the decision fingerprint uses the same records as the planner.
-    if compact:
-        if directory:
-            manifest = json.loads((directory / "manifest.json").read_bytes())
-            files = [directory / f"opportunities-{i}.jsonl.gz"
-                     for i in range(len(manifest["shards"]))]
-        else:
-            files = [path]
-        for file in files:
-            with (gzip.open if compressed else open)(file, "rb") as stream:
-                for line in stream:
-                    record = json.loads(line)
-                    row = record if directory else record.get("row", {})
-                    if row.get("disposition") == "outside_route":
-                        choice = {"asset_id": row["asset_id"], "request_id": row["request_id"],
-                                  "opportunity_id": row["id"], "resource_ids": [], "attempts": [],
-                                  "reason": "outside_shared_demand_route"}
-                        decisions[choice["reason"]] += 1
-                        choices.update(json.dumps(choice, sort_keys=True).encode() + b"\n")
     verified = [row for row in bookings if all(
         verdict.get(row["asset_id"]) == "supported" for verdict in statuses.values()
     )]
@@ -131,7 +84,7 @@ def published_service(path, compressed, site_by_request, demand):
         "decision_outcomes_sha256": choices.hexdigest(),
         "asset_verdicts_sha256": hashlib.sha256(json.dumps(statuses, sort_keys=True).encode()).hexdigest(),
         "credited_s": sum(min(seconds, demand) for seconds in delivered.values()),
-        "physical_frames_sha256": physics.hexdigest(),
+        "physics_sha256": audit["physics_sha256"],
     }
 
 
@@ -399,8 +352,7 @@ def main():
         # The fixture numbers requests consecutively within each site's demand group.
         sites = {f"request-{i + 1}": i // options.requests_per_site
                  for i in range(options.sites * options.requests_per_site)}
-        result.update(published_service(options.report_stream, not options.plain_report,
-                                        sites, options.demand_seconds))
+        result.update(published_service(options.report_stream, sites, options.demand_seconds))
     result["point_backend"] = "native" if options.illumination_nif and not options.elixir_points else "elixir"
     result["host"] = revisions(directory.parents[1])
     if options.illumination_nif:
