@@ -42,6 +42,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       stale: 0,
       losses: 0,
       work_us: 0,
+      wasted_us: 0,
+      audit_us: 0,
+      audits: 0,
+      audit_latency_us: 0,
       output_bytes: 0,
       scheduling_us: 0,
       commit_us: 0,
@@ -73,7 +77,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
                       sessions,
                       job.attitude,
                       policy,
-                      options |> Map.put(:sites, snapshot) |> Map.put(:route_proofs, proofs)
+                      options
+                      |> Map.put(:sites, snapshot)
+                      |> Map.put(:route_proofs, proofs)
+                      |> Map.put(:audit_bookings, job[:audit_bookings])
                     )
                   end)
 
@@ -114,6 +121,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           ready: %{},
           jobs: %{},
           head: 0,
+          publish: 0,
+          backlog: 0,
+          peak_backlog: 0,
+          blocked_us: 0,
+          idle_us: 0,
+          starved_us: 0,
           retained: 0,
           partial: [],
           partial_bytes: 0,
@@ -125,6 +138,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           waits: %{},
           asset_times: [],
           started: nil,
+          last_ingest: nil,
           coordinator_us: 0
         }
 
@@ -133,13 +147,28 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           plan: plan,
           build: build,
           envelope: envelope,
-          capacity: envelope.workers * envelope.prefetch_batches
+          capacity:
+            if(envelope.workers == 1, do: 1, else: envelope.workers * envelope.prefetch_batches)
         }
 
         pool =
           Enum.reduce(groups, pool, fn batch, pool ->
-            {elapsed, pool} = :timer.tc(fn -> ingest(pool, batch, ctx) end)
-            %{pool | coordinator_us: pool.coordinator_us + elapsed}
+            start = now_us()
+
+            starved =
+              if pool.started && not Map.has_key?(pool.jobs, pool.head),
+                do: start - pool.last_ingest,
+                else: 0
+
+            pool = ingest(pool, batch, ctx)
+            finish = now_us()
+
+            %{
+              pool
+              | coordinator_us: pool.coordinator_us + finish - start,
+                last_ingest: finish,
+                starved_us: pool.starved_us + starved
+            }
           end)
 
         {elapsed, pool} =
@@ -161,6 +190,15 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
            "wait_ms_by_reason" => Map.new(pool.waits, fn {k, v} -> {k, v / 1000} end),
            "asset_planning_times" => Enum.reverse(pool.asset_times),
            "peak_asset_retained_bytes" => pool.peak_asset,
+           "peak_audit_backlog" => pool.peak_backlog,
+           "head_blocked_ms" => pool.blocked_us / 1000,
+           "blocked_idle_worker_ms" => pool.idle_us / 1000,
+           "upstream_starvation_ms" => pool.starved_us / 1000,
+           "useful_worker_occupancy" =>
+             if(wall > 0,
+               do: (pool.state.work_us - pool.state.wasted_us) / (wall * envelope.workers),
+               else: 0.0
+             ),
            "scheduling_worker_occupancy" =>
              if(wall > 0, do: pool.state.work_us / (wall * envelope.workers), else: 0.0)
          })}
@@ -192,6 +230,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       shard: shard,
       attitude: attitude,
       windows: windows,
+      window_count: length(windows),
       sessions: sessions,
       ids: windows |> Enum.map(&Map.fetch!(by_request, &1["request_id"])) |> Enum.uniq(),
       bytes: bytes,
@@ -283,9 +322,22 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     pool = advance(pool, ctx)
 
     if reason = blocked.(pool) do
+      pool = start_audits(pool, ctx)
+      waiting = Enum.any?(pool.ready, fn {index, _} -> index > pool.head end)
+      idle = ctx.envelope.workers - map_size(pool.active)
       start = now_us()
       pool = receive_result(pool, :infinity)
       elapsed = now_us() - start
+
+      pool =
+        if waiting,
+          do: %{
+            pool
+            | blocked_us: pool.blocked_us + elapsed,
+              idle_us: pool.idle_us + idle * elapsed
+          },
+          else: pool
+
       waits = Map.update(pool.waits, reason, elapsed, &(&1 + elapsed))
       drain_until(%{pool | waits: waits}, ctx, blocked)
     else
@@ -317,35 +369,49 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     registry = {__MODULE__, pool.supervisor}
     Process.put(registry, Map.delete(Process.get(registry), ref))
     {index, active} = Map.pop!(pool.active, ref)
-    state = %{pool.state | wait_us: pool.state.wait_us + now_us() - started}
+    now = now_us()
+    entry = Map.fetch!(pool.jobs, index)
+
+    pool =
+      if entry.phase in [:audit, :audit_retry] and match?({:ok, _}, reply) do
+        latency = pool.state.audit_latency_us + now - entry.debited
+        %{pool | backlog: pool.backlog - 1, state: %{pool.state | audit_latency_us: latency}}
+      else
+        pool
+      end
+
+    state = %{pool.state | wait_us: pool.state.wait_us + now - started}
     %{pool | active: active, ready: Map.put(pool.ready, index, reply), state: state}
   end
 
+  # The ledger cursor can move past pending audits. The publication cursor waits
+  # for every earlier result, including failures, in the original asset order.
   defp advance(pool, ctx) do
-    pool = commit_ready(pool, ctx)
-    index = pool.head + 1
+    pool = pool |> publish_ready(ctx) |> debit_ready(ctx) |> publish_ready(ctx)
 
-    # Try only the immediate successor while the head runs. A later commit
-    # still validates the snapshot, including when the head changed it again.
-    with true <- map_size(pool.active) < ctx.envelope.workers,
-         %{phase: :proposal} = entry <- pool.jobs[index],
-         {:ok, {{:ok, _, _, _, _}, _, _}} = reply <- pool.ready[index],
-         fresh = Map.take(pool.state.remaining, entry.job.ids),
-         true <- fresh != entry.snapshot,
-         {:dispatch, next, proofs} <- head_action(reply, entry, fresh) do
-      dispatch(
-        %{pool | ready: Map.delete(pool.ready, index)},
-        ctx,
-        index,
-        %{next | phase: :lookahead},
-        proofs
-      )
-    else
-      _ -> pool
-    end
+    pool.ready
+    |> Map.keys()
+    |> Enum.sort()
+    |> Enum.reduce_while(pool, fn index, pool ->
+      if map_size(pool.active) >= ctx.envelope.workers do
+        {:halt, pool}
+      else
+        with true <- index > pool.head,
+             %{phase: :proposal} = entry <- pool.jobs[index],
+             {:ok, {{:ok, _, _, _, _}, _, _}} = reply <- pool.ready[index],
+             fresh = Map.take(pool.state.remaining, entry.job.ids),
+             true <- fresh != entry.snapshot,
+             {:dispatch, next, proofs} <- head_action(reply, entry, fresh) do
+          pool = %{pool | ready: Map.delete(pool.ready, index)}
+          {:cont, dispatch(pool, ctx, index, %{next | phase: :lookahead}, proofs)}
+        else
+          _ -> {:cont, pool}
+        end
+      end
+    end)
   end
 
-  defp commit_ready(pool, ctx) do
+  defp debit_ready(pool, ctx) do
     case Map.pop(pool.ready, pool.head) do
       {nil, _} ->
         pool
@@ -359,52 +425,161 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
             dispatch(%{pool | ready: ready}, ctx, pool.head, next, proofs)
 
           {:dispatch, _, _} ->
-            # Leave the ready reply in place until a worker slot opens.
             pool
 
-          {:commit, bookings, diag, times, us, losses} ->
-            {elapsed, state} =
-              :timer.tc(fn ->
-                commit(
-                  pool.state,
-                  entry.job,
-                  bookings,
-                  diag,
-                  times,
-                  us,
-                  losses,
-                  entry.stale,
-                  ctx.envelope
-                )
-              end)
+          {:commit, bookings, diag, times, us, losses, audit?} ->
+            {elapsed, state} = :timer.tc(fn -> debit(pool.state, bookings) end)
 
-            finished = now_us()
-            full_us = pool.full_us + if(pool.full_since, do: finished - pool.full_since, else: 0)
-
-            timing = %{
-              "asset_id" => entry.job.asset.id,
-              "start_offset_ms" => (entry.start - pool.started) / 1000,
-              "worker_ms" => us / 1000
+            state = %{
+              state
+              | commit_us: state.commit_us + elapsed,
+                wasted_us: state.wasted_us + entry.prior_us
             }
+
+            job = if audit?, do: audit_job(entry.job, bookings), else: entry.job
+
+            pending = %{
+              job: job,
+              start: entry.start,
+              stale: entry.stale,
+              snapshot: %{},
+              phase: if(audit?, do: :queued, else: :complete),
+              debited: now_us(),
+              result: {bookings, diag, times, us, losses}
+            }
+
+            backlog = pool.backlog + if(audit?, do: 1, else: 0)
 
             pool = %{
               pool
-              | ready: ready,
-                jobs: Map.delete(pool.jobs, pool.head),
-                head: pool.head + 1,
-                full_us: full_us,
-                full_since: nil,
-                retained: pool.retained - entry.job.bytes,
-                state: %{state | commit_us: state.commit_us + elapsed},
-                asset_times: [timing | pool.asset_times]
+              | head: pool.head + 1,
+                ready: ready,
+                state: state,
+                jobs: Map.put(pool.jobs, pool.head, pending),
+                backlog: backlog,
+                peak_backlog: max(pool.peak_backlog, backlog),
+                retained: pool.retained - entry.job.bytes + job.bytes
             }
 
-            commit_ready(pool, ctx)
+            debit_ready(pool, ctx)
 
           error ->
             throw({:fleet_error, error})
         end
     end
+  end
+
+  defp audit_job(job, bookings) do
+    ids = MapSet.new(bookings, & &1["opportunity_id"])
+    windows = Enum.filter(job.windows, &MapSet.member?(ids, &1["id"]))
+    sessions = Map.take(job.sessions, Enum.map(bookings, &{job.asset.id, &1["request_id"]}))
+    bytes = min(job.bytes, :erlang.external_size({windows, sessions}))
+
+    %{job | windows: windows, sessions: sessions, ids: [], bytes: bytes}
+    |> Map.put(:audit_bookings, bookings)
+  end
+
+  # Only fill spare slots when admission or the final drain needs progress.
+  defp start_audits(pool, ctx) do
+    pool.jobs
+    |> Enum.filter(fn {_, entry} -> entry.phase == :queued end)
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.take(ctx.envelope.workers - map_size(pool.active))
+    |> Enum.reduce(pool, fn {index, entry}, pool ->
+      dispatch(pool, ctx, index, %{entry | phase: :audit}, %{})
+    end)
+  end
+
+  defp publish_ready(%{publish: index, head: index} = pool, _ctx), do: pool
+
+  defp publish_ready(pool, ctx) do
+    entry = Map.fetch!(pool.jobs, pool.publish)
+
+    case {entry.phase, Map.pop(pool.ready, pool.publish)} do
+      {:complete, _} ->
+        publish_result(pool, ctx, entry, entry.result)
+
+      {_, {nil, _}} ->
+        pool
+
+      {:audit, {{:exit, _}, ready}} when map_size(pool.active) < ctx.envelope.workers ->
+        job = %{entry.job | target: node()}
+
+        dispatch(
+          %{pool | ready: ready},
+          ctx,
+          pool.publish,
+          %{entry | phase: :audit_retry, job: job},
+          %{}
+        )
+
+      {:audit, {{:exit, _}, _}} ->
+        pool
+
+      {:audit_retry, {{:exit, reason}, _}} ->
+        throw({:fleet_error, {:error, {:scheduling_worker_failed, entry.job.asset.id, reason}}})
+
+      {_, {{:ok, {:raised, e, stack}}, _}} ->
+        reraise(e, stack)
+
+      {_, {{:ok, {{:ok, audited, physical, stages, _}, audit_us, lost}}, ready}} ->
+        {bookings, diag, times, us, losses} = entry.result
+
+        unless debit_keys(bookings) === debit_keys(audited) do
+          throw({:fleet_error, {:error, {:audit_debit_mismatch, entry.job.asset.id}}})
+        end
+
+        state = %{
+          pool.state
+          | audit_us: pool.state.audit_us + audit_us,
+            audits: pool.state.audits + 1
+        }
+
+        pool = %{pool | state: state, ready: ready}
+        times = Map.merge(times, stages, fn _, x, y -> x + y end)
+        losses = losses + lost + if(entry.phase == :audit_retry, do: 1, else: 0)
+        physical = Map.delete(physical, "opportunity_count")
+
+        publish_result(
+          pool,
+          ctx,
+          entry,
+          {audited, Map.merge(diag, physical), times, us + audit_us, losses}
+        )
+
+      {_, {{:ok, {error, _, _}}, _}} ->
+        throw({:fleet_error, error})
+    end
+  end
+
+  defp debit_keys(bookings) do
+    Enum.map(bookings, &Map.take(&1, ~w(opportunity_id site_id starts_at_s ends_at_s)))
+  end
+
+  defp publish_result(pool, ctx, entry, {bookings, diag, times, us, losses}) do
+    state =
+      publish(pool.state, entry.job, bookings, diag, times, us, losses, entry.stale, ctx.envelope)
+
+    full_us = pool.full_us + if(pool.full_since, do: now_us() - pool.full_since, else: 0)
+
+    timing = %{
+      "asset_id" => entry.job.asset.id,
+      "start_offset_ms" => (entry.start - pool.started) / 1000,
+      "worker_ms" => us / 1000
+    }
+
+    pool = %{
+      pool
+      | jobs: Map.delete(pool.jobs, pool.publish),
+        publish: pool.publish + 1,
+        full_us: full_us,
+        full_since: nil,
+        retained: pool.retained - entry.job.bytes,
+        state: state,
+        asset_times: [timing | pool.asset_times]
+    }
+
+    publish_ready(pool, ctx)
   end
 
   defp head_action({:ok, {{:early_replan, result, calls}, us, losses}}, entry, fresh) do
@@ -419,19 +594,17 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     entry = %{entry | speculative: speculative}
 
     case result do
+      {:raised, %Admission.Rejection{} = e, stack} ->
+        reraise(e, stack)
+
+      {:error, {:admission_rejected, _}} = error ->
+        error
+
       {:ok, _, _, _, _} ->
         head_action({:ok, {result, us, losses}}, entry, fresh)
 
       _ when entry.snapshot != fresh ->
-        next = %{
-          entry
-          | phase: :fresh,
-            snapshot: fresh,
-            prior_us: entry.prior_us + us,
-            losses: entry.losses + losses
-        }
-
-        {:dispatch, next, %{}}
+        retry_failure(entry, fresh, us, losses)
 
       {:raised, e, stack} ->
         reraise(e, stack)
@@ -440,6 +613,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
         error
     end
   end
+
+  defp head_action({:ok, {:raised, %Admission.Rejection{} = e, stack}}, _, _),
+    do: reraise(e, stack)
+
+  defp head_action({:ok, {:raised, _, _}}, entry, fresh) when entry.snapshot != fresh,
+    do: retry_failure(entry, fresh, 0, 0)
 
   defp head_action({:ok, {:raised, e, stack}}, _, _), do: reraise(e, stack)
 
@@ -459,7 +638,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     {:dispatch, next, %{}}
   end
 
-  defp head_action({:ok, {{:ok, b, d, times, proofs}, us, losses}}, entry, fresh) do
+  defp head_action({:ok, {{:ok, b, d, times, {proofs, audit?}}, us, losses}}, entry, fresh) do
     if entry.snapshot != fresh do
       speculative = Map.new(times, fn {k, v} -> {"speculative_" <> k, v} end)
 
@@ -482,11 +661,28 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           do: Map.merge(times, entry.speculative) |> Map.put("stale_rerun_ms", us / 1000),
           else: times
 
-      {:commit, b, d, times, us + entry.prior_us, losses + entry.losses}
+      {:commit, b, d, times, us + entry.prior_us, losses + entry.losses, audit?}
     end
   end
 
+  defp head_action({:ok, {{:error, {:admission_rejected, _}} = error, _, _}}, _, _), do: error
+
+  defp head_action({:ok, {_, us, losses}}, entry, fresh) when entry.snapshot != fresh,
+    do: retry_failure(entry, fresh, us, losses)
+
   defp head_action({:ok, {error, _, _}}, _, _), do: error
+
+  defp retry_failure(entry, fresh, us, losses) do
+    {:dispatch,
+     %{
+       entry
+       | snapshot: fresh,
+         phase: :fresh,
+         stale: true,
+         prior_us: entry.prior_us + us,
+         losses: entry.losses + losses
+     }, %{}}
+  end
 
   # Keep the coordinator's discovery and build closures out of worker heaps.
   defp start_plan(supervisor, plan, job, snapshot, proofs) do
@@ -527,6 +723,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       end
 
     {proofs, report} = Map.pop(report, :route_proofs, %{})
+    {audit?, report} = Map.pop(report, :audit_required, false)
     {times, report} = Map.pop(report, "timings_ms", %{})
 
     diag =
@@ -568,12 +765,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     counts = Map.take(report, ~w(verification_reused verification_performed))
 
     {:ok, bookings, diag, times |> Map.merge(counts) |> Map.merge(stages) |> Map.merge(calls),
-     proofs}
+     {proofs, audit?}}
   end
 
   defp compact_result(error, _, _, _), do: error
 
-  defp commit(state, job, bookings, diag, times, us, losses, stale, envelope) do
+  defp debit(state, bookings) do
     remaining =
       Enum.reduce(bookings, state.remaining, fn b, specs ->
         update_in(
@@ -583,19 +780,22 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
         )
       end)
 
+    %{state | remaining: remaining}
+  end
+
+  defp publish(state, job, bookings, diag, times, us, losses, stale, envelope) do
     bytes = state.output_bytes + :erlang.external_size({bookings, diag})
     Admission.check!(:output_bytes, :mission, :bytes, bytes, envelope.output_bytes, :output)
 
     %{
       state
-      | remaining: remaining,
-        bookings: Enum.reverse(bookings, state.bookings),
+      | bookings: Enum.reverse(bookings, state.bookings),
         diagnostics: [diag | state.diagnostics],
         stale: state.stale + if(stale, do: 1, else: 0),
         losses: state.losses + losses,
         work_us: state.work_us + us,
         grid: state.grid + job.grid,
-        windows: state.windows + length(job.windows),
+        windows: state.windows + job.window_count,
         output_bytes: bytes,
         stages: Map.merge(state.stages, times, fn _, a, b -> a + b end)
     }
@@ -639,6 +839,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
        "scheduling_wall_ms" => state.scheduling_us / 1000,
        "ordered_result_wait_ms" => state.wait_us / 1000,
        "ledger_commit_ms" => state.commit_us / 1000,
+       "audit_worker_ms" => state.audit_us / 1000,
+       "audit_count" => state.audits,
+       "debit_to_audit_ms" => state.audit_latency_us / 1000,
+       "wasted_worker_ms" => state.wasted_us / 1000,
+       "committed_proposals" => length(state.diagnostics),
+       "discarded_proposals" => state.stale + Map.get(state.stages, "stale_early_replans", 0),
        "scheduling_worker_ms" => state.work_us / 1000,
        "committed_attempt_timings_ms" => state.stages
      }}

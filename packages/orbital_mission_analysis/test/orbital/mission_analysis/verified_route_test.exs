@@ -280,6 +280,91 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
     )
   end
 
+  test "validated debits feed successors while independent audits finish out of order" do
+    parent = self()
+
+    for outcome <- [:ok, :mismatch, :fail_both, :lost] do
+      attempts = :atomics.new(1, [])
+
+      evaluate = fn asset, [window], _, _, _, shared ->
+        Orbital.MissionAnalysis.Budget.charge!("attitude")
+        id = asset.id
+
+        if bookings = shared.audit_bookings do
+          assert [%{"opportunity_id" => ^id}] = bookings
+
+          if id == "first" do
+            if outcome == :lost and :atomics.add_get(attempts, 1, 1) == 1,
+              do: Process.exit(self(), :kill)
+
+            send(parent, {:first_audit, self()})
+
+            receive do
+              :release -> :ok
+            after
+              5000 -> raise "successor audit did not run"
+            end
+          else
+            send(parent, :second_audit)
+          end
+
+          case outcome do
+            :fail_both ->
+              {:error, {:failed_audit, id}}
+
+            :mismatch when id == "first" ->
+              {:ok, [Map.put(hd(bookings), "ends_at_s", 5)], [], %{}, %{}, %{}}
+
+            _ ->
+              {:ok, bookings, [], %{}, %{"physical_sha256" => "checked-" <> id}, %{}}
+          end
+        else
+          remaining = shared.sites["site"]["demand_s"]
+
+          a = %{
+            "asset_id" => id,
+            "id" => id,
+            "opportunity_id" => window["id"],
+            "request_id" => "r",
+            "starts_at_s" => 0,
+            "ends_at_s" => 4
+          }
+
+          {:ok, [a], [], %{}, %{}, %{:audit_required => true, "balance" => remaining}}
+        end
+      end
+
+      task = Task.async(fn -> run_fleet(~w(first second), 8, evaluate) end)
+      assert_receive {:first_audit, first}, 5000
+      assert_receive :second_audit, 5000
+      send(first, :release)
+
+      case outcome do
+        :fail_both ->
+          assert {:error, {:failed_audit, "first"}} = Task.await(task)
+
+        :mismatch ->
+          assert {:error, {:audit_debit_mismatch, "first"}} = Task.await(task)
+
+        _ ->
+          assert {:bounded_schedule, report, times} = Task.await(task)
+          assert Enum.map(report["assets"], & &1["balance"]) == [8, 4]
+
+          assert Enum.map(report["assets"], & &1["physical_sha256"]) ==
+                   ~w(checked-first checked-second)
+
+          assert times["audit_count"] == 2
+          assert times["peak_audit_backlog"] == 2
+          assert times["worker_loss_retries"] == if(outcome == :lost, do: 1, else: 0)
+
+          assert times["replay_callbacks"]["attitude"] ==
+                   4 + times["stale_retries"] + times["worker_loss_retries"]
+
+          assert times["useful_worker_occupancy"] <= times["scheduling_worker_occupancy"]
+      end
+    end
+  end
+
   test "a delayed first worker and a lost second worker commit the same ledger exactly once" do
     alias Orbital.MissionAnalysis.Budget
 

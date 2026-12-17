@@ -214,6 +214,17 @@ defmodule Orbital.MissionReference.StandbyTest do
     end
 
     {fast, times} = run.(true, false)
+
+    serial =
+      opts
+      |> Keyword.update!(:admission, &%{&1 | workers: 1})
+      |> Keyword.put(:shared_demand, %{mode: :bounded, sites: sites, site_change_s: 2})
+      |> Keyword.put(:standby_bounds, true)
+
+    assert {^fast, serial_times} = Reference.run_profiled!(m, s, serial)
+    assert serial_times["stale_retries"] == 0
+    assert serial_times["peak_uncommitted_assets"] == 1
+    assert serial_times["audit_count"] == times["audit_count"]
     assert Map.has_key?(times["committed_attempt_timings_ms"], "extension_screen")
 
     disabled = %{mode: :bounded, sites: sites, site_change_s: 2, route_screens: false}
@@ -223,12 +234,14 @@ defmodule Orbital.MissionReference.StandbyTest do
 
     assert fast["activities"] != []
     assert times["stale_retries"] > 0
-    assert Map.get(times["committed_attempt_timings_ms"], "independent_route_reused", 0) > 0
+    assert times["audit_count"] == length(Enum.uniq_by(fast["activities"], & &1["asset_id"]))
+    assert times["audit_worker_ms"] > 0
     assert {^fast, forced} = run.(true, true)
-    refute Map.has_key?(forced["committed_attempt_timings_ms"], "independent_route_reused")
+    assert forced["audit_count"] == times["audit_count"]
     assert forced["committed_attempt_timings_ms"]["independent_route_replay"] > 0
     assert Enum.any?(fast["assets"], &is_map(&1["standby_certificate"]))
-    {control, _} = run.(false, false)
+    {control, single_stage} = run.(false, false)
+    assert single_stage["audit_count"] == 0
 
     assert update_in(fast, ["assets"], fn rows ->
              Enum.map(rows, &Map.delete(&1, "standby_certificate"))

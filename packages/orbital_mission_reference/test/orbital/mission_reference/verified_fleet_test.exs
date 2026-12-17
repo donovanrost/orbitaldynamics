@@ -89,7 +89,7 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
       # change that sends prebuilt screens instead of projecting portable anchors.
       screen = Orbital.MissionReference.ReferenceResolution.RefinedScreen
       ^screen = :erpc.call(peer, Code, :ensure_loaded!, [screen])
-      resolve = {screen, :resolve_bounds, 1}
+      resolve = {screen, :resolve_bounds, 2}
       1 = :erpc.call(peer, :erlang, :trace_pattern, [resolve, true, [:local, :call_count]])
 
       assert expected ==

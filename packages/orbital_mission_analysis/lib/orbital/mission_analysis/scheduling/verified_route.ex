@@ -131,7 +131,29 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
     unless is_boolean(force), do: raise(ArgumentError, "force_recompute must be boolean")
 
     Orbital.MissionAnalysis.Support.ReplayCache.run(not force, fn ->
-      run_search(asset, opportunities, runtime, options, separation, screen, replay, endpoints)
+      case options[:audit_bookings] do
+        nil ->
+          run_search(
+            asset,
+            opportunities,
+            runtime,
+            options,
+            separation,
+            screen,
+            replay,
+            endpoints
+          )
+
+        bookings ->
+          audit(
+            asset,
+            opportunities,
+            runtime.requests,
+            bookings,
+            Map.fetch!(options, :audit_route),
+            endpoints
+          )
+      end
     end)
   end
 
@@ -217,71 +239,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       )
     end
 
-    validate = fn path, verify_route ->
-      bookings =
-        Enum.map(path, fn s ->
-          %{
-            "asset_id" => asset.id,
-            "request_id" => s.request.id,
-            "starts_at_s" => s.start,
-            "ends_at_s" => s.stop,
-            "opportunity" => s.opportunity
-          }
-        end)
-
-      with {:ok, activities, decisions, balances, attitude} <- verify_route.(bookings) do
-        if attitude["planning_status"] == "supported" or path == [] do
-          case endpoints.(activities) do
-            {:ok, verified} ->
-              resource =
-                case attitude["resource_feasibility"] do
-                  %{"assets" => rows} -> rows
-                  other -> other
-                end
-
-              evidence = %{
-                "activities" => verified,
-                "transitions" => attitude["transitions"],
-                "horizon" => attitude["horizon_coverage"],
-                "resources" => resource
-              }
-
-              digest =
-                evidence
-                |> Orbital.MissionAnalysis.ReportData.encode()
-                |> Orbital.MissionAnalysis.Support.ReplayCache.digest()
-                |> Base.encode16(case: :lower)
-
-              {:ok, verified, decisions, balances, Map.put(attitude, "physical_sha256", digest)}
-
-            {:invalid,
-             {:activity_endpoint_verification_failed, {:scheduled_endpoint_ineligible, id}}} ->
-              {:error,
-               {:booking_rejected, String.replace_prefix(id, "activity:", ""),
-                %{"scope" => "activity", "reason" => "endpoint_ineligible"}}}
-
-            error ->
-              error
-          end
-        else
-          resources =
-            case attitude["resource_feasibility"] do
-              %{"assets" => by_asset} -> by_asset[asset.id]
-              _ -> nil
-            end
-
-          {booking, failure} = resource_failure(resources, path, attitude)
-          {:error, {:booking_rejected, booking.id, failure}}
-        end
-      end
-    end
-
+    validate = &validate(asset, &1, &2, endpoints)
     audit = options[:audit_route]
     check = fn path -> validate.(path, &replay.(&1, false)) end
     energy_check = fn path -> validate.(path, &replay.(&1, true)) end
 
     initial = %{
-      winning_path: [],
       probe: if(Map.get(options, :route_screens, true), do: probe),
       probe_cache: runtime.initial_cache,
       energy_check: energy_check,
@@ -307,7 +270,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       replayed: 0
     }
 
-    with {:ok, a, d, b, r, stats} <-
+    with {:ok, activities, decisions, balances, attitude, stats} <-
            extend(
              {repairs, trials},
              [],
@@ -317,9 +280,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
              choose,
              check,
              initial
-           ),
-         {{:ok, activities, decisions, balances, attitude}, memo} <-
-           audit_winner(audit, validate, stats, {:ok, a, d, b, r}, asset.id) do
+           ) do
       actual =
         for a <- activities,
             do: %{
@@ -372,7 +333,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
            "route_selection" => stats.select_us / 1000,
            "verification" => stats.replay_us / 1000
          },
-         :route_proofs => if(reusable, do: {binding, memo}, else: %{}),
+         :audit_required => not is_nil(audit) and stats.accepted > 0,
+         :route_proofs => if(reusable, do: {binding, stats.memo}, else: %{}),
          "verification_reused" => stats.avoided,
          "verification_performed" => stats.replayed,
          "proposed_count" => stats.proposed
@@ -382,41 +344,93 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
     {:route_pointing_failed, why} -> {:error, {:route_pointing_failed, why}}
   end
 
-  defp audit_winner(nil, _, stats, result, _), do: {result, stats.memo}
-  defp audit_winner(_, _, %{winning_path: []} = stats, result, _), do: {result, stats.memo}
+  # The coordinator passes only validated winners. Reconstruct the exact
+  # slots in a fresh worker so no trial cache can stand in for sampled replay.
+  defp audit(asset, opportunities, requests, bookings, replay, endpoints) do
+    windows = Map.new(opportunities, &{&1["id"], &1})
 
-  defp audit_winner(audit, validate, stats, {:ok, _, _, _, trial}, id) do
-    # Only the last independent audit crosses a snapshot retry. It shares
-    # the immutable job and session binding of the route memo, but never
-    # looks up a trial proof as evidence for the winner.
-    signature = Enum.map(stats.winning_path, &{&1.id, &1.start, &1.stop})
+    path =
+      Enum.map(bookings, fn b ->
+        id = b["opportunity_id"]
 
-    case stats.memo[:audited_winner] do
-      {^signature, audited} when stats.reusable ->
-        Orbital.MissionAnalysis.Budget.count_stage("independent_route_reused")
-        {with_certificate(audited, trial), stats.memo}
+        %{
+          id: id,
+          request: Map.fetch!(requests, b["request_id"]),
+          start: b["starts_at_s"],
+          stop: b["ends_at_s"],
+          opportunity: Map.fetch!(windows, id)
+        }
+      end)
 
-      _ ->
-        Orbital.MissionAnalysis.Budget.time_stage("independent_route_replay", fn ->
-          case validate.(stats.winning_path, audit) do
-            {:ok, _, _, _, _} = audited ->
-              memo =
-                if stats.reusable,
-                  do: Map.put(stats.memo, :audited_winner, {signature, compact_proof(audited)}),
-                  else: stats.memo
+    Orbital.MissionAnalysis.Budget.time_stage("independent_route_replay", fn ->
+      case validate(asset, path, replay, endpoints) do
+        {:ok, activities, decisions, balances, att} ->
+          {:ok, activities, decisions, balances, att,
+           %{"status" => att["planning_status"], "timings_ms" => %{}}}
 
-              {with_certificate(audited, trial), memo}
-
-            {:error, why} ->
-              {:error, {:standby_audit_disagreement, id, why}}
-          end
-        end)
-    end
+        {:error, why} ->
+          {:error, {:standby_audit_disagreement, asset.id, why}}
+      end
+    end)
   end
 
-  defp with_certificate({:ok, activities, decisions, balances, final}, trial) do
-    {:ok, activities, decisions, balances,
-     Map.merge(final, Map.take(trial, ~w(standby_certificates)))}
+  defp validate(asset, path, verify_route, endpoints) do
+    bookings =
+      Enum.map(path, fn s ->
+        %{
+          "asset_id" => asset.id,
+          "request_id" => s.request.id,
+          "starts_at_s" => s.start,
+          "ends_at_s" => s.stop,
+          "opportunity" => s.opportunity
+        }
+      end)
+
+    with {:ok, activities, decisions, balances, attitude} <- verify_route.(bookings) do
+      if attitude["planning_status"] == "supported" or path == [] do
+        case endpoints.(activities) do
+          {:ok, verified} ->
+            resource =
+              case attitude["resource_feasibility"] do
+                %{"assets" => rows} -> rows
+                other -> other
+              end
+
+            evidence = %{
+              "activities" => verified,
+              "transitions" => attitude["transitions"],
+              "horizon" => attitude["horizon_coverage"],
+              "resources" => resource
+            }
+
+            digest =
+              evidence
+              |> Orbital.MissionAnalysis.ReportData.encode()
+              |> Orbital.MissionAnalysis.Support.ReplayCache.digest()
+              |> Base.encode16(case: :lower)
+
+            {:ok, verified, decisions, balances, Map.put(attitude, "physical_sha256", digest)}
+
+          {:invalid,
+           {:activity_endpoint_verification_failed, {:scheduled_endpoint_ineligible, id}}} ->
+            {:error,
+             {:booking_rejected, String.replace_prefix(id, "activity:", ""),
+              %{"scope" => "activity", "reason" => "endpoint_ineligible"}}}
+
+          error ->
+            error
+        end
+      else
+        resources =
+          case attitude["resource_feasibility"] do
+            %{"assets" => by_asset} -> by_asset[asset.id]
+            _ -> nil
+          end
+
+        {booking, failure} = resource_failure(resources, path, attitude)
+        {:error, {:booking_rejected, booking.id, failure}}
+      end
+    end
   end
 
   defp resource_failure(%{"models" => models, "status" => status}, path, _)
@@ -589,8 +603,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
           {:ok, _, _, _, _} ->
             extend(limits, proposal, result, MapSet.new(), excluded, choose, validate, %{
               stats
-              | winning_path: proposal,
-                accepted: stats.accepted + 1,
+              | accepted: stats.accepted + 1,
                 unresolved: Map.delete(stats.unresolved, key(slot))
             })
 
