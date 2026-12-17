@@ -834,7 +834,10 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
           # Even a short cell can prove an inter-sample violation. Retain
           # the original replay grid for spans shorter than one fine step.
           ranges = Enum.filter(ranges, fn {lo, hi} -> hi - lo >= finest end)
-          Budget.count_stage(stage <> "_certificates", length(ranges))
+
+          if cache[:path_section],
+            do: Budget.count_stage(stage <> "_certificates", length(ranges))
+
           proofs = if ranges == [], do: proofs, else: Map.put(proofs, rule.id, {a, b, ranges})
 
           # The compact replay keeps successful spans transient. Only an

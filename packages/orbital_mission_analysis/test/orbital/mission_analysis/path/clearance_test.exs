@@ -155,4 +155,145 @@ defmodule Orbital.MissionAnalysis.Path.ClearanceTest do
       assert :unknown == Clearance.disc({radius + 1, 0, 0}, 1, radius)
     end
   end
+
+  @seed {816, 4242, 708}
+  @span 0.4
+  test "seeded three-dimensional observer motion across grazing envelopes", %{scene: scene} do
+    :rand.seed(:exsss, @seed)
+
+    for kind <- ["body_limb", "moon_limb"] do
+      decisions =
+        for i <- 1..1200 do
+          {centre, d, u} = observer_ball(scene, kind, i)
+          {phase, side} = random_sweep(u, i)
+          session = rule(scene, kind, -180, 180)
+
+          # Keep the attitude clock local. At modern absolute epochs two
+          # adjacent floats can straddle a very narrow high-rate crossing.
+          sample = fn elapsed ->
+            t = @t + elapsed
+            p = observer(centre, d, u, side, elapsed / @span)
+            state = StateVector.new!(p, {0, 0, 0}, Epoch.new!(t, :tdb), scene.frame)
+            point = Pointing.new!(scene.frame, Motion.phase_at(phase, elapsed).quaternion)
+            {:ok, r} = Angular.evaluate(state, point, %{}, session)
+            r.metrics["angle_deg"]
+          end
+
+          samples =
+            for tick <- 0..40, t = @t + tick / 100 do
+              {_, elapsed} = Motion.phase_clock(phase, @t, t)
+              {t, sample.(elapsed)}
+            end
+
+          minimum = Enum.min_by(samples, &elem(&1, 1)) |> elem(1)
+
+          offset =
+            Enum.at(
+              [0.0, 1.0e-9, -1.0e-9, 1.0e-6, -1.0e-6, 1.0e-3, -1.0e-3, 10.0, -10.0],
+              rem(i, 9)
+            )
+
+          low = min(180.0, minimum + offset)
+          cell = {@t, @t + @span, centre, d}
+          {ranges, decision} = Clearance.sweep([cell], phase, @t, %{session | low: low}, 0.05)
+          diagnostic = "seed #{inspect(@seed)}, #{kind}, case #{i}, threshold #{low}"
+
+          for {t, x} <- samples, x < low do
+            refute Enum.any?(ranges, fn {a, b} -> a <= t and t <= b end), diagnostic
+          end
+
+          case decision do
+            :supported ->
+              assert minimum >= low, diagnostic
+              :supported
+
+            {:violated, bounds} ->
+              a = bounds["starts_at_s"]
+              b = bounds["ends_at_s"]
+              # The 10 ms grid can miss an attained minimum. Locate the lowest
+              # millisecond neighbourhood and refine it with scalar queries.
+              assert Enum.any?(samples, fn {t, x} -> t >= a and t <= b and x < low end) or
+                       witness?(sample, a - @t, if(b == @t + @span, do: @span, else: b - @t), low),
+                     diagnostic
+
+              :violated
+
+            :sampled ->
+              :sampled
+          end
+        end
+
+      assert Enum.sort(Enum.uniq(decisions)) == [:sampled, :supported, :violated]
+    end
+  end
+
+  defp observer_ball(scene, kind, i) do
+    {:ok, m, reach} = Moon.enclosure(scene.moon, @t, @t + @span)
+    radial = unit_vector()
+    d = if rem(i, 5) == 0, do: 0.0, else: 300 * :rand.uniform()
+    gap = :math.pow(10, 7 * :rand.uniform() - 6)
+
+    c =
+      cond do
+        rem(i, 3) != 0 -> Vector3.scale(radial, 6800 + 35364 * :rand.uniform())
+        kind == "moon_limb" -> Vector3.add(m, Vector3.scale(radial, 1737.4 + reach + d + gap))
+        true -> Vector3.scale(radial, scene.body.equatorial_radius_km + d + gap)
+      end
+
+    v = if kind == "body_limb", do: Vector3.scale(c, -1), else: Vector3.subtract(m, c)
+    {c, d, Vector3.scale(v, 1 / Vector3.norm(v))}
+  end
+
+  defp unit_vector do
+    w = {:rand.normal(), :rand.normal(), :rand.normal()}
+    Vector3.scale(w, 1 / Vector3.norm(w))
+  end
+
+  defp random_sweep(u, i) do
+    spin = unit_vector()
+    {:ok, q} = Quaternion.from_direction(u, spin)
+    offset = Enum.at([1.0e-9, 180 - 1.0e-9, :rand.uniform(), 180 * :rand.uniform()], rem(i, 4))
+    q = Quaternion.multiply(q, Quaternion.increment({offset, 0, 0}))
+    w = 500 * :rand.uniform()
+    a = (500 * :rand.uniform() - w) / @span
+
+    phase = %{
+      phase(q, 0, 0)
+      | "ends_after_s" => @span,
+        "angular_velocity_inertial_deg_s" => Tuple.to_list(Vector3.scale(spin, w)),
+        "angular_acceleration_inertial_deg_s2" => Tuple.to_list(Vector3.scale(spin, a))
+    }
+
+    side = Vector3.cross(u, spin)
+    {phase, Vector3.scale(side, 1 / Vector3.norm(side))}
+  end
+
+  # Visit both radial extremes and swing the transverse component around
+  # the full sphere while varying its distance from the centre.
+  defp observer(c, d, u, side, f) do
+    phi = 2 * :math.pi() * f
+    gamma = 7 * phi
+
+    transverse =
+      Vector3.add(
+        Vector3.scale(side, :math.cos(gamma)),
+        Vector3.scale(Vector3.cross(u, side), :math.sin(gamma))
+      )
+
+    ray = Vector3.add(Vector3.scale(u, :math.cos(phi)), Vector3.scale(transverse, :math.sin(phi)))
+    Vector3.add(c, Vector3.scale(ray, d * (0.75 + 0.25 * :math.cos(6 * phi))))
+  end
+
+  defp witness?(sample, a, b, low) do
+    grid = for i <- 0..ceil((b - a) * 1000), t = min(b, a + i / 1000), do: {sample.(t), t}
+    {angle, t} = Enum.min(grid)
+
+    {left, right} =
+      Enum.reduce(1..32, {max(a, t - 0.001), min(b, t + 0.001)}, fn _, {x, y} ->
+        h = (y - x) / 3
+        if sample.(x + h) < sample.(y - h), do: {x, y - h}, else: {x + h, y}
+      end)
+
+    min(angle, sample.((left + right) / 2)) < low
+  end
 end

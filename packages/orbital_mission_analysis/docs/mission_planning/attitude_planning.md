@@ -213,7 +213,8 @@ and the [sine representation](https://dlmf.nist.gov/18.5.E2), since
 coefficients divided by the record's time radius bounds speed. The solver
 adds the contributions along the selected chain, multiplies by the larger
 half-span and includes a rounding allowance around the midpoint position.
-This bounds the supplied interpolant. Independent type 3 velocity coefficients
+This bounds the supplied interpolant only. Ephemeris error is excluded.
+Independent type 3 velocity coefficients
 are unused. Intervals crossing a record, chain or UTC leap-second boundary
 fall back to sampling. A missing position at a required sample is an error.
 
