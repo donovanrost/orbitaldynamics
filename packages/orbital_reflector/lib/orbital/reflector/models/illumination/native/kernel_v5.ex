@@ -4,6 +4,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native.KernelV5 do
   # BEAM checks the module name before installing any NIF. An old library
   # cannot replace these entry points with a decoder for a different layout.
   @nifs [
+    screen: 4,
     search: 3,
     prepare: 3,
     states: 2,
@@ -13,6 +14,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native.KernelV5 do
     abi_version: 0
   ]
   def prepare(_timeline, _anchors, _gravity), do: :erlang.nif_error(:nif_not_loaded)
+  def screen(_source, _params, _sites, _first), do: :erlang.nif_error(:nif_not_loaded)
   def search(_source, _controls, _work), do: :erlang.nif_error(:nif_not_loaded)
   def states(_resource, _times), do: :erlang.nif_error(:nif_not_loaded)
   def load(path), do: :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)

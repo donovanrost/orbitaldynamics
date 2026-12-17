@@ -10,7 +10,7 @@ pub struct Source {
     cip: Vec<V>,
     sun: Vec<[f64; 4]>,
     days: Vec<[f64; 10]>,
-    anchors: Vec<[f64; 7]>,
+    pub(super) anchors: Vec<[f64; 7]>,
     gravity: (f64, f64),
 }
 #[rustler::resource_impl]
@@ -54,7 +54,7 @@ fn prepare(
     }
     Ok(ResourceArc::new(source))
 }
-fn rotate(m: Matrix, v: V) -> V {
+pub(super) fn rotate(m: Matrix, v: V) -> V {
     m.map(|row| dot(row, v))
 }
 fn mul(a: Matrix, b: Matrix) -> Matrix {
@@ -106,7 +106,7 @@ impl Source {
     pub fn last(&self) -> f64 {
         self.anchors.last().unwrap()[0]
     }
-    fn sun_at(&self, t: f64) -> Option<V> {
+    pub(super) fn sun_at(&self, t: f64) -> Option<V> {
         let i = preceding(&self.sun, t)?;
         let a = self.sun[i];
         let v = if t == a[0] {
@@ -140,7 +140,7 @@ impl Source {
             knots.iter().zip(w).fold(0., |sum, (r, v)| sum + v * r[j])
         }))
     }
-    fn orientation(&self, t: f64) -> Option<Matrix> {
+    pub(super) fn orientation(&self, t: f64) -> Option<Matrix> {
         let i = preceding(&self.days, t)?;
         let a = self.days[i];
         let time = t + a[1];

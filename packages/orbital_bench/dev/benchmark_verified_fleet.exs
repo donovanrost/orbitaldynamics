@@ -172,6 +172,15 @@ controls = [
 
 if opts[:discovery_only] do
   # This budget admits a single batch per spacecraft, so every append is a completed member.
+  reference = {Orbital.MissionAnalysis.Opportunity.Runner, :reference, 6}
+  native = {Orbital.Reflector.Models.Illumination.Search, :decode, 6}
+
+  for {mod, _, _} = mfa <- [reference, native] do
+    Code.ensure_loaded!(mod)
+    1 = :erlang.trace_pattern(mfa, true, [:call_count])
+  end
+
+  calls = fn mfa -> elem(:erlang.trace_info(mfa, :call_count), 1) end
   Process.put(:digest, :crypto.hash_init(:sha256))
 
   observer = fn rows, acc, times ->
@@ -188,6 +197,8 @@ if opts[:discovery_only] do
         {:discovery_complete,
          Map.merge(times, %{
            processed: acc.batches,
+           native_pairs: calls.(native),
+           reference_pairs: calls.(reference),
            busy_ms: acc.busy_us / 1000,
            estimate_ms: acc.estimate_us / 1000,
            result_ms: acc.result_us / 1000,

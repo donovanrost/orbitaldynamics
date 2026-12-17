@@ -100,7 +100,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         prepared_sites = payload_sites[asset.capabilities[illumination]]
 
         build = fn source ->
-          anchors = anchor_states(source)
+          anchors = Enum.to_list(anchor_states(source))
 
           legacy_balls =
             if limb? or is_nil(coarse_s) do
@@ -112,65 +112,83 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
           balls = if limb?, do: {Enum.map(legacy_balls, &elem(&1, 1)), source}
 
-          {rotating, coarse} =
-            if coarse_s do
-              for [a | _] = states <- blocks(anchors, stride) do
-                ball = centered_ball(states, step, radius, acceleration)
-                fixed = rotating_ball(ball, scene, a, rotation_rate)
-                {fixed, CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)}
-              end
-              |> Enum.unzip()
-              |> then(fn {fixed, certificates} -> {fixed, List.to_tuple(certificates)} end)
-            else
-              {Enum.map(legacy_balls, fn {a, ball} ->
-                 rotating_ball(ball, scene, a, rotation_rate)
-               end), nil}
-            end
-
-          # On a dense anchor mesh, tighten only still-possible spans with smaller
-          # enclosures before starting an expensive fine event search.
-          finer =
-            cond do
-              coarse_s && stride >= 4 ->
-                for [a | _] = states <- blocks(anchors, max(1, div(stride, 4))) do
-                  ball = centered_ball(states, step, radius, acceleration)
-                  fixed = rotating_ball(ball, scene, a, rotation_rate)
-                  CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
-                end
-                |> List.to_tuple()
-
-              coarse_s && step >= 15 ->
-                for [a, b] <- blocks(anchors, 1),
-                    {state, ball} <- subinterval_balls(a, b, step, radius, acceleration) do
-                  fixed = rotating_ball(ball, scene, state, rotation_rate)
-                  CoarseIllumination.block(fixed, ball, scene, state, rotation_rate, sun_rate)
-                end
-                |> List.to_tuple()
-
-              true ->
-                nil
-            end
-
-          levels = if coarse, do: Enum.reject([coarse, finer], &is_nil/1)
-
-          interiors =
-            if prepared_sites && prepared_sites != %{} do
-              NativeIntervals.interiors(
-                anchors,
-                scene,
-                {rotation_rate, sun_rate, interior_lookback},
-                sites,
-                prepared_sites
-              )
-            end
-
           search =
             if coarse_s && Orbital.Reflector.Models.Illumination.Native.available() && bounds_mode do
               Orbital.Reflector.Models.Illumination.Search.prepare(scene, anchors)
             end
 
-          {rotating, balls, SiteIndex.intervals(sites, rotating), levels,
-           {interior_lookback, interiors, search}}
+          fast =
+            if search && stride == 1 && step >= 15 do
+              NativeIntervals.screen(search, prepared_sites, length(anchors), [
+                rotation_rate,
+                sun_rate,
+                acceleration,
+                radius,
+                interior_lookback
+              ])
+            end
+
+          if fast do
+            {rotating, visible, levels, interiors} = fast
+            {rotating, balls, visible, levels, {interior_lookback, interiors, search}}
+          else
+            {rotating, coarse} =
+              if coarse_s do
+                for [a | _] = states <- blocks(anchors, stride) do
+                  ball = centered_ball(states, step, radius, acceleration)
+                  fixed = rotating_ball(ball, scene, a, rotation_rate)
+
+                  {fixed,
+                   CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)}
+                end
+                |> Enum.unzip()
+                |> then(fn {fixed, certificates} -> {fixed, List.to_tuple(certificates)} end)
+              else
+                {Enum.map(legacy_balls, fn {a, ball} ->
+                   rotating_ball(ball, scene, a, rotation_rate)
+                 end), nil}
+              end
+
+            # On a dense anchor mesh, tighten only still-possible spans with smaller
+            # enclosures before starting an expensive fine event search.
+            finer =
+              cond do
+                coarse_s && stride >= 4 ->
+                  for [a | _] = states <- blocks(anchors, max(1, div(stride, 4))) do
+                    ball = centered_ball(states, step, radius, acceleration)
+                    fixed = rotating_ball(ball, scene, a, rotation_rate)
+                    CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+                  end
+                  |> List.to_tuple()
+
+                coarse_s && step >= 15 ->
+                  for [a, b] <- blocks(anchors, 1),
+                      {state, ball} <- subinterval_balls(a, b, step, radius, acceleration) do
+                    fixed = rotating_ball(ball, scene, state, rotation_rate)
+                    CoarseIllumination.block(fixed, ball, scene, state, rotation_rate, sun_rate)
+                  end
+                  |> List.to_tuple()
+
+                true ->
+                  nil
+              end
+
+            levels = if coarse, do: Enum.reject([coarse, finer], &is_nil/1)
+
+            interiors =
+              if prepared_sites && prepared_sites != %{} do
+                NativeIntervals.interiors(
+                  anchors,
+                  scene,
+                  {rotation_rate, sun_rate, interior_lookback},
+                  sites,
+                  prepared_sites
+                )
+              end
+
+            {rotating, balls, SiteIndex.intervals(sites, rotating), levels,
+             {interior_lookback, interiors, search}}
+          end
         end
 
         {asset.id,

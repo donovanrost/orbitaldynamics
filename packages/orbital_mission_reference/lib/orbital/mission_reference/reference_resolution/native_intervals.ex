@@ -22,6 +22,30 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
   def index(requests, payload, scene, step, lookback) do
     sites = sites(requests, payload, scene)
 
+    if step >= 15 and step <= 60 and length(requests) in 1..4096 and
+         Enum.sum(Enum.map(Map.values(sites), &length/1)) == length(requests) do
+      by_id =
+        for {key, entries} <- sites,
+            {id, packed} <- entries,
+            into: %{},
+            do: {id, {key, id, packed}}
+
+      keys = Enum.map(requests, &Map.fetch!(by_id, &1.id)) |> List.to_tuple()
+      halo = max(step, 30) + lookback
+
+      rows =
+        for q <- requests, into: <<>> do
+          {_, _, packed} = Map.fetch!(by_id, q.id)
+          <<packed::binary, q.starts_at_s - halo::float, q.ends_at_s + halo::float>>
+        end
+
+      {:packed, keys, rows, sites}
+    else
+      buckets(requests, sites, scene, step, lookback)
+    end
+  end
+
+  defp buckets(requests, sites, scene, step, lookback) do
     eligible =
       Enum.filter(requests, fn q ->
         match?(%{latitude_deg: _, longitude_deg: _}, q.subject) and
@@ -45,6 +69,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
       end)
     end
   end
+
+  def interiors(anchors, scene, rates, tree, {:packed, _, _, sites}),
+    do: interiors(anchors, scene, rates, tree, {:all, sites})
 
   def interiors(anchors, scene, rates, tree, index) do
     {_, _, lookback} = rates
@@ -83,6 +110,61 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
       end)
     end)
     |> Map.new(fn {id, {key, rev}} -> {id, {key, Enum.reverse(rev)}} end)
+  end
+
+  # Each native chunk covers complete anchor cells. Stitch adjacent runs
+  # before handing them to either admission or the event grid.
+  def screen(source, {:packed, keys, rows, _}, count, parameters) when is_reference(source) do
+    params = pack(parameters)
+
+    chunks =
+      Enum.reduce_while(0..(count - 2)//128, {[], %{}, %{}}, fn first, {levels, hits, certs} ->
+        case Native.KernelV5.screen(source, params, rows, first) do
+          nil -> {:halt, nil}
+          {data, h, c} -> {:cont, {[data | levels], collect(h, hits), collect(c, certs)}}
+        end
+      end)
+
+    if chunks do
+      {levels, hits, certs} = chunks
+      data = levels |> Enum.reverse() |> IO.iodata_to_binary()
+      coarse = for <<r::binary-size(81), _::binary-size(324) <- data>>, do: level(r)
+
+      finer =
+        for <<_::binary-size(81), four::binary-size(324) <- data>>,
+            <<r::binary-size(81) <- four>>, do: level(r)
+
+      rotating = for {a, b, {center, d, _, _, _}} <- coarse, do: {a, b, center, d}
+      visible = Map.new(hits, fn {i, spans} -> {elem(elem(keys, i), 0), Enum.reverse(spans)} end)
+
+      proofs =
+        Map.new(certs, fn {i, spans} ->
+          {_, id, packed} = elem(keys, i)
+          {id, {packed, Enum.reverse(spans)}}
+        end)
+
+      {rotating, visible, [List.to_tuple(coarse), List.to_tuple(finer)], proofs}
+    end
+  end
+
+  def screen(_, _, _, _), do: nil
+
+  defp level(
+         <<a::float, b::float, x::float, y::float, z::float, d::float, sx::float, sy::float,
+           sz::float, motion::float, shadow>>
+       ),
+       do: {a, b, {{x, y, z}, d, {sx, sy, sz}, motion, shadow == 1}}
+
+  defp collect(<<>>, acc), do: acc
+
+  defp collect(<<i::32, a::float, b::float, tail::binary>>, acc) do
+    updated =
+      Map.update(acc, i, [{a, b}], fn
+        [{first, ^a} | rest] -> [{first, b} | rest]
+        spans -> [{a, b} | spans]
+      end)
+
+    collect(tail, updated)
   end
 
   def classify(prev, a, b, scene, {omega, rate, l}, tree, by_site) do

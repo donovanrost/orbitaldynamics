@@ -177,7 +177,20 @@ impl Edge {
 }
 type Window = (Edge, Edge);
 #[derive(Clone, Debug)]
+enum Issue {
+    Merged,
+    Scan,
+    Plateau,
+    Root,
+    Window,
+    Contradiction,
+    Bracket,
+    Strict,
+    Crossing([f64; 4]),
+}
+#[derive(Clone, Debug)]
 struct Gap {
+    issue: Issue,
     lo: f64,
     hi: f64,
     ids: Vec<usize>,
@@ -261,8 +274,9 @@ impl Detector<'_, '_, '_> {
         let p = self.cache.policy;
         let id = self.id;
         let near = |v: f64| v.abs() <= p.near[id];
-        let mut gap = |lo, hi| {
+        let mut gap = |lo, hi, issue| {
             gaps.push(Gap {
+                issue,
                 lo,
                 hi,
                 ids: vec![id],
@@ -277,11 +291,11 @@ impl Detector<'_, '_, '_> {
         for (i, cell) in times.windows(2).enumerate() {
             let (a, b) = (cell[0], cell[1]);
             let (Some(x), Some(y)) = (values[i], values[i + 1]) else {
-                gap(a, b);
+                gap(a, b, Issue::Scan);
                 continue;
             };
             if near(x) && near(y) {
-                gap(a, b);
+                gap(a, b, Issue::Plateau);
                 continue;
             }
             let mut cuts = [a, b, b];
@@ -289,7 +303,7 @@ impl Detector<'_, '_, '_> {
             if opposite(x, y) {
                 root = bisect(a, b, x, p.tol, p.iterations, |t| self.sample(t))?;
                 let Some(r) = root else {
-                    gap(a, b);
+                    gap(a, b, Issue::Root);
                     continue;
                 };
                 roots.push(r);
@@ -301,13 +315,13 @@ impl Detector<'_, '_, '_> {
                     continue;
                 }
                 let Some(v) = self.sample(midpoint(l, h)?)? else {
-                    gap(l, h);
+                    gap(l, h, Issue::Window);
                     continue;
                 };
                 if ((l == a && opposite(x, v)) || (h == b && opposite(v, y)))
                     && !root.is_some_and(|r| r.contains(l) && r.contains(h))
                 {
-                    gap(l, h);
+                    gap(l, h, Issue::Crossing([midpoint(l, h)?, v, x, y]));
                 } else if v >= 0. {
                     if let Some(prev) = spans.last_mut().filter(|w| w.1 == l) {
                         prev.1 = h
@@ -355,7 +369,7 @@ impl Detector<'_, '_, '_> {
                 }
             });
             if bad {
-                gap(a, b);
+                gap(a, b, Issue::Contradiction);
                 continue;
             }
             let edge = |t, r: Option<Root>, entry| match r {
@@ -384,9 +398,10 @@ impl Detector<'_, '_, '_> {
                 .iter()
                 .any(|(&k, v)| v.is_none() && r.contains(f64::from_bits(k)))
             {
-                gap(r.lo, r.hi)
+                gap(r.lo, r.hi, Issue::Bracket)
             } else if id == 0 {
                 strict.push(Gap {
+                    issue: Issue::Strict,
                     lo: r.lo,
                     hi: r.hi,
                     ids: vec![id],
@@ -493,6 +508,22 @@ fn number(out: &mut Vec<u8>, x: f64) {
 fn write_gap(out: &mut Vec<u8>, g: &Gap) {
     number(out, g.lo);
     number(out, g.hi);
+    out.push(match g.issue {
+        Issue::Merged => 0,
+        Issue::Scan => 1,
+        Issue::Plateau => 2,
+        Issue::Root => 3,
+        Issue::Window => 4,
+        Issue::Contradiction => 5,
+        Issue::Bracket => 6,
+        Issue::Strict => 7,
+        Issue::Crossing(_) => 8,
+    });
+    if let Issue::Crossing(values) = g.issue {
+        for v in values {
+            number(out, v)
+        }
+    }
     out.push(g.ids.len() as u8);
     out.extend(g.ids.iter().map(|&x| x as u8));
 }
@@ -516,6 +547,7 @@ fn merge(mut gaps: Vec<Gap>) -> Vec<Gap> {
     let mut merged: Vec<Gap> = vec![];
     for gap in gaps {
         if let Some(last) = merged.last_mut().filter(|g| g.hi >= gap.lo) {
+            last.issue = Issue::Merged;
             last.hi = last.hi.max(gap.hi);
             for id in gap.ids {
                 if !last.ids.contains(&id) {

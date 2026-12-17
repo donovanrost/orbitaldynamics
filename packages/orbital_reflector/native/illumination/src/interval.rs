@@ -1,3 +1,4 @@
+mod screen;
 // Shadow classifier for the Earth J2 reference sampler. Distances are km,
 // time is seconds, angular speeds are radians/s except for the payload limit.
 use super::{dot, norm, scale, sub, V};

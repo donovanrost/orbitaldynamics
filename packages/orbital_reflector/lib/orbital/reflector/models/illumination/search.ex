@@ -165,12 +165,36 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
     groups(tail, ctx, [group | acc])
   end
 
-  defp gap(<<a::float, b::float, n, keys::binary-size(n), rest::binary>>, ids) do
-    {%{
-       "starts_at_s" => a,
-       "ends_at_s" => b,
-       "constraints" => for(<<i <- keys>>, do: elem(ids, i))
-     }, rest}
+  @issues {nil, "unknown_scan_endpoint", "nonisolated_or_underresolved_zero",
+           "root_function_unknown", "window_function_unknown", "observed_condition_contradiction",
+           "observed_unknown_inside_event_bracket", "open_constraint_contact",
+           "unresolved_crossings_observed_by_window_midpoint"}
+
+  defp gap(<<a::float, b::float, reason, data::binary>>, ids) do
+    {extra, bytes} =
+      case {reason, data} do
+        {8, <<t::float, v::float, x::float, y::float, tail::binary>>} ->
+          {%{
+             "midpoint_s" => t,
+             "midpoint_value" => v,
+             "scan_start_value" => x,
+             "scan_end_value" => y
+           }, tail}
+
+        _ ->
+          {%{}, data}
+      end
+
+    <<n, keys::binary-size(n), rest::binary>> = bytes
+
+    g =
+      Map.merge(extra, %{
+        "starts_at_s" => a,
+        "ends_at_s" => b,
+        "constraints" => for(<<i <- keys>>, do: elem(ids, i))
+      })
+
+    {if(reason == 0, do: g, else: Map.put(g, "reason", elem(@issues, reason))), rest}
   end
 
   defp window(<<0, count::32, rest::binary>>, {session, policy, duration, ids}) do
