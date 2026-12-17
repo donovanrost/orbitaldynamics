@@ -10,3 +10,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 rustler = "0.37"
+orbital_j2 = { path = "../../../orbital_astro/native/j2" }

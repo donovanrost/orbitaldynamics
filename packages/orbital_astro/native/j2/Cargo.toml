@@ -1,0 +1,6 @@
+[package]
+name = "orbital_j2"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false

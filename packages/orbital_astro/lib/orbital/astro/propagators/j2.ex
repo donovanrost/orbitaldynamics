@@ -126,7 +126,8 @@ defmodule Orbital.Astro.Propagators.J2 do
     end
   end
 
-  defp assumptions(scenario, max_step_s, plan) do
+  @doc false
+  def assumptions(scenario, max_step_s, plan) do
     %{
       force_model: :earth_j2,
       numerical_method: :rk4_fixed_step,

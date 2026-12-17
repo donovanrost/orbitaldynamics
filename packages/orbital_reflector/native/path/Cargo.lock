@@ -34,9 +34,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_j2"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_path"
 version = "0.1.0"
 dependencies = [
+ "orbital_j2",
  "rustler",
 ]
 

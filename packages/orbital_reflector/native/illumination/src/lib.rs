@@ -1,6 +1,4 @@
 mod interval;
-#[path = "../../j2.rs"]
-mod j2;
 mod search;
 mod timeline;
 use std::f64::consts::PI;

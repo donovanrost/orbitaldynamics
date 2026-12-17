@@ -21,9 +21,7 @@ fn dot(a: V, b: V) -> f64 {
 fn norm(a: V) -> f64 {
     dot(a, a).sqrt()
 }
-#[path="../../j2.rs"]
-mod j2;
-use j2::position;
+use orbital_j2::position;
 fn angle(a: V, b: V) -> f64 {
     let cross = [
         a[1] * b[2] - a[2] * b[1],

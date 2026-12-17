@@ -37,8 +37,13 @@ dependencies = [
 name = "orbital_illumination"
 version = "0.1.0"
 dependencies = [
+ "orbital_j2",
  "rustler",
 ]
+
+[[package]]
+name = "orbital_j2"
+version = "0.1.0"
 
 [[package]]
 name = "proc-macro2"

@@ -1,6 +1,6 @@
 // Position-only counterpart of PackedTimeline, EarthOrientation and J2Sampler.
 // Keep the grouping of floating point operations identical to the reference.
-use super::{dot, j2, norm, scale, V};
+use super::{dot, norm, scale, V};
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary, ResourceArc};
 use std::f64::consts::{PI, TAU};
 type Matrix = [V; 3];
@@ -202,7 +202,7 @@ impl Source {
     }
     pub fn state(&self, t: f64) -> Option<(V, [u8; 128])> {
         let a = self.anchors[preceding(&self.anchors, t)?];
-        let r = j2::position(
+        let r = orbital_j2::position(
             [a[1], a[2], a[3]],
             [a[4], a[5], a[6]],
             t - a[0],
