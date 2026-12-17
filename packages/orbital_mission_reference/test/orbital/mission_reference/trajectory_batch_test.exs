@@ -115,6 +115,39 @@ defmodule Orbital.MissionReference.TrajectoryBatchTest do
     end)
   end
 
+  test "slot projection hands off one member and replay recovers identical rows from seeds" do
+    {m, _} = ConstellationScaling.fleet_inputs!("mixed", 6, 1)
+    m = %{m | "duration_s" => 407, "sample_step_s" => 3, "max_step_s" => 1}
+
+    TrajectoryBlocks.with_store(fn dir, supervisor ->
+      registry = :ets.new(:prepared_spacecraft, [:set, :protected])
+      pipeline = {:pipeline, dir, registry, supervisor}
+      p = ReferenceMission.prepare_anchors!(m, pipeline, true, 4, %{spool_bytes: 6 * 3 * 56})
+      assert p.spool_bytes.() == 0
+      assert File.ls!(dir) == []
+
+      Enum.reduce(p.assets, nil, fn source, prev ->
+        Orbital.MissionAnalysis.Asset.Source.prepare!(source)
+        table = p.anchor_tables[source.id].()
+        assert {:packed, _, bytes} = table.path
+        assert byte_size(bytes) == 137 * 56
+        assert :binary.referenced_byte_size(bytes) == byte_size(bytes)
+
+        if prev do
+          {id, previous} = prev
+          replay = p.anchor_tables[id].()
+          assert is_binary(replay.path)
+          assert TrajectoryBlocks.rows(replay) == previous
+        end
+
+        {source.id, bytes}
+      end)
+
+      assert p.spool_bytes.() == 6 * 3 * 56
+      assert length(File.ls!(dir)) == 6
+    end)
+  end
+
   test "malformed and over-limit batches are rejected before publication" do
     seed = <<0.0::float-native, 7000.0::float-native, 0::size(320)>>
     run = fn data -> Batch.run(data, CentralBody.earth(), 86400, 1, 1) end

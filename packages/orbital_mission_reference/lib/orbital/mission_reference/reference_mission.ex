@@ -292,11 +292,25 @@ defmodule Orbital.MissionReference.ReferenceMission do
                   end
 
                 true = :ets.insert_new(registry, {id, asset, table})
+
+                # Projection of the new slot runs synchronously before the next
+                # preparation. Keep only this member's full rows for discovery.
+                if rows do
+                  dense = %{table | path: {:packed, make_ref(), rows}, replay: nil}
+                  :ets.insert(registry, {:latest, id, dense})
+                end
               end,
               fetch: fn -> :ets.lookup_element(registry, id, 2) end
             }
 
-            {source, job.orbit, fn -> :ets.lookup_element(registry, id, 3) end}
+            table = fn ->
+              case :ets.lookup(registry, :latest) do
+                [{:latest, ^id, dense}] -> dense
+                _ -> :ets.lookup_element(registry, id, 3)
+              end
+            end
+
+            {source, job.orbit, table}
           end)
 
         _ ->
