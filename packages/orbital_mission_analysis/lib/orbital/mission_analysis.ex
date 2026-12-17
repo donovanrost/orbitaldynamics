@@ -466,8 +466,7 @@ defmodule Orbital.MissionAnalysis do
 
                case result do
                  {:ok, a, decisions, balances, att, %{route_sessions: sessions} = report} ->
-                   chosen = MapSet.new(decisions, & &1["opportunity_id"])
-                   publication = publication_index(opportunities, chosen, decisions)
+                   publication = publication_index(opportunities, decisions)
 
                    {{:ok, a, decisions, balances, att, Map.delete(report, :route_sessions)},
                     sessions, publication, selection_us}
@@ -589,11 +588,7 @@ defmodule Orbital.MissionAnalysis do
              "requests" => request_reports,
              "opportunities" => opportunities,
              "activities" => activities,
-             "selection_decisions" =>
-               if(match?(%{chosen: _}, publication),
-                 do: Stream.concat(decisions, skipped_rows(publication)),
-                 else: decisions
-               ),
+             "selection_decisions" => decisions,
              "remaining_resource_budgets" => balances
            }
            |> then(fn report ->
@@ -662,7 +657,7 @@ defmodule Orbital.MissionAnalysis do
     {rows, sessions} = OpportunityPartitions.load(store, chosen, scene)
 
     if chosen do
-      {{:selected, rows}, sessions, publication_index(store, chosen, rows)}
+      {{:selected, rows}, sessions, publication_index(store, rows)}
     else
       {rows, sessions, {:materialized, rows, store.counts}}
     end
@@ -670,7 +665,7 @@ defmodule Orbital.MissionAnalysis do
 
   defp scheduling_inputs(rows, sessions, _, _, _), do: {rows, sessions, nil}
 
-  defp publication_index(store, chosen, rows) do
+  defp publication_index(store, rows) do
     proposed = Enum.frequencies_by(rows, & &1["request_id"])
 
     skipped =
@@ -680,24 +675,17 @@ defmodule Orbital.MissionAnalysis do
           do: id
 
     OpportunityPartitions.reserve(store, :erlang.external_size(skipped))
-    %{store: store, chosen: chosen, skipped: skipped}
+    %{store: store, skipped: skipped}
   end
 
   defp report_rows(_, {:materialized, rows, counts}), do: {rows, counts, MapSet.new()}
 
   defp report_rows(_, %{store: store, skipped: skipped}) do
-    {OpportunityPartitions.rows(store), store.counts, skipped}
+    {store, store.counts, skipped}
   end
 
   defp report_rows(rows, nil),
     do: {rows, Enum.frequencies_by(rows, & &1["request_id"]), MapSet.new()}
-
-  defp skipped_rows(%{store: store, chosen: chosen}) do
-    store
-    |> OpportunityPartitions.identifiers()
-    |> Stream.reject(&MapSet.member?(chosen, &1["id"]))
-    |> Stream.map(&Scheduling.SharedDemand.skipped_decision/1)
-  end
 
   defp indexed_within_budget?(assets, select, context, refinement, policy, limit) do
     Enum.reduce_while(assets, 0, fn asset, used ->

@@ -6,7 +6,15 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   the preceding bytes and records table lengths. `read!/1` collects a published
   stream and resolves decision and activity evidence by opportunity ID.
   """
-  alias Orbital.MissionAnalysis.{Admission, ReportData}
+  alias Orbital.MissionAnalysis.{
+    Admission,
+    OpportunityPartitions,
+    ReportData,
+    Scheduling.SharedDemand,
+    WindowEvidence
+  }
+
+  alias __MODULE__.Directory
 
   @tables ~w(opportunities activities selection_decisions)
   @format "mission_report_stream.v1"
@@ -15,7 +23,12 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   def validate_options!(opts) do
     sink = opts[:report_sink]
 
-    unless is_nil(sink) or is_function(sink, 1) or
+    if match?({:directory, _}, sink) and
+         not (is_map(opts[:shared_demand]) and is_struct(opts[:admission], Admission)),
+       do: raise(ArgumentError, "directory publication requires admitted shared demand")
+
+    unless match?({:directory, path} when is_binary(path) and path != "", sink) or is_nil(sink) or
+             is_function(sink, 1) or
              match?({:gzip, writer} when is_function(writer, 1), sink),
            do: raise(ArgumentError, "report_sink requires a writer or {:gzip, writer}")
 
@@ -25,22 +38,71 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     :ok
   end
 
-  def finish(raw, finalize, {:gzip, writer}, budget) when is_function(writer, 1) do
+  def finish(%{"format" => "mission_analysis.v1"} = raw, finalize, sink, budget) do
+    search = raw["scheduling_search"]
+    compact = search["strategy"] == "shared_site_demand" and is_map(raw["opportunity_search"])
+
+    if compact do
+      decisions =
+        Enum.reject(raw["selection_decisions"], &(&1["reason"] == "outside_shared_demand_route"))
+
+      index =
+        WindowEvidence.dispositions(
+          decisions,
+          raw["activities"],
+          search["ledger_feedback"] == true
+        )
+
+      raw =
+        raw
+        |> Map.put("selection_decisions", decisions)
+        |> Map.put("evidence_digest", WindowEvidence.scheme())
+
+      case sink do
+        {:directory, path} ->
+          Directory.publish(path, raw, index, budget, fn head, writer ->
+            write(head, finalize, {:gzip, writer}, budget)
+          end)
+
+        _ ->
+          rows =
+            case raw["opportunities"] do
+              %OpportunityPartitions{} = store -> OpportunityPartitions.rows(store)
+              rows -> rows
+            end
+
+          summaries =
+            Stream.map(rows, &WindowEvidence.summary(&1, Map.get(index, &1["asset_id"], %{})))
+
+          write(%{raw | "opportunities" => summaries}, finalize, sink, budget)
+      end
+    else
+      write(raw, finalize, sink, budget)
+    end
+  end
+
+  def finish(report, finalize, nil, _budget), do: {finalize.(report), nil}
+
+  def finish(_, _, _, _),
+    do: raise(ArgumentError, "report_sink requires a mission analysis report")
+
+  defp write(raw, finalize, {:gzip, writer}, budget) do
+    gzip(writer, &publish(raw, finalize, &1, budget))
+  end
+
+  defp write(raw, finalize, sink, budget), do: publish(raw, finalize, sink, budget)
+
+  @doc false
+  def gzip(writer, fun) do
     stream = :zlib.open()
 
     try do
       :ok = :zlib.deflateInit(stream, 1, :deflated, 31, 8, :default)
-      publish(raw, finalize, {writer, stream}, budget)
+      fun.({writer, stream})
     after
       :zlib.close(stream)
     end
   end
-
-  def finish(raw, finalize, sink, budget) when is_nil(sink) or is_function(sink, 1),
-    do: publish(raw, finalize, sink, budget)
-
-  def finish(_, _, _, _),
-    do: raise(ArgumentError, "report_sink requires a writer or {:gzip, writer}")
 
   defp publish(%{"format" => "mission_analysis.v1"} = raw, finalize, sink, budget) do
     {tables, metadata} = Map.split(raw, @tables)
@@ -62,7 +124,7 @@ defmodule Orbital.MissionAnalysis.ReportStream do
       {state, counts} =
         Enum.reduce(@tables, {state, %{}}, fn key, {state, counts} ->
           {state, n} =
-            rows(tables[key], {state, 0}, fn row, {state, n} ->
+            rows(key, tables[key], {state, 0}, fn row, {state, n} ->
               {emit.(%{"table" => key, "row" => row}, state), n + 1}
             end)
 
@@ -83,7 +145,9 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
       report =
         metadata
-        |> Map.take(~w(execution_boundary time_system sparse_discovery))
+        |> Map.take(
+          ~w(execution_boundary time_system sparse_discovery evidence_digest evidence_replay)
+        )
         |> Map.put("format", "mission_analysis_manifest.v1")
         |> Map.put("analyses", [])
         |> Map.put(
@@ -106,24 +170,34 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     else
       tables =
         Map.new(@tables, fn key ->
-          {key, rows(tables[key], [], &[&1 | &2]) |> Enum.reverse()}
+          {key, rows(key, tables[key], [], &[&1 | &2]) |> Enum.reverse()}
         end)
 
       {finalize.(Map.merge(ReportData.encode(metadata), attach(tables, linked))), nil}
     end
   end
 
-  defp publish(report, finalize, nil, _budget), do: {finalize.(report), nil}
+  defp rows("opportunities", values, acc, fun) do
+    Enum.reduce(values, acc, fn
+      %{"evidence_sha256" => _} = summary, acc -> fun.(summary, acc)
+      row, acc -> fun.(ReportData.encode(row), acc)
+    end)
+  end
 
-  defp publish(_, _, _, _),
-    do: raise(ArgumentError, "report_sink requires a mission analysis report")
-
-  defp rows(values, acc, fun), do: Enum.reduce(values, acc, &fun.(ReportData.encode(&1), &2))
+  defp rows(_, values, acc, fun), do: Enum.reduce(values, acc, &fun.(ReportData.encode(&1), &2))
 
   defp attach(tables, false), do: tables
 
   defp attach(tables, true) do
-    evidence = Map.new(tables["opportunities"], &{&1["id"], &1["window_evidence"]})
+    opportunities = tables["opportunities"]
+    evidence = Map.new(opportunities, &{&1["id"], WindowEvidence.resolve(&1)})
+
+    skips =
+      for row <- opportunities,
+          row["disposition"] == "outside_route",
+          do: SharedDemand.skipped_decision(row)
+
+    tables = Map.update!(tables, "selection_decisions", &(&1 ++ skips))
 
     Enum.reduce(~w(activities selection_decisions), tables, fn key, tables ->
       Map.update!(tables, key, fn rows ->
@@ -171,16 +245,17 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     {:crypto.hash_update(hash, frame), total}
   end
 
-  defp deliver(frame, bytes, {sink, stream}, budget, flush) do
+  @doc false
+  def deliver(frame, bytes, {sink, stream}, budget, flush) do
     compressed = :zlib.deflate(stream, frame, flush)
     total = deliver(compressed, bytes, sink, budget, flush)
     if flush == :finish, do: :ok = :zlib.deflateEnd(stream)
     total
   end
 
-  defp deliver([], bytes, sink, _budget, _) when is_function(sink, 1), do: bytes
+  def deliver([], bytes, sink, _budget, _) when is_function(sink, 1), do: bytes
 
-  defp deliver(frame, bytes, sink, budget, _flush) when is_function(sink, 1) do
+  def deliver(frame, bytes, sink, budget, _flush) when is_function(sink, 1) do
     total = bytes + IO.iodata_length(frame)
 
     if budget,
@@ -196,6 +271,25 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
   @doc "Validate a complete report stream and reconstruct the assembled report."
   def read!(path) do
+    if File.dir?(path) do
+      {head, rows} = Directory.reduce!(path, [], &[&1 | &2])
+      {tables, metadata} = Map.split(head, @tables)
+      Map.merge(metadata, attach(Map.put(tables, "opportunities", Enum.reverse(rows)), true))
+    else
+      {report, _, _} = read_file!(path)
+      report
+    end
+  end
+
+  @doc """
+  Fold a published directory's opportunities in discovery order. Returns
+  `{head, accumulator}`. Use the accumulator only after successful validation
+  of the entire report. The head contains real decisions without attachments.
+  """
+  def reduce_opportunities!(path, acc, fun), do: Directory.reduce!(path, acc, fun)
+
+  @doc false
+  def read_file!(path, attach? \\ true) do
     gzip = gzip_trailer!(path)
 
     state = %{
@@ -240,12 +334,16 @@ defmodule Orbital.MissionAnalysis.ReportStream do
       end)
 
     tables = Map.new(state.tables, fn {key, rows} -> {key, Enum.reverse(rows)} end)
-    Map.merge(metadata, attach(tables, state.linked))
+    tables = if attach?, do: attach(tables, state.linked), else: tables
+
+    {Map.merge(metadata, tables), digest(state.hash),
+     Map.new(state.tables, fn {k, v} -> {k, length(v)} end)}
   end
 
   # OTP's transparent gzip file reader accepts a truncated gzip footer even
   # when every JSON record has been read. Verify the member trailer as well.
-  defp gzip_trailer!(path) do
+  @doc false
+  def gzip_trailer!(path) do
     File.open!(path, [:read, :raw, :binary], fn io ->
       if :file.pread(io, 0, 2) == {:ok, <<31, 139>>} do
         {:ok, size} = :file.position(io, :eof)

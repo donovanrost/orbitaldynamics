@@ -132,7 +132,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
                   &(get_in(&1, ["route_screen", "scope"]) == "resources")
                 )
               end),
-            "proposed_count" => length(decisions) - static - screened,
+            "proposed_count" => Enum.count(decisions, &proposed?(&1, true)),
             "accepted_count" => length(activities)
           })
         else
@@ -142,6 +142,14 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
       report = if sessions, do: Map.put(report, :route_sessions, sessions), else: report
       {:ok, activities, decisions, balances, attitude, report}
     end
+  end
+
+  @doc false
+  def proposed?(decision, ledger?) do
+    decision["reason"] != "outside_shared_demand_route" and
+      (not ledger? or
+         (decision["reason"] not in ["insufficient_resource_budget", "undeclared_resource_budget"] and
+            not screened?(decision)))
   end
 
   defp screened?(decision) do

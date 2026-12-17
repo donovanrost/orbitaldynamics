@@ -13,11 +13,13 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
   @max_offset 0x7FFF_FFFF_FFFF_FFFF
   defstruct [
     :io,
+    :path,
     :meter,
     :budget,
     :request_info,
     :shared?,
     :metadata_bytes,
+    largest_frame: 0,
     assets: [],
     counts: %{},
     eligible_count: 0,
@@ -39,7 +41,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
       File.open!(Path.join(directory, "partitions"), [:raw, :binary, :read, :write], fn io ->
         meter = :atomics.new(5, [])
 
-        case fun.({io, meter}) do
+        case fun.({io, meter, Path.join(directory, "partitions")}) do
           {:ok, report, times} ->
             {:ok, report,
              Map.merge(times, %{
@@ -58,7 +60,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
 
   def new(nil, _, _, _), do: nil
 
-  def new({io, meter}, budget, requests, shared) do
+  def new({io, meter, path}, budget, requests, shared) do
     info =
       if shared,
         do:
@@ -77,6 +79,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
 
     %__MODULE__{
       io: io,
+      path: path,
       meter: meter,
       request_info: info,
       budget: budget,
@@ -162,6 +165,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
             counts: counts,
             input_bytes: input_bytes,
             eligible_bytes: store.eligible_bytes + route_size,
+            largest_frame: max(store.largest_frame, data_size),
             largest_index: max(store.largest_index, index_size),
             eligible_count: store.eligible_count + eligible
         }
@@ -266,22 +270,33 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
     end)
   end
 
-  def rows(store) do
-    frames(store, 0, store.bytes)
+  def rows(store), do: rows(store, 0, store.bytes)
+
+  defp rows(store, start, stop) do
+    frames(store, start, stop)
     |> Stream.flat_map(fn {_, frame} ->
       Enum.flat_map(read(store, frame, :output), &elem(&1, 0))
     end)
   end
 
-  def identifiers(store) do
-    store.assets
-    |> Enum.reverse()
-    |> Stream.flat_map(fn {asset, start, stop, _} ->
-      Stream.flat_map(frames(store, start, stop), fn {index, _} ->
-        Stream.map(read(store, index, :output), fn {request, id, _, _} ->
-          %{"asset_id" => asset, "request_id" => request, "id" => id}
-        end)
-      end)
+  # Reserve the largest possible set of concurrently decoded frames. A raw
+  # descriptor belongs to its opener, so readers reopen only their own range.
+  def readers(store) do
+    bytes = store.largest_frame
+
+    free =
+      store.budget.retained_bytes - store.metadata_bytes - :atomics.get(store.meter, @reserved)
+
+    workers = min(store.budget.workers, length(store.assets))
+    count = if bytes == 0, do: 1, else: max(1, min(workers, div(free, bytes)))
+    check(store, count * bytes, :output)
+    reader = Map.take(store, [:path, :meter, :metadata_bytes, :budget])
+    {count, reader, Enum.reverse(store.assets)}
+  end
+
+  def with_rows(reader, {_, start, stop, _}, fun) do
+    File.open!(reader.path, [:read, :raw, :binary], fn io ->
+      fun.(rows(Map.put(reader, :io, io), start, stop))
     end)
   end
 

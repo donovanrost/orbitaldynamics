@@ -410,4 +410,143 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
                else: {:halt, true}
            end)
   end
+
+  defp fleet do
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
+
+    sites =
+      Map.new(mission["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 20}})
+
+    opts = [
+      include_samples: false,
+      refined_screen: true,
+      discovery_sink: :summary,
+      admission: budget(),
+      verification_sink: :compact_replay,
+      shared_demand: %{sites: sites, site_change_s: 2, workers: 2}
+    ]
+
+    {mission, study, opts}
+  end
+
+  @tag :tmp_dir
+  test "shards preserve input order, real decisions and explicit evidence links", %{tmp_dir: dir} do
+    {mission, study, opts} = fleet()
+    mission = Map.update!(mission, "assets", &Enum.reverse/1)
+    control = Reference.run!(mission, study, opts)
+    path = Path.join(dir, "report")
+
+    {manifest, stats} =
+      Reference.run_profiled!(mission, study, [{:report_sink, {:directory, path}} | opts])
+
+    assert stats["published_report_bytes"] ==
+             Enum.sum(for file <- File.ls!(path), do: File.stat!(Path.join(path, file)).size)
+
+    assert stats["published_report_bytes"] == manifest["report_stream"]["bytes"]
+    assert ReportStream.read!(path) == control
+    {head, ids} = ReportStream.reduce_opportunities!(path, [], &[&1["id"] | &2])
+    assert Enum.reverse(ids) == Enum.map(control["opportunities"], & &1["id"])
+
+    assert Enum.uniq(Enum.map(control["opportunities"], & &1["asset_id"])) ==
+             Enum.filter(Enum.map(mission["assets"], & &1["id"]), fn id ->
+               Enum.any?(control["opportunities"], &(&1["asset_id"] == id))
+             end)
+
+    assert Enum.all?(
+             head["selection_decisions"],
+             &(&1["reason"] != "outside_shared_demand_route")
+           )
+
+    skipped = Enum.filter(control["opportunities"], &(&1["disposition"] == "outside_route"))
+    assert skipped != []
+
+    assert Enum.map(skipped, & &1["id"]) ==
+             Enum.map(
+               Enum.drop(control["selection_decisions"], length(head["selection_decisions"])),
+               & &1["opportunity_id"]
+             )
+
+    assert Enum.any?(
+             control["selection_decisions"],
+             &match?(
+               %{"on_demand" => true, "evidence_sha256" => <<_::binary-size(64)>>},
+               &1["opportunity_evidence"]
+             )
+           )
+
+    for row <- control["opportunities"] do
+      assert Map.has_key?(row, "window_evidence") == row["disposition"] in ["booked", "proposed"]
+
+      if row["window_evidence"] do
+        assert Orbital.Artifact.Encoding.content_digest(row["window_evidence"]) ==
+                 row["evidence_sha256"]
+      end
+    end
+  end
+
+  @tag :tmp_dir
+  test "directory admission includes every wire byte and publishes the manifest last", %{
+    tmp_dir: dir
+  } do
+    {mission, study, opts} = fleet()
+
+    run = fn name, limit ->
+      opts =
+        Keyword.merge(opts,
+          report_sink: {:directory, Path.join(dir, name)},
+          admission: %{budget() | output_bytes: limit}
+        )
+
+      Reference.run_profiled(mission, study, opts)
+    end
+
+    assert {:ok, _, %{"published_report_bytes" => bytes}} = run.("base", budget().output_bytes)
+    assert {:ok, _, %{"published_report_bytes" => ^bytes}} = run.("exact", bytes)
+    head = File.stat!(Path.join(dir, "base/head.jsonl.gz")).size
+
+    for n <- [bytes - 1, head + 1] do
+      assert {:error, {:admission_rejected, %Admission.Rejection{budget: :output_bytes}}} =
+               run.("failed", n)
+
+      refute File.exists?(Path.join(dir, "failed/manifest.json"))
+    end
+  end
+
+  @tag :tmp_dir
+  test "the directory reader rejects reordered, missing, truncated or corrupt shards", %{
+    tmp_dir: dir
+  } do
+    {mission, study, opts} = fleet()
+    path = Path.join(dir, "report")
+    Reference.run!(mission, study, Keyword.put(opts, :report_sink, {:directory, path}))
+    file = Path.join(path, "manifest.json")
+    manifest = File.read!(file) |> :json.decode()
+    [first, second | rest] = manifest["shards"]
+
+    for shards <- [
+          [second, first | rest],
+          [%{first | "sha256" => String.duplicate("0", 64)}, second | rest]
+        ] do
+      changed = Map.delete(%{manifest | "shards" => shards}, "sha256")
+
+      File.write!(
+        file,
+        :json.encode(
+          Map.put(changed, "sha256", Orbital.Artifact.Encoding.content_digest(changed))
+        )
+      )
+
+      assert_raise ArgumentError, fn -> ReportStream.read!(path) end
+    end
+
+    File.write!(file, :json.encode(manifest))
+    shard = Path.join(path, first["file"])
+    data = File.read!(shard)
+    File.write!(shard, binary_part(data, 0, byte_size(data) - 1))
+    assert_raise ArgumentError, fn -> ReportStream.read!(path) end
+    File.rm!(shard)
+    assert_raise File.Error, fn -> ReportStream.read!(path) end
+    File.rm!(file)
+    assert_raise File.Error, fn -> ReportStream.read!(path) end
+  end
 end
