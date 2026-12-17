@@ -282,6 +282,230 @@ detailed discovery sidecar still contains full pair diagnostics.
 
 #### Fleet-day publication measurements
 
+The dictionary stream reduced the 64-member illumination report to
+**19.14 MB** and the mixed report to **15.29 MB**, counting all decompressed
+files and the manifest. That is **14.87×** and **10.80×** smaller than the
+284.7 MB and 165.2 MB full-window reports. These ratios measure a lossless
+change of representation. The reconstructed reports still contain 67.21 MB
+and 55.54 MB of canonical JSON respectively.
+
+The four controls used revision `bcbb95de0` on an eight-core Apple M1 Pro
+with OTP 29 and Elixir 1.20.4. Each pair used the same 24-hour twilight
+fixture, native kernels, four workers, 2,000 sites, 2,084 requests and
+40 s per active site. All sites were active at 16 members and 250 at 64.
+Use the [run commands below](#reproducing-publication-measurements).
+Here v1 means the directory with compact windows and expanded metadata.
+The last column uses the older full-window baseline in the historical
+table. MB and GB are decimal.
+
+| Fleet | Windows | Inline | Logical MB | Plain MB, v1 → v2 | Wire MB, v1 → v2 | Reduction from full windows |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Illumination 16 | 8,131 | 914 | 77.49 | 77.47 → 28.48 | 10.96 → 7.90 | 4.23× |
+| Mixed 16 | 4,173 | 656 | 58.02 | 61.48 → 19.68 | 8.44 → 5.43 | 4.18× |
+| Illumination 64 | 31,381 | 351 | 67.21 | 95.80 → 19.14 | 8.65 → 5.56 | 14.87× |
+| Mixed 64 | 12,987 | 320 | 55.54 | 89.72 → 15.29 | 7.48 → 4.33 | 10.80× |
+
+The final v2 writer republished the saved head and summary rows. All four
+complete assembled reports matched v1 by canonical SHA-256, including
+the expanded study and both path-policy echoes. All 56,672 summaries
+matched in order and content. Each inline source window also matched
+its canonical digest. Schedules, decision outcomes, physical evidence,
+asset verdicts, requests, balances, bookings and credited service matched.
+The timed driver's post-run audit now uses the checked reader and
+`RefinedFleetDigest.physics/1` over the reconstructed planning section.
+The earlier hash of encoded physical frames depends on framing.
+
+**End-to-end measurements.** These are individual full planner runs.
+Head time is the interval from publication start to shard dispatch,
+including finalization and parallel evidence encoding. The full runs
+preceded the final cache-limit reduction and extra trailer counts. Those
+changes and re-encoding already projected rows shifted the reported
+plain sizes by at most 0.13 MB. The paired replay below measures the
+final format. Process wall includes startup and excludes the separate
+audit. Publication share uses planner wall. The wall-time variation
+exceeds the publication savings, so these runs establish no planner
+speedup.
+
+| Fleet | Process wall s | Publication s | Head s | Publication share | Bookings | Credited s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Illumination 16 | 642.7 → 625.5 | 1.555 → 1.118 | 1.270 → 0.836 | 0.242% → 0.179% | 706 | 14,120 |
+| Mixed 16 | 830.1 → 813.2 | 1.022 → 0.733 | 0.871 → 0.578 | 0.123% → 0.090% | 480 | 9,600 |
+| Illumination 64 | 1118.9 → 1124.8 | 2.483 → 1.444 | 1.554 → 0.525 | 0.222% → 0.129% | 295 | 5,900 |
+| Mixed 64 | 1532.2 → 1503.4 | 1.943 → 0.968 | 1.549 → 0.521 | 0.127% → 0.064% | 287 | 5,740 |
+
+**Paired writer cost.** Each control replayed the same decoded v1 head
+and the same per-spacecraft summary rows from memory. Both writers used
+the actual gzip sinks, manifest, checksums and output counter. This
+excludes discovery, source-window hashing, scratch reads and reference
+adapter finalization. Times are independent medians of three writes.
+The head average divides by the number of logical top-level sections
+excluding opportunities. Shard wall time divided by window count is
+throughput with four writers. Positional packing costs extra per summary,
+but savings on the head reduced total publication time in all four cases.
+One and four workers produced identical directory checksums at 64.
+
+| Fleet | Head ms | Shards ms | Manifest and other ms | Total ms | µs/head section | µs/summary |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Illumination 16 | 1165.5 → 741.1 | 40.6 → 53.8 | 0.399 → 0.410 | 1205.0 → 795.4 | 58,276 → 37,057 | 4.99 → 6.62 |
+| Mixed 16 | 860.7 → 589.4 | 27.9 → 39.2 | 0.365 → 0.443 | 888.9 → 628.9 | 43,034 → 29,468 | 6.68 → 9.40 |
+| Illumination 64 | 1487.0 → 609.1 | 62.0 → 78.7 | 0.468 → 0.474 | 1553.2 → 688.2 | 74,350 → 30,453 | 1.98 → 2.51 |
+| Mixed 64 | 1503.6 → 678.2 | 36.6 → 47.5 | 0.446 → 0.583 | 1540.9 → 722.0 | 75,180 → 33,909 | 2.82 → 3.66 |
+
+**Memory.** The table gives resident MiB. Publication shows first / peak
+samples of the third paired run at about 40 ms intervals, including the
+prepared inputs and pages retained from previous writes. Sampling can miss
+brief peaks. Fold and read are maximum RSS in separate fresh VMs measured
+by `/usr/bin/time -l`. Folding retains dictionaries and decodes a block
+at a time, increasing its peak. Full reads benefit from shared terms.
+In the full planner, one-second peak RSS through publication was
+749 → 861 MiB for illumination 64 and 738 → 742 MiB for mixed 64.
+Earlier stages set both peaks.
+
+| Fleet | Publication first / peak | Opportunity fold | Full read |
+| --- | ---: | ---: | ---: |
+| Illumination 64 | 359 / 710 → 415 / 596 | 101 → 170 | 856 → 327 |
+| Mixed 64 | 386 / 679 → 458 / 633 | 100 → 179 | 891 → 325 |
+| Illumination 16 | 576 / 958 → 492 / 654 | 102 → 191 | 1205 → 462 |
+
+The largest ordinary cache observed at the end of a 64-member evidence
+block weighed 4.40 million units. The largest sampled shard cache weighed
+0.70 million. Both fit the 8 MiB generation. The separate wide-map cache
+used about 120,000 units in each head against its 2 MiB limit. A smaller
+candidate range also improved reuse. A pilot on a mixed head retained
+containers up to 256 KiB and produced 13.50 MB. Limiting ordinary candidates
+to 80–4,096 units reduced premature resets and produced 11.15 MB before
+parallel blocking.
+
+**Where the bytes went.** The three activity-mode echoes alone occupied
+51.97 MB at 64. Each contained 133,376 explicit bindings. The v1 splitter
+repeated a full path on nearly every binding. Batching reduced the mixed
+report to 48.40 MB, shapes to 25.63 MB, defaults to 20.42 MB, and
+references to 15.29 MB. The corresponding illumination sizes were
+54.42, 29.23, 24.03 and 19.14 MB. Repeated physical checks and solar
+diagnostics account for much of the saving from references.
+
+<details>
+<summary>Section sizes and cumulative effects of each encoding step (MB)</summary>
+
+Logical sizes count canonical values after restoring skipped decisions
+and inline links. The plain columns count framed records. Batched uses
+the v2 chunk and block layout with ordinary JSON values. Each following
+column adds one dictionary feature. Block entries are charged to their
+original section, with common framing in Other. The gzip columns
+recompress each section separately at level 1, so they do not sum to
+the directory size. Totals above use actual on-disk bytes.
+
+
+**Illumination 16**
+
+| Section | Logical | v1 | Batched | Shapes | Defaults | v2 | Gzip, v1 → v2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Study | 0.98 | 4.47 | 0.98 | 0.46 | 0.03 | 0.01 | 0.12 → 0.00 |
+| Assumptions | 0.98 | 4.27 | 0.98 | 0.50 | 0.06 | 0.05 | 0.12 → 0.01 |
+| Attitude planning | 17.18 | 21.28 | 17.20 | 9.32 | 8.88 | 6.51 | 2.57 → 1.56 |
+| Activities | 14.35 | 10.07 | 10.07 | 6.49 | 6.49 | 6.35 | 2.76 → 2.49 |
+| Decisions | 32.62 | 25.79 | 25.74 | 13.56 | 13.56 | 9.98 | 3.52 → 2.32 |
+| Solar diagnostics | 0.32 | 0.33 | 0.32 | 0.17 | 0.17 | 0.06 | 0.05 → 0.01 |
+| Requests | 1.50 | 1.57 | 1.50 | 0.67 | 0.67 | 0.41 | 0.09 → 0.06 |
+| Mission | 0.92 | 1.04 | 0.92 | 0.28 | 0.28 | 0.26 | 0.07 → 0.04 |
+| Windows | 8.49 | 8.49 | 8.49 | 4.81 | 4.81 | 4.78 | 1.61 → 1.36 |
+| Other and framing | 0.16 | 0.16 | 0.16 | 0.08 | 0.08 | 0.07 | 0.03 → 0.02 |
+
+**Mixed 16**
+
+| Section | Logical | v1 | Batched | Shapes | Defaults | v2 | Gzip, v1 → v2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Study | 0.98 | 4.47 | 0.98 | 0.46 | 0.03 | 0.01 | 0.12 → 0.00 |
+| Assumptions | 0.98 | 4.27 | 0.98 | 0.50 | 0.06 | 0.05 | 0.12 → 0.01 |
+| Attitude planning | 12.56 | 16.38 | 12.57 | 6.79 | 6.35 | 4.51 | 1.89 → 1.07 |
+| Activities | 9.64 | 6.84 | 6.84 | 4.41 | 4.41 | 4.32 | 1.86 → 1.69 |
+| Decisions | 25.52 | 20.98 | 20.95 | 11.05 | 11.05 | 7.04 | 3.18 → 1.67 |
+| Solar diagnostics | 0.47 | 0.47 | 0.47 | 0.24 | 0.24 | 0.08 | 0.08 → 0.02 |
+| Requests | 1.46 | 1.53 | 1.46 | 0.64 | 0.64 | 0.38 | 0.09 → 0.05 |
+| Mission | 0.92 | 1.04 | 0.92 | 0.28 | 0.28 | 0.26 | 0.07 → 0.04 |
+| Windows | 5.35 | 5.35 | 5.35 | 3.03 | 3.03 | 2.98 | 1.00 → 0.84 |
+| Other and framing | 0.15 | 0.15 | 0.15 | 0.07 | 0.07 | 0.06 | 0.03 → 0.02 |
+
+**Illumination 64**
+
+| Section | Logical | v1 | Batched | Shapes | Defaults | v2 | Gzip, v1 → v2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Study | 3.90 | 17.92 | 3.91 | 1.84 | 0.11 | 0.03 | 0.49 → 0.00 |
+| Assumptions | 3.92 | 17.14 | 3.93 | 1.89 | 0.15 | 0.11 | 0.47 → 0.02 |
+| Attitude planning | 14.86 | 28.81 | 14.87 | 7.94 | 6.20 | 3.93 | 2.12 → 0.92 |
+| Activities | 5.99 | 4.20 | 4.20 | 2.70 | 2.70 | 2.64 | 1.15 → 1.04 |
+| Decisions | 21.37 | 10.34 | 10.33 | 5.40 | 5.40 | 3.90 | 1.31 → 0.90 |
+| Solar diagnostics | 1.32 | 1.32 | 1.32 | 0.68 | 0.68 | 0.06 | 0.20 → 0.01 |
+| Requests | 1.38 | 1.45 | 1.38 | 0.60 | 0.60 | 0.34 | 0.07 → 0.04 |
+| Mission | 0.95 | 1.07 | 0.95 | 0.31 | 0.31 | 0.28 | 0.07 → 0.05 |
+| Windows | 13.37 | 13.37 | 13.37 | 7.80 | 7.80 | 7.79 | 2.71 → 2.47 |
+| Other and framing | 0.15 | 0.16 | 0.16 | 0.08 | 0.07 | 0.06 | 0.03 → 0.02 |
+
+**Mixed 64**
+
+| Section | Logical | v1 | Batched | Shapes | Defaults | v2 | Gzip, v1 → v2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Study | 3.90 | 17.92 | 3.91 | 1.84 | 0.11 | 0.03 | 0.49 → 0.01 |
+| Assumptions | 3.92 | 17.14 | 3.93 | 1.89 | 0.15 | 0.11 | 0.47 → 0.02 |
+| Attitude planning | 16.06 | 29.97 | 16.08 | 8.55 | 6.81 | 4.59 | 2.41 → 1.11 |
+| Activities | 5.75 | 4.08 | 4.08 | 2.63 | 2.63 | 2.57 | 1.12 → 1.01 |
+| Decisions | 14.70 | 9.20 | 9.20 | 4.81 | 4.81 | 3.38 | 1.12 → 0.77 |
+| Solar diagnostics | 2.23 | 2.23 | 2.23 | 1.13 | 1.13 | 0.15 | 0.36 → 0.03 |
+| Requests | 1.37 | 1.44 | 1.37 | 0.60 | 0.60 | 0.33 | 0.07 → 0.04 |
+| Mission | 0.95 | 1.07 | 0.95 | 0.30 | 0.30 | 0.28 | 0.07 → 0.05 |
+| Windows | 6.51 | 6.51 | 6.51 | 3.81 | 3.81 | 3.80 | 1.31 → 1.18 |
+| Other and framing | 0.14 | 0.16 | 0.16 | 0.08 | 0.07 | 0.06 | 0.03 → 0.02 |
+
+</details>
+
+#### Projection for 6,000 members
+
+The projected four-worker publication takes **127 s for illumination**
+and **79 s for mixed**. These are extrapolations from bounded controls.
+The illumination estimate remains above the 90 s stretch target. A full
+6,000-member schedule was not run.
+
+| Design | Prefix members / windows | Projected windows | Serial metadata s | Evidence blocks s, 1 / 4 | Opportunity shards s, 1 / 4 | Total s, 1 / 4 | Block shapes MB plain | Wire GB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Illumination | 400 / 198,254 | 2,973,810 | 12.8 | 66.5 / 32.6 | 294.3 / 81.6 | 373.6 / 127.0 | 7.32 | 0.511 |
+| Mixed | 687 / 136,395 | 1,191,223 | 12.9 | 59.5 / 32.5 | 115.9 / 33.1 | 188.2 / 78.5 | 7.35 | 0.391 |
+
+The old 143–144 s head estimate included every activity and decision.
+The new head includes both serial metadata and parallel evidence blocks,
+about 45 s with four workers in either design. The projection adds three
+components using unrounded observations.
+
+1. **Serial metadata.** A publisher-only control removed the blocked rows
+   from each 64-member head, repeated its per-asset configurations,
+   terminals, policies, captured rules and balances cyclically under
+   6,000 asset IDs, and kept requests and fleet summaries fixed. It timed
+   study and mission hashing, policy hashing, projection, packing and gzip
+   to a byte counter. This synthetic input measures serialization cost
+   only. It does not model new spacecraft states or schedule outcomes.
+   Separately, on the generated mixed 6,000-member inputs, plain canonical
+   hashing exceeded a 2.3 s cutoff for both study and policy. Streaming
+   with cached bindings took 0.711 and 0.321 s respectively.
+2. **Evidence blocks.** Median grouping, parallel encoding and ordered
+   gzip times over three runs on the decoded 64-member heads scale by
+   6,000/64. The 4 MiB target gave seven blocks per design at 64 and
+   kept related checks close together. The seven sets of shape definitions
+   cost 78–79 kB in total. The projected plain overhead is included in the
+   table. Smaller blocks repeat more shapes and start more cold dictionaries.
+3. **Opportunities.** For each design, a 60 s discovery prefix supplied
+   identical partitions to one and four writers. Manifest digests matched.
+   Publication took 98.96 / 27.44 µs per illumination summary and
+   97.29 / 27.82 µs per mixed summary. Elapsed time and window count scale
+   by 6,000 divided by completed members. The probe includes a minimal
+   head and manifest and omits the extra cost of inline proposals.
+
+Wire estimates add measured serial gzip bytes, block gzip and manifest
+bytes scaled per member, and actual 64-member shard bytes per window
+times projected windows. This includes the observed inline fraction.
+Different proposal densities, fixed demand, real per-asset differences
+and file-system costs can change the results.
+
+#### Historical full-window and compact-window controls
+
 These are production observations on an eight-core Apple M1 Pro with
 Elixir 1.20.4 and OTP 29. Each row compares one full-window gzip stream
 with a compact directory for the same global plan. Both used four workers,
@@ -290,7 +514,7 @@ checks. The 16-member cases used full demand. The 64-member cases used
 250 active sites, retaining all 2,084 request segments for discovery.
 The bounded planner does not publish this table.
 
-**The whole report did not shrink tenfold.** At 64 members, the opportunity
+With the original v1 metadata, the opportunity
 portion shrank 15.12× and 12.57×. The complete uncompressed reports shrank
 2.97× and 1.84×, respectively. In mixed, even discarding every opportunity
 and implicit skip would leave 83.18 MB of the original 165.15 MB.
@@ -333,7 +557,7 @@ non-inline windows (156, 155, 132 and 132 in table order). They included
 106 midnight-wrap requests, 160 incoming screen refusals and 69 static
 refusals. Samples can belong to more than one category.
 
-#### Projection for 6,000 members
+#### Historical v1 projection for 6,000 members
 
 A 60-second discovery prefix from each 6,000-member design supplied the
 same real partition ranges to one and four writers. The probe omits
@@ -371,6 +595,8 @@ path policy each enumerate the same 64 × 2,084 request modes, all
 4.87 GB at fixed site count. The policy and study scale with spacecraft
 and requests, while replay, real decisions and activities also depend on
 verified service. This is a separate cost from window evidence.
+
+#### Reproducing publication measurements
 
 To reproduce, use the [standby admission file and production build](#reproducing-the-standby-comparison).
 Pass extensionless native library paths. Use a fresh directory and
