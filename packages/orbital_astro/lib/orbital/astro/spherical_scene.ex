@@ -12,7 +12,16 @@ defmodule Orbital.Astro.SphericalScene do
   alias Orbital.Foundation.Arguments
 
   @enforce_keys [:body, :frame, :time_scale, :environment_provider, :environment_config]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [moon: nil]
+
+  @doc "Attach a caller-prepared geometric Moon ephemeris (301 relative to 399, :eci_j2000)."
+  def with_moon!(%__MODULE__{} = scene, prepared) do
+    unless scene.body.name == :earth and
+             Frame.compatible?(scene.frame, Frame.earth_inertial_j2000()),
+           do: raise(ArgumentError, "lunar geometry requires an Earth-centred EME2000 scene")
+
+    %{scene | moon: Orbital.Astro.Environment.Moon.new!(prepared, scene.time_scale)}
+  end
 
   def new!(%CentralBody{} = body, %Frame{} = frame, scale, {provider, config}) do
     Arguments.positive!(body.equatorial_radius_km, "body radius")
