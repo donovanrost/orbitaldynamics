@@ -54,6 +54,7 @@ size = String.to_integer(size_arg)
       beam_outcomes: :boolean,
       standby_bounds: :boolean,
       park_dwell: :integer,
+      idle_horizon_bounds: :boolean,
       idle_battery_bounds: :boolean
     ]
   )
@@ -141,7 +142,7 @@ study =
 
 beam? = Keyword.get(opts, :beam_intervals, false)
 idle? = Keyword.get(opts, :idle_battery_bounds, false)
-limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false)
+limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false) or Keyword.get(opts, :idle_horizon_bounds, false)
 screen = opts[:sparse] == true || limb? || Keyword.get(opts, :screen, false)
 shared_sun = Keyword.get(opts, :shared_sun, false)
 
@@ -183,6 +184,7 @@ controls =
       limb_intervals: limb?,
       beam_intervals: beam?,
       standby_bounds: Keyword.get(opts, :standby_bounds, idle?),
+      idle_horizon_bounds: Keyword.get(opts, :idle_horizon_bounds, limb?),
       idle_battery_bounds: idle?
     ],
     else: [include_samples: false]
@@ -750,6 +752,7 @@ IO.puts(
       "shared_sun" => shared_sun,
       "limb_intervals" => limb?,
       "beam_intervals" => beam?,
+      "idle_horizon_bounds" => Keyword.get(opts, :idle_horizon_bounds, limb?),
       "idle_battery_bounds" => idle?,
       "standby_bounds" => Keyword.get(controls, :standby_bounds, false),
       "park_minimum_dwell_s" =>

@@ -145,6 +145,7 @@ def main():
     parser.add_argument("--plain-report", action="store_true", help="write uncompressed final report records")
     parser.add_argument("--no-standby-bounds", action="store_true")
     parser.add_argument("--park-dwell", type=int)
+    parser.add_argument("--no-idle-horizon-bounds", action="store_true")
     parser.add_argument("--no-idle-battery-bounds", action="store_true",
                         help="sample idle batteries at every configured cadence")
     parser.add_argument("--publication-only", action="store_true",
@@ -209,6 +210,8 @@ def main():
         command.append("--no-standby-bounds")
     if options.park_dwell is not None:
         command.extend(["--park-dwell", str(options.park_dwell)])
+    if options.no_idle_horizon_bounds:
+        command.append("--no-idle-horizon-bounds")
     if not options.no_idle_battery_bounds:
         command.append("--idle-battery-bounds")
     if options.reduced_demand:

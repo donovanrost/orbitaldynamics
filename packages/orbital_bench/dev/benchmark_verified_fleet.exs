@@ -39,6 +39,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       limb_intervals: :boolean,
       beam_intervals: :boolean,
       standby_bounds: :boolean,
+      idle_horizon_bounds: :boolean,
       idle_battery_bounds: :boolean
     ]
   )
@@ -236,6 +237,8 @@ controls = [
   beam_intervals: Keyword.get(opts, :beam_intervals, true),
   standby_bounds:
     Keyword.get(opts, :standby_bounds, Keyword.get(opts, :idle_battery_bounds, true)),
+  idle_horizon_bounds:
+    Keyword.get(opts, :idle_horizon_bounds, Keyword.get(opts, :limb_intervals, true)),
   idle_battery_bounds: Keyword.get(opts, :idle_battery_bounds, true),
   shared_demand: shared,
   discovery_nodes: if(nodes == [], do: [node()], else: nodes)
@@ -418,6 +421,7 @@ result = %{
   tokens_per_spacecraft: hd(mission["assets"])["resource_budgets"]["observation_tokens"],
   limb_intervals: controls[:limb_intervals],
   beam_intervals: controls[:beam_intervals],
+  idle_horizon_bounds: controls[:idle_horizon_bounds],
   idle_battery_bounds: controls[:idle_battery_bounds],
   standby_bounds: controls[:standby_bounds],
   contested_sites:
