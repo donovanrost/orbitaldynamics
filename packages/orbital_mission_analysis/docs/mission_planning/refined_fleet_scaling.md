@@ -2,6 +2,8 @@
 
 The fleet-day target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon**. The [constellation designs](fleet_day_designs.md) define the four-shell twilight fleet and six-shell mixed-inclination fleet, including their calibrated J2 states and nested subsets. The short 250-second screening experiments below use their own horizons and controls.
 
+See [batched trajectory preparation](#batched-trajectory-preparation) for the latest fleet-day measurements and discovery projections.
+
 From the package directory, run one size per VM. Append `--screen` for the optimized planner. On macOS, `/usr/bin/time -l` reports peak RSS in bytes.
 
 ```sh
@@ -3323,3 +3325,163 @@ matched rotating balls, coarse and fine enclosures, full visibility,
 night spans, exclusions, candidate intervals, proofs clipped to the request
 plus one fine step on either side, and indexed admission charges. Every
 screen used the fused implementation on these workloads.
+
+## Batched trajectory preparation
+
+The verified day integrates Earth J2 every second and retains 2,881 anchors
+per spacecraft at 30-second spacing. The optional preparation library
+shares the Rust RK4 stages with illumination and path verification. It
+advances position and velocity in the same order as the Elixir sampler,
+including the shortened last interval and the additions to the UTC epoch.
+The position-only consumers skip the fourth acceleration.
+
+The parity criterion is identical bytes, including the epoch. In particular,
+the two radius powers use the platform math library just as `:math.pow`
+does. Replacing them with repeated multiplication can round differently.
+The Rust implementation keeps the existing scalar arithmetic and writes
+packed rows directly. We did not prototype EXLA because the lowering of
+powers would need independent validation and each spacecraft has 86,400
+dependent steps. Rust [does not guarantee portable powf accuracy](https://doc.rust-lang.org/std/primitive.f64.html#method.powf).
+The comparison here covers arm64 macOS. No tolerance was added to path,
+discovery or idle certificates.
+
+Build and run from `packages/orbital_mission_reference`:
+
+```sh
+../orbital_astro/native/j2_batch/build
+batch=../orbital_astro/native/j2_batch/target/release/liborbital_j2_batch
+MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_verified_fleet.exs \
+  --preparation-only --prepare-nif "$batch" --prepare-backend native \
+  --assets 6000 --sites 2000 --design illumination --workers 8
+```
+
+Repeat with `--design mixed`. For discovery and planning, add
+`--prepare-nif "$batch"` to the [verified fleet command](#reproduction)
+and retain four workers. The Elixir control is `--prepare-backend reference`
+or `prepare_backend: :reference` in the adapter. It also reconstructs
+checkpoints in Elixir. Without a loaded library, or with fractional anchor or
+integration steps, the adapter uses the scalar path. The reference control
+uses the new packed storage, so reproducing the original encoding requires
+the earlier revision.
+
+### Full-day preparation throughput
+
+On an eight-core M1 Pro with 16 GiB, OTP 29 and Elixir 1.20, each run
+prepared all 6,000 spacecraft in a fresh production VM with eight schedulers.
+The timed call to `ReferenceMission.prepare_anchors!` includes input
+validation, propagation, spool writes and returning the assets and tables.
+Generating the fleet and its study took another 20.3–20.4 s outside that
+call. Peak RSS covers the whole driver. Each timing is a single observation.
+
+| Design | Original wall (s) | Native wall (s) | Native CPU (s) | Peak RSS before / after (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Illumination | 100.82 | 10.13 | 72.93 | 251 / 251 |
+| Mixed | 104.85 | 10.17 | 72.91 | 257 / 259 |
+
+The original revision was `ca8891240`. Both runs used a 512 MiB spool.
+Each row holds seven native-endian doubles, in the order used by
+[illumination discovery](#native-illumination-discovery). The store uses
+the actual dense size to choose the encoding. A full day would require
+968,016,000 bytes for 6,000 members. Instead the store writes the first
+row of each 64-anchor block, with the count derived from the table size.
+This takes 15,456,000 bytes, down from 99,288,000 bytes with external
+term encoding. At 16 and 64 the dense rows fit. Admission charges the
+actual bytes written in either case.
+
+Separate phase samples on illumination spacecraft gave the following
+times in ms per spacecraft-day. The original column is the median of 16
+single-spacecraft measurements. The native column is the median of five
+serial batches of 16, divided by 16. These timings isolate work on a
+single core and do not sum to the parallel wall time.
+
+| Operation | Original | Native |
+| --- | ---: | ---: |
+| Integration and output generation | 87.65 | 9.91 |
+| Checkpoint encoding or selection | 0.046 | 0.007 |
+| File creation and writes | 0.536 | 0.133 |
+| Reading and reconstructing the day's blocks | 89.28 | 12.83 |
+
+Packing the 16 initial states took 2 µs for the batch. Copying out
+each independent binary took 16 µs per member. An empty task returning
+a representative scenario and table cost 29 µs on the original path.
+The new planner keeps one producer alive. The coordinator timings below
+include the handoff, validation, file writes and publication.
+
+### Overlap and discovery latency
+
+The eager benchmark uses up to 16 spacecraft per dirty CPU call with an
+8 MiB output limit. The planner instead starts one supervised producer
+with a singleton, then advances up to four members per chunk, within
+the same byte limit. One-second output reduces the chunk to one member.
+The coordinator commits the native results in slot order, including
+validation, file writes and table publication. A failed batch falls back to scalar preparation
+in slot order. The producer cannot charge a later slot or leave files
+behind after cancellation.
+
+The coordinator keeps the current member's full rows available to the
+discovery worker until it projects the shard. Later replay uses the
+stored table. This avoids retaining the complete fleet in memory. In
+two-minute probes, reconstructing from seeds on the worker took 550 and
+269 worker-ms per completed member for illumination and mixed. Handing
+off the rows took 511 and 241 respectively. These are summed busy times
+divided by completions. The probes covered different prefix lengths, so
+the differences include variation in demand and host load.
+
+The following results use four discovery workers, the 6,000-member
+manifest and the same 2,000 twilight sites. First grant is measured from
+the start of the adapter profile. The coordinator preparation counter
+includes waiting for rows and publishing the table. It excludes work
+that overlaps discovery in the producer.
+
+| Design | First grant (s) | Completed in 120 s | Coordinator preparation (s) | Peak RSS (MiB) | Projected discovery (min) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Illumination | 2.00 → 1.78 | 550 → 804 | 56.76 → 0.88 | 526 → 475 | 21.5 → 14.7 |
+| Mixed | 1.93 → 1.74 | 718 → 1,430 | 72.12 → 5.33 | 448 → 447 | 16.5 → 8.3 |
+
+The projection scales elapsed time after the first grant by 6,000 divided
+by completed members. At most four discovery slots were open. These are
+prefix estimates for discovery alone. The standalone preparation time
+does not add to the projection because preparation runs during discovery.
+
+### Planner progress and result checks
+
+A separate 30-second run of each 6,000-member bounded planner counted
+discovery results consumed by the scheduler, one per member on this
+workload. Timing began at planner invocation after fleet generation.
+Illumination consumed nine results in each version and mixed consumed
+ten. First grant moved from 17.59 to 18.75 s for illumination and from
+17.61 to 18.18 s for mixed. Peak driver RSS moved from 4,031 to 4,664 MiB
+and 4,097 to 4,154 MiB, respectively. The slowest slot in each native
+probe took about 0.79 s. In a separate illumination trace, two major
+coordinator garbage collections occupied 788 ms of the first 792 ms slot.
+These runs show no improvement in whole-planner
+startup. They stop before the final audit and give no full-fleet planning
+time estimate.
+
+For the complete prefix runs, both versions used the same four-worker
+bounded planner and release illumination and path kernels. Isolated discovery
+preserved the retained-row SHA-256, evaluation counts and fine-scan seconds
+on all four prefixes.
+
+| Design | Discovery before / after (s) | Planner before / after (s) | Bookings |
+| --- | ---: | ---: | ---: |
+| Illumination 16 | 4.05 / 2.86 | 122.81 / 121.71 | 186 |
+| Mixed 16 | 2.83 / 2.11 | 159.02 / 162.41 | 161 |
+| Illumination 64 | 15.68 / 9.45 | 389.27 / 385.27 | 664 |
+| Mixed 64 | 10.46 / 5.62 | 646.55 / 648.42 | 1,168 |
+
+All non-timing planner outputs matched, including every spacecraft record
+and the schedule, physical and science digests. The planner overlaps
+discovery with verification. These observations show little change in
+total planner time.
+
+The release integration tests compare every stored row, dense and replayed,
+for 17 members of each design spread across the 6,000-member fleet, plus
+shortened final steps at fractional epochs. The comparison includes
+portable tables and the last partial checkpoint block. From the repository
+root run:
+
+```sh
+tools/test --jobs 1 --only-changed orbital_mission_reference -- \
+  test/orbital/mission_reference/trajectory_batch_test.exs --include integration
+```

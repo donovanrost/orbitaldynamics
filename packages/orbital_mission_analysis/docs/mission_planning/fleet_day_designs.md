@@ -18,6 +18,10 @@ At window centre on 1 January 2026, 1,255 sites (62.75%) meet the −6° solar-e
 
 Both drivers accept `--availability twilight`, `--availability twilight-wide` (two hours centred on the same local times), and `--availability all-day` (the inherited request bounds extended across the day). The study records the selected rule, and sparse runs record each site’s assigned interval in the requests. Demand is identical across designs and subset sizes.
 
+For the one-second J2 integration and 30-second anchor mesh, the verified
+fleet benchmark can [prepare trajectories in Rust](refined_fleet_scaling.md#batched-trajectory-preparation).
+Use `--preparation-only` to measure the full fleet independently of discovery.
+
 The verified fleet benchmark uses [native illumination discovery](refined_fleet_scaling.md#native-illumination-discovery)
 for eligible summary runs. It keeps the full day for horizon screening and
 limits interior proofs to the request and its timing guard. Use
