@@ -98,16 +98,30 @@ defmodule Orbital.MissionAnalysis.ReportStream.Directory do
         charge.(frame)
         :file.write(io, frame)
       end)
-    after
-      # Delayed writes can report the first disk failure at close.
-      case :file.close(io) do
-        :ok ->
-          :ok
+    catch
+      kind, error ->
+        stack = __STACKTRACE__
+        close(io)
+        :erlang.raise(kind, error, stack)
+    else
+      result ->
+        case close(io) do
+          :ok -> result
+          {:error, reason} -> raise File.Error, reason: reason, action: "close", path: file
+        end
+    end
+  end
 
-        {:error, reason} ->
-          :file.close(io)
-          raise File.Error, reason: reason, action: "close", path: file
-      end
+  # A failed delayed flush can leave the descriptor open. Retry the close
+  # for cleanup and preserve the first failure.
+  defp close(io) do
+    case :file.close(io) do
+      :ok ->
+        :ok
+
+      {:error, _} = error ->
+        :file.close(io)
+        error
     end
   end
 

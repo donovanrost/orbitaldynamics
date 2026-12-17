@@ -209,8 +209,9 @@ windows = Reference.window_evidence!(mission, study, options, manifest["evidence
 window = Map.fetch!(windows, wanted_id)
 ```
 
-Batch lookups to share preparation. Replay checks input fingerprints and
-controls before propagation. It resolves the original fleet
+Batch lookups to share preparation. Replay checks the mission, study and
+controls before preparation and the environment fingerprint once the
+reference context is available. It resolves the original fleet
 and checkpoint policy, propagates only the selected spacecraft, and repeats
 indexed discovery with the full request set and original batch policy. It
 stops before scheduling, checks the pair, bounds and digest, and raises on
