@@ -218,6 +218,123 @@ a missing or mismatched window. Internal partition files expire with the run.
 The bounded verified planner has no opportunity table. The CLI's separate
 detailed discovery sidecar still contains full pair diagnostics.
 
+#### Fleet-day publication measurements
+
+These are production observations on an eight-core Apple M1 Pro with
+Elixir 1.20.4 and OTP 29. Each row compares one full-window gzip stream
+with a compact directory for the same global plan. Both used four workers,
+2,000 twilight sites, 24 hours and native preparation, discovery and path
+checks. The 16-member cases used full demand. The 64-member cases used
+250 active sites, retaining all 2,084 request segments for discovery.
+The bounded planner does not publish this table.
+
+**The whole report did not shrink tenfold.** At 64 members, the opportunity
+portion shrank 15.12× and 12.57×. The complete uncompressed reports shrank
+2.97× and 1.84×, respectively. In mixed, even discarding every opportunity
+and implicit skip would leave 83.18 MB of the original 165.15 MB.
+The complete gzip ratios were 4.45× and 2.60×.
+
+| Design and size | Windows | Proposed incl. booked | Booked | Old bytes per row / evidence only | Opportunity MB before → after | Complete plain MB before → after | Complete gzip MB before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Illumination 16 | 8,131 | 914 | 706 | 6,244 / 5,998 | 51.43 → 8.49 | 120.41 → 77.47 | 17.73 → 10.96 |
+| Mixed 16 | 4,173 | 656 | 480 | 6,167 / 5,921 | 26.13 → 5.35 | 82.25 → 61.48 | 11.71 → 8.44 |
+| Illumination 64 | 31,381 | 351 | 295 | 6,252 / 6,004 | 202.33 → 13.39 | 284.69 → 95.75 | 38.47 → 8.64 |
+| Mixed 64 | 12,987 | 320 | 287 | 6,119 / 5,873 | 81.97 → 6.52 | 165.15 → 89.70 | 19.46 → 7.47 |
+
+MB and GB are decimal. Old row bytes include JSONL framing. Evidence-only
+bytes measure the nested JSON object. Old opportunity totals include skip
+records. New totals subtract the old non-opportunity, non-skip bytes from
+the entire new plain report, charging all new framing, manifest, provenance,
+summaries and inline evidence. Plain totals count decompressed files plus
+the manifest. Gzip totals include every file on disk.
+
+| Design and size | Publication s before → after | Planner wall s before → after | Publication share before → after | Process wall s before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Illumination 16 | 2.344 → 1.306 | 625.4 → 655.1 | 0.375% → 0.199% | 626.4 → 656.2 |
+| Mixed 16 | 1.447 → 1.028 | 860.1 → 837.7 | 0.168% → 0.123% | 861.1 → 838.8 |
+| Illumination 64 | 5.807* → 2.485 | 1,554.5* → 1,501.1 | 0.374%* → 0.166% | 1,555.7* → 1,502.4 |
+| Mixed 64 | 3.146 → 1.932 | 1,698.3 → 1,736.2 | 0.185% → 0.111% | 1,699.5 → 1,737.4 |
+
+The starred control overlapped compilation and tests. Its times are for
+context only. The three uncontended pairs were already below 5% before
+compaction. They show no consistent end-to-end speedup. Publication
+measures finalization and output inside the planner. Process wall includes
+startup and fixture setup, excluding post-run report analysis.
+
+All 56,672 windows matched the full streams in discovery order, IDs,
+pairs, bounds, sample counts, margins and canonical evidence hashes.
+Schedules, science (activities, requests, balances and scheduling search),
+physical evidence and decision outcomes matched. For the reconstructed
+decision comparison the control's omitted attachments were replaced by the
+corresponding digest links. The adapter reproduced all 575 sampled
+non-inline windows (156, 155, 132 and 132 in table order). They included
+106 midnight-wrap requests, 160 incoming screen refusals and 69 static
+refusals. Samples can belong to more than one category.
+
+#### Projection for 6,000 members
+
+A 60-second discovery prefix from each 6,000-member design supplied the
+same real partition ranges to one and four writers. The probe omits
+scheduling, so all windows are summaries. Both worker counts produced
+identical manifest digests. The following estimates extrapolate completed
+prefix density and time, without running a full 6,000-member plan.
+
+| Design | Completed members / windows | Projected windows | µs per summary, 1 / 4 writers | Projected shards s, 1 / 4 | Projected head s | Total s, 1 / 4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Illumination | 399 / 197,792 | 2.97 M | 95.06 / 26.41 | 283 / 79 | 143 | 426 / 221 |
+| Mixed | 690 / 137,044 | 1.19 M | 95.21 / 26.52 | 113 / 32 | 144 | 258 / 176 |
+
+Head times scale the measured intervals from publication start to shard
+dispatch (1.523 and 1.540 s) by 6,000/64. Totals use unrounded values and
+exclude the extra encoding cost of inline proposals. For a rough old
+serial control, subtract the mixed head estimate from its 3.146 s old
+publication time and divide by 12,987 windows. Applying that 124 µs/window
+to both prefixes and adding their heads gives about 511 and 292 s. This
+assumes comparable head costs. The projected compact totals exceed the
+90 s stretch target. The older 31-minute estimate used a much denser
+all-day workload.
+
+| Design | Opportunities plain GB before → after | Other plain GB | Whole plain GB before → after | Compact wire GB |
+| --- | ---: | ---: | ---: | ---: |
+| Illumination | 19.18 → 1.27 | 7.72 | 26.90 → 8.99 | 0.81 |
+| Mixed | 7.52 → 0.60 | 7.80 | 15.32 → 8.40 | 0.70 |
+
+Sizes use the measured 64-member bytes per opportunity including its
+observed proposal fraction, and scale the remaining output per spacecraft.
+Fixed request data, changing proposal density and finite demand limit
+this extrapolation. The largest repeated field is `activity_modes`. In
+each 64-member report, the input study, attitude assumptions and published
+path policy each enumerate the same 64 × 2,084 request modes, all
+`reflecting`. Those three copies alone cost 51.97 MB, projecting to
+4.87 GB at fixed site count. The policy and study scale with spacecraft
+and requests, while replay, real decisions and activities also depend on
+verified service. This is a separate cost from window evidence.
+
+To reproduce, use the [standby admission file and production build](#reproducing-the-standby-comparison).
+Pass extensionless native library paths. Use a fresh directory and
+add `--reduced-demand` at 64. Repeat for `mixed`.
+
+```sh
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 16 \
+  --design illumination --availability twilight --admission "$ADMISSION" \
+  --time-blocks --certified-interiors --demand-seconds 40 \
+  --anchor-step-s 30 --coarse-scan-s 30 --rss-limit-mib 8192 \
+  --verification-budget 2000000000 --timeout-s 3600 \
+  --illumination-nif "$NIF" --prepare-nif "$PREPARE" --path-nif "$PATH_NIF" \
+  --report-stream "$REPORT" --partitioned-report --publication-only
+
+cd packages/orbital_mission_reference
+MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_verified_fleet.exs \
+  --design illumination --assets 6000 --workers 4 --discovery-only \
+  --probe-seconds 60 --publication-probe --illumination-nif "$NIF" \
+  --prepare-nif "$PREPARE" --path-kernel native --path-nif "$PATH_NIF"
+```
+
+The historical control used revision `ec15d08fe` with the same native
+kernels loaded, moving-limb checks enabled, the propagation and discovery
+trace arities corrected, and the single gzip writer. Current single-file
+writers also compact shared-demand opportunities.
+
 ## Parallel audits for bounded verified routes
 
 This section supersedes the [ordered scheduler measurements](#where-the-ordered-scheduler-spends-time)
