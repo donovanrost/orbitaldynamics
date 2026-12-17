@@ -1263,7 +1263,7 @@ Add `--limb-intervals` to the attitude CLI to enable compact refined discovery a
 MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 1000 --limb-intervals --shared-sun --profile-path
 ```
 
-The final horizon pass examines a generated terminal hold with zero angular velocity and acceleration. It uses inertial position enclosures from the same fixed-anchor J2 sampler as discovery. For a position ball of radius `d` centered at distance `r`, the direction to nadir stays within `asin(d/r)` of its center direction. The apparent Earth radius lies between `asin(R/(r+d))` and `asin(R/(r-d))`, where `R` is the reference body radius. A block must stay outside the body. Both clearance bounds, padded outwards, must fall strictly inside the rule's configured limits.
+When whole-hold certification is unavailable, the final horizon pass can still examine a generated terminal hold with zero angular velocity and acceleration. It uses inertial position enclosures from the same fixed-anchor J2 sampler as discovery. For a position ball of radius `d` centered at distance `r`, the direction to nadir stays within `asin(d/r)` of its center direction. The apparent Earth radius lies between `asin(R/(r+d))` and `asin(R/(r-d))`, where `R` is the reference body radius. A block must stay outside the body. Both clearance bounds, padded outwards, must fall strictly inside the rule's configured limits.
 
 A certified sample's limb rule carries a zero-based `interval_proof_index` into its terminal path evidence's `limb_interval_proofs`. The record gives the time interval, fixed quaternion, position enclosure and clearance bounds in degrees. At each sample the planner verifies the position is in the enclosure, the attitude matches and the environment is available. Other rules keep their original cadences. Every first unsupported sample retains the exact rule metrics and margins, including when a different rule caused the issue. Slews, uncertain blocks, saved motion phases and full-detail runs keep sampled limb evidence.
 
@@ -1382,7 +1382,7 @@ Mean wall times per idle member on the development host are shown below. The cer
 | Illumination | Replay | 0.270 | 0.024 | — | 3.591 | 3.885 | 7.179 |
 | Illumination | Bound | 0.251 | 0.022 | 0.032 | — | 0.306 | 7.129 |
 
-A separate trace of mixed demo-51 recorded 445,418 body-limb and 445,418 blocked-beam callbacks in final horizon verification, with no sampled Sun-angle callbacks. The path cadences were 5, 1 and 0.25 seconds. The final horizon pass requests interval proofs for the terminal hold. Beam interval proofs require a reflecting mode, while this spacecraft declares blocked optics in standby. The limb proof uses 16-anchor motion balls and requires the entire ball to lie above Earth's surface. At 30-second anchor spacing, a full block spans 480 seconds, and its position spread exceeds the orbital altitude. Each affected rule therefore falls back to its sampled path. The trace counts callbacks and does not measure their individual CPU times.
+Before the [stationary idle horizon check](#stationary-idle-horizon-verification), a separate trace of mixed demo-51 recorded 445,418 body-limb and 445,418 blocked-beam callbacks in final horizon verification, with no sampled Sun-angle callbacks. The path cadences were 5, 1 and 0.25 seconds. The final horizon pass requests interval proofs for the terminal hold. Beam interval proofs require a reflecting mode, while this spacecraft declares blocked optics in standby. The limb proof uses 16-anchor motion balls and requires the entire ball to lie above Earth's surface. At 30-second anchor spacing, a full block spans 480 seconds, and its position spread exceeds the orbital altitude. Each affected rule therefore falls back to its sampled path. The trace counts callbacks and does not measure their individual CPU times.
 
 ### Paired fleet-day schedules
 
@@ -1412,16 +1412,58 @@ A second host (eight-core Apple M1 Pro, Elixir 1.20.4, OTP 29) ran the four case
 
 Mixed saved 89.77 s in idle resources and 1.24 s overall (0.05%). The control started under higher host load, and the enabled run reached final horizon verification about 75 s later and spent another 11 s longer in that pass. Illumination saved 177.20 s in idle resources and 206.40 s overall (10.8%). The idle-stage reductions reproduced on both hosts. Each wall-time delta is a single observation that includes variation in other stages.
 
+### Stationary idle horizon verification
+
+Compact reference replay now builds an independent [fixed-pose certificate](attitude_planning.md#independent-idle-horizon-check) for an unbooked spacecraft's stationary terminal interval. The check uses the actual final attitude and mode. It reuses the standby proof algorithm and obtains its own trajectory enclosures. A single blocked-mode check covers the interior. The original mesh still determines the sample budget, moving prefix, phase edges and endpoints. Inconclusive proofs leave ordinary replay in place.
+
+The control used production revision `3d560ebbd` on an Apple M1 Pro with Elixir 1.20.4 and OTP 29. Both designs used 30 s J2 anchors, shared Sun checks, the native path library, compact replay, the idle battery bound and 5, 1 and 0.25 s path cadences. The empty schedules yielded a single grid across unnamed phases. That grid bypassed the fixed-section batch kernel. Neither the 16-anchor limb check nor the reflecting-beam proof certified any intervals. Separate control traces for demo-51 in both designs recorded 445,411 scalar limb and 445,411 blocked-beam evaluations each. With certification, each trace recorded three limb calls and four blocked-beam calls, including the single evaluation for the proof. The path cache serves repeated boundaries.
+
+Every one of the 128 spacecraft had supported horizon and resource verdicts in both runs. With the enclosure, each spacecraft retained three samples per cadence at the start, end of settling and end of day. The verifier skipped 449,275 of 449,284 requested samples and charged eight path evaluations. There were no fallbacks. The control ran four spacecraft at a time in one planner process. Its mean divides total stage time by spacecraft count. The certificate run timed each spacecraft separately. The differences in grouping, cache reuse and host load limit precise speed ratios.
+
+| Design | Control mean (ms) | Certified mean (ms) | Certified median (ms) | Certified maximum (ms) | Mean proof preparation (ms) | Mean residual sampling (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed | 5,675 | 11.15 | 10.71 | 24.84 | 10.65 | 0.41 |
+| Illumination | 5,718 | 10.81 | 10.43 | 24.61 | 10.32 | 0.40 |
+
+For each shell we also selected the smallest absolute solar beta and longest estimated eclipse from its 6,000-member design. Beta is the angle of the Sun above the initial orbit plane. The duration is a selection proxy using a circular orbit at the initial radius and a cylindrical Earth shadow. The resource verifier uses its usual illumination model. The polar and twilight shells have no member below 3° in these manifests. All 19 distinct additional members certified. Each matched its own sampled control in horizon and resource status, first issues and total grid size at all three cadences.
+
+| Shell | Prefix certified / tested | Minimum absolute beta (°) | Longest estimated eclipse (s) | Additional member numbers, beta / eclipse |
+| --- | ---: | ---: | ---: | --- |
+| Mixed high | 8 / 8 | 0.00003 | 2,134 | 463 / 463 |
+| Mixed low | 9 / 9 | 0.21 | 2,132 | 3800 / 4739 |
+| Mixed mid-a | 17 / 17 | 0.12 | 2,137 | 167 / 2893 |
+| Mixed mid-b | 12 / 12 | 2.11 | 2,125 | 5619 / 677 |
+| Mixed mid-low | 14 / 14 | 0.36 | 2,129 | 1795 / 2627 |
+| Mixed polar | 4 / 4 | 14.09 | 2,111 | 353 / 4802 |
+| Illumination twilight-560 | 16 / 16 | 54.73 | 1,505 | 273 / 1873 |
+| Illumination twilight-600 | 16 / 16 | 55.46 | 1,431 | 274 / 1874 |
+| Illumination twilight-640 | 16 / 16 | 55.31 | 1,395 | 1403 / 3963 |
+| Illumination twilight-680 | 16 / 16 | 54.31 | 1,405 | 1644 / 3964 |
+
+The bounded fleet-day control used 2,000 twilight sites, four workers, native path checks and up to eight repairs. Illumination had 186 and 664 bookings at 16 and 64 spacecraft. Mixed had 161 and 1,168. All 160 spacecraft records, schedule, science and physical digests, booking counts and credited seconds matched the production controls. Every spacecraft received a booking and no idle horizon counter fired. These runs check booked-path parity. The timing benefit above applies to idle spacecraft.
+
+Use the [standby admission file](#reproducing-the-standby-comparison) and an extensionless native library path. Run each command in a fresh production VM from `packages/orbital_mission_reference`. Repeat with `--design illumination` and append `--no-idle-horizon-bounds` for sampled controls. The driver emits one JSON line per spacecraft, including geometry, first issues, stage counters and milliseconds.
+
+```sh
+MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_idle_horizon.exs \
+  --design mixed --assets 64 --admission "$ADMISSION" --path-nif "$PATH_NIF"
+MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_idle_horizon.exs \
+  --design mixed --assets 6000 --member demo-463 --member demo-3800 \
+  --admission "$ADMISSION" --path-nif "$PATH_NIF"
+```
+
 ### Serial projection for 6,000 idle spacecraft
 
-Both designs certified every unbooked member of their original M1 64-member scheduled run (24 mixed and 46 illumination). The table extrapolates the mean time per idle spacecraft to 6,000 at that hit rate. At a lower hit rate, each miss would incur sampled replay. The horizon pass runs the same code in both modes, so each design uses one mean pooled across both measurements of each spacecraft. The separate arm means ranged from 8.00 to 10.15 s for mixed and from 7.79 to 8.11 s for illumination. The combined hours cover final horizon and resource verification for a hypothetical all-idle fleet. Discovery, scheduling, publication and booked timelines add work in a full fleet-day run.
+Multiplying the measured prefix means by 6,000 gives these serial estimates. Each row uses the idle battery bound. The resource times include contact search and grid construction. Discovery, scheduling, publication and booked timelines add work. The prefix hit rate is an assumption for this projection. Each unsuccessful enclosure adds preparation time before replay.
 
-| Fleet | Mode | Pooled horizon (s) | Resources (s) | 6,000 horizons (h) | 6,000 resources (h) | 6,000 combined (h) |
+| Design | Horizon method | Horizon (s/member) | Resources (s/member) | Horizon (h) | Resources (h) | Combined (h) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Mixed | Replay | 9.08 | 4.18 | 15.13 | 6.97 | 22.09 |
-| Mixed | Bound | 9.08 | 0.37 | 15.13 | 0.61 | 15.74 |
-| Illumination | Replay | 7.95 | 4.16 | 13.25 | 6.93 | 20.18 |
-| Illumination | Bound | 7.95 | 0.33 | 13.25 | 0.55 | 13.80 |
+| Mixed | Sampled | 5.675 | 0.322 | 9.459 | 0.537 | 9.995 |
+| Mixed | Certified | 0.0112 | 0.304 | 0.019 | 0.506 | 0.524 |
+| Illumination | Sampled | 5.718 | 0.311 | 9.530 | 0.518 | 10.047 |
+| Illumination | Certified | 0.0108 | 0.306 | 0.018 | 0.509 | 0.527 |
+
+With stationary horizons certified, contact boundary search dominates these two stages. It averaged 0.254 s per mixed member and 0.253 s per illumination member.
 
 ## Local parallel opportunity generation
 

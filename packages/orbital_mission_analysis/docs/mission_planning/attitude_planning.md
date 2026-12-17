@@ -60,6 +60,34 @@ are checked in their own modes, including reflecting switch windows. A
 missing enclosure, unrecognised rule or different pose keeps the ordinary
 sampling grid for that particular wait.
 
+### Independent idle horizon check
+
+In compact reference replay with refined screening and limb intervals,
+`idle_horizon_bounds` defaults to true. Set it to false, or pass
+`--no-idle-horizon-bounds` to the attitude task or fleet benchmarks,
+to replay the original grid. The switch is independent of proposal-time
+`standby_bounds` and resource-time `idle_battery_bounds`.
+
+For an unbooked spacecraft the final check builds a fresh enclosure from
+the terminal plan. A stationary settle and hold can share one proof if
+they have the same attitude and mode. The proof requires continuous
+trajectory and environment coverage, a strict lower bound on limb
+clearance and support for every other rule. For explicitly blocked optics
+the reflected-beam result depends only on the mode after frame validation.
+The verifier checks that assumption once for the interior. It still
+evaluates the moving prefix, phase boundaries and endpoints at each
+cadence. Unsupported inputs or inconclusive bounds keep sampled replay.
+An exhausted sample budget remains unknown even if a proof would skip
+most of the grid.
+
+Under `horizon_coverage.assets`, each eligible asset's
+`terminal_path_evidence.idle_horizon_certificate` records the interval,
+pose, mode, anchor spacing, cell count and per-rule bounds. For a level
+with `coverage: "sampled_and_certified"`, add `certified_skip_count` to
+`tested_sample_count` to recover the original mesh size.
+`largest_tested_interval_s` measures the gap between actual samples.
+See the [full-day comparison](refined_fleet_scaling.md#stationary-idle-horizon-verification).
+
 ### Batched sampled replay
 
 Compact reference runs with `refined_screen: true`, `include_samples: false` and
