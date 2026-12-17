@@ -7,6 +7,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
   OptionParser.parse(System.argv(),
     strict: [
       discovery_only: :boolean,
+      publication_probe: :boolean,
       preparation_only: :boolean,
       prepare_nif: :string,
       prepare_backend: :string,
@@ -240,6 +241,55 @@ controls = [
   discovery_nodes: if(nodes == [], do: [node()], else: nodes)
 ]
 
+# Stop before route selection. Measure the cost of publishing the actual
+# discovery prefix with no proposed windows. A full report also pays for the
+# head and the extra bytes of inline windows, measured on completed plans.
+defmodule FleetPublicationProbe do
+  alias Orbital.MissionAnalysis.{ReportStream, Scratch}
+
+  def measure(store, workers) do
+    Scratch.with_directory("orbital-publication-probe-", fn root, _ ->
+      results =
+        for n <- Enum.uniq([1, workers]) do
+          budget = %{store.budget | workers: n}
+
+          raw = %{
+            "format" => "mission_analysis.v1",
+            "opportunity_search" => %{},
+            "scheduling_search" => %{"strategy" => "shared_site_demand"},
+            "opportunities" => %{store | budget: budget},
+            "selection_decisions" => [],
+            "activities" => []
+          }
+
+          path = Path.join(root, Integer.to_string(n))
+
+          {us, {report, bytes}} =
+            :timer.tc(fn ->
+              ReportStream.finish(raw, &Function.identity/1, {:directory, path}, budget)
+            end)
+
+          count = report["report_stream"]["counts"]["opportunities"]
+          true = count == Enum.sum(Map.values(store.counts))
+
+          %{
+            workers: n,
+            windows: count,
+            bytes: bytes,
+            elapsed_ms: us / 1000,
+            sha256: report["report_stream"]["sha256"]
+          }
+        end
+
+      [_] = Enum.uniq_by(results, & &1.sha256)
+      results
+    end)
+  end
+end
+
+if opts[:publication_probe] && !opts[:discovery_only],
+  do: raise(ArgumentError, "publication probe requires discovery-only")
+
 if opts[:discovery_only] do
   # This budget admits a single batch per spacecraft, so every append is a completed member.
   reference = {Orbital.MissionAnalysis.Opportunity.Runner, :search, 10}
@@ -263,6 +313,12 @@ if opts[:discovery_only] do
 
     if acc.batches == size or
          (is_integer(opts[:probe_seconds]) and elapsed >= opts[:probe_seconds] * 1000) do
+      times =
+        if opts[:publication_probe],
+          do:
+            Map.put(times, :publication, FleetPublicationProbe.measure(acc.partitions, workers)),
+          else: times
+
       throw(
         {:discovery_complete,
          Map.merge(times, %{

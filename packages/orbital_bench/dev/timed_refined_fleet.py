@@ -68,10 +68,16 @@ def published_service(path, compressed, site_by_request, demand):
                 continue
             read_status([*parts, key], child)
 
+    directory = path if path.is_dir() else None
+    if directory:
+        path = directory / "head.jsonl.gz"
+    compact = bool(directory)
     with (gzip.open if compressed else open)(path, "rb") as stream:
         for line in stream:
             row = json.loads(line)
             parts = row.get("path", [])
+            if parts == ["evidence_digest"]:
+                compact = True
             if parts[:1] == ["attitude_planning"]:
                 physics.update(line)
                 if "value" in row and (len(parts) == 1 or parts[1] in statuses):
@@ -91,6 +97,26 @@ def published_service(path, compressed, site_by_request, demand):
                 ]
                 choices.update(json.dumps(choice, sort_keys=True).encode() + b"\n")
 
+    # Real decisions come first. Restore implicit skips in original discovery
+    # order so the decision fingerprint uses the same records as the planner.
+    if compact:
+        if directory:
+            manifest = json.loads((directory / "manifest.json").read_bytes())
+            files = [directory / f"opportunities-{i}.jsonl.gz"
+                     for i in range(len(manifest["shards"]))]
+        else:
+            files = [path]
+        for file in files:
+            with (gzip.open if compressed else open)(file, "rb") as stream:
+                for line in stream:
+                    record = json.loads(line)
+                    row = record if directory else record.get("row", {})
+                    if row.get("disposition") == "outside_route":
+                        choice = {"asset_id": row["asset_id"], "request_id": row["request_id"],
+                                  "opportunity_id": row["id"], "resource_ids": [], "attempts": [],
+                                  "reason": "outside_shared_demand_route"}
+                        decisions[choice["reason"]] += 1
+                        choices.update(json.dumps(choice, sort_keys=True).encode() + b"\n")
     verified = [row for row in bookings if all(
         verdict.get(row["asset_id"]) == "supported" for verdict in statuses.values()
     )]
@@ -123,6 +149,10 @@ def main():
                         help="sample idle batteries at every configured cadence")
     parser.add_argument("--publication-only", action="store_true",
                         help="finish after closing the report, skipping in-memory benchmark reconstruction")
+    parser.add_argument("--partitioned-report", action="store_true",
+                        help="use the report stream path as a new directory of per-asset gzip files")
+    parser.add_argument("--prepare-nif", type=Path)
+    parser.add_argument("--path-nif", type=Path)
     parser.add_argument("--report-stream", type=Path, help="write a final report stream and verify its digests")
     parser.add_argument("--requests-per-site", type=int, default=1)
     parser.add_argument("--verification-budget", type=int, help="attitude, path and resource evaluation ceiling for each model family")
@@ -185,6 +215,12 @@ def main():
         command.append("--reduced-demand")
     if options.verification_budget is not None:
         command.extend(["--verification-budget", str(options.verification_budget)])
+    if options.partitioned_report:
+        command.append("--partitioned-report")
+    for name in ("prepare_nif", "path_nif"):
+        value = getattr(options, name)
+        if value:
+            command.extend(["--" + name.replace("_", "-"), str(value.resolve())])
     if options.plain_report and not options.report_stream:
         parser.error("--plain-report requires --report-stream")
     if options.assembled_output and options.report_stream:

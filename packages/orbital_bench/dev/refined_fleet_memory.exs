@@ -13,8 +13,8 @@ defmodule RefinedFleetMemory do
 
   @phases %{
     {MissionAnalysis, :scheduling_inputs, 5} => "route_selection",
-    {Orbital.MissionReference.ReferenceMission, :prepare, 6} => "trajectory_preparation",
-    {Orbital.MissionReference.ReferenceResolution.RefinedScreen, :projectable!, 9} =>
+    {Orbital.MissionReference.ReferenceMission, :prepare, 8} => "trajectory_preparation",
+    {Orbital.MissionReference.ReferenceResolution.RefinedScreen, :projectable!, 10} =>
       "screen_preparation",
     {MissionAnalysis.Attitude.Policy, :new!, 2} => "attitude_policy_preparation",
     {MissionAnalysis, :indexed_within_budget?, 6} => "indexed_grid_admission",
@@ -25,6 +25,7 @@ defmodule RefinedFleetMemory do
     {Horizon, :finish, 6} => "final_horizon",
     {Runner, :finish, 5} => "final_resources",
     {MissionAnalysis.ReportStream, :finish, 4} => "report_publication",
+    {MissionAnalysis.ReportStream.Directory, :publish_shards, 6} => "opportunity_shards",
     {MissionAnalysis.ReportStream, :read!, 1} => "report_reconstruction",
     {MissionAnalysis.SparseDiscovery, :run, 11} => "discovery",
     {MissionAnalysis.SparseDiscovery, :run, 12} => "discovery",

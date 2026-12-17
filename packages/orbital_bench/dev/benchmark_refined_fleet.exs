@@ -20,6 +20,9 @@ size = String.to_integer(size_arg)
       requests_per_site: :integer,
       admission: :string,
       report_stream: :string,
+      partitioned_report: :boolean,
+      prepare_nif: :string,
+      path_nif: :string,
       publication_only: :boolean,
       plain_report: :boolean,
       assembled_output: :string,
@@ -54,6 +57,12 @@ size = String.to_integer(size_arg)
       idle_battery_bounds: :boolean
     ]
   )
+
+if opts[:partitioned_report] && (!opts[:report_stream] || opts[:plain_report] || !opts[:demand_seconds] || !opts[:admission]),
+  do: raise(ArgumentError, "partitioned publication requires a gzip report path, admission and shared demand")
+
+if path = opts[:prepare_nif], do: :ok = Orbital.Astro.Propagators.J2.Batch.load(path)
+if path = opts[:path_nif], do: Orbital.Reflector.Path.Native.load!(path)
 
 if opts[:spacecraft_grid_budget] && opts[:sparse_grid_budget], do: raise(ArgumentError, "choose one grid budget scope")
 
@@ -178,6 +187,8 @@ controls =
     ],
     else: [include_samples: false]
 
+controls = if opts[:path_nif], do: Keyword.merge(controls, path_kernel: :native, moving_limb: true), else: controls
+controls = if opts[:prepare_nif], do: Keyword.put(controls, :prepare_backend, :native), else: controls
 workers = Keyword.get(opts, :discovery_workers, 1)
 batch_scan = Keyword.get(opts, :batch_scan, true)
 
@@ -246,11 +257,11 @@ end
 # nested traced callees separately from their caller.
 probes = [
   if(opts[:sparse],
-    do: {Orbital.MissionReference.TrajectoryBlocks, :propagate!, 5},
+    do: {Orbital.MissionReference.TrajectoryBlocks, :propagate!, 6},
     else: {ReferenceMission, :propagate_reference!, 2}
   ),
   if(opts[:sparse],
-    do: {Orbital.MissionAnalysis.SparseDiscovery, :run, 10},
+    do: {Orbital.MissionAnalysis.SparseDiscovery, :run, 12},
     else: {Orbital.MissionAnalysis, :analyze_pairs, 10}
   ),
   {Orbital.MissionAnalysis, :schedule_selected, 9},
@@ -259,7 +270,7 @@ probes = [
 
 for {m, _, _} = mfa <- probes do
   Code.ensure_loaded!(m)
-  :erlang.trace_pattern(mfa, true, [:call_time])
+  1 = :erlang.trace_pattern(mfa, true, [:call_time])
 end
 
 certificate_mfa = {Orbital.MissionReference.ReferenceResolution.NativeIntervals, :interiors, 5}
@@ -602,20 +613,29 @@ result =
       try do
         {total_us, {{manifest, times}, stages}} = :timer.tc(fn ->
           Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
-            File.open!(partial, [:write, :exclusive, :binary, :delayed_write], fn io ->
-              writer = &IO.binwrite(io, &1)
-              sink = if opts[:plain_report], do: writer, else: {:gzip, writer}
+            run = fn sink ->
               opts = Keyword.put(controls, :report_sink, sink)
               Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
-            end)
+            end
+            if opts[:partitioned_report] do
+              run.({:directory, file})
+            else
+              File.open!(partial, [:write, :exclusive, :binary, :delayed_write], fn io ->
+                writer = &IO.binwrite(io, &1)
+                run.(if opts[:plain_report], do: writer, else: {:gzip, writer})
+              end)
+            end
           end)
         end)
         times = Map.put(times, "verification_stages", stages)
-        File.rename!(partial, file)
+        unless opts[:partitioned_report], do: File.rename!(partial, file)
         times = Map.put(times, "total_ms", total_us / 1000)
         if opts[:publication_only] do
           stream = manifest["report_stream"]
-          if File.stat!(file).size != stream["bytes"], do: raise("published file size differs from manifest")
+          bytes = if opts[:partitioned_report],
+            do: Enum.sum_by(File.ls!(file), &File.stat!(Path.join(file, &1)).size),
+            else: File.stat!(file).size
+          if bytes != stream["bytes"], do: raise("published file size differs from manifest")
           bookings = manifest["activities"]
           credited = Enum.sum(for a <- bookings, do: a["ends_at_s"] - a["starts_at_s"])
           %{"status" => "completed", "report_stream" => stream, "timings" => times,
@@ -627,7 +647,7 @@ result =
           RefinedFleetSummary.measure(ConstellationBenchmark.summarize(report, times), report, mission, study, opts, memory)
         end
       after
-        File.rm(partial)
+        unless opts[:partitioned_report], do: File.rm(partial)
       end
     else
       {summary, report} = ConstellationBenchmark.run_case!(mission, study, size, controls)

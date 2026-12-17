@@ -117,7 +117,7 @@ decisions reference window evidence. Metadata records carry a key path and value
 containers are split into a container declaration followed by child paths. Table records
 contain an opportunity, activity or selection decision in original list order. Where the
 header declares linked evidence, each decision or activity's `opportunity_id` refers to
-the opportunity's `window_evidence`; a missing value resolves to JSON null. The last record
+the opportunity by ID. Shared-demand windows use the evidence links below. The last record
 contains all three row counts and SHA-256 of every preceding uncompressed record including
 its newline. `Orbital.MissionAnalysis.ReportStream.read!(path)` checks the stream and
 reconstructs the assembled report. This optional reader retains the reconstructed tables.
@@ -127,6 +127,94 @@ sidecar under unique names. It stages each file with a `.partial` suffix, closes
 rename and publishes `report.json` last. The manifest identifies the report stream, byte
 count, row counts and digest. Handled failures remove staged files. A hard interruption can
 leave a partial file or a complete file without a published manifest.
+
+#### Shared-demand windows and replay
+
+Global shared-demand reports with event search publish one summary per
+opportunity. Each summary carries `id`, `asset_id`, `request_id`, `activity_type`,
+`starts_at_s`, `ends_at_s`, `sample_count`, `entry_margin_s`, `exit_margin_s`,
+`disposition`, `evidence_sha256` and, when applicable, `activity_segment`.
+Times use the report epoch and scale. Bounds already include the mission
+margins. The four dispositions are
+
+| Disposition | Scheduling result | Inline `window_evidence` |
+| --- | --- | --- |
+| `outside_route` | Route selection omitted the window | No |
+| `shortlisted_refused` | Ledger feedback refused it on static budget or incoming screening | No |
+| `proposed` | Proposed for verification and rejected | Yes |
+| `booked` | Returned as an activity | Yes |
+
+Without ledger feedback every shortlisted window counts as proposed. Real
+decisions include screen and static refusals. Wire counts exclude the
+implicit `outside_shared_demand_route` decisions. The collecting reader
+appends them in discovery order, then resolves each `opportunity_evidence`
+link to the inline window or to an object with `on_demand: true` and
+`evidence_sha256`. Assembled reports use the same representation.
+
+The `sha256:orbital-canonical-json-v1` digest is lowercase hexadecimal
+SHA-256 over the complete projected source window. For a segment this is
+the original physical window. The input includes sample counts and
+endpoint checks, with no row wrapper or trailing newline.
+`Orbital.MissionAnalysis.WindowEvidence.digest/1` applies
+`ReportData.encode/1` and `Orbital.Artifact.Encoding.content_digest/1`.
+Keys sort by bytes, arrays keep their order, null is JSON null, and OTP
+JSON scalars preserve integers versus floats. Hash a decoded inline window
+the same way. This is the repository's canonical JSON scheme.
+
+For admitted shared demand, pass `report_sink: {:directory, path}` with
+a **new** directory path. The writer creates these files.
+
+* `head.jsonl.gz` uses the single-stream framing with metadata, real
+  decisions, activities and an empty opportunity table.
+* Each nonempty spacecraft partition produces one
+  `opportunities-N.jsonl.gz`, starting at zero. Each line is one summary
+  object. Shards follow input spacecraft order, with discovery order
+  within each shard. Each worker opens its own scratch reader. The
+  worker count and space for simultaneously decoded frames limit
+  concurrency.
+* `manifest.json` is renamed into place last. Its format is
+  `mission_report_directory.v1`. It records the order, evidence scheme,
+  replay provenance, aggregate wire row counts, head descriptor and ordered
+  shard descriptors. Each shard descriptor records spacecraft ID, filename,
+  row count, compressed bytes and SHA-256 over all uncompressed lines
+  including newlines. The head digest excludes its trailer. The manifest
+  digest covers the canonical object excluding its own `sha256` field.
+  The returned descriptor counts all files including the manifest against
+  the final output budget. An interrupted directory without a manifest is
+  incomplete. Use a fresh path for a retry.
+
+`ReportStream.read!(path)` accepts either the directory or a single stream.
+For a directory, `ReportStream.reduce_opportunities!/3` checks the head,
+ordered shards, sizes, counts, SHA-256 and gzip trailers without retaining
+all the rows. Only use its result after the fold succeeds. Checksums detect
+corruption. Authenticate the manifest separately if the storage is untrusted.
+
+Keep the original mission, study, catalog snapshot if used, discovery
+options, environment and software build. The reference adapter records
+input and environment fingerprints, grid controls, architecture and native
+preparation and search counts under `evidence_replay`. These diagnostics
+help explain a mismatch. Reproduction across platforms is unverified.
+For an admitted summary run, recover a window as follows.
+
+```elixir
+alias Orbital.MissionAnalysis.ReportStream
+alias Orbital.MissionReference.Attitude.Reference
+
+rows = ReportStream.reduce_opportunities!(path, [], fn row, found ->
+  if row["id"] == wanted_id, do: [row | found], else: found
+end)
+[summary] = rows
+windows = Reference.window_evidence!(mission, study, options, [summary])
+window = Map.fetch!(windows, wanted_id)
+```
+
+Batch lookups to share preparation. Replay resolves the original fleet
+and checkpoint policy, propagates only the selected spacecraft, and repeats
+indexed discovery with the full request set and original batch policy. It
+stops before scheduling, checks the pair, bounds and digest, and raises on
+a missing or mismatched window. Internal partition files expire with the run.
+The bounded verified planner has no opportunity table. The CLI's separate
+detailed discovery sidecar still contains full pair diagnostics.
 
 ## Parallel audits for bounded verified routes
 

@@ -40,6 +40,10 @@ including for a request split at midnight. Earlier spacecraft keep their
 bookings. The planner does not search for another start inside a global
 window. The joint search for up to twelve eligible windows is unchanged.
 
+For the global planner, [publish partitioned window summaries and replay evidence](refined_fleet_scaling.md#shared-demand-windows-and-replay).
+Only proposed and booked opportunities include the full source window.
+Other opportunities retain its digest for verification on demand.
+
 The [bounded planner](refined_fleet_scaling.md#parallel-audits-for-bounded-verified-routes)
 can plan later spacecraft while earlier winners undergo independent replay.
 It validates each proposal against the exact remaining site balances in
