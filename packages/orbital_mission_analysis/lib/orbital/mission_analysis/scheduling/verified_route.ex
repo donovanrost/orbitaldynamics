@@ -246,6 +246,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
 
     initial = %{
       probe: if(Map.get(options, :route_screens, true), do: probe),
+      obsolete: options[:obsolete],
       probe_cache: runtime.initial_cache,
       energy_check: energy_check,
       probe_limit: 4 * repairs,
@@ -339,6 +340,22 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
          "verification_performed" => stats.replayed,
          "proposed_count" => stats.proposed
        }}
+    else
+      {:obsolete, stats} ->
+        proofs = if reusable, do: {binding, stats.memo}, else: %{}
+
+        {:obsolete, proofs,
+         %{
+           "arc_screen" => screen_us / 1000,
+           "route_selection" => stats.select_us / 1000,
+           "verification" => stats.replay_us / 1000,
+           "verification_reused" => stats.avoided,
+           "verification_performed" => stats.replayed,
+           "aborted_attempts" => 1
+         }}
+
+      error ->
+        error
     end
   catch
     {:route_pointing_failed, why} -> {:error, {:route_pointing_failed, why}}
@@ -556,6 +573,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
 
     stop =
       cond do
+        stats.obsolete && :atomics.get(stats.obsolete, 1) == 1 -> :obsolete
         candidate == nil -> "candidates_exhausted"
         candidate == :static_budget -> "static_budget"
         stats.rounds - stats.accepted >= max_repairs -> "repair_budget"
@@ -564,6 +582,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       end
 
     case stop do
+      :obsolete ->
+        {:obsolete, stats}
+
       reason when is_binary(reason) ->
         stats = %{stats | stop_reason: reason}
         {result, stats} = if incumbent, do: {incumbent, stats}, else: verify([], validate, stats)

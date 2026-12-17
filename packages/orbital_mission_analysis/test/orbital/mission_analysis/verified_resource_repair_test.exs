@@ -138,6 +138,31 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     end
   end
 
+  test "obsolete search carries only completed proofs with matching prepared sessions" do
+    flag = :atomics.new(1, [])
+    modes = Map.put(@modes, "bad", @modes["good"])
+    opts = %{sequential: true, obsolete: flag}
+
+    assert {:obsolete, proofs, %{"verification_performed" => 1}} =
+             run("battery", Resource.Battery, @battery, modes, opts)
+
+    assert {:ok, _, _, _, _, repeated} =
+             run("battery", Resource.Battery, @battery, modes, %{
+               sequential: true,
+               route_proofs: proofs
+             })
+
+    assert repeated["verification_reused"] == 1
+
+    assert {:ok, _, _, _, _, changed} =
+             run("battery", Resource.Battery, %{@battery | "initial_wh" => 4}, modes, %{
+               sequential: true,
+               route_proofs: proofs
+             })
+
+    assert changed["verification_reused"] == 0
+  end
+
   test "fixed-start timing refusal retains the exact transition evidence" do
     run = fn screens ->
       options = %{
@@ -362,7 +387,9 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
         0,
         &Attitude.Evaluator.screen_slots(runtime, asset, &1, state_at),
         fn bookings, _ ->
-          Attitude.Evaluator.replay_bookings(runtime, bookings, ref, 0, state_at)
+          result = Attitude.Evaluator.replay_bookings(runtime, bookings, ref, 0, state_at)
+          if flag = options[:obsolete], do: :atomics.put(flag, 1, 1)
+          result
         end,
         &{:ok, &1}
       )

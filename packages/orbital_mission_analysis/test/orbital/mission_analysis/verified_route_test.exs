@@ -232,15 +232,28 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
     assert totals == {422, 410, 216}
   end
 
-  defp run_fleet(ids, demand, evaluate, project \\ fn _, _ -> fn -> {nil, nil, nil} end end) do
+  defp run_fleet(
+         ids,
+         demand,
+         evaluate,
+         project \\ fn _, _ -> fn -> {nil, nil, nil} end end,
+         separate \\ []
+       ) do
     alias Orbital.MissionAnalysis.Admission
     alias Orbital.MissionAnalysis.Scheduling.VerifiedFleet
     assets = for id <- ids, do: %{id: id}
     requests = [%{id: "r", subject: %{id: "site"}}]
 
+    requests =
+      if separate == [], do: requests, else: [%{id: "other", subject: %{id: "other"}} | requests]
+
     wave =
       for {asset, i} <- Enum.with_index(assets) do
-        window = %{"id" => asset.id, "request_id" => "r"}
+        window = %{
+          "id" => asset.id,
+          "request_id" => if(asset.id in separate, do: "other", else: "r")
+        }
+
         {true, i, [%{"opportunities" => [window]}], %{}, 100, 1}
       end
 
@@ -252,7 +265,8 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       max_evaluations: 50
     }
 
-    opts = %{sites: %{"site" => %{"demand_s" => demand, "priority" => 1}}, site_change_s: 0}
+    sites = Map.new(requests, &{&1.subject.id, %{"demand_s" => demand, "priority" => 1}})
+    opts = %{sites: sites, site_change_s: 0}
 
     budget = %Admission{
       workers: length(ids),
@@ -278,6 +292,70 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       [node()],
       evaluate
     )
+  end
+
+  test "a debit signals only active proposals that read the changed site" do
+    parent = self()
+
+    evaluate = fn asset, [window], _, _, _, shared ->
+      Orbital.MissionAnalysis.Budget.charge!("attitude")
+
+      cond do
+        shared.audit_bookings ->
+          assert shared.obsolete == nil
+          send(parent, :debited)
+          {:ok, shared.audit_bookings, [], %{}, %{}, %{}}
+
+        asset.id == "first" ->
+          send(parent, {:head, self()})
+          assert_receive :commit, 5000
+
+          a = %{
+            "asset_id" => asset.id,
+            "id" => asset.id,
+            "opportunity_id" => window["id"],
+            "request_id" => "r",
+            "starts_at_s" => 0,
+            "ends_at_s" => 4
+          }
+
+          {:ok, [a], [], %{}, %{}, %{audit_required: true}}
+
+        shared.obsolete ->
+          send(parent, {asset.id, self(), shared.obsolete})
+          assert_receive :resume, 5000
+
+          if :atomics.get(shared.obsolete, 1) == 1,
+            do: {:obsolete, :completed_proofs, %{"verification" => 1, "aborted_attempts" => 1}},
+            else: {:ok, [], [], %{}, %{}, %{}}
+
+        true ->
+          assert shared.route_proofs == :completed_proofs
+          assert shared.sites["site"]["demand_s"] == 0
+          {:ok, [], [], %{}, %{}, %{}}
+      end
+    end
+
+    project = fn _, _ -> fn -> {nil, nil, nil} end end
+
+    task =
+      Task.async(fn ->
+        run_fleet(~w(first affected unaffected), 4, evaluate, project, ["unaffected"])
+      end)
+
+    assert_receive {:head, head}, 5000
+    assert_receive {"affected", a, changed}, 5000
+    assert_receive {"unaffected", b, unchanged}, 5000
+    send(head, :commit)
+    assert_receive :debited, 5000
+    assert :atomics.get(changed, 1) == 1
+    assert :atomics.get(unchanged, 1) == 0
+    send(a, :resume)
+    send(b, :resume)
+    assert {:bounded_schedule, _, times} = Task.await(task)
+    assert times["replay_callbacks"]["attitude"] == 5
+    assert times["discarded_proposals"] == 1
+    assert times["committed_attempt_timings_ms"]["speculative_aborted_attempts"] == 1
   end
 
   test "validated debits feed successors while independent audits finish out of order" do

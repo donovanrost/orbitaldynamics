@@ -80,6 +80,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
                       options
                       |> Map.put(:sites, snapshot)
                       |> Map.put(:route_proofs, proofs)
+                      |> Map.put(:obsolete, job.obsolete)
                       |> Map.put(:audit_bookings, job[:audit_bookings])
                     )
                   end)
@@ -329,7 +330,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
   end
 
   defp dispatch(pool, ctx, index, entry, proofs) do
-    job = Map.put(entry.job, :early_replan, entry.phase == :lookahead)
+    obsolete = if index > pool.head and entry.job.target == node(), do: :atomics.new(1, [])
+    entry = Map.put(entry, :obsolete, obsolete)
+    job = Map.merge(entry.job, %{early_replan: entry.phase == :lookahead, obsolete: obsolete})
     task = start_plan(ctx.supervisor, ctx.plan, job, entry.snapshot, proofs)
     registry = {__MODULE__, pool.supervisor}
     Process.put(registry, Map.put(Process.get(registry, %{}), task.ref, task))
@@ -423,7 +426,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       else
         with true <- index > pool.head,
              %{phase: :proposal} = entry <- pool.jobs[index],
-             {:ok, {{:ok, _, _, _, _}, _, _}} = reply <- pool.ready[index],
+             {:ok, {{status, _, _, _, _}, _, _}} = reply when status in [:ok, :obsolete] <-
+               pool.ready[index],
              fresh = Map.take(pool.state.remaining, entry.job.ids),
              true <- fresh != entry.snapshot,
              {:dispatch, next, proofs} <- head_action(reply, entry, fresh) do
@@ -461,6 +465,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
                 wasted_us: state.wasted_us + entry.prior_us
             }
 
+            signal_obsolete(pool, state.remaining)
             job = if audit?, do: audit_job(entry.job, bookings), else: entry.job
 
             pending = %{
@@ -494,6 +499,16 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
           failure ->
             fail_in_order(pool, ctx, failure)
         end
+    end
+  end
+
+  # A debit only reduces demand. Once any candidate site's balance changes
+  # this attempt cannot commit. Never interrupt a paid trial or a winner audit.
+  defp signal_obsolete(pool, remaining) do
+    for {_, index} <- pool.active,
+        %{obsolete: flag, snapshot: snapshot} when not is_nil(flag) <- [pool.jobs[index]],
+        Enum.any?(snapshot, fn {site, spec} -> remaining[site] != spec end) do
+      :atomics.put(flag, 1, 1)
     end
   end
 
@@ -644,7 +659,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
       {:error, {:admission_rejected, _}} = error ->
         error
 
-      {:ok, _, _, _, _} ->
+      {status, _, _, _, _} when status in [:ok, :obsolete] ->
         head_action({:ok, {result, us, losses}}, entry, fresh)
 
       _ when entry.snapshot != fresh ->
@@ -679,7 +694,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
     {:dispatch, next, %{}}
   end
 
-  defp head_action({:ok, {{:ok, b, d, times, {proofs, audit?}}, us, losses}}, entry, fresh) do
+  defp head_action({:ok, {{status, b, d, times, {proofs, audit?}}, us, losses}}, entry, fresh)
+       when status == :ok or (status == :obsolete and entry.snapshot != fresh) do
     if entry.snapshot != fresh do
       speculative = Map.new(times, fn {k, v} -> {"speculative_" <> k, v} end)
 
@@ -813,10 +829,24 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
         stages
       end
 
+    stages =
+      if job.early_replan,
+        do: Map.put(stages, "lookahead_verification_ms", times["verification"] || 0),
+        else: stages
+
     counts = Map.take(report, ~w(verification_reused verification_performed))
 
     {:ok, bookings, diag, times |> Map.merge(counts) |> Map.merge(stages) |> Map.merge(calls),
      {proofs, audit?}}
+  end
+
+  defp compact_result({:obsolete, proofs, times}, job, _, stages) do
+    stages =
+      if job.early_replan,
+        do: Map.put(stages, "lookahead_verification_ms", times["verification"]),
+        else: stages
+
+    {:obsolete, nil, nil, Map.merge(times, stages), {proofs, false}}
   end
 
   defp compact_result(error, _, _, _), do: error
