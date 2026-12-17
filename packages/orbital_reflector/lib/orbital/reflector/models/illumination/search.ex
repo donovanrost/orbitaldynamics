@@ -10,28 +10,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
         step
       ) do
     with {:ok, data} <- PackedTimeline.pack(scene.environment_config) do
-      # A rounded anchor gap longer than step may require two RK4 steps.
-      # Never use the one-step kernel on such a table.
-      {rows, _} =
-        Enum.reduce_while(anchors, {<<>>, nil}, fn
-          %{
-            epoch: %{seconds_since_j2000: t, scale: :utc},
-            position_km: {x, y, z},
-            velocity_km_s: {u, v, w}
-          },
-          {rows, previous} ->
-            if (is_nil(previous) or (t > previous and t - previous <= step)) and
-                 byte_size(rows) < 5_600_000 do
-              {:cont,
-               {<<rows::binary, t::float-native, x::float-native, y::float-native,
-                  z::float-native, u::float-native, v::float-native, w::float-native>>, t}}
-            else
-              {:halt, {<<>>, nil}}
-            end
-
-          _, _ ->
-            {:halt, {<<>>, nil}}
-        end)
+      rows = pack(anchors, step)
 
       if byte_size(rows) >= 112 do
         KernelV5.prepare(
@@ -46,6 +25,45 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
   end
 
   def prepare(_, _, _), do: nil
+
+  defp pack(rows, step) when is_binary(rows) do
+    if byte_size(rows) <= 5_600_000 and valid_gaps?(rows, nil, step), do: rows, else: <<>>
+  end
+
+  defp pack(anchors, step) do
+    # A rounded anchor gap longer than step may require two RK4 steps.
+    # Never use the one-step kernel on such a table.
+    {rows, _} =
+      Enum.reduce_while(anchors, {<<>>, nil}, fn
+        %{
+          epoch: %{seconds_since_j2000: t, scale: :utc},
+          position_km: {x, y, z},
+          velocity_km_s: {u, v, w}
+        },
+        {rows, previous} ->
+          if (is_nil(previous) or (t > previous and t - previous <= step)) and
+               byte_size(rows) < 5_600_000 do
+            {:cont,
+             {<<rows::binary, t::float-native, x::float-native, y::float-native, z::float-native,
+                u::float-native, v::float-native, w::float-native>>, t}}
+          else
+            {:halt, {<<>>, nil}}
+          end
+
+        _, _ ->
+          {:halt, {<<>>, nil}}
+      end)
+
+    rows
+  end
+
+  defp valid_gaps?(<<>>, _, _), do: true
+
+  defp valid_gaps?(<<t::float-native, _::binary-size(48), rest::binary>>, previous, step)
+       when is_nil(previous) or (t > previous and t - previous <= step),
+       do: valid_gaps?(rest, t, step)
+
+  defp valid_gaps?(_, _, _), do: false
 
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Indexed

@@ -123,7 +123,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           search =
             if backend == :native && coarse_s && bounds_mode && count in 2..100_000 &&
                  Orbital.Reflector.Models.Illumination.Native.point_backend() == {:native, 5} do
-              Orbital.Reflector.Models.Illumination.Search.prepare(scene, anchors, step)
+              Orbital.Reflector.Models.Illumination.Search.prepare(
+                scene,
+                native_anchors(source),
+                step
+              )
             end
 
           fast =
@@ -320,7 +324,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   defp motion_balls(source, :path_anchors, step, _, _) do
-    Orbital.MissionReference.ReferenceResolution.Hold.pack(anchor_states(source), step)
+    Orbital.MissionReference.ReferenceResolution.Hold.pack(native_anchors(source), step)
   end
 
   defp motion_balls(source, :standby_cells, step, radius, acceleration) do
@@ -338,6 +342,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     for states <- blocks(anchor_states(source), 16),
         do: ball(states, step, radius, acceleration)
   end
+
+  defp native_anchors(fetch) when is_function(fetch, 0), do: native_anchors(fetch.())
+  defp native_anchors(%TrajectoryBlocks{} = table), do: TrajectoryBlocks.rows(table)
+  defp native_anchors(states), do: states
 
   defp anchor_states(fetch) when is_function(fetch, 0), do: anchor_states(fetch.())
   defp anchor_states(%TrajectoryBlocks{} = table), do: TrajectoryBlocks.states(table)

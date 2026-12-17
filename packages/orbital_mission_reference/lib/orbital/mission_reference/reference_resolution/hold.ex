@@ -13,34 +13,46 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
   # Only uniform original anchors are admitted. These bounds ensure every
   # intermediate RK4 position is nonzero and all velocity and position
   # components are comfortably inside the scalar validation limits.
-  def pack(states, step) when step >= 5 and step <= 60 and step == trunc(step) do
-    states
-    |> Enum.reduce_while(nil, fn s, acc ->
-      t = s.epoch.seconds_since_j2000
-      {first, rows, n} = acc || {t, <<>>, 0}
-      {x, y, z} = s.position_km
-      {u, v, w} = s.velocity_km_s
-
-      if t == first + n * step and s.epoch.scale == :utc and
-           Frame.compatible?(s.frame, Frame.earth_inertial_j2000()) and
-           Vector3.norm(s.position_km) >= 6000 and Vector3.norm(s.position_km) <= 100_000 and
-           Vector3.norm(s.velocity_km_s) < 20 do
-        row =
-          <<t::float-native, x::float-native, y::float-native, z::float-native, u::float-native,
-            v::float-native, w::float-native>>
-
-        {:cont, {first, <<rows::binary, row::binary>>, n + 1}}
-      else
-        {:halt, nil}
-      end
-    end)
-    |> case do
-      {first, rows, n} when n >= 2 -> {first, step, rows}
+  def pack(anchors, step) when step >= 5 and step <= 60 and step == trunc(step) do
+    with <<first::float-native, _::binary>> = rows when byte_size(rows) >= 112 <- rows(anchors),
+         true <- valid?(rows, first, 0, step) do
+      {first, step, rows}
+    else
       _ -> nil
     end
   end
 
   def pack(_, _), do: nil
+
+  defp rows(rows) when is_binary(rows), do: rows
+
+  defp rows(states) do
+    Enum.reduce_while(states, <<>>, fn state, rows ->
+      if state.epoch.scale == :utc and
+           Frame.compatible?(state.frame, Frame.earth_inertial_j2000()) do
+        {:cont, <<rows::binary, Orbital.Astro.Propagators.J2.Batch.pack(state)::binary>>}
+      else
+        {:halt, nil}
+      end
+    end)
+  end
+
+  defp valid?(<<>>, _, _, _), do: true
+
+  defp valid?(
+         <<t::float-native, x::float-native, y::float-native, z::float-native, u::float-native,
+           v::float-native, w::float-native, tail::binary>>,
+         first,
+         n,
+         step
+       ) do
+    radius = Vector3.norm({x, y, z})
+
+    t == first + n * step and radius >= 6000 and radius <= 100_000 and
+      Vector3.norm({u, v, w}) < 20 and valid?(tail, first, n + 1, step)
+  end
+
+  defp valid?(_, _, _, _), do: false
 
   @impl true
   def prepare(refinement, asset, mode, cache, a, b) do

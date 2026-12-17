@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+exec ../../../../tools/build_rust_nif Cargo.toml target orbital_j2_batch target/release/liborbital_j2_batch.so

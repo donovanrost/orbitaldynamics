@@ -25,6 +25,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
   alias Orbital.{Reflector.Models.Illumination, MissionReference.Models.Imaging}
   alias Orbital.MissionAnalysis.Support
   alias Orbital.Astro.Propagators.J2
+  alias Orbital.MissionReference.TrajectoryBlocks
+  alias TrajectoryBlocks.Preparation
 
   def load!(path) do
     bytes = File.read!(path)
@@ -76,8 +78,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
   def prepare_anchors!(config, directory, checkpoints? \\ false, workers \\ 1),
     do: prepare(config, :anchors, directory, checkpoints?, workers)
 
-  def prepare_anchors!(config, directory, checkpoints?, workers, budget),
-    do: prepare(config, :anchors, directory, checkpoints?, workers, budget)
+  def prepare_anchors!(config, directory, checkpoints?, workers, budget, backend \\ :native),
+    do: prepare(config, :anchors, directory, checkpoints?, workers, budget, backend)
 
   @doc "Resolves manifest site references to the target used by the numerical models."
   def resolve_sites!(%{"sites" => sites} = config) when is_list(sites) do
@@ -131,7 +133,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
          directory \\ nil,
          checkpoints? \\ false,
          workers \\ 1,
-         budget \\ nil
+         budget \\ nil,
+         backend \\ :native
        ) do
     config =
       config |> resolve_sites!() |> Orbital.MissionReference.Design.Constellation.resolve!()
@@ -161,13 +164,20 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
     # Dense blocks are cheaper to read. Reserve seed-only replay for fleets
     # whose full anchor stream would actually exceed the durable store budget.
-    choose_by_bytes? = checkpoints? == :bounded and budget != nil
+    count = J2.Batch.count(duration, step)
+    fleet_samples = length(config["assets"]) * count
 
     checkpoints? =
       case checkpoints? do
-        :bounded when choose_by_bytes? -> false
-        :bounded -> length(config["assets"]) * (ceil(duration / step) + 1) > 3_000_000
-        flag when is_boolean(flag) -> flag
+        :bounded when not is_nil(budget) ->
+          trunc(step) == step and trunc(max_step) == max_step and
+            fleet_samples * J2.Batch.row_bytes() > budget.spool_bytes
+
+        :bounded ->
+          fleet_samples > 3_000_000
+
+        flag when is_boolean(flag) ->
+          flag
       end
 
     # Replaying a block from its seed must reproduce the original integration grid.
@@ -176,10 +186,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
     anchor_count =
       length(config["assets"]) *
-        Orbital.MissionReference.TrajectoryBlocks.stored_anchors(
-          ceil(duration / step) + 1,
-          checkpoints?
-        )
+        TrajectoryBlocks.stored_anchors(count, checkpoints?)
 
     if is_nil(budget) and directory != nil and anchor_count > 3_000_000,
       do:
@@ -206,104 +213,94 @@ defmodule Orbital.MissionReference.ReferenceMission do
     solar_year = config["solar_year_s"]
 
     spool = if budget, do: {:atomics.new(1, []), budget.spool_bytes}
-    fleet_samples = length(config["assets"]) * (ceil(duration / step) + 1)
+    mesh = Preparation.new(directory, backend, body, duration, step, max_step)
 
-    propagate = fn spec ->
-      {state, inclination, raan} =
-        initial_orbit!(spec, body, epoch, frame, solar_year, environment)
+    jobs =
+      Enum.map(config["assets"], fn spec ->
+        {state, inclination, raan} =
+          initial_orbit!(spec, body, epoch, frame, solar_year, environment)
 
-      spacecraft =
-        Spacecraft.new!(spec["id"], Arguments.positive!(spec["dry_mass_kg"], "dry_mass_kg"))
+        spacecraft =
+          Spacecraft.new!(spec["id"], Arguments.positive!(spec["dry_mass_kg"], "dry_mass_kg"))
 
-      scenario =
-        Scenario.new!(spec["id"], spacecraft, state,
-          duration_s: duration,
-          output_step_s: step,
-          central_body: body
-        )
+        scenario =
+          Scenario.new!(spec["id"], spacecraft, state,
+            duration_s: duration,
+            output_step_s: step,
+            central_body: body
+          )
 
-      # This estimate chooses the disk encoding only. Admission charges actual writes.
-      checkpoint_asset? =
-        checkpoints? or
-          (choose_by_bytes? and
-             trunc(step) == step and trunc(max_step) == max_step and
-             fleet_samples * :erlang.external_size(state) > budget.spool_bytes)
+        unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,
+          do: raise(ArgumentError, "payloads must be a nonempty object")
 
-      unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,
-        do: raise(ArgumentError, "payloads must be a nonempty object")
+        capabilities =
+          Map.new(spec["payloads"], fn {name, payload} -> {model!(name), payload} end)
 
-      capabilities =
-        Map.new(spec["payloads"], fn {name, payload} -> {model!(name), payload} end)
+        %{
+          scenario: scenario,
+          capabilities: capabilities,
+          budgets: spec["resource_budgets"],
+          orbit: %{
+            "asset_id" => scenario.id,
+            "inclination_deg" => inclination,
+            "raan_deg" => raan
+          }
+        }
+      end)
 
-      propagate_asset = fn ->
-        {trajectory, table} =
-          if directory,
-            do:
-              Orbital.MissionReference.TrajectoryBlocks.propagate!(
-                spool_directory(directory),
-                scenario,
-                max_step,
-                checkpoint_asset?,
-                spool
-              ),
-            else: {propagate_reference!(scenario, max_step), nil}
-
-        {Asset.new!(spec["id"], trajectory, capabilities, spec["resource_budgets"]), table}
-      end
-
-      {asset, table} =
-        case directory do
-          {:pipeline, _, registry, supervisor} ->
-            id = spec["id"]
-            fetch = fn -> :ets.lookup_element(registry, id, 2) end
-
-            source = %Orbital.MissionAnalysis.Asset.Source{
-              id: id,
-              capabilities: capabilities,
-              resource_budgets: spec["resource_budgets"],
-              first_epoch: epoch,
-              last_epoch: Epoch.shift(epoch, duration),
-              prepare: fn ->
-                {asset, table} =
-                  Orbital.MissionReference.TrajectoryBlocks.prepare!(supervisor, propagate_asset)
-
-                true = :ets.insert_new(registry, {id, asset, table})
-              end,
-              fetch: fetch
-            }
-
-            {source, fn -> :ets.lookup_element(registry, id, 3) end}
-
-          _ ->
-            propagate_asset.()
+    finish = fn job, rows ->
+      {trajectory, table} =
+        if directory do
+          TrajectoryBlocks.propagate!(
+            spool_directory(directory),
+            job.scenario,
+            max_step,
+            checkpoints?,
+            spool,
+            rows
+          )
+        else
+          {propagate_reference!(job.scenario, max_step), nil}
         end
 
-      {asset, %{"asset_id" => asset.id, "inclination_deg" => inclination, "raan_deg" => raan},
-       table}
+      asset = Asset.new!(job.scenario.id, trajectory, job.capabilities, job.budgets)
+      {asset, job.orbit, table}
     end
 
     pairs =
-      if workers == 1 or match?({:pipeline, _, _, _}, directory) do
-        Enum.map(config["assets"], propagate)
-      else
-        config["assets"]
-        |> Task.async_stream(
-          fn spec ->
-            try do
-              {:ok, propagate.(spec)}
-            rescue
-              e -> {:error, e, __STACKTRACE__}
-            end
-          end,
-          max_concurrency: workers,
-          ordered: true,
-          timeout: :infinity
-        )
-        |> Enum.map(fn
-          {:ok, {:ok, row}} -> row
-          {:ok, {:error, e, stack}} -> reraise e, stack
-          {:exit, reason} -> exit(reason)
-        end)
+      case directory do
+        {:pipeline, _, registry, supervisor} ->
+          producer = Preparation.start(supervisor, jobs, mesh)
+
+          Enum.map(jobs, fn job ->
+            id = job.scenario.id
+
+            source = %Orbital.MissionAnalysis.Asset.Source{
+              id: id,
+              capabilities: job.capabilities,
+              resource_budgets: job.budgets,
+              first_epoch: epoch,
+              last_epoch: Epoch.shift(epoch, duration),
+              prepare: fn ->
+                rows = Preparation.take(producer, id)
+
+                {asset, _, table} =
+                  if rows do
+                    finish.(job, rows)
+                  else
+                    TrajectoryBlocks.prepare!(supervisor, fn -> finish.(job, nil) end)
+                  end
+
+                true = :ets.insert_new(registry, {id, asset, table})
+              end,
+              fetch: fn -> :ets.lookup_element(registry, id, 2) end
+            }
+
+            {source, job.orbit, fn -> :ets.lookup_element(registry, id, 3) end}
+          end)
+
+        _ ->
+          Preparation.eager(jobs, mesh, workers, finish)
       end
 
     requests = Enum.map(config["requests"], &request!/1)

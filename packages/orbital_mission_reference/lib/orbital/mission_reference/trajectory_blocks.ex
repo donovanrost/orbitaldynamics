@@ -1,14 +1,17 @@
 defmodule Orbital.MissionReference.TrajectoryBlocks do
   @moduledoc false
   alias Orbital.Astro.Propagators.J2
+  alias J2.Batch
   alias Orbital.Foundation.Trajectory
+
+  @row 56
 
   @block_size 64
   @cache_slots 4
   # 64 blocks cover a full day at 30-second spacing and bound reconstructed
   # anchors to 4096 per reader regardless of the number of spacecraft or sites.
   @checkpoint_slots 64
-  defstruct [:path, :blocks, :size, :replay]
+  defstruct [:path, :first, :size, :replay]
 
   def stored_anchors(count, true), do: div(count + @block_size - 1, @block_size)
   def stored_anchors(count, false), do: count
@@ -70,68 +73,75 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
 
   def screen_bounds(value), do: value
 
-  def propagate!(directory, scenario, step, checkpoints? \\ false, spool \\ nil) do
-    replay = if checkpoints?, do: {scenario, step}
-    path = Path.join(directory, Integer.to_string(System.unique_integer([:positive])))
-
-    {:ok, {table, endpoints}, assumptions} =
-      J2.propagate_into(scenario, [max_step_s: step], fn states ->
-        File.open!(path, [:write, :binary, :exclusive], fn file ->
-          {blocks, _, count, first, last} =
-            states
-            |> Stream.chunk_every(@block_size)
-            |> Enum.reduce({[], 0, 0, nil, nil}, fn batch, {blocks, offset, count, first, _} ->
-              payload =
-                if checkpoints? do
-                  # Store a seed and length. The last batch can end on a shortened cadence.
-                  {hd(batch), length(batch), count}
-                else
-                  List.to_tuple(batch)
-                end
-
-              bytes = :erlang.term_to_binary(payload)
-              len = byte_size(bytes)
-
-              if spool do
-                {counter, limit} = spool
-                required = :atomics.add_get(counter, 1, len)
-                # Report the first unreservable byte. Concurrent blocks can
-                # arrive in any order; this mission-wide offset is invariant.
-                if required > limit,
-                  do:
-                    Orbital.MissionAnalysis.Admission.check!(
-                      :spool_bytes,
-                      :mission,
-                      :bytes,
-                      limit + 1,
-                      limit,
-                      :preflight
-                    )
-              end
-
-              :ok = IO.binwrite(file, bytes)
-
-              {[{offset, len} | blocks], offset + len, count + length(batch), first || hd(batch),
-               List.last(batch)}
+  def propagate!(directory, scenario, step, checkpoints?, spool, prepared) do
+    {rows, assumptions, native?} =
+      case prepared do
+        nil ->
+          {:ok, rows, assumptions} =
+            J2.propagate_into(scenario, [max_step_s: step], fn states ->
+              for state <- states, into: <<>>, do: Batch.pack(state)
             end)
 
-          {%__MODULE__{
-             path: path,
-             size: count,
-             replay: replay,
-             blocks: List.to_tuple(Enum.reverse(blocks))
-           }, [first, last]}
-        end)
-      end)
+          {rows, assumptions, false}
 
-    {%Trajectory{states: endpoints, scenario_id: scenario.id, assumptions: assumptions}, table}
+        rows ->
+          {rows, J2.assumptions(scenario, step, nil), true}
+      end
+
+    size = div(byte_size(rows), @row)
+    first = scenario.initial_state
+    last = Batch.at(rows, size - 1, first)
+    path = Path.join(directory, Integer.to_string(System.unique_integer([:positive])))
+    replay = if checkpoints?, do: {scenario, step, native?}
+
+    payload =
+      if checkpoints? do
+        for index <- 0..(size - 1)//@block_size,
+            into: <<>>,
+            do: binary_part(rows, index * @row, @row)
+      else
+        rows
+      end
+
+    if spool do
+      {counter, limit} = spool
+
+      if :atomics.add_get(counter, 1, byte_size(payload)) > limit do
+        Orbital.MissionAnalysis.Admission.check!(
+          :spool_bytes,
+          :mission,
+          :bytes,
+          limit + 1,
+          limit,
+          :preflight
+        )
+      end
+    end
+
+    File.write!(path, payload, [:exclusive, :raw])
+    table = %__MODULE__{path: path, first: first, size: size, replay: replay}
+
+    {%Trajectory{states: [first, last], scenario_id: scenario.id, assumptions: assumptions},
+     table}
   end
 
+  def portable(%{path: {:packed, _, _}} = table), do: table
   def portable(table), do: %{table | path: {:packed, make_ref(), File.read!(table.path)}}
 
-  def fetch(table, index) do
-    block = div(index, @block_size)
+  def rows(%{replay: nil} = table) do
+    {:packed, _, bytes} = portable(table).path
+    bytes
+  end
 
+  def rows(table) do
+    for i <- 0..(stored_anchors(table.size, true) - 1), into: <<>>, do: block(table, i)
+  end
+
+  def fetch(table, index) when index >= 0 and index < table.size do
+    Batch.at(block(table, div(index, @block_size)), rem(index, @block_size), table.first)
+  end
+
+  defp block(table, block) do
     id =
       case table.path do
         {:packed, ref, _} -> ref
@@ -142,45 +152,54 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     slots = if table.replay, do: @checkpoint_slots, else: @cache_slots
     cache_key = {__MODULE__, :block, rem(block, slots)}
 
-    states =
-      case Process.get(cache_key) do
-        {^key, states} ->
-          states
+    case Process.get(cache_key) do
+      {^key, rows} ->
+        rows
 
-        _ ->
-          {offset, length} = elem(table.blocks, block)
+      _ ->
+        index = block * @block_size
+        count = min(table.size - index, @block_size)
 
-          bytes =
-            case table.path do
-              {:packed, _, data} ->
-                binary_part(data, offset, length)
+        {offset, length} =
+          if table.replay, do: {block * @row, @row}, else: {index * @row, count * @row}
 
-              path ->
-                File.open!(path, [:read, :raw, :binary], fn file ->
-                  {:ok, bytes} = :file.pread(file, offset, length)
-                  bytes
-                end)
-            end
+        bytes =
+          case table.path do
+            {:packed, _, data} ->
+              binary_part(data, offset, length)
 
-          states = restore(:erlang.binary_to_term(bytes, [:safe]), table.replay)
+            path ->
+              File.open!(path, [:read, :raw, :binary], fn file ->
+                {:ok, bytes} = :file.pread(file, offset, length)
+                bytes
+              end)
+          end
 
-          Process.put(cache_key, {key, states})
-          states
-      end
-
-    elem(states, rem(index, @block_size))
+        rows = restore(bytes, table.replay, index, count)
+        Process.put(cache_key, {key, rows})
+        rows
+    end
   end
 
-  defp restore(states, nil), do: states
-  defp restore({first, 1, _}, _), do: {first}
+  defp restore(bytes, nil, _, _), do: bytes
+  defp restore(bytes, _, _, 1), do: bytes
 
-  defp restore({first, count, start_index}, {scenario, step}) do
-    offset = start_index * scenario.output_step_s
-    stop = min(scenario.duration_s, (start_index + count - 1) * scenario.output_step_s)
-    local = %{scenario | initial_state: first, duration_s: stop - offset}
-    {:ok, trajectory} = J2.propagate(local, max_step_s: step)
-    ^count = length(trajectory.states)
-    List.to_tuple(trajectory.states)
+  defp restore(seed, {scenario, step, native?}, index, count) do
+    cadence = scenario.output_step_s
+    duration = min(scenario.duration_s, (index + count - 1) * cadence) - index * cadence
+
+    case native? && Batch.available?() &&
+           Batch.run(seed, scenario.central_body, duration, cadence, step) do
+      {:ok, rows} when byte_size(rows) == count * @row ->
+        rows
+
+      _ ->
+        first = Batch.at(seed, 0, scenario.initial_state)
+        local = %{scenario | initial_state: first, duration_s: duration}
+        {:ok, trajectory} = J2.propagate(local, max_step_s: step)
+        ^count = length(trajectory.states)
+        for state <- trajectory.states, into: <<>>, do: Batch.pack(state)
+    end
   end
 
   def states(table), do: Stream.map(0..(table.size - 1), &fetch(table, &1))

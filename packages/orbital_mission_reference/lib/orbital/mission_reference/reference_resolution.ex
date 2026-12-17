@@ -65,7 +65,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
               directory,
               if(controls[:time_blocks], do: :bounded, else: false),
               Keyword.get(controls, :discovery_workers, 1),
-              controls[:admission]
+              controls[:admission],
+              Keyword.get(controls, :prepare_backend, :native)
             )
 
           screen? ->
