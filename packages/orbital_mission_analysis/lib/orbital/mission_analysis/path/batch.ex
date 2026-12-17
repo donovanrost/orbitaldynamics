@@ -7,8 +7,15 @@ defmodule Orbital.MissionAnalysis.Path.Batch do
   alias Orbital.MissionAnalysis.Budget
 
   @callback prepare(map(), struct(), map(), map(), number(), number()) ::
-              {:ok, term(), pos_integer()} | :scalar
-  @callback check(term(), :reference | :native, float(), float(), pos_integer()) ::
+              {:ok, term(), [String.t()]} | :scalar
+  @callback check(
+              term(),
+              :reference | :native,
+              float(),
+              float(),
+              pos_integer(),
+              {non_neg_integer(), non_neg_integer()}
+            ) ::
               :supported | {:issue, non_neg_integer()}
 
   # Cap the epoch magnitude and require that moving the grid origin to a
@@ -41,11 +48,33 @@ defmodule Orbital.MissionAnalysis.Path.Batch do
            is_nil(phase["source_phase"]) and
              phase["angular_velocity_inertial_deg_s"] == [0, 0, 0] and
              phase["angular_acceleration_inertial_deg_s2"] == [0, 0, 0],
-         {:ok, prepared, cost} <- backend.prepare(refinement, asset, mode, cache, start, stop),
-         required = cost * ticks + length(cache.path.policy.assets[asset.id].rules),
-         true <- cache.path.evaluations + required <= cache.path.policy.max_evaluations,
-         true <- Budget.batch_allowed?(required) do
-      chunks({backend, engine, prepared, cost}, start, step, 1, ticks, 64, cache)
+         account when not is_nil(account) <- Budget.batch_account(),
+         {:ok, prepared, [_ | _] = ids} <-
+           backend.prepare(refinement, asset, mode, cache, start, stop) do
+      batch = %{
+        backend: backend,
+        engine: engine,
+        prepared: prepared,
+        ids: ids,
+        cost: length(ids),
+        start: start,
+        step: step,
+        ticks: ticks,
+        account: account,
+        asset: asset.id,
+        key: {backend, sampler, phase["quaternion_wxyz"], mode, start, ids}
+      }
+
+      prior = get_in(cache.path.values, [asset.id, :hold_grid])
+
+      case reuse(prior, batch) do
+        {1, last, 1} when last >= ticks ->
+          Budget.count_stage(cache.path_stage <> "_repeated", ticks * batch.cost)
+          {:ok, cache}
+
+        range ->
+          chunks(batch, 1, 64, cache, range, 1)
+      end
     else
       _ -> :scalar
     end
@@ -53,31 +82,158 @@ defmodule Orbital.MissionAnalysis.Path.Batch do
 
   def interior(_, _, _, _, _, _, _, _), do: :scalar
 
-  defp chunks(_, _, _, _, 0, _, cache), do: {:ok, cache}
+  # Only the previous supported range in this asset partition is retained.
+  # Both adjacent transitions independently establish phase ownership, proofs
+  # and backend eligibility. A full coarser hit preserves the finer grid.
+  defp reuse({key, step, first, last}, %{key: key, step: requested}) do
+    cond do
+      rem(trunc(requested * 4), trunc(step * 4)) == 0 ->
+        ratio = trunc(requested / step)
+        {div(first + ratio - 1, ratio), div(last, ratio), 1}
 
-  defp chunks({backend, engine, prepared, cost} = batch, start, step, index, left, size, cache) do
-    count = min(size, left)
-    charge = count * cost
-    Budget.charge_batch!(charge)
+      rem(trunc(step * 4), trunc(requested * 4)) == 0 ->
+        stride = trunc(step / requested)
+        {first * stride, last * stride, stride}
 
-    cache =
-      update_in(cache.path, fn path ->
-        limit = path.policy.max_cached_results
-        next = path.evaluations + charge
-        # A reservation can step past a cache rotation without landing on it.
-        if limit && div(path.evaluations, limit) != div(next, limit),
-          do: %{path | evaluations: next, values: %{}},
-          else: %{path | evaluations: next}
+      true ->
+        nil
+    end
+  end
+
+  defp reuse(_, _), do: nil
+
+  defp generation(%{policy: %{max_cached_results: nil}}), do: 0
+  defp generation(path), do: div(max(0, path.insertions - 1), path.policy.max_cached_results)
+
+  defp remember(cache, batch, first, last) do
+    if first <= last do
+      grid = {batch.key, batch.step, first, last}
+
+      update_in(cache.path.values, fn values ->
+        Map.update(values, batch.asset, %{hold_grid: grid}, &Map.put(&1, :hold_grid, grid))
       end)
+    else
+      cache
+    end
+  end
 
-    Budget.count_stage(cache.path_stage <> "_" <> Atom.to_string(engine), count)
+  defp chunks(%{ticks: ticks} = batch, index, _, cache, _, first) when index > ticks,
+    do: {:ok, remember(cache, batch, first, ticks)}
 
-    case backend.check(prepared, engine, start + index * step, step, count) do
+  defp chunks(batch, index, size, cache, prior, first) do
+    path = cache.path
+    cost = batch.cost
+    limit = path.policy.max_cached_results
+    count = min(size, batch.ticks - index + 1)
+    # Stop at a rotation before trusting more hits from the old grid.
+    room = if limit, do: limit - rem(path.insertions, limit), else: count * cost
+    {count, skip} = window(prior, index, count)
+    # A leading hit survives until the first insertion, even at the cap.
+    {count, skip} =
+      if prior && elem(skip, 1) != 1 && limit &&
+           (room < cost or (room == limit and path.insertions > 0)) do
+        if hits(skip, 1) == 1, do: {1, skip}, else: {count, {0, 0}}
+      else
+        {count, skip}
+      end
+
+    wanted = count - hits(skip, count)
+    available = div(path.policy.max_evaluations - path.evaluations, cost)
+
+    n =
+      Budget.reserve_ticks(
+        batch.account,
+        min(wanted, min(max(1, div(room, cost)), available)),
+        cost
+      )
+
+    cond do
+      wanted == 0 ->
+        Budget.count_stage(cache.path_stage <> "_skipped", count * cost)
+        chunks(batch, index + count, size, cache, prior, first)
+
+      n == 0 ->
+        # The unreserved tail begins at the first miss, after any leading hit.
+        leading = hits(skip, 1)
+        if leading > 0, do: Budget.count_stage(cache.path_stage <> "_skipped", cost)
+        {:resume, index + leading, cache}
+
+      true ->
+        count = if n == wanted, do: count, else: prefix(skip, n)
+        run(batch, index, count, size, cache, prior, first, skip, n)
+    end
+  end
+
+  # A window contains either no hits or a regular stride of them.
+  defp window({a, b, stride}, i, n) when i <= b do
+    if i < a,
+      do: {min(n, a - i), {0, 0}},
+      else: {min(n, b - i + 1), {Integer.mod(-i, stride), stride}}
+  end
+
+  defp window(_, _, n), do: {n, {0, 0}}
+
+  defp hits({_, 0}, _), do: 0
+  defp hits({offset, stride}, n), do: div(n + stride - 1 - offset, stride)
+  defp prefix({_, 0}, n), do: n
+  defp prefix({offset, _}, n) when n <= offset, do: n
+  defp prefix({offset, stride}, n), do: n + 1 + div(n - offset - 1, stride - 1)
+
+  defp run(batch, index, count, size, cache, prior, first, skip, reserved) do
+    result =
+      batch.backend.check(
+        batch.prepared,
+        batch.engine,
+        batch.start + index * batch.step,
+        batch.step,
+        count,
+        skip
+      )
+
+    tested =
+      case result do
+        :supported -> count
+        {:issue, i} when is_integer(i) and i >= 0 and i < count -> i + 1
+      end
+
+    skipped = hits(skip, tested)
+    used = tested - skipped
+    if reserved > used, do: Budget.release_suffix(batch.account, (reserved - used) * batch.cost)
+    Budget.count_stage(cache.path_stage <> "_" <> Atom.to_string(batch.engine), used)
+    if skipped > 0, do: Budget.count_stage(cache.path_stage <> "_skipped", skipped * batch.cost)
+
+    # A flagged tick is paid but only the scalar visitor can cache its rows.
+    stored = (used - if(result == :supported, do: 0, else: 1)) * batch.cost
+    path = cache.path
+
+    next = %{
+      path
+      | evaluations: path.evaluations + used * batch.cost,
+        insertions: path.insertions + stored
+    }
+
+    last = index + tested - 1
+
+    {next, prior, first} =
+      if generation(next) != generation(path) do
+        Budget.count_stage(cache.path_stage <> "_rotations")
+        resident = next.insertions - generation(next) * path.policy.max_cached_results
+        {%{next | values: %{}}, nil, index + div(stored - resident + batch.cost - 1, batch.cost)}
+      else
+        {next, prior, first}
+      end
+
+    cache = %{cache | path: next}
+
+    case result do
       :supported ->
-        chunks(batch, start, step, index + count, left - count, min(512, size * 2), cache)
+        chunks(batch, last + 1, min(512, size * 2), cache, prior, first)
 
-      {:issue, i} when i >= 0 and i < count ->
-        {:issue, index + i, cache}
+      {:issue, _} ->
+        Budget.count_stage(cache.path_stage <> "_flags")
+        Budget.count_stage(cache.path_stage <> "_released", (reserved - used) * batch.cost)
+        next = remember(cache, batch, first, last - 1)
+        {:resume, last, Map.put(next, :prepaid, {batch.start + last * batch.step, batch.ids})}
     end
   end
 end

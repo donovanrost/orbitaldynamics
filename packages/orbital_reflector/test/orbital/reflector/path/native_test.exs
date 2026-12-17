@@ -49,7 +49,18 @@ defmodule Orbital.Reflector.Path.NativeTest do
         rule = %{kind: "body_limb", scene: scene, axis: axis, low: -10.0, high: 120.0}
         params = Native.parameters(scene.body, axis, rule.low, rule.high)
         step = :rand.uniform() * 0.25
-        {_, rows} = Native.sample(pack(state), params, @t, step, 120, 1)
+        {first, rows} = Native.diagnostics(pack(state), params, @t, step, 120, 1)
+        assert {^first, _} = Native.check(pack(state), params, @t, step, 120, 1, {0, 0})
+
+        for stride <- [2, 4, 5, 20], offset <- [0, stride - 1] do
+          expected =
+            Enum.find(0..119, 120, fn i ->
+              rem(i, stride) != offset and :binary.at(rows, i * 42) != 0
+            end)
+
+          assert {^expected, _} =
+                   Native.check(pack(state), params, @t, step, 120, 1, {offset, stride})
+        end
 
         for {<<status, 1, x::float-native, y::float-native, z::float-native, lo::float-native,
                hi::float-native>>, n} <-
@@ -86,7 +97,7 @@ defmodule Orbital.Reflector.Path.NativeTest do
         {_,
          <<status, 0, ^x::float-native, +0.0::float-native, +0.0::float-native, lo::float-native,
            hi::float-native>>} =
-          Native.sample(pack(state), params, @t, 1.0, 1, 0)
+          Native.diagnostics(pack(state), params, @t, 1.0, 1, 0)
 
         {:ok, %{checks: [lower, upper]}} = Angular.evaluate(state, point, %{}, rule)
 
@@ -115,7 +126,7 @@ defmodule Orbital.Reflector.Path.NativeTest do
 
       for delta <- [-1.0e-11, 0.0, 1.0e-11] do
         params = Native.parameters(scene.body, axis, limit + delta, 180)
-        assert {0, <<2, 1, _::binary>>} = Native.sample(pack(s), params, @t, 1.0, 1, 1)
+        assert {0, <<2, 1, _::binary>>} = Native.diagnostics(pack(s), params, @t, 1.0, 1, 1)
       end
 
       if x == 7000.0 do
@@ -130,12 +141,12 @@ defmodule Orbital.Reflector.Path.NativeTest do
           assert {:ok, %{checks: [%{status: ^status}]}} =
                    ReflectedBeam.evaluate(s, point, mode, %{})
 
-          {first, <<0, ^code, _::binary>>} = Native.sample(pack(s), params, @t, 1.0, 1, code)
+          {first, <<0, ^code, _::binary>>} = Native.diagnostics(pack(s), params, @t, 1.0, 1, code)
           assert first == if(status == :supported, do: 1, else: 0)
         end
 
-        assert_raise ArgumentError, fn -> Native.sample(pack(s), params, @t, 1.0, 513, 1) end
-        assert_raise ArgumentError, fn -> Native.sample(<<>>, params, @t, 1.0, 1, 1) end
+        assert_raise ArgumentError, fn -> Native.diagnostics(pack(s), params, @t, 1.0, 513, 1) end
+        assert_raise ArgumentError, fn -> Native.diagnostics(<<>>, params, @t, 1.0, 1, 1) end
       end
     end
   end

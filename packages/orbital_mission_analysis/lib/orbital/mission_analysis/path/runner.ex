@@ -61,6 +61,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
       sessions: sessions,
       values: %{},
       evaluations: 0,
+      insertions: 0,
       shared_sun: nil,
       released_assets: MapSet.new()
     }
@@ -159,7 +160,8 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
           runtime = %{
             runtime
-            | values: put_cached(runtime, asset.id, key, response),
+            | insertions: runtime.insertions + 1,
+              values: put_cached(runtime, asset.id, key, response),
               evaluations: runtime.evaluations + 1
           }
 
@@ -584,7 +586,8 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
           result ->
             runtime = %{
               runtime
-              | values: put_cached(runtime, asset.id, key, result),
+              | insertions: runtime.insertions + 1,
+                values: put_cached(runtime, asset.id, key, result),
                 evaluations: runtime.evaluations + 1
             }
 
@@ -679,7 +682,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     end
   catch
     {:path_evaluation_failed, reason, failed_cache} ->
-      {:error, reason, Map.delete(failed_cache, :path_stage)}
+      {:error, reason, Map.drop(failed_cache, [:path_stage, :prepaid])}
   end
 
   defp level(asset, start, stop, boundaries, scope, mode, step, at, state_at, cache) do
@@ -694,6 +697,8 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
     caller = if scope == "terminal_transition_and_hold", do: "horizon", else: "verification"
     stage = "sampled_path_" <> caller <> "_" <> kind
+
+    before = cache.path.evaluations
 
     {row, next} =
       Budget.time_stage(stage, fn ->
@@ -711,6 +716,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         )
       end)
 
+    Budget.count_stage(stage <> "_charged", next.path.evaluations - before)
     n = row["tested_sample_count"]
     Budget.count_stage(stage <> "_samples", n)
 
@@ -818,6 +824,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         else
           visit = fn t, {samples, prior, tested, largest, cache} ->
             {:ok, sample, cache} = visit_sample(asset, t, scope, mode, at, state_at, cache)
+            cache = Map.delete(cache, :prepaid)
             largest = if prior, do: max(largest, t - prior["epoch_s"]), else: largest
             samples = if compact, do: [], else: [sample | samples]
             next = {samples, sample, tested + 1, largest, cache}
@@ -876,7 +883,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
             prior = %{first | "epoch_s" => start + interior * step}
             elem(visit.(stop, {[], prior, interior + 1, step, next}), 1)
 
-          {:issue, index, next} ->
+          {:resume, index, next} ->
             prior = %{first | "epoch_s" => start + (index - 1) * step}
             # The scalar visitor owns adjudication and proof substitution.
             # If it clears the flagged tick, continue through the right endpoint.
@@ -1010,8 +1017,12 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
       scene = cache.path.sessions[{asset.id, rule.id}].session.scene
 
       case IntervalIndex.result(index, rule.id, state, point, scene) do
-        nil -> evaluate_rule(asset, sample, rule, cache)
-        result -> {result, cache}
+        nil ->
+          evaluate_rule(asset, sample, rule, cache)
+
+        result ->
+          Budget.count_stage((cache[:path_stage] || "sampled_path_probe") <> "_interval")
+          {result, cache}
       end
     else
       evaluate_rule(asset, sample, rule, cache)
@@ -1055,10 +1066,23 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   defp invoke_rule(asset, state, point, mode, rule, cache, captured, key, sun_key) do
     runtime = cache.path
 
-    if runtime.evaluations >= runtime.policy.max_evaluations,
-      do: throw({:path_evaluation_failed, :path_evaluation_budget_exhausted, cache})
+    {cache, charge} =
+      case cache[:prepaid] do
+        {epoch, ids} when epoch == state.epoch.seconds_since_j2000 ->
+          if rule.id in ids,
+            do: {%{cache | prepaid: {epoch, List.delete(ids, rule.id)}}, 0},
+            else: {cache, 1}
 
-    Orbital.MissionAnalysis.Budget.charge!("path")
+        _ ->
+          {cache, 1}
+      end
+
+    if charge == 1 do
+      if runtime.evaluations >= runtime.policy.max_evaluations,
+        do: throw({:path_evaluation_failed, :path_evaluation_budget_exhausted, cache})
+
+      Budget.charge!("path")
+    end
 
     case captured.module.evaluate(state, point, mode, captured.session) do
       {:ok, %Result{} = r} ->
@@ -1090,9 +1114,10 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
         runtime = %{
           runtime
-          | values: put_cached(runtime, asset.id, key, result),
+          | insertions: runtime.insertions + 1,
+            values: put_cached(runtime, asset.id, key, result),
             shared_sun: shared_sun,
-            evaluations: runtime.evaluations + 1
+            evaluations: runtime.evaluations + charge
         }
 
         {result, %{cache | path: runtime}}
@@ -1167,10 +1192,13 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   end
 
   defp put_cached(runtime, id, key, result) do
-    # Every insertion increments evaluations once. Rotate all partitions after
-    # each bounded group of misses. Re-evaluations still consume the work budget.
+    # Reservations do not consume cache capacity. Only inserted decisions rotate it.
     limit = runtime.policy.max_cached_results
-    values = if limit && rem(runtime.evaluations, limit) == 0, do: %{}, else: runtime.values
+
+    if limit && runtime.insertions > 0 && rem(runtime.insertions, limit) == 0,
+      do: Budget.count_stage("sampled_path_scalar_rotations")
+
+    values = if limit && rem(runtime.insertions, limit) == 0, do: %{}, else: runtime.values
     partition = Map.get(values, id, %{})
     Map.put(values, id, Map.put(partition, key, result))
   end

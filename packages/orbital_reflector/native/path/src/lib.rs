@@ -33,11 +33,24 @@ fn angle(a: V, b: V) -> f64 {
 
 #[rustler::nif]
 fn abi_version() -> u32 {
-    1
+    2
 }
 
 #[rustler::nif]
-fn sample<'a>(
+fn check(
+    anchors: Binary,
+    params: Binary,
+    start: f64,
+    step: f64,
+    count: usize,
+    optics: u8,
+    skip: (usize, usize),
+) -> NifResult<(usize, u8)> {
+    scan(&anchors, &params, start, step, count, optics, skip, None)
+}
+
+#[rustler::nif]
+fn diagnostics<'a>(
     env: Env<'a>,
     anchors: Binary<'a>,
     params: Binary<'a>,
@@ -46,7 +59,36 @@ fn sample<'a>(
     count: usize,
     optics: u8,
 ) -> NifResult<(usize, Binary<'a>)> {
+    if !(1..=MAX_TICKS).contains(&count) {
+        return Err(Error::BadArg);
+    }
+    let mut out = OwnedBinary::new(count * ROW).ok_or(Error::BadArg)?;
+    let (first, _) = scan(
+        &anchors,
+        &params,
+        start,
+        step,
+        count,
+        optics,
+        (0, 0),
+        Some(out.as_mut_slice()),
+    )?;
+    Ok((first, Binary::from_owned(out, env)))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn scan(
+    anchors: &[u8],
+    params: &[u8],
+    start: f64,
+    step: f64,
+    count: usize,
+    optics: u8,
+    (offset, stride): (usize, usize),
+    mut rows: Option<&mut [u8]>,
+) -> NifResult<(usize, u8)> {
     if !(1..=MAX_TICKS).contains(&count)
+        || !((stride == 0 && offset == 0) || ((2..=20).contains(&stride) && offset < stride))
         || anchors.is_empty()
         || !anchors.len().is_multiple_of(ANCHOR)
         || anchors.len() > ANCHOR * (MAX_TICKS + 1)
@@ -57,22 +99,20 @@ fn sample<'a>(
     {
         return Err(Error::BadArg);
     }
-    let mu = read(&params, 0);
-    let zonal = read(&params, 1);
-    let radius = read(&params, 2);
-    let axis = vector(&params, 3);
-    let low = read(&params, 6);
-    let high = read(&params, 7);
-    let mut out = OwnedBinary::new(count * ROW).ok_or(Error::BadArg)?;
-    let mut source = &anchors[..];
-    let mut first = count;
-    for (i, row) in out
-        .as_mut_slice()
-        .as_chunks_mut::<ROW>()
-        .0
-        .iter_mut()
-        .enumerate()
-    {
+    let mu = read(params, 0);
+    let zonal = read(params, 1);
+    let radius = read(params, 2);
+    let axis = vector(params, 3);
+    let low = read(params, 6);
+    let high = read(params, 7);
+    let mut source = anchors;
+    let mut first = (count, 0);
+    let mut next_skip = if stride == 0 { count } else { offset };
+    for i in 0..count {
+        if i == next_skip {
+            next_skip += stride;
+            continue;
+        }
         let t = start + (i as f64) * step;
         while source.len() > ANCHOR && read(&source[ANCHOR..], 0) <= t {
             source = &source[ANCHOR..];
@@ -100,11 +140,18 @@ fn sample<'a>(
             (code, lo, hi)
         };
         // 0 supported, 1 violated, 2 replay. Optics: 0 absent, 1 blocked, 2 unknown.
+        if first.0 == count && (code != 0 || optics == 2) {
+            first = (i, if optics == 2 { 2 } else { code });
+            if rows.is_none() {
+                return Ok(first);
+            }
+        }
+        let Some(output) = rows.as_deref_mut() else {
+            continue;
+        };
+        let row = &mut output[i * ROW..(i + 1) * ROW];
         row[0] = code;
         row[1] = optics;
-        if code != 0 || optics == 2 {
-            first = first.min(i);
-        }
         for (dst, x) in row[2..]
             .as_chunks_mut::<8>()
             .0
@@ -114,6 +161,6 @@ fn sample<'a>(
             dst.copy_from_slice(&x.to_ne_bytes());
         }
     }
-    Ok((first, Binary::from_owned(out, env)))
+    Ok(first)
 }
-rustler::init!("Elixir.Orbital.Reflector.Path.Native.V1");
+rustler::init!("Elixir.Orbital.Reflector.Path.Native.V2");

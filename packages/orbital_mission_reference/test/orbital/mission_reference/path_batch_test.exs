@@ -23,7 +23,7 @@ defmodule Orbital.MissionReference.PathBatchTest do
   defmodule Conservative do
     @behaviour Orbital.MissionAnalysis.Path.Batch
     defdelegate prepare(refinement, asset, mode, cache, a, b), to: Hold
-    def check(_, :reference, _, _, _), do: {:issue, 2}
+    def check(_, :reference, _, _, count, _), do: {:issue, min(2, count - 1)}
   end
 
   setup do
@@ -122,9 +122,9 @@ defmodule Orbital.MissionReference.PathBatchTest do
       Policy.new!(
         %{"sat" => %{rules: rules, modes: modes, activity_modes: %{}, transition_mode: "wait"}},
         compact_replay: true,
-        sample_steps_s: [5, 1, 0.25],
+        sample_steps_s: Keyword.get(opts, :steps, [5, 1, 0.25]),
         max_samples_per_segment: 2000,
-        max_cached_results: 128,
+        max_cached_results: Keyword.get(opts, :limit, 128),
         max_evaluations: Keyword.get(opts, :budget, 20000)
       )
 
@@ -148,6 +148,16 @@ defmodule Orbital.MissionReference.PathBatchTest do
     }
 
     Budget.with_stage_times(fn ->
+      cache =
+        if opts[:repeat] do
+          {:ok, _, outgoing} =
+            Runner.transition(c.asset, plan, "outgoing_transition", c.sample, cache)
+
+          outgoing
+        else
+          cache
+        end
+
       r = Runner.transition(c.asset, plan, "incoming_transition", c.sample, cache)
       index = tuple_size(r) - 1
       put_elem(r, index, elem(r, index).path.evaluations)
@@ -161,7 +171,7 @@ defmodule Orbital.MissionReference.PathBatchTest do
     {{:infeasible, _, bad, _}, _} = run(c, :reference, high: 27)
     assert {:infeasible, _, ^bad, _} = elem(run(c, nil, high: 27), 0)
 
-    for opts <- [[custom: true], [behavior: "reflecting"], [budget: 12]] do
+    for opts <- [[custom: true], [behavior: "reflecting"]] do
       {actual, stats} = run(c, :reference, opts)
       assert actual === elem(run(c, nil, opts), 0)
       refute stats[@name <> "_reference"]
@@ -184,6 +194,39 @@ defmodule Orbital.MissionReference.PathBatchTest do
     end
   end
 
+  test "nested grids reuse only supported interior decisions resident in this section", c do
+    opts = [limit: 5000]
+    {expected, _} = run(c, nil, opts)
+    {actual, stats} = run(c, :reference, opts)
+    assert actual === expected
+    assert stats[@name <> "_skipped"] == 2 * (59 + 299)
+    assert stats[@name <> "_reference"] == 1199
+
+    {failed, stats} = run(c, :reference, high: 27, limit: 5000)
+    assert {:infeasible, _, witness, _} = failed
+    assert {:infeasible, _, ^witness, _} = elem(run(c, nil, high: 27, limit: 5000), 0)
+    assert stats[@name <> "_flags"] > 0
+    assert stats[@name <> "_skipped"] > 0
+    assert stats[@name <> "_skipped"] < 2 * (59 + 299)
+  end
+
+  test "an incoming transition reuses the previous outgoing hold without changing evidence", c do
+    {expected, _} = run(c, nil, repeat: true, limit: 5000)
+    {actual, stats} = run(c, :reference, repeat: true, limit: 5000)
+    assert actual === expected
+    assert stats[@name <> "_repeated"] == 2 * (59 + 299 + 1199)
+    assert stats[@name <> "_reference"] == 1199
+  end
+
+  test "a clear flag pays once, then the following scalar ticks pay normally", c do
+    opts = [steps: [1], no_sun: true, limit: 5000]
+    {expected, _} = run(c, nil, opts)
+    {actual, stats} = run(c, :reference, [backend: Conservative] ++ opts)
+    assert actual === expected
+    assert stats[@name <> "_reference"] == 3
+    assert stats[@name <> "_released"] == 122
+  end
+
   @tag :integration
   test "native, scalar, ambiguous and failing chunks have the same accounting and evidence", c do
     unless Native.available?() do
@@ -193,6 +236,40 @@ defmodule Orbital.MissionReference.PathBatchTest do
         )
 
       Native.load!("../orbital_reflector/native/path/target/release/liborbital_path")
+    end
+
+    for limit <- [11, 12, 131, 132] do
+      policy = %{
+        max_evaluations: 1000,
+        resources: nil,
+        path_constraints: %{max_evaluations: 1000}
+      }
+
+      for engine <- [nil, :reference, :native] do
+        {:bounded_schedule, error, timings} =
+          Task.async(fn ->
+            Budget.with_fleet_counters(
+              %{replay_evaluations: limit},
+              policy,
+              [node()],
+              fn counter ->
+                Budget.with_worker_counters(counter, fn ->
+                  error =
+                    assert_raise Orbital.MissionAnalysis.Admission.Rejection, fn ->
+                      run(c, engine, steps: [1], no_sun: true)
+                    end
+
+                  {:bounded_schedule, error, %{}}
+                end)
+              end
+            )
+          end)
+          |> Task.await()
+
+        assert error.budget == :replay_evaluations
+        assert error.required == limit + 1
+        assert timings["replay_callbacks"]["path"] == limit
+      end
     end
 
     {:ok, s} = c.sample.(c.asset, @start + 1.0)

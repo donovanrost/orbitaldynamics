@@ -1,10 +1,13 @@
-defmodule Orbital.Reflector.Path.Native.V1 do
+defmodule Orbital.Reflector.Path.Native.V2 do
   @moduledoc false
-  @nifs [sample: 6, abi_version: 0]
+  @nifs [check: 7, diagnostics: 6, abi_version: 0]
   def load(path), do: :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
   def abi_version, do: :erlang.nif_error(:nif_not_loaded)
 
-  def sample(_anchors, _params, _start, _step, _count, _optics),
+  def check(_anchors, _params, _start, _step, _count, _optics, _skip),
+    do: :erlang.nif_error(:nif_not_loaded)
+
+  def diagnostics(_anchors, _params, _start, _step, _count, _optics),
     do: :erlang.nif_error(:nif_not_loaded)
 end
 
@@ -13,22 +16,22 @@ defmodule Orbital.Reflector.Path.Native do
   Optional fixed-attitude Earth path kernel. Build with `native/path/build` and
   load the absolute library path without its platform extension on each worker.
   The input anchors are native-endian float64 rows of UTC seconds since J2000,
-  inertial km and km/s. Each result row contains a limb status byte (0 supported,
+  inertial km and km/s. Each diagnostic row contains a limb status byte (0 supported,
   1 violated, 2 replay), an optical mode byte (0 absent, 1 blocked, 2 unknown),
   three position components and two angular margins in degrees (zero placeholders
   outside the domain). Only scalar replay produces published evidence.
   """
-  alias __MODULE__.V1
+  alias __MODULE__.V2
   alias Orbital.Astro.Propagators.Numerical.Gravity
 
   def load!(path) do
-    :ok = V1.load(path)
-    1 = V1.abi_version()
+    :ok = V2.load(path)
+    2 = V2.abi_version()
     :ok
   end
 
   def available? do
-    V1.abi_version() == 1
+    V2.abi_version() == 2
   rescue
     ErlangError -> false
   end
@@ -40,6 +43,9 @@ defmodule Orbital.Reflector.Path.Native do
     for value <- [mu, zonal, radius, x, y, z, low, high], into: <<>>, do: <<value::float-native>>
   end
 
+  @doc "Stop at the first flag, returning its index and code. Skip {offset, stride} or {0, 0}."
+  defdelegate check(anchors, params, start, step, count, optics, skip), to: V2
+
   @doc "Return the first zero-based tick needing scalar review (count if none), and the packed rows."
-  defdelegate sample(anchors, params, start, step, count, optics), to: V1
+  defdelegate diagnostics(anchors, params, start, step, count, optics), to: V2
 end

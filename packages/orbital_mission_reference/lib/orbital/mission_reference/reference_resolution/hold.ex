@@ -103,7 +103,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
         stage: cache.path_stage
       }
 
-      {:ok, prepared, 1 + length(optics)}
+      ids =
+        for {rule, {_, _, nil}} <- Enum.zip(cache.path.policy.assets[asset.id].rules, rules),
+            do: rule.id
+
+      {:ok, prepared, ids}
     else
       _ -> :scalar
     end
@@ -119,39 +123,49 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
   defp eligible?(_, _), do: false
 
   @impl true
-  def check(data, :native, start, step, count) do
+  def check(data, :native, start, step, count, skip) do
     i = floor((start - data.first) / data.spacing)
     j = floor((start + (count - 1) * step - data.first) / data.spacing)
     anchors = binary_part(data.rows, i * @row, (j - i + 1) * @row)
 
-    case Native.sample(anchors, data.params, start, step, count, data.optics) do
+    case Native.check(anchors, data.params, start, step, count, data.optics, skip) do
       {^count, _} ->
         :supported
 
-      {index, rows} ->
-        if :binary.at(rows, index * 42) == 2, do: Budget.count_stage(data.stage <> "_ambiguous")
-        check(data, :reference, start, step, count)
+      {index, code} ->
+        if code == 2, do: Budget.count_stage(data.stage <> "_ambiguous")
+        {:issue, index}
     end
   end
 
-  # Same chunks, upfront charges and uncached ticks as native. Apply phase
-  # admission to proven rules and evaluate/4 to the others. Only the runner
-  # substitutes evidence and adjudicates a flagged tick at its actual epoch.
-  def check(data, :reference, start, step, count) do
+  # Adjudication builds complete evidence. Here all unproved decisions at
+  # the flagged tick must be attempted, regardless of their order.
+  def check(data, :reference, start, step, count, {offset, stride}) do
     Enum.reduce_while(0..(count - 1), :supported, fn i, _ ->
-      with {:ok, state} <- data.state_at.(data.asset, start + i * step),
-           true <- Enum.all?(data.rules, &supported?(&1, state, data.point, data.mode)) do
+      if stride > 0 and rem(i, stride) == offset do
         {:cont, :supported}
       else
-        _ -> {:halt, {:issue, i}}
+        with {:ok, state} <- data.state_at.(data.asset, start + i * step),
+             true <-
+               Enum.reduce(data.rules, true, fn rule, ok ->
+                 supported?(rule, state, data.point, data.mode) and ok
+               end) do
+          {:cont, :supported}
+        else
+          _ -> {:halt, {:issue, i}}
+        end
       end
     end)
   end
 
   defp supported?({module, session, nil}, state, point, mode) do
     case module.evaluate(state, point, mode, session) do
-      {:ok, result} -> Result.status(result) == "supported"
-      _ -> false
+      {:ok, result} ->
+        Result.status(result) == "supported" and
+          (module != Angular or Enum.all?(result.checks, &(abs(&1.margin) > 1.0e-10)))
+
+      _ ->
+        false
     end
   end
 

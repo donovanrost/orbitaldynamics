@@ -80,7 +80,8 @@ defmodule Orbital.MissionAnalysis.Budget do
   # Worker processes share a mission counter. Permanent increments precede
   # the callback, so a worker exit cannot refund physical work already begun.
   def with_fleet_counters(budget, attitude, nodes, run) do
-    table = :ets.new(:fleet_replay_counts, [:public, :set, write_concurrency: true])
+    remote = Enum.any?(nodes, &(&1 != node()))
+    table = if remote, do: :ets.new(:fleet_replay_counts, [:public, :set])
 
     limits = %{
       "attitude" => attitude.max_evaluations,
@@ -89,18 +90,27 @@ defmodule Orbital.MissionAnalysis.Budget do
     }
 
     bank =
-      if Enum.any?(nodes, &(&1 != node())) do
+      if remote do
         {:ok, pid} = __MODULE__.Leases.start_link(table, budget.replay_evaluations, limits)
         pid
       end
 
     counter =
-      if bank, do: {:leases, bank}, else: {node(), table, budget.replay_evaluations, limits}
+      if bank,
+        do: {:leases, bank},
+        else: {node(), :atomics.new(4, []), budget.replay_evaluations, limits}
 
     try do
       result = run.(counter)
 
-      entries = Map.new(:ets.tab2list(table))
+      entries =
+        if bank do
+          Map.new(:ets.tab2list(table))
+        else
+          cells = elem(counter, 1)
+          Map.new([:mission | Map.keys(limits)], &{&1, :atomics.get(cells, slot(&1))})
+        end
+
       used = Map.get(entries, :mission, 0)
       Process.put({__MODULE__, :admission}, {used, budget.replay_evaluations})
 
@@ -120,7 +130,7 @@ defmodule Orbital.MissionAnalysis.Budget do
       end
     after
       if bank, do: GenServer.stop(bank)
-      :ets.delete(table)
+      if table, do: :ets.delete(table)
     end
   end
 
@@ -213,69 +223,100 @@ defmodule Orbital.MissionAnalysis.Budget do
     end
   end
 
-  @doc false
-  def charge_fleet!(counter, kind), do: charge_fleet!(counter, kind, 1)
+  defp slot(:mission), do: 1
+  defp slot("path"), do: 2
+  defp slot("attitude"), do: 3
+  defp slot("resource"), do: 4
 
-  # Batch reservations are permanent before entering native code, like
-  # individual callback charges. Distributed leases and local trial budgets
-  # retain their existing tick-by-tick semantics.
-  @doc false
-  def batch_allowed?(required) do
-    not active?() and is_nil(Process.get({__MODULE__, :admission})) and
-      case Process.get({__MODULE__, :fleet}) do
-        nil ->
-          true
+  # Acquire mission first and release it last. Even a kill between the two
+  # operations leaves a conservative total. Never publish an over-limit value.
+  defp take(cells, i, limit, n) do
+    used = :atomics.get(cells, i)
 
-        {owner, table, limit, limits} when owner == node() ->
-          # This check only selects the scalar fallback. Concurrent workers
-          # still compete through the atomic reservation before every chunk.
-          :ets.lookup_element(table, :mission, 2, 0) + required <= limit and
-            (is_nil(limits["path"]) or
-               :ets.lookup_element(table, "path", 2, 0) + required <= limits["path"])
-
-        _ ->
-          false
-      end
-  end
-
-  @doc false
-  def charge_batch!(n) when is_integer(n) and n > 0 do
-    if counter = Process.get({__MODULE__, :fleet}), do: charge_fleet!(counter, "path", n)
-    :ok
-  end
-
-  defp charge_fleet!({_, table, limit, limits}, kind, amount) do
-    charged = :ets.update_counter(table, :mission, {2, amount}, {:mission, 0})
-
-    Orbital.MissionAnalysis.Admission.check!(
-      :replay_evaluations,
-      :mission,
-      :evaluations,
-      min(charged, limit + 1),
-      limit,
-      :replay
-    )
-
-    if max = limits[kind] do
-      n = :ets.update_counter(table, kind, {2, amount}, {kind, 0})
-
-      Orbital.MissionAnalysis.Admission.check!(
-        :"#{kind}_evaluations",
-        :mission,
-        :evaluations,
-        min(n, max + 1),
-        max,
-        :replay
-      )
+    cond do
+      used + n > limit -> false
+      :atomics.compare_exchange(cells, i, used, used + n) == :ok -> true
+      true -> take(cells, i, limit, n)
     end
+  end
 
+  defp acquire({_, cells, limit, limits}, kind, n) do
+    if take(cells, 1, limit, n) do
+      max = limits[kind]
+
+      if is_nil(max) or take(cells, slot(kind), max, n) do
+        :ok
+      else
+        :atomics.sub(cells, 1, n)
+        {:"#{kind}_evaluations", max}
+      end
+    else
+      {:replay_evaluations, limit}
+    end
+  end
+
+  @doc false
+  def batch_account do
+    unless active?() or Process.get({__MODULE__, :admission}) != nil do
+      case Process.get({__MODULE__, :fleet}) do
+        nil -> :unlimited
+        {owner, _, _, _} = c when owner == node() -> {c, nil}
+        {:counted, {owner, _, _, _} = c, tally} when owner == node() -> {c, tally}
+        _ -> nil
+      end
+    end
+  end
+
+  @doc false
+  def reserve_ticks(:unlimited, ticks, _cost), do: ticks
+
+  def reserve_ticks({{_, cells, limit, limits} = c, tally} = account, ticks, cost) do
+    free = limit - :atomics.get(cells, 1)
+    max = limits["path"]
+    free = if max, do: min(free, max - :atomics.get(cells, 2)), else: free
+    n = min(ticks, div(free, cost))
+
+    cond do
+      n == 0 ->
+        0
+
+      acquire(c, "path", n * cost) == :ok ->
+        if tally, do: :counters.add(tally, 1, n * cost)
+        n
+
+      true ->
+        reserve_ticks(account, n - 1, cost)
+    end
+  end
+
+  @doc false
+  def release_suffix(:unlimited, _), do: :ok
+
+  def release_suffix({{_, cells, _, limits}, tally}, n) do
+    if limits["path"], do: :atomics.sub(cells, 2, n)
+    :atomics.sub(cells, 1, n)
+    if tally, do: :counters.sub(tally, 1, n)
     :ok
   end
 
   defp charge_worker!(nil, _), do: :ok
 
-  defp charge_worker!({owner, _, _, _} = counter, kind) when owner == node(),
-    do: charge_fleet!(counter, kind)
+  defp charge_worker!({owner, _, _, _} = counter, kind) when owner == node() do
+    case acquire(counter, kind, 1) do
+      :ok ->
+        :ok
+
+      {key, limit} ->
+        Orbital.MissionAnalysis.Admission.check!(
+          key,
+          :mission,
+          :evaluations,
+          limit + 1,
+          limit,
+          :replay
+        )
+    end
+  end
 
   defp charge_worker!({:wallet, bank, wallet}, kind),
     do: __MODULE__.Leases.charge!(bank, wallet, kind)

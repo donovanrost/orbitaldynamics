@@ -48,7 +48,7 @@ scalar = fn ->
 end
 
 native = fn ->
-  {512, _} = Native.sample(exact, params, start, 0.25, 512, 1)
+  {512, _} = Native.check(exact, params, start, 0.25, 512, 1, {0, 0})
   :ok
 end
 
@@ -62,19 +62,24 @@ scalar_rate = rate.(scalar)
 native_rate = rate.(native)
 
 # Include RK4 in the time-slice check, using the maximum production chunk.
-times =
-  for _ <- 1..10000 do
-    before = System.monotonic_time(:nanosecond)
-    {512, _} = Native.sample(sparse, params, start, 0.25, 512, 1)
-    (System.monotonic_time(:nanosecond) - before) / 1000
-  end
-  |> Enum.sort()
+latency = fn skip ->
+  times =
+    for _ <- 1..10000 do
+      before = System.monotonic_time(:nanosecond)
+      {512, _} = Native.check(sparse, params, start, 0.25, 512, 1, skip)
+      (System.monotonic_time(:nanosecond) - before) / 1000
+    end
+    |> Enum.sort()
+
+  %{p50: Enum.at(times, 4999), p99: Enum.at(times, 9899), max: List.last(times)}
+end
 
 IO.puts(
   :json.encode(%{
     scalar_decisions_s: scalar_rate,
     native_decisions_s: native_rate,
     speedup: native_rate / scalar_rate,
-    call_us: %{p50: Enum.at(times, 4999), p99: Enum.at(times, 9899), max: List.last(times)}
+    call_us: latency.({0, 0}),
+    stride_four_us: latency.({3, 4})
   })
 )
