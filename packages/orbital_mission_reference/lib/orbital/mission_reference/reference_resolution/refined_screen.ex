@@ -86,7 +86,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         |> Enum.map(& &1.capabilities[illumination])
         |> Enum.reject(&is_nil/1)
         |> Enum.uniq()
-        |> Map.new(fn payload -> {payload, NativeIntervals.sites(requests, payload, scene)} end)
+        |> Map.new(fn payload ->
+          {payload, NativeIntervals.index(requests, payload, scene, step, interior_lookback)}
+        end)
       else
         %{}
       end
@@ -152,7 +154,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           levels = if coarse, do: Enum.reject([coarse, finer], &is_nil/1)
 
           interiors =
-            if prepared_sites && map_size(prepared_sites) > 0 do
+            if prepared_sites && prepared_sites != %{} do
               NativeIntervals.interiors(
                 anchors,
                 scene,

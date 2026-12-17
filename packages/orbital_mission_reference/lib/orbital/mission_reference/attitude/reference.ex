@@ -227,6 +227,14 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     )
 
     r = study["refinement"]
+    lookback = r["tracking_lookback_s"]
+
+    certify =
+      opts[:discovery_sink] == :summary and is_integer(opts[:coarse_scan_s]) and
+        Illumination.Native.available() and is_number(lookback) and lookback >= 1 and
+        trunc(lookback) == lookback
+
+    opts = Keyword.put_new(opts, :certified_interiors, certify)
 
     if Map.has_key?(mission, "scheduling"),
       do:

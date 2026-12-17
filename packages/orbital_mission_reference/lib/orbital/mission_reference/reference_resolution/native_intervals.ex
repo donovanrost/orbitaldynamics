@@ -15,13 +15,56 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
 
-  def interiors(anchors, scene, rates, tree, by_site) do
+  # Index whole anchor cells by their left epoch. One extra bucket on either
+  # side preserves runs at request edges, including lookback across a join.
+  # Long requests use a single tree to bound the index independently of span.
+  @bucket 1800
+  def index(requests, payload, scene, step, lookback) do
+    sites = sites(requests, payload, scene)
+
+    eligible =
+      Enum.filter(requests, fn q ->
+        match?(%{latitude_deg: _, longitude_deg: _}, q.subject) and
+          Map.has_key?(sites, {q.subject.latitude_deg, q.subject.longitude_deg})
+      end)
+
+    halo = max(@bucket, step + lookback)
+
+    if Enum.any?(eligible, &(&1.ends_at_s - &1.starts_at_s + 2 * halo > 24 * @bucket)) do
+      {:all, sites}
+    else
+      for q <- eligible,
+          i <-
+            floor((q.starts_at_s - halo - step) / @bucket)..floor((q.ends_at_s + halo) / @bucket) do
+        {i, q}
+      end
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Map.new(fn {i, group} ->
+        keys = Enum.map(group, &{&1.subject.latitude_deg, &1.subject.longitude_deg})
+        {i, {SiteIndex.new(group, scene.body), Map.take(sites, keys)}}
+      end)
+    end
+  end
+
+  def interiors(anchors, scene, rates, tree, index) do
     {_, _, lookback} = rates
 
     Stream.concat([nil], anchors)
     |> Stream.chunk_every(3, 1, :discard)
     |> Enum.reduce(%{}, fn [prev, a, b], acc ->
-      classify(prev, a, b, scene, rates, tree, by_site)
+      rows =
+        case index do
+          {:all, sites} ->
+            classify(prev, a, b, scene, rates, tree, sites)
+
+          buckets ->
+            case buckets[floor(a.epoch.seconds_since_j2000 / @bucket)] do
+              nil -> []
+              {local, sites} -> classify(prev, a, b, scene, rates, local, sites)
+            end
+        end
+
+      rows
       |> Enum.reduce(acc, fn
         {{id, packed}, left, right, flag, _}, acc when flag in [1, 3] ->
           start = if flag == 1, do: max(left, a.epoch.seconds_since_j2000 + lookback), else: left

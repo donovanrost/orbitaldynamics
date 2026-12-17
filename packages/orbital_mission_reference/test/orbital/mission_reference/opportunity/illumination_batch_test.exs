@@ -30,8 +30,8 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
         sparse_grid_budget: 100_000_000
       ]
 
-      dense = Reference.run!(mission, study, opts)
-      fast = Reference.run!(mission, study, Keyword.put(opts, :certified_interiors, true))
+      dense = Reference.run!(mission, study, Keyword.put(opts, :certified_interiors, false))
+      fast = Reference.run!(mission, study, opts)
 
       edges = fn report ->
         Enum.map(
@@ -41,6 +41,12 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
       end
 
       assert edges.(fast) == edges.(dense)
+
+      assert fast["sparse_discovery"]["fine_scanned_pair_s"] <
+               dense["sparse_discovery"]["fine_scanned_pair_s"]
+
+      assert Enum.map(fast["opportunities"], & &1["sample_count"]) !=
+               Enum.map(dense["opportunities"], & &1["sample_count"])
 
       for key <- ~w(selection_decisions activities) do
         without_counts = fn report ->
