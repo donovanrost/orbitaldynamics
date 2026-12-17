@@ -39,7 +39,7 @@ choices =
 
     attempts =
       for attempt <- if(is_map(assessment), do: assessment["attempts"] || [], else: []) do
-        [attempt["start_s"], attempt["status"], attempt["reason"]]
+        Enum.map(~w(start_s status reason), &Map.get(attempt, &1, :null))
       end
 
     Map.put(fields, "attempts", attempts)
