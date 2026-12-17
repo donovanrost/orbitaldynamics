@@ -84,7 +84,7 @@ defmodule Orbital.Reflector.Path.NativeTest do
         params = Native.parameters(scene.body, axis, low, high)
 
         {_,
-         <<status, 0, ^x::float-native, 0.0::float-native, 0.0::float-native, lo::float-native,
+         <<status, 0, ^x::float-native, +0.0::float-native, +0.0::float-native, lo::float-native,
            hi::float-native>>} =
           Native.sample(pack(state), params, @t, 1.0, 1, 0)
 
