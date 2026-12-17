@@ -15,8 +15,8 @@ defmodule Orbital.MissionAnalysis.ReportStream.Dictionary do
   # Assign slots in postorder. The reader can infer definitions without any
   # wire overhead. Large maps use their own generation so a stream of small
   # evidence rows cannot evict a shared request domain.
-  @small {0, 131_072, 67_108_864}
-  @large {131_072, 256, 8_388_608}
+  @small {0, 32_768, 8_388_608}
+  @large {32_768, 256, 2_097_152}
   @empty {%{}, 0}
 
   defstruct shapes: %{},

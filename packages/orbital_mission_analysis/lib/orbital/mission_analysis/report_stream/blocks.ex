@@ -22,18 +22,16 @@ defmodule Orbital.MissionAnalysis.ReportStream.Blocks do
   @target 4_194_304
 
   def split(report) do
-    {head, groups} =
-      Enum.reduce(@paths, {report, %{}}, fn {key, path}, {head, groups} ->
+    {head, groups, counts} =
+      Enum.reduce(@paths, {report, %{}, %{}}, fn {key, path}, {head, groups, counts} ->
         case field(head, path) do
           [_ | _] = rows when is_map_key(@lists, key) ->
-            groups =
-              rows
-              |> Enum.with_index()
-              |> Enum.reduce(groups, fn {row, i}, acc ->
-                add(acc, row["asset_id"], {key, i, row})
+            {groups, count} =
+              Enum.reduce(rows, {groups, 0}, fn row, {acc, i} ->
+                {add(acc, row["asset_id"], {key, i, row}), i + 1}
               end)
 
-            {put_in(head, path, []), groups}
+            {put_in(head, path, []), groups, Map.put(counts, key, count)}
 
           assets when is_map(assets) and map_size(assets) > 0 and is_map_key(@maps, key) ->
             groups =
@@ -41,10 +39,10 @@ defmodule Orbital.MissionAnalysis.ReportStream.Blocks do
                 add(acc, id, {key, id, row})
               end)
 
-            {put_in(head, path, %{}), groups}
+            {put_in(head, path, %{}), groups, Map.put(counts, key, map_size(assets))}
 
           _ ->
-            {head, groups}
+            {head, groups, counts}
         end
       end)
 
@@ -57,7 +55,7 @@ defmodule Orbital.MissionAnalysis.ReportStream.Blocks do
       end)
       |> Stream.reject(&(&1 == []))
 
-    {head, blocks}
+    {head, blocks, counts}
   end
 
   defp field(value, []), do: value
@@ -109,6 +107,7 @@ defmodule Orbital.MissionAnalysis.ReportStream.Blocks do
       [key, index, value], s
       when (is_map_key(@lists, key) and is_integer(index) and index >= 0 and is_map(value)) or
              (is_map_key(@maps, key) and is_binary(index)) ->
+        s = update_in(s.block_counts, &Map.update(&1, key, 1, fn n -> n + 1 end))
         s = if is_map_key(s.counts, key), do: update_in(s.counts[key], &(&1 + 1)), else: s
 
         if s.mode == :fold do

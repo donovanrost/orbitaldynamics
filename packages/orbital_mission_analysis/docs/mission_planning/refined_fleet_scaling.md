@@ -128,7 +128,10 @@ logical report as the assembled API. It checks the canonical SHA-256 of
 the expanded source study against `evidence_replay.study_sha256` when
 available, and verifies the path-policy descriptions in assumptions and
 planning against the header's `policy_sha256`. The input language and
-planner lookups are unchanged.
+planner lookups are unchanged. The hasher streams the sorted objects
+leading to request bindings. It caches canonical JSON for up to 32
+distinct binding maps of at most 128 KiB each. Uncached maps produce the
+same bytes with repeated encoding work.
 
 #### Dictionary records
 
@@ -160,13 +163,18 @@ totals independently of the checksums.
 
 | Dictionary | Eligible containers | First slot | Entries | Weight budget |
 | --- | --- | ---: | ---: | ---: |
-| Wide | Maps with at least 256 keys weighing at most 262,144 | 131,072 | 256 | 8 MiB |
-| Ordinary | Other containers weighing 80 through 4,096 | 0 | 131,072 | 64 MiB |
+| Wide | Maps with at least 256 keys weighing at most 262,144 | 32,768 | 256 | 2 MiB |
+| Ordinary | Other containers weighing 80 through 4,096 | 0 | 32,768 | 8 MiB |
 
 Before an insertion that would exceed either bound, clear that dictionary
 and restart at its first slot. This keeps wide request maps available
 across unrelated evidence rows. The limits bound retained dictionary
-content. Weight is a protocol unit, not measured process memory.
+content. Weight counts logical content. Actual process memory also includes map,
+list and binary storage. A single row or block entry above the 16 MiB
+weight limit fails publication with an expanded-frame error. Encoded
+nesting is limited to 128 levels. The reader checks the counts of every
+block section against the trailer and rejects duplicate or missing list
+positions when assembling the report.
 
 The attitude CLI's `--stream-evidence` writes the final report and the discovery/verification
 sidecar under unique names. It stages each file with a `.partial` suffix, closes it before

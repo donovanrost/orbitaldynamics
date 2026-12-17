@@ -151,7 +151,7 @@ defmodule Orbital.MissionAnalysis.ReportDictionaryTest do
         }
       })
 
-    {head, groups} = Blocks.split(report)
+    {head, groups, counts} = Blocks.split(report)
     blocks = groups |> Enum.concat() |> Enum.chunk_every(2)
     frames = Enum.to_list(Blocks.encode(blocks, 3))
     assert frames == Enum.to_list(Blocks.encode(blocks, 1))
@@ -160,6 +160,7 @@ defmodule Orbital.MissionAnalysis.ReportDictionaryTest do
       dict: %Dictionary{},
       mode: :head,
       blocks: %{},
+      block_counts: %{},
       counts: %{"activities" => 0, "selection_decisions" => 0}
     }
 
@@ -168,6 +169,7 @@ defmodule Orbital.MissionAnalysis.ReportDictionaryTest do
         Blocks.accept(:json.decode(line)["block"], state)
       end)
 
+    assert state.block_counts == counts
     assert state.counts == %{"activities" => 6, "selection_decisions" => 6}
     assert Blocks.restore(head, state.blocks) === report
 
@@ -191,5 +193,69 @@ defmodule Orbital.MissionAnalysis.ReportDictionaryTest do
       assert InputDigest.study(study) == Encoding.content_digest(study)
       assert InputDigest.policy(policy) == Encoding.content_digest(policy)
     end
+  end
+
+  @tag :tmp_dir
+  test "rejects duplicate fields and gapped lists even with a valid stream checksum", %{
+    tmp_dir: dir
+  } do
+    path = Path.join(dir, "test")
+    publish(path, report(%{}))
+    [header | lines] = File.stream!(path) |> Enum.to_list()
+    trailer = :json.decode(List.last(lines))
+
+    for {kind, chunks, error} <- [
+          {"map",
+           [%{"chunk" => true, "value" => [["a"], 1]}, %{"chunk" => true, "value" => [0, 2]}],
+           ~r/duplicate/},
+          {"list", [%{"offset" => 0, "value" => [-1, 1]}, %{"offset" => 0, "value" => [-1, 2]}],
+           ~r/duplicate/},
+          {"list", [%{"offset" => 1, "value" => [-1, false]}], ~r/missing report list index/}
+        ] do
+      contents = [
+        header
+        | Enum.map([%{"container" => kind} | chunks], fn record ->
+            [:json.encode(Map.put(record, "path", ["test"])), "\n"]
+          end)
+      ]
+
+      weight = if kind == "map", do: 8, else: length(chunks) * 2
+      trailer = %{trailer | "sha256" => Encoding.sha256_hex(contents), "weight" => weight}
+      File.write!(path, [contents, :json.encode(trailer), "\n"])
+      assert_raise ArgumentError, error, fn -> ReportStream.read!(path) end
+    end
+  end
+
+  test "an indivisible table row exceeding the expansion limit fails on write" do
+    row = %{"asset_id" => "a", "evidence" => String.duplicate("x", 16_777_216)}
+    input = report(%{"selection_decisions" => [row]})
+
+    assert_raise ArgumentError, ~r/expanded frame too large/, fn ->
+      ReportStream.finish(input, &Function.identity/1, fn _ -> :ok end, nil)
+    end
+  end
+
+  test "shape saturation and both reference generations stay synchronized" do
+    wide = Map.new(1..256, &{"request-#{&1}", "reflecting"})
+    text = String.duplicate("x", 4000)
+
+    rows =
+      Stream.concat([
+        Stream.map(1..257, &Map.put(wide, "request-1", &1)),
+        Stream.map(1..4100, &%{"key-#{&1}" => text}),
+        [Map.put(wide, "request-1", 257), %{"key-4100" => text}]
+      ])
+
+    {writer, reader} =
+      Enum.reduce(rows, {%Dictionary{}, %Dictionary{}}, fn value, {writer, reader} ->
+        {wire, writer} = Dictionary.encode(value, writer)
+        {^value, reader} = Dictionary.decode(wire, reader)
+        {writer, reader}
+      end)
+
+    assert writer.total == reader.total
+    assert map_size(reader.shapes) == 4096
+    assert map_size(elem(reader.large, 0)) == 1
+    assert map_size(elem(reader.small, 0)) < 2100
   end
 end

@@ -117,11 +117,11 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     if sink do
       metadata = finalize.(metadata)
 
-      {head, blocks} =
+      {head, blocks, block_counts} =
         if workers do
           Blocks.split(Map.merge(metadata, tables))
         else
-          {Map.merge(metadata, tables), []}
+          {Map.merge(metadata, tables), [], %{}}
         end
 
       {inline, fields} = Map.split(head, @tables)
@@ -159,7 +159,7 @@ defmodule Orbital.MissionAnalysis.ReportStream do
         if workers do
           counts =
             Enum.reduce(~w(activities selection_decisions), counts, fn key, acc ->
-              Map.put(acc, key, length(tables[key]))
+              Map.put(acc, key, Map.get(block_counts, key, 0))
             end)
 
           state =
@@ -177,7 +177,14 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
       {hash, bytes, dict} = state
       digest = digest(hash)
-      trailer = %{"sha256" => digest, "counts" => counts, "weight" => dict.total}
+
+      trailer = %{
+        "sha256" => digest,
+        "counts" => counts,
+        "weight" => dict.total,
+        "block_counts" => block_counts
+      }
+
       total = deliver([:json.encode(trailer), "\n"], bytes, sink, budget, :finish)
 
       descriptor = %{
@@ -399,6 +406,7 @@ defmodule Orbital.MissionAnalysis.ReportStream do
       dict: %Dictionary{},
       policy: nil,
       blocks: %{},
+      block_counts: %{},
       mode: mode,
       counts: Map.new(@tables, &{&1, 0}),
       meta: %{},
@@ -436,7 +444,14 @@ defmodule Orbital.MissionAnalysis.ReportStream do
 
     metadata =
       Enum.reduce(state.lists, state.meta, fn path, meta ->
-        update_in(meta, path, fn items -> Enum.map(Enum.sort(items), &elem(&1, 1)) end)
+        update_in(meta, path, fn items ->
+          for i <- 0..(map_size(items) - 1)//1 do
+            case Map.fetch(items, i) do
+              {:ok, v} -> v
+              :error -> raise ArgumentError, "missing report list index"
+            end
+          end
+        end)
       end)
 
     tables = Map.new(state.tables, fn {key, rows} -> {key, Enum.reverse(rows)} end)
@@ -498,6 +513,17 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     end)
   end
 
+  defp merge_new!(map, items) do
+    Map.merge(map, items, fn _, _, _ -> raise ArgumentError, "duplicate report field" end)
+  end
+
+  defp put_new!(map, path, value) do
+    update_in(map, path, fn
+      nil -> value
+      _ -> raise ArgumentError, "duplicate report field"
+    end)
+  end
+
   defp accept(_, %{done: true}), do: raise(ArgumentError, "record after report trailer")
 
   defp accept(
@@ -516,7 +542,7 @@ defmodule Orbital.MissionAnalysis.ReportStream do
   defp accept(%{"path" => [_ | _] = p, "container" => kind}, s) when kind in ["list", "map"] do
     %{
       s
-      | meta: put_in(s.meta, p, %{}),
+      | meta: put_new!(s.meta, p, %{}),
         lists: if(kind == "list", do: [p | s.lists], else: s.lists)
     }
   end
@@ -529,16 +555,19 @@ defmodule Orbital.MissionAnalysis.ReportStream do
           update_in(
             s.meta,
             p,
-            &Map.merge(&1, Map.new(Enum.with_index(items, fn v, i -> {i + start, v} end)))
+            &merge_new!(&1, Map.new(Enum.with_index(items, fn v, i -> {i + start, v} end)))
           )
     }
   end
 
   defp accept(%{"path" => [_ | _] = p, "chunk" => true, "value" => items}, s) when is_map(items),
-    do: %{s | meta: update_in(s.meta, p, &Map.merge(&1, items))}
+    do: %{s | meta: update_in(s.meta, p, &merge_new!(&1, items))}
+
+  defp accept(%{"offset" => _}, _), do: raise(ArgumentError, "invalid report list chunk")
+  defp accept(%{"chunk" => _}, _), do: raise(ArgumentError, "invalid report map chunk")
 
   defp accept(%{"path" => [_ | _] = p, "value" => value}, s),
-    do: %{s | meta: put_in(s.meta, p, value)}
+    do: %{s | meta: put_new!(s.meta, p, value)}
 
   defp accept(%{"table" => key, "row" => row}, s) when key in @tables and is_map(row) do
     if key == "opportunities" and is_map_key(s.meta, "evidence_digest") do
@@ -563,8 +592,16 @@ defmodule Orbital.MissionAnalysis.ReportStream do
     end
   end
 
-  defp accept(%{"counts" => counts, "sha256" => expected, "weight" => weight}, s) do
-    unless weight === s.dict.total and counts == s.counts and
+  defp accept(
+         %{
+           "counts" => counts,
+           "sha256" => expected,
+           "weight" => weight,
+           "block_counts" => blocks
+         },
+         s
+       ) do
+    unless blocks === s.block_counts and weight === s.dict.total and counts === s.counts and
              expected == digest(s.hash),
            do: raise(ArgumentError, "invalid report trailer")
 
