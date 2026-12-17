@@ -29,6 +29,11 @@ including for a request split at midnight. Earlier spacecraft keep their
 bookings. The planner does not search for another start inside a global
 window. The joint search for up to twelve eligible windows is unchanged.
 
+The [bounded planner](refined_fleet_scaling.md#parallel-audits-for-bounded-verified-routes)
+can plan later spacecraft while earlier winners undergo independent replay.
+It validates each proposal against the exact remaining site balances in
+asset order and returns a report only after all required checks pass.
+
 ## Illumination fleet
 
 Four shells at 560, 600, 640 and 680 km have 1,500 members each. Each has two sets of five planes, centred near 06:00 and 18:00 ascending-node local solar time. Within each set the offsets are −1, −0.5, 0, +0.5 and +1 hour, with 75, 150, 300, 150 and 75 members. The shell centres are staggered by 7.5 minutes between adjacent shells. The study staggers starting phases by 0.419° per plane within each family, another 1.11° in the evening family, and 0.71° per successive shell. These fixed offsets distinguish the starting phases of neighbouring planes, families and shells. They provide no conjunction-avoidance guarantee. The design file records them to 0.001°. [Illumination design](../../../orbital_mission_reference/priv/constellations/illumination.json)

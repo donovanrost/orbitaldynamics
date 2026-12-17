@@ -95,10 +95,9 @@ generation floor and lower bounds on entering, minimum and ending energy.
 Activity scopes identify requests. A sampled fallback records
 `sampled_full_timeline`. Final transition, horizon and resource checks run
 without these certificates on booked spacecraft. A disagreement stops
-publication. A bounded retry may reuse an independent audit of exactly the
-same winner in the same prepared job. Its session binding and ordered
-opportunity IDs and epochs must match. Only the latest audit is retained,
-separately from trial proofs. Wholly idle spacecraft retain the separate
+publication. The bounded planner starts a [fresh independent audit](refined_fleet_scaling.md#parallel-audits-for-bounded-verified-routes)
+after the winner's demand snapshot validates. Retries may reuse matching
+trial proofs. Discarded proposals receive no winner audit. Wholly idle spacecraft retain the separate
 idle reserve check.
 
 ## Explicit initial state, mounts and roll

@@ -126,6 +126,182 @@ rename and publishes `report.json` last. The manifest identifies the report stre
 count, row counts and digest. Handled failures remove staged files. A hard interruption can
 leave a partial file or a complete file without a published manifest.
 
+## Parallel audits for bounded verified routes
+
+This section supersedes the [ordered scheduler measurements](#where-the-ordered-scheduler-spends-time)
+and the earlier single-successor retry policy. It applies to the bounded
+planner. The compact global planner still carries a shared evaluator state
+through its ordered route fold.
+
+### What can run independently
+
+Each [twilight site](fleet_day_designs.md#twilight-demand) has one local
+window. The 84 extra UTC segments at midnight share their site's 40 seconds.
+Independent allowances for those segments would change demand. Spacecraft
+also carry tokens, attitude and battery state across the day. Trimming a
+route at a time boundary can change both neighboring slews.
+
+The scheduler keeps one balance per site and uses optimistic execution in a
+[preset order](https://arxiv.org/abs/2203.06871). A worker plans a whole
+spacecraft against a snapshot. The coordinator compares every candidate
+site with the ledger after earlier spacecraft in input order. If anything
+changed, it reruns selection with current balances. A worker can reuse a
+trial proof only for the same immutable job, matching prepared sessions
+and exact ordered route. A spare worker may retry any completed stale
+proposal once, lowest index first. A stale early retry gets a final fresh
+attempt at the head. Errors from obsolete snapshots are discarded except
+for admission failures.
+
+The winning local route determines the debit. An independent sampled check
+can reject the run but cannot select a different route. The coordinator
+therefore applies the validated debit immediately and queues the check
+alongside later proposals. Only the winning opportunities and their sessions
+remain resident for replay. Proposals have priority. The same worker and
+retained-byte limits cover both stages, and each asset holds its admission
+slot through ordered publication. With one worker, each asset finishes
+before the next starts.
+
+For nonempty routes using standby bounds and a wait policy, an audit worker
+rebuilds the bookings in a fresh replay cache with standby bounds disabled.
+The coordinator compares the ordered opportunity IDs, sites, starts and
+ends exactly against the debit. A mismatch or failed audit aborts the run.
+Audit results are consumed in asset order, so the first failing asset wins
+even when its audit finishes later. Published activities, physical hashes
+and resource verdicts come from this replay. The local standby certificate
+stays with the route. No report is returned until all checks pass. Empty
+routes and configurations without a separate audit use the original
+single-stage check. Discarded proposals no longer receive independent
+winner audits.
+
+All attempts consume replay credits, including discarded proposals, early
+retries, audits and work lost to a worker failure. Without worker loss the
+limit per asset is three planning attempts and one independent audit.
+Timing can affect admission near a limit. Use one worker for reproducible
+serial admission. With sufficient credits, the same snapshots at validation
+and the same ordered debits give the serial schedule by induction.
+
+### Baseline and dependency measurements
+
+Fresh production VMs ran the [bounded benchmark](#bounded-planner) on an
+eight-core Apple M1 Pro with macOS 26.6.2, OTP 29.0.5 and Elixir 1.20.4.
+Both designs used 2,000 sites over 24 hours, four workers, prefetch depth
+two, 192 MiB retained data, eight repairs and no trial override. The mixed
+16-member control took 284.21 s without tracing and 289.13 s with tracing
+(+1.7%). All three digests and 59,871,849 callbacks matched. The baseline
+below includes the trace at 16 and 64.
+
+Blocked time counts intervals with a completed successor waiting behind the
+head. Idle time sums unused worker slots during those intervals. There was
+no gap waiting for the next head to arrive. Early retry counts show stale
+again / attempted. The final column gives independent replay worker-seconds
+on committed / discarded attempts.
+
+| Fleet | Stale assets | Early retries | Blocked s | Idle worker-s | Audit worker-s |
+|---|---:|---:|---:|---:|---:|
+| Mixed 16 | 14 | 5 / 8 | 238 | 370 | 159 / 367 |
+| Illumination 16 | 15 | 13 / 13 | 351 | 511 | 225 / 561 |
+| Mixed 64 | 61 | 22 / 43 | 1,358 | 1,673 | 863 / 1,609 |
+| Illumination 64 | 63 | 60 / 61 | 1,508 | 1,840 | 968 / 2,387 |
+
+An offline trace compared raw balances with a hypothetical effective read.
+For one opportunity, both balances had to cover the same representable
+duration at every candidate start. For multiple windows the model summed
+one duration per opportunity only on the exact integer grid. The graph
+includes all earlier writers to sites where final demand can affect this
+asset. Critical paths use first-attempt worker time, since a later retry
+can hit a cached proof. Each pair gives raw / effective values.
+
+| Fleet | Invalid attempts | Dependency edges | Critical path s |
+|---|---:|---:|---:|
+| Mixed 16 | 19 / 13 | 59 / 45 | 321 / 181 |
+| Illumination 16 | 28 / 26 | 115 / 113 | 488 / 444 |
+| Mixed 64 | 83 / 71 | 795 / 684 | 1,100 / 815 |
+| Illumination 64 | 123 / 117 | 1,738 / 1,676 | 1,677 / 1,484 |
+
+A four-worker simulation with proposal priority and eight outstanding assets
+estimated 619 s for mixed 64 with separate audits, 615 s with independent
+out-of-order debits, 603 s with effective reads, and 594 s with both.
+Illumination 64 stayed near 527 s in all four cases. Neither optimization
+cleared the 5% threshold. The implementation keeps raw validation and ordered
+debits. These estimates use known final writes, observed attempt costs,
+cold costs for missing retries and about 20 s per audit allocated from
+aggregate measurements. They omit discovery and contention and cannot
+predict the writes of an unobserved speculative route.
+
+### Measured results with parallel audits
+
+Every schedule, physical evidence and science digest matched the ordered
+control at all six sizes and designs. All planning, path and resource
+statuses were supported. Runs used the full site set even at 256, with
+a 9,000 s timeout per 256-member run. The 256 controls ran without tracing.
+Each control ran once. Wall times and total occupancy show both new runs
+at 16 and 64. Other new columns use their arithmetic mean unless marked
+as peaks. Times exclude VM startup and input construction.
+
+| Fleet | Bookings | Credited s | Old wall s | New wall s | Old scheduling s | New scheduling s | Scheduling reduction |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Mixed 16 | 161 | 3,220 | 289.1 | 214.5 / 215.0 | 286.3 | 212.0 | 25.9% |
+| Mixed 64 | 1168 | 23,360 | 1,434.7 | 724.3 / 730.9 | 1,431.9 | 724.9 | 49.4% |
+| Mixed 256 | 2723 | 54,460 | 3,716.9 | 2,096.7 | 3,714.1 | 2,093.9 | 43.6% |
+| Illumination 16 | 186 | 3,720 | 424.7 | 199.6 / 197.5 | 420.3 | 194.2 | 53.8% |
+| Illumination 64 | 664 | 13,280 | 1,601.7 | 591.8 / 573.5 | 1,597.4 | 578.2 | 63.8% |
+| Illumination 256 | 2538 | 50,760 | 5,483.7 | 2,002.9 | 5,479.4 | 1,998.5 | 63.5% |
+
+Scheduling seconds per spacecraft at 16, 64 and 256 were 13.25, 11.33
+and 8.18 for mixed, and 12.14, 9.03 and 7.81 for illumination.
+The per-spacecraft ratios for 16→64, 64→256 and 16→256 were 0.85,
+0.72 and 0.62 for mixed and 0.74, 0.86 and 0.64 for illumination.
+Both 64→256 ratios stayed below 1.25. Demand saturation helps mixed
+scaling. At 256, 55 mixed and three illumination spacecraft had no
+winner to audit.
+
+Total occupancy divides summed worker time by scheduling wall time and
+four slots. Useful occupancy excludes discarded attempts. Waste and audit
+work are worker-seconds. Peak backlog includes queued and running checks.
+Delay is the mean time from debit until the coordinator receives the
+audit result. Mixed 16 finished sooner despite lower total occupancy.
+
+| Fleet | Old total | New total | Useful | Waste s | Audit s | Audits | Peak backlog | Delay s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mixed 16 | 67.1% | 65.49% / 66.23% | 49.2% | 141.7 | 326.6 | 16 | 8 | 33.4 |
+| Mixed 64 | 69.3% | 85.58% / 85.49% | 64.8% | 602.3 | 1,377.4 | 64 | 8 | 39.5 |
+| Mixed 256 | 78.7% | 89.14% | 78.7% | 871.3 | 4,705.7 | 201 | 8 | 39.8 |
+| Illumination 16 | 66.1% | 79.19% / 79.30% | 55.3% | 186.0 | 349.3 | 16 | 6 | 30.6 |
+| Illumination 64 | 69.2% | 91.61% / 91.58% | 73.1% | 427.2 | 1,408.0 | 64 | 8 | 41.0 |
+| Illumination 256 | 71.6% | 96.67% | 84.7% | 953.4 | 5,790.0 | 253 | 8 | 45.9 |
+
+The following pairs give old / new measurements. Discovery includes setup.
+Coordinator time includes waits. Ledger time previously included report
+assembly and now measures only debits. Both were under 17 ms per run.
+Verification and sampled audit are worker-seconds on committed attempts.
+These stages overlap. A fresh check for every validated nonempty winner
+raises committed audit time because the old code could reuse the audit of
+a discarded attempt. The new pipeline spends zero audit time on discarded
+attempts. At 256 those discarded audits had cost 4,541 worker-seconds for
+mixed and 9,252 for illumination.
+
+| Fleet | Discovery s | Coordinator s | Ledger ms | Verification s | Sampled audit s | Million callbacks |
+|---|---:|---:|---:|---:|---:|---:|
+| Mixed 16 | 14.73 / 14.81 | 274.22 / 199.79 | 0.80 / 0.11 | 78.18 / 85.76 | 159.47 / 326.54 | 59.87 / 42.05 |
+| Mixed 64 | 59.06 / 59.73 | 1,375.41 / 667.62 | 4.54 / 0.78 | 490.43 / 487.02 | 862.71 / 1,377.18 | 299.70 / 171.55 |
+| Mixed 256 | 239.41 / 244.23 | 3,477.25 / 1,852.17 | 14.29 / 1.82 | 1,621.08 / 1,862.43 | 3,422.28 / 4,705.09 | 920.48 / 563.57 |
+| Illumination 16 | 18.12 / 19.31 | 406.35 / 179.06 | 0.90 / 0.15 | 66.12 / 71.72 | 225.37 / 349.21 | 93.41 / 44.67 |
+| Illumination 64 | 69.35 / 72.35 | 1,532.17 / 510.10 | 4.42 / 0.49 | 181.75 / 252.85 | 967.78 / 1,407.78 | 364.83 / 156.96 |
+| Illumination 256 | 265.72 / 283.51 | 5,217.70 / 1,719.09 | 16.11 / 1.81 | 655.86 / 905.99 | 3,608.02 / 5,789.23 | 1,410.53 / 573.93 |
+
+The eight-asset window still limits admission. Releasing unused windows and
+sessions at debit reduced the retained peak in every case. No run waited
+for the retained-byte limit.
+
+| Fleet | Asset limit wait s | Worker slot wait s | Final drain s | Peak retained MiB |
+|---|---:|---:|---:|---:|
+| Mixed 16 | 33.5 / 62.3 | 87.4 / 2.8 | 153.1 / 134.6 | 14.9 / 12.6 |
+| Mixed 64 | 830.1 / 544.8 | 338.7 / 48.5 | 205.9 / 73.7 | 14.9 / 12.6 |
+| Mixed 256 | 2,206.6 / 1,666.4 | 1,253.4 / 175.8 | 15.5 / 8.2 | 14.9 / 12.6 |
+| Illumination 16 | 67.1 / 78.1 | 129.3 / 11.8 | 209.6 / 88.9 | 26.6 / 20.3 |
+| Illumination 64 | 1,138.4 / 389.9 | 134.9 / 27.7 | 257.6 / 91.7 | 28.2 / 25.5 |
+| Illumination 256 | 4,769.1 / 1,577.8 | 336.3 / 102.5 | 108.6 / 36.0 | 28.4 / 26.8 |
+
 ## Verified demand and route screening
 
 These measurements supersede the [standby comparison](#standby-between-bookings)
@@ -481,13 +657,9 @@ All ten enclosures were conclusive, with minimum limb clearances from
 
 ### Bounded planner
 
-The bounded planner independently replays the winning route. If a demand
-snapshot goes stale, the retry can reuse that completed audit only for
-the same immutable job, prepared sessions and ordered list of opportunity
-IDs and start and stop times. The audit uses ordinary sampled replay
-entries. A path proved with a standby certificate has a different cache
-key and cannot stand in for a sampled path. Forced recomputation bypasses
-both forms of reuse.
+These historical runs reused an independent audit across retries of the
+same winner. The [current scheduler](#parallel-audits-for-bounded-verified-routes)
+checks only the winner of the validated proposal.
 
 Each row gives single, isolated process wall times including VM startup.
 The control disables standby bounds and keeps the same operating policy.
@@ -1946,14 +2118,10 @@ Assets awaiting commit, running assets and the asset under assembly share a
 window of at most `workers * prefetch_batches` assets. The retained-byte limit
 can apply backpressure sooner. The report records both peaks and the largest
 individual asset payload.
-The coordinator commits in input order. It replans an asset when an earlier
-commit changed a site that asset read. With spare capacity, the immediate
-successor can retry a completed stale proposal once while the head runs.
-If its snapshot changes again, it retries at the head. Only the coordinator debits demand.
-A lost scheduling worker can retry locally. All attempted replay callbacks
-count against the same mission budget, including work spent on rejected trials
-and early retries. A replay budget that fits head-only replanning can be exhausted
-by this extra work.
+The coordinator debits demand in input order and rechecks stale snapshots.
+[Parallel audits](#parallel-audits-for-bounded-verified-routes) overlap
+with later proposals. A lost scheduling worker can retry locally. All replay
+callbacks count against the mission budget.
 Distributed workers reserve up to 1,024 callback credits of one kind at a time.
 The final grant can be partial. A worker returns unused credits at completion.
 The coordinator recalls unused credits before rejecting a charge, and forfeits
@@ -2202,6 +2370,8 @@ node. The `--planner global` and `--planner greedy` options apply the same
 verified-credit calculation to the comparison planners.
 
 #### Where the ordered scheduler spends time
+
+These historical measurements precede [parallel audits](#parallel-audits-for-bounded-verified-routes).
 
 On a repeated 16-spacecraft day-service workload, the first uninstrumented
 control took 927.21 s end to end, including 911.78 s in scheduling. The first
