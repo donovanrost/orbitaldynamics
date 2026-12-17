@@ -159,7 +159,9 @@ defmodule Orbital.MissionReference.PathBatchTest do
       moving_limb: opts[:certify] == true
     }
 
-    cache = %{path: runtime, path_source: {c.sample, refinement}}
+    # The planner wraps the refinement sampler to validate each returned state.
+    checked = fn asset, t -> c.sample.(asset, t) end
+    cache = %{path: runtime, path_source: {checked, refinement}}
 
     p = opts[:phase] || phase(Keyword.get(opts, :kind, "hold"))
 
@@ -174,14 +176,14 @@ defmodule Orbital.MissionReference.PathBatchTest do
       cache =
         if opts[:repeat] do
           {:ok, _, outgoing} =
-            Runner.transition(c.asset, plan, "outgoing_transition", c.sample, cache)
+            Runner.transition(c.asset, plan, "outgoing_transition", checked, cache)
 
           outgoing
         else
           cache
         end
 
-      r = Runner.transition(c.asset, plan, "incoming_transition", c.sample, cache)
+      r = Runner.transition(c.asset, plan, "incoming_transition", checked, cache)
       index = tuple_size(r) - 1
       put_elem(r, index, elem(r, index).path.evaluations)
     end)

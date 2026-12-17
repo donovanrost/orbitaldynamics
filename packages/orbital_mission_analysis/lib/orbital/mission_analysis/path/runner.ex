@@ -432,7 +432,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
         case result do
           {:ok, evidence,
            %{
-             path_source: {^state_at, %{moving_limb: true, state_at: ^state_at} = refinement},
+             path_source: {^state_at, %{moving_limb: true} = refinement},
              path: %{policy: %{compact_replay: true}}
            } = next} ->
             checked =
@@ -796,7 +796,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
     case cache do
       %{
-        path_source: {^state_at, %{moving_limb: true, state_at: ^state_at} = refinement},
+        path_source: {^state_at, %{moving_limb: true} = refinement},
         path_section: %{"kind" => kind} = phase,
         path: %{policy: %{compact_replay: true}},
         phase_checks: _
@@ -831,6 +831,9 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
           reduce: {%{}, cache.phase_checks.refutations} do
         {proofs, rows} ->
           {ranges, decision} = Clearance.sweep(cells, phase, origin, s, finest)
+          # Even a short cell can prove an inter-sample violation. Retain
+          # the original replay grid for spans shorter than one fine step.
+          ranges = Enum.filter(ranges, fn {lo, hi} -> hi - lo >= finest end)
           Budget.count_stage(stage <> "_certificates", length(ranges))
           proofs = if ranges == [], do: proofs, else: Map.put(proofs, rule.id, {a, b, ranges})
 

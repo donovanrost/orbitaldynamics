@@ -33,12 +33,7 @@ defmodule Orbital.MissionAnalysis.Path.BatchTest do
     }
 
     sampler = Keyword.get(opts, :sampler, &Function.identity/1)
-
-    source = %{
-      state_at: sampler,
-      path_batch: {Grid, :reference},
-      ids: Keyword.get(opts, :ids, ["limb"])
-    }
+    source = %{path_batch: {Grid, :reference}, ids: Keyword.get(opts, :ids, ["limb"])}
 
     cache = %{
       path: path,

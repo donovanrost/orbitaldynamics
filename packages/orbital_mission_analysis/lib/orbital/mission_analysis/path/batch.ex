@@ -42,8 +42,7 @@ defmodule Orbital.MissionAnalysis.Path.Batch do
         step,
         ticks
       )
-      when sampler === state_at and refinement.state_at === state_at and owner === phase and
-             ticks >= 32 do
+      when sampler === state_at and owner === phase and ticks >= 32 do
     with true <- regular?(start, stop, step),
          true <-
            is_nil(phase["source_phase"]) and
