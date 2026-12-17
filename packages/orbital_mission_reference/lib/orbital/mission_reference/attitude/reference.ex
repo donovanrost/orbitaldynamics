@@ -82,6 +82,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :batch_scan,
                  :site_index,
                  :limb_intervals,
+                 :path_kernel,
+                 :moving_limb,
                  :beam_intervals,
                  :standby_bounds,
                  :idle_battery_bounds
@@ -158,6 +160,16 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     unless is_boolean(limb?) and (not limb? or screen),
       do: raise(ArgumentError, "limb_intervals requires compact refined screening")
+
+    kernel = Keyword.get(opts, :path_kernel)
+    moving = Keyword.get(opts, :moving_limb, false)
+
+    unless kernel in [nil, :reference, :native] and is_boolean(moving) and
+             (limb? or (is_nil(kernel) and not moving)),
+           do: raise(ArgumentError, "path acceleration requires compact limb screening")
+
+    if kernel == :native and not Orbital.Reflector.Path.Native.available?(),
+      do: raise(ArgumentError, "native path kernel is not loaded")
 
     beam? = Keyword.get(opts, :beam_intervals, false)
 
@@ -395,6 +407,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         &%{
           &1
           | beam_intervals: beam?,
+            path_batch:
+              if(kernel, do: {Orbital.MissionReference.ReferenceResolution.Hold, kernel}),
+            moving_limb: moving,
             standby_bounds: standby?,
             idle_battery_bounds: idle?,
             batch_scan: batch?,

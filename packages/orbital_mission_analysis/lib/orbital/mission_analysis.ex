@@ -844,6 +844,13 @@ defmodule Orbital.MissionAnalysis do
       state_at = fn asset, t -> sampled_state(asset, t, refinement) end
 
       runtime =
+        if attitude && refinement && (refinement.path_batch || refinement.moving_limb) do
+          put_in(runtime, [:initial_cache, :path_source], {state_at, refinement})
+        else
+          runtime
+        end
+
+      runtime =
         if attitude && refinement && refinement.idle_battery_bounds do
           put_in(runtime, [:initial_cache, :idle_battery_source], {state_at, refinement})
         else
@@ -1130,6 +1137,8 @@ defmodule Orbital.MissionAnalysis do
           |> Map.put(:discovery_shard, r.discovery_shard)
           |> Map.put(:standby_bounds, not include and r.standby_bounds)
           |> Map.put(:idle_battery_bounds, not include and r.idle_battery_bounds)
+          |> Map.put(:path_batch, if(not include, do: r.path_batch))
+          |> Map.put(:moving_limb, not include and r.moving_limb)
           |> Map.put(:beam_intervals, not include and r.beam_intervals)
           |> Map.put(:limb_lookup, if(opts[:include_samples] == false, do: r.limb_lookup))
 

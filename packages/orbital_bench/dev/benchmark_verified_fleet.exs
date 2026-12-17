@@ -23,6 +23,9 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       max_repairs: :integer,
       retained_mib: :integer,
       illumination_nif: :string,
+      path_nif: :string,
+      path_kernel: :string,
+      moving_limb: :boolean,
       discovery_node: :keep,
       loopback: :boolean,
       limb_intervals: :boolean,
@@ -61,6 +64,20 @@ study =
 study = if Keyword.get(opts, :resources, true), do: study, else: Map.delete(study, "resources")
 nif = Keyword.fetch!(opts, :illumination_nif) |> Path.expand()
 Orbital.Reflector.Models.Illumination.Native.load!(nif)
+
+kernel =
+  case opts[:path_kernel] do
+    nil ->
+      nil
+
+    "reference" ->
+      :reference
+
+    "native" ->
+      Orbital.Reflector.Path.Native.load!(Keyword.fetch!(opts, :path_nif))
+      :native
+  end
+
 nodes = Keyword.get_values(opts, :discovery_node) |> Enum.map(&String.to_atom/1)
 
 {peer, nodes} =
@@ -131,6 +148,8 @@ budget = %Admission{
 
 controls = [
   include_samples: false,
+  path_kernel: kernel,
+  moving_limb: Keyword.get(opts, :moving_limb, not is_nil(kernel)),
   refined_screen: true,
   discovery_sink: :summary,
   verification_sink: :compact_replay,
@@ -141,7 +160,8 @@ controls = [
   certified_interiors: true,
   limb_intervals: Keyword.get(opts, :limb_intervals, true),
   beam_intervals: Keyword.get(opts, :beam_intervals, true),
-  standby_bounds: Keyword.get(opts, :standby_bounds, Keyword.get(opts, :idle_battery_bounds, true)),
+  standby_bounds:
+    Keyword.get(opts, :standby_bounds, Keyword.get(opts, :idle_battery_bounds, true)),
   idle_battery_bounds: Keyword.get(opts, :idle_battery_bounds, true),
   shared_demand: shared,
   discovery_nodes: if(nodes == [], do: [node()], else: nodes)
@@ -205,6 +225,8 @@ provenance = SourceBoundProvider.provenance(dataset)
 
 result = %{
   environment: Map.take(provenance, ~w(content_sha256 dataset_semantic_sha256)),
+  path_kernel: kernel || :disabled,
+  moving_limb: controls[:moving_limb],
   design: design,
   workload: "day-service",
   constellation: mission["constellation"],

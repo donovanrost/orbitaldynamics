@@ -1,0 +1,209 @@
+defmodule Orbital.MissionReference.PathBatchTest do
+  use ExUnit.Case, async: false
+  alias Orbital.Astro.{Propagators.J2, SphericalScene}
+  alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, Pointing, StateVector}
+  alias Orbital.MissionAnalysis.{Budget, Motion}
+  alias Orbital.MissionAnalysis.Path.{Checks.Angular, Policy, Runner, Result}
+  alias Orbital.MissionReference.ReferenceResolution.{Hold, LimbIntervals}
+  alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
+  alias Orbital.Reflector.Path.{Native, Checks.ReflectedBeam}
+  @start 820_500_000.0
+  @name "sampled_path_verification_long_hold"
+
+  defmodule Custom do
+    def prepare(_, _, _), do: {:ok, nil, %{}}
+    def evaluate(_, _, _, _), do: {:ok, Result.new!([%{id: "custom", status: :supported}], %{})}
+  end
+
+  setup do
+    {:ok, data} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+
+    scene =
+      SphericalScene.new!(
+        CentralBody.earth(),
+        Frame.earth_inertial_j2000(),
+        :utc,
+        {CachedEnvironment, data}
+      )
+
+    first =
+      StateVector.new!({7000.0, 0.0, 0.0}, {0.0, 7.4, 0.0}, Epoch.new!(@start, :utc), scene.frame)
+
+    states =
+      Stream.iterate(first, fn s ->
+        {:ok, next} = J2.coast(s, scene.body, 30, 30)
+        next
+      end)
+      |> Enum.take(11)
+
+    asset = %{id: "sat", trajectory: %{states: states}, capabilities: %{}}
+    {sample, _, lookup} = RefinedScreen.build!([asset], 30, scene, true)
+    %{asset: asset, scene: scene, sample: sample, lookup: lookup}
+  end
+
+  defp phase(kind) do
+    %{
+      "kind" => kind,
+      "mode_name" => "wait",
+      "quaternion_wxyz" => [1, 0, 0, 0],
+      "starts_after_s" => 0.0,
+      "ends_after_s" => 299.875,
+      "angular_velocity_inertial_deg_s" => if(kind == "hold", do: [0, 0, 0], else: [0, 0, -0.4]),
+      "angular_acceleration_inertial_deg_s2" => [0, 0, 0]
+    }
+  end
+
+  defp run(c, engine, opts \\ []) do
+    config = fn kind ->
+      %{
+        "body_axis" => [0, 1, 0],
+        "reference" => %{"kind" => kind},
+        "minimum_angle_deg" => -180,
+        "maximum_angle_deg" => 180
+      }
+    end
+
+    limb = config.("body_limb") |> Map.put("maximum_angle_deg", Keyword.get(opts, :high, 180))
+
+    rules = [
+      %{id: "sun", module: Angular, configuration: config.("sun")},
+      %{id: "limb", module: Angular, configuration: limb},
+      %{
+        id: "beam",
+        module: ReflectedBeam,
+        configuration: %{
+          "mirror_normal_body" => [0, 0, 1],
+          "back_face_behavior" => "unknown",
+          "solar_angular_radius_deg" => 0.25,
+          "beam_padding_deg" => 0,
+          "exclusion_regions" => []
+        }
+      }
+    ]
+
+    rules = if opts[:no_sun], do: tl(rules), else: rules
+
+    rules =
+      if opts[:custom],
+        do: rules ++ [%{id: "extra", module: Custom, configuration: %{}}],
+        else: rules
+
+    modes = %{
+      "wait" => %{"optical_behavior" => Keyword.get(opts, :behavior, "blocked_by_assumption")}
+    }
+
+    policy =
+      Policy.new!(
+        %{"sat" => %{rules: rules, modes: modes, activity_modes: %{}, transition_mode: "wait"}},
+        compact_replay: true,
+        sample_steps_s: [5, 1, 0.25],
+        max_samples_per_segment: 2000,
+        max_cached_results: 128,
+        max_evaluations: Keyword.get(opts, :budget, 20000)
+      )
+
+    runtime = Runner.prepare(policy, %{"sat" => c.asset}, %{}, c.scene)
+
+    refinement = %{
+      state_at: c.sample,
+      limb_lookup: c.lookup,
+      screening: RefinedScreen,
+      path_batch: if(engine, do: {Hold, engine}),
+      moving_limb: opts[:certify] == true
+    }
+
+    cache = %{path: runtime, path_source: {c.sample, refinement}}
+
+    plan = %{
+      "source_epoch_s" => @start,
+      "destination_epoch_s" => @start + 299.875,
+      "phases" => [phase(Keyword.get(opts, :kind, "hold"))],
+      "hold_placement" => "before_slew"
+    }
+
+    Budget.with_stage_times(fn ->
+      r = Runner.transition(c.asset, plan, "incoming_transition", c.sample, cache)
+      index = tuple_size(r) - 1
+      put_elem(r, index, elem(r, index).path.evaluations)
+    end)
+  end
+
+  test "compact batch reference keeps scalar witnesses and rejects untrusted callbacks", c do
+    {{:ok, ev, _}, stats} = run(c, :reference)
+    assert stats[@name <> "_reference"] == 59 + 299 + 1199
+    assert {:ok, ^ev, _} = elem(run(c, nil), 0)
+    {{:infeasible, _, bad, _}, _} = run(c, :reference, high: 27)
+    assert {:infeasible, _, ^bad, _} = elem(run(c, nil, high: 27), 0)
+
+    for opts <- [[custom: true], [behavior: "reflecting"], [budget: 12]] do
+      {actual, stats} = run(c, :reference, opts)
+      assert actual === elem(run(c, nil, opts), 0)
+      refute stats[@name <> "_reference"]
+    end
+
+    assert {{:error, :path_evaluation_budget_exhausted, 12}, _} = run(c, :reference, budget: 12)
+    sampler = c.sample
+    other = %{c | sample: fn a, t -> sampler.(a, t) end}
+    refute elem(run(other, :reference), 1)[@name <> "_reference"]
+  end
+
+  @tag :integration
+  test "native, scalar, ambiguous and failing chunks have the same accounting and evidence", c do
+    unless Native.available?() do
+      {_, 0} =
+        System.cmd(Path.expand("../orbital_reflector/native/path/build"), [],
+          stderr_to_stdout: true
+        )
+
+      Native.load!("../orbital_reflector/native/path/target/release/liborbital_path")
+    end
+
+    {:ok, s} = c.sample.(c.asset, @start + 1.0)
+    rule = %{kind: "body_limb", scene: c.scene, axis: {0, 1, 0}, low: -180, high: 180}
+    {:ok, r} = Angular.evaluate(s, Pointing.new!(s.frame, {1, 0, 0, 0}), %{}, rule)
+    edge = r.metrics["angle_deg"]
+
+    for opts <- [
+          [],
+          [no_sun: true],
+          [high: 27],
+          [high: edge],
+          [budget: 12],
+          [custom: true],
+          [behavior: "unknown"]
+        ] do
+      {expected, _} = run(c, :reference, opts)
+      {actual, stats} = run(c, :native, opts)
+      assert actual === expected
+      if opts in [[], [no_sun: true]], do: assert(stats[@name <> "_native"] > 0)
+      if opts == [high: edge], do: assert(stats[@name <> "_ambiguous"] > 0)
+    end
+  end
+
+  test "moving certificates preserve first issues and only cover supported interiors", c do
+    phase = phase("slew")
+    cells = c.lookup.(c.sample, c.scene, {:moving_cells, "sat"})
+    rule = %{kind: "body_limb", scene: c.scene, axis: {0, 1, 0}, low: -180, high: 35}
+    spans = LimbIntervals.intervals(cells, phase, @start, rule, 0.25, @start, @start + 299.875)
+    assert spans != []
+
+    for {a, b} <- spans, i <- 0..100 do
+      t = a + (b - a) * i / 100
+      {:ok, state} = c.sample.(c.asset, t)
+      p = Pointing.new!(state.frame, Motion.kinematics_at_phase(phase, @start, t).quaternion)
+      {:ok, r} = Angular.evaluate(state, p, %{}, rule)
+      assert Result.status(r) == "supported"
+    end
+
+    for high <- [35, 180] do
+      {expected, _} = run(c, nil, kind: "slew", high: high)
+      {actual, stats} = run(c, nil, kind: "slew", high: high, certify: true)
+
+      assert Tuple.delete_at(actual, tuple_size(actual) - 1) ===
+               Tuple.delete_at(expected, tuple_size(expected) - 1)
+
+      assert stats["sampled_path_verification_moving_certified_skips"] > 0
+    end
+  end
+end

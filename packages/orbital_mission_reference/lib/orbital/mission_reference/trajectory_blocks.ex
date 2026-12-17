@@ -19,7 +19,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     Orbital.MissionAnalysis.Scratch.with_directory("orbital-anchors-", fun)
   after
     for slot <- 0..(@checkpoint_slots - 1), do: Process.delete({__MODULE__, :block, slot})
-    Process.delete({__MODULE__, :bounds})
+    for slot <- [:bounds, :moving_cells, :path_anchors], do: Process.delete({__MODULE__, slot})
   end
 
   # Each synchronous slot gets a fresh heap. The store keeper stops its
@@ -47,7 +47,15 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
 
   # Each reader keeps the current spacecraft across site and interval lookups.
   def screen_bounds({:deferred, ref, source, build}) do
-    key = {__MODULE__, :bounds}
+    # Moving certificates and sampled holds alternate many times per route.
+    # Keep one projected spacecraft per representation on this reader.
+    slot =
+      case ref do
+        {_, kind} when kind in [:moving_cells, :path_anchors] -> kind
+        _ -> :bounds
+      end
+
+    key = {__MODULE__, slot}
 
     case Process.get(key) do
       {^ref, value} ->

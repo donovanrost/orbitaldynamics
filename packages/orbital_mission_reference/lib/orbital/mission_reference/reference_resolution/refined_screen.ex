@@ -11,7 +11,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   @behaviour Orbital.MissionAnalysis.Screening
   alias Orbital.Foundation.{CentralBody, Vector3}
   alias Orbital.MissionReference.{J2Sampler, TrajectoryBlocks}
-  alias Orbital.{MissionAnalysis.Path.Check, MissionReference.Path.LimbIntervals}
+  alias Orbital.{MissionAnalysis.Path.Check, MissionReference.ReferenceResolution.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
   alias Orbital.MissionReference.ReferenceResolution.CoarseIllumination
 
@@ -177,6 +177,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         fn current_sampler, current_scene, query ->
           {id, kind} =
             case query do
+              {:moving_cells, id} -> {id, :moving_cells}
+              {:path_anchors, id} -> {id, :path_anchors}
               {:standby_cells, id} -> {id, :standby_cells}
               {:solar_cells, id} -> {id, :solar_cells}
               id -> {id, :limb}
@@ -269,6 +271,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     Provider.with_epoch_cache(scene, fn ->
       Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
     end)
+  end
+
+  defp motion_balls(source, :moving_cells, step, radius, acceleration) do
+    motion_balls(source, :standby_cells, step, radius, acceleration) |> List.to_tuple()
+  end
+
+  defp motion_balls(source, :path_anchors, step, _, _) do
+    Orbital.MissionReference.ReferenceResolution.Hold.pack(anchor_states(source), step)
   end
 
   defp motion_balls(source, :standby_cells, step, radius, acceleration) do
@@ -496,6 +506,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   def indexed_samples(_, _, _, _, _, full), do: full
+
+  @impl true
+  defdelegate moving_intervals(refinement, asset, phase, cache), to: LimbIntervals
 
   @impl true
   def interval_proofs(cache, asset, plan, mode) do

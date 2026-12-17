@@ -7,10 +7,20 @@ defmodule Orbital.MissionAnalysis.Motion.Cone do
   @turn 2 * :math.pi()
 
   def extrema(phase, origin, body_axis, ref) do
-    a = phase["starts_after_s"]
-    b = phase["ends_after_s"]
-    {source, first} = Motion.phase_clock(phase, origin, origin + a)
-    {^source, last} = Motion.phase_clock(phase, origin, origin + b)
+    extrema(
+      phase,
+      origin,
+      body_axis,
+      ref,
+      origin + phase["starts_after_s"],
+      origin + phase["ends_after_s"]
+    )
+  end
+
+  @doc "Extrema on a closed epoch interval, preserving the phase's original clock."
+  def extrema(phase, origin, body_axis, ref, a, b) do
+    {source, first} = Motion.phase_clock(phase, origin, a)
+    {^source, last} = Motion.phase_clock(phase, origin, b)
     start = Motion.phase_at(source, first)
     stop = Motion.phase_at(source, last)
     axis = Q.rotate(start.quaternion, body_axis)

@@ -1,0 +1,145 @@
+defmodule Orbital.MissionReference.ReferenceResolution.Hold do
+  @moduledoc false
+  @behaviour Orbital.MissionAnalysis.Path.Batch
+  alias Orbital.Astro.Environment.Provider
+  alias Orbital.Foundation.{Frame, Pointing, Quaternion, Vector3}
+  alias Orbital.MissionAnalysis.{Budget, Motion}
+  alias Orbital.MissionAnalysis.Path.{Checks.Angular, Result}
+  alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
+  alias Orbital.Reflector.Path.{Checks.ReflectedBeam, Native}
+
+  @row 56
+
+  # Only uniform original anchors are admitted. These bounds ensure every
+  # intermediate RK4 position is nonzero and all velocity and position
+  # components are comfortably inside the scalar validation limits.
+  def pack(states, step) when step >= 5 and step <= 60 and step == trunc(step) do
+    states
+    |> Enum.reduce_while(nil, fn s, acc ->
+      t = s.epoch.seconds_since_j2000
+      {first, rows, n} = acc || {t, <<>>, 0}
+      {x, y, z} = s.position_km
+      {u, v, w} = s.velocity_km_s
+
+      if t == first + n * step and s.epoch.scale == :utc and
+           Frame.compatible?(s.frame, Frame.earth_inertial_j2000()) and
+           Vector3.norm(s.position_km) >= 6000 and Vector3.norm(s.position_km) <= 100_000 and
+           Vector3.norm(s.velocity_km_s) < 20 do
+        row =
+          <<t::float-native, x::float-native, y::float-native, z::float-native, u::float-native,
+            v::float-native, w::float-native>>
+
+        {:cont, {first, <<rows::binary, row::binary>>, n + 1}}
+      else
+        {:halt, nil}
+      end
+    end)
+    |> case do
+      {first, rows, n} when n >= 2 -> {first, step, rows}
+      _ -> nil
+    end
+  end
+
+  def pack(_, _), do: nil
+
+  @impl true
+  def prepare(refinement, asset, mode, cache, a, b) do
+    lookup = refinement.limb_lookup
+    phase = cache.path_section
+    checks = cache.phase_checks
+
+    rules =
+      for rule <- cache.path.policy.assets[asset.id].rules do
+        entry = cache.path.sessions[{asset.id, rule.id}]
+        {entry.module, entry.session, checks.entries[{phase, rule.id}]}
+      end
+
+    limbs = for {Angular, %{kind: "body_limb"} = s, _} <- rules, do: s
+    optics = for {ReflectedBeam, _, _} <- rules, do: mode["parameters"]["optical_behavior"]
+
+    with [limb] <- limbs,
+         scene = limb.scene,
+         true <- Enum.all?(rules, &eligible?(&1, scene)),
+         true <- length(optics) <= 1 and optics != ["reflecting"],
+         true <- Provider.covers_span?(scene, a, b),
+         true <-
+           is_function(lookup, 3) and Function.info(lookup, :module) == {:module, RefinedScreen},
+         {first, spacing, rows} <- lookup.(refinement.state_at, scene, {:path_anchors, asset.id}),
+         true <- a >= first and b <= first + (div(byte_size(rows), @row) - 1) * spacing do
+      point = Pointing.new!(scene.frame, Motion.phase_at(phase, 0.0).quaternion)
+      axis = Quaternion.rotate(point.quaternion, limb.axis)
+      params = Native.parameters(scene.body, axis, limb.low, limb.high)
+
+      behavior =
+        case optics do
+          [] -> 0
+          ["blocked_by_assumption"] -> 1
+          [_] -> 2
+        end
+
+      prepared = %{
+        first: first,
+        spacing: spacing,
+        rows: rows,
+        params: params,
+        optics: behavior,
+        point: point,
+        rules: rules,
+        state_at: checks.state_at,
+        asset: asset,
+        mode: mode,
+        stage: cache.path_stage
+      }
+
+      {:ok, prepared, 1 + length(optics)}
+    else
+      _ -> :scalar
+    end
+  end
+
+  defp eligible?({Angular, %{kind: "body_limb", scene: scene}, nil}, scene), do: true
+
+  defp eligible?({Angular, %{kind: "sun", scene: scene}, %{"status" => "supported"}}, scene),
+    do: true
+
+  defp eligible?({Angular, %{kind: "inertial"}, %{"status" => "supported"}}, _), do: true
+  defp eligible?({ReflectedBeam, %{scene: scene}, nil}, scene), do: true
+  defp eligible?(_, _), do: false
+
+  @impl true
+  def check(data, :native, start, step, count) do
+    i = floor((start - data.first) / data.spacing)
+    j = floor((start + (count - 1) * step - data.first) / data.spacing)
+    anchors = binary_part(data.rows, i * @row, (j - i + 1) * @row)
+
+    case Native.sample(anchors, data.params, start, step, count, data.optics) do
+      {^count, _} ->
+        :supported
+
+      {index, rows} ->
+        if :binary.at(rows, index * 42) == 2, do: Budget.count_stage(data.stage <> "_ambiguous")
+        check(data, :reference, start, step, count)
+    end
+  end
+
+  def check(data, :reference, start, step, count) do
+    Enum.reduce_while(0..(count - 1), :supported, fn i, _ ->
+      with {:ok, state} <- data.state_at.(data.asset, start + i * step),
+           true <- Enum.all?(data.rules, &supported?(&1, state, data.point, data.mode)) do
+        {:cont, :supported}
+      else
+        _ -> {:halt, {:issue, i}}
+      end
+    end)
+  end
+
+  defp supported?({module, session, nil}, state, point, mode) do
+    case module.evaluate(state, point, mode, session) do
+      {:ok, result} -> Result.status(result) == "supported"
+      _ -> false
+    end
+  end
+
+  defp supported?({Angular, session, _}, state, point, _mode),
+    do: Angular.phase_admission(session).(state, point) == :ok
+end

@@ -214,8 +214,29 @@ defmodule Orbital.MissionAnalysis.Budget do
   end
 
   @doc false
-  def charge_fleet!({_, table, limit, limits}, kind) do
-    charged = :ets.update_counter(table, :mission, {2, 1}, {:mission, 0})
+  def charge_fleet!(counter, kind), do: charge_fleet!(counter, kind, 1)
+
+  # Batch reservations are permanent before entering native code, like
+  # individual callback charges. Distributed leases and local trial budgets
+  # retain their existing tick-by-tick semantics.
+  @doc false
+  def batch_allowed? do
+    not active?() and is_nil(Process.get({__MODULE__, :admission})) and
+      case Process.get({__MODULE__, :fleet}) do
+        nil -> true
+        {owner, _, _, _} -> owner == node()
+        _ -> false
+      end
+  end
+
+  @doc false
+  def charge_batch!(n) when is_integer(n) and n > 0 do
+    if counter = Process.get({__MODULE__, :fleet}), do: charge_fleet!(counter, "path", n)
+    :ok
+  end
+
+  defp charge_fleet!({_, table, limit, limits}, kind, amount) do
+    charged = :ets.update_counter(table, :mission, {2, amount}, {:mission, 0})
 
     Orbital.MissionAnalysis.Admission.check!(
       :replay_evaluations,
@@ -227,7 +248,7 @@ defmodule Orbital.MissionAnalysis.Budget do
     )
 
     if max = limits[kind] do
-      n = :ets.update_counter(table, kind, {2, 1}, {kind, 0})
+      n = :ets.update_counter(table, kind, {2, amount}, {kind, 0})
 
       Orbital.MissionAnalysis.Admission.check!(
         :"#{kind}_evaluations",

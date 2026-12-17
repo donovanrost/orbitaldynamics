@@ -99,7 +99,13 @@ defmodule Orbital.MissionAnalysis.Screening do
   def standby(refinement, asset, policy, state_at, cache),
     do: call(refinement, :standby, [refinement, asset, policy, state_at, cache], nil)
 
-  @optional_callbacks standby: 5,
+  @doc "Supported interior epoch ranges by rule for one moving compact mode section."
+  @callback moving_intervals(struct(), struct(), map(), map()) :: map()
+  def moving_intervals(refinement, asset, phase, cache),
+    do: call(refinement, :moving_intervals, [refinement, asset, phase, cache], %{})
+
+  @optional_callbacks moving_intervals: 4,
+                      standby: 5,
                       certified_interiors: 4,
                       projected_selector: 4,
                       indexed_samples: 6,

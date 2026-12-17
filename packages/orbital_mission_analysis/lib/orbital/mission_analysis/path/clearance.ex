@@ -47,4 +47,20 @@ defmodule Orbital.MissionAnalysis.Path.Clearance do
        SphericalScene.degrees(angle + spread - :math.asin(radius / (r + d))) + 1.0e-8}
     end
   end
+
+  @doc "Conservative limb clearance over a swept axis and a spacecraft position ball."
+  def swept_range(phase, origin, axis, {a, b, center, d}, radius) do
+    r = V.norm(center)
+
+    with true <- r - d > radius,
+         nadir = V.scale(center, -1.0 / r),
+         {lo, hi} <- Motion.Cone.extrema(phase, origin, axis, nadir, a, b) do
+      spread = :math.asin(d / r)
+
+      {lo - SphericalScene.degrees(spread + :math.asin(radius / (r - d))) - 1.0e-8,
+       hi + SphericalScene.degrees(spread - :math.asin(radius / (r + d))) + 1.0e-8}
+    else
+      _ -> :unknown
+    end
+  end
 end

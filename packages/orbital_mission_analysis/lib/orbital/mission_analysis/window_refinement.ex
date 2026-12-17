@@ -24,6 +24,8 @@ defmodule Orbital.MissionAnalysis.WindowRefinement do
                 reference_screen: nil,
                 discovery_shard: nil,
                 limb_lookup: nil,
+                path_batch: nil,
+                moving_limb: false,
                 beam_intervals: false,
                 standby_bounds: false,
                 idle_battery_bounds: false

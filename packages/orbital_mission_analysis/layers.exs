@@ -42,6 +42,7 @@
        "orbital/mission_analysis/opportunity_partitions",
        "orbital/mission_analysis/pair_screen",
        "orbital/mission_analysis/path/checks",
+       "orbital/mission_analysis/path/batch",
        "orbital/mission_analysis/path/clearance",
        "orbital/mission_analysis/path/interval_index",
        "orbital/mission_analysis/path/policy",
