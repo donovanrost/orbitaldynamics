@@ -5,6 +5,8 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
 {opts, [], []} =
   OptionParser.parse(System.argv(),
     strict: [
+      discovery_only: :boolean,
+      probe_seconds: :integer,
       profile_first_plan: :string,
       assets: :integer,
       sites: :integer,
@@ -39,7 +41,7 @@ size = Keyword.get(opts, :assets, 6)
 sites = Keyword.get(opts, :sites, 2000)
 workers = Keyword.get(opts, :workers, 4)
 design = Keyword.get(opts, :design, "illumination")
-planner = Keyword.get(opts, :planner, "bounded")
+planner = if opts[:discovery_only], do: "global", else: Keyword.get(opts, :planner, "bounded")
 availability = Keyword.get(opts, :availability, "twilight")
 {mission, study} = ConstellationScaling.fleet_day_inputs!(design, size, sites, 1, availability)
 
@@ -141,7 +143,7 @@ budget = %Admission{
   result_bytes: 32 * 1024 * 1024,
   retained_bytes: Keyword.get(opts, :retained_mib, 192) * 1024 * 1024,
   spool_bytes: 536_870_912,
-  opportunity_spool_bytes: 536_870_912,
+  opportunity_spool_bytes: if(opts[:discovery_only], do: 8_589_934_592, else: 536_870_912),
   replay_evaluations: 2_000_000_000,
   output_bytes: 4_294_967_296
 }
@@ -166,6 +168,50 @@ controls = [
   shared_demand: shared,
   discovery_nodes: if(nodes == [], do: [node()], else: nodes)
 ]
+
+if opts[:discovery_only] do
+  # This budget admits a single batch per spacecraft, so every append is a completed member.
+  Process.put(:digest, :crypto.hash_init(:sha256))
+
+  observer = fn rows, acc, times ->
+    Process.put(
+      :digest,
+      :crypto.hash_update(Process.get(:digest), :erlang.term_to_binary(rows, [:deterministic]))
+    )
+
+    elapsed = times["elapsed_ms"]
+
+    if acc.batches == size or
+         (is_integer(opts[:probe_seconds]) and elapsed >= opts[:probe_seconds] * 1000) do
+      throw(
+        {:discovery_complete,
+         Map.merge(times, %{
+           processed: acc.batches,
+           busy_ms: acc.busy_us / 1000,
+           estimate_ms: acc.estimate_us / 1000,
+           result_ms: acc.result_us / 1000,
+           partition_ms: :atomics.get(acc.partitions.meter, 4) / 1000,
+           bytes: acc.partitions.bytes,
+           evaluations: acc.evaluations,
+           fine_scanned_s: acc.scanned_s,
+           retained_sha256: Base.encode16(:crypto.hash_final(Process.get(:digest)), case: :lower)
+         })}
+      )
+    end
+  end
+
+  try do
+    Orbital.MissionAnalysis.SparseDiscovery.Worker.with_observer(observer, fn ->
+      Reference.run_profiled!(mission, study, controls)
+    end)
+
+    raise "expected partitioned discovery"
+  catch
+    {:discovery_complete, result} -> IO.puts(:json.encode(result))
+  end
+
+  System.halt(0)
+end
 
 profile = opts[:profile_first_plan]
 

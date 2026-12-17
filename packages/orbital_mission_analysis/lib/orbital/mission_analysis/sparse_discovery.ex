@@ -216,7 +216,9 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
                 acc
               end
 
-            {:cont, {:ok, Enum.reduce(rows, acc, &collect(&1, &2, sessions, scene))}}
+            acc = Enum.reduce(rows, acc, &collect(&1, &2, sessions, scene))
+            Worker.observe(rows, acc)
+            {:cont, {:ok, acc}}
 
           {:error, why} ->
             {:halt, {:error, {:discovery_sink_failed, id, why}}}

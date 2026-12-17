@@ -21,6 +21,29 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
     end
   end
 
+  @doc false
+  def with_observer(observer, run) do
+    prior = Process.put({__MODULE__, :observer}, observer)
+
+    try do
+      run.()
+    after
+      Process.put({__MODULE__, :observer}, prior)
+    end
+  end
+
+  def observe(rows, acc) do
+    if observer = Process.get({__MODULE__, :observer}) do
+      {start, counters} = Process.get(@clock)
+
+      observer.(
+        rows,
+        acc,
+        Map.put(counters, "elapsed_ms", (System.monotonic_time(:microsecond) - start) / 1000)
+      )
+    end
+  end
+
   defp observed(key) do
     if profile = Process.get(@clock) do
       {start, counters} = profile
