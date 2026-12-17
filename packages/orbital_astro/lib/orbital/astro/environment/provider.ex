@@ -119,7 +119,13 @@ defmodule Orbital.Astro.Environment.Provider do
   @callback density_slope(map()) :: number()
   @doc "Range envelope in km for geocentric Sun positions returned by at/2 throughout coverage."
   @callback sun_range_bounds(term()) :: {number(), number()}
-  @optional_callbacks sun_range_bounds: 1,
+  @doc """
+  Positive guarantee that every epoch in a closed span admits a valid environment
+  in the scene's frame and scale. False means the caller must query normally.
+  """
+  @callback covers_span?(map(), number(), number()) :: boolean()
+  @optional_callbacks covers_span?: 3,
+                      sun_range_bounds: 1,
                       density_slope: 1,
                       sun_direction_rate_bound: 2,
                       capabilities: 0,
@@ -128,6 +134,11 @@ defmodule Orbital.Astro.Environment.Provider do
                       describe: 1,
                       with_epoch_cache: 2,
                       deterministic?: 1
+
+  @doc "Whether an environment query used only for validation can be elided."
+  def covers_span?(%{environment_provider: provider} = scene, a, b) do
+    function_exported?(provider, :covers_span?, 3) and provider.covers_span?(scene, a, b) == true
+  end
 
   @doc """
   Runs `run` inside the provider's epoch cache when the context's provider has one.

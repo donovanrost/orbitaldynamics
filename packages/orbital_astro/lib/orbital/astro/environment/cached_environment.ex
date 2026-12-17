@@ -64,6 +64,32 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
 
   def with_epoch_cache(_context, run), do: run.()
 
+  # This guarantee applies only to the digest-validated campaign table. All
+  # four Sun vectors have negative y, Bulletin B covers the same UTC days with
+  # constant TAI-UTC and |DUT1| < 0.08 s, and the prepared TT pole table spans
+  # both endpoints (|X|, |Y| < 0.003). Revisit these bounds if the table changes.
+  @impl true
+  def covers_span?(
+        %{
+          time_scale: :utc,
+          frame: frame,
+          environment_config:
+            %Dataset{
+              body: "earth",
+              time_scale: "utc",
+              coverage: %{"starts_at_s" => first, "ends_at_s" => last}
+            } = dataset
+        },
+        a,
+        b
+      )
+      when is_number(a) and is_number(b) and first <= a and a <= b and b <= last do
+    Frame.compatible?(frame, Frame.earth_inertial_j2000()) and
+      match?({:ok, _}, Provider.timeline(dataset))
+  end
+
+  def covers_span?(_, _, _), do: false
+
   @impl true
   def deterministic?(%Dataset{}), do: true
   def deterministic?(_config), do: false

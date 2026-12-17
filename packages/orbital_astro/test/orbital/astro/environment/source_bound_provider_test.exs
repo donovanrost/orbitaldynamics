@@ -7,6 +7,36 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
   @coverage_start_s 820_497_600.0
   @coverage_end_s 820_756_800.0
 
+  test "only the validated Earth UTC table guarantees closed-span environment admission" do
+    alias Orbital.Astro.Environment.CachedEnvironment
+    assert {:ok, data} = Provider.load(Provider.checked_in_options())
+
+    scene = %{
+      environment_provider: CachedEnvironment,
+      environment_config: data,
+      frame: Orbital.Foundation.Frame.earth_inertial_j2000(),
+      time_scale: :utc
+    }
+
+    covers = &Environment.Provider.covers_span?(&1, @coverage_start_s, @coverage_end_s)
+    assert covers.(scene)
+
+    for t <- [@coverage_start_s, (@coverage_start_s + @coverage_end_s) / 2, @coverage_end_s] do
+      assert {:ok, _} = CachedEnvironment.at(Orbital.Foundation.Epoch.new!(t, :utc), data)
+    end
+
+    for t <- [@coverage_start_s - 0.001, @coverage_end_s + 0.001] do
+      refute Environment.Provider.covers_span?(scene, t, t)
+      assert {:error, _} = CachedEnvironment.at(Orbital.Foundation.Epoch.new!(t, :utc), data)
+    end
+
+    refute covers.(%{scene | time_scale: :tt})
+    refute covers.(%{scene | frame: Orbital.Foundation.Frame.gcrf()})
+    refute covers.(%{scene | environment_provider: Provider})
+    refute covers.(%{scene | environment_config: %{data | samples: tl(data.samples)}})
+    refute covers.(%{scene | environment_config: nil})
+  end
+
   test "loads the checked-in source-bound table and proves finite request fit" do
     assert {:ok, dataset} = Provider.load(Provider.checked_in_options())
     assert {:ok, capability} = Provider.configured_capability(dataset: dataset)

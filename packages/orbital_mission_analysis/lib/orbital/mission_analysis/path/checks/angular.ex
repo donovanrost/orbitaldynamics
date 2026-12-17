@@ -237,15 +237,28 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
 
   defp reference(_state, %{kind: "inertial"} = s), do: {:ok, s.direction, 0.0}
 
-  defp reference(state, s) do
-    with {:ok, e} <- SphericalScene.environment_at(s.scene, state) do
-      if s.kind == "sun",
-        do: {:ok, e.sun_direction, 0.0},
-        else:
-          {:ok, Arguments.unit!(V.scale(state.position_km, -1), "nadir"),
-           SphericalScene.degrees(
-             :math.asin(s.scene.body.equatorial_radius_km / V.norm(state.position_km))
-           )}
+  defp reference(state, %{kind: "sun"} = s) do
+    with {:ok, e} <- SphericalScene.environment_at(s.scene, state),
+         do: {:ok, e.sun_direction, 0.0}
+  end
+
+  defp reference(state, %{kind: "body_limb", scene: scene}) do
+    t = state.epoch.seconds_since_j2000
+
+    with :ok <- SphericalScene.validate_state(scene, state),
+         :ok <- admit_epoch(scene, state, t) do
+      {:ok, Arguments.unit!(V.scale(state.position_km, -1), "nadir"),
+       SphericalScene.degrees(
+         :math.asin(scene.body.equatorial_radius_km / V.norm(state.position_km))
+       )}
+    end
+  end
+
+  defp admit_epoch(scene, state, t) do
+    if Provider.covers_span?(scene, t, t) do
+      :ok
+    else
+      with {:ok, _} <- SphericalScene.environment_at(scene, state), do: :ok
     end
   end
 end
