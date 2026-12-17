@@ -3668,6 +3668,114 @@ Caller latency includes scheduling and VM work and has no such bound.
 The standard and two timing builds of I16 finished in 129.71, 127.51
 and 129.86 seconds respectively, with identical digests and asset records.
 
+## Continuous Earth and Moon clearance over slews
+
+The [limb solver](attitude_planning.md#moving-limb-certificates) uses the
+same spacecraft position cells as the earlier moving check. It can now
+refute a phase between samples. A supported subspan removes a rule
+evaluation while the reflected beam still needs the epoch.
+
+### Where the fleet spends time
+
+On the four Moon-free days below, the earlier verifier already skipped
+88–90% of requested moving limb decisions. The limb was nevertheless the
+most frequent reason for a path rejection. Each row counts the first
+limiting rule per failed path attempt, including early route screens.
+The incoming column includes the cruise subset. No outgoing path attempt
+was limited by the limb.
+
+| Fleet | Attempts | Path failures | Incoming limb | Of which cruise screens | Activity limb | Terminal limb | Other path failures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Illumination 16 | 3,169 | 2,277 | 2,138 | 2,019 | 28 | 107 | 4 |
+| Mixed 16 | 1,969 | 1,273 | 1,175 | 1,088 | 12 | 16 | 70 |
+| Illumination 64 | 1,219 | 886 | 843 | 779 | 18 | 22 | 3 |
+| Mixed 64 | 674 | 371 | 343 | 312 | 6 | 7 | 15 |
+
+For attribution, replay the non-hold sections of the first 128 booked
+transitions and every terminal motion from each saved plan, with the
+original phase clocks and modes. The measurements below used timers
+around the attitude query, state query and each rule dispatch, including
+cache hits. These are separate runs from the full-day timing comparison.
+The sample includes settle sections, and successful published plans
+exclude rejected proposals.
+
+| Fleet | Sections | Ticks | Attitude ms | State ms | Earth limb ms | Sun ms | Beam ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Illumination 16 | 926 | 50,167 | 146 | 212 | 55 | 57 | 489 |
+| Mixed 64 | 1,373 | 105,339 | 304 | 523 | 110 | 126 | 1,034 |
+
+In the illumination replay, the earlier limb check covered 608 sections
+fully and 90 partly. Of the rest, 182 were stationary and 46 had no
+supported span. Mixed had 939 full, 94 partial, 281 stationary and 59
+other uncovered sections. The Sun proof supported 844 and 1,295
+sections respectively. The remaining 82 and 78 were inconclusive.
+All sections passed replay.
+
+### Moon-enabled replay
+
+The illumination slice added a +X axis limit of at least 10° from the
+lunar limb, using the checked-in DE440s excerpt in EME2000. With only
+Moon proofs toggled, all 926 section verdicts, first issues and continuous
+phase statuses had the same digest. No lunar rule limited this slice.
+Of 50,167 Moon requests, 42,213 used certificates and 7,954 retained
+scalar dispatch, including cache hits. Moving path time was 1.482 s
+with sampled Moon and 1.217 s with bounds in one paired run. These
+measurements concern the saved motions, without replanning.
+
+The remaining requests comprised 5,556 section endpoints, 1,456
+stationary interior ticks, 929 ticks on phases where the fixed-axis
+extrema check declined coverage and 13 ticks in supported spans shorter
+than the finest step. No requests remained due to SPK boundaries or
+grazing geometry in this slice.
+
+A single-scheduler production microbenchmark measured 1.23 µs per
+UTC lunar enclosure, 5.43 µs per Earth sweep and 6.60 µs per lunar
+sweep including enclosure. Each is the median of seven sets of
+10,000 calls. The 7.5 s span starts at UTC second 820500000, with a
+32 km ball centred at (7000, 28, 0) km and a +X axis rotating from
+identity about +Z at 2°/s. Both rules cleared 10° in one cell.
+
+### Matched fleet days
+
+The 24-hour runs used an M1 Pro, OTP 29, Elixir 1.20.4, four workers,
+2,000 twilight sites and 40 seconds of demand per active site. All sites
+were active at 16 spacecraft and 250 at 64. Run
+`packages/orbital_bench/dev/timed_refined_fleet.py` with 30 s anchors and
+coarse scans, time blocks, certified interiors, partitioned publication
+and native preparation, illumination and path libraries. At 64 add
+`--reduced-demand`. Both builds used moving proofs. Moving time sums
+the verification and horizon moving stages in worker-seconds. Each tick
+requests one Earth check. The last two columns count rule phases.
+
+| Fleet | Bookings | Wall s before → after | Moving s before → after | Ticks | Skips before → after | Fully supported | Refuted |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Illumination 16 | 706 | 625.5 → 637.4 | 25.33 → 25.72 | 945,275 | 836,409 → 835,306 | 9,217 | 101 |
+| Mixed 16 | 480 | 813.2 → 808.7 | 19.10 → 19.13 | 708,105 | 632,973 → 632,928 | 6,895 | 11 |
+| Illumination 64 | 295 | 1,124.8 → 1,126.4 | 16.81 → 17.35 | 480,515 | 426,053 → 425,892 | 4,841 | 20 |
+| Mixed 64 | 287 | 1,503.4 → 1,524.0 | 17.52 → 18.50 | 526,375 | 473,045 → 472,977 | 4,997 | 7 |
+
+The solver can stop subdividing a cell once a violation is certain,
+so it sometimes skips fewer individual decisions. Refutations include
+failed proposals before the sampled witness takes precedence. None
+added a new veto in these reports. Reconstructed reports, science,
+schedules, physical digests, selection decisions and all 160 horizon and
+resource records matched. Credited service stayed at 14,120, 9,600,
+5,900 and 5,740 seconds respectively.
+
+Moving time increased by 0.03–0.98 worker-seconds in the single full-day
+pairs. A repeated illumination-16 control measured 24.50 s and 641.4 s
+wall time. The comparison does not establish a fleet speedup.
+
+To investigate the largest increase, the mixed-64 replay above ran on
+one scheduler in reverse order and then forward order. After one warm-up
+per build, the medians of three passes were 2.858 and 2.879 s before,
+2.993 and 2.992 s after. The first passes took 2.86–2.91 s across all
+four runs. With identical ticks, charges and skips, a separate replay
+measured about 0.5% more BEAM reductions and 0.2% more words reclaimed
+per warm pass. Setting only the replay process minimum heap to 250,000
+words reversed the timing difference (3.112 → 2.844 s). These timings
+are sensitive to heap sizing. The fleet runs used default heap settings.
+
 ## Native illumination discovery
 
 For the 24-hour twilight workload with 2,000 sites, four workers processed

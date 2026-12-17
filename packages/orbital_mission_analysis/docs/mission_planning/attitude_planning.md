@@ -256,7 +256,7 @@ Profile counters ending in `_certificates`, `_fully_certified`, `_refuted`
 and `_certified_skips` count supported subspans, fully supported rule
 phases, proven violating rule phases and omitted rule evaluations.
 Other rules may still need every epoch. See the
-[fleet measurements](refined_fleet_scaling.md#sampled-path-verification).
+[fleet measurements](refined_fleet_scaling.md#continuous-earth-and-moon-clearance-over-slews).
 
 ### Battery state at phase boundaries
 
