@@ -77,6 +77,9 @@ and checks minimum/maximum angles against:
 - `sun`: the scene's supplied Sun direction.
 - `body_limb`: angle to nadir minus the spherical apparent body radius
   `asin(body_radius / spacecraft_radius)`. Positive clearance is outside the disk.
+- `moon_limb` measures clearance from the spherical lunar disc using the
+  observer-relative direction and radius. See [lunar exclusion](attitude_planning.md#lunar-exclusion)
+  for the required ephemeris and geometric assumptions.
 - `inertial`: a fixed vector in the asset's declared inertial frame; this can
   express a pointing cone or exclusion cone without an Earth-specific context.
 
@@ -219,7 +222,12 @@ spacecraft state. Inconclusive assessments retain point evaluations, as do
 violated phases so the first failing sample keeps its measured evidence.
 A continuous interior violation can veto a transition whose samples all pass.
 
-A covered rule row carries a zero-based `phase_proof_index` into the transition's
+In compact reference runs, [moving limb certificates](attitude_planning.md#moving-limb-certificates)
+can cover the Earth and Moon over complete phases or individual subspans.
+Their successful spans remain local to the section. A violation between
+samples records the deciding subspan and one-sided clearance bounds.
+
+A covered Sun or inertial rule row carries a zero-based `phase_proof_index` into the transition's
 `angular_phase_checks`. The indexed row records the rule, phase interval,
 classification, thresholds and certified bounds in degrees. Saved-mode sections
 share the table on the returned transition. A rejected section returned on its

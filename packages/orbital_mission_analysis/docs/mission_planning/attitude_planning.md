@@ -104,7 +104,9 @@ Omitting the option keeps ordinary per-sample dispatch.
 The accelerated case is a fixed, zero-rate mode section with at least
 32 interior ticks, one body-limb rule, and at most one non-reflecting
 optical-mode check. Any Sun or inertial rules must already have a
-supported continuous phase proof. Blocked and unknown modes retain their
+supported continuous phase proof. A lunar rule requires a separate
+whole-hold clearance proof before either batch engine can run. An
+inconclusive lunar bound keeps scalar replay. Blocked and unknown modes retain their
 per-tick semantics. The runner checks the actual phase owner and handles
 both endpoints in Elixir, including a right endpoint owned by the next
 phase. Tracking, reflecting optics, custom rules, saved phase clocks and
@@ -153,24 +155,107 @@ scalar dispatch.
 
 ### Moving limb certificates
 
-Set `moving_limb: true` independently to certify portions of moving
-fixed-axis phases. The reference screen intersects each phase with
-quarter-anchor position enclosures. For a ball of radius *d* centred
-at distance *r* from Earth, the direction to nadir can move by at most
-`asin(d/r)`. The apparent Earth radius lies between `asin(R/(r+d))`
-and `asin(R/(r−d))`. The verifier combines these bounds with the
-minimum and maximum angle of the swept axis against the centre nadir,
-using the original phase clock and 1e−8 degrees of outward padding.
-It can bisect an inconclusive interval three times while retaining
-leaves at least as long as the finest requested step.
+In compact reference replay, set `refined_screen: true`, `include_samples: false`,
+`limb_intervals: true` and `moving_limb: true`. The screen supplies closed
+quarter-anchor spacecraft position balls tied to the actual J2 sampler and
+scene. Each ball bounds an interval of the generated motion on its original
+clock. A missing ball, an unsupported motion or a gap in coverage leaves
+that part of the phase on the requested sample grid.
 
-Only strictly supported intervals replace limb evaluations. The state,
-other rules and both section endpoints are still checked. If another
-rule fails, the verifier reconstructs the limb result for that witness.
-The profiled fleet report counts proved intervals and skipped limb
-evaluations separately under `committed_attempt_timings_ms`, with suffixes
-`_certificates` and `_certified_skips`. A skipped limb evaluation does
-not count as a skipped epoch. See the [fleet measurements](refined_fleet_scaling.md#sampled-path-verification).
+The `body_limb` rule uses the central body's equatorial-radius sphere.
+For Earth this sphere contains the reference ellipsoid, so a minimum
+clearance from the sphere is conservative for ellipsoid avoidance.
+The model excludes terrain, atmosphere and refraction. Use the minimum
+angle to specify an angular margin.
+
+#### Lunar exclusion
+
+For a 10° keep-out angle from the edge of the Moon, use this angular
+rule configuration.
+
+```json
+{
+  "body_axis": [1, 0, 0],
+  "reference": {"kind": "moon_limb"},
+  "minimum_angle_deg": 10,
+  "maximum_angle_deg": 180
+}
+```
+
+Prepare a local SPK over the study interval. Here `first` and `last` are
+`Orbital.Foundation.Epoch` values and `scene` is an Earth-centred EME2000
+scene. The reference attitude planner accepts the same prepared handle
+as the `moon: moon` option.
+
+```elixir
+alias Orbital.Astro.{Environment.Ephemeris, SphericalScene}
+
+{:ok, kernel} = Ephemeris.load(path)
+{:ok, moon} = Ephemeris.prepare(kernel, :moon, :earth, {first, last},
+  axes: :eci_j2000, outputs: :position)
+scene = SphericalScene.with_moon!(scene, moon)
+```
+
+A lunar rule requires an attached source. The rule subtracts the spacecraft
+position from the geometric Earth-to-Moon vector before computing the
+direction and semi-diameter. The lunar radius is 1,737.4 km. Earth occultation
+does not switch off the rule. Positions follow the
+[NAIF geometric state convention](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/spkgeo_c.html)
+without light time or stellar aberration. The Sun rule continues to use
+the provider's geocentric direction. No kernel is fetched at runtime.
+
+`Orbital.Astro.Environment.Moon.enclosure/3` converts both endpoints to TDB.
+For each [SPK type 2 or 3](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html)
+position polynomial, the derivative of the degree-*k* Chebyshev basis is
+bounded by *k²* on [−1, 1]. This follows from the [Chebyshev derivative](https://dlmf.nist.gov/18.9.E21)
+and the [sine representation](https://dlmf.nist.gov/18.5.E2), since
+`|sin(kθ)| ≤ k |sin θ|`. The sum of *k²* times the absolute position
+coefficients divided by the record's time radius bounds speed. The solver
+adds the contributions along the selected chain, multiplies by the larger
+half-span and includes a rounding allowance around the midpoint position.
+This bounds the supplied interpolant. Independent type 3 velocity coefficients
+are unused. Intervals crossing a record, chain or UTC leap-second boundary
+fall back to sampling. A missing position at a required sample is an error.
+
+#### Deciding a sweep
+
+`Orbital.MissionAnalysis.Path.Clearance.sweep/5` accepts spacecraft balls
+as ordered `{start_s, stop_s, centre_km, reach_km}` tuples, a phase, its
+origin epoch in seconds, a prepared angular limb session and the smallest
+sample step in seconds. Callers must enclose the entire trajectory on
+each supplied span in the scene frame and time scale. The planner accepts
+only cells from its bound screening adapter.
+
+For a spacecraft ball `(c, d)`, the Earth vector lies in `(−c, d)`.
+Given a lunar position ball `(m, e)`, the spacecraft-to-Moon vector lies
+in `(m−c, e+d)`. Write *r* for the norm of the relative ball's centre,
+*D* for its reach and *R* for the body's radius. When *r−D > R*, the
+direction spread is at most `ρ = asin(D/r)`. The angular radius lies in
+`[α_min, α_max] = [asin(R/(r+D)), asin(R/(r−D))]`.
+
+The exact fixed-axis sweep against the centre direction has extrema
+`θ_min` and `θ_max`. Clearance lies between `θ_min−ρ−α_max` and
+`θ_max+ρ−α_min`, padded outwards by 1e−8 degrees. Both limits must
+lie strictly inside the requested envelope for a proof. Only gap-free
+support covers a whole phase. At the attained frozen minimum, clearance
+is at most `θ_min+ρ−α_min`. At the attained maximum it is at least
+`θ_max−ρ−α_max`. Either bound can establish a violation if it remains
+outside the allowed envelope after padding. Up to three bisections can
+resolve an inconclusive cell when its children are at least one finest
+step long. Exact tangency retains the inclusive sampled comparison.
+
+In mode sections, proved subspans can replace interior limb checks.
+The runner retains state validation, both section endpoints, the other
+rules and the first sampled failure. It reconstructs skipped rules at a
+failing sample. Untagged plans keep their shared grid. If every sample
+passes, a proven inter-sample violation still rejects the transition and
+records its interval and bounds in `angular_phase_checks`.
+
+Profile counters ending in `_certificates`, `_fully_certified`, `_refuted`
+and `_certified_skips` count supported subspans, fully supported rule
+phases, proven violating rule phases and omitted rule evaluations.
+Other rules may still need every epoch. See the
+[fleet measurements](refined_fleet_scaling.md#sampled-path-verification).
 
 ### Battery state at phase boundaries
 
