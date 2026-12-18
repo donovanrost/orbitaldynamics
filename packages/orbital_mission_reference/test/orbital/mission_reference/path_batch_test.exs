@@ -243,6 +243,33 @@ defmodule Orbital.MissionReference.PathBatchTest do
     assert stats[@name <> "_reference"] == 1199
   end
 
+  test "global admission stops at the same callback with scalar and batched holds", c do
+    opts = [steps: [1], no_sun: true, limit: 5000]
+    {{:ok, evidence, cost}, _} = run(c, nil, opts)
+
+    for {engine, extra} <- [{nil, []}, {:reference, []}, {:reference, [backend: Conservative]}] do
+      admitted = fn limit ->
+        Budget.with_admission(%{replay_evaluations: limit}, fn ->
+          {result, stages} = run(c, engine, extra ++ opts)
+          {:ok, result, stages}
+        end)
+      end
+
+      assert {:ok, {:ok, ^evidence, ^cost}, times} = admitted.(cost)
+      assert times["replay_evaluations"] == cost
+      if engine, do: assert(times["path_reference_decisions"] > 0)
+
+      for limit <- [11, 12, 131, 132, cost - 1] do
+        error =
+          assert_raise Orbital.MissionAnalysis.Admission.Rejection, fn -> admitted.(limit) end
+
+        assert error.budget == :replay_evaluations
+        assert error.stage == :replay
+        assert error.required == limit + 1
+      end
+    end
+  end
+
   test "a clear flag pays once, then the following scalar ticks pay normally", c do
     opts = [steps: [1], no_sun: true, limit: 5000]
     {expected, _} = run(c, nil, opts)

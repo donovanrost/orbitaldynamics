@@ -200,6 +200,7 @@ defmodule Orbital.MissionAnalysis.Path.Batch do
     used = tested - skipped
     if reserved > used, do: Budget.release_suffix(batch.account, (reserved - used) * batch.cost)
     Budget.count_stage(cache.path_stage <> "_" <> Atom.to_string(batch.engine), used)
+    Budget.count_stage("path_#{batch.engine}_decisions", used * batch.cost)
     if skipped > 0, do: Budget.count_stage(cache.path_stage <> "_skipped", skipped * batch.cost)
 
     # A flagged tick is paid but only the scalar visitor can cache its rows.

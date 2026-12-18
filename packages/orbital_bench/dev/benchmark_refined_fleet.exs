@@ -632,7 +632,15 @@ result =
             end
           end)
         end)
-        times = Map.put(times, "verification_stages", stages)
+        native = Map.get(stages, "path_native_decisions", 0)
+        charged = Enum.sum(for {"sampled_path_" <> _ = key, n} <- stages, String.ends_with?(key, "_charged"), do: n)
+        if opts[:path_nif] && native == 0 do
+          IO.warn("path kernel requested but no fixed-hold decisions ran natively")
+        end
+        times = times
+          |> Map.put("verification_stages", stages)
+          |> Map.put("native_path_decisions", native)
+          |> Map.put("scalar_sample_charges", charged - native)
         unless opts[:partitioned_report], do: File.rename!(partial, file)
         times = Map.put(times, "total_ms", total_us / 1000)
         if opts[:publication_only] do

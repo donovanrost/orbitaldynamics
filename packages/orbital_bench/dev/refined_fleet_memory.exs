@@ -25,6 +25,7 @@ defmodule RefinedFleetMemory do
     {MissionAnalysis.SparseDiscovery, :run, 10} => "discovery",
     {MissionAnalysis.SparseDiscovery.Worker, :grant, 1} => "admitted_shard",
     {MissionAnalysis, :schedule_selected, 9} => "candidate_scheduling",
+    {Evaluator, :final_transitions, 5} => "final_transitions",
     {Horizon, :finish, 6} => "final_horizon",
     {Runner, :finish, 5} => "final_resources",
     {MissionAnalysis.ReportStream, :finish, 4} => "report_publication",

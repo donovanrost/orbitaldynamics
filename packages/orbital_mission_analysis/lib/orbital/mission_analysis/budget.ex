@@ -257,9 +257,9 @@ defmodule Orbital.MissionAnalysis.Budget do
 
   @doc false
   def batch_account do
-    unless active?() or Process.get({__MODULE__, :admission}) != nil do
+    unless active?() do
       case Process.get({__MODULE__, :fleet}) do
-        nil -> :unlimited
+        nil -> if Process.get({__MODULE__, :admission}), do: :coordinator, else: :unlimited
         {owner, _, _, _} = c when owner == node() -> {c, nil}
         {:counted, {owner, _, _, _} = c, tally} when owner == node() -> {c, tally}
         _ -> nil
@@ -269,6 +269,17 @@ defmodule Orbital.MissionAnalysis.Budget do
 
   @doc false
   def reserve_ticks(:unlimited, ticks, _cost), do: ticks
+
+  # The global planner owns the admission counter in this process. Reserve
+  # whole ticks before dispatch. A partial last tick stays on the scalar path
+  # so a rejection still names the first callback beyond the limit.
+  def reserve_ticks(:coordinator, ticks, cost) do
+    key = {__MODULE__, :admission}
+    {used, limit} = Process.get(key)
+    count = min(ticks, div(limit - used, cost))
+    Process.put(key, {used + count * cost, limit})
+    count
+  end
 
   def reserve_ticks({{_, cells, limit, limits} = c, tally} = account, ticks, cost) do
     free = limit - :atomics.get(cells, 1)
@@ -291,6 +302,13 @@ defmodule Orbital.MissionAnalysis.Budget do
 
   @doc false
   def release_suffix(:unlimited, _), do: :ok
+
+  def release_suffix(:coordinator, n) do
+    key = {__MODULE__, :admission}
+    {used, limit} = Process.get(key)
+    Process.put(key, {used - n, limit})
+    :ok
+  end
 
   def release_suffix({{_, cells, _, limits}, tally}, n) do
     if limits["path"], do: :atomics.sub(cells, 2, n)
