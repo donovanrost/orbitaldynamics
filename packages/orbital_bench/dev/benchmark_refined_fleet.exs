@@ -19,6 +19,7 @@ size = String.to_integer(size_arg)
       discovery_workers: :integer,
       requests_per_site: :integer,
       admission: :string,
+      journal: :string,
       report_stream: :string,
       partitioned_report: :boolean,
       prepare_nif: :string,
@@ -102,7 +103,7 @@ end
 Code.require_file("refined_fleet_memory.exs", __DIR__)
 Code.require_file("refined_fleet_digest.exs", __DIR__)
 memory = if opts[:profile_memory], do: RefinedFleetMemory.start()
-progress = RefinedFleetMemory.track_progress(System.get_env("ORBITAL_FLEET_PROGRESS_FILE"))
+progress = RefinedFleetMemory.track_progress(System.get_env("ORBITAL_FLEET_PROGRESS_FILE"), opts[:journal])
 design = Keyword.get(opts,:design,"illumination")
 sites = Keyword.get(opts, :sites, 25)
 requests_per_site = Keyword.get(opts, :requests_per_site, 1)
@@ -253,6 +254,8 @@ end
   else
     {controls, mission}
   end
+
+RefinedFleetMemory.demand(progress, controls[:shared_demand])
 
 # One VM per run. OTP call-time counters avoid copying arguments or report terms.
 # Separate the initial J2 integrations and final resource replay. OTP charges
@@ -706,7 +709,7 @@ result =
     result
   end
 
-if progress, do: :trace.session_destroy(progress)
+if progress, do: RefinedFleetMemory.stop_progress(progress)
 
 clocks =
   for mfa <- probes do

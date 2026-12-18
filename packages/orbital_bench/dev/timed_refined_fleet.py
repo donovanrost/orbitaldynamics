@@ -45,7 +45,7 @@ def revisions(root):
     }
 
 
-def published_service(path, site_by_request, demand):
+def published_service(path, site_by_request, demand, timeout=600):
     """Audit the checked logical report after the timed planner process exits."""
     directory = Path(__file__).resolve().parents[2] / "orbital_mission_reference"
     decisions = Counter()
@@ -55,7 +55,7 @@ def published_service(path, site_by_request, demand):
         audit = json.loads(subprocess.check_output(
             ["mix", "run", "--no-compile", "../orbital_bench/dev/audit_published_fleet.exs",
              str(path.resolve()), str(skips)],
-            cwd=directory, env={**os.environ, "MIX_ENV": "prod"}, timeout=600,
+            cwd=directory, env={**os.environ, "MIX_ENV": "prod"}, timeout=timeout,
         ))
         statuses = audit["statuses"]
         bookings = audit["bookings"]
@@ -90,6 +90,7 @@ def published_service(path, site_by_request, demand):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--journal", type=Path, help="append global fleet progress to a JSONL file")
     parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"], default="twilight")
     parser.add_argument("--design", choices=["illumination", "mixed"], default="illumination")
     parser.add_argument("assets", type=int)
@@ -222,6 +223,8 @@ def main():
         command.append("--elixir-points")
     if options.time_blocks:
         command.append("--time-blocks")
+    if options.journal:
+        command.extend(["--journal", str(options.journal.resolve())])
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="timed-refined-fleet-") as scratch:
         progress = Path(scratch) / "phase"
@@ -352,7 +355,8 @@ def main():
         # The fixture numbers requests consecutively within each site's demand group.
         sites = {f"request-{i + 1}": i // options.requests_per_site
                  for i in range(options.sites * options.requests_per_site)}
-        result.update(published_service(options.report_stream, sites, options.demand_seconds))
+        result.update(published_service(options.report_stream, sites, options.demand_seconds,
+                                        max(600, options.timeout_s)))
     result["point_backend"] = "native" if options.illumination_nif and not options.elixir_points else "elixir"
     result["host"] = revisions(directory.parents[1])
     if options.illumination_nif:
