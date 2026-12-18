@@ -61,6 +61,14 @@ defmodule Orbital.MissionAnalysis.Screening do
   @callback portable_discovery?(refinement :: struct()) :: boolean()
   @callback local_discovery?(refinement :: struct()) :: boolean()
 
+  @doc """
+  Project a deterministic idle reserve check onto one spacecraft. The projector
+  runs on the coordinator. Its returned function builds a self-contained
+  refinement on a worker, preserving the original sampler and proof semantics.
+  Return nil when independent replay is unavailable.
+  """
+  @callback idle_projector(struct(), term()) :: (String.t() -> (-> struct())) | nil
+
   @doc "Build a selector returning candidate requests in original order per spacecraft."
   @callback request_selector(struct(), list(), list(), term()) :: (struct() -> list()) | nil
   def request_selector(refinement, assets, requests, context),
@@ -128,6 +136,7 @@ defmodule Orbital.MissionAnalysis.Screening do
                       interval_proofs: 4,
                       reserve_certificate: 7,
                       portable_discovery?: 1,
+                      idle_projector: 2,
                       local_discovery?: 1
 
   @doc "See `c:exclusion/4`."
@@ -145,6 +154,10 @@ defmodule Orbital.MissionAnalysis.Screening do
   @doc "Whether the reference adapter can build a self-contained remote worker input."
   def portable_discovery?(refinement),
     do: call(refinement, :portable_discovery?, [refinement], false)
+
+  @doc "See `c:idle_projector/2`."
+  def idle_projector(refinement, context),
+    do: call(refinement, :idle_projector, [refinement, context], nil)
 
   @doc "See `c:local_discovery?/1`."
   def local_discovery?(refinement),

@@ -1,7 +1,7 @@
 defmodule Orbital.MissionAnalysis.Resource.Runner do
   @moduledoc false
   alias Orbital.MissionAnalysis.Support.ReplayCache
-  alias Orbital.MissionAnalysis.Resource.{Battery, Policy}
+  alias Orbital.MissionAnalysis.Resource.{Battery, Lookahead, Policy}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
   alias Orbital.MissionAnalysis.Budget
@@ -80,6 +80,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       reason != nil ->
         {:ok, unknown(policy, Atom.to_string(reason)), cache}
 
+      timeline == [] and is_map(cache[:idle_result]) ->
+        {report, cache} = Map.pop!(cache, :idle_result)
+        {:ok, report, charge(cache)}
+
       true ->
         case segments(asset, timeline, policy, cache.resource) do
           {:ok, segments} -> evaluate(asset, segments, policy, state_at, cache, timeline == [])
@@ -93,10 +97,18 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   def finish(_assets, _activities, %{resources: nil}, _state_at, cache), do: {:ok, :null, cache}
 
   def finish(assets, activities, policy, state_at, cache) do
-    Enum.reduce_while(Enum.sort(assets), {:ok, %{}, cache}, fn {id, asset},
-                                                               {:ok, reports, cache} ->
-      timeline =
-        activities |> Enum.filter(&(&1["asset_id"] == id)) |> Enum.sort_by(& &1["starts_at_s"])
+    timelines = Enum.group_by(activities, & &1["asset_id"])
+
+    rows =
+      for {id, asset} <- Enum.sort(assets) do
+        {id, asset, Enum.sort_by(Map.get(timelines, id, []), & &1["starts_at_s"])}
+      end
+
+    rows
+    |> assessments(policy, cache)
+    |> Enum.reduce_while({:ok, %{}, cache}, fn {{id, asset, timeline}, proof},
+                                               {:ok, reports, cache} ->
+      cache = if proof, do: Map.put(cache, :idle_result, proof), else: cache
 
       case assess(asset, timeline, policy, state_at, cache) do
         {:ok, report, cache} ->
@@ -144,6 +156,80 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       error ->
         error
     end
+  end
+
+  defp assessments(rows, policy, %{idle_lookahead: {workers, project}, resource: resource}) do
+    eligible? = fn
+      {id, asset, []} ->
+        case resource.prepared[id] do
+          [%{module: Battery} = model] ->
+            is_nil(Horizon.readiness(asset, policy)) and
+              Battery.replay_deterministic?(model.session)
+
+          _ ->
+            false
+        end
+
+      _ ->
+        false
+    end
+
+    Lookahead.stream(rows, eligible?, workers, fn asset ->
+      id = asset.id
+
+      local = %{
+        policy
+        | assets: Map.take(policy.assets, [id]),
+          resources: %{policy.resources | assets: Map.take(policy.resources.assets, [id])},
+          path_constraints: %{
+            policy.path_constraints
+            | assets: Map.take(policy.path_constraints.assets, [id])
+          },
+          horizon: %{policy.horizon | terminals: Map.take(policy.horizon.terminals, [id])}
+      }
+
+      prepared = Map.take(resource.prepared, [id])
+      shard = project.(id)
+
+      fn ->
+        shard.(fn sample, refinement ->
+          cache = %{resource: %{prepared: prepared}, idle_battery_source: {sample, refinement}}
+          idle_report(asset, local, sample, cache)
+        end)
+      end
+    end)
+  end
+
+  defp assessments(rows, _, _), do: Stream.map(rows, &{&1, nil})
+
+  # Only a successful single-model certificate may bypass serial replay.
+  # Preparation executes no model steps and cannot debit an unconsumed asset.
+  defp idle_report(asset, policy, sample, cache) do
+    with {:ok, segments} <- segments(asset, [], policy, cache.resource) do
+      {[model], cache} =
+        Budget.time_stage("resource_boundary_search", fn ->
+          search_boundaries(asset, policy, sample, cache)
+        end)
+
+      grids = sample_grids(segments, model.boundaries, policy)
+
+      proof =
+        Orbital.MissionAnalysis.Screening.reserve_certificate(
+          model,
+          asset,
+          segments,
+          grids,
+          policy,
+          sample,
+          cache
+        )
+
+      if proof, do: %{"status" => "supported", "models" => [certified_model(model, proof)]}
+    else
+      _ -> nil
+    end
+  catch
+    {:resource_evaluation_failed, _, _} -> nil
   end
 
   def brief(report) do
@@ -639,25 +725,48 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       end
   end
 
-  defp sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
-    grids =
-      Budget.time_stage("resource_grid", fn ->
-        Enum.map(policy.resources.sample_steps_s, fn step ->
-          grid =
-            if policy.resources.compact_replay do
-              compact_intervals(
-                segments,
-                boundaries,
-                step,
-                policy.resources.max_intervals_per_asset
-              )
-            else
-              intervals(segments, boundaries, step, policy.resources.max_intervals_per_asset)
-            end
+  defp certified_model(model, proof) do
+    %{
+      "id" => model.id,
+      "status" => "supported",
+      "assumptions" => model.assumptions,
+      "reserve_certificate" => proof,
+      "levels" => [],
+      "resolution_status" =>
+        if(proof["method"] == "zero_downlink_idle_storage_bound",
+          do: "certified_by_storage_bound",
+          else: "certified_by_energy_bound"
+        ),
+      "state_comparison" => %{
+        "status" => "bounded_only",
+        "final_state_range" => :null,
+        "minimum_state_range" => :null
+      }
+    }
+  end
 
-          {step, grid}
-        end)
+  defp sample_grids(segments, boundaries, policy) do
+    Budget.time_stage("resource_grid", fn ->
+      Enum.map(policy.resources.sample_steps_s, fn step ->
+        grid =
+          if policy.resources.compact_replay do
+            compact_intervals(
+              segments,
+              boundaries,
+              step,
+              policy.resources.max_intervals_per_asset
+            )
+          else
+            intervals(segments, boundaries, step, policy.resources.max_intervals_per_asset)
+          end
+
+        {step, grid}
       end)
+    end)
+  end
+
+  defp sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
+    grids = sample_grids(segments, boundaries, policy)
 
     proofs =
       if idle? and cache[:idle_battery_source] do
@@ -698,23 +807,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         proof = proofs[model.id]
 
         if proof do
-          {%{
-             "id" => model.id,
-             "status" => "supported",
-             "assumptions" => model.assumptions,
-             "reserve_certificate" => proof,
-             "levels" => [],
-             "resolution_status" =>
-               if(proof["method"] == "zero_downlink_idle_storage_bound",
-                 do: "certified_by_storage_bound",
-                 else: "certified_by_energy_bound"
-               ),
-             "state_comparison" => %{
-               "status" => "bounded_only",
-               "final_state_range" => :null,
-               "minimum_state_range" => :null
-             }
-           }, charge(cache)}
+          {certified_model(model, proof), charge(cache)}
         else
           Budget.time_stage("resource_sampled_replay", fn ->
             replay_model(model, asset, grids, policy, state_at, cache)

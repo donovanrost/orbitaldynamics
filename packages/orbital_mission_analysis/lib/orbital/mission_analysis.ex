@@ -903,6 +903,32 @@ defmodule Orbital.MissionAnalysis do
           runtime
         end
 
+      runtime =
+        with {:feedback, store, _, _} <- opportunities,
+             %{idle_battery_bounds: true} <- refinement,
+             %{resources: %{compact_replay: true}, horizon: h, path_constraints: p}
+             when not is_nil(h) and not is_nil(p) <- attitude,
+             workers when workers > 1 <- min(shared.workers, store.budget.workers),
+             projector when is_function(projector, 1) <-
+               Orbital.MissionAnalysis.Screening.idle_projector(refinement, context) do
+          project = fn id ->
+            shard = projector.(id)
+
+            fn work ->
+              local = shard.()
+              sample = fn asset, t -> sampled_state(asset, t, local) end
+
+              Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
+                work.(sample, local)
+              end)
+            end
+          end
+
+          put_in(runtime, [:initial_cache, :idle_lookahead], {workers, project})
+        else
+          _ -> runtime
+        end
+
       physical = fn ordered, reservations ->
         if attitude do
           Orbital.MissionAnalysis.Attitude.Evaluator.evaluate(

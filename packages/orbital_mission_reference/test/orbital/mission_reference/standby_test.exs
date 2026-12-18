@@ -94,6 +94,59 @@ defmodule Orbital.MissionReference.StandbyTest do
     assert run.(1, false) == run.(3, true)
   end
 
+  test "idle proofs settle in order and an inconclusive battery takes serial replay" do
+    {mission, study, opts} = inputs()
+
+    sites =
+      Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 0, "priority" => 1}})
+
+    study =
+      put_in(
+        study,
+        [
+          "resources",
+          "assets",
+          "demo-2",
+          Access.at(0),
+          "configuration",
+          "generation",
+          "panels",
+          Access.at(0),
+          "area_m2"
+        ],
+        :null
+      )
+
+    run = fn workers, limit ->
+      shared = %{sites: sites, workers: workers, site_change_s: 2}
+      budget = %{opts[:admission] | workers: workers, replay_evaluations: limit}
+
+      Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+        Reference.run_profiled(
+          mission,
+          study,
+          Keyword.merge(opts, admission: budget, shared_demand: shared)
+        )
+      end)
+    end
+
+    {{:ok, serial, times}, _} = run.(1, 200_000_000)
+    cost = times["replay_evaluations"]
+    {{:ok, parallel, settled}, stages} = run.(3, cost)
+    assert serial["activities"] == []
+    assert serial["attitude_planning"] === parallel["attitude_planning"]
+    assert settled["replay_evaluations"] == cost
+    assert stages["idle_peak_tasks"] == 3
+    assert stages["idle_peak_buffer_bytes"] > 0
+    assert stages["worker_idle_reserve_certificate_count"] > 0
+    assert stages["idle_serial_fallbacks"] > 0
+
+    for workers <- [1, 3] do
+      assert {{:error, {:admission_rejected, %{stage: :replay, required: ^cost}}}, _} =
+               run.(workers, cost - 1)
+    end
+  end
+
   test "compact planning certifies the dwell and bounds every selected timeline before independent replay" do
     {m, s, opts} = inputs()
     fast = Reference.run!(m, s, opts)

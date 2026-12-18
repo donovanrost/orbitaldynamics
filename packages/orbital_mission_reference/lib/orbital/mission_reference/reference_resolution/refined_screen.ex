@@ -690,6 +690,34 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   @impl true
+  def idle_projector(refinement, scene) do
+    if local_discovery?(refinement) do
+      template = %{
+        refinement
+        | state_at: nil,
+          reference_screen: nil,
+          limb_lookup: nil,
+          discovery_shard: nil
+      }
+
+      fn id ->
+        shard =
+          refinement.discovery_shard.(
+            refinement.state_at,
+            refinement.reference_screen,
+            scene,
+            {:replay, [id]}
+          )
+
+        fn ->
+          {sample, screen, limb} = shard.()
+          %{template | state_at: sample, reference_screen: screen, limb_lookup: limb}
+        end
+      end
+    end
+  end
+
+  @impl true
   def portable_discovery?(refinement), do: local_discovery?(refinement)
 
   @impl true

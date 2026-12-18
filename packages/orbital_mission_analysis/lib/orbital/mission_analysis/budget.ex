@@ -214,6 +214,12 @@ defmodule Orbital.MissionAnalysis.Budget do
     if times = Process.get(key), do: Process.put(key, Map.update(times, name, n, &(&1 + n)))
   end
 
+  @doc false
+  def peak_stage(name, n) do
+    key = {__MODULE__, :stage_times}
+    if times = Process.get(key), do: Process.put(key, Map.update(times, name, n, &max(&1, n)))
+  end
+
   def record_stage(name, started) do
     key = {__MODULE__, :stage_times}
 
