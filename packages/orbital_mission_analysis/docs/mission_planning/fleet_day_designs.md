@@ -132,4 +132,4 @@ Token saturation limits what this subset can establish about larger fleets.
 
 ### Input preparation cost
 
-Three production runs with 2,000 sites gave median input-build times of 0.273 s (mixed) and 0.275 s (illumination) for 64 spacecraft. At 256 spacecraft the medians were 0.947 s and 0.952 s. Extending the measured 64-to-256 slope gives about 21 s for 6,000 spacecraft on this host. The measurements include mission and study construction, including the extra J2 arc used to design each idle pose. The 6,000-spacecraft time is an extrapolation.
+Three production runs with 2,000 sites gave median input-build times of 0.273 s (mixed) and 0.275 s (illumination) for 64 spacecraft. At 256 spacecraft the medians were 0.947 s and 0.952 s. Extending the measured 64-to-256 slope gives about 21 s for 6,000 spacecraft on this host. The measurements include mission and study construction, including the extra J2 arc used to design each idle pose. The [complete fleet days](refined_fleet_scaling.md#complete-fleet-days-at-6000-spacecraft) measured 20.51 s for mixed and 20.16 s for illumination.

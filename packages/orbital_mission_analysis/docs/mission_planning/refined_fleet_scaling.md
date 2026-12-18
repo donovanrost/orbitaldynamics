@@ -2,7 +2,205 @@
 
 The fleet-day target is **6,000 spacecraft, 2,000 distinct illumination sites and a continuous 24-hour planning horizon**. The [constellation designs](fleet_day_designs.md) define the four-shell twilight fleet and six-shell mixed-inclination fleet, including their calibrated J2 states and nested subsets. The short 250-second screening experiments below use their own horizons and controls.
 
-See [batched trajectory preparation](#batched-trajectory-preparation) for the latest fleet-day measurements and discovery projections.
+See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measured global scheduling, verification and publication costs.
+
+## Complete fleet days at 6,000 spacecraft
+
+**Illumination took 103.69 minutes and mixed took 118.55 minutes**, including input
+construction and publication. The original runs took 259.55 and 268.64 minutes.
+Both designs completed the full day with supported horizon and resource verdicts
+for all 6,000 members. Final resource verification still accounts for 64% and
+66% of wall time. These are single observations per build and design on an
+8-core Apple M1 Pro with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5,
+Elixir 1.20.4 and Rust 1.100.0. They exceed the provisional 30-minute target
+by factors of 3.46 and 3.95. Ratifying 30 minutes and 32 GiB requires an owner
+decision and a run on the intended 32-physical-core, 64 GiB host.
+
+Each fresh production VM used four workers, one-second J2 RK4 propagation,
+30 s anchors and coarse scans, time blocks, certified interiors and the
+reference planner's interval, standby and idle proofs. The **global** planner
+shared 80,000 s of demand across the fleet (40 s at each of 2,000 twilight
+sites, 2,084 request segments). It published the complete partitioned
+`mission_analysis.v1` report. Historical bounded-planner runs below use
+different scheduling and omit this publication step.
+
+### Wall time and memory
+
+Each cell pair gives **illumination / mixed**. Start and exclusive elapsed
+seconds come from successive phase boundaries relative to VM launch. Memory
+columns give sampled maxima in MiB. Worker occupancy divides summed task
+seconds by four times the interval. A dash means no separately measured pool
+or no comparable projection. The audit runs in a separate VM with its own clock.
+
+| Phase | Start (s) | Elapsed (s) | Worker s | Occupancy | RSS | Physical footprint | Earlier estimate (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Build inputs | 0.91 / 0.93 | 20.16 / 20.51 | — | — | 209 / 218 | 198 / 207 | 21 / 21 |
+| Planner setup | 21.07 / 21.44 | 1.21 / 1.23 | — | — | 353 / 341 | 342 / 329 | — |
+| Discovery including preparation | 22.28 / 22.67 | 859.77 / 488.35 | 3,044 / 1,437 | 88.5% / 73.6% | 751 / 481 | 740 / 470 | 894 / 498 |
+| Ordered routes and proposals | 882.04 / 511.02 | 644.90 / 1,285.55 | — | — | 3,385 / 3,139 | 3,375 / 3,129 | 126,000 / 212,040¹ |
+| Final transitions | 1,526.94 / 1,796.57 | 90.77 / 99.64 | — | — | 3,049 / 3,712 | 3,039 / 3,703 | — |
+| Final horizon | 1,617.71 / 1,896.22 | 520.15 / 453.15 | — | — | 3,166 / 2,008 | 3,156 / 1,998 | 65 / 67 idle only |
+| Final resources | 2,137.86 / 2,349.36 | 3,971.70 / 4,699.86 | 4,954 / 5,024 idle | 31.2% / 26.7% | 3,817 / 3,630 | 3,864 / 3,715 | ~1,920 combined idle² |
+| Report head | 6,109.56 / 7,049.23 | 27.20 / 28.55 | — | — | 2,604 / 3,668 | 2,646 / 3,725 | 127 / 79 whole report |
+| Opportunity shards and close | 6,136.76 / 7,077.78 | 84.14 / 35.19 | 331 / 135 | 98.3% / 95.8% | 1,050 / 931 | 1,089 / 986 | included above |
+| **Whole VM** | 0 / 0 | **6,221.17 / 7,113.08** | — | — | **3,840 / 3,713** | **3,895 / 3,759** | — |
+| Separate report audit | 0 / 0 | 57.45 / 31.20 | — | — | 3,515 / 4,145 | 3,506 / 4,136 | — |
+
+Whole-VM figures include startup and shutdown and use OS high-water marks.
+The publication timer inside the planner measured 110.44 / 62.86 s, excluding
+the final cleanup in the table. Coordinator preparation waits of 16.86 / 29.00 s
+overlapped discovery. The isolated native preparation estimate of 10.1 / 10.2 s
+excluded pipeline contention and waiting for results. Ledger selection took
+34.04 / 27.75 s within the ordered fold. The remaining 610.86 / 1,257.80 s
+includes physical verification, partition reads and route management.
+
+¹ Extending the busy first 16 members linearly ignores demand saturation.
+After 63, 255, 999 and 1,999 routes the booking counts were respectively
+2,104 / 1,718, 2,736 / 2,709, 2,855 / 2,822 and 2,864 / 2,858.
+The last increases came at positions 1,341 / 3,358. Of 19,798 / 12,019
+decisions, 3,992 / 3,555 reached physical verification. Each fleet verified
+2,864 bookings of 20 s on 271 / 294 members, crediting 57,280 s (71.6%)
+and leaving 22,720 s unmet. Only the first two IDs in lexical order,
+`demo-1` and `demo-10`, formed a common prefix across 16, 64 and 6,000.
+Their 96 / 57 bookings matched across sizes.
+
+² The small dense-row estimates for idle members understate full-day costs.
+Idle horizons took 487.54 / 423.78 s on checkpoint rows. Median time rose
+from 10.8 / 11.2 ms to 23.38 / 22.67 ms with a long tail. Storage and fleet
+size both changed, so this comparison cannot isolate the cause. Original
+serial idle resources alone took 6,599 / 6,776 s. Full-day solar contact
+searches dominate even when every reserve proof succeeds.
+
+### What changed on the critical path
+
+| Global phase (s) | Illumination before → after | Mixed before → after |
+|---|---:|---:|
+| Discovery | 863 → 860 | 496 → 488 |
+| Ordered routes and proposals | ~680 → 645 | 1,332 → 1,286 |
+| Final transitions, booked assets only | ~2,829 → 91 | 2,282 → 100 |
+| Final horizon | 1,226 → 520 | 950 → 453 |
+| Final resources | 9,849 → 3,972 | 10,976 → 4,700 |
+| Whole VM | 15,573 → 6,221 | 16,118 → 7,113 |
+
+The first illumination trace used the last shortlist to estimate the transition
+boundary. Subsequent traces mark it directly. Global admission previously
+disabled native fixed-hold batches even with the path library loaded. Reserving
+whole ticks against the coordinator's replay allowance lets batches run,
+returns unstarted work and leaves a scalar tail near the limit. The updated
+runs executed 228,402,318 / 242,683,680 native path decisions and charged
+5,307,388 / 5,150,853 scalar samples excluding probes. All 5,292,872 /
+2,703,469 illumination searches used the native kernel.
+
+Independent idle battery proofs now run ahead of the ordered resource sweep,
+with up to three tasks alongside booked replay and four after the last booked
+member. All 5,729 / 5,706 idle members passed both certificates. Each successful
+single-battery proof costs one model evaluation at its original position in
+both implementations. The workers cannot debit the budget. Failed or
+inconclusive preparation falls back to serial assessment. Peak outstanding
+tasks were four, peak buffered proof sizes were 143,627 / 189,979 encoded
+bytes and no proofs were discarded or needed fallback.
+
+Of the idle worker seconds, 3,891 / 3,931 went to searching three finite-Sun
+contact functions across the day, 505 / 517 to grids and 558 / 576 to reserve
+proofs. Request-window discovery does not supply these boundaries. Booked
+resource assessments on the coordinator took 3,238 / 4,189 s before and
+2,686 / 3,271 s after (9.9 / 11.1 s per booked member after). They overlap
+the idle work and still share replay caches and admission accounting.
+Parallel booked replay and cheaper full-day contact searches offer the largest
+remaining opportunities within this stage.
+
+### Output and parity
+
+Checkpoint files used 15,456,000 bytes per design. Opportunity partitions
+used 2,980,227,678 / 1,192,933,071 bytes for 2,974,552 / 1,187,916 windows,
+close to the 3.0 / 1.2 GB estimates. Logical retained peaks were
+158,272,504 / 98,423,810 bytes. Gzip reports used 257,940,670 / 148,504,935
+bytes, including 204,766,087 / 82,805,360 bytes of opportunity shards.
+The 511 / 391 MB estimates scaled inline evidence from smaller, more
+heavily booked fleets. Shared demand limits the growth of that evidence.
+
+| Full demand | Bookings | Before → after VM seconds | Path evaluations before → after |
+|---|---:|---:|---:|
+| Illumination 16 | 706 | 633.995 → 436.174 | 13,298,878 → 13,364,419 |
+| Mixed 16 | 480 | 825.254 → 603.945 | 11,912,518 → 11,912,519 |
+| Illumination 64 | 2,076 | 2,007.051 → 1,253.281 and 1,999.581 → 1,265.871 | 50,307,684 → 50,438,756 |
+| Mixed 64 | 1,692 | 2,017.037 → 1,286.473 and 2,028.847 → 1,333.657 | 49,419,001 → 49,457,707 |
+| Illumination 6,000 | 2,864 | 15,573.094 → 6,221.172 | 233,725,934 → 233,857,006 |
+| Mixed 6,000 | 2,864 | 16,118.207 → 7,113.084 | 247,949,914 → 247,949,917 |
+
+At 64 the second pair ran in reverse order. At every size the audit matched
+schedules, decisions, credited time, all member verdicts and certificate
+evidence. The only changed payload field was
+`attitude_planning.path_constraints.rule_evaluation_count`. Normalizing it
+and the resulting footer digest yielded identical decompressed heads and
+identical manifests after excluding the derived head size and hashes. All
+shard descriptors matched. Batch cache rotations lost some scalar reuse
+(at most 0.493% extra charges). No flagged chunks or returned suffixes
+occurred here. The total replay increase exactly equalled the path increase,
+reaching 303,592,758 / 343,924,616 evaluations. A cap between the two totals
+can affect admission.
+
+The updated report manifest SHA-256 values are
+`90cea7b0edf01682cd01dbcca56440e2fa8ce14b14501ef9c590a629fd7502d4`
+and `9e6fb8c705f5bbf6e5320d18d56361f8f4b2d7be6ec85141b6236d9228dbce6e`.
+
+### Reproducing a complete day
+
+From the repository root build the release libraries and use fresh report
+and journal paths. Repeat with `--design mixed`. The publication-only option
+defers the report audit to a separate VM.
+
+```sh
+packages/orbital_astro/native/j2_batch/build
+packages/orbital_reflector/native/illumination/build
+packages/orbital_reflector/native/path/build
+(cd packages/orbital_mission_reference && MIX_ENV=prod mix compile)
+python3 packages/orbital_bench/dev/timed_refined_fleet.py 6000 \
+  --design illumination --admission "$ADMISSION" --time-blocks --certified-interiors \
+  --demand-seconds 40 --anchor-step-s 30 --coarse-scan-s 30 \
+  --verification-budget 40000000000 --timeout-s 21700 \
+  --illumination-nif packages/orbital_reflector/native/illumination/target/release/liborbital_illumination \
+  --prepare-nif packages/orbital_astro/native/j2_batch/target/release/liborbital_j2_batch \
+  --path-nif packages/orbital_reflector/native/path/target/release/liborbital_path \
+  --report-stream "$REPORT" --partitioned-report --publication-only --journal "$JOURNAL"
+```
+
+Use this JSON file for `$ADMISSION`. The mission allowance is 6,000 times
+the per-member limit. Doubling observed per-member maxima of about 510 kB
+and 2.8 million callbacks across the fleet and rounding up gives 8 GiB of
+opportunity disk and 40 billion evaluations for replay and each subsystem.
+The result and checkpoint caps retain the existing fixed bounds. Retained
+external-term bytes and gzip bytes have separate conservative allowances.
+
+```json
+{
+  "workers": 4,
+  "mission_work": 18000000000,
+  "spacecraft_work": 3000000,
+  "batch_work": 3000000,
+  "result_bytes": 33554432,
+  "retained_bytes": 2147483648,
+  "spool_bytes": 536870912,
+  "opportunity_spool_bytes": 8589934592,
+  "replay_evaluations": 40000000000,
+  "output_bytes": 4294967296
+}
+```
+
+The measurements used an **external** watchdog in addition to the command
+above, one heavy run at a time. It terminated runs at six hours with 60 s
+grace. For both planner and audit it polled macOS `proc_pid_rusage` V4 at
+about 20 Hz and killed the VM at 11 GiB of RSS or physical footprint, leaving
+1 GiB of margin below 12 GiB. This sampled guard can miss brief spikes.
+Lifetime footprint and `/usr/bin/time -l` independently checked peaks.
+Neither limit tripped. The journal records phase changes, route progress
+and 30 s samples. Tracing raised illumination-16 wall time from 627.042 to
+633.995 s (+1.11%, one pair) with identical report hashes. Sampled BEAM
+totals peaked at 3,507,131,673 / 3,326,883,840 bytes. The difference from
+process footprint remains unattributed because the peaks need not coincide
+and the measures account for memory differently.
+
+## Short screening experiments
 
 From the package directory, run one size per VM. Append `--screen` for the optimized planner. On macOS, `/usr/bin/time -l` reports peak RSS in bytes.
 
@@ -461,51 +659,7 @@ the directory size. Totals above use actual on-disk bytes.
 
 </details>
 
-#### Projection for 6,000 members
-
-The projected four-worker publication takes **127 s for illumination**
-and **79 s for mixed**. These are extrapolations from bounded controls.
-The illumination estimate remains above the 90 s stretch target. A full
-6,000-member schedule was not run.
-
-| Design | Prefix members / windows | Projected windows | Serial metadata s | Evidence blocks s, 1 / 4 | Opportunity shards s, 1 / 4 | Total s, 1 / 4 | Block shapes MB plain | Wire GB |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Illumination | 400 / 198,254 | 2,973,810 | 12.8 | 66.5 / 32.6 | 294.3 / 81.6 | 373.6 / 127.0 | 7.32 | 0.511 |
-| Mixed | 687 / 136,395 | 1,191,223 | 12.9 | 59.5 / 32.5 | 115.9 / 33.1 | 188.2 / 78.5 | 7.35 | 0.391 |
-
-The old 143–144 s head estimate included every activity and decision.
-The new head includes both serial metadata and parallel evidence blocks,
-about 45 s with four workers in either design. The projection adds three
-components using unrounded observations.
-
-1. **Serial metadata.** A publisher-only control removed the blocked rows
-   from each 64-member head, repeated its per-asset configurations,
-   terminals, policies, captured rules and balances cyclically under
-   6,000 asset IDs, and kept requests and fleet summaries fixed. It timed
-   study and mission hashing, policy hashing, projection, packing and gzip
-   to a byte counter. This synthetic input measures serialization cost
-   only. It does not model new spacecraft states or schedule outcomes.
-   Separately, on the generated mixed 6,000-member inputs, plain canonical
-   hashing exceeded a 2.3 s cutoff for both study and policy. Streaming
-   with cached bindings took 0.711 and 0.321 s respectively.
-2. **Evidence blocks.** Median grouping, parallel encoding and ordered
-   gzip times over three runs on the decoded 64-member heads scale by
-   6,000/64. The 4 MiB target gave seven blocks per design at 64 and
-   kept related checks close together. The seven sets of shape definitions
-   cost 78–79 kB in total. The projected plain overhead is included in the
-   table. Smaller blocks repeat more shapes and start more cold dictionaries.
-3. **Opportunities.** For each design, a 60 s discovery prefix supplied
-   identical partitions to one and four writers. Manifest digests matched.
-   Publication took 98.96 / 27.44 µs per illumination summary and
-   97.29 / 27.82 µs per mixed summary. Elapsed time and window count scale
-   by 6,000 divided by completed members. The probe includes a minimal
-   head and manifest and omits the extra cost of inline proposals.
-
-Wire estimates add measured serial gzip bytes, block gzip and manifest
-bytes scaled per member, and actual 64-member shard bytes per window
-times projected windows. This includes the observed inline fraction.
-Different proposal densities, fixed demand, real per-asset differences
-and file-system costs can change the results.
+See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measured head and shard costs.
 
 #### Historical full-window and compact-window controls
 
@@ -560,44 +714,7 @@ non-inline windows (156, 155, 132 and 132 in table order). They included
 106 midnight-wrap requests, 160 incoming screen refusals and 69 static
 refusals. Samples can belong to more than one category.
 
-#### Historical v1 projection for 6,000 members
-
-A 60-second discovery prefix from each 6,000-member design supplied the
-same real partition ranges to one and four writers. The probe omits
-scheduling, so all windows are summaries. Both worker counts produced
-identical manifest digests. The following estimates extrapolate completed
-prefix density and time, without running a full 6,000-member plan.
-
-| Design | Completed members / windows | Projected windows | µs per summary, 1 / 4 writers | Projected shards s, 1 / 4 | Projected head s | Total s, 1 / 4 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Illumination | 399 / 197,792 | 2.97 M | 95.06 / 26.41 | 283 / 79 | 143 | 426 / 221 |
-| Mixed | 690 / 137,044 | 1.19 M | 95.21 / 26.52 | 113 / 32 | 144 | 258 / 176 |
-
-Head times scale the measured intervals from publication start to shard
-dispatch (1.523 and 1.540 s) by 6,000/64. Totals use unrounded values and
-exclude the extra encoding cost of inline proposals. For a rough old
-serial control, subtract the mixed head estimate from its 3.146 s old
-publication time and divide by 12,987 windows. Applying that 124 µs/window
-to both prefixes and adding their heads gives about 511 and 292 s. This
-assumes comparable head costs. The projected compact totals exceed the
-90 s stretch target. The older 31-minute estimate used a much denser
-all-day workload.
-
-| Design | Opportunities plain GB before → after | Other plain GB | Whole plain GB before → after | Compact wire GB |
-| --- | ---: | ---: | ---: | ---: |
-| Illumination | 19.18 → 1.27 | 7.72 | 26.90 → 8.99 | 0.81 |
-| Mixed | 7.52 → 0.60 | 7.80 | 15.32 → 8.40 | 0.70 |
-
-Sizes use the measured 64-member bytes per opportunity including its
-observed proposal fraction, and scale the remaining output per spacecraft.
-Fixed request data, changing proposal density and finite demand limit
-this extrapolation. The largest repeated field is `activity_modes`. In
-each 64-member report, the input study, attitude assumptions and published
-path policy each enumerate the same 64 × 2,084 request modes, all
-`reflecting`. Those three copies alone cost 51.97 MB, projecting to
-4.87 GB at fixed site count. The policy and study scale with spacecraft
-and requests, while replay, real decisions and activities also depend on
-verified service. This is a separate cost from window evidence.
+The [complete fleet days](#complete-fleet-days-at-6000-spacecraft) use the current directory format.
 
 #### Reproducing publication measurements
 
@@ -1485,20 +1602,7 @@ With the same demand and repair limit, illumination-64 verified **107 bookings a
 | Schedule | `de37044e51f682d175cd7ff9a069e6ba8442cd6a51f68590150d931b5ff187db` |
 | Physical evidence | `27d52eb78255cb3581d24542b66fefedb6f65f8cc1b677337c8ed879dd9c6518` |
 
-### Bounded discovery probes at 6,000 spacecraft
-
-Both probes used full twilight demand and four workers. Each ended during discovery at the 600-second deadline with four spacecraft in flight. The processed prefixes interleave shells and planes.
-
-| Discovery measurement | Mixed | Illumination |
-| --- | ---: | ---: |
-| Elapsed (s) | 600.026 | 600.026 |
-| Spacecraft processed / prepared | 755 / 759 | 563 / 567 |
-| Spacecraft processed per second | 1.26 | 0.94 |
-| Peak child RSS (MiB) | 423.3 | 467.0 |
-| Trajectory spool at deadline (bytes) | 12,559,932 | 9,382,716 |
-| Opportunity spool at deadline (bytes) | 151,062,108 | 279,852,091 |
-
-If these rates hold across all 6,000 members, **discovery alone would take about 79 minutes for the mixed fleet and 107 minutes for the illumination fleet**. The illumination prefix wrote about 497 kB of opportunity data per processed spacecraft versus 200 kB for the mixed prefix. Opportunity density and throughput may vary among the remaining members. Scheduling, final replay and publication would take additional time.
+See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for the full twilight search.
 
 ## Historical screening and scheduling experiments
 
@@ -1742,7 +1846,7 @@ MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_idle_horizon.exs \
   --admission "$ADMISSION" --path-nif "$PATH_NIF"
 ```
 
-### Serial projection for 6,000 idle spacecraft
+### Historical all-idle control
 
 Multiplying the measured prefix means by 6,000 gives these serial estimates. Each row uses the idle battery bound. The resource times include contact search and grid construction. Discovery, scheduling, publication and booked timelines add work. The prefix hit rate is an assumption for this projection. Each unsuccessful enclosure adds preparation time before replay.
 
@@ -1877,7 +1981,7 @@ With 100 spacecraft and 250 seconds, the following runs retained full verificati
 | 100 | Detailed | 54.9 MB | 121.8 MB | 816 MB |
 | 100 | Sparse | 12.1 MB | 30.6 MB | 430 MB |
 
-Use `../orbital_bench/dev/benchmark_refined_fleet.exs` with `--sites`, `--duration-s`, `--profile-memory` and `--sparse` to reproduce the sweep. The separate `../orbital_bench/dev/benchmark_site_enumeration.exs` checks 2,000 sites independently of planner admission. With 32 spacecraft it matched the exhaustive ordered candidate set (4,107 of 64,000 pairs), visited 82,433 tree nodes and used 134,154 exact site checks versus 640,000 exhaustive checks. The full FleetDay-6000 workload remains unmeasured.
+Use `../orbital_bench/dev/benchmark_refined_fleet.exs` with `--sites`, `--duration-s`, `--profile-memory` and `--sparse` to reproduce the sweep. The separate `../orbital_bench/dev/benchmark_site_enumeration.exs` checks 2,000 sites independently of planner admission. With 32 spacecraft it matched the exhaustive ordered candidate set (4,107 of 64,000 pairs), visited 82,433 tree nodes and used 134,154 exact site checks versus 640,000 exhaustive checks. See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for the 24-hour workload.
 
 A separate time-horizon comparison used 32 spacecraft and 25 sites. At 250 seconds, detailed/sparse coordinator peaks were 6.7/2.2 MB, worker peaks were 50.5/7.7 MB and RSS was 302/256 MB. At 500 seconds, those pairs were 13.8/5.1 MB, 101.1/24.9 MB and 710/477 MB. Schedule and physics digests matched within each duration. Process RSS excludes filesystem cache outside the VM.
 
@@ -3165,18 +3269,8 @@ require the global opportunity set and had not begun.
 | 48 | 487.13 | 797,054,430 |
 | 64 | 554.19 | 1,062,545,649 |
 
-The in-memory control retained every opportunity and its nonempty pair session. At the
-observed density, scaling the 64-spacecraft prefix projects **99.6 GB of retained ETF
-payload** at 6,000 spacecraft. Scaling the 48-spacecraft report projects **193 GB of
-encoded output**. These projections use decimal bytes. Whole-job RAM depends on term sharing and working memory.
-The incremental publisher described below changes the output cost. The retained
-opportunity set limited this in-memory control. At the observed four-worker rate,
-6,000 spacecraft would take about 7.7 hours of discovery alone if the per-spacecraft
-work stayed constant. Finishing in 30 minutes would require at least 3.33 spacecraft-days/s
-before allowing any time for preparation, scheduling, replay or publication.
-The proposed 30-minute / 32 GiB
-whole-job envelope on a 32-physical-core host still needs an owner decision and a
-measurement on that host.
+The in-memory control retained every opportunity and its nonempty pair session.
+The [complete fleet days](#complete-fleet-days-at-6000-spacecraft) use disk partitions and publish the final directory.
 
 ### Slot-time preparation and incremental publication
 
@@ -3353,11 +3447,9 @@ includes that reservation.
 
 The wall-time ranges overlap. Reading the partition payloads increased
 publication time by about 5 s, a 34% increase over the in-memory control.
-Scaling the 64-spacecraft means linearly to 6,000 spacecraft projects roughly
-1,410 s for publication plus 480 s for the partitioned path. That serial stage
-alone would consume about 31 minutes on this host. The projection uses four
-workers on an 8-core M1. The provisional 30-minute target assumes a different,
-32-physical-core host. Scheduling including physics averaged 43.70 s on the
+See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for publication at scale.
+
+Scheduling including physics averaged 43.70 s on the
 control and 32.97 s on the branch. The measurements do not isolate a cause
 for that difference.
 
@@ -3416,13 +3508,7 @@ largest resident charge seen by this sampler was 20,231,605 bytes. The manual
 stop left no final RSS summary or published report. The 600 s run provides
 the measured peak RSS above.
 
-For this geometry, linear projections from the four-worker measurements on
-the 8-core M1 give about 3.5 s of discovery and 2.36 MB of opportunity disk
-per spacecraft. At 6,000 spacecraft this implies about 5.8 hours of discovery,
-14.2 GB of opportunity disk and, separately, about 31 minutes of serial
-publication. Discovery wall time was the first limit reached. Each partition
-is keyed by asset, so planes and shells can have different opportunity
-densities. A different constellation requires fresh measurements.
+The [complete fleet days](#complete-fleet-days-at-6000-spacecraft) measure both twilight geometries.
 
 ## Sampled path verification
 
@@ -3875,21 +3961,7 @@ After moving batch decoding behind the common coverage and exclusion
 checks, a repeat took 4.114 s at I16 and 15.513 s at I64 (0.242 s/member
 at I64). Both hashes and charge totals matched again with zero retries.
 
-### Bounded probes of 6,000 spacecraft
-
-| Design | Search | Completed | Setup s | Wall s | Busy s/member | Return s | Write s | RSS MiB | s/member after setup | Projected min |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Illumination | Before | 112 | 2.138 | 120.703 | 3.553 | 0.274 | 2.039 | 565 | 1.059 | 105.9 |
-| Illumination | Native | 563 | 2.107 | 120.139 | 0.612 | 0.900 | 10.076 | 507 | 0.210 | 21.0 |
-| Mixed | Before | 144 | 2.073 | 120.402 | 1.634 | 0.141 | 1.096 | 487 | 0.822 | 82.2 |
-| Mixed | Native | 729 | 1.934 | 120.035 | 0.334 | 0.477 | 5.406 | 464 | 0.162 | 16.2 |
-
-The projection multiplies elapsed time after first grant by 6,000 divided
-by completed spacecraft. Neither probe completed a fleet day at this size.
-The earlier estimates of roughly 107 and 79 minutes were for the previous
-search. Prefix composition, host load and opportunity density affect the
-rate. The two new prefixes had zero reference search calls and at most
-four prepared spacecraft outstanding.
+The [complete fleet days](#complete-fleet-days-at-6000-spacecraft) include every discovery partition and the final replay.
 
 ### Bounded planning and replay
 
@@ -4086,21 +4158,8 @@ off the rows took 511 and 241 respectively. These are summed busy times
 divided by completions. The probes covered different prefix lengths, so
 the differences include variation in demand and host load.
 
-The following results use four discovery workers, the 6,000-member
-manifest and the same 2,000 twilight sites. First grant is measured from
-the start of the adapter profile. The coordinator preparation counter
-includes waiting for rows and publishing the table. It excludes work
-that overlaps discovery in the producer.
-
-| Design | First grant (s) | Completed in 120 s | Coordinator preparation (s) | Peak RSS (MiB) | Projected discovery (min) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Illumination | 2.00 → 1.75 | 550 → 795 | 56.76 → 0.97 | 526 → 463 | 21.5 → 14.9 |
-| Mixed | 1.93 → 1.72 | 718 → 1,431 | 72.12 → 5.32 | 448 → 473 | 16.5 → 8.3 |
-
-The projection scales elapsed time after the first grant by 6,000 divided
-by completed members. At most four discovery slots were open. These are
-prefix estimates for discovery alone. The standalone preparation time
-does not add to the projection because preparation runs during discovery.
+The [complete fleet days](#complete-fleet-days-at-6000-spacecraft) include coordinator waits for rows and ordered writes.
+Preparation on the producer overlaps discovery.
 
 ### Planner progress and result checks
 
