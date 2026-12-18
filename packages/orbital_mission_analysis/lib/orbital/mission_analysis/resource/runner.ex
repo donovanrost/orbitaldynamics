@@ -71,6 +71,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     do: {:ok, %{"status" => "not_enabled"}, cache}
 
   def assess(asset, timeline, policy, state_at, cache) do
+    assess(asset, timeline, policy, state_at, cache, nil)
+  end
+
+  defp assess(asset, timeline, policy, state_at, cache, proof) do
     reason = Horizon.readiness(asset, policy)
 
     cond do
@@ -80,9 +84,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       reason != nil ->
         {:ok, unknown(policy, Atom.to_string(reason)), cache}
 
-      timeline == [] and is_map(cache[:idle_result]) ->
-        {report, cache} = Map.pop!(cache, :idle_result)
-        {:ok, report, charge(cache)}
+      timeline == [] and is_map(proof) ->
+        {:ok, proof, charge(cache)}
 
       true ->
         case segments(asset, timeline, policy, cache.resource) do
@@ -108,9 +111,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     |> assessments(policy, cache)
     |> Enum.reduce_while({:ok, %{}, cache}, fn {{id, asset, timeline}, proof},
                                                {:ok, reports, cache} ->
-      cache = if proof, do: Map.put(cache, :idle_result, proof), else: cache
-
-      case assess(asset, timeline, policy, state_at, cache) do
+      case assess(asset, timeline, policy, state_at, cache, proof) do
         {:ok, report, cache} ->
           report =
             Map.update(

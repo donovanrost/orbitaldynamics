@@ -68,7 +68,14 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
   end
 
   defp await(task, meter) do
-    case Task.yield(task, 60_000) || Task.shutdown(task, :brutal_kill) do
+    result =
+      Task.yield(task, 60_000) ||
+        (
+          Budget.count_stage("idle_worker_timeouts")
+          Task.shutdown(task, :brutal_kill)
+        )
+
+    case result do
       {:ok, {proof, stages, us, bytes}} ->
         :atomics.sub(meter, 1, bytes)
         :atomics.sub(meter, 2, us)

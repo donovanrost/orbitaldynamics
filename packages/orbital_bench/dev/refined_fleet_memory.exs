@@ -106,8 +106,8 @@ defmodule RefinedFleetMemory do
         ]
 
     1 = :trace.function(session, {Evaluator, :proposal_decision, 3}, failures, [:local])
-    timeline_length = [{[:_, :"$1", :_, :_, :_], [], [{:message, {:length, :"$1"}}]}]
-    1 = :trace.function(session, {Runner, :assess, 5}, timeline_length, [:local])
+    timeline_length = [{[:_, :"$1", :_, :_, :_, :_], [], [{:message, {:length, :"$1"}}]}]
+    1 = :trace.function(session, {Runner, :assess, 6}, timeline_length, [:local])
     1 = :trace.function(session, {Runner, :brief, 1}, true, [:local])
 
     # Trace scalar endpoints to time final checks separately for idle and booked assets.
@@ -239,7 +239,7 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, stats)
 
-      {:trace_ts, ^owner, :call, {Runner, :assess, 5}, n, stamp} ->
+      {:trace_ts, ^owner, :call, {Runner, :assess, 6}, n, stamp} ->
         progress_loop(owner, file, phase, %{
           stats
           | resource_assessments: stats.resource_assessments + 1,

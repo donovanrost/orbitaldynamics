@@ -14,7 +14,7 @@ for all 6,000 members. Final resource verification still accounts for 64% and
 8-core Apple M1 Pro with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5,
 Elixir 1.20.4 and Rust 1.100.0. They exceed the provisional 30-minute target
 by factors of 3.46 and 3.95. Ratifying 30 minutes and 32 GiB requires an owner
-decision and a run on the intended 32-physical-core, 64 GiB host.
+decision and a run on the intended 32-physical-core host.
 
 Each fresh production VM used four workers, one-second J2 RK4 propagation,
 30 s anchors and coarse scans, time blocks, certified interiors and the
