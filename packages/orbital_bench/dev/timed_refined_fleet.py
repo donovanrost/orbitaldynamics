@@ -281,6 +281,7 @@ def main():
             else:
                 result = json.loads(output)
         for suffix, key in ((".resources", "final_resource_assessments"),
+                            (".workers", "final_resource_workers"),
                             (".horizon", "final_horizon_assessments")):
             assessments = progress.with_suffix(suffix)
             if assessments.is_file():

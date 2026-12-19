@@ -109,6 +109,11 @@ defmodule RefinedFleetMemory do
     timeline_length = [{[:_, :"$1", :_, :_, :_, :_], [], [{:message, {:length, :"$1"}}]}]
     1 = :trace.function(session, {Runner, :assess, 6}, timeline_length, [:local])
     1 = :trace.function(session, {Runner, :brief, 1}, true, [:local])
+    Code.ensure_loaded!(MissionAnalysis.Resource.Lookahead)
+    :trace.function(session, {MissionAnalysis.Resource.Lookahead, :record, 4},
+      [{[:"$1", :"$2", :"$3", :"$4"], [], [{:message, {{:"$1", :"$2", :"$3", :"$4"}}}]}], [:local])
+    :trace.function(session, {Runner, :settle, 6},
+      [{[:_, :"$1", :_, :_, :_, {:booked, :_, :_, :_}], [], [{:message, {:length, :"$1"}}]}], [:local])
 
     # Trace scalar endpoints to time final checks separately for idle and booked assets.
     1 = :trace.function(session, {Horizon, :finish_asset, 6}, true, [:local])
@@ -238,6 +243,15 @@ defmodule RefinedFleetMemory do
           end
 
         progress_loop(owner, file, phase, stats)
+
+      {:trace_ts, ^owner, :call, {MissionAnalysis.Resource.Lookahead, :record, 4},
+       {id, kind, start, us}, _} ->
+        row = %{asset_id: id, kind: kind, start_us: start, elapsed_us: us, stop_us: start + us}
+        File.write!(file <> ".workers", [:json.encode(row), "\n"], [:append])
+        progress_loop(owner, file, phase, stats)
+
+      {:trace_ts, ^owner, :call, {Runner, :settle, 6}, n, stamp} when is_integer(n) ->
+        progress_loop(owner, file, phase, %{stats | active_assessment: {Integer.to_string(n), stamp}})
 
       {:trace_ts, ^owner, :call, {Runner, :assess, 6}, n, stamp} ->
         progress_loop(owner, file, phase, %{

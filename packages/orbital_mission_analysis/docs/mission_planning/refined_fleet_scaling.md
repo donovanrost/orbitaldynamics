@@ -6,15 +6,18 @@ See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measu
 
 ## Complete fleet days at 6,000 spacecraft
 
-**Illumination took 103.69 minutes and mixed took 118.55 minutes**, including input
-construction and publication. The original runs took 259.55 and 268.64 minutes.
-Both designs completed the full day with supported horizon and resource verdicts
-for all 6,000 members. Final resource verification still accounts for 64% and
-66% of wall time. These are single observations per build and design on an
-8-core Apple M1 Pro with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5,
-Elixir 1.20.4 and Rust 1.100.0. They exceed the provisional 30-minute target
-by factors of 3.46 and 3.95. Ratifying 30 minutes and 32 GiB requires an owner
-decision and a run on the intended 32-physical-core host.
+**Parallel booked replay reduced illumination from 103.69 to 70.36 minutes**
+including input construction and publication. Both designs returned the same
+complete report and replay charges as the previous implementation. The mixed
+timing at 6,000 is inconclusive because the host slept during scheduling and
+other processes competed for CPU during replay. At 64, final resource time
+fell by 79.6% for illumination and 74.9% for mixed.
+
+Each design ran once per build at full scale on an 8-core Apple M1 Pro
+with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5, Elixir 1.20.4 and Rust 1.100.0.
+Illumination still takes 2.35 times the provisional 30-minute target.
+Ratifying 30 minutes and 32 GiB requires an owner decision and a run on the
+intended 32-physical-core host.
 
 Each fresh production VM used four workers, one-second J2 RK4 propagation,
 30 s anchors and coarse scans, time blocks, certified interiors and the
@@ -24,7 +27,102 @@ sites, 2,084 request segments). It published the complete partitioned
 `mission_analysis.v1` report. Historical bounded-planner runs below use
 different scheduling and omit this publication step.
 
-### Wall time and memory
+### Ordered resource replay
+
+The global feedback planner can run final battery assessments for booked
+members alongside idle proofs. The coordinator partitions the pointing memo
+once by spacecraft. Each worker gets one sampler shard, the matching boundary
+search result if available, the prepared battery and just the requests and
+pointing sessions used by that timeline. A completed job frees a worker slot
+even when an earlier member is still running. Dispatch pauses at 128 buffered
+results or 16 MiB of encoded results, plus at most one result per running
+worker. Only the coordinator charges admission and publishes evidence, in
+asset ID order. One worker uses the original sampler and counters directly.
+
+Parallel booked replay requires compact feedback with a resource projector,
+a single deterministic battery per member and replay-safe pointing sessions.
+A missing contract, an active work or fleet account, or insufficient headroom
+keeps booked assessments serial. Uncharged idle proofs can still run ahead.
+For each cadence the compact grid admits at most the interval limit plus one
+initial evaluation. Each input costs at most one orientation miss and one
+battery step. The coordinator checks space for that worst case across all
+members, including an inconclusive idle proof, and a second attempt for each
+booked member. Admission also covers both endpoint checks per booking. If a
+task exits or times out, its row runs inline unless a completed reply arrived
+during shutdown. Only the accepted assessment contributes to report counts.
+
+#### Full-demand repeats
+
+Each time is the mean of two fresh production VMs in opposite build orders.
+The baseline used serial booked replay with parallel idle proofs. Occupancy
+is worker time divided by four times the final resource interval. Booked
+durations pool both repeats and give the median, 95th percentile and maximum
+in seconds. The serial timer ends at evidence retention. The parallel timer
+covers the worker job, excluding coordinator projection and settlement.
+
+| Fleet | Booked | Final resources (s), serial → parallel | VM (s), serial → parallel | Parallel occupancy | Booked seconds, serial → parallel |
+|---|---:|---:|---:|---:|---|
+| Illumination 16 | 16 | 219.90 → 51.24 | 441.42 → 280.73 | 98.7% | 14.51 / 14.95 / 15.04 → 12.64 / 13.27 / 13.49 |
+| Mixed 16 | 15 | 226.19 → 50.95 | 621.10 → 433.14 | 92.8% | 15.20 / 15.51 / 15.60 → 12.30 / 14.45 / 14.80 |
+| Illumination 64 | 61 | 914.31 → 186.59 | 1,277.14 → 552.44 | 97.9% | 15.03 / 15.17 / 15.20 → 12.18 / 13.32 / 13.91 |
+| Mixed 64 | 63 | 773.33 → 193.77 | 1,303.57 → 756.57 | 98.1% | 12.55 / 12.69 / 12.84 → 12.10 / 13.80 / 14.27 |
+
+In a separate 64-member control, counting finished results against the four
+slots took 187.94 / 196.99 s for final resources. Deeper buffering made little
+difference on these nearly all-booked prefixes. One control per design cannot
+isolate a small improvement from run variation. The illumination workers
+also spent less time per assessment than the serial coordinator, so the
+stage speedup includes changes in per-job cost.
+
+At 64, sampled replay accounted for 726.34 / 757.47 worker seconds on average.
+Grid setup took 1.65 / 1.61 s and boundary lookup took 0.018 / 0.023 s.
+A separate illumination run at 16 timed activity orientation including memo
+hits at 0.089 s within 198.07 worker seconds of sampled replay. At 64 the
+pointing partitions encoded to 155.2 / 120.7 MiB and took 0.42 / 0.30 s to
+build and size. Projection took 0.30 / 0.21 s, with a largest encoded job
+of 7.33 / 6.82 MiB. Evidence retention took under 1 ms per fleet. The timed
+driver records worker start and stop times in `final_resource_workers`.
+
+#### Full fleet
+
+All 271 / 294 booked members ran on workers alongside 5,729 / 5,706 successful
+idle proofs. No result needed retry or serial fallback. Both designs matched
+the previous manifest hashes below, schedules, decisions, science and physical
+digests, horizon and resource rows, and replay totals of 303,592,758 /
+343,924,616. The smaller runs also matched their respective controls exactly.
+
+| Measurement | Illumination | Mixed |
+|---|---:|---:|
+| Whole VM (s), serial booked → parallel | 6,221.17 → 4,221.57 | Inconclusive |
+| Final resource phase (s), serial booked → parallel | 3,971.70 → 1,927.70 | Inconclusive |
+| Booked / idle worker seconds | 2,723 / 4,940 | Inconclusive |
+| Resource worker occupancy | 99.4% | Inconclusive |
+| Peak buffered results / encoded bytes | 30 / 898,337 | 31 / 1,403,355 |
+| Pointing partition / largest booked job (MiB encoded) | 227.0 / 6.5 | 201.0 / 6.8 |
+| Planner peak RSS / footprint (MiB) | 3,513 / 3,503 | 3,208 / 3,264 |
+| Separate audit peak RSS / footprint (MiB) | 3,472 / 3,463 | 4,012 / 4,134 |
+
+The illumination watchdog clocks differed by 0.099 s over the run, with no
+sample interval above 0.062 s. Background CPU usage was not logged. The mixed
+watchdog showed a 1,003 s clock discontinuity and a spot check during replay
+showed other processes using about two cores. Its report and memory figures
+remain useful, but this run cannot establish the mixed speedup at scale.
+
+Illumination took 866.46 s for discovery, 666.99 s for ordered scheduling,
+101.86 s for transitions and 524.44 s for the final horizon. Of the 1,927.70 s
+resource phase, partitioning took 0.71 s, projection 13.01 s and evidence
+retention 0.023 s. Projection overlaps worker execution. Booked workers spent
+2,715.89 s in sampled replay, 6.81 s building grids and 0.088 s retrieving
+boundary searches. Final resources still represent 45.7% of VM time.
+The full-day idle contact searches, sampled battery integration and ordered
+route fold remain substantial costs.
+
+### Earlier measurements with serial booked replay
+
+The rest of the timing comparison in this section documents the earlier
+native path batching and idle-proof changes. Both builds assessed booked
+members serially. The later of these builds supplies the full-scale baseline
+for parallel booked replay above.
 
 Each cell pair gives **illumination / mixed**. Start and exclusive elapsed
 seconds come from successive phase boundaries relative to VM launch. Memory
@@ -91,7 +189,7 @@ runs executed 228,402,318 / 242,683,680 native path decisions and charged
 5,307,388 / 5,150,853 scalar samples excluding probes. All 5,292,872 /
 2,703,469 illumination searches used the native kernel.
 
-Independent idle battery proofs now run ahead of the ordered resource sweep,
+Independent idle battery proofs ran ahead of the ordered resource sweep,
 with up to three tasks alongside booked replay and four after the last booked
 member. All 5,729 / 5,706 idle members passed both certificates. Each successful
 single-battery proof costs one model evaluation at its original position in
@@ -104,10 +202,8 @@ Of the idle worker seconds, 3,891 / 3,931 went to searching three finite-Sun
 contact functions across the day, 505 / 517 to grids and 558 / 576 to reserve
 proofs. Request-window discovery does not supply these boundaries. Booked
 resource assessments on the coordinator took 3,238 / 4,189 s before and
-2,686 / 3,271 s after (9.9 / 11.1 s per booked member after). They overlap
-the idle work and still share replay caches and admission accounting.
-Parallel booked replay and cheaper full-day contact searches offer the largest
-remaining opportunities within this stage.
+2,686 / 3,271 s after (9.9 / 11.1 s per booked member after). They shared admission accounting, and completed idle proofs held worker
+slots until consumption. The new pool above releases those slots on completion.
 
 ### Output and parity
 
