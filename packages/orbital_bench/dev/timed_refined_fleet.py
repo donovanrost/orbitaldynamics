@@ -121,6 +121,7 @@ def main():
     parser.add_argument("--timeout-s", type=int, default=600)
     parser.add_argument("--demand-seconds", type=int)
     parser.add_argument("--reduced-demand", action="store_true", help="activate two adjacent sites in each group of sixteen")
+    parser.add_argument("--battery-nif", type=Path)
     parser.add_argument("--illumination-nif", type=Path)
     parser.add_argument("--anchor-step-s", type=int)
     parser.add_argument("--coarse-scan-s", type=int, choices=range(15, 31))
@@ -205,6 +206,8 @@ def main():
         command.extend(["--spacecraft-grid-budget", str(options.spacecraft_grid_budget)])
     if options.demand_seconds is not None:
         command.extend(["--demand-seconds", str(options.demand_seconds)])
+    if options.battery_nif:
+        command.extend(["--battery-nif", str(options.battery_nif.resolve())])
     if options.illumination_nif:
         command.extend(["--illumination-nif", str(options.illumination_nif.resolve())])
     for name in ("anchor_step_s", "coarse_scan_s"):

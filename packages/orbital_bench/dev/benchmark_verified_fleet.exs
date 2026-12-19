@@ -30,6 +30,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       max_trials: :integer,
       max_repairs: :integer,
       retained_mib: :integer,
+      battery_nif: :string,
       illumination_nif: :string,
       path_nif: :string,
       path_kernel: :string,
@@ -43,6 +44,8 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       idle_battery_bounds: :boolean
     ]
   )
+
+if path = opts[:battery_nif], do: Orbital.MissionAnalysis.Resource.NativeBattery.load!(path)
 
 backend =
   case Keyword.get(opts, :search_backend, "native") do

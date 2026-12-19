@@ -650,21 +650,46 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defp check_proofs(_, _, _, _), do: []
 
   @impl true
+  def battery_source(refinement, asset, scene, a, b) do
+    with {rows, step} <- covered_anchors(refinement, asset, scene, a, b),
+         {:ok, {_, _, sun, _}} <-
+           Orbital.Astro.Environment.PackedTimeline.pack(scene.environment_config) do
+      {rows, step, sun}
+    else
+      _ -> nil
+    end
+  end
+
+  defp covered_anchors(refinement, asset, scene, a, b) do
+    lookup = refinement.limb_lookup
+
+    with true <-
+           is_function(lookup, 3) and Function.info(lookup, :module) == {:module, __MODULE__},
+         %SphericalScene{environment_provider: CachedEnvironment, time_scale: :utc} <- scene,
+         true <- Provider.covers_span?(scene, a, b),
+         {first, step, rows} <- lookup.(refinement.state_at, scene, {:path_anchors, asset.id}),
+         true <- a >= first and b <= first + (div(byte_size(rows), 56) - 1) * step do
+      {rows, step}
+    else
+      _ -> nil
+    end
+  end
+
+  @impl true
   def solar_contacts(refinement, asset, %{scene: scene} = solar, source) do
     alias Orbital.Reflector.Models.Illumination.{Native, Search}
     alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
-    lookup = refinement.limb_lookup
-    a = source.start.seconds_since_j2000
-    b = source.stop.seconds_since_j2000
 
     with {:native, 5} <- Native.point_backend(),
-         true <-
-           is_function(lookup, 3) and Function.info(lookup, :module) == {:module, __MODULE__},
-         %SphericalScene{environment_provider: CachedEnvironment} <- scene,
          true <- source.start.scale == :utc and Frame.compatible?(source.frame, scene.frame),
-         true <- Provider.covers_span?(scene, a, b),
-         {first, step, rows} <- lookup.(refinement.state_at, scene, {:path_anchors, asset.id}),
-         true <- a >= first and b <= first + (div(byte_size(rows), 56) - 1) * step,
+         {rows, step} <-
+           covered_anchors(
+             refinement,
+             asset,
+             scene,
+             source.start.seconds_since_j2000,
+             source.stop.seconds_since_j2000
+           ),
          prepared when not is_nil(prepared) <- Search.prepare(scene, rows, step) do
       radii = {solar.solar_radius * 1.0, scene.body.equatorial_radius_km * 1.0}
       c = solar.search

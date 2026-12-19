@@ -1,7 +1,7 @@
 defmodule Orbital.MissionAnalysis.Resource.Runner do
   @moduledoc false
   alias Orbital.MissionAnalysis.Support.ReplayCache
-  alias Orbital.MissionAnalysis.Resource.{Battery, Policy, Replay}
+  alias Orbital.MissionAnalysis.Resource.{Battery, NativeBattery, Policy, Replay}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
   alias Orbital.MissionAnalysis.Budget
@@ -714,17 +714,24 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     }
   end
 
-  defp sample_grids(segments, boundaries, policy) do
+  defp sample_grids(segments, boundaries, policy, native \\ nil) do
     Budget.time_stage("resource_grid", fn ->
       Enum.map(policy.resources.sample_steps_s, fn step ->
         grid =
           if policy.resources.compact_replay do
-            compact_intervals(
+            NativeBattery.grid(
+              native,
               segments,
               boundaries,
               step,
               policy.resources.max_intervals_per_asset
-            )
+            ) ||
+              compact_intervals(
+                segments,
+                boundaries,
+                step,
+                policy.resources.max_intervals_per_asset
+              )
           else
             intervals(segments, boundaries, step, policy.resources.max_intervals_per_asset)
           end
@@ -734,8 +741,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     end)
   end
 
-  defp sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
-    grids = sample_grids(segments, boundaries, policy)
+  @doc false
+  def sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
+    native = unless idle?, do: NativeBattery.prepare(asset, models, policy, state_at, cache)
+    grids = sample_grids(segments, boundaries, policy, native)
 
     proofs =
       if idle? and cache[:idle_battery_source] do
@@ -964,7 +973,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # Appending replaces the entire terminal maneuver. Save only the prefix
   # through the last activity, one compact accumulator per cadence. No closure
   # crosses the cut, and the next segment starts on its own original grid.
-  defp append_level(asset, model, segments, boundaries, step, initial, cache, advance) do
+  defp append_level(asset, model, segments, boundaries, step, initial, cache, fold) do
     last = length(segments) - Enum.find_index(Enum.reverse(segments), &(&1.phase == "activity"))
 
     fingerprint = fn n ->
@@ -991,14 +1000,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     |> Enum.drop(n)
     |> Enum.with_index(n + 1)
     |> Enum.reduce_while({acc, cache}, fn {segment, index}, {acc, ctx} ->
-      intervals = segment_intervals(segment, boundaries, step)
-
-      intervals =
-        if index == 1,
-          do: Stream.concat([{segment, segment.start, segment.start}], intervals),
-          else: intervals
-
-      {next, ctx} = Enum.reduce_while(intervals, {acc, ctx}, advance)
+      {next, ctx} = fold.(segment, boundaries, index == 1, {acc, ctx})
 
       cond do
         next.uncovered != [] or next.last != segment.stop ->
@@ -1018,7 +1020,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   # A checkpoint includes all prefix evidence as well as the full model state.
   # Parent digests prevent using a checkpoint after any change to its prefix.
-  defp checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, advance) do
+  defp checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, fold) do
     root = ReplayCache.digest({asset.id, model.id, model.initial, step, boundaries})
 
     {acc, cache, _} =
@@ -1030,14 +1032,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
             {:cont, {saved, cache, key}}
 
           :error ->
-            intervals = segment_intervals(segment, boundaries, step)
-
-            intervals =
-              if parent == root,
-                do: Stream.concat([{segment, segment.start, segment.start}], intervals),
-                else: intervals
-
-            {next, cache} = Enum.reduce_while(intervals, {acc, cache}, advance)
+            {next, cache} = fold.(segment, boundaries, parent == root, {acc, cache})
 
             if next.uncovered == [] and next.last == segment.stop do
               ReplayCache.store("resource_prefix", key, next)
@@ -1111,8 +1106,6 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       uncovered: []
     }
 
-    {segment, _, _} = Enum.at(intervals, 0)
-    evaluations = Stream.concat([{segment, start, start}], intervals)
     compact = policy.resources.compact_replay
 
     advance = fn {segment, a, b}, {acc, cache} ->
@@ -1210,20 +1203,53 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       end
     end
 
+    fold = fn segment, boundaries, first, pair ->
+      pair = if first, do: Enum.reduce_while([{segment, start, start}], pair, advance), else: pair
+
+      scalar = fn skip, pair ->
+        segment_intervals(segment, boundaries, step)
+        |> Stream.drop(skip)
+        |> Enum.reduce_while(pair, advance)
+      end
+
+      cond do
+        elem(pair, 0).uncovered != [] -> pair
+        match?(%{native: _}, intervals) -> NativeBattery.advance(intervals, segment, pair, scalar)
+        true -> scalar.(0, pair)
+      end
+    end
+
+    plain = fn ->
+      case intervals do
+        %{native: _, segments: segments} ->
+          Enum.reduce_while(segments, {initial, cache}, fn segment, pair ->
+            {next, ctx} =
+              fold.(segment, intervals.boundaries, elem(pair, 0).propagated == 0, pair)
+
+            if next.uncovered == [], do: {:cont, {next, ctx}}, else: {:halt, {next, ctx}}
+          end)
+
+        _ ->
+          {segment, _, _} = Enum.at(intervals, 0)
+          evaluations = Stream.concat([{segment, start, start}], intervals)
+          Enum.reduce_while(evaluations, {initial, cache}, advance)
+      end
+    end
+
     {acc, cache} =
       case cache[:resource_mesh] do
         {:append, segments, boundaries} ->
-          append_level(asset, model, segments, boundaries, step, initial, cache, advance)
+          append_level(asset, model, segments, boundaries, step, initial, cache, fold)
 
         {segments, boundaries} ->
           if Orbital.MissionAnalysis.Resource.Model.reusable?(model) do
-            checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, advance)
+            checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, fold)
           else
-            Enum.reduce_while(evaluations, {initial, cache}, advance)
+            plain.()
           end
 
         nil ->
-          Enum.reduce_while(evaluations, {initial, cache}, advance)
+          plain.()
       end
 
     acc =
@@ -1231,15 +1257,24 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         do: halt_unknown(acc, acc.last, stop, "resource_timeline_incomplete"),
         else: acc
 
+    {requested, width} =
+      case intervals do
+        %{native: _, requested: count, width: width} ->
+          {count, width}
+
+        _ ->
+          {Enum.count(intervals),
+           Enum.reduce(intervals, 0, fn {_, a, b}, width -> max(width, b - a) end)}
+      end
+
     {%{
        "sample_step_s" => step,
        "status" => status(acc.statuses),
        "initial_state" => model.initial,
        "samples" => Enum.reverse(acc.samples),
-       "requested_interval_count" => Enum.count(intervals),
+       "requested_interval_count" => requested,
        "propagated_interval_count" => acc.propagated,
-       "maximum_requested_interval_s" =>
-         Enum.reduce(intervals, 0, fn {_, a, b}, width -> max(width, b - a) end),
+       "maximum_requested_interval_s" => width,
        "state_extrema" => acc.extrema,
        "minimum_margins" => acc.margins,
        "first_issue" => acc.first_issue,

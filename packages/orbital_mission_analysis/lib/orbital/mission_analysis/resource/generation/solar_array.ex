@@ -416,6 +416,12 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
   # All body normals share the same attitude at a sample. Form the active
   # Hamilton rotation once, then apply three dot products per panel.
+  @doc false
+  def inertial_panels(panels, q) do
+    rotation = body_rotation(q)
+    Enum.map(panels, fn p -> {Matrix.rotate(rotation, p.normal), p.effective_area * 1.0} end)
+  end
+
   defp body_rotation(q) do
     {w, x, y, z} = Q.new!(q)
 

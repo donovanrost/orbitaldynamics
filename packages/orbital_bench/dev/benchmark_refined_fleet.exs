@@ -33,6 +33,7 @@ size = String.to_integer(size_arg)
       route_screens: :boolean,
       battery_checkpoints: :boolean,
       reduced_demand: :boolean,
+      battery_nif: :string,
       illumination_nif: :string,
       anchor_step_s: :integer,
       coarse_scan_s: :integer,
@@ -59,6 +60,8 @@ size = String.to_integer(size_arg)
       idle_battery_bounds: :boolean
     ]
   )
+
+if path = opts[:battery_nif], do: Orbital.MissionAnalysis.Resource.NativeBattery.load!(path)
 
 if opts[:partitioned_report] && (!opts[:report_stream] || opts[:plain_report] || !opts[:demand_seconds] || !opts[:admission]),
   do: raise(ArgumentError, "partitioned publication requires a gzip report path, admission and shared demand")

@@ -128,7 +128,14 @@ defmodule Orbital.MissionAnalysis.Screening do
   def solar_contacts(refinement, asset, session, source),
     do: call(refinement, :solar_contacts, [refinement, asset, session, source], :fallback)
 
-  @optional_callbacks solar_contacts: 4,
+  @doc "Covered inertial J2 rows, maximum step and Sun table for compact battery replay."
+  @callback battery_source(struct(), struct(), struct(), number(), number()) ::
+              {binary(), number(), binary()} | nil
+  def battery_source(refinement, asset, scene, a, b),
+    do: call(refinement, :battery_source, [refinement, asset, scene, a, b], nil)
+
+  @optional_callbacks battery_source: 5,
+                      solar_contacts: 4,
                       search_batch: 5,
                       idle_horizon: 6,
                       position_cells: 3,

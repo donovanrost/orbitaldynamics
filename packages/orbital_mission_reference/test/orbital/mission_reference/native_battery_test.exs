@@ -1,0 +1,365 @@
+defmodule Orbital.MissionReference.NativeBatteryTest do
+  use ExUnit.Case, async: true
+  alias Orbital.MissionAnalysis.Resource.NativeBattery
+
+  if System.get_env("ORBITAL_TEST_BATTERY_NIF") do
+    alias Orbital.Astro.{Scenario, SphericalScene}
+    alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
+    alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector, Vector3}
+
+    alias Orbital.MissionAnalysis.{
+      Asset,
+      Budget,
+      Motion,
+      Resource.Battery,
+      Resource.Runner,
+      Support.ReplayCache,
+      Support.SampleMesh
+    }
+
+    alias Orbital.MissionReference.{ReferenceResolution.RefinedScreen, TrajectoryBlocks}
+
+    setup_all do
+      :ok = NativeBattery.load!(System.fetch_env!("ORBITAL_TEST_BATTERY_NIF"))
+      {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+
+      scene =
+        SphericalScene.new!(
+          CentralBody.earth(),
+          Frame.earth_inertial_j2000(),
+          :utc,
+          {CachedEnvironment, dataset}
+        )
+
+      %{scene: scene}
+    end
+
+    test "mandatory edges, integer ties and adjacent floats follow the resource grid" do
+      for a <- [0.0, 820_497_600.0], step <- [0.5, 1.0, 1.1, 7.0] do
+        b = a + 30
+        <<bits::64>> = <<a + step::float>>
+
+        for i <- -2..2 do
+          <<edge::float>> = <<bits + i::64>>
+          bounds = [b + 5, edge, a - 1, a + 4, trunc(a) + 4, a, b]
+          packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
+          expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
+          assert NativeBattery.Kernel.diagnostic_epochs({a, b, step}, packed) === expected
+
+          assert NativeBattery.Kernel.stats({a, b, step}, packed) ===
+                   {length(expected) - 1,
+                    Enum.chunk_every(expected, 2, 1, :discard)
+                    |> Enum.map(fn [x, y] -> y - x end)
+                    |> Enum.max()}
+        end
+      end
+    end
+
+    defp fixture(scene, checkpoint, duration) do
+      a = scene.environment_config.coverage["starts_at_s"] * 1.0
+      epoch = Epoch.new!(a, :utc)
+      {:ok, env} = CachedEnvironment.at(epoch, scene.environment_config)
+      sun = List.to_tuple(env.sun_direction)
+      axis = Vector3.cross(sun, {0, 0, 1})
+      v = Vector3.scale(axis, :math.sqrt(scene.body.mu_km3_s2 / 7000) / Vector3.norm(axis))
+      initial = StateVector.new!(Vector3.scale(sun, -7000), v, epoch, scene.frame)
+
+      scenario =
+        Scenario.new!("battery", Spacecraft.new!("probe", 1), initial,
+          duration_s: duration,
+          output_step_s: 30
+        )
+
+      TrajectoryBlocks.with_store(fn dir ->
+        {traj, table} = TrajectoryBlocks.propagate!(dir, scenario, 30, checkpoint, nil, nil)
+        asset = Asset.new!("probe", traj, %{}, %{})
+
+        {sample, _, lookup, _} =
+          RefinedScreen.projectable!(
+            [asset],
+            30,
+            scene,
+            true,
+            [],
+            %{asset.id => TrajectoryBlocks.portable(table)},
+            nil,
+            :deferred
+          )
+
+        refinement = %{screening: RefinedScreen, state_at: sample, limb_lookup: lookup}
+        {asset, refinement, a, a + duration}
+      end)
+    end
+
+    defp config do
+      %{
+        "initial_wh" => 35,
+        "capacity_wh" => 50,
+        "reserve_wh" => 8,
+        "charge_efficiency" => 0.9,
+        "discharge_efficiency" => 0.8,
+        "phase_load_w" => %{"hold" => 0, "activity" => 0},
+        "generation" => %{
+          "kind" => "solar_array",
+          "irradiance" => %{
+            "kind" => "inverse_square",
+            "reference_distance_km" => 149_597_870,
+            "reference_irradiance_w_m2" => 1361
+          },
+          "solar_radius_km" => 695_700,
+          "shadow_model" => "finite_sun",
+          "bus_efficiency" => 0.91,
+          "max_array_input_w" => 550,
+          "event_search" => %{
+            "max_check_step_s" => 20,
+            "time_tolerance_s" => 0.01,
+            "max_iterations" => 64,
+            "max_evaluations" => 100_000
+          },
+          "panels" =>
+            for(
+              {n, i} <-
+                Enum.with_index([
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 1, 0],
+                  [0, -1, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ]),
+              do: %{"id" => "panel-#{i}", "normal_body" => n, "efficiency" => 0.3, "area_m2" => 2}
+            )
+        }
+      }
+    end
+
+    defp segment(a, b, load, kind) do
+      p = %{
+        "kind" => kind,
+        "starts_after_s" => 0.0,
+        "ends_after_s" => b - a,
+        "angular_velocity_inertial_deg_s" => [0, 0, 0],
+        "angular_acceleration_inertial_deg_s2" => [0, 0, 0],
+        "quaternion_wxyz" => [0.34, -0.52, 0.72, 0.21]
+      }
+
+      plan = %{"source_epoch_s" => a, "phases" => [p]}
+
+      %{
+        start: a,
+        stop: b,
+        phase: kind,
+        scope: kind,
+        mode: %{"parameters" => %{"power_load_w" => load}},
+        replay_identity:
+          if(kind == "activity", do: {:activity, "target"}, else: {:motion, a, p, [p]}),
+        at: fn t, c -> {:ok, Motion.at_epoch(plan, t).quaternion, c} end
+      }
+    end
+
+    defp replay({asset, refinement, a, b}, scene, native, opts) do
+      sample = refinement.state_at
+      {:ok, session, _} = Battery.prepare(asset, scene, opts[:config] || config())
+
+      model = %{
+        id: "store",
+        module: Battery,
+        session: session,
+        initial: Battery.initial(session),
+        assumptions: %{},
+        boundary_status: :complete
+      }
+
+      resources = %{
+        compact_replay: true,
+        max_evaluations: opts[:max] || 100_000,
+        sample_steps_s: [1.0],
+        max_intervals_per_asset: opts[:limit] || 10000
+      }
+
+      policy = %{
+        resources: resources,
+        horizon: %{start: Epoch.new!(a, :utc), stop: Epoch.new!(b, :utc)}
+      }
+
+      segments = [
+        segment(a, b - 10, opts[:load] || 12, "hold"),
+        segment(b - 10, b - 5, 0, "activity"),
+        segment(b - 5, b, 0, "hold")
+      ]
+
+      boundaries = opts[:edges] || []
+
+      cache = %{
+        resource: %{policy: resources, evaluations: 0},
+        resource_state_at: sample,
+        resource_mesh: nil
+      }
+
+      cache = if native, do: Map.put(cache, :contact_source, {sample, refinement}), else: cache
+
+      cache =
+        case opts[:fold] do
+          :append -> Map.put(cache, :resource_mesh, {:append, segments, boundaries})
+          :checkpoint -> Map.put(cache, :resource_mesh, {segments, boundaries})
+          _ -> cache
+        end
+
+      ReplayCache.run(opts[:fold] == :checkpoint, fn ->
+        Budget.with_admission(%{replay_evaluations: opts[:admission] || 100_000}, fn ->
+          outcome =
+            try do
+              {:ok, report, next} =
+                Runner.sampled(asset, segments, boundaries, [model], policy, sample, cache, false)
+
+              {report, next.resource.evaluations, next[:battery_prefix]}
+            rescue
+              e in Orbital.MissionAnalysis.Admission.Rejection -> {:rejected, e}
+            catch
+              {:resource_evaluation_failed, reason, c} -> {reason, c.resource.evaluations}
+              :planning_work_budget_exhausted -> :exhausted
+            end
+
+          keys =
+            for {{Budget, key}, v} <- Process.get(), key != :stage_times, into: %{}, do: {key, v}
+
+          {outcome, keys}
+        end)
+      end)
+    end
+
+    defp compare(f, scene, opts) do
+      expected = replay(f, scene, false, opts)
+      actual = replay(f, scene, true, opts)
+      assert actual === expected
+
+      assert :erlang.term_to_binary(actual, [:deterministic]) ==
+               :erlang.term_to_binary(expected, [:deterministic])
+
+      actual
+    end
+
+    test "a full eclipse exit, clipping and prefix evidence match every fold", %{scene: scene} do
+      for checkpoint <- [false, true] do
+        f = fixture(scene, checkpoint, 2400)
+
+        for fold <- [:plain, :append, :checkpoint] do
+          {result, times} =
+            Budget.with_stage_times(fn ->
+              compare(f, scene, fold: fold, edges: [elem(f, 2) + 5.25])
+            end)
+
+          assert times["battery_native_hold"] == 2396
+
+          assert {{%{"status" => "supported", "models" => [%{"levels" => [level]}]}, 2402, _}, _} =
+                   result
+
+          assert level["state_extrema"]["energy_wh"]["max"] === 50
+          assert level["state_extrema"]["curtailed_wh"]["max"] > 0
+        end
+      end
+    end
+
+    test "the first violation hands the untouched suffix back to scalar evidence", %{scene: scene} do
+      f = fixture(scene, false, 90)
+
+      for config <- [
+            Map.put(config(), "reserve_wh", 34),
+            Map.put(config(), "max_discharge_bus_w", 10),
+            Map.merge(config(), %{"initial_wh" => 1, "reserve_wh" => 0})
+          ] do
+        {result, times} =
+          Budget.with_stage_times(fn -> compare(f, scene, config: config, load: 360) end)
+
+        assert times["battery_prefix_stop"] > 0
+        assert {{%{"status" => "violated"}, 91, _}, _} = result
+      end
+    end
+
+    test "active work and shared worker accounts preserve partial failures and debits", %{
+      scene: scene
+    } do
+      f = fixture(scene, false, 90)
+
+      for n <- [10, 80, 81, 91], scope <- [:worker, :work] do
+        run = fn native ->
+          work = fn -> replay(f, scene, native, []) end
+
+          case scope do
+            :work ->
+              Budget.run(true, %{"max_evaluations" => n}, fn ->
+                send(self(), work.())
+                {:error, :finished}
+              end)
+
+              assert_received result
+              result
+
+            :worker ->
+              cells = :atomics.new(4, [])
+              counter = {node(), cells, n, %{"resource" => n}}
+              {outcome, keys} = Budget.with_worker_counters(counter, work)
+              {outcome, Map.delete(keys, :fleet), for(i <- 1..4, do: :atomics.get(cells, i))}
+          end
+        end
+
+        {actual, times} = Budget.with_stage_times(fn -> run.(true) end)
+        assert actual === run.(false)
+        refute times["battery_native_hold"]
+      end
+    end
+
+    test "unknown, custom, uncovered and incompatible inputs defer to scalar replay", %{
+      scene: scene
+    } do
+      {asset, refinement, a, b} = fixture(scene, false, 90)
+      {:ok, session, _} = Battery.prepare(asset, scene, config())
+      sample = refinement.state_at
+      cache = %{contact_source: {sample, refinement}}
+
+      policy = %{
+        resources: %{compact_replay: true},
+        horizon: %{start: Epoch.new!(a, :utc), stop: Epoch.new!(b, :utc)}
+      }
+
+      m = %{module: Battery, session: session, boundary_status: :complete}
+      assert NativeBattery.prepare(asset, [m], policy, sample, cache)
+      refute NativeBattery.prepare(asset, [m, m], policy, sample, cache)
+
+      refute NativeBattery.prepare(
+               asset,
+               [m],
+               put_in(policy.resources.compact_replay, false),
+               sample,
+               cache
+             )
+
+      refute NativeBattery.prepare(asset, [m], policy, fn _, _ -> :unknown end, cache)
+
+      for other <- [
+            %{session | generation_module: __MODULE__},
+            %{session | generation_module: Orbital.MissionAnalysis.Resource.Generation.Declared},
+            %{session | known_parameters: false},
+            put_in(session.generation_session.shadow_model, "cylindrical_point_sun"),
+            put_in(session.generation_session.coverage, {a, b - 1})
+          ] do
+        refute NativeBattery.prepare(asset, [%{m | session: other}], policy, sample, cache)
+      end
+    end
+
+    test "resource and admission limits debit exactly the same prefix", %{scene: scene} do
+      f = fixture(scene, false, 90)
+
+      for cap <- [1, 38, 80, 81, 90, 91], key <- [:max, :admission] do
+        compare(f, scene, [{key, cap}])
+      end
+
+      assert {{%{"status" => "unknown"}, 0, _}, %{admission: {0, _}}} =
+               compare(f, scene, limit: 89)
+    end
+  else
+    test "the optional library is absent by default" do
+      assert_raise ErlangError, fn -> NativeBattery.Kernel.stats({0.0, 1.0, 1.0}, <<>>) end
+    end
+  end
+end
