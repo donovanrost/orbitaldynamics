@@ -1,7 +1,8 @@
 defmodule Orbital.MissionAnalysis.Resource.NativeBattery.Kernel do
   @moduledoc false
-  @nifs [prepare: 4, replay: 7, stats: 2, diagnostic_epochs: 2]
+  @nifs [available: 0, prepare: 4, replay: 7, stats: 2, diagnostic_epochs: 2]
   def load(path), do: :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
+  def available, do: :erlang.nif_error(:nif_not_loaded)
   def prepare(_, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def replay(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def stats(_, _), do: :erlang.nif_error(:nif_not_loaded)
@@ -16,13 +17,20 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   """
   alias __MODULE__.Kernel
   alias Orbital.Astro.Propagators.Numerical.Gravity
-  alias Orbital.Foundation.{Frame, Pointing}
+  alias Orbital.Foundation.{Frame, Pointing, Quaternion}
   alias Orbital.MissionAnalysis.{Budget, Motion, Screening}
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
 
   def load!(path) do
     :ok = Kernel.load(path)
-    :persistent_term.put({__MODULE__, :loaded}, true)
+    true = Kernel.available()
+    :ok
+  end
+
+  def available? do
+    Kernel.available()
+  rescue
+    ErlangError -> false
   end
 
   @doc false
@@ -47,7 +55,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     a = policy.horizon.start.seconds_since_j2000
     b = policy.horizon.stop.seconds_since_j2000
 
-    with true <- :persistent_term.get({__MODULE__, :loaded}, false),
+    with true <- available?(),
          {^state_at, refinement} <-
            cache[:contact_source] || cache[:idle_battery_source],
          true <- Battery.replay_deterministic?(session),
@@ -58,6 +66,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
          true <-
            solar.input_limit != :null and is_number(solar.irradiance) and
              is_number(solar.bus_efficiency),
+         # Integer clipping followed by integer bus conversion can produce
+         # an integer discharge margin even for nonzero demand.
+         false <-
+           is_integer(solar.input_limit) and is_integer(solar.bus_efficiency) and
+             is_integer(session.discharge_limit),
          {rows, step, sun} <- Screening.battery_source(refinement, asset, solar.scene, a, b),
          body = solar.scene.body,
          gravity = Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2),
@@ -94,13 +107,30 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   def grid(nil, _, _, _, _), do: nil
 
   def grid(ctx, segments, boundaries, step, limit) do
+    # A width between two integer epochs is an integer in the scalar report.
+    # Keep such grids scalar when both ends could determine the maximum.
+    integers =
+      Enum.count(boundaries, &is_integer/1) +
+        Enum.sum_by(segments, fn s ->
+          Enum.count([s.start, s.stop], &is_integer/1)
+        end)
+
+    if integers < 2, do: preflight(ctx, segments, boundaries, step, limit)
+  end
+
+  defp preflight(ctx, segments, boundaries, step, limit) do
     edges = for t <- boundaries, into: <<>>, do: <<t::float-native>>
 
     result =
       Enum.reduce_while(segments, {%{}, 0, 0}, fn s, {counts, n, width} ->
         span = {s.start * 1.0, s.stop * 1.0, step}
 
-        case Kernel.stats(span, edges) do
+        # The interval cap also applies before rounded ticks are suppressed.
+        case if(ceil((s.stop - s.start) / step) > limit,
+               do: :limit,
+               else: Kernel.stats(span, edges)
+             ) do
+          :limit -> {:halt, :limit}
           nil -> {:halt, nil}
           {k, _} when k + n > limit -> {:halt, :limit}
           {k, w} -> {:cont, {Map.put(counts, {s.start, s.stop}, {span, k}), n + k, max(width, w)}}
@@ -135,13 +165,14 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     c = ctx.session.configuration
 
     result =
-      with true <- acc.last == s.start,
+      with true <- acc.last == s.start || :timeline,
            :enabled <- Budget.replay_gate(n),
-           true <- cache.resource.evaluations + n <= cache.resource.policy.max_evaluations,
+           true <-
+             cache.resource.evaluations + n <= cache.resource.policy.max_evaluations || :resource,
            load when is_number(load) and load >= 0 and load <= 1.0e12 <-
              get_in(s.mode, ["parameters", "power_load_w"]),
            phase when is_number(phase) <- c["phase_load_w"][s.phase],
-           {:ok, panels} <- fixed_panels(s, ctx.session.generation_session) do
+           {:ok, pose} <- panel_pose(s, ctx.session.generation_session) do
         state = acc.state
         initial = {state["energy_wh"] * 1.0, state["unserved_wh"], state["curtailed_wh"]}
 
@@ -151,7 +182,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
             span,
             grid.edges,
             ctx.model,
-            panels,
+            pose,
             {load * 1.0, phase * 1.0},
             initial
           )
@@ -172,7 +203,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     if done == n do
       {%{acc | last: s.stop}, cache}
     else
-      if is_map(result), do: Budget.count_stage("battery_prefix_stop")
+      if is_map(result) do
+        Budget.count_stage("battery_prefix_stop")
+        Budget.count_stage("battery_stop_#{result.stop}")
+      end
+
       if is_atom(result), do: Budget.count_stage("battery_gate_#{result}")
 
       Budget.time_stage("battery_scalar_" <> s.phase, fn ->
@@ -183,25 +218,38 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     end
   end
 
-  defp fixed_panels(%{replay_identity: {:motion, origin, p, phases}} = s, solar) do
+  # A phase owns a half-open translated interval. Clipped source clocks
+  # and segments extending into a neighbour stay on Motion.at_epoch.
+  defp panel_pose(%{replay_identity: {:motion, origin, p, phases}} = s, solar) do
     plan = %{"source_epoch_s" => origin, "phases" => phases}
+    start = p["starts_after_s"]
+    stop = p["ends_after_s"]
+    velocity = p["angular_velocity_inertial_deg_s"]
+    acceleration = p["angular_acceleration_inertial_deg_s2"]
 
-    if is_nil(p["source_phase"]) and
-         Enum.all?(
-           p["angular_velocity_inertial_deg_s"] ++ p["angular_acceleration_inertial_deg_s2"],
-           &(&1 == 0)
-         ) and
-         Motion.phase_at_epoch(plan, s.start) === p and s.stop <= origin + p["ends_after_s"] do
-      q = Motion.at_epoch(plan, s.start).quaternion
+    cond do
+      p["source_phase"] != nil or Motion.phase_at_epoch(plan, s.start) !== p or
+        s.start < origin + start or s.stop > origin + stop ->
+        :phase_clock
 
-      {:ok,
-       SolarArray.inertial_panels(solar.panels, Pointing.new!(solar.scene.frame, q).quaternion)}
-    else
-      :moving
+      Enum.all?(velocity ++ acceleration, &(&1 == 0)) ->
+        q = Motion.at_epoch(plan, s.start).quaternion
+        pointing = Pointing.new!(solar.scene.frame, q)
+        {:ok, {SolarArray.inertial_panels(solar.panels, pointing.quaternion), nil}}
+
+      true ->
+        panels = Enum.map(solar.panels, &{&1.normal, &1.effective_area * 1.0})
+
+        command =
+          {origin * 1.0, start * 1.0, stop * 1.0, Quaternion.new!(p["quaternion_wxyz"]),
+           vector(velocity), vector(acceleration)}
+
+        {:ok, {panels, command}}
     end
   end
 
-  defp fixed_panels(_, _), do: :activity
+  defp panel_pose(_, _), do: :activity
+  defp vector([x, y, z]), do: {x * 1.0, y * 1.0, z * 1.0}
 
   defp merge(acc, r, session) do
     c = session.configuration

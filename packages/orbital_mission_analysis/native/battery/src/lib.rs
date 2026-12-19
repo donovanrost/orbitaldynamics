@@ -1,6 +1,7 @@
 //! Compact finite-Sun battery replay. Only supported intervals commit.
 //! Keep operation order in sync with Battery.balance and SolarArray.panel_power.
 mod grid;
+mod motion;
 use orbital_solar::{dot, geometry, position, sun_position};
 use rustler::{Binary, ResourceArc};
 
@@ -62,7 +63,13 @@ struct Model {
 
 type Panel = ((f64, f64, f64), f64);
 impl Model {
-    fn watts(&self, source: &Source, t: f64, panels: &[Panel]) -> Option<f64> {
+    fn watts(
+        &self,
+        source: &Source,
+        t: f64,
+        panels: &[Panel],
+        command: Option<motion::Command>,
+    ) -> Option<f64> {
         let r = position(&source.anchors, source.gravity, t)?;
         let sun = sun_position(&source.sun, t)?;
         let g = geometry(r, sun, self.radii)?;
@@ -73,9 +80,14 @@ impl Model {
         } else {
             self.irradiance
         };
+        let rotation = match command {
+            Some(cmd) => Some(motion::rotation(cmd, t)?),
+            None => None,
+        };
         let mut total = 0.;
         for &((x, y, z), area) in panels {
-            let projected = flux * dot([x, y, z], g.ray).clamp(0., 1.);
+            let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
+            let projected = flux * dot(normal, g.ray).clamp(0., 1.);
             total += fraction
                 * projected
                 * area
@@ -95,6 +107,13 @@ impl Model {
 // Preserve BEAM min/max ties and integer-valued inputs. Tags identify the
 // incoming energy (1) and configured capacity (2); computed values are floats.
 type Energy = (f64, u8);
+#[derive(rustler::NifUnitEnum)]
+enum Stop {
+    EpochResolution,
+    SolarInput,
+    BatteryCheck,
+}
+
 #[derive(rustler::NifMap)]
 struct Summary {
     energy: Energy,
@@ -106,6 +125,7 @@ struct Summary {
     deficit: f64,
     count: usize,
     last: f64,
+    stop: Option<Stop>,
 }
 impl Summary {
     fn new((e, u, c): (f64, f64, f64), start: f64) -> Self {
@@ -120,6 +140,7 @@ impl Summary {
             deficit: 0.,
             count: 0,
             last: start,
+            stop: None,
         }
     }
     fn advance(&mut self, m: &Model, net: f64, end: f64) -> bool {
@@ -178,10 +199,11 @@ fn replay(
     span: grid::Span,
     boundaries: Binary,
     model: Model,
-    panels: Vec<Panel>,
+    pose: (Vec<Panel>, Option<motion::Command>),
     loads: (f64, f64),
     state: (f64, f64, f64),
 ) -> Option<Summary> {
+    let (panels, command) = pose;
     if !(1..=32).contains(&panels.len())
         || span.0 < source.anchors.first()?[0]
         || span.1 > source.anchors.last()?[0]
@@ -192,16 +214,23 @@ fn replay(
     let mut acc = Summary::new(state, span.0);
     for &end in &times[1..] {
         let Some(t) = grid::midpoint(acc.last, end) else {
+            acc.stop = Some(Stop::EpochResolution);
             break;
         };
-        let Some(watts) = model.watts(&source, t, &panels) else {
+        let Some(watts) = model.watts(&source, t, &panels, command) else {
+            acc.stop = Some(Stop::SolarInput);
             break;
         };
         if !acc.advance(&model, watts - loads.0 - loads.1, end) {
+            acc.stop = Some(Stop::BatteryCheck);
             break;
         }
     }
     Some(acc)
+}
+#[rustler::nif]
+fn available() -> bool {
+    true
 }
 rustler::init!("Elixir.Orbital.MissionAnalysis.Resource.NativeBattery.Kernel");
 

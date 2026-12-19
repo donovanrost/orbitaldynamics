@@ -133,7 +133,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       }
     end
 
-    defp segment(a, b, load, kind) do
+    defp segment(a, b, load, kind, attrs \\ %{}) do
       p = %{
         "kind" => kind,
         "starts_after_s" => 0.0,
@@ -143,7 +143,9 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         "quaternion_wxyz" => [0.34, -0.52, 0.72, 0.21]
       }
 
-      plan = %{"source_epoch_s" => a, "phases" => [p]}
+      p = Map.merge(p, attrs)
+      origin = a - p["starts_after_s"]
+      plan = %{"source_epoch_s" => origin, "phases" => [p]}
 
       %{
         start: a,
@@ -152,7 +154,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         scope: kind,
         mode: %{"parameters" => %{"power_load_w" => load}},
         replay_identity:
-          if(kind == "activity", do: {:activity, "target"}, else: {:motion, a, p, [p]}),
+          if(kind == "activity", do: {:activity, "target"}, else: {:motion, origin, p, [p]}),
         at: fn t, c -> {:ok, Motion.at_epoch(plan, t).quaternion, c} end
       }
     end
@@ -182,11 +184,13 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         horizon: %{start: Epoch.new!(a, :utc), stop: Epoch.new!(b, :utc)}
       }
 
-      segments = [
-        segment(a, b - 10, opts[:load] || 12, "hold"),
-        segment(b - 10, b - 5, 0, "activity"),
-        segment(b - 5, b, 0, "hold")
-      ]
+      segments =
+        opts[:segments] ||
+          [
+            segment(a, b - 10, opts[:load] || 12, "hold"),
+            segment(b - 10, b - 5, 0, "activity"),
+            segment(b - 5, b, 0, "hold")
+          ]
 
       boundaries = opts[:edges] || []
 
@@ -258,6 +262,49 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           assert level["state_extrema"]["curtailed_wh"]["max"] > 0
         end
       end
+    end
+
+    test "moving phase clocks and panel rotations reproduce the scalar accumulator", %{
+      scene: scene
+    } do
+      f = {_, _, a, b} = fixture(scene, true, 2400)
+
+      config =
+        Map.merge(config(), %{"max_charge_bus_w" => 200, "max_discharge_bus_w" => 50})
+        |> put_in(["generation", "max_array_input_w"], 2000)
+        |> put_in(
+          ["phase_load_w"],
+          Map.new(~w(hold activity slew_accelerate slew_cruise slew_decelerate), &{&1, 0})
+        )
+
+      :rand.seed(:exsss, {42, 91, 73})
+
+      phases =
+        for i <- 0..59 do
+          v = for _ <- 1..3, do: :rand.uniform() * 2 - 1
+          acc = for _ <- 1..3, do: :rand.uniform() * 0.08 - 0.04
+          kind = Enum.at(~w(slew_accelerate slew_cruise slew_decelerate), rem(i, 3))
+          start = :rand.uniform() * 500
+
+          segment(a + i * 40, a + (i + 1) * 40, 12, kind, %{
+            "starts_after_s" => start,
+            "ends_after_s" => start + 40,
+            "angular_velocity_inertial_deg_s" => v,
+            "angular_acceleration_inertial_deg_s2" => if(rem(i, 3) == 1, do: [0, 0, 0], else: acc)
+          })
+        end
+
+      {_, times} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene,
+            config: config,
+            segments: phases,
+            edges: [a + 0.0000003, b - 0.0000003]
+          )
+        end)
+
+      for k <- ~w(slew_accelerate slew_cruise slew_decelerate),
+          do: assert(times["battery_native_" <> k] >= 760)
     end
 
     test "the first violation hands the untouched suffix back to scalar evidence", %{scene: scene} do
