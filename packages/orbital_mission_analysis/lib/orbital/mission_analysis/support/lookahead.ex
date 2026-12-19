@@ -1,4 +1,4 @@
-defmodule Orbital.MissionAnalysis.Resource.Lookahead do
+defmodule Orbital.MissionAnalysis.Support.Lookahead do
   @moduledoc false
   alias Orbital.MissionAnalysis.Budget
 
@@ -7,7 +7,7 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
   @buffer_bytes 16 * 1024 * 1024
   @buffer_count 128
 
-  def stream(rows, workers, project, timeout \\ :infinity) do
+  def stream(rows, workers, project, opts \\ []) do
     jobs = Enum.reject(rows, fn {kind, _} -> kind in [:inline, :zero] end)
 
     Stream.resource(
@@ -22,7 +22,8 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
           ready: %{},
           bytes: 0,
           workers: workers,
-          timeout: timeout
+          stage: Keyword.get(opts, :stage, :resource),
+          timeout: Keyword.get(opts, :timeout, :infinity)
         }
       end,
       fn
@@ -31,11 +32,10 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
 
         %{rows: [{kind, {id, _, _} = row} | rest]} = pool ->
           pool = fill(pool, project, if(kind == :inline, do: workers - 1, else: workers))
-          {result, pool} = take(pool, kind, id, project)
-          # Inline work and failed workers both return nil. A prior refill
-          # may still occupy every slot when the inline row reaches the head.
+          {result, inline?, pool} = take(pool, kind, id, project)
+          # A prior refill may still occupy every slot at an inline head.
           pool =
-            if is_nil(result) and map_size(pool.running) == workers, do: collect(pool), else: pool
+            if inline? and map_size(pool.running) == workers, do: collect(pool), else: pool
 
           {[{row, result}], %{pool | rows: rest}}
       end,
@@ -44,7 +44,7 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
         Supervisor.stop(pool.supervisor)
 
         for {_, {_, _, _, us, _}} <- pool.ready,
-            do: Budget.count_stage("resource_discarded_us", us)
+            do: Budget.count_stage("#{pool.stage}_discarded_us", us)
       end
     )
   end
@@ -57,8 +57,23 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
        do: pool
 
   defp fill(%{jobs: [{kind, {id, _, _} = row} | rest]} = pool, project, slots) do
-    job = Budget.time_stage("resource_projection", fn -> project.(kind, row) end)
+    job = Budget.time_stage("#{pool.stage}_projection", fn -> project.(kind, row) end)
 
+    pool = %{pool | jobs: rest}
+
+    case job do
+      {:inline, value} ->
+        # Projection can discover that a row needs coordinator-only handling.
+        pool
+        |> buffer(id, {value, %{}, nil, 0, :erlang.external_size(value)})
+        |> fill(project, slots)
+
+      work when is_function(work, 0) ->
+        pool |> launch(id, kind, work) |> fill(project, slots)
+    end
+  end
+
+  defp launch(pool, id, kind, job) do
     task =
       Task.Supervisor.async_nolink(pool.supervisor, fn ->
         start = System.monotonic_time(:microsecond)
@@ -71,12 +86,12 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
       if pool.timeout != :infinity, do: System.monotonic_time(:millisecond) + pool.timeout
 
     running = Map.put(pool.running, task.ref, {task, id, kind, deadline})
-    Budget.peak_stage("resource_peak_tasks", map_size(running))
-    fill(%{pool | jobs: rest, running: running}, project, slots)
+    Budget.peak_stage("#{pool.stage}_peak_tasks", map_size(running))
+    %{pool | running: running}
   end
 
-  defp take(pool, :zero, _, _), do: {:zero, pool}
-  defp take(pool, :inline, _, _), do: {nil, pool}
+  defp take(pool, :zero, _, _), do: {:zero, false, pool}
+  defp take(pool, :inline, _, _), do: {nil, true, pool}
 
   defp take(pool, kind, id, project) do
     case Map.pop(pool.ready, id) do
@@ -84,11 +99,17 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
         pool |> collect() |> fill(project, pool.workers) |> take(kind, id, project)
 
       {{result, stages, start, us, bytes}, ready} ->
-        prefix = if kind == :booked, do: "booked_", else: "worker_"
+        prefix =
+          case kind do
+            :booked -> "booked_"
+            :idle -> "worker_"
+            :horizon -> ""
+          end
+
         for {name, value} <- stages, do: Budget.count_stage(prefix <> name, value)
         if is_nil(result), do: Budget.count_stage("#{kind}_serial_fallbacks")
         if start, do: record(id, kind, start, us)
-        {result, %{pool | ready: ready, bytes: pool.bytes - bytes}}
+        {result, is_nil(start), %{pool | ready: ready, bytes: pool.bytes - bytes}}
     end
   end
 
@@ -113,7 +134,7 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
         complete(pool, key, {:exit, reason})
     after
       wait ->
-        Budget.count_stage("resource_worker_timeouts")
+        Budget.count_stage("#{pool.stage}_worker_timeouts")
         complete(pool, ref, shutdown(task))
     end
   end
@@ -134,10 +155,14 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
           {nil, %{}, nil, 0, 0}
       end
 
+    buffer(%{pool | running: running}, id, reply)
+  end
+
+  defp buffer(pool, id, reply) do
     ready = Map.put(pool.ready, id, reply)
     bytes = pool.bytes + elem(reply, 4)
-    Budget.peak_stage("resource_peak_buffer_bytes", bytes)
-    Budget.peak_stage("resource_peak_buffer_count", map_size(ready))
-    %{pool | ready: ready, running: running, bytes: bytes}
+    Budget.peak_stage("#{pool.stage}_peak_buffer_bytes", bytes)
+    Budget.peak_stage("#{pool.stage}_peak_buffer_count", map_size(ready))
+    %{pool | ready: ready, bytes: bytes}
   end
 end

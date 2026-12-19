@@ -109,8 +109,8 @@ defmodule RefinedFleetMemory do
     timeline_length = [{[:_, :"$1", :_, :_, :_, :_], [], [{:message, {:length, :"$1"}}]}]
     1 = :trace.function(session, {Runner, :assess, 6}, timeline_length, [:local])
     1 = :trace.function(session, {Runner, :brief, 1}, true, [:local])
-    Code.ensure_loaded!(MissionAnalysis.Resource.Lookahead)
-    :trace.function(session, {MissionAnalysis.Resource.Lookahead, :record, 4},
+    Code.ensure_loaded!(MissionAnalysis.Support.Lookahead)
+    :trace.function(session, {MissionAnalysis.Support.Lookahead, :record, 4},
       [{[:"$1", :"$2", :"$3", :"$4"], [], [{:message, {{:"$1", :"$2", :"$3", :"$4"}}}]}], [:local])
     :trace.function(session, {Runner, :settle, 6},
       [{[:_, :"$1", :_, :_, :_, {:booked, :_, :_, :_}], [], [{:message, {:length, :"$1"}}]}], [:local])
@@ -244,10 +244,11 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, stats)
 
-      {:trace_ts, ^owner, :call, {MissionAnalysis.Resource.Lookahead, :record, 4},
+      {:trace_ts, ^owner, :call, {MissionAnalysis.Support.Lookahead, :record, 4},
        {id, kind, start, us}, _} ->
         row = %{asset_id: id, kind: kind, start_us: start, elapsed_us: us, stop_us: start + us}
-        File.write!(file <> ".workers", [:json.encode(row), "\n"], [:append])
+        suffix = if kind == :horizon, do: ".certificates", else: ".workers"
+        File.write!(file <> suffix, [:json.encode(row), "\n"], [:append])
         progress_loop(owner, file, phase, stats)
 
       {:trace_ts, ^owner, :call, {Runner, :settle, 6}, n, stamp} when is_integer(n) ->

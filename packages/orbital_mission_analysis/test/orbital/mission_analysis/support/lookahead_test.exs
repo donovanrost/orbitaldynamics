@@ -1,6 +1,6 @@
-defmodule Orbital.MissionAnalysis.Resource.LookaheadTest do
+defmodule Orbital.MissionAnalysis.Support.LookaheadTest do
   use ExUnit.Case, async: true
-  alias Orbital.MissionAnalysis.{Budget, Resource.Lookahead, Resource.Replay}
+  alias Orbital.MissionAnalysis.{Budget, Support.Lookahead, Resource.Replay}
 
   test "a slow first job does not block refill or reorder settlement" do
     rendezvous = :atomics.new(1, [])
@@ -19,7 +19,7 @@ defmodule Orbital.MissionAnalysis.Resource.LookaheadTest do
       end
     end
 
-    assert Enum.map(Lookahead.stream(rows, 2, project, 2_000), &elem(&1, 1)) ==
+    assert Enum.map(Lookahead.stream(rows, 2, project, timeout: 2_000), &elem(&1, 1)) ==
              Enum.to_list(1..140)
   end
 
@@ -60,7 +60,7 @@ defmodule Orbital.MissionAnalysis.Resource.LookaheadTest do
 
     {results, stages} =
       Budget.with_stage_times(fn ->
-        Lookahead.stream(rows, 2, fn _, _ -> fn -> Process.sleep(:infinity) end end, 5)
+        Lookahead.stream(rows, 2, fn _, _ -> fn -> Process.sleep(:infinity) end end, timeout: 5)
         |> Enum.to_list()
       end)
 

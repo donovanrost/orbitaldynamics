@@ -2,8 +2,8 @@ defmodule Orbital.MissionAnalysis.Resource.Replay do
   @moduledoc false
   alias Orbital.MissionAnalysis.Attitude.Horizon
   alias Orbital.MissionAnalysis.Budget
-  alias Orbital.MissionAnalysis.Resource.{Battery, Lookahead}
-  alias Orbital.MissionAnalysis.Support.ReplayCache
+  alias Orbital.MissionAnalysis.Resource.Battery
+  alias Orbital.MissionAnalysis.Support.{Lookahead, ReplayCache}
 
   def stream(
         rows,
