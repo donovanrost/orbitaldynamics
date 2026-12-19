@@ -4,6 +4,7 @@ defmodule Orbital.MissionReference.IdleHorizonTest do
   alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, Quaternion, StateVector}
   alias Orbital.MissionAnalysis.Attitude.Horizon
+  alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Path.{Checks.Angular, Policy, Runner}
   alias Orbital.MissionReference.ReferenceResolution.{RefinedScreen, Standby}
   alias Orbital.Reflector.Path.Checks.ReflectedBeam
@@ -135,8 +136,154 @@ defmodule Orbital.MissionReference.IdleHorizonTest do
         ],
         else: []
 
-    {:ok, report, _} = Horizon.finish(%{"sat" => c.asset}, activities, policy, sampler, cache)
-    Orbital.MissionAnalysis.ReportData.encode(report["assets"]["sat"])
+    if opts[:fleet] do
+      fleet(c, policy, activities, opts)
+    else
+      {:ok, report, _} = Horizon.finish(%{"sat" => c.asset}, activities, policy, sampler, cache)
+      Orbital.MissionAnalysis.ReportData.encode(report["assets"]["sat"])
+    end
+  end
+
+  defp fleet(c, policy, activities, opts) do
+    ids = ~w(a b sat z)
+    assets = Map.new(ids, &{&1, %{c.asset | id: &1}})
+
+    {sample, _, lookup, subset} =
+      RefinedScreen.projectable!(Map.values(assets), 30, c.scene, true)
+
+    repeat = fn rows -> Map.new(ids, &{&1, rows["sat"]}) end
+
+    path = %{
+      policy.path_constraints
+      | assets: repeat.(policy.path_constraints.assets),
+        reuse_sun_checks: true,
+        max_cached_results: 17,
+        max_evaluations: opts[:limit] || 50000,
+        sample_steps_s: [5]
+    }
+
+    policy = %{
+      policy
+      | assets: repeat.(policy.assets),
+        path_constraints: path,
+        horizon: %{policy.horizon | terminals: repeat.(policy.horizon.terminals)}
+    }
+
+    policy =
+      if opts[:switch] do
+        wait = %{
+          "initial_mode" => "start",
+          "hold_mode" => "wait",
+          "switch_mode" => "wait",
+          "entry_s" => 1,
+          "exit_s" => 1,
+          "minimum_dwell_s" => 0
+        }
+
+        policy |> update_in([:assets, "a"], &Map.put(&1, :wait_policy, wait))
+      else
+        policy
+      end
+
+    local = fn sampler, limb ->
+      %{state_at: sampler, limb_lookup: limb, screening: RefinedScreen, idle_horizon_bounds: true}
+    end
+
+    refinement = local.(sample, lookup)
+    owner = self()
+
+    project = fn id ->
+      send(owner, {:project, id})
+      shard = subset.({:replay, [id]})
+
+      fn work ->
+        {sampler, _, limb} = shard.()
+        result = work.(sampler, local.(sampler, limb))
+
+        case {id, opts[:failure]} do
+          {"b", :kill} -> Process.exit(self(), :kill)
+          {"b", :timeout} -> Process.sleep(:infinity)
+          _ -> result
+        end
+      end
+    end
+
+    cache =
+      Runner.begin_horizon(%{
+        path: Runner.prepare(path, assets, %{}, c.scene),
+        limb_refinement: refinement,
+        idle_horizon_source: {sample, refinement},
+        horizon_lookahead: {opts[:fleet], project},
+        horizon_timeout: if(opts[:failure] == :timeout, do: 100, else: :infinity),
+        verification_capture: fn _, id, row ->
+          send(owner, {:retained, id})
+          row
+        end
+      })
+
+    Budget.with_stage_times(fn ->
+      Budget.run(true, nil, fn ->
+        result = Horizon.finish(assets, activities, policy, sample, cache)
+
+        case result do
+          {:ok, report, final} ->
+            {report, final.path.evaluations, final.path.insertions, final.path.shared_sun,
+             final.path.released_assets, Budget.counts()}
+
+          error ->
+            {error, Budget.counts()}
+        end
+      end)
+    end)
+  end
+
+  test "ordered idle proofs preserve booked and idle evidence, charges and fallback counters",
+       c do
+    {expected, serial} = replay(c, fleet: 1, booked: true)
+    assert serial["idle_horizon_certified"] == 3
+    refute_received {:project, _}
+
+    for failure <- [nil, :kill, :timeout] do
+      assert {^expected, stages} = replay(c, fleet: 3, booked: true, failure: failure)
+      assert stages["idle_horizon_certified"] == 3
+      assert stages["horizon_peak_tasks"] == 3
+      assert stages["horizon_worker_losses"] == if(failure, do: 1)
+      assert stages["horizon_worker_timeouts"] == if(failure == :timeout, do: 1)
+      for id <- ~w(a b z), do: assert_received({:project, ^id})
+      refute_received {:project, "sat"}
+    end
+  end
+
+  test "inconclusive preparation samples once and ineligible plans stay inline", c do
+    {serial, _} = replay(c, fleet: 1, behavior: "unknown")
+    assert {^serial, stages} = replay(c, fleet: 3, behavior: "unknown")
+    assert stages["idle_horizon_fallback_input"] == 4
+    refute stages["horizon_serial_fallbacks"]
+    for id <- ~w(a b sat z), do: assert_received({:project, ^id})
+
+    assert {_, boundary} = replay(c, fleet: 3, boundary: true)
+    refute boundary["horizon_peak_tasks"]
+    refute_received {:project, _}
+    {expected, _} = replay(c, fleet: 1, switch: true)
+    assert {^expected, _} = replay(c, fleet: 3, switch: true)
+    refute_received {:project, "a"}
+    assert_received {:project, "b"}
+
+    refute RefinedScreen.horizon_projector(
+             %{limb_lookup: c.lookup, discovery_shard: fn _, _, _, _ -> :bad end},
+             c.scene
+           )
+  end
+
+  test "a tight path limit stops after the same ordered prefix despite speculation", c do
+    for workers <- [1, 3] do
+      assert {{{:error, :path_evaluation_budget_exhausted}, %{"path" => 10}}, _} =
+               replay(c, fleet: workers, limit: 10)
+
+      assert_received {:retained, "a"}
+      refute_received {:retained, _}
+      refute_received {:DOWN, _, _, _, _}
+    end
   end
 
   test "one enclosure covers settle and hold with their original boundary and cadence counts",

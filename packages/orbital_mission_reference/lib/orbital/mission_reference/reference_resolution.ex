@@ -165,6 +165,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
       # Projection runs on the coordinator. Workers receive only their original
       # integration anchors, which can differ from the output sampling mesh.
       shard = fn
+        ^state_at, ^screen, ^scene, {:horizon_source, ^limb_lookup} -> true
+        _, _, _, {:horizon_source, _} -> false
         ^state_at, ^screen, ^scene, ids -> subset.(ids)
         _, _, _, _ -> raise ArgumentError, "reference discovery sampler or scene changed"
       end

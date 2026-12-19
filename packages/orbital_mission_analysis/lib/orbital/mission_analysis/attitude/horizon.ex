@@ -2,7 +2,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
   @moduledoc "Explicit finite planning horizon and fixed inertial terminal attitudes."
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Foundation.Arguments
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.MissionAnalysis.{Budget, Motion, Screening, VerificationEvidence}
+  alias Orbital.MissionAnalysis.Support.Lookahead
   alias Orbital.Foundation.Quaternion
   alias Orbital.MissionAnalysis.Path.Runner
 
@@ -216,10 +217,31 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     do: done.(:null, cache)
 
   def finish(assets, activities, policy, state_at, cache, done) do
-    finish_assets(Enum.sort(assets), activities, policy, state_at, cache, %{}, done)
+    timelines = Enum.group_by(activities, & &1["asset_id"])
+    rows = for {id, asset} <- Enum.sort(assets), do: {id, asset, Map.get(timelines, id, [])}
+
+    rows
+    |> checks(policy, state_at, cache)
+    |> Enum.reduce_while({%{}, cache}, fn {{id, asset, timeline}, prepared}, {reports, cache} ->
+      case finish_asset(id, asset, {timeline, prepared}, policy, state_at, cache) do
+        {:ok, report, cache} ->
+          row =
+            Budget.time_stage("horizon_retention", fn ->
+              VerificationEvidence.retain(cache, "horizon_coverage", id, report)
+            end)
+
+          {:cont, {Map.put(reports, id, row), cache}}
+
+        error ->
+          {:halt, error}
+      end
+    end)
+    |> finish_reports(policy, done)
   end
 
-  defp finish_assets([], _activities, policy, _state_at, cache, reports, done) do
+  defp finish_reports({:error, _} = error, _, _), do: error
+
+  defp finish_reports({reports, cache}, policy, done) do
     statuses = Enum.map(reports, fn {_, r} -> r["status"] end)
 
     status =
@@ -251,36 +273,74 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     done.(report, cache)
   end
 
-  defp finish_assets([{id, asset} | rest], activities, policy, state_at, cache, reports, done) do
-    case finish_asset(id, asset, activities, policy, state_at, cache) do
-      {:ok, report, cache} ->
-        finish_assets(
-          rest,
-          activities,
-          policy,
-          state_at,
-          cache,
-          Map.put(
-            reports,
-            id,
-            Orbital.MissionAnalysis.VerificationEvidence.retain(
-              cache,
-              "horizon_coverage",
-              id,
-              report
-            )
-          ),
-          done
-        )
+  # Only the enclosure is independent. The ordered fold owns every sampled
+  # decision, including shared Sun hits, cache rotation and budget exhaustion.
+  defp checks(rows, policy, state_at, cache) do
+    with {workers, project} when workers > 1 <- cache[:horizon_lookahead],
+         %{} <- proof_source(state_at, cache) do
+      jobs =
+        for {id, asset, timeline} = row <- rows do
+          if timeline == [] and readiness(asset, policy) == nil and
+               Map.has_key?(policy.path_constraints.assets, id) and
+               not Map.has_key?(policy.horizon.terminals[id], :boundary),
+             do: {:horizon, row},
+             else: {:inline, row}
+        end
 
-      error ->
-        error
+      sessions = cache.path.sessions
+
+      Lookahead.stream(
+        jobs,
+        workers,
+        fn :horizon, {_, asset, []} -> project_idle(asset, policy, sessions, project) end,
+        stage: :horizon,
+        timeout: Map.get(cache, :horizon_timeout, :infinity)
+      )
+    else
+      _ -> Stream.map(rows, &{&1, nil})
     end
   end
 
-  defp finish_asset(id, asset, activities, policy, state_at, cache) do
+  # Construct the plan only as a slot opens. Neither the worker closure nor
+  # its result should retain fleet-wide policies, sessions or trajectory tables.
+  defp project_idle(%{id: id} = asset, policy, sessions, project) do
+    motion = transition(asset, pose(policy.assets[id].initial), policy)
+
+    with {:ok, plan} <- motion, true <- unnamed?(plan) do
+      shard = project.(id)
+      terminal = policy.horizon.terminals[id]
+      path = policy.path_constraints.assets[id]
+
+      local = %{
+        path: %{
+          policy: %{assets: %{id => path}},
+          sessions: Map.take(sessions, Enum.map(path.rules, &{id, &1.id}))
+        }
+      }
+
+      fn ->
+        shard.(fn sample, refinement ->
+          proof = Screening.idle_horizon(refinement, asset, plan, terminal, sample, local)
+          {motion, {:prepared, proof}}
+        end)
+      end
+    else
+      _ -> {:inline, {motion, nil}}
+    end
+  end
+
+  defp proof_source(state_at, %{
+         idle_horizon_source: {state_at, %{idle_horizon_bounds: true} = refinement},
+         path: %{policy: %{compact_replay: true}}
+       }),
+       do: refinement
+
+  defp proof_source(_, _), do: nil
+
+  defp unnamed?(plan), do: not Enum.any?(plan["phases"], &Map.has_key?(&1, "mode_name"))
+
+  defp finish_asset(id, asset, {timeline, prepared}, policy, state_at, cache) do
     h = policy.horizon
-    timeline = Enum.filter(activities, &(&1["asset_id"] == id))
     last = List.last(timeline)
 
     base = %{
@@ -303,12 +363,14 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
                 ),
               else: pose(policy.assets[id].initial)
 
-          case transition(asset, source, policy) do
+          {motion, result} = prepared || {transition(asset, source, policy), nil}
+
+          case motion do
             {:infeasible, evidence} ->
               {:result, "violated", base, evidence, source["epoch_s"], cache}
 
             {:ok, plan} ->
-              case final_check(asset, plan, policy, state_at, cache, last == nil) do
+              case final_check(asset, plan, policy, state_at, cache, last == nil, result) do
                 {status, evidence, cache} when status == :ok ->
                   {:result, "supported", Map.put(base, "terminal_motion", plan), evidence,
                    source["epoch_s"], cache}
@@ -364,27 +426,23 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     end
   end
 
-  defp final_check(asset, plan, policy, state_at, cache, idle?) do
+  defp final_check(asset, plan, policy, state_at, cache, idle?, prepared) do
     terminal = policy.horizon.terminals[asset.id]
 
     proof =
-      with true <- idle?,
-           %{
-             idle_horizon_source: {^state_at, %{idle_horizon_bounds: true} = refinement},
-             path: %{policy: %{compact_replay: true}}
-           } <- cache,
-           false <- Map.has_key?(terminal, :boundary),
-           false <- Enum.any?(plan["phases"], &Map.has_key?(&1, "mode_name")) do
-        Orbital.MissionAnalysis.Screening.idle_horizon(
-          refinement,
-          asset,
-          plan,
-          terminal,
-          state_at,
-          cache
-        )
-      else
-        _ -> nil
+      case prepared do
+        {:prepared, proof} ->
+          proof
+
+        nil ->
+          with true <- idle?,
+               %{} = refinement <- proof_source(state_at, cache),
+               false <- Map.has_key?(terminal, :boundary),
+               true <- unnamed?(plan) do
+            Screening.idle_horizon(refinement, asset, plan, terminal, state_at, cache)
+          else
+            _ -> nil
+          end
       end
 
     if proof do

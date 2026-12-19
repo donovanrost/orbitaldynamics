@@ -905,26 +905,24 @@ defmodule Orbital.MissionAnalysis do
 
       runtime =
         with {:feedback, store, _, _} <- opportunities,
-             %{idle_battery_bounds: true} <- refinement,
-             %{resources: %{compact_replay: true}, horizon: h, path_constraints: p}
-             when not is_nil(h) and not is_nil(p) <- attitude,
-             workers when workers > 1 <- min(shared.workers, store.budget.workers),
-             projector when is_function(projector, 1) <-
-               Orbital.MissionAnalysis.Screening.resource_projector(refinement, context) do
-          project = fn id ->
-            shard = projector.(id)
-
-            fn work ->
-              local = shard.()
-              sample = fn asset, t -> sampled_state(asset, t, local) end
-
-              Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
-                work.(sample, local)
-              end)
-            end
-          end
-
-          put_in(runtime, [:initial_cache, :resource_lookahead], {workers, project})
+             %{horizon: h, path_constraints: p} when not is_nil(h) and not is_nil(p) <- attitude,
+             workers when workers > 1 <- min(shared.workers, store.budget.workers) do
+          runtime
+          |> lookahead(
+            :horizon_lookahead,
+            refinement && refinement.idle_horizon_bounds && p.compact_replay,
+            workers,
+            context,
+            fn -> Orbital.MissionAnalysis.Screening.horizon_projector(refinement, context) end
+          )
+          |> lookahead(
+            :resource_lookahead,
+            refinement && refinement.idle_battery_bounds &&
+              match?(%{compact_replay: true}, attitude.resources),
+            workers,
+            context,
+            fn -> Orbital.MissionAnalysis.Screening.resource_projector(refinement, context) end
+          )
         else
           _ -> runtime
         end
@@ -1074,6 +1072,27 @@ defmodule Orbital.MissionAnalysis do
           end
         end
       )
+    end
+  end
+
+  defp lookahead(runtime, key, enabled, workers, context, projector) do
+    with project_asset when is_function(project_asset, 1) <- enabled && projector.() do
+      project = fn id ->
+        shard = project_asset.(id)
+
+        fn work ->
+          local = shard.()
+          sample = fn asset, t -> sampled_state(asset, t, local) end
+
+          Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
+            work.(sample, local)
+          end)
+        end
+      end
+
+      put_in(runtime, [:initial_cache, key], {workers, project})
+    else
+      _ -> runtime
     end
   end
 

@@ -229,6 +229,34 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     end
   end
 
+  test "horizon projection requires the original sampler, scene and limb lookup" do
+    {mission, _} = ConstellationScaling.fleet_inputs!("illumination", 2)
+
+    {:ok, p} =
+      Orbital.MissionReference.ReferenceResolution.prepare(
+        mission,
+        %{"sample_step_s" => 7, "max_step_s" => 2},
+        [tracking_lookback_s: 1, time_tolerance_s: 0.1, max_extra_evaluations: 32],
+        true,
+        true
+      )
+
+    policy = p.options[:window_refinement]
+    [asset | _] = p.assets
+    project = RefinedScreen.horizon_projector(policy, p.context)
+    shard = project.(asset.id).()
+    query = {:standby_cells, asset.id}
+    expected = policy.limb_lookup.(policy.state_at, p.context, query)
+    assert {_, [_ | _]} = expected
+    assert shard.limb_lookup.(shard.state_at, p.context, query) === expected
+
+    changed = %{policy | limb_lookup: fn _, _, _ -> [] end}
+    refute RefinedScreen.horizon_projector(changed, p.context)
+    changed = %{policy | state_at: fn a, t -> policy.state_at.(a, t) end}
+    refute RefinedScreen.horizon_projector(changed, p.context)
+    refute RefinedScreen.horizon_projector(policy, %{p.context | time_scale: :tai})
+  end
+
   test "a discovery shard cannot silently replace a caller's changed sampler" do
     mission = ReferenceMission.load!("priv/studies/reference_illumination.json")
 

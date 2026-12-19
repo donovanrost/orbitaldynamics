@@ -750,6 +750,20 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   @impl true
+  def horizon_projector(%{limb_lookup: lookup} = refinement, scene) do
+    if is_function(lookup, 3) and local_discovery?(refinement) and
+         Orbital.Astro.Environment.Provider.deterministic?(scene) and
+         refinement.discovery_shard.(
+           refinement.state_at,
+           refinement.reference_screen,
+           scene,
+           {:horizon_source, lookup}
+         ) do
+      resource_projector(refinement, scene)
+    end
+  end
+
+  @impl true
   def resource_projector(refinement, scene) do
     if local_discovery?(refinement) do
       template = %{

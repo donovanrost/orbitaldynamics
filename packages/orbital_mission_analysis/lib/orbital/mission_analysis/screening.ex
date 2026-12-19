@@ -69,6 +69,17 @@ defmodule Orbital.MissionAnalysis.Screening do
   """
   @callback resource_projector(struct(), term()) :: (String.t() -> (-> struct())) | nil
 
+  @doc """
+  Opt into independent, uncharged idle horizon preparation. The projected
+  sampler and path lookups must yield exactly the original certificate given
+  only the asset's path policy and sessions. Return nil otherwise.
+  """
+  @callback horizon_projector(struct(), term()) :: (String.t() -> (-> struct())) | nil
+
+  @doc "See `c:horizon_projector/2`."
+  def horizon_projector(refinement, context),
+    do: call(refinement, :horizon_projector, [refinement, context], nil)
+
   @doc "Build a selector returning candidate requests in original order per spacecraft."
   @callback request_selector(struct(), list(), list(), term()) :: (struct() -> list()) | nil
   def request_selector(refinement, assets, requests, context),
@@ -151,6 +162,7 @@ defmodule Orbital.MissionAnalysis.Screening do
                       reserve_certificate: 7,
                       portable_discovery?: 1,
                       resource_projector: 2,
+                      horizon_projector: 2,
                       local_discovery?: 1
 
   @doc "See `c:exclusion/4`."
