@@ -166,7 +166,7 @@ impl Summary {
         let energy = if m.capacity <= raw {
             (m.capacity, 2)
         } else {
-            (raw.max(0.), 0)
+            (if raw > 0. { raw } else { 0. }, 0)
         };
         let curtailed = self.curtailed
             + (net - available).max(0.) * dt / 3600.

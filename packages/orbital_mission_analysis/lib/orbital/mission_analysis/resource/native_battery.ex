@@ -20,6 +20,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   alias Orbital.Foundation.{Frame, Pointing, Quaternion}
   alias Orbital.MissionAnalysis.{Budget, Motion, Screening}
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
+  alias Orbital.MissionAnalysis.Support.SampleMesh
 
   def load!(path) do
     :ok = Kernel.load(path)
@@ -112,14 +113,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
 
     result =
       Enum.reduce_while(segments, {%{}, 0, 0}, fn s, {counts, n, width} ->
-        span = {s.start * 1.0, s.stop * 1.0, step}
+        span = {s.start * 1.0, s.stop * 1.0, step * 1.0}
 
         # The interval cap also applies before rounded ticks are suppressed.
         stats =
-          cond do
-            ceil((s.stop - s.start) / step) > limit -> :limit
-            true -> Kernel.stats(span, edges)
-          end
+          if ceil((s.stop - s.start) / step) > limit, do: :limit, else: Kernel.stats(span, edges)
 
         case stats do
           :limit ->
@@ -132,21 +130,9 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
             {:halt, :limit}
 
           {k, w} ->
-            # Integer widths are possible only between two mandatory integer
-            # edges in this segment. Preserve the first maximum's term type.
             w =
-              if w > width and
-                   Enum.count(
-                     [s.start, s.stop | integer_edges],
-                     &(is_integer(&1) and &1 >= s.start and &1 <= s.stop)
-                   ) >= 2 do
-                Orbital.MissionAnalysis.Support.SampleMesh.epochs(
-                  s.start,
-                  s.stop,
-                  step,
-                  boundaries,
-                  :resource
-                )
+              if w > width and integer_width?(s, integer_edges, step) do
+                SampleMesh.epochs(s.start, s.stop, step, boundaries, :resource)
                 |> Stream.chunk_every(2, 1, :discard)
                 |> Enum.reduce(0, fn [a, b], old -> max(old, b - a) end)
               else
@@ -176,6 +162,14 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
            width: width
          }}
     end
+  end
+
+  # A float-only grid cannot distinguish the term type of a tied maximum.
+  # Recheck only segments with integer ticks or two mandatory integer edges.
+  defp integer_width?(s, edges, step) do
+    (is_integer(s.start) and is_integer(step)) or
+      Enum.count([s.start, s.stop | edges], &(is_integer(&1) and &1 >= s.start and &1 <= s.stop)) >=
+        2
   end
 
   @doc false

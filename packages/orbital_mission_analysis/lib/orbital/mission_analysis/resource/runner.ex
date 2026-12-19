@@ -1207,9 +1207,20 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       pair = if first, do: Enum.reduce_while([{segment, start, start}], pair, advance), else: pair
 
       scalar = fn skip, pair ->
-        segment_intervals(segment, boundaries, step)
-        |> Stream.drop(skip)
-        |> Enum.reduce_while(pair, advance)
+        intervals = segment_intervals(segment, boundaries, step)
+
+        if skip == 0 do
+          Enum.reduce_while(intervals, pair, advance)
+        else
+          # Recover the exact boundary term before resuming. An immediate
+          # halt publishes the previous epoch, including its numeric type.
+          intervals
+          |> Stream.drop(skip)
+          |> Enum.reduce_while(pair, fn {_, a, _} = interval, {acc, ctx} ->
+            acc = if a == acc.last, do: %{acc | last: a}, else: acc
+            advance.(interval, {acc, ctx})
+          end)
+        end
       end
 
       cond do
@@ -1222,9 +1233,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     plain = fn ->
       case intervals do
         %{native: _, segments: segments} ->
-          Enum.reduce_while(segments, {initial, cache}, fn segment, pair ->
-            {next, ctx} =
-              fold.(segment, intervals.boundaries, elem(pair, 0).propagated == 0, pair)
+          segments
+          |> Enum.with_index()
+          |> Enum.reduce_while({initial, cache}, fn {segment, index}, pair ->
+            {next, ctx} = fold.(segment, intervals.boundaries, index == 0, pair)
 
             if next.uncovered == [], do: {:cont, {next, ctx}}, else: {:halt, {next, ctx}}
           end)

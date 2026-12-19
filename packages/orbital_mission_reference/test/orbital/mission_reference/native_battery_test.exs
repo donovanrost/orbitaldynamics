@@ -69,6 +69,44 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       assert width === 1.0
     end
 
+    test "consecutive rounded ticks use the preceding mandatory edge" do
+      a = 9.0e11
+      b = a + 0.002
+
+      for step <- [1.0e-6, 0.0001220703125] do
+        expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
+        assert NativeBattery.Kernel.diagnostic_epochs({a, b, step}, <<>>) === expected
+      end
+    end
+
+    test "integer cadence preserves integer ticks and an integer edge survives a prefix stop", %{
+      scene: scene
+    } do
+      f = {_, _, a, b} = fixture(scene, false, 90)
+      segments = [segment(trunc(a), b, 12, "hold")]
+
+      {result, times} =
+        Budget.with_stage_times(fn -> compare(f, scene, steps: [10, 2], segments: segments) end)
+
+      assert times["battery_native_hold"] == 54
+      {{%{"models" => [%{"levels" => levels}]}, _, _}, _} = result
+      assert Enum.map(levels, & &1["maximum_requested_interval_s"]) === [10, 2]
+      edge = trunc(a) + 2
+      <<bits::64>> = <<edge::float>>
+      <<after_edge::float>> = <<bits + 1::64>>
+
+      {result, times} =
+        Budget.with_stage_times(fn -> compare(f, scene, edges: [edge, after_edge]) end)
+
+      assert times["battery_stop_epoch_resolution"] == 1
+
+      assert {{%{
+                 "models" => [
+                   %{"levels" => [%{"evaluated_through_s" => ^edge, "status" => "unknown"}]}
+                 ]
+               }, 3, _}, _} = result
+    end
+
     defp fixture(scene, checkpoint, duration) do
       a = scene.environment_config.coverage["starts_at_s"] * 1.0
       epoch = Epoch.new!(a, :utc)
@@ -189,7 +227,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       resources = %{
         compact_replay: true,
         max_evaluations: opts[:max] || 100_000,
-        sample_steps_s: [1.0],
+        sample_steps_s: opts[:steps] || [1.0],
         max_intervals_per_asset: opts[:limit] || 10000
       }
 

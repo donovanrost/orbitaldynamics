@@ -26,6 +26,8 @@ pub fn epochs((start, stop, step): Span, boundaries: &[u8]) -> Option<Vec<f64>> 
     edges.dedup();
     let mut times = Vec::with_capacity(last as usize + edges.len());
     let mut i = 0;
+    // SampleMesh tests against the previous mandatory edge, even if
+    // adjacent uniform ticks round to the same representable epoch.
     let mut prev = start;
     for edge in edges {
         while i <= last as usize {
@@ -39,7 +41,6 @@ pub fn epochs((start, stop, step): Span, boundaries: &[u8]) -> Option<Vec<f64>> 
             }
             if midpoint(prev, tick).is_some() && midpoint(tick, edge).is_some() {
                 times.push(tick);
-                prev = tick;
             }
         }
         times.push(edge);
