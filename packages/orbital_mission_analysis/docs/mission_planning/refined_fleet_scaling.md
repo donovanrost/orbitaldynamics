@@ -6,15 +6,16 @@ See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measu
 
 ## Complete fleet days at 6,000 spacecraft
 
-**The full fleet day took 49.93 minutes for illumination and 51.83 minutes
-for mixed** with fused finite-Sun contact search. Both designs verified
+**The full fleet day took 33.72 minutes for illumination and 23.73 minutes
+for mixed** with native battery replay. Both designs verified
 2,864 bookings, credited 57,280 s and supported all 6,000 horizon and
 resource checks. Published report hashes, schedules, decisions, verdicts,
-physics digests and replay charges matched the previous parallel build.
+physics digests and replay charges matched the preceding fused-contact build.
 
 Each design ran once per build at full scale on an 8-core Apple M1 Pro
 with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5, Elixir 1.20.4 and Rust 1.100.0.
-Wall time remains 1.66–1.73 times the provisional 30-minute target.
+Illumination exceeded the provisional 30-minute target by 3.72 minutes.
+Mixed finished 6.27 minutes inside it.
 Ratifying 30 minutes and 32 GiB requires an owner decision and a run on the
 intended 32-physical-core host.
 
@@ -26,7 +27,130 @@ sites, 2,084 request segments). It published the complete partitioned
 `mission_analysis.v1` report. Historical bounded-planner runs below use
 different scheduling and omit this publication step.
 
+### Sampled battery replay
+
+The optional battery library advances a compact replay one motion phase at
+a time. It uses the same J2 anchors, geocentric Sun positions, apparent
+disk overlap and frozen midpoint power as the scalar callbacks. Stationary
+phases reuse the inertial panel normals. Moving phases evaluate the original
+phase clock and Hamilton rotations, including the normalizations in the
+motion, pointing and panel models. The initial zero-duration evaluation and
+activity pointing stay in Elixir. No cadence or mandatory edge is skipped.
+
+Before charging anything, the runner checks the interval limit for the
+whole cadence. Uniform ticks start at each phase origin. Mandatory edges
+win ties. A regular tick must admit a midpoint to each surrounding mandatory
+edge. If two consecutive epochs cannot be split, scalar replay handles them. The native fold
+retains the first minimum, the integer or floating-point type of clipped
+energy, extrema, margins, unserved and curtailed energy. A failed check,
+invalid geometry or unresolved midpoint hands the uncommitted interval
+and the rest of that phase to the scalar callbacks for evidence.
+
+A resource evaluation still means one step, including the initial step.
+The full segment must fit the remaining resource and admission budgets.
+Only the supported prefix is charged in bulk. Shared fleet counters, active
+work budgets and tight segments use scalar charging. Ordered worker
+settlement and prefix cache hits keep their original counts. The same fold
+serves scheduling and final checks. A missing library, unrecognized sampler,
+uncovered scene, custom model, multiple resources or retained sample traces
+use the existing callbacks. Acceleration requires a single deterministic
+battery with a finite-Sun solar array and a matching reference timeline.
+
+Build and load the library as in [Reproducing a complete day](#reproducing-a-complete-day).
+Omit `--battery-nif` for scalar replay. The dirty CPU calls accept at most
+one day and 200,000 intervals per segment. If a segment exceeds either
+limit, that entire cadence uses the scalar grid and callbacks. A multi-day
+hold can therefore disable acceleration. When replacing a library, stage
+it and rename it atomically as `tools/build_rust_nif` does. Overwriting a
+mapped file in place can invalidate the code signature and terminate the VM.
+
+Four concurrent single-panel
+holds of 172,800 intervals took 37.7–39.1 ms per call over four repetitions
+on eight dirty CPU schedulers. This measures the kernel on a synthetic
+uniformly lit trajectory. It excludes timeline preparation and reporting.
+
+#### Replay profile
+
+A separate four-member, 96-site day instrumented individual callbacks.
+For the first illumination and mixed members, the full booked job took
+5.80 / 5.78 s. State sampling used 0.65 / 0.64 s, motion 0.63 / 0.59 s
+and model steps 2.99 / 3.01 s. Within the steps, environment lookup used
+1.61 / 1.63 s (including 0.18 / 0.19 s of Sun interpolation and 0.89 /
+0.90 s of Earth rotation), finite-disk geometry 0.45 / 0.45 s and battery
+balance 0.20 / 0.20 s. Accounting took 0.064 / 0.067 s, grid preflight
+0.026 / 0.027 s and counting and measuring intervals 0.051 / 0.057 s.
+These nested timers add overhead. Separate uninstrumented mean booked
+job times fell from 4,992 to 94 ms and from 5,041 to 70 ms, respectively.
+
+With only stationary phases accelerated at 64 members, moving phases
+consumed 21.66 of 30.38 sampled worker-seconds for illumination and 18.86
+of 26.42 for mixed. Both exceeded 71%, which motivated evaluating moving
+phases in the same kernel.
+
+#### Paired fleet days
+
+The table gives mean seconds over two opposite-order pairs per design
+and size, scalar → native. Each fresh production VM planned the full day
+and published the partitioned report. Both builds used native preparation,
+path checks and contact search. The first two columns sum overlapping
+worker times. Sampled time excludes grid preflight. The coordinator column
+measures sampled replay during scheduling. Final resources and VM wall
+are elapsed times. Separate audits are outside VM wall.
+
+| Fleet | Booked sampled | All booked work | Coordinator sampled | Final resources | VM wall |
+|---|---:|---:|---:|---:|---:|
+| Illumination 16 | 200.37 → 2.36 | 200.91 → 2.99 | 144.05 → 1.64 | 50.87 → 1.07 | 261.40 → 63.64 |
+| Mixed 16 | 182.68 → 1.72 | 183.18 → 2.12 | 335.62 → 4.28 | 49.52 → 0.81 | 442.85 → 47.60 |
+| Illumination 64 | 723.94 → 7.46 | 725.87 → 9.17 | 128.40 → 1.21 | 186.04 → 3.30 | 513.58 → 191.21 |
+| Mixed 64 | 747.04 → 6.92 | 748.94 → 8.42 | 334.07 → 5.87 | 190.75 → 2.88 | 690.48 → 158.06 |
+
+At 64 members the sampled worker time ratios were 97.0× and 108.0×.
+Native replay covered 13,632,183 / 14,110,352 positive-duration intervals
+(99.20% / 99.35%). The remaining 110,472 / 91,674 intervals were activities.
+Neither design needed a scalar suffix. Complete report hashes, schedules,
+decisions, verdicts, physics digests and evaluation counts matched across
+both builds and all four runs per fleet. Byte parity was measured on this arm64
+host. Other platforms may use different math libraries.
+
+#### Full fleet with native battery replay
+
+Each comparison uses the preceding fused-contact run as its control. Each
+design ran once per build. Booked and coordinator times are included in
+other stages and should not be added to VM wall.
+
+| Measurement | Illumination | Mixed |
+|---|---:|---:|
+| VM wall (s) | 2,995.87 → 2,023.30 | 3,110.09 → 1,423.69 |
+| Final resources (s) | 842.12 → 129.53 | 905.86 → 127.89 |
+| Booked sampled worker time (s) | 2,837.46 → 19.03 | 3,080.18 → 20.44 |
+| All booked worker time (s) | 2,844.86 → 27.16 | 3,087.88 → 29.32 |
+| Coordinator sampled time (s) | 232.83 → 2.78 | 783.27 → 15.38 |
+| Final horizon (s) | 517.43 → 515.57 | 417.11 → 307.48 |
+| Native motion intervals | 60,825,718 | 66,058,498 |
+| Scalar activity intervals | 151,718 | 156,794 |
+| Total replay evaluations | 303,592,758 | 343,924,616 |
+| Planner peak RSS / physical footprint (MiB) | 3,488 / 3,595 | 3,267 / 3,272 |
+| Separate report audit (s) | 55.59 | 31.87 |
+
+The 271 / 294 booked members needed no scalar suffix on accelerated
+segments. The kernel covered 99.75% / 99.76% of positive-duration booked
+intervals. Initial checks and activity pointing kept their original charges.
+The published manifests matched the controls byte for byte. Changes outside
+battery replay, including the variation in mixed horizon time, cannot be
+attributed to this kernel from one full-scale pair.
+
+Both runs used `caffeinate -is` on AC power, an 11 GiB memory guard and
+a six-hour deadline per VM. Neither guard fired. The power logs showed no
+system sleep. Maximum planner watchdog gaps were 0.063 / 0.065 s, and
+wall and monotonic elapsed times differed by 0.014 / 0.006 s. The benchmark
+build preceded review fixes for adjacent rounded ticks, integer cadence
+and resume terms, and signed zero at the storage floor. Those cases have
+separate exact parity tests. The fleet used float cadences, well-separated
+regular ticks, positive reserves and no prefix stops.
+
 ### Finite-Sun contact search
+
+The following measurements predate native battery replay.
 
 A prepared Earth J2 trajectory and a covered, source-bound Sun table let the
 illumination library evaluate outer, umbral and antumbral margins together.
@@ -146,7 +270,7 @@ idle work from 4,939.91 to 454.67 worker seconds, and VM wall from 4,221.57
 to 2,995.87 s (29.0%). For mixed, the previous parallel run crossed a host
 sleep, so it gives no reliable timing comparison. The earlier serial-booked
 build measured 3,930.61 idle contact worker seconds for the same mixed fleet,
-with a different mix of concurrent jobs. Sampled booked replay now accounts
+with a different mix of concurrent jobs. Sampled booked replay accounted
 for 2,837.46 / 3,080.18 worker seconds.
 
 Both full runs used AC power with `caffeinate -is`, a six-hour deadline per
@@ -383,12 +507,14 @@ defers the report audit to a separate VM.
 packages/orbital_astro/native/j2_batch/build
 packages/orbital_reflector/native/illumination/build
 packages/orbital_reflector/native/path/build
+packages/orbital_mission_analysis/native/battery/build
 (cd packages/orbital_mission_reference && MIX_ENV=prod mix compile)
 python3 packages/orbital_bench/dev/timed_refined_fleet.py 6000 \
   --design illumination --admission "$ADMISSION" --time-blocks --certified-interiors \
   --demand-seconds 40 --anchor-step-s 30 --coarse-scan-s 30 \
   --verification-budget 40000000000 --timeout-s 21700 \
   --illumination-nif packages/orbital_reflector/native/illumination/target/release/liborbital_illumination \
+  --battery-nif packages/orbital_mission_analysis/native/battery/target/release/liborbital_battery \
   --prepare-nif packages/orbital_astro/native/j2_batch/target/release/liborbital_j2_batch \
   --path-nif packages/orbital_reflector/native/path/target/release/liborbital_path \
   --report-stream "$REPORT" --partitioned-report --publication-only --journal "$JOURNAL"
