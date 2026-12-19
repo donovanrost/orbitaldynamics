@@ -42,6 +42,28 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   defp search(f, opts \\ [], s \\ source()), do: EventSearch.run(s, List.wrap(f), controls(opts))
   defp result(report), do: hd(report["results"])
 
+  test "exact hits use immediate neighbours within each run and suppress near-zero plateaus" do
+    f =
+      function("zeros", fn state ->
+        case state.epoch.seconds_since_j2000 do
+          t when t == 1 -> {:unknown, :gap}
+          t when t == 3 -> {:ok, -1, nil, %{}}
+          t when t == 7 -> {:ok, 1.0e-12, nil, %{}}
+          t when t == 9 -> {:ok, 1, nil, %{}}
+          t when t == 10 -> {:ok, 0, -1, %{}}
+          _ -> {:ok, 0, nil, %{}}
+        end
+      end)
+
+    assert {:ok, report} =
+             search(f, max_check_step_s: 1, candidate_intervals: [{0, 3.9}, {6.1, 10}])
+
+    assert report["status"] == "unknown"
+
+    assert Enum.map(result(report)["events"], &{&1["epoch_s"], &1["direction"]}) ==
+             [{0.0, "boundary"}, {2.0, "boundary"}, {4.0, "boundary"}, {10.0, "decreasing"}]
+  end
+
   test "a sign change across an impulse cannot be refined as a continuous root" do
     f =
       function("jump", fn state ->

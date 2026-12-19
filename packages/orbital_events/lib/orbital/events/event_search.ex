@@ -461,35 +461,7 @@ defmodule Orbital.Events.EventSearch do
         {events ++ found, issues ++ gaps ++ gaps2, windows ++ parts, r}
       end)
 
-    hits =
-      samples
-      |> Enum.with_index()
-      |> Enum.flat_map(fn {s, i} ->
-        previous = if i > 0, do: Enum.at(samples, i - 1), else: nil
-        following = Enum.at(samples, i + 1)
-
-        plateau =
-          Enum.any?([previous, following], fn n -> n != nil and known?(n) and near?(f, n) end)
-
-        if known?(s) and s.value == 0 and not plateau do
-          direction =
-            cond do
-              is_number(s.rate) and s.rate != 0 ->
-                if(s.rate > 0, do: :increasing, else: :decreasing)
-
-              previous != nil and following != nil and known?(previous) and known?(following) ->
-                direction(previous.value, following.value)
-
-              true ->
-                :boundary
-            end
-
-          [event(f, s, s, s, direction, "exact_sample_zero")]
-        else
-          []
-        end
-      end)
-
+    hits = exact_hits(f, samples, nil, [])
     all_events = events ++ hits
 
     events =
@@ -545,6 +517,38 @@ defmodule Orbital.Events.EventSearch do
 
     {report, runtime}
   end
+
+  # Keep the neighbours local to this scan run. Most samples are nonzero
+  # and need neither a plateau check nor a direction estimate.
+  defp exact_hits(_, [], _, hits), do: Enum.reverse(hits)
+
+  defp exact_hits(f, [%{status: :known, value: value} = s | rest], previous, hits)
+       when value == 0 do
+    following = List.first(rest)
+
+    hits =
+      if Enum.any?([previous, following], fn n -> n != nil and known?(n) and near?(f, n) end) do
+        hits
+      else
+        direction =
+          cond do
+            is_number(s.rate) and s.rate != 0 ->
+              if(s.rate > 0, do: :increasing, else: :decreasing)
+
+            previous != nil and following != nil and known?(previous) and known?(following) ->
+              direction(previous.value, following.value)
+
+            true ->
+              :boundary
+          end
+
+        [event(f, s, s, s, direction, "exact_sample_zero") | hits]
+      end
+
+    exact_hits(f, rest, s, hits)
+  end
+
+  defp exact_hits(f, [s | rest], _, hits), do: exact_hits(f, rest, s, hits)
 
   defp interval(f, a, b, runtime) do
     cond do
