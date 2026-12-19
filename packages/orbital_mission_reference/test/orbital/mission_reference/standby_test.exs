@@ -94,6 +94,41 @@ defmodule Orbital.MissionReference.StandbyTest do
     assert run.(1, false) == run.(3, true)
   end
 
+  test "global feedback settles every booked reference battery identically across worker counts" do
+    {mission, study, opts} = inputs()
+
+    sites =
+      Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+
+    run = fn workers ->
+      shared = %{sites: sites, workers: workers, site_change_s: 2}
+      budget = %{opts[:admission] | workers: workers}
+
+      {{:ok, report, timings}, stages} =
+        Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+          Reference.run_profiled(
+            mission,
+            study,
+            Keyword.merge(opts, admission: budget, shared_demand: shared)
+          )
+        end)
+
+      booked = report["activities"] |> Enum.map(& &1["asset_id"]) |> Enum.uniq() |> length()
+      assert booked > 0
+
+      if workers > 1 do
+        assert stages["booked_gate_enabled"] == 1, inspect(stages)
+        assert stages["booked_completed"] == booked
+      end
+
+      {report["attitude_planning"], report["activities"], report["selection_decisions"],
+       timings["replay_evaluations"]}
+    end
+
+    serial = run.(1)
+    for workers <- [2, 4], do: assert(run.(workers) === serial)
+  end
+
   test "idle proofs settle in order and an inconclusive battery takes serial replay" do
     {mission, study, opts} = inputs()
 
@@ -136,8 +171,8 @@ defmodule Orbital.MissionReference.StandbyTest do
     assert serial["activities"] == []
     assert serial["attitude_planning"] === parallel["attitude_planning"]
     assert settled["replay_evaluations"] == cost
-    assert stages["idle_peak_tasks"] == 3
-    assert stages["idle_peak_buffer_bytes"] > 0
+    assert stages["resource_peak_tasks"] == 3
+    assert stages["resource_peak_buffer_bytes"] > 0
     assert stages["worker_idle_reserve_certificate_count"] > 0
     assert stages["idle_serial_fallbacks"] > 0
 

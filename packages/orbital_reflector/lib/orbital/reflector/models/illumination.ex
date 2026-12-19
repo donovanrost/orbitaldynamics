@@ -834,6 +834,12 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   @impl true
+  def replay_safe_pointing?(%{scene: scene}),
+    do: Orbital.Astro.Environment.Provider.deterministic?(scene)
+
+  def replay_safe_pointing?(_), do: false
+
+  @impl true
   def pointing(state, session, configuration) do
     with {:ok, direction} <- prior_normal(state, session) do
       if direction == nil,

@@ -24,6 +24,12 @@ defmodule Orbital.MissionAnalysis.Model do
               {:ok, Orbital.Foundation.Pointing.t()}
               | {:unknown, term()}
               | {:error, term()}
+  @doc """
+  Opt in to independent pointing replay on a local worker. The prepared session
+  must be portable between processes. Pointing must be pure, deterministic,
+  and must not debit additional planning callbacks.
+  """
+  @callback replay_safe_pointing?(term()) :: boolean()
   @callback activity_mode(map(), term()) ::
               {:ok, Orbital.MissionAnalysis.Path.Result.t()} | {:error, term()}
   @doc "Optional complete named scalar conditions for conservative opportunity search on the supplied source."
@@ -62,6 +68,7 @@ defmodule Orbital.MissionAnalysis.Model do
                       evaluate_raw: 3,
                       evaluate_batch: 2,
                       pointing: 3,
+                      replay_safe_pointing?: 1,
                       activity_mode: 2,
                       opportunity_functions: 3,
                       shared_search_key: 1,

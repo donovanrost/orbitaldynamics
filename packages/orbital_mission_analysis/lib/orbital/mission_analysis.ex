@@ -910,7 +910,7 @@ defmodule Orbital.MissionAnalysis do
              when not is_nil(h) and not is_nil(p) <- attitude,
              workers when workers > 1 <- min(shared.workers, store.budget.workers),
              projector when is_function(projector, 1) <-
-               Orbital.MissionAnalysis.Screening.idle_projector(refinement, context) do
+               Orbital.MissionAnalysis.Screening.resource_projector(refinement, context) do
           project = fn id ->
             shard = projector.(id)
 
@@ -924,7 +924,7 @@ defmodule Orbital.MissionAnalysis do
             end
           end
 
-          put_in(runtime, [:initial_cache, :idle_lookahead], {workers, project})
+          put_in(runtime, [:initial_cache, :resource_lookahead], {workers, project})
         else
           _ -> runtime
         end

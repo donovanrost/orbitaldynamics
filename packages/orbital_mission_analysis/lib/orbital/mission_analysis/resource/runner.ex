@@ -1,7 +1,7 @@
 defmodule Orbital.MissionAnalysis.Resource.Runner do
   @moduledoc false
   alias Orbital.MissionAnalysis.Support.ReplayCache
-  alias Orbital.MissionAnalysis.Resource.{Battery, Lookahead, Policy}
+  alias Orbital.MissionAnalysis.Resource.{Battery, Policy, Replay}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
   alias Orbital.MissionAnalysis.Budget
@@ -108,10 +108,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       end
 
     rows
-    |> assessments(policy, cache)
+    |> Replay.stream(policy, state_at, cache, &idle_report/4, &assess/5)
     |> Enum.reduce_while({:ok, %{}, cache}, fn {{id, asset, timeline}, proof},
                                                {:ok, reports, cache} ->
-      case assess(asset, timeline, policy, state_at, cache, proof) do
+      case settle(asset, timeline, policy, state_at, cache, proof) do
         {:ok, report, cache} ->
           report =
             Map.update(
@@ -122,12 +122,14 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
             )
 
           report =
-            Orbital.MissionAnalysis.VerificationEvidence.retain(
-              cache,
-              "resource_feasibility",
-              id,
-              report
-            )
+            Budget.time_stage("resource_retention", fn ->
+              Orbital.MissionAnalysis.VerificationEvidence.retain(
+                cache,
+                "resource_feasibility",
+                id,
+                report
+              )
+            end)
 
           {:cont, {:ok, Map.put(reports, id, report), cache}}
 
@@ -159,49 +161,15 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     end
   end
 
-  defp assessments(rows, policy, %{idle_lookahead: {workers, project}, resource: resource}) do
-    eligible? = fn
-      {id, asset, []} ->
-        case resource.prepared[id] do
-          [%{module: Battery} = model] ->
-            is_nil(Horizon.readiness(asset, policy)) and
-              Battery.replay_deterministic?(model.session)
-
-          _ ->
-            false
-        end
-
-      _ ->
-        false
-    end
-
-    Lookahead.stream(rows, eligible?, workers, fn asset ->
-      id = asset.id
-
-      local = %{
-        policy
-        | assets: Map.take(policy.assets, [id]),
-          resources: %{policy.resources | assets: Map.take(policy.resources.assets, [id])},
-          path_constraints: %{
-            policy.path_constraints
-            | assets: Map.take(policy.path_constraints.assets, [id])
-          },
-          horizon: %{policy.horizon | terminals: Map.take(policy.horizon.terminals, [id])}
-      }
-
-      prepared = Map.take(resource.prepared, [id])
-      shard = project.(id)
-
-      fn ->
-        shard.(fn sample, refinement ->
-          cache = %{resource: %{prepared: prepared}, idle_battery_source: {sample, refinement}}
-          idle_report(asset, local, sample, cache)
-        end)
-      end
-    end)
+  defp settle(_, _, _, _, cache, {:booked, {status, result}, attitude, resource}) do
+    Budget.settle_replay!(attitude + resource)
+    cache = %{cache | evaluations: cache.evaluations + attitude}
+    cache = update_in(cache.resource.evaluations, &(&1 + resource))
+    {status, result, cache}
   end
 
-  defp assessments(rows, _, _), do: Stream.map(rows, &{&1, nil})
+  defp settle(asset, timeline, policy, state_at, cache, proof),
+    do: assess(asset, timeline, policy, state_at, cache, proof)
 
   # Only a successful single-model certificate may bypass serial replay.
   # Preparation executes no model steps and cannot debit an unconsumed asset.

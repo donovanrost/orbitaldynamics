@@ -2,91 +2,133 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
   @moduledoc false
   alias Orbital.MissionAnalysis.Budget
 
-  # Keep a slot for the coordinator until the last serial assessment. Each
-  # outstanding task owns one slot even after its result reaches the mailbox.
-  def stream(rows, eligible?, workers, project) do
-    {idle, serial} = Enum.split_with(rows, eligible?)
+  # Stop launching at either watermark. At most one more result per running
+  # worker can arrive. Dispatch in order so the head is always reachable.
+  @buffer_bytes 16 * 1024 * 1024
+  @buffer_count 128
 
-    last =
-      case List.last(serial) do
-        nil -> nil
-        {id, _, _} -> id
-      end
+  def stream(rows, workers, project, timeout \\ 60_000) do
+    jobs = Enum.reject(rows, fn {kind, _} -> kind == :inline end)
 
     Stream.resource(
       fn ->
         {:ok, supervisor} = Task.Supervisor.start_link()
-        %{supervisor: supervisor, rows: rows, idle: idle, tasks: %{}, meter: :atomics.new(3, [])}
+
+        %{
+          supervisor: supervisor,
+          rows: rows,
+          jobs: jobs,
+          running: %{},
+          ready: %{},
+          bytes: 0,
+          workers: workers,
+          timeout: timeout
+        }
       end,
       fn
         %{rows: []} = pool ->
           {:halt, pool}
 
-        %{rows: [{id, _, _} = row | rest]} = pool ->
-          slots = if last && id <= last, do: workers - 1, else: workers
-          pool = fill(pool, slots, project)
-          {task, tasks} = Map.pop(pool.tasks, id)
-          proof = if task, do: await(task, pool.meter)
-          {[{row, proof}], %{pool | rows: rest, tasks: tasks}}
+        %{rows: [{kind, {id, _, _} = row} | rest]} = pool ->
+          pool = fill(pool, project, if(kind == :inline, do: workers - 1, else: workers))
+          {result, pool} = take(pool, kind, id, project)
+          # A fallback consumes a compute slot, too.
+          pool =
+            if is_nil(result) and map_size(pool.running) == workers, do: collect(pool), else: pool
+
+          {[{row, result}], %{pool | rows: rest}}
       end,
       fn pool ->
-        for {_, task} <- pool.tasks, do: Task.shutdown(task, :brutal_kill)
+        for {_, {task, _, _, _}} <- pool.running, do: Task.shutdown(task, :brutal_kill)
         Supervisor.stop(pool.supervisor)
-        Budget.count_stage("idle_discarded_us", :atomics.get(pool.meter, 2))
-        Budget.count_stage("idle_peak_buffer_bytes", :atomics.get(pool.meter, 3))
+
+        for {_, {_, _, _, us, _}} <- pool.ready,
+            do: Budget.count_stage("resource_discarded_us", us)
       end
     )
   end
 
-  defp fill(%{idle: []} = pool, _, _), do: pool
-  defp fill(%{tasks: tasks} = pool, slots, _) when map_size(tasks) >= slots, do: pool
+  defp fill(%{jobs: []} = pool, _, _), do: pool
 
-  defp fill(%{idle: [{id, asset, _} | rest], meter: meter} = pool, slots, project) do
-    # Projection happens before spawning so the worker never receives the fleet.
-    job = project.(asset)
+  defp fill(pool, _, slots)
+       when map_size(pool.running) >= slots or
+              map_size(pool.ready) >= @buffer_count or pool.bytes >= @buffer_bytes,
+       do: pool
+
+  defp fill(%{jobs: [{kind, {id, _, _} = row} | rest]} = pool, project, slots) do
+    job = Budget.time_stage("resource_projection", fn -> project.(kind, row) end)
 
     task =
       Task.Supervisor.async_nolink(pool.supervisor, fn ->
-        {us, {proof, stages}} = :timer.tc(fn -> Budget.with_stage_times(job) end)
-        bytes = :erlang.external_size(proof)
-        live = :atomics.add_get(meter, 1, bytes)
-        :atomics.add(meter, 2, us)
-        peak(meter, live)
-        {proof, stages, us, bytes}
+        start = System.monotonic_time(:microsecond)
+        {result, stages} = Budget.with_stage_times(job)
+        stop = System.monotonic_time(:microsecond)
+        {result, stages, start, stop - start, :erlang.external_size(result)}
       end)
 
-    tasks = Map.put(pool.tasks, id, task)
-    Budget.peak_stage("idle_peak_tasks", map_size(tasks))
-    fill(%{pool | idle: rest, tasks: tasks}, slots, project)
+    deadline = System.monotonic_time(:millisecond) + pool.timeout
+    running = Map.put(pool.running, task.ref, {task, id, kind, deadline})
+    Budget.peak_stage("resource_peak_tasks", map_size(running))
+    fill(%{pool | jobs: rest, running: running}, project, slots)
   end
 
-  defp peak(meter, live) do
-    prior = :atomics.get(meter, 3)
+  defp take(pool, :inline, _, _), do: {nil, pool}
 
-    if live > prior and :atomics.compare_exchange(meter, 3, prior, live) != :ok,
-      do: peak(meter, live)
-  end
+  defp take(pool, kind, id, project) do
+    case Map.pop(pool.ready, id) do
+      {nil, _} ->
+        pool |> collect() |> fill(project, pool.workers) |> take(kind, id, project)
 
-  defp await(task, meter) do
-    result =
-      Task.yield(task, 60_000) ||
-        (
-          Budget.count_stage("idle_worker_timeouts")
-          Task.shutdown(task, :brutal_kill)
-        )
-
-    case result do
-      {:ok, {proof, stages, us, bytes}} ->
-        :atomics.sub(meter, 1, bytes)
-        :atomics.sub(meter, 2, us)
-        Budget.count_stage("idle_worker_us", us)
-        for {name, value} <- stages, do: Budget.count_stage("worker_" <> name, value)
-        if is_nil(proof), do: Budget.count_stage("idle_serial_fallbacks")
-        proof
-
-      _ ->
-        Budget.count_stage("idle_serial_fallbacks")
-        nil
+      {{result, stages, start, us, bytes}, ready} ->
+        prefix = if kind == :booked, do: "booked_", else: "worker_"
+        for {name, value} <- stages, do: Budget.count_stage(prefix <> name, value)
+        if is_nil(result), do: Budget.count_stage("#{kind}_serial_fallbacks")
+        if start, do: record(id, kind, start, us)
+        {result, %{pool | ready: ready, bytes: pool.bytes - bytes}}
     end
+  end
+
+  # A scalar trace point for the fleet benchmark, independent of report data.
+  defp record(_id, kind, _start, us), do: Budget.count_stage("#{kind}_worker_us", us)
+
+  defp collect(%{running: running} = pool) do
+    {ref, {task, _, _, deadline}} = Enum.min_by(running, fn {_, entry} -> elem(entry, 3) end)
+    wait = max(0, deadline - System.monotonic_time(:millisecond))
+
+    receive do
+      {key, reply} when is_map_key(running, key) ->
+        Process.demonitor(key, [:flush])
+        complete(pool, key, {:ok, reply})
+
+      {:DOWN, key, :process, _, reason} when is_map_key(running, key) ->
+        complete(pool, key, {:exit, reason})
+    after
+      wait ->
+        Budget.count_stage("resource_worker_timeouts")
+        complete(pool, ref, shutdown(task))
+    end
+  end
+
+  @doc false
+  def shutdown(task), do: Task.shutdown(task, :brutal_kill)
+
+  defp complete(pool, ref, outcome) do
+    {{_, id, kind, _}, running} = Map.pop!(pool.running, ref)
+
+    reply =
+      case outcome do
+        {:ok, reply} ->
+          reply
+
+        _ ->
+          Budget.count_stage("#{kind}_worker_losses")
+          {nil, %{}, nil, 0, 0}
+      end
+
+    ready = Map.put(pool.ready, id, reply)
+    bytes = pool.bytes + elem(reply, 4)
+    Budget.peak_stage("resource_peak_buffer_bytes", bytes)
+    Budget.peak_stage("resource_peak_buffer_count", map_size(ready))
+    %{pool | ready: ready, running: running, bytes: bytes}
   end
 end

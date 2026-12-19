@@ -26,6 +26,8 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
            %{}
          )}
 
+    def replay_safe_pointing?(session), do: session["unsafe"] != true
+
     def pointing(state, c, _),
       do:
         {:ok,
@@ -308,6 +310,178 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
 
   defp energy(report), do: report["attitude_planning"]["resource_feasibility"]
   defp levels(report), do: energy(report)["assets"]["a"]["models"] |> hd() |> Map.fetch!("levels")
+
+  defp booked_fixture do
+    alias Orbital.MissionAnalysis.Resource.Runner
+    r = request("r")
+    {:ok, %{"activities" => [activity]}} = run([r])
+    ids = ~w(a b c d)
+    duplicate = fn map -> Map.new(ids, &{&1, map["a"]}) end
+    p = policy([r], intervals: 100)
+
+    p = %{
+      p
+      | assets: duplicate.(p.assets),
+        horizon: %{p.horizon | terminals: duplicate.(p.horizon.terminals)},
+        resources: %{p.resources | compact_replay: true, assets: duplicate.(p.resources.assets)},
+        path_constraints: %{p.path_constraints | assets: duplicate.(p.path_constraints.assets)}
+    }
+
+    assets = Map.new(ids, &{&1, %{asset() | id: &1}})
+    sessions = Map.new(ids, &{{&1, r.id}, r.parameters})
+    resource = Runner.prepare(p.resources, assets, %{r.id => r}, sessions, nil)
+    activities = Enum.map(ids, &Map.put(activity, "asset_id", &1))
+    values = Map.new(ids, &{{:orientation, &1, r.id, 20.5}, {:ok, {1.0, 0.0, 0.0, 0.0}}})
+    {assets, activities, p, %{values: values, evaluations: 0, resource: resource}}
+  end
+
+  defp sweep({assets, activities, policy, cache}, workers, opts \\ []) do
+    alias Orbital.MissionAnalysis.{Budget, Resource.Runner}
+
+    sample = fn asset, t ->
+      if opts[:failed_asset] == asset.id, do: {:error, :unavailable}, else: {:ok, state(t)}
+    end
+
+    project = fn id ->
+      fn run ->
+        if opts[:crash] == id, do: Process.exit(self(), :kill)
+        if id == "a", do: Process.sleep(8)
+        run.(sample, nil)
+      end
+    end
+
+    cache =
+      if workers == 1, do: cache, else: Map.put(cache, :resource_lookahead, {workers, project})
+
+    ref = make_ref()
+
+    capture = fn _, id, row ->
+      Process.put(ref, [id | Process.get(ref, [])])
+      row
+    end
+
+    cache = Map.put(cache, :verification_capture, capture)
+
+    p = %{
+      policy
+      | max_evaluations: opts[:attitude] || policy.max_evaluations,
+        resources: %{
+          policy.resources
+          | max_evaluations: opts[:resource] || policy.resources.max_evaluations
+        }
+    }
+
+    cache = put_in(cache.resource.policy, p.resources)
+
+    {outcome, stages} =
+      Budget.with_stage_times(fn ->
+        try do
+          Budget.with_admission(%{replay_evaluations: opts[:admission] || 100_000}, fn ->
+            Budget.run(opts[:work] != nil, %{"max_evaluations" => opts[:work]}, fn ->
+              Budget.guard(fn ->
+                case Runner.finish(assets, activities, p, sample, cache) do
+                  {:ok, report, final} ->
+                    {:ok, report,
+                     %{attitude: final.evaluations, resource: final.resource.evaluations}}
+
+                  error ->
+                    error
+                end
+              end)
+            end)
+          end)
+        rescue
+          e in Orbital.MissionAnalysis.Admission.Rejection -> {:error, e}
+        end
+      end)
+
+    {{outcome, Enum.reverse(Process.delete(ref) || [])}, stages}
+  end
+
+  test "booked workers reuse the same orientation hits and settle reports and charges in order" do
+    fixture = booked_fixture()
+    {serial, _} = sweep(fixture, 1)
+    assert {{:ok, _, counts}, ~w(a b c d)} = serial
+    assert counts.attitude > 0
+    {assets, activities, policy, cache} = fixture
+
+    assert {{{:ok, _, cold}, _}, _} =
+             sweep({assets, activities, policy, %{cache | values: %{}}}, 1)
+
+    assert cold.attitude == counts.attitude + 4
+
+    for workers <- [2, 4] do
+      assert {^serial, stages} = sweep(fixture, workers)
+      assert stages["booked_completed"] == 4
+      assert {^serial, lost} = sweep(fixture, workers, crash: "b")
+      assert lost["booked_worker_losses"] == 1
+      assert lost["booked_lost_reservation_per_kind"] == 202
+    end
+
+    unsafe = put_in(cache.resource.sessions[{"a", "r"}]["unsafe"], true)
+
+    assert {^serial, %{"booked_gate_ineligible" => 1}} =
+             sweep({assets, activities, policy, unsafe}, 4)
+  end
+
+  test "a failed booked assessment stops in order without retaining later evidence" do
+    fixture = booked_fixture()
+
+    for workers <- [1, 2, 4] do
+      assert {{{:error, :unavailable}, ~w(a b)}, stages} =
+               sweep(fixture, workers, failed_asset: "c")
+
+      if workers > 1 do
+        assert stages["booked_completed"] == 3
+        refute stages["booked_serial_fallbacks"]
+      end
+    end
+  end
+
+  test "missing resource configuration keeps the serial unknown verdict" do
+    {assets, activities, policy, cache} = booked_fixture()
+    incomplete = update_in(cache.resource.prepared, &Map.delete(&1, "c"))
+    fixture = {assets, activities, policy, incomplete}
+    {serial, _} = sweep(fixture, 1)
+
+    assert {{:ok, %{"assets" => %{"c" => %{"reason" => "resource_configuration_missing"}}}, _}, _} =
+             serial
+
+    assert {^serial, %{"booked_gate_ineligible" => 1}} = sweep(fixture, 4)
+  end
+
+  test "admission reserves endpoint checks after a complete set of retries" do
+    fixture = booked_fixture()
+    # Four batteries, two attempts, two kinds, two cadences, and two endpoints each.
+    limit = 4 * 2 * 2 * 2 * 101 + 4 * 2
+    assert {serial, _} = sweep(fixture, 1)
+    assert {^serial, %{"booked_gate_enabled" => 1}} = sweep(fixture, 4, admission: limit)
+    assert {^serial, %{"booked_gate_admission" => 1}} = sweep(fixture, 4, admission: limit - 1)
+  end
+
+  test "tight caps preserve the first failure and the exact evidence prefix" do
+    fixture = booked_fixture()
+    {{{:ok, _, counts}, _}, _} = sweep(fixture, 1)
+
+    for {kind, limit, gate} <- [
+          {:admission, counts["replay_evaluations"], "admission"},
+          {:attitude, counts.attitude, "attitude"},
+          {:resource, counts.resource, "resource"},
+          {:work, counts["replay_evaluations"], "work_budget"}
+        ],
+        n <- [limit, limit - 1, div(limit, 2) + 1] do
+      {serial, _} = sweep(fixture, 1, [{kind, n}])
+      assert {^serial, stages} = sweep(fixture, 4, [{kind, n}])
+      assert stages["booked_gate_#{gate}"] == 1
+
+      if n == limit do
+        assert {{:ok, _, _}, ~w(a b c d)} = serial
+      else
+        assert {{:error, _}, prefix} = serial
+        assert prefix in [~w(a b), ~w(a b c)]
+      end
+    end
+  end
 
   test "constant idle draw integrates analytically across every cadence" do
     assert {:ok, report} =

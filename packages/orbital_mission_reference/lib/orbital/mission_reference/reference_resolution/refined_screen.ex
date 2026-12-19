@@ -690,7 +690,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   @impl true
-  def idle_projector(refinement, scene) do
+  def resource_projector(refinement, scene) do
     if local_discovery?(refinement) do
       template = %{
         refinement

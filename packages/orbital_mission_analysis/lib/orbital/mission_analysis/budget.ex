@@ -174,6 +174,9 @@ defmodule Orbital.MissionAnalysis.Budget do
     end
   end
 
+  @doc false
+  def timing?, do: Process.get({__MODULE__, :stage_times}) != nil
+
   def with_stage_times(work) do
     key = {__MODULE__, :stage_times}
     previous = Process.put(key, %{})
@@ -348,6 +351,38 @@ defmodule Orbital.MissionAnalysis.Budget do
   defp charge_worker!({:counted, counter, tally}, kind) do
     charge_worker!(counter, kind)
     :counters.add(tally, 1, 1)
+  end
+
+  # The coordinator is the only writer of its admission account. While
+  # reserved replay runs, only ordered settlement and inline fallback debit it.
+  @doc false
+  def replay_gate(required) do
+    cond do
+      active?() ->
+        :work_budget
+
+      Process.get({__MODULE__, :fleet}) != nil ->
+        :fleet
+
+      true ->
+        case Process.get({__MODULE__, :admission}) do
+          {used, limit} when limit - used < required -> :admission
+          _ -> :enabled
+        end
+    end
+  end
+
+  @doc false
+  def settle_replay!(count) do
+    :enabled = replay_gate(count)
+    key = {__MODULE__, :admission}
+
+    if account = Process.get(key) do
+      {used, limit} = account
+      Process.put(key, {used + count, limit})
+    end
+
+    :ok
   end
 
   def charge!(kind) when kind in @kinds do
