@@ -1,0 +1,9 @@
+[package]
+name = "orbital_solar"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_j2 = { path = "../j2" }

@@ -1,35 +1,12 @@
 //! Point events only. The caller supplies the exact EventSearch grid and
 //! reconstructs metadata at the returned midpoints with the original sampler.
-use super::{dot, norm, scale, sub, timeline::Source, V};
+use super::timeline::Source;
+use orbital_solar::{margins, V};
 use rustler::{Binary, ResourceArc};
 use std::collections::HashSet;
 
 type Root = (f64, f64, f64, bool, f64);
 type Report = (usize, usize, Vec<Vec<Root>>);
-
-// Shadow.geometry_states, without velocities or disc overlap. Only resolved
-// foreground occultation is supported. All other cases use the scalar search.
-fn margins(r: V, sun: V, (rs, rb): (f64, f64)) -> Option<V> {
-    let l = sub(sun, r);
-    let c = sub([0.; 3], r);
-    let dl = norm(l);
-    let dc = norm(c);
-    if !(dl.is_finite()
-        && dc.is_finite()
-        && dl > rs
-        && dc > rb
-        && norm(sun) > rs + rb
-        && dc + rb < dl - rs)
-    {
-        return None;
-    }
-    let d = dot(scale(l, 1. / dl), scale(c, 1. / dc)).clamp(-1., 1.);
-    let (a, b) = (rs / dl, rb / dc);
-    let product = ((1. - a * a) * (1. - b * b)).sqrt();
-    let inner = product + a * b - d;
-    let delta = a.asin() - b.asin();
-    Some([product - a * b - d, delta.max(inner), (-delta).max(inner)])
-}
 
 fn refine(
     mut a: f64,

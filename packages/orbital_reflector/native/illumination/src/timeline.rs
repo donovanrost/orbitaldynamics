@@ -110,16 +110,7 @@ impl Source {
         self.anchors.last().unwrap()[0]
     }
     pub(super) fn sun_position(&self, t: f64) -> Option<V> {
-        let i = preceding(&self.sun, t)?;
-        let a = self.sun[i];
-        let v = if t == a[0] {
-            [a[1], a[2], a[3]]
-        } else {
-            let b = self.sun.get(i + 1)?;
-            let f = (t - a[0]) / (b[0] - a[0]);
-            std::array::from_fn(|k| a[k + 1] * (1. - f) + b[k + 1] * f)
-        };
-        Some(v)
+        orbital_solar::sun_position(&self.sun, t)
     }
     pub(super) fn sun_at(&self, t: f64) -> Option<V> {
         let v = self.sun_position(t)?;
@@ -205,14 +196,7 @@ impl Source {
         Some(mul(w, mul(mul(rz(era(t, dut)), celestial), bias)))
     }
     pub(super) fn position(&self, t: f64) -> Option<V> {
-        let a = self.anchors[preceding(&self.anchors, t)?];
-        Some(orbital_j2::position(
-            [a[1], a[2], a[3]],
-            [a[4], a[5], a[6]],
-            t - a[0],
-            self.gravity.0,
-            self.gravity.1,
-        ))
+        orbital_solar::position(&self.anchors, self.gravity, t)
     }
     pub fn state(&self, t: f64) -> Option<(V, [u8; 128])> {
         let r = self.position(t)?;
