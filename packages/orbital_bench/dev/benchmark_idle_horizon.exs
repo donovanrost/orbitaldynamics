@@ -10,6 +10,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling, Refere
       assets: :integer,
       admission: :string,
       path_nif: :string,
+      illumination_nif: :string,
       idle_horizon_bounds: :boolean,
       member: :keep
     ]
@@ -20,6 +21,8 @@ size = Keyword.get(opts, :assets, 64)
 members = Keyword.get_values(opts, :member)
 admission = Keyword.fetch!(opts, :admission) |> ReferenceMission.load!() |> Admission.from_map!()
 enabled = Keyword.get(opts, :idle_horizon_bounds, true)
+
+if path = opts[:illumination_nif], do: Orbital.Reflector.Models.Illumination.Native.load!(path)
 
 kernel =
   if path = opts[:path_nif] do

@@ -27,6 +27,105 @@ sites, 2,084 request segments). It published the complete partitioned
 `mission_analysis.v1` report. Historical bounded-planner runs below use
 different scheduling and omit this publication step.
 
+### Finite-Sun contact search
+
+A prepared Earth J2 trajectory and a covered, source-bound Sun table let the
+illumination library evaluate outer, umbral and antumbral margins together.
+The kernel interpolates the geocentric Sun **position** before subtracting
+the spacecraft position. Each sign change uses scalar bisection on the
+original grid. Elixir evaluates the reported midpoint again for the event
+metadata and checks the margin exactly. The report retains logical counts
+of unique source epochs and per-function evaluations, including shared
+bisection epochs. The resource cache still distinguishes sampler identities.
+
+The optional `contacts_v1` entry point runs on a dirty CPU scheduler with
+limits of one day, 10,001 grid points, 100,000 logical evaluations including
+state queries, 128 iterations per root and 512 roots. A missing entry point,
+unrecognised sampler, mismatched scene, insufficient coverage, unresolved
+geometry, near-zero grid margin, exhausted budget or midpoint disagreement
+returns the entire search to the scalar implementation. Stage counters
+`solar_contact_native` and `solar_contact_fallback` include the usual worker
+prefixes when applicable. An already cached result needs neither search.
+
+The reference policy checks every 20 s and bisects to a 0.01 s bracket.
+The [NAIF occultation search guidance](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/FORTRAN/spicelib/gfoclt.html)
+explains why check spacing limits discovery independently of root precision.
+A grazing pass between checks can still be missed. The idle energy bound
+uses independent full-sun enclosures. The final horizon verifies attitude
+and blocked optics and makes no solar contact search. All 160 instrumented
+idle cases made exactly one search during resource assessment.
+
+#### Idle-day measurements
+
+Use the [idle horizon driver](#stationary-idle-horizon-verification) with
+`--assets 16` or `--assets 64` and add `--illumination-nif /path/to/illumination`
+to load the fused kernel. Omit that flag for the current linear scalar path.
+Compare the `resource_boundary_search` and `final_resources` stage timers.
+
+Each prefix member ran independently with an empty schedule, a full day of
+30 s anchors and the native path library. Two opposite-order pairs per
+design and size used fresh production VMs. Times below are mean milliseconds
+per member. The linear-only control ran once and changed just the exact-zero
+neighbour pass. The complete resource stage includes the grid and certificate.
+All 320 accelerated assessments used the native kernel and were supported.
+
+| Design | Members | Original search | Linear only | Fused search | Search speedup | Complete resources, original → fused |
+|---|---:|---:|---:|---:|---:|---:|
+| Illumination | 16 | 255.42 | 167.51 | 5.40 | 47.3× | 310.43 → 59.81 |
+| Illumination | 64 | 253.77 | 173.41 | 4.42 | 57.4× | 307.58 → 58.74 |
+| Mixed | 16 | 264.72 | 164.87 | 6.66 | 39.8× | 316.86 → 60.12 |
+| Mixed | 64 | 259.94 | 168.22 | 6.11 | 42.5× | 309.57 → 56.37 |
+
+Separate instrumented controls timed the scan, neighbour pass and interval
+processing by function. The first function pays for shared grid states.
+The last two columns are **included** in the function totals. These probes
+add overhead and exclude final report assembly from the function totals.
+
+| Design | Members | Outer ms | Umbra ms | Antumbra ms | Neighbour pass ms | Bisection ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Illumination | 16 | 110.35 | 83.78 | 76.26 | 90.62 | 8.37 |
+| Illumination | 64 | 113.02 | 84.56 | 81.09 | 94.19 | 8.34 |
+| Mixed | 16 | 116.81 | 84.63 | 78.53 | 94.38 | 12.49 |
+| Mixed | 64 | 117.34 | 94.17 | 82.13 | 100.75 | 16.51 |
+
+Across the four controls, sampling grid states took 17.7–18.0 ms, environment
+queries 77.9–80.6 ms and geometry 25.0–26.1 ms. The checked callback including
+memoisation and metadata handling took 140.6–144.3 ms, of which 36.5–38.7 ms
+remained after environment and geometry. A separately instrumented native
+scan and refinement took 1.00–1.08 ms combined, including 0.54 ms for J2,
+0.10 ms for Sun interpolation, 0.14 ms for the three margins together and
+0.09–0.17 ms for bisection. Preparation, transfer and Elixir report work
+are included in the uninstrumented search times above.
+
+#### Global scheduling and replay
+
+The same two opposite-order pairs used the full global demand and partitioned
+publication described above. The table gives mean seconds per fleet day.
+Coordinator and worker contact timers include cache lookups. The coordinator
+usually searches booked members during scheduling, so booked replay normally
+finds a cached result. Only 0, 1, 3 and 1 members respectively were idle.
+The worker columns are sums of elapsed time across jobs and can overlap.
+
+| Fleet | Coordinator contacts | Idle worker contacts | Booked worker contacts | All idle worker time | Final resources | VM wall |
+|---|---:|---:|---:|---:|---:|---:|
+| Illumination 16 | 10.320 → 0.441 | 0 → 0 | 0.0035 → 0.0028 | 0 → 0 | 86.42 → 51.14 | 317.89 → 262.46 |
+| Mixed 16 | 11.625 → 0.644 | 0.713 → 0.0074 | 0.0046 → 0.0035 | 0.918 → 0.073 | 57.36 → 49.67 | 533.60 → 444.17 |
+| Illumination 64 | 36.384 → 2.598 | 1.946 → 0.0216 | 0.0173 → 0.0164 | 2.503 → 0.206 | 189.35 → 184.42 | 559.23 → 508.94 |
+| Mixed 64 | 40.851 → 3.217 | 0.663 → 0.0075 | 0.0236 → 0.0247 | 0.849 → 0.071 | 194.73 → 190.85 | 758.77 → 711.56 |
+
+All 320 native searches completed without fallback. Complete published report
+hashes, schedules, selection decisions, verdicts, physics digests, credited
+time and replay charges matched the controls. These comparisons establish
+parity on the measured arm64 host only. The original controls used the
+scalar search throughout.
+
+Background work varied substantially, especially on the first 16-member
+controls. Their individual wall times were 364.43 and 271.36 s for
+illumination and 630.18 and 437.02 s for mixed. The second mixed control
+was faster than either accelerated VM. Use the contact timers for attribution.
+Both 64-member controls that crossed a host sleep were excluded and repeated
+before the accelerated runs. The replacement runs matched the original hashes.
+
 ### Ordered resource replay
 
 The global feedback planner can run final battery assessments for booked
