@@ -68,6 +68,9 @@ defmodule Orbital.MissionAnalysis.Resource.Replay do
       end
     end)
     |> Stream.map(fn
+      {row, :zero} ->
+        {row, nil}
+
       {row, {:booked, _, a, r} = result} ->
         check!(a, r, bound)
         Budget.count_stage("booked_completed")
@@ -94,7 +97,7 @@ defmodule Orbital.MissionAnalysis.Resource.Replay do
   # evaluation. Each battery input needs at most one uncached orientation.
   # Cover even inconclusive idle proofs and one lost attempt per booked row.
   defp gate(jobs, booked, bound, policy, cache) do
-    required = (length(jobs) + booked) * bound
+    required = (Enum.count(jobs, &match?({:idle, _}, &1)) + 2 * booked) * bound
     # Global feedback still verifies both endpoints after this sweep. Those
     # callbacks must fit even if every booked worker lost its entire grant.
     endpoints = Enum.sum_by(jobs, fn {_, {_, _, timeline}} -> 2 * length(timeline) end)
@@ -110,16 +113,21 @@ defmodule Orbital.MissionAnalysis.Resource.Replay do
   end
 
   defp kind({id, asset, timeline}, policy, resource) do
-    with [%{module: Battery, session: session}] <- resource.prepared[id],
-         true <- Battery.replay_deterministic?(session),
-         nil <- Horizon.readiness(asset, policy) do
-      cond do
-        timeline == [] -> :idle
-        Enum.all?(timeline, &safe_pointing?(&1, id, resource)) -> :booked
-        true -> :inline
-      end
-    else
-      _ -> :inline
+    cond do
+      not Map.has_key?(resource.prepared, id) or not is_nil(Horizon.readiness(asset, policy)) ->
+        :zero
+
+      true ->
+        with [%{module: Battery, session: session}] <- resource.prepared[id],
+             true <- Battery.replay_deterministic?(session) do
+          cond do
+            timeline == [] -> :idle
+            Enum.all?(timeline, &safe_pointing?(&1, id, resource)) -> :booked
+            true -> :inline
+          end
+        else
+          _ -> :inline
+        end
     end
   end
 

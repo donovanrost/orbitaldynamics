@@ -30,6 +30,31 @@ defmodule Orbital.MissionAnalysis.Resource.LookaheadTest do
     end
   end
 
+  test "an inline head waits for a compute slot after refill" do
+    rows = for {kind, n} <- [idle: 1, inline: 2, idle: 3, idle: 4], do: {kind, {n, nil, []}}
+    completed = :atomics.new(1, [])
+
+    project = fn :idle, {n, _, _} ->
+      fn ->
+        if n != 1 do
+          Process.sleep(20)
+          :atomics.add(completed, 1, 1)
+        end
+
+        n
+      end
+    end
+
+    for {{n, _, _}, result} <- Lookahead.stream(rows, 2, project) do
+      if n == 2 do
+        assert is_nil(result)
+        assert :atomics.get(completed, 1) >= 1
+      else
+        assert result == n
+      end
+    end
+  end
+
   test "a timeout requests inline fallback and leaves no task messages" do
     rows = [{:booked, {"a", nil, []}}]
 

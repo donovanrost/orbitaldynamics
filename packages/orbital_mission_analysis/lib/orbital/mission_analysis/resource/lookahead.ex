@@ -7,8 +7,8 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
   @buffer_bytes 16 * 1024 * 1024
   @buffer_count 128
 
-  def stream(rows, workers, project, timeout \\ 60_000) do
-    jobs = Enum.reject(rows, fn {kind, _} -> kind == :inline end)
+  def stream(rows, workers, project, timeout \\ :infinity) do
+    jobs = Enum.reject(rows, fn {kind, _} -> kind in [:inline, :zero] end)
 
     Stream.resource(
       fn ->
@@ -32,7 +32,8 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
         %{rows: [{kind, {id, _, _} = row} | rest]} = pool ->
           pool = fill(pool, project, if(kind == :inline, do: workers - 1, else: workers))
           {result, pool} = take(pool, kind, id, project)
-          # A fallback consumes a compute slot, too.
+          # Inline work and failed workers both return nil. A prior refill
+          # may still occupy every slot when the inline row reaches the head.
           pool =
             if is_nil(result) and map_size(pool.running) == workers, do: collect(pool), else: pool
 
@@ -66,12 +67,15 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
         {result, stages, start, stop - start, :erlang.external_size(result)}
       end)
 
-    deadline = System.monotonic_time(:millisecond) + pool.timeout
+    deadline =
+      if pool.timeout != :infinity, do: System.monotonic_time(:millisecond) + pool.timeout
+
     running = Map.put(pool.running, task.ref, {task, id, kind, deadline})
     Budget.peak_stage("resource_peak_tasks", map_size(running))
     fill(%{pool | jobs: rest, running: running}, project, slots)
   end
 
+  defp take(pool, :zero, _, _), do: {:zero, pool}
   defp take(pool, :inline, _, _), do: {nil, pool}
 
   defp take(pool, kind, id, project) do
@@ -92,8 +96,13 @@ defmodule Orbital.MissionAnalysis.Resource.Lookahead do
   defp record(_id, kind, _start, us), do: Budget.count_stage("#{kind}_worker_us", us)
 
   defp collect(%{running: running} = pool) do
-    {ref, {task, _, _, deadline}} = Enum.min_by(running, fn {_, entry} -> elem(entry, 3) end)
-    wait = max(0, deadline - System.monotonic_time(:millisecond))
+    {ref, task, wait} =
+      if pool.timeout == :infinity do
+        {nil, nil, :infinity}
+      else
+        {ref, {task, _, _, deadline}} = Enum.min_by(running, fn {_, entry} -> elem(entry, 3) end)
+        {ref, task, max(0, deadline - System.monotonic_time(:millisecond))}
+      end
 
     receive do
       {key, reply} when is_map_key(running, key) ->

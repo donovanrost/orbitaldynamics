@@ -438,16 +438,21 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
     end
   end
 
-  test "missing resource configuration keeps the serial unknown verdict" do
+  test "zero-cost unknown rows neither reserve battery work nor disable other workers" do
     {assets, activities, policy, cache} = booked_fixture()
     incomplete = update_in(cache.resource.prepared, &Map.delete(&1, "c"))
+    policy = put_in(policy.assets["b"].initial, :unknown)
     fixture = {assets, activities, policy, incomplete}
     {serial, _} = sweep(fixture, 1)
+    assert {{:ok, %{"assets" => reports}, _}, ~w(a b c d)} = serial
+    assert reports["c"]["reason"] == "resource_configuration_missing"
+    assert reports["b"]["reason"] == "initial_attitude_unknown"
 
-    assert {{:ok, %{"assets" => %{"c" => %{"reason" => "resource_configuration_missing"}}}, _}, _} =
-             serial
-
-    assert {^serial, %{"booked_gate_ineligible" => 1}} = sweep(fixture, 4)
+    # Only a and d need battery grants. All four still have endpoint checks.
+    assert {^serial, stages} = sweep(fixture, 4, admission: 2 * 2 * 2 * 2 * 101 + 8)
+    assert stages["booked_gate_enabled"] == 1
+    assert stages["booked_completed"] == 2
+    refute stages["booked_lost_reservation_per_kind"]
   end
 
   test "admission reserves endpoint checks after a complete set of retries" do

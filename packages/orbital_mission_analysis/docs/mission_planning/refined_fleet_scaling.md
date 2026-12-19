@@ -40,7 +40,9 @@ worker. Only the coordinator charges admission and publishes evidence, in
 asset ID order. One worker uses the original sampler and counters directly.
 
 Parallel booked replay requires compact feedback with a resource projector,
-a single deterministic battery per member and replay-safe pointing sessions.
+a single deterministic battery per assessed member and replay-safe pointing
+sessions. Members missing a model or unable to start replay return unknown
+inline without reserving battery work or disabling the other workers.
 A missing contract, an active work or fleet account, or insufficient headroom
 keeps booked assessments serial. Uncharged idle proofs can still run ahead.
 For each cadence the compact grid admits at most the interval limit plus one
@@ -48,8 +50,8 @@ initial evaluation. Each input costs at most one orientation miss and one
 battery step. The coordinator checks space for that worst case across all
 members, including an inconclusive idle proof, and a second attempt for each
 booked member. Admission also covers both endpoint checks per booking. If a
-task exits or times out, its row runs inline unless a completed reply arrived
-during shutdown. Only the accepted assessment contributes to report counts.
+worker exits without a reply, the coordinator retries that row inline.
+Slow workers have no per-job deadline. Only the accepted assessment contributes to report counts.
 
 #### Full-demand repeats
 
@@ -202,8 +204,9 @@ Of the idle worker seconds, 3,891 / 3,931 went to searching three finite-Sun
 contact functions across the day, 505 / 517 to grids and 558 / 576 to reserve
 proofs. Request-window discovery does not supply these boundaries. Booked
 resource assessments on the coordinator took 3,238 / 4,189 s before and
-2,686 / 3,271 s after (9.9 / 11.1 s per booked member after). They shared admission accounting, and completed idle proofs held worker
-slots until consumption. The new pool above releases those slots on completion.
+2,686 / 3,271 s after (9.9 / 11.1 s per booked member after). They shared
+admission accounting, and completed idle proofs held worker slots until
+consumption. The new pool above releases those slots on completion.
 
 ### Output and parity
 
