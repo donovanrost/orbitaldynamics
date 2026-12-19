@@ -42,6 +42,62 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   defp search(f, opts \\ [], s \\ source()), do: EventSearch.run(s, List.wrap(f), controls(opts))
   defp result(report), do: hd(report["results"])
 
+  test "accelerated point reports preserve shared midpoint counts and recheck every root" do
+    functions = [
+      function("rise", fn s ->
+        {:ok, s.epoch.seconds_since_j2000 - 1.25, nil, %{"side" => "up"}}
+      end),
+      %{
+        function("fall", fn s -> {:ok, 1.75 - s.epoch.seconds_since_j2000, nil, %{}} end)
+        | value_tolerance: 0.001
+      }
+    ]
+
+    opts = controls(max_check_step_s: 5, time_tolerance_s: 1.25, include_samples: false)
+    # Both searches visit 2.5 and 1.25. Only the falling function also
+    # evaluates the last midpoint at 1.875 before the width check.
+    scan = fn [a, b, _], 0.001 ->
+      half = a + (b - a) / 2
+      quarter = a + (half - a) / 2
+      mid = quarter + (half - quarter) / 2
+
+      {6, 11,
+       [[{quarter, quarter, quarter, true, 0.0}], [{quarter, half, mid, false, 1.75 - mid}]]}
+    end
+
+    assert {:ok, report} = EventSearch.run(source(), functions, opts)
+    assert EventSearch.point_search(source(), functions, opts, scan) === {:ok, report}
+
+    wrong = fn times, tol ->
+      {q, e, [first, [root]]} = scan.(times, tol)
+      {q, e, [first, [put_elem(root, 4, 0.0)]]}
+    end
+
+    assert :fallback = EventSearch.point_search(source(), functions, opts, wrong)
+  end
+
+  test "point accelerator declines unsupported searches before dispatch" do
+    scan = fn _, _ -> flunk("unsupported scan was dispatched") end
+    f = function("margin", fn _ -> {:ok, 1, nil, %{}} end)
+    opts = controls(include_samples: false)
+
+    for changed <- [
+          %{f | condition: :nonnegative},
+          %{f | direction: :increasing},
+          %{f | root_filter: fn _ -> true end}
+        ] do
+      assert :fallback = EventSearch.point_search(source(), [changed], opts, scan)
+    end
+
+    for jump <- [5.0, 10.0] do
+      src = %{source() | provenance: %{"discontinuities_s" => [jump]}}
+      assert :fallback = EventSearch.point_search(src, [f], opts, scan)
+      assert {:error, :discontinuous_state_source} = EventSearch.run(src, [f], opts)
+    end
+
+    assert :fallback = EventSearch.point_search(source(), [f], controls(), scan)
+  end
+
   test "exact hits use immediate neighbours within each run and suppress near-zero plateaus" do
     f =
       function("zeros", fn state ->

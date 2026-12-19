@@ -65,14 +65,16 @@ fn contacts_v1(
     source: ResourceArc<Source>,
     grid: Binary,
     radii: (f64, f64),
-    controls: (f64, usize, usize),
+    controls: (f64, usize, usize, f64),
 ) -> Option<Report> {
-    let (tol, iterations, budget) = controls;
+    let (tol, iterations, budget, near_zero) = controls;
     let (times, tail) = grid.as_chunks::<8>();
     if !tail.is_empty()
         || !(2..=10001).contains(&times.len())
         || !(1..=128).contains(&iterations)
         || !(4 * times.len()..=100000).contains(&budget)
+        || !near_zero.is_finite()
+        || near_zero < 0.
         || ![tol, radii.0, radii.1]
             .iter()
             .all(|x| x.is_finite() && *x > 0.)
@@ -84,6 +86,9 @@ fn contacts_v1(
     if !(first >= source.first() && last <= source.last() && last - first <= 86400.) {
         return None;
     }
+    // Provider.covers_span? and PackedTimeline require continuous EOP and
+    // pole tables with one UTC offset. Endpoint coverage therefore suffices
+    // for the intervening epochs. Inertial margins need no rotation.
     source.orientation(first)?;
     source.orientation(last)?;
     let at = |t| margins(source.position(t)?, source.sun_position(t)?, radii);
@@ -97,7 +102,10 @@ fn contacts_v1(
     for bytes in times {
         let t = f64::from_ne_bytes(*bytes);
         let values = at(t)?;
-        if values.iter().any(|v| !v.is_finite() || v.abs() <= 1e-12) {
+        if values
+            .iter()
+            .any(|v| !v.is_finite() || v.abs() <= near_zero)
+        {
             return None;
         }
         if let Some((start, left)) = previous {

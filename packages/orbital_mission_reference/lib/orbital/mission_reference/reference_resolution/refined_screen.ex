@@ -668,9 +668,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
          prepared when not is_nil(prepared) <- Search.prepare(scene, rows, step) do
       radii = {solar.solar_radius * 1.0, scene.body.equatorial_radius_km * 1.0}
       c = solar.search
-      controls = {c["time_tolerance_s"] * 1.0, c["max_iterations"], c["max_evaluations"]}
 
-      SolarArray.contact_search(solar, source, fn times ->
+      SolarArray.contact_search(solar, source, fn times, tolerance ->
+        controls =
+          {c["time_tolerance_s"] * 1.0, c["max_iterations"], c["max_evaluations"],
+           tolerance * 1.0}
+
         grid = for t <- times, into: <<>>, do: <<t::float-native>>
         Native.KernelV5.contacts_v1(prepared, grid, radii, controls)
       end)

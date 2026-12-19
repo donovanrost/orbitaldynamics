@@ -54,12 +54,8 @@ defmodule Orbital.Events.EventSearch do
       count = ceil((stop - start) / controls.max_check_step_s)
       {runs, full_grid?} = scan_grid(start, stop, controls.max_check_step_s, count, intervals)
 
-      # A velocity jump can change a detector sign without passing through zero.
-      # Reject affected search intervals explicitly, including a jump at the right endpoint.
-      if Enum.any?(Map.get(source.provenance, "discontinuities_s", []), fn t ->
-           Enum.any?(runs, fn run -> hd(run) < t and t <= List.last(run) end)
-         end),
-         do: throw({:event_search_failed, :discontinuous_state_source})
+      if discontinuous?(source, runs),
+        do: throw({:event_search_failed, :discontinuous_state_source})
 
       {runs, certified_gap} = compact_runs(runs, interiors)
 
@@ -142,6 +138,14 @@ defmodule Orbital.Events.EventSearch do
     end
   end
 
+  # A velocity jump can change a detector sign without passing through zero.
+  # Reject affected intervals, including a jump at the right endpoint.
+  defp discontinuous?(source, runs) do
+    Enum.any?(Map.get(source.provenance, "discontinuities_s", []), fn t ->
+      Enum.any?(runs, fn run -> hd(run) < t and t <= List.last(run) end)
+    end)
+  end
+
   defp report(source, start, stop, runs, controls, counts, reports) do
     %{
       "format" => "event_search.v1",
@@ -200,10 +204,12 @@ defmodule Orbital.Events.EventSearch do
              functions,
              &match?(%Function{condition: :none, direction: :any, root_filter: nil}, &1)
            ),
+         false <- discontinuous?(source, [[start, stop]]),
          times = scan_epochs(start, stop, step, count),
+         tolerance = Enum.max_by(functions, & &1.value_tolerance).value_tolerance,
          {queries, evaluations, groups}
          when length(groups) == length(functions) and
-                queries + evaluations <= controls.max_evaluations <- scan.(times) do
+                queries + evaluations <= controls.max_evaluations <- scan.(times, tolerance) do
       reports =
         Enum.zip_with(functions, groups, fn f, roots ->
           events =
