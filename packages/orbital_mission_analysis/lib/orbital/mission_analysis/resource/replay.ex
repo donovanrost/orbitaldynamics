@@ -52,10 +52,16 @@ defmodule Orbital.MissionAnalysis.Resource.Replay do
           input = input(id, timeline, local, prepared, values, cache, state_at)
 
           job = fn ->
-            shard.(fn sample, _ ->
+            shard.(fn sample, refinement ->
               {memo, boundaries} = input
               searches = Map.new(boundaries, fn {key, value} -> {key, [{sample, value}]} end)
-              memo = Map.put(memo, :resource_boundary_searches, searches)
+
+              memo =
+                Map.merge(memo, %{
+                  resource_boundary_searches: searches,
+                  contact_source: {sample, refinement}
+                })
+
               {status, result, next} = assess.(asset, timeline, local, sample, memo)
               {:booked, {status, result}, next.evaluations, next.resource.evaluations}
             end)

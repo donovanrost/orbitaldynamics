@@ -650,6 +650,38 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defp check_proofs(_, _, _, _), do: []
 
   @impl true
+  def solar_contacts(refinement, asset, %{scene: scene} = solar, source) do
+    alias Orbital.Reflector.Models.Illumination.{Native, Search}
+    alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
+    lookup = refinement.limb_lookup
+    a = source.start.seconds_since_j2000
+    b = source.stop.seconds_since_j2000
+
+    with {:native, 5} <- Native.point_backend(),
+         true <-
+           is_function(lookup, 3) and Function.info(lookup, :module) == {:module, __MODULE__},
+         %SphericalScene{environment_provider: CachedEnvironment} <- scene,
+         true <- source.start.scale == :utc and Frame.compatible?(source.frame, scene.frame),
+         true <- Provider.covers_span?(scene, a, b),
+         {first, step, rows} <- lookup.(refinement.state_at, scene, {:path_anchors, asset.id}),
+         true <- a >= first and b <= first + (div(byte_size(rows), 56) - 1) * step,
+         prepared when not is_nil(prepared) <- Search.prepare(scene, rows, step) do
+      radii = {solar.solar_radius * 1.0, scene.body.equatorial_radius_km * 1.0}
+      c = solar.search
+      controls = {c["time_tolerance_s"] * 1.0, c["max_iterations"], c["max_evaluations"]}
+
+      SolarArray.contact_search(solar, source, fn times ->
+        grid = for t <- times, into: <<>>, do: <<t::float-native>>
+        Native.KernelV5.contacts_v1(prepared, grid, radii, controls)
+      end)
+    else
+      _ -> :fallback
+    end
+  rescue
+    _ in [ArgumentError, ArithmeticError, ErlangError] -> :fallback
+  end
+
+  @impl true
   def idle_horizon(refinement, asset, plan, terminal, state_at, cache) do
     alias Orbital.MissionAnalysis.Budget
 

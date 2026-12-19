@@ -102,35 +102,7 @@ defmodule Orbital.Events.EventSearch do
 
       counts = Context.counts()
 
-      report =
-        %{
-          "format" => "event_search.v1",
-          "source" => Source.describe(source),
-          "starts_at_s" => start,
-          "ends_at_s" => stop,
-          "scan_epoch_count" => Enum.sum(Enum.map(runs, &length/1)),
-          "maximum_observed_scan_gap_s" =>
-            runs
-            |> Enum.flat_map(&Enum.chunk_every(&1, 2, 1, :discard))
-            |> Enum.map(fn [a, b] -> b - a end)
-            |> Enum.max(fn -> 0 end),
-          "controls" =>
-            Map.from_struct(controls) |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end),
-          "status" =>
-            if(Enum.any?(reports, &(&1["status"] == "unknown")),
-              do: "unknown",
-              else: "complete_under_search_policy"
-            ),
-          "source_query_count" => counts.source_queries,
-          "function_evaluation_count" => counts.function_evaluations,
-          "results" => reports,
-          "limits" => [
-            "finite scan and optional observed derivative sign changes; no proof that all crossings or grazes were discovered",
-            "root brackets bound time relative to the supplied state/function model, not physical uncertainty",
-            "state sources and event functions must remain deterministic under captured assumptions",
-            "a zero-event result is not proof of continuous event absence"
-          ]
-        }
+      report = report(source, start, stop, runs, controls, counts, reports)
 
       report =
         if certified_gap > 0,
@@ -168,6 +140,96 @@ defmodule Orbital.Events.EventSearch do
     after
       Context.restore(previous_context)
     end
+  end
+
+  defp report(source, start, stop, runs, controls, counts, reports) do
+    %{
+      "format" => "event_search.v1",
+      "source" => Source.describe(source),
+      "starts_at_s" => start,
+      "ends_at_s" => stop,
+      "scan_epoch_count" => Enum.sum(Enum.map(runs, &length/1)),
+      "maximum_observed_scan_gap_s" =>
+        runs
+        |> Enum.flat_map(&Enum.chunk_every(&1, 2, 1, :discard))
+        |> Enum.map(fn [a, b] -> b - a end)
+        |> Enum.max(fn -> 0 end),
+      "controls" => Map.from_struct(controls) |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end),
+      "status" =>
+        if(Enum.any?(reports, &(&1["status"] == "unknown")),
+          do: "unknown",
+          else: "complete_under_search_policy"
+        ),
+      "source_query_count" => counts.source_queries,
+      "function_evaluation_count" => counts.function_evaluations,
+      "results" => reports,
+      "limits" => [
+        "finite scan and optional observed derivative sign changes; no proof that all crossings or grazes were discovered",
+        "root brackets bound time relative to the supplied state/function model, not physical uncertainty",
+        "state sources and event functions must remain deterministic under captured assumptions",
+        "a zero-event result is not proof of continuous event absence"
+      ]
+    }
+  end
+
+  defp result(f, events, windows, issues) do
+    %{
+      "function" => Function.describe(f),
+      "status" => if(issues == [], do: "complete_under_search_policy", else: "unknown"),
+      "events" => events,
+      "condition_windows" => windows,
+      "window_boundary_policy" => "estimates_with_bracket_uncertainty_not_eligible_side_bounds",
+      "uncovered_intervals" => merge_issues(issues),
+      "discovery_policy" => "sampled_sign_changes_and_observed_derivative_extrema",
+      "root_timing_scope" => "supplied_state_and_function_model"
+    }
+  end
+
+  @doc false
+  # Trusted point-search accelerators return only sign-change brackets and
+  # logical counts. Re-evaluate each root on the supplied source for metadata
+  # and reject the entire batch if even one midpoint value disagrees.
+  def point_search(source, functions, opts, scan) do
+    {start, stop, controls} = controls!(source, functions, opts)
+    step = controls.max_check_step_s
+    count = ceil((stop - start) / step)
+
+    with true <- count in 1..10_000 and not controls.include_samples and is_nil(Context.current()),
+         true <-
+           Enum.all?(
+             functions,
+             &match?(%Function{condition: :none, direction: :any, root_filter: nil}, &1)
+           ),
+         times = scan_epochs(start, stop, step, count),
+         {queries, evaluations, groups}
+         when length(groups) == length(functions) and
+                queries + evaluations <= controls.max_evaluations <- scan.(times) do
+      reports =
+        Enum.zip_with(functions, groups, fn f, roots ->
+          events =
+            for {a, b, mid, increasing, value} <- roots do
+              with {:ok, state} <- Source.at(source, mid),
+                   {:ok, ^value, nil, metadata} <- Function.call(f, state) do
+                sample = %{t: mid, value: value, metadata: metadata}
+                direction = if increasing, do: :increasing, else: :decreasing
+                event(f, %{t: a}, %{t: b}, sample, direction, "sign_change_root")
+              else
+                _ -> throw(:inconsistent_point_search)
+              end
+            end
+
+          result(f, events, [], [])
+        end)
+
+      counts = %{source_queries: queries, function_evaluations: evaluations}
+      {:ok, report(source, start, stop, [times], controls, counts, reports)}
+    else
+      _ -> :fallback
+    end
+  rescue
+    _ in [ArgumentError, ArithmeticError, KeyError] -> :fallback
+  catch
+    :inconsistent_point_search -> :fallback
   end
 
   # Keep both grid points adjacent to each certificate boundary. A long cell
@@ -499,16 +561,7 @@ defmodule Orbital.Events.EventSearch do
       end)
       |> Enum.filter(&(&1["ends_at_s"] > &1["starts_at_s"]))
 
-    report = %{
-      "function" => Function.describe(f),
-      "status" => if(issues == [], do: "complete_under_search_policy", else: "unknown"),
-      "events" => events,
-      "condition_windows" => windows,
-      "window_boundary_policy" => "estimates_with_bracket_uncertainty_not_eligible_side_bounds",
-      "uncovered_intervals" => merge_issues(issues),
-      "discovery_policy" => "sampled_sign_changes_and_observed_derivative_extrema",
-      "root_timing_scope" => "supplied_state_and_function_model"
-    }
+    report = result(f, events, windows, issues)
 
     report =
       if runtime.controls.include_samples,

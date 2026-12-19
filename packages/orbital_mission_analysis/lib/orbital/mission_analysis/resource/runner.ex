@@ -818,7 +818,39 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
      }, cache}
   end
 
+  defp model_search(
+         %{
+           module: Battery,
+           session: %Battery.Session{
+             generation_module: Orbital.MissionAnalysis.Resource.Generation.SolarArray,
+             generation_session: %{shadow_model: "finite_sun"} = solar
+           }
+         } = model,
+         asset,
+         source,
+         refinement
+       ) do
+    case Orbital.MissionAnalysis.Screening.solar_contacts(refinement, asset, solar, source) do
+      {:ok, _, _} = result ->
+        Budget.count_stage("solar_contact_native")
+        result
+
+      :fallback ->
+        Budget.count_stage("solar_contact_fallback")
+        Battery.search_boundaries(model.session, source)
+    end
+  end
+
+  defp model_search(model, _, source, _),
+    do: model.module.search_boundaries(model.session, source)
+
   defp search_boundaries(asset, policy, state_at, cache) do
+    refinement =
+      case cache[:contact_source] || cache[:idle_battery_source] do
+        {^state_at, refinement} -> refinement
+        _ -> nil
+      end
+
     source =
       Orbital.Events.EventSearch.Source.new!(
         fn t -> state_at.(asset, t) end,
@@ -843,7 +875,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           nil ->
             result =
               if function_exported?(model.module, :search_boundaries, 2) do
-                search = fn -> model.module.search_boundaries(model.session, source) end
+                search = fn -> model_search(model, asset, source, refinement) end
 
                 if model.module == Orbital.MissionAnalysis.Resource.Battery and
                      Orbital.MissionAnalysis.Resource.Model.reusable?(model),

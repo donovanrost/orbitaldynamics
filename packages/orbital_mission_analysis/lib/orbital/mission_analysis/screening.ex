@@ -122,7 +122,14 @@ defmodule Orbital.MissionAnalysis.Screening do
   def idle_horizon(refinement, asset, plan, terminal, state_at, cache),
     do: call(refinement, :idle_horizon, [refinement, asset, plan, terminal, state_at, cache], nil)
 
-  @optional_callbacks search_batch: 5,
+  @doc "Return complete finite-Sun boundary evidence or defer to the model's scalar search."
+  @callback solar_contacts(struct(), struct(), map(), struct()) ::
+              {:ok, list(), map()} | :fallback
+  def solar_contacts(refinement, asset, session, source),
+    do: call(refinement, :solar_contacts, [refinement, asset, session, source], :fallback)
+
+  @optional_callbacks solar_contacts: 4,
+                      search_batch: 5,
                       idle_horizon: 6,
                       position_cells: 3,
                       standby: 5,

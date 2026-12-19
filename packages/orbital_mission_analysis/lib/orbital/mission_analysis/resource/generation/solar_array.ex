@@ -535,6 +535,16 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   @doc false
   def search_boundaries(%{shadow_model: "finite_sun", scene: scene} = session, source)
       when scene != nil do
+    contact_search(session, source, nil)
+  end
+
+  def search_boundaries(%{shadow_model: "finite_sun"}, _),
+    do: {:unknown, "solar_environment_missing"}
+
+  def search_boundaries(_, _), do: {:ok, [], :null}
+
+  @doc false
+  def contact_search(%{scene: scene} = session, source, scan) do
     alias Orbital.Events.EventSearch.Function
 
     functions =
@@ -565,7 +575,15 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       max_evaluations: c["max_evaluations"]
     ]
 
-    case Orbital.Events.EventSearch.run(source, functions, controls) do
+    result =
+      if scan,
+        do: Orbital.Events.EventSearch.point_search(source, functions, controls, scan),
+        else: Orbital.Events.EventSearch.run(source, functions, controls)
+
+    case result do
+      :fallback ->
+        :fallback
+
       {:ok, %{"status" => "complete_under_search_policy"} = report} ->
         points =
           for r <- report["results"],
@@ -582,11 +600,6 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         {:error, reason}
     end
   end
-
-  def search_boundaries(%{shadow_model: "finite_sun"}, _),
-    do: {:unknown, "solar_environment_missing"}
-
-  def search_boundaries(_, _), do: {:ok, [], :null}
 
   defp contact_environment(scene, state) do
     case SphericalScene.environment_at(scene, state) do
