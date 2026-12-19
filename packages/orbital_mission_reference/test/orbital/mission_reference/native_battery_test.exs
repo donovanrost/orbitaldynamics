@@ -55,6 +55,20 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end
     end
 
+    test "integer widths retain the first maximum's type without disabling other segments" do
+      segments = [%{start: 0, stop: 2}, %{start: 2.0, stop: 4.0}]
+
+      assert {:ok, %{requested: 2, width: width}} =
+               NativeBattery.grid(%{}, segments, [0, 2, 4], 2.0, 2)
+
+      assert width === 2
+
+      assert {:ok, %{requested: 4, width: width}} =
+               NativeBattery.grid(%{}, segments, [0, 2, 4], 1.0, 4)
+
+      assert width === 1.0
+    end
+
     defp fixture(scene, checkpoint, duration) do
       a = scene.environment_config.coverage["starts_at_s"] * 1.0
       epoch = Epoch.new!(a, :utc)

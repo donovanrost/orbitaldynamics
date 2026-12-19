@@ -107,18 +107,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   def grid(nil, _, _, _, _), do: nil
 
   def grid(ctx, segments, boundaries, step, limit) do
-    # A width between two integer epochs is an integer in the scalar report.
-    # Keep such grids scalar when both ends could determine the maximum.
-    integers =
-      Enum.count(boundaries, &is_integer/1) +
-        Enum.sum_by(segments, fn s ->
-          Enum.count([s.start, s.stop], &is_integer/1)
-        end)
-
-    if integers < 2, do: preflight(ctx, segments, boundaries, step, limit)
-  end
-
-  defp preflight(ctx, segments, boundaries, step, limit) do
+    integer_edges = Enum.filter(boundaries, &is_integer/1)
     edges = for t <- boundaries, into: <<>>, do: <<t::float-native>>
 
     result =
@@ -126,14 +115,45 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
         span = {s.start * 1.0, s.stop * 1.0, step}
 
         # The interval cap also applies before rounded ticks are suppressed.
-        case if(ceil((s.stop - s.start) / step) > limit,
-               do: :limit,
-               else: Kernel.stats(span, edges)
-             ) do
-          :limit -> {:halt, :limit}
-          nil -> {:halt, nil}
-          {k, _} when k + n > limit -> {:halt, :limit}
-          {k, w} -> {:cont, {Map.put(counts, {s.start, s.stop}, {span, k}), n + k, max(width, w)}}
+        stats =
+          cond do
+            ceil((s.stop - s.start) / step) > limit -> :limit
+            true -> Kernel.stats(span, edges)
+          end
+
+        case stats do
+          :limit ->
+            {:halt, :limit}
+
+          nil ->
+            {:halt, nil}
+
+          {k, _} when k + n > limit ->
+            {:halt, :limit}
+
+          {k, w} ->
+            # Integer widths are possible only between two mandatory integer
+            # edges in this segment. Preserve the first maximum's term type.
+            w =
+              if w > width and
+                   Enum.count(
+                     [s.start, s.stop | integer_edges],
+                     &(is_integer(&1) and &1 >= s.start and &1 <= s.stop)
+                   ) >= 2 do
+                Orbital.MissionAnalysis.Support.SampleMesh.epochs(
+                  s.start,
+                  s.stop,
+                  step,
+                  boundaries,
+                  :resource
+                )
+                |> Stream.chunk_every(2, 1, :discard)
+                |> Enum.reduce(0, fn [a, b], old -> max(old, b - a) end)
+              else
+                w
+              end
+
+            {:cont, {Map.put(counts, {s.start, s.stop}, {span, k}), n + k, max(width, w)}}
         end
       end)
 
