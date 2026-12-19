@@ -6,16 +6,15 @@ See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measu
 
 ## Complete fleet days at 6,000 spacecraft
 
-**Parallel booked replay reduced illumination from 103.69 to 70.36 minutes**
-including input construction and publication. Both designs returned the same
-complete report and replay charges as the previous implementation. The mixed
-timing at 6,000 is inconclusive because the host slept during scheduling and
-other processes competed for CPU during replay. At 64, final resource time
-fell by 79.6% for illumination and 74.9% for mixed.
+**The full fleet day took 49.93 minutes for illumination and 51.83 minutes
+for mixed** with fused finite-Sun contact search. Both designs verified
+2,864 bookings, credited 57,280 s and supported all 6,000 horizon and
+resource checks. Published report hashes, schedules, decisions, verdicts,
+physics digests and replay charges matched the previous parallel build.
 
 Each design ran once per build at full scale on an 8-core Apple M1 Pro
 with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5, Elixir 1.20.4 and Rust 1.100.0.
-Illumination still takes 2.35 times the provisional 30-minute target.
+Wall time remains 1.66–1.73 times the provisional 30-minute target.
 Ratifying 30 minutes and 32 GiB requires an owner decision and a run on the
 intended 32-physical-core host.
 
@@ -126,7 +125,41 @@ was faster than either accelerated VM. Use the contact timers for attribution.
 Both 64-member controls that crossed a host sleep were excluded and repeated
 before the accelerated runs. The replacement runs matched the original hashes.
 
+#### Full fleet with fused contacts
+
+| Measurement | Illumination | Mixed |
+|---|---:|---:|
+| VM wall (s) | 2,995.87 | 3,110.09 |
+| Final horizon (s) | 517.43 | 417.11 |
+| Final resources timer (s) | 842.12 | 905.86 |
+| Booked / idle worker seconds | 2,844.86 / 454.67 | 3,087.88 / 432.68 |
+| Coordinator contact seconds | 9.23 | 12.58 |
+| Idle contact worker seconds | 142.01 | 144.85 |
+| Booked contact lookup worker seconds | 0.089 | 0.190 |
+| Native searches, coordinator / idle workers | 271 / 5,729 | 294 / 5,706 |
+| Planner peak RSS / physical footprint (MiB) | 3,391 / 3,454 | 3,754 / 3,745 |
+| Separate report audit (s) | 57.06 | 31.70 |
+
+No search fell back. Against the previous parallel illumination run, idle
+contact work fell from 3,873.34 to 142.01 worker seconds (27.3×), total
+idle work from 4,939.91 to 454.67 worker seconds, and VM wall from 4,221.57
+to 2,995.87 s (29.0%). For mixed, the previous parallel run crossed a host
+sleep, so it gives no reliable timing comparison. The earlier serial-booked
+build measured 3,930.61 idle contact worker seconds for the same mixed fleet,
+with a different mix of concurrent jobs. Sampled booked replay now accounts
+for 2,837.46 / 3,080.18 worker seconds.
+
+Both full runs used AC power with `caffeinate -is`, a six-hour deadline per
+VM and an 11 GiB watchdog. Neither guard fired. The power logs recorded no
+sleep during either run. Maximum watchdog gaps were 0.081 / 0.062 s and the
+wall and monotonic clocks diverged by 0.040 / 0.029 s. Background processes
+above 5% CPU were sampled every 30 s. Most samples showed none, with brief
+peaks above one core. These single runs do not isolate every source of
+wall-time variation.
+
 ### Ordered resource replay
+
+The measurements in this subsection predate fused contact search.
 
 The global feedback planner can run final battery assessments for booked
 members alongside idle proofs. The coordinator partitions the pointing memo
@@ -214,9 +247,7 @@ Illumination took 866.46 s for discovery, 666.99 s for ordered scheduling,
 resource phase, partitioning took 0.71 s, projection 13.01 s and evidence
 retention 0.023 s. Projection overlaps worker execution. Booked workers spent
 2,715.89 s in sampled replay, 6.81 s building grids and 0.088 s retrieving
-boundary searches. Final resources still represent 45.7% of VM time.
-The full-day idle contact searches, sampled battery integration and ordered
-route fold remain substantial costs.
+boundary searches. Final resources represented 45.7% of VM time in that build.
 
 ### Earlier measurements with serial booked replay
 
