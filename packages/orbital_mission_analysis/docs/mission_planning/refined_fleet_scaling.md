@@ -6,11 +6,11 @@ See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measu
 
 ## Complete fleet days at 6,000 spacecraft
 
-**The full fleet day took 25.76 minutes for illumination and 18.57 minutes
-for mixed** with parallel idle horizon preparation. Both designs verified
+**The full fleet day took 21.27 minutes for illumination and 16.53 minutes
+for mixed** with shared discovery calculations and early worker refill. Both designs verified
 2,864 bookings, credited 57,280 s and supported all 6,000 horizon and
 resource checks. Published report hashes, schedules, decisions, verdicts,
-physics digests and replay charges matched the preceding native battery build.
+physics digests and replay charges matched the parallel idle horizon build.
 
 Each design ran once per build at full scale on an 8-core Apple M1 Pro
 with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5, Elixir 1.20.4 and Rust 1.100.0.
@@ -25,6 +25,206 @@ shared 80,000 s of demand across the fleet (40 s at each of 2,000 twilight
 sites, 2,084 request segments). It published the complete partitioned
 `mission_analysis.v1` report. Historical bounded-planner runs below use
 different scheduling and omit this publication step.
+
+### Global discovery with shared pair calculations
+
+Discovery retains a worker's illumination calculation for each selected
+request on that spacecraft. The homogeneous site selector previously
+stopped at the first possible span, then admission and batch search each
+filtered all spans again. The selector now filters once and keeps the
+prepared session, assumptions and complete intervals for both consumers.
+The batch validates constant model and trajectory metadata once. The
+ordinary eligibility, coverage, exclusion, result byte and fallback checks
+still apply. This reuse is limited to indexed native summary batches with
+at most 4,096 requests and validated common optics. Other requests keep
+the ordinary pair calculation.
+
+The worker also indexes the rotating horizon enclosures by time. A binary
+search finds the first enclosure whose end **equals or exceeds** the
+request start. Both ends are closed. This preserves the number of
+blocks checked and the upper bound even at an exact anchor. The worker
+had just two trajectory endpoint states but 2,880 rotating enclosures.
+Walking that list from the start for every request was costly.
+
+In global discovery a completed final batch can release its worker slot
+while the coordinator is still waiting for an earlier member. This
+requires a spare result credit and only final grants in the window.
+A buffered row still occupies its credit. With four workers and prefetch
+depth two there are at most four active workers and eight granted or
+buffered payloads. The coordinator prepares inputs, reserves grid work,
+folds evidence and appends partitions in manifest order. Multi-batch
+workers keep the existing grant rounds. Scheduling starts after discovery.
+
+#### Why the two designs differ
+
+The [illumination design](fleet_day_designs.md) concentrates its planes
+around morning and evening twilight, where the benchmark puts demand.
+The mixed fleet spreads passes over more local times. In the complete
+discovery controls, illumination returned 5,292,872 native pairs versus
+2,703,469. It scanned 196,234,366 versus 66,380,440 fine seconds, or
+37.1 versus 24.6 s per pair. Together those factors explain the 2.96×
+fine work. The previous production runs published 2,974,552 versus
+1,187,916 windows and charged 4.69 versus 1.55 billion grid samples.
+
+Separate 45 s traces on the original build covered 296 and 515 members
+of the 6,000-member manifests. The table gives means per member and
+10th–90th percentiles. Durations sum over requests and can exceed one
+day. Candidate spans precede the final request and proof restrictions.
+Grid charges include edge allowances. Fine scan measures actual search.
+
+| Per member | Illumination | Mixed |
+|---|---:|---:|
+| Candidate pairs | 882 (830–937) | 451 (312–744) |
+| Candidate seconds | 771,521 (559,838–933,510) | 254,149 (124,710–546,930) |
+| Grid samples | 780,651 (567,083–942,419) | 257,766 (127,040–554,004) |
+| Fine seconds | 32,622 (19,460–40,690) | 11,033 (5,766–17,372) |
+| Windows | 494 (409–637) | 198 (117–322) |
+| Worker busy ms | 513 (459–559) | 242 (172–388) |
+
+All four twilight shells averaged 867–896 pairs and 466–516 windows
+per member. The six mixed shells averaged 413–480 pairs and 166–218
+windows. The contrast holds across shells. These are observations of the
+two designs together with their fixed demand, not an isolated experiment
+on inclination or ascending-node time.
+
+#### Time inside discovery
+
+The same traces timed the following phases in milliseconds per member.
+Nested measurements overlap their parent. Busy covers preparation and
+execution, including GC and scheduling delay within those calls.
+It excludes spawn, grant waits and sending the result.
+
+| Worker phase | Illumination | Mixed |
+|---|---:|---:|
+| Source and screen build | 57.5 | 55.3 |
+| Of which source / native screen and unpacking | 4.7 / 47.0 | 4.6 / 44.9 |
+| Request selection | 40.3 | 20.2 |
+| Admission estimate | 81.8 | 29.6 |
+| Batch search including input preparation | 193.1 | 70.5 |
+| Of which native search | 107.7 | 38.5 |
+| Pair processing including evidence and accounting | 140.0 | 66.3 |
+| Of which decode / result size | 30.1 / 1.6 | 11.9 / 0.6 |
+| Interval filtering across admission and search | 140.5 | 48.3 |
+| Model preparation across phases | 6.6 | 3.3 |
+
+The extra 271 worker-ms consisted mainly of 123 ms more batch search,
+74 ms more pair processing and 52 ms more admission. The full isolated
+controls spent 3,015 and 1,440 worker-seconds busy. Dividing those by
+four times wall gives 87.1% and 72.8% timed occupancy. The ratio of busy
+time divided by the ratio of occupancy gives 1.75× wall. More variation
+between mixed members left more finished workers waiting for the head.
+
+| Coordinator and transfer measurements, ms per member | Illumination | Mixed |
+|---|---:|---:|
+| Prepare trajectory on coordinator, full isolated control | 1.22 | 3.48 |
+| Project shard | 0.09 | 0.15 |
+| Start worker | 5.45 | 5.29 |
+| Send result on worker | 2.56 | 0.99 |
+| Fold rows on coordinator | 1.72 | 0.93 |
+| Append partition | 18.06 | 7.57 |
+| Of which encode and compress / write | 15.75 / 0.17 | 6.50 / 0.11 |
+| Benchmark digest only | 14.85 | 6.49 |
+
+The first three worker closures measured 9.44 MB each in external term
+format. Their returned payloads measured 4.04–4.55 / 2.41–2.66 MB.
+Those sizes estimate transfer volume and include shared binaries.
+The send timer does not measure time queued for ordered receipt.
+Coordinator-only GC traces recorded 1.54 / 2.08 s in 45 s, overlapping
+the above intervals. Encoding overlapped worker searches and actual
+writes took under 0.2 ms per member, so the coordinator kept the encoder.
+The isolated digest adds work to each retirement. The first clean and
+instrumented 64-member controls took 9.53 and 9.56 s for illumination
+and 5.61 and 5.78 s for mixed.
+
+After reusing pair calculations but before changing refill, separate
+32 s probes split pool capacity as follows. Each slot runs from opening
+through retirement. Residual includes startup, unfinished slots and
+gaps between calls. Ready to receipt includes message delivery and
+waiting behind earlier rows. Retirement includes the benchmark digest.
+
+| Share of slot time | Illumination | Mixed |
+|---|---:|---:|
+| Preparation and execution | 83.0% | 70.2% |
+| Plan ready to grant received | 1.4% | 2.7% |
+| Result ready to ordered receipt | 4.3% | 15.7% |
+| Receipt through retirement | 7.7% | 5.8% |
+| Open through worker start | 2.4% | 5.1% |
+| Residual | 1.2% | 0.5% |
+
+#### Isolated discovery comparisons
+
+Each run used a fresh production VM. At 64 members the two pairs ran
+in opposite orders. The table shows arithmetic means there and single
+runs elsewhere. Wall includes the deterministic retained-row digest
+through the last append. Busy sums all workers. Peak RSS uses the
+largest sampled value for each build and size.
+
+| Fleet | Wall s, before → after | Reduction | Worker s, before → after | Peak RSS MiB, before → after |
+|---|---:|---:|---:|---:|
+| Illumination 16 | 2.803 → 2.108 | 24.8% | 8.67 → 6.05 | 375 → 349 |
+| Mixed 16 | 2.085 → 1.382 | 33.7% | 5.18 → 3.57 | 355 → 318 |
+| Illumination 64 | 9.760 → 7.079 | 27.5% | 33.02 → 23.16 | 378 → 390 |
+| Mixed 64 | 5.739 → 4.243 | 26.1% | 15.74 → 11.78 | 362 → 339 |
+| Illumination 6,000 | 865.73 → 639.63 | 26.1% | 3,015.00 → 2,199.63 | 485 → 477 |
+| Mixed 6,000 | 494.72 → 360.50 | 27.1% | 1,439.68 → 1,097.41 | 462 → 483 |
+
+Timed occupancy at 6,000 changed from 87.1% to 86.0% for illumination
+and 72.8% to 76.1% for mixed. Most of the gain came from doing less
+work. At 64 the intermediate build with pair reuse alone took 7.17
+and 4.49 s in a single pass. The final comparison measures the combined
+change. The admission timer now measures the charge calculation after
+the selector has found the intervals, so its decrease alone overstates
+the saving.
+
+All six retained-row hashes, native pair counts, evaluation totals and
+fine durations matched without reference retries. At 6,000 that included
+5,473,000,282 and 1,883,702,083 evaluations. For reproduction, use the
+[verified fleet driver](#reproduction) with the release illumination,
+path, battery and J2 preparation libraries. Add `--discovery-only`,
+`--prepare-nif` and `--battery-nif` with the corresponding library paths.
+Set `--retained-mib 2048`, `--prefetch-batches 2`, `--workers 4`,
+`--sites 2000`, the design and the asset count. Omit the probe deadline
+for the complete comparison.
+
+#### Complete days after the discovery changes
+
+These runs use the [global production driver](#reproducing-a-complete-day)
+without the isolated digest observer. The control used parallel idle
+horizon preparation. Each design ran once per build at 6,000. Route
+and transition intervals use phase markers. Audit runs separately.
+
+| Seconds | Illumination, before → after | Mixed, before → after |
+|---|---:|---:|
+| Discovery | 861.77 → 610.06 | 485.72 → 354.38 |
+| Ordered routes and proposals | 270.87 → 267.32 | 263.47 → 267.18 |
+| Final transitions | 86.87 → 81.16 | 90.28 → 90.34 |
+| Final horizon | 64.98 → 63.86 | 65.06 → 67.66 |
+| Final resources | 126.51 → 126.74 | 120.49 → 122.60 |
+| Publication | 109.07 → 101.28 | 63.16 → 62.87 |
+| Planner VM | 1,545.90 → 1,275.92 | 1,114.03 → 991.82 |
+| Separate audit | 56.32 → 57.07 | 31.30 → 31.62 |
+
+Production discovery fell 29.2% and 27.0%. The planner still spends
+48% and 36% of its time there. Ordered routes are next in both designs.
+The new runs spent 11.07 / 23.42 s preparing trajectories on the
+coordinator and 127.27 / 52.46 s appending partitions, overlapping
+2,155.31 / 1,087.31 worker-seconds. The difference between isolated
+and production runs includes setup, digest and host variation.
+
+Complete report hashes, schedules, decisions, verdicts, physics and
+replay counts matched at 16, 64 and 6,000 for each design. At full size
+the grid charges matched exactly, as did 303,592,758 / 343,924,616
+replay evaluations. No worker losses, timeouts or serial fallbacks
+were recorded.
+
+Peak sampled planner RSS during discovery changed from 607 to 539 MiB
+and 506 to 526 MiB. Whole-planner RSS peaked during final transitions
+at 4,045 / 3,701 MiB, up from 3,294 / 3,196 MiB. Lifetime peak physical
+footprint rose from 3,420 / 3,250 to 4,235 / 3,691 MiB. The runs do
+not establish why the later peaks grew. Both used `caffeinate -is`,
+the 11 GiB guard and a six-hour VM limit. Power logs showed no system
+sleep. Maximum planner watchdog gaps were 0.085 / 0.061 s and absolute
+wall versus monotonic clock differences were 0.038 / 0.023 s.
 
 ### Parallel idle horizon preparation
 
