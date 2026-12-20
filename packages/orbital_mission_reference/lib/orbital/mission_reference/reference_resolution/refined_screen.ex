@@ -480,6 +480,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               refinement.summarize_empty_intervals
             )
 
+          # Match the request limit of the packed screen in NativeIntervals.index/5.
           bounded? = length(requests) <= 4096
 
           fn asset, local ->

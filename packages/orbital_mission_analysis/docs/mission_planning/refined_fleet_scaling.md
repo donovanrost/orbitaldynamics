@@ -136,20 +136,44 @@ The isolated digest adds work to each retirement. The first clean and
 instrumented 64-member controls took 9.53 and 9.56 s for illumination
 and 5.61 and 5.78 s for mixed.
 
-After reusing pair calculations but before changing refill, separate
-32 s probes split pool capacity as follows. Each slot runs from opening
-through retirement. Residual includes startup, unfinished slots and
-gaps between calls. Ready to receipt includes message delivery and
-waiting behind earlier rows. Retirement includes the benchmark digest.
+Two sets of 32 s probes on the 6,000-member manifests compare pair
+reuse alone with early refill enabled. Shares below integrate four
+slots from the first open through the last trace event, including
+partial slots. Result wait ends at receipt into the buffer or direct
+consumption. Retirement includes fold, append and benchmark digest
+only while the slot is still occupied. The coordinator also retires
+buffered rows while replacement workers run.
 
-| Share of slot time | Illumination | Mixed |
+| Slot time | Illumination, reuse → refill | Mixed, reuse → refill |
 |---|---:|---:|
-| Preparation and execution | 83.0% | 70.2% |
-| Plan ready to grant received | 1.4% | 2.7% |
-| Result ready to ordered receipt | 4.3% | 15.7% |
-| Receipt through retirement | 7.7% | 5.8% |
-| Open through worker start | 2.4% | 5.1% |
-| Residual | 1.2% | 0.5% |
+| Preparation and execution | 83.69% → 86.12% | 70.41% → 76.53% |
+| Plan ready to grant received | 1.36% → 2.04% | 2.71% → 3.60% |
+| Result ready to receipt | 4.38% → 2.14% | 15.66% → 9.47% |
+| Receipt through retirement | 7.71% → 6.85% | 5.76% → 5.22% |
+| Open through worker start | 2.43% → 2.45% | 5.15% → 4.88% |
+| Other gaps | 0.43% → 0.40% | 0.31% → 0.30% |
+
+The final probes buffered 37 of 291 and 103 of 514 received results,
+including 4 and 84 that passed a slower head. The window reached five
+and six slots respectively, never the eight-credit limit. A pending
+plan took precedence at 548 / 928 coordinator decisions, including
+races with the head result. The remaining 254 / 411 decisions closed
+finished slots. A mixed probe with depth three completed the same
+514 members in 32.06 instead of 32.11 s with the identical retained
+hash. Increasing the credit limit did not address the wait.
+
+Of the mixed pool's 9.47 percentage points waiting for receipt, 4.22
+coincided with a pending plan, 1.93 with fold and append, 1.85 with
+the digest and 1.40 with opening another slot. The coordinator spent
+58% of elapsed time waiting for plans or head results in the pending
+plan branch. Encoding averaged 6.32 ms of 7.38 ms append per member.
+A diagnostic without compression reduced append to 5.02 ms but grew
+partition bytes per member nearly sevenfold. Time per completed member
+after startup changed from 59.55 to 58.18 ms across slightly different
+prefixes. Moving the full encoder to workers would add roughly 1.58 ms
+per member at perfect four-way throughput, before accounting for any
+transfer savings. These probes give little evidence that the coordinator
+is saturated or that changing the partition transport would pay.
 
 #### Isolated discovery comparisons
 
@@ -225,6 +249,22 @@ not establish why the later peaks grew. Both used `caffeinate -is`,
 the 11 GiB guard and a six-hour VM limit. Power logs showed no system
 sleep. Maximum planner watchdog gaps were 0.085 / 0.061 s and absolute
 wall versus monotonic clock differences were 0.038 / 0.023 s.
+
+The VM journal sampled final transitions only three or four times
+per run. Peak sampled process memory changed from 954 to 1,964 MiB
+for illumination and from 1,492 to 1,491 MiB for mixed. Total VM
+memory at its largest transition sample changed from 1,038 to 2,046
+and 1,573 to 1,574 MiB, respectively. Binary memory remained below
+9 MiB and ETS near 26.5 MiB. Process memory at entry to the next
+stage was 806 → 808 and 809 → 811 MiB. The illumination samples show
+a temporary process memory increase, while the mixed samples missed
+the physical spike. The VM and OS peaks were sampled at different times.
+
+Pair plans live only in the discovery worker. The stream drains buffered
+rows and closes the workers before scheduling. The selector predicates
+are local to discovery. The scheduler receives the original refinement
+and the partition directory, which retains offsets and counts. None
+of those three temporary structures is part of the scheduling input.
 
 ### Parallel idle horizon preparation
 
