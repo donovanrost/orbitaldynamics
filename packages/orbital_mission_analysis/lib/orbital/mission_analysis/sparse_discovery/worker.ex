@@ -99,31 +99,86 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
 
   # Keep the projected sampler and its process-local checkpoint/certificate
   # caches alive while the coordinator issues a credit for each return.
-  def stream(jobs, capacity, depth, start, reserve) do
+  def stream(jobs, capacity, depth, start, reserve, options \\ []) do
+    buffer? = Keyword.get(options, :buffer_results, false) and is_integer(depth) and depth > 1
+
     Stream.resource(
       fn -> {jobs, [], 0} end,
       fn {remaining, slots, used} ->
+        active =
+          if buffer?,
+            do: Enum.count(slots, fn {_, worker, _} -> worker != nil end),
+            else: length(slots)
+
         case {remaining, slots} do
           # Grant the sole pending slot before preparing another spacecraft,
           # both at startup and whenever the window drains to one new plan.
           {[_ | _], [{_, _, :plan}]} ->
             advance(remaining, slots, used, capacity, depth, reserve)
 
-          {[{asset, _} = job | rest], _} when length(slots) < capacity ->
-            case open_slot(start, job, length(slots) + 1) do
+          {[{asset, _} = job | rest], _} when active < capacity ->
+            case open_slot(start, job, active + 1) do
               {:ok, worker} -> {[], {rest, slots ++ [{asset.id, worker, :plan}], used}}
               failure -> {[], {[], slots ++ [{asset.id, nil, failure}], used}}
             end
+
+          {_, [{_, nil, {:ready, row}} | tail]} ->
+            {[row], {remaining, tail, used}}
 
           {[], []} ->
             {:halt, {[], [], used}}
 
           _ ->
-            advance(remaining, slots, used, capacity, depth, reserve)
+            if buffer? and remaining != [] and length(slots) < capacity * depth and
+                 Enum.all?(slots, &final?/1) do
+              buffer_result(remaining, slots, used)
+            else
+              advance(remaining, slots, used, capacity, depth, reserve)
+            end
         end
       end,
       fn {_, slots, _} -> Enum.each(slots, fn {_, worker, _} -> close(worker) end) end
     )
+  end
+
+  # Each final grant occupies one credit, even after its result arrives. With
+  # a spare credit the next spacecraft can start before the coordinator folds
+  # a completed row. Leave multi-batch workers on the normal refill path.
+  defp final?({_, nil, {:ready, _}}), do: true
+  defp final?({_, _, {[_], 1, 0}}), do: true
+  defp final?(_), do: false
+
+  defp buffer_result(remaining, [{_, head, _} | _] = slots, used) do
+    tokens = for {_, %{token: token}, _} <- slots, into: %{}, do: {token, true}
+    %{monitor: monitor, token: first} = head
+
+    # Leave exceptions, failed results and exits in the mailbox until their
+    # manifest position. A successful result precedes its own DOWN message.
+    receive do
+      {^first, :result, {_, row} = result} when elem(row, 0) != :ok ->
+        consume(remaining, slots, used, result)
+
+      {token, :result, {busy, row}} when is_map_key(tokens, token) and elem(row, 0) == :ok ->
+        observed("first_result_ms")
+
+        updated =
+          Enum.map(slots, fn
+            {id, %{token: ^token} = worker, {[{cost, us}], 1, 0}} ->
+              close(worker)
+              {id, nil, {:ready, {:charged, {:ok, row}, cost, us, busy}}}
+
+            other ->
+              other
+          end)
+
+        {[], {remaining, updated, used}}
+
+      {^first, :raised, error, stack} ->
+        reraise(error, stack)
+
+      {:DOWN, ^monitor, :process, _, reason} ->
+        throw({:admission_failure, {:discovery_worker_exit, reason}})
+    end
   end
 
   defp advance(_, [{_, nil, {:failed, {error, stack}}} | _], _, _, _, _),
@@ -158,7 +213,17 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery.Worker do
           if depth == :all do
             slots
           else
-            outstanding = Enum.sum(for {_, _, {_, granted, _}} <- slots, do: granted)
+            outstanding =
+              Enum.sum(
+                for {_, _, state} <- slots do
+                  case state do
+                    {:ready, _} -> 1
+                    {_, granted, _} -> granted
+                    _ -> 0
+                  end
+                end
+              )
+
             refill(slots, capacity * depth - outstanding)
           end
 

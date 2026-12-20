@@ -357,7 +357,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       workers,
       if(budget.result_bytes, do: budget.prefetch_batches, else: :all),
       start,
-      reserve
+      reserve,
+      buffer_results: not boundaries? and match?({:grid, _}, batch_size)
     )
   end
 
