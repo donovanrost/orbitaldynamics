@@ -153,8 +153,9 @@ buffered rows while replacement workers run.
 | Open through worker start | 2.43% → 2.45% | 5.15% → 4.88% |
 | Other gaps | 0.43% → 0.40% | 0.31% → 0.30% |
 
-The final probes buffered 37 of 291 and 103 of 514 received results,
-including 4 and 84 that passed a slower head. The window reached five
+The final probes buffered 37 of 292 and 103 of 515 received results,
+including 4 and 84 that passed a slower head. The mixed probe stopped
+with one buffered result still awaiting its turn. The window reached five
 and six slots respectively, never the eight-credit limit. A pending
 plan took precedence at 548 / 928 coordinator decisions, including
 races with the head result. The remaining 254 / 411 decisions closed
@@ -168,7 +169,7 @@ the digest and 1.40 with opening another slot. The coordinator spent
 58% of elapsed time waiting for plans or head results in the pending
 plan branch. Encoding averaged 6.32 ms of 7.38 ms append per member.
 A diagnostic without compression reduced append to 5.02 ms but grew
-partition bytes per member nearly sevenfold. Time per completed member
+partition bytes per member nearly sevenfold. Time per fully retired member
 after startup changed from 59.55 to 58.18 ms across slightly different
 prefixes. Moving the full encoder to workers would add roughly 1.58 ms
 per member at perfect four-way throughput, before accounting for any
