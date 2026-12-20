@@ -322,9 +322,11 @@ defmodule Orbital.MissionReference.ReferenceMission do
             }
 
             table = fn ->
-              case :ets.lookup(registry, :latest) do
-                [{:latest, ^id, dense}] -> dense
-                _ -> :ets.lookup_element(registry, id, 3)
+              # Match inside ETS. Fetching an unrelated packed trajectory
+              # adds its binary to the reader's virtual heap on every miss.
+              case :ets.select(registry, [{{:latest, id, :"$1"}, [], [:"$1"]}]) do
+                [dense] -> dense
+                [] -> :ets.lookup_element(registry, id, 3)
               end
             end
 
