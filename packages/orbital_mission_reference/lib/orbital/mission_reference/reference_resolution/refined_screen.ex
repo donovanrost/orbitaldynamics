@@ -143,7 +143,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
           if fast do
             {rotating, visible, levels, interiors} = fast
-            {rotating, balls, visible, levels, {interior_lookback, interiors, search}}
+
+            {List.to_tuple(rotating), balls, visible, levels,
+             {interior_lookback, interiors, search}}
           else
             {rotating, coarse} =
               if coarse_s do
@@ -199,7 +201,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
                 )
               end
 
-            {rotating, balls, SiteIndex.intervals(sites, rotating), levels,
+            {List.to_tuple(rotating), balls, SiteIndex.intervals(sites, rotating), levels,
              {interior_lookback, interiors, search}}
           end
         end
@@ -378,7 +380,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       if current_sampler === sampler and current_scene === scene do
         {rotating, _, sites, coarse, certificates} =
           TrajectoryBlocks.screen_bounds(
-            Map.get(bounds, asset && asset.id, {[], nil, %{}, nil, {nil, nil, nil}})
+            Map.get(bounds, asset && asset.id, {{}, nil, %{}, nil, {nil, nil, nil}})
           )
 
         case query do
@@ -407,16 +409,16 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           :site_hits ->
             states = asset.trajectory.states
 
-            if rotating != [] and elem(hd(rotating), 0) <= hd(states).epoch.seconds_since_j2000 and
-                 elem(List.last(rotating), 1) >= List.last(states).epoch.seconds_since_j2000 and
-                 Enum.all?(rotating, fn {_, _, center, _} -> center != :unknown end),
+            if covers?(
+                 rotating,
+                 hd(states).epoch.seconds_since_j2000,
+                 List.last(states).epoch.seconds_since_j2000
+               ) and
+                 Enum.all?(Tuple.to_list(rotating), fn {_, _, center, _} -> center != :unknown end),
                do: sites
 
           {:candidate_intervals, request, session} ->
-            with [{first, _, _, _} | _] <- rotating,
-                 true <-
-                   request.starts_at_s >= first and
-                     request.ends_at_s <= elem(List.last(rotating), 1) do
+            if covers?(rotating, request.starts_at_s, request.ends_at_s) do
               spans =
                 Map.get(sites, {request.subject.latitude_deg, request.subject.longitude_deg})
 
@@ -438,8 +440,6 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               else
                 spans
               end
-            else
-              _ -> nil
             end
 
           request ->
@@ -480,10 +480,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               refinement.summarize_empty_intervals
             )
 
+          bounded? = length(requests) <= 4096
+
           fn asset, local ->
-            select.(asset, fn a, query ->
-              local.reference_screen.(local.state_at, scene, a, query)
-            end)
+            plan? = bounded? and Map.get(local, :plan_pairs, false)
+
+            select.(
+              asset,
+              fn a, query ->
+                local.reference_screen.(local.state_at, scene, a, query)
+              end,
+              plan?
+            )
           end
 
         _ ->
@@ -536,8 +544,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         for %{model: Illumination, segment: nil, subject: %{altitude_km: h}} = q <- requests,
             h == 0,
             q.starts_at_s < q.ends_at_s,
-            {:ok, session, _} <- [Illumination.prepare(q, payload, scene)],
-            spans when is_list(spans) <- [candidate_intervals(refinement, asset, session, q)] do
+            {session, _, spans} when is_list(spans) <- [
+              pair_plan(refinement, asset, q, payload, scene)
+            ] do
           {q, session, spans, certified_interiors(refinement, asset, session, q)}
         end
 
@@ -548,6 +557,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   def search_batch(_, _, _, _, _), do: %{}
+
+  defp pair_plan(refinement, asset, request, payload, scene) do
+    Map.get_lazy(Map.get(refinement, :pair_plans, %{}), request.id, fn ->
+      case Orbital.Reflector.Models.Illumination.prepare(request, payload, scene) do
+        {:ok, session, assumptions} ->
+          {session, assumptions, candidate_intervals(refinement, asset, session, request)}
+
+        _ ->
+          nil
+      end
+    end)
+  end
 
   @impl true
   def certified_interiors(
@@ -585,17 +606,17 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       when n > 1 do
     # Charge the very same certified spans the compact event search will scan.
     # Other models and non-summary runs retain their horizon-only estimate.
-    session =
+    intervals =
       with true <- Map.get(refinement, :summarize_empty_intervals, false),
            Orbital.Reflector.Models.Illumination = model <- request.model,
            {:ok, payload} <- Map.fetch(asset.capabilities, model),
-           {:ok, prepared, _} <- model.prepare(request, payload, scene) do
-        prepared
+           {_, _, spans} <- pair_plan(refinement, asset, request, payload, scene) do
+        spans
       else
-        _ -> %{scene: scene}
+        _ -> candidate_intervals(refinement, asset, %{scene: scene}, request)
       end
 
-    case candidate_intervals(refinement, asset, session, request) do
+    case intervals do
       spans when is_list(spans) ->
         first = hd(asset.trajectory.states).epoch.seconds_since_j2000
         last = List.last(asset.trajectory.states).epoch.seconds_since_j2000
@@ -965,32 +986,23 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     end
   end
 
-  defp exclude([], _, _, _, _), do: nil
+  defp covers?({}, _, _), do: false
+
+  defp covers?(balls, start, stop) do
+    {first, _, _, _} = elem(balls, 0)
+    {_, last, _, _} = elem(balls, tuple_size(balls) - 1)
+    first <= start and stop <= last
+  end
 
   defp exclude(balls, body, request, start, stop) do
     {up, origin} = Orbital.Astro.AccessGeometry.site(request.subject, body)
     offset = Vector3.dot(up, origin)
+    n = tuple_size(balls)
 
-    if start < stop and start >= elem(hd(balls), 0) and stop <= elem(List.last(balls), 1) do
-      Enum.reduce_while(balls, {nil, 0}, fn {a, b, center, reach}, {upper, n} ->
-        cond do
-          b < request.starts_at_s ->
-            {:cont, {upper, n}}
+    if start < stop and covers?(balls, start, stop) do
+      first = first_touching(balls, request.starts_at_s, 0, n)
 
-          a > request.ends_at_s ->
-            {:halt, {upper, n}}
-
-          center == :unknown ->
-            {:halt, nil}
-
-          true ->
-            bound = Vector3.dot(center, up) + reach - offset
-
-            if bound >= 0,
-              do: {:halt, nil},
-              else: {:cont, {if(upper, do: max(upper, bound), else: bound), n + 1}}
-        end
-      end)
+      horizon(balls, first, request.ends_at_s, up, offset, nil, 0)
       |> case do
         {upper, count} when count > 0 ->
           %{
@@ -1002,6 +1014,44 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         _ ->
           nil
       end
+    end
+  end
+
+  # Closed enclosures include a block ending exactly at the request start.
+  defp first_touching(_, _, i, i), do: i
+
+  defp first_touching(balls, start, lo, hi) do
+    mid = div(lo + hi, 2)
+
+    if elem(elem(balls, mid), 1) < start,
+      do: first_touching(balls, start, mid + 1, hi),
+      else: first_touching(balls, start, lo, mid)
+  end
+
+  defp horizon(balls, i, _, _, _, upper, n) when i == tuple_size(balls), do: {upper, n}
+
+  defp horizon(balls, i, stop, up, offset, upper, n) do
+    case elem(balls, i) do
+      {a, _, _, _} when a > stop ->
+        {upper, n}
+
+      {_, _, :unknown, _} ->
+        nil
+
+      {_, _, center, reach} ->
+        bound = Vector3.dot(center, up) + reach - offset
+
+        if bound < 0 do
+          horizon(
+            balls,
+            i + 1,
+            stop,
+            up,
+            offset,
+            if(upper, do: max(upper, bound), else: bound),
+            n + 1
+          )
+        end
     end
   end
 end

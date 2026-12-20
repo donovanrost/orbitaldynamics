@@ -85,7 +85,14 @@ defmodule Orbital.MissionAnalysis.Screening do
   def request_selector(refinement, assets, requests, context),
     do: call(refinement, :request_selector, [refinement, assets, requests, context], nil)
 
-  @doc "Build a fleet-wide request index that can query a worker's projected refinement."
+  @doc """
+  Build a fleet-wide request index that can query a worker's projected refinement.
+
+  When the worker sets `:plan_pairs`, the selector may return `{requests, plans}`.
+  Plans are keyed by selected request ID and hold `{session, assumptions, intervals}`
+  for validated, unsegmented pairs. They are local to this asset and available as
+  `:pair_plans` during admission and batch search. Unplanned requests run normally.
+  """
   @callback projected_selector(struct(), list(), list(), term()) :: function() | nil
   def projected_selector(refinement, assets, requests, scene),
     do: call(refinement, :projected_selector, [refinement, assets, requests, scene], nil)

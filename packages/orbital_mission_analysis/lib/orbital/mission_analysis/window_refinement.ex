@@ -19,6 +19,8 @@ defmodule Orbital.MissionAnalysis.WindowRefinement do
                 batch_scan: false,
                 search_backend: :reference,
                 batch_results: %{},
+                plan_pairs: false,
+                pair_plans: %{},
                 time_blocks: false,
                 summarize_empty_intervals: false,
                 minimum_sample_count: 0,

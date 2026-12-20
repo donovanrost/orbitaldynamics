@@ -57,7 +57,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
         end
       end
 
-    fn asset, lookup ->
+    fn asset, lookup, plan? ->
       case lookup.(asset, :site_hits) do
         nil ->
           requests
@@ -84,29 +84,52 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
             for {site, intervals} <- spans,
                 {r, _} = row <- Map.get(by_site, site, []),
                 Enum.any?(intervals, fn {a, b} -> a <= r.ends_at_s and b >= r.starts_at_s end),
-                possible?(levels, predicates, r, intervals, first, last),
-                do: row
+                proof = possible(levels, predicates, r, intervals, first, last, plan?),
+                do: {row, proof}
 
-          (selected ++ missing ++ outside ++ fallback)
-          |> Enum.uniq_by(&elem(&1, 1))
-          |> Enum.sort_by(&elem(&1, 1))
-          |> Enum.map(&elem(&1, 0))
+          # Only homogeneous, validated illumination payloads have a predicate.
+          # Keep the complete filtered spans on this worker for charging and search.
+          plans =
+            for {{r, _}, spans} when is_list(spans) <- selected, into: %{} do
+              {:ok, session, assumptions} =
+                Illumination.prepare(r, asset.capabilities[Illumination], scene)
+
+              {r.id, {session, assumptions, spans}}
+            end
+
+          selected = Enum.map(selected, &elem(&1, 0))
+
+          candidates =
+            (selected ++ missing ++ outside ++ fallback)
+            |> Enum.uniq_by(&elem(&1, 1))
+            |> Enum.sort_by(&elem(&1, 1))
+            |> Enum.map(&elem(&1, 0))
+
+          if plan?, do: {candidates, plans}, else: candidates
       end
     end
   end
 
-  defp possible?(nil, _, _, _, _, _), do: true
+  defp possible(nil, _, _, _, _, _, _), do: true
 
-  defp possible?(levels, predicates, request, spans, first, last) do
+  defp possible(levels, predicates, request, spans, first, last, plan?) do
     case predicates[request.id] do
       nil ->
         true
 
+      _ when request.starts_at_s < first or request.ends_at_s > last ->
+        true
+
+      {predicate, night} when plan? ->
+        case CoarseIllumination.filter(levels, SiteDarkness.intersect(spans, night), predicate) do
+          [] -> false
+          candidates -> candidates
+        end
+
       {predicate, night} ->
-        request.starts_at_s < first or request.ends_at_s > last or
-          Enum.any?(SiteDarkness.intersect(spans, night), fn span ->
-            CoarseIllumination.filter(levels, [span], predicate) != []
-          end)
+        Enum.any?(SiteDarkness.intersect(spans, night), fn span ->
+          CoarseIllumination.filter(levels, [span], predicate) != []
+        end)
     end
   end
 

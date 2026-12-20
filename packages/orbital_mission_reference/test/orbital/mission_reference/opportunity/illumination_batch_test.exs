@@ -388,6 +388,24 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
           {q, session}
         end
 
+      select = Screening.projected_selector(native, [asset], mission.requests, scene)
+      {selected, plans} = select.(asset, %{native | plan_pairs: true})
+      assert selected == select.(asset, reference)
+      assert map_size(plans) > 0
+      planned = %{native | pair_plans: plans}
+
+      for q <- selected do
+        {session, assumptions, spans} = Map.fetch!(plans, q.id)
+
+        assert {:ok, ^session, ^assumptions} =
+                 Illumination.prepare(q, asset.capabilities[Illumination], scene)
+
+        assert spans === Screening.candidate_intervals(reference, asset, session, q)
+
+        assert RefinedScreen.indexed_samples(planned, asset, q, scene, 2, 43201) ==
+                 RefinedScreen.indexed_samples(reference, asset, q, scene, 2, 43201)
+      end
+
       candidates = mission.requests
 
       production = %{
@@ -404,7 +422,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
             %{production | entry_margin_s: 1.0e-10},
             %{production | exit_margin_s: 3600}
           ] do
-        results = Screening.search_batch(native, asset, candidates, scene, controls)
+        results = Screening.search_batch(planned, asset, candidates, scene, controls)
         assert map_size(results) == length(candidates)
         accelerated = %{native | batch_results: results}
 

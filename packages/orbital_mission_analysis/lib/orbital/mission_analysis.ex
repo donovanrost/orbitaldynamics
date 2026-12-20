@@ -349,9 +349,7 @@ defmodule Orbital.MissionAnalysis do
                        context,
                        sink,
                        credit,
-                       fn r ->
-                         discovery_pair(asset, r, context, gap, local, opportunity_search)
-                       end
+                       batch_analyzer(asset, candidates, context, gap, local, opportunity_search)
                      )
                      |> case do
                        {:ok, id, rows, sessions, us} when count_backends ->
@@ -1510,9 +1508,57 @@ defmodule Orbital.MissionAnalysis do
   defp opportunity_id(asset, request, index),
     do: "opportunity:#{byte_size(asset)}:#{asset}:#{byte_size(request)}:#{request}:#{index}"
 
+  # A planned batch has one validated payload and one immutable trajectory.
+  # Keep model validation and the normal coverage, exclusion and evidence path.
+  defp batch_analyzer(asset, candidates, context, gap, local, policy) do
+    plans = local.pair_plans
+
+    case candidates do
+      [%{model: model} | _] when map_size(plans) > 0 ->
+        if Enum.all?(candidates, &(&1.model == model and is_map_key(plans, &1.id))) do
+          base = pair_base(asset, model)
+
+          fn request ->
+            {session, assumptions, _} = Map.fetch!(plans, request.id)
+
+            evaluated_pair(
+              Map.put(base, "request_id", request.id),
+              asset,
+              request,
+              session,
+              assumptions,
+              gap,
+              local,
+              policy,
+              false
+            )
+          end
+        else
+          &discovery_pair(asset, &1, context, gap, local, policy)
+        end
+
+      _ ->
+        &discovery_pair(asset, &1, context, gap, local, policy)
+    end
+  end
+
   @doc false
   def discovery_pair(asset, request, context, gap, refinement, policy) do
     analyze_pair(asset, request, context, gap, false, refinement, policy, nil)
+  end
+
+  defp pair_base(asset, model) do
+    unless Code.ensure_loaded?(model) and function_exported?(model, :prepare, 3) and
+             function_exported?(model, :evaluate, 3) and
+             function_exported?(model, :capabilities, 0),
+           do: raise(ArgumentError, "model must implement MissionAnalysis.Model")
+
+    %{
+      "asset_id" => asset.id,
+      "model" => JsonSafety.normalize_input!(model.capabilities(), "model capabilities"),
+      "trajectory_assumptions" =>
+        JsonSafety.normalize_input!(asset.trajectory.assumptions, "trajectory assumptions")
+    }
   end
 
   defp analyze_pair(
@@ -1527,18 +1573,7 @@ defmodule Orbital.MissionAnalysis do
        ) do
     model = request.model
 
-    unless Code.ensure_loaded?(model) and function_exported?(model, :prepare, 3) and
-             function_exported?(model, :evaluate, 3) and
-             function_exported?(model, :capabilities, 0),
-           do: raise(ArgumentError, "model must implement MissionAnalysis.Model")
-
-    base = %{
-      "asset_id" => asset.id,
-      "request_id" => request.id,
-      "model" => JsonSafety.normalize_input!(model.capabilities(), "model capabilities"),
-      "trajectory_assumptions" =>
-        JsonSafety.normalize_input!(asset.trajectory.assumptions, "trajectory assumptions")
-    }
+    base = Map.put(pair_base(asset, model), "request_id", request.id)
 
     capability =
       if request.segment && request.segment.asset_id != asset.id,

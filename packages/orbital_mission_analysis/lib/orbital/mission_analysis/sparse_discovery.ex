@@ -45,10 +45,12 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
     premeasure? = typed != nil and filter == :identity and is_function(schedule)
 
-    work = fn {asset, candidates, shard, index} ->
+    work = fn {asset, candidates, shard, index, plans} ->
       try do
         {sampler, lookup} = shard.()
-        local = %{template | state_at: sampler, reference_screen: lookup}
+
+        local =
+          Map.put(%{template | state_at: sampler, reference_screen: lookup}, :pair_plans, plans)
 
         result =
           if is_function(analyze, 4) do
@@ -122,7 +124,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
               select.(asset)
               |> request_batches(asset, batch_size)
-              |> Stream.map(&{asset, &1, shard, 0})
+              |> Stream.map(&{asset, &1, shard, 0, %{}})
             end)
 
           jobs
@@ -312,14 +314,22 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       Worker.start(node, fn ->
         {sampler, lookup} = shard.()
         local = %{template | state_at: sampler, reference_screen: lookup}
-        candidates = select.(asset, local)
+        plan? = match?({:grid, _}, batch_size) and Map.get(local, :search_backend) == :native
+
+        {candidates, plans} =
+          case select.(asset, Map.put(local, :plan_pairs, plan?)) do
+            {candidates, plans} -> {candidates, plans}
+            candidates -> {candidates, %{}}
+          end
+
+        local = Map.put(local, :pair_plans, plans)
         batches = admitted_batches(candidates, asset, batch_size, &charge.(asset, &1, local))
 
         last = length(batches) - 1
 
         {batches,
          fn batch, index ->
-           row = work.({asset, batch, fn -> {sampler, lookup} end, index})
+           row = work.({asset, batch, fn -> {sampler, lookup} end, index, plans})
 
            if boundaries? and elem(row, 0) == :ok,
              do: Tuple.insert_at(row, tuple_size(row), index == last),
