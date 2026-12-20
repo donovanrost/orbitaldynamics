@@ -6,16 +6,15 @@ See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measu
 
 ## Complete fleet days at 6,000 spacecraft
 
-**The full fleet day took 33.72 minutes for illumination and 23.73 minutes
-for mixed** with native battery replay. Both designs verified
+**The full fleet day took 25.76 minutes for illumination and 18.57 minutes
+for mixed** with parallel idle horizon preparation. Both designs verified
 2,864 bookings, credited 57,280 s and supported all 6,000 horizon and
 resource checks. Published report hashes, schedules, decisions, verdicts,
-physics digests and replay charges matched the preceding fused-contact build.
+physics digests and replay charges matched the preceding native battery build.
 
 Each design ran once per build at full scale on an 8-core Apple M1 Pro
 with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5, Elixir 1.20.4 and Rust 1.100.0.
-Illumination exceeded the provisional 30-minute target by 3.72 minutes.
-Mixed finished 6.27 minutes inside it.
+Both finished inside the provisional 30-minute target on this host.
 Ratifying 30 minutes and 32 GiB requires an owner decision and a run on the
 intended 32-physical-core host.
 
@@ -27,7 +26,159 @@ sites, 2,084 request segments). It published the complete partitioned
 `mission_analysis.v1` report. Historical bounded-planner runs below use
 different scheduling and omit this publication step.
 
+### Parallel idle horizon preparation
+
+After final transitions, the coordinator groups the booked activities by
+spacecraft. For a ready idle spacecraft it constructs the terminal motion
+as a worker slot opens. A worker receives the original J2 anchors for that
+spacecraft, the matching environment, the terminal plan and the applicable
+path rules. It attempts the same stationary enclosure as serial replay.
+The worker spends no evaluation budget.
+
+The coordinator settles results in sorted spacecraft order. It checks the
+moving prefix and endpoints, charges path evaluations, updates the shared
+Sun results and rotates the bounded path cache in the original order.
+A valid but inconclusive result goes directly to sampled replay. On worker
+loss or timeout the coordinator repeats preparation inline. The pool uses
+the same ordered lookahead as final resources, with dispatch paused at
+128 buffered results or 16 MiB. Already running tasks can still finish.
+The two stages have separate pools so that battery proofs need not be held
+across the horizon stage.
+
+This requires parallel global feedback, compact path replay, idle horizon
+bounds and a deterministic reference shard that preserves the original
+sampler, scene and limb lookup. Resource replay is optional. One worker,
+booked spacecraft, explicit boundary terminals and named mode phases
+keep inline checks. The benchmark records worker preparation separately
+from coordinator checks. Summed worker durations overlap each other and
+coordinator work.
+
+#### Ordered comparisons
+
+Each entry is the mean of two fresh VM runs per build, in opposite orders.
+The 16 and 64 spacecraft runs used all 2,000 sites. To isolate an
+idle-heavy workload, the 512 spacecraft illumination day used the same
+command with `512` and `--sites 16`. The control was the preceding
+serial horizon implementation with the same native libraries. Both builds
+used four workers for discovery and resources. All times are seconds.
+
+| Design and size | Idle | Horizon, serial → parallel | Whole VM, serial → parallel | Replay evaluations |
+|---|---:|---:|---:|---:|
+| Illumination 16 | 0 | 0.87 → 0.86 | 64.88 → 62.88 | 21,207,886 |
+| Mixed 16 | 1 | 0.80 → 0.78 | 47.67 → 47.73 | 23,809,943 |
+| Illumination 64 | 3 | 4.60 → 2.66 | 193.59 → 196.23 | 68,721,837 |
+| Mixed 64 | 1 | 3.26 → 1.61 | 154.90 → 158.31 | 74,881,664 |
+| Illumination 512 | 496 | 15.08 → 3.52 | 38.69 → 27.70 | 17,781,489 |
+
+The smaller fleets spent almost all horizon time on booked spacecraft.
+At 64, booked checks took less time in both designs. The overall VM ran
+2.6–3.4 s longer at that size despite the stage saving. At 512, mean
+certificate preparation fell from 13.95 coordinator seconds to 10.24
+summed worker seconds. The stage took 77% less elapsed time. Report hashes, schedules,
+decisions, verdicts, physics digests and replay counts matched in every pair.
+
+#### Where the time went
+
+In a separate serial 512-member trace, idle checks took 14.29 s. Preparing
+certificates accounted for 14.01 s and the remaining checks for 0.28 s.
+No idle check entered the fixed-hold path kernel. The 16 booked checks took
+0.87 s, including 0.43 s in the native hold wrapper. Retaining all 512 rows
+took about 1 ms. These timings use monotonic call and return timestamps.
+
+Coordinator garbage collection overlapped 9.43 s of idle checks, including
+4.54 s in major collections and 4.89 s in minor collections. Idle checks
+with a major collection averaged 30.89 ms versus 11.76 ms without one.
+Subtracting collection intervals left 9.90 and 8.99 ms respectively.
+The slowest idle check was 39 ms. The trace did not reproduce the roughly
+260 ms group in the serial 6,000-member runs, so its cause at that scale
+remains uncertain.
+
+Before narrowing the worker input, a separate trace of 496 worker preparations
+averaged 21.66 ms each, including 0.31 ms of major and 2.83 ms of minor collection. The elapsed
+remainder includes scheduling delays and contention.
+
+#### Trajectory projection and the worker input
+
+The trajectory store keeps the latest spacecraft's packed rows available
+for immediate discovery. During replay, reading that entire entry before
+checking its spacecraft ID put a reference to an unrelated large binary
+on the coordinator's heap on almost every miss. The lookup now matches
+the ID inside ETS. Idle workers also receive only trajectory sources,
+path rules, modes and sessions. The discovery site index, optical search
+closures and activity bindings stay on the coordinator.
+
+Three instrumented 512-member illumination days used all 2,000 sites
+and a 16 MiB trajectory spool allowance to force the same checkpoint
+layout as the full fleet. All three reports matched. The table shows
+mean milliseconds per idle member across 290 jobs. Projection includes
+plan construction. Columns give successive changes to the parallel build.
+
+| Measurement | Full replay input | Narrow input | Narrow input and ETS match |
+|---|---:|---:|---:|
+| Encoded job size (bytes, sampled maximum) | 1,427,967 | 72,848 | 72,848 |
+| Coordinator projection | 20.83 | 19.06 | 0.03 |
+| GC during projection | 20.77 | 19.01 | 0.00 |
+| Coordinator idle check after projection | 10.67 | 8.97 | 1.38 |
+| Worker preparation | 43.85 | 35.36 | 35.10 |
+| Limb clearance within preparation | 11.85 | 4.20 | 4.05 |
+| Restoring checkpoints within preparation | 12.87 | 13.11 | 13.11 |
+
+The full horizon, including 222 booked checks, took 33.94, 30.73 and
+12.14 s respectively. Plan construction and the environment lookup each
+averaged about 0.02 ms in the last run. Computing motion bounds took
+25.63 ms including restoration. The 16-site comparison above stored
+dense anchors within the default 512 MiB allowance. Its worker probe
+spent 12.13 ms on motion bounds and under 0.01 ms on restoration. For
+the full fleet the dense rows would exceed that allowance, so workers
+rebuild the day of J2 states from checkpoint seeds.
+
+#### Final fleet measurements
+
+The preceding native battery runs are the serial controls. Each design
+ran once per build at 6,000 members. The route interval runs from candidate
+scheduling to final transitions. Phase markers approximate the route and
+transition boundaries. The separate audit is outside planner VM wall time.
+
+| Measurement | Illumination, serial → parallel | Mixed, serial → parallel |
+|---|---:|---:|
+| Discovery (s) | 862.15 → 861.77 | 486.42 → 485.72 |
+| Ordered routes and proposals (s) | 279.23 → 270.87 | 307.42 → 263.47 |
+| Final transitions (s) | 101.82 → 86.87 | 105.70 → 90.28 |
+| Final horizon (s) | 515.57 → 64.98 | 307.48 → 65.06 |
+| Final resources (s) | 129.53 → 126.51 | 127.89 → 120.49 |
+| Publication (s) | 109.14 → 109.07 | 62.98 → 63.16 |
+| Whole VM (s) | 2,023.30 → 1,545.90 | 1,423.69 → 1,114.03 |
+| Separate audit (s) | 55.59 → 56.32 | 31.87 → 31.30 |
+| Replay evaluations, unchanged | 303,592,758 | 343,924,616 |
+
+Discovery now accounts for 56% and 44% of wall time. Ordered routes and
+proposals are next. The trajectory lookup also serves other stages. One
+pair per design cannot isolate its effect on each of them.
+
+An intermediate parallel build still carried discovery inputs and fetched
+the latest trajectory before testing its ID. Horizon time was 162.69 /
+176.12 s. Projecting worker inputs alone took 46.84 / 52.05 s. With the
+narrower input and ETS match, projection took 0.20 s per fleet. The pool
+averaged 3.19 / 3.17 active tasks between the first start and last finish,
+up from 1.56 / 1.47. Peak concurrency was four. The ready buffer peaked
+at two results and 8,682 encoded bytes in both runs.
+
+All 5,729 / 5,706 idle preparations succeeded without timeout, worker loss
+or fallback. Worker preparation averaged 35.99 / 35.96 ms. The coordinator
+spent 8.82 / 8.66 s checking idle members after preparation and 13.18 /
+14.14 s on booked checks. These intervals overlap worker time. Idle
+coordinator checks exceeding 100 ms fell from 1,419 / 705 to one in each
+design. No worker preparation exceeded 56 ms.
+
+Planner peak sampled RSS was 3,294 / 3,196 MiB and lifetime peak physical
+footprint was 3,420 / 3,250 MiB. The runs used `caffeinate -is`, the
+11 GiB guard and a six-hour deadline per VM. Neither power log showed
+system sleep. Maximum planner watchdog gaps were 0.072 / 0.061 s and
+wall and monotonic elapsed times differed by 0.010 / 0.036 s.
+
 ### Sampled battery replay
+
+The following measurements predate parallel horizon preparation.
 
 The optional battery library advances a compact replay one motion phase at
 a time. It uses the same J2 anchors, geocentric Sun positions, apparent
