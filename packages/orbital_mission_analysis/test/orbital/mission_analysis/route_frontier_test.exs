@@ -1,6 +1,6 @@
 defmodule Orbital.MissionAnalysis.RouteFrontierTest do
   use ExUnit.Case, async: true
-  alias Orbital.MissionAnalysis.{Admission, OpportunityPartitions}
+  alias Orbital.MissionAnalysis.{Admission, Budget, OpportunityPartitions}
   alias OpportunityPartitions.Frontier
 
   defp run(fold, plan, limit \\ 1_000_000) do
@@ -13,14 +13,16 @@ defmodule Orbital.MissionAnalysis.RouteFrontierTest do
       OpportunityPartitions.with_directory(budget, %{}, fn directory ->
         store = OpportunityPartitions.new(directory, budget, [], %{sites: %{}})
 
-        Frontier.with_observer(attach, fn ->
-          Frontier.run(
-            store,
-            assets,
-            fn work -> work.() end,
-            &Frontier.measure(fn -> fold.(&1) end),
-            plan
-          )
+        Budget.with_admission(budget, fn ->
+          Frontier.with_observer(attach, fn ->
+            Frontier.run(
+              store,
+              assets,
+              fn work -> work.() end,
+              &Frontier.measure(fn -> fold.(&1) end),
+              plan
+            )
+          end)
         end)
       end)
 
@@ -98,6 +100,42 @@ defmodule Orbital.MissionAnalysis.RouteFrontierTest do
         OpportunityPartitions.reserve(reader, 1)
       end)
     end
+  end
+
+  test "missing final range fails even after a suspended charge consumes its wakeup" do
+    owner = self()
+
+    fold = fn store ->
+      charging(owner).(store)
+      Enum.to_list(OpportunityPartitions.ranges(store))
+    end
+
+    assert_raise RuntimeError, ~r/discovery finished without a range for "a"/, fn ->
+      run(
+        fold,
+        fn store ->
+          store = suspended(store)
+          Frontier.await(Frontier.finish(%{store | metadata_bytes: 0}))
+        end,
+        101
+      )
+    end
+
+    assert_received {:reader, pid}
+    refute Process.alive?(pid)
+  end
+
+  test "the caller cannot debit replay while the reader owns the account" do
+    assert_raise RuntimeError, ~r/unused caller replay account/, fn ->
+      run(fn _ -> :ok end, fn store ->
+        store = complete(store, "c", 13)
+        Budget.settle_replay!(1)
+        Frontier.await(Frontier.finish(store))
+      end)
+    end
+
+    assert_received {:reader, pid}
+    refute Process.alive?(pid)
   end
 
   test "uncertain charges wait and use exact final metadata at the original check" do

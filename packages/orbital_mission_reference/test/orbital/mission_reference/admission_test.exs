@@ -257,6 +257,11 @@ defmodule Orbital.MissionReference.AdmissionTest do
       assert {:error,
               {:admission_rejected, %{budget: :replay_evaluations, required: 2, limit: 1}}} =
                run.(%{budget | replay_evaluations: 1})
+
+      assert {:error,
+              {:admission_rejected,
+               %{budget: :replay_evaluations, required: 17_915, limit: 17_914}}} =
+               run.(%{budget | replay_evaluations: 17_914})
     end
   end
 

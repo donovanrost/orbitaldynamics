@@ -373,6 +373,13 @@ defmodule Orbital.MissionAnalysis.Budget do
   end
 
   @doc false
+  def assert_fresh_replay!(limit) do
+    unless Process.get({__MODULE__, :admission}) == {0, limit} do
+      raise "ordered route reader requires an unused caller replay account with the same limit"
+    end
+  end
+
+  @doc false
   def settle_replay!(count) do
     :enabled = replay_gate(count)
     key = {__MODULE__, :admission}

@@ -15,8 +15,9 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions.Frontier do
   # Writer and reader have disjoint reservation counters. The only shared
   # state is the final metadata size, published once after the last append.
   def run(store, assets, wrapper, fold, plan) do
+    Budget.assert_fresh_replay!(store.budget.replay_evaluations)
     {:ok, supervisor} = Task.Supervisor.start_link()
-    final = :atomics.new(2, [])
+    final = :atomics.new(3, [])
     meter = OpportunityPartitions.new_meter()
     ids = Enum.sort(Enum.map(assets, & &1.id))
     ceiling = metadata_bound(store, ids) + 4 * store.budget.result_bytes
@@ -91,6 +92,9 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions.Frontier do
   def finish(%{frontier: {:writer, task, final, _}} = store) do
     :atomics.put(final, 2, now())
     :atomics.put(final, 1, store.metadata_bytes)
+    :atomics.put(final, 3, 1)
+    # A suspended charge can consume its wakeup before the last range is read.
+    send(task.pid, :ranges_complete)
     send(task.pid, :discovered)
     store
   end
@@ -115,6 +119,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions.Frontier do
 
   defp take(ready, id) do
     receive do
+      :ranges_complete -> raise "discovery finished without a range for #{inspect(id)}"
       {:complete, ^id, range} -> {range, ready}
       {:complete, other, range} -> take(Map.put(ready, other, range), id)
     end
@@ -126,7 +131,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions.Frontier do
   # (a computed stop can grow to a float). Each projection fits twice the
   # source ETF including tuple/list framing. Earlier frames are on disk.
   def metadata({:reader, _, final, ceiling}, demand, limit) do
-    case :atomics.get(final, 1) do
+    case :atomics.get(final, 3) do
       0 when ceiling + demand <= limit ->
         0
 
@@ -139,8 +144,8 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions.Frontier do
             :atomics.get(final, 1)
         end
 
-      bytes ->
-        bytes
+      1 ->
+        :atomics.get(final, 1)
     end
   end
 
@@ -177,6 +182,8 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions.Frontier do
   end
 
   def await(%{frontier: {:writer, task, final, meter}} = store) do
+    Budget.assert_fresh_replay!(store.budget.replay_evaluations)
+
     case Task.await(task, :infinity) do
       {:failed, kind, reason, stack} ->
         :erlang.raise(kind, reason, stack)
