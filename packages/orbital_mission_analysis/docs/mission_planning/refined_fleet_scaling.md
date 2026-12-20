@@ -6,11 +6,11 @@ See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measu
 
 ## Complete fleet days at 6,000 spacecraft
 
-**The full fleet day took 21.27 minutes for illumination and 16.53 minutes
-for mixed** with shared discovery calculations and early worker refill. Both designs verified
+**The full fleet day took 17.14 minutes for illumination and 13.18 minutes
+for mixed** with ordered routing during discovery. Both designs verified
 2,864 bookings, credited 57,280 s and supported all 6,000 horizon and
 resource checks. Published report hashes, schedules, decisions, verdicts,
-physics digests and replay charges matched the parallel idle horizon build.
+physics digests and replay charges matched the preceding serial routing build.
 
 Each design ran once per build at full scale on an 8-core Apple M1 Pro
 with 16 GiB, macOS 26.6.2, arm64, OTP 29.0.5, Elixir 1.20.4 and Rust 1.100.0.
@@ -25,6 +25,187 @@ shared 80,000 s of demand across the fleet (40 s at each of 2,000 twilight
 sites, 2,084 request segments). It published the complete partitioned
 `mission_analysis.v1` report. Historical bounded-planner runs below use
 different scheduling and omit this publication step.
+
+### Routing while discovery runs
+
+The compact global reference planner can start verifying proposals before
+the last spacecraft finishes discovery. It keeps one ordered reader and
+the existing discovery workers. The bounded planner, external discovery
+callbacks, evidence replay and adapters without a replay-safe worker
+scope retain their existing paths.
+
+**When a route is final.** Discovery writes batches in manifest order.
+The reader waits for more than 12 eligible windows across the fleet.
+That count can only grow. At 12 or fewer the planner must still consider
+the joint optimum. Above 12 the reader visits spacecraft in ascending
+string ID order. It waits for the last batch of each member, including
+members with no windows. For example, with numeric manifest order,
+`demo-10` must be complete before `demo-2` can spend demand. The writer
+announces each completed range only after its last write. The reader
+reopens the file and buffers only range descriptors, at most one per
+member.
+
+Each step sees exactly the same windows and remaining site demand as the
+serial fold. Only accepted activities debit a site, including across the
+two UTC fragments of a twilight request. By induction, later discoveries
+cannot change a committed step. Independent time or site queues would
+need to account for both the shared daily cap and conflicts along each
+spacecraft's route.
+
+The reader fetches the real prepared spacecraft and prepares its path
+rules and resource models only when it has proposals. These tables are
+keyed by spacecraft. Preparation inserts no samples and spends no replay
+credits. The reader carries the attitude samples, counters, path cache
+and insertion order, release state, route sessions and standby proofs
+through the same serial fold. In particular, bounded path cache rotation
+still occurs on the same insertion. Shared Sun results start in the final
+horizon check. A proposal worker per spacecraft would need to reconcile
+these cache effects as well as earlier demand debits.
+
+After discovery the caller validates the entire fleet in the usual order
+before accepting the reader's result. Discovery failures take precedence,
+then setup failures, then the first routing failure. The caller attaches
+the complete model tables to the accumulated state, restores the common
+scene and sampler once, and settles replay charges once. This avoids
+copying a fleet sampler with every cached contact search. Final transitions,
+horizon and resource checks still run on the complete fleet.
+
+**Retained data.** Let U bound final metadata by including every directory
+entry and a maximum-width count for every request. Let W be four batch
+result credits in bytes. One live append contains a pairs projection and
+a routing index. The directory entry is included in U. The complete
+group size is a separate admission check on the frames already written. Pairs keep the charged windows, key and packed session
+and drop row evidence. The index copies identifiers and start times
+already in each window and adds a stop time or a missing marker. Even
+with tuple and list framing and a computed floating-point stop, each
+projection fits twice the charged ETF payload. Prior frames are on disk.
+Discovery keeps its existing checks, including the complete logical
+routing group size.
+
+For reservations R and a transient read or new reservation s, the reader
+proceeds early only if U + W + R + s fits the retained limit. Otherwise
+it waits at that check until discovery publishes the exact metadata M,
+then tests M + R + s. The bound never causes a rejection. Discovery never
+waits for the reader. The reported retained peak uses the same sequential
+charges as before, with final M applied to the largest reader demand.
+The physical footprint also includes heaps, transport copies, caches and
+the independent in-flight discovery credits.
+
+`discovery_overlap` in the timings identifies the active path.
+`route_busy_ms` sums route steps excluding readiness and admission waits.
+`route_tail_ms` measures from discovery completion through setup and
+receipt of the fold result. `route_suspensions`, `route_suspended_step`
+and `route_suspended_ms` describe waits for exact metadata. These
+measurements are outside the published report.
+
+#### Full days with the ordered reader
+
+These are single runs against the preceding serial build, using the
+[global production driver](#reproducing-a-complete-day). Discovery and
+tail use journal boundaries so their sum measures the entire interval
+through the start of final transitions. Reader busy time overlaps
+discovery and excludes full fleet setup. The audit runs separately.
+
+| Seconds at 6,000 | Illumination, serial → overlapped | Mixed, serial → overlapped |
+|---|---:|---:|
+| Discovery | 610.09 → 630.41 | 354.42 → 368.34 |
+| Serial route interval → reader busy | 267.32 → 337.00 | 267.18 → 378.70 |
+| Tail after discovery | 267.32 → 3.73 | 267.18 → 60.11 |
+| Combined | 877.40 → 634.14 | 621.60 → 428.45 |
+| Final transitions | 81.16 → 77.04 | 90.33 → 88.15 |
+| Final horizon | 63.86 → 63.76 | 67.66 → 65.04 |
+| Final resources | 126.74 → 124.05 | 122.60 → 119.30 |
+| Publication | 101.28 → 102.34 | 62.87 → 62.56 |
+| Planner VM | 1,275.92 → 1,028.12 | 991.82 → 790.51 |
+| Separate audit | 57.07 → 57.05 | 31.62 → 31.52 |
+
+The combined saving was 91.0% / 72.3% of the old route interval.
+Discovery took 3.3% / 3.9% longer than in the serial planner and
+1.4% less / 2.2% more time than the isolated discovery controls with
+their retained-row digest. At discovery end 5,571 / 790 routes had
+started. The internal tail timer through receipt of the result recorded
+3.44 / 60.13 s. Journal boundaries include different setup and reporting
+overheads.
+
+In mixed, the third route started at 7.85 s and the fourth, `demo-1000`,
+at 60.22 s. This gap includes verification of the third route. Across
+all 6,000 routes the reader spent 49.13 s outside timed steps, including
+waiting for completed ranges. Between starts 4 and 101 the same work
+took 207.66 s against 130.12 s in isolation from discovery. At discovery
+end, 62 more bookings and 72 physical checks remained. About 55 s of
+the tail elapsed before route 3,001 started. Simply changing manifest
+order would change cumulative grid and spool charges and could change
+which admission failure surfaces first.
+
+| Retained data, decimal MB | Illumination | Mixed |
+|---|---:|---:|
+| Reservations after steps 1 / 10 / 50 | 2.44 / 19.37 / 83.66 | 1.13 / 8.18 / 27.80 |
+| After 100 / 250 / 500 | 112.54 / 130.07 / 136.04 | 45.74 / 60.36 / 68.69 |
+| After 1,000 / 2,000 / 3,000 | 138.28 / 138.51 / 138.51 | 78.18 / 83.81 / 84.80 |
+| After 6,000 | 138.51 | 84.88 |
+| Discovery peak | 5.31 | 3.77 |
+| Route peak with final metadata | 142.50 | 88.52 |
+| Publication peak with four frame credits | 158.27 | 98.42 |
+
+The retained limit was 2 GiB with 32 MiB per batch result. Neither
+reader suspended at any step. Publication set the same high-water mark
+as before. One worker reserves fewer publication frames. Complete report
+hashes, schedules, decisions, verdicts, physics digests and evaluation
+totals matched the serial build at 16, 64 and 6,000 in both designs.
+One worker reproduced the four-worker reports at 16 and 64. Both full
+days passed independent audit with 6,000 supported horizon checks and
+6,000 supported resource checks each.
+
+| Planner physical footprint, MiB | Illumination, serial → overlapped | Mixed, serial → overlapped |
+|---|---:|---:|
+| Sampled during discovery | 527 → 1,932 | 515 → 1,760 |
+| Sampled during final transitions | 4,235 → 2,261 | 3,691 → 3,088 |
+| Lifetime peak | 4,235 → 2,803 | 3,691 → 4,099 |
+
+The peak moved to publication for illumination and to the interval
+between full fleet setup and final transitions for mixed, while the
+reader was still verifying routes. At that point the caller and reader
+can both hold live evaluation data. The samples cannot attribute the
+spike to a particular allocation. Both runs used `caffeinate -is`, an
+11 GiB guard and a six-hour VM limit. Power logs recorded no system
+sleep. Planner samples were at most 0.062 s apart and wall and monotonic
+durations differed by at most 0.011 s.
+
+#### Small-fleet comparisons
+
+At 64 members the four timed runs per design followed the order
+control, candidate, candidate, control in fresh production VMs. The table gives the two-run means in seconds.
+Combined time spans the start of discovery through the start of final
+transitions. The serial route interval includes setup. Reader busy time
+includes route selection and proposal evaluation but excludes waiting
+for completed ranges. The tail includes the caller's full setup and join.
+
+| 64 spacecraft | Illumination, serial → overlapped | Mixed, serial → overlapped |
+|---|---:|---:|
+| Discovery | 6.70 → 6.83 | 3.88 → 4.01 |
+| Serial route interval → reader busy | 125.41 → 116.76 | 105.61 → 91.94 |
+| Tail after discovery | 125.41 → 110.83 | 105.61 → 88.45 |
+| Combined | 132.11 → 117.66 | 109.49 → 92.45 |
+| Planner VM | 189.71 → 162.58 | 158.13 → 139.32 |
+
+Three illumination routes and one mixed route started before discovery
+finished in each repeat. Overlap alone could save at most the discovery
+interval here. The reader also ran on its own heap with smaller model
+tables and a sampler without discovery indexes. Busy times changed, and
+the final transition interval fell from 46.38 to 34.05 s for illumination.
+The comparison does not isolate those effects or host variation.
+At 16 members single planner runs took 55.09 / 42.91 s, compared with
+66.43 / 45.13 s on the previous build.
+
+A diagnostic build handed off the complete attitude memo. At 64 its
+resource replay partitions occupied 162.73 / 126.54 MB and peak planner
+footprint reached 3,302 / 1,815 MiB. Physical evaluations are only used
+during proposal tracking. Final resource replay needs orientation samples
+for booked pairs. Sending only these entries, with all charges preserved,
+reduced the partitions to 17.20 / 14.14 MB. Peak footprints averaged
+2,504 / 1,465 MiB versus 2,551 / 1,703 MiB for serial controls. The
+reader still increases concurrent memory during discovery. The corresponding
+sampled discovery peaks averaged 534 / 444 MiB versus 413 / 367 MiB.
 
 ### Global discovery with shared pair calculations
 
@@ -53,7 +234,7 @@ A buffered row still occupies its credit. With four workers and prefetch
 depth two there are at most four active workers and eight granted or
 buffered payloads. The coordinator prepares inputs, reserves grid work,
 folds evidence and appends partitions in manifest order. Multi-batch
-workers keep the existing grant rounds. Scheduling starts after discovery.
+workers keep the existing grant rounds. In this earlier build, scheduling started after discovery.
 
 #### Why the two designs differ
 
@@ -229,8 +410,8 @@ and transition intervals use phase markers. Audit runs separately.
 | Planner VM | 1,545.90 → 1,275.92 | 1,114.03 → 991.82 |
 | Separate audit | 56.32 → 57.07 | 31.30 → 31.62 |
 
-Production discovery fell 29.2% and 27.0%. The planner still spends
-48% and 36% of its time there. Ordered routes are next in both designs.
+Production discovery fell 29.2% and 27.0%. The serial planner spent
+48% and 36% of its time there. Ordered routes came next in both designs.
 The new runs spent 11.07 / 23.42 s preparing trajectories on the
 coordinator and 127.27 / 52.46 s appending partitions, overlapping
 2,155.31 / 1,087.31 worker-seconds. The difference between isolated
@@ -261,8 +442,8 @@ stage was 806 → 808 and 809 → 811 MiB. The illumination samples show
 a temporary process memory increase, while the mixed samples missed
 the physical spike. The VM and OS peaks were sampled at different times.
 
-Pair plans live only in the discovery worker. The stream drains buffered
-rows and closes the workers before scheduling. The selector predicates
+Pair plans live only in the discovery worker. In this serial build the stream drained
+buffered rows and closed the workers before scheduling. The selector predicates
 are local to discovery. The scheduler receives the original refinement
 and the partition directory, which retains offsets and counts. None
 of those three temporary structures is part of the scheduling input.
