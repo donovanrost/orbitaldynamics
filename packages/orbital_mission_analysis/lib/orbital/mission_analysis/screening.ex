@@ -72,7 +72,7 @@ defmodule Orbital.MissionAnalysis.Screening do
   @doc """
   Opt into independent, uncharged idle horizon preparation. The projected
   sampler and path lookups must yield exactly the original certificate given
-  only the asset's path policy and sessions. Return nil otherwise.
+  only the asset's path rules, modes and sessions. Return nil otherwise.
   """
   @callback horizon_projector(struct(), term()) :: (String.t() -> (-> struct())) | nil
 

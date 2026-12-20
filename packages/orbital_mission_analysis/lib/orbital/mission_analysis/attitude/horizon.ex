@@ -309,7 +309,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     with {:ok, plan} <- motion, true <- unnamed?(plan) do
       shard = project.(id)
       terminal = policy.horizon.terminals[id]
-      path = policy.path_constraints.assets[id]
+      path = Map.take(policy.path_constraints.assets[id], [:rules, :modes])
 
       local = %{
         path: %{

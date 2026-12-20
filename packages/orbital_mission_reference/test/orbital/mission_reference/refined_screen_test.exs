@@ -245,6 +245,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     [asset | _] = p.assets
     project = RefinedScreen.horizon_projector(policy, p.context)
     shard = project.(asset.id).()
+    assert is_nil(shard.reference_screen)
     query = {:standby_cells, asset.id}
     expected = policy.limb_lookup.(policy.state_at, p.context, query)
     assert {_, [_ | _]} = expected

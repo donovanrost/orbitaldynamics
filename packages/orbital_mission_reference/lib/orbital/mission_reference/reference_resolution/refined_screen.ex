@@ -252,10 +252,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     limb_lookup = limb_for.(sampler, bounds)
 
     subset = fn selection ->
-      {replay?, selection} =
+      {purpose, selection} =
         case selection do
-          {:replay, selection} -> {true, selection}
-          other -> {false, other}
+          {purpose, ids} when purpose in [:replay, :horizon] -> {purpose, ids}
+          other -> {:discovery, other}
         end
 
       {ids, shard_sampler, packed} =
@@ -280,24 +280,37 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             entry
         end)
 
-      if replay? do
-        fn ->
-          {shard_sampler, lookup(shard_sampler, scene, projected, known, night),
-           limb_for.(shard_sampler, projected)}
-        end
-      else
-        fn ->
-          # Small screens are built once on the discovery node. Their temporary
-          # allocations die with the task before the worker starts sampling.
-          prepare = fn -> resolve_bounds(projected, scene) end
+      case purpose do
+        :horizon ->
+          # A hold proof reads only the trajectory source. Discovery closures
+          # retain the full site index and prepared optical certificates.
+          sources =
+            Map.new(projected, fn
+              {id, {:deferred, ref, source, _}} -> {id, {:deferred, ref, source, nil}}
+              {id, {_, {_, source}, _, _, _}} -> {id, {:deferred, make_ref(), source, nil}}
+            end)
 
-          ready =
-            if bounds_mode == :worker_task,
-              do: TrajectoryBlocks.prepare!(prepare),
-              else: prepare.()
+          fn -> {shard_sampler, nil, limb_for.(shard_sampler, sources)} end
 
-          {shard_sampler, lookup(shard_sampler, scene, ready, known, night)}
-        end
+        :replay ->
+          fn ->
+            {shard_sampler, lookup(shard_sampler, scene, projected, known, night),
+             limb_for.(shard_sampler, projected)}
+          end
+
+        :discovery ->
+          fn ->
+            # Small screens are built once on the discovery node. Their temporary
+            # allocations die with the task before the worker starts sampling.
+            prepare = fn -> resolve_bounds(projected, scene) end
+
+            ready =
+              if bounds_mode == :worker_task,
+                do: TrajectoryBlocks.prepare!(prepare),
+                else: prepare.()
+
+            {shard_sampler, lookup(shard_sampler, scene, ready, known, night)}
+          end
       end
     end
 
@@ -759,34 +772,36 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
            scene,
            {:horizon_source, lookup}
          ) do
-      resource_projector(refinement, scene)
+      projector(refinement, scene, :horizon)
     end
   end
 
   @impl true
   def resource_projector(refinement, scene) do
-    if local_discovery?(refinement) do
-      template = %{
-        refinement
-        | state_at: nil,
-          reference_screen: nil,
-          limb_lookup: nil,
-          discovery_shard: nil
-      }
+    if local_discovery?(refinement), do: projector(refinement, scene, :replay)
+  end
 
-      fn id ->
-        shard =
-          refinement.discovery_shard.(
-            refinement.state_at,
-            refinement.reference_screen,
-            scene,
-            {:replay, [id]}
-          )
+  defp projector(refinement, scene, purpose) do
+    template = %{
+      refinement
+      | state_at: nil,
+        reference_screen: nil,
+        limb_lookup: nil,
+        discovery_shard: nil
+    }
 
-        fn ->
-          {sample, screen, limb} = shard.()
-          %{template | state_at: sample, reference_screen: screen, limb_lookup: limb}
-        end
+    fn id ->
+      shard =
+        refinement.discovery_shard.(
+          refinement.state_at,
+          refinement.reference_screen,
+          scene,
+          {purpose, [id]}
+        )
+
+      fn ->
+        {sample, screen, limb} = shard.()
+        %{template | state_at: sample, reference_screen: screen, limb_lookup: limb}
       end
     end
   end

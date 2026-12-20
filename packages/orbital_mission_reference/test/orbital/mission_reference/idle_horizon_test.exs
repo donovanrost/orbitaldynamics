@@ -194,7 +194,7 @@ defmodule Orbital.MissionReference.IdleHorizonTest do
 
     project = fn id ->
       send(owner, {:project, id})
-      shard = subset.({:replay, [id]})
+      shard = subset.({:horizon, [id]})
 
       fn work ->
         {sampler, _, limb} = shard.()
