@@ -2,6 +2,8 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
   @moduledoc false
   alias Orbital.MissionAnalysis.{Admission, DiscoveryBatch, Scratch}
 
+  alias __MODULE__.Frontier
+
   # A frame contains a compact routing index and one batch of nonempty pairs.
   # The directory contains one range per asset. Empty discovery batches use no disk.
   @header_bytes 32
@@ -12,6 +14,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
   @read_us 5
   @max_offset 0x7FFF_FFFF_FFFF_FFFF
   defstruct [
+    :frontier,
     :io,
     :path,
     :meter,
@@ -30,6 +33,18 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
     bytes: 0
   ]
 
+  def new_meter, do: :atomics.new(5, [])
+  def reserved(meter), do: :atomics.get(meter, @reserved)
+
+  def settle_reader(store, reader) do
+    discovery_peak = :atomics.get(store.meter, @peak)
+    route_peak = store.metadata_bytes + :atomics.get(reader, @peak)
+    :atomics.put(store.meter, @peak, max(route_peak, discovery_peak))
+    :atomics.put(store.meter, @reserved, reserved(reader))
+    :atomics.add(store.meter, @read_us, :atomics.get(reader, @read_us))
+    %{"discovery_peak_bytes" => discovery_peak, "route_peak_bytes" => route_peak}
+  end
+
   def write_ms(%{meter: meter}), do: :atomics.get(meter, @write_us) / 1000
 
   def with_directory(nil, _, fun), do: fun.(nil)
@@ -37,9 +52,9 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
 
   def with_directory(_, _, fun) do
     Scratch.with_directory("orbital-opportunities-", fn directory, _ ->
-      # The coordinator owns the raw descriptor for discovery, routing and publication.
+      # The coordinator owns the writer. Concurrent readers open their own descriptors.
       File.open!(Path.join(directory, "partitions"), [:raw, :binary, :read, :write], fn io ->
-        meter = :atomics.new(5, [])
+        meter = new_meter()
 
         case fun.({io, meter, Path.join(directory, "partitions")}) do
           {:ok, report, times} ->
@@ -211,9 +226,20 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
   end
 
   defp check(store, bytes, stage) do
-    total = store.metadata_bytes + :atomics.get(store.meter, @reserved) + bytes
+    demand = :atomics.get(store.meter, @reserved) + bytes
+
+    {total, peak} =
+      case Map.get(store, :frontier) do
+        {:reader, _, _, _} = reader ->
+          metadata = Frontier.metadata(reader, demand, store.budget.retained_bytes)
+          {metadata + demand, demand}
+
+        _ ->
+          {store.metadata_bytes + demand, store.metadata_bytes + demand}
+      end
+
     Admission.check!(:retained_bytes, :mission, :bytes, total, store.budget.retained_bytes, stage)
-    if total > :atomics.get(store.meter, @peak), do: :atomics.put(store.meter, @peak, total)
+    if peak > :atomics.get(store.meter, @peak), do: :atomics.put(store.meter, @peak, peak)
   end
 
   def reserve(store, bytes) do
@@ -258,6 +284,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
     Stream.map(ranges(store), &group(store, &1))
   end
 
+  def ranges(%{frontier: {:reader, ids, _, _}}), do: Frontier.ranges(ids)
   def ranges(store), do: Enum.sort_by(store.assets, &elem(&1, 0))
 
   def group(store, {asset, start, stop, group_size}) do

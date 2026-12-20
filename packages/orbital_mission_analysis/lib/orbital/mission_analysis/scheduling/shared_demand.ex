@@ -250,35 +250,39 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
     OpportunityPartitions.ranges(store)
     |> Enum.reduce_while({initial, demand}, fn range, {state, remaining} ->
-      {fixed, sessions} =
-        Budget.time_stage("ledger_selection", fn ->
-          rows = OpportunityPartitions.group(store, range)
-          validate_windows!(rows, sites)
-          path = route(rows, remaining, sites, gaps)
+      work = fn ->
+        {fixed, sessions} =
+          Budget.time_stage("ledger_selection", fn ->
+            rows = OpportunityPartitions.group(store, range)
+            validate_windows!(rows, sites)
+            path = route(rows, remaining, sites, gaps)
 
-          OpportunityPartitions.reserve(
-            store,
-            Enum.sum(for w <- path, do: :erlang.external_size(w["id"]))
-          )
+            OpportunityPartitions.reserve(
+              store,
+              Enum.sum(for w <- path, do: :erlang.external_size(w["id"]))
+            )
 
-          ids = MapSet.new(path, & &1["id"])
-          {selected, sessions} = OpportunityPartitions.load(store, ids, scene, range)
-          {fixed_starts(selected, requests), sessions}
-        end)
+            ids = MapSet.new(path, & &1["id"])
+            {selected, sessions} = OpportunityPartitions.load(store, ids, scene, range)
+            {fixed_starts(selected, requests), sessions}
+          end)
 
-      case evaluate.(fixed, sessions, state) do
-        {:ok, next, accepted} ->
-          ledger =
-            Enum.reduce(accepted, remaining, fn a, ledger ->
-              id = requests[a["request_id"]].subject.id
-              Map.update!(ledger, id, &max(0, &1 - (a["ends_at_s"] - a["starts_at_s"])))
-            end)
+        case evaluate.(fixed, sessions, state) do
+          {:ok, next, accepted} ->
+            ledger =
+              Enum.reduce(accepted, remaining, fn a, ledger ->
+                id = requests[a["request_id"]].subject.id
+                Map.update!(ledger, id, &max(0, &1 - (a["ends_at_s"] - a["starts_at_s"])))
+              end)
 
-          {:cont, {next, ledger}}
+            {:cont, {next, ledger}}
 
-        error ->
-          {:halt, {error, remaining}}
+          error ->
+            {:halt, {error, remaining}}
+        end
       end
+
+      if store.frontier, do: OpportunityPartitions.Frontier.step(store.meter, work), else: work.()
     end)
     |> elem(0)
   end

@@ -508,7 +508,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         :window_refinement,
         &%{
           &1
-          | beam_intervals: beam?,
+          | route_worker: fn run -> J2Sampler.with_state_cache(run) end,
+            beam_intervals: beam?,
             path_batch:
               if(kernel, do: {Orbital.MissionReference.ReferenceResolution.Hold, kernel}),
             moving_limb: moving,

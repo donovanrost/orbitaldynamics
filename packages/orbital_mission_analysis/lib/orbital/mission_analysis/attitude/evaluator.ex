@@ -9,6 +9,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   alias Orbital.MissionAnalysis.Scheduling.Commitments
   alias Orbital.MissionAnalysis.Path.Runner, as: PathRunner
   alias Orbital.MissionAnalysis.Attitude.{Profile, Horizon}
+  alias Orbital.MissionAnalysis.OpportunityPartitions.Frontier
+  alias Orbital.MissionAnalysis.DiscoveryBatch
   alias Orbital.MissionAnalysis.Motion
   alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.MissionAnalysis.{Budget, Screening}
@@ -167,113 +169,33 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
       initial = {:ok, Enum.reverse(seeded), Enum.reverse(decisions), balances, cache}
 
-      reduce_candidates(opportunities, requests, separation, initial, sessions, fn opportunity,
-                                                                                   sessions,
-                                                                                   state ->
-        {:ok, activities, decisions, balances, cache} = state
-        request = requests[opportunity["request_id"]]
-        asset = assets[opportunity["asset_id"]]
-        available = balances[asset.id]
+      case opportunities do
+        {:feedback, %{frontier: {:writer, _, _, _}} = store, scene, _} ->
+          join_proposals(store, scene, state_at, initial)
 
-        missing =
-          for {key, cost} <- request.resource_costs,
-              cost > 0 and not Map.has_key?(available, key),
-              do: key
-
-        insufficient =
-          for {key, cost} <- request.resource_costs, cost > Map.get(available, key, 0), do: key
-
-        skip =
-          cond do
-            not shared? and Enum.any?(activities, &(&1["request_id"] == request.id)) ->
-              "request_already_scheduled"
-
-            missing != [] ->
-              "undeclared_resource_budget"
-
-            insufficient != [] ->
-              "insufficient_resource_budget"
-
-            true ->
-              nil
-          end
-
-        result =
-          if skip do
-            {:rejected, skip, %{"status" => "not_evaluated"}, cache}
-          else
-            select_start(
-              asset,
-              request,
-              opportunity,
-              activities,
-              sessions[{asset.id, request.id}],
-              policy,
-              refinement,
-              separation,
-              state_at,
-              cache
-            )
-          end
-
-        decision = %{
-          "opportunity_id" => opportunity["id"],
-          "request_id" => request.id,
-          "asset_id" => asset.id,
-          "resource_ids" => Enum.sort(Enum.uniq(missing ++ insufficient))
-        }
-
-        case result do
-          {:selected, start, profile, assessment, cache} ->
-            activity = %{
-              "id" => "activity:#{opportunity["id"]}",
-              "opportunity_id" => opportunity["id"],
-              "request_id" => request.id,
-              "asset_id" => asset.id,
-              "type" => request.activity_type,
-              "starts_at_s" => start,
-              "ends_at_s" => start + request.duration_s,
-              "value" => request.value,
-              "resource_costs" => request.resource_costs,
-              "attitude_profile" => profile,
-              "path_evidence" =>
-                Map.get(assessment, "activity_path_evidence", %{"status" => "not_enabled"}),
-              "attitude_frame" => %{
-                "name" => Atom.to_string(hd(asset.trajectory.states).frame.name),
-                "center" => Atom.to_string(hd(asset.trajectory.states).frame.center),
-                "orientation" => Atom.to_string(hd(asset.trajectory.states).frame.orientation)
-              },
-              "attitude_status" => "supported_by_sampled_kinematic_model"
-            }
-
-            remaining =
-              Enum.reduce(request.resource_costs, available, fn {key, cost}, acc ->
-                Map.update(acc, key, 0.0, &(&1 - cost))
-              end)
-
-            decision =
-              proposal_decision(
-                decision,
-                "selected",
-                Map.delete(assessment, "activity_path_evidence")
+        _ ->
+          reduce_candidates(
+            opportunities,
+            requests,
+            separation,
+            initial,
+            sessions,
+            fn opportunity, sessions, state ->
+              candidate(
+                opportunity,
+                sessions,
+                state,
+                assets[opportunity["asset_id"]],
+                requests,
+                policy,
+                refinement,
+                separation,
+                state_at,
+                shared?
               )
-
-            {:cont,
-             {:ok, [activity | activities], [decision | decisions],
-              Map.put(balances, asset.id, remaining), cache}}
-
-          {:rejected, reason, assessment, cache} ->
-            {:cont,
-             {:ok, activities,
-              [
-                proposal_decision(decision, reason, assessment)
-                | decisions
-              ], balances, cache}}
-
-          {:error, reason, _cache} ->
-            {:halt, {:error, {:attitude_analysis_failed, asset.id, request.id, reason}}}
-        end
-      end)
+            end
+          )
+      end
       |> case do
         {:ok, activities, decisions, balances, cache} ->
           activities = Enum.sort_by(activities, &{&1["starts_at_s"], &1["id"]})
@@ -292,6 +214,314 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     end
   end
 
+  defp candidate(
+         opportunity,
+         sessions,
+         state,
+         asset,
+         requests,
+         policy,
+         refinement,
+         separation,
+         state_at,
+         shared?
+       ) do
+    {:ok, activities, decisions, balances, cache} = state
+    request = requests[opportunity["request_id"]]
+
+    available = balances[asset.id]
+
+    missing =
+      for {key, cost} <- request.resource_costs,
+          cost > 0 and not Map.has_key?(available, key),
+          do: key
+
+    insufficient =
+      for {key, cost} <- request.resource_costs, cost > Map.get(available, key, 0), do: key
+
+    skip =
+      cond do
+        not shared? and Enum.any?(activities, &(&1["request_id"] == request.id)) ->
+          "request_already_scheduled"
+
+        missing != [] ->
+          "undeclared_resource_budget"
+
+        insufficient != [] ->
+          "insufficient_resource_budget"
+
+        true ->
+          nil
+      end
+
+    result =
+      if skip do
+        {:rejected, skip, %{"status" => "not_evaluated"}, cache}
+      else
+        select_start(
+          asset,
+          request,
+          opportunity,
+          activities,
+          sessions[{asset.id, request.id}],
+          policy,
+          refinement,
+          separation,
+          state_at,
+          cache
+        )
+      end
+
+    decision = %{
+      "opportunity_id" => opportunity["id"],
+      "request_id" => request.id,
+      "asset_id" => asset.id,
+      "resource_ids" => Enum.sort(Enum.uniq(missing ++ insufficient))
+    }
+
+    case result do
+      {:selected, start, profile, assessment, cache} ->
+        activity = %{
+          "id" => "activity:#{opportunity["id"]}",
+          "opportunity_id" => opportunity["id"],
+          "request_id" => request.id,
+          "asset_id" => asset.id,
+          "type" => request.activity_type,
+          "starts_at_s" => start,
+          "ends_at_s" => start + request.duration_s,
+          "value" => request.value,
+          "resource_costs" => request.resource_costs,
+          "attitude_profile" => profile,
+          "path_evidence" =>
+            Map.get(assessment, "activity_path_evidence", %{"status" => "not_enabled"}),
+          "attitude_frame" => %{
+            "name" => Atom.to_string(hd(asset.trajectory.states).frame.name),
+            "center" => Atom.to_string(hd(asset.trajectory.states).frame.center),
+            "orientation" => Atom.to_string(hd(asset.trajectory.states).frame.orientation)
+          },
+          "attitude_status" => "supported_by_sampled_kinematic_model"
+        }
+
+        remaining =
+          Enum.reduce(request.resource_costs, available, fn {key, cost}, acc ->
+            Map.update(acc, key, 0.0, &(&1 - cost))
+          end)
+
+        decision =
+          proposal_decision(
+            decision,
+            "selected",
+            Map.delete(assessment, "activity_path_evidence")
+          )
+
+        {:cont,
+         {:ok, [activity | activities], [decision | decisions],
+          Map.put(balances, asset.id, remaining), cache}}
+
+      {:rejected, reason, assessment, cache} ->
+        {:cont,
+         {:ok, activities,
+          [
+            proposal_decision(decision, reason, assessment)
+            | decisions
+          ], balances, cache}}
+
+      {:error, reason, _cache} ->
+        {:halt, {:error, {:attitude_analysis_failed, asset.id, request.id, reason}}}
+    end
+  end
+
+  # Only the current asset's immutable model tables are consulted by a
+  # proposal. Preparation never inserts a sample or charges an evaluation.
+  # Keep all mutable state (including cache eviction order) across assets.
+  @doc false
+  def proposals(
+        store,
+        sources,
+        requests,
+        policy,
+        scene,
+        options,
+        refinement,
+        separation,
+        state_at,
+        cache
+      ) do
+    assets = Map.new(sources, &{&1.id, &1})
+    requests = Map.new(requests, &{&1.id, &1})
+    cache = Map.merge(cache, %{values: %{}, evaluations: 0, path: nil, resource: nil})
+
+    cache =
+      if refinement.limb_lookup, do: Map.put(cache, :limb_refinement, refinement), else: cache
+
+    Orbital.MissionAnalysis.Scheduling.SharedDemand.fold_routes(
+      store,
+      scene,
+      options,
+      separation,
+      requests,
+      {:ok, [], [], %{}, cache},
+      fn rows, sessions, {:ok, prior, decisions, balances, cache} = state ->
+        case rows do
+          [] ->
+            evaluate_group(rows, sessions, state, nil)
+
+          [first | _] ->
+            id = first["asset_id"]
+            asset = Orbital.MissionAnalysis.Asset.Source.fetch!(Map.fetch!(assets, id))
+
+            path =
+              PathRunner.prepare(
+                project(policy.path_constraints, id),
+                %{id => asset},
+                Map.values(requests),
+                scene
+              )
+
+            resource =
+              ResourceRunner.prepare(
+                project(policy.resources, id),
+                %{id => asset},
+                requests,
+                %{},
+                scene
+              )
+
+            balances = Map.put(balances, id, asset.resource_budgets)
+            cache = bind_models(cache, path, resource)
+
+            evaluate_group(rows, sessions, {:ok, prior, decisions, balances, cache}, fn row,
+                                                                                        sessions,
+                                                                                        state ->
+              candidate(
+                row,
+                sessions,
+                state,
+                asset,
+                requests,
+                policy,
+                refinement,
+                separation,
+                state_at,
+                true
+              )
+            end)
+        end
+      end
+    )
+    |> compact_proposals(scene, state_at)
+  end
+
+  defp project(nil, _), do: nil
+  defp project(policy, id), do: %{policy | assets: Map.take(policy.assets, [id])}
+
+  defp bind_models(cache, path, resource) do
+    path =
+      if cache.path,
+        do: Map.merge(cache.path, Map.take(path, [:policy, :sessions, :phase_rules])),
+        else: path
+
+    resource =
+      if cache.resource,
+        do: Map.merge(cache.resource, Map.take(resource, [:policy, :prepared, :requests])),
+        else: resource
+
+    %{cache | path: path, resource: resource}
+  end
+
+  @proposal_only [
+    :phase_transfers,
+    :activity_inputs,
+    :route_screens,
+    :battery_prefix,
+    :battery_checkpoints,
+    :energy_screen,
+    :resource_mesh
+  ]
+
+  # Do not copy the fleet sampler, policy or per-asset preparation back
+  # through the mailbox. The caller has the fully validated versions.
+  defp compact_proposals({:ok, activities, decisions, balances, cache}, scene, state_at) do
+    cache =
+      Map.drop(
+        cache,
+        @proposal_only ++
+          [
+            :path_source,
+            :idle_horizon_source,
+            :idle_battery_source,
+            :limb_refinement
+          ]
+      )
+
+    # There is exactly one proposal sampler. Rebind its cached contact
+    # searches to the caller's matching sampler without copying a fleet
+    # closure for every model.
+    cache =
+      Map.update(cache, :resource_boundary_searches, %{}, fn searches ->
+        Map.new(searches, fn {key, [{^state_at, result}]} -> {key, result} end)
+      end)
+
+    # Physical evaluations are consulted only by Profile.tracking during
+    # selection. Final resource replay calls sample/orientation exclusively
+    # for booked request pairs. Keep those hits and every charge already made.
+    booked = MapSet.new(activities, &{&1["asset_id"], &1["request_id"]})
+
+    values =
+      for {{:orientation, asset, request, _} = key, value} <- cache.values,
+          MapSet.member?(booked, {asset, request}),
+          into: %{},
+          do: {key, value}
+
+    cache = %{cache | values: values}
+    cache = update_in(cache.route_sessions, &DiscoveryBatch.pack_sessions(&1, scene))
+
+    cache =
+      if Enum.any?(Map.get(cache, :proposal_bounds, %{}), fn {_, v} -> match?(%{path: _}, v) end) do
+        cache
+        |> put_in([:path, :values], %{})
+        |> update_in([:proposal_bounds], fn bounds ->
+          Map.new(bounds, fn {id, data} -> {id, data && Map.take(data, [:path, :ledger])} end)
+        end)
+      else
+        cache
+      end
+
+    path = cache.path && Map.drop(cache.path, [:policy, :sessions, :phase_rules])
+
+    resource =
+      cache.resource && Map.drop(cache.resource, [:policy, :prepared, :requests, :sessions])
+
+    cache = %{cache | path: path, resource: resource}
+    {:ok, activities, decisions, balances, cache}
+  end
+
+  defp compact_proposals(error, _, _), do: error
+
+  defp join_proposals(store, scene, state_at, {:ok, [], [], initial_balances, initial}) do
+    with {:ok, activities, decisions, balances, cache} <- Frontier.await(store) do
+      cache =
+        update_in(cache.resource_boundary_searches, fn searches ->
+          Map.new(searches, fn {key, result} -> {key, [{state_at, result}]} end)
+        end)
+
+      sessions =
+        Map.new(cache.route_sessions, fn {k, v} ->
+          {k, DiscoveryBatch.restore_session(v, scene)}
+        end)
+
+      cache = bind_models(%{cache | route_sessions: sessions}, initial.path, initial.resource)
+
+      cache =
+        if cache.resource,
+          do: put_in(cache, [:resource, :sessions], cache.route_sessions),
+          else: cache
+
+      {:ok, activities, decisions, Map.merge(initial_balances, balances),
+       Map.merge(initial, cache)}
+    end
+  end
+
   defp reduce_candidates(
          {:feedback, store, scene, options},
          requests,
@@ -307,28 +537,30 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       separation,
       requests,
       initial,
-      fn rows, sessions, {:ok, prior, decisions, balances, cache} ->
-        all = Map.merge(Map.get(cache, :route_sessions, %{}), sessions)
-
-        cache =
-          cache |> Map.put(:route_sessions, all) |> Map.drop([:battery_prefix, :resource_mesh])
-
-        cache = if cache.resource, do: put_in(cache.resource.sessions, all), else: cache
-        state = {:ok, prior, decisions, balances, cache}
-
-        case Enum.reduce_while(rows, state, &evaluate.(&1, sessions, &2)) do
-          {:ok, activities, _, _, _} = next ->
-            {:ok, next, Enum.take(activities, length(activities) - length(prior))}
-
-          error ->
-            error
-        end
-      end
+      &evaluate_group(&1, &2, &3, evaluate)
     )
   end
 
   defp reduce_candidates(rows, _, _, initial, sessions, evaluate),
     do: Enum.reduce_while(rows, initial, &evaluate.(&1, sessions, &2))
+
+  defp evaluate_group(rows, sessions, {:ok, prior, decisions, balances, cache}, evaluate) do
+    all = Map.merge(Map.get(cache, :route_sessions, %{}), sessions)
+
+    cache =
+      cache |> Map.put(:route_sessions, all) |> Map.drop([:battery_prefix, :resource_mesh])
+
+    cache = if cache.resource, do: put_in(cache.resource.sessions, all), else: cache
+    state = {:ok, prior, decisions, balances, cache}
+
+    case Enum.reduce_while(rows, state, &evaluate.(&1, sessions, &2)) do
+      {:ok, activities, _, _, _} = next ->
+        {:ok, next, Enum.take(activities, length(activities) - length(prior))}
+
+      error ->
+        error
+    end
+  end
 
   defp proposal_decision(decision, reason, assessment) do
     Map.merge(decision, %{"reason" => reason, "attitude_assessment" => assessment})
@@ -337,16 +569,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   defp finish_paths(assets, policy, state_at, result, cache) do
     {bounds, clean} = Map.pop(cache, :proposal_bounds, %{})
 
-    clean =
-      Map.drop(clean, [
-        :phase_transfers,
-        :activity_inputs,
-        :route_screens,
-        :battery_prefix,
-        :battery_checkpoints,
-        :energy_screen,
-        :resource_mesh
-      ])
+    clean = Map.drop(clean, @proposal_only)
 
     reports = standby_reports(bounds)
 

@@ -11,6 +11,10 @@ defmodule Orbital.MissionAnalysis.Admission do
   including framing and any compression. The retained limit covers resident opportunity
   data. Shared-demand routing reads one asset at a time and keeps proposals for
   physical evaluation. Their charge remains reserved through publication.
+  When discovery and routing overlap, a reader waits for final metadata
+  if a conservative bound on their combined payload cannot prove a charge
+  fits. Only the exact sequential charge can reject a run. Discovery errors
+  still take precedence over scheduling errors.
   Schedulers that require every row charge the full set.
   The two disk limits count trajectory writes (`spool_bytes`) and framed
   opportunity partitions (`opportunity_spool_bytes`) independently. A spool rejection reports its first disallowed byte

@@ -109,6 +109,10 @@ defmodule Orbital.MissionReference.ReferenceResolution do
            end}
         end
 
+      # Streamed sources use their exact endpoints. Keeping the full
+      # sampler in each fetch closure would make a fleet handoff quadratic.
+      sample = if is_nil(directory), do: state_at
+
       project_asset = fn asset ->
         first = hd(asset.trajectory.states)
         start = first.epoch.seconds_since_j2000 * 1.0
@@ -133,7 +137,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             |> Enum.uniq()
             |> Enum.sort()
             |> Enum.map(fn t ->
-              {:ok, state} = state_at.(asset, t)
+              {:ok, state} = sample.(asset, t)
               %{state | epoch: Epoch.new!(t, first.epoch.scale)}
             end)
           end

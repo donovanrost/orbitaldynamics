@@ -222,6 +222,44 @@ defmodule Orbital.MissionReference.AdmissionTest do
     assert Enum.uniq(results) == [hd(results)]
   end
 
+  test "reversed discovery preserves the serial compact report and exact replay charges" do
+    {mission, study} = ConstellationScaling.clustered_inputs!(6)
+    mission = Map.update!(mission, "assets", &Enum.reverse/1)
+
+    sites =
+      Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+
+    # Recorded before pipelining, including the untouched spacecraft balances.
+    digest = "10973be7d364d82eed689db4476e4be9d04d7516e8d04338cd8a7d4b18cb4d0d"
+
+    for workers <- [1, 4] do
+      options = [
+        include_samples: false,
+        refined_screen: true,
+        discovery_sink: :summary,
+        verification_sink: :compact_replay,
+        shared_demand: %{sites: sites, site_change_s: 2, workers: workers}
+      ]
+
+      budget = %{envelope() | workers: workers, result_bytes: 1_000_000}
+      run = fn b -> Reference.run_profiled(mission, study, [admission: b] ++ options) end
+      assert {:ok, report, times} = run.(budget)
+      assert times["discovery_overlap"] == "enabled"
+      assert times["replay_evaluations"] == 17_915
+      assert times["retained_bytes"] == 160_386
+      assert Orbital.Artifact.Encoding.content_digest(report) == digest
+
+      assert {:error,
+              {:admission_rejected,
+               %{budget: :retained_bytes, stage: :scheduling, required: 147_718, limit: 147_717}}} =
+               run.(%{budget | retained_bytes: 147_717})
+
+      assert {:error,
+              {:admission_rejected, %{budget: :replay_evaluations, required: 2, limit: 1}}} =
+               run.(%{budget | replay_evaluations: 1})
+    end
+  end
+
   test "compact replay preserves cadences and first witnesses under one typed budget" do
     {mission, study} = ConstellationScaling.clustered_inputs!(6)
     opts = [include_samples: false, refined_screen: true, discovery_sink: :summary]

@@ -38,6 +38,7 @@ defmodule Orbital.MissionAnalysis do
   alias Orbital.MissionAnalysis.{Asset, Evaluation, Request, WindowRefinement}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.Policy
+  alias Orbital.MissionAnalysis.OpportunityPartitions.Frontier
 
   alias Orbital.MissionAnalysis.{
     Admission,
@@ -319,343 +320,448 @@ defmodule Orbital.MissionAnalysis do
         )
       end
 
-      with {opportunity_us, {:ok, reports, sessions, opportunities, sparse}} <-
-             :timer.tc(fn ->
-               if select do
-                 count_backends =
-                   not is_nil(typed) and not is_nil(shared) and not is_map_key(shared, :mode)
+      run = fn store ->
+        with {opportunity_us, {:ok, reports, sessions, opportunities, sparse}} <-
+               :timer.tc(fn ->
+                 if select do
+                   count_backends =
+                     not is_nil(typed) and not is_nil(shared) and not is_map_key(shared, :mode)
 
-                 analyze = fn asset, candidates, local, credit ->
-                   Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
-                     results =
-                       if sink == :summary and opportunity_search != nil and
-                            local.search_backend != :reference do
-                         Orbital.MissionAnalysis.Screening.search_batch(
-                           local,
+                   analyze = fn asset, candidates, local, credit ->
+                     Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
+                       results =
+                         if sink == :summary and opportunity_search != nil and
+                              local.search_backend != :reference do
+                           Orbital.MissionAnalysis.Screening.search_batch(
+                             local,
+                             asset,
+                             candidates,
+                             context,
+                             opportunity_search
+                           )
+                         else
+                           %{}
+                         end
+
+                       local = %{local | batch_results: results}
+
+                       Orbital.MissionAnalysis.SparseDiscovery.analyze_batch(
+                         asset,
+                         candidates,
+                         context,
+                         sink,
+                         credit,
+                         batch_analyzer(
                            asset,
                            candidates,
                            context,
+                           gap,
+                           local,
                            opportunity_search
                          )
-                       else
-                         %{}
+                       )
+                       |> case do
+                         {:ok, id, rows, sessions, us} when count_backends ->
+                           {:ok, id, rows, sessions, us, map_size(results)}
+
+                         other ->
+                           other
+                       end
+                     end)
+                   end
+
+                   selection =
+                     if grid_budget do
+                       charge = fn asset, batch, local ->
+                         candidate_work(asset, batch, local, context, opportunity_search)
                        end
 
-                     local = %{local | batch_results: results}
-
-                     Orbital.MissionAnalysis.SparseDiscovery.analyze_batch(
-                       asset,
-                       candidates,
-                       context,
-                       sink,
-                       credit,
-                       batch_analyzer(asset, candidates, context, gap, local, opportunity_search)
-                     )
-                     |> case do
-                       {:ok, id, rows, sessions, us} when count_backends ->
-                         {:ok, id, rows, sessions, us, map_size(results)}
-
-                       other ->
-                         other
-                     end
-                   end)
-                 end
-
-                 selection =
-                   if grid_budget do
-                     charge = fn asset, batch, local ->
-                       candidate_work(asset, batch, local, context, opportunity_search)
+                       selector = projected || fn asset, _local -> select.(asset) end
+                       {:admit, selector, charge, grid_budget, shard_limit}
+                     else
+                       select
                      end
 
-                     selector = projected || fn asset, _local -> select.(asset) end
-                     {:admit, selector, charge, grid_budget, shard_limit}
-                   else
-                     select
-                   end
+                   sparse_filter =
+                     if scheduling && (scheduling.availability || scheduling.command_delivery),
+                       do: filter,
+                       else: :identity
 
-                 sparse_filter =
-                   if scheduling && (scheduling.availability || scheduling.command_delivery),
-                     do: filter,
-                     else: :identity
+                   schedule =
+                     if match?(%{mode: :bounded}, opts[:shared_demand]) do
+                       evaluate_asset = fn asset, windows, sessions, policy, local, shared ->
+                         schedule_selected(
+                           [asset],
+                           requests,
+                           windows,
+                           sessions,
+                           policy,
+                           local,
+                           separation,
+                           context,
+                           {nil, capture, Map.put(shared, :mode, :verified)}
+                         )
+                       end
 
-                 schedule =
-                   if match?(%{mode: :bounded}, opts[:shared_demand]) do
-                     evaluate_asset = fn asset, windows, sessions, policy, local, shared ->
-                       schedule_selected(
-                         [asset],
-                         requests,
-                         windows,
-                         sessions,
-                         policy,
-                         local,
-                         separation,
-                         context,
-                         {nil, capture, Map.put(shared, :mode, :verified)}
-                       )
+                       fn groups, template, project ->
+                         Scheduling.VerifiedFleet.run(
+                           groups,
+                           assets,
+                           requests,
+                           template,
+                           project,
+                           attitude,
+                           context,
+                           Map.take(shared, [
+                             :sites,
+                             :site_change_s,
+                             :max_rounds,
+                             :max_repairs,
+                             :route_screens,
+                             :audit_screens,
+                             :max_trials,
+                             :force_recompute
+                           ]),
+                           typed,
+                           nodes,
+                           evaluate_asset
+                         )
+                       end
                      end
 
-                     fn groups, template, project ->
-                       Scheduling.VerifiedFleet.run(
-                         groups,
-                         assets,
-                         requests,
-                         template,
-                         project,
-                         attitude,
-                         context,
-                         Map.take(shared, [
-                           :sites,
-                           :site_change_s,
-                           :max_rounds,
-                           :max_repairs,
-                           :route_screens,
-                           :audit_screens,
-                           :max_trials,
-                           :force_recompute
-                         ]),
-                         typed,
-                         nodes,
-                         evaluate_asset
-                       )
-                     end
-                   end
-
-                 Orbital.MissionAnalysis.SparseDiscovery.run(
-                   assets,
-                   requests,
-                   selection,
-                   refinement,
-                   context,
-                   workers,
-                   if(batch_size, do: {:summary, batch_size}, else: sink),
-                   analyze,
-                   sparse_filter,
-                   nodes,
-                   schedule,
-                   OpportunityPartitions.new(directory, typed, requests, shared)
-                 )
-               else
-                 with {:ok, reports, sessions} <-
-                        analyze_pairs(
-                          assets,
-                          requests,
-                          context,
-                          gap,
-                          include_samples?,
-                          refinement,
-                          opportunity_search,
-                          workers,
-                          nodes,
-                          screen
-                        ) do
-                   reports = filter.(reports)
-                   {:ok, reports, sessions, Enum.flat_map(reports, & &1["opportunities"]), nil}
-                 end
-               end
-             end),
-           nil <-
-             replay &&
-               {:replayed, Orbital.MissionAnalysis.WindowEvidence.verify!(opportunities, replay)},
-           assets = Enum.map(assets, &Asset.Source.fetch!/1),
-           {scheduling_us, {result, sessions, publication, selection_us}} <-
-             :timer.tc(fn ->
-               {selection_us, {rows, loaded_sessions, publication}} =
-                 :timer.tc(fn ->
-                   if match?(%OpportunityPartitions{eligible_count: n} when n > 12, opportunities) &&
-                        shared && attitude && compact do
-                     {{:feedback, opportunities, context, shared}, %{}, nil}
-                   else
-                     scheduling_inputs(opportunities, sessions, shared, context, separation)
-                   end
-                 end)
-
-               result =
-                 Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
-                   schedule_selected(
+                   Orbital.MissionAnalysis.SparseDiscovery.run(
                      assets,
                      requests,
-                     rows,
-                     loaded_sessions,
-                     attitude,
+                     selection,
                      refinement,
-                     separation,
                      context,
-                     {scheduling, capture, shared}
+                     workers,
+                     if(batch_size, do: {:summary, batch_size}, else: sink),
+                     analyze,
+                     sparse_filter,
+                     nodes,
+                     schedule,
+                     store
                    )
-                 end)
-
-               case result do
-                 {:ok, a, decisions, balances, att, %{route_sessions: sessions} = report} ->
-                   publication = publication_index(opportunities, decisions)
-
-                   {{:ok, a, decisions, balances, att, Map.delete(report, :route_sessions)},
-                    sessions, publication, selection_us}
-
-                 _ ->
-                   {result, loaded_sessions, publication, selection_us}
-               end
-             end),
-           {:ok, activities, decisions, balances, attitude_report, search_report} <- result do
-        with {verification_us, {:ok, activities}} <-
+                 else
+                   with {:ok, reports, sessions} <-
+                          analyze_pairs(
+                            assets,
+                            requests,
+                            context,
+                            gap,
+                            include_samples?,
+                            refinement,
+                            opportunity_search,
+                            workers,
+                            nodes,
+                            screen
+                          ) do
+                     reports = filter.(reports)
+                     {:ok, reports, sessions, Enum.flat_map(reports, & &1["opportunities"]), nil}
+                   end
+                 end
+               end),
+             nil <-
+               replay &&
+                 {:replayed,
+                  Orbital.MissionAnalysis.WindowEvidence.verify!(opportunities, replay)},
+             assets = Enum.map(assets, &Asset.Source.fetch!/1),
+             {scheduling_us, {result, sessions, publication, selection_us}} <-
                :timer.tc(fn ->
-                 # Configured search verifies every eligible incumbent before
-                 # returning it, inside its shared work scope. Repeating those
-                 # callbacks here would escape the cap and duplicate work.
-                 if scheduling,
-                   do: {:ok, activities},
-                   else:
-                     verify_activity_endpoints(activities, assets, requests, sessions, refinement)
-               end) do
-          request_by_id = Map.new(requests, &{&1.id, &1})
+                 {selection_us, {rows, loaded_sessions, publication}} =
+                   :timer.tc(fn ->
+                     if match?(
+                          %OpportunityPartitions{eligible_count: n} when n > 12,
+                          opportunities
+                        ) &&
+                          shared && attitude && compact do
+                       {{:feedback, opportunities, context, shared}, %{}, nil}
+                     else
+                       scheduling_inputs(opportunities, sessions, shared, context, separation)
+                     end
+                   end)
 
-          activities =
-            Enum.map(activities, fn a ->
-              segment = Request.segment_description(request_by_id[a["request_id"]])
-              if segment, do: Map.put(a, "activity_segment", segment), else: a
-            end)
+                 result =
+                   Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
+                     schedule_selected(
+                       assets,
+                       requests,
+                       rows,
+                       loaded_sessions,
+                       attitude,
+                       refinement,
+                       separation,
+                       context,
+                       {scheduling, capture, shared}
+                     )
+                   end)
 
-          fold_started = System.monotonic_time(:microsecond)
-          scheduled = Enum.group_by(activities, & &1["request_id"], & &1["id"])
+                 case result do
+                   {:ok, a, decisions, balances, att, %{route_sessions: sessions} = report} ->
+                     publication = publication_index(opportunities, decisions)
 
-          reports_by_request = Enum.group_by(reports, & &1["request_id"])
-          {opportunities, opportunity_counts, skipped} = report_rows(opportunities, publication)
-          decisions_by_request = Enum.group_by(decisions, & &1["request_id"])
+                     {{:ok, a, decisions, balances, att, Map.delete(report, :route_sessions)},
+                      sessions, publication, selection_us}
 
-          request_reports =
-            Enum.map(requests, fn request ->
-              pair_reports = Map.get(reports_by_request, request.id, [])
-              decisions = Map.get(decisions_by_request, request.id, [])
-              count = Map.get(opportunity_counts, request.id, 0)
-              activity_ids = Map.get(scheduled, request.id, [])
+                   _ ->
+                     {result, loaded_sessions, publication, selection_us}
+                 end
+               end),
+             {:ok, activities, decisions, balances, attitude_report, search_report} <- result do
+          with {verification_us, {:ok, activities}} <-
+                 :timer.tc(fn ->
+                   # Configured search verifies every eligible incumbent before
+                   # returning it, inside its shared work scope. Repeating those
+                   # callbacks here would escape the cap and duplicate work.
+                   if scheduling,
+                     do: {:ok, activities},
+                     else:
+                       verify_activity_endpoints(
+                         activities,
+                         assets,
+                         requests,
+                         sessions,
+                         refinement
+                       )
+                 end) do
+            request_by_id = Map.new(requests, &{&1.id, &1})
 
-              row = %{
-                "request_id" => request.id,
-                "activity_type" => request.activity_type,
-                "allowed_starts_at_s" => request.starts_at_s,
-                "allowed_ends_at_s" => request.ends_at_s,
-                "required_duration_s" => request.duration_s,
-                "value" => request.value,
-                "resource_costs" => request.resource_costs,
-                "opportunity_count" => count,
-                "scheduling_summary" =>
-                  Scheduling.Explanation.summary(decisions, search_report, request.id),
-                "status" => if(activity_ids != [], do: "scheduled", else: "unfulfilled"),
-                "activity_ids" => activity_ids,
-                "reasons" =>
-                  if(activity_ids != [],
-                    do: [],
-                    else:
-                      if(sparse && count == 0,
-                        do: Map.fetch!(elem(sparse, 1), request.id),
-                        else:
-                          request_reasons(
-                            pair_reports,
-                            decisions,
-                            count,
-                            MapSet.member?(skipped, request.id)
-                          )
-                      )
-                  )
-              }
+            activities =
+              Enum.map(activities, fn a ->
+                segment = Request.segment_description(request_by_id[a["request_id"]])
+                if segment, do: Map.put(a, "activity_segment", segment), else: a
+              end)
 
-              segment = Request.segment_description(request)
-              if segment, do: Map.put(row, "activity_segment", segment), else: row
-            end)
+            fold_started = System.monotonic_time(:microsecond)
+            scheduled = Enum.group_by(activities, & &1["request_id"], & &1["id"])
 
-          {:ok,
-           %{
-             "format" => "mission_analysis.v1",
-             "execution_boundary" => "analysis_only_no_command_execution",
-             "time_system" => %{
-               "epoch_origin" => "J2000",
-               "scale" =>
-                 Atom.to_string(
-                   if(requests == [],
-                     do: attitude.horizon.start.scale,
-                     else: hd(requests).time_scale
+            reports_by_request = Enum.group_by(reports, & &1["request_id"])
+            {opportunities, opportunity_counts, skipped} = report_rows(opportunities, publication)
+            decisions_by_request = Enum.group_by(decisions, & &1["request_id"])
+
+            request_reports =
+              Enum.map(requests, fn request ->
+                pair_reports = Map.get(reports_by_request, request.id, [])
+                decisions = Map.get(decisions_by_request, request.id, [])
+                count = Map.get(opportunity_counts, request.id, 0)
+                activity_ids = Map.get(scheduled, request.id, [])
+
+                row = %{
+                  "request_id" => request.id,
+                  "activity_type" => request.activity_type,
+                  "allowed_starts_at_s" => request.starts_at_s,
+                  "allowed_ends_at_s" => request.ends_at_s,
+                  "required_duration_s" => request.duration_s,
+                  "value" => request.value,
+                  "resource_costs" => request.resource_costs,
+                  "opportunity_count" => count,
+                  "scheduling_summary" =>
+                    Scheduling.Explanation.summary(decisions, search_report, request.id),
+                  "status" => if(activity_ids != [], do: "scheduled", else: "unfulfilled"),
+                  "activity_ids" => activity_ids,
+                  "reasons" =>
+                    if(activity_ids != [],
+                      do: [],
+                      else:
+                        if(sparse && count == 0,
+                          do: Map.fetch!(elem(sparse, 1), request.id),
+                          else:
+                            request_reasons(
+                              pair_reports,
+                              decisions,
+                              count,
+                              MapSet.member?(skipped, request.id)
+                            )
+                        )
+                    )
+                }
+
+                segment = Request.segment_description(request)
+                if segment, do: Map.put(row, "activity_segment", segment), else: row
+              end)
+
+            {:ok,
+             %{
+               "format" => "mission_analysis.v1",
+               "execution_boundary" => "analysis_only_no_command_execution",
+               "time_system" => %{
+                 "epoch_origin" => "J2000",
+                 "scale" =>
+                   Atom.to_string(
+                     if(requests == [],
+                       do: attitude.horizon.start.scale,
+                       else: hd(requests).time_scale
+                     )
+                   )
+               },
+               "assumptions" =>
+                 Map.merge(
+                   %{"max_sample_gap_s" => gap, "asset_separation_s" => separation},
+                   if(refinement,
+                     do: %{
+                       "window_refinement" =>
+                         if(opportunity_search,
+                           do: %{
+                             "usage" => "checked_state_sampler_and_fixed_lookback_only",
+                             "tracking_lookback_s" => refinement.tracking_lookback_s
+                           },
+                           else: WindowRefinement.describe(refinement)
+                         )
+                     },
+                     else: %{}
                    )
                  )
-             },
-             "assumptions" =>
-               Map.merge(
-                 %{"max_sample_gap_s" => gap, "asset_separation_s" => separation},
-                 if(refinement,
-                   do: %{
-                     "window_refinement" =>
-                       if(opportunity_search,
-                         do: %{
-                           "usage" => "checked_state_sampler_and_fixed_lookback_only",
-                           "tracking_lookback_s" => refinement.tracking_lookback_s
-                         },
-                         else: WindowRefinement.describe(refinement)
-                       )
-                   },
-                   else: %{}
-                 )
-               )
-               |> Map.merge(
-                 if(attitude, do: %{"attitude" => Policy.describe(attitude)}, else: %{})
-               ),
-             "opportunity_search" =>
-               if(opportunity_search,
-                 do: Orbital.MissionAnalysis.Opportunity.Policy.describe(opportunity_search),
-                 else: :null
-               ),
-             "attitude_planning" => attitude_report || :null,
-             "model_limits" =>
-               opportunity_limits(limits_for(refinement, attitude), opportunity_search),
-             "analyses" => reports,
-             "requests" => request_reports,
-             "opportunities" => opportunities,
-             "activities" => activities,
-             "selection_decisions" => decisions,
-             "remaining_resource_budgets" => balances
-           }
-           |> then(fn report ->
-             if sparse, do: Map.put(report, "sparse_discovery", elem(sparse, 0)), else: report
-           end)
-           |> scheduling_evidence(search_report),
-           %{
-             "opportunity_generation_ms" => opportunity_us / 1000,
-             "scheduling_ms" => scheduling_us / 1000,
-             "endpoint_verification_ms" => verification_us / 1000
-           }
-           |> Map.merge(if(typed, do: elem(sparse, 2), else: %{}))
-           |> Map.merge(
-             if directory do
-               %{
-                 "partition_selection_ms" => selection_us / 1000,
-                 "request_summary_ms" =>
-                   (System.monotonic_time(:microsecond) - fold_started) / 1000
-               }
-             else
-               %{}
-             end
-           )}
+                 |> Map.merge(
+                   if(attitude, do: %{"attitude" => Policy.describe(attitude)}, else: %{})
+                 ),
+               "opportunity_search" =>
+                 if(opportunity_search,
+                   do: Orbital.MissionAnalysis.Opportunity.Policy.describe(opportunity_search),
+                   else: :null
+                 ),
+               "attitude_planning" => attitude_report || :null,
+               "model_limits" =>
+                 opportunity_limits(limits_for(refinement, attitude), opportunity_search),
+               "analyses" => reports,
+               "requests" => request_reports,
+               "opportunities" => opportunities,
+               "activities" => activities,
+               "selection_decisions" => decisions,
+               "remaining_resource_budgets" => balances
+             }
+             |> then(fn report ->
+               if sparse, do: Map.put(report, "sparse_discovery", elem(sparse, 0)), else: report
+             end)
+             |> scheduling_evidence(search_report),
+             %{
+               "opportunity_generation_ms" => opportunity_us / 1000,
+               "scheduling_ms" => scheduling_us / 1000,
+               "endpoint_verification_ms" => verification_us / 1000
+             }
+             |> Map.merge(if(typed, do: elem(sparse, 2), else: %{}))
+             |> Map.merge(
+               if directory do
+                 %{
+                   "partition_selection_ms" => selection_us / 1000,
+                   "request_summary_ms" =>
+                     (System.monotonic_time(:microsecond) - fold_started) / 1000
+                 }
+               else
+                 %{}
+               end
+             )}
+          else
+            {_elapsed, {:error, _} = error} -> error
+          end
         else
-          {_elapsed, {:error, _} = error} -> error
+          {:replayed, windows} ->
+            {:ok, windows, %{}}
+
+          {us, {:bounded_schedule, report, times}} ->
+            {:ok, report,
+             Map.merge(times, %{
+               "discovery_and_scheduling_ms" => us / 1000,
+               "discovery_and_setup_ms" => us / 1000 - times["scheduling_coordinator_ms"]
+             })}
+
+          {_elapsed, {:error, _} = error} ->
+            error
+
+          {:error, _} = error ->
+            error
+        end
+      end
+
+      store = OpportunityPartitions.new(directory, typed, requests, shared)
+
+      reason =
+        cond do
+          is_nil(store) or is_nil(shared) or not compact or is_nil(attitude) or
+              not is_nil(scheduling) ->
+            "incompatible_policy"
+
+          sink != :summary or not is_nil(replay) ->
+            "external_sink_or_replay"
+
+          not is_function(refinement.route_worker, 1) ->
+            "unsupported_source"
+
+          true ->
+            nil
+        end
+
+      if reason do
+        case run.(store) do
+          {:ok, report, times} when not is_nil(store) ->
+            {:ok, report, Map.put(times, "discovery_overlap", reason)}
+
+          result ->
+            result
         end
       else
-        {:replayed, windows} ->
-          {:ok, windows, %{}}
+        refinement = %{refinement | reference_screen: nil, discovery_shard: nil}
+        {attitude, bindings} = pack_bindings(attitude)
 
-        {us, {:bounded_schedule, report, times}} ->
-          {:ok, report,
-           Map.merge(times, %{
-             "discovery_and_scheduling_ms" => us / 1000,
-             "discovery_and_setup_ms" => us / 1000 - times["scheduling_coordinator_ms"]
-           })}
+        fold = fn reader ->
+          attitude = restore_bindings(attitude, bindings)
 
-        {_elapsed, {:error, _} = error} ->
-          error
+          Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
+            Frontier.measure(fn ->
+              state_at = fn asset, t -> sampled_state(asset, t, refinement) end
 
-        {:error, _} = error ->
-          error
+              runtime =
+                proposal_runtime(
+                  %{initial_cache: %{}},
+                  attitude,
+                  refinement,
+                  state_at,
+                  nil,
+                  true,
+                  shared
+                )
+
+              Orbital.MissionAnalysis.Attitude.Evaluator.proposals(
+                reader,
+                assets,
+                requests,
+                attitude,
+                context,
+                shared,
+                refinement,
+                separation,
+                state_at,
+                runtime.initial_cache
+              )
+            end)
+          end)
+        end
+
+        Frontier.run(store, assets, refinement.route_worker, fold, run)
       end
     rescue
       error in [ArgumentError, KeyError] ->
         {:error, {:invalid_mission_analysis, Exception.message(error)}}
     end
+  end
+
+  # Message copying flattens the shared request-to-mode maps. Send
+  # each distinct binding once, even for a many-thousand-member fleet.
+  defp pack_bindings(%{path_constraints: nil} = policy), do: {policy, []}
+
+  defp pack_bindings(policy) do
+    assets = policy.path_constraints.assets
+    bindings = Enum.group_by(assets, fn {_, config} -> config.activity_modes end, &elem(&1, 0))
+    stripped = Map.new(assets, fn {id, config} -> {id, %{config | activity_modes: nil}} end)
+    {put_in(policy.path_constraints.assets, stripped), bindings}
+  end
+
+  defp restore_bindings(policy, bindings) do
+    Enum.reduce(bindings, policy, fn {modes, ids}, policy ->
+      Enum.reduce(ids, policy, fn id, p ->
+        put_in(p.path_constraints.assets[id].activity_modes, modes)
+      end)
+    end)
   end
 
   defp scheduling_inputs(%OpportunityPartitions{} = store, _, shared, scene, separation) do
@@ -862,44 +968,7 @@ defmodule Orbital.MissionAnalysis do
       state_at = fn asset, t -> sampled_state(asset, t, refinement) end
 
       runtime =
-        if attitude && refinement && (refinement.path_batch || refinement.moving_limb) do
-          put_in(runtime, [:initial_cache, :path_source], {state_at, refinement})
-        else
-          runtime
-        end
-
-      runtime =
-        if attitude && refinement && refinement.idle_horizon_bounds do
-          put_in(runtime, [:initial_cache, :idle_horizon_source], {state_at, refinement})
-        else
-          runtime
-        end
-
-      runtime =
-        if attitude && refinement && refinement.idle_battery_bounds do
-          put_in(runtime, [:initial_cache, :idle_battery_source], {state_at, refinement})
-        else
-          runtime
-        end
-
-      runtime =
-        if capture && runtime,
-          do: put_in(runtime, [:initial_cache, :verification_capture], capture),
-          else: runtime
-
-      runtime =
-        if feedback? && Map.get(shared, :route_screens, true) &&
-             attitude.path_constraints && attitude.path_constraints.compact_replay do
-          runtime
-          |> put_in([:initial_cache, :route_screens], true)
-          |> put_in([:initial_cache, :energy_screen], true)
-          |> put_in(
-            [:initial_cache, :battery_checkpoints],
-            Map.get(shared, :battery_checkpoints, true)
-          )
-        else
-          runtime
-        end
+        proposal_runtime(runtime, attitude, refinement, state_at, capture, feedback?, shared)
 
       runtime =
         with {:feedback, store, _, _} <- opportunities,
@@ -1073,6 +1142,47 @@ defmodule Orbital.MissionAnalysis do
     end
   end
 
+  defp proposal_runtime(runtime, attitude, refinement, state_at, capture, feedback?, shared) do
+    runtime =
+      if attitude && refinement && (refinement.path_batch || refinement.moving_limb) do
+        put_in(runtime, [:initial_cache, :path_source], {state_at, refinement})
+      else
+        runtime
+      end
+
+    runtime =
+      if attitude && refinement && refinement.idle_horizon_bounds do
+        put_in(runtime, [:initial_cache, :idle_horizon_source], {state_at, refinement})
+      else
+        runtime
+      end
+
+    runtime =
+      if attitude && refinement && refinement.idle_battery_bounds do
+        put_in(runtime, [:initial_cache, :idle_battery_source], {state_at, refinement})
+      else
+        runtime
+      end
+
+    runtime =
+      if capture && runtime,
+        do: put_in(runtime, [:initial_cache, :verification_capture], capture),
+        else: runtime
+
+    if feedback? && Map.get(shared, :route_screens, true) &&
+         attitude.path_constraints && attitude.path_constraints.compact_replay do
+      runtime
+      |> put_in([:initial_cache, :route_screens], true)
+      |> put_in([:initial_cache, :energy_screen], true)
+      |> put_in(
+        [:initial_cache, :battery_checkpoints],
+        Map.get(shared, :battery_checkpoints, true)
+      )
+    else
+      runtime
+    end
+  end
+
   defp lookahead(runtime, key, enabled, workers, context, projector) do
     with project_asset when is_function(project_asset, 1) <- enabled && projector.() do
       project = fn id ->
@@ -1198,6 +1308,7 @@ defmodule Orbital.MissionAnalysis do
             time_tolerance_s: r.time_tolerance_s,
             max_extra_evaluations: r.max_extra_evaluations
           )
+          |> Map.put(:route_worker, r.route_worker)
           |> Map.put(:time_blocks, r.time_blocks)
           |> Map.put(:summarize_empty_intervals, r.summarize_empty_intervals)
           |> Map.put(:batch_scan, r.batch_scan)

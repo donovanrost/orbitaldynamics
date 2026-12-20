@@ -1,6 +1,7 @@
 defmodule Orbital.MissionAnalysis.SparseDiscovery do
   @moduledoc false
   alias Orbital.MissionAnalysis.SparseDiscovery.Worker
+  alias Orbital.MissionAnalysis.OpportunityPartitions.Frontier
   alias Orbital.MissionAnalysis.{Admission, DiscoveryBatch, OpportunityPartitions, ReportData}
 
   def run(
@@ -103,7 +104,11 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
             budget,
             batch_size,
             work,
-            not is_nil(schedule)
+            cond do
+              schedule -> :bounded
+              partitions && partitions.frontier -> :overlap
+              true -> :none
+            end
           )
 
         select ->
@@ -193,11 +198,17 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
     results
     |> Stream.map(fn
-      {:charged, result, cost, us, busy} -> {result, cost, us, busy}
-      result -> {result, 0, 0, 0}
+      {:charged, {:ok, {:ok, _, _, _, _, _, last?} = row}, cost, us, busy} ->
+        {{:ok, Tuple.delete_at(row, 6)}, cost, us, busy, last?}
+
+      {:charged, result, cost, us, busy} ->
+        {result, cost, us, busy, false}
+
+      result ->
+        {result, 0, 0, 0, false}
     end)
     |> Enum.reduce_while({:ok, initial}, fn
-      {{:ok, {:ok, id, rows, sessions, worker_us, native}}, cost, estimate_us, busy_us},
+      {{:ok, {:ok, id, rows, sessions, worker_us, native}}, cost, estimate_us, busy_us, last?},
       {:ok, acc} ->
         rows = if filter == :identity, do: rows, else: filter.(rows)
 
@@ -217,7 +228,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
               if acc.partitions do
                 %{
                   acc
-                  | partitions: OpportunityPartitions.append(acc.partitions, id, rows, sessions)
+                  | partitions: append(acc.partitions, id, rows, sessions, last?)
                 }
               else
                 acc
@@ -231,13 +242,13 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
             {:halt, {:error, {:discovery_sink_failed, id, why}}}
         end
 
-      {{:ok, {:error, _} = error}, _, _, _}, _ ->
+      {{:ok, {:error, _} = error}, _, _, _, _}, _ ->
         {:halt, error}
 
-      {{:ok, {:raised, error, stack}}, _, _, _}, _ ->
+      {{:ok, {:raised, error, stack}}, _, _, _, _}, _ ->
         reraise error, stack
 
-      {{:exit, reason}, _, _, _}, _ ->
+      {{:exit, reason}, _, _, _, _}, _ ->
         {:halt, {:error, {:discovery_worker_exit, reason}}}
     end)
     |> case do
@@ -269,7 +280,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
           end)
 
         {:ok, [], acc.sessions,
-         acc.partitions || acc.opportunities |> Enum.reverse() |> Enum.concat(),
+         Frontier.finish(acc.partitions) || acc.opportunities |> Enum.reverse() |> Enum.concat(),
          if(typed,
            do:
              {summary, reasons,
@@ -290,6 +301,11 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     {:admission_failure, reason} -> {:error, reason}
   end
 
+  defp append(store, id, rows, sessions, last?) do
+    next = OpportunityPartitions.append(store, id, rows, sessions)
+    if store.frontier, do: Frontier.append(next, id, store.eligible_count, last?), else: next
+  end
+
   # Materialize only admission descriptors for one worker window. Search results
   # cross the worker boundary one admitted batch at a time, in request order.
   defp admitted_results(
@@ -303,7 +319,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
          budget,
          batch_size,
          work,
-         boundaries?
+         boundaries
        ) do
     # Reserve in canonical asset/batch order. Only the input-side plans
     # (counts and timings) cross the process boundary before a grant.
@@ -331,7 +347,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
          fn batch, index ->
            row = work.({asset, batch, fn -> {sampler, lookup} end, index, plans})
 
-           if boundaries? and elem(row, 0) == :ok,
+           if boundaries != :none and elem(row, 0) == :ok,
              do: Tuple.insert_at(row, tuple_size(row), index == last),
              else: row
          end}
@@ -358,7 +374,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
       if(budget.result_bytes, do: budget.prefetch_batches, else: :all),
       start,
       reserve,
-      buffer_results: not boundaries? and match?({:grid, _}, batch_size)
+      buffer_results: boundaries != :bounded and match?({:grid, _}, batch_size)
     )
   end
 

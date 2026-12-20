@@ -16,6 +16,9 @@ defmodule Orbital.MissionAnalysis.WindowRefinement do
   @enforce_keys [:state_at, :tracking_lookback_s, :time_tolerance_s, :max_extra_evaluations]
   defstruct @enforce_keys ++
               [
+                # The reference adapter opts in only for its replay-safe models
+                # and prepared sources. The wrapper installs its sampler cache.
+                route_worker: nil,
                 batch_scan: false,
                 search_backend: :reference,
                 batch_results: %{},

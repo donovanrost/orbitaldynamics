@@ -251,7 +251,15 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       end
     end
 
-    limb_lookup = limb_for.(sampler, bounds)
+    # Limb queries never build discovery's site or optical indexes. Avoid
+    # copying those closures with each trajectory when replay runs elsewhere.
+    motion_sources =
+      Map.new(bounds, fn
+        {id, {:deferred, ref, source, _}} -> {id, {:deferred, ref, source, nil}}
+        entry -> entry
+      end)
+
+    limb_lookup = limb_for.(sampler, motion_sources)
 
     subset = fn selection ->
       {purpose, selection} =
