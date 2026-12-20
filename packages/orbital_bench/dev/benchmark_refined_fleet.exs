@@ -623,7 +623,9 @@ result =
           Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
             run = fn sink ->
               opts = Keyword.put(controls, :report_sink, sink)
-              Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
+              RefinedFleetMemory.trace_routes(progress, fn ->
+                Orbital.MissionReference.Attitude.Reference.run_profiled!(mission, study, opts)
+              end)
             end
             if opts[:partitioned_report] do
               run.({:directory, file})

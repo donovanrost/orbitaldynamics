@@ -81,6 +81,7 @@ defmodule RefinedFleetMemory do
       {[:_, :"$1", :_, :_, :_, :_, :_], [], [{:message, {:length, :"$1"}}]}
     ]
 
+    1 = :trace.function(session, {Evaluator, :proposals, 10}, true, [:local])
     1 = :trace.function(session, {Evaluator, :evaluate_candidates, 7}, proposal_count, [:local])
 
     failures =
@@ -146,6 +147,13 @@ defmodule RefinedFleetMemory do
     send(tracer, {:session, session})
     1 = :trace.process(session, owner, true, [:call, :arity, :monotonic_timestamp])
     {session, shards, tracer}
+  end
+
+  def trace_routes(nil, work), do: work.()
+
+  def trace_routes({session, _, _}, work) do
+    attach = fn pid -> :trace.process(session, pid, true, [:call, :arity, :monotonic_timestamp]) end
+    MissionAnalysis.OpportunityPartitions.Frontier.with_observer(attach, work)
   end
 
   def demand({_, shards, tracer}, %{sites: sites}) when not is_nil(shards) do
@@ -216,17 +224,21 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, stats)
 
+      {:trace_ts, _, :call, {Evaluator, :proposals, 10}, stamp} ->
+        stats = stats |> Map.put(:start_ms, System.monotonic_time(:millisecond)) |> Map.put(:previous_stamp, stamp)
+        progress_loop(owner, file, phase, stats)
+
       {:trace_ts, ^owner, :call, {Evaluator, :evaluate_candidates, 7}, total, stamp} ->
         stats = %{stats | total: total}
-          |> Map.put(:start_ms, System.monotonic_time(:millisecond))
-          |> Map.put(:previous_stamp, stamp)
+          |> Map.put_new(:start_ms, System.monotonic_time(:millisecond))
+          |> Map.put_new(:previous_stamp, stamp)
         RefinedFleetJournal.snapshot(stats, "physical_verification", stats.session)
         record_phase(file, "physical_verification")
         snapshot(owner, file, stats)
         Process.send_after(self(), :snapshot, 10_000)
         progress_loop(owner, file, "physical_verification", stats)
 
-      {:trace_ts, ^owner, :call, {Evaluator, :proposal_decision, 3}, {reason, first, scope}, stamp} ->
+      {:trace_ts, _pid, :call, {Evaluator, :proposal_decision, 3}, {reason, first, scope}, stamp} ->
         # Consecutive coordinator decisions include all rejected candidates
         # and retries. The first interval also includes evaluator setup.
         us = System.convert_time_unit(stamp - stats.previous_stamp, :native, :microsecond)
@@ -254,7 +266,7 @@ defmodule RefinedFleetMemory do
       {:trace_ts, ^owner, :call, {Runner, :settle, 6}, n, stamp} when is_integer(n) ->
         progress_loop(owner, file, phase, %{stats | active_assessment: {Integer.to_string(n), stamp}})
 
-      {:trace_ts, ^owner, :call, {Runner, :assess, 6}, n, stamp} ->
+      {:trace_ts, _pid, :call, {Runner, :assess, 6}, n, stamp} ->
         progress_loop(owner, file, phase, %{
           stats
           | resource_assessments: stats.resource_assessments + 1,
@@ -288,7 +300,7 @@ defmodule RefinedFleetMemory do
 
         progress_loop(owner, file, phase, journal(%{stats | active_assessment: nil}, {:resource, status}))
 
-      {:trace_ts, ^owner, :call, {Runner, :brief, 1}, stamp} ->
+      {:trace_ts, _pid, :call, {Runner, :brief, 1}, stamp} ->
         stats =
           case stats.active_assessment do
             {length, start} ->
