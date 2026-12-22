@@ -1797,11 +1797,12 @@ defmodule Orbital.Studies.Runner do
   defp module_implementation_sha256(module) do
     case :code.get_object_code(module) do
       {^module, object_code, _path} ->
-        # Compile info, debug data and line tables can contain the build root.
-        {:ok, ^module, chunks} = :beam_lib.all_chunks(object_code)
+        # Keep loader chunks, excluding source locations and debugger metadata.
+        {:ok, {^module, stripped}} = :beam_lib.strip(object_code)
+        {:ok, ^module, chunks} = :beam_lib.all_chunks(stripped)
 
         chunks
-        |> Enum.reject(fn {name, _} -> name in [~c"CInf", ~c"Dbgi", ~c"Line", ~c"Docs"] end)
+        |> Enum.reject(fn {name, _} -> name in [~c"Line", ~c"DbgB"] end)
         |> Encoding.term_digest()
 
       :error ->
