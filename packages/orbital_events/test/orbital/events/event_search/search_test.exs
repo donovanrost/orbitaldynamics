@@ -42,6 +42,31 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   defp search(f, opts \\ [], s \\ source()), do: EventSearch.run(s, List.wrap(f), controls(opts))
   defp result(report), do: hd(report["results"])
 
+  test "single ground-function cache preserves scalar samples, brackets, audits and budgets" do
+    s =
+      Source.from_trajectory!(
+        %Trajectory{scenario_id: "ground", states: [state(0), state(10)], assumptions: %{}},
+        interpolation: :cubic_hermite
+      )
+
+    for {left, right} <- [{1.25, 8.45}, {3.0, 6.0}, {1.2, 1.8}, {-1, 11}, {11, 12}],
+        budget <- [5, 10000] do
+      f =
+        function(
+          "elevation",
+          fn state ->
+            t = state.epoch.seconds_since_j2000
+            value = (t - left) * (right - t)
+            {:ok, value, nil, %{"elevation_deg" => value}}
+          end,
+          condition: :nonnegative
+        )
+
+      opts = controls(max_evaluations: budget)
+      assert EventSearch.ground_search(s, f, opts) == EventSearch.run(s, [f], opts)
+    end
+  end
+
   test "accelerated point reports preserve shared midpoint counts and recheck every root" do
     functions = [
       function("rise", fn s ->

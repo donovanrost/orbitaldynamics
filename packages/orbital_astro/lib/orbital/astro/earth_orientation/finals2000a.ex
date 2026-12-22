@@ -1,7 +1,31 @@
 defmodule Orbital.Astro.EarthOrientation.Finals2000A do
-  @moduledoc false
+  @moduledoc "Fixed-width IERS finals2000A records for terrestrial orientation."
   # Fixed columns from https://maia.usno.navy.mil/ser7/readme.finals2000A
   alias Orbital.Foundation.LeapSeconds
+
+  @doc "Select complete, byte-exact daily records including both outer cubic support nodes."
+  def excerpt(bytes, first, last) when is_binary(bytes) do
+    with {:ok, a} <- Orbital.Foundation.Epoch.convert(first, :utc),
+         {:ok, b} <- Orbital.Foundation.Epoch.convert(last, :utc),
+         true <- a.seconds_since_j2000 <= b.seconds_since_j2000 do
+      left = floor(a.seconds_since_j2000 / 86400 + 51544.5) - 1
+      right = ceil(b.seconds_since_j2000 / 86400 + 51544.5) + 1
+      # Keep line endings (including a missing final newline) in the digest.
+      rows =
+        for [record, day] <- Regex.scan(~r/^.{7}(\d{5})\.00[^\n]*\n?/m, bytes),
+            mjd = String.to_integer(day),
+            mjd in left..right,
+            do: {mjd, record}
+
+      if length(rows) == right - left + 1 and
+           Enum.map(rows, &elem(&1, 0)) == Enum.to_list(left..right),
+         do: {:ok, Enum.map_join(rows, &elem(&1, 1))},
+         else: {:error, :missing_interpolation_support}
+    else
+      false -> {:error, :invalid_orientation_span}
+      error -> error
+    end
+  end
 
   def parse(bytes, columns) when is_binary(bytes) and columns in [:bulletin_a, :bulletin_b] do
     bytes

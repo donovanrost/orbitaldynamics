@@ -62,14 +62,17 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   def nominal, do: %__MODULE__{source: :nominal, cip: :exact, predicted: :allow}
 
   def prepare(source, first, last, opts \\ []) do
+    with {:ok, timeline} <- preflight(source, first, last, opts),
+         do: prepare_table(timeline, first, last)
+  end
+
+  @doc "Validate the span and describe its EOP support without evaluating the CIP series."
+  def preflight(source, first, last, opts) do
     predicted = Keyword.get(opts, :predicted, :allow)
 
     with true <- predicted in [:allow, :reject],
          :ok <- freshness(source, opts),
-         {:ok, evidence} <- span_evidence(source, first, last),
-         {:ok, a} <- tt(source, first),
-         {:ok, b} <- tt(source, last),
-         {:ok, cip} <- CIPTable.build(a.seconds_since_j2000, b.seconds_since_j2000) do
+         {:ok, evidence} <- span_evidence(source, first, last) do
       evidence =
         if evidence && is_struct(opts[:as_of], Date),
           do:
@@ -79,10 +82,20 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
             }),
           else: evidence
 
-      {:ok, %__MODULE__{source: source, cip: cip, predicted: predicted, span_evidence: evidence}}
+      {:ok,
+       %__MODULE__{source: source, cip: :exact, predicted: predicted, span_evidence: evidence}}
     else
       false -> {:error, :invalid_prediction_policy}
       error -> error
+    end
+  end
+
+  @doc "Build the four-hour CIP table for a preflighted span."
+  def prepare_table(%__MODULE__{source: source} = timeline, first, last) do
+    with {:ok, a} <- tt(source, first),
+         {:ok, b} <- tt(source, last),
+         {:ok, cip} <- CIPTable.build(a.seconds_since_j2000, b.seconds_since_j2000) do
+      {:ok, %{timeline | cip: cip}}
     end
   end
 
@@ -123,10 +136,11 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
     end
   end
 
-  defp tt(%Series{} = s, epoch) do
+  defp tt(%Series{} = s, %Epoch{scale: :ut1} = epoch) do
     with {:ok, tai} <- Series.to_tai(s, epoch), do: Epoch.convert(tai, :tt)
   end
 
+  defp tt(%Series{}, epoch), do: Epoch.convert(epoch, :tt)
   defp tt(:nominal, epoch), do: tt(@zero, epoch)
   defp tt(%Parameters{} = p, epoch), do: Epoch.convert(epoch, :tt, ut1_utc: p.supplied.ut1_utc_s)
   defp tt(_, _), do: {:error, :invalid_orientation_source}
@@ -142,6 +156,11 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   defp rotation_parameters(%__MODULE__{source: :nominal}, _), do: {:ok, @zero}
   defp rotation_parameters(%__MODULE__{source: %Parameters{} = p}, _), do: {:ok, p}
+
+  # EOP lookup, celestial motion and ERA all use the same TDB → TT conversion.
+  def rotation_at(%__MODULE__{source: %Series{}} = timeline, %Epoch{scale: :tdb} = epoch, frame) do
+    with {:ok, tt} <- Epoch.convert(epoch, :tt), do: rotation_at(timeline, tt, frame)
+  end
 
   def rotation_at(%__MODULE__{} = timeline, epoch, frame) do
     with {:ok, p} <- rotation_parameters(timeline, epoch),

@@ -153,11 +153,7 @@ defmodule Orbital.Events.EventSearch do
       "starts_at_s" => start,
       "ends_at_s" => stop,
       "scan_epoch_count" => Enum.sum(Enum.map(runs, &length/1)),
-      "maximum_observed_scan_gap_s" =>
-        runs
-        |> Enum.flat_map(&Enum.chunk_every(&1, 2, 1, :discard))
-        |> Enum.map(fn [a, b] -> b - a end)
-        |> Enum.max(fn -> 0 end),
+      "maximum_observed_scan_gap_s" => Enum.reduce(runs, 0, &max_gap/2),
       "controls" => Map.from_struct(controls) |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end),
       "status" =>
         if(Enum.any?(reports, &(&1["status"] == "unknown")),
@@ -176,6 +172,9 @@ defmodule Orbital.Events.EventSearch do
     }
   end
 
+  defp max_gap([a, b | rest], gap), do: max_gap([b | rest], max(gap, b - a))
+  defp max_gap(_, gap), do: gap
+
   defp result(f, events, windows, issues) do
     %{
       "function" => Function.describe(f),
@@ -187,6 +186,40 @@ defmodule Orbital.Events.EventSearch do
       "discovery_policy" => "sampled_sign_changes_and_observed_derivative_extrema",
       "root_timing_scope" => "supplied_state_and_function_model"
     }
+  end
+
+  @doc false
+  # A built-in elevation function on a Hermite source never queries another
+  # state or function. Its scalar observations are the complete audit trail.
+  # Only root refinement can revisit a sample. Keep the audit trail in a list
+  # and reserve the lookup map for intervals with crossings.
+  def ground_search(source, f, opts) do
+    {start, stop, controls} = controls!(source, [f], opts)
+    count = ceil((stop - start) / controls.max_check_step_s)
+    {runs, true} = scan_grid(start, stop, controls.max_check_step_s, count, nil)
+
+    if Context.current(),
+      do: raise(ArgumentError, "nested event searches are unsupported inside event callbacks")
+
+    runtime = %{
+      source: source,
+      controls: controls,
+      values: %{},
+      sample_check: nil,
+      ground: [],
+      evaluations: 0
+    }
+
+    {result, runtime} = search_runs(f, runs, runtime)
+    result = audit(result, f, runtime.ground)
+    n = runtime.evaluations
+    counts = %{source_queries: n, function_evaluations: n}
+    {:ok, report(source, start, stop, runs, controls, counts, [result])}
+  rescue
+    e in [ArgumentError, KeyError, ArithmeticError] ->
+      {:error, {:invalid_event_search, Exception.message(e)}}
+  catch
+    {:event_search_failed, reason} -> {:error, reason}
   end
 
   @doc false
@@ -477,6 +510,9 @@ defmodule Orbital.Events.EventSearch do
   end
 
   # A guarded scalar can only run after its prerequisite succeeds at that epoch.
+  defp grid_samples(f, times, %{ground: _} = runtime),
+    do: Enum.map_reduce(times, runtime, fn t, r -> ground_sample(f, t, r) end)
+
   defp grid_samples(f, times, runtime)
        when is_nil(f.scan_batch) or not is_nil(runtime.sample_check),
        do: Enum.map_reduce(times, runtime, fn t, r -> sample(f, t, r) end)
@@ -526,11 +562,13 @@ defmodule Orbital.Events.EventSearch do
                                                                                         r} ->
         {found, gaps, r} = interval(f, a, b, r)
         {parts, gaps2, r} = windows(f, a, b, found, gaps, r)
-        {events ++ found, issues ++ gaps ++ gaps2, windows ++ parts, r}
+
+        {Enum.reverse(found, events), Enum.reverse(gaps2, Enum.reverse(gaps, issues)),
+         Enum.reverse(parts, windows), r}
       end)
 
     hits = exact_hits(f, samples, nil, [])
-    all_events = events ++ hits
+    all_events = Enum.reverse(events, hits)
 
     events =
       all_events
@@ -543,10 +581,10 @@ defmodule Orbital.Events.EventSearch do
           e["direction"] == "boundary" and f.direction != :any,
           do: issue(e["epoch_s"], e["epoch_s"], "boundary_direction_unknown")
 
-    issues = issues ++ direction_issues
+    issues = Enum.reverse(issues, direction_issues)
 
     windows =
-      merge_windows(windows)
+      merge_windows(Enum.reverse(windows))
       |> Enum.map(fn w ->
         start_edge = boundary(w["starts_at_s"], all_events)
         end_edge = boundary(w["ends_at_s"], all_events)
@@ -733,60 +771,69 @@ defmodule Orbital.Events.EventSearch do
     if gaps != [] or not known?(a) or not known?(b) do
       {[], [], r}
     else
-      times =
-        [a.t, b.t | Enum.map(events, & &1["epoch_s"])]
-        |> Enum.sort()
-        |> Enum.dedup_by(&(&1 * 1.0))
+      if events == [] do
+        classify_window(f, a, b, events, a.t, b.t, {[], [], r})
+      else
+        times =
+          [a.t, b.t | Enum.map(events, & &1["epoch_s"])]
+          |> Enum.sort()
+          |> Enum.dedup_by(&(&1 * 1.0))
 
-      Enum.reduce(Enum.chunk_every(times, 2, 1, :discard), {[], [], r}, fn [start, stop],
-                                                                           {windows, issues, r} ->
-        mid = start + (stop - start) / 2
+        Enum.reduce(Enum.chunk_every(times, 2, 1, :discard), {[], [], r}, fn [start, stop], acc ->
+          classify_window(f, a, b, events, start, stop, acc)
+        end)
+      end
+    end
+  end
 
-        if mid <= start or mid >= stop do
-          {windows, issues ++ [issue(start, stop, "window_epoch_resolution_insufficient")], r}
-        else
-          {s, r} = sample(f, mid, r)
+  defp classify_window(f, a, b, events, start, stop, {windows, issues, r}) do
+    mid = start + (stop - start) / 2
 
-          cond do
-            not known?(s) ->
-              {windows, issues ++ [issue(start, stop, "window_function_unknown")], r}
+    if mid <= start or mid >= stop do
+      {windows, issues ++ [issue(start, stop, "window_epoch_resolution_insufficient")], r}
+    else
+      {s, r} =
+        if events == [] and is_map_key(r, :ground),
+          do: ground_sample(f, mid, r),
+          else: sample(f, mid, r)
 
-            ((start == a.t and opposite?(a.value, s.value)) or
-               (stop == b.t and opposite?(s.value, b.value))) and
-                not Enum.any?(events, fn e ->
-                  e["bracket_start_s"] <= start and e["bracket_end_s"] >= stop
-                end) ->
-              evidence =
-                Map.merge(
-                  issue(start, stop, "unresolved_crossings_observed_by_window_midpoint"),
-                  %{
-                    "midpoint_s" => mid,
-                    "midpoint_value" => s.value,
-                    "scan_start_value" => a.value,
-                    "scan_end_value" => b.value
-                  }
-                )
+      cond do
+        not known?(s) ->
+          {windows, issues ++ [issue(start, stop, "window_function_unknown")], r}
 
-              {windows, issues ++ [evidence], r}
-
-            (f.condition == :nonnegative and s.value >= 0) or
-                (f.condition == :nonpositive and s.value <= 0) ->
-              w = %{
-                "starts_at_s" => start,
-                "ends_at_s" => stop,
-                "evidence" => "condition_at_tested_epochs",
-                "start_kind" =>
-                  if(start == a.t, do: "scan_or_search_clip", else: "refined_event"),
-                "end_kind" => if(stop == b.t, do: "scan_or_search_clip", else: "refined_event")
+        ((start == a.t and opposite?(a.value, s.value)) or
+           (stop == b.t and opposite?(s.value, b.value))) and
+            not Enum.any?(events, fn e ->
+              e["bracket_start_s"] <= start and e["bracket_end_s"] >= stop
+            end) ->
+          evidence =
+            Map.merge(
+              issue(start, stop, "unresolved_crossings_observed_by_window_midpoint"),
+              %{
+                "midpoint_s" => mid,
+                "midpoint_value" => s.value,
+                "scan_start_value" => a.value,
+                "scan_end_value" => b.value
               }
+            )
 
-              {windows ++ [w], issues, r}
+          {windows, issues ++ [evidence], r}
 
-            true ->
-              {windows, issues, r}
-          end
-        end
-      end)
+        (f.condition == :nonnegative and s.value >= 0) or
+            (f.condition == :nonpositive and s.value <= 0) ->
+          w = %{
+            "starts_at_s" => start,
+            "ends_at_s" => stop,
+            "evidence" => "condition_at_tested_epochs",
+            "start_kind" => if(start == a.t, do: "scan_or_search_clip", else: "refined_event"),
+            "end_kind" => if(stop == b.t, do: "scan_or_search_clip", else: "refined_event")
+          }
+
+          {windows ++ [w], issues, r}
+
+        true ->
+          {windows, issues, r}
+      end
     end
   end
 
@@ -924,12 +971,31 @@ defmodule Orbital.Events.EventSearch do
       else: %{"epoch_s" => s.t, "status" => "unknown", "reason" => inspect(s.reason)}
   end
 
+  defp ground_sample(f, t, r) do
+    if 2 * r.evaluations + 2 > r.controls.max_evaluations,
+      do: throw({:event_search_failed, :event_search_evaluation_budget_exhausted})
+
+    with {:ok, state} <- Source.at(r.source, t),
+         {:ok, value, nil, metadata} <- f.evaluate.(state) do
+      Arguments.number!(value, "event function value", -1.0e30, 1.0e30)
+      s = %{t: t, status: :known, value: value, rate: nil, metadata: metadata}
+      {s, %{r | ground: [s | r.ground], evaluations: r.evaluations + 1}}
+    else
+      {:unknown, reason} -> throw({:event_search_failed, reason})
+      {:error, reason} -> throw({:event_search_failed, reason})
+    end
+  end
+
   defp sample(f, t, r, prepared \\ nil) do
     key = t * 1.0
 
     case Map.fetch(r.values, key) do
       {:ok, s} ->
         {s, r}
+
+      :error when is_map_key(r, :ground) ->
+        {s, r} = ground_sample(f, t, r)
+        {s, %{r | values: Map.put(r.values, key, s)}}
 
       :error ->
         {state, r} = state(t, r)
