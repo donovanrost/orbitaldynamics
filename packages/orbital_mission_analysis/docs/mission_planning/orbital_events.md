@@ -28,7 +28,7 @@ validation is limited to analytic and regression cases, not operational acceptan
 | Eclipses/occultations | Any, penumbra, umbra and antumbra contacts and intervals; nominal visible fraction | Spherical bodies, finite source, resolved foreground ordering; no light-time or atmosphere |
 | Ground geometry | Station/target visibility, elevation extrema, day/night and twilight thresholds | Spherical points, declared elevation limit, no terrain/refraction |
 | Instrument geometry | Circular target-center field of view and pointing-axis limb clearance | Explicit body-to-inertial pointing; no extended-target footprint or lens model |
-| Geographic regions | Entry/exit of geocentric spherical caps | No polygon, terrain or geodetic ellipsoid model |
+| Geographic regions | Radial intercept crossings of angular caps about geodetic centres | Reduced-latitude sphere, no polygon or terrain model |
 | Relative geometry | Range thresholds, closest approach and intersatellite visibility | Common origin/axes/scale; spherical occulting body; no covariance or collision probability |
 | General extrema | Local minima/maxima of an explicit quantity | Central differences on a matching padded source; derivative-step error remains |
 | Composition | Normalized signed-margin all/any/negation | Each child declares its inequality and scale; nonsmooth grazing behavior not inferred |
@@ -36,6 +36,18 @@ validation is limited to analytic and regression cases, not operational acceptan
 Specialized magnetic/radiation regions, arbitrary polygons, footprint-overlap
 geometry, light-time/aberration corrections and covariance-based conjunction risk
 remain extensions. An eclipse detector is not an atmosphere or thermal model.
+
+## Geographic regions
+
+`Geometry.region/6` compares the spacecraft's radial intercept with a
+zero-height geodetic centre. In body-fixed coordinates scale z by the
+equatorial-to-polar axis ratio for both vectors. The angle between them is
+the angular distance on a sphere with reduced latitude and unchanged
+longitude. The signed event value is angular radius minus this angle in
+degrees. Set the value tolerance in degrees. The radial intercept follows
+the [NAIF intercept convention](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/FORTRAN/spicelib/subpnt.html).
+A nearest-normal subpoint can differ. For geodesic distances in kilometres
+see [beam exclusions](attitude_planning.md#geodetic-exclusion-regions).
 
 ## Runnable reference
 

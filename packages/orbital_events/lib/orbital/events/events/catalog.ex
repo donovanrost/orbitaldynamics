@@ -43,7 +43,7 @@ defmodule Orbital.Events.Events.Catalog do
     {"quantity_extrema", "extrema", Extrema, :function, 5,
      "explicit finite differences and padded matching state source"},
     {"region_crossings", "geographic_regions", Geometry, :region, 6,
-     "geocentric spherical caps; no polygon/terrain model"},
+     "geodetic centres, radial intercepts on the reduced-latitude sphere; no polygon/terrain model"},
     {"field_of_view", "instrument_geometry", Geometry, :field_of_view, 6,
      "circular cone and target center; no target extent"},
     {"limb_clearance", "instrument_geometry", Geometry, :limb_clearance, 5,

@@ -64,6 +64,37 @@ defmodule Orbital.Events.Events.CatalogTest do
     )
   end
 
+  test "angular regions follow geodetic centres at the radial intercept, including across the date line" do
+    alias Orbital.Foundation.{Ellipsoid, Vector3}
+    shape = Ellipsoid.wgs84()
+
+    scene = %{
+      scene()
+      | body:
+          CentralBody.new!(:toy, 1, equatorial_radius_km: shape.a_km, reference_ellipsoid: shape)
+    }
+
+    for lat <- [-90, -89.999, -45, 0, 45, 89.999, 90], lon <- [-180, 180] do
+      cap = Geometry.region("cap", scene, lat, lon, 0.000001, value_tolerance: 1.0e-11)
+      radial = Vector3.scale(Ellipsoid.to_cartesian(shape, lat, -lon, 0), 1.2)
+      assert {:ok, margin, nil, _} = cap.evaluate.(state(0, radial))
+      assert_in_delta margin, 0.000001, 1.0e-12
+
+      if abs(lat) == 45 do
+        old = Vector3.scale(Ellipsoid.normal(lat, lon), 7000)
+        assert {:ok, outside, nil, _} = cap.evaluate.(state(0, old))
+        assert outside < -0.19
+      end
+    end
+
+    cap = Geometry.region("cap", scene, 0, 179.9, 0.3, value_tolerance: 1.0e-10)
+
+    assert {:ok, margin, nil, _} =
+             cap.evaluate.(state(0, Vector3.scale(Ellipsoid.normal(0, -179.9), 7000)))
+
+    assert_in_delta margin, 0.1, 1.0e-12
+  end
+
   test "ground access, night/twilight and spherical-cap boundaries match analytic rotations" do
     target = SurfaceSite.new!("station", 0, 0, minimum_elevation_deg: 0)
     access = Geometry.access("access", scene(), target, 0, value_tolerance: 1.0e-10)

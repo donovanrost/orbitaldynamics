@@ -37,6 +37,7 @@
   {:analysis,
    [
      paths: [
+       "orbital/astro/surface_cap",
        "orbital/astro/spherical_scene"
      ]
    ]},

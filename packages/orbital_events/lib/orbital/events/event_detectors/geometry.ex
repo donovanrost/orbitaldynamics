@@ -4,7 +4,7 @@ defmodule Orbital.Events.EventDetectors.Geometry do
   alias Orbital.Foundation.{Frame, SurfaceSite}
   alias Orbital.Events.EventSearch.{Function, Source}
   alias Orbital.Foundation.Arguments
-  alias Orbital.Astro.SphericalScene
+  alias Orbital.Astro.{SphericalScene, SurfaceCap}
   alias Orbital.Foundation.Pointing
   alias Orbital.Foundation.Quaternion
 
@@ -132,35 +132,41 @@ defmodule Orbital.Events.EventDetectors.Geometry do
     )
   end
 
+  @doc """
+  Angular cap about a geodetic centre. Compare the radial intercept with
+  the centre on the reduced-latitude sphere, in degrees. This is distinct
+  from a nearest-normal footprint or a geodesic distance in kilometres.
+  """
   def region(id, %SphericalScene{} = scene, latitude_deg, longitude_deg, angular_radius_deg, opts) do
     Arguments.number!(latitude_deg, "region latitude", -90, 90)
     Arguments.number!(longitude_deg, "region longitude", -180, 180)
     Arguments.number!(angular_radius_deg, "region angular radius", 0.000001, 180)
-    lat = latitude_deg * :math.pi() / 180
-    lon = longitude_deg * :math.pi() / 180
-    center = {:math.cos(lat) * :math.cos(lon), :math.cos(lat) * :math.sin(lon), :math.sin(lat)}
-    limit = :math.cos(angular_radius_deg * :math.pi() / 180)
+    surface = SurfaceCap.new(Orbital.Foundation.CentralBody.surface(scene.body))
+    center = SurfaceCap.center(surface, latitude_deg, longitude_deg)
 
     Function.new!(
       id,
       fn state ->
         with {:ok, env} <- SphericalScene.environment_at(scene, state) do
-          unit =
-            V.scale(
-              SphericalScene.fixed(env, state.position_km),
-              1 / V.norm(state.position_km)
-            )
+          position = SurfaceCap.scaled(surface, SphericalScene.fixed(env, state.position_km))
 
-          {:ok, V.dot(unit, center) - limit, nil, %{}}
+          if V.norm(position) <= surface.a do
+            environment_result({:error, :spacecraft_inside_reference_body})
+          else
+            angle = SphericalScene.degrees(SurfaceCap.separation(position, center.axis))
+            {:ok, angular_radius_deg - angle, nil, %{}}
+          end
         else
           other -> environment_result(other)
         end
       end,
       [
-        units: "1",
+        units: "deg",
         assumptions:
           Map.merge(scene_description(scene), %{
-            "region_model" => "geocentric_spherical_cap",
+            "region_model" => "radial_intercept_reduced_latitude_cap",
+            "latitude_deg" => latitude_deg,
+            "longitude_deg" => longitude_deg,
             "angular_radius_deg" => angular_radius_deg
           })
       ] ++ Keyword.put_new(opts, :condition, :nonnegative)
