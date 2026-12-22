@@ -81,7 +81,7 @@ defmodule Orbital.Ccsds.Odm.Kvn do
       do: ParseError.fail(:unexpected_block, line, key)
 
     {v, unit} =
-      if Orbital.Ccsds.Odm.Fields.unit(key),
+      if value != "" and :binary.last(value) == ?] and Orbital.Ccsds.Odm.Fields.unit(key),
         do: Orbital.Ccsds.Syntax.Kvn.split_unit(value),
         else: {value, nil}
 

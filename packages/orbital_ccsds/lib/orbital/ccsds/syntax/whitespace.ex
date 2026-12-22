@@ -3,13 +3,13 @@ defmodule Orbital.Ccsds.Syntax.Whitespace do
   # Most lines and fields have only ASCII padding. Preserve String.trim
   # semantics for non-ASCII whitespace at either boundary.
   def trim(text) do
-    rest = leading(text)
-    trailing(rest, byte_size(rest))
+    text |> leading() |> trailing()
   end
 
-  defp leading(<<c, rest::binary>>) when c in [9, 10, 11, 12, 13, 32], do: leading(rest)
-  defp leading(<<c, _::binary>> = t) when c >= 128, do: String.trim_leading(t)
-  defp leading(t), do: t
+  def leading(<<c, rest::binary>>) when c in [9, 10, 11, 12, 13, 32], do: leading(rest)
+  def leading(<<c, _::binary>> = t) when c >= 128, do: String.trim_leading(t)
+  def leading(t), do: t
+  def trailing(t), do: trailing(t, byte_size(t))
   defp trailing(_, 0), do: ""
 
   defp trailing(t, n) do

@@ -1,6 +1,6 @@
 defmodule Orbital.Ccsds.Syntax.Kvn do
   @moduledoc false
-  import Orbital.Ccsds.Syntax.Whitespace, only: [trim: 1]
+  import Orbital.Ccsds.Syntax.Whitespace, only: [trim: 1, leading: 1, trailing: 1]
   def reduce(bytes, acc, fun, max_length \\ :unlimited), do: lines(bytes, acc, fun, 1, max_length)
   # ADM and CDM permit CR, LF and either two-character pair. Validate before trimming
   # so controls in padding and overlength blank lines retain their locations.
@@ -27,9 +27,13 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
 
   defp lines(bytes, acc, fun, n, max_length) do
     {text, rest} =
-      case :binary.split(bytes, "\n") do
-        [head, tail] -> {head, tail}
-        [head] -> {head, ""}
+      case :binary.match(bytes, "\n") do
+        {len, _} ->
+          <<head::binary-size(^len), ?\n, tail::binary>> = bytes
+          {head, tail}
+
+        :nomatch ->
+          {bytes, ""}
       end
 
     if is_integer(max_length) and byte_size(text) > max_length,
@@ -89,11 +93,12 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
   defp token(<<"COMMENT", c, rest::binary>>) when c in [32, 9], do: {:comment, String.trim(rest)}
 
   defp token(text) do
-    case :binary.split(text, "=") do
-      [key, value] ->
-        {:field, trim(key), trim(value)}
+    case :binary.match(text, "=") do
+      {len, _} ->
+        <<key::binary-size(^len), ?=, value::binary>> = text
+        {:field, trailing(key), leading(value)}
 
-      [_] ->
+      :nomatch ->
         {:raw, text}
     end
   end

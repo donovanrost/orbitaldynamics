@@ -84,35 +84,39 @@ defmodule Orbital.Ccsds.Odm.Fields do
   def group(type, "USER_DEFINED_" <> name) when type in [:opm, :omm] and name != "", do: :user
   def group(_, _), do: nil
 
-  def real?(key), do: key not in @text and key not in @integers
+  for key <- Enum.uniq(@text), do: defp(kind(unquote(key)), do: :text)
+  for key <- @integers, do: defp(kind(unquote(key)), do: :integer)
+  defp kind(_), do: :real
 
-  def check_unit(key, unit, line) do
+  def value(key, text, unit, line, version, syntax \\ :strict) do
     if unit && unit != @all_units[key], do: ParseError.fail(:invalid_unit, line, key)
-  end
+    if text == "", do: ParseError.fail(:empty_value, line, key)
 
-  def check_version(key, text, line, version) do
     if version == "2.0" and
          (key in ~w(CLASSIFICATION MESSAGE_ID BTERM AGOM) or
             {key, text} == {"MEAN_ELEMENT_THEORY", "SGP4-XP"}),
        do: ParseError.fail(:unsupported_version, line, key)
-  end
 
-  def value(key, text, unit, line, version) do
-    check_unit(key, unit, line)
-    if text == "", do: ParseError.fail(:empty_value, line, key)
-    check_version(key, text, line, version)
-
-    cond do
-      key in @text ->
+    case kind(key) do
+      :text ->
         :binary.copy(text)
 
-      key in @integers ->
+      :integer ->
         case Integer.parse(text) do
           {n, ""} when n >= 0 -> n
           _ -> ParseError.fail(:invalid_number, line, key)
         end
 
-      true ->
+      :real when syntax == :xml ->
+        Number.xml(text, line, key)
+
+      :real when syntax == :gp_producer ->
+        case Number.leading_zero(text) do
+          ^text -> Number.read(text, line, key)
+          normalized -> {:leading_decimal_point, Number.read(normalized, line, key)}
+        end
+
+      :real ->
         Number.read(text, line, key)
     end
   end

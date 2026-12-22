@@ -100,19 +100,11 @@ defmodule Orbital.Ccsds.Odm.Builder do
   end
 
   defp value(%{type: :omm} = s, key, text, unit, line, context) do
-    cond do
-      not is_nil(context) and Fields.real?(key) and text != "" ->
-        Fields.check_unit(key, unit, line)
-        Fields.check_version(key, text, line, s.version)
-        {s, Number.xml(text, line, key)}
+    syntax = if context, do: :xml, else: s.profile
 
-      s.profile == :gp_producer and Fields.real?(key) ->
-        normalized = Number.leading_zero(text)
-        s = if normalized == text, do: s, else: note(s, :leading_decimal_point, key, line)
-        {s, Fields.value(key, normalized, unit, line, s.version)}
-
-      true ->
-        {s, Fields.value(key, text, unit, line, s.version)}
+    case Fields.value(key, text, unit, line, s.version, syntax) do
+      {:leading_decimal_point, val} -> {note(s, :leading_decimal_point, key, line), val}
+      val -> {s, val}
     end
   end
 
