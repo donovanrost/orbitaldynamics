@@ -381,7 +381,14 @@ defmodule OrbitalWorkbench.MissionsTest do
   end
 
   test "services wait for a ground station pass that can carry their command", %{craft: craft} do
-    doc = document(craft, "geometric")
+    # Keep the first geometric slot bright enough for the command timing case.
+    doc =
+      document(craft, "geometric")
+      |> put_in(
+        ["requests", Access.at(0), "parameters", "site_service", "target", "value"],
+        0.00001
+      )
+
     [req] = doc["requests"]
 
     # Where the spacecraft is 600 s before its service, from a run without stations.

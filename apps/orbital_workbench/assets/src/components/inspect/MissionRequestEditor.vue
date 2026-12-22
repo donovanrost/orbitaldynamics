@@ -22,7 +22,11 @@ const rel = (abs: number) => abs - doc.value.epoch_s
 const start = computed(() => Number(draft("starts_at_s") ?? rel(r.value.starts_at_s)))
 const end = computed(() => Number(draft("ends_at_s") ?? rel(r.value.ends_at_s)))
 const detailed = computed(() => (store.drafts[key.value]?.[fieldKey("doc", "fidelity")] ?? doc.value.fidelity) === "detailed")
-const params = computed(() => Object.entries(r.value.parameters ?? {}).filter(([, v]) => typeof v === "number"))
+const params = computed(() => Object.entries(r.value.parameters ?? {}).filter((pair): pair is [string, number] => typeof pair[1] === "number"))
+const service = computed(() => {
+  const value = r.value.parameters?.site_service
+  return typeof value === "object" ? value : null
+})
 const costs = computed(() => Object.entries(r.value.resource_costs ?? {}))
 
 const commandingOn = computed(() => {
@@ -74,8 +78,12 @@ const booked = computed(() => {
       </template>
     </div>
   </Section>
-  <Section v-if="params.length" title="Model parameters" :aside="humanize(r.model)">
+  <Section v-if="params.length || service" title="Model parameters" :aside="humanize(r.model)">
     <div class="props">
+      <template v-if="service">
+        <Field :draft-key="key" :field="f('parameters', 'site_service', 'region', 'radius_km')" label="Site radius" :value="service.region.radius_km" unit="km" />
+        <Field :draft-key="key" :field="f('parameters', 'site_service', 'target', 'value')" label="Region mean target" :value="service.target.value" unit="W/m²" />
+      </template>
       <Field
         v-for="[k, v] in params"
         :key="k"

@@ -206,7 +206,7 @@ const showService = () => showServiceInTimeline(props.id)
     <div class="props">
       <div class="k">Minimum elevation</div><div class="v">{{ fmtNum(r.min_el) }}°</div>
       <div class="k">Max target sun elevation</div><div class="v">{{ fmtNum(r.max_sun_el) }}°</div>
-      <div class="k">Min nominal irradiance</div><div class="v">{{ fmtNum(r.min_irr, 4) }} W/m²</div>
+      <div class="k">Site mean target</div><div class="v">{{ fmtNum(r.min_irr, 4) }} W/m²</div>
       <div class="k">Required duration</div><div class="v">{{ fmtNum(r.duration) }} s</div>
     </div>
   </Section>

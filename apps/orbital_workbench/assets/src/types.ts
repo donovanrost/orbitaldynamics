@@ -250,7 +250,10 @@ export interface MissionRequest {
   ends_at_s: number
   duration_s: number
   value: number
-  parameters: Record<string, number | string | boolean | null> | null
+  parameters: Record<string, number | string | boolean | null | {
+    region: { kind: "disk"; radius_km: number }
+    target: { statistic: "region_mean"; value: number; unit: "W/m2" }
+  }> | null
   resource_costs: Record<string, number>
   /** Absent means true: the service waits for an uplink when the mission's commanding is on. */
   needs_uplink?: boolean

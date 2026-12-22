@@ -78,7 +78,7 @@ const pickDesign = (e: Event) => setDraft(key.value, "spacecraft_id", (e.target 
         <Field :draft-key="key" field="longitude_deg" label="Target longitude" :value="p.longitude_deg" unit="°" />
         <Field :draft-key="key" field="service_duration_s" label="Service duration" :value="p.service_duration_s" unit="s" />
         <Field :draft-key="key" field="target_radius_km" label="Target radius" :value="p.target_radius_km" unit="km" />
-        <Field :draft-key="key" field="minimum_irradiance" label="Min nominal irradiance" :value="p.minimum_irradiance" unit="W/m²" />
+        <Field :draft-key="key" field="minimum_irradiance" label="Site mean target" :value="p.minimum_irradiance" unit="W/m²" />
       </div>
     </Section>
   </template>

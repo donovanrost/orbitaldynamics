@@ -49,7 +49,7 @@ export function fmtRunTime(iso: string): string {
   return d.toLocaleString(undefined, { year, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
 }
 
-/** "minimum_nominal_irradiance_w_m2" → "Minimum nominal irradiance (W/m²)" */
+/** "minimum_elevation_deg" → "Minimum elevation (deg)" */
 export function checkLabel(key: string): string {
   const units: [RegExp, string][] = [
     [/_deg$/, " (°)"],
@@ -67,7 +67,7 @@ export function fmtUnit(unit: string | null | undefined): string {
   return ({ deg: "°", "deg/s": "°/s", W_m2: " W/m²", "W/m2": " W/m²" } as Record<string, string>)[unit] ?? ` ${unit}`
 }
 
-/** A check id as words, without its unit suffix: "minimum_nominal_irradiance_w_m2" → "Minimum nominal irradiance". */
+/** A check id as words, without its unit suffix: "minimum_elevation_deg" → "Minimum elevation". */
 export const checkName = (id: string) => checkLabel(id).replace(/ \(.*\)$/, "")
 
 /** "0.000088 W/m² against a 0.0001 W/m² minimum", or "not met" for yes/no checks. */

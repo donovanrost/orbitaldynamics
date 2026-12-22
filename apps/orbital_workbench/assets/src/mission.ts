@@ -1,5 +1,5 @@
 // Editing workbench mission documents. Unsaved edits live in the study's draft (`study:<id>`)
-// under keys like "fleet|helios|altitude_km" or "request|r1|parameters|target_radius_km", so
+// under keys like "fleet|helios|altitude_km" or "request|r1|parameters|site_service|region|radius_km", so
 // one Save sends every pending change and the server checks the whole document at once.
 import { humanize } from "./format"
 import type { Commanding, FleetGroup, GroundSite, MissionDocument, MissionRequest, MissionStation, MissionTarget } from "./types"

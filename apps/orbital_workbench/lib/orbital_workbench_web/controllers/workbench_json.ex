@@ -236,8 +236,8 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       value: r["value"],
       min_el: params["minimum_elevation_deg"] || target["minimum_elevation_deg"],
       max_sun_el: params["maximum_target_sun_elevation_deg"],
-      min_irr: params["minimum_irradiance_w_m2"],
-      radius_km: params["target_radius_km"]
+      min_irr: params["site_service"]["target"]["value"],
+      radius_km: params["site_service"]["region"]["radius_km"]
     }
   end
 

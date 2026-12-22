@@ -76,11 +76,11 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
       |> put_in(["target", "latitude_deg"], number!(params, "latitude_deg", -90, 90))
       |> put_in(["target", "longitude_deg"], number!(params, "longitude_deg", -180, 180))
       |> put_in(
-        ["parameters", "minimum_irradiance_w_m2"],
+        ["parameters", "site_service", "target", "value"],
         number!(params, "minimum_irradiance", 0, 1000)
       )
       |> put_in(
-        ["parameters", "target_radius_km"],
+        ["parameters", "site_service", "region", "radius_km"],
         number!(params, "target_radius_km", 0.01, 100)
       )
 
@@ -122,8 +122,8 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
       "latitude_deg" => get_in(request, ["target", "latitude_deg"]),
       "longitude_deg" => get_in(request, ["target", "longitude_deg"]),
       "service_duration_s" => request["duration_s"],
-      "minimum_irradiance" => get_in(request, ["parameters", "minimum_irradiance_w_m2"]),
-      "target_radius_km" => get_in(request, ["parameters", "target_radius_km"])
+      "minimum_irradiance" => get_in(request, ["parameters", "site_service", "target", "value"]),
+      "target_radius_km" => get_in(request, ["parameters", "site_service", "region", "radius_km"])
     }
   end
 
