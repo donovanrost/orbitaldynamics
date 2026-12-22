@@ -364,13 +364,14 @@ alias Orbital.MissionReference.{ConstellationScaling, ReferenceMission.Coverage,
 
 {mission, study} = ConstellationScaling.fleet_day_inputs!("illumination", 16, 2000, 1, "all-day")
 mix = [{"area-work-3fc", 2}, {"pv-100-1h", 1}]
-resolved = ServiceProfile.resolve!(mission, 7100, mix, luminous_efficacy: 98)
+resolved = ServiceProfile.resolve!(mission, 7100, mix)
 study = Coverage.study(study, resolved)
 shared = Coverage.shared(resolved, 4, true)
 ```
 
-Use one request per `site-N` and a single pair such as
-`[{"lighting-10", 1}]` for a uniform fleet day. The mix uses the remainder
+Use one request per site. A single pair such as `[{"lighting-10", 1}]`
+applies to any inline site name. A mix of different profiles requires
+`site-N` identifiers. The mix uses the remainder
 of N divided by the sum of positive integer weights, taking successive
 blocks in list order. The example gives sites 0 and 1 work lighting,
 site 2 PV, then repeats. Reordering requests or rejecting a site leaves
@@ -404,7 +405,8 @@ definitions, references, ordered mix, efficacy, overrides and SHA-256
 of this selection excluding the digest itself. The full mission digest
 also binds geometry, resolved requests and rejections. Each site carries
 its `profile_id` in coverage. Preparation checks targets, gates, rules
-and budgets against the recorded selection and shipped definitions.
+and budgets against the recorded definitions and verifies the selection
+digest. Later catalog edits do not change the replay of a saved study.
 Reuse the resolved requests and demand distribution across fleet sizes
 only when sites, request constraints, horizon, definitions and enclosing
 shell stay fixed. Use the new fleet's assets and study mode maps.

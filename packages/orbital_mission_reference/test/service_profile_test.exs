@@ -125,6 +125,44 @@ defmodule Orbital.MissionReference.ServiceProfileTest do
     ServiceProfile.validate_bindings!(resolved)
   end
 
+  test "a uniform profile accepts named sites and replays from a self-contained selection" do
+    m =
+      day(1)
+      |> put_in(["requests", Access.at(0), "target", "id"], "south")
+      |> put_in(["requests", Access.at(0), "target", "latitude_deg"], 0)
+
+    assert_raise ArgumentError, ~r/site-N/, fn ->
+      ServiceProfile.resolve!(m, 7100, [{"search-10", 1}, {"event-ambient", 1}])
+    end
+
+    resolved = ServiceProfile.resolve!(m, 7100, [{"event-ambient", 1}])
+    [q] = resolved["requests"]
+    assert q["target"]["id"] == "south"
+    assert :ok = ServiceProfile.validate_bindings!(resolved)
+    recorded = resolved["demand_distribution"]["service_profiles"]
+
+    save = fn selection ->
+      digest = Orbital.Artifact.Encoding.content_digest(Map.delete(selection, "sha256"))
+
+      put_in(resolved, ~w(demand_distribution service_profiles), %{selection | "sha256" => digest})
+    end
+
+    revised =
+      recorded |> put_in(~w(references paths), "Archived edition") |> Map.put("version", 2)
+
+    assert :ok = ServiceProfile.validate_bindings!(save.(revised))
+
+    for invalid <- [
+          put_in(recorded, ~w(profiles event-ambient target value), 3),
+          put_in(recorded, ~w(profiles event-ambient basis target), "missing"),
+          put_in(recorded, ~w(overrides best_effort), "false"),
+          put_in(recorded, ~w(efficacy lm_per_w), 70),
+          put_in(recorded, ["mix", Access.at(0), "id"], "unknown")
+        ] do
+      assert_raise ArgumentError, fn -> ServiceProfile.validate_bindings!(save.(invalid)) end
+    end
+  end
+
   test "paired PV gates reach the illumination session and stale labels fail preparation" do
     m = day(1) |> put_in(["requests", Access.at(0), "target", "latitude_deg"], 0)
     resolved = ServiceProfile.resolve!(m, 7100, [{"pv-200-2h", 1}], luminous_efficacy: 70)

@@ -1,6 +1,7 @@
 defmodule Orbital.MissionReference.ReferenceMission.ServiceProfile do
   @moduledoc """
-  Named illumination experiments for inline fleet sites named site-N.
+  Named illumination experiments for inline sites. Only mixes of different
+  profiles require zero-based site-N identifiers.
   A mix is an ordered list of {profile_id, positive_weight} pairs.
   Resolve once for fixed sites, horizon and enclosing shell before discovery.
   """
@@ -24,7 +25,7 @@ defmodule Orbital.MissionReference.ReferenceMission.ServiceProfile do
     fields!(e, ~w(default_lm_per_w band_lm_per_w basis))
 
     check(
-      catalog["version"] === 1 and is_map(refs) and
+      is_integer(catalog["version"]) and catalog["version"] > 0 and is_map(refs) and
         Enum.all?(refs, fn {k, v} -> text?(k) and text?(v) end)
     )
 
@@ -200,10 +201,16 @@ defmodule Orbital.MissionReference.ReferenceMission.ServiceProfile do
         {{boundary, {%{t | "value" => value, "unit" => "W/m2"}, p[@gate], spec}}, boundary}
       end)
 
-    fn site ->
-      i = rem(index!(site), total)
-      {_, entry} = Enum.find(entries, fn {limit, _} -> i < limit end)
-      entry
+    case entries do
+      [{_, entry}] ->
+        fn _site -> entry end
+
+      _ ->
+        fn site ->
+          i = rem(index!(site), total)
+          {_, entry} = Enum.find(entries, fn {limit, _} -> i < limit end)
+          entry
+        end
     end
   end
 
@@ -215,19 +222,41 @@ defmodule Orbital.MissionReference.ReferenceMission.ServiceProfile do
 
   defp index!(_), do: raise(ArgumentError, "expected a site-N target for profile assignment")
 
+  # Replay the recorded subset so a later catalog revision cannot change
+  # a saved study. Rebuilding the selection checks its digest and derived fields.
+  defp validate_selection!(selection) do
+    check(
+      is_map(selection) and is_map(selection["efficacy"]) and is_map(selection["overrides"]) and
+        is_list(selection["mix"])
+    )
+
+    catalog =
+      selection
+      |> Map.take(~w(version efficacy references profiles))
+      |> update_in(["efficacy"], &Map.delete(&1, "lm_per_w"))
+      |> validate_catalog!()
+
+    mix =
+      Enum.map(selection["mix"], fn row ->
+        fields!(row, ~w(id weight))
+        {row["id"], row["weight"]}
+      end)
+
+    overrides = selection["overrides"]
+    opts = [best_effort: overrides["best_effort"]]
+
+    opts =
+      if Map.has_key?(overrides, "luminous_efficacy"),
+        do: Keyword.put(opts, :luminous_efficacy, overrides["luminous_efficacy"]),
+        else: opts
+
+    check(selection === selection!(catalog, mix, opts))
+  end
+
   @doc false
   def validate_bindings!(mission) do
     if selection = mission["demand_distribution"]["service_profiles"] do
-      mix = Enum.map(selection["mix"], &{&1["id"], &1["weight"]})
-      overrides = selection["overrides"]
-      opts = [best_effort: overrides["best_effort"]]
-
-      opts =
-        if Map.has_key?(overrides, "luminous_efficacy"),
-          do: Keyword.put(opts, :luminous_efficacy, overrides["luminous_efficacy"]),
-          else: opts
-
-      check(selection === selection!(load!(), mix, opts))
+      validate_selection!(selection)
       lookup = lookup(selection, mission)
 
       for q <- mission["requests"] do
@@ -237,7 +266,9 @@ defmodule Orbital.MissionReference.ReferenceMission.ServiceProfile do
         check(service["target"] == target and q["parameters"][@gate] == dark and is_map(c))
 
         expected =
-          if opts[:best_effort], do: relax(Map.put(spec, "intervals", c["intervals"])), else: spec
+          if selection["overrides"]["best_effort"],
+            do: relax(Map.put(spec, "intervals", c["intervals"])),
+            else: spec
 
         check(Map.take(c, Map.keys(expected)) == expected)
       end
@@ -254,5 +285,7 @@ defmodule Orbital.MissionReference.ReferenceMission.ServiceProfile do
         )
       )
     end
+
+    :ok
   end
 end
