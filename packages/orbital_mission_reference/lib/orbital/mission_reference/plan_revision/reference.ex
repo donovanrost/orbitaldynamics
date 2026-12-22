@@ -307,6 +307,12 @@ defmodule Orbital.MissionReference.PlanRevision.Reference do
   def source!(snapshot) do
     source = snapshot["payload"]["inputs"]
 
+    if Enum.any?(
+         source["mission"]["requests"] || [],
+         &get_in(&1, ~w(parameters site_service coverage))
+       ),
+       do: raise(ArgumentError, "revision of variable-length coverage plans is unsupported")
+
     Support.fields!(
       source,
       ~w(mission study service_unavailable_asset_ids) ++

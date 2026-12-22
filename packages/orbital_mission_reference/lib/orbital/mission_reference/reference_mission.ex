@@ -276,6 +276,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
         }
       end)
 
+    shell = __MODULE__.Coverage.validate!(config)
+
     finish = fn job, rows ->
       {trajectory, table} =
         if directory do
@@ -290,6 +292,13 @@ defmodule Orbital.MissionReference.ReferenceMission do
         else
           {propagate_reference!(job.scenario, max_step), nil}
         end
+
+      if shell do
+        states = if table, do: TrajectoryBlocks.states(table), else: trajectory.states
+
+        if Enum.any?(states, &(Orbital.Foundation.Vector3.norm(&1.position_km) > shell)),
+          do: raise(ArgumentError, "trajectory outside coverage shell")
+      end
 
       asset = Asset.new!(job.scenario.id, trajectory, job.capabilities, job.budgets)
       {asset, job.orbit, table}

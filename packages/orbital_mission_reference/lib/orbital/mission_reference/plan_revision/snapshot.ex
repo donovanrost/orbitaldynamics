@@ -97,6 +97,9 @@ defmodule Orbital.MissionReference.PlanRevision.Snapshot do
   defp canonical_json(v), do: :json.encode(v)
 
   def validate_report!(r) do
+    if is_map(r) and is_map(get_in(r, ~w(scheduling_search demand coverage))),
+      do: raise(ArgumentError, "revision snapshots do not support variable-length coverage")
+
     unless is_map(r) and r["format"] == "mission_analysis.v1" and
              r["time_system"]["epoch_origin"] == "J2000" and
              r["time_system"]["scale"] in ~w(utc tai tdb) and
