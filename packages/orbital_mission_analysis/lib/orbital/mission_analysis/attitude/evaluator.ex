@@ -230,6 +230,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     {:ok, activities, decisions, balances, cache} = state
     request = requests[opportunity["request_id"]]
 
+    request =
+      if opportunity[:relay],
+        do: %{request | duration_s: opportunity["ends_at_s"] - opportunity["starts_at_s"]},
+        else: request
+
     available = balances[asset.id]
 
     missing =

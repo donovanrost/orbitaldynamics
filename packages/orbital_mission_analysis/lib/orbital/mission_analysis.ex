@@ -150,7 +150,7 @@ defmodule Orbital.MissionAnalysis do
       if shared != nil and not is_map(shared),
         do: raise(ArgumentError, "shared_demand must be a map")
 
-      for key <- [:route_screens, :battery_checkpoints, :audit_screens],
+      for key <- [:route_screens, :battery_checkpoints, :audit_screens, :coverage_screen],
           not is_boolean(Map.get(shared || %{}, key, false)),
           do: raise(ArgumentError, "#{key} must be boolean")
 
@@ -903,7 +903,13 @@ defmodule Orbital.MissionAnalysis do
     |> Map.put("scheduling_search", search)
     |> Map.put("model_limits", [
       if(search["status"] == "atomic_site_sets",
-        do: "sampled site targets on chronological service cells; no global optimality claim",
+        do:
+          if(search["demand"]["coverage"],
+            do:
+              "sampled chronological relays with variable booking lengths; no global optimality claim",
+            else:
+              "sampled site targets on chronological service cells; no global optimality claim"
+          ),
         else:
           "fixed service durations against site demand; fleet allocation is asset-order dependent"
       )
@@ -1317,9 +1323,16 @@ defmodule Orbital.MissionAnalysis do
       result =
         with {:ok, first} <- sample_at(asset, request, session, activity["starts_at_s"], policy),
              {:ok, last} <- sample_at(asset, request, session, activity["ends_at_s"], policy) do
-          if first["feasible"] and last["feasible"],
-            do: {:ok, [first, last]},
-            else: {:error, {:scheduled_endpoint_ineligible, activity["id"]}}
+          cond do
+            not first["feasible"] or not last["feasible"] ->
+              {:error, {:scheduled_endpoint_ineligible, activity["id"]}}
+
+            SiteService.additive?(request) && request.model.site_service(request)["coverage"] ->
+              verify_relay_samples(asset, request, session, activity, policy, first, last)
+
+            true ->
+              {:ok, [first, last]}
+          end
         end
 
       case result do
@@ -1342,6 +1355,21 @@ defmodule Orbital.MissionAnalysis do
       {:ok, checked} -> {:ok, Enum.reverse(checked)}
       error -> error
     end
+  end
+
+  # Refined coverage has its own one-second grid even if the attitude policy
+  # uses a different cadence. Retain only the existing endpoint evidence.
+  defp verify_relay_samples(asset, request, session, activity, policy, first, last) do
+    a = activity["starts_at_s"]
+    b = activity["ends_at_s"]
+
+    Enum.reduce_while(1..(ceil(b - a) - 1)//1, {:ok, [first, last]}, fn i, acc ->
+      case sample_at(asset, request, session, a + i, policy) do
+        {:ok, %{"feasible" => true}} -> {:cont, acc}
+        {:ok, _} -> {:halt, {:error, {:coverage_sample_ineligible, activity["id"], a + i}}}
+        error -> {:halt, error}
+      end
+    end)
   end
 
   defp options!(opts) do

@@ -42,6 +42,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
       }
     }
 
+    if Enum.any?(options.sites, fn {_, s} -> s["service"]["kind"] == "coverage" end) do
+      Orbital.MissionAnalysis.Scheduling.Relay.run(
+        rows,
+        Map.put(context, :record, &record/4),
+        initial
+      )
+    else
+      quota(rows, origins, remaining, initial, context)
+    end
+  end
+
+  defp quota(rows, origins, remaining, initial, %{requests: requests, options: options} = context) do
     queue =
       Enum.reduce(rows, :gb_trees.empty(), fn row, q ->
         r = requests[row["request_id"]]
@@ -159,7 +171,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
             do: %{d | "reason" => "site_set_incomplete"},
             else: d
 
-        {Map.put(m, d["opportunity_id"], {n, d}), n - 1}
+        {Map.update(m, d["opportunity_id"], {n, d}, &max(&1, {n, d})), n - 1}
       end)
 
     %{ctx | history: history, stats: stats}

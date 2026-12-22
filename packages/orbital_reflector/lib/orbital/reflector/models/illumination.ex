@@ -172,7 +172,9 @@ defmodule Orbital.Reflector.Models.Illumination do
         "region" => %{"kind" => "disk", "radius_km" => r} = region,
         "target" => %{"statistic" => "region_mean", "unit" => "W/m2", "value" => x} = target
       } = service
-      when map_size(service) == 2 and map_size(region) == 2 and map_size(target) == 3 and
+      when (map_size(service) == 2 or
+              (map_size(service) == 3 and is_map(:erlang.map_get("coverage", service)))) and
+             map_size(region) == 2 and map_size(target) == 3 and
              is_number(r) and r > 0 and r <= 1.0e6 and is_number(x) and x > 0 ->
         service
 

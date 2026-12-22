@@ -5,12 +5,36 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteService do
   """
   alias Orbital.Foundation.{Epoch, Vector3}
   alias Orbital.MissionAnalysis.Budget
+  alias Orbital.MissionAnalysis.Scheduling.Coverage
 
   def additive?(r),
     do: Code.ensure_loaded?(r.model) and function_exported?(r.model, :site_service, 1)
 
   def validate!(requests, shared) do
     active = Enum.filter(requests, &additive?/1)
+
+    continuous = Enum.filter(active, & &1.model.site_service(&1)["coverage"])
+
+    if continuous != [] do
+      unless is_map(shared) and length(continuous) == length(requests) and
+               length(Enum.uniq_by(continuous, & &1.subject.id)) == length(requests) and
+               is_map(shared[:sites]) and map_size(shared.sites) == length(requests),
+             do:
+               raise(
+                 ArgumentError,
+                 "coverage requires global shared scheduling and one request per site"
+               )
+
+      for r <- continuous do
+        duration = Coverage.validate!(r.model.site_service(r)["coverage"], r)
+
+        unless shared.sites[r.subject.id]["service"] == %{
+                 "kind" => "coverage",
+                 "seconds" => duration
+               },
+               do: raise(ArgumentError, "coverage service must match resolved interval")
+      end
+    end
 
     if active != [] and is_map(shared) do
       if shared[:mode] == :bounded,
@@ -23,6 +47,11 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteService do
         do: raise(ArgumentError, "expected shared sites and one to 64 workers")
 
       Enum.each(shared.sites, fn
+        {_, %{"priority" => p, "service" => %{"kind" => "coverage"}} = spec}
+        when continuous != [] and not is_map_key(spec, "demand_s") and is_number(p) and p >= 0 and
+               p <= 1.0e15 ->
+          :ok
+
         {_,
          %{"priority" => p, "service" => %{"kind" => "time_at_target", "seconds" => d} = service} =
              spec}
@@ -124,10 +153,24 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteService do
   end
 
   def verify_ledger!(sites, activities, ledger) do
-    unless Enum.sort(Enum.map(activities, & &1["opportunity_id"])) == ledger["selected"] and
+    coverage = Map.filter(sites, fn {_, s} -> is_map(s["coverage"]) end)
+
+    counts_match =
+      if map_size(coverage) > 0 do
+        is_map(ledger["coverage"]) and map_size(ledger["coverage"]) == map_size(coverage) and
+          ledger["met_count"] == Enum.count(coverage, fn {_, s} -> s["met"] end)
+      else
+        is_nil(ledger["coverage"])
+      end
+
+    unless counts_match and
+             Enum.sort(Enum.map(activities, & &1["opportunity_id"])) == ledger["selected"] and
              Enum.all?(sites, fn {id, site} ->
                site["time_at_target_s"] == ledger["delivered_s"][id] and
-                 site["credited_s"] == ledger["credited_s"][id]
+                 site["credited_s"] == ledger["credited_s"][id] and
+                 (is_nil(site["coverage"]) or
+                    (site["shortfall_s"] == ledger["unmet_s"][id] and
+                       Map.take(site, Coverage.fields()) == ledger["coverage"][id]))
              end),
            do: raise(ArgumentError, "site service replay disagrees with committed demand")
   end
@@ -158,7 +201,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteService do
           interval, all -> [interval | all]
         end)
 
-      duration = Enum.sum(for {a, b} <- windows, do: b - a)
+      coverage = declaration["coverage"]
+
+      duration =
+        if coverage,
+          do: Coverage.validate!(coverage, request),
+          else: Enum.sum(for {a, b} <- windows, do: b - a)
+
       rows = Map.get(booked, id, [])
 
       cuts =
@@ -188,7 +237,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteService do
 
           sums = Enum.zip_with(Enum.map(contributors, & &1["values"]), &Enum.sum/1)
 
-          if Enum.min(sums) < target or
+          if (is_nil(coverage) and Enum.min(sums) < target) or
                (is_nil(shared) and Enum.any?(contributors, &(Enum.min(&1["values"]) < target))),
              do: raise(ArgumentError, "site service shortfall at #{id}")
 
@@ -208,17 +257,36 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteService do
       service =
         if shared, do: shared.sites[id]["service"], else: %{"kind" => "independent_requests"}
 
-      {id,
-       Map.merge(declaration, %{
-         "service" => service,
-         "spans" => spans,
-         "time_at_target_s" => elapsed,
-         "credited_s" => min(elapsed, service["seconds"] || elapsed),
-         "mean" => integral / duration,
-         "minimum" =>
-           if(elapsed < duration, do: 0.0, else: Enum.min(Enum.flat_map(spans, & &1["sums"]))),
-         "max_contributors" => Enum.max(Enum.map(spans, &length(&1["contributors"])), fn -> 0 end)
-       })}
+      result =
+        Map.merge(declaration, %{
+          "service" => service,
+          "spans" => spans,
+          "time_at_target_s" => elapsed,
+          "credited_s" => min(elapsed, service["seconds"] || elapsed),
+          "mean" => integral / duration,
+          "minimum" =>
+            if(elapsed < duration, do: 0.0, else: Enum.min(Enum.flat_map(spans, & &1["sums"]))),
+          "max_contributors" =>
+            Enum.max(Enum.map(spans, &length(&1["contributors"])), fn -> 0 end)
+        })
+
+      if coverage do
+        for row <- rows do
+          a = row["starts_at_s"]
+          b = row["ends_at_s"]
+
+          unless b - a >= request.duration_s and
+                   Enum.any?(coverage["intervals"], fn [l, u] ->
+                     a >= l and b <= u and a - l == round(a - l) and
+                       (b == u or b - l == round(b - l))
+                   end),
+                 do: raise(ArgumentError, "invalid coverage booking")
+        end
+
+        {id, Map.merge(result, Coverage.measure(coverage, Coverage.from_spans(spans), target))}
+      else
+        {id, result}
+      end
     end)
   end
 end

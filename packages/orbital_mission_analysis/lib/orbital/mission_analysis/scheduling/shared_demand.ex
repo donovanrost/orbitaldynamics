@@ -116,11 +116,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
               "end_s" => a["ends_at_s"]
             }
 
+      {coverage, stats} = if stats, do: Map.pop(stats, "coverage"), else: {nil, nil}
+
       report = %{
         "strategy" => "shared_site_demand",
         "trials" => [],
         "status" => "asset_routes_evaluated",
-        "demand" => summary(actual, sites),
+        "demand" => summary(actual, sites, coverage),
         "proposed_count" => length(decisions)
       }
 
@@ -392,10 +394,23 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     end)
   end
 
-  def summary(bookings, sites) do
+  def summary(bookings, sites), do: summary(bookings, sites, nil)
+
+  defp summary(bookings, sites, coverage) do
     intervals =
       if Enum.any?(sites, fn {_, s} -> s["service"] != nil end),
-        do: Enum.uniq_by(bookings, &{&1["site"], &1["start_s"], &1["end_s"]}),
+        do:
+          bookings
+          |> Enum.sort_by(&{&1["site"], &1["start_s"]})
+          |> Enum.reduce([], fn
+            %{"site" => id, "start_s" => a, "end_s" => b},
+            [%{"site" => id, "end_s" => e} = w | rest]
+            when a <= e ->
+              [%{w | "end_s" => max(e, b)} | rest]
+
+            w, acc ->
+              [w | acc]
+          end),
         else: bookings
 
     delivered =
@@ -403,12 +418,15 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         Map.update!(totals, w["site"], &(&1 + duration(w)))
       end)
 
+    delivered =
+      if coverage, do: Map.new(coverage, fn {id, m} -> {id, m["covered_s"]} end), else: delivered
+
     credited =
       Map.new(sites, fn {site, spec} ->
         {site, min(delivered[site], spec["demand_s"] || spec["service"]["seconds"])}
       end)
 
-    %{
+    ledger = %{
       "selected" => Enum.sort(Enum.map(bookings, & &1["id"])),
       "delivered_s" => delivered,
       "credited_s" => credited,
@@ -418,6 +436,14 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         end),
       "weighted_score" => Enum.sum(for {id, spec} <- sites, do: spec["priority"] * credited[id])
     }
+
+    if coverage,
+      do:
+        Map.merge(ledger, %{
+          "coverage" => coverage,
+          "met_count" => Enum.count(coverage, fn {_, m} -> m["met"] end)
+        }),
+      else: ledger
   end
 
   # Labels ending at the same window need distinct histories only for sites whose

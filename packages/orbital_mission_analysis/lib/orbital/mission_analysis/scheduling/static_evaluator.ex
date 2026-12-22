@@ -20,6 +20,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
 
     candidate = fn opportunity, {activities, decisions, balances} ->
       r = request_map[opportunity["request_id"]]
+
+      r =
+        if opportunity[:relay],
+          do: %{r | duration_s: opportunity["ends_at_s"] - opportunity["starts_at_s"]},
+          else: r
+
       asset_id = opportunity["asset_id"]
 
       start =

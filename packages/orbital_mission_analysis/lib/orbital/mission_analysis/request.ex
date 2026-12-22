@@ -1,11 +1,12 @@
 defmodule Orbital.MissionAnalysis.Request do
   @moduledoc """
-  A request for one continuous activity within an allowed interval.
+  A request for service within an allowed interval.
 
   The subject is opaque to the runner. The model interprets it and `parameters`.
   Value is caller-defined scheduling utility, not a physical outcome or price.
-  Costs are declared totals for the requested duration, not rates. Multiple
-  spacecraft aggregation and partial fulfillment are outside this first slice.
+  Costs are totals per booking. The ordinary scheduler places a single activity
+  of the requested duration. Shared site coverage treats that duration as the
+  minimum for each member of a relay and credits simultaneous service once.
   """
   alias Orbital.Foundation.Arguments
   alias Orbital.Artifact.JsonSafety
