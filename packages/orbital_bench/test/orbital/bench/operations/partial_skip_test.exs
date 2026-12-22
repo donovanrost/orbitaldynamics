@@ -32,6 +32,51 @@ defmodule Orbital.Bench.Operations.PartialSkipTest do
     assert Enum.any?(result["issues"], &(&1["code"] == code)), inspect(result["issues"])
   end
 
+  test "a skipped destination preserves the brake committed before an intervening hold" do
+    script = load("partial_skip_operations")
+    [_, step] = script["steps"]
+
+    steps = [
+      %{step | "id" => "braking", "as_of_s" => 820_497_681, "not_executed_request_ids" => []},
+      %{
+        step
+        | "id" => "recover",
+          "as_of_s" => 820_498_150,
+          "not_executed_request_ids" => ["late-1"]
+      }
+    ]
+
+    {report, files} =
+      run(load("rolling_state_reference"), load("rolling_state_planning"), %{
+        script
+        | "steps" => steps
+      })
+
+    path = ~w(payload inputs study saved_motion assets demo-3 committed)
+    prefix = get_in(files["step-01-revised_snapshot.json"], path)
+    assert %{"starts_at_s" => 820_497_681, "strict" => true} = prefix
+    key = "step-02-execution_snapshot.json"
+    replay = files[key]
+    assert :json.encode(get_in(replay, path)) == :json.encode(prefix)
+
+    [brake | _] =
+      get_in(
+        replay,
+        ~w(payload report attitude_planning horizon_coverage assets demo-3 terminal_motion phases)
+      )
+
+    assert brake["kind"] == "brake"
+    assert brake["ends_after_s"] == prefix["ends_at_s"] - prefix["starts_at_s"]
+
+    assert brake["source_phase"] === %{
+             "source_epoch_s" => prefix["source_plan"]["source_epoch_s"],
+             "phase" => hd(prefix["source_plan"]["phases"])
+           }
+
+    altered = replay |> put_in(path, :null) |> F.bind()
+    rejects(report, Map.put(files, key, altered), "execution_replay_binding")
+  end
+
   test "an unaffected acquisition remains pinned and the validator binds each skip window and terminal" do
     {report, files} =
       run(

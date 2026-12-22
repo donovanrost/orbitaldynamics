@@ -51,9 +51,12 @@ as planned except the explicitly listed skips. This is an explicit synthetic
 execution rule, not evidence that a scheduled activity executed in real life.
 The runner builds a separate replay of the saved parent motion through the
 checkpoint. [Checkpoint-faithful replay](checkpoint_replay.md) preserves ongoing
-activity and maneuver profiles; declared skips use a labeled counterfactual route.
+activity and maneuver profiles. [Skip windows](#skip-windows) apply only to the
+spacecraft assigned to each skipped service.
 The replay must pass the normal attitude, path and resource checks before its
 state can be used.
+
+## Skip windows
 
 In `partial_skip_operations.json`, demo-2 skips `early-2` at the +360 s
 checkpoint while demo-3 is acquiring `late-1`. Demo-3 continues that maneuver

@@ -234,14 +234,19 @@ defmodule Orbital.MissionAnalysis.Motion.SavedMotion do
              ) do
         shift = last["epoch_s"] - source["epoch_s"]
 
-        phases =
-          plan["phases"] ++
-            Enum.map(
-              tail["phases"],
-              &(&1
-                |> Map.update!("starts_after_s", fn x -> x + shift end)
-                |> Map.update!("ends_after_s", fn x -> x + shift end))
-            )
+        # Roundoff after a brake can produce a positive residual brake shorter
+        # than one epoch tick. As in clip/1, keep only intervals with elapsed time.
+        origin = source["epoch_s"]
+
+        suffix =
+          for phase <- tail["phases"],
+              start = phase["starts_after_s"] + shift,
+              stop = phase["ends_after_s"] + shift,
+              origin + stop > origin + start do
+            %{phase | "starts_after_s" => start, "ends_after_s" => stop}
+          end
+
+        phases = plan["phases"] ++ suffix
 
         validate_plan!(
           %{

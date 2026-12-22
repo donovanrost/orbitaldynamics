@@ -177,7 +177,7 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
           get_in(parent, ["payload", "inputs", "study", "saved_motion", "assets", id, "committed"])
 
         keep =
-          is_map(inherited) and Enum.any?(windows, &(&1["starts_at_s"] == inherited["ends_at_s"]))
+          is_map(inherited) and List.first(windows)["starts_at_s"] == inherited["ends_at_s"]
 
         {id,
          %{
