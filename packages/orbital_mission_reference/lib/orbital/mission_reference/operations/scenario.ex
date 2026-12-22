@@ -328,9 +328,13 @@ defmodule Orbital.MissionReference.Operations.Scenario do
   end
 
   defp perform(parent, %{"kind" => "advance"} = step, n, emit) do
-    execution = Execution.run!(parent, step)
-    emit.(artifact(n, "execution_snapshot"), execution.snapshot)
-    result = advance_result(parent, execution.update, n, emit)
+    {execution, result} =
+      Execution.advance!(
+        parent,
+        step,
+        &emit.(artifact(n, "execution_snapshot"), &1),
+        &emit.(artifact(n, "execution_checkpoint"), &1)
+      )
 
     %{
       result: result,
@@ -350,17 +354,6 @@ defmodule Orbital.MissionReference.Operations.Scenario do
     }
   rescue
     e in [ArgumentError, KeyError, MatchError] -> invalid(parent, e)
-  end
-
-  defp advance_result(parent, update, n, emit) do
-    accepted = Advance.accept!(parent, update)
-
-    if accepted.execution_checkpoint == :null do
-      accepted
-    else
-      emit.(artifact(n, "execution_checkpoint"), accepted.execution_checkpoint)
-      Advance.plan!(parent, accepted.execution_checkpoint)
-    end
   end
 
   defp invalid(parent, e),

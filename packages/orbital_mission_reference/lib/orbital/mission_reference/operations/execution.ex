@@ -14,7 +14,23 @@ defmodule Orbital.MissionReference.Operations.Execution do
 
   def run!(parent, step) do
     Snapshot.verify!(parent)
-    source = Reference.source!(parent)
+    replay!(parent, step, Reference.source!(parent))
+  end
+
+  @doc false
+  def advance!(parent, step, emit_replay, emit_checkpoint) do
+    Orbital.MissionReference.PlanRevision.Advance.execute!(
+      parent,
+      fn source ->
+        execution = replay!(parent, step, source)
+        emit_replay.(execution.snapshot)
+        execution
+      end,
+      emit_checkpoint
+    )
+  end
+
+  defp replay!(parent, step, source) do
     t = step["as_of_s"]
     h = source["study"]["horizon"]
     Arguments.number!(t, "execution boundary", h["starts_at_s"], h["ends_at_s"])

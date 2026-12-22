@@ -13,16 +13,30 @@ defmodule Orbital.MissionReference.PlanRevision.Advance do
 
   def run!(snapshot, update, planner \\ nil) do
     accepted = accept!(snapshot, update)
-
-    if accepted.execution_checkpoint == :null,
-      do: accepted,
-      else: plan!(snapshot, accepted.execution_checkpoint, %{}, planner)
+    finish(snapshot, accepted, planner, fn _ -> :ok end)
   end
 
+  @doc "Derive an execution update from one verified parent and emit its checkpoint before planning."
+  def execute!(snapshot, execute, emit_checkpoint) do
+    source = verified_source!(snapshot)
+    execution = execute.(source)
+    accepted = accept_source!(snapshot, source, execution.update)
+    {execution, finish(snapshot, accepted, nil, emit_checkpoint)}
+  end
+
+  defp finish(_, %{execution_checkpoint: :null} = rejected, _, _), do: rejected
+
+  defp finish(snapshot, accepted, planner, emit) do
+    emit.(accepted.execution_checkpoint)
+    plan_accepted!(snapshot, accepted, %{}, planner)
+  end
+
+  defp verified_source!(snapshot), do: snapshot |> Snapshot.verify!() |> Reference.source!()
+
   @doc "Accept declared execution independently of any future planning result."
-  def accept!(snapshot, update) do
-    Snapshot.verify!(snapshot)
-    source = Reference.source!(snapshot)
+  def accept!(snapshot, update), do: accept_source!(snapshot, verified_source!(snapshot), update)
+
+  defp accept_source!(snapshot, source, update) do
     u = ExecutionState.validate_update!(update, source, snapshot)
     baseline = snapshot["payload"]["report"]
     t = u["as_of_s"]
@@ -154,6 +168,11 @@ defmodule Orbital.MissionReference.PlanRevision.Advance do
   @doc "Plan from a frozen checkpoint; retry controls cannot change state, demand or constraints."
   def plan!(snapshot, checkpoint, attempt \\ %{}, planner \\ nil) do
     accepted = ExecutionCheckpoint.validate!(checkpoint, snapshot)
+    plan_accepted!(snapshot, accepted, attempt, planner)
+  end
+
+  defp plan_accepted!(snapshot, accepted, attempt, planner) do
+    checkpoint = accepted.execution_checkpoint
     u = checkpoint["payload"]["state_update"]
 
     inputs =

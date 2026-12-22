@@ -58,8 +58,11 @@ defmodule Orbital.MissionReference.Design.Replay do
     requests = Map.new(source["mission"]["requests"], &{&1["id"], &1["model"]})
 
     for a <- report["activities"] do
-      unless Map.has_key?(assets[a["asset_id"]] || %{}, requests[a["request_id"]]),
-        do: raise(ArgumentError, "activity asset does not own requested payload")
+      id = a["asset_id"]
+      model = requests[a["request_id"]]
+
+      unless Map.has_key?(assets[id] || %{}, model),
+        do: raise(ArgumentError, "activity asset #{id} does not own requested payload #{model}")
     end
 
     :ok
