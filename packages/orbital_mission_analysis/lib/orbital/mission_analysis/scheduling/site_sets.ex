@@ -57,7 +57,14 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
         )
       end)
 
-    walk(queue, remaining, %{}, initial, context)
+    # The evaluator keeps decisions in reverse chronological order. Existing
+    # commitments precede the search and never contribute to its trial count.
+    {:ok, activities, seeded, balances, cache} = initial
+
+    with {:ok, acts, trials, b, c} <-
+           walk(queue, remaining, %{}, {:ok, activities, [], balances, cache}, context) do
+      {:ok, acts, trials ++ seeded, b, c}
+    end
   end
 
   defp enqueue(q, {origin, index, d, p, site} = slot, row, remaining) do

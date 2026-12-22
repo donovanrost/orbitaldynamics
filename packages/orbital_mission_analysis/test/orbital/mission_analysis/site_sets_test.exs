@@ -9,6 +9,38 @@ defmodule Orbital.MissionAnalysis.SiteSetsTest do
     {:ok, Enum.map(times, fn t -> {1.5 + sign * (t - 1.25), [t]} end)}
   end
 
+  test "an empty queue keeps protected commitments outside the physical trial counters" do
+    asset = %{id: "a", resource_budgets: %{}}
+
+    request = %{
+      id: "r",
+      subject: %{id: "site"},
+      starts_at_s: 0,
+      duration_s: 2,
+      activity_type: "observe",
+      value: 1,
+      resource_costs: %{}
+    }
+
+    pin = %{
+      "request_id" => "r",
+      "asset_id" => "a",
+      "starts_at_s" => 0,
+      "ends_at_s" => 2,
+      "opportunity" => %{"id" => "prior"}
+    }
+
+    options = %{sites: %{"site" => %{"service" => %{"seconds" => 2}}}}
+    input = {:sets, [], options, %{}, nil}
+
+    assert {:ok, [booking], [decision], _, {:sets, nil, stats}} =
+             StaticEvaluator.evaluate([asset], [request], input, 0, [pin], true)
+
+    assert decision == Orbital.MissionAnalysis.Scheduling.Commitments.decision(booking)
+    assert stats["committed_by_size"] == %{}
+    assert Enum.all?(Map.delete(stats, "committed_by_size"), fn {_, n} -> n == 0 end)
+  end
+
   test "opposite slopes meet the target throughout a fractional cell and stop at the shared cap" do
     assets =
       for id <- ["left", "right"],
