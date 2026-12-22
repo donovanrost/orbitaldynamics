@@ -84,14 +84,23 @@ defmodule Orbital.Ccsds.Odm.Fields do
   def group(type, "USER_DEFINED_" <> name) when type in [:opm, :omm] and name != "", do: :user
   def group(_, _), do: nil
 
-  def value(key, text, unit, line, version) do
-    if unit && unit != @all_units[key], do: ParseError.fail(:invalid_unit, line, key)
-    if text == "", do: ParseError.fail(:empty_value, line, key)
+  def real?(key), do: key not in @text and key not in @integers
 
+  def check_unit(key, unit, line) do
+    if unit && unit != @all_units[key], do: ParseError.fail(:invalid_unit, line, key)
+  end
+
+  def check_version(key, text, line, version) do
     if version == "2.0" and
          (key in ~w(CLASSIFICATION MESSAGE_ID BTERM AGOM) or
             {key, text} == {"MEAN_ELEMENT_THEORY", "SGP4-XP"}),
        do: ParseError.fail(:unsupported_version, line, key)
+  end
+
+  def value(key, text, unit, line, version) do
+    check_unit(key, unit, line)
+    if text == "", do: ParseError.fail(:empty_value, line, key)
+    check_version(key, text, line, version)
 
     cond do
       key in @text ->

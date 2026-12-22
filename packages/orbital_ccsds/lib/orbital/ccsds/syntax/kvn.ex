@@ -1,5 +1,6 @@
 defmodule Orbital.Ccsds.Syntax.Kvn do
   @moduledoc false
+  import Orbital.Ccsds.Syntax.Whitespace, only: [trim: 1]
   def reduce(bytes, acc, fun, max_length \\ :unlimited), do: lines(bytes, acc, fun, 1, max_length)
   # ADM and CDM permit CR, LF and either two-character pair. Validate before trimming
   # so controls in padding and overlength blank lines retain their locations.
@@ -40,7 +41,7 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
           ascii_line(text, acc, fun, n)
 
         _ ->
-          text = String.trim(text)
+          text = trim(text)
           if text == "", do: acc, else: fun.(token(text), acc, n)
       end
 
@@ -90,7 +91,7 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
   defp token(text) do
     case :binary.split(text, "=") do
       [key, value] ->
-        {:field, String.trim(key), String.trim(value)}
+        {:field, trim(key), trim(value)}
 
       [_] ->
         {:raw, text}
@@ -98,6 +99,10 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
   end
 
   def split_unit(value) do
+    if value != "" and :binary.last(value) == ?], do: parse_unit(value), else: {value, nil}
+  end
+
+  defp parse_unit(value) do
     case Regex.run(~r/^(.*?)\s*\[([^\[\]]+)\]\z/, value, capture: :all_but_first) do
       [v, u] -> {String.trim_trailing(v), u}
       nil -> {value, nil}

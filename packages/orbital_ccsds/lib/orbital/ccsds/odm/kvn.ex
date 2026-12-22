@@ -3,8 +3,57 @@ defmodule Orbital.Ccsds.Odm.Kvn do
   alias Orbital.Ccsds.Odm.Builder
   alias Orbital.Ccsds.ParseError
 
-  def decode(bytes) do
-    case Orbital.Ccsds.Syntax.Kvn.reduce(bytes, nil, &consume/3) do
+  def reduce(bytes, profile, acc, fun) do
+    {{current, rows}, line} =
+      Orbital.Ccsds.Syntax.Kvn.reduce(bytes, {nil, acc}, fn
+        {:field, "CCSDS_OMM_VERS", v}, {current, rows}, n ->
+          rows = if current, do: fun.(complete(current, n - 1), rows), else: rows
+          {begin_record(v, n, profile), rows}
+
+        {:comment, _}, {nil, _} = acc, _ ->
+          acc
+
+        _, {nil, _}, n ->
+          ParseError.fail(:unsupported_message, n, "header")
+
+        _, {{:error, _}, _} = acc, _ ->
+          acc
+
+        token, {s, rows}, n ->
+          {read_token(token, s, n), rows}
+      end)
+
+    if is_nil(current), do: ParseError.fail(:unsupported_message, line, "header")
+    fun.(complete(current, line), rows)
+  end
+
+  defp begin_record(v, line, p) do
+    %{Builder.new(:omm, v, line) | profile: p}
+  rescue
+    e in ParseError -> {:error, e}
+  end
+
+  defp read_token(token, s, n) do
+    consume(token, s, n)
+  rescue
+    e in ParseError -> {:error, e}
+  end
+
+  defp complete({:error, _} = error, _), do: error
+
+  defp complete(s, line) do
+    Builder.finish(%{s | pending: []}, line)
+  rescue
+    e in ParseError -> {:error, e}
+  end
+
+  def decode(bytes, profile) do
+    case Orbital.Ccsds.Syntax.Kvn.reduce(bytes, nil, fn token, state, n ->
+           case consume(token, state, n) do
+             %{type: :omm} = s when is_nil(state) -> %{s | profile: profile}
+             s -> s
+           end
+         end) do
       {nil, line} -> ParseError.fail(:unsupported_message, line, "header")
       {s, line} -> Builder.finish(s, line)
     end

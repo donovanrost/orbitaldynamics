@@ -26,9 +26,13 @@ defmodule Orbital.Ccsds.Ndm.Fields do
       else: binary_part(digits, 0, size)
   end
 
-  def header(v, version, comments, line) do
-    require_fields(v, ~w(CREATION_DATE ORIGINATOR), line)
-    check_epoch(v["CREATION_DATE"], "UTC", line, "CREATION_DATE")
+  def header(v, version, comments, line, blanks \\ false) do
+    for key <- ~w(CREATION_DATE ORIGINATOR) do
+      unless Map.has_key?(v, key) and (blanks or v[key] != nil),
+        do: ParseError.fail(:missing_keyword, line, key)
+    end
+
+    if v["CREATION_DATE"], do: check_epoch(v["CREATION_DATE"], "UTC", line, "CREATION_DATE")
 
     %Header{
       version: version,

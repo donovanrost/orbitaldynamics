@@ -12,6 +12,8 @@ defmodule Orbital.Ccsds.Odm.Builder do
     :line,
     :scale,
     :span,
+    profile: :strict,
+    deviations: [],
     segments: [],
     values: %{},
     pending: [],
@@ -86,11 +88,38 @@ defmodule Orbital.Ccsds.Odm.Builder do
       update_in(attach_comments(s).segment.user_defined, &[{name, :binary.copy(text)} | &1])
     else
       if Map.has_key?(s.values, key), do: ParseError.fail(:duplicate_keyword, line, key)
-      val = Fields.value(key, text, unit, line, s.version)
+      {s, val} = value(s, key, text, unit, line, context)
       s = if unit && group == :covariance, do: put_in(s.units[key], unit), else: s
       %{attach_comments(s) | values: Map.put(s.values, key, val)}
     end
   end
+
+  defp value(%{profile: :gp_producer} = s, key, "", nil, line, _)
+       when key in ~w(CREATION_DATE ORIGINATOR OBJECT_NAME OBJECT_ID) do
+    {note(s, :blank_mandatory_value, key, line), nil}
+  end
+
+  defp value(%{type: :omm} = s, key, text, unit, line, context) do
+    cond do
+      not is_nil(context) and Fields.real?(key) and text != "" ->
+        Fields.check_unit(key, unit, line)
+        Fields.check_version(key, text, line, s.version)
+        {s, Number.xml(text, line, key)}
+
+      s.profile == :gp_producer and Fields.real?(key) ->
+        normalized = Number.leading_zero(text)
+        s = if normalized == text, do: s, else: note(s, :leading_decimal_point, key, line)
+        {s, Fields.value(key, normalized, unit, line, s.version)}
+
+      true ->
+        {s, Fields.value(key, text, unit, line, s.version)}
+    end
+  end
+
+  defp value(s, k, t, u, l, _), do: {s, Fields.value(k, t, u, l, s.version)}
+
+  defp note(s, kind, key, line),
+    do: %{s | deviations: [%{kind: kind, keyword: :binary.copy(key), line: line} | s.deviations]}
 
   defp validate_user_name(name, line) do
     unless is_binary(name) and Regex.match?(~r/\A[A-Z0-9_]+\z/, name),
@@ -152,11 +181,21 @@ defmodule Orbital.Ccsds.Odm.Builder do
   end
 
   defp save(s, :header, v, comments) do
-    %{s | header: Orbital.Ccsds.Ndm.Fields.header(v, s.version, comments, s.line)}
+    %{
+      s
+      | header:
+          Orbital.Ccsds.Ndm.Fields.header(
+            v,
+            s.version,
+            comments,
+            s.line,
+            s.profile == :gp_producer
+          )
+    }
   end
 
   defp save(s, :metadata, v, comments) do
-    require_fields(v, @required_meta ++ required_meta(s.type), s.line)
+    require_metadata(s, v, s.line)
 
     epochs =
       for {key, text} <- v,
@@ -226,6 +265,17 @@ defmodule Orbital.Ccsds.Odm.Builder do
     validate_block(s, group, v)
     put_in(s.segment.blocks[group], v) |> save_comments(group, comments)
   end
+
+  defp require_metadata(%{profile: :gp_producer}, v, line) do
+    for key <- ~w(OBJECT_NAME OBJECT_ID),
+        not Map.has_key?(v, key),
+        do: ParseError.fail(:missing_keyword, line, key)
+
+    require_fields(v, ~w(CENTER_NAME REF_FRAME TIME_SYSTEM MEAN_ELEMENT_THEORY), line)
+  end
+
+  defp require_metadata(s, v, line),
+    do: require_fields(v, @required_meta ++ required_meta(s.type), line)
 
   defp required_meta(:oem), do: ~w(START_TIME STOP_TIME)
   defp required_meta(:omm), do: ["MEAN_ELEMENT_THEORY"]
@@ -297,7 +347,8 @@ defmodule Orbital.Ccsds.Odm.Builder do
       do: ParseError.fail(:unexpected_block, line, s.group)
 
     s = s |> close_group() |> finish_segment(line)
-    {s.type, s.header, Enum.reverse(s.segments)}
+    data = {s.type, s.header, Enum.reverse(s.segments)}
+    if s.deviations == [], do: data, else: Tuple.insert_at(data, 3, Enum.reverse(s.deviations))
   end
 
   defp finish_segment(s, line) do
@@ -317,7 +368,7 @@ defmodule Orbital.Ccsds.Odm.Builder do
 
   defp validate_segment(s, line) do
     seg = s.segment
-    require_fields(seg.metadata, @required_meta, line)
+    if seg.metadata == %{}, do: ParseError.fail(:missing_keyword, line, "OBJECT_NAME")
 
     case s.type do
       :opm ->
@@ -431,8 +482,15 @@ defmodule Orbital.Ccsds.Odm.Builder do
         "SGP4-XP" ->
           {~w(NORAD_CAT_ID BTERM AGOM), ~w(BSTAR MEAN_MOTION_DDOT)}
 
-        theory when theory in ~w(SGP SGP4 SGP/SGP4) ->
-          {~w(NORAD_CAT_ID BSTAR MEAN_MOTION_DDOT), ~w(BTERM AGOM)}
+        # CCSDS 502.0-B-3 table 4-3 makes the derivatives conditional on SGP or PPT3.
+        theory when theory in ~w(SGP4 SGP/SGP4) ->
+          {~w(NORAD_CAT_ID BSTAR), ~w(BTERM AGOM)}
+
+        "SGP" ->
+          {~w(NORAD_CAT_ID MEAN_MOTION_DOT MEAN_MOTION_DDOT), ~w(BTERM AGOM)}
+
+        "PPT3" ->
+          {~w(MEAN_MOTION_DOT MEAN_MOTION_DDOT), []}
 
         _ ->
           {[], []}

@@ -36,7 +36,10 @@ defmodule Orbital.Ccsds do
     defp kvn(unquote(prefix) <> _, bytes, opts), do: unquote(module).decode(bytes, opts)
   end
 
-  defp kvn(_, bytes, _), do: Odm.Codec.decode(bytes, nil, false)
+  defp kvn(_, bytes, _), do: Odm.Codec.decode(bytes, nil)
+
+  @doc false
+  def reduce_omm(bytes, opts, acc, fun), do: Odm.Codec.reduce(bytes, opts, @families, acc, fun)
 
   def decode_ndm(bytes, _opts \\ []), do: xml(String.trim_leading(bytes, "\uFEFF"), true)
 

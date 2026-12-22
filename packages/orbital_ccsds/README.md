@@ -14,9 +14,55 @@ Segment metadata and data-block maps use CCSDS keywords. Numeric values use the 
 
 Epoch strings retain their original precision and scale. `Epoch.to_epoch/2` explicitly converts supported calendar labels to Foundation coordinates. `Epoch.elapsed/3` accepts an origin in the same scale and accounts for known UTC leap seconds. `Epoch.format/2` formats a Foundation epoch with six fractional digits by default. UTC elapsed-time calculations return `:utc_beyond_table` past the leap-second table expiry. Integer identifiers are represented as numbers and written in decimal without leading zeros. Mission-relative clocks retain their text. Frame and centre names remain available verbatim. `Frame.resolve/3` maps Earth-centred EME2000, GCRF, TEME and generic ITRF to `Orbital.Foundation.Frame` structs. MOD and TOD require the IAU 2006/2000A convention option.
 
-The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order and enforce the 254-byte KVN line-length limit. Orbit and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Blank mandatory catalogue headers and leading-decimal numbers produce validation errors. Combined XML writing, propagation and covariance frame transformations are outside this package.
+The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order and enforce the 254-byte KVN line-length limit. Orbit and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Combined XML writing, propagation and covariance frame transformations are outside this package.
 
 The syntax and NDM modules contain the number and epoch handling, structured errors and common header, segment and covariance representations. The ODM grammar and its KVN and XML readers and writers live under `odm/`. Annex examples and pinned Orekit exchanges are in the test fixtures. [Orbit Data Messages](https://ccsds.org/Pubs/502x0b3e1.pdf)
+
+## General perturbations (GP) feeds
+
+```elixir
+alias Orbital.Ccsds.Omm
+{:ok, message} = Omm.decode(one_kvn, profile: :gp_producer)
+{:ok, results} = Omm.decode_all(kvn_or_xml, profile: :gp_producer)
+{:ok, json_results} = Omm.decode_gp_json(json_bytes)
+```
+
+Both collection readers return one `{:ok, message}` or `{:error, parse_error}` per
+record, in source order. A malformed document returns `{:error, parse_error}`.
+`decode_all/2` recognizes individual messages, XML NDM collections and sequences
+of KVN messages. Each KVN version keyword starts a record, so a bad record
+preserves later records and physical line numbers. `decode/2` accepts one message.
+
+Strict reading is the default. [CCSDS 502.0-B-3](https://ccsds.org/Pubs/502x0b3e1.pdf)
+tables 4-1 and 4-2 and §§7.5.1, 7.5.6–7 require populated mandatory KVN fields
+and a digit before the decimal point. Under `profile: :gp_producer` only, OMM
+KVN and XML allow an explicitly blank `CREATION_DATE`, `ORIGINATOR`, `OBJECT_NAME`
+or `OBJECT_ID`. The keyword must still be present. Its value becomes `nil`.
+KVN also accepts real values such as `-.23E-6`. Each change appears in
+`message.deviations` with its keyword, line and kind (`:blank_mandatory_value`
+or `:leading_decimal_point`). Writers require complete mandatory fields.
+For OMM XML, §8.1 defers to the XML schema. Finite double forms such as
+`.5`, `5.` and `1E5` work in strict mode. Table 4-3 requires both motion
+derivatives for SGP and PPT3. SGP4 uses BSTAR.
+
+### Typed GP JSON
+
+The [CelesTrak GP format](https://celestrak.org/NORAD/documentation/gp-data-formats.php)
+uses a nonempty JSON array of flat objects. This is a producer format outside
+CCSDS. The declaration rejects unknown or duplicate keys, quoted numbers,
+empty strings and nested values. Optional keys can be absent or null.
+
+| JSON type | Required | Optional |
+| --- | --- | --- |
+| String | EPOCH (UTC) | OBJECT_NAME, OBJECT_ID, CLASSIFICATION_TYPE |
+| Nonnegative integer | NORAD_CAT_ID (up to 999999999) | EPHEMERIS_TYPE, ELEMENT_SET_NO, REV_AT_EPOCH |
+| Number | MEAN_MOTION, ECCENTRICITY, INCLINATION, RA_OF_ASC_NODE, ARG_OF_PERICENTER, MEAN_ANOMALY, BSTAR, MEAN_MOTION_DOT, MEAN_MOTION_DDOT | |
+
+The decoder uses OTP `:json`, converts real fields to floats and leaves the
+header version, creation date and originator unset. `message.implied` identifies
+the metadata supplied by convention (EARTH, TEME, UTC and SGP4). Missing names
+and object IDs appear in deviations without a source line. Extended Space-Track
+rows with additional columns or numeric strings are outside this declaration.
 
 ## Attitude data
 

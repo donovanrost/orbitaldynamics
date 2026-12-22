@@ -19,7 +19,6 @@ defmodule Orbital.Ccsds.Odm.Xml do
   def families,
     do: %{"opm" => {:opm, __MODULE__}, "omm" => {:omm, __MODULE__}, "oem" => {:oem, __MODULE__}}
 
-  def decode(bytes, collection), do: Orbital.Ccsds.Ndm.Xml.decode(bytes, collection, families())
   defdelegate new(type, version, line), to: Builder
   defdelegate finish(builder, line), to: Builder
   def metadata(%{type: :oem} = b, line), do: Builder.start_meta(b, line)
