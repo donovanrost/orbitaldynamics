@@ -175,7 +175,7 @@ defmodule Orbital.Astro.Environment.EphemerisReferenceTest do
   end
 
   test "geometric Sun agrees with Horizons DE441 at its four UTC samples", %{kernel: k} do
-    [file] = Path.wildcard("data/environment/campaign_environment_*.json")
+    file = Orbital.Astro.Environment.SourceBoundProvider.checked_in_options()[:path]
     [source | _] = File.read!(file) |> JSON.decode!() |> Map.fetch!("sources")
 
     for row <- source["raw_soe_rows"] do
