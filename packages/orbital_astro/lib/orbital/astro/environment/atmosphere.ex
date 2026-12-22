@@ -38,6 +38,11 @@ defmodule Orbital.Astro.Environment.Atmosphere do
     @type t :: %__MODULE__{}
   end
 
+  @doc """
+  Returns the driver state and a description for trajectory assumptions.
+  The description must contain only plain maps with atom or string keys,
+  lists, finite numbers, binaries and atoms (including booleans and nil).
+  """
   @callback prepare_inputs(keyword()) :: {:ok, term(), map()} | {:error, term()}
   @callback validate_inputs(term(), number(), number()) :: :ok | {:error, term()}
   @callback stage_inputs(term(), number()) :: {:ok, term()} | {:error, term()}

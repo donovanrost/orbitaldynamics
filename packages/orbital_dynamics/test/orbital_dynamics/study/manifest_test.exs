@@ -2627,23 +2627,23 @@ defmodule OrbitalDynamics.Study.ManifestTest do
            ] = result_set.trajectory_results
   end
 
-  test "runs empirical drag from explicit manifest indices and retains compact provenance" do
+  test "empirical drag trajectories support eclipse detection with constant and CSV weather" do
+    alias Orbital.Astro.Propagators.J2Drag
+    alias Orbital.Events.EventDetectors.Eclipses
+
+    epoch = Date.diff(~D[2020-01-24], ~D[2000-01-01]) * 86_400 - 43_200
+
     source =
       circular_leo_manifest()
       |> Map.put("propagator", "two_body_drag")
-      |> Map.put("outputs", ["trajectories"])
-      |> Map.put("propagator_opts", %{
-        "atmosphere_provider" => %{
-          "provider" => "nrlmsise00",
-          "constant_indices" => %{"f107" => 105, "f107a" => 107, "ap" => [4, 4, 4, 4, 4, 4, 4]}
-        }
-      })
+      |> Map.put("outputs", ["trajectories", "eclipses"])
       |> Map.put("scenarios", [
         %{
           "generator" => "circular_leo",
           "count" => 1,
-          "duration_s" => 60.0,
-          "output_step_s" => 30.0,
+          "epoch" => %{"seconds_since_j2000" => epoch, "scale" => "tdb"},
+          "duration_s" => 5700,
+          "output_step_s" => 60,
           "radius_km" => 6778.137,
           "dry_mass_kg" => 100.0,
           "area_m2" => 4.0,
@@ -2652,14 +2652,40 @@ defmodule OrbitalDynamics.Study.ManifestTest do
         }
       ])
 
-    assert {:ok, manifest} = Manifest.from_map(source)
-    assert {:ok, result} = Orbital.Studies.Runner.run(manifest.study, manifest.run_opts)
+    for input <- [constant_msis(4), constant_msis([4, 5, 6, 7, 8, 9, 10]), csv_msis()] do
+      opts = %{"atmosphere_provider" => input, "max_step_s" => 30}
+      assert {:ok, manifest} = Manifest.from_map(Map.put(source, "propagator_opts", opts))
+      study = manifest.study
+      assert {:ok, result} = Orbital.Studies.Runner.run(study, manifest.run_opts)
+      assert result.errors == []
+      assert [%{trajectory: trajectory}] = result.trajectory_results
+      assert [%{event_type: :eclipse, events: [_ | _]}] = result.event_results
+      weather = trajectory.assumptions.atmosphere.weather
 
-    assert [%{trajectory: %{assumptions: %{atmosphere: %{weather: %{kind: :constant_indices}}}}}] =
-             result.trajectory_results
+      case input do
+        %{"constant_indices" => %{"ap" => ap}} ->
+          assert weather.kind == :constant_indices
+          assert weather.ap == ap
+
+        %{"space_weather" => csv} ->
+          assert weather.file_sha256 == csv["sha256"]
+      end
+
+      # J2 drag is a direct propagator with a different atmosphere provenance path.
+      assert {:ok, j2} = J2Drag.propagate(hd(study.scenarios), study.propagator_opts)
+      assert j2.assumptions.atmosphere_provider.parameters.weather === weather
+      assert {:ok, [_ | _]} = Eclipses.detect(j2)
+    end
   end
 
-  test "digest-bound empirical weather honors daily and monthly prediction policies" do
+  defp constant_msis(ap) do
+    %{
+      "provider" => "nrlmsise00",
+      "constant_indices" => %{"f107" => 105, "f107a" => 107, "ap" => ap}
+    }
+  end
+
+  defp csv_msis do
     path =
       Application.app_dir(
         :orbital_evidence,
@@ -2668,7 +2694,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     digest = Orbital.Artifact.Encoding.sha256_hex(File.read!(path))
 
-    input = %{
+    %{
       "provider" => "nrlmsise00",
       "space_weather" => %{
         "path" => path,
@@ -2676,6 +2702,10 @@ defmodule OrbitalDynamics.Study.ManifestTest do
         "retrieved_at" => "2020-01-27T12:00:00Z"
       }
     }
+  end
+
+  test "digest-bound empirical weather honors daily and monthly prediction policies" do
+    input = csv_msis()
 
     source =
       circular_leo_manifest()

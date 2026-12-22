@@ -40,6 +40,40 @@ defmodule Orbital.Astro.Environment.MsisWeatherTest do
     table
   end
 
+  test "constant indices have canonical evidence and retain the kernel's Ap mode" do
+    for {input, model, evidence} <- [
+          {4, 4.0, 4.0},
+          {{4, 5, 6, 7, 8, 9, -0.0}, {4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 0.0},
+           [4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 0.0]}
+        ] do
+      assert {:ok, weather} = MsisWeather.constant(105, 107, input)
+
+      assert weather.identity === %{
+               convention: "nrlmsise00.constant_indices.v1",
+               kind: :constant_indices,
+               f107: 105.0,
+               f107a: 107.0,
+               ap: evidence
+             }
+
+      assert MsisWeather.model_inputs(weather, 0) === {:ok, {105.0, 107.0, model}}
+      assert MsisWeather.constant(105.0, 107.0, model) === {:ok, weather}
+    end
+  end
+
+  test "constant indices reject invalid flux, Ap ranges and storm shapes" do
+    for {f, c, ap} <- [
+          {0, 107, 4},
+          {105, -1, 4},
+          {105, 107, -1},
+          {105, 107, 401},
+          {105, 107, {4}},
+          {105, 107, {4, 5, 6, 7, 8, 9, nil}}
+        ] do
+      assert {:error, :invalid_constant_space_weather} = MsisWeather.constant(f, c, ap)
+    end
+  end
+
   test "six-hour calendar lag crosses the leap without moving to the next Ap slot" do
     t = epoch(~D[2017-01-01]) + 10799
     w = weather()

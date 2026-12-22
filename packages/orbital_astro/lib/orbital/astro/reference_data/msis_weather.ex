@@ -9,7 +9,7 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
   alias Orbital.Foundation.Arguments
   @day 86_400
   @slot 10_800
-  @version "cssi.utc_calendar.v1"
+  @csv_version "cssi.utc_calendar.v1"
   defstruct [:origin, :slots, :nodes, :table, :cutover, :constant, :identity]
 
   def constant(previous, centered, ap) do
@@ -18,12 +18,26 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
     if Enum.all?([previous, centered], &(Arguments.finite_number?(&1) and &1 > 0)) and
          ((is_tuple(ap) and length(indices) == 7) or is_number(ap)) and
          Enum.all?(indices, &(Arguments.finite_number?(&1) and &1 >= 0 and &1 <= 400)) do
-      input = {previous, centered, ap}
+      f107 = previous * 1.0
+      f107a = centered * 1.0
+      values = Enum.map(indices, fn value -> if value == 0, do: 0.0, else: value * 1.0 end)
+
+      {model_ap, evidence_ap} =
+        case values do
+          [daily] -> {daily, daily}
+          storm -> {List.to_tuple(storm), storm}
+        end
 
       {:ok,
        %__MODULE__{
-         constant: input,
-         identity: %{convention: @version, kind: :constant_indices, indices: input}
+         constant: {f107, f107a, model_ap},
+         identity: %{
+           convention: "nrlmsise00.constant_indices.v1",
+           kind: :constant_indices,
+           f107: f107,
+           f107a: f107a,
+           ap: evidence_ap
+         }
        }}
     else
       {:error, :invalid_constant_space_weather}
@@ -48,7 +62,7 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
        p
        | slots: slots,
          identity: %{
-           convention: @version,
+           convention: @csv_version,
            file_sha256: dataset.sha256,
            table_sha256: digest,
            source: dataset.source,
