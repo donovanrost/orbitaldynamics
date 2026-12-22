@@ -1925,7 +1925,7 @@ defmodule Orbital.Studies.Runner do
   defp effective_task_concurrency(max_concurrency, _supervisors), do: max_concurrency
 
   defp propagator_capabilities(propagator) do
-    if function_exported?(propagator, :capabilities, 0) do
+    if Code.ensure_loaded?(propagator) and function_exported?(propagator, :capabilities, 0) do
       propagator.capabilities()
     else
       %{}

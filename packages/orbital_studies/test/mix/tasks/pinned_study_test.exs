@@ -57,16 +57,26 @@ defmodule Orbital.Studies.PinnedStudyTest do
 
           assert {:ok, r} = Runner.run(m.study, opts)
           assert r.errors == []
-          artifact = ResultArtifact.build(r, generated_at: ~U[2027-07-01 00:00:00Z])
+          # Remove wall-clock data before computing payload byte counts.
+          stable_result =
+            r
+            |> update_in(
+              [Access.key!(:metadata), :run],
+              &Map.drop(&1, ~w(started_at completed_at duration_ms))
+            )
+            |> update_in(
+              [Access.key!(:metadata), :run, "metadata"],
+              &Map.delete(&1, "phase_timings_ms")
+            )
+
+          artifact = ResultArtifact.build(stable_result, generated_at: ~U[2027-07-01 00:00:00Z])
+
+          assert artifact.run["assumptions"]["backend_selection_policy"]["backend"] ==
+                   "scalar_elixir"
+
           {:ok, lock} = DatasetLock.from_result(artifact)
 
-          stable =
-            artifact
-            |> update_in([:run], &Map.drop(&1, ~w(started_at completed_at duration_ms)))
-            |> update_in([:run, "metadata"], &Map.delete(&1, "phase_timings_ms"))
-            |> update_in([:execution_report], &Map.delete(&1, :phase_timings_ms))
-
-          {stable, lock, Encoding.sha256_hex(File.read!(path))}
+          {artifact, lock, Encoding.sha256_hex(File.read!(path))}
         end
 
       [default, explicit] = runs
