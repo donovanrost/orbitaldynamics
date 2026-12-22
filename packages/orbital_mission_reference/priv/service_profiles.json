@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "efficacy": {
+    "default_lm_per_w": 98,
+    "band_lm_per_w": [
+      70,
+      105
+    ],
+    "basis": [
+      "timpe",
+      "beam",
+      "range"
+    ]
+  },
+  "references": {
+    "timpe": "Timpe (2026), arXiv:2612.16208v1, nomenclature, direct-beam conversion and service windows. https://arxiv.org/html/2612.16208v1",
+    "beam": "Littlefair (1988), Measurements of the luminous efficacy of daylight. https://doi.org/10.1177/096032718802000405",
+    "range": "Littlefair (1985), The luminous efficacy of daylight: a review. https://doi.org/10.1177/14771535850170040401",
+    "matrix": "IEC 61853-1 Table 2, module test irradiances reproduced by Driesse (2019), slide 2. https://pvpmc.sandia.gov/app/uploads/sites/243/2022/10/driesse-2019-matrix-measurements-pvpmc.pdf",
+    "work": "29 CFR 1926.56(a), Table D-3, construction illumination minima. https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.56",
+    "egress": "2021 Seattle Building Code, 1008.3.4–5, emergency duration and initial floor average. https://www.seattle.gov/documents/Departments/SDCI/Codes/SeattleBuildingCode/2021SBCChapter10.pdf",
+    "paths": "EN 13201-2:2015 Table 3, P6 maintained average, reproduced in Operational Lighting Framework Table A1.5. https://nsip-documents.planninginspectorate.gov.uk/published-documents/TR020005-000907-5.3%20ES%20Appendix%205.2.2%20Operational%20Lighting%20Framework.pdf",
+    "sport": "Sport and Recreation Victoria (2012), lighting guide, semi-professional competition, diagram 5. https://sport.vic.gov.au/__data/assets/pdf_file/0009/2259990/football-netball-soccer-lighting-guide-2012.pdf"
+  },
+  "profiles": {
+    "pv-100-1h": {
+      "rule": {
+        "kind": "union",
+        "windows": [
+          {
+            "kind": "solar",
+            "event": "dusk",
+            "sun_elevation_deg": 0,
+            "offset_s": 0,
+            "duration_s": 3600
+          },
+          {
+            "kind": "solar",
+            "event": "dawn",
+            "sun_elevation_deg": 0,
+            "offset_s": -3600,
+            "duration_s": 3600
+          }
+        ]
+      },
+      "maximum_target_sun_elevation_deg": 0,
+      "target": {
+        "value": 100,
+        "unit": "W/m2",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "matrix",
+        "interval": "timpe",
+        "gate": "timpe",
+        "budgets": "scenario"
+      }
+    },
+    "pv-200-2h": {
+      "rule": {
+        "kind": "union",
+        "windows": [
+          {
+            "kind": "solar",
+            "event": "dusk",
+            "sun_elevation_deg": 0,
+            "offset_s": 0,
+            "duration_s": 7200
+          },
+          {
+            "kind": "solar",
+            "event": "dawn",
+            "sun_elevation_deg": 0,
+            "offset_s": -7200,
+            "duration_s": 7200
+          }
+        ]
+      },
+      "maximum_target_sun_elevation_deg": 0,
+      "target": {
+        "value": 200,
+        "unit": "W/m2",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "matrix",
+        "interval": "timpe",
+        "gate": "timpe",
+        "budgets": "scenario"
+      }
+    },
+    "area-work-3fc": {
+      "rule": {
+        "kind": "horizon"
+      },
+      "maximum_target_sun_elevation_deg": -6,
+      "target": {
+        "value": 32.29173125012917,
+        "unit": "lx",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "work",
+        "interval": "scenario",
+        "gate": "scenario",
+        "budgets": "scenario"
+      }
+    },
+    "area-work-5fc": {
+      "rule": {
+        "kind": "horizon"
+      },
+      "maximum_target_sun_elevation_deg": -6,
+      "target": {
+        "value": 53.81955208354861,
+        "unit": "lx",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "work",
+        "interval": "scenario",
+        "gate": "scenario",
+        "budgets": "scenario"
+      }
+    },
+    "search-10": {
+      "rule": {
+        "kind": "horizon"
+      },
+      "maximum_target_sun_elevation_deg": -6,
+      "target": {
+        "value": 10,
+        "unit": "lx",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "timpe",
+        "interval": "scenario",
+        "gate": "scenario",
+        "budgets": "scenario"
+      }
+    },
+    "emergency-egress": {
+      "rule": {
+        "kind": "solar",
+        "event": "dusk",
+        "sun_elevation_deg": -6,
+        "offset_s": 0,
+        "duration_s": 5400
+      },
+      "maximum_target_sun_elevation_deg": -6,
+      "target": {
+        "value": 10.763910416709722,
+        "unit": "lx",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "egress",
+        "interval": "egress",
+        "gate": "scenario",
+        "budgets": "scenario"
+      }
+    },
+    "event-ambient": {
+      "rule": {
+        "kind": "solar",
+        "event": "dusk",
+        "sun_elevation_deg": -6,
+        "offset_s": 0,
+        "duration_s": 10800
+      },
+      "maximum_target_sun_elevation_deg": -6,
+      "target": {
+        "value": 2,
+        "unit": "lx",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "paths",
+        "interval": "scenario",
+        "gate": "scenario",
+        "budgets": "scenario"
+      }
+    },
+    "event-sport": {
+      "rule": {
+        "kind": "solar",
+        "event": "dusk",
+        "sun_elevation_deg": -6,
+        "offset_s": 0,
+        "duration_s": 7200
+      },
+      "maximum_target_sun_elevation_deg": -6,
+      "target": {
+        "value": 200,
+        "unit": "lx",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "sport",
+        "interval": "scenario",
+        "gate": "scenario",
+        "budgets": "scenario"
+      }
+    },
+    "lighting-10": {
+      "rule": {
+        "kind": "union",
+        "windows": [
+          {
+            "kind": "solar",
+            "event": "dusk",
+            "sun_elevation_deg": 0,
+            "offset_s": 0,
+            "duration_s": 3600
+          },
+          {
+            "kind": "solar",
+            "event": "dawn",
+            "sun_elevation_deg": 0,
+            "offset_s": -3600,
+            "duration_s": 3600
+          }
+        ]
+      },
+      "maximum_target_sun_elevation_deg": 0,
+      "target": {
+        "value": 10,
+        "unit": "lx",
+        "statistic": "region_mean"
+      },
+      "max_gap_s": 0,
+      "max_shortfall_s": 0,
+      "handover_overlap_s": 2,
+      "basis": {
+        "target": "timpe",
+        "interval": "timpe",
+        "gate": "timpe",
+        "budgets": "scenario"
+      }
+    }
+  }
+}

@@ -276,6 +276,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
         }
       end)
 
+    __MODULE__.ServiceProfile.validate_bindings!(config)
     shell = __MODULE__.Coverage.validate!(config)
 
     finish = fn job, rows ->

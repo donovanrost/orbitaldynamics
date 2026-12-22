@@ -36,7 +36,7 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
         spec = rule_for.(q) |> Map.put_new("handover_overlap_s", 0)
 
         unless q["model"] == "illumination" and is_map(q["target"]) and
-                 Enum.sort(Map.keys(spec)) ==
+                 Enum.sort(Map.keys(Map.delete(spec, "profile_id"))) ==
                    ~w(handover_overlap_s max_gap_s max_shortfall_s rule) and
                  (spec["max_gap_s"] == :null or
                     (is_number(spec["max_gap_s"]) and spec["max_gap_s"] >= 0)) and
@@ -107,7 +107,7 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
         resolve!(%{m | "requests" => active}, shell, fn q ->
           Map.take(
             q["parameters"]["site_service"]["coverage"],
-            ~w(rule max_gap_s max_shortfall_s handover_overlap_s)
+            ~w(rule max_gap_s max_shortfall_s handover_overlap_s profile_id)
           )
         end)
 
@@ -258,7 +258,8 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
          "duration_s" => d
        })
        when event in ["dusk", "dawn"] and is_number(h) and h >= -18 and h <= 0 and is_number(o) and
-              is_number(d) and d > 0, do: [h * 1.0]
+              is_number(d) and d > 0,
+       do: [h * 1.0]
 
   defp thresholds(%{"kind" => "absolute"}), do: []
   defp thresholds(_), do: raise(ArgumentError, "invalid coverage interval")
