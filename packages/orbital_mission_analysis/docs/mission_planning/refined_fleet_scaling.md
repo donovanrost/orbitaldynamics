@@ -386,8 +386,8 @@ All six retained-row hashes, native pair counts, evaluation totals and
 fine durations matched without reference retries. At 6,000 that included
 5,473,000,282 and 1,883,702,083 evaluations. For reproduction, use the
 [verified fleet driver](#reproduction) with the release illumination,
-path, battery and J2 preparation libraries. Add `--discovery-only`,
-`--prepare-nif` and `--battery-nif` with the corresponding library paths.
+platform and J2 preparation libraries. Add `--discovery-only`,
+`--prepare-nif` and `--platform-nif` with the corresponding library paths.
 Set `--retained-mib 2048`, `--prefetch-batches 2`, `--workers 4`,
 `--sites 2000`, the design and the asset count. Omit the probe deadline
 for the complete comparison.
@@ -602,7 +602,7 @@ wall and monotonic elapsed times differed by 0.010 / 0.036 s.
 
 The following measurements predate parallel horizon preparation.
 
-The optional battery library advances a compact replay one motion phase at
+The optional platform library advances a compact replay one motion phase at
 a time. It uses the same J2 anchors, geocentric Sun positions, apparent
 disk overlap and frozen midpoint power as the scalar callbacks. Stationary
 phases reuse the inertial panel normals. Moving phases evaluate the original
@@ -630,7 +630,7 @@ use the existing callbacks. Acceleration requires a single deterministic
 battery with a finite-Sun solar array and a matching reference timeline.
 
 Build and load the library as in [Reproducing a complete day](#reproducing-a-complete-day).
-Omit `--battery-nif` for scalar replay. The dirty CPU calls accept at most
+Omit `--platform-nif` and select `--path-kernel reference` for scalar replay. The dirty CPU calls accept at most
 one day and 200,000 intervals per segment. If a segment exceeds either
 limit, that entire cadence uses the scalar grid and callbacks. A multi-day
 hold can therefore disable acceleration. When replacing a library, stage
@@ -726,7 +726,7 @@ regular ticks, positive reserves and no prefix stops.
 The following measurements predate native battery replay.
 
 A prepared Earth J2 trajectory and a covered, source-bound Sun table let the
-illumination library evaluate outer, umbral and antumbral margins together.
+platform library evaluate outer, umbral and antumbral margins together.
 The kernel interpolates the geocentric Sun **position** before subtracting
 the spacecraft position. Each sign change uses scalar bisection on the
 original grid. Elixir evaluates the reported midpoint again for the event
@@ -734,9 +734,9 @@ metadata and checks the margin exactly. The report retains logical counts
 of unique source epochs and per-function evaluations, including shared
 bisection epochs. The resource cache still distinguishes sampler identities.
 
-The optional `contacts_v1` entry point runs on a dirty CPU scheduler with
+The platform `solar_contacts` entry point runs on a dirty CPU scheduler with
 limits of one day, 10,001 grid points, 100,000 logical evaluations including
-state queries, 128 iterations per root and 512 roots. A missing entry point,
+state queries, 128 iterations per root and 512 roots. An unloaded platform library,
 unrecognised sampler, mismatched scene, insufficient coverage, unresolved
 geometry, near-zero grid margin, exhausted budget or midpoint disagreement
 returns the entire search to the scalar implementation. Stage counters
@@ -1079,17 +1079,15 @@ defers the report audit to a separate VM.
 ```sh
 packages/orbital_astro/native/j2_batch/build
 packages/orbital_reflector/native/illumination/build
-packages/orbital_reflector/native/path/build
-packages/orbital_mission_analysis/native/battery/build
+packages/orbital_mission_analysis/native/platform/build
 (cd packages/orbital_mission_reference && MIX_ENV=prod mix compile)
 python3 packages/orbital_bench/dev/timed_refined_fleet.py 6000 \
   --design illumination --admission "$ADMISSION" --time-blocks --certified-interiors \
   --demand-seconds 40 --anchor-step-s 30 --coarse-scan-s 30 \
   --verification-budget 40000000000 --timeout-s 21700 \
   --illumination-nif packages/orbital_reflector/native/illumination/target/release/liborbital_illumination \
-  --battery-nif packages/orbital_mission_analysis/native/battery/target/release/liborbital_battery \
+  --platform-nif packages/orbital_mission_analysis/native/platform/target/release/liborbital_platform \
   --prepare-nif packages/orbital_astro/native/j2_batch/target/release/liborbital_j2_batch \
-  --path-nif packages/orbital_reflector/native/path/target/release/liborbital_path \
   --report-stream "$REPORT" --partitioned-report --publication-only --journal "$JOURNAL"
 ```
 
@@ -1664,14 +1662,14 @@ python3 packages/orbital_bench/dev/timed_refined_fleet.py 16 \
   --time-blocks --certified-interiors --demand-seconds 40 \
   --anchor-step-s 30 --coarse-scan-s 30 --rss-limit-mib 8192 \
   --verification-budget 2000000000 --timeout-s 3600 \
-  --illumination-nif "$NIF" --prepare-nif "$PREPARE" --path-nif "$PATH_NIF" \
+  --illumination-nif "$NIF" --prepare-nif "$PREPARE" --platform-nif "$PLATFORM_NIF" \
   --report-stream "$REPORT" --partitioned-report --publication-only
 
 cd packages/orbital_mission_reference
 MIX_ENV=prod mix run --no-compile ../orbital_bench/dev/benchmark_verified_fleet.exs \
   --design illumination --assets 6000 --workers 4 --discovery-only \
   --probe-seconds 60 --publication-probe --illumination-nif "$NIF" \
-  --prepare-nif "$PREPARE" --path-kernel native --path-nif "$PATH_NIF"
+  --prepare-nif "$PREPARE" --path-kernel native --platform-nif "$PLATFORM_NIF"
 ```
 
 The historical control used revision `ec15d08fe` with the same native
@@ -2776,10 +2774,10 @@ Use the [standby admission file](#reproducing-the-standby-comparison) and an ext
 
 ```sh
 MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_idle_horizon.exs \
-  --design mixed --assets 64 --admission "$ADMISSION" --path-nif "$PATH_NIF"
+  --design mixed --assets 64 --admission "$ADMISSION" --platform-nif "$PLATFORM_NIF"
 MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_idle_horizon.exs \
   --design mixed --assets 6000 --member demo-463 --member demo-3800 \
-  --admission "$ADMISSION" --path-nif "$PATH_NIF"
+  --admission "$ADMISSION" --platform-nif "$PLATFORM_NIF"
 ```
 
 ### Historical all-idle control
@@ -4536,8 +4534,8 @@ inside eligible interiors. Scalar review owns all published evidence.
 
 ### Reproduction
 
-Build both libraries with `native/illumination/build` and `native/path/build`
-from `orbital_reflector`. From `orbital_mission_reference`, run one case
+Build `orbital_reflector/native/illumination/build` and
+`orbital_mission_analysis/native/platform/build` from `packages`. From `orbital_mission_reference`, run one case
 per fresh production VM.
 
 ```sh
@@ -4545,7 +4543,7 @@ MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_verified_fleet.exs \
   --illumination-nif ../orbital_reflector/native/illumination/target/release/liborbital_illumination \
   --design illumination --assets 16 --sites 2000 --workers 4 \
   --max-repairs 8 --prefetch-batches 2 --retained-mib 192 \
-  --path-kernel native --path-nif ../orbital_reflector/native/path/target/release/liborbital_path
+  --path-kernel native --platform-nif ../orbital_mission_analysis/native/platform/target/release/liborbital_platform
 ```
 
 Replace the last line with `--path-kernel reference` for the matched
@@ -4893,8 +4891,8 @@ screening. Times below are single runs on the development host.
 | Mixed | 1.431 s | 15.302 s | 9,546 | 0 |
 
 Compact, coarse indexed summary discovery can run a batch of illumination
-searches after admission. The optional illumination library uses ABI 5.
-The reference adapter builds one immutable source per spacecraft on the
+searches after admission. The optional illumination library uses ABI 6.
+The reference adapter builds one [astro trajectory](numerical_batch_interface.md#trajectory-handle) per spacecraft on the
 discovery worker. The anchor stream has 56-byte rows of seven native-endian
 doubles, UTC seconds since J2000 followed by inertial position in km and
 velocity in km/s. Sampling uses the latest anchor at or before the query
@@ -5384,7 +5382,7 @@ ticks with RK4. Median and p99 were 66.46 and 86.58 µs before, 67.58
 and 81.13 µs after, and 50.67 and 58.00 µs with every fourth tick reused.
 The production call now returns two integers instead of 21,504 bytes of
 row data. The diagnostic call still exposes positions and margins using
-the same math. Rebuild the path library for ABI 2. In a separate local
+the same math. The current platform library exposes this scan through ABI 1. In a separate local
 worker loop, seven runs of one million scalar path charges with both
 limits enabled took a median 305 ms before and 118 ms after replacing
 local ETS increments with bounded atomic compare-and-exchange.

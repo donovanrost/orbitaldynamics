@@ -11,6 +11,21 @@ The generic, mission-independent mission-analysis engine: runner, assets, reques
 - `Orbital.MissionAnalysis.Scheduling` (and `Scheduling.CommandDelivery`)
 - `Orbital.MissionAnalysis.Motion`, `Budget`, `ReportData`
 
+## Native replay
+
+Build `packages/orbital_mission_analysis/native/platform/build` from the
+repository root with Rust 1.91 or later. On each planning VM call
+`Orbital.MissionAnalysis.Native.load!/1` with the absolute path to
+`native/platform/target/release/liborbital_platform` under this package,
+without an extension. ABI 1 provides terrestrial trajectory sampling,
+finite-Sun contacts, compact battery replay and fixed-attitude limb checks.
+The optional J2 batch propagator has its own loader.
+
+A screening adapter can supply a covered `Orbital.Astro.Trajectory` through
+`trajectory/5`. Unsupported contact searches and battery phases use scalar
+callbacks. Explicit native limb checks require the library. See the
+[attitude guide](docs/mission_planning/attitude_planning.md#batched-sampled-replay).
+
 ## Workspace dependencies
 
 `orbital_artifact`, `orbital_data_storage`, `orbital_events`

@@ -23,7 +23,7 @@ size = String.to_integer(size_arg)
       report_stream: :string,
       partitioned_report: :boolean,
       prepare_nif: :string,
-      path_nif: :string,
+      platform_nif: :string,
       publication_only: :boolean,
       plain_report: :boolean,
       assembled_output: :string,
@@ -33,7 +33,6 @@ size = String.to_integer(size_arg)
       route_screens: :boolean,
       battery_checkpoints: :boolean,
       reduced_demand: :boolean,
-      battery_nif: :string,
       illumination_nif: :string,
       anchor_step_s: :integer,
       coarse_scan_s: :integer,
@@ -61,13 +60,12 @@ size = String.to_integer(size_arg)
     ]
   )
 
-if path = opts[:battery_nif], do: Orbital.MissionAnalysis.Resource.NativeBattery.load!(path)
 
 if opts[:partitioned_report] && (!opts[:report_stream] || opts[:plain_report] || !opts[:demand_seconds] || !opts[:admission]),
   do: raise(ArgumentError, "partitioned publication requires a gzip report path, admission and shared demand")
 
 if path = opts[:prepare_nif], do: :ok = Orbital.Astro.Propagators.J2.Batch.load(path)
-if path = opts[:path_nif], do: Orbital.Reflector.Path.Native.load!(path)
+if path = opts[:platform_nif], do: Orbital.MissionAnalysis.Native.load!(path)
 
 if opts[:spacecraft_grid_budget] && opts[:sparse_grid_budget], do: raise(ArgumentError, "choose one grid budget scope")
 
@@ -96,7 +94,7 @@ native_mfas = if path = opts[:illumination_nif] do
   Code.ensure_loaded!(Orbital.Reflector.Models.Illumination.Batch)
   1 = :erlang.trace_pattern(fused_mfa, true, [:call_count])
   alias Orbital.Reflector.Models.Illumination.Native
-  calls = [{Native.KernelV5,:evaluate_one,3},{Native.KernelV5,:evaluate_indexed,3}]
+  calls = [{Native.KernelV6,:evaluate_one,3},{Native.KernelV6,:evaluate_indexed,3}]
   for mfa <- calls, do: 1 = :erlang.trace_pattern(mfa, true, [:call_count])
   calls
 else
@@ -193,7 +191,7 @@ controls =
     ],
     else: [include_samples: false]
 
-controls = if opts[:path_nif], do: Keyword.merge(controls, path_kernel: :native, moving_limb: true), else: controls
+controls = if opts[:platform_nif], do: Keyword.merge(controls, path_kernel: :native, moving_limb: true), else: controls
 controls = if opts[:prepare_nif], do: Keyword.put(controls, :prepare_backend, :native), else: controls
 workers = Keyword.get(opts, :discovery_workers, 1)
 batch_scan = Keyword.get(opts, :batch_scan, true)
@@ -639,7 +637,7 @@ result =
         end)
         native = Map.get(stages, "path_native_decisions", 0)
         charged = Enum.sum(for {"sampled_path_" <> _ = key, n} <- stages, String.ends_with?(key, "_charged"), do: n)
-        if opts[:path_nif] && native == 0 do
+        if opts[:platform_nif] && native == 0 do
           IO.warn("path kernel requested but no fixed-hold decisions ran natively")
         end
         times = times

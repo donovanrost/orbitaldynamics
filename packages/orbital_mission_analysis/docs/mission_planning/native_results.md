@@ -1,5 +1,7 @@
 # Native path and resource results
 
+The [platform replay library](../../README.md#native-replay) uses these same evidence boundaries for limb checks, contacts and battery phases.
+
 The subsequent [domain-admission slice](domain_admission.md) moves generic
 recursive diagnostic checks from callbacks to output boundaries. Measurements
 and conservative-guard descriptions below record this original migration.

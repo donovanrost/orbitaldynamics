@@ -129,6 +129,9 @@ MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_imaging.exs
 The script uses the first 16 mixed-design spacecraft, 256 deterministic
 sites from −0.5 to 5 km height, one day of daylight demand, four workers
 and four synthetic five-minute playback allocations per spacecraft.
+Append `--assets 64 --targets 256` to repeat the study at 64 spacecraft.
+The untimed horizon diagnostic uses the same admission budget and bounded
+time blocks as the planner so it can reconstruct the larger grid.
 The five-second path mesh checks the Sun axis. The ten-second resource
 mesh limits the cost of integrating a full day and splits at phase and
 contact boundaries. Constant recorder rates integrate exactly within
@@ -136,11 +139,11 @@ those intervals. Solar generation still depends on cadence. A regression
 replays a single target at one-second path cadence as a local check.
 These meshes are example choices without a continuous-time guarantee.
 
-To exercise the optional platform kernels, append `--illumination-nif PATH
---path-nif PATH --prepare-nif PATH --battery-nif PATH` with the four
+To exercise the optional platform kernels, append `--platform-nif PATH
+--prepare-nif PATH` with the two
 extensionless library paths from the [fleet guide](refined_fleet_scaling.md).
-Run each configuration in a fresh VM. No imager-specific native library
-is needed.
+Run each configuration in a fresh VM. Native contacts and J2 preparation run without any reflector library.
+The combined battery and recorder retain scalar resource callbacks.
 
 ### Example results
 

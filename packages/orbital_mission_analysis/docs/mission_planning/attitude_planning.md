@@ -92,7 +92,7 @@ See the [full-day comparison](refined_fleet_scaling.md#stationary-idle-horizon-v
 
 Compact reference runs with `refined_screen: true`, `include_samples: false` and
 `limb_intervals: true` can select `path_kernel: :native`. First build and load
-the [optional path library](../../../orbital_reflector/README.md#optional-native-path-checks).
+the [platform library](../../README.md#native-replay).
 An explicit native request fails if the library is missing. Set
 `path_kernel: :reference` for the same chunks and accounting using Elixir.
 For every uncached tick up to the first issue, this control calls the original
@@ -102,8 +102,10 @@ reconstructs evidence.
 Omitting the option keeps ordinary per-sample dispatch.
 
 The accelerated case is a fixed, zero-rate mode section with at least
-32 interior ticks, one body-limb rule, and at most one non-reflecting
-optical-mode check. Any Sun or inertial rules must already have a
+32 interior ticks, one body-limb rule, and at most one additional unproved
+rule. Its optional `hold_verdict/3` callback can prove the mode, request
+replay at the first unskipped tick or decline batching. Missing callbacks
+keep scalar replay. Any Sun or inertial rules must already have a
 supported continuous phase proof. A lunar rule requires a separate
 whole-hold clearance proof before either batch engine can run. An
 inconclusive lunar bound keeps scalar replay. Blocked and unknown modes retain their

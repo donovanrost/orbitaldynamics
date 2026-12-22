@@ -31,9 +31,8 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       max_trials: :integer,
       max_repairs: :integer,
       retained_mib: :integer,
-      battery_nif: :string,
       illumination_nif: :string,
-      path_nif: :string,
+      platform_nif: :string,
       path_kernel: :string,
       moving_limb: :boolean,
       discovery_node: :keep,
@@ -46,7 +45,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
     ]
   )
 
-if path = opts[:battery_nif], do: Orbital.MissionAnalysis.Resource.NativeBattery.load!(path)
+if path = opts[:platform_nif], do: Orbital.MissionAnalysis.Native.load!(path)
 
 backend =
   case Keyword.get(opts, :search_backend, "native") do
@@ -169,7 +168,7 @@ kernel =
       :reference
 
     "native" ->
-      Orbital.Reflector.Path.Native.load!(Keyword.fetch!(opts, :path_nif))
+      unless opts[:platform_nif], do: raise(ArgumentError, "native path requires --platform-nif")
       :native
   end
 

@@ -1,12 +1,13 @@
-# From orbital_mission_reference, after running ../orbital_reflector/native/path/build:
+# From orbital_mission_reference, after running ../orbital_mission_analysis/native/platform/build:
 # MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_path_kernel.exs
 alias Orbital.Astro.{Propagators.J2, SphericalScene}
 alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
 alias Orbital.Foundation.{CentralBody, Epoch, Frame, Pointing, StateVector}
 alias Orbital.MissionAnalysis.Path.Checks.Angular
-alias Orbital.Reflector.Path.{Native, Checks.ReflectedBeam}
+alias Orbital.MissionAnalysis.Native
+alias Orbital.Reflector.Path.Checks.ReflectedBeam
 
-Native.load!("../orbital_reflector/native/path/target/release/liborbital_path")
+Native.load!("../orbital_mission_analysis/native/platform/target/release/liborbital_platform")
 {:ok, data} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
 body = CentralBody.earth()
 frame = Frame.earth_inertial_j2000()

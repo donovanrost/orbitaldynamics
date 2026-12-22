@@ -1,4 +1,4 @@
-# Run from orbital_mission_reference. Supply the four platform library paths
+# Run from orbital_mission_reference. Supply the platform and J2 batch library paths
 # without extensions to compare the same controls in a fresh native VM.
 alias Orbital.MissionAnalysis.{Budget, Support.ReplayCache}
 
@@ -14,25 +14,17 @@ alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
 {opts, [], []} =
   OptionParser.parse(System.argv(),
     strict: [
-      illumination_nif: :string,
-      path_nif: :string,
-      battery_nif: :string,
+      platform_nif: :string,
       prepare_nif: :string,
       assets: :integer,
       targets: :integer
     ]
   )
 
-native = opts[:illumination_nif] != nil
+native = opts[:platform_nif] != nil
 
 if native do
-  Orbital.Reflector.Models.Illumination.Native.load!(Path.expand(opts[:illumination_nif]))
-  Orbital.Reflector.Path.Native.load!(Path.expand(Keyword.fetch!(opts, :path_nif)))
-
-  Orbital.MissionAnalysis.Resource.NativeBattery.load!(
-    Path.expand(Keyword.fetch!(opts, :battery_nif))
-  )
-
+  Orbital.MissionAnalysis.Native.load!(Path.expand(Keyword.fetch!(opts, :platform_nif)))
   :ok = Orbital.Astro.Propagators.J2.Batch.load(Path.expand(Keyword.fetch!(opts, :prepare_nif)))
 end
 
@@ -79,6 +71,8 @@ digest = fn value -> ReplayCache.digest(value) |> Base.encode16(case: :lower) en
         true,
         dir,
         anchor_step_s: 30,
+        admission: controls[:admission],
+        time_blocks: controls[:time_blocks],
         coarse_scan_s: 30,
         prepare_backend: controls[:prepare_backend]
       )

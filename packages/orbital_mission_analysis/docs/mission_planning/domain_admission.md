@@ -1,5 +1,7 @@
 # Domain admission and deferred diagnostic validation
 
+[Trajectory admission](numerical_batch_interface.md#trajectory-handle) checks complete tables before native consumers borrow individual rows. A missing or unsupported trajectory leaves the scalar sampler in control.
+
 Fresh path/resource callbacks now receive focused domain admission. The runner
 checks result/container shape, a proper nonempty list of at most 2,048 native
 checks, unique identifiers, valid outcomes, finite bounded margins and paired

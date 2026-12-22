@@ -9,7 +9,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling, Refere
       design: :string,
       assets: :integer,
       admission: :string,
-      path_nif: :string,
+      platform_nif: :string,
       illumination_nif: :string,
       idle_horizon_bounds: :boolean,
       member: :keep
@@ -25,8 +25,8 @@ enabled = Keyword.get(opts, :idle_horizon_bounds, true)
 if path = opts[:illumination_nif], do: Orbital.Reflector.Models.Illumination.Native.load!(path)
 
 kernel =
-  if path = opts[:path_nif] do
-    Orbital.Reflector.Path.Native.load!(Path.expand(path))
+  if path = opts[:platform_nif] do
+    Orbital.MissionAnalysis.Native.load!(Path.expand(path))
     :native
   end
 

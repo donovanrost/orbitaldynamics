@@ -83,6 +83,31 @@ measured on its deployment hardware, including throughput at the required f64 pr
 The M1 host had no supported f64 EXLA GPU client. The Apple Metal shading language omits
 the double scalar type. No GPU timings were collected. [Metal Shading Language Specification, §2.1](https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf#page=25)
 
+## Trajectory handle
+
+`Orbital.Astro.Trajectory.handle/1` supplies
+`{{1, header, cip, sun, days}, anchors, step, {mu, zonal}}` to the private NIFs.
+All five immutable binaries contain native-endian float64 rows. The header
+contains first and last TT seconds, knot spacing and nine frame-bias entries.
+CIP knots contain X, Y and s. Sun rows contain UTC seconds and geocentric
+position in km. Earth-orientation rows contain UTC seconds, TAI offset, UT1
+relative to TAI, pole coordinates, celestial pole offsets and three stencil
+flags. Anchor rows contain UTC seconds, inertial km and km/s. Epochs are
+relative to J2000. Gravity coefficients come from `Gravity.zonal_j2/3`.
+
+Construction checks finite fields, chronological tables and the maximum
+anchor gap. A worker reuses the packed environment while the dataset is
+unchanged. Each kernel borrows rows for the call, checks the layout and
+reads only the brackets and stencils it needs. Unaligned binaries are
+supported. Never construct handles from untrusted tuples or persist them.
+A locally valid bracket cannot detect a disorder elsewhere in a forged grid.
+
+Platform ABI 1 supplies `Native.states/2`. Each native-endian UTC input
+produces 19 big-endian doubles in this order — inertial position, terrestrial
+position, terrestrial unit Sun direction, UTC epoch and the row-major
+inertial-to-terrestrial rotation. Illumination ABI 6 uses the same reader
+directly in its search and interval screen.
+
 ## Reproducing the comparison
 
 Build the release library with Cargo using a Rust toolchain compatible with the locked
