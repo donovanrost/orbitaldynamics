@@ -158,6 +158,39 @@ defmodule Orbital.Ccsds.XmlTest do
     assert invalid("<x>" <> text <> "<![CDATA[a]]></x>").keyword == "text"
   end
 
+  test "ODM XML accepts finite schema doubles across state, covariance and maneuver fields" do
+    for {module, file, key} <- [
+          {Opm, "g02", "X"},
+          {Opm, "g02", "MAN_DV_1"},
+          {Opm, "g03", "CX_X"},
+          {Oem, "g13", "X"},
+          {Oem, "g13", "CX_X"}
+        ] do
+      {:ok, message} = module.decode(File.read!(Path.join(__DIR__, "fixtures/#{file}.kvn")))
+      {:ok, xml} = module.encode(message, format: :xml)
+      field = ~r/(<#{key}[^>]*>)[^<]+/
+      assert Regex.match?(field, xml)
+
+      decode = fn value ->
+        module.decode(Regex.replace(field, xml, fn _, open -> open <> value end, global: false))
+      end
+
+      for {form, canonical} <- [
+            {"1E3", "1000.0"},
+            {".5", "0.5"},
+            {"5.", "5.0"},
+            {"12.5e3", "12500.0"}
+          ] do
+        assert {:ok, expected} = decode.(canonical)
+        assert {:ok, ^expected} = decode.(form)
+      end
+
+      for invalid <- ["INF", "-INF", "NaN", "1e400"] do
+        assert {:error, %ParseError{reason: :invalid_number, keyword: ^key}} = decode.(invalid)
+      end
+    end
+  end
+
   @first """
   <stateVector>
   <EPOCH>2019-12-18T12:00:00.331</EPOCH>
@@ -184,6 +217,10 @@ defmodule Orbital.Ccsds.XmlTest do
       assert {:ok, xml} = Oem.encode(message, format: :xml)
       assert String.contains?(xml, @first)
       assert {:ok, ^message} = Oem.decode(xml)
+      assert {:ok, kvn} = Oem.encode(message)
+      mixed = String.replace(kvn, " 2789.619 ", "\t2789.619  ")
+      assert mixed != kvn
+      assert {:ok, ^message} = Oem.decode(mixed)
     end
 
     bad = put_elem(hd(s.samples), 1, Integer.pow(10, 400))

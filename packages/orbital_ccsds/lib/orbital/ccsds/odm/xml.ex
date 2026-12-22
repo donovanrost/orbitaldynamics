@@ -82,7 +82,7 @@ defmodule Orbital.Ccsds.Odm.Xml do
     %{
       s
       | builder:
-          Builder.xml_sample(
+          Builder.sample(
             s.builder,
             s.row["EPOCH"],
             Enum.map(tl(keys), &Map.fetch!(s.row, &1)),
@@ -106,7 +106,7 @@ defmodule Orbital.Ccsds.Odm.Xml do
   @state_keys Fields.keys(:oem, :state)
   def state_field(s, key, val, unit, line) when key in @state_keys do
     if Map.has_key?(s.row, key), do: ParseError.fail(:duplicate_keyword, line, key)
-    n = Fields.value(key, val, unit, line, s.builder.version)
+    n = Fields.value(key, val, unit, line, s.builder.version, :xml)
     %{s | row: Map.put(s.row, key, n)}
   end
 

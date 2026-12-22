@@ -42,12 +42,22 @@ two schedulers and default heaps. Times are microseconds per row or message.
 
 | Input | Count | Tokenize only | Decode | Encode |
 | --- | ---: | ---: | ---: | ---: |
-| OEM | 10,000 | 2.74 | 10.02 | 1.29 |
-| OEM | 100,000 | 2.80 | 10.23 | 1.84 |
+| OEM XML | 10,000 | 2.74 | 9.82 | 1.29 |
+| OEM XML | 100,000 | 2.80 | 10.01 | 1.84 |
+| OEM KVN before | 10,000 | — | 3.61 | 2.10 |
+| OEM KVN now | 10,000 | — | 3.21 | 2.13 |
+| OEM KVN before | 100,000 | — | 4.65 | 3.25 |
+| OEM KVN now | 100,000 | — | 3.38 | 3.09 |
 | OMM collection (G-07) | 1,000 | 18.52 | 81.89 | — |
 | OMM collection (G-07) | 10,000 | 19.17 | 100.60 | — |
 
-At 100,000 rows the 26 MB OEM took 234 MiB peak RSS to decode and 457 MiB
+The KVN baseline predates shared row batching. XML decoding previously took
+30.10 and 43.14 µs per row at 10,000 and 100,000 rows. OMM decoding still
+costs 23% more per message at 10,000 than at 1,000. Tokenization time per
+message is nearly flat. Retaining the entire result list likely increases
+garbage collection costs as the collection grows.
+
+At 100,000 rows the 26 MB XML OEM took 232 MiB peak RSS to decode and 457 MiB
 to encode in separate VMs, including VM startup and input. The reader folds
 events directly into typed messages. It packs validated OEM rows in batches
 of 1,024 to reduce garbage collection while reading a segment. The public
@@ -76,7 +86,7 @@ or `OBJECT_ID`. The keyword must still be present. Its value becomes `nil`.
 KVN also accepts real values such as `-.23E-6`. Each change appears in
 `message.deviations` with its keyword, line and kind (`:blank_mandatory_value`
 or `:leading_decimal_point`). Writers require complete mandatory fields.
-For OMM XML, §8.1 defers to the XML schema. Finite double forms such as
+For OPM, OMM and OEM XML, §8.1 defers to the XML schema. Finite double forms such as
 `.5`, `5.` and `1E5` work in strict mode. Table 4-3 requires both motion
 derivatives for SGP and PPT3. SGP4 uses BSTAR.
 

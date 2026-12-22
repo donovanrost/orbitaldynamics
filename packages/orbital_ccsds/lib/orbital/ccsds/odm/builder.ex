@@ -101,7 +101,7 @@ defmodule Orbital.Ccsds.Odm.Builder do
     {note(s, :blank_mandatory_value, key, line), nil}
   end
 
-  defp value(%{type: :omm} = s, key, text, unit, line, context) do
+  defp value(s, key, text, unit, line, context) do
     syntax = if context, do: :xml, else: s.profile
 
     case Fields.value(key, text, unit, line, s.version, syntax) do
@@ -109,8 +109,6 @@ defmodule Orbital.Ccsds.Odm.Builder do
       val -> {s, val}
     end
   end
-
-  defp value(s, k, t, u, l, _), do: {s, Fields.value(k, t, u, l, s.version)}
 
   defp note(s, kind, key, line),
     do: %{s | deviations: [%{kind: kind, keyword: :binary.copy(key), line: line} | s.deviations]}
@@ -133,7 +131,9 @@ defmodule Orbital.Ccsds.Odm.Builder do
   defp attach_comments(s), do: %{s | comments: s.pending ++ s.comments, pending: []}
 
   def raw(%{mode: :data} = s, text, line) do
-    case :binary.split(text, [" ", "\t"], [:global, :trim_all]) do
+    delimiter = if :binary.match(text, "\t") == :nomatch, do: " ", else: [" ", "\t"]
+
+    case :binary.split(text, delimiter, [:global, :trim_all]) do
       [epoch | numbers] when length(numbers) in [6, 9] ->
         ns = Enum.map(numbers, &Number.read(&1, line, "stateVector"))
         sample(s, epoch, ns, line)
@@ -161,23 +161,21 @@ defmodule Orbital.Ccsds.Odm.Builder do
 
   def raw(_, _, line), do: ParseError.fail(:unexpected_block, line, "data row")
 
+  # Large inputs charge the binary virtual heap, triggering major collections
+  # that copy the growing live sample list. Pack only validated tuples here
+  # and restore them in order when closing the segment.
+  @batch_size 1024
   def sample(s, epoch, numbers, line) do
     check_span(s, epoch, line)
     row = List.to_tuple([:binary.copy(epoch) | numbers])
-    update_in(attach_comments(s).segment.samples, &[row | &1])
-  end
-
-  # Bound the live list copied by major collections while scanning large XML
-  # binaries. Only our own validated row tuples enter these private batches.
-  @batch_size 1024
-  def xml_sample(s, epoch, ns, line) do
-    s = sample(s, epoch, ns, line)
+    s = attach_comments(s)
+    rows = [row | s.segment.samples]
 
     if s.buffered + 1 == @batch_size do
-      batch = :erlang.term_to_binary(s.segment.samples)
+      batch = :erlang.term_to_binary(rows)
       %{s | batches: [batch | s.batches], buffered: 0, segment: %{s.segment | samples: []}}
     else
-      %{s | buffered: s.buffered + 1}
+      %{s | buffered: s.buffered + 1, segment: %{s.segment | samples: rows}}
     end
   end
 
