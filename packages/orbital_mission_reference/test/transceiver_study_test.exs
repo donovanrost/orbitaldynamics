@@ -5,6 +5,7 @@ defmodule Orbital.MissionReference.TransceiverStudyTest do
   test "both directions survive planning, verification and recorder replay" do
     {mission, study} = TransceiverStudy.inputs!(1, 12)
     report = Reference.run!(mission, study, TransceiverStudy.options(mission))
+    PortableArtifact.assert_portable({mission, study, report})
     resources = report["attitude_planning"]["resource_feasibility"]
     assert resources["status"] == "supported"
     recorder = Enum.find(resources["assets"]["demo-1"]["models"], &(&1["id"] == "recorder"))

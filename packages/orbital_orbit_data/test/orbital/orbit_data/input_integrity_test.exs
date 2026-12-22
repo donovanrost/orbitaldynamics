@@ -15,8 +15,12 @@ defmodule Orbital.OrbitData.InputIntegrityTest do
              Orbital.OrbitData.import_orbit_data_from_file(path, content_identity)
 
     assert {:ok, repeated} =
-             Orbital.OrbitData.import_orbit_data_from_file(path, content_identity)
+             Orbital.OrbitData.import_orbit_data_from_file(
+               write_tmp_file(bytes),
+               content_identity
+             )
 
+    refute Map.has_key?(artifact["provenance"]["file_content_verification"], "path")
     assert repeated == artifact
     assert artifact["snapshot_id"] == "integrity-orbit-state"
 
@@ -25,7 +29,6 @@ defmodule Orbital.OrbitData.InputIntegrityTest do
              "consumer" => "orbit_data.simple_json_state_estimate_batch",
              "status" => "pass",
              "reason" => "content_identity_match",
-             "path" => ^path,
              "algorithm" => "sha256",
              "expected_sha256" => ^sha256,
              "actual_sha256" => ^sha256,
@@ -70,11 +73,12 @@ defmodule Orbital.OrbitData.InputIntegrityTest do
 
     assert {:ok, repeated} =
              Orbital.Astro.Environment.fetch_tabular_earth_orientation_from_file(
-               path,
+               write_tmp_file(bytes),
                content_identity,
                opts
              )
 
+    refute Map.has_key?(product["provenance"]["file_content_verification"], "path")
     assert repeated == product
     assert product["source_table_id"] == "earth-orientation-integrity-table"
     assert product["source"] == "checked-in-eop-export"
@@ -91,8 +95,7 @@ defmodule Orbital.OrbitData.InputIntegrityTest do
                "verification_id" => verification_id,
                "status" => "pass",
                "expected_sha256" => ^sha256,
-               "actual_sha256" => ^sha256,
-               "path" => ^path
+               "actual_sha256" => ^sha256
              }
            } = product["provenance"]
 
@@ -243,10 +246,21 @@ defmodule Orbital.OrbitData.InputIntegrityTest do
                %{
                  "reason" => "file_read_error",
                  "message" => "could not read file bytes: enoent",
-                 "path" => ^path,
                  "file_error" => "enoent",
                  "actual_sha256" => nil
                }}} = result
+    end
+  end
+
+  test "failure evidence and unverified IDs are independent of the locator" do
+    for identity <- [nil, %{"sha256" => "invalid"}, %{"sha256" => sha256("other")}] do
+      assert {:error, {:input_content_verification_failed, evidence}} =
+               InputIntegrity.verify_file(write_tmp_file("bytes"), identity)
+
+      refute Map.has_key?(evidence, "path")
+
+      assert {:error, {:input_content_verification_failed, ^evidence}} =
+               InputIntegrity.verify_file(write_tmp_file("bytes"), identity)
     end
   end
 

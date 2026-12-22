@@ -59,6 +59,7 @@ defmodule Orbital.MissionReference.ImagingStudyTest do
   test "direct fleet replay generates exactly one frame per booking and accepts the same collect on a 1 s path mesh" do
     {m, s} = ImagingStudy.inputs!(1, 12)
     r = Reference.run!(m, s, ImagingStudy.options(m))
+    PortableArtifact.assert_portable({m, s, r})
     assert length(r["activities"]) > 0
     resources = r["attitude_planning"]["resource_feasibility"]
     assert resources["status"] == "supported"

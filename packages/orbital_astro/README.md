@@ -13,6 +13,28 @@ See [Composable numerical propagation](docs/numerical_propagation.md) for ordere
 - `Orbital.Astro.Environment`, `FrameTransform`, `ForceModels.*`
 - `Orbital.Astro.AccessGeometry`, `SphericalScene`, `InputIntegrity`
 
+## Portable source verification
+
+`InputIntegrity.verify_file/3` verifies the exact bytes before parsing. Its
+success and failure evidence omits the local filename. A verified input is
+identified by its consumer and SHA-256, alongside the table or snapshot ID
+in the consuming product. A digest verifies content but does not authorize
+opening a file.
+
+`SourceBoundProvider.checked_in_options/0` resolves the campaign table under
+the running application's `priv/environment/`. To use an authorized copy,
+load it explicitly and pass the verified dataset to the provider.
+
+```elixir
+alias Orbital.Astro.Environment.SourceBoundProvider
+opts = Keyword.put(SourceBoundProvider.checked_in_options(), :path, local_copy)
+{:ok, dataset} = SourceBoundProvider.load(opts)
+{:ok, config} = SourceBoundProvider.trusted_configuration(dataset: dataset)
+```
+
+Trusted file options must match the bundled configuration exactly. Moving
+the bytes leaves the table identity and captured environment assumptions unchanged.
+
 ## Native trajectories
 
 `Orbital.Astro.Trajectory.prepare/3` accepts a cached UTC Earth scene, J2000

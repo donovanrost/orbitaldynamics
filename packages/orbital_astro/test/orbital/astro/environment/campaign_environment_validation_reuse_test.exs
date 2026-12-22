@@ -118,7 +118,7 @@ defmodule Orbital.Astro.Environment.CampaignEnvironmentValidationReuseTest do
     assert count == 2
   end
 
-  test "cache retains one complete value and does not return another file's provenance" do
+  test "cached validation rejects injected locators and forged verification IDs" do
     {_, count} =
       hash_work(fn ->
         {:ok, d} = Provider.load(Provider.checked_in_options())
@@ -130,14 +130,18 @@ defmodule Orbital.Astro.Environment.CampaignEnvironmentValidationReuseTest do
               Map.put(d.content_verification, "path", "same-verified-bytes-another-path")
         }
 
-        b = Provider.provenance(other)
-        assert b["dataset_semantic_sha256"] == a["dataset_semantic_sha256"]
-        assert b["file_content_verification"]["path"] == "same-verified-bytes-another-path"
-        refute a === b
+        assert {:error, {:invalid_campaign_environment_dataset, :semantic_digest_mismatch, _, _}} =
+                 Provider.provenance(other)
+
+        forged = put_in(d.content_verification["verification_id"], "/tmp/forged")
+
+        assert {:error, {:invalid_campaign_environment_dataset, :file_verification}} =
+                 Provider.provenance(forged)
+
         assert Provider.provenance(d) === a
       end)
 
-    assert count == 3
+    assert count == 2
   end
 
   test "each process independently validates and query gates remain active after a cache hit" do

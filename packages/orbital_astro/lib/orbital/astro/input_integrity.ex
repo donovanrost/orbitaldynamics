@@ -36,7 +36,7 @@ defmodule Orbital.Astro.InputIntegrity do
   Verifies a file against `%{"sha256" => lowercase_hex_digest}`.
 
   On success the returned `:bytes` are the exact bytes that were hashed and the
-  `:evidence` map is deterministic for the same path, consumer, identity, and
+  `:evidence` map is deterministic for the same consumer, identity, and
   content. Failures include the same evidence shape under
   `{:input_content_verification_failed, evidence}`.
   """
@@ -50,16 +50,15 @@ defmodule Orbital.Astro.InputIntegrity do
         verify_read_bytes(path, expected_sha256, consumer)
 
       {:error, reason, declared_sha256} ->
-        verification_error(path, consumer, reason, declared_sha256)
+        verification_error(consumer, reason, declared_sha256)
     end
   end
 
-  def verify_file(path, content_identity, opts) do
+  def verify_file(_path, content_identity, opts) do
     consumer =
       if is_list(opts), do: Keyword.get(opts, :consumer, "file_input"), else: "file_input"
 
     verification_error(
-      inspect(path),
       consumer,
       "invalid_path",
       identity_sha256(content_identity)
@@ -76,43 +75,42 @@ defmodule Orbital.Astro.InputIntegrity do
            %{
              bytes: bytes,
              evidence:
-               evidence(path, consumer, "pass", "content_identity_match", expected_sha256,
+               evidence(consumer, "pass", "content_identity_match", expected_sha256,
                  actual_sha256: actual_sha256,
                  byte_count: byte_size(bytes)
                )
            }}
         else
-          verification_error(path, consumer, "sha256_mismatch", expected_sha256,
+          verification_error(consumer, "sha256_mismatch", expected_sha256,
             actual_sha256: actual_sha256,
             byte_count: byte_size(bytes)
           )
         end
 
       {:error, reason} ->
-        verification_error(path, consumer, "file_read_error", expected_sha256,
+        verification_error(consumer, "file_read_error", expected_sha256,
           file_error: Atom.to_string(reason)
         )
     end
   end
 
-  defp verification_error(path, consumer, reason, expected_sha256, opts \\ []) do
+  defp verification_error(consumer, reason, expected_sha256, opts \\ []) do
     {:error,
      {:input_content_verification_failed,
-      evidence(path, consumer, "fail", reason, expected_sha256, opts)}}
+      evidence(consumer, "fail", reason, expected_sha256, opts)}}
   end
 
-  defp evidence(path, consumer, status, reason, expected_sha256, opts) do
+  defp evidence(consumer, status, reason, expected_sha256, opts) do
     actual_sha256 = Keyword.get(opts, :actual_sha256)
     byte_count = Keyword.get(opts, :byte_count)
     file_error = Keyword.get(opts, :file_error)
 
     %{
-      "verification_id" => verification_id(consumer, path, expected_sha256),
+      "verification_id" => verification_id(consumer, expected_sha256),
       "consumer" => consumer,
       "status" => status,
       "reason" => reason,
       "message" => evidence_message(reason, file_error),
-      "path" => path,
       "algorithm" => "sha256",
       "expected_sha256" => expected_sha256,
       "actual_sha256" => actual_sha256,
@@ -162,12 +160,12 @@ defmodule Orbital.Astro.InputIntegrity do
 
   defp identity_sha256(_identity), do: nil
 
-  defp verification_id(consumer, path, expected_sha256) do
+  defp verification_id(consumer, expected_sha256) do
     if is_binary(expected_sha256) and Regex.match?(@sha256_regex, expected_sha256) do
       "file_content_verification:#{consumer}:sha256:#{expected_sha256}"
     else
       suffix =
-        sha256(Enum.join([to_string(consumer), to_string(path), inspect(expected_sha256)], "\0"))
+        sha256(Enum.join([to_string(consumer), inspect(expected_sha256)], "\0"))
 
       "file_content_verification:#{consumer}:unverified:#{binary_part(suffix, 0, 16)}"
     end

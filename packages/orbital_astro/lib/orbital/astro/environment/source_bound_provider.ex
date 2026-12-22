@@ -106,9 +106,9 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   def checked_in_options do
     [
       path:
-        Path.expand(
-          "../../../../data/environment/campaign_environment_2026-01-01_2026-01-04.json",
-          __DIR__
+        Application.app_dir(
+          :orbital_astro,
+          "priv/environment/campaign_environment_2026-01-01_2026-01-04.json"
         ),
       content_identity: %{"sha256" => @table_sha256},
       expected_provider_id: @provider_id,
@@ -599,6 +599,9 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     expected = %{
       "algorithm" => "sha256",
       "consumer" => "environment.campaign_environment_provider",
+      "verification_id" =>
+        "file_content_verification:environment.campaign_environment_provider:sha256:" <>
+          @table_sha256,
       "status" => "pass",
       "reason" => "content_identity_match",
       "expected_sha256" => @table_sha256,
@@ -621,9 +624,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   defp dataset_semantic_sha256(%Dataset{} = dataset) do
     dataset
     |> Map.from_struct()
-    |> Map.update!(:content_verification, fn evidence ->
-      Map.drop(evidence, ["path", "verification_id"])
-    end)
+    |> Map.update!(:content_verification, &Map.delete(&1, "verification_id"))
     |> canonical_term()
     |> :erlang.term_to_binary([:deterministic])
     |> sha256()
