@@ -459,4 +459,80 @@ defmodule Orbital.Bench.SiteIrradianceTest do
       end
     end
   end
+
+  test "paired solar windows retain separate evidence and exclude the day between them" do
+    alias Orbital.MissionVerification.PlanValidation.Relay
+    alias Orbital.MissionAnalysis.Scheduling.Coverage, as: Measure
+    {m, _} = ConstellationScaling.clustered_inputs!(6, 1)
+
+    q =
+      hd(m["requests"])
+      |> put_in(~w(target latitude_deg), 0)
+      |> put_in(~w(target longitude_deg), 0)
+
+    m = %{m | "epoch_s" => 820_497_600, "duration_s" => 86400, "requests" => [q]}
+    dusk = %{"kind" => "solar", "event" => "dusk", "offset_s" => 0, "duration_s" => 3600}
+    dawn = %{dusk | "event" => "dawn", "offset_s" => -3600}
+
+    resolve = fn mission, windows ->
+      Coverage.resolve!(mission, 7100, fn _ ->
+        spec(%{"kind" => "union", "windows" => windows})
+      end)
+    end
+
+    paired = resolve.(m, [dusk, dawn])
+    [r] = paired["requests"]
+    c = r["parameters"]["site_service"]["coverage"]
+
+    assert [%{"anchor" => %{"event" => "dusk"}}, %{"anchor" => %{"event" => "dawn"}}] =
+             c["windows"]
+
+    assert [[a, b], [x, y]] = c["requested"]
+    assert b < x and b - a == 3600 and y - x == 3600
+    assert :ok = Relay.resolution!(paired, r, q["target"], c)
+    assert 7100 = Coverage.validate!(paired)
+    measured = Measure.measure(c, [], 1)
+
+    site =
+      Map.merge(measured, %{
+        "coverage" => c,
+        "spans" => [],
+        "service" => %{"kind" => "coverage", "seconds" => measured["effective_s"]}
+      })
+
+    ledger = %{
+      "coverage" => %{"south" => measured},
+      "delivered_s" => %{"south" => 0},
+      "credited_s" => %{"south" => 0},
+      "unmet_s" => %{"south" => measured["effective_s"]}
+    }
+
+    assert Relay.audit!(site, [], ledger, "south", 1) == 0
+    pass = %{asset: "a", id: "beam", start: a, origin: a, stop: a + 1, values: {1, 1}}
+    assert Measure.measure(c, [pass], 1)["requested_fraction"] == 1 / 7200
+
+    for bad <- [
+          update_in(c, ["windows", Access.at(0), "anchor", "time_s"], &(&1 + 1)),
+          update_in(c, ["windows", Access.at(1), "requested", Access.at(0)], &(&1 - 1)),
+          %{c | "requested" => [[a, y]]},
+          %{c | "intervals" => [[a, y]]},
+          %{c | "intervals" => [[a, a + 60], [a + 60, b], [x, y]]}
+        ] do
+      assert_raise ArgumentError, fn -> Relay.resolution!(paired, r, q["target"], bad) end
+    end
+
+    assert [%{"reason" => "no_solar_crossing"}] =
+             resolve.(%{m | "duration_s" => 43200}, [dusk, dawn])["demand_distribution"][
+               "rejected"
+             ]
+
+    for offset <- [1800, 3600] do
+      overlap = resolve.(m, [%{dusk | "offset_s" => offset}, dusk])
+      [r] = overlap["requests"]
+      c = r["parameters"]["site_service"]["coverage"]
+      assert [[^x, stop]] = c["requested"]
+      assert stop == y + offset
+      assert :ok = Relay.resolution!(overlap, r, q["target"], c)
+    end
+  end
 end

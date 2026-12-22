@@ -33,22 +33,25 @@ defmodule Orbital.MissionVerification.PlanValidation.Relay do
 
     first = mission["epoch_s"]
     last = first + mission["duration_s"]
-    rule = c["rule"]
-    [x, y] = c["requested"]
 
-    case rule["kind"] do
-      "absolute" ->
-        check(c["anchor"] == :null and [x, y] == [rule["starts_at_s"], rule["ends_at_s"]])
+    ranges =
+      case c["rule"] do
+        %{"kind" => "union", "windows" => windows} ->
+          check(length(windows) >= 2 and length(windows) == length(c["windows"]))
 
-      "solar" ->
-        edge = c["anchor"]
-        bracket!(edge, up, rule["sun_elevation_deg"], "anchor", first, last)
+          pairs =
+            Enum.zip_with(windows, c["windows"], fn rule, row ->
+              check(rule["kind"] == "solar")
+              window!(rule, row, up, first, last)
+            end)
 
-        check(
-          rule["event"] == edge["event"] and x == edge["time_s"] + rule["offset_s"] and
-            y == x + rule["duration_s"]
-        )
-    end
+          union = union(pairs)
+          check(union == c["requested"])
+          union
+
+        rule ->
+          [window!(rule, c, up, first, last)]
+      end
 
     spans = c["intervals"]
     check(hd(hd(spans)) == q["starts_at_s"] and List.last(List.last(spans)) == q["ends_at_s"])
@@ -59,6 +62,65 @@ defmodule Orbital.MissionVerification.PlanValidation.Relay do
           for(z <- c["truncated"], do: {z["from"], z["to"], z["reason"]})
       )
 
+    {expected, remaining} =
+      Enum.map_reduce(ranges, parts, fn [x, y], rest ->
+        {group, rest} = Enum.split_while(rest, fn {a, _, _} -> a < y end)
+        {partition!(group, x, y, first, last), rest}
+      end)
+
+    check(remaining == [])
+
+    actual =
+      for edge <- c["edges"] do
+        reason = edge["reason"]
+        h = if reason == "site_not_dark", do: p["maximum_target_sun_elevation_deg"], else: -limit
+        bracket!(edge, up, h, reason, first, last)
+        {edge["time_s"], reason, edge["event"]}
+      end
+
+    check(Enum.sort(actual) == List.flatten(expected))
+  end
+
+  defp window!(rule, row, up, first, last) do
+    [x, y] = row["requested"]
+    check(is_number(x) and is_number(y) and x < y)
+
+    case rule["kind"] do
+      "absolute" ->
+        check(row["anchor"] == :null and [x, y] == [rule["starts_at_s"], rule["ends_at_s"]])
+
+      "solar" ->
+        edge = row["anchor"]
+        h = rule["sun_elevation_deg"]
+        check(is_number(h) and h >= -18 and h <= 0)
+        bracket!(edge, up, h, "anchor", first, last)
+
+        check(
+          rule["event"] == edge["event"] and x == edge["time_s"] + rule["offset_s"] and
+            y == x + rule["duration_s"]
+        )
+    end
+
+    [x, y]
+  end
+
+  # Sweep endpoint counts independently of the resolver's interval merge.
+  defp union(pairs) do
+    events =
+      Enum.flat_map(pairs, fn [a, b] -> [{a, 1}, {b, -1}] end)
+      |> Enum.sort_by(fn {t, d} -> {t, -d} end)
+
+    {_, _, ranges} =
+      Enum.reduce(events, {0, nil, []}, fn
+        {a, 1}, {0, _, acc} -> {1, a, acc}
+        {b, -1}, {1, a, acc} -> {0, nil, [[a, b] | acc]}
+        {_, d}, {n, a, acc} -> {n + d, a, acc}
+      end)
+
+    Enum.reverse(ranges)
+  end
+
+  defp partition!(parts, x, y, first, last) do
     check(
       y ==
         Enum.reduce(parts, x, fn {a, b, reason}, cursor ->
@@ -76,24 +138,13 @@ defmodule Orbital.MissionVerification.PlanValidation.Relay do
         end)
     )
 
-    expected =
-      for [{_, t, l}, {_, _, r}] <- Enum.chunk_every(parts, 2, 1, :discard),
-          t > first and t < last do
-        check(l == "lit" != (r == "lit"))
-        reason = if l == "lit", do: r, else: l
-        direction = if l == "lit" == (reason == "site_not_dark"), do: "dawn", else: "dusk"
-        {t, reason, direction}
-      end
-
-    actual =
-      for edge <- c["edges"] do
-        reason = edge["reason"]
-        h = if reason == "site_not_dark", do: p["maximum_target_sun_elevation_deg"], else: -limit
-        bracket!(edge, up, h, reason, first, last)
-        {edge["time_s"], reason, edge["event"]}
-      end
-
-    check(Enum.sort(actual) == expected)
+    for [{_, t, l}, {_, _, r}] <- Enum.chunk_every(parts, 2, 1, :discard),
+        t > first and t < last do
+      check(l == "lit" != (r == "lit"))
+      reason = if l == "lit", do: r, else: l
+      direction = if l == "lit" == (reason == "site_not_dark"), do: "dawn", else: "dusk"
+      {t, reason, direction}
+    end
   end
 
   defp bracket!(edge, up, h, reason, first, last) do
@@ -251,7 +302,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Relay do
     missing = Enum.sum_by(gaps, & &1["length_s"])
     duration = Enum.sum(for [a, b] <- c["intervals"], do: b - a)
     covered = duration - missing
-    [x, y] = c["requested"]
+    requested = if c["rule"]["kind"] == "union", do: c["requested"], else: [c["requested"]]
+    requested_s = Enum.sum(for [x, y] <- requested, do: y - x)
     g = c["max_gap_s"]
 
     check(
@@ -269,7 +321,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Relay do
         site["handovers"] == handovers and site["longest_gap_s"] == longest and
         site["shortfall_s"] == missing and site["effective_s"] == duration and
         site["covered_s"] == covered and site["coverage_fraction"] == covered / duration and
-        site["requested_fraction"] == covered / (y - x) and
+        site["requested_fraction"] == covered / requested_s and
         site["surplus_beam_s"] == spare and
         site["min_margin"] == if(low, do: low - target, else: :null) and
         site["min_ratio"] == if(low, do: low / target, else: :null)

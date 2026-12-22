@@ -148,11 +148,7 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
          :math.asin(g / shell * :math.cos(angle))) / @rad + alpha
 
     dark = p["maximum_target_sun_elevation_deg"]
-    rule = spec["rule"]
-
-    rule =
-      if rule["kind"] == "solar", do: Map.put_new(rule, "sun_elevation_deg", dark), else: rule
-
+    rule = normalize_rule(spec["rule"], dark)
     spec = Map.put(spec, "rule", rule)
     samples = Enum.map(knots, fn {t, v} -> {t, Vector3.dot(up, v), v} end)
 
@@ -168,39 +164,45 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
       {:reject, %{"site" => site, "reason" => reason, "coverage" => c}}
     end
 
-    case interval(rule, samples, at) do
+    # The darkness threshold often anchors both windows. Bisect each
+    # crossing once, then reuse its bracket for clipping and anchoring.
+    anchors = Map.new(thresholds(rule), fn h -> {h, crossings(samples, h, at, "anchor")} end)
+
+    case interval(rule, anchors) do
       nil ->
         rejection.("no_solar_crossing", spec)
 
-      {x, y, anchor} ->
+      {ranges, evidence} ->
         edges =
           for {h, reason} <- [{dark, "site_not_dark"}, {-limit, "reflector_shadow"}],
               h > -90,
               h < 90,
-              edge <- crossings(samples, h, at, reason),
-              edge["time_s"] > x and edge["time_s"] < y,
+              edge <- boundaries(anchors, samples, h, at, reason),
+              Enum.any?(ranges, fn [x, y] -> edge["time_s"] > x and edge["time_s"] < y end),
               do: edge
 
-        cuts =
-          ([x, y, a, b] ++ Enum.map(edges, & &1["time_s"]))
-          |> Enum.filter(&(&1 >= x and &1 <= y))
-          |> Enum.sort()
-          |> Enum.dedup_by(&(&1 * 1.0))
-
         parts =
-          for [l, r] <- Enum.chunk_every(cuts, 2, 1, :discard) do
-            if l < a or r > b do
-              {l, r, "outside_horizon"}
-            else
-              z = elem(at.((l + r) / 2), 1)
+          Enum.flat_map(ranges, fn [x, y] ->
+            cuts =
+              ([x, y, a, b] ++ Enum.map(edges, & &1["time_s"]))
+              |> Enum.filter(&(&1 >= x and &1 <= y))
+              |> Enum.sort()
+              |> Enum.dedup_by(&(&1 * 1.0))
 
-              cond do
-                z > :math.sin(dark * @rad) -> {l, r, "site_not_dark"}
-                limit < 90 and z < :math.sin(-limit * @rad) -> {l, r, "reflector_shadow"}
-                true -> {l, r, nil}
+            for [l, r] <- Enum.chunk_every(cuts, 2, 1, :discard) do
+              if l < a or r > b do
+                {l, r, "outside_horizon"}
+              else
+                z = elem(at.((l + r) / 2), 1)
+
+                cond do
+                  z > :math.sin(dark * @rad) -> {l, r, "site_not_dark"}
+                  limit < 90 and z < :math.sin(-limit * @rad) -> {l, r, "reflector_shadow"}
+                  true -> {l, r, nil}
+                end
               end
             end
-          end
+          end)
 
         spans = for {l, r, nil} <- parts, do: [l, r]
 
@@ -210,9 +212,9 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
               do: %{"from" => l, "to" => r, "reason" => reason}
 
         c =
-          Map.merge(spec, %{
-            "anchor" => anchor,
-            "requested" => [x, y],
+          spec
+          |> Map.merge(evidence)
+          |> Map.merge(%{
             "intervals" => spans,
             "truncated" => truncated,
             "edges" => edges,
@@ -233,29 +235,74 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
     end
   end
 
-  defp interval(%{"kind" => "absolute", "starts_at_s" => x, "ends_at_s" => y}, _, _)
-       when is_number(x) and is_number(y) and x < y, do: {x, y, :null}
+  defp normalize_rule(%{"kind" => "union", "windows" => [_, _ | _] = windows} = rule, dark) do
+    unless Enum.all?(windows, &match?(%{"kind" => "solar"}, &1)),
+      do: raise(ArgumentError, "expected solar windows")
 
-  defp interval(
-         %{
-           "kind" => "solar",
-           "event" => event,
-           "sun_elevation_deg" => h,
-           "offset_s" => o,
-           "duration_s" => d
-         },
-         samples,
-         at
-       )
+    %{rule | "windows" => Enum.map(windows, &normalize_rule(&1, dark))}
+  end
+
+  defp normalize_rule(%{"kind" => "solar"} = rule, dark),
+    do: Map.put_new(rule, "sun_elevation_deg", dark)
+
+  defp normalize_rule(rule, _), do: rule
+
+  defp thresholds(%{"kind" => "union", "windows" => windows}) when length(windows) >= 2,
+    do: windows |> Enum.flat_map(&thresholds/1) |> Enum.uniq()
+
+  defp thresholds(%{
+         "kind" => "solar",
+         "event" => event,
+         "sun_elevation_deg" => h,
+         "offset_s" => o,
+         "duration_s" => d
+       })
        when event in ["dusk", "dawn"] and is_number(h) and h >= -18 and h <= 0 and is_number(o) and
-              is_number(d) and d > 0 do
-    if edge = Enum.find(crossings(samples, h, at, "anchor"), &(&1["event"] == event)) do
-      x = edge["time_s"] + o
-      {x, x + d, edge}
+              is_number(d) and d > 0, do: [h * 1.0]
+
+  defp thresholds(%{"kind" => "absolute"}), do: []
+  defp thresholds(_), do: raise(ArgumentError, "invalid coverage interval")
+
+  defp boundaries(anchors, samples, h, at, "site_not_dark" = reason) do
+    case Map.fetch(anchors, h * 1.0) do
+      {:ok, edges} -> Enum.map(edges, &%{&1 | "reason" => reason})
+      :error -> crossings(samples, h, at, reason)
     end
   end
 
-  defp interval(_, _, _), do: raise(ArgumentError, "invalid coverage interval")
+  defp boundaries(_, samples, h, at, reason), do: crossings(samples, h, at, reason)
+
+  defp interval(%{"kind" => "absolute", "starts_at_s" => x, "ends_at_s" => y}, _)
+       when is_number(x) and is_number(y) and x < y,
+       do: {[[x, y]], %{"anchor" => :null, "requested" => [x, y]}}
+
+  defp interval(%{"kind" => "solar"} = rule, anchors) do
+    if edge = Enum.find(anchors[rule["sun_elevation_deg"] * 1.0], &(&1["event"] == rule["event"])) do
+      x = edge["time_s"] + rule["offset_s"]
+      pair = [x, x + rule["duration_s"]]
+      {[pair], %{"anchor" => edge, "requested" => pair}}
+    end
+  end
+
+  defp interval(%{"kind" => "union", "windows" => windows}, anchors) do
+    rows = for w <- windows, {_, row} <- [interval(w, anchors)], do: row
+
+    if length(rows) == length(windows) do
+      ranges =
+        rows
+        |> Enum.map(& &1["requested"])
+        |> Enum.sort()
+        |> Enum.reduce([], fn
+          [a, b], [[x, y] | rest] when a <= y -> [[x, max(y, b)] | rest]
+          pair, acc -> [pair | acc]
+        end)
+        |> Enum.reverse()
+
+      {ranges, %{"windows" => rows, "requested" => ranges}}
+    end
+  end
+
+  defp interval(_, _), do: raise(ArgumentError, "invalid coverage interval")
 
   defp crossings(samples, h, at, reason) do
     z = :math.sin(h * @rad)

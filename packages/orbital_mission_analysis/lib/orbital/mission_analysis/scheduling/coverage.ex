@@ -109,7 +109,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.Coverage do
       |> Enum.reverse()
 
     duration = Enum.sum(for [a, b] <- c["intervals"], do: b - a)
-    [x, y] = c["requested"]
+
+    requested =
+      case c["requested"] do
+        [x, y] when is_number(x) -> y - x
+        ranges -> Enum.sum_by(ranges, fn [x, y] -> y - x end)
+      end
+
     missing = Enum.sum_by(gaps, & &1["length_s"])
     covered = duration - missing
     longest = Enum.max(Enum.map(gaps, & &1["length_s"]), fn -> 0 end)
@@ -128,7 +134,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Coverage do
       "credited_s" => covered,
       "effective_s" => duration,
       "coverage_fraction" => covered / duration,
-      "requested_fraction" => covered / (y - x),
+      "requested_fraction" => covered / requested,
       "min_margin" => if(low, do: low - target, else: :null),
       "min_ratio" => if(low, do: low / target, else: :null),
       "surplus_beam_s" => Enum.sum_by(lit, &elem(&1, 3))
