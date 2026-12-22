@@ -233,16 +233,18 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
 
   defp interval!(before, sample, mode, phase, contact, c, dt) do
     phase_rate = Map.get(Map.get(c, "phase_data_rate_bit_s", %{}), phase, 0)
+    required = Map.get(mode, "delivery_rate_bit_s", 0)
     tx = Map.get(mode, "downlink_rate_cap_bit_s", 0)
 
     require!(
-      nonnegative?(mode["data_rate_bit_s"]) and nonnegative?(tx) and nonnegative?(phase_rate),
+      nonnegative?(mode["data_rate_bit_s"]) and nonnegative?(tx) and nonnegative?(required) and
+        nonnegative?(phase_rate),
       "missing or invalid mode/phase data rate"
     )
 
     generation = mode["data_rate_bit_s"] + phase_rate
     offered = if contact, do: contact["rate_bit_s"] * contact["efficiency"], else: 0
-    service = Enum.min([offered, tx, c["max_read_bit_s"]])
+    service = if required > 0, do: required, else: Enum.min([offered, tx, c["max_read_bit_s"]])
     input = min(generation, c["max_write_bit_s"]) * dt
     stored = before["stored_bit"]
     down = min(service * dt, stored + input)
@@ -260,16 +262,23 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
     increments = %{
       "written_bit" => written,
       "generated_bit" => generation * dt,
-      "downlinked_bit" => down,
-      "unused_downlink_bit" => unused
+      "downlinked_bit" => if(required > 0, do: 0, else: down),
+      "unused_downlink_bit" => if(required > 0, do: offered * dt, else: unused)
     }
+
+    increments =
+      if required > 0 do
+        Map.merge(increments, %{"delivered_bit" => down, "preempted_downlink_bit" => offered * dt})
+      else
+        increments
+      end
 
     metrics =
       increments
       |> Map.merge(%{
         "contact_id" => if(contact, do: contact["contact_id"], else: :null),
         "offered_rate_bit_s" => offered,
-        "downlink_rate_bit_s" => service,
+        "downlink_rate_bit_s" => if(required > 0, do: 0, else: service),
         "read_limit_bit_s" => c["max_read_bit_s"],
         "mode_tx_cap_bit_s" => tx,
         "overflow_bit" => overflow,
@@ -292,6 +301,17 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
       "data_storage_capacity" => {c["capacity_bit"] - max(stored, next) - overflow, "bit"},
       "data_storage_write_rate" => {c["max_write_bit_s"] - generation, "bit/s"}
     }
+
+    margins =
+      if required > 0 do
+        Map.merge(margins, %{
+          "data_storage_read_rate" => {c["max_read_bit_s"] - required, "bit/s"},
+          "data_storage_delivery" =>
+            {stored + (min(generation, c["max_write_bit_s"]) - required) * dt, "bit"}
+        })
+      else
+        margins
+      end
 
     margins =
       if Map.get(c, "reserve_bit", 0) > 0,

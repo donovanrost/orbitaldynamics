@@ -153,7 +153,9 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
     generation = params["data_rate_bit_s"]
     tx = Map.get(params, "downlink_rate_cap_bit_s", 0)
 
-    if generation in [nil, :null] or tx == :null do
+    required = Map.get(params, "delivery_rate_bit_s", 0)
+
+    if generation in [nil, :null] or tx == :null or required == :null do
       {:ok, state,
        Result.build(
          [
@@ -168,7 +170,7 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
     else
       g = rate!(generation) + Map.get(session.phase, input.phase, 0)
       contact = lookup(session.contacts, input.epoch_s, 0, tuple_size(session.contacts))
-      balance(state, dt, session, g, rate!(tx), contact)
+      balance(state, dt, session, g, rate!(tx), contact, rate!(required))
     end
   end
 
@@ -185,9 +187,12 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
     end
   end
 
-  defp balance(state, dt, s, generation, tx, contact) do
+  defp balance(state, dt, s, generation, tx, contact, required) do
     offer = if contact, do: contact.offer, else: 0.0
     stored = state["stored_bit"]
+
+    # A required activity owns the single read port for this entire interval.
+    {service, cap} = if required > 0, do: {required, required}, else: {offer, tx}
 
     {next, written, delivered, overflow, rejected, unused, margin, drain} =
       Orbital.DataStorage.Recorder.balance(
@@ -195,19 +200,23 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
         s.capacity,
         generation,
         s.write,
-        offer,
-        tx,
+        service,
+        cap,
         s.read,
         dt
       )
 
+    {downlinked, unused, downlink_rate} =
+      if required > 0, do: {0, offer * dt, 0}, else: {delivered, unused, drain}
+
     updated = %{
-      "stored_bit" => next,
-      "generated_bit" => state["generated_bit"] + generation * dt,
-      "written_bit" => state["written_bit"] + written,
-      "downlinked_bit" => state["downlinked_bit"] + delivered,
-      "lost_bit" => state["lost_bit"] + rejected + overflow,
-      "unused_downlink_bit" => state["unused_downlink_bit"] + unused
+      state
+      | "stored_bit" => next,
+        "generated_bit" => state["generated_bit"] + generation * dt,
+        "written_bit" => state["written_bit"] + written,
+        "downlinked_bit" => state["downlinked_bit"] + downlinked,
+        "lost_bit" => state["lost_bit"] + rejected + overflow,
+        "unused_downlink_bit" => state["unused_downlink_bit"] + unused
     }
 
     checks = [
@@ -226,18 +235,31 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
     metrics = %{
       "contact_id" => if(contact, do: contact.id, else: :null),
       "offered_rate_bit_s" => offer,
-      "downlink_rate_bit_s" => drain,
+      "downlink_rate_bit_s" => downlink_rate,
       "read_limit_bit_s" => s.read,
       "mode_tx_cap_bit_s" => tx,
       "generated_bit" => generation * dt,
       "written_bit" => written,
-      "downlinked_bit" => delivered,
+      "downlinked_bit" => downlinked,
       "overflow_bit" => overflow,
       "write_rate_excess_bit" => rejected,
       "unused_downlink_bit" => unused
     }
 
-    {:ok, updated, Result.build(checks, metrics)}
+    if required > 0 do
+      available = stored + (min(generation, s.write) - required) * dt
+
+      checks = [
+        check("data_storage_read_rate", s.read - required, "bit/s"),
+        check("data_storage_delivery", available, "bit") | checks
+      ]
+
+      volumes = %{"delivered_bit" => delivered, "preempted_downlink_bit" => offer * dt}
+      updated = Map.merge(updated, volumes, fn _, total, bits -> total + bits end)
+      {:ok, updated, Result.build(checks, Map.merge(metrics, volumes))}
+    else
+      {:ok, updated, Result.build(checks, metrics)}
+    end
   end
 
   defp check(id, margin, unit),

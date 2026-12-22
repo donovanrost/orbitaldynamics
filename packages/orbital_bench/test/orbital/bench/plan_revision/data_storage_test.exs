@@ -32,6 +32,37 @@ defmodule Orbital.Bench.PlanRevision.DataStorageTest do
     %{mission: mission, study: study, root: Reference.create!(mission, study)}
   end
 
+  test "independent replay checks required activity playback", c do
+    study =
+      put_in(
+        c.study,
+        ["path_constraints", "assets", "demo-1", "modes", "reflecting", "delivery_rate_bit_s"],
+        500_000
+      )
+
+    root = Reference.create!(c.mission, study)
+    assert Checker.snapshot(root)["status"] == "passed"
+
+    path = [
+      "payload",
+      "report",
+      "attitude_planning",
+      "resource_feasibility",
+      "assets",
+      "demo-1",
+      "models",
+      Access.at(0),
+      "levels",
+      Access.at(0),
+      "final_state",
+      "delivered_bit"
+    ]
+
+    assert get_in(root, path) > 0
+    corrupted = put_in(root, path, 0) |> Fixture.rehash()
+    assert Enum.any?(Checker.snapshot(corrupted)["issues"], &(&1["code"] == "storage_timeline"))
+  end
+
   test "replay, lossless service and contact attribution at each cadence", c do
     report = c.root["payload"]["report"]
     assert Checker.snapshot(c.root)["status"] == "passed"

@@ -280,7 +280,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
       if segment.scope == "terminal" and segment.phase in ["hold", "settle"] and
            is_number(generation) and generation >= 0 and generation <= 1.0e15 and
-           is_number(tx) and tx >= 0 and tx <= 1.0e15 do
+           is_number(tx) and tx >= 0 and tx <= 1.0e15 and
+           Map.get(params, "delivery_rate_bit_s", 0) == 0 do
         write = generation + Map.get(recorder.phase, segment.phase, 0)
         if write <= recorder.write, do: {:cont, {:ok, max(write, peak)}}, else: {:halt, :unknown}
       else

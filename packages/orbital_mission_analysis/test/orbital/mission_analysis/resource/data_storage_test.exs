@@ -48,6 +48,38 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorageTest do
     {state, result}
   end
 
+  test "required playback owns the read port, including simultaneous writes" do
+    s = session(%{})
+
+    play = fn rate, dt ->
+      Recorder.step(
+        Recorder.initial(s),
+        %{
+          mode: %{"parameters" => %{"data_rate_bit_s" => 2, "delivery_rate_bit_s" => rate}},
+          phase: "activity",
+          epoch_s: 5
+        },
+        dt,
+        s
+      )
+    end
+
+    {:ok, state, r} = play.(4, 4)
+    assert Enum.all?(r.checks, &(&1.status == :supported))
+    assert state["stored_bit"] == 0
+    assert state["delivered_bit"] == 16
+    assert state["downlinked_bit"] == 0
+    assert r.metrics["preempted_downlink_bit"] == 32
+    {after_step, _} = step(s, state, 9, 1, 3, 3)
+    assert after_step["delivered_bit"] == 16
+    assert after_step["downlinked_bit"] == 3
+
+    for {rate, dt, id} <- [{5, 1, "data_storage_read_rate"}, {4, 5, "data_storage_delivery"}] do
+      {:ok, _, result} = play.(rate, dt)
+      assert Enum.any?(result.checks, &(&1.id == id and &1.status == :violated))
+    end
+  end
+
   test "capacity, input bandwidth and reserve produce independent signed margins" do
     s = session(%{"reserve_bit" => 3})
     {state, r} = step(s, Recorder.initial(s), 1, 2.5, 8, 0)

@@ -80,7 +80,7 @@ defmodule Orbital.MissionAnalysis.Models.Loads do
 
     Map.merge(bus, increments, fn
       key, a, b
-      when key in ["power_load_w", "data_rate_bit_s", "thermal_heat_w"] ->
+      when key in ["power_load_w", "data_rate_bit_s", "delivery_rate_bit_s", "thermal_heat_w"] ->
         unless is_number(a) and is_number(b) and a >= 0 and b >= 0,
           do: raise(ArgumentError, "invalid mode load #{key}")
 
