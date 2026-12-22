@@ -2869,6 +2869,50 @@ At 100 spacecraft with cone proofs already enabled, 8,275 of 18,741 remaining ex
 
 At 2,000 spacecraft, exact final-horizon beam callbacks fell from 471,787 to 197,832. Total charged path evaluations fell from 655,589 to 381,634. Scheduling took 40.7 s before and 35.5 s after in these single profiled runs. The analyses, windows, activities and decisions matched. A separate per-asset comparison matched terminal motions, every cadence's coverage and first-issue record, and every tested sample's epoch, mode, scope, status and per-rule statuses. All 524 violated horizon outcomes remained visible. The complete physics report fingerprint changes because supported samples can now reference the new proof.
 
+### Geodetic beam verification
+
+The four-worker, 2,000-site twilight day used the production path, battery,
+J2 and illumination kernels on an eight-core M1 Pro. Discovery checks
+target visibility. Reflecting modes bypass the native hold kernel, so the
+geodetic disk is evaluated by the Elixir path rule. The table compares the
+former spherical beam rule with the [ellipsoid bounds](attitude_planning.md#geodetic-exclusion-regions).
+Times at 16 are single runs. At 64 each design ran in control, candidate,
+candidate, control order, with means shown. Wall time includes publication.
+Certificate time sums worker milliseconds spent preparing beam proofs.
+
+| Fleet | Bookings | Credited s | Wall s before → after | Certificate ms before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Illumination 16 | 706 | 14,120 | 57.10 → 54.87 | 25.15 → 25.42 |
+| Mixed 16 | 480 | 9,600 | 45.27 → 44.63 | 18.12 → 18.13 |
+| Illumination 64 | 2,076 | 41,520 | 167.94 → 165.55 | 67.60 → 66.08 |
+| Mixed 64 | 1,692 | 33,840 | 147.06 → 135.39 | 55.35 → 52.99 |
+
+These runs produced no beam interval certificates. The small preparation
+cost does not explain the wall-time change. Mixed-64 route work fell from
+96.93 to 87.46 seconds, accounting for much of the difference. The two
+candidate runs took 130.46 and 140.31 seconds, so the measured 7.9% change
+is an observation on this host, not a transferable speedup estimate.
+
+For a separate reflecting-mode microbenchmark, each pass evaluated 36,000
+ticks over twelve Sun directions with a fixed observer at 7,000 km.
+Averaging the seven-pass medians in opposite orders gave **3.01 → 2.33 µs**
+for one region and **17.69 → 4.79 µs** for sixteen. A scaled solar-cone
+test took 2.71 and 5.15 µs respectively. The cheaper inscribed-sphere
+test can retain extra rays near the limb. Preparation moves centre
+trigonometry outside the loop and hidden regions skip the ball calculation.
+
+All four days preserved schedules, decision outcomes, spacecraft verdicts
+and replay charges. Report and physical-evidence digests changed. Each
+captured rule records the new model and ellipsoid. In illumination at
+16 and 64, respectively, 229 and 908 existing first-issue ray coordinates
+changed and one graze became a miss. On the same already rejected incoming
+maneuver the 0.25 s grid still failed, with margin changing from −0.6070°
+to −0.5369°. The 1 s grid now also fails at sample 17 of 51 (−0.3366°),
+adding a witness to the request summary. Mixed at 16 and 64 changed 182
+and 570 existing hit coordinates respectively. In each run 13 previously
+occulted samples now report an invisible region and retain the reflected
+ray metrics. These changes concern rejection evidence only.
+
 ## Indexing fixed sites during refined discovery
 
 Compact reference planning with `refined_screen: true` builds one Earth-fixed spatial index of the mission's zero-altitude sites. For each trajectory enclosure it queries the index for sites that could clear the horizon and merges consecutive candidate blocks per site. Each discovery worker receives only its spacecraft's bounds and candidate spans. Uncertified trajectories, unsupported models and unindexed sites fall back to ordinary discovery.
