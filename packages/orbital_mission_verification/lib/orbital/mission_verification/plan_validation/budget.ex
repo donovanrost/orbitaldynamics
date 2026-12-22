@@ -86,14 +86,6 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
             Map.new(cfg["downlink_contacts"] || [], &{&1["contact_id"], {"declared_rate", :null}})
           end
 
-        require!(
-          Map.new(
-            ledger["contacts"],
-            &{&1["contact_id"], {&1["capacity_kind"], &1["capacity_id"]}}
-          ) == expected_contacts,
-          "contact capacity provenance mismatch"
-        )
-
         activities =
           Enum.filter(report["activities"], &(&1["asset_id"] == asset))
           |> Enum.group_by(& &1["request_id"])
@@ -117,9 +109,55 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
                   {"continuous", scope}
               end
 
-            Map.merge(sample, %{"scope" => id, "source_kind" => kind})
+            sample = Map.merge(sample, %{"scope" => id, "source_kind" => kind})
+            # Replay has already checked the mode, available bits and read
+            # limit. Reconstruct the contact that actually had the port.
+            if sample["ends_at_s"] > sample["starts_at_s"] and
+                 Map.has_key?(sample["metrics"], "delivered_bit") do
+              rate = sample["mode"]["parameters"]["delivery_rate_bit_s"]
+
+              update_in(sample, ["metrics"], fn m ->
+                Map.merge(m, %{
+                  "contact_id" => "delivery:" <> id,
+                  "offered_rate_bit_s" => rate,
+                  "mode_tx_cap_bit_s" => rate,
+                  "downlink_rate_bit_s" => rate,
+                  "downlinked_bit" => m["delivered_bit"],
+                  "unused_downlink_bit" => 0
+                })
+              end)
+            else
+              sample
+            end
           end)
           |> Enum.with_index()
+
+        deliveries =
+          for {s, _} <- samples,
+              s["ends_at_s"] > s["starts_at_s"],
+              Map.has_key?(s["metrics"], "delivered_bit"),
+              into: %{},
+              do: {s["metrics"]["contact_id"], {"declared_rate", :null}}
+
+        require!(
+          not Enum.any?(Map.keys(deliveries), &Map.has_key?(expected_contacts, &1)),
+          "ambiguous playback contact"
+        )
+
+        expected_contacts = Map.merge(expected_contacts, deliveries)
+
+        require!(
+          length(ledger["contacts"]) == map_size(expected_contacts),
+          "duplicate playback contact"
+        )
+
+        require!(
+          Map.new(
+            ledger["contacts"],
+            &{&1["contact_id"], {&1["capacity_kind"], &1["capacity_id"]}}
+          ) == expected_contacts,
+          "contact capacity provenance mismatch"
+        )
 
         require!(
           ledger["starts_at_s"] == hd(level["samples"])["starts_at_s"] and
@@ -168,7 +206,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
         for {key, expected} <- [
               {"initial_bit", initial},
               {"generated_bit", final["generated_bit"]},
-              {"delivered_bit", final["downlinked_bit"]},
+              {"delivered_bit", final["downlinked_bit"] + Map.get(final, "delivered_bit", 0)},
               {"backlog_bit", final["stored_bit"]},
               {"overflow_bit", Enum.sum(for {s, _} <- samples, do: s["metrics"]["overflow_bit"])},
               {"write_rejected_bit",

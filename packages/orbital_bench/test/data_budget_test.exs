@@ -53,6 +53,53 @@ defmodule Orbital.Bench.DataBudgetTest do
     end
   end
 
+  test "required playback pre-empts allocation and only draws data available by its interval" do
+    {study, mission} = inputs()
+
+    study =
+      study
+      |> put_in(
+        ["path_constraints", "assets", "demo-1", "modes", "reflecting", "delivery_rate_bit_s"],
+        500_000
+      )
+      |> put_in(
+        ["path_constraints", "assets", "demo-1", "modes", "standby", "data_rate_bit_s"],
+        100
+      )
+      |> put_in(
+        ["data_storage_operations", "demo-1", "downlink_contacts", Access.at(0), "starts_at_s"],
+        study["horizon"]["starts_at_s"]
+      )
+
+    report = Reference.run!(mission, study)
+    budget = DataBudget.build(study, report)
+    assert :ok = Budget.verify(%{"study" => study, "mission" => mission}, report, budget)
+    assert {:ok, _} = Orbital.Artifact.Catalog.validate(budget)
+
+    model =
+      Enum.find(
+        report["attitude_planning"]["resource_feasibility"]["assets"]["demo-1"]["models"],
+        &(&1["id"] == "recorder")
+      )
+
+    final = List.last(model["levels"])["final_state"]
+    assert final["preempted_downlink_bit"] > 0
+    contacts = budget["spacecraft"]["demo-1"]["contacts"]
+    assert_in_delta contacts["allocated-pass"]["delivered_bit"], final["downlinked_bit"], 0.001
+    deliveries = Map.delete(contacts, "allocated-pass")
+
+    assert_in_delta Enum.sum_by(deliveries, fn {_, c} -> c["delivered_bit"] end),
+                    final["delivered_bit"],
+                    0.001
+
+    [activity] = report["activities"]
+    contact = Map.fetch!(deliveries, "delivery:" <> activity["id"])
+    assert contact["delivered_bit"] > 0
+    assert %{"generated_bit" => later} = budget["spacecraft"]["demo-1"]["sources"]["terminal"]
+    assert later > 0
+    refute Map.has_key?(contact["by_source_bit"], "terminal")
+  end
+
   test "transition housekeeping is continuous and a draining recorder retains its initial peak" do
     {study, mission} = inputs()
     modes = ["path_constraints", "assets", "demo-1", "modes"]

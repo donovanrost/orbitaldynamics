@@ -113,10 +113,10 @@ defmodule Orbital.MissionReference.Resource.DataBudget do
         |> Enum.filter(&(&1["asset_id"] == asset))
         |> Enum.group_by(&("activity:" <> &1["request_id"]))
 
-      rows =
+      {rows, deliveries} =
         samples
         |> Enum.with_index()
-        |> Enum.flat_map(fn {s, index} ->
+        |> Enum.flat_map_reduce(%{}, fn {s, index}, deliveries ->
           a = s["starts_at_s"]
           b = s["ends_at_s"]
           m = s["metrics"]
@@ -145,21 +145,41 @@ defmodule Orbital.MissionReference.Resource.DataBudget do
                 ],
                 else: []
 
-            if is_binary(m["contact_id"]),
-              do: [
-                Map.merge(common, %{
-                  "kind" => "offer",
-                  "contact_id" => m["contact_id"],
-                  "amount" => m["offered_rate_bit_s"],
-                  "playback_cap" => m["mode_tx_cap_bit_s"]
-                })
-                | gen
-              ],
-              else: gen
+            # Only one playback stream consumes lots. A displaced offer
+            # remains in resource evidence, outside the FIFO service curve.
+            rate = get_in(s, ["mode", "parameters", "delivery_rate_bit_s"])
+
+            cond do
+              is_number(rate) and rate > 0 ->
+                id = "delivery:" <> source_id(activities, s)
+
+                contact = %{
+                  "contact_id" => id,
+                  "capacity_kind" => "declared_rate",
+                  "capacity_id" => :null,
+                  "source" => "Required payload playback"
+                }
+
+                {[offer(common, id, rate, rate) | gen], Map.put(deliveries, id, contact)}
+
+              is_binary(m["contact_id"]) ->
+                {[
+                   offer(common, m["contact_id"], m["offered_rate_bit_s"], m["mode_tx_cap_bit_s"])
+                   | gen
+                 ], deliveries}
+
+              true ->
+                {gen, deliveries}
+            end
           else
-            []
+            {[], deliveries}
           end
         end)
+
+      if Enum.any?(contacts, &Map.has_key?(deliveries, &1["contact_id"])),
+        do: raise(ArgumentError, "allocated contact collides with required playback")
+
+      contacts = contacts ++ Enum.sort_by(Map.values(deliveries), & &1["contact_id"])
 
       Map.merge(base, %{
         "coverage" => "supported",
@@ -182,6 +202,15 @@ defmodule Orbital.MissionReference.Resource.DataBudget do
       })
     end
   end
+
+  defp offer(interval, id, amount, cap),
+    do:
+      Map.merge(interval, %{
+        "kind" => "offer",
+        "contact_id" => id,
+        "amount" => amount,
+        "playback_cap" => cap
+      })
 
   defp source_id(activities, %{"scope" => "activity:" <> _ = scope} = s) do
     [activity] =
