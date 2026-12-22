@@ -67,7 +67,7 @@ digest = fn value -> ReplayCache.digest(value) |> Base.encode16(case: :lower) en
 
 # Rebuild the identical horizon index outside the timed planner. Count
 # candidates before the model's coarse predicate, without rerunning searches.
-horizon_pairs =
+{horizon_pairs, daylight_exclusions} =
   TrajectoryBlocks.with_store(fn dir ->
     {:ok, p} =
       ReferenceResolution.prepare(
@@ -88,7 +88,40 @@ horizon_pairs =
     select =
       RefinedScreen.request_selector(p.options[:window_refinement], assets, p.requests, p.context)
 
-    Enum.sum_by(assets, &length(select.(&1)))
+    # An upper bound on solar elevation at any longitude. Between samples
+    # the nearest epoch is at most 15 s away in this whole-day study.
+    alias Orbital.Astro.Environment.CachedEnvironment
+    alias Orbital.Astro.SphericalScene
+    alias Orbital.Foundation.Epoch
+    dataset = p.context.environment_config
+    t0 = m["epoch_s"]
+    stop = t0 + m["duration_s"]
+    {:ok, rate} = CachedEnvironment.sun_direction_rate_bound(dataset, {t0, stop})
+    margin = SphericalScene.degrees(15 * (rate + CachedEnvironment.angular_speed_bound()))
+
+    declinations =
+      CachedEnvironment.with_epoch_cache(p.context, fn ->
+        for t <- t0..stop//30 do
+          {:ok, env} = CachedEnvironment.at(Epoch.new!(t, :utc), dataset)
+
+          SphericalScene.fixed(env, List.to_tuple(env.sun_direction))
+          |> elem(2)
+          |> :math.asin()
+          |> SphericalScene.degrees()
+        end
+      end)
+
+    {low, high} = Enum.min_max(declinations)
+
+    dark =
+      for r <- p.requests,
+          lat = r.subject.latitude_deg,
+          90 - max(lat - high, low - lat) + margin <
+            r.parameters["minimum_target_sun_elevation_deg"],
+          into: MapSet.new(),
+          do: r.id
+
+    {Enum.sum_by(assets, &length(select.(&1))), dark}
   end)
 
 summary = report["sparse_discovery"]
@@ -101,9 +134,16 @@ unserved =
       outcomes = Map.get(reasons, r["id"], []),
       "selected" not in outcomes do
     case Enum.uniq(outcomes) -- ["outside_shared_demand_route"] do
-      [] when outcomes == [] -> "no_opportunity"
-      [] -> "outside_shared_demand_route"
-      failures -> failures |> Enum.sort() |> Enum.join("+")
+      [] when outcomes == [] ->
+        if MapSet.member?(daylight_exclusions, r["id"]),
+          do: "insufficient_daylight",
+          else: "no_opportunity"
+
+      [] ->
+        "outside_shared_demand_route"
+
+      failures ->
+        failures |> Enum.sort() |> Enum.join("+")
     end
   end
 

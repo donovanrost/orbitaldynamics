@@ -155,3 +155,17 @@ verdicts and evaluation counts matched. The only report difference was
 `evidence_replay.native_prepared_assets` (16 versus 0). The benchmark
 keeps the original report hash and also prints the hash obtained by
 changing just this count to the other configuration's value.
+
+All 24 unserved targets were at 58°–70° N and lacked sufficient daylight.
+The maximum Earth-fixed Sun declination on a 30 s grid was −22.932°.
+Allowing another 0.064° for Sun and Earth motion to the nearest sample,
+even the best longitude at 58° N reaches at most 9.132° elevation. The
+request requires 10°. The other 232 targets each received one image.
+Thus no additional target went unserved because of the horizon, off-nadir
+limit, demand allocation or scheduling conflicts.
+
+The example has ample playback and recorder capacity. It demonstrates
+volume accounting without storage pressure. The [recorder test](../../../orbital_imager/test/imaging_test.exs)
+fills the recorder, rejects the next frame and releases space by playback.
+The [planner test](../../../orbital_mission_reference/test/imaging_study_test.exs)
+starts full and checks the same booking without and with an earlier contact.
