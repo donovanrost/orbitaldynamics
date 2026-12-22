@@ -305,7 +305,7 @@ defmodule Orbital.Campaign.Planner.RequestIO do
         "status" => "pass",
         "source" => "source_plan_ref",
         "artifact_key" => artifact_key,
-        "requested_path" => source_path,
+        "path" => source_path,
         "sha256" => sha256(bytes)
       })
     rescue

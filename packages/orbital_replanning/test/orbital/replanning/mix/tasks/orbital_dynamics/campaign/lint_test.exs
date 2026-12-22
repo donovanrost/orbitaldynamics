@@ -117,7 +117,7 @@ defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
       )
 
     assert checked_in["schema_contract"] == "campaign_request_lint.v1"
-    refute Map.has_key?(fresh["source_plan"], "path")
+    assert fresh["source_plan"]["path"] == "study_results/leo_constellation_campaign.json"
     assert checked_in == fresh
   end
 

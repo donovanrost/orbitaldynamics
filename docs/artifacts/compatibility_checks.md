@@ -2128,7 +2128,9 @@ mix orbital.replanning.run --type strategy --request studies/leo_constellation_c
 non-negative integer and checks it against the emitted error rows, so request
 preflight reports match the exported JSON Schema instead of accepting
 float-shaped counts. It also derives `status` from `error_count`, so stale
-passing/failing summaries cannot drift from emitted diagnostics. The checked-in
+passing/failing summaries cannot drift from emitted diagnostics.
+For file references, `source_plan.path` preserves the reference as supplied in the
+request and excludes the checkout directory added during resolution. The checked-in
 repair request lint fixture is compared against a fresh preflight report for
 request and source-plan SHA-256 evidence, and executable validation/export both
 require lowercase 64-character SHA-256 digests for those evidence fields.
