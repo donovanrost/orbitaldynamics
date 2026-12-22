@@ -57,7 +57,10 @@ defmodule Orbital.Studies.DatasetLock do
     end
   end
 
-  def bind(source, campaign, positions \\ []) do
+  def bind(source, campaign, positions \\ []),
+    do: bind(source, campaign, positions, leaps(source))
+
+  def bind(source, campaign, positions, leaps) do
     with {:ok, eop} <- orientation_entries(source),
          {:ok, table} <- campaign_entries(campaign) do
       ephemerides =
@@ -78,7 +81,7 @@ defmodule Orbital.Studies.DatasetLock do
           })
         end
 
-      {:ok, Enum.sort_by(core(leaps(source)) ++ eop ++ table ++ ephemerides, & &1["role"])}
+      {:ok, Enum.sort_by(core(leaps) ++ eop ++ table ++ ephemerides, & &1["role"])}
     end
   end
 

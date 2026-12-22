@@ -127,7 +127,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   defp bind_frame(frame, nil), do: {:ok, frame}
 
   defp bind_frame({:iers, %Timeline{source: :nominal} = tl}, h),
-    do: {:ok, {:iers, %{tl | source: %{Timeline.nominal_parameters() | leap_seconds: h}}}}
+    do: {:ok, {:iers, %{tl | leap_seconds: h}}}
 
   defp bind_frame({:iers, %Timeline{source: %{leap_seconds: other}}} = frame, h) do
     if Orbital.Foundation.LeapSeconds.dataset(other).sha256 == h.dataset.sha256,

@@ -8,7 +8,7 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   alias EarthOrientation.{Parameters, Series, CIPTable}
   alias Orbital.Foundation.{Epoch, Frame}
   @enforce_keys [:source, :cip, :predicted]
-  defstruct @enforce_keys ++ [span_evidence: nil]
+  defstruct @enforce_keys ++ [span_evidence: nil, leap_seconds: nil]
 
   {:ok, zero} =
     Parameters.new(%{
@@ -58,7 +58,8 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   def for_states(_, _, _), do: {:error, :empty_orientation_span}
 
-  def nominal_parameters, do: @zero
+  defp nominal_parameters(nil), do: @zero
+  defp nominal_parameters(h), do: %{@zero | leap_seconds: h}
 
   @doc "Nominal zero EOP with exact CIP evaluation at each epoch."
   def nominal, do: %__MODULE__{source: :nominal, cip: :exact, predicted: :allow}
@@ -85,7 +86,13 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
           else: evidence
 
       {:ok,
-       %__MODULE__{source: source, cip: :exact, predicted: predicted, span_evidence: evidence}}
+       %__MODULE__{
+         source: source,
+         cip: :exact,
+         predicted: predicted,
+         span_evidence: evidence,
+         leap_seconds: if(source == :nominal, do: opts[:leap_seconds])
+       }}
     else
       false -> {:error, :invalid_prediction_policy}
       error -> error
@@ -94,6 +101,8 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   @doc "Build the four-hour CIP table for a preflighted span."
   def prepare_table(%__MODULE__{source: source} = timeline, first, last) do
+    source = time_source(source, timeline.leap_seconds)
+
     with {:ok, a} <- tt(source, first),
          {:ok, b} <- tt(source, last),
          {:ok, cip} <- CIPTable.build(a.seconds_since_j2000, b.seconds_since_j2000) do
@@ -103,9 +112,11 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   @doc "Prepare one orientation spanning endpoints expressed in different time scales."
   def prepare_epochs(source, epochs, opts) do
+    clock = time_source(source, opts[:leap_seconds])
+
     bounds =
       Enum.reduce_while(epochs, nil, fn epoch, bounds ->
-        case tt(source, epoch) do
+        case tt(clock, epoch) do
           {:ok, time} ->
             seconds = time.seconds_since_j2000
             {first, last} = bounds || {seconds, seconds}
@@ -138,6 +149,9 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
     end
   end
 
+  defp time_source(:nominal, h), do: nominal_parameters(h)
+  defp time_source(source, _), do: source
+
   defp tt(%Series{} = s, %Epoch{scale: :ut1} = epoch) do
     with {:ok, tai} <- Series.to_tai(s, epoch), do: Epoch.convert(tai, :tt)
   end
@@ -145,11 +159,12 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   defp tt(%Series{} = s, epoch),
     do: Epoch.convert(epoch, :tt, Orbital.Foundation.LeapSeconds.options(s.leap_seconds))
 
-  defp tt(:nominal, epoch), do: tt(@zero, epoch)
   defp tt(%Parameters{} = p, epoch), do: Epoch.convert(epoch, :tt, Parameters.time_options(p))
   defp tt(_, _), do: {:error, :invalid_orientation_source}
 
-  def parameters(%__MODULE__{source: :nominal}, _), do: {:ok, @zero, %{quality: :nominal}}
+  def parameters(%__MODULE__{source: :nominal, leap_seconds: h}, _),
+    do: {:ok, nominal_parameters(h), %{quality: :nominal}}
+
   def parameters(%__MODULE__{source: %Parameters{} = p}, _), do: {:ok, p, %{quality: :fixed}}
 
   def parameters(%__MODULE__{source: %Series{} = s, predicted: policy}, epoch),
@@ -158,7 +173,9 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   defp rotation_parameters(%__MODULE__{source: %Series{} = s, predicted: policy}, epoch),
     do: Series.parameters(s, epoch, policy)
 
-  defp rotation_parameters(%__MODULE__{source: :nominal}, _), do: {:ok, @zero}
+  defp rotation_parameters(%__MODULE__{source: :nominal, leap_seconds: h}, _),
+    do: {:ok, nominal_parameters(h)}
+
   defp rotation_parameters(%__MODULE__{source: %Parameters{} = p}, _), do: {:ok, p}
 
   # EOP lookup, celestial motion and ERA all use the same TDB → TT conversion.

@@ -64,7 +64,11 @@ defmodule Orbital.Foundation.LeapPinTest do
 
     assert {:error, :negative_leap_second_unsupported} = pin(@bytes <> "57785.0 1 2 2017 36\n")
 
-    for bytes <- [@short, String.replace(@bytes, "57754.0    1  1 2017", "57785.0    1  2 2017")] do
+    for bytes <- [
+          String.replace(@future, "61587.0 1 7 2027", "61406.0 1 1 2027"),
+          @short,
+          String.replace(@bytes, "57754.0    1  1 2017", "57785.0    1  2 2017")
+        ] do
       assert {:error, {:leap_second_table_conflict, _}} = pin(bytes)
     end
 

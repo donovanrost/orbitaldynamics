@@ -7,11 +7,13 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
   alias Orbital.Studies.DatasetLock
 
   def assess(study, source, input) do
-    leaps = DatasetLock.leaps(source)
+    assess(study, source, input, DatasetLock.leaps(source))
+  end
 
+  def assess(study, source, input, leaps) do
     with {:ok, %Policy{settings: policy}} <- Policy.parse(input),
          :ok <- validate_element_epochs(study.scenarios),
-         {:ok, spans} <- utc_spans(study.scenarios, source),
+         {:ok, spans} <- utc_spans(study.scenarios, source, leaps),
          {:ok, eop} <- orientation(source, spans, policy),
          {:ok, weather} <- space_weather(study, policy, leaps) do
       findings = eop ++ leap(spans, policy, leaps) ++ elements(study.scenarios, policy) ++ weather
@@ -99,18 +101,18 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
     end
   end
 
-  defp utc_spans(scenarios, source) do
+  defp utc_spans(scenarios, source, leaps) do
     scenarios
     |> Enum.filter(
-      &(is_struct(source, Series) or DatasetLock.leaps(source) != nil or
+      &(is_struct(source, Series) or
           &1.initial_state.epoch.scale == :utc or
           &1.mean_elements != nil)
     )
     |> Enum.map(&{&1.initial_state.epoch, &1.duration_s})
     |> Enum.uniq()
     |> Enum.reduce_while({:ok, []}, fn {epoch, duration}, {:ok, acc} ->
-      with {:ok, a} <- tai(source, epoch),
-           {:ok, b} <- tai(source, Epoch.shift(epoch, duration)) do
+      with {:ok, a} <- tai(source, epoch, leaps),
+           {:ok, b} <- tai(source, Epoch.shift(epoch, duration), leaps) do
         {:cont,
          {:ok,
           [
@@ -125,12 +127,13 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
     |> merge_spans()
   end
 
-  defp tai(%Series{} = s, epoch), do: Series.to_tai(s, epoch)
+  defp tai(%Series{} = s, epoch, _), do: Series.to_tai(s, epoch)
 
-  defp tai(%Parameters{} = p, epoch), do: Epoch.convert(epoch, :tai, Parameters.time_options(p))
+  defp tai(%Parameters{} = p, epoch, _),
+    do: Epoch.convert(epoch, :tai, Parameters.time_options(p))
 
-  defp tai(source, epoch),
-    do: Epoch.convert(epoch, :tai, LeapSeconds.options(DatasetLock.leaps(source)))
+  defp tai(_, epoch, leaps),
+    do: Epoch.convert(epoch, :tai, LeapSeconds.options(leaps))
 
   defp merge_spans({:error, _} = error), do: error
 

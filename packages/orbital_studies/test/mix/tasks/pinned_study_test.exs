@@ -26,6 +26,54 @@ defmodule Orbital.Studies.PinnedStudyTest do
     }
   end
 
+  test "explicit compiled publication preserves nominal and series artifacts and checkpoints", %{
+    tmp_dir: dir
+  } do
+    {:ok, series} =
+      Orbital.Astro.EarthOrientation.Series.parse(
+        File.read!("../orbital_astro/test/fixtures/earth_orientation/leap.txt")
+      )
+
+    for {scale, t, orientation} <- [
+          {"tdb", 867_672_100, []},
+          {"utc", 536_500_860, [earth_orientation: series]}
+        ] do
+      input = put_in(manifest(t), ["scenarios", Access.at(0), "epoch", "scale"], scale)
+      {:ok, m} = Manifest.from_map(input)
+
+      runs =
+        for pin <- [[], [leap_seconds: LeapSeconds.table()]] do
+          path = Path.join(dir, "#{scale}-#{length(pin)}.json")
+
+          opts =
+            [
+              run_id: "same",
+              manifest: %{
+                sha256: Encoding.sha256_hex(:json.encode(input) |> IO.iodata_to_binary())
+              },
+              checkpoint: %{path: path, mode: :create},
+              batch_propagation: false
+            ] ++ orientation ++ pin ++ m.run_opts
+
+          assert {:ok, r} = Runner.run(m.study, opts)
+          assert r.errors == []
+          artifact = ResultArtifact.build(r, generated_at: ~U[2027-07-01 00:00:00Z])
+          {:ok, lock} = DatasetLock.from_result(artifact)
+
+          stable =
+            artifact
+            |> update_in([:run], &Map.drop(&1, ~w(started_at completed_at duration_ms)))
+            |> update_in([:run, "metadata"], &Map.delete(&1, "phase_timings_ms"))
+            |> update_in([:execution_report], &Map.delete(&1, :phase_timings_ms))
+
+          {stable, lock, Encoding.sha256_hex(File.read!(path))}
+        end
+
+      [default, explicit] = runs
+      assert default == explicit
+    end
+  end
+
   test "portable manifest, inferred series pin, worker revalidation and ground access", %{
     tmp_dir: dir
   } do

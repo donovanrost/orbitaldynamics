@@ -157,8 +157,8 @@ defmodule Orbital.Foundation.LeapSeconds do
   defp compare([], [{_, d} = row | _], _) when d != unquote(elem(List.last(@rows), 1) + 1),
     do: conflict(nil, row)
 
-  defp compare([], [row | _], expiry) do
-    if midnight(expiry) >= @expiry, do: {:extends_history, expiry}, else: conflict(nil, row)
+  defp compare([], [{utc, _} = row | _], expiry) do
+    if utc >= @expiry, do: {:extends_history, expiry}, else: conflict(nil, row)
   end
 
   defp compare([a | _], [b | _], _), do: conflict(a, b)

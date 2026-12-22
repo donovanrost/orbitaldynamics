@@ -63,10 +63,9 @@ defmodule Orbital.Studies.Runner do
     batch_propagation? = batch_propagation?(study.propagator, opts, explicit_task_distribution?)
     backend_selection_policy = backend_selection_policy(study.propagator, batch_propagation?)
 
-    with {:ok, campaign_environment, source, datasets} <- prepare_datasets(study, opts),
-         leaps = DatasetLock.leaps(source),
+    with {:ok, campaign_environment, source, leaps, datasets} <- prepare_datasets(study, opts),
          {:ok, eclipse_positions} <- eclipse_positions(opts, campaign_environment),
-         {:ok, checks} <- reference_checks(study, source, opts),
+         {:ok, checks} <- reference_checks(study, source, opts, leaps),
          {:ok, orientation} <- prepare_orientation(study, source, opts),
          {:ok, ground_track_crossings} <-
            effective_ground_track_crossings(
@@ -322,8 +321,8 @@ defmodule Orbital.Studies.Runner do
     targets = Keyword.get(opts, :targets, [])
     declared_ground_track_crossings = Keyword.get(opts, :ground_track_crossings, [])
 
-    with {:ok, campaign_environment, source, _datasets} <- prepare_datasets(study, opts),
-         {:ok, _checks} <- reference_checks(study, source, opts),
+    with {:ok, campaign_environment, source, leaps, _datasets} <- prepare_datasets(study, opts),
+         {:ok, _checks} <- reference_checks(study, source, opts, leaps),
          {:ok, ground_track_crossings} <-
            effective_ground_track_crossings(
              declared_ground_track_crossings,
@@ -341,22 +340,24 @@ defmodule Orbital.Studies.Runner do
 
   @doc "Resolve the datasets a study binds and check its optional expected lock."
   def bound_datasets(study, opts) do
-    with {:ok, _campaign, _orientation, lock} <- prepare_datasets(study, opts), do: {:ok, lock}
+    with {:ok, _campaign, _orientation, _leaps, lock} <- prepare_datasets(study, opts),
+         do: {:ok, lock}
   end
 
   @doc "Verify a recorded dataset lock and reevaluate the study's reference-data policy before reuse."
   def verify_reference_inputs(study, opts, expected) do
-    with {:ok, _campaign, source, lock} <- prepare_datasets(study, opts),
+    with {:ok, _campaign, source, leaps, lock} <- prepare_datasets(study, opts),
          :ok <- DatasetLock.verify(expected, lock),
-         {:ok, checks} <- reference_checks(study, source, opts),
+         {:ok, checks} <- reference_checks(study, source, opts, leaps),
          do: {:ok, checks}
   end
 
-  defp reference_checks(study, source, opts) do
+  defp reference_checks(study, source, opts, leaps) do
     __MODULE__.ReferenceDataChecks.assess(
       study,
       source,
-      Keyword.get(opts, :reference_data_policy, %{})
+      Keyword.get(opts, :reference_data_policy, %{}),
+      leaps
     )
   end
 
@@ -377,56 +378,54 @@ defmodule Orbital.Studies.Runner do
   defp prepare_datasets(study, opts) do
     with {:ok, campaign} <- prepare_campaign_environment(study, opts),
          {:ok, raw} <- orientation_source(opts, campaign),
-         {:ok, source} <- bind_time(raw, opts, campaign),
+         {:ok, source, leaps} <- bind_time(raw, opts, campaign),
          {:ok, lock} <-
-           DatasetLock.bind(source, campaign, Keyword.get(opts, :eclipse_positions, [])),
+           DatasetLock.bind(source, campaign, Keyword.get(opts, :eclipse_positions, []), leaps),
          :ok <- DatasetLock.verify_option(opts, lock),
-         do: {:ok, campaign, source, lock}
+         do: {:ok, campaign, source, leaps, lock}
   end
 
   defp bind_time(source, opts, campaign) do
     alias Orbital.Foundation.LeapSeconds
-    alias Orbital.Astro.EarthOrientation.{Series, Parameters}
     existing = DatasetLock.leaps(source)
-    h = Keyword.get(opts, :leap_seconds, existing)
-    sun = Keyword.get(opts, :eclipse_positions, [])[:sun]
 
-    cond do
-      is_nil(h) and not Keyword.has_key?(opts, :leap_seconds) ->
-        {:ok, source}
+    case Keyword.fetch(opts, :leap_seconds) do
+      :error when is_nil(existing) ->
+        {:ok, source, nil}
 
-      not is_struct(h, LeapSeconds.Handle) ->
+      {:ok, h} when not is_struct(h, LeapSeconds.Handle) ->
         {:error, {:invalid_option, :leap_seconds}}
 
-      true ->
+      _ ->
+        h = Keyword.get(opts, :leap_seconds, existing)
+        sun = Keyword.get(opts, :eclipse_positions, [])[:sun]
+        prebound = campaign != nil or is_struct(sun, Orbital.Astro.Environment.TabulatedSun)
+
         with :ok <- LeapSeconds.verify(h) do
-          cond do
-            (is_struct(source, Series) or existing != nil) and
-                LeapSeconds.dataset(existing).sha256 != h.dataset.sha256 ->
-              {:error, :leap_table_mismatch}
-
-            (campaign != nil or is_struct(sun, Orbital.Astro.Environment.TabulatedSun)) and
-                h.dataset.sha256 != LeapSeconds.dataset().sha256 ->
-              {:error, :leap_table_mismatch}
-
-            is_struct(source, Series) ->
-              if source.provenance.leap_table.sha256 == h.dataset.sha256 and
-                   (existing == nil or existing.entries == h.entries),
-                 do: {:ok, source},
-                 else: {:error, :leap_table_mismatch}
-
-            source == :nominal ->
-              {:ok, %{Timeline.nominal_parameters() | leap_seconds: h}}
-
-            is_struct(source, Parameters) ->
-              {:ok, %{source | leap_seconds: h}}
-
-            true ->
-              {:error, :invalid_orientation_source}
-          end
+          if prebound and h.dataset.sha256 != LeapSeconds.dataset().sha256,
+            do: {:error, :leap_table_mismatch},
+            else: bind_source(source, h)
         end
     end
   end
+
+  defp bind_source(:nominal, h), do: {:ok, :nominal, h}
+
+  defp bind_source(%Orbital.Astro.EarthOrientation.Series{} = s, h) do
+    if s.provenance.leap_table.sha256 == h.dataset.sha256 and
+         Orbital.Foundation.LeapSeconds.dataset(s.leap_seconds).sha256 == h.dataset.sha256 and
+         (s.leap_seconds == nil or s.leap_seconds.entries == h.entries),
+       do: {:ok, s, h},
+       else: {:error, :leap_table_mismatch}
+  end
+
+  defp bind_source(%Orbital.Astro.EarthOrientation.Parameters{} = p, h) do
+    if p.leap_seconds == nil or p.leap_seconds.dataset.sha256 == h.dataset.sha256,
+      do: {:ok, %{p | leap_seconds: h}, h},
+      else: {:error, :leap_table_mismatch}
+  end
+
+  defp bind_source(_, _), do: {:error, :invalid_orientation_source}
 
   defp validate_prepared_run_inputs(
          study,
