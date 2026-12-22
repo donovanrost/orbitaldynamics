@@ -5,7 +5,7 @@ bytes = JSON.decode!(:zlib.gunzip(File.read!(Path.join(base, "messages.json.gz")
 
 cases =
   for row <- JSON.decode!(File.read!(Path.join(base, "cdms.json"))) do
-    {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes[row["id"]])
+    {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes[row["id"]], profile: :producer)
     {msg, row["radius_km"]}
   end
 

@@ -25,7 +25,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
     objects =
       for {obj, i} <- Enum.with_index(Tuple.to_list(msg.objects)),
-          do: object(obj, profile, p, tca, injected[i])
+          do: object(obj, profile, p, tca, injected[i], msg.deviations, i + 1)
 
     [{a, av, af}, {b, bv, bf}] = objects
 
@@ -60,6 +60,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
         bf ++
         List.wrap(result["error"]) ++
         for {f, true} <- [
+              {"producer_deviation", msg.deviations != []},
               {"covariance_assumed", map_size(injected) > 0},
               {"assumed_covariance",
                map_size(injected) > 0 and
@@ -131,7 +132,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
   defp sum(a, b) when is_number(a) and is_number(b), do: a + b
   defp sum(_, _), do: nil
 
-  defp object(o, profile, p, tca, injected) do
+  defp object(o, profile, p, tca, injected, deviations, index) do
     {v, ev, flags} = Comments.read(o.comments, profile, false)
     cov = o.covariance && o.covariance.values
     block = if cov, do: for(i <- 0..5, do: elem(cov, i))
@@ -190,7 +191,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       "covariance_metadata" => Encoding.encode_value(o.covariance_metadata),
       "comments" => Encoding.encode_value(o.comments),
       "comment_evidence" => ev,
-      "checks" => checks
+      "checks" => cite_sources(checks, deviations, index)
     }
 
     scale = o.covariance_metadata["CSCALE_FACTOR"]
@@ -200,6 +201,39 @@ defmodule Orbital.Conjunction.Screening.Assessment do
        do: ["covariance_scale_factor_not_unity" | flags],
        else: flags
      )}
+  end
+
+  @check_fields %{
+    "ACTUAL_OD_SPAN" => "propagation_within_fit",
+    "RESIDUALS_ACCEPTED" => "accepted_residuals",
+    "WEIGHTED_RMS" => "weighted_rms"
+  }
+
+  def valid_citations?(objects, entries) do
+    Enum.all?(Enum.with_index(objects, 1), fn {obj, index} ->
+      Enum.all?(@check_fields, fn {key, check} ->
+        entry = Enum.find(entries, &(&1["object"] == index and &1["keyword"] == key))
+        expected = if entry, do: Map.take(entry, ~w(line supplied interpretation))
+        get_in(obj, ["checks", check, "inputs", "source_deviation"]) == expected
+      end)
+    end)
+  end
+
+  defp cite_sources(checks, [], _), do: checks
+
+  defp cite_sources(checks, deviations, index) do
+    for d <- deviations,
+        d.object == index,
+        check = @check_fields[d.keyword],
+        check,
+        reduce: checks do
+      acc ->
+        put_in(
+          acc,
+          [check, "inputs", "source_deviation"],
+          Encoding.encode_value(Map.take(d, [:line, :supplied, :interpretation]))
+        )
+    end
   end
 
   defp positive_definite([a, b, c, d, e, f]),

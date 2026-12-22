@@ -1,13 +1,13 @@
 {
-  "fixture.artifact.conjunction_screening_report.v3": {
-    "id": "fixture.artifact.conjunction_screening_report.v3",
-    "model_id": "artifact.conjunction_screening_report.v3",
+  "fixture.artifact.conjunction_screening_report.v4": {
+    "id": "fixture.artifact.conjunction_screening_report.v4",
+    "model_id": "artifact.conjunction_screening_report.v4",
     "reference_case": "One pinned CARA conjunction update",
     "validation_level": "artifact_contract",
     "fixture_type": "curated_internal_artifact_regression",
     "inputs": {
-      "contract": "conjunction_screening_report.v3",
-      "artifact_path": "study_results/conjunction_screening_report_v3.json"
+      "contract": "conjunction_screening_report.v4",
+      "artifact_path": "study_results/conjunction_screening_report_v4.json"
     },
     "expected": {
       "accepted": 1,

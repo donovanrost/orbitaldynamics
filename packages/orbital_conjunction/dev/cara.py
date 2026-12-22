@@ -39,17 +39,15 @@ for values in sheet:
     if not key:
         continue
     cases.append(dict(id=key, radius_km=row["HBR_m"] / 1000, probability=row["Pc2D"]))
-    message = source(cdms / (key + ".cdm")).read_bytes().decode("ascii")
-    if key == "000030580_conj_000019175_20230302_224136_20230224_154111":
-        # Optional drag parameter violates the wire range and is unused by Pc.
-        message, n = re.subn(r"(?m)^CD_AREA_OVER_MASS + = -0\.048677 \[m\*\*2/kg\]\r?\n", "", message)
-        assert n == 1
-        message, n = re.subn(r"(?m)^SEDR += -0\.000001 \[W/kg\]\r?\n", "", message)
-        assert n == 1
-    messages[key] = message
+    messages[key] = source(cdms / (key + ".cdm")).read_bytes().decode("ascii")
 assert len(cases) == 53
 save("cdms.json", cases)
 (out / "messages.json.gz").write_bytes(gzip.compress(json.dumps(messages, sort_keys=True).encode(), mtime=0))
+
+samples = {p.stem: source(p.relative_to(root)).read_bytes().decode("ascii")
+           for p in (root / "DataFiles/SampleCDMs").glob("*.cdm")}
+assert len(samples) == 34
+(out / "samples.json.gz").write_bytes(gzip.compress(json.dumps(samples, sort_keys=True).encode(), mtime=0))
 
 pc = Path("DistributedMatlab/ProbabilityOfCollision")
 reference = source(pc / "Pc3D_Hall_Utils/Output_AlfanoTestCases_Pc3D/A09TestCases_01_12_Distributed.csv")

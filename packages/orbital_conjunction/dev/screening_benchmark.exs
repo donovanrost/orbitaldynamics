@@ -23,6 +23,9 @@ fields = JSON.decode!(File.read!("test/fixtures/example_screening_policy.json"))
 
 opts = [source: "synthetic CARA-derived benchmark", analysis_epoch: Epoch.new!(0, :tai)]
 
+profile = if "mixed" in options, do: :producer, else: :strict
+opts = Keyword.put(opts, :cdm_profile, profile)
+
 files = fn ->
   for i <- 0..(n - 1) do
     name = Integer.to_string(i)
@@ -105,14 +108,17 @@ task =
 
     "decode" ->
       input = files.()
-      fn -> Enum.each(input, fn {_, b} -> {:ok, _} = Orbital.Ccsds.Cdm.decode(b) end) end
+
+      fn ->
+        Enum.each(input, fn {_, b} -> {:ok, _} = Orbital.Ccsds.Cdm.decode(b, profile: profile) end)
+      end
 
     "adapter" ->
       input = files.()
 
       fn ->
         Enum.each(input, fn {_, b} ->
-          {:ok, msg} = Orbital.Ccsds.Cdm.decode(b)
+          {:ok, msg} = Orbital.Ccsds.Cdm.decode(b, profile: profile)
           {:ok, _} = Cdm.assess(msg, radius_km: 0.01)
         end)
       end

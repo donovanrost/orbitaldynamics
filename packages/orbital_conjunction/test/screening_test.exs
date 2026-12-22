@@ -49,7 +49,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
 
   test "CARA workbook, profile evidence, JSON round trip and content binding", c do
     fields = Map.delete(c.fields, "diagnostics")
-    r = run(c.files, fields)
+    r = run(c.files, fields, cdm_profile: :producer)
     assert length(r.report["events"]) == 53
     assert r.report["counts"]["quality"] == %{"insufficient_evidence" => 53}
     assert r.report["counts"]["review_required"] == 26
@@ -108,7 +108,120 @@ defmodule Orbital.Conjunction.ScreeningTest do
 
     assert [] == ReportSpec.issues(JSON.decode!(JSON.encode!(r.report)), "$")
     assert ReportSpec.issues(put_in(r.report, ["counts", "events"], 0), "$") != []
-    assert run(Enum.reverse(c.files), fields) == r
+    assert run(Enum.reverse(c.files), fields, cdm_profile: :producer) == r
+  end
+
+  test "producer evidence follows each member, check and replay selection", c do
+    samples =
+      File.read!(Path.join(__DIR__, "fixtures/cara/samples.json.gz"))
+      |> :zlib.gunzip()
+      |> JSON.decode!()
+
+    b = samples["AlfanoTestCase01"]
+    files = [{"a", b}, {"b", b}]
+    assert [%{"status" => "rejected"}] = run([hd(files)], c.fields).report["members"]
+
+    opts = [
+      cdm_profile: :producer,
+      source: "test collection",
+      analysis_epoch: Epoch.new!(900_000_000, :tai)
+    ]
+
+    {:ok, p} = Policy.parse(c.fields)
+    assert {:ok, r} = Screening.run(files, p, opts)
+    assert {:ok, ^r} = Screening.replay(files, p, opts, r.lock)
+
+    assert {:error, :screening_lock_mismatch} =
+             Screening.replay(files, p, Keyword.delete(opts, :cdm_profile), r.lock)
+
+    assert {:error, :invalid_screening_options} =
+             Screening.run(files, p, Keyword.put(opts, :cdm_profile, :other))
+
+    assert r.lock["selection"]["cdm_profile"] == "producer"
+
+    assert [
+             %{"deviations" => ds, "status" => "accepted"},
+             %{"deviations" => ds, "status" => "duplicate"}
+           ] = r.report["members"]
+
+    assert length(ds) == 29
+    assert "producer_deviation" in row(r)["flags"]
+    assert row(r)["reported"]["RELATIVE_VELOCITY_R"] == -0.009963
+
+    for {obj, offset} <- Enum.zip(row(r)["objects"], [0, 74]),
+        {check, line} <- [
+          {"accepted_residuals", 38},
+          {"propagation_within_fit", 33},
+          {"weighted_rms", 39}
+        ] do
+      assert obj["checks"][check]["status"] == "not_evaluated"
+
+      assert obj["checks"][check]["inputs"]["source_deviation"] ==
+               %{"supplied" => "NaN", "line" => line + offset, "interpretation" => "absent"}
+    end
+
+    assert {:ok, _} = ReportSpec.validate(r.report)
+    assert [] == ReportSpec.issues(:json.decode(JSON.encode!(r.report)), "$")
+
+    for changed <- [
+          put_in(r.report, ["selection", "cdm_profile"], "strict"),
+          put_in(
+            r.report,
+            ["members", Access.all(), "deviations", Access.at(0), "supplied_unit"],
+            "km"
+          ),
+          put_in(r.report, ["events", Access.at(0), "updates", Access.at(0), "flags"], []),
+          put_in(
+            r.report,
+            [
+              "events",
+              Access.at(0),
+              "updates",
+              Access.at(0),
+              "objects",
+              Access.at(0),
+              "checks",
+              "weighted_rms",
+              "inputs",
+              "source_deviation",
+              "line"
+            ],
+            1
+          )
+        ] do
+      refute ReportSpec.issues(Map.put(changed, "report_sha256", ReportSpec.digest(changed)), "$") ==
+               []
+    end
+
+    conflict = run([{"a", b}, {"b", field(b, "OBS_USED", "1")}], c.fields, cdm_profile: :producer)
+
+    assert Enum.map(conflict.report["members"], &{&1["status"], length(&1["deviations"])}) == [
+             {"conflict", 29},
+             {"conflict", 27}
+           ]
+
+    assert {:ok, _} = ReportSpec.validate(conflict.report)
+    single = run([{"a", samples["SingleCovTestCase1-1"]}], c.fields, cdm_profile: :producer)
+    inputs = hd(row(single)["objects"])["checks"]["accepted_residuals"]["inputs"]
+    assert inputs["percent"] == 85.4
+    assert inputs["source_deviation"]["interpretation"] == "table_unit"
+    assert {:ok, _} = ReportSpec.validate(single.report)
+  end
+
+  test "signed drag evidence is informational for tier, review and quality", c do
+    {id, b} = Enum.find(c.files, fn {id, _} -> String.starts_with?(id, "000030580") end)
+    original = run([{id, b}], c.fields, cdm_profile: :producer)
+
+    comparison =
+      run([{id, Regex.replace(~r/^(CD_AREA_OVER_MASS|SEDR) += -.*\n/m, b, "")}], c.fields)
+
+    assert [%{"deviations" => [%{"supplied" => "-0.048677"}, %{"supplied" => "-0.000001"}]}] =
+             original.report["members"]
+
+    assert "producer_deviation" in row(original)["flags"]
+    assert original.report["counts"] == comparison.report["counts"]
+    assert Map.delete(row(original), "flags") == Map.delete(row(comparison), "flags")
+    assert {:ok, _} = ReportSpec.validate(original.report)
   end
 
   test "injected RTN blocks bind to representative member, wire object and physical epoch", c do
@@ -234,7 +347,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
   test "known-object density bound for either object across the workbook", c do
     statuses =
       for {id, bytes} <- c.files, i <- [0, 1] do
-        {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes)
+        {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes, profile: :producer)
         values = elem(msg.objects, i).covariance.values
         [a, b, d, e, f, g] = for j <- 0..5, do: elem(values, j) / 1.0e6
         opts = [radius_km: c.refs[id]["radius_km"]]
@@ -265,8 +378,8 @@ defmodule Orbital.Conjunction.ScreeningTest do
   end
 
   test "decision thresholds use nominal Pc and report every skipped diagnostic", c do
-    base = run(c.files, Map.delete(c.fields, "diagnostics"))
-    gated = run(c.files, c.fields)
+    base = run(c.files, Map.delete(c.fields, "diagnostics"), cdm_profile: :producer)
+    gated = run(c.files, c.fields, cdm_profile: :producer)
 
     group = fn r ->
       Map.new(r.report["events"], fn e ->

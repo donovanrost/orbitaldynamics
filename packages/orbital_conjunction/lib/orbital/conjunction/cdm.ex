@@ -32,7 +32,7 @@ defmodule Orbital.Conjunction.Cdm do
          cp = Map.get(assumed, 0, cov(a, opts)),
          cs = Map.get(assumed, 1, cov(b, opts)),
          {:ok, result} <- Conjunction.assess(p, cp, s, cs, r, assumption_options(assumed, opts)) do
-      {:ok, %{result | radius_source: source}}
+      {:ok, %{result | radius_source: source, source_deviations: msg.deviations}}
     end
   end
 

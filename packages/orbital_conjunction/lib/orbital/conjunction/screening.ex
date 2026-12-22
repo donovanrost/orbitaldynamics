@@ -26,13 +26,14 @@ defmodule Orbital.Conjunction.Screening do
          {:ok, eop, binding} <- orientation(opts[:earth_orientation]),
          {:ok, files, dataset} <- collection(members, opts) do
       selection = %{
-        "contract" => "conjunction_screening_report.v3",
+        "contract" => "conjunction_screening_report.v4",
         "assumed_covariance_sha256" => digest,
         "analysis_tai_s" => epoch.seconds_since_j2000,
         "earth_orientation" => binding,
         "leap_seconds" => Dataset.ref(LeapSeconds.dataset()),
         "coefficients" => Dataset.ref(Coefficients.dataset()),
         "policy_sha256" => policy.digest,
+        "cdm_profile" => Atom.to_string(opts[:cdm_profile]),
         "on_member_error" => Atom.to_string(opts[:on_member_error])
       }
 
@@ -75,7 +76,8 @@ defmodule Orbital.Conjunction.Screening do
 
   defp build(files, dataset, fields, eop, selection, assumed) do
     analysis = selection["analysis_tai_s"]
-    {rows, updates} = members(files, dataset, analysis, fields, eop, assumed)
+    profile = if selection["cdm_profile"] == "producer", do: :producer, else: :strict
+    {rows, updates} = members(files, dataset, analysis, fields, eop, assumed, profile)
 
     cond do
       not Assumptions.targets?(assumed, updates) ->
@@ -122,9 +124,11 @@ defmodule Orbital.Conjunction.Screening do
              :retrieved_at,
              :version,
              :earth_orientation,
+             cdm_profile: :strict,
              on_member_error: :exclude
            ]),
          true <- is_nil(o[:retrieved_at]) or is_struct(o[:retrieved_at], DateTime),
+         true <- o[:cdm_profile] in [:strict, :producer],
          true <- o[:on_member_error] in [:fail, :exclude] do
       {:ok, o}
     else
@@ -194,12 +198,12 @@ defmodule Orbital.Conjunction.Screening do
 
   defp collection(_, _), do: {:error, :invalid_collection}
 
-  defp members(files, dataset, analysis, policy, eop, assumed) do
+  defp members(files, dataset, analysis, policy, eop, assumed, profile) do
     {rejected, groups} =
       Enum.zip_reduce(files, dataset.members, {[], %{}}, fn {name, bytes},
                                                             meta,
                                                             {errors, groups} ->
-        case decode(bytes) do
+        case decode(bytes, profile) do
           {:ok, msg, tca, created} ->
             key = {msg.header.originator, msg.header.message_id}
             entry = {name, meta["sha256"], msg, tca, created}
@@ -216,8 +220,13 @@ defmodule Orbital.Conjunction.Screening do
         conflict = Enum.any?(entries, &(elem(&1, 1) != sha))
 
         rows =
-          Enum.reduce(entries, rows, fn {name, _, _, _, _}, acc ->
-            base = %{"name" => name, "message_id" => id, "originator" => origin}
+          Enum.reduce(entries, rows, fn {name, _, decoded, _, _}, acc ->
+            base = %{
+              "deviations" => Encoding.encode_value(decoded.deviations),
+              "name" => name,
+              "message_id" => id,
+              "originator" => origin
+            }
 
             status =
               cond do
@@ -251,8 +260,8 @@ defmodule Orbital.Conjunction.Screening do
     {Enum.sort_by(rows, & &1["name"]), updates}
   end
 
-  defp decode(bytes) do
-    with {:ok, msg} <- Cdm.decode(bytes),
+  defp decode(bytes, profile) do
+    with {:ok, msg} <- Cdm.decode(bytes, profile: profile),
          {:ok, tca} <- Assessment.tai(msg.relative["TCA"]),
          {:ok, created} <- Assessment.tai(msg.header.creation_date) do
       {:ok, msg, tca, created}

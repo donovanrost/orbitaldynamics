@@ -61,7 +61,7 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
 
       Conjunction.assess(p, a, s, b, row["radius_km"], opts)
     else
-      {:ok, m} = Orbital.Ccsds.Cdm.decode(bytes[row["id"]])
+      {:ok, m} = Orbital.Ccsds.Cdm.decode(bytes[row["id"]], profile: :producer)
 
       Conjunction.Cdm.assess(m,
         radius_km: row["radius_km"],
@@ -177,7 +177,7 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
     rows = read("cara/offset_variation.json")["cases"]
     first = hd(rows)
     bytes = JSON.decode!(:zlib.gunzip(File.read!(Path.join(@fixtures, "cara/messages.json.gz"))))
-    {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes[first["id"]])
+    {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes[first["id"]], profile: :producer)
 
     objects =
       for obj <- Tuple.to_list(msg.objects) do

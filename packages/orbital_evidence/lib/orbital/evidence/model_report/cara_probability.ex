@@ -18,7 +18,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
 
     variation =
       for {row, i} <- Enum.with_index(workbook) do
-        {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[row["id"]])
+        {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[row["id"]], profile: :producer)
 
         {:ok, result} =
           Orbital.Conjunction.Cdm.assess(msg, radius_km: row["radius_km"], offset_variation: true)
@@ -89,7 +89,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
 
     checks =
       for {row, i} <- Enum.with_index(rows) do
-        {:ok, msg} = Orbital.Ccsds.Cdm.decode(Map.fetch!(messages, row["id"]))
+        {:ok, msg} = Orbital.Ccsds.Cdm.decode(Map.fetch!(messages, row["id"]), profile: :producer)
         {:ok, result} = Orbital.Conjunction.Cdm.assess(msg, radius_km: row["radius_km"])
         compare("cdm.#{i}.relative_error", row, result)
       end

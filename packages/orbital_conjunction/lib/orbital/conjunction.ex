@@ -27,6 +27,7 @@ defmodule Orbital.Conjunction do
     :radius_km,
     :radius_source,
     :known_covariance_bound,
+    source_deviations: [],
     method: :foster_alfano_circle,
     max_probability: nil,
     offset_variation: nil

@@ -15,11 +15,12 @@
     "NOSA_GSC-18593-1.pdf": "6e6d6f9a129a2a7a85233e18b69fc812cecc832be0d5679bda7bb3730fc1d751",
     "NOSA_GSC-19374-1.pdf": "3d13830fba5a2ef9a43c487e7ba0c20cefe91effd57e94f6ee7326e021df8ca2",
     "alfano.json": "0faa02daf8f540894b52c0d0ce67003bbba5244a977fa772ae5e98a582a25c3f",
-    "cara.py": "3d5d46503191edb92396807105ba68fde361ee9aa84d54960718fb27eb3fa3d5",
+    "cara.py": "2d6fbb7b8d51d9472e47082d3c8d84482691afa1c31804cafc49c5b55b3fa35b",
     "cdms.json": "e8fab8f62a311348d7dd9affe884d9ee71f784e90df0110334f22c3defc431a5",
-    "messages.json.gz": "d46e2e35e11c755c983de89512f01560d120995f9bb3332d4aaae7c64f3d9837",
-    "sha256.json": "cbec45f13f24cd93eaea1320f91e4306e4d33ade5e16d9731026e8ca0e93e1e4",
+    "messages.json.gz": "b63d17cf8943059c7e0dbdfa76080c17b8edbbcec202f7e2cd8f522e6ee25e18",
     "offset_variation.json": "c4b2437efdb29a59e11aeb1c695d92b4949c29d5521ac2d68bff4613330e1578",
+    "samples.json.gz": "43c0c3ca44a99ab7de6f17c85589d6f964f203aa8b0c0766ad85610e6d58b9a0",
+    "sha256.json": "d0a683a925eaeb9de2f465aefe7c985a4ab700d22600bed23e2ca205f5280ea3",
     "variation_reference.py": "abaaac003c23f7ddc46069c930d3597293725e44357214b0d124b46e07f7584d"
   },
   "generators": [

@@ -35,18 +35,6 @@ defmodule Orbital.ConjunctionTest do
     )
   end
 
-  test "53 CARA Pc2D values from decoded CDMs, including very small positive probabilities" do
-    bytes = messages()
-    cases = read("cara/cdms.json")
-    assert length(cases) == 53
-
-    for row <- cases do
-      {:ok, msg} = Orbital.Ccsds.Cdm.decode(Map.fetch!(bytes, row["id"]))
-      {:ok, res} = Conjunction.Cdm.assess(msg, radius_km: row["radius_km"])
-      assert abs(res.probability / row["probability"] - 1) < 1.0e-6, row["id"]
-    end
-  end
-
   test "Alfano cases include narrow covariances and an undefined encounter plane" do
     for row <- read("cara/alfano.json") do
       result = fixture(row, row["radius_km"])
@@ -179,7 +167,7 @@ defmodule Orbital.ConjunctionTest do
 
   test "decoded terrestrial states require EOP and the full PV rotation" do
     [row | _] = read("cara/cdms.json")
-    {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages()[row["id"]])
+    {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages()[row["id"]], profile: :producer)
     {:ok, epoch} = Orbital.Ccsds.Cdm.tca(msg)
     {:ok, eop} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
 

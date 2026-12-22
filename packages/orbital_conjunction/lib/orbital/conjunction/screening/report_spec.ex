@@ -1,9 +1,9 @@
 defmodule Orbital.Conjunction.Screening.ReportSpec do
   @moduledoc "Contract for source-scoped triage of received conjunction data messages."
   use Orbital.Artifact.Spec,
-    contract: "conjunction_screening_report.v3",
+    contract: "conjunction_screening_report.v4",
     family: "conjunction_screening_report",
-    version: 3,
+    version: 4,
     nested_contracts: []
 
   alias Orbital.Conjunction.Screening.{Assessment, Events, Policy}
@@ -23,6 +23,30 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
   field :members, list_of(:object), required: true do
     field(:name, :string, required: true)
     field(:status, enum(~w(accepted rejected duplicate conflict)), required: true)
+
+    field :deviations, list_of(:object) do
+      field(
+        :kind,
+        enum(
+          ~w(velocity_unit_label nan_placeholder designator_grammar truncated_unit negative_solved_for)
+        ),
+        required: true
+      )
+
+      field(:keyword, :string, required: true)
+      field(:line, :integer, min: 1, required: true)
+      field(:object, :integer, nullable: true, required: true)
+      field(:supplied, :string, required: true)
+      field(:supplied_unit, :string, nullable: true, required: true)
+      field(:interpreted_unit, :string, nullable: true, required: true)
+
+      field(
+        :interpretation,
+        enum(~w(unit_relabelled_direction_unverified absent unknown table_unit kept_signed)),
+        required: true
+      )
+    end
+
     field(:duplicate_of, :string)
     field(:error, :map)
     field(:message_id, :string)
@@ -153,7 +177,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     ledger_ok =
       match?({:ok, _}, Dataset.from_map(r["dataset"])) and is_list(manifest) and
         names == Enum.map(manifest, & &1["name"]) and Enum.sort(accepted) == Enum.sort(referenced) and
-        valid_ledger?(members, manifest)
+        valid_ledger?(members, manifest, r["selection"]["cdm_profile"])
 
     issues =
       if ledger_ok,
@@ -182,11 +206,12 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
         Encoding.content_digest(Enum.sort(assumptions))
       )
 
-    member_keys = Map.new(members, &{&1["name"], {&1["originator"], &1["message_id"]}})
+    by_name = Map.new(members, &{&1["name"], &1})
 
-    with {:ok, policy} <- Policy.parse(r["policy"]),
+    with true <- ledger_ok,
+         {:ok, policy} <- Policy.parse(r["policy"]),
          true <- is_number(analysis),
-         true <- Enum.all?(updates, &valid_update?(&1, policy.fields, member_keys)) do
+         true <- Enum.all?(updates, &valid_update?(&1, policy.fields, by_name)) do
       expected = Events.group(updates, policy.fields["tca_tolerance_s"], analysis)
       # OTP's JSON decoder represents null as :null; both forms have the same wire meaning.
       if Enum.map(events, &summary_fields/1) == Enum.map(expected, &summary_fields/1),
@@ -204,7 +229,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     end
   end
 
-  defp valid_update?(u, p, member_keys) do
+  defp valid_update?(u, p, by_name) do
     miss = u["reported"]["MISS_DISTANCE"]
     radius = u["radius"]["m"]
     radius = if radius == :null, do: nil, else: radius
@@ -217,7 +242,11 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
            ),
          true <- covariance_evidence?(u, p),
          true <- diagnostic_flags?(u["recomputed"], u["flags"]),
-         true <- member_keys[u["member"]] == {u["originator"], u["message_id"]},
+         %{"deviations" => entries} = member <- by_name[u["member"]],
+         true <-
+           member["originator"] == u["originator"] and member["message_id"] == u["message_id"],
+         true <- "producer_deviation" in u["flags"] == (entries != []),
+         true <- valid_sources?(u, entries),
          selection <-
            Policy.selection(
              p,
@@ -368,11 +397,60 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     |> Encoding.stringify_keys()
   end
 
-  defp valid_ledger?(members, manifest) do
+  defp valid_sources?(u, entries) do
+    objects = u["objects"]
+
+    Enum.all?(entries, fn entry ->
+      key = entry["keyword"]
+
+      case entry["kind"] do
+        "velocity_unit_label" ->
+          u["reported"][key] == Orbital.Ccsds.Number.read(entry["supplied"], entry["line"], key)
+
+        "designator_grammar" ->
+          entry["supplied"] in ["NONE", "NaN"] or
+            entry["supplied"] == List.last(Enum.at(objects, entry["object"] - 1)["identity"])
+
+        _ ->
+          true
+      end
+    end) and Assessment.valid_citations?(objects, entries)
+  end
+
+  defp valid_entries?([], _), do: true
+
+  defp valid_entries?(entries, "producer") when is_list(entries) do
+    Enum.all?(entries, &valid_entry?/1) and
+      Enum.sort_by(entries, & &1["line"]) == entries and
+      Enum.uniq_by(entries, &{&1["object"], &1["keyword"]}) == entries
+  end
+
+  defp valid_entries?(_, _), do: false
+
+  defp valid_entry?(entry) do
+    d = Encoding.encode_value(entry)
+
+    with {:ok, block, _, evidence} <-
+           Orbital.Ccsds.Cdm.Producer.verify(
+             d["keyword"],
+             d["supplied"],
+             d["supplied_unit"],
+             d["line"]
+           ) do
+      valid_object = if block == :relative, do: is_nil(d["object"]), else: d["object"] in [1, 2]
+      valid_object and Map.delete(d, "object") == Encoding.encode_value(evidence)
+    else
+      _ -> false
+    end
+  end
+
+  defp valid_ledger?(members, manifest, profile) do
     digests = Map.new(manifest, &{&1["name"], &1["sha256"]})
     {rejected, decoded} = Enum.split_with(members, &(&1["status"] == "rejected"))
 
-    Enum.all?(rejected, &is_map(&1["error"])) and
+    profile in ["strict", "producer"] and
+      Enum.all?(rejected, &(is_map(&1["error"]) and not Map.has_key?(&1, "deviations"))) and
+      Enum.all?(decoded, &valid_entries?(&1["deviations"], profile)) and
       decoded
       |> Enum.group_by(&{&1["originator"], &1["message_id"]})
       |> Enum.all?(fn {{origin, id}, [first | others] = group} ->
@@ -383,7 +461,8 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
             first["status"] == "accepted" and
               Enum.all?(
                 others,
-                &(&1["status"] == "duplicate" and &1["duplicate_of"] == first["name"])
+                &(&1["status"] == "duplicate" and &1["duplicate_of"] == first["name"] and
+                    &1["deviations"] == first["deviations"])
               )
           end
       end)

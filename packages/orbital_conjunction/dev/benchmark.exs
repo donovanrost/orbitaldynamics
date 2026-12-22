@@ -8,7 +8,7 @@ messages =
 
 cases =
   for row <- Path.join(fixture, "cdms.json") |> File.read!() |> JSON.decode!() do
-    {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[row["id"]])
+    {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[row["id"]], profile: :producer)
     {msg, row["radius_km"]}
   end
 

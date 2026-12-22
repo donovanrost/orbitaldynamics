@@ -13,6 +13,10 @@ Both states are Earth-centered `Orbital.Foundation.StateVector` values in a comm
 
 `Orbital.Conjunction.Cdm.assess(decoded, radius_km: 0.010)` accepts a decoded CCSDS CDM. It reads each primary RTN triangle in m² and converts it to km². Without a radius override it requires both objects’ wire HBR fields in metres. The result records the radius and its source. For ITRF states, supply `frame_provider:` with Earth orientation at TCA for the position and velocity transformation. Following CARA, the adapter constructs each RTN basis from the transformed inertial position and velocity. Mixed inertial frames require prior alignment. Provider-specific covariance factors, cross correlation and radius comments belong to the caller.
 
+To read the [NASA CARA test inputs](test/fixtures/cara/README.md), call `Orbital.Ccsds.Cdm.decode(bytes, profile: :producer)`. The result of `Orbital.Conjunction.Cdm.assess/2` carries the message's `source_deviations`, empty for strict reads. Pc uses the object states and covariances. The negative drag estimates retained for 30580/19175 do not enter that calculation.
+
+**Check direction before using reported relative vectors.** In the 18 CARA examples with velocity labelled in metres, relative position and velocity are object 1 minus object 2 in object 1’s RTN frame, opposite to the [CCSDS convention](https://ccsds.org/Pubs/508x0b1e2c2.pdf#page=18). The [producer profile](../orbital_ccsds/README.md#reading-producer-cdms) interprets the velocity unit as m/s and preserves all signs.
+
 The Foster–Estes integral uses Alfano’s reduction to one dimension. The regular path evaluates 64 Gauss–Chebyshev nodes. Narrow covariances and large discs use segmented integration with tail-stable normal probabilities. The plane normal follows relative velocity. Projecting the miss displacement gives the rectilinear closest approach even for aligned or coincident positions. Zero relative velocity returns an error.
 
 The result gives the signed linear TCA offset in seconds, relative speed, folded miss coordinates and standard deviations along the major and minor axes. It flags non-positive-definite primary, secondary and combined position matrices. It reports both raw projected eigenvalues and any clipping to `(1e-4 * radius_km)²`. A nonpositive major eigenvalue is an error. A singular projected covariance at zero radius is also rejected because its remediation floor is zero. Pass `npd: :reject` to reject a projected covariance that needs clipping.
@@ -41,7 +45,9 @@ Run `tools/test --jobs 1 orbital_conjunction` from the repository root. Measured
 
 ## Triage received CDMs
 
-`Orbital.Conjunction.Screening` produces a `conjunction_screening_report.v3` from a caller-owned collection of KVN and XML messages. The report covers the supplied messages. Operators can inspect each event's update history, the highest selected probability of collision (Pc), and the classification of its latest update. [NASA CARA risk assessment](https://www.nasa.gov/cara/step-2-close-approach-risk-assessment/)
+`Orbital.Conjunction.Screening` produces a `conjunction_screening_report.v4` from a caller-owned collection of KVN and XML messages. The report covers the supplied messages. Operators can inspect each event's update history, the highest selected probability of collision (Pc), and the classification of its latest update. [NASA CARA risk assessment](https://www.nasa.gov/cara/step-2-close-approach-risk-assessment/)
+
+Screening defaults to `cdm_profile: :strict`. To opt in for the whole collection, pass `cdm_profile: :producer` to both `run/3` and `replay/4`. The v4 lock binds this choice. Each decoded member, including duplicates and conflicts, records its own `deviations`. Follow an update’s `member` to that list. Affected updates carry the informational `producer_deviation` flag. The flag alone leaves quality, review and risk tier unchanged. Fit span, residual and RMS checks cite the supplied token, interpretation and line in `inputs.source_deviation`. A placeholder gives `not_evaluated`, while a recovered percentage is compared with the configured threshold.
 
 ```elixir
 alias Orbital.Conjunction.Screening
