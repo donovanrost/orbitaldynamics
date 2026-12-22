@@ -291,7 +291,8 @@ defmodule Orbital.Campaign.Planner.RequestIO do
 
     try do
       resolved_path = resolve_request_reference_path!(source_path, request_dir, base_path)
-      artifact = resolved_path |> File.read!() |> :json.decode()
+      bytes = File.read!(resolved_path)
+      artifact = :json.decode(bytes)
 
       source_artifact =
         if artifact_key do
@@ -303,10 +304,9 @@ defmodule Orbital.Campaign.Planner.RequestIO do
       validate_linted_source_plan(source_artifact, %{
         "status" => "pass",
         "source" => "source_plan_ref",
-        "path" => resolved_path,
         "artifact_key" => artifact_key,
         "requested_path" => source_path,
-        "sha256" => resolved_path |> File.read!() |> sha256()
+        "sha256" => sha256(bytes)
       })
     rescue
       exception ->

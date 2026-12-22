@@ -117,29 +117,8 @@ defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.LintTest do
       )
 
     assert checked_in["schema_contract"] == "campaign_request_lint.v1"
-    assert checked_in["status"] == fresh["status"]
-    assert checked_in["error_count"] == fresh["error_count"]
-    assert checked_in["type"] == fresh["type"]
-    assert checked_in["request"] == fresh["request"]
-
-    assert Map.take(checked_in["source_plan"], [
-             "artifact_key",
-             "plan_id",
-             "requested_path",
-             "schema_contract",
-             "sha256",
-             "source",
-             "status"
-           ]) ==
-             Map.take(fresh["source_plan"], [
-               "artifact_key",
-               "plan_id",
-               "requested_path",
-               "schema_contract",
-               "sha256",
-               "source",
-               "status"
-             ])
+    refute Map.has_key?(fresh["source_plan"], "path")
+    assert checked_in == fresh
   end
 
   test "raises for missing source plan references after printing structured errors" do
