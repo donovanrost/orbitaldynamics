@@ -109,17 +109,8 @@ defmodule Orbital.Studies.Manifest do
   @doc false
   def from_decoded_file(source, path, content) do
     with {:ok, manifest} <- build(source, Path.dirname(Path.expand(path))) do
-      manifest_metadata = %{
-        path: path,
-        sha256: Encoding.sha256_hex(content)
-      }
-
-      {:ok,
-       %{
-         manifest
-         | run_opts: manifest.run_opts ++ [manifest: manifest_metadata],
-           source: Map.put(manifest.source, "manifest_path", path)
-       }}
+      metadata = %{sha256: Encoding.sha256_hex(content)}
+      {:ok, %{manifest | run_opts: manifest.run_opts ++ [manifest: metadata]}}
     else
       {:error, %File.Error{} = error} -> {:error, {:file_error, error.reason, path}}
       {:error, reason} -> {:error, reason}

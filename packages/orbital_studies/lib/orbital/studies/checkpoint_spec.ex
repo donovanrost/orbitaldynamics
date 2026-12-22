@@ -25,7 +25,6 @@ defmodule Orbital.Studies.CheckpointSpec do
 
   field :identity, :object, required: true do
     field :manifest, :object, required: true do
-      field :path, :string, required: true, min: 1
       field :sha256, :string, required: true, pattern: @sha256
     end
 

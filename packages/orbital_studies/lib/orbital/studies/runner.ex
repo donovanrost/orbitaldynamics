@@ -93,6 +93,11 @@ defmodule Orbital.Studies.Runner do
              retry_plan,
              opts
            ) do
+      crossing_inputs =
+        if campaign_environment,
+          do: declared_ground_track_crossings,
+          else: crossing_inputs(ground_track_crossings)
+
       execution_plan =
         execution_plan(study,
           max_concurrency: max_concurrency,
@@ -118,22 +123,23 @@ defmodule Orbital.Studies.Runner do
             scenario_indexes: scenario_indexes,
             checkpoint: checkpoint_config,
             checkpoint_identity_inputs:
-              checkpoint_identity_inputs(study, opts,
-                datasets: datasets,
-                reference_data_policy: checks.policy,
-                central_body: central_body,
-                ground_stations: ground_stations,
-                targets: targets,
-                ground_track_crossings: declared_ground_track_crossings,
-                eclipse_positions: Enum.map(eclipse_positions, fn {k, h} -> {k, h.identity} end),
-                campaign_environment: campaign_environment_provenance(campaign_environment),
-                max_concurrency: max_concurrency,
-                timeout: timeout,
-                requested_task_chunk_size: requested_task_chunk_size,
-                resolved_task_chunk_size: task_chunk_size,
-                task_supervisor: task_supervisor,
-                batch_propagation?: batch_propagation?
-              ),
+              checkpoint_config &&
+                checkpoint_identity_inputs(study, opts,
+                  datasets: datasets,
+                  reference_data_policy: checks.policy,
+                  central_body: central_body,
+                  ground_stations: ground_stations,
+                  targets: targets,
+                  ground_track_crossings: crossing_inputs,
+                  eclipse_positions:
+                    Enum.map(eclipse_positions, fn {k, h} -> {k, h.identity} end),
+                  campaign_environment: campaign_environment_provenance(campaign_environment),
+                  max_concurrency: max_concurrency,
+                  timeout: timeout,
+                  requested_task_chunk_size: requested_task_chunk_size,
+                  resolved_task_chunk_size: task_chunk_size,
+                  batch_propagation?: batch_propagation?
+                ),
             checkpoint_test_hook: Keyword.get(opts, :checkpoint_test_hook),
             checkpoint_initial_publish_test_hook:
               Keyword.get(opts, :checkpoint_initial_publish_test_hook)
@@ -171,7 +177,7 @@ defmodule Orbital.Studies.Runner do
             central_body,
             ground_stations,
             targets,
-            declared_ground_track_crossings,
+            crossing_inputs,
             campaign_environment,
             external_provider_policy,
             backend_selection_policy,
@@ -289,7 +295,7 @@ defmodule Orbital.Studies.Runner do
   def retry_failed(%Study{} = study, execution_report, opts \\ []) do
     with {:ok, retry_plan} <- failed_scenario_retry_plan(study, execution_report) do
       retry_plan =
-        maybe_put_map(retry_plan, :source_artifact, Keyword.get(opts, :retry_source))
+        maybe_put_map(retry_plan, :source_artifact, source_identity(opts[:retry_source]))
 
       retry_study = %{
         study
@@ -521,9 +527,6 @@ defmodule Orbital.Studies.Runner do
     end
   end
 
-  defp effective_ground_track_crossings(ground_track_crossings, nil),
-    do: {:ok, ground_track_crossings}
-
   defp effective_ground_track_crossings(ground_track_crossings, campaign_environment)
        when is_list(ground_track_crossings) do
     ground_track_crossings
@@ -541,6 +544,18 @@ defmodule Orbital.Studies.Runner do
 
   defp effective_ground_track_crossings(_ground_track_crossings, _campaign_environment),
     do: {:error, {:invalid_option, :ground_track_crossings}}
+
+  # Resolve direct campaign rotation inputs once, before either recording or using them.
+  defp effective_ground_track_crossing(
+         %{earth_rotation_provider: {SourceBoundProvider, opts}} = request,
+         nil
+       ) do
+    with {:ok, config} <- SourceBoundProvider.trusted_configuration(opts) do
+      {:ok, %{request | earth_rotation_provider: {SourceBoundProvider, config.provider_opts}}}
+    end
+  end
+
+  defp effective_ground_track_crossing(request, nil), do: {:ok, request}
 
   defp effective_ground_track_crossing(%{} = request, campaign_environment) do
     rotation_keys = [
@@ -577,6 +592,16 @@ defmodule Orbital.Studies.Runner do
   end
 
   defp effective_ground_track_crossing(request, _campaign_environment), do: {:ok, request}
+
+  defp crossing_inputs(requests) do
+    Enum.map(requests, fn
+      %{earth_rotation_provider: {SourceBoundProvider, opts}} = request ->
+        %{request | earth_rotation_provider: SourceBoundProvider.provenance(opts[:dataset])}
+
+      request ->
+        request
+    end)
+  end
 
   defp campaign_environment_provenance(nil), do: nil
   defp campaign_environment_provenance(campaign_environment), do: campaign_environment.provenance
@@ -1556,6 +1581,11 @@ defmodule Orbital.Studies.Runner do
     |> Encoding.maybe_put(:task_supervisors, Keyword.fetch!(run_data, :task_supervisors))
   end
 
+  defp source_identity(metadata) when is_map(metadata),
+    do: Map.take(metadata, [:sha256, :run_id, :generated_at, "sha256", "run_id", "generated_at"])
+
+  defp source_identity(_), do: nil
+
   defp run_metadata(study, opts, run_data) do
     task_supervisor = Keyword.fetch!(run_data, :task_supervisor)
     task_supervisors = Keyword.fetch!(run_data, :task_supervisors)
@@ -1580,7 +1610,7 @@ defmodule Orbital.Studies.Runner do
       external_provider_policy: Keyword.fetch!(run_data, :external_provider_policy),
       backend_selection_policy: Keyword.fetch!(run_data, :backend_selection_policy),
       execution_plan: Keyword.fetch!(run_data, :execution_plan),
-      manifest: Keyword.get(opts, :manifest),
+      manifest: source_identity(opts[:manifest]),
       git_revision: Keyword.get_lazy(opts, :git_revision, &git_revision/0)
     }
     |> maybe_put_map(:retry, Keyword.fetch!(run_data, :retry_plan))
@@ -1666,8 +1696,7 @@ defmodule Orbital.Studies.Runner do
   defp checkpoint_execution_config(checkpoint) do
     %{
       schema_contract: StudyCheckpoint.schema_contract(),
-      checkpoint_mode: checkpoint[:mode] || checkpoint["mode"],
-      checkpoint_path: checkpoint[:path] || checkpoint["path"]
+      checkpoint_mode: checkpoint[:mode] || checkpoint["mode"]
     }
   end
 
@@ -1734,7 +1763,7 @@ defmodule Orbital.Studies.Runner do
 
   defp checkpoint_identity_inputs(%Study{} = study, opts, run_data) do
     %{
-      manifest: Keyword.get(opts, :manifest),
+      manifest: source_identity(opts[:manifest]),
       datasets: Keyword.fetch!(run_data, :datasets),
       model: %{
         propagator: study.propagator,
@@ -1754,8 +1783,6 @@ defmodule Orbital.Studies.Runner do
         timeout: Keyword.fetch!(run_data, :timeout),
         requested_task_chunk_size: Keyword.fetch!(run_data, :requested_task_chunk_size),
         resolved_task_chunk_size: Keyword.fetch!(run_data, :resolved_task_chunk_size),
-        task_supervisor: Keyword.fetch!(run_data, :task_supervisor),
-        task_supervisor_explicit: Keyword.has_key?(opts, :task_supervisor),
         batch_propagation: Keyword.fetch!(run_data, :batch_propagation?),
         batch_propagation_preference: Keyword.get(opts, :batch_propagation, :auto),
         run_id: Keyword.get(opts, :run_id),
@@ -1770,7 +1797,12 @@ defmodule Orbital.Studies.Runner do
   defp module_implementation_sha256(module) do
     case :code.get_object_code(module) do
       {^module, object_code, _path} ->
-        Encoding.sha256_hex(object_code)
+        # Compile info, debug data and line tables can contain the build root.
+        {:ok, ^module, chunks} = :beam_lib.all_chunks(object_code)
+
+        chunks
+        |> Enum.reject(fn {name, _} -> name in [~c"CInf", ~c"Dbgi", ~c"Line", ~c"Docs"] end)
+        |> Encoding.term_digest()
 
       :error ->
         nil

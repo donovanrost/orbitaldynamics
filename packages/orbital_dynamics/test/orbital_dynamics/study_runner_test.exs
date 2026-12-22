@@ -407,6 +407,33 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert crossing_provenance["coverage"] == provenance["coverage"]
   end
 
+  test "direct ground-track provider records the table identity without loader options" do
+    study =
+      Study.new!(
+        :direct_rotation,
+        [campaign_scenario(:direct, CentralBody.earth(), 820_497_600.0)],
+        outputs: [:ground_track_crossings]
+      )
+
+    opts = SourceBoundProvider.checked_in_options()
+    {:ok, data} = SourceBoundProvider.load(opts)
+
+    for input <- [opts, [dataset: data]] do
+      request = %{
+        id: :direct,
+        crossing: :longitude,
+        longitude_deg: 0.0,
+        frame: :body_fixed,
+        earth_rotation_provider: {SourceBoundProvider, input}
+      }
+
+      assert {:ok, result} = StudyRunner.run(study, ground_track_crossings: [request])
+      assert [record] = result.assumptions.ground_track_crossings
+      assert record.earth_rotation_provider == SourceBoundProvider.provenance(data)
+      refute :erlang.term_to_binary(result) =~ opts[:path]
+    end
+  end
+
   test "archives campaign CIO rotation when campaign and AccessGeometry are both consumed" do
     earth = CentralBody.earth()
 
@@ -840,7 +867,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert result_set.assumptions.seed_manifest == %{"monte_carlo_seed" => 17}
     assert result_set.assumptions.study_metadata == %{"assumption_set" => "retry-test-v1"}
     assert result_set.assumptions.retry.scenario_indexes == [0, 2]
-    assert result_set.assumptions.retry.source_artifact == retry_source
+    assert result_set.assumptions.retry.source_artifact == Map.delete(retry_source, :path)
 
     assert get_in(result_set.metadata.run, ["metadata", "execution_plan", "resumability"]) ==
              "failed_scenario_retry"

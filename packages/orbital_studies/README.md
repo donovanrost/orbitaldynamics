@@ -52,6 +52,21 @@ before propagation. Local checkpoints bind a digest of those same fields.
 CLI resume and failed-scenario retry verify the recorded lock before reusing output.
 Older results remain readable. Verified replay requires a recorded lock.
 
+## Moving a study
+
+Keep file references relative to the manifest and copy the manifest byte for
+byte along with its pinned inputs. Resume checks the raw manifest SHA-256,
+dataset lock, study, model and run options. You can move the local checkpoint
+and switch local task supervisors. Older checkpoints that include the original
+path in their identity must be recreated. The model fingerprint excludes
+compiler paths and debug and line information. Checkpoints still require
+compatible runtime and implementation versions.
+
+Run metadata identifies manifests, retry inputs and checkpoints by digest.
+The CLI prints the working paths separately. Local checkpoint entries record
+the execution role `local`. Distributed execution diagnostics in result artifacts
+include worker and supervisor node names, which may contain host names.
+
 ## Reference-data quality
 
 A study evaluates reference inputs before propagation and checkpoint reuse. The

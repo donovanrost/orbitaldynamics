@@ -73,7 +73,6 @@ defmodule Orbital.Studies.Checkpoint do
       provenance = %{
         schema_contract: @schema_contract,
         schema_version: @schema_version,
-        checkpoint_path: path,
         checkpoint_sha256: checkpoint_sha256,
         checkpoint_mode: Atom.to_string(mode),
         ordering: "source_manifest_scenario_order",
@@ -188,19 +187,11 @@ defmodule Orbital.Studies.Checkpoint do
   end
 
   defp manifest_identity(%{} = manifest) do
-    path = Map.get(manifest, :path) || Map.get(manifest, "path")
     sha256 = Map.get(manifest, :sha256) || Map.get(manifest, "sha256")
 
-    cond do
-      not (is_binary(path) and path != "") ->
-        {:error, {:checkpoint_identity_required, :manifest_path}}
-
-      not valid_sha256?(sha256) ->
-        {:error, {:checkpoint_identity_required, :manifest_sha256}}
-
-      true ->
-        {:ok, %{"path" => Path.expand(path), "sha256" => sha256}}
-    end
+    if valid_sha256?(sha256),
+      do: {:ok, %{"sha256" => sha256}},
+      else: {:error, {:checkpoint_identity_required, :manifest_sha256}}
   end
 
   defp manifest_identity(_manifest),
@@ -354,7 +345,8 @@ defmodule Orbital.Studies.Checkpoint do
   end
 
   defp checkpoint_entry(%ScenarioRunner.Result{} = result) do
-    payload = :erlang.term_to_binary(result, [:deterministic])
+    # Checkpoints support local tasks only. Keep the execution role across hosts.
+    payload = :erlang.term_to_binary(%{result | node: :local}, [:deterministic])
 
     %{
       "scenario_index" => result.scenario_index,

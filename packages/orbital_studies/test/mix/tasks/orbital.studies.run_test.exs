@@ -39,7 +39,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
 
     assert artifact["generated_at"] == "2026-05-14T00:00:00Z"
     assert artifact["run"]["id"] == "task_manifest-fixed-run"
-    assert artifact["run"]["metadata"]["manifest"]["path"] == manifest_path
+    refute Map.has_key?(artifact["run"]["metadata"]["manifest"], "path")
     assert artifact["run"]["metadata"]["manifest"]["sha256"] == sha256(json_manifest())
     assert artifact["run"]["metadata"]["external_provider_policy"]["network_access"] == "none"
     assert artifact["assumptions"]["external_provider_policy"]["hidden_network_calls"] == false
@@ -242,7 +242,8 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
     end
   end
 
-  test "resumes an interrupted local checkpoint and matches uninterrupted semantic output" do
+  @tag :tmp_dir
+  test "resumes a relocated checkpoint and matches uninterrupted semantic output", %{tmp_dir: tmp} do
     unique = System.unique_integer([:positive])
     manifest_path = Path.join(System.tmp_dir!(), "orbital_dynamics_checkpoint_#{unique}.json")
     checkpoint_path = Path.join(System.tmp_dir!(), "orbital_dynamics_checkpoint_#{unique}.state")
@@ -296,15 +297,22 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
              1
            ]
 
+    relocated = Path.join(tmp, "portable-bundle-resume")
+    File.mkdir_p!(relocated)
+    manifest_copy = Path.join(relocated, "study.json")
+    checkpoint_copy = Path.join(relocated, "checkpoint.json")
+    File.cp!(manifest_path, manifest_copy)
+    File.cp!(checkpoint_path, checkpoint_copy)
+
     resume_output =
       capture_io(fn ->
         Mix.Task.run("orbital.studies.run", [
           "--manifest",
-          manifest_path,
+          manifest_copy,
           "--output",
           output_path,
           "--resume-checkpoint",
-          checkpoint_path,
+          checkpoint_copy,
           "--run-id",
           "task-checkpoint-run",
           "--generated-at",
@@ -316,7 +324,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
 
     assert %{
              "checkpoint_execution" => true,
-             "checkpoint_path" => ^checkpoint_path,
+             "checkpoint_path" => ^checkpoint_copy,
              "checkpoint_mode" => "resume",
              "checkpoint_reused_scenario_count" => 2,
              "checkpoint_run_scenario_count" => 2,
@@ -358,7 +366,16 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
 
     assert semantic_artifact(resumed_artifact) == semantic_artifact(uninterrupted_artifact)
 
-    complete_checkpoint = checkpoint_path |> File.read!() |> :json.decode()
+    complete_checkpoint = checkpoint_copy |> File.read!() |> :json.decode()
+    assert [_ | _] = resumed_artifact["run"]["datasets"]
+    PortableArtifact.assert_portable({resumed_artifact, complete_checkpoint})
+
+    for row <- complete_checkpoint["completed_scenarios"] do
+      decoded = :erlang.binary_to_term(Base.decode64!(row["payload"]), [:safe])
+      assert decoded.node == :local
+      PortableArtifact.assert_portable(decoded)
+    end
+
     assert complete_checkpoint["completed_scenario_count"] == 4
     assert complete_checkpoint["write_sequence"] == 2
   end
@@ -624,7 +641,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
     assert retry["source_completed_scenario_count"] == 2
     assert retry["source_failed_scenario_count"] == 2
     assert retry["source_failed_scenario_indexes"] == [1, 3]
-    assert retry["source_artifact"]["path"] == source_path
+    refute Map.has_key?(retry["source_artifact"], "path")
     assert retry["source_artifact"]["sha256"] == sha256(source_json)
 
     assert retry_artifact["execution_report"]["scenario_count"] == 2
@@ -1033,6 +1050,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
       "ground_track_crossings",
       "errors"
     ])
+    |> Map.update!("trajectories", fn rows -> Enum.map(rows, &Map.delete(&1, "node")) end)
     |> Map.put("assumptions", Map.drop(artifact["assumptions"], ["checkpoint"]))
   end
 

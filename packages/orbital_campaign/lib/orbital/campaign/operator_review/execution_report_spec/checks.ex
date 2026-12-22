@@ -232,7 +232,6 @@ defmodule Orbital.Campaign.OperatorReview.ExecutionReportSpec.Checks do
         |> require_fields("#{path}.execution_plan.checkpoint", checkpoint, [
           "schema_contract",
           "schema_version",
-          "checkpoint_path",
           "checkpoint_sha256",
           "checkpoint_mode",
           "ordering",
@@ -276,12 +275,6 @@ defmodule Orbital.Campaign.OperatorReview.ExecutionReportSpec.Checks do
           "ordering",
           "source_manifest_scenario_order",
           "must preserve source manifest scenario order"
-        )
-        |> expect_type(
-          "#{path}.execution_plan.checkpoint",
-          checkpoint,
-          "checkpoint_path",
-          :binary
         )
         |> expect_type(
           "#{path}.execution_plan.checkpoint",

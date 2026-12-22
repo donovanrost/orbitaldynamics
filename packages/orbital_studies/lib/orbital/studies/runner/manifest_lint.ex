@@ -20,7 +20,7 @@ defmodule Orbital.Studies.Runner.ManifestLint do
         case StudyRunner.validate_run_inputs(manifest.study, manifest.run_opts) do
           :ok ->
             Map.merge(base_report, %{
-              "manifest" => manifest_metadata(manifest, path),
+              "manifest" => %{"sha256" => manifest.run_opts[:manifest].sha256},
               "status" => "pass",
               "study_id" => to_string(manifest.study.id),
               "scenario_count" => length(manifest.study.scenarios),
@@ -33,7 +33,7 @@ defmodule Orbital.Studies.Runner.ManifestLint do
 
           {:error, reason} ->
             Map.merge(base_report, %{
-              "manifest" => manifest_metadata(manifest, path),
+              "manifest" => %{"sha256" => manifest.run_opts[:manifest].sha256},
               "status" => "fail",
               "study_id" => to_string(manifest.study.id),
               "scenario_count" => length(manifest.study.scenarios),
@@ -47,7 +47,7 @@ defmodule Orbital.Studies.Runner.ManifestLint do
 
       {:error, reason} ->
         Map.merge(base_report, %{
-          "manifest" => %{"path" => path},
+          "manifest" => %{},
           "status" => "fail",
           "study_id" => nil,
           "scenario_count" => nil,
@@ -57,13 +57,6 @@ defmodule Orbital.Studies.Runner.ManifestLint do
           "errors" => [Manifest.lint_error(reason)],
           "warnings" => []
         })
-    end
-  end
-
-  defp manifest_metadata(manifest, path) do
-    case Keyword.get(manifest.run_opts, :manifest, %{})[:sha256] do
-      nil -> %{"path" => path}
-      sha256 -> %{"path" => path, "sha256" => sha256}
     end
   end
 end

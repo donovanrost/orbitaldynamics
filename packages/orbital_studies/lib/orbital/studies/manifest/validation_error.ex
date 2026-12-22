@@ -76,10 +76,9 @@ defmodule Orbital.Studies.Manifest.ValidationError do
     })
   end
 
-  def build({:file_error, reason, path}, _schema_version) do
+  def build({:file_error, reason, _path}, _schema_version) do
     error("file_error", "$", "could not read manifest file", %{
-      "file_reason" => to_string(reason),
-      "path" => path
+      "file_reason" => to_string(reason)
     })
   end
 

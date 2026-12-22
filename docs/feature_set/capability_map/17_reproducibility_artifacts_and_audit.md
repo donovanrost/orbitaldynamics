@@ -150,8 +150,8 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   Resume validates all identities, the full scenario manifest, row
   uniqueness/order/shape, and each payload before running only missing scenarios
   and combining propagation outcomes in original manifest order.
-- Checkpoint provenance in `execution_report.v1` records the checkpoint path and
-  SHA, create/resume mode, exact reused/run counts and indexes, chunk counts,
+- Checkpoint provenance in `execution_report.v1` records the checkpoint
+  SHA-256, create/resume mode, exact reused/run counts and indexes, chunk counts,
   identity hashes, and the local-only recovery boundary. Executable validation
   requires those counts to partition the source scenario indexes exactly.
 - Checkpoint execution rejects output-path aliases, including conservatively

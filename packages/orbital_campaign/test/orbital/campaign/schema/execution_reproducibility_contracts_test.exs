@@ -171,7 +171,6 @@ defmodule Orbital.Campaign.Schema.ExecutionReproducibilityContractsTest do
     checkpoint = %{
       "schema_contract" => "study_checkpoint.v1",
       "schema_version" => 1,
-      "checkpoint_path" => "/tmp/local-study.checkpoint.json",
       "checkpoint_sha256" => String.duplicate("a", 64),
       "checkpoint_mode" => "resume",
       "ordering" => "source_manifest_scenario_order",

@@ -125,7 +125,7 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
       artifact = StudyResultArtifact.build(result_set, generated_at: generated_at(opts))
       StudyResultArtifact.write_json!(artifact, output_path)
 
-      print_summary(summary(result_set, artifact, manifest_path, output_path, false), format)
+      print_summary(summary(result_set, artifact, manifest_path, output_path, opts), format)
     end
   end
 
@@ -145,7 +145,6 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
     validate_retry_source_semantics!(manifest.study, source_artifact, execution_report)
 
     retry_source = %{
-      path: source_path,
       sha256: source_path |> File.read!() |> sha256(),
       run_id: get_in(source_artifact, ["run", "id"]),
       generated_at: Map.get(source_artifact, "generated_at")
@@ -165,7 +164,7 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
     validate_retry_source_output_path!(source_path, output_path)
     StudyResultArtifact.write_json!(artifact, output_path)
 
-    print_summary(summary(result_set, artifact, manifest_path, output_path, false), format)
+    print_summary(summary(result_set, artifact, manifest_path, output_path, opts), format)
   end
 
   defp run_study!(study, run_opts) do
@@ -245,7 +244,7 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
     Mix.shell().info("#{summary["output_action"]}: #{summary["output"]}")
   end
 
-  defp summary(result_set, artifact, manifest_path, output_path, resumed?) do
+  defp summary(result_set, artifact, manifest_path, output_path, opts) do
     access_window_count =
       result_set.event_results
       |> Enum.filter(&(&1.event_type == :ground_station_access))
@@ -269,11 +268,11 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
       "access_window_count" => access_window_count,
       "eclipse_interval_count" => eclipse_interval_count,
       "error_count" => length(result_set.errors),
-      "resumed" => resumed?,
-      "output_action" => if(resumed?, do: "reused", else: "wrote")
+      "resumed" => false,
+      "output_action" => "wrote"
     }
-    |> add_retry_summary(result_set)
-    |> add_checkpoint_summary(result_set)
+    |> add_retry_summary(result_set, opts[:retry_failed_from])
+    |> add_checkpoint_summary(result_set, opts[:checkpoint] || opts[:resume_checkpoint])
   end
 
   defp summary_from_artifact(artifact, manifest_path, output_path, resumed?) do
@@ -624,15 +623,12 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
     |> Enum.reject(&(&1 == []))
   end
 
-  defp add_retry_summary(summary, result_set) do
+  defp add_retry_summary(summary, result_set, source_path) do
     case Map.get(result_set.assumptions, :retry) || Map.get(result_set.assumptions, "retry") do
       %{} = retry ->
-        source_artifact =
-          Map.get(retry, :source_artifact) || Map.get(retry, "source_artifact") || %{}
-
         Map.merge(summary, %{
           "retry_failed" => true,
-          "retry_source" => Map.get(source_artifact, :path) || Map.get(source_artifact, "path"),
+          "retry_source" => source_path,
           "retried_scenario_count" =>
             Map.get(retry, :scenario_count) || Map.get(retry, "scenario_count"),
           "retried_scenario_indexes" =>
@@ -644,7 +640,7 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
     end
   end
 
-  defp add_checkpoint_summary(summary, result_set) do
+  defp add_checkpoint_summary(summary, result_set, checkpoint_path) do
     checkpoint =
       Map.get(result_set.assumptions, :checkpoint) ||
         Map.get(result_set.assumptions, "checkpoint")
@@ -653,8 +649,7 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
       %{} ->
         Map.merge(summary, %{
           "checkpoint_execution" => true,
-          "checkpoint_path" =>
-            Map.get(checkpoint, :checkpoint_path) || Map.get(checkpoint, "checkpoint_path"),
+          "checkpoint_path" => checkpoint_path,
           "checkpoint_sha256" =>
             Map.get(checkpoint, :checkpoint_sha256) ||
               Map.get(checkpoint, "checkpoint_sha256"),

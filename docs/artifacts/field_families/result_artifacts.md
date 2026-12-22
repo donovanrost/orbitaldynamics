@@ -22,7 +22,7 @@ propagation outputs plus run metadata:
   metadata is not synced by the portable implementation, so sudden power-loss
   durability is not claimed.
   Resume runs only missing indexes and emits the exact reused/run partition and
-  checkpoint path/SHA provenance in the final run and execution report.
+  checkpoint SHA-256 provenance in the final run and execution report.
   Checkpoint payload decoding uses the Erlang safe-term mode. Output/checkpoint
   aliases (including conservatively rejected case-fold-equivalent unresolved
   paths), stale/corrupt/duplicate/missing/mismatched rows, distributed task
@@ -34,8 +34,8 @@ propagation outputs plus run metadata:
   source must pass the same result-artifact, study-ID, and manifest-SHA
   preflight, failed rows must match the source manifest's scenario IDs and
   zero-based indexes, and selection is canonicalized into manifest order. The
-  retry artifact preserves seeds and assumptions, records source path/SHA/run
-  provenance, and contains only retry-batch results with their original source
+  retry artifact preserves seeds and assumptions, records the source SHA-256 and
+  run identity, and contains only retry-batch results with their original source
   indexes. It does not merge completed source results or provide checkpoint
   resume. Its execution-report assumptions and model limits identify it as an
   explicit failed-scenario retry batch and state that source results are not

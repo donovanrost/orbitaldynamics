@@ -117,12 +117,15 @@ defmodule Mix.Tasks.Orbital.Study.LintTest do
       ])
     end)
 
+    digest = Orbital.Artifact.Encoding.sha256_hex(json_manifest())
+    refute File.read!(output_path) =~ manifest_path
+
     assert %{
              "schema_contract" => "study_manifest_lint.v1",
              "manifest_schema_contract" => "study_manifest.v2",
              "status" => "pass",
              "study_id" => "manifest_lint",
-             "manifest" => %{"path" => ^manifest_path},
+             "manifest" => %{"sha256" => ^digest},
              "scenario_count" => 1,
              "error_count" => 0,
              "warning_count" => 0,
@@ -196,7 +199,7 @@ defmodule Mix.Tasks.Orbital.Study.LintTest do
 
     assert %{
              "status" => "fail",
-             "manifest" => %{"path" => ^manifest_path},
+             "manifest" => manifest,
              "error_count" => 1,
              "warning_count" => 0,
              "errors" => [
@@ -210,6 +213,8 @@ defmodule Mix.Tasks.Orbital.Study.LintTest do
              output_path
              |> File.read!()
              |> :json.decode()
+
+    assert manifest == %{}
   end
 
   test "rejects unsupported output formats" do

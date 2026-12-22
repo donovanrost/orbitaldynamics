@@ -23,7 +23,7 @@ defmodule Mix.Tasks.Orbital.Study.Lint do
     report = ManifestLint.report(manifest_path)
 
     maybe_write_report(report, Keyword.get(opts, :output))
-    print_report(report, format)
+    print_report(report, format, manifest_path)
 
     if report["status"] == "fail" do
       Mix.raise("manifest lint failed for #{manifest_path}")
@@ -72,17 +72,17 @@ defmodule Mix.Tasks.Orbital.Study.Lint do
     File.write!(output_path, json <> "\n")
   end
 
-  defp print_report(report, "json") do
+  defp print_report(report, "json", _manifest_path) do
     report
     |> :json.encode()
     |> IO.iodata_to_binary()
     |> Mix.shell().info()
   end
 
-  defp print_report(report, "text") do
+  defp print_report(report, "text", manifest_path) do
     Mix.shell().info("")
     Mix.shell().info("OrbitalDynamics manifest lint")
-    Mix.shell().info("manifest: #{report["manifest"]["path"]}")
+    Mix.shell().info("manifest: #{manifest_path}")
     Mix.shell().info("status: #{report["status"]}")
     Mix.shell().info("errors: #{report["error_count"]}")
     Mix.shell().info("warnings: #{report["warning_count"]}")

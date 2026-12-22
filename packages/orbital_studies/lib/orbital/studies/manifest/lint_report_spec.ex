@@ -37,7 +37,6 @@ defmodule Orbital.Studies.Manifest.LintReportSpec do
   end
 
   field :manifest, :object, required: true do
-    field :path, :string, required: true
     field :sha256, :string
   end
 
