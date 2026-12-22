@@ -206,13 +206,13 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
       {_, duration} = Map.fetch!(info, request)
       start = w["starts_at_s"]
       stop = start + duration
-      {request, w["id"], start, if(stop <= w["ends_at_s"], do: stop)}
+      {request, w["id"], start, if(stop <= w["ends_at_s"], do: stop), w["ends_at_s"]}
     end
   end
 
   defp measure_group(store, asset, index) do
     Enum.reduce(index, {0, 0}, fn
-      {_, _, _, nil}, acc ->
+      {_, _, _, nil, _}, acc ->
         acc
 
       entry, {n, bytes} ->
@@ -220,7 +220,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
     end)
   end
 
-  defp window(store, asset, {request, id, start, stop}) do
+  defp window(store, asset, {request, id, start, stop, _}) do
     {site, _} = Map.fetch!(store.request_info, request)
     %{"asset" => asset, "site" => site, "id" => id, "start_s" => start, "end_s" => stop}
   end
@@ -275,6 +275,43 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
     value
   end
 
+  def additive_inputs(store, scene) do
+    Enum.reduce(ranges(store), {[], %{}}, fn {asset, start, stop, _}, acc ->
+      Enum.reduce(frames(store, start, stop), acc, fn {index, frame}, {rows, sessions} ->
+        compact =
+          for {request, id, a, b, last} <- read(store, index, :scheduling),
+              b != nil,
+              do: %{
+                "asset_id" => asset,
+                "request_id" => request,
+                "id" => id,
+                "starts_at_s" => a,
+                "ends_at_s" => last
+              }
+
+        reserve(store, 2 * :erlang.external_size(compact))
+        keys = MapSet.new(compact, & &1["request_id"])
+
+        sessions =
+          if compact == [],
+            do: sessions,
+            else:
+              Enum.reduce(read(store, frame, :scheduling), sessions, fn {_, {_, request} = key,
+                                                                         packed},
+                                                                        m ->
+                if MapSet.member?(keys, request) do
+                  reserve(store, :erlang.external_size({key, packed}))
+                  Map.put(m, key, DiscoveryBatch.restore_session(packed, scene))
+                else
+                  m
+                end
+              end)
+
+        {compact ++ rows, sessions}
+      end)
+    end)
+  end
+
   def groups(store) do
     # The small joint search retains eligible windows across asset boundaries.
     if store.eligible_count <= 12 do
@@ -291,7 +328,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
     check(store, group_size, :scheduling)
 
     Enum.flat_map(frames(store, start, stop), fn {index, _} ->
-      for {_, _, _, stop} = entry <- read(store, index, :scheduling),
+      for {_, _, _, stop, _} = entry <- read(store, index, :scheduling),
           stop != nil,
           do: window(store, asset, entry)
     end)
@@ -335,7 +372,7 @@ defmodule Orbital.MissionAnalysis.OpportunityPartitions do
         if is_nil(chosen) or
              Enum.any?(
                read(store, index, :scheduling),
-               fn {_, id, _, _} -> MapSet.member?(chosen, id) end
+               fn {_, id, _, _, _} -> MapSet.member?(chosen, id) end
              ) do
           Enum.reduce(read(store, frame, :scheduling), acc, fn {rows, key, packed},
                                                                {all, sessions} ->

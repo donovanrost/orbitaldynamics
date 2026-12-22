@@ -385,19 +385,29 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   end
 
   def summary(bookings, sites) do
+    intervals =
+      if Enum.any?(sites, fn {_, s} -> s["service"] != nil end),
+        do: Enum.uniq_by(bookings, &{&1["site"], &1["start_s"], &1["end_s"]}),
+        else: bookings
+
     delivered =
-      Enum.reduce(bookings, Map.new(sites, fn {id, _} -> {id, 0} end), fn w, totals ->
+      Enum.reduce(intervals, Map.new(sites, fn {id, _} -> {id, 0} end), fn w, totals ->
         Map.update!(totals, w["site"], &(&1 + duration(w)))
       end)
 
     credited =
-      Map.new(sites, fn {site, spec} -> {site, min(delivered[site], spec["demand_s"])} end)
+      Map.new(sites, fn {site, spec} ->
+        {site, min(delivered[site], spec["demand_s"] || spec["service"]["seconds"])}
+      end)
 
     %{
       "selected" => Enum.sort(Enum.map(bookings, & &1["id"])),
       "delivered_s" => delivered,
       "credited_s" => credited,
-      "unmet_s" => Map.new(sites, fn {id, spec} -> {id, spec["demand_s"] - credited[id]} end),
+      "unmet_s" =>
+        Map.new(sites, fn {id, spec} ->
+          {id, (spec["demand_s"] || spec["service"]["seconds"]) - credited[id]}
+        end),
       "weighted_score" => Enum.sum(for {id, spec} <- sites, do: spec["priority"] * credited[id])
     }
   end

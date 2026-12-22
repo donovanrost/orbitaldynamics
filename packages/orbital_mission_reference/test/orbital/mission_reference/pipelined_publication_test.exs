@@ -177,7 +177,11 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     sites =
-      Map.new(mission["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 40}})
+      Map.new(
+        mission["requests"],
+        &{&1["target"]["id"],
+         %{"priority" => 1, "service" => %{"kind" => "time_at_target", "seconds" => 40}}}
+      )
 
     opts = [
       include_samples: false,
@@ -228,7 +232,11 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     sites =
-      Map.new(mission["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 40}})
+      Map.new(
+        mission["requests"],
+        &{&1["target"]["id"],
+         %{"priority" => 1, "service" => %{"kind" => "time_at_target", "seconds" => 40}}}
+      )
 
     controls = [
       include_samples: false,
@@ -425,7 +433,11 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
     {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     sites =
-      Map.new(mission["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 20}})
+      Map.new(
+        mission["requests"],
+        &{&1["target"]["id"],
+         %{"priority" => 1, "service" => %{"kind" => "time_at_target", "seconds" => 20}}}
+      )
 
     opts = [
       include_samples: false,

@@ -208,7 +208,11 @@ defmodule Orbital.MissionReference.AdmissionTest do
     {mission, study} = ConstellationScaling.clustered_inputs!(6)
 
     sites =
-      Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+      Map.new(
+        mission["requests"],
+        &{&1["target"]["id"],
+         %{"service" => %{"kind" => "time_at_target", "seconds" => 40}, "priority" => 1}}
+      )
 
     opts = [include_samples: false, refined_screen: true, discovery_sink: :summary]
 
@@ -241,10 +245,14 @@ defmodule Orbital.MissionReference.AdmissionTest do
     mission = Map.update!(mission, "assets", &Enum.reverse/1)
 
     sites =
-      Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+      Map.new(
+        mission["requests"],
+        &{&1["target"]["id"],
+         %{"service" => %{"kind" => "time_at_target", "seconds" => 40}, "priority" => 1}}
+      )
 
-    # Serial geodesic-disk report, including the untouched spacecraft balances.
-    digest = "2f61d7c9ea8531b07afc244630c0898e5ba3f229ea6f8286388a52786c62e51c"
+    # Serial site-service report, including the untouched spacecraft balances.
+    digest = "4fd5016f184ac09e0d1e1b6a4772a39d55b4124bff7596544fe68bd0d9c44f72"
 
     for workers <- [1, 4] do
       options = [
@@ -258,15 +266,15 @@ defmodule Orbital.MissionReference.AdmissionTest do
       budget = %{envelope() | workers: workers, result_bytes: 1_000_000}
       run = fn b -> Reference.run_profiled(mission, study, [admission: b] ++ options) end
       assert {:ok, report, times} = run.(budget)
-      assert times["discovery_overlap"] == "enabled"
-      assert times["replay_evaluations"] == 17_915
-      assert times["retained_bytes"] == 160_386
+      assert times["discovery_overlap"] == "site_service_barrier"
+      assert times["replay_evaluations"] == 24_606
+      assert times["retained_bytes"] == 123_950
       assert Orbital.Artifact.Encoding.content_digest(report) == digest
 
       assert {:error,
               {:admission_rejected,
-               %{budget: :retained_bytes, stage: :scheduling, required: 147_718, limit: 147_717}}} =
-               run.(%{budget | retained_bytes: 147_717})
+               %{budget: :retained_bytes, stage: :output, required: 123_950, limit: 123_949}}} =
+               run.(%{budget | retained_bytes: 123_949})
 
       assert {:error,
               {:admission_rejected, %{budget: :replay_evaluations, required: 2, limit: 1}}} =
@@ -274,8 +282,8 @@ defmodule Orbital.MissionReference.AdmissionTest do
 
       assert {:error,
               {:admission_rejected,
-               %{budget: :replay_evaluations, required: 17_915, limit: 17_914}}} =
-               run.(%{budget | replay_evaluations: 17_914})
+               %{budget: :replay_evaluations, required: 24_606, limit: 24_605}}} =
+               run.(%{budget | replay_evaluations: 24_605})
     end
   end
 

@@ -27,7 +27,7 @@ defmodule Mix.Tasks.Orbital.Mission.SweepTest do
               "id" => "low",
               "updates" => [
                 %{
-                  "path" => ["requests", 0, "parameters", "minimum_irradiance_w_m2"],
+                  "path" => ["requests", 0, "parameters", "site_service", "target", "value"],
                   "value" => 0.0001
                 }
               ]
@@ -36,7 +36,7 @@ defmodule Mix.Tasks.Orbital.Mission.SweepTest do
               "id" => "high",
               "updates" => [
                 %{
-                  "path" => ["requests", 0, "parameters", "minimum_irradiance_w_m2"],
+                  "path" => ["requests", 0, "parameters", "site_service", "target", "value"],
                   "value" => 100
                 }
               ]
@@ -58,7 +58,8 @@ defmodule Mix.Tasks.Orbital.Mission.SweepTest do
     assert text =~ "2 cases + baseline; 0 case errors"
     report = output |> Path.join("report.json") |> File.read!() |> :json.decode()
     assert report["case_count"] == 2
-    assert Enum.map(report["cases"], & &1["summary"]["supported_request_count"]) == [1, 0]
+    assert Enum.map(report["cases"], & &1["summary"]["supported_request_count"]) == [1, 1]
+    assert Enum.map(report["cases"], & &1["summary"]["scheduled_request_count"]) == [1, 0]
 
     for name <- ~w(comparison.csv metrics.csv checks.csv README.md),
         do: assert(File.stat!(Path.join(output, name)).size > 0)

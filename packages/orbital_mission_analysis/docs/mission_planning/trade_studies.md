@@ -102,8 +102,9 @@ service when the duration axis itself changes that request.
 
 The checked-in illumination grid contains 128 cases: two values each for altitude,
 ascending-node time, mirror area, tracking limit, target latitude, service duration,
-and minimum irradiance. In the current model, 9 of 128 combinations support and
-schedule the single request, and the baseline schedules 40 seconds.
+and region-mean target. Discovery finds physical opportunities in 32 cases.
+Nine schedule the single request. The other 23 fail the sampled site target
+at the proposed start. The baseline schedules 40 seconds.
 
 Within this exact grid, all nine scheduled cases use the 2°/s tracking limit,
 18-hour node, and 0.0001 W/m² requirement. Eight use the 400 m² mirror; one uses

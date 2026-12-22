@@ -54,7 +54,12 @@ defmodule Orbital.MissionReference.SampledScreenTest do
       polar = %{
         req
         | "id" => "polar",
-          "target" => %{req["target"] | "latitude_deg" => 90, "altitude_km" => -0.5}
+          "target" => %{
+            req["target"]
+            | "id" => "polar",
+              "latitude_deg" => 90,
+              "altitude_km" => -0.5
+          }
       }
 
       later = %{

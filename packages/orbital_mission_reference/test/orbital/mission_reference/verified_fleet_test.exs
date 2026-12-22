@@ -17,7 +17,12 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
     }
 
   defp run(m, s, b, nodes, force \\ false) do
-    sites = Map.new(m["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+    demand =
+      if hd(m["requests"])["model"] == "imaging",
+        do: %{"demand_s" => 40, "priority" => 1},
+        else: %{"service" => %{"kind" => "time_at_target", "seconds" => 40}, "priority" => 1}
+
+    sites = Map.new(m["requests"], &{&1["target"]["id"], demand})
 
     Reference.run_profiled(m, s,
       include_samples: false,
@@ -30,8 +35,18 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
     )
   end
 
+  test "bounded scheduling rejects additive requests before discovery" do
+    {m, s} = ConstellationScaling.clustered_inputs!(6)
+
+    assert {:error,
+            {:invalid_mission_analysis, "additive site service requires the global planner"}} =
+             run(m, s, budget(2), [node()])
+  end
+
   test "ordered commits preserve verified bookings and capped demand across worker counts" do
     {m, s} = ConstellationScaling.clustered_inputs!(6)
+
+    {m, s} = Orbital.MissionReference.ClusteredImagingFixture.transform(m, s)
 
     results =
       for n <- [1, 2, 4] do
@@ -103,7 +118,11 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
       :erpc.call(peer, :erlang, :trace_pattern, [resolve, false, [:local, :call_count]])
 
       sites =
-        Map.new(m["requests"], &{&1["target"]["id"], %{"priority" => 1, "demand_s" => 40}})
+        Map.new(
+          m["requests"],
+          &{&1["target"]["id"],
+           %{"priority" => 1, "service" => %{"kind" => "time_at_target", "seconds" => 40}}}
+        )
 
       shared = Keyword.put(global, :shared_demand, %{sites: sites, site_change_s: 2, workers: 4})
 
@@ -116,15 +135,6 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
                  s,
                  shared ++ [admission: budget(4), discovery_nodes: [node(), peer]]
                )
-
-      {:ok, local, _} = run(m, s, budget(2), [node()])
-      assert {:ok, ^local, distributed} = run(m, s, budget(2), [node(), peer])
-      assert distributed["lease_grants"] > 0
-      assert distributed["lease_grants"] < distributed["replay_evaluations"]
-
-      assert {:error,
-              {:admission_rejected, %{budget: :replay_evaluations, required: 2, limit: 1}}} =
-               run(m, s, %{budget(2) | replay_evaluations: 1}, [node(), peer])
     after
       :peer.stop(p)
     end

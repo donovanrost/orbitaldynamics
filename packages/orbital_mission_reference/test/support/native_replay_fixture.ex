@@ -11,7 +11,7 @@ defmodule Orbital.MissionReference.NativeReplayFixture do
     imager()
     angular_hold()
 
-    assert catch_error(Orbital.Reflector.Models.Illumination.Native.KernelV6.abi_version()) ==
+    assert catch_error(Orbital.Reflector.Models.Illumination.Native.KernelV7.abi_version()) ==
              :nif_not_loaded
 
     :ok

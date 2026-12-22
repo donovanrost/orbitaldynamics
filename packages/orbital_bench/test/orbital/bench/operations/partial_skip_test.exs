@@ -141,7 +141,8 @@ defmodule Orbital.Bench.Operations.PartialSkipTest do
 
     for {dt, ids, owners} <- [
           {200, ~w(early-2 early-3), ~w(demo-2 demo-3)},
-          {510, ["early-3"], ["demo-3"]},
+          # Check reconvergence after the second late service has finished.
+          {520, ["early-3"], ["demo-3"]},
           {550, ["late-1"], ["demo-3"]}
         ] do
       step = %{step | "as_of_s" => 820_497_600 + dt, "not_executed_request_ids" => ids}
@@ -163,7 +164,7 @@ defmodule Orbital.Bench.Operations.PartialSkipTest do
           "assets"
         ]["demo-3"]
 
-      if dt == 510 do
+      if dt == 520 do
         assert w["reconverges_at_request_id"] == "late-1"
         assert w["ends_at_s"] == 820_497_980.5
         assert motion["acquisitions"] == %{} and motion["terminal"]["strict"]

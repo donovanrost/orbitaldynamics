@@ -164,7 +164,8 @@ point-Sun shadow switch can be discontinuous and has a separate discovery
 check.
 
 Each report's `site_service` map is keyed by site ID. Each booked span
-has `times_s`, `sums` and `contributors`. Contributor values and input
+has `times_s`, `sums` and `contributors`. Each contributor records its activity,
+asset and payload, including any specified bias. Values and input
 triples (range in km, sine of elevation, transmitted power in W) align by
 index. Half-open spans avoid double counting shared boundaries. The temporal
 minimum and trapezoidal mean cover the union of request windows, including

@@ -2,7 +2,15 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
   @moduledoc "Decodes an ordered proposal with time conflicts, separation and static budgets only."
   alias Orbital.MissionAnalysis.Scheduling.Commitments
 
-  def evaluate(assets, requests, opportunities, separation, protected \\ [], shared? \\ false) do
+  def evaluate(
+        assets,
+        requests,
+        opportunities,
+        separation,
+        protected \\ [],
+        shared? \\ false,
+        service \\ nil
+      ) do
     request_map = Map.new(requests, &{&1.id, &1})
     balances = Map.new(assets, &{&1.id, &1.resource_budgets})
 
@@ -10,10 +18,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
     balances = Commitments.reserve!(balances, seeded)
     decisions = Enum.map(seeded, &Commitments.decision/1) |> Enum.reverse()
 
-    opportunities
-    |> Enum.reduce({Enum.reverse(seeded), decisions, balances}, fn opportunity,
-                                                                   {activities, decisions,
-                                                                    balances} ->
+    candidate = fn opportunity, {activities, decisions, balances} ->
       r = request_map[opportunity["request_id"]]
       asset_id = opportunity["asset_id"]
 
@@ -49,6 +54,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
           insufficient != [] ->
             "insufficient_resource_budget"
 
+          service && not service.(r, asset_id, start) ->
+            "site_target_shortfall"
+
           true ->
             "selected"
         end
@@ -83,7 +91,34 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
       else
         {activities, [decision | decisions], balances}
       end
-    end)
+    end
+
+    initial = {Enum.reverse(seeded), decisions, balances}
+
+    result =
+      case opportunities do
+        {:sets, rows, options, sessions, state_at} ->
+          Orbital.MissionAnalysis.Scheduling.SiteSets.run(
+            rows,
+            request_map,
+            Map.new(assets, &{&1.id, &1}),
+            sessions,
+            options,
+            separation,
+            state_at,
+            {:ok, elem(initial, 0), decisions, balances, %{}},
+            fn row, {:ok, a, d, b, cache} ->
+              {a, d, b} = candidate.(row, {a, d, b})
+              {:cont, {:ok, a, d, b, cache}}
+            end
+          )
+          |> then(fn {:ok, a, d, b, _} -> {a, d, b} end)
+
+        _ ->
+          Enum.reduce(opportunities, initial, candidate)
+      end
+
+    result
     |> then(fn {a, d, b} ->
       {:ok, Enum.sort_by(a, &{&1["starts_at_s"], &1["id"]}), Enum.reverse(d), b, nil}
     end)

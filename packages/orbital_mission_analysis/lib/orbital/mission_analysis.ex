@@ -135,6 +135,8 @@ defmodule Orbital.MissionAnalysis do
     {:ok, report, times}
   end
 
+  alias Orbital.MissionAnalysis.Scheduling.SiteService
+
   defp plan(assets, requests, context, opts, capture, directory, replay) do
     try do
       {gap, separation, include_samples?, refinement, attitude, opportunity_search, scheduling} =
@@ -151,6 +153,13 @@ defmodule Orbital.MissionAnalysis do
       for key <- [:route_screens, :battery_checkpoints, :audit_screens],
           not is_boolean(Map.get(shared || %{}, key, false)),
           do: raise(ArgumentError, "#{key} must be boolean")
+
+      additive = SiteService.validate!(requests, shared)
+
+      shared =
+        if shared && additive,
+          do: Map.merge(shared, %{additive: true, admission: typed}),
+          else: shared
 
       if is_map(shared) and Map.has_key?(shared, :mode) do
         unless (shared.mode == :bounded and compact and typed) && attitude && attitude.horizon &&
@@ -473,14 +482,20 @@ defmodule Orbital.MissionAnalysis do
                :timer.tc(fn ->
                  {selection_us, {rows, loaded_sessions, publication}} =
                    :timer.tc(fn ->
-                     if match?(
-                          %OpportunityPartitions{eligible_count: n} when n > 12,
-                          opportunities
-                        ) &&
-                          shared && attitude && compact do
-                       {{:feedback, opportunities, context, shared}, %{}, nil}
+                     if shared && shared[:additive] &&
+                          is_struct(opportunities, OpportunityPartitions) do
+                       {rows, ss} = OpportunityPartitions.additive_inputs(opportunities, context)
+                       {rows, ss, publication_index(opportunities, rows)}
                      else
-                       scheduling_inputs(opportunities, sessions, shared, context, separation)
+                       if match?(
+                            %OpportunityPartitions{eligible_count: n} when n > 12,
+                            opportunities
+                          ) &&
+                            shared && attitude && compact do
+                         {{:feedback, opportunities, context, shared}, %{}, nil}
+                       else
+                         scheduling_inputs(opportunities, sessions, shared, context, separation)
+                       end
                      end
                    end)
 
@@ -534,6 +549,14 @@ defmodule Orbital.MissionAnalysis do
                 segment = Request.segment_description(request_by_id[a["request_id"]])
                 if segment, do: Map.put(a, "activity_segment", segment), else: a
               end)
+
+            service =
+              SiteService.report(requests, activities, assets, sessions, shared, fn asset, t ->
+                sampled_state(asset, t, refinement)
+              end)
+
+            if shared && shared[:additive],
+              do: SiteService.verify_ledger!(service, activities, search_report["demand"])
 
             fold_started = System.monotonic_time(:microsecond)
             scheduled = Enum.group_by(activities, & &1["request_id"], & &1["id"])
@@ -635,7 +658,10 @@ defmodule Orbital.MissionAnalysis do
              |> then(fn report ->
                if sparse, do: Map.put(report, "sparse_discovery", elem(sparse, 0)), else: report
              end)
-             |> scheduling_evidence(search_report),
+             |> scheduling_evidence(search_report)
+             |> then(fn report ->
+               if service == %{}, do: report, else: Map.put(report, "site_service", service)
+             end),
              %{
                "opportunity_generation_ms" => opportunity_us / 1000,
                "scheduling_ms" => scheduling_us / 1000,
@@ -682,6 +708,9 @@ defmodule Orbital.MissionAnalysis do
           is_nil(store) or is_nil(shared) or not compact or is_nil(attitude) or
               not is_nil(scheduling) ->
             "incompatible_policy"
+
+          shared[:additive] ->
+            "site_service_barrier"
 
           sink != :summary or not is_nil(replay) ->
             "external_sink_or_replay"
@@ -873,7 +902,11 @@ defmodule Orbital.MissionAnalysis do
     report
     |> Map.put("scheduling_search", search)
     |> Map.put("model_limits", [
-      "fixed service durations against site demand; fleet allocation is asset-order dependent"
+      if(search["status"] == "atomic_site_sets",
+        do: "sampled site targets on chronological service cells; no global optimality claim",
+        else:
+          "fixed service durations against site demand; fleet allocation is asset-order dependent"
+      )
       | limits
     ])
   end
@@ -970,13 +1003,39 @@ defmodule Orbital.MissionAnalysis do
     with {:ok, runtime} <- prepared do
       state_at = fn asset, t -> sampled_state(asset, t, refinement) end
 
-      runtime =
-        proposal_runtime(runtime, attitude, refinement, state_at, capture, feedback?, shared)
+      asset_map = Map.new(assets, &{&1.id, &1})
+
+      singleton =
+        if is_nil(shared) and Enum.any?(requests, &SiteService.additive?/1) do
+          fn r, id, t ->
+            SiteService.meets?(r, asset_map[id], sessions[{id, r.id}], t, state_at)
+          end
+        end
 
       runtime =
-        with {:feedback, store, _, _} <- opportunities,
+        if singleton && runtime,
+          do: put_in(runtime, [:initial_cache, :singleton_service], singleton),
+          else: runtime
+
+      runtime =
+        proposal_runtime(
+          runtime,
+          attitude,
+          refinement,
+          state_at,
+          capture,
+          feedback? || (attitude != nil and shared != nil and shared[:additive] == true),
+          shared
+        )
+
+      runtime =
+        with %{workers: capacity} <-
+               (case opportunities do
+                  {:feedback, store, _, _} -> store.budget
+                  _ -> shared[:admission]
+                end),
              %{horizon: h, path_constraints: p} when not is_nil(h) and not is_nil(p) <- attitude,
-             workers when workers > 1 <- min(shared.workers, store.budget.workers) do
+             workers when workers > 1 <- min(shared.workers, capacity) do
           runtime
           |> lookahead(
             :horizon_lookahead,
@@ -1015,7 +1074,8 @@ defmodule Orbital.MissionAnalysis do
             ordered,
             separation,
             reservations,
-            not is_nil(shared)
+            not is_nil(shared),
+            singleton
           )
         end
       end
@@ -1094,6 +1154,38 @@ defmodule Orbital.MissionAnalysis do
                 replay,
                 verify_endpoints
               )
+
+            shared && shared[:additive] ->
+              input =
+                if attitude,
+                  do: {:sets, opportunities, shared, sessions, state_at, asset_map},
+                  else: {:sets, opportunities, shared, sessions, state_at}
+
+              case Scheduling.SharedDemand.evaluate_routes(
+                     input,
+                     Map.new(requests, &{&1.id, &1}),
+                     shared.sites,
+                     physical
+                   ) do
+                {:ok, a, d, b, att, report} ->
+                  used = MapSet.new(a, & &1["opportunity_id"])
+
+                  skipped =
+                    for row <- opportunities,
+                        not MapSet.member?(used, row["id"]),
+                        do: Scheduling.SharedDemand.skipped_decision(row)
+
+                  {:ok, a, d ++ skipped, b, att,
+                   Map.merge(report, %{
+                     "status" => "atomic_site_sets",
+                     "accepted_count" => length(a),
+                     "shortlisted_count" => length(d),
+                     "ledger_feedback" => true
+                   })}
+
+                other ->
+                  other
+              end
 
             feedback? ->
               Scheduling.SharedDemand.evaluate_routes(
@@ -1593,7 +1685,8 @@ defmodule Orbital.MissionAnalysis do
               %{o | "request_id" => request.id, "id" => opportunity_id(asset.id, request.id, i)}
             end)
 
-          {:ok, %{original | "request_id" => request.id, "opportunities" => opportunities}, nil}
+          {:ok, %{original | "request_id" => request.id, "opportunities" => opportunities},
+           sessions[{asset.id, source_id}]}
         else
           analyze.(request)
         end
@@ -1604,7 +1697,7 @@ defmodule Orbital.MissionAnalysis do
             if source_id == request.id, do: Map.put(shared, source_id, report), else: shared
 
           sessions =
-            if keep_sessions?,
+            if keep_sessions? or SiteService.additive?(request),
               do: Map.put(sessions, {asset.id, request.id}, session),
               else: sessions
 
@@ -2010,6 +2103,8 @@ defmodule Orbital.MissionAnalysis do
       evaluate_result(request.model, session, state, prior)
     end
   end
+
+  defp sampled_state(asset, t, nil), do: SiteService.interpolate(asset, t)
 
   defp sampled_state(asset, t, refinement) do
     first = hd(asset.trajectory.states)

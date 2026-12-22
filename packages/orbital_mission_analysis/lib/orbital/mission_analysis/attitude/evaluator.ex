@@ -520,6 +520,53 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     end
   end
 
+  # Standby envelopes depend only on the asset and horizon. Only the ledger
+  # depends on the staged prefix. Keep the original proof for each booked asset.
+  defp rollback_set(original, trial) do
+    bounds = Map.get(original, :proposal_bounds, %{})
+
+    bounds =
+      Enum.reduce(Map.get(trial, :proposal_bounds, %{}), bounds, fn {id, prepared}, acc ->
+        Map.put_new_lazy(acc, id, fn -> Map.delete(prepared, :ledger) end)
+      end)
+
+    cache = Map.put(%{original | evaluations: trial.evaluations}, :proposal_bounds, bounds)
+
+    Enum.reduce([:path, :resource], cache, fn key, acc ->
+      if is_map(trial[key]) and Map.has_key?(trial[key], :evaluations),
+        do: put_in(acc, [key, :evaluations], trial[key].evaluations),
+        else: acc
+    end)
+  end
+
+  defp reduce_candidates(
+         {:sets, rows, options, sessions, state_at, assets},
+         requests,
+         separation,
+         initial,
+         _,
+         evaluate
+       ) do
+    Orbital.MissionAnalysis.Scheduling.SiteSets.run(
+      rows,
+      requests,
+      assets,
+      sessions,
+      options,
+      separation,
+      state_at,
+      initial,
+      fn row, {:ok, a, d, b, cache} ->
+        evaluate.(
+          row,
+          sessions,
+          {:ok, a, d, b, Map.drop(cache, [:battery_prefix, :resource_mesh])}
+        )
+      end,
+      &rollback_set/2
+    )
+  end
+
   defp reduce_candidates(
          {:feedback, store, scene, options},
          requests,
@@ -1208,19 +1255,23 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
         Enum.reduce_while(times, {:search, [], cache}, fn t, {:search, attempts, cache} ->
           result =
-            try_start(
-              asset,
-              request,
-              session,
-              t,
-              timeline,
-              config,
-              policy,
-              refinement,
-              separation,
-              state_at,
-              cache
-            )
+            if cache[:singleton_service] && not cache.singleton_service.(request, asset.id, t) do
+              {:infeasible, :site_target_shortfall, %{}, cache}
+            else
+              try_start(
+                asset,
+                request,
+                session,
+                t,
+                timeline,
+                config,
+                policy,
+                refinement,
+                separation,
+                state_at,
+                cache
+              )
+            end
 
           result =
             case result do

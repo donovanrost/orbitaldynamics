@@ -64,7 +64,13 @@ defmodule Orbital.MissionReference.StandbyTest do
 
   test "ordered feedback preserves the screened schedule and independent verdicts across worker counts" do
     {m, s, opts} = inputs()
-    sites = Map.new(m["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+
+    sites =
+      Map.new(
+        m["requests"],
+        &{&1["target"]["id"],
+         %{"service" => %{"kind" => "time_at_target", "seconds" => 40}, "priority" => 1}}
+      )
 
     run = fn workers, screens ->
       shared = %{
@@ -98,7 +104,11 @@ defmodule Orbital.MissionReference.StandbyTest do
     {mission, study, opts} = inputs()
 
     sites =
-      Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
+      Map.new(
+        mission["requests"],
+        &{&1["target"]["id"],
+         %{"service" => %{"kind" => "time_at_target", "seconds" => 40}, "priority" => 1}}
+      )
 
     run = fn workers ->
       shared = %{sites: sites, workers: workers, site_change_s: 2}
@@ -133,7 +143,11 @@ defmodule Orbital.MissionReference.StandbyTest do
     {mission, study, opts} = inputs()
 
     sites =
-      Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 0, "priority" => 1}})
+      Map.new(
+        mission["requests"],
+        &{&1["target"]["id"],
+         %{"service" => %{"kind" => "time_at_target", "seconds" => 0}, "priority" => 1}}
+      )
 
     study =
       put_in(
@@ -294,6 +308,8 @@ defmodule Orbital.MissionReference.StandbyTest do
 
   test "bounded stale reruns and forced recomputation publish the independently replayed winner" do
     {m, s, opts} = inputs()
+    {m, s} = Orbital.MissionReference.ClusteredImagingFixture.transform(m, s)
+    opts = Keyword.delete(opts, :interval_checks)
     sites = Map.new(m["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
 
     run = fn accel, force ->

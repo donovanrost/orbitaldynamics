@@ -363,8 +363,8 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
     second =
       second
-      |> Map.put("target", first["target"])
-      |> put_in(["parameters", "minimum_irradiance_w_m2"], 1.0e5)
+      |> Map.put("target", %{first["target"] | "id" => second["target"]["id"]})
+      |> put_in(["parameters", "site_service", "target", "value"], 1.0e5)
 
     mission = %{mission | "requests" => [first, second | rest]}
 
