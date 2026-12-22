@@ -47,18 +47,11 @@ priv/validation/mission_analysis_orekit/generate.sh tmp/orekit_reference.csv
 cmp priv/validation/mission_analysis_orekit/reference-output.csv tmp/orekit_reference.csv
 ```
 
-To inspect whether current production input construction still matches the saved
-physical inputs, export into a temporary directory:
+The bundle preserves the original exporter as a checksummed record of the
+scalar rotation inputs used for this comparison. The current provider emits
+a full Earth orientation matrix. Use the archived CSV and JSON for replay.
+The historical exporter requires the original scalar provider.
 
-```sh
-mix run priv/validation/mission_analysis_orekit/export_inputs.exs tmp/baseline_inputs
-diff -u priv/validation/mission_analysis_orekit/case.properties tmp/baseline_inputs/case.properties
-diff -u priv/validation/mission_analysis_orekit/environment.csv tmp/baseline_inputs/environment.csv
-diff -u priv/validation/mission_analysis_orekit/inputs.json tmp/baseline_inputs/inputs.json
-```
-
-`export_inputs.exs` uses the reference adapter only to obtain design and
-source-bound environment inputs. It does not export states or geometry to Java.
 Updating this baseline requires reviewing changed physical inputs and independent
 results, regenerating the checksum manifest, and intentionally updating its pinned
 digest in `BaselineCheck`. The tolerances are fixed acceptance thresholds, not
