@@ -88,6 +88,22 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
       throw({:unsupported_solar, path})
     end
 
+    {ratings, issues} =
+      if solar do
+        rebuilt = Orbital.MissionVerification.PlanValidation.SolarRating.derive(c["generation"])
+        valid = Orbital.MissionVerification.PlanValidation.Hardware.equal?(ratings, rebuilt)
+
+        {rebuilt,
+         C.check(
+           valid,
+           "battery_solar_rating",
+           path,
+           "panel rating differs from hardware and operating conditions"
+         ) ++ issues}
+      else
+        {nil, issues}
+      end
+
     {expected, issues} =
       Enum.reduce(
         Enum.sort_by(levels, & &1["sample_step_s"], :desc),
@@ -335,18 +351,18 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
         cosine = obs["incidence_cosine"]
         incident = obs["unshadowed_incident_w"]
 
-        efficiency =
-          Enum.reduce(r["factors"], p["efficiency"], fn {_, v}, x -> x * v["factor"] end)
+        w =
+          if p["area_m2"] == 0,
+            do: 0,
+            else: f * incident * (r["effective_area_m2"] / p["area_m2"])
 
-        w = f * incident * efficiency
         expected = if limit, do: obs["array_terminal_w"], else: obs["generation_w"]
 
         ok =
           ok and p["id"] == obs["id"] and p["id"] == r["id"] and cosine >= -1 and cosine <= 1 and
             is_number(incident) and incident >= 0 and
-            (cosine > 0 or incident == 0) and
+            ((cosine > 0 and p["area_m2"] > 0) or incident == 0) and
             (is_nil(flux) or C.near?(incident, flux * max(0, cosine) * p["area_m2"])) and
-            C.near?(r["effective_area_m2"], p["area_m2"] * efficiency) and
             C.near?(expected, if(limit, do: w, else: w * g["bus_efficiency"]))
 
         {sum + w, ok}

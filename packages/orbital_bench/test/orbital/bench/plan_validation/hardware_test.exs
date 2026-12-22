@@ -5,7 +5,7 @@ defmodule Orbital.Bench.PlanValidation.HardwareTest do
   alias Orbital.MissionVerification.PlanValidation.{Checker, Operations, Battery}
   alias Orbital.MissionAnalysis.Resource.Battery, as: Producer
 
-  setup_all do
+  defp scenario(prefix, energy) do
     {mission, study, script} = F.inputs()
 
     load = fn app, path ->
@@ -13,7 +13,7 @@ defmodule Orbital.Bench.PlanValidation.HardwareTest do
     end
 
     design =
-      load.(:orbital_components, "priv/examples/conditioned_spacecraft_design.json")
+      load.(:orbital_components, "priv/examples/#{prefix}spacecraft_design.json")
       |> update_in(["instances"], &Enum.reject(&1, fn i -> i["id"] == "wheels" end))
       |> update_in(
         ["parameters"],
@@ -24,7 +24,7 @@ defmodule Orbital.Bench.PlanValidation.HardwareTest do
       )
 
     conditions =
-      load.(:orbital_components, "priv/examples/conditioned_spacecraft_conditions.json")
+      load.(:orbital_components, "priv/examples/#{prefix}spacecraft_conditions.json")
       |> update_in(["initial_state"], &Map.take(&1, ["initial_wh"]))
       |> update_in(["loads"], &Map.delete(&1, "phase_heat_w"))
       |> update_in(
@@ -32,7 +32,7 @@ defmodule Orbital.Bench.PlanValidation.HardwareTest do
         &Map.drop(&1, ~w(disturbance_torque_body_nm sink_temperature_k))
       )
       |> update_in(["policy"], &Map.delete(&1, "unload_modes"))
-      |> put_in(["initial_state", "initial_wh", "value"], 80)
+      |> put_in(["initial_state", "initial_wh", "value"], energy)
 
     mission =
       mission |> update_in(["assets", Access.at(0)], &Map.drop(&1, ~w(payloads dry_mass_kg)))
@@ -66,8 +66,74 @@ defmodule Orbital.Bench.PlanValidation.HardwareTest do
       |> put_in(["steps", Access.at(0), "change", "protect_request_ids"], ["late-1"])
       |> put_in(["steps", Access.at(1), "not_executed_request_ids"], ["early-3"])
 
+    {mission, study, script, opts}
+  end
+
+  setup_all do
+    {mission, study, script, opts} = scenario("conditioned_", 80)
     ctx = F.run(mission, study, script, opts)
     {:ok, Map.put(ctx, :baseline, ctx.snapshots["baseline_snapshot.json"])}
+  end
+
+  test "unconditioned panel power is checked against the saved observations" do
+    {mission, study, _, opts} = scenario("", 40)
+    snapshot = Reference.create!(mission, study, opts)
+    checked = Checker.snapshot(snapshot)
+    assert checked["status"] == "passed"
+
+    assert checked["expected_battery"]["demo-3"]["battery"]["generation_basis"] ==
+             "saved_evidence"
+  end
+
+  test "rehashed rating evidence cannot replace independent panel factors", %{baseline: s} do
+    rating = ~w(payload report design_provenance demo-3 study_binding panel_ratings)
+
+    assumptions =
+      ~w(payload report attitude_planning resource_feasibility assets demo-3 models) ++
+        [Access.at(0)] ++ ~w(assumptions generation_assumptions panel_ratings)
+
+    changed =
+      update_in(
+        get_in(s, rating),
+        [Access.at(0), "factors", "temperature", "factor"],
+        &(&1 + 0.001)
+      )
+
+    bad = s |> put_in(rating, changed) |> put_in(assumptions, changed)
+    digest = Checker.digest(bad["payload"]["report"]["design_provenance"])
+    bad = put_in(bad, ~w(payload inputs hardware provenance_sha256), digest) |> F.rehash()
+    assert_raise ArgumentError, ~r/compilation or provenance/, fn -> Reference.source!(bad) end
+    assert [%{"code" => "hardware_binding", "message" => why}] = Checker.snapshot(bad)["issues"]
+    assert why =~ "solar ratings"
+  end
+
+  test "an existing spacecraft without the requested payload cannot take ownership", %{
+    baseline: s
+  } do
+    owner = %{
+      "id" => "demo-2",
+      "resource_budgets" => hd(s["payload"]["inputs"]["mission"]["assets"])["resource_budgets"]
+    }
+
+    mixed =
+      s
+      |> update_in(~w(payload inputs mission assets), &[owner | &1])
+      |> put_in(~w(payload inputs hardware authored_payloads demo-2), [])
+      |> put_in(~w(payload report remaining_resource_budgets demo-2), owner["resource_budgets"])
+      |> F.bind()
+
+    assert Checker.snapshot(mixed)["status"] == "passed"
+    Reference.source!(mixed)
+
+    bad =
+      put_in(mixed, ~w(payload report activities) ++ [Access.at(0), "asset_id"], "demo-2")
+      |> F.rehash()
+
+    assert_raise ArgumentError, ~r/demo-2 does not own.*illumination/, fn ->
+      Reference.source!(bad)
+    end
+
+    assert Enum.any?(Checker.snapshot(bad)["issues"], &(&1["code"] == "payload_ownership"))
   end
 
   test "revision, scoped skip and subsequent advances retain compiled hardware", ctx do
@@ -185,6 +251,12 @@ defmodule Orbital.Bench.PlanValidation.HardwareTest do
     fact = h ++ ~w(catalog records) ++ [Access.at(0)] ++ ~w(value facts nominal_energy value)
     bad = put_in(s, fact, 99)
     reject(bad)
+
+    assert [%{"code" => "hardware_binding", "message" => reason}] =
+             Checker.snapshot(F.bind(bad))["issues"]
+
+    assert reason =~ "catalog pin"
+    assert_raise ArgumentError, ~r/pin|digest/, fn -> Reference.source!(F.bind(bad)) end
     new_record = get_in(bad, h ++ ~w(catalog records) ++ [Access.at(0), "value"])
 
     reject(

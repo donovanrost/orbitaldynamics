@@ -38,7 +38,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
         "reference mission, study and report required"
       )
 
-      Hardware.verify!(i, r)
+      case Hardware.verify(i, r) do
+        :ok -> :ok
+        {:error, why} -> throw({:hardware, why})
+      end
+
       assets = list(m["assets"], 20, label)
       requests = list(m["requests"], 100, label)
       acts = list(r["activities"], 100, label)
@@ -257,7 +261,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
             Map.put(
               result,
               "trusted_by_digest",
-              ~w(mass_budget dry_mass fidelity curation document_references panel_rating_factors)
+              ~w(mass_budget dry_mass fidelity curation document_references)
             ),
           else: result
 
@@ -299,6 +303,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
       ] ->
         finish([issue("invalid_schema", label, Exception.message(e))], %{}, label)
     catch
+      {:hardware, why} -> finish([issue("hardware_binding", label, why)], %{}, label)
       {:schema, path, message} -> finish([issue("invalid_schema", path, message)], %{}, label)
     end
   end

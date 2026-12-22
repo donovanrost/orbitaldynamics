@@ -19,6 +19,24 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
     "data_storage" => {"initial_bit", "data_storage_bit"}
   }
 
+  def verify(inputs, report) do
+    verify!(inputs, report)
+    :ok
+  rescue
+    e in [
+      MatchError,
+      CaseClauseError,
+      BadBooleanError,
+      KeyError,
+      BadMapError,
+      FunctionClauseError,
+      Protocol.UndefinedError,
+      ArithmeticError,
+      ArgumentError
+    ] ->
+      {:error, Exception.message(e)}
+  end
+
   def verify!(inputs, report) do
     check(
       Map.take(inputs["study"], ~w(spacecraft_designs operating_conditions)) == %{},
@@ -160,7 +178,14 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
 
         expected =
           Enum.map(rows, fn row ->
-            config = operate(row["model"], row["configuration"], op, id)
+            config =
+              operate(
+                row["model"],
+                row["configuration"],
+                op,
+                {id, i["study"]["horizon"]["time_scale"]}
+              )
+
             {field, key} = @states[row["model"]]
 
             config =
@@ -186,8 +211,15 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
             &(&1["id"] == "battery")
           )
 
+        generation =
+          Enum.find(i["study"]["resources"]["assets"][id], &(&1["id"] == "battery"))[
+            "configuration"
+          ]["generation"]
+
+        expected = Orbital.MissionVerification.PlanValidation.SolarRating.derive(generation)
+
         check(
-          is_list(binding["panel_ratings"]) and
+          equal?(binding["panel_ratings"], expected) and
             battery["assumptions"]["generation_assumptions"]["panel_ratings"] ===
               binding["panel_ratings"],
           "solar ratings"
@@ -437,12 +469,12 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
         )
       )
 
-  defp operate("data_storage", c, o, id) do
+  defp operate("data_storage", c, o, {id, scale}) do
     o
     |> Map.take(
       ~w(initial_bit phase_data_rate_bit_s reserve_bit downlink_contacts allocated_passes)
     )
-    |> Orbital.MissionVerification.PlanValidation.DataStorage.expand_passes(id, "utc")
+    |> Orbital.MissionVerification.PlanValidation.DataStorage.expand_passes(id, scale)
     |> then(&Map.merge(c, &1))
   end
 
@@ -491,14 +523,14 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
   defp values(m), do: Map.new(m, fn {k, v} -> {k, Map.fetch!(v, "value")} end)
   defp keys(m), do: Enum.sort(Map.keys(m))
 
-  defp equal?(a, b) when is_map(a) and is_map(b),
+  def equal?(a, b) when is_map(a) and is_map(b),
     do: keys(a) == keys(b) and Enum.all?(a, fn {k, v} -> equal?(v, b[k]) end)
 
-  defp equal?(a, b) when is_list(a) and is_list(b),
+  def equal?(a, b) when is_list(a) and is_list(b),
     do: length(a) == length(b) and Enum.zip(a, b) |> Enum.all?(fn {x, y} -> equal?(x, y) end)
 
-  defp equal?(a, b) when is_number(a) and is_number(b), do: C.near?(a, b)
-  defp equal?(a, b), do: a === b
+  def equal?(a, b) when is_number(a) and is_number(b), do: C.near?(a, b)
+  def equal?(a, b), do: a === b
   defp check(true, _), do: :ok
   defp check(false, what), do: raise(ArgumentError, "hardware mismatch: " <> what)
 end

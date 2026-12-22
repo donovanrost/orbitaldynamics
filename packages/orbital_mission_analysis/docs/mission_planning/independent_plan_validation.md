@@ -70,7 +70,8 @@ sample plus aggregate balances, minimum energy and reserve. Idle and terminal
 loads may differ. Executed prefixes are checked separately from future forecasts.
 Constant and piecewise-constant bus inputs are integrated across half-open
 intervals. Gaps leave generation unknown. For solar arrays, the checker uses
-saved incident power and visible fraction, applies the panel rating factors,
+saved incident power and visible fraction, derives conversion factors from
+the panel rating, temperature, service age and declared losses,
 sums terminal power, clips to the conditioner input rating and applies bus
 efficiency. Solar geometry and unknown generation remain unsupported.
 
