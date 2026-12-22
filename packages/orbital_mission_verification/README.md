@@ -4,6 +4,18 @@ Namespace `Orbital.MissionVerification`.
 
 The independent N-version plan checker and its `orbital.mission.validate` task. It depends on no engine or reference module, so the package graph enforces its independence; cross-check tests that run engine and checker together live in `orbital_bench`.
 
+## Site irradiance
+
+Call `Orbital.MissionVerification.PlanValidation.SiteIrradiance.verify(mission, report)`
+with the reference mission and its decoded plan. The result is `:ok` or
+`{:error, reason}`. Snapshot validation invokes the same check for illumination.
+It matches each contributor to a booking and its payload, reconstructs disk
+coverage by adaptive quadrature on perpendicular chords, and checks the
+one-second sample grid, sums, interval credit and time-weighted statistics.
+The independent calculation takes range, ground cosine and transmitted
+power from the recorded inputs. It does not propagate orbits or infer
+pointing from attitude telemetry.
+
 ## Hardware replay
 
 The checker resolves selected facts from the snapshot's pinned records and

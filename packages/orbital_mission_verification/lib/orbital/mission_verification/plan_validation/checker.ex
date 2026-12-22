@@ -66,7 +66,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
       availability = list(i["service_unavailable_asset_ids"], 20, label)
 
       issues =
-        Orbital.MissionVerification.PlanValidation.MotionHistory.check(i, r, label) ++
+        case Orbital.MissionVerification.PlanValidation.SiteIrradiance.verify(m, r) do
+          :ok -> []
+          {:error, reason} -> [issue("site_irradiance", label, reason)]
+        end ++
+          Orbital.MissionVerification.PlanValidation.MotionHistory.check(i, r, label) ++
           Orbital.MissionVerification.PlanValidation.Commands.snapshot(i, r, label) ++
           Orbital.MissionVerification.PlanValidation.Coverage.snapshot(i, r, label) ++
           identity(s, label) ++
