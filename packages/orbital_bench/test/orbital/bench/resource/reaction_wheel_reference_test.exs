@@ -83,6 +83,40 @@ defmodule Orbital.Bench.Resource.ReactionWheelReferenceTest do
         do: assert_in_delta(elem(Wheels.vector(l["final_state"]), 2), 0.9, 1.0e-8)
   end
 
+  test "execution binds all four rotors and disallows uncommanded minimax null momentum", ctx do
+    for law <- ~w(pseudoinverse minimax) do
+      study =
+        ctx.study
+        |> update_in(["attitude", "assets", "demo-3"], &Map.delete(&1, "rigid_body"))
+        |> update_in(
+          ["resources", "assets", "demo-3", Access.at(1), "configuration"],
+          fn config ->
+            Map.merge(config, %{
+              "wheel_axes_body" => config["wheel_axes_body"] ++ [[0, 0, 1]],
+              "allocation" => law,
+              "initial_momentum_nms" => [0, 0, 0, 0],
+              "momentum_capacity_nms" => [1, 1, 1, 1],
+              "max_motor_torque_nm" => [1, 1, 1, 1]
+            })
+          end
+        )
+
+      snapshot = Reference.create!(ctx.mission, study)
+      update = Prediction.update!(snapshot, ctx.mission["epoch_s"] + 60)
+      path = ["assets", "demo-3", "wheel_momentum_nms", "wheels"]
+      [_, _, a, b] = get_in(update, path)
+      assert_in_delta a, 0.05, 1.0e-9
+      assert_in_delta b, a, 1.0e-12
+      child = Advance.run!(snapshot, update).revised_snapshot
+      assert Checker.snapshot(child)["status"] == "passed"
+
+      if law == "minimax" do
+        bad = put_in(update, path, [0, 0, a + 0.01, b - 0.01])
+        assert_raise ArgumentError, ~r/minimax/, fn -> Advance.run!(snapshot, bad) end
+      end
+    end
+  end
+
   test "wheel state survives an advance and a later same-horizon replan without resetting or replaying the unload",
        %{snapshot: s, mission: m} do
     t = m["epoch_s"] + 60
@@ -206,9 +240,9 @@ defmodule Orbital.Bench.Resource.ReactionWheelReferenceTest do
           "demo-3",
           Access.at(1),
           "configuration",
-          "principal_moments_kg_m2"
+          "inertia_tensor_kg_m2"
         ],
-        [40, 50, 50]
+        [[40, 0, 0], [0, 50, 0], [0, 0, 50]]
       )
 
     assert {:error, _} = Planner.run_profiled(m, bad)

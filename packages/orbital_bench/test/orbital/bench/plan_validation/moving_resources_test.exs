@@ -89,6 +89,52 @@ defmodule Orbital.Bench.PlanValidation.MovingResourcesTest do
     refute "snapshot_content_identity" in codes(r)
   end
 
+  test "independent balance checks full tensors, skewed and coplanar arrays and all four histories",
+       c do
+    j = [[50, 2, 0], [2, 50, 0], [0, 0, 50]]
+
+    for {law, extra} <- [
+          {"pseudoinverse", [0.36, 0.48, 0.8]},
+          {"minimax", [0.36, 0.48, 0.8]},
+          {"minimax", [0.6, 0.8, 0]}
+        ] do
+      study =
+        c.study
+        |> put_in(["attitude", "assets", "demo-3", "rigid_body", "inertia_tensor_kg_m2"], j)
+        |> update_in(
+          [
+            "resources",
+            "assets",
+            "demo-3",
+            Access.filter(&(&1["id"] == "wheels")),
+            "configuration"
+          ],
+          fn config ->
+            Map.merge(config, %{
+              "wheel_axes_body" => config["wheel_axes_body"] ++ [extra],
+              "allocation" => law,
+              "inertia_tensor_kg_m2" => j,
+              "initial_momentum_nms" => [0, 0, 0, 0],
+              "momentum_capacity_nms" => List.duplicate(20, 4),
+              "max_motor_torque_nm" => List.duplicate(2, 4)
+            })
+          end
+        )
+
+      snapshot = Reference.create!(c.mission, study)
+      result = Checker.snapshot(snapshot)
+      assert result["status"] == "passed", inspect(result["issues"])
+
+      snapshot
+      |> update_in(
+        levels("wheels") ++
+          [Access.at(0), "samples", Access.at(12), "state", "wheel_4_momentum_nms"],
+        &(&1 + 0.1)
+      )
+      |> rejects("wheel_sample_state")
+    end
+  end
+
   test "all motion phases, repeated clipped checkpoints and a failed-plan retry pass independent resource checking",
        c do
     assert c.ops["verification_status"] == "passed"
@@ -320,7 +366,8 @@ defmodule Orbital.Bench.PlanValidation.MovingResourcesTest do
 
       c = %{
         "wheel_axes_body" => input["axes"],
-        "principal_moments_kg_m2" => input["inertia"],
+        "inertia_tensor_kg_m2" =>
+          Orbital.MissionAnalysis.Motion.Inertia.diagonal(input["inertia"]),
         "initial_momentum_nms" => input["initial_momentum"]
       }
 

@@ -377,17 +377,22 @@ defmodule Orbital.Bench.Operations.MotionCheckpointTest do
         0,
         0
       ])
-      |> put_in(["attitude", "assets", "demo-3", "rigid_body", "principal_moments_kg_m2"], [
-        40,
-        50,
-        60
+      |> put_in(["attitude", "assets", "demo-3", "rigid_body", "inertia_tensor_kg_m2"], [
+        [40, 0, 0],
+        [0, 50, 0],
+        [0, 0, 60]
       ])
 
     s =
       update_in(s, ["resources", "assets", "demo-3"], fn models ->
         Enum.map(models, fn model ->
           if model["model"] == "reaction_wheels",
-            do: put_in(model, ["configuration", "principal_moments_kg_m2"], [40, 50, 60]),
+            do:
+              put_in(model, ["configuration", "inertia_tensor_kg_m2"], [
+                [40, 0, 0],
+                [0, 50, 0],
+                [0, 0, 60]
+              ]),
             else: model
         end)
       end)

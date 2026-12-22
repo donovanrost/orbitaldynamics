@@ -1,6 +1,12 @@
 defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
   @moduledoc "Independent checkpoint envelope, parent-derived state and retry-control checks; no producer acceptance or planning helpers."
-  alias Orbital.MissionVerification.PlanValidation.{Checker, Continuations, StateQuality}
+  alias Orbital.MissionVerification.PlanValidation.{
+    Checker,
+    Continuations,
+    StateQuality,
+    WheelBalance
+  }
+
   alias Checker, as: C
 
   def check(cp, parent, u, label) do
@@ -160,7 +166,10 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
                   Map.get(a, "wheel_momentum_nms", %{}),
                   models,
                   "reaction_wheels",
-                  fn x, _ -> vector?(x, 3) end
+                  fn x, c ->
+                    is_list(c["wheel_axes_body"]) and vector?(x, length(c["wheel_axes_body"])) and
+                      WheelBalance.consistent?(c, x)
+                  end
                 ) and
                 resource_map?(Map.get(a, "data_storage_bit", %{}), models, "data_storage", fn x,
                                                                                               c ->

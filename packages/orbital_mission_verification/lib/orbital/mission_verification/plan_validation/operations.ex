@@ -733,7 +733,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
           values = prediction["final_momentum_nms"]
 
           C.check(
-            is_list(reported) and length(reported) == 3 and
+            is_list(reported) and length(reported) == length(values) and
               Enum.zip_with(reported, values, &C.near?/2) |> Enum.all?(),
             "execution_wheel_handoff",
             "step-#{n}/#{asset["id"]}/#{id}",

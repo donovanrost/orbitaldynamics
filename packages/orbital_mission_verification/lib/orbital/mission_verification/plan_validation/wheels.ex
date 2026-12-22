@@ -1,7 +1,7 @@
 defmodule Orbital.MissionVerification.PlanValidation.Wheels do
-  @moduledoc "Independent analytic stationary and sampled moving-wheel accounting for signed coordinate wheel axes. Calls no production physics."
+  @moduledoc "Independent analytic stationary and sampled moving-wheel accounting for rank-three wheel arrays. Calls no production physics."
   alias Orbital.MissionVerification.PlanValidation.Checker, as: C
-  @keys ~w(wheel_1_momentum_nms wheel_2_momentum_nms wheel_3_momentum_nms)
+  alias Orbital.MissionVerification.PlanValidation.WheelBalance, as: Balance
 
   def check(inputs, report, label) do
     configs = get_in(inputs, ["study", "resources", "assets"]) || %{}
@@ -44,6 +44,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
     try do
       c = model["configuration"]
       validate_config!(c)
+      c = Balance.prepare(c)
 
       evidence =
         get_in(r, ["attitude_planning", "resource_feasibility", "assets", asset, "models"]) || []
@@ -64,7 +65,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
           {:unsupported, _} -> false
         end
 
-      if not stationary, do: throw({:moving, c})
+      if not stationary or c["allocation"] == "minimax", do: throw({:moving, c})
       h = i["study"]["horizon"]
       modes = get_in(i, ["study", "path_constraints", "assets", asset])
       timeline = Orbital.MissionVerification.PlanValidation.ResourceTimeline.segments(i, r, asset)
@@ -95,20 +96,26 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
               &(&1 + &2)
             )
 
-          %{a: segment.a, b: segment.b, motor: Enum.map(c["wheel_axes_body"], &dot(&1, external))}
+          %{
+            a: segment.a,
+            b: segment.b,
+            motor: Balance.motor(c, c["initial_momentum_nms"], external, 1)
+          }
         end)
 
       at = fn t -> momentum(c["initial_momentum_nms"], segments, t) end
       boundary_states = Enum.map(times, at)
 
       peak_h =
-        for axis <- 0..2, do: Enum.map(boundary_states, &abs(Enum.at(&1, axis))) |> Enum.max()
+        for axis <- 0..(length(c["wheel_axes_body"]) - 1),
+            do: Enum.map(boundary_states, &abs(Enum.at(&1, axis))) |> Enum.max()
 
       peak_motor =
-        for axis <- 0..2, do: Enum.map(segments, &abs(Enum.at(&1.motor, axis))) |> Enum.max()
+        for axis <- 0..(length(c["wheel_axes_body"]) - 1),
+            do: Enum.map(segments, &abs(Enum.at(&1.motor, axis))) |> Enum.max()
 
       errors =
-        Enum.flat_map(0..2, fn axis ->
+        Enum.flat_map(0..(length(c["wheel_axes_body"]) - 1), fn axis ->
           C.check(
             Enum.at(peak_h, axis) <= Enum.at(c["momentum_capacity_nms"], axis) + 1.0e-12,
             "wheel_momentum_capacity",
@@ -184,8 +191,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
 
             es =
               es ++
-                Enum.flat_map(0..2, fn axis ->
-                  key = Enum.at(@keys, axis)
+                Enum.flat_map(0..(length(c["wheel_axes_body"]) - 1), fn axis ->
+                  key = "wheel_#{axis + 1}_momentum_nms"
                   values = Enum.map(boundary_states, &Enum.at(&1, axis))
 
                   C.check(
@@ -258,18 +265,18 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
         "final_momentum_nms" => at.(h["ends_at_s"]),
         "maximum_absolute_momentum_nms" => peak_h,
         "maximum_absolute_motor_torque_nm" => peak_motor,
-        "scope" => "stationary_fixed_attitude_signed_coordinate_axes"
+        "scope" => "stationary_fixed_attitude"
       }
 
       {errors, prediction}
     catch
-      {:moving, _} ->
+      {:moving, c} ->
         try do
           Orbital.MissionVerification.PlanValidation.MovingWheels.check(
             i,
             r,
             asset,
-            model,
+            %{model | "configuration" => c},
             path
           )
         catch
@@ -289,62 +296,42 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
   end
 
   defp validate_config!(c) do
+    require!(is_map(c), "wheel_configuration", "wheel configuration required")
+    axes = c["wheel_axes_body"]
+    j = c["inertia_tensor_kg_m2"]
+
     require!(
-      is_map(c) and c["frame"] == "body_principal_axes",
+      is_list(axes) and length(axes) >= 3 and
+        Enum.all?(axes, &(vector?(&1) and abs(:math.sqrt(dot(&1, &1)) - 1) <= 1.0e-10)),
       "wheel_configuration",
-      "body principal axes required"
+      "unit axes required"
     )
 
-    for key <-
-          ~w(initial_momentum_nms principal_moments_kg_m2 momentum_capacity_nms max_motor_torque_nm disturbance_torque_body_nm max_unload_torque_body_nm) do
-      require!(vector?(c[key]), "wheel_configuration", "three finite components required: #{key}")
+    require!(
+      is_list(j) and length(j) == 3 and Enum.all?(j, &vector?/1),
+      "wheel_configuration",
+      "inertia tensor required"
+    )
+
+    for key <- ~w(momentum_headroom_fraction torque_headroom_fraction) do
+      f = Map.get(c, key, 0)
+      require!(is_number(f) and f >= 0 and f < 1, "wheel_configuration", "invalid wheel headroom")
+    end
+
+    for key <- ~w(initial_momentum_nms momentum_capacity_nms max_motor_torque_nm) do
+      require!(
+        is_list(c[key]) and length(c[key]) == length(axes) and
+          Enum.all?(c[key], &(is_number(&1) and (key == "initial_momentum_nms" or &1 > 0))),
+        "wheel_configuration",
+        "invalid wheel vector"
+      )
     end
 
     require!(
-      Enum.all?(
-        c["principal_moments_kg_m2"] ++ c["momentum_capacity_nms"] ++ c["max_motor_torque_nm"],
-        &(&1 > 0)
-      ),
+      vector?(c["disturbance_torque_body_nm"]) and vector?(c["max_unload_torque_body_nm"]),
       "wheel_configuration",
-      "positive inertia and capacities required"
+      "body torques required"
     )
-
-    [x, y, z] = c["principal_moments_kg_m2"]
-
-    require!(
-      x <= y + z and y <= x + z and z <= x + y,
-      "wheel_configuration",
-      "inertia triangle inequalities required"
-    )
-
-    axes = c["wheel_axes_body"]
-
-    require!(
-      is_list(axes) and length(axes) == 3 and Enum.all?(axes, &vector?/1),
-      "wheel_configuration",
-      "three wheel axes required"
-    )
-
-    require!(
-      Enum.all?(axes, &(abs(dot(&1, &1) - 1) <= 1.0e-10)) and
-        Enum.all?([{0, 1}, {0, 2}, {1, 2}], fn {a, b} ->
-          abs(dot(Enum.at(axes, a), Enum.at(axes, b))) <= 1.0e-10
-        end),
-      "wheel_configuration",
-      "orthonormal wheel axes required"
-    )
-
-    if not Enum.all?(axes, fn axis ->
-         Enum.all?(axis, &(&1 == -1 or &1 == 0 or &1 == 1)) and dot(axis, axis) == 1
-       end) or
-         not Enum.all?([{0, 1}, {0, 2}, {1, 2}], fn {a, b} ->
-           dot(Enum.at(axes, a), Enum.at(axes, b)) == 0
-         end),
-       do:
-         throw(
-           {:unsupported,
-            "only signed orthogonal coordinate wheel axes are independently checked"}
-         )
 
     require!(
       is_map(c["unload_modes"]) and map_size(c["unload_modes"]) <= 16 and
@@ -394,7 +381,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
     )
 
     require!(
-      get_in(policy, ["rigid_body", "principal_moments_kg_m2"]) == c["principal_moments_kg_m2"],
+      is_nil(policy["rigid_body"]) or
+        Balance.tensor!(get_in(policy, ["rigid_body", "inertia_tensor_kg_m2"])) ==
+          c["inertia_tensor_kg_m2"],
       "wheel_configuration",
       "rigid body and wheel inertia must agree"
     )
@@ -476,10 +465,14 @@ defmodule Orbital.MissionVerification.PlanValidation.Wheels do
   defp vector?(v), do: is_list(v) and length(v) == 3 and Enum.all?(v, &is_number/1)
 
   defp vector_near?(a, b),
-    do: vector?(a) and vector?(b) and Enum.zip_with(a, b, &C.near?/2) |> Enum.all?()
+    do:
+      is_list(a) and is_list(b) and length(a) == length(b) and
+        Enum.zip_with(a, b, &C.near?/2) |> Enum.all?()
 
   defp zero?(v), do: vector?(v) and Enum.all?(v, &(&1 == 0))
-  defp state_near?(s, v), do: is_map(s) and vector_near?(Enum.map(@keys, &s[&1]), v)
+
+  defp state_near?(s, v),
+    do: is_map(s) and vector_near?(Enum.map(Balance.keys(length(v)), &s[&1]), v)
 
   defp same_q?(a, b) do
     if is_list(a) and is_list(b) and length(a) == 4 and length(b) == 4 and

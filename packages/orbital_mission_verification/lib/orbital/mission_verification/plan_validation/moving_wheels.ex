@@ -2,7 +2,7 @@ defmodule Orbital.MissionVerification.PlanValidation.MovingWheels do
   @moduledoc "Independent global angular-momentum balance and Euler motor demand on declared sampled kinematics. No production physics calls."
   alias Orbital.MissionVerification.PlanValidation.{Checker, ResourceTimeline}
   alias Checker, as: C
-  @keys ~w(wheel_1_momentum_nms wheel_2_momentum_nms wheel_3_momentum_nms)
+  alias Orbital.MissionVerification.PlanValidation.WheelBalance, as: Balance
   @tol 1.0e-8
   @rad :math.pi() / 180
 
@@ -12,8 +12,11 @@ defmodule Orbital.MissionVerification.PlanValidation.MovingWheels do
     initial = i["study"]["attitude"]["assets"][asset]["initial"]
 
     require!(
-      get_in(i, ["study", "attitude", "assets", asset, "rigid_body", "principal_moments_kg_m2"]) ==
-        c["principal_moments_kg_m2"],
+      is_nil(i["study"]["attitude"]["assets"][asset]["rigid_body"]) or
+        Balance.tensor!(
+          get_in(i, ["study", "attitude", "assets", asset, "rigid_body", "inertia_tensor_kg_m2"])
+        ) ==
+          c["inertia_tensor_kg_m2"],
       "wheel_configuration",
       "body and wheel inertias differ"
     )
@@ -229,7 +232,7 @@ defmodule Orbital.MissionVerification.PlanValidation.MovingWheels do
 
         errors =
           errors ++
-            Enum.flat_map(0..2, fn axis ->
+            Enum.flat_map(0..(length(c["wheel_axes_body"]) - 1), fn axis ->
               Enum.flat_map(
                 [
                   {hs, c["momentum_capacity_nms"], "momentum"},
@@ -295,8 +298,8 @@ defmodule Orbital.MissionVerification.PlanValidation.MovingWheels do
 
     errors =
       errors ++
-        Enum.flat_map(0..2, fn axis ->
-          key = Enum.at(@keys, axis)
+        Enum.flat_map(0..(length(c["wheel_axes_body"]) - 1), fn axis ->
+          key = "wheel_#{axis + 1}_momentum_nms"
           values = Enum.map(acc.states, &Enum.at(&1, axis))
 
           C.check(
@@ -325,8 +328,10 @@ defmodule Orbital.MissionVerification.PlanValidation.MovingWheels do
      %{
        "sample_step_s" => l["sample_step_s"],
        "final_momentum_nms" => hd(acc.states),
-       "maximum_absolute_momentum_nms" => Enum.map(0..2, &peak(acc.hs, &1)),
-       "maximum_absolute_motor_torque_nm" => Enum.map(0..2, &peak(acc.motors, &1))
+       "maximum_absolute_momentum_nms" =>
+         Enum.map(0..(length(c["wheel_axes_body"]) - 1), &peak(acc.hs, &1)),
+       "maximum_absolute_motor_torque_nm" =>
+         Enum.map(0..(length(c["wheel_axes_body"]) - 1), &peak(acc.motors, &1))
      }}
   end
 
@@ -336,36 +341,43 @@ defmodule Orbital.MissionVerification.PlanValidation.MovingWheels do
     tm = add(total, scale(impulse, 0.5))
     te = add(total, impulse)
     hs = [rotor(c, p0, total), rotor(c, pm, tm), rotor(c, p1, te)]
-    motors = Enum.zip_with([p0, pm, p1], hs, fn p, h -> motor(c, p, h, external) end)
+
+    motors =
+      Enum.zip_with([[p0, pm, p1], hs, [1, 1, -1]], fn [p, h, side] ->
+        motor(c, p, h, external, side)
+      end)
+
     {te, hs, motors}
   end
 
   def initial_total(c, p),
-    do: rotate(p["quaternion_wxyz"], add(diag(c, rate(p)), body(c, c["initial_momentum_nms"])))
+    do: rotate(p["quaternion_wxyz"], add(inertia(c, rate(p)), body(c, c["initial_momentum_nms"])))
 
   defp rotor(c, p, total),
-    do: project(c, sub(rotate(p["quaternion_wxyz"], total, true), diag(c, rate(p))))
+    do: Balance.momentum(c, sub(rotate(p["quaternion_wxyz"], total, true), inertia(c, rate(p))))
 
-  defp motor(c, p, h, external) do
+  defp motor(c, p, h, external, side) do
     w = rate(p)
     a = rotate(p["quaternion_wxyz"], scale(p["angular_acceleration_inertial_deg_s2"], @rad), true)
-    project(c, sub(sub(external, diag(c, a)), cross(w, add(diag(c, w), body(c, h)))))
+
+    Balance.motor(
+      c,
+      h,
+      sub(sub(external, inertia(c, a)), cross(w, add(inertia(c, w), body(c, h)))),
+      side
+    )
   end
 
   defp rate(p),
     do: rotate(p["quaternion_wxyz"], scale(p["angular_velocity_inertial_deg_s"], @rad), true)
 
-  defp diag(c, v), do: Enum.zip_with(c["principal_moments_kg_m2"], v, &(&1 * &2))
-  defp project(c, v), do: Enum.map(c["wheel_axes_body"], &dot(&1, v))
-
-  defp body(c, h),
-    do:
-      c["wheel_axes_body"]
-      |> Enum.zip(h)
-      |> Enum.reduce([0, 0, 0], fn {axis, x}, v -> add(v, scale(axis, x)) end)
+  defp inertia(c, v), do: Enum.map(c["inertia_tensor_kg_m2"], &dot(&1, v))
+  defp body(c, h), do: Balance.body(c, h)
 
   defp peak(vs, a), do: vs |> Enum.map(&abs(Enum.at(&1, a))) |> Enum.max()
-  defp state_near?(s, v), do: is_map(s) and near_vec?(Enum.map(@keys, &s[&1]), v)
+
+  defp state_near?(s, v),
+    do: is_map(s) and near_vec?(Enum.map(Balance.keys(length(v)), &s[&1]), v)
 
   defp near_vec?(a, b),
     do:
