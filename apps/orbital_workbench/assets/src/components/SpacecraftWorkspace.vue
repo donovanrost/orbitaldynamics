@@ -47,7 +47,7 @@ function rating(l: AssemblyPart) {
     }
     case "reaction_wheel": return `${fmtNum(value(l, "momentum_capacity_nms"), 3)} N·m·s`
     case "illumination_mirror": return `${fmtNum(value(l, "mirror_area_m2"))} m²`
-    case "imaging_camera": return `${fmtNum(value(l, "field_of_view_deg"), 2)}° FOV`
+    case "imaging_camera": return `${fmtNum(value(l, "columns"), 0)} × ${fmtNum(value(l, "rows"), 0)} px`
   }
   return ""
 }

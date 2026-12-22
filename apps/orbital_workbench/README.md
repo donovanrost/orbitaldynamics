@@ -39,3 +39,11 @@ Fleet groups own their orbit and operating conditions. The fleet inspector sets 
 With the dev server stopped, run `mise exec -- mix run priv/repo/large_demo.exs` from this app directory. It adds a synthetic study with 12 spacecraft spaced 30° apart, 36 requests at 12 sites, and a 100-minute horizon at 20-second cadence. It runs the actual library analysis and prints a result URL. Start `mix phx.server` and open that URL to inspect the map, scrollable fleet timeline, requests and checks. Repeating the command reuses the study and creates a fresh run.
 
 The bundled multi-request definition is read-only because the current form edits one target at a time. Existing studies and runs are preserved.
+
+## Payload support
+
+Catalog assemblies resolve each kind's library model through the mission
+registry. The mission compiler accepts camera requests and adds reflected-beam
+protection whenever a mirror is installed. The seeded studies, mirror controls
+in the study editor and target darkness events remain reflector examples.
+Use a mission document for camera-specific request fields.

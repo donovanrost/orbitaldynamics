@@ -9,8 +9,14 @@ defmodule OrbitalWorkbench.Catalog.Kinds.ImagingCamera do
 
   def fields,
     do: [
-      field("field_of_view_deg", "Field of view", "°", 0.001, 120),
-      field("pixels_across", "Pixels across", "px", 1, 1.0e6),
+      field("focal_length_m", "Focal length", "m", 1.0e-6, 10000),
+      field("pixel_pitch_m", "Pixel pitch", "m", 1.0e-9, 0.01),
+      field("columns", "Detector columns", "px", 1, 1.0e6),
+      field("rows", "Detector rows", "px", 1, 1.0e6),
+      field("bits_per_sample", "Sample depth", "bit", 1, 64),
+      field("compression_ratio", "Compression ratio", "ratio", 1, 1.0e6),
+      field("idle_power_w", "Idle power", "W", 0, 1.0e9),
+      field("imaging_power_w", "Imaging power", "W", 0, 1.0e9),
       field("max_off_nadir_deg", "Max off-nadir", "°", 0, 89),
       field("max_tracking_rate_deg_s", "Max tracking rate", "°/s", 0.001, 100),
       field("mass_kg", "Mass", "kg", 0, 1.0e4),
@@ -22,8 +28,7 @@ defmodule OrbitalWorkbench.Catalog.Kinds.ImagingCamera do
     do: %{
       "library_model" => "imaging",
       "record" => nil,
-      "summary" =>
-        "Ground sample distance from field of view and pixels, off-nadir and tracking limits, target lighting.",
-      "ignores" => "Optics MTF, spectral response and data volume."
+      "summary" => "Frame sampling, swath, daylight, pointing limits, power and data volume.",
+      "ignores" => "Optical MTF, spectral response and smear."
     }
 end

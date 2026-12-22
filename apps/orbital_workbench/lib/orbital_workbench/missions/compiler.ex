@@ -98,7 +98,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
     %{
       "id" => r["id"],
       "model" => r["model"],
-      "activity_type" => r["activity_type"] || "illuminate",
+      "activity_type" => r["activity_type"] || r["model"],
       "target" => %{
         "id" => target["id"],
         "latitude_deg" => target["latitude_deg"],
@@ -230,12 +230,10 @@ defmodule OrbitalWorkbench.Missions.Compiler do
       rate = axes |> Enum.map(fn {_t, h, i} -> h / i end) |> Enum.min()
 
       tracking =
-        get_in(OrbitalWorkbench.Catalog.configuration(craft, compiled), [
-          "payloads",
-          "illumination",
-          "max_tracking_rate_deg_s"
-        ]) ||
-          1.0e9
+        (OrbitalWorkbench.Catalog.configuration(craft, compiled)["payloads"] || %{})
+        |> Map.values()
+        |> Enum.map(&(&1["max_tracking_rate_deg_s"] || 1.0e9))
+        |> Enum.min(fn -> 1.0e9 end)
 
       {:ok,
        %{
@@ -324,28 +322,33 @@ defmodule OrbitalWorkbench.Missions.Compiler do
     budgets = a.design.compiled["budgets"]
     standby = a.conditions["base_load_w"] + budgets["steady_load_w"]
     modes = a.conditions
+    mirror = a.config["payloads"]["illumination"]
 
     %{
       "activity_modes" => Map.new(doc["requests"], &{&1["id"], "payload"}),
       "transition_mode" => "maneuver",
       "modes" => %{
-        "payload" => mode(modes["payload_w"] || standby),
-        "maneuver" => mode(modes["maneuver_w"] || standby),
-        "standby" => mode(standby)
+        "payload" => mode(modes["payload_w"] || standby, mirror),
+        "maneuver" => mode(modes["maneuver_w"] || standby, mirror),
+        "standby" => mode(standby, mirror)
       },
-      "rules" => [
-        %{
-          "id" => "reflected_beam",
-          "model" => "reflected_beam",
-          "configuration" => %{
-            "mirror_normal_body" => bus["payload_axis"] || [0, 0, 1],
-            "back_face_behavior" => "two_sided_reflecting_by_assumption",
-            "solar_angular_radius_deg" => a.conditions["solar_angular_diameter_deg"] / 2,
-            "beam_padding_deg" => 0.02,
-            "exclusion_regions" => doc["exclusion_regions"] || []
-          }
-        }
-      ]
+      "rules" =>
+        if(mirror,
+          do: [
+            %{
+              "id" => "reflected_beam",
+              "model" => "reflected_beam",
+              "configuration" => %{
+                "mirror_normal_body" => bus["payload_axis"] || [0, 0, 1],
+                "back_face_behavior" => "two_sided_reflecting_by_assumption",
+                "solar_angular_radius_deg" => a.conditions["solar_angular_diameter_deg"] / 2,
+                "beam_padding_deg" => 0.02,
+                "exclusion_regions" => doc["exclusion_regions"] || []
+              }
+            }
+          ],
+          else: []
+        )
     }
   end
 
@@ -358,13 +361,16 @@ defmodule OrbitalWorkbench.Missions.Compiler do
 
   # Every electrical watt is assumed to end up as heat in the thermal node, with no
   # mode-specific radiator; that is conservative for a hot case and recorded as an assumption.
-  defp mode(load_w),
-    do: %{
-      "optical_behavior" => "reflecting",
+  defp mode(load_w, mirror) do
+    params = %{
       "power_load_w" => load_w,
       "thermal_heat_w" => load_w,
+      "payload_power_as_heat" => true,
       "thermal_rejection_w_k" => 0
     }
+
+    if mirror, do: Map.put(params, "optical_behavior", "reflecting"), else: params
+  end
 
   # Mode loads now carry every power draw, so the battery's per-phase loads are zero.
   defp resources(a) do

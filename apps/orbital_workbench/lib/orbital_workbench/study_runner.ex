@@ -104,7 +104,7 @@ defmodule OrbitalWorkbench.StudyRunner do
   defp analyze(%{kind: kind} = run, directory, prepared, delivery)
        when kind in ["illumination", "mission"] do
     Workbench.update_run!(run, %{
-      phase: "Finding illumination opportunities and scheduling service"
+      phase: "Finding opportunities and scheduling service"
     })
 
     options =

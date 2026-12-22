@@ -389,13 +389,19 @@ defmodule OrbitalWorkbench.Catalog do
        "max_tracking_rate_deg_s" => 2,
        "mass_kg" => 60
      }},
-    {"imaging_camera", "Generic narrow-field camera",
+    {"imaging_camera", "TriScape100 · example operating assumptions",
      %{
-       "field_of_view_deg" => 2,
-       "pixels_across" => 4096,
+       "focal_length_m" => 0.58,
+       "pixel_pitch_m" => 5.5e-6,
+       "columns" => 4096,
+       "rows" => 3072,
+       "bits_per_sample" => 10,
+       "compression_ratio" => 1,
+       "idle_power_w" => 2.75,
+       "imaging_power_w" => 6.75,
        "max_off_nadir_deg" => 30,
        "max_tracking_rate_deg_s" => 1,
-       "mass_kg" => 12
+       "mass_kg" => 1.26
      }}
   ]
 

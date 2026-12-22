@@ -43,7 +43,17 @@ defmodule OrbitalWorkbench.Missions do
 
   @doc "A one-spacecraft, one-request starting document for `design`."
   def new_document(%Spacecraft{} = design) do
-    tpl = Workbench.template("reference_illumination")
+    payloads = design.configuration["payloads"] || %{}
+
+    tpl =
+      if payloads["imaging"] && !payloads["illumination"] do
+        :orbital_mission_reference
+        |> Application.app_dir("priv/studies/reference_imaging.json")
+        |> Orbital.MissionReference.ReferenceMission.load!()
+      else
+        Workbench.template("reference_illumination")
+      end
+
     [req] = tpl["requests"]
     c = hd(tpl["assets"])
 
@@ -346,7 +356,7 @@ defmodule OrbitalWorkbench.Missions do
     %{
       "id" => r["id"],
       "model" => r["model"],
-      "activity_type" => r["activity_type"] || "illuminate",
+      "activity_type" => r["activity_type"] || r["model"],
       "target" => target_id,
       "starts_at_s" => r["starts_at_s"],
       "ends_at_s" => r["ends_at_s"],

@@ -10,7 +10,7 @@ defmodule OrbitalWorkbench.MissionsTest do
     %{parts: parts, craft: hd(Workbench.list_spacecraft())}
   end
 
-  # A mirror spacecraft built from generic parts, varied per test.
+  # A payload spacecraft built from generic parts, varied per test.
   defp build(craft, parts, opts) do
     battery = Map.fetch!(parts, opts[:battery] || "Generic Li-ion pack · 500 Wh")
     wheel = Map.fetch!(parts, opts[:wheel] || "Generic medium wheel · 1 N·m·s")
@@ -21,7 +21,7 @@ defmodule OrbitalWorkbench.MissionsTest do
         {battery, opts[:battery_count] || 2, nil},
         {panel, 1, %{"normal" => [0, 1, 0]}},
         {panel, 1, %{"normal" => [0, -1, 0]}},
-        {Map.fetch!(parts, "Generic flat mirror · 400 m²"), 1, nil}
+        {Map.fetch!(parts, opts[:payload] || "Generic flat mirror · 400 m²"), 1, nil}
       ] ++ for(axis <- [[1, 0, 0], [0, 1, 0], [0, 0, 1]], do: {wheel, 1, %{"axis" => axis}})
 
     assembly =
@@ -84,6 +84,21 @@ defmodule OrbitalWorkbench.MissionsTest do
     done = Workbench.get_run!(run.id)
     assert done.status == "completed", inspect(done.error)
     {done, hd(done.result["stages"])}
+  end
+
+  test "camera-only designs compile with camera pointing and no reflector modes", ctx do
+    design = build(ctx.craft, ctx.parts, payload: "TriScape100 · example operating assumptions")
+    doc = document(design, "detailed")
+    assert [%{"model" => "imaging"}] = doc["requests"]
+    assert {:ok, result} = Missions.compile(doc)
+    [asset] = result["mission"]["assets"]
+    id = asset["id"]
+    assert asset["payloads"]["imaging"]["columns"] == 4096
+    assert result["planning"]["attitude"]["assets"][id]["pointing_configurations"]["imaging"]
+    path = result["planning"]["path_constraints"]["assets"][id]
+    assert path["rules"] == []
+    for {_, mode} <- path["modes"], do: refute(Map.has_key?(mode, "optical_behavior"))
+    assert ReferenceMission.run!(result["mission"])["activities"]
   end
 
   test "two fleet groups share a design with independent charge, thermal and optical conditions",

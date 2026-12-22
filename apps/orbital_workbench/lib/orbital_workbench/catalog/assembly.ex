@@ -294,38 +294,25 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
   end
 
   defp payloads(by_kind) do
-    mirrors = by_kind["illumination_mirror"] || []
-    cameras = by_kind["imaging_camera"] || []
+    alias Orbital.MissionAnalysis.Models.Registry
+    models = Registry.models()
 
-    {mirror, mirror_issues} =
-      single(
-        mirrors,
-        "illumination",
-        ~w(mirror_area_m2 mirror_max_dimension_m reflectivity max_mirror_incidence_deg max_tracking_rate_deg_s),
-        fn e ->
-          Map.new(
-            ~w(mirror_area_m2 mirror_max_dimension_m reflectivity max_mirror_incidence_deg max_tracking_rate_deg_s),
-            &{&1, v(e, &1)}
-          )
-        end
-      )
+    Kind.all()
+    |> Enum.filter(&(&1.group() == "Payload"))
+    |> Enum.reduce({%{}, []}, fn kind, {payloads, issues} ->
+      module = Registry.resolve!(models, kind.model()["library_model"])
+      name = Registry.short(module)
 
-    {camera, camera_issues} =
-      single(
-        cameras,
-        "imaging",
-        ~w(field_of_view_deg pixels_across max_off_nadir_deg max_tracking_rate_deg_s),
-        fn e ->
-          Map.new(
-            ~w(field_of_view_deg pixels_across max_off_nadir_deg max_tracking_rate_deg_s),
-            &{&1, v(e, &1)}
-          )
-        end
-      )
+      fields =
+        for %{"used" => true, "id" => field} <- kind.fields(), field != "mass_kg", do: field
 
-    {%{"illumination" => mirror, "imaging" => camera}
-     |> Enum.reject(fn {_, c} -> c == nil end)
-     |> Map.new(), mirror_issues ++ camera_issues}
+      {config, new_issues} =
+        single(by_kind[kind.id()] || [], name, fields, fn entry ->
+          Map.new(fields, &{&1, v(entry, &1)})
+        end)
+
+      {if(config, do: Map.put(payloads, name, config), else: payloads), issues ++ new_issues}
+    end)
   end
 
   defp single([], _model, _fields, _build), do: {nil, []}
