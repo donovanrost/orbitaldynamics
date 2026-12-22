@@ -159,10 +159,11 @@ reference consumes a stream of verification records with rewritten IDs.
 | TLE | 3.07 / 15.62 | 3.29 / 5.77 |
 | GP JSON | 19.02 / 26.80 | 10.50 / 16.02 |
 | GP KVN | 54.12 / 59.42 | 26.26 / 33.02 |
-| GP XML | 209.44 / 214.35 | 90.25 / 87.51 |
+| GP XML | 114.74 / 104.81 | 47.59 / 53.03 |
 
-The benchmark runs five samples per stage, three for XML. XML time is dominated
-by xmerl SAX parsing. A large minimum heap trades memory for fewer collections.
+The benchmark runs five samples per stage, three for XML. The XML VM peaked
+at 476 MiB by default and 1,950 MiB pre-sized. A large minimum heap trades
+memory for fewer collections.
 The KVN process peaked at 482 MiB by default and 1,887 MiB pre-sized across
 all stages. In separate default-heap runs, generating the 18.2 MiB feed alone
 peaked at 150 MiB. The decoded messages occupied 78.4 MiB as flat terms and

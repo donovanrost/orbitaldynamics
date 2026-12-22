@@ -1,6 +1,6 @@
 # orbital_ccsds
 
-`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and uses OTP xmerl for XML.
+`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and includes a shared XML reader.
 
 ```elixir
 {:ok, message} = Orbital.Ccsds.decode(File.read!("trajectory.oem"))
@@ -17,6 +17,41 @@ Epoch strings retain their original precision and scale. `Epoch.to_epoch/2` expl
 The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order and enforce the 254-byte KVN line-length limit. Orbit and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Combined XML writing, propagation and covariance frame transformations are outside this package.
 
 The syntax and NDM modules contain the number and epoch handling, structured errors and common header, segment and covariance representations. The ODM grammar and its KVN and XML readers and writers live under `odm/`. Annex examples and pinned Orekit exchanges are in the test fixtures. [Orbit Data Messages](https://ccsds.org/Pubs/502x0b3e1.pdf)
+
+## XML input and throughput
+
+The reader accepts UTF-8 [XML 1.0](https://www.w3.org/TR/xml/) with an optional
+BOM and declaration. It accepts comments, processing instructions, CDATA,
+numeric character references and the five predefined entities. It rejects DTDs
+and other entities. It never fetches a schema or resolves an external resource.
+Elements can be unqualified or in `urn:ccsds:schema:ndmxml`. The reader resolves
+[namespace prefixes](https://www.w3.org/TR/xml-names/) in scope and checks
+attributes by expanded name. A default namespace applies only to elements.
+
+Limits are 64 nested elements, 256 attributes per element (including namespace
+declarations), and 1 MiB each for a start tag, attribute value or text field.
+The start tag includes its attributes and delimiters. Splitting a field with
+comments or CDATA does not reset its text limit. Limit violations return
+`:invalid_xml` with the limit name and line. Field errors use the opening
+line. Missing fields and OEM span checks use the closing line of the block.
+
+The [benchmark](dev/ndm_xml_bench.exs) uses the first Annex G-11 segment
+with one-second epochs and six Cartesian components. Each measurement is
+the median of five fresh workers after warm-up on an Apple M1 Pro with OTP 29,
+two schedulers and default heaps. Times are microseconds per row or message.
+
+| Input | Count | Tokenize only | Decode | Encode |
+| --- | ---: | ---: | ---: | ---: |
+| OEM | 10,000 | 2.74 | 10.02 | 1.29 |
+| OEM | 100,000 | 2.80 | 10.23 | 1.84 |
+| OMM collection (G-07) | 1,000 | 18.52 | 81.89 | — |
+| OMM collection (G-07) | 10,000 | 19.17 | 100.60 | — |
+
+At 100,000 rows the 26 MB OEM took 234 MiB peak RSS to decode and 457 MiB
+to encode in separate VMs, including VM startup and input. The reader folds
+events directly into typed messages. It packs validated OEM rows in batches
+of 1,024 to reduce garbage collection while reading a segment. The public
+decoder still takes a complete binary and returns all samples.
 
 ## General perturbations (GP) feeds
 
