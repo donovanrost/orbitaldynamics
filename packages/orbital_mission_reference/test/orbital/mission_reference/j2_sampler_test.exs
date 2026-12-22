@@ -14,6 +14,38 @@ defmodule Orbital.MissionReference.J2SamplerTest do
     })
   end
 
+  test "packed locate probes and scheduling rows match materialized anchors across blocks" do
+    alias Orbital.Astro.Propagators.J2.Batch
+    alias Orbital.MissionReference.TrajectoryBlocks
+
+    [asset] = prepare(10).assets
+    state = hd(asset.trajectory.states)
+    times = Enum.to_list(0..64) ++ [64.00000005]
+
+    for fs <- [0, 50_000_000] do
+      first = %{state | epoch: Epoch.new!(820_540_800, fs, :utc)}
+      rows = for t <- times, into: <<>>, do: Batch.pack(first, t)
+
+      table = %TrajectoryBlocks{
+        first: first,
+        path: {:packed, make_ref(), rows},
+        size: length(times)
+      }
+
+      projected = TrajectoryBlocks.scheduling_rows(table)
+
+      for {dt, index} <- Enum.with_index(times) do
+        epoch = Epoch.add(first.epoch, dt)
+        assert TrajectoryBlocks.fetch(table, index).epoch == epoch
+        expected = Epoch.to_seconds(epoch)
+        assert TrajectoryBlocks.scheduling_time(table, index) === expected
+
+        assert <<^expected::float-native, _::binary>> =
+                 binary_part(projected, index * Batch.row_bytes(), Batch.row_bytes())
+      end
+    end
+  end
+
   test "query cadence cannot advance anchors or silently reduce integration steps" do
     p = prepare(10)
     [a] = p.assets

@@ -142,12 +142,23 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   # The scheduling kernels consume absolute f64 coordinates. Keep the stored
   # propagation grid relative to the exact seed until this boundary.
   def scheduling_rows(table) do
-    origin = Epoch.to_seconds(table.first.epoch)
+    origin = table.first.epoch
 
     for <<elapsed::float-native, state::binary-size(48) <- rows(table)>>,
       into: <<>>,
-      do: <<origin + elapsed::float-native, state::binary>>
+      do: <<projected_time(origin, elapsed)::float-native, state::binary>>
   end
+
+  # A locate probe needs only the first eight bytes, not a Cartesian state.
+  def scheduling_time(table, index) when index >= 0 and index < table.size do
+    rows = block(table, div(index, @block_size))
+    offset = rem(index, @block_size) * @row
+    <<_::binary-size(^offset), elapsed::float-native, _::binary>> = rows
+    projected_time(table.first.epoch, elapsed)
+  end
+
+  defp projected_time(%Epoch{seconds: s, femtoseconds: 0}, t) when t == trunc(t), do: s + t
+  defp projected_time(origin, t), do: Epoch.to_seconds(Epoch.add(origin, t))
 
   def fetch(table, index) when index >= 0 and index < table.size do
     Batch.at(block(table, div(index, @block_size)), rem(index, @block_size), table.first)

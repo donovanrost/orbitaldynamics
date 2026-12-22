@@ -162,13 +162,14 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   defp collect(<<>>, acc), do: acc
 
   defp collect(<<i::32, a::float, b::float, tail::binary>>, acc) do
-    updated =
-      Map.update(acc, i, [{a, b}], fn
-        [{first, ^a} | rest] -> [{first, b} | rest]
-        spans -> [{a, b} | spans]
-      end)
+    spans =
+      case acc do
+        %{^i => [{first, ^a} | rest]} -> [{first, b} | rest]
+        %{^i => spans} -> [{a, b} | spans]
+        _ -> [{a, b}]
+      end
 
-    collect(tail, updated)
+    collect(tail, Map.put(acc, i, spans))
   end
 
   def classify(prev, a, b, scene, {omega, rate, l}, tree, by_site) do

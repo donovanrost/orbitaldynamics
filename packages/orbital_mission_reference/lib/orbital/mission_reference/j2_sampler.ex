@@ -184,12 +184,15 @@ defmodule Orbital.MissionReference.J2Sampler do
   defp at(states, index) when is_tuple(states), do: elem(states, index)
   defp at(table, index), do: Orbital.MissionReference.TrajectoryBlocks.fetch(table, index)
 
+  defp time_at(states, i) when is_tuple(states), do: Epoch.to_seconds(elem(states, i).epoch)
+  defp time_at(table, i), do: Orbital.MissionReference.TrajectoryBlocks.scheduling_time(table, i)
+
   defp locate(states, i, t) do
     cond do
-      i > 0 and Epoch.to_seconds(at(states, i).epoch) > t ->
+      i > 0 and time_at(states, i) > t ->
         locate(states, i - 1, t)
 
-      i < size(states) - 1 and Epoch.to_seconds(at(states, i + 1).epoch) <= t ->
+      i < size(states) - 1 and time_at(states, i + 1) <= t ->
         locate(states, i + 1, t)
 
       true ->
