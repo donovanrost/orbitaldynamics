@@ -5,12 +5,12 @@ defmodule Orbital.Ccsds.Tdm do
   defstruct header: %Header{version: "2.0"}, segments: []
 
   def decode(bytes, _opts \\ []) do
-    bytes = String.trim_leading(bytes, "\uFEFF")
+    input = String.trim_leading(bytes, "\uFEFF")
 
     {:tdm, header, segments} =
-      if String.starts_with?(String.trim_leading(bytes), "<"),
+      if String.starts_with?(String.trim_leading(input), "<"),
         do: Orbital.Ccsds.Ndm.Xml.decode(bytes, false, %{"tdm" => {:tdm, Xml}}),
-        else: Kvn.decode(bytes)
+        else: Kvn.decode(input)
 
     {:ok, %__MODULE__{header: header, segments: segments}}
   rescue

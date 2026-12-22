@@ -11,7 +11,7 @@ defmodule Orbital.Ccsds.Apm do
 
     {:apm, h, s} =
       if String.starts_with?(String.trim_leading(input), "<"),
-        do: Orbital.Ccsds.Ndm.Xml.decode(input, false, %{"apm" => {:apm, Adm.Xml}}),
+        do: Orbital.Ccsds.Ndm.Xml.decode(bytes, false, %{"apm" => {:apm, Adm.Xml}}),
         else: Adm.Kvn.decode(input, :apm)
 
     {:ok, %__MODULE__{header: h, segments: s}}

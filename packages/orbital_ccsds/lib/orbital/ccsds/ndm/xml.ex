@@ -24,7 +24,6 @@ defmodule Orbital.Ccsds.Ndm.Xml do
       emit: fun,
       started: false,
       builder: nil,
-      text: [],
       attr: %{},
       row: %{},
       wrappers: MapSet.new(),
@@ -36,81 +35,90 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     result.messages
   end
 
-  defp handle({:startElement, ns, name, _, attrs}, line, s) do
-    tag = List.to_string(name)
+  defp handle({:start, ns, tag, attrs}, line, s), do: enter(s, ns, tag, attrs, line)
 
-    unless ns == [] or List.to_string(ns) in @xmlns,
-      do: ParseError.fail(:unexpected_namespace, line, tag)
+  defp handle(
+         {:leaf, ns, tag, attrs, raw, _},
+         line,
+         %{stack: ["stateVector" | _], builder: %{type: :oem}} = s
+       )
+       when ns in @xmlns and tag != "COMMENT" do
+    unit =
+      case attrs do
+        [] -> nil
+        [{{"", "units"}, unit}] -> unit
+        _ -> attributes(attrs, tag, "stateVector", s, line)["units"]
+      end
 
-    if List.first(s.stack) == "ndm" and tag != "COMMENT" and not is_map_key(s.families, tag),
-      do: ParseError.fail(:unsupported_message, line, tag)
-
-    attrs =
-      if attrs == [],
-        do: %{},
-        else:
-          Map.new(attrs, fn {uri, _, k, v} ->
-            key = List.to_string(k)
-
-            allowed =
-              case {List.to_string(uri), tag} do
-                {"http://www.w3.org/2001/XMLSchema-instance", root}
-                when root == "ndm" or is_map_key(s.families, root) ->
-                  key in ["schemaLocation", "noNamespaceSchemaLocation"]
-
-                {"", root} when is_map_key(s.families, root) ->
-                  key in ["id", "version"]
-
-                {"", _} ->
-                  s.family && s.family.attribute?(tag, key, List.first(s.stack))
-
-                _ ->
-                  false
-              end
-
-            unless allowed, do: ParseError.fail(:unexpected_attribute, line, key)
-            {key, List.to_string(v)}
-          end)
-
-    unless whitespace?(s.text), do: ParseError.fail(:unexpected_text, line, tag)
-    parent = List.first(s.stack)
-    s = start(s, parent, tag, attrs, line)
-    %{s | stack: [tag | s.stack], text: [], attr: attrs}
+    s.family.state_field(s, tag, Orbital.Ccsds.Syntax.Whitespace.trim(raw), unit, line)
   end
 
-  defp handle({:endElement, _, _, _}, line, %{stack: [tag | rest]} = s) do
-    raw =
-      case s.text do
-        [] -> ""
-        [one] -> one
-        many -> many |> Enum.reverse() |> IO.iodata_to_binary()
-      end
+  defp handle({:leaf, ns, tag, attrs, raw, close}, line, s) do
+    s = enter(s, ns, tag, attrs, line)
 
     text =
       if tag == "COMMENT" and s.builder != nil and s.builder.type in [:apm, :aem],
         do: raw,
         else: Orbital.Ccsds.Syntax.Whitespace.trim(raw)
 
-    if text != "" and
-         (tag in ["ndm", "body", "data", "segment"] or
-            (s.family && s.family.container?(tag)) == true or
-            Map.has_key?(s.families, tag)),
-       do: ParseError.fail(:unexpected_text, line, tag)
+    container =
+      tag in ["ndm", "body", "data", "segment"] or
+        (s.family && s.family.container?(tag)) == true or Map.has_key?(s.families, tag)
 
-    s = stop(s, List.first(rest), tag, text, line)
-    %{s | stack: rest, text: []}
+    if container and text != "", do: ParseError.fail(:unexpected_text, line, tag)
+    leave(s, text, if(container, do: close, else: line))
   end
 
-  defp handle({:characters, chars}, _, s),
-    do: %{s | text: [:unicode.characters_to_binary(chars) | s.text]}
+  defp handle({:text, text}, line, s) do
+    if Orbital.Ccsds.Syntax.Whitespace.trim(text) != "",
+      do: ParseError.fail(:unexpected_text, line, hd(s.stack))
 
-  defp handle({:startDTD, _, _, _}, line, _), do: ParseError.fail(:invalid_xml, line, "DOCTYPE")
-  defp handle(_, _, s), do: s
+    s
+  end
 
-  defp whitespace?([]), do: true
+  defp handle(:end, line, s), do: leave(s, "", line)
 
-  defp whitespace?(pieces),
-    do: Enum.all?(pieces, &(Orbital.Ccsds.Syntax.Whitespace.trim(&1) == ""))
+  defp leave(%{stack: [tag | rest]} = s, text, line) do
+    s = stop(s, List.first(rest), tag, text, line)
+    %{s | stack: rest}
+  end
+
+  defp enter(s, ns, tag, attrs, line) do
+    unless ns in @xmlns, do: ParseError.fail(:unexpected_namespace, line, tag)
+    parent = List.first(s.stack)
+
+    if parent == "ndm" and tag != "COMMENT" and not is_map_key(s.families, tag),
+      do: ParseError.fail(:unsupported_message, line, tag)
+
+    attrs = attributes(attrs, tag, parent, s, line)
+    s = start(s, parent, tag, attrs, line)
+    %{s | stack: [tag | s.stack], attr: attrs}
+  end
+
+  defp attributes([], _, _, _, _), do: %{}
+
+  defp attributes(attrs, tag, parent, s, line) do
+    Map.new(attrs, fn {{uri, key}, value} ->
+      allowed =
+        case {uri, tag} do
+          {"http://www.w3.org/2001/XMLSchema-instance", root}
+          when root == "ndm" or is_map_key(s.families, root) ->
+            key in ["schemaLocation", "noNamespaceSchemaLocation"]
+
+          {"", root} when is_map_key(s.families, root) ->
+            key in ["id", "version"]
+
+          {"", _} ->
+            s.family && s.family.attribute?(tag, key, parent)
+
+          _ ->
+            false
+        end
+
+      unless allowed, do: ParseError.fail(:unexpected_attribute, line, key)
+      {key, value}
+    end)
+  end
 
   defp start(%{collection: :auto} = s, nil, "ndm", _, _), do: %{s | collection: true}
   defp start(%{collection: true} = s, nil, "ndm", _, _), do: s

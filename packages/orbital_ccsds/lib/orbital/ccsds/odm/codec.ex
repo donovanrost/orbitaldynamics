@@ -13,14 +13,14 @@ defmodule Orbital.Ccsds.Odm.Codec do
   def reduce(bytes, opts, families, acc, fun) do
     profile = profile(opts)
     unless String.valid?(bytes, :fast_ascii), do: ParseError.fail(:invalid_encoding, nil, "OMM")
-    bytes = String.trim_leading(bytes, "\uFEFF")
+    input = String.trim_leading(bytes, "\uFEFF")
     emit = fn data, acc -> fun.(result(data), acc) end
 
-    if String.starts_with?(String.trim_leading(bytes), "<") do
+    if String.starts_with?(String.trim_leading(input), "<") do
       {:ok,
        Orbital.Ccsds.Ndm.Xml.reduce(bytes, :auto, families, &configure(&1, profile), acc, emit)}
     else
-      {:ok, Kvn.reduce(bytes, profile, acc, emit)}
+      {:ok, Kvn.reduce(input, profile, acc, emit)}
     end
   rescue
     e in ParseError -> {:error, e}
@@ -39,12 +39,12 @@ defmodule Orbital.Ccsds.Odm.Codec do
 
   def decode(bytes, expected, opts \\ []) do
     profile = profile(opts)
-    bytes = String.trim_leading(bytes, "\uFEFF")
+    input = String.trim_leading(bytes, "\uFEFF")
 
     data =
-      if String.starts_with?(String.trim_leading(bytes), "<"),
+      if String.starts_with?(String.trim_leading(input), "<"),
         do: Orbital.Ccsds.Ndm.Xml.decode(bytes, false, Xml.families(), &configure(&1, profile)),
-        else: Kvn.decode(bytes, profile)
+        else: Kvn.decode(input, profile)
 
     type = elem(data, 0)
 

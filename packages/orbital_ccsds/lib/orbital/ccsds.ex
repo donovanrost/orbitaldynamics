@@ -23,12 +23,12 @@ defmodule Orbital.Ccsds do
     {"CCSDS_CDM_VERS", Cdm}
   ]
   def decode(bytes, opts \\ []) do
-    bytes = String.trim_leading(bytes, "\uFEFF")
-    input = String.trim_leading(bytes)
+    input = String.trim_leading(bytes, "\uFEFF")
+    prefix = String.trim_leading(input)
 
     cond do
-      String.starts_with?(input, "<") -> xml(bytes, false)
-      true -> kvn(input, bytes, opts)
+      String.starts_with?(prefix, "<") -> xml(bytes, false)
+      true -> kvn(prefix, input, opts)
     end
   end
 
@@ -41,7 +41,7 @@ defmodule Orbital.Ccsds do
   @doc false
   def reduce_omm(bytes, opts, acc, fun), do: Odm.Codec.reduce(bytes, opts, @families, acc, fun)
 
-  def decode_ndm(bytes, _opts \\ []), do: xml(String.trim_leading(bytes, "\uFEFF"), true)
+  def decode_ndm(bytes, _opts \\ []), do: xml(bytes, true)
 
   defp xml(bytes, collection) do
     data = Ndm.Xml.decode(bytes, collection, @families)

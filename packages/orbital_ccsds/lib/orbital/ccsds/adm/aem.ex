@@ -11,7 +11,7 @@ defmodule Orbital.Ccsds.Aem do
 
     {:aem, h, s} =
       if String.starts_with?(String.trim_leading(input), "<"),
-        do: Orbital.Ccsds.Ndm.Xml.decode(input, false, %{"aem" => {:aem, Adm.Xml}}),
+        do: Orbital.Ccsds.Ndm.Xml.decode(bytes, false, %{"aem" => {:aem, Adm.Xml}}),
         else: Adm.Kvn.decode(input, :aem)
 
     {:ok, %__MODULE__{header: h, segments: s}}

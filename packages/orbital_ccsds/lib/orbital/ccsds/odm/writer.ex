@@ -50,7 +50,7 @@ defmodule Orbital.Ccsds.Odm.Writer do
     end
   end
 
-  defp block(:oem, s, :state, format, v) do
+  defp block(:oem, s, :state, format, _v) do
     [
       comments(s.comments[:samples] || [], format),
       Enum.map(s.samples, fn sample ->
@@ -62,8 +62,8 @@ defmodule Orbital.Ccsds.Odm.Writer do
         if format == :kvn do
           kvn_line([epoch, Enum.map(ns, &[" ", Number.format(&1)])])
         else
-          keys = Fields.keys(:oem, :state)
-          wrap("stateVector", fields(Map.new(Enum.zip(keys, [epoch | ns])), keys, format, v))
+          # validate_model has already checked the epoch against the span.
+          ["<stateVector>\n<EPOCH>", epoch, "</EPOCH>\n", components(ns), "</stateVector>\n"]
         end
       end)
     ]
@@ -159,6 +159,28 @@ defmodule Orbital.Ccsds.Odm.Writer do
       map ->
         group(g, [comments(s.comments[g] || [], f), fields(map, Fields.keys(type, g), f, v)], f)
     end
+  end
+
+  for count <- [6, 9] do
+    fields = Fields.keys(:oem, :state) |> tl() |> Enum.take(count)
+    vars = Macro.generate_arguments(count, __MODULE__)
+
+    parts =
+      Enum.zip_with(fields, vars, fn key, var ->
+        open = ~s(<#{key} units="#{Fields.unit(key)}">)
+        close = "</#{key}>\n"
+        quote do: [unquote(open), component(unquote(var), unquote(key)), unquote(close)]
+      end)
+
+    defp components(unquote(vars)), do: [unquote_splicing(parts)]
+  end
+
+  defp component(value, _) when is_float(value), do: Number.format(value)
+
+  defp component(value, key) do
+    text = Number.format(value)
+    Number.read(text, nil, key)
+    text
   end
 
   defp group(_, body, :kvn), do: body

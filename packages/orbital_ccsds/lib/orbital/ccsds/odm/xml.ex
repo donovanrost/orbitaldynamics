@@ -82,7 +82,7 @@ defmodule Orbital.Ccsds.Odm.Xml do
     %{
       s
       | builder:
-          Builder.sample(
+          Builder.xml_sample(
             s.builder,
             s.row["EPOCH"],
             Enum.map(tl(keys), &Map.fetch!(s.row, &1)),
@@ -95,13 +95,20 @@ defmodule Orbital.Ccsds.Odm.Xml do
       when tag in ["body", "segment", "data", "ndm"] or is_map_key(@groups, tag), do: s
 
   def stop(%{builder: %{type: :oem}} = s, "stateVector", key, val, line) do
-    if Map.has_key?(s.row, key), do: ParseError.fail(:duplicate_keyword, line, key)
-    n = Fields.value(key, val, s.attr["units"], line, s.builder.version)
-    %{s | row: Map.put(s.row, key, n)}
+    state_field(s, key, val, s.attr["units"], line)
   end
 
   def stop(s, parent, tag, val, line) do
     key = if tag == "USER_DEFINED", do: "USER_DEFINED_" <> (s.attr["parameter"] || ""), else: tag
     %{s | builder: Builder.put(s.builder, key, val, s.attr["units"], line, @groups[parent])}
   end
+
+  @state_keys Fields.keys(:oem, :state)
+  def state_field(s, key, val, unit, line) when key in @state_keys do
+    if Map.has_key?(s.row, key), do: ParseError.fail(:duplicate_keyword, line, key)
+    n = Fields.value(key, val, unit, line, s.builder.version)
+    %{s | row: Map.put(s.row, key, n)}
+  end
+
+  def state_field(_, key, _, _, line), do: ParseError.fail(:unknown_keyword, line, key)
 end

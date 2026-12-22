@@ -41,12 +41,12 @@ defmodule Orbital.Ccsds.Cdm do
   ]
 
   def decode(bytes, _opts \\ []) do
-    bytes = String.trim_leading(bytes, "\uFEFF")
+    input = String.trim_leading(bytes, "\uFEFF")
 
     msg =
-      if String.starts_with?(String.trim_leading(bytes), "<"),
+      if String.starts_with?(String.trim_leading(input), "<"),
         do: Orbital.Ccsds.Ndm.Xml.decode(bytes, false, %{"cdm" => {:cdm, Xml}}),
-        else: Kvn.decode(bytes)
+        else: Kvn.decode(input)
 
     {:ok, msg}
   rescue

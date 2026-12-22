@@ -16,7 +16,7 @@ defmodule OrbitalCcsds.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger, :xmerl]]
+    [extra_applications: [:logger]]
   end
 
   defp deps do

@@ -15,6 +15,8 @@ defmodule Orbital.Ccsds.Odm.Builder do
     profile: :strict,
     deviations: [],
     segments: [],
+    batches: [],
+    buffered: 0,
     values: %{},
     pending: [],
     comments: [],
@@ -163,6 +165,26 @@ defmodule Orbital.Ccsds.Odm.Builder do
     check_span(s, epoch, line)
     row = List.to_tuple([:binary.copy(epoch) | numbers])
     update_in(attach_comments(s).segment.samples, &[row | &1])
+  end
+
+  # Bound the live list copied by major collections while scanning large XML
+  # binaries. Only our own validated row tuples enter these private batches.
+  @batch_size 1024
+  def xml_sample(s, epoch, ns, line) do
+    s = sample(s, epoch, ns, line)
+
+    if s.buffered + 1 == @batch_size do
+      batch = :erlang.term_to_binary(s.segment.samples)
+      %{s | batches: [batch | s.batches], buffered: 0, segment: %{s.segment | samples: []}}
+    else
+      %{s | buffered: s.buffered + 1}
+    end
+  end
+
+  defp samples(s) do
+    Enum.reduce(s.batches, Enum.reverse(s.segment.samples), fn batch, acc ->
+      :lists.reverse(:erlang.binary_to_term(batch, [:safe]), acc)
+    end)
   end
 
   defp close_group(%{group: nil} = s), do: s
@@ -349,13 +371,13 @@ defmodule Orbital.Ccsds.Odm.Builder do
 
     seg = %{
       seg
-      | samples: Enum.reverse(seg.samples),
+      | samples: samples(s),
         maneuvers: Enum.reverse(seg.maneuvers),
         covariances: Enum.reverse(seg.covariances),
         user_defined: Enum.reverse(seg.user_defined)
     }
 
-    %{s | segments: [seg | s.segments]}
+    %{s | segments: [seg | s.segments], batches: [], buffered: 0}
   end
 
   defp validate_segment(s, line) do
@@ -374,7 +396,9 @@ defmodule Orbital.Ccsds.Odm.Builder do
         validate_tle(seg, line)
 
       :oem ->
-        if seg.samples == [], do: ParseError.fail(:missing_keyword, line, "stateVector")
+        if seg.samples == [] and s.batches == [],
+          do: ParseError.fail(:missing_keyword, line, "stateVector")
+
         first = seg.metadata["USEABLE_START_TIME"] || seg.metadata["START_TIME"]
 
         case s.segments do
