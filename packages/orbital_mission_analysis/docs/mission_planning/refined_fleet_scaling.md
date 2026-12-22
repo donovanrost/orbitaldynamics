@@ -141,16 +141,57 @@ of live sampled tuples, excluding pass metadata and allocator overhead.
 | Mixed | 21350 | 18372 | 0.315 | 696 | 2202 | 20 / 203 / 417 | 127719 | 4660 |
 | Illumination strict | 103 | 56 | 0.056 | 2 | 44 | 20 / 306 / 397 | 4529 | 381 |
 
+Fewer physical trials per covered second did not reduce verification
+cost. Relative to the recorded high-target quotas, physical time per
+covered second rose **2.6× for illumination and 2.3× for mixed**.
+Long passes require tracking samples every second and trials replay
+growing spacecraft histories. Even refused trials can pay these costs.
+The relay rows below use the first run of each design.
+
+| Design and service | Physical s | Trials | Trials per covered s | ms per trial | Covered s | Physical ms per covered s |
+|---|---:|---:|---:|---:|---:|---:|
+| Illumination quota | 448.258 | 30088 | 0.986 | 14.90 | 30520 | 14.69 |
+| Illumination relay | 2907.024 | 24512 | 0.322 | 118.60 | 76048 | 38.23 |
+| Mixed quota | 233.247 | 15704 | 0.534 | 14.85 | 29400 | 7.93 |
+| Mixed relay | 1234.525 | 21350 | 0.315 | 57.82 | 67804 | 18.21 |
+
+The illumination run refused 79.3% of **all** physical trials, including
+retries. Publication retains one final decision per opportunity. Of
+12,744 attempted opportunities, 3,071 committed, 1,995 passed individually
+but rolled back with their group and 7,678 ended in a physical refusal.
+The five reasons below come from those final assessments. They exclude
+11,768 earlier refusals superseded by the shorter retry.
+
+| Final refusal reason | Opportunities |
+|---|---:|
+| Path constraint | 5180 |
+| Incoming transition | 2301 |
+| Resource feasibility | 186 |
+| Outgoing transition | 10 |
+| Tracking rate | 1 |
+
+Of the path refusals, 4,329 failed the incoming probe and another 670
+failed the incoming path check. Together with the 2,301 incoming timing
+failures, 7,300 opportunities failed on incoming motion. Shortening the end
+cannot change the incoming motion at a fixed start. Another 610 committed
+bookings lasted longer than the 20 s fallback, so they succeeded on the
+first attempt. That leaves at most 4,834 opportunities where choosing a
+retry end from a failure epoch could help, even assuming every remaining
+first refusal supplied a useful epoch. This upper bound is 24.9% of
+all 19,446 refused trials. The planner keeps the single minimum-length
+retry. Avoiding repeated checks of the same incoming motion would address
+a larger measured cost in trial count.
+
 The denominator for requested time includes all 2,000 hours, even at the
 131 sites without an anchor. The 1,869 resolved sites retained 6,570,961.47 s
 of effective time. Gap counts per site include zeroes. Length quantiles
 pool individual gaps. All quantiles use nearest ranks.
 
-| Design | Covered s | Effective | Requested | Met | Failed / total handovers | Gaps | Count p50 / p90 / max | Length p50 / p90 / max (s) |
-|---|---:|---:|---:|---:|---|---:|---|---|
-| Illumination | 76048 | 1.157% | 1.056% | 1865 | 4 / 178 | 3270 | 1 / 4 / 15 | 1845 / 3600 / 3600 |
-| Mixed | 67804 | 1.032% | 0.942% | 1867 | 2 / 46 | 3402 | 1 / 4 / 7 | 1649 / 3600 / 3600 |
-| Illumination strict | 1842 | 0.028% | 0.026% | 0 | 0 / 4 | 1885 | 1 / 1 / 8 | 3600 / 3600 / 3600 |
+| Design | Covered s | Effective | Requested | Budget met (permissive) | Zero-gap with all overlaps | Failed / total handovers | Gaps | Count p50 / p90 / max | Length p50 / p90 / max (s) |
+|---|---:|---:|---:|---:|---:|---|---:|---|---|
+| Illumination | 76048 | 1.157% | 1.056% | 1865 | 0 | 4 / 178 | 3270 | 1 / 4 / 15 | 1845 / 3600 / 3600 |
+| Mixed | 67804 | 1.032% | 0.942% | 1867 | 0 | 2 / 46 | 3402 | 1 / 4 / 7 | 1649 / 3600 / 3600 |
+| Illumination strict | 1842 | 0.028% | 0.026% | — | 0 | 0 / 4 | 1885 | 1 / 1 / 8 | 3600 / 3600 / 3600 |
 
 The permissive met counts reflect only overlap failures. The strict
 screen ruled out 1,864 sites. The other five received some light but
@@ -158,13 +199,13 @@ still had gaps. Of the 3,270 illumination gaps, 987 started at an
 interior departure. Mixed had 684 such gaps and strict illumination 11.
 These dark gaps are separate from failed overlaps joining lit steps.
 
-| Latitude | Resolved | No crossing | Horizon clips | Site too bright | Strict screened | Illumination lit / met | Mixed lit / met |
-|---|---:|---:|---:|---:|---:|---|---|
-| 60–70° S | 27 | 130 | 0 | 13 | 27 | 0 / 27 | 0 / 27 |
-| 30–59° S | 425 | 0 | 19 | 0 | 425 | 0 / 425 | 35 / 425 |
-| 29° S–29° N | 837 | 0 | 35 | 0 | 837 | 187 / 837 | 378 / 836 |
-| 30–59° N | 424 | 1 | 16 | 0 | 421 | 296 / 420 | 364 / 423 |
-| 60–70° N | 156 | 0 | 6 | 0 | 154 | 83 / 156 | 94 / 156 |
+| Latitude | Resolved | No crossing | Horizon clips | Site too bright | Strict screened | Illumination lit / budget met (permissive) | Mixed lit / budget met (permissive) | Zero-gap with all overlaps (either design) |
+|---|---:|---:|---:|---:|---:|---|---|---:|
+| 60–70° S | 27 | 130 | 0 | 13 | 27 | 0 / 27 | 0 / 27 | 0 |
+| 30–59° S | 425 | 0 | 19 | 0 | 425 | 0 / 425 | 35 / 425 | 0 |
+| 29° S–29° N | 837 | 0 | 35 | 0 | 837 | 187 / 837 | 378 / 836 | 0 |
+| 30–59° N | 424 | 1 | 16 | 0 | 421 | 296 / 420 | 364 / 423 | 0 |
+| 60–70° N | 156 | 0 | 6 | 0 | 154 | 83 / 156 | 94 / 156 | 0 |
 
 No one-hour interval reached the outer shadow limit. A separate five-hour
 equatorial dusk test reaches it and records the removed tail. No resolved

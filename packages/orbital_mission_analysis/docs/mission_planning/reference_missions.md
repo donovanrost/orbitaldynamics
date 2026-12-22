@@ -219,7 +219,12 @@ Earth-orientation data as discovery, then bisects to a bracket at most
 of each band edge. Grazing events that cross twice within one scan step
 can be missed. Against Skyfield 1.55 `dark_twilight_day` with the checked-in
 DE440s excerpt, the maximum difference over twelve non-grazing crossings
-was 3.207 s (10 s test tolerance). The six sites span 45° S to 60° N.
+was 3.207 s (10 s test tolerance). Part of this difference comes from
+the Sun model. Skyfield uses the apparent Sun, including light time and
+aberration, while the planner uses a geometric direction. Repeating the
+crossings with simultaneous geometric DE440s positions moved the events
+1.25–1.77 s later than Skyfield's apparent crossings at these slopes.
+The six sites span 45° S to 60° N.
 The campaign table covers January 1–3, 2026 only. These checks give no
 seasonal or near-polar error bound. Timing becomes more sensitive as the
 elevation slope approaches zero.
