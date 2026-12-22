@@ -91,12 +91,12 @@ defmodule Orbital.MissionAnalysis.Attitude.Profile do
 
         result =
           with {:ok, point, cache} <- sampled,
-               {:ok, evaluation, cache} <-
+               {:ok, eligible, cache} <-
                  physical(asset, request, session, t, policy, refinement, state_at, cache) do
             limits = policy.assets[asset.id]
 
             cond do
-              not Evaluation.feasible?(evaluation) ->
+              not eligible ->
                 {:infeasible, {:activity_sample_ineligible, t}, cache}
 
               point["rate_deg_s"] > limits.max_rate_deg_s ->
@@ -185,9 +185,16 @@ defmodule Orbital.MissionAnalysis.Attitude.Profile do
       with {:ok, state} <- state_at.(asset, t),
            {:ok, prior} <- if(before >= start, do: state_at.(asset, before), else: {:ok, nil}) do
         case request.model.evaluate(state, prior, session) do
-          {:ok, %Evaluation{} = e} -> {:ok, Evaluation.new!(e.checks, e.metrics)}
-          {:error, reason} -> {:error, reason}
-          _ -> {:error, :invalid_model_evaluation}
+          # Tracking only consumes eligibility. Retaining every check and metric
+          # here duplicates the physical evidence for every second of a long pass.
+          {:ok, %Evaluation{} = e} ->
+            {:ok, Evaluation.feasible?(Evaluation.new!(e.checks, e.metrics))}
+
+          {:error, reason} ->
+            {:error, reason}
+
+          _ ->
+            {:error, :invalid_model_evaluation}
         end
       end
     end)
