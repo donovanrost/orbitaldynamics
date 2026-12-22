@@ -67,6 +67,7 @@ defmodule Orbital.Ccsds.GpOmmTest do
     for {text, n} <- [
           {".5", 0.5},
           {"5.", 5.0},
+          {"10", 10.0},
           {"1E5", 100_000.0},
           {"-.23E-4", -0.000023},
           {"12.e2", 1200.0}
@@ -77,7 +78,7 @@ defmodule Orbital.Ccsds.GpOmmTest do
       assert s.blocks.tle["BSTAR"] === n
     end
 
-    for text <- ~w(INF -INF NaN . 1e999 1..2) do
+    for text <- ~w(INF -INF NaN . 1e999 1..2 .e2 1.2e999) do
       assert {:error, %{reason: :invalid_number}} =
                Omm.decode(String.replace(@xml, "0.0001", text), @profile)
     end

@@ -11,28 +11,19 @@ defmodule Orbital.Ccsds.Number do
 
   # XML Schema double also allows an absent integer or fractional part.
   def xml(text, line, key) do
-    case Float.parse(leading_zero(text)) do
-      {f, ""} -> f
-      _ -> xml_other(text, line, key)
+    :erlang.binary_to_float(leading_zero(text))
+  rescue
+    ArgumentError -> xml_without_fraction(text, line, key)
+  end
+
+  defp xml_without_fraction(text, line, key) do
+    case Regex.run(~r/\A([+-]?[0-9]+)\.?([Ee][+-]?[0-9]+|)\z/, text, capture: :all_but_first) do
+      [integer, exponent] -> :erlang.binary_to_float(integer <> ".0" <> exponent)
+      _ -> ParseError.fail(:invalid_number, line, key)
     end
   rescue
-    _ in [ArgumentError, ArithmeticError] -> ParseError.fail(:invalid_number, line, key)
+    ArgumentError -> ParseError.fail(:invalid_number, line, key)
   end
-
-  defp xml_other(text, line, key) do
-    case Regex.run(~r/\A([+-]?)([0-9]*)\.([0-9]*)([Ee][+-]?[0-9]+|)\z/, text,
-           capture: :all_but_first
-         ) do
-      [sign, i, f, e] when i != "" or f != "" ->
-        :erlang.binary_to_float(sign <> digits(i) <> "." <> digits(f) <> e)
-
-      _ ->
-        ParseError.fail(:invalid_number, line, key)
-    end
-  end
-
-  defp digits(""), do: "0"
-  defp digits(s), do: s
 
   def read(text, line, key) do
     digits =
