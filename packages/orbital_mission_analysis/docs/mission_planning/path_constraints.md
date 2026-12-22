@@ -91,26 +91,28 @@ susceptibility model. Each check reports a degree-valued margin in its own units
 ## Reflected beam and exclusion regions
 
 The built-in `reflected_beam` rule uses a configured body-frame mirror normal,
-its actual sampled orientation, supplied Sun direction and spherical body. For
+its actual sampled orientation, supplied Sun direction and reference ellipsoid. For
 spacecraft-to-Sun unit vector `s` and mirror normal `n`, the central reflected ray is
 
 ```
 direction = -s + 2 dot(s, n) n
 ```
 
-The near intersection of that ray with the sphere is reported as a rotating-body
-latitude/longitude. A central ray miss is **not** sufficient to clear an exclusion:
+The near intersection of that ray with the ellipsoid is reported in geodetic
+latitude and east longitude. A central ray miss is **not** sufficient to clear an exclusion:
 the reflected solar cone can still intersect the body. The cone half-angle is the
 declared solar angular radius plus an explicit beam-padding angle.
 
-Exclusion regions are spherical surface caps defined by latitude, longitude and
-surface radius in kilometers. For cap angular radius `gamma`, a ball centered at
-the cap's surface center with radius `2 R sin(gamma/2)` encloses that cap. Viewed
-from the spacecraft, this ball supplies a conservative angular envelope. A guard
-is violated if the reflected cone can overlap that envelope and the cap cannot
-be proven entirely beyond the visible surface. The rule also checks whether the
-entire cone misses the apparent body disk. A small numerical angular guard is
-recorded in the rule assumptions.
+Each region has a geodetic centre at zero height. Its `radius_km` is a
+geodesic distance on the reference ellipsoid. A ball of that radius around
+the centre contains every point in the disk because a chord cannot exceed
+the surface distance. At range `D` from the centre its angular radius is
+`asin(radius_km / D)` outside the ball. Inside or on the ball the bound
+covers every direction. Possible overlap violates the guard unless the
+whole disk is hidden or the cone clears the enclosing body sphere.
+The [geometric bounds](attitude_planning.md#bounds-for-samples-and-fixed-holds)
+also describe the horizon and finite-Sun tests. The rule records its
+ellipsoid and angular guard in the captured assumptions.
 
 This deliberately permits false-positive rejections: an enclosing ball can overlap
 the cone when the actual cap does not. `possible_cone_overlap_with_region_bound`

@@ -229,8 +229,8 @@ defmodule Orbital.MissionReference.AdmissionTest do
     sites =
       Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
 
-    # Recorded before pipelining, including the untouched spacecraft balances.
-    digest = "10973be7d364d82eed689db4476e4be9d04d7516e8d04338cd8a7d4b18cb4d0d"
+    # Serial geodesic-disk report, including the untouched spacecraft balances.
+    digest = "c0fdf9fac35aca38c49c584607bd557148238a65eeb0593a52e4c50061a1256f"
 
     for workers <- [1, 4] do
       options = [

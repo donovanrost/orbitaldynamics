@@ -1,7 +1,7 @@
 defmodule Orbital.Reflector.Path.BeamIntervals do
   @moduledoc false
   alias Orbital.Foundation.{Epoch, Vector3}
-  alias Orbital.Astro.SphericalScene
+  alias Orbital.Astro.{SphericalScene, SurfaceCap}
   alias Orbital.Foundation.Quaternion
   alias Orbital.Astro.Environment.CachedEnvironment
   alias Orbital.{Reflector.Path.Checks.ReflectedBeam, MissionAnalysis.Path.Clearance}
@@ -23,16 +23,24 @@ defmodule Orbital.Reflector.Path.BeamIntervals do
           s.back in ["two_sided_reflecting_by_assumption", "non_reflecting_by_assumption"],
           {sun, drift, rotation, rotation_drift} <-
             List.wrap(environment_arc(s.scene, start, stop)),
-          radius = s.scene.body.equatorial_radius_km,
-          caps = Enum.map(s.regions, &region_cap(&1, rotation, radius)),
+          surface = s.surface,
           normal = Quaternion.rotate(q, s.normal),
           beam = Vector3.subtract(Vector3.scale(normal, 2 * Vector3.dot(normal, sun)), sun),
           {a, b, center, d} <- lookup.(refinement.state_at, s.scene, asset.id),
           center != :unknown and max(a, start) < min(b, stop),
-          {lo, _} <- List.wrap(Clearance.clearance_range(beam, center, d, radius)),
+          {lo, _} <- List.wrap(Clearance.clearance_range(beam, center, d, surface.a)),
           proof <-
             List.wrap(
-              block_proof(lo - drift, drift, s.cone, caps, center, d, radius, rotation_drift)
+              block_proof(
+                lo - drift,
+                drift,
+                s.cone,
+                s.regions,
+                SphericalScene.fixed(rotation, center),
+                d,
+                surface,
+                rotation_drift
+              )
             ) do
         Map.merge(proof, %{
           "rule_id" => rule.id,
@@ -50,7 +58,7 @@ defmodule Orbital.Reflector.Path.BeamIntervals do
 
   def prepare(_, _, _, _), do: []
 
-  defp block_proof(clearance, sun_drift, cone, caps, center, reach, radius, rotation_drift) do
+  defp block_proof(clearance, sun_drift, cone, caps, center, reach, surface, rotation_drift) do
     if clearance > cone + ReflectedBeam.guard_deg() do
       %{
         "method" => "fixed_hold_reflected_cone_misses_body",
@@ -59,7 +67,7 @@ defmodule Orbital.Reflector.Path.BeamIntervals do
         "cone_half_angle_deg" => cone
       }
     else
-      case hidden_margin(caps, center, reach, radius, rotation_drift) do
+      case hidden_margin(caps, center, reach, surface, rotation_drift) do
         nil ->
           nil
 
@@ -74,30 +82,26 @@ defmodule Orbital.Reflector.Path.BeamIntervals do
     end
   end
 
-  defp region_cap(region, env, radius) do
-    lat = SphericalScene.radians(region.lat)
-    lon = SphericalScene.radians(region.lon)
-
-    {SphericalScene.inertial(
-       env,
-       {:math.cos(lat) * :math.cos(lon), :math.cos(lat) * :math.sin(lon), :math.sin(lat)}
-     ), region.radius / radius}
-  end
-
-  # Triangle inequality on the unit sphere: subtract spacecraft direction
-  # drift, cap-center rotation and cap radius from the initial separation.
-  # At maximum orbital radius the visible surface cap is widest.
+  # At the bracket start, map the position-ball centre into fixed axes.
+  # Its angular spread asin(d/r) plus arbitrary Earth rotation drift grows
+  # by at most a/b under scaling. Since |T S| <= (a/b)(r+d), the scaled
+  # horizon acos(a/|T S|) is at most acos(b/(r+d)). Subtract the entire
+  # scaled disk radius as well before certifying that every edge is hidden.
   @doc false
   def hidden_margin([], _, _, _, _), do: nil
 
-  def hidden_margin(caps, center, reach, radius, rotation_drift) do
+  def hidden_margin(caps, center, reach, surface, rotation_drift) do
     r = Vector3.norm(center)
 
-    if r - reach > radius do
-      allowance = :math.asin(reach / r) + rotation_drift + :math.acos(radius / (r + reach))
+    if r - reach > surface.a do
+      allowance =
+        SurfaceCap.spread(surface, :math.asin(reach / r) + rotation_drift) +
+          :math.acos(surface.b / (r + reach))
 
-      Enum.reduce_while(caps, nil, fn {axis, cap}, minimum ->
-        angle = :math.atan2(Vector3.norm(Vector3.cross(center, axis)), Vector3.dot(center, axis))
+      scaled = SurfaceCap.scaled(surface, center)
+
+      Enum.reduce_while(caps, nil, fn %{axis: axis, angle: cap}, minimum ->
+        angle = SurfaceCap.separation(scaled, axis)
         margin = SphericalScene.degrees(angle - cap - allowance) - 1.0e-8
 
         if margin > ReflectedBeam.guard_deg(),

@@ -501,6 +501,68 @@ and reflected solar-cone exclusion bounds. The original attitude example has no
 path policy and retains its kinematic-only behavior. Enabling path checks does
 not add unspecified constraints or continuous certification.
 
+### Geodetic exclusion regions
+
+Use the same geodetic latitude and east longitude as a surface site. The
+reflected-beam rule protects the closed disk of surface points within
+`radius_km` geodesic distance of that zero-height centre. It evaluates a
+conservative enclosure, so possible overlap can reject a safe pointing.
+The [event detector](orbital_events.md#geographic-regions) instead takes an
+angle on the scaled sphere. Both use the scene body's reference ellipsoid.
+
+The old construction treated geodetic latitude as a radial direction and
+placed the beam centre on a 6,378.1363 km sphere. The surface offset below
+is the WGS 84 geodesic from the intended centre to that direction's
+ellipsoid intercept. The 3D offset includes the radius error as well.
+
+| Centre | Axis error (deg) | Surface offset (km) | Old sphere to site (km) |
+| --- | ---: | ---: | ---: |
+| Equator, catalogue reference | 0 | 0 | 0.0007 |
+| 45° regression | 0.192423 | 21.385 | 23.904 |
+| 80° synthetic exclusion | 0.066021 | 7.326 | 21.994 |
+| Either pole | 0 | 0 | 21.384 |
+
+The catalogue uses only the direction. Both fleet designs, the reference
+studies and the workbench assessment example use the 25 km disk at 80° N,
+0° E. The workbench starts with an empty exclusion list by default.
+
+#### Bounds for samples and fixed holds
+
+Let `a` and `b` be the equatorial and polar semiaxes, `k = a/b`, and
+`T(x,y,z) = (x,y,kz)` in body-fixed coordinates. This linear map takes the
+surface to a sphere of radius `a` and preserves lines and tangency, so the
+horizon for spacecraft position `S` lies at angle `acos(a/|TS|)` from
+`TS`. A surface path of length `s` maps to a path of length at most `ks`.
+Its endpoints therefore differ by at most `min(π,s/b)` radians on that
+sphere. In physical space the chord is at most `s`, giving the enclosing
+ball used for the [beam test](path_constraints.md#reflected-beam-and-exclusion-regions).
+
+For unit direction `v`, differentiating `Tv/|Tv|` applies `T`, projects
+onto the tangent plane and divides by `|Tv| ≥ 1`. Thus angular motion
+grows by at most `k` about any axis. For a hold, transform the position-ball
+centre at the start of the environment bracket used for the proof. At
+centre distance `r`, reach `d` and rotation allowance `ω Δt`, subtract
+`k (asin(d/r) + ω Δt)` from the initial scaled separation. Since
+`|TS| ≤ k(r+d)`, also subtract the widest horizon `acos(b/(r+d))`, the
+scaled disk radius and numerical allowances. A positive remainder for
+every disk certifies invisibility. The proof requires `r-d > a`.
+Otherwise the evaluator falls back to sampling unless a separate proof
+already clears the reflected cone.
+
+For full occultation the entire solar disk including the guard must fit
+inside the apparent disk of the inscribed sphere of radius `b`. Every ray
+hitting that sphere hits the ellipsoid. Near the limb this can retain a
+beam even in full shadow. Cone misses and full solar visibility
+use the enclosing sphere of radius `a`. The separate body-limb pointing
+rule and cylindrical point-Sun shadow retain their own spherical models.
+
+The offline [GeographicLib generator](../../../orbital_astro/test/fixtures/surface_caps.py)
+uses [Karney's geodesics](https://doi.org/10.1007/s00190-012-0578-z).
+All 512 WGS 84 boundary points at eight centres, four radii and sixteen
+azimuths fit both bounds. Maximum surface length minus chord was 0.0162 m
+at 25 km, 129.75 m at 500 km and 8,289.5 m at 2,000 km. Large disks can
+therefore give looser beam bounds. These checks cover geometry only.
+
 ## Example and verification
 
 With the checked-in assumptions, the first request runs approximately **91–131

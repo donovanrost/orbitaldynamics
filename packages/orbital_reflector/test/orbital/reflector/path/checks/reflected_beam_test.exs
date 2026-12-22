@@ -35,7 +35,12 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeamTest do
     hit = result.metrics["central_ray_hit"]
 
     assert_in_delta hit["latitude_deg"],
-                    SphericalScene.degrees(:math.atan2(z, :math.sqrt(x * x + y * y))),
+                    SphericalScene.degrees(
+                      :math.atan2(
+                        z,
+                        :math.sqrt(x * x + y * y) * :math.pow(1 - body.reference_ellipsoid.f, 2)
+                      )
+                    ),
                     1.0e-9
 
     assert_in_delta hit["longitude_deg"], SphericalScene.degrees(:math.atan2(y, x)), 1.0e-9

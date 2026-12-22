@@ -16,16 +16,17 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
     cap = 0.01
     horizon = :math.acos(radius / 7000)
     axis = fn angle -> {:math.cos(angle), :math.sin(angle), 0} end
-    grazing = {axis.(horizon + cap), cap}
-    near = {axis.(horizon + cap + 0.001), cap}
-    far = {axis.(:math.pi()), cap}
+    surface = Orbital.Astro.SurfaceCap.new(Orbital.Foundation.Ellipsoid.sphere(radius))
+    grazing = %{axis: axis.(horizon + cap), angle: cap}
+    near = %{axis: axis.(horizon + cap + 0.001), angle: cap}
+    far = %{axis: axis.(:math.pi()), angle: cap}
 
-    assert is_number(BeamIntervals.hidden_margin([far, near], center, 0, radius, 0))
-    assert BeamIntervals.hidden_margin([far, grazing], center, 0, radius, 0) == nil
-    assert BeamIntervals.hidden_margin([near], center, 0, radius, 0.002) == nil
-    assert BeamIntervals.hidden_margin([near], center, 10, radius, 0) == nil
-    assert BeamIntervals.hidden_margin([far], center, 622, radius, 0) == nil
-    assert BeamIntervals.hidden_margin([], center, 0, radius, 0) == nil
+    assert is_number(BeamIntervals.hidden_margin([far, near], center, 0, surface, 0))
+    assert BeamIntervals.hidden_margin([far, grazing], center, 0, surface, 0) == nil
+    assert BeamIntervals.hidden_margin([near], center, 0, surface, 0.002) == nil
+    assert BeamIntervals.hidden_margin([near], center, 10, surface, 0) == nil
+    assert BeamIntervals.hidden_margin([far], center, 622, surface, 0) == nil
+    assert BeamIntervals.hidden_margin([], center, 0, surface, 0) == nil
   end
 
   test "an additional visible cap keeps exact first beam violations" do

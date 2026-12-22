@@ -1,10 +1,11 @@
 defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
-  @moduledoc "Ideal reflected solar cone and conservative spherical exclusion-cap bounds; no delivered-flux prediction."
+  @moduledoc "Ideal reflected solar cone and conservative geodesic exclusion bounds; no delivered-flux prediction."
   @behaviour Orbital.MissionAnalysis.Path.Check
   alias Orbital.{Reflector.Path.BeamIntervals, MissionAnalysis.Path.CheckResult}
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Foundation.Arguments
-  alias Orbital.Astro.SphericalScene
+  alias Orbital.Astro.{SphericalScene, SurfaceCap}
+  alias Orbital.Foundation.{CentralBody, Ellipsoid}
   alias Orbital.MissionAnalysis.Support, as: S
   alias Orbital.Foundation.Quaternion, as: Q
   alias Orbital.MissionAnalysis.Path.Result
@@ -64,18 +65,16 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
     unless is_list(regions) and length(regions) in 0..100,
       do: raise(ArgumentError, "0..100 exclusion regions required")
 
-    radius = scene.body.equatorial_radius_km
+    surface = SurfaceCap.new(CentralBody.surface(scene.body))
 
     regions =
       Enum.map(regions, fn r ->
         S.fields!(r, ~w(id latitude_deg longitude_deg radius_km), "exclusion region")
 
-        %{
-          id: Arguments.id!(r["id"]),
-          lat: Arguments.number!(r["latitude_deg"], "latitude_deg", -90, 90),
-          lon: Arguments.number!(r["longitude_deg"], "longitude_deg", -180, 180),
-          radius: Arguments.number!(r["radius_km"], "radius_km", 0, :math.pi() * radius)
-        }
+        lat = Arguments.number!(r["latitude_deg"], "latitude_deg", -90, 90)
+        lon = Arguments.number!(r["longitude_deg"], "longitude_deg", -180, 180)
+        radius = Arguments.number!(r["radius_km"], "radius_km", 0, :math.pi() * surface.a)
+        Map.put(SurfaceCap.disk(surface, lat, lon, radius), :id, Arguments.id!(r["id"]))
       end)
 
     if length(Enum.uniq_by(regions, & &1.id)) != length(regions),
@@ -84,6 +83,7 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
     {:ok,
      %{
        scene: scene,
+       surface: surface,
        normal: normal,
        back: back,
        solar: solar,
@@ -93,9 +93,9 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
      %{
        "configuration" => config,
        "environment" => scene.environment_provider.describe(scene.environment_config),
-       "body_radius_km" => radius,
+       "reference_ellipsoid" => Ellipsoid.describe(surface.shape),
        "numerical_guard_deg" => @guard_deg,
-       "model" => "parallel_solar_cone_flat_mirror_spherical_cap_enclosing_ball",
+       "model" => "parallel_solar_cone_flat_mirror_geodesic_disk_enclosing_ball",
        "limits" => [
          "possible overlap is a conservative guard violation, not proof of actual illumination",
          "ideal flat mirror and declared angular padding; no aperture/deformation/scatter or irradiance threshold model",
@@ -146,16 +146,29 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
 
   defp reflecting(state, pointing, mode, s) do
     with {:ok, e} <- SphericalScene.environment_at(s.scene, state) do
-      r = state.position_km
-      radius = s.scene.body.equatorial_radius_km
-      nadir = Arguments.unit!(V.scale(r, -1), "nadir")
-      limb = SphericalScene.degrees(:math.asin(radius / V.norm(r)))
+      r = SphericalScene.fixed(e, state.position_km)
+      surface = s.surface
+      scaled = SurfaceCap.scaled(surface, r)
+      distance = V.norm(scaled)
+      range = V.norm(r)
+      nadir = V.scale(state.position_km, -1)
+
+      limb =
+        if range > surface.a,
+          do: SphericalScene.degrees(:math.asin(surface.a / range)),
+          else: 180.0
+
       sun_earth = angle(e.sun_direction, nadir)
       normal = Q.rotate(pointing.quaternion, s.normal)
       cosine = V.dot(normal, e.sun_direction)
 
       cond do
-        sun_earth + s.solar < limb - @guard_deg ->
+        distance <= surface.a ->
+          {:error, :spacecraft_inside_reference_body}
+
+        # Every ray intersecting the inscribed b-sphere hits the ellipsoid.
+        # Only strict containment of the guarded solar disk proves full shadow.
+        sun_earth + s.solar + @guard_deg < SphericalScene.degrees(:math.asin(surface.b / range)) ->
           empty("solar_disk_fully_occulted", mode)
 
         cosine <= :math.sin(SphericalScene.radians(s.solar + @guard_deg)) and s.back == "unknown" ->
@@ -182,7 +195,8 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
               "reflected ray"
             )
 
-          hit = ray_hit(r, beam, radius)
+          fixed_beam = SphericalScene.fixed(e, beam)
+          horizon = :math.acos(surface.a / distance)
           misses = angle(beam, nadir) > limb + s.cone + @guard_deg
 
           checks =
@@ -198,31 +212,11 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
 
               regions ->
                 Enum.map(regions, fn region ->
-                  region_check(
-                    SphericalScene.fixed(e, r),
-                    SphericalScene.fixed(e, beam),
-                    radius,
-                    s.cone,
-                    misses,
-                    region
-                  )
+                  region_check(r, fixed_beam, scaled, horizon, s.cone, misses, region)
                 end)
             end
 
-          location =
-            case hit do
-              nil ->
-                :null
-
-              p ->
-                u = Arguments.unit!(p, "ray hit")
-                {x, y, z} = SphericalScene.fixed(e, u)
-
-                %{
-                  "latitude_deg" => SphericalScene.degrees(:math.asin(SphericalScene.clamp(z))),
-                  "longitude_deg" => wrap(SphericalScene.degrees(:math.atan2(y, x)))
-                }
-            end
+          location = if misses, do: :null, else: location(surface, scaled, fixed_beam)
 
           {:ok,
            Result.build(checks, %{
@@ -248,57 +242,58 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
          }
        )}
 
-  defp region_check(r, beam, radius, cone, misses, region) do
-    phi = SphericalScene.radians(region.lat)
-    lambda = SphericalScene.radians(region.lon)
+  defp location(surface, scaled, beam) do
+    direction = Arguments.unit!(SurfaceCap.scaled(surface, beam), "scaled beam")
 
-    center =
-      {:math.cos(phi) * :math.cos(lambda), :math.cos(phi) * :math.sin(lambda), :math.sin(phi)}
+    case ray_hit(scaled, direction, surface.a) do
+      nil ->
+        :null
 
-    cap = region.radius / radius
-    visible_cap = :math.acos(radius / V.norm(r))
+      {x, y, z} ->
+        # The surface normal is parallel to T-transpose times the scaled hit.
+        lat = :math.atan2(surface.k * z, :math.sqrt(x * x + y * y))
 
-    invisible =
-      angle(Arguments.unit!(r, "position"), center) >
-        SphericalScene.degrees(visible_cap + cap) + @guard_deg
+        %{
+          "latitude_deg" => SphericalScene.degrees(lat),
+          "longitude_deg" => wrap(SphericalScene.degrees(:math.atan2(y, x)))
+        }
+    end
+  end
 
-    to_center = V.subtract(V.scale(center, radius), r)
-    distance = V.norm(to_center)
-    ball = 2 * radius * :math.sin(cap / 2)
+  defp region_check(r, beam, scaled, horizon, cone, misses, region) do
+    {margin, reason} =
+      cond do
+        misses ->
+          {:unknown, "cone_misses_body"}
 
-    angular_bound =
-      if distance <= ball,
-        do: 180.0,
-        else: SphericalScene.degrees(:math.asin(min(1.0, ball / distance)))
+        SurfaceCap.separation(scaled, region.axis) >
+            horizon + region.angle + SphericalScene.radians(@guard_deg) ->
+          {:unknown, "region_not_visible"}
 
-    separation = angle(beam, Arguments.unit!(to_center, "exclusion line of sight"))
-    margin = separation - cone - angular_bound - @guard_deg
-    supported = misses or invisible or margin > 0
+        true ->
+          to_center = V.subtract(region.point, r)
+          distance = V.norm(to_center)
+
+          bound =
+            if distance <= region.ball,
+              do: 180.0,
+              else: SphericalScene.degrees(:math.asin(region.ball / distance))
+
+          margin = angle(beam, to_center) - cone - bound - @guard_deg
+
+          {margin,
+           if(margin > 0,
+             do: "cone_clear_of_region_bound",
+             else: "possible_cone_overlap_with_region_bound"
+           )}
+      end
 
     %CheckResult{
       id: "region:#{region.id}",
-      status:
-        if(supported) do
-          :supported
-        else
-          :violated
-        end,
-      margin:
-        if(misses or invisible) do
-          :unknown
-        else
-          margin
-        end,
+      status: if(margin == :unknown or margin > 0, do: :supported, else: :violated),
+      margin: margin,
       margin_unit: "deg",
-      details: %{
-        "reason" =>
-          cond do
-            misses -> "cone_misses_body"
-            invisible -> "region_not_visible"
-            margin > 0 -> "cone_clear_of_region_bound"
-            true -> "possible_cone_overlap_with_region_bound"
-          end
-      }
+      details: %{"reason" => reason}
     }
   end
 
@@ -316,6 +311,6 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
     end
   end
 
-  defp angle(a, b), do: SphericalScene.degrees(:math.atan2(V.norm(V.cross(a, b)), V.dot(a, b)))
+  defp angle(a, b), do: SphericalScene.degrees(SurfaceCap.separation(a, b))
   defp wrap(x), do: x - 360 * :math.floor((x + 180) / 360)
 end
