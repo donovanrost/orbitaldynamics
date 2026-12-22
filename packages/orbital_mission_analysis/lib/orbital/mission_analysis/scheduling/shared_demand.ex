@@ -101,6 +101,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
   def evaluate_routes(fixed, request_map, sites, evaluate) do
     with {:ok, activities, decisions, balances, attitude} <- evaluate.(fixed, []) do
+      {attitude, stats} =
+        case attitude do
+          {:sets, att, stats} -> {att, stats}
+          att -> {att, nil}
+        end
+
       actual =
         for a <- activities,
             do: %{
@@ -117,6 +123,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         "demand" => summary(actual, sites),
         "proposed_count" => length(decisions)
       }
+
+      report = if stats, do: Map.put(report, "site_search", stats), else: report
 
       {sessions, attitude} =
         if is_map(attitude), do: Map.pop(attitude, :route_sessions), else: {nil, attitude}

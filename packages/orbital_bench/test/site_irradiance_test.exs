@@ -102,6 +102,8 @@ defmodule Orbital.Bench.SiteIrradianceTest do
     report = Reference.run!(m, s, shared_demand: shared, include_samples: false)
     [row | rest] = report["activities"]
     %{assets: assets, requests: [r], context: scene} = ReferenceMission.prepare!(m)
+    assert {:error, :outside_trajectory} = SiteService.interpolate(hd(assets), -1.0)
+    assert {:error, :outside_trajectory} = SiteService.interpolate(hd(assets), 1.0e12)
     ts = SiteService.times(r.starts_at_s, r.ends_at_s)
 
     sessions =
@@ -159,6 +161,10 @@ defmodule Orbital.Bench.SiteIrradianceTest do
     report = Reference.run!(m, s, shared_demand: shared, include_samples: false)
     assert length(report["activities"]) == 4
     refute Enum.any?(report["activities"], &(&1["asset_id"] == "demo-6"))
+    assert report["scheduling_search"]["site_search"]["refusals"] > 0
+    assert report["scheduling_search"]["site_search"]["committed_by_size"] == %{"4" => 1}
+    refused = Enum.find(report["selection_decisions"], &(&1["asset_id"] == "demo-6"))
+    refute refused["reason"] in ["selected", "outside_shared_demand_route"]
 
     m =
       put_in(
@@ -168,8 +174,16 @@ defmodule Orbital.Bench.SiteIrradianceTest do
       )
 
     m = put_in(m, ["requests", Access.at(0), "ends_at_s"], 820_497_681)
+    # Refuse the weakest member last so accepted members really are staged.
+    s = put_in(s, ["attitude", "assets", "demo-6"], s["attitude"]["assets"]["demo-2"])
+    s = put_in(s, ["attitude", "assets", "demo-1", "max_rate_deg_s"], 0.0001)
     empty = Reference.run!(m, s, shared_demand: shared, include_samples: false)
     assert empty["activities"] == []
+    assert Enum.any?(empty["selection_decisions"], &(&1["reason"] == "site_set_incomplete"))
+    stats = empty["scheduling_search"]["site_search"]
+    assert stats["rolled_back_sets"] > 0
+    assert stats["cells_visited"] >= stats["first_sample_passes"]
+    assert stats["physical_trials"] > stats["refusals"]
 
     assert Enum.all?(empty["remaining_resource_budgets"], fn {_, b} ->
              b["observation_tokens"] == 1

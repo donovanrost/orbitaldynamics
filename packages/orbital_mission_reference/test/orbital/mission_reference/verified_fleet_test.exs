@@ -127,7 +127,7 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
       shared = Keyword.put(global, :shared_demand, %{sites: sites, site_change_s: 2, workers: 4})
 
       control =
-        Reference.run!(m, s, shared ++ [discovery_workers: 1, sparse_grid_budget: 2_000_000])
+        Reference.run!(m, s, shared ++ [admission: budget(4), discovery_nodes: [node()]])
 
       assert control ==
                Reference.run!(
@@ -135,6 +135,16 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
                  s,
                  shared ++ [admission: budget(4), discovery_nodes: [node(), peer]]
                )
+
+      {m, s} = Orbital.MissionReference.ClusteredImagingFixture.transform(m, s)
+      {:ok, local, _} = run(m, s, budget(2), [node()])
+      assert {:ok, ^local, distributed} = run(m, s, budget(2), [node(), peer])
+      assert distributed["lease_grants"] > 0
+      assert distributed["lease_grants"] < distributed["replay_evaluations"]
+
+      assert {:error,
+              {:admission_rejected, %{budget: :replay_evaluations, required: 2, limit: 1}}} =
+               run(m, s, %{budget(2) | replay_evaluations: 1}, [node(), peer])
     after
       :peer.stop(p)
     end

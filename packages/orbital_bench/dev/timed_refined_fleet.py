@@ -90,6 +90,7 @@ def published_service(path, site_by_request, demand, timeout=600):
         "asset_verdicts_sha256": hashlib.sha256(json.dumps(statuses, sort_keys=True).encode()).hexdigest(),
         "credited_s": credit,
         "set_sizes": audit["sets"],
+        "site_search": audit["site_search"],
         "peak_quantiles": statistics.quantiles(audit["peaks"], n=10) if len(audit["peaks"]) > 1 else [],
         "physics_sha256": audit["physics_sha256"],
     }

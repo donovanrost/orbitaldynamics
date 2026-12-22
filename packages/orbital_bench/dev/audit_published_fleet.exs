@@ -48,6 +48,7 @@ choices =
 IO.binwrite(
   :json.encode(%{
     statuses: statuses,
+    site_search: get_in(head, ["scheduling_search", "site_search"]) || :null,
     credit: get_in(head,["scheduling_search","demand","credited_s"]),
     peaks: for({_,site} <- head["site_service"], span <- site["spans"], do: Enum.max(span["sums"])),
     sets: Enum.frequencies(for {_,site} <- head["site_service"], span <- site["spans"], do: Integer.to_string(length(span["contributors"]))),

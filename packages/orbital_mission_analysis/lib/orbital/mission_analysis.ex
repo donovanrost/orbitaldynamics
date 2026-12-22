@@ -1168,7 +1168,7 @@ defmodule Orbital.MissionAnalysis do
                      physical
                    ) do
                 {:ok, a, d, b, att, report} ->
-                  used = MapSet.new(a, & &1["opportunity_id"])
+                  used = MapSet.new(d, & &1["opportunity_id"])
 
                   skipped =
                     for row <- opportunities,
@@ -1178,6 +1178,8 @@ defmodule Orbital.MissionAnalysis do
                   {:ok, a, d ++ skipped, b, att,
                    Map.merge(report, %{
                      "status" => "atomic_site_sets",
+                     "proposed_count" =>
+                       Enum.count(d, &Scheduling.SharedDemand.proposed?(&1, true)),
                      "accepted_count" => length(a),
                      "shortlisted_count" => length(d),
                      "ledger_feedback" => true

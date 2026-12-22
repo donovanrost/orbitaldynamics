@@ -61,26 +61,33 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteService do
     {before, after_t} =
       Enum.split_while(asset.trajectory.states, &(Epoch.to_seconds(&1.epoch) < t))
 
-    right = hd(after_t)
+    case after_t do
+      [] ->
+        {:error, :outside_trajectory}
 
-    if Epoch.to_seconds(right.epoch) == t do
-      {:ok, right}
-    else
-      left = List.last(before)
-      a = Epoch.to_seconds(left.epoch)
-      h = Epoch.to_seconds(right.epoch) - a
-      u = (t - a) / h
-
-      pos =
-        Vector3.add(
-          Vector3.scale(left.position_km, (1 + 2 * u) * (1 - u) * (1 - u)),
-          Vector3.scale(right.position_km, u * u * (3 - 2 * u))
-        )
-
-      pos = Vector3.add(pos, Vector3.scale(left.velocity_km_s, h * u * (1 - u) * (1 - u)))
-      pos = Vector3.add(pos, Vector3.scale(right.velocity_km_s, h * u * u * (u - 1)))
-      {:ok, %{left | epoch: Epoch.new!(t, left.epoch.scale), position_km: pos}}
+      [right | _] ->
+        cond do
+          Epoch.to_seconds(right.epoch) == t -> {:ok, right}
+          before == [] -> {:error, :outside_trajectory}
+          true -> interpolate_between(List.last(before), right, t)
+        end
     end
+  end
+
+  defp interpolate_between(left, right, t) do
+    a = Epoch.to_seconds(left.epoch)
+    h = Epoch.to_seconds(right.epoch) - a
+    u = (t - a) / h
+
+    pos =
+      Vector3.add(
+        Vector3.scale(left.position_km, (1 + 2 * u) * (1 - u) * (1 - u)),
+        Vector3.scale(right.position_km, u * u * (3 - 2 * u))
+      )
+
+    pos = Vector3.add(pos, Vector3.scale(left.velocity_km_s, h * u * (1 - u) * (1 - u)))
+    pos = Vector3.add(pos, Vector3.scale(right.velocity_km_s, h * u * u * (u - 1)))
+    {:ok, %{left | epoch: Epoch.new!(t, left.epoch.scale), position_km: pos}}
   end
 
   def samples(r, asset, session, times, state_at) do

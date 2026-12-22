@@ -30,7 +30,16 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
       options: options,
       separation: separation,
       state_at: state_at,
-      evaluate: {evaluate, rollback}
+      evaluate: {evaluate, rollback},
+      history: %{},
+      stats: %{
+        "cells_visited" => 0,
+        "first_sample_passes" => 0,
+        "physical_trials" => 0,
+        "refusals" => 0,
+        "rolled_back_sets" => 0,
+        "committed_by_size" => %{}
+      }
     }
 
     queue =
@@ -68,7 +77,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
 
   defp walk(queue, remaining, last, state, ctx) do
     if :gb_trees.is_empty(queue) do
-      state
+      {:ok, activities, _, balances, cache} = state
+      decisions = ctx.history |> Map.values() |> Enum.sort(:desc) |> Enum.map(&elem(&1, 1))
+      {:ok, activities, decisions, balances, Map.put(cache, :site_search, ctx.stats)}
     else
       {{t, p, site}, {{origin, index, d, _, _}, rows}, q} = :gb_trees.take_smallest(queue)
 
@@ -76,11 +87,14 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
         if remaining[site] > 0 do
           Budget.time_stage("site_cells", fn -> cell(t, d, site, rows, last, state, ctx) end)
         else
-          {:ok, state, []}
+          {:ok, state, [], :capped}
         end
 
       case result do
-        {:ok, next, chosen} ->
+        {:ok, {:ok, acts, attempts, balances, cache}, chosen, screen} ->
+          ctx = record(ctx, attempts, chosen, screen)
+          next = {:ok, acts, [], balances, cache}
+
           remaining =
             if chosen == [], do: remaining, else: Map.update!(remaining, site, &max(0, &1 - d))
 
@@ -102,6 +116,48 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
     end
   end
 
+  # An opportunity may be retried at later grid points. Keep one final
+  # decision per opportunity, but count every physical attempt and refusal.
+  defp record(ctx, _, _, :capped), do: ctx
+
+  defp record(ctx, attempts, chosen, passed) do
+    trials = length(attempts)
+    accepted = Enum.count(attempts, &(&1["reason"] == "selected"))
+    rollback? = chosen == [] and accepted > 0
+    stats = ctx.stats
+
+    stats = %{
+      stats
+      | "cells_visited" => stats["cells_visited"] + 1,
+        "first_sample_passes" => stats["first_sample_passes"] + if(passed, do: 1, else: 0),
+        "physical_trials" => stats["physical_trials"] + trials,
+        "refusals" => stats["refusals"] + trials - accepted,
+        "rolled_back_sets" => stats["rolled_back_sets"] + if(rollback?, do: 1, else: 0)
+    }
+
+    stats =
+      if chosen == [],
+        do: stats,
+        else:
+          Map.update!(
+            stats,
+            "committed_by_size",
+            &Map.update(&1, Integer.to_string(length(chosen)), 1, fn n -> n + 1 end)
+          )
+
+    {history, _} =
+      Enum.reduce(attempts, {ctx.history, stats["physical_trials"]}, fn d, {m, n} ->
+        d =
+          if rollback? and d["reason"] == "selected",
+            do: %{d | "reason" => "site_set_incomplete"},
+            else: d
+
+        {Map.put(m, d["opportunity_id"], {n, d}), n - 1}
+      end)
+
+    %{ctx | history: history, stats: stats}
+  end
+
   defp cell(t, d, site, rows, last, {:ok, _, _, balances, _} = state, ctx) do
     ts = SiteService.times(t, t + d)
     request = ctx.requests[hd(rows)["request_id"]]
@@ -119,8 +175,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
         {v, id, r, session, row}
       end
 
+    passed = Enum.sum_by(candidates, &elem(&1, 0)) >= target
+
     ranked =
-      if Enum.sum_by(candidates, &elem(&1, 0)) >= target do
+      if passed do
         for {first, id, r, session, row} <- candidates,
             values = [
               first
@@ -152,7 +210,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
         ctx.evaluate
       )
     else
-      {:ok, state, []}
+      {:ok, state, [], passed}
     end
   end
 
@@ -165,24 +223,24 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
 
   defp discard(cache, _), do: cache
 
-  defp stage([], _, _, _, _, _, {:ok, a, b, c, cache}, {:ok, _, _, _, trial}, {_, rollback}) do
+  defp stage([], _, _, _, _, _, {:ok, a, _, c, cache}, {:ok, _, b, _, trial}, {_, rollback}) do
     # Work counters live outside the speculative state. Preserve the local
     # model evaluation count too, without carrying over route proofs.
-    {:ok, {:ok, a, b, c, rollback.(cache, trial)}, []}
+    {:ok, {:ok, a, b, c, rollback.(cache, trial)}, [], true}
   end
 
   defp stage([{_, _, _, row, values} | rest], a, b, target, sum, chosen, initial, state, evaluate) do
     fixed = %{row | "starts_at_s" => a, "ends_at_s" => b}
 
-    case elem(evaluate, 0).(fixed, state) do
+    case Budget.time_stage("site_physical_trials", fn -> elem(evaluate, 0).(fixed, state) end) do
       {:cont, {:ok, _, [%{"reason" => "selected"} | _], _, _} = next} ->
         sum = Enum.zip_with(sum, values, &+/2)
 
         if covered?(sum, target),
-          do: {:ok, next, [row | chosen]},
+          do: {:ok, next, [row | chosen], true},
           else: stage(rest, a, b, target, sum, [row | chosen], initial, next, evaluate)
 
-      {:cont, {:ok, acts, [_ | decisions], balances, cache}} ->
+      {:cont, {:ok, _, _, _, _} = next} ->
         # Skip expensive physical trials once even all remaining beams fall short.
         possible =
           Enum.reduce_while(rest, sum, fn {_, _, _, _, vs}, acc ->
@@ -198,7 +256,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
           sum,
           chosen,
           initial,
-          {:ok, acts, decisions, balances, cache},
+          next,
           evaluate
         )
 

@@ -201,14 +201,19 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             policy,
             state_at,
             %{activities: activities, decisions: decisions, balances: balances},
-            cache
+            Map.drop(cache, [:site_search, :site_prefixes])
           )
+          |> with_site_stats(cache[:site_search])
 
         error ->
           error
       end
     end
   end
+
+  defp with_site_stats(result, nil), do: result
+  defp with_site_stats({:ok, a, d, b, att}, stats), do: {:ok, a, d, b, {:sets, att, stats}}
+  defp with_site_stats(error, _), do: error
 
   defp candidate(
          opportunity,
@@ -557,11 +562,29 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       state_at,
       initial,
       fn row, {:ok, a, d, b, cache} ->
-        evaluate.(
-          row,
-          sessions,
-          {:ok, a, d, b, Map.drop(cache, [:battery_prefix, :resource_mesh])}
-        )
+        # The battery fold checks the prefix digest at each cadence. Keep
+        # separate labels across interleaved assets, publishing only on commit.
+        id = row["asset_id"]
+        prefixes = Map.get(cache, :site_prefixes, %{})
+        cache = Map.put(cache, :battery_prefix, Map.get(prefixes, id, %{}))
+
+        case evaluate.(row, sessions, {:ok, a, d, b, cache}) do
+          {:cont, {:ok, acts, [decision | _] = decisions, balances, next}} ->
+            prefixes =
+              if decision["reason"] == "selected",
+                do: Map.put(prefixes, id, next.battery_prefix),
+                else: prefixes
+
+            next =
+              next
+              |> Map.drop([:battery_prefix, :resource_mesh])
+              |> Map.put(:site_prefixes, prefixes)
+
+            {:cont, {:ok, acts, decisions, balances, next}}
+
+          other ->
+            other
+        end
       end,
       &rollback_set/2
     )

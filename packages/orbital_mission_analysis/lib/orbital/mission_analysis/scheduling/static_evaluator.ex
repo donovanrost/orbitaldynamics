@@ -112,15 +112,16 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
               {:cont, {:ok, a, d, b, cache}}
             end
           )
-          |> then(fn {:ok, a, d, b, _} -> {a, d, b} end)
+          |> then(fn {:ok, a, d, b, c} -> {a, d, b, {:sets, nil, c.site_search}} end)
 
         _ ->
-          Enum.reduce(opportunities, initial, candidate)
+          {a, d, b} = Enum.reduce(opportunities, initial, candidate)
+          {a, d, b, nil}
       end
 
     result
-    |> then(fn {a, d, b} ->
-      {:ok, Enum.sort_by(a, &{&1["starts_at_s"], &1["id"]}), Enum.reverse(d), b, nil}
+    |> then(fn {a, d, b, meta} ->
+      {:ok, Enum.sort_by(a, &{&1["starts_at_s"], &1["id"]}), Enum.reverse(d), b, meta}
     end)
   end
 
