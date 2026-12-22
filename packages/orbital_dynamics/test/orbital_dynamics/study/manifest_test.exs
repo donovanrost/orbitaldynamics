@@ -2665,7 +2665,11 @@ defmodule OrbitalDynamics.Study.ManifestTest do
       case input do
         %{"constant_indices" => %{"ap" => ap}} ->
           assert weather.kind == :constant_indices
-          assert weather.ap == ap
+          assert weather.f107 === 105.0
+          assert weather.f107a === 107.0
+
+          assert weather.ap ===
+                   if(is_list(ap), do: [4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0], else: 4.0)
 
         %{"space_weather" => csv} ->
           assert weather.file_sha256 == csv["sha256"]

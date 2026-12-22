@@ -6,11 +6,21 @@ defmodule Orbital.Astro.Environment.BodyFrame do
   def prepare({:iers, %Timeline{} = timeline}, epoch),
     do: {:ok, {:iers, timeline, epoch}, %{iers: Timeline.describe(timeline)}}
 
-  def prepare({:uniform_rotation, %Epoch{scale: scale} = epoch, theta, omega} = spec, %Epoch{
+  def prepare({:uniform_rotation, %Epoch{scale: scale} = epoch, theta, omega}, %Epoch{
         scale: scale
       })
-      when is_number(theta) and is_number(omega),
-      do: {:ok, {:uniform_rotation, epoch.seconds_since_j2000, theta, omega}, spec}
+      when is_number(theta) and is_number(omega) do
+    description = %{
+      uniform_rotation: %{
+        epoch_scale: scale,
+        epoch_seconds_since_j2000: epoch.seconds_since_j2000,
+        angle_rad: theta,
+        rate_rad_s: omega
+      }
+    }
+
+    {:ok, {:uniform_rotation, epoch.seconds_since_j2000, theta, omega}, description}
+  end
 
   def prepare(_, _), do: {:error, :invalid_body_frame}
 

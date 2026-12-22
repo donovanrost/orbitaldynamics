@@ -73,6 +73,40 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
     end
   end
 
+  test "eclipses accept MSIS drag provenance with a uniformly rotating frame" do
+    alias Orbital.Astro.{
+      Environment.NRLMSISE00,
+      Propagators.TwoBodyDrag,
+      ReferenceData.MsisWeather,
+      Scenario
+    }
+
+    alias Orbital.Foundation.Spacecraft
+
+    epoch = Epoch.new!(100.0, :tdb)
+    state = StateVector.new!({6778, 0, 0}, {0, 7.67, 0}, epoch, Frame.earth_inertial_j2000())
+    craft = Spacecraft.new!(:sat, 100, area_m2: 4, drag_coefficient: 2.2)
+    scenario = Scenario.new!(:drag, craft, state, duration_s: 5700, output_step_s: 60)
+    {:ok, weather} = MsisWeather.constant(105, 107, 4)
+    frame = {:uniform_rotation, epoch, 0.25, 7.292115e-5}
+    provider = {NRLMSISE00, weather: weather, body_frame: frame}
+
+    assert {:ok, trajectory} =
+             TwoBodyDrag.propagate(scenario, atmosphere_provider: provider, max_step_s: 30)
+
+    assert {:ok, [_ | _]} = Eclipses.detect(trajectory)
+
+    assert %{
+             uniform_rotation: %{
+               epoch_scale: :tdb,
+               epoch_seconds_since_j2000: 100.0,
+               angle_rad: 0.25,
+               rate_rad_s: 7.292115e-5
+             }
+           } =
+             trajectory.assumptions.atmosphere.orientation
+  end
+
   test "prepared SPK Sun and tabulated Sun bracket the same eclipse in UTC" do
     alias Orbital.Astro.Environment.{Ephemeris, EphemerisProvider, SourceBoundProvider}
     alias Orbital.Astro.{Scenario, Propagators.TwoBody}
