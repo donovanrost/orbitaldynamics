@@ -156,15 +156,23 @@ reference consumes a stream of verification records with rewritten IDs.
 
 | Format | Default heap | Minimum 600 words per object |
 | --- | ---: | ---: |
-| TLE | 2.97 / 15.18 | 3.17 / 4.99 |
-| GP JSON | 19.25 / 26.36 | 10.55 / 16.44 |
-| GP KVN | 64.56 / 72.81 | 32.52 / 38.02 |
+| TLE | 3.07 / 15.62 | 3.29 / 5.77 |
+| GP JSON | 19.02 / 26.80 | 10.50 / 16.02 |
+| GP KVN | 54.12 / 59.42 | 26.26 / 33.02 |
 | GP XML | 219.72 / 232.16 | 98.72 / 98.32 |
 
 The benchmark runs five samples per stage, three for XML. XML time is dominated
 by xmerl SAX parsing. A large minimum heap trades memory for fewer collections.
-For example, the KVN process peaked at 481 MiB with default settings and
-1,887 MiB pre-sized, including fixture generation, decoding and ingest.
+The KVN process peaked at 482 MiB by default and 1,887 MiB pre-sized across
+all stages. In separate default-heap runs, generating the 18.2 MiB feed alone
+peaked at 150 MiB. The decoded messages occupied 78.4 MiB as flat terms and
+the final snapshot 38.7 MiB. Process peaks include temporary allocations and
+the VM.
+
+KVN ingestion took 3.8 times the TLE time by default and 5.7 times with a
+pre-sized heap. In a separate pre-sized run, tokenizing and trimming the
+24 assignments took 10.0 µs per object and building the typed fields took
+9.8 µs. TLE reads fixed columns directly.
 
 ```sh
 mix run dev/gp_bench.exs verify 30000
