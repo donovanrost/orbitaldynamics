@@ -64,6 +64,7 @@ defmodule Orbital.Studies.Runner do
     backend_selection_policy = backend_selection_policy(study.propagator, batch_propagation?)
 
     with {:ok, campaign_environment, source, datasets} <- prepare_datasets(study, opts),
+         leaps = DatasetLock.leaps(source),
          {:ok, eclipse_positions} <- eclipse_positions(opts, campaign_environment),
          {:ok, checks} <- reference_checks(study, source, opts),
          {:ok, orientation} <- prepare_orientation(study, source, opts),
@@ -82,7 +83,7 @@ defmodule Orbital.Studies.Runner do
            ),
          :ok <- validate_scenario_indexes(study, scenario_indexes),
          :ok <- validate_task_supervisor_config(task_supervisor, task_supervisors),
-         :ok <- verify_worker_datasets(task_supervisors || [task_supervisor]),
+         :ok <- verify_worker_datasets(task_supervisors || [task_supervisor], leaps),
          :ok <-
            validate_checkpoint_execution(
              checkpoint_config,
@@ -114,6 +115,7 @@ defmodule Orbital.Studies.Runner do
       {propagation_outcome, propagation_ms} =
         timed(fn ->
           propagate_scenarios(study,
+            leap_seconds: leaps,
             max_concurrency: max_concurrency,
             timeout: timeout,
             task_supervisor: task_supervisor,
@@ -162,7 +164,7 @@ defmodule Orbital.Studies.Runner do
               targets,
               ground_track_crossings,
               central_body,
-              eclipse_positions,
+              Orbital.Foundation.LeapSeconds.options(leaps) ++ eclipse_positions,
               orientation
             )
           end)
@@ -374,11 +376,56 @@ defmodule Orbital.Studies.Runner do
 
   defp prepare_datasets(study, opts) do
     with {:ok, campaign} <- prepare_campaign_environment(study, opts),
-         {:ok, source} <- orientation_source(opts, campaign),
+         {:ok, raw} <- orientation_source(opts, campaign),
+         {:ok, source} <- bind_time(raw, opts, campaign),
          {:ok, lock} <-
            DatasetLock.bind(source, campaign, Keyword.get(opts, :eclipse_positions, [])),
          :ok <- DatasetLock.verify_option(opts, lock),
          do: {:ok, campaign, source, lock}
+  end
+
+  defp bind_time(source, opts, campaign) do
+    alias Orbital.Foundation.LeapSeconds
+    alias Orbital.Astro.EarthOrientation.{Series, Parameters}
+    existing = DatasetLock.leaps(source)
+    h = Keyword.get(opts, :leap_seconds, existing)
+    sun = Keyword.get(opts, :eclipse_positions, [])[:sun]
+
+    cond do
+      is_nil(h) and not Keyword.has_key?(opts, :leap_seconds) ->
+        {:ok, source}
+
+      not is_struct(h, LeapSeconds.Handle) ->
+        {:error, {:invalid_option, :leap_seconds}}
+
+      true ->
+        with :ok <- LeapSeconds.verify(h) do
+          cond do
+            (is_struct(source, Series) or existing != nil) and
+                LeapSeconds.dataset(existing).sha256 != h.dataset.sha256 ->
+              {:error, :leap_table_mismatch}
+
+            (campaign != nil or is_struct(sun, Orbital.Astro.Environment.TabulatedSun)) and
+                h.dataset.sha256 != LeapSeconds.dataset().sha256 ->
+              {:error, :leap_table_mismatch}
+
+            is_struct(source, Series) ->
+              if source.provenance.leap_table.sha256 == h.dataset.sha256 and
+                   (existing == nil or existing.entries == h.entries),
+                 do: {:ok, source},
+                 else: {:error, :leap_table_mismatch}
+
+            source == :nominal ->
+              {:ok, %{Timeline.nominal_parameters() | leap_seconds: h}}
+
+            is_struct(source, Parameters) ->
+              {:ok, %{source | leap_seconds: h}}
+
+            true ->
+              {:error, :invalid_orientation_source}
+          end
+        end
+    end
   end
 
   defp validate_prepared_run_inputs(
@@ -932,11 +979,11 @@ defmodule Orbital.Studies.Runner do
     }
   end
 
-  defp verify_worker_datasets(supervisors) do
+  defp verify_worker_datasets(supervisors, leaps) do
     remote_nodes = for {_, peer} <- supervisors, peer != node(), uniq: true, do: peer
 
     Enum.reduce_while(remote_nodes, :ok, fn peer, :ok ->
-      case DatasetLock.verify_node(peer) do
+      case DatasetLock.verify_node(peer, leaps) do
         :ok -> {:cont, :ok}
         error -> {:halt, error}
       end
@@ -1033,6 +1080,20 @@ defmodule Orbital.Studies.Runner do
        ),
        do: {:error, {:invalid_checkpoint_option, :checkpoint}}
 
+  defp propagation_options(study, opts) do
+    case {opts[:leap_seconds], study.propagator_opts[:atmosphere_provider]} do
+      {h, {Orbital.Astro.Environment.NRLMSISE00 = mod, config}} when not is_nil(h) ->
+        Keyword.put(
+          study.propagator_opts,
+          :atmosphere_provider,
+          {mod, Keyword.put(config, :leap_seconds, h)}
+        )
+
+      _ ->
+        study.propagator_opts
+    end
+  end
+
   defp propagate_scenarios(%Study{} = study, opts) do
     case Keyword.fetch!(opts, :checkpoint) do
       nil ->
@@ -1047,7 +1108,7 @@ defmodule Orbital.Studies.Runner do
           fn scenarios, scenario_indexes ->
             ScenarioRunner.run(scenarios,
               propagator: study.propagator,
-              propagator_opts: study.propagator_opts,
+              propagator_opts: propagation_options(study, opts),
               max_concurrency: Keyword.fetch!(opts, :max_concurrency),
               timeout: Keyword.fetch!(opts, :timeout),
               task_supervisor: Keyword.fetch!(opts, :task_supervisor),
@@ -1068,7 +1129,7 @@ defmodule Orbital.Studies.Runner do
     else
       ScenarioRunner.run(study.scenarios,
         propagator: study.propagator,
-        propagator_opts: study.propagator_opts,
+        propagator_opts: propagation_options(study, opts),
         max_concurrency: Keyword.fetch!(opts, :max_concurrency),
         timeout: Keyword.fetch!(opts, :timeout),
         task_supervisor: Keyword.fetch!(opts, :task_supervisor),

@@ -135,8 +135,14 @@ defmodule Orbital.Studies.Manifest do
          {:ok, policy} <-
            Orbital.Astro.ReferenceData.Policy.parse(Map.get(source, "reference_data_policy", %{})),
          {:ok, lock_opts} <- dataset_options(Map.fetch(source, "datasets")),
+         {:ok, leap_opts} <-
+           Orbital.Studies.Manifest.EarthOrientationInput.leaps(source["leap_seconds"], base),
          {:ok, eop_opts} <-
-           Orbital.Studies.Manifest.EarthOrientationInput.parse(source["earth_orientation"], base),
+           Orbital.Studies.Manifest.EarthOrientationInput.parse(
+             source["earth_orientation"],
+             base,
+             leap_opts[:leap_seconds]
+           ),
          {:ok, central_body} <- central_body(source),
          {:ok, propagator} <- propagator(source),
          {:ok, scenarios} <- scenarios(source, central_body, propagator),
@@ -144,7 +150,8 @@ defmodule Orbital.Studies.Manifest do
            Orbital.Studies.Manifest.EclipseEphemeris.parse(
              source["eclipse_ephemeris"],
              base,
-             scenarios
+             scenarios,
+             leap_opts[:leap_seconds]
            ),
          {:ok, mission_plan_metadata} <- mission_plan_metadata(scenarios),
          {:ok, propagator_opts} <- propagator_opts(source, propagator, base),
@@ -188,7 +195,8 @@ defmodule Orbital.Studies.Manifest do
           ground_track_crossings: ground_track_crossings
         ] ++
           if(eclipse_positions == [], do: [], else: [eclipse_positions: eclipse_positions]) ++
-          [reference_data_policy: policy.settings] ++ eop_opts ++ lock_opts ++ run_options
+          [reference_data_policy: policy.settings] ++
+          leap_opts ++ eop_opts ++ lock_opts ++ run_options
 
       {:ok,
        %__MODULE__{

@@ -27,6 +27,41 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
                    )
 
           assert [%{scenario_id: :a, node: ^peer_node}] = result_set.trajectory_results
+          alias Orbital.Foundation.LeapSeconds
+          alias Orbital.Studies.DatasetLock
+
+          bytes =
+            String.replace(LeapSeconds.table().bytes, "28 June 2027", "1 January 2028") <>
+              "61587.0 1 7 2027 38\n"
+
+          {:ok, h} =
+            LeapSeconds.pin(bytes, :leap_second_dat, Orbital.Artifact.Encoding.sha256_hex(bytes))
+
+          assert :ok = DatasetLock.verify_node(peer_node, h)
+
+          assert {:error, {:node_dataset_check_failed, ^peer_node, :leap_table_mismatch}} =
+                   DatasetLock.verify_node(peer_node, %{h | bytes: bytes <> " "})
+
+          assert {:ok, pinned} =
+                   OrbitalDynamics.run_study(study,
+                     leap_seconds: h,
+                     task_supervisor: {Orbital.Astro.ScenarioSupervisor, peer_node},
+                     max_concurrency: 1
+                   )
+
+          assert [%{node: ^peer_node}] = pinned.trajectory_results
+
+          assert {:ok, lock} =
+                   DatasetLock.from_result(Orbital.Studies.ResultArtifact.build(pinned))
+
+          assert List.last(lock)["ref"] == Orbital.Artifact.Dataset.ref(h.dataset)
+
+          assert {:ok, replay} =
+                   OrbitalDynamics.run_study(study, leap_seconds: h, expected_datasets: lock)
+
+          assert hd(replay.trajectory_results).trajectory ==
+                   hd(pinned.trajectory_results).trajectory
+
           assert result_set.metadata.run["metadata"]["execution_mode"] == "remote_task_supervisor"
 
           assert result_set.metadata.run["metadata"]["task_supervisor_node"] ==

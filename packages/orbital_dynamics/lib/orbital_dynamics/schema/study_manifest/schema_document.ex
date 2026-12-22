@@ -117,6 +117,16 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
           },
           ~w(path sha256 bodies)
         ),
+      "leap_seconds" =>
+        object_property(
+          %{
+            "path" => string_property(),
+            "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
+            "format" => enum_property(~w(leap_second_dat leap_seconds_list)),
+            "retrieved_on" => %{"type" => "string", "format" => "date"}
+          },
+          ~w(path sha256 format)
+        ),
       "earth_orientation" =>
         object_property(
           %{

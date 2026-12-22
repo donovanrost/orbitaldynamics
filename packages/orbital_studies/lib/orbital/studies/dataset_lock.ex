@@ -8,23 +8,41 @@ defmodule Orbital.Studies.DatasetLock do
   @role ~r/\A[a-z0-9][a-z0-9._-]*\z/
   @ref ~r/\A[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}\z/
   @doc "Compiled reference tables supplied by this node."
-  def baseline do
+  def baseline, do: core(nil)
+
+  defp core(leaps) do
     [
       entry("erfa_iau2006_2000a", Coefficients.dataset(), %{}),
-      entry("leap_seconds", LeapSeconds.dataset(), %{})
+      entry("leap_seconds", LeapSeconds.dataset(leaps), %{})
     ]
   end
 
   @doc false
-  def verify_node(peer) do
+  def verify_node(peer, leaps \\ nil) do
     remote = :erpc.call(peer, __MODULE__, :baseline, [], 5_000)
-    compare_baseline(peer, remote)
+    with :ok <- compare_baseline(peer, remote), do: verify_pin(peer, leaps)
   catch
     :error, {:erpc, :noconnection} -> {:error, {:node_unavailable, peer}}
     kind, reason -> {:error, {:node_dataset_check_failed, peer, {kind, reason}}}
   end
 
+  defp verify_pin(_, nil), do: :ok
+
+  defp verify_pin(peer, h) do
+    expected = {h.dataset.sha256, h.entries, h.expiry}
+
+    case :erpc.call(peer, __MODULE__, :resolve_pin, [h.bytes, h.format, h.dataset.sha256], 5000) do
+      ^expected -> :ok
+      _ -> {:error, {:node_dataset_check_failed, peer, :leap_table_mismatch}}
+    end
+  end
+
   @doc false
+  def resolve_pin(bytes, format, sha) do
+    with {:ok, h} <- LeapSeconds.pin(bytes, format, sha),
+         do: {h.dataset.sha256, h.entries, h.expiry}
+  end
+
   def compare_baseline(peer, actual) do
     case verify(baseline(), actual) do
       :ok ->
@@ -60,9 +78,12 @@ defmodule Orbital.Studies.DatasetLock do
           })
         end
 
-      {:ok, Enum.sort_by(baseline() ++ eop ++ table ++ ephemerides, & &1["role"])}
+      {:ok, Enum.sort_by(core(leaps(source)) ++ eop ++ table ++ ephemerides, & &1["role"])}
     end
   end
+
+  def leaps(%{leap_seconds: h}), do: h
+  def leaps(_), do: nil
 
   defp orientation_entries(%Series{dataset: %Dataset{} = dataset, provenance: p}) do
     selection = %{"column_set" => Atom.to_string(p.column_set)}

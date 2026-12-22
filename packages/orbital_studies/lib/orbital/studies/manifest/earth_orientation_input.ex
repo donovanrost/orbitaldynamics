@@ -1,9 +1,39 @@
 defmodule Orbital.Studies.Manifest.EarthOrientationInput do
   @moduledoc false
 
-  def parse(nil, _), do: {:ok, []}
+  def leaps(nil, _), do: {:ok, []}
 
-  def parse(%{"path" => path, "sha256" => sha} = input, base)
+  def leaps(%{"path" => path, "sha256" => sha, "format" => name} = input, base)
+      when is_binary(path) and path != "" do
+    with [] <- Map.keys(input) -- ~w(path sha256 format retrieved_on),
+         {:ok, format} <-
+           Map.fetch(
+             %{"leap_second_dat" => :leap_second_dat, "leap_seconds_list" => :leap_seconds_list},
+             name
+           ),
+         {:ok, retrieved} <- date(input["retrieved_on"]),
+         {:ok, raw} <-
+           Orbital.Astro.ReferenceData.ingest_file(
+             format,
+             Path.expand(path, base),
+             %{"sha256" => sha},
+             source: "Leap-second publication",
+             retrieved_on: retrieved
+           ),
+         {:ok, h} <- Orbital.Astro.ReferenceData.pin_leap_seconds(raw, sha) do
+      {:ok, [leap_seconds: h]}
+    else
+      {:error, _} = err -> err
+      _ -> {:error, {:invalid_field, "leap_seconds"}}
+    end
+  end
+
+  def leaps(_, _), do: {:error, {:invalid_field, "leap_seconds"}}
+
+  def parse(input, base, leaps \\ nil)
+  def parse(nil, _, _), do: {:ok, []}
+
+  def parse(%{"path" => path, "sha256" => sha} = input, base, leaps)
       when is_binary(path) and byte_size(path) > 0 do
     with true <-
            Map.keys(input) --
@@ -20,6 +50,7 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
          {:ok, retrieved} <- date(input["retrieved_on"]),
          {:ok, s} <-
            load(format, Path.expand(path, base), %{"sha256" => sha},
+             leap_seconds: leaps,
              column_set: set,
              retrieved_on: retrieved
            ) do
@@ -30,7 +61,7 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
     end
   end
 
-  def parse(_, _), do: {:error, {:invalid_field, "earth_orientation"}}
+  def parse(_, _, _), do: {:error, {:invalid_field, "earth_orientation"}}
 
   defp columns(input, :eop_c04), do: select(input, "column_set", %{"c04" => :c04}, "c04")
 

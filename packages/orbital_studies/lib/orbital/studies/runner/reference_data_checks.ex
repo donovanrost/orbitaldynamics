@@ -1,17 +1,20 @@
 defmodule Orbital.Studies.Runner.ReferenceDataChecks do
   @moduledoc false
   alias Orbital.Artifact.Dataset
-  alias Orbital.Astro.EarthOrientation.Series
+  alias Orbital.Astro.EarthOrientation.{Parameters, Series}
   alias Orbital.Astro.ReferenceData.{Finding, Policy}
   alias Orbital.Foundation.{Epoch, LeapSeconds}
+  alias Orbital.Studies.DatasetLock
 
   def assess(study, source, input) do
+    leaps = DatasetLock.leaps(source)
+
     with {:ok, %Policy{settings: policy}} <- Policy.parse(input),
          :ok <- validate_element_epochs(study.scenarios),
          {:ok, spans} <- utc_spans(study.scenarios, source),
          {:ok, eop} <- orientation(source, spans, policy),
-         {:ok, weather} <- space_weather(study, policy) do
-      findings = eop ++ leap(spans, policy) ++ elements(study.scenarios, policy) ++ weather
+         {:ok, weather} <- space_weather(study, policy, leaps) do
+      findings = eop ++ leap(spans, policy, leaps) ++ elements(study.scenarios, policy) ++ weather
 
       report = %{
         policy: policy,
@@ -35,7 +38,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
     end
   end
 
-  defp space_weather(study, policy) do
+  defp space_weather(study, policy, leaps) do
     case Keyword.get(study.propagator_opts, :atmosphere_provider) do
       {Orbital.Astro.Environment.NRLMSISE00, opts} ->
         weather = Keyword.fetch!(opts, :weather)
@@ -44,8 +47,13 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
         Enum.reduce_while(study.scenarios, {:ok, []}, fn scenario, {:ok, findings} ->
           epoch = scenario.initial_state.epoch
 
-          with {:ok, a} <- Epoch.convert(epoch, :utc),
-               {:ok, b} <- Epoch.convert(Epoch.shift(epoch, scenario.duration_s), :utc) do
+          with {:ok, a} <- Epoch.convert(epoch, :utc, LeapSeconds.options(leaps)),
+               {:ok, b} <-
+                 Epoch.convert(
+                   Epoch.shift(epoch, scenario.duration_s),
+                   :utc,
+                   LeapSeconds.options(leaps)
+                 ) do
             exposure =
               Orbital.Astro.ReferenceData.MsisWeather.exposure(
                 weather,
@@ -94,7 +102,8 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
   defp utc_spans(scenarios, source) do
     scenarios
     |> Enum.filter(
-      &(is_struct(source, Series) or &1.initial_state.epoch.scale == :utc or
+      &(is_struct(source, Series) or DatasetLock.leaps(source) != nil or
+          &1.initial_state.epoch.scale == :utc or
           &1.mean_elements != nil)
     )
     |> Enum.map(&{&1.initial_state.epoch, &1.duration_s})
@@ -117,7 +126,11 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
   end
 
   defp tai(%Series{} = s, epoch), do: Series.to_tai(s, epoch)
-  defp tai(_, epoch), do: Epoch.convert(epoch, :tai)
+
+  defp tai(%Parameters{} = p, epoch), do: Epoch.convert(epoch, :tai, Parameters.time_options(p))
+
+  defp tai(source, epoch),
+    do: Epoch.convert(epoch, :tai, LeapSeconds.options(DatasetLock.leaps(source)))
 
   defp merge_spans({:error, _} = error), do: error
 
@@ -185,18 +198,18 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
 
   defp snapshot_age(_, _, _, _), do: {:error, :missing_snapshot_retrieval_date}
 
-  defp leap([], _), do: []
+  defp leap([], _, _), do: []
 
-  defp leap(spans, policy) do
-    expiry = LeapSeconds.provenance().expires_at_utc_s
-    boundary = expiry + LeapSeconds.tai_minus_utc(expiry)
+  defp leap(spans, policy, leaps) do
+    expiry = LeapSeconds.expiry(leaps)
+    boundary = expiry + LeapSeconds.tai_minus_utc(expiry, leaps)
     {_start, stop} = List.last(spans)
 
     if stop >= boundary do
       [
         %Finding{
           kind: :leap_seconds,
-          ref: Dataset.ref(LeapSeconds.dataset()),
+          ref: Dataset.ref(LeapSeconds.dataset(leaps)),
           check: :leap_table_expiry,
           measurement: %{expires_at_tai_s: boundary, last_requested_tai_s: stop},
           outcome: Finding.action(policy["leap_seconds"]["beyond_expiry"])

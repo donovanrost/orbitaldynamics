@@ -30,8 +30,20 @@ cd packages/orbital_studies && mix test
 
 ## Replay with pinned reference data
 
-Each new result records its reference data in `run.datasets`. The leap-second and
-ERFA coefficient tables are the runtime baseline for every study. Before dispatch,
+Each new result records its reference data in `run.datasets`. The leap-second role
+defaults to the compiled table. To select a publication, add a top-level manifest
+object such as the following, substituting your file's lowercase SHA-256.
+
+```json
+{"leap_seconds":{"path":"Leap_Second.dat","format":"leap_second_dat","sha256":"<64 hex digits>","retrieved_on":"2027-01-05"}}
+```
+
+The path resolves relative to the manifest. The retrieval date is optional.
+Use `leap_seconds_list` for NTP publications. The runner also accepts
+`leap_seconds: handle` or infers it from a prepared EOP series. A conflicting
+series or prebound campaign source fails preparation. The effective digest
+binds replay and checkpoint identity. Workers revalidate the supplied bytes
+without opening a local file. Before dispatch,
 the coordinator checks the compiled baseline on each participating remote node. Earth-orientation
 and campaign table entries describe the snapshots bound during preparation. Each
 entry includes the role, content reference, loader selection and dataset descriptor.
