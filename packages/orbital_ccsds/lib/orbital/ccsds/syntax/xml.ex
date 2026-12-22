@@ -11,6 +11,8 @@ defmodule Orbital.Ccsds.Syntax.Xml do
         handler.(e, line, acc)
       rescue
         error in ParseError -> throw({:ccsds, error})
+      catch
+        kind, reason -> throw({:ccsds_callback, {kind, reason, __STACKTRACE__}})
       end
     end
 
@@ -23,6 +25,9 @@ defmodule Orbital.Ccsds.Syntax.Xml do
           do: ParseError.fail(:invalid_xml, nil, "trailing content")
 
         result
+
+      {:ccsds_callback, _, {kind, reason, trace}, _, _} ->
+        :erlang.raise(kind, reason, trace)
 
       {:ccsds, _, %ParseError{} = e, _, _} ->
         raise e

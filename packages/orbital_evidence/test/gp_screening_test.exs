@@ -3,7 +3,7 @@ defmodule Orbital.Evidence.GpScreeningTest do
   alias Orbital.{Ccsds, Conjunction, Sgp4}
   alias Conjunction.Screening
   alias Orbital.OrbitData.Catalog
-  alias Orbital.Foundation.Epoch
+  alias Orbital.Foundation.{Epoch, Vector3}
 
   @fixtures Path.expand("../../orbital_conjunction/test/fixtures", __DIR__)
   @gp Path.expand("../../orbital_orbit_data/test/fixtures/gp", __DIR__)
@@ -66,8 +66,17 @@ defmodule Orbital.Evidence.GpScreeningTest do
         end
 
       cov = {:rtn, evidence.matrix_km2}
-      assert {:ok, %{probability: pc}} = Conjunction.assess(p, cov, q, cov, 0.01)
+      assert {:ok, %{probability: pc} = assessment} = Conjunction.assess(p, cov, q, cov, 0.01)
       assert pc >= 0 and pc <= 1
+      dr = Vector3.subtract(p.position_km, q.position_km)
+      dv = Vector3.subtract(p.velocity_km_s, q.velocity_km_s)
+      speed = Vector3.norm(dv)
+      assert_in_delta assessment.relative_speed_km_s, speed, 1.0e-12
+      {x, y} = assessment.miss_km
+
+      assert_in_delta :math.sqrt(x * x + y * y),
+                      Vector3.norm(Vector3.cross(dr, dv)) / speed,
+                      1.0e-9
     end
   end
 

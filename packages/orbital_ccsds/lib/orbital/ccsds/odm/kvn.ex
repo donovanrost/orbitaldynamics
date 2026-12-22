@@ -10,9 +10,6 @@ defmodule Orbital.Ccsds.Odm.Kvn do
           rows = if current, do: fun.(complete(current, n - 1), rows), else: rows
           {begin_record(v, n, profile), rows}
 
-        {:comment, _}, {nil, _} = acc, _ ->
-          acc
-
         _, {nil, _}, n ->
           ParseError.fail(:unsupported_message, n, "header")
 
@@ -42,7 +39,7 @@ defmodule Orbital.Ccsds.Odm.Kvn do
   defp complete({:error, _} = error, _), do: error
 
   defp complete(s, line) do
-    Builder.finish(%{s | pending: []}, line)
+    Builder.finish(s, line)
   rescue
     e in ParseError -> {:error, e}
   end

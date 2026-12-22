@@ -95,7 +95,7 @@ defmodule Orbital.Ccsds.GpOmmTest do
   end
 
   test "KVN record boundaries, global line numbers and recovery" do
-    prefix = @kvn <> "\nCOMMENT between messages\n\n"
+    prefix = @kvn <> "\n\n"
     broken = String.replace(@kvn, ~r/^BSTAR.*$/m, "BSTAR = invalid")
     bytes = prefix <> broken <> "\n" <> @kvn
     assert {:error, _} = Omm.decode(bytes)
@@ -106,6 +106,35 @@ defmodule Orbital.Ccsds.GpOmmTest do
     assert a == b
     assert Enum.at(String.split(bytes, "\n"), n - 1) == "BSTAR = invalid"
     assert {:error, _} = Omm.decode_all("")
+  end
+
+  test "a container cannot silently discard comments outside records" do
+    for opts <- [[], @profile] do
+      assert {:error, %{reason: :unsupported_message}} =
+               Omm.decode_all("COMMENT before\n" <> @kvn, opts)
+
+      assert {:ok, [{:error, %{reason: :unexpected_block}}, {:ok, _}]} =
+               Omm.decode_all(@kvn <> "\nCOMMENT between\n" <> @kvn, opts)
+
+      assert {:ok, [{:error, %{reason: :unexpected_block}}]} =
+               Omm.decode_all(@kvn <> "\nCOMMENT after", opts)
+    end
+  end
+
+  test "catalog callback exceptions survive all parsers" do
+    for exception <- [RuntimeError, ArgumentError, ArithmeticError] do
+      callback = fn _, _ -> raise exception, "consumer failure" end
+
+      for bytes <- [@kvn, @xml] do
+        assert_raise exception, "consumer failure", fn ->
+          Orbital.Ccsds.reduce_omm(bytes, [], nil, callback)
+        end
+      end
+
+      assert_raise exception, "consumer failure", fn ->
+        Orbital.Ccsds.Odm.GpJson.reduce("[{}]", nil, callback)
+      end
+    end
   end
 
   @record %{

@@ -15,7 +15,7 @@ defmodule Orbital.Ccsds.Odm.GpJson do
   @integers ~w(NORAD_CAT_ID EPHEMERIS_TYPE ELEMENT_SET_NO REV_AT_EPOCH)
   @tle @integers ++ @drag ++ ["CLASSIFICATION_TYPE"]
   @required @mean ++ @drag ++ ["NORAD_CAT_ID"]
-  @keys Map.from_keys(@names ++ @mean ++ @tle, true)
+  @keys Map.new(@names ++ @mean ++ @tle, &{&1, &1})
 
   def implied, do: @implied
 
@@ -39,7 +39,7 @@ defmodule Orbital.Ccsds.Odm.GpJson do
       end,
       array_push: fn
         _, :nested -> :nested
-        {:record, result}, {:rows, n, rows} -> {:rows, n + 1, fun.(result, rows)}
+        {:record, result}, {:rows, n, rows} -> {:rows, n + 1, emit(fun, result, rows)}
         _, _ -> throw(:invalid_array)
       end,
       array_finish: fn rows, outer -> {rows, outer} end
@@ -53,16 +53,30 @@ defmodule Orbital.Ccsds.Odm.GpJson do
     _ in [ErlangError, ArgumentError, ArithmeticError] -> invalid()
   catch
     :invalid_array -> invalid()
+    {:callback, kind, reason, trace} -> :erlang.raise(kind, reason, trace)
+  end
+
+  defp emit(fun, result, rows) do
+    fun.(result, rows)
+  catch
+    kind, reason -> throw({:callback, kind, reason, __STACKTRACE__})
   end
 
   defp invalid, do: {:error, %ParseError{reason: :invalid_json, keyword: "GP_JSON"}}
 
   defp push(_, _, {:error, _} = error), do: error
-  defp push(k, _, _) when not is_map_key(@keys, k), do: error(:unknown_keyword, k)
-  defp push(k, _, map) when is_map_key(map, k), do: error(:duplicate_keyword, k)
-  defp push(k, :null, map), do: Map.put(map, k, nil)
 
-  defp push(k, v, map) when k in @names or k in ["EPOCH", "CLASSIFICATION_TYPE"] do
+  defp push(k, v, map) do
+    case @keys do
+      %{^k => canonical} -> field(canonical, v, map)
+      _ -> error(:unknown_keyword, k)
+    end
+  end
+
+  defp field(k, _, map) when is_map_key(map, k), do: error(:duplicate_keyword, k)
+  defp field(k, :null, map), do: Map.put(map, k, nil)
+
+  defp field(k, v, map) when k in @names or k in ["EPOCH", "CLASSIFICATION_TYPE"] do
     cond do
       not is_binary(v) -> error(:expected_string, k)
       Orbital.Ccsds.Syntax.Whitespace.trim(v) == "" -> error(:empty_value, k)
@@ -70,7 +84,7 @@ defmodule Orbital.Ccsds.Odm.GpJson do
     end
   end
 
-  defp push(k, v, map) when k in @integers do
+  defp field(k, v, map) when k in @integers do
     cond do
       not is_integer(v) -> error(:expected_integer, k)
       v < 0 or (k == "NORAD_CAT_ID" and v > 999_999_999) -> error(:invalid_value, k)
@@ -78,13 +92,13 @@ defmodule Orbital.Ccsds.Odm.GpJson do
     end
   end
 
-  defp push(k, v, map) when is_number(v) do
+  defp field(k, v, map) when is_number(v) do
     Map.put(map, k, v * 1.0)
   rescue
     ArithmeticError -> error(:invalid_number, k)
   end
 
-  defp push(k, _, _), do: error(:expected_number, k)
+  defp field(k, _, _), do: error(:expected_number, k)
   defp error(reason, k), do: {:error, %ParseError{reason: reason, keyword: :binary.copy(k)}}
 
   defp finish({:error, _} = e, {:rows, _, _} = rows), do: {{:record, e}, rows}
