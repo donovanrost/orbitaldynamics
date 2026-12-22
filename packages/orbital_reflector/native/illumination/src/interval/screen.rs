@@ -184,8 +184,8 @@ fn screen<'a>(
 ) -> NifResult<Option<Output<'a>>> {
     let src = decode(src)?;
     if params.len() != 40
-        || !sites.len().is_multiple_of(136)
-        || sites.len() > 4096 * 136
+        || !sites.len().is_multiple_of(112)
+        || sites.len() > 4096 * 112
         || first >= src.anchor_count() - 1
     {
         return Err(Error::BadArg);
@@ -208,11 +208,11 @@ fn screen<'a>(
         return Ok(None);
     };
     let mut runs = Vec::with_capacity(16);
-    for (i, row) in sites.as_chunks::<136>().0.iter().enumerate() {
+    for (i, row) in sites.as_chunks::<112>().0.iter().enumerate() {
         let site = std::array::from_fn(|j| read(row, j));
         let up = [site[0], site[1], site[2]];
-        let offset = dot(up, [site[12], site[13], site[14]]) - 1e-8;
-        let (a, b) = (read(row, 15), read(row, 16));
+        let offset = dot(up, [site[9], site[10], site[11]]) - 1e-8;
+        let (a, b) = (read(row, 12), read(row, 13));
         let mut hit = None;
         for cell in &cells {
             if dot(cell.center, up) + cell.reach >= offset {

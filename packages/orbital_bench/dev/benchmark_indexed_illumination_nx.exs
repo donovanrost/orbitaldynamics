@@ -51,7 +51,7 @@ defmodule IndexedIlluminationNx do
     site = Nx.take(sites, work[[.., 1]]) |> Nx.vectorize(:item)
     prior_index = work[[.., 2]]
     old = Nx.take(states, Nx.max(prior_index, 0)) |> Nx.vectorize(:item)
-    {normal, spec, shadow, solar, elev, inc, diam, irr, ground} = geo(state, site)
+    {normal, spec, shadow, solar, elev, inc, diam, _, _} = geo(state, site)
     {previous, old_spec, _, _, _, _, _, _, _} = geo(old, site)
 
     cross =
@@ -74,14 +74,11 @@ defmodule IndexedIlluminationNx do
         site[16] - inc,
         Nx.select(rate_known, 1.0, 0.0),
         Nx.select(rate_known, site[17] - rate, 0.0),
-        Nx.tensor(0.05, type: :f64) - site[18] / diam,
-        diam / 1000.0 - 2.0 * site[19],
-        irr - site[14]
+        Nx.tensor(0.05, type: :f64) - site[18] / diam
       ])
 
     known =
-      0x7FF - Nx.select(rate_known, 0, 192) - Nx.select(ground > 0, 0, 512) -
-        Nx.select(shadow >= 0, 0, 1024)
+      0x1FF - Nx.select(rate_known, 0, 192)
 
     has_prior = Nx.vectorize(prior_index, :item) >= 0
 
@@ -163,11 +160,11 @@ for fixture <- [1, 8, 32, 64, 256, 1024, 4096, "threshold", "domain"] do
        for(<<v::signed-native-32 <- status_bytes>>, do: v)}
     end)
 
-  expected_statuses = for <<status, _::binary-size(260) <- expected>>, do: status
+  expected_statuses = for <<status, _::binary-size(244) <- expected>>, do: status
   unless expected_statuses === statuses, do: raise("domain status mismatch")
 
   comparison =
-    for <<_, mask::16, pass::16, _::binary-size(168), margins::binary-size(88) <- expected>>,
+    for <<_, mask::16, pass::16, _::binary-size(168), margins::binary-size(72) <- expected>>,
       do: {mask, pass, for(<<m::float-64 <- margins>>, do: m)}
 
   classify = fn margins, mask ->
@@ -183,7 +180,7 @@ for fixture <- [1, 8, 32, 64, 256, 1024, 4096, "threshold", "domain"] do
   end
 
   adjudicate = fn ->
-    Enum.zip([Enum.chunk_every(predicted, 11), masks, indices])
+    Enum.zip([Enum.chunk_every(predicted, 9), masks, indices])
     |> Enum.map(fn {actual, mask, [s, c, p]} ->
       near =
         Enum.zip(actual, tolerances)

@@ -50,8 +50,7 @@
       "parameters": {
         "minimum_elevation_deg": 10,
         "maximum_target_sun_elevation_deg": -6,
-        "minimum_irradiance_w_m2": 0.0001,
-        "target_radius_km": 1
+        "site_service": {"region": {"kind": "disk", "radius_km": 1}, "target": {"statistic": "region_mean", "value": 0.0001, "unit": "W/m2"}}
       },
       "resource_costs": {
         "service_tokens": 1
@@ -75,8 +74,7 @@
       "parameters": {
         "minimum_elevation_deg": 10,
         "maximum_target_sun_elevation_deg": -6,
-        "minimum_irradiance_w_m2": 0.0001,
-        "target_radius_km": 1
+        "site_service": {"region": {"kind": "disk", "radius_km": 1}, "target": {"statistic": "region_mean", "value": 0.0001, "unit": "W/m2"}}
       },
       "resource_costs": {
         "service_tokens": 1

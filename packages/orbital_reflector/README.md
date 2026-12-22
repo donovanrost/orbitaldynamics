@@ -10,13 +10,15 @@ A specular-reflection payload plugin for `orbital_mission_analysis`: the illumin
 - `Orbital.Reflector.Path.Checks.ReflectedBeam`
 - `Orbital.Reflector.Path.BeamIntervals`
 
+See the [site model and request example](../orbital_mission_analysis/docs/mission_planning/reference_missions.md#illumination) for beam bias, disk overlap and summed delivery.
+
 ## Native discovery
 
 Build `packages/orbital_reflector/native/illumination/build` from the repository
 root with Rust 1.91 or later. Load the absolute path to
 `native/illumination/target/release/liborbital_illumination` with
 `Orbital.Reflector.Models.Illumination.Native.load!/1` on each discovery worker.
-ABI 6 reads the astro trajectory directly for screening and search.
+ABI 7 reads the astro trajectory directly for screening and search.
 [Native replay](../orbital_mission_analysis/README.md#native-replay) provides
 Earth-limb checks and contacts independently. The reflected-beam rule supplies
 its fixed-mode verdict through `hold_verdict/3`.

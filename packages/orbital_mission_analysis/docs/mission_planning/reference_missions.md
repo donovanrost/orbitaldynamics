@@ -112,16 +112,65 @@ and [NASA's thermal environment course](https://ntrs.nasa.gov/api/citations/2022
 All mirror size, reflectivity, transmission, rate and pointing limits are invented
 reference assumptions supplied explicitly in JSON. Transmission is constant;
 clouds, altitude-dependent attenuation, focusing, finite aperture edge effects,
-limb darkening, pointing error and achieved attitude are unmodeled.
+limb darkening, random pointing error and achieved attitude are unmodeled.
 
-Eligibility requires a visible target, target darkness, spacecraft sunlight,
-nondegenerate reflection, permitted mirror incidence and sampled tracking rate,
-and the requested nominal irradiance. A centered circular target must fit in the
-nominal footprint's minor axis. The mirror's declared maximum dimension must be
-at most 5% of the solar-image diameter to limit this approximation. The solar
-cone half-angle must also be smaller than target elevation to avoid crossing the
-local tangent horizon. Nominal
-irradiance is not a guaranteed minimum delivered across the actual target.
+Discovery checks visibility, darkness, sunlight, specular geometry, incidence
+and tracking rate. The mirror dimension must be at most 5% of the image
+diameter and elevation must exceed the solar half-angle. A partial footprint
+can contribute. Put this declaration in each illumination request's `parameters`
+alongside the elevation and darkness limits.
+
+```json
+{
+  "site_service": {
+    "region": {"kind": "disk", "radius_km": 1},
+    "target": {"statistic": "region_mean", "unit": "W/m2", "value": 0.002}
+  }
+}
+```
+
+The target is an area average over the tangent-plane disk. It gives no
+guarantee about the darkest point. Project the disk perpendicular to the
+beam. Its axes have radii R across the ground azimuth and R sin(elevation)
+along it. The area fraction of this ellipse inside the solar image equals
+the covered fraction of the ground disk. Multiply nominal ground irradiance
+by that fraction, then add all beams serving this site at the same epoch.
+
+The payload may set `beam_pointing_bias_deg` (default zero) and
+`beam_pointing_bias_axis` (`along_ground_azimuth`, the default, or
+`across_ground_azimuth`). This fixed bias applies to the reflected axis.
+A mirror-normal error δ can turn the reflected ray by up to 2δ. The model
+translates the circle by range × tan(bias) along the stated axis for
+photometry alone. Incidence, attitude, tracking and path checks retain ideal
+aim. At zenith the axes are interchangeable. There is no statistical or
+worst-case pointing claim.
+
+For partial overlap orient x along the displacement d. The ellipse with
+radii a and b has squared half-chord b²(1−x²/a²), and the solar image has
+r²−(x−d)². Split the common x interval where those expressions agree and
+integrate the smaller chord on each piece using circular segment areas
+([Hughes and Chraibi](https://arxiv.org/abs/1106.3787)). The uniform-disk
+assumption matters. With an assumed linear limb-darkening coefficient u,
+central intensity divided by the disk mean is 1/(1−u/3), or 1.25 at u=0.6.
+This illustration supplies no broadband correction. The model omits
+curvature across long spots and variation in transmission with airmass.
+
+For simultaneous service use [global shared scheduling](refined_fleet_scaling.md#summed-site-service).
+The ordinary scheduler checks each singleton at its proposed start.
+Both paths replay the booked samples each second, including both endpoints
+and a shorter final step. Unrefined trajectories use cubic Hermite position
+interpolation between supplied states. These are sampled checks. The
+point-Sun shadow switch can be discontinuous and has a separate discovery
+check.
+
+Each report's `site_service` map is keyed by site ID. Each booked span
+has `times_s`, `sums` and `contributors`. Contributor values and input
+triples (range in km, sine of elevation, transmitted power in W) align by
+index. Half-open spans avoid double counting shared boundaries. The temporal
+minimum and trapezoidal mean cover the union of request windows, including
+zeros outside bookings. `time_at_target_s` counts covered time once and
+`credited_s` applies the shared quota. `max_contributors` counts simultaneous
+booked beams. No idle samples are stored.
 
 ### Imaging
 
@@ -168,10 +217,10 @@ Tracking rates are secant estimates between pointing vectors. The first sample
 without a sufficiently close predecessor fails the rate check. Neither an
 initial acquisition nor the slew between two activities is verified.
 
-The scheduler greedily orders candidates by request value and fits one continuous
+The ordinary scheduler greedily orders candidates by request value and fits one continuous
 activity per request on one asset. It enforces asset separation in seconds and
 non-replenishing declared budgets. Separation is an assumption, not a computed
-slew time. It cannot aggregate multiple mirrors, partially fulfill requests,
+slew time. It cannot partially fulfill requests,
 model simultaneous payload operations, guarantee optimality, or repair a running
 plan. Predicted sample metrics belong to their samples, not an integrated delivery
 estimate over the selected interval.

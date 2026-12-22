@@ -230,7 +230,7 @@
                 "requests",
                 0,
                 "parameters",
-                "minimum_irradiance_w_m2"
+                "site_service", "target", "value"
               ],
               "value": 0.0001
             }
@@ -244,7 +244,7 @@
                 "requests",
                 0,
                 "parameters",
-                "minimum_irradiance_w_m2"
+                "site_service", "target", "value"
               ],
               "value": 0.001
             }

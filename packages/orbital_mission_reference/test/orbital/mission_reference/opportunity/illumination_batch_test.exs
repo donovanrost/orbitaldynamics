@@ -299,7 +299,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
     end
 
     test "indexed wire bounds and fused callers preserve isolated table indices" do
-      alias Illumination.{Batch, Indexed, Native.KernelV6}
+      alias Illumination.{Batch, Indexed, Native.KernelV7}
 
       mission =
         ReferenceMission.load!("priv/studies/reference_illumination.json")
@@ -317,16 +317,16 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
       site = Indexed.pack_site(session)
       work = <<1::32, 0::32, 0::32>>
 
-      assert KernelV6.evaluate_one(a <> b, site, work) ===
-               KernelV6.evaluate_indexed(a <> b, site, work)
+      assert KernelV7.evaluate_one(a <> b, site, work) ===
+               KernelV7.evaluate_indexed(a <> b, site, work)
 
       first = {self(), a <> b, site, work, 1}
       second_site = Indexed.pack_site(%{session | min_elevation: 12.0})
       second = {self(), b, second_site, <<0::32, 0::32, 0xFFFFFFFF::32>>, 1}
 
       assert Batch.fused([first, second]) ===
-               KernelV6.evaluate_one(a <> b, site, work) <>
-                 KernelV6.evaluate_one(b, second_site, elem(second, 3))
+               KernelV7.evaluate_one(a <> b, site, work) <>
+                 KernelV7.evaluate_one(b, second_site, elem(second, 3))
 
       assert {:error, :invalid_native_geometry} ==
                Batch.fused([put_elem(first, 3, <<2::32, 0::32, 0::32>>), second])
@@ -338,7 +338,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
             {a, site, work},
             {a, site, :binary.copy(<<0::32, 0::32, 0xFFFFFFFF::32>>, 4097)}
           ] do
-        assert_raise ArgumentError, fn -> KernelV6.evaluate_indexed(states, sites, items) end
+        assert_raise ArgumentError, fn -> KernelV7.evaluate_indexed(states, sites, items) end
       end
     end
   end
@@ -410,6 +410,23 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
         Illumination.prepare(request, asset.capabilities[Illumination], prepared.context)
 
       states = asset.trajectory.states
+
+      for slope <- [0.003, -0.003] do
+        biased = %{session | target_radius: 3.0, bias_slope: slope}
+
+        for batch <- Enum.chunk_every(states, 32) do
+          {:ok, native} = Illumination.contributions(batch, biased)
+          {:ok, reference} = Illumination.contributions(batch, %{biased | backend: :elixir})
+
+          for {{v, inputs}, {w, expected}} <- Enum.zip(native, reference) do
+            assert_in_delta v, w, 1.0e-12
+
+            for {x, y} <- Enum.zip(inputs, expected),
+                do: assert_in_delta(x, y, 1.0e-10 * max(1, abs(y)))
+          end
+        end
+      end
+
       descriptor = Illumination.batch_descriptor(session)
 
       work =
@@ -460,9 +477,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
         {:max_incidence, measured["mirror_incidence_deg"]},
         {:max_sun_elevation, measured["target_sun_elevation_deg"]},
         {:max_rate, measured["required_tracking_rate_deg_s"]},
-        {:min_irradiance, measured["nominal_irradiance_w_m2"]},
-        {:dimension, 0.05 * 1000 * measured["nominal_footprint_minor_km"]},
-        {:target_radius, measured["nominal_footprint_minor_km"] / 2}
+        {:dimension, 0.05 * 1000 * measured["nominal_footprint_minor_km"]}
       ]
 
       for {field, value} <- limits, value != nil, threshold <- adjacent(value) do

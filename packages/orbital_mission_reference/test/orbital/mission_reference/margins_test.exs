@@ -5,8 +5,7 @@ defmodule Orbital.MissionReference.MarginsTest do
 
   test "real illumination and imaging checks report direction and explicit units" do
     for {file, model, id, metric, unit, sense} <- [
-          {"illumination", Illumination, "minimum_nominal_irradiance_w_m2",
-           "nominal_irradiance_w_m2", "W/m2", :min},
+          {"illumination", Illumination, "minimum_elevation_deg", "elevation_deg", "deg", :min},
           {"imaging", Imaging, "maximum_nominal_center_gsd_m", "nominal_center_worst_axis_gsd_m",
            "m", :max}
         ] do

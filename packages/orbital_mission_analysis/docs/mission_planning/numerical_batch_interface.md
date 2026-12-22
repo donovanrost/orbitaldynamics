@@ -43,8 +43,8 @@ inputs. The native function allocates its output binary and transfers ownership 
 | Table | Big-endian fields in storage order |
 | --- | --- |
 | State | 16 f64 values. Terrestrial position (km), terrestrial unit Sun direction, epoch (s), nine row-major entries of the inertial-to-terrestrial rotation. |
-| Site | 20 f64 values. Unit surface normal, terrestrial origin (km), occulting radius (km), tangent of solar angular radius, solar flux (W/m²), mirror area (m²), reflectivity, transmission, minimum elevation (deg), solar angular radius (deg), minimum irradiance (W/m²), maximum solar elevation (deg), maximum incidence (deg), maximum tracking rate (deg/s), mirror dimension (m), target radius (km). |
-| Result | One status byte, two u16 masks (known and passing), 20 geometry/optics f64 values, tracking rate and 11 f64 margins. Geometry directions and normals in this result are inertial. Mask bit zero describes the first margin. A masked margin's payload is ignored. |
+| Site | 20 f64 values. Unit surface normal, terrestrial origin (km), occulting radius (km), tangent of solar angular radius, solar flux (W/m²), mirror area (m²), reflectivity, transmission, minimum elevation (deg), solar angular radius (deg), signed tangent of reflected-axis bias (negative across azimuth), maximum solar elevation (deg), maximum incidence (deg), maximum tracking rate (deg/s), mirror dimension (m), target radius (km). |
+| Result | One status byte, two u16 masks (known and passing), 20 geometry/optics f64 values, tracking rate and 9 f64 margins. Geometry directions and normals in this result are inertial. The last geometry value is the region-mean contribution in W/m². Mask bit zero describes the first margin. A masked margin's payload is ignored. |
 
 | Bit | Margin | Unit | Absolute tolerance |
 | ---: | --- | --- | ---: |
@@ -57,13 +57,10 @@ inputs. The native function allocates its output binary and transfers ownership 
 | 6 | Known tracking guard (one when known) | 1 | 0 |
 | 7 | Maximum tracking rate minus sampled rate | deg/s | 1e-9 |
 | 8 | Small-mirror headroom relative to nominal image diameter | ratio | 1e-12 |
-| 9 | Nominal minor diameter minus requested target diameter | km | 1e-9 |
-| 10 | Nominal irradiance minus required irradiance | W/m² | 1e-12 |
 
-Bits 1–10 use inclusive nonnegative comparisons when known. A missing or degenerate prior
-normal makes the tracking guard and tracking margin unknown. A nonpositive ground projection
-makes containment unknown. In shadow, the continuous irradiance margin is unknown and the
-separate shadow margin describes the boundary. Geometry/domain errors zero both masks.
+Bits 1–8 use inclusive nonnegative comparisons when known. A missing or
+degenerate prior normal makes the tracking guard and tracking margin unknown.
+Shadow and the site target are handled separately. Geometry/domain errors zero both masks.
 Wire status 1 identifies invalid current geometry, 2 invalid prior geometry and 3 invalid
 site constants. The typed wrapper keeps preparation failures such as a frame mismatch.
 
@@ -105,7 +102,7 @@ A locally valid bracket cannot detect a disorder elsewhere in a forged grid.
 Platform ABI 1 supplies `Native.states/2`. Each native-endian UTC input
 produces 19 big-endian doubles in this order — inertial position, terrestrial
 position, terrestrial unit Sun direction, UTC epoch and the row-major
-inertial-to-terrestrial rotation. Illumination ABI 6 uses the same reader
+inertial-to-terrestrial rotation. Illumination ABI 7 uses the same reader
 directly in its search and interval screen.
 
 ## Reproducing the comparison

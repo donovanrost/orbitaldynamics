@@ -10,7 +10,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery do
   defdelegate prepare(assets, requests, scene, rate), to: SiteDarkness, as: :build
   def native, do: NativeIntervals
 
-  def filter(%{min_irradiance: _, target: target} = session, context) do
+  def filter(%{target_radius: _, target: target} = session, context) do
     key = SiteDarkness.key(target.latitude_deg, target.longitude_deg, session.max_sun_elevation)
     night = context[key]
     predicate = CoarseIllumination.predicate(session)

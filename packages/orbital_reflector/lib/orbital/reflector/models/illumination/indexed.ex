@@ -2,7 +2,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
   @moduledoc false
 
   alias Orbital.Astro.SphericalScene
-  alias Orbital.Reflector.Models.Illumination.Native.KernelV6
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV7
 
   @none 0xFFFFFFFF
 
@@ -47,7 +47,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
 
     results =
       case backend do
-        {:native, 6} ->
+        {:native, 7} ->
           Enum.zip_with(evaluate(states, sessions, work), work, fn
             {:ok, _, _, known, passed, margins} = result, {_, c, _} ->
               {:ok, known, passed, margins, fn -> evidence.(result, elem(configs, c)) end}
@@ -67,7 +67,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
           end)
       end
 
-    producer = if backend == {:native, 6}, do: :rust, else: :elixir
+    producer = if backend == {:native, 7}, do: :rust, else: :elixir
 
     Enum.with_index(results, fn result, index ->
       case result do
@@ -92,7 +92,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
             backend: producer,
             known: 0,
             passed: 0,
-            margins: <<0::704>>
+            margins: <<0::576>>
           }
       end
     end)
@@ -147,7 +147,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
       session.transmission,
       session.min_elevation,
       session.solar_angle / 2,
-      session.min_irradiance,
+      session.bias_slope,
       session.max_sun_elevation,
       session.max_incidence,
       session.max_rate,
@@ -181,7 +181,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
   end
 
   def decode_batch(results, work, packed) do
-    rows = for <<row::binary-size(261) <- results>>, do: row
+    rows = for <<row::binary-size(245) <- results>>, do: row
 
     Enum.zip_with(rows, work, fn
       <<1, _::binary>>, {s, _, _} -> error(elem(packed, s), :invalid_current_geometry)
@@ -208,7 +208,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
     {:ok, geometry, if(Bitwise.band(known, 128) != 0, do: rate), known, passed, margins}
   end
 
-  def dispatch(states, sites, <<_::96>> = work), do: KernelV6.evaluate_one(states, sites, work)
+  def dispatch(states, sites, <<_::96>> = work), do: KernelV7.evaluate_one(states, sites, work)
 
   def dispatch(states, sites, work),
     do: Orbital.Reflector.Models.Illumination.Batch.run_indexed(states, sites, work)

@@ -77,7 +77,12 @@ defmodule Orbital.MissionAnalysis.Model do
   @callback fidelity_declaration() :: map()
   @callback design_parameters() :: %{String.t() => String.t()}
   @callback operating_conditions() :: [String.t()]
-  @optional_callbacks discovery: 0,
+  @callback site_service(Request.t()) :: map()
+  @callback contributions([StateVector.t()], term()) ::
+              {:ok, [{number(), list()}]} | {:error, term()}
+  @optional_callbacks site_service: 1,
+                      contributions: 2,
+                      discovery: 0,
                       fidelity_declaration: 0,
                       design_parameters: 0,
                       operating_conditions: 0,

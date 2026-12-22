@@ -99,7 +99,7 @@ impl Block {
         child
     }
 
-    fn runs(&self, site: [f64; 15], first: u8, last: u8, out: &mut Vec<[u8; 3]>) {
+    fn runs(&self, site: [f64; 12], first: u8, last: u8, out: &mut Vec<[u8; 3]>) {
         let u = self.duration * f64::from(first) / 16.;
         let v = self.duration * f64::from(last) / 16.;
         let mut decision = self.slice(u, v).classify(site);
@@ -135,9 +135,8 @@ impl Block {
         }
     }
 
-    fn classify(&self, s: [f64; 15]) -> [u8; 2] {
-        let [ux, uy, uz, slope, min_el, max_sun, min_cos, dimension, target, required, power, max_rate, gx, gy, gz] =
-            s;
+    fn classify(&self, s: [f64; 12]) -> [u8; 2] {
+        let [ux, uy, uz, slope, min_el, max_sun, min_cos, dimension, max_rate, gx, gy, gz] = s;
         let (up, ground) = if self.angle == 0. {
             ([ux, uy, uz], [gx, gy, gz])
         } else {
@@ -154,9 +153,6 @@ impl Block {
             || max_sun.abs() > 1.
             || !(0.0..=1.).contains(&min_cos)
             || dimension <= 0.
-            || target < 0.
-            || required <= 0.
-            || power < 0.
             || max_rate <= 0.
         {
             return [UNKNOWN, 0];
@@ -204,7 +200,6 @@ impl Block {
         // min chooses the conservative upper bound for an unordered value.
         let upper = (1. + dot0 + delta).min(2.);
         let cos_hi = (upper.max(0.) / 2.).sqrt();
-        let area = |dist: f64| std::f64::consts::PI * (slope * dist / 2.).powi(2);
         // Each tuple bounds a signed pass margin, with outward slack in its units.
         let margins = [
             (el_lo - min_el, el_hi - min_el, PAD),
@@ -215,18 +210,12 @@ impl Block {
             ),
             (shadow - shadow_pad, shadow + shadow_pad, 1e-6),
             (cos_lo - min_cos, cos_hi - min_cos, PAD),
-            (slope * lo - target, slope * hi - target, 1e-6),
             (
                 0.05 * slope * lo - dimension,
                 0.05 * slope * hi - dimension,
                 // The event search also requires the ratio margin to clear
                 // its 1e-12 zero tolerance, including for very large beams.
                 1e-6 + slope * hi * 1e-12,
-            ),
-            (
-                power * cos_lo * el_lo / area(hi) - required,
-                power * cos_hi * el_hi / area(lo) - required,
-                PAD * (1. + required),
             ),
         ];
         let mut unresolved = 0;
@@ -273,13 +262,13 @@ fn classify_interval<'a>(
         b.history_error = (history >= 0.).then_some(history);
         b
     });
-    if !sites.len().is_multiple_of(15 * 8) || sites.len() / (15 * 8) > 4096 {
+    if !sites.len().is_multiple_of(12 * 8) || sites.len() / (12 * 8) > 4096 {
         return Err(Error::BadArg);
     }
     // Per site: count, then (end sixteenth, class, reason) for each run.
     let mut packed = Vec::new();
     let mut runs = Vec::with_capacity(16);
-    for src in sites.as_chunks::<{ 15 * 8 }>().0 {
+    for src in sites.as_chunks::<{ 12 * 8 }>().0 {
         runs.clear();
         let site = fields(src)?;
         match &block {
@@ -301,15 +290,13 @@ mod tests {
     use super::*;
 
     // Overhead, stationary, sun perpendicular to the spacecraft radius.
-    fn inputs() -> ([f64; 19], [f64; 15]) {
+    fn inputs() -> ([f64; 19], [f64; 12]) {
         (
             [
                 7000., 0., 0., 0., 0., 0., 7000., 0., 0., 0., 1., 0., 0., 30., 0., 0., 0.01, 6378.,
                 1.,
             ],
-            [
-                1., 0., 0., 10., 0.1, 0.2, 0.5, 1., 0., 1e-8, 1e5, 10., 6378., 0., 0.,
-            ],
+            [1., 0., 0., 10., 0.1, 0.2, 0.5, 1., 10., 6378., 0., 0.],
         )
     }
 
@@ -329,11 +316,10 @@ mod tests {
             block[..3].copy_from_slice(&p);
             block[6..9].copy_from_slice(&p);
             site[..3].copy_from_slice(&up);
-            site[12..].copy_from_slice(&ground);
+            site[9..].copy_from_slice(&ground);
             site[4] = 0.001;
             site[5] = 1.;
             site[6] = 0.;
-            site[9] = 1e-12;
             let result = Block::new(block).unwrap().classify(site);
             assert_ne!(result, [EXCLUDED, 1]);
         }
@@ -372,7 +358,7 @@ mod tests {
     fn retains_two_crossings_and_a_grazing_peak_with_same_sign_endpoints() {
         for height in [-0.5, 0., 9.] {
             let (mut block, mut site) = inputs();
-            site[12] += height;
+            site[9] += height;
             block[1] = -111.;
             block[4] = 7.4;
             block[7] = 111.;
@@ -391,18 +377,18 @@ mod tests {
                 1.,
                 0.,
                 0.,
-                site[12],
+                site[9],
                 0.,
                 0.,
                 block[17],
                 site[3] / 2000.,
-                site[10],
+                1e5,
                 1.,
                 1.,
                 1.,
                 crate::degrees(site[4].asin()),
                 0.25,
-                site[9],
+                0.,
             ];
             let mut first = 0;
             for [last, class, _] in runs {
@@ -419,7 +405,7 @@ mod tests {
                         assert!(geometry[17] < 0.);
                     }
                     if class == INTERIOR {
-                        assert!(geometry[17] > 0. && geometry[19] > 0. && geometry[11] >= 0.);
+                        assert!(geometry[17] > 0. && geometry[16] > 0. && geometry[11] >= 0.);
                     }
                 }
                 first = last;

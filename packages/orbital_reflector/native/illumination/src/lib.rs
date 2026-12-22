@@ -1,4 +1,5 @@
 mod interval;
+mod overlap;
 mod search;
 use std::f64::consts::PI;
 
@@ -24,7 +25,7 @@ fn read(b: &[u8], i: usize) -> f64 {
 }
 
 fn geometry(row: &[u8], c: [f64; 15]) -> Option<[f64; 20]> {
-    let [ux, uy, uz, gx, gy, gz, radius, diameter_factor, flux, area, reflectivity, transmission, min_elev, solar_half, min_irradiance] =
+    let [ux, uy, uz, gx, gy, gz, radius, diameter_factor, flux, area, reflectivity, transmission, min_elev, solar_half, bias] =
         c;
     let p = [read(row, 0), read(row, 1), read(row, 2)];
     let sun = [read(row, 3), read(row, 4), read(row, 5)];
@@ -82,7 +83,7 @@ fn geometry(row: &[u8], c: [f64; 15]) -> Option<[f64; 20]> {
         irradiance,
         elevation - min_elev,
         elevation - solar_half,
-        irradiance - min_irradiance,
+        range * bias,
     ];
     output.iter().all(|v| v.is_finite()).then_some(output)
 }
@@ -91,7 +92,7 @@ mod indexed;
 
 #[rustler::nif]
 fn abi_version() -> u32 {
-    6
+    7
 }
 
-rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV6");
+rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV7");

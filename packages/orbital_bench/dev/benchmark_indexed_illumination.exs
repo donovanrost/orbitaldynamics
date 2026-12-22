@@ -2,9 +2,9 @@
 alias Orbital.MissionReference.ReferenceMission
 alias Orbital.Reflector.Models.Illumination
 alias Illumination.{Indexed, Native}
-alias Native.KernelV6
+alias Native.KernelV7
 
-[path, directory] = System.argv()
+[path, directory | mode] = System.argv()
 File.mkdir_p!(directory)
 
 {load_us, :ok} =
@@ -20,7 +20,21 @@ p =
 [asset] = p.assets
 [request] = p.requests
 {:ok, session, _} = Illumination.prepare(request, asset.capabilities[Illumination], p.context)
-states = Enum.take(asset.trajectory.states, 256)
+# For the two optical microbenchmarks, use exactly the same visible states.
+# Select rows where the biased disk really is partially covered.
+partial = %{session | target_radius: 3.0, bias_slope: 0.003}
+states =
+  if mode in [["partial"], ["contained"]] do
+    Enum.filter(asset.trajectory.states, fn state ->
+      {:ok, [{value, [range, cosine, power]}]} = Illumination.contributions([state], partial)
+      radius = range * :math.tan(session.solar_angle * :math.pi() / 360)
+      full = power * cosine / (:math.pi() * radius * radius * 1.0e6)
+      radius >= session.target_radius and value > 0 and value < 0.999999 * full
+    end)
+  else
+    Enum.take(asset.trajectory.states, 256)
+  end
+session = if mode == ["partial"], do: partial, else: session
 pairs = Enum.zip(states, [nil | states])
 reference = %{session | backend: :elixir}
 site = Indexed.pack_site(session)
@@ -65,7 +79,7 @@ for size <- [1, 8, 32, 64, 256, 1024, 4096] do
 
   indices = for {s, c, p} <- work, into: <<>>, do: <<s::32, c::32, p || 0xFFFFFFFF::32>>
   File.write!(Path.join(directory, "work-#{size}.bin"), indices)
-  run = fn -> KernelV6.evaluate_indexed(packed, site, indices) end
+  run = fn -> KernelV7.evaluate_indexed(packed, site, indices) end
   {cold, output} = :timer.tc(run)
   File.write!(Path.join(directory, "result-#{size}.bin"), output)
   active = Enum.take(states, size)
@@ -145,7 +159,7 @@ for size <- [1, 8, 32, 64, 256, 1024, 4096] do
       native_dirty_us: us.(run),
       native_normal_us:
         if(size == 1,
-          do: us.(fn -> KernelV6.evaluate_one(packed, site, indices) end),
+          do: us.(fn -> KernelV7.evaluate_one(packed, site, indices) end),
           else: :null
         ),
       input_pack_us: us.(pack_batch),
@@ -193,7 +207,7 @@ File.write!(Path.join(directory, "work-threshold.bin"), indices)
 
 File.write!(
   Path.join(directory, "result-threshold.bin"),
-  KernelV6.evaluate_indexed(packed, sites, indices)
+  KernelV7.evaluate_indexed(packed, sites, indices)
 )
 
 domain_states = packed <> <<0::1024>>
@@ -208,7 +222,7 @@ File.write!(Path.join(directory, "work-domain.bin"), domain_work)
 
 File.write!(
   Path.join(directory, "result-domain.bin"),
-  KernelV6.evaluate_indexed(domain_states, site, domain_work)
+  KernelV7.evaluate_indexed(domain_states, site, domain_work)
 )
 
 all = asset.trajectory.states

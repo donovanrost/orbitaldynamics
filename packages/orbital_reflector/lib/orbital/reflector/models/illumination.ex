@@ -8,7 +8,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   `2 range tan(solar_angular_diameter/2)`; its planar ground projection is an
   ellipse. Irradiance is nominal uniform-disk ground irradiance, not a measured
   lower bound. Finite aperture edges, limb darkening, flexible optics, clouds,
-  pointing errors, penumbra, and achieved attitude are unmodeled.
+  random pointing errors, penumbra, and achieved attitude are unmodeled.
   """
   @behaviour Orbital.MissionAnalysis.Model
   alias Orbital.MissionAnalysis.Path.CheckResult
@@ -95,7 +95,7 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   @payload_fields ~w(mirror_area_m2 mirror_max_dimension_m reflectivity atmospheric_transmission
     solar_irradiance_w_m2 solar_angular_diameter_deg max_mirror_incidence_deg max_tracking_rate_deg_s)
-  @request_fields ~w(minimum_elevation_deg maximum_target_sun_elevation_deg minimum_irradiance_w_m2 target_radius_km)
+  @request_fields ~w(minimum_elevation_deg maximum_target_sun_elevation_deg site_service)
 
   # Requests that differ only in id, value and resource costs search identically.
   @impl true
@@ -125,7 +125,25 @@ defmodule Orbital.Reflector.Models.Illumination do
   @doc "Validate a mirror configuration and return its numerical model inputs."
   @impl true
   def payload!(payload) do
-    Support.fields!(payload, @payload_fields, "mirror payload")
+    Support.fields!(
+      Map.drop(payload, ~w(beam_pointing_bias_deg beam_pointing_bias_axis)),
+      @payload_fields,
+      "mirror payload"
+    )
+
+    axis = Map.get(payload, "beam_pointing_bias_axis", "along_ground_azimuth")
+
+    unless axis in ~w(along_ground_azimuth across_ground_azimuth),
+      do: raise(ArgumentError, "invalid beam bias axis")
+
+    bias =
+      Support.number!(
+        Map.put_new(payload, "beam_pointing_bias_deg", 0.0),
+        "beam_pointing_bias_deg",
+        0,
+        89.9
+      )
+
     area = Support.positive!(payload, "mirror_area_m2")
     dimension = Support.positive!(payload, "mirror_max_dimension_m")
 
@@ -133,6 +151,9 @@ defmodule Orbital.Reflector.Models.Illumination do
       do: raise(ArgumentError, "mirror area exceeds bounding square")
 
     %{
+      bias_slope:
+        :math.tan(SphericalScene.radians(bias)) *
+          if(axis == "along_ground_azimuth", do: 1, else: -1),
       area: area,
       dimension: dimension,
       reflectivity: Support.number!(payload, "reflectivity", 0, 1),
@@ -142,6 +163,48 @@ defmodule Orbital.Reflector.Models.Illumination do
       max_incidence: Support.number!(payload, "max_mirror_incidence_deg", 0, 89.9),
       max_rate: Support.positive!(payload, "max_tracking_rate_deg_s")
     }
+  end
+
+  @impl true
+  def site_service(request) do
+    case request.parameters["site_service"] do
+      %{
+        "region" => %{"kind" => "disk", "radius_km" => r} = region,
+        "target" => %{"statistic" => "region_mean", "unit" => "W/m2", "value" => x} = target
+      } = service
+      when map_size(service) == 2 and map_size(region) == 2 and map_size(target) == 3 and
+             is_number(r) and r > 0 and r <= 1.0e6 and is_number(x) and x > 0 ->
+        service
+
+      _ ->
+        raise ArgumentError, "expected a disk and positive region_mean site target in W/m2"
+    end
+  end
+
+  @impl true
+  def contributions(states, %{backend: {:native, 7}} = session) do
+    work = Enum.with_index(states, fn _, i -> {i, 0, nil} end)
+    rows = Indexed.evaluate(states, [session], work)
+
+    data =
+      for {:ok,
+           <<range::float, _::binary-size(96), ground::float, _::float, power::float,
+             _::binary-size(24), value::float>>, _, _, _, _} <- rows,
+          do: {value, [range, ground, power]}
+
+    if length(data) == length(states), do: {:ok, data}, else: {:error, :invalid_beam_geometry}
+  end
+
+  def contributions(states, session) do
+    pairs = Enum.map(states, &{&1, nil})
+
+    with {:ok, rows} <- numerical_batch(pairs, session) do
+      {:ok,
+       Enum.map(rows, fn row ->
+         [range, _, _, _, power, _, _, _, ground, value] = row["extra"]
+         {value, [range, ground, power]}
+       end)}
+    end
   end
 
   @impl true
@@ -159,8 +222,7 @@ defmodule Orbital.Reflector.Models.Illumination do
             Support.number!(p, "minimum_elevation_deg", 0, 89.9)
           ),
         max_sun_elevation: Support.number!(p, "maximum_target_sun_elevation_deg", -90, 90),
-        min_irradiance: Support.positive!(p, "minimum_irradiance_w_m2"),
-        target_radius: Support.number!(p, "target_radius_km", 0, 1.0e6),
+        target_radius: site_service(request)["region"]["radius_km"],
         scene: scene,
         backend: Native.point_backend(),
         prepared_site: SphericalScene.site_constants(scene, request.subject),
@@ -178,7 +240,7 @@ defmodule Orbital.Reflector.Models.Illumination do
          "no focusing or optical deformation",
          "no limb darkening or finite aperture edge convolution",
          "constant declared atmospheric transmission; no cloud prediction",
-         "no pointing error or attitude dynamics",
+         "fixed reflected-axis bias affects photometry only",
          "tracking is a sampled secant, not a bound on instantaneous rate",
          "no initial acquisition or settling model"
        ]
@@ -199,7 +261,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     with {:ok, row} <- numerical_row(state, previous, session), do: {:ok, full_row(row)}
   end
 
-  defp numerical_row(state, prior, %{backend: {:native, 6}} = session) do
+  defp numerical_row(state, prior, %{backend: {:native, 7}} = session) do
     native_row(Indexed.one(state, prior, session), session)
   end
 
@@ -235,7 +297,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     with {:ok, rows} <- numerical_batch(pairs, session), do: {:ok, Enum.map(rows, &full_row/1)}
   end
 
-  defp numerical_batch(pairs, %{backend: {:native, 6}} = session) do
+  defp numerical_batch(pairs, %{backend: {:native, 7}} = session) do
     results = Enum.map(native_pairs(pairs, session), &native_row(&1, session))
 
     case Enum.find(results, &match?({:error, _}, &1)) do
@@ -300,7 +362,7 @@ defmodule Orbital.Reflector.Models.Illumination do
         if(specular >= 0, do: {nx, ny, nz}),
         rate,
         session,
-        {incidence, ground, diameter, power, irradiance}
+        {incidence, ground, diameter, power, irradiance, im}
       )
 
     {:ok,
@@ -308,8 +370,7 @@ defmodule Orbital.Reflector.Models.Illumination do
        "specular" => specular,
        "shadow" => shadow,
        "elevation" => em,
-       "limb" => limb,
-       "irradiance" => im
+       "limb" => limb
      })}
   end
 
@@ -332,7 +393,18 @@ defmodule Orbital.Reflector.Models.Illumination do
     power_w = if scene.spacecraft_sunlit?, do: power_w, else: 0.0
     irradiance = power_w * ground_cosine / beam_area_m2
 
-    {incidence, ground_cosine, diameter_m, power_w, irradiance}
+    r = session.target_radius
+    {a, b} = if session.bias_slope < 0, do: {r, r * ground_cosine}, else: {r * ground_cosine, r}
+
+    fraction =
+      __MODULE__.Overlap.fraction(
+        a,
+        b,
+        diameter_m / 2000,
+        scene.slant_range_km * abs(session.bias_slope)
+      )
+
+    {incidence, ground_cosine, diameter_m, power_w, irradiance, irradiance * fraction}
   end
 
   defp finish_row(
@@ -340,7 +412,7 @@ defmodule Orbital.Reflector.Models.Illumination do
          n,
          rate,
          session,
-         {incidence, ground_cosine, diameter_m, power_w, irradiance}
+         {incidence, ground_cosine, diameter_m, power_w, irradiance, contribution}
        ) do
     minor_km = diameter_m / 1000
     major_km = if ground_cosine > 1.0e-9, do: minor_km / ground_cosine, else: nil
@@ -362,25 +434,21 @@ defmodule Orbital.Reflector.Models.Illumination do
       [incidence <= session.max_incidence, incidence, session.max_incidence],
       [rate != nil, rate != nil, true],
       [rate != nil and rate <= session.max_rate, rate, session.max_rate],
-      [session.dimension <= 0.05 * diameter_m, session.dimension / diameter_m, 0.05],
-      [
-        ground_cosine > 0 and 2 * session.target_radius <= minor_km,
-        if(ground_cosine > 0, do: 2 * session.target_radius, else: nil),
-        minor_km
-      ],
-      [irradiance >= session.min_irradiance, irradiance, session.min_irradiance]
+      [session.dimension <= 0.05 * diameter_m, session.dimension / diameter_m, 0.05]
     ]
 
-    # The named checks already hold elevation, Sun angle, incidence, tracking,
-    # irradiance and minor diameter. Keep only independent evidence fields on
-    # the scan grid. Expand their names when a caller actually retains a row.
+    # Retain optical evidence separately from the geometric checks.
     extra = [
       scene.slant_range_km,
       scene.off_nadir_deg,
       Tuple.to_list(scene.target_direction),
       if(n, do: Tuple.to_list(n)),
       power_w,
-      major_km
+      major_km,
+      minor_km,
+      irradiance,
+      ground_cosine,
+      contribution
     ]
 
     row = %{"values" => values, "extra" => extra, "feasible" => Enum.all?(values, &hd/1)}
@@ -401,9 +469,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     {"maximum_mirror_incidence_deg", :max, "deg"},
     {"tracking_rate_known", nil, nil},
     {"maximum_tracking_rate_deg_s", :max, "deg/s"},
-    {"small_mirror_approximation", :max, "ratio"},
-    {"target_contained_in_nominal_footprint", :max, "km"},
-    {"minimum_nominal_irradiance_w_m2", :min, "W/m2"}
+    {"small_mirror_approximation", :max, "ratio"}
   ]
 
   @event_specs [
@@ -415,9 +481,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     {"maximum_mirror_incidence_deg", "deg", 1.0e-9},
     {"tracking_rate_known", "1", 0},
     {"maximum_tracking_rate_deg_s", "deg/s", 1.0e-9},
-    {"small_mirror_approximation", "ratio", 1.0e-12},
-    {"target_contained_in_nominal_footprint", "km", 1.0e-9},
-    {"minimum_nominal_irradiance_w_m2", "W/m2", 1.0e-12}
+    {"small_mirror_approximation", "ratio", 1.0e-12}
   ]
 
   @doc "Column names, units and event tolerances, in mask-bit and margin-buffer order."
@@ -437,7 +501,7 @@ defmodule Orbital.Reflector.Models.Illumination do
 
     strict_columns = for {{_, true}, i} <- Enum.with_index(specs), do: i
 
-    unless Functions.margin_condition() == :nonnegative and length(specs) == 11 and
+    unless Functions.margin_condition() == :nonnegative and length(specs) == 9 and
              specs === layout and strict_columns == [0] do
       raise ArgumentError, "illumination event columns disagree with native search ABI"
     end
@@ -543,9 +607,6 @@ defmodule Orbital.Reflector.Models.Illumination do
             8 ->
               Map.get(row, "small_mirror_margin", limit - actual)
 
-            10 when shadow < 0 ->
-              nil
-
             _ when is_number(actual) and is_number(limit) ->
               if sense == :max, do: limit - actual, else: actual - limit
 
@@ -565,7 +626,9 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   defp full_row(row) do
     checks = Enum.zip_with(@layout, row["values"], &row_check(&1, &2, row))
-    [range, off_nadir, direction, normal, power, major] = row["extra"]
+
+    [range, off_nadir, direction, normal, power, major, minor, irradiance, _, contribution] =
+      row["extra"]
 
     [
       [_, elevation, _],
@@ -576,9 +639,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       [_, incidence, _],
       _,
       [_, rate, _],
-      _,
-      [_, _, minor],
-      [_, irradiance, _]
+      _
     ] = row["values"]
 
     metrics = %{
@@ -594,6 +655,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       "mirror_incidence_deg" => incidence,
       "required_tracking_rate_deg_s" => rate,
       "nominal_footprint_minor_km" => minor,
+      "region_mean_irradiance_w_m2" => contribution,
       "nominal_irradiance_w_m2" => irradiance
     }
 
@@ -659,7 +721,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   @impl true
-  def compact_opportunity(%{backend: {:native, 6}} = session, source, lookback, batch?) do
+  def compact_opportunity(%{backend: {:native, 7}} = session, source, lookback, batch?) do
     scalar = fn state, prior, session -> compact_native(Indexed.one(state, prior, session)) end
 
     batch = fn pairs, session ->
@@ -738,7 +800,7 @@ defmodule Orbital.Reflector.Models.Illumination do
        "rate" => rate,
        "known" => known,
        "passed" => passed,
-       "feasible" => passed == 0x7FF
+       "feasible" => passed == 0x1FF
      }}
   end
 
@@ -758,7 +820,6 @@ defmodule Orbital.Reflector.Models.Illumination do
       reason =
         case i do
           6 -> :constraint_prerequisite_unavailable
-          10 -> :irradiance_shadow_branch
           _ -> :constraint_margin_unavailable
         end
 
@@ -788,13 +849,6 @@ defmodule Orbital.Reflector.Models.Illumination do
   defp indexed_limits(7, row, s, _), do: {row["rate"], s.max_rate}
   defp indexed_limits(8, row, s, _), do: {s.dimension / Enum.at(row["geometry"], 14), 0.05}
 
-  defp indexed_limits(9, row, s, _),
-    do:
-      {if(bit?(row["known"], 9), do: 2 * s.target_radius, else: :null),
-       Enum.at(row["geometry"], 14) / 1000}
-
-  defp indexed_limits(10, row, s, _), do: {Enum.at(row["geometry"], 16), s.min_irradiance}
-
   defp constraints(session) do
     signed = fn name ->
       fn _, sample, check ->
@@ -807,17 +861,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       "minimum_elevation_deg" => signed.("elevation"),
       "spacecraft_sunlit" =>
         geometric_margin(session, "shadow", %{"model" => "point_sun_cylindrical_shadow_margin"}),
-      "specular_geometry" => geometric_margin(session, "specular", %{}),
-      "minimum_nominal_irradiance_w_m2" => fn _, sample, check ->
-        # The existing service model switches power off in shadow. Treat that
-        # branch as outside this scalar's known domain; the separate continuous
-        # sunlight constraint handles its boundary without inventing a zero of
-        # a discontinuous irradiance margin.
-        if sunlit?(sample),
-          do:
-            {:ok, get_in(sample, ["geometry_margins", "irradiance"]) || check["margin"], nil, %{}},
-          else: {:unknown, :irradiance_shadow_branch}
-      end
+      "specular_geometry" => geometric_margin(session, "specular", %{})
     }
 
     {@event_specs, overrides}
@@ -836,9 +880,6 @@ defmodule Orbital.Reflector.Models.Illumination do
         end
     end
   end
-
-  defp sunlit?(%{"values" => [_, _, _, [lit, _, _] | _]}), do: lit
-  defp sunlit?(%{"metrics" => metrics}), do: metrics["spacecraft_sunlit"]
 
   def normal(scene) do
     vector = Vector3.add(scene.sun_direction, scene.target_direction)

@@ -5,7 +5,7 @@ use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 const STATE: usize = 16 * 8;
 const SITE: usize = 20 * 8;
 const WORK: usize = 12;
-pub(super) const OUTPUT: usize = 5 + (20 + 1 + 11) * 8;
+pub(super) const OUTPUT: usize = 5 + (20 + 1 + 9) * 8;
 const NONE: u32 = u32::MAX;
 const LIMIT: usize = 4096;
 
@@ -50,7 +50,7 @@ pub(super) fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut 
         return;
     }
     let c = std::array::from_fn(|i| read(site, i));
-    let Some(g) = sample(current, c) else {
+    let Some(mut g) = sample(current, c) else {
         dst[0] = 1;
         return;
     };
@@ -69,6 +69,14 @@ pub(super) fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut 
         }
         None => None,
     };
+    let radius = read(site, 19);
+    let short = radius * g[13];
+    let (a, b) = if g[19] < 0. {
+        (radius, short)
+    } else {
+        (short, radius)
+    };
+    g[19] = g[16] * super::overlap::fraction(a, b, g[14] / 2000., g[19].abs());
     let dimension = read(site, 18);
     let limit = 0.05 * g[14];
     let mut ratio_margin = 0.05 - dimension / g[14];
@@ -85,22 +93,14 @@ pub(super) fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut 
         if rate.is_some() { 1.0 } else { 0.0 },
         rate.map_or(0.0, |v| read(site, 17) - v),
         ratio_margin,
-        g[14] / 1000.0 - 2.0 * read(site, 19),
-        g[19],
     ];
     if !margins.iter().all(|n| n.is_finite()) || rate.is_some_and(|n| !n.is_finite()) {
         dst[0] = 1;
         return;
     }
-    let mut known: u16 = 0x7ff;
+    let mut known: u16 = 0x1ff;
     if rate.is_none() {
         known &= !(3 << 6);
-    }
-    if g[13] <= 0.0 {
-        known &= !(1 << 9);
-    }
-    if g[11] < 0.0 {
-        known &= !(1 << 10);
     }
     for (i, margin) in margins.iter_mut().enumerate() {
         if known & (1 << i) == 0 {
@@ -222,7 +222,7 @@ mod tests {
             dst[0],
             u16::from_be_bytes([dst[1], dst[2]]),
             u16::from_be_bytes([dst[3], dst[4]]),
-            (0..11).map(|i| read(&dst[5..], 21 + i)).collect(),
+            (0..9).map(|i| read(&dst[5..], 21 + i)).collect(),
         )
     }
 
@@ -239,7 +239,6 @@ mod tests {
             assert_eq!(status, 0);
             assert_eq!(m[3] >= 0., lit);
             assert_eq!(p & 8 != 0, lit);
-            assert_eq!(k & (1 << 10) != 0, lit);
             assert_eq!(k & 192, 0);
         }
         let row = state([7000., 0., 0.], [1., 0., 0.], 1.);

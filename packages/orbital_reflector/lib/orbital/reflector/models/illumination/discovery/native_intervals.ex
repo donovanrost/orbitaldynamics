@@ -7,7 +7,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Native
 
-  def available?, do: Native.point_backend() == {:native, 6}
+  def available?, do: Native.point_backend() == {:native, 7}
   defdelegate run(source, inputs, refinement, policy), to: Illumination.Search
 
   def sites(requests, payload, scene) do
@@ -123,7 +123,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
 
     chunks =
       Enum.reduce_while(0..(count - 2)//128, {[], %{}, %{}}, fn first, {levels, hits, certs} ->
-        case Native.KernelV6.screen(Orbital.Astro.Trajectory.handle(source), params, rows, first) do
+        case Native.KernelV7.screen(Orbital.Astro.Trajectory.handle(source), params, rows, first) do
           nil -> {:halt, nil}
           {data, h, c} -> {:cont, {[data | levels], collect(h, hits), collect(c, certs)}}
         end
@@ -267,9 +267,6 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
       :math.sin(radians(s.max_sun_elevation)),
       :math.cos(radians(s.max_incidence)),
       s.dimension,
-      2000 * s.target_radius,
-      s.min_irradiance,
-      s.solar_flux * s.area * s.reflectivity * s.transmission,
       s.max_rate,
       gx,
       gy,

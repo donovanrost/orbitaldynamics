@@ -157,7 +157,7 @@ defmodule RefinedFleetMemory do
   end
 
   def demand({_, shards, tracer}, %{sites: sites}) when not is_nil(shards) do
-    send(tracer, {:demand, Enum.sum(for {_, site} <- sites, do: site["demand_s"])})
+    send(tracer, {:demand, Enum.sum(for {_, site} <- sites, do: site["service"]["seconds"])})
   end
 
   def demand(_, _), do: :ok

@@ -17,8 +17,8 @@ const ITERATIONS: u8 = 3;
 const DOMAIN: u8 = 4;
 const LIMIT: u8 = 5;
 const RETRY: u8 = 6;
-const ALL: u16 = 2047;
-const CLIP: u16 = 2048;
+const ALL: u16 = 511;
+const CLIP: u16 = 512;
 struct Policy {
     step: f64,
     tol: f64,
@@ -28,7 +28,7 @@ struct Policy {
     iterations: usize,
     budget: usize,
     blocks: bool,
-    near: [f64; 11],
+    near: [f64; 9],
 }
 struct Batch<'a> {
     source: &'a Source<'a>,
@@ -591,7 +591,7 @@ fn group(
     let mut windows = vec![(Edge::clip(q.start, CLIP), Edge::clip(q.stop, CLIP))];
     let mut gaps = vec![];
     let mut strict = vec![];
-    for id in 0..11 {
+    for id in 0..9 {
         let mut detector = Detector {
             cache: &mut cache,
             id,
@@ -647,7 +647,7 @@ fn group(
     if s + f + es + ef > p.budget {
         return Err(BUDGET);
     }
-    let mut failures = [0; 11];
+    let mut failures = [0; 9];
     let mut feasible = 0;
     let samples = || {
         cache
@@ -773,9 +773,9 @@ fn search<'a>(
     work: Binary<'a>,
 ) -> NifResult<Binary<'a>> {
     let src = decode(src)?;
-    if controls.len() != 19 * 8
+    if controls.len() != 17 * 8
         || work.len() > 2_000_000
-        || !(0..19).all(|i| read(&controls, i).is_finite())
+        || !(0..17).all(|i| read(&controls, i).is_finite())
     {
         return Err(Error::BadArg);
     }
@@ -909,7 +909,7 @@ mod tests {
             iterations: 32,
             budget: 1000,
             blocks: false,
-            near: [1e-12; 11],
+            near: [1e-12; 9],
         };
         let mut rows = HashMap::new();
         for (i, x) in samples.iter().enumerate() {

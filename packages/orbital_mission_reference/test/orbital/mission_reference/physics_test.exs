@@ -57,8 +57,10 @@ defmodule Orbital.MissionReference.PhysicsTest do
     do: %{
       "minimum_elevation_deg" => 10,
       "maximum_target_sun_elevation_deg" => -6,
-      "minimum_irradiance_w_m2" => 0.0001,
-      "target_radius_km" => 1
+      "site_service" => %{
+        "region" => %{"kind" => "disk", "radius_km" => 1},
+        "target" => %{"statistic" => "region_mean", "value" => 0.0001, "unit" => "W/m2"}
+      }
     }
 
   defp request(model, params),
@@ -121,12 +123,12 @@ defmodule Orbital.MissionReference.PhysicsTest do
     assert_in_delta m["target_sun_elevation_deg"], -10, 1.0e-10
   end
 
-  test "darkness, eclipse, throughput, unknown tracking and degenerate reflection fail eligibility" do
+  test "darkness, eclipse, unknown tracking and degenerate reflection fail eligibility" do
     s = scene(night_sun())
 
     for key <- ["reflectivity", "atmospheric_transmission"] do
       e = evaluate(Illumination, s, Map.put(payload(), key, 0), params())
-      refute passed?(e, "minimum_nominal_irradiance_w_m2")
+      assert e.metrics["region_mean_irradiance_w_m2"] == 0.0
     end
 
     day = evaluate(Illumination, scene({1, 0, 0}), payload(), params())

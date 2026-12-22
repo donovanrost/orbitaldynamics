@@ -1,6 +1,6 @@
 defmodule Orbital.Reflector.Models.Illumination.Search do
   @moduledoc false
-  alias Orbital.Reflector.Models.Illumination.Native.KernelV6
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV7
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Indexed
   alias Orbital.MissionAnalysis.Opportunity.Windows
@@ -43,7 +43,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
     |> Enum.chunk_every(8)
     |> Enum.reduce(fallback, fn chunk, acc ->
       work = for input <- chunk, into: <<>>, do: pack_request(input)
-      results = KernelV6.search(Orbital.Astro.Trajectory.handle(source), controls, work)
+      results = KernelV7.search(Orbital.Astro.Trajectory.handle(source), controls, work)
 
       {rows, <<>>} =
         Enum.reduce(chunk, {acc, results}, fn {q, _, spans, _} = input,
@@ -101,7 +101,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
       work = pack_request({q, session, group, inside})
 
       <<_::32, result::binary>> =
-        KernelV6.search(Orbital.Astro.Trajectory.handle(source), controls, work)
+        KernelV7.search(Orbital.Astro.Trajectory.handle(source), controls, work)
 
       case result do
         <<0, records::binary>> -> {:cont, <<acc::binary, records::binary>>}
@@ -150,7 +150,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
 
   defp groups(
          <<unknown, s::32, f::32, es::32, ef::32, evaluated::32, feasible::32,
-           fail::binary-size(44), fine::float, skipped::float, ng::32, rest::binary>>,
+           fail::binary-size(36), fine::float, skipped::float, ng::32, rest::binary>>,
          {_, _, _, ids} = ctx,
          acc
        ) do
@@ -216,7 +216,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
   defp window(<<0, count::32, rest::binary>>, {session, policy, duration, ids}) do
     {a, entry, rest} = edge(rest, ids, :entry, policy.time_tolerance_s)
 
-    {b, exit, <<x::binary-size(261), y::binary-size(261), rest::binary>>} =
+    {b, exit, <<x::binary-size(245), y::binary-size(245), rest::binary>>} =
       edge(rest, ids, :exit, policy.time_tolerance_s)
 
     w =
@@ -266,14 +266,14 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
        ], rest}
     else
       clips_by_id =
-        for i <- 0..10, (clips &&& 1 <<< i) != 0 do
+        for i <- 0..8, (clips &&& 1 <<< i) != 0 do
           {i, Windows.edge(%{"kind" => "scan_or_search_clip"}, time, side, elem(ids, i), tol)}
         end
 
       edges = Enum.map(Enum.sort(roots ++ clips_by_id), &elem(&1, 1))
 
       edges =
-        if (clips &&& 2048) != 0,
+        if (clips &&& 512) != 0,
           do: [%{"constraint_id" => "request_or_coverage", "kind" => "search_clip"} | edges],
           else: edges
 
