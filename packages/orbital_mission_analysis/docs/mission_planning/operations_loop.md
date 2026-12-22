@@ -55,6 +55,20 @@ activity and maneuver profiles; declared skips use a labeled counterfactual rout
 The replay must pass the normal attitude, path and resource checks before its
 state can be used.
 
+In `partial_skip_operations.json`, demo-2 skips `early-2` at the +360 s
+checkpoint while demo-3 is acquiring `late-1`. Demo-3 continues that maneuver
+and retains the exact reservation. In the five-step example above, demo-2
+keeps its saved attitude at +200 s while only demo-3 returns to standby.
+
+For a skip, `review.execution_update.skip_scope.assets` lists affected
+spacecraft, skipped requests and divergence windows. Each window ends at
+`reconverges_at_request_id`'s start, or at the checkpoint if that field is
+null. The last window determines `reconverged_after_skip` or
+`recovered_to_declared_terminal`. The `requests` map records `expired` when
+the remaining window is too short, otherwise `reopened`. Any eligible
+spacecraft may take reopened work subject to existing commitments and
+[command delivery](command_delivery.md). Past contact allocations stay fixed.
+
 Battery energy comes from the exact terminal sample at the finest configured
 resource cadence; attitude and rate come from saved motion or profile samples.
 There is no battery interpolation. The replay excludes skipped work from its
@@ -131,10 +145,11 @@ are covered by the linked follow-up documents.
 
 Recorded results are in [operations_loop_observation.json](operations_loop_observation.json).
 
-Focused development check:
+Run the focused checks from the repository root.
 
 ```sh
-mix test.fast test/orbital_dynamics/mission_analysis/operations \
+tools/test --jobs 1 --only-changed orbital_mission_reference -- \
+  test/orbital/mission_reference/operations \
   test/mix/tasks/orbital.mission.operations_test.exs
 ```
 

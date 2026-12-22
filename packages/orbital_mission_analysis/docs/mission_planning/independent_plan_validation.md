@@ -53,6 +53,13 @@ subtracted once from the previous boundary's balances. Completed and expired
 requests are reconstructed independently and cannot silently disappear or return.
 Chronological plan summaries and final counts must agree with the checked files.
 
+The checker groups skipped services by spacecraft and reconstructs each
+divergence from the adjacent parent activities. It checks the reported
+windows and request outcomes, the declared recovery terminal, saved motion
+outside each gap, and any committed acquisition and destination pin carried
+into the checkpoint. It also checks synthetic command receipts separately for
+each request and spacecraft. See [checkpoint replay](checkpoint_replay.md).
+
 ## Analytic battery model
 
 Battery checks require finite known capacity, initial energy, reserve and

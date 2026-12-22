@@ -1,6 +1,6 @@
 {
   "format": "operations_loop_observation.v1",
-  "recorded_date": "2026-12-09",
+  "recorded_date": "2026-12-22",
   "scope": "deterministic reference-adapter orchestration regression; shared physical models, no telemetry or flight validation",
   "command": "MIX_ENV=test mix orbital.mission.operations --scenario priv/studies/operations_loop_scenario.json --output-dir tmp/operations_loop_recorded",
   "baseline_inputs": {
@@ -765,73 +765,73 @@
   "artifacts": [
     {
       "path": "tmp/operations_loop_recorded/baseline_snapshot.json",
-      "snapshot_id": "mission_plan_snapshot:6a22e2e72981e882093c299fe533eade0bad732ee450cb82c4483ce81d2ea514",
+      "snapshot_id": "mission_plan_snapshot:ce672cd1a1349b5b3c6e8d4ab045c8edb111b4e0ff9badc93e9c41a9ec88c5a8",
       "parent_snapshot_id": null,
-      "file_sha256": "bc2d0ed67fbd68b647d99e3dcb3a52d8c7ae73535400701d716d88ef1f764ac6",
-      "file_bytes": 13651750
+      "file_sha256": "8e45c8d1ffaac62d865433b1e5f18aa47f266e2a02ce029c271dd48ab5b90056",
+      "file_bytes": 13234956
     },
     {
       "path": "tmp/operations_loop_recorded/step-01-revised_snapshot.json",
-      "snapshot_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
-      "parent_snapshot_id": "mission_plan_snapshot:6a22e2e72981e882093c299fe533eade0bad732ee450cb82c4483ce81d2ea514",
-      "file_sha256": "4e98a1b11cb9d239c5cb0a20ea909319c164b66e745c5c4406c8166fd1cc99fb",
-      "file_bytes": 13661819
+      "snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
+      "parent_snapshot_id": "mission_plan_snapshot:ce672cd1a1349b5b3c6e8d4ab045c8edb111b4e0ff9badc93e9c41a9ec88c5a8",
+      "file_sha256": "91058787b1fac70c1bed0718244eeb80d50ead36e4eb2a61fec630d47a6a1b7c",
+      "file_bytes": 13245617
     },
     {
       "path": "tmp/operations_loop_recorded/step-02-execution_checkpoint.json",
-      "checkpoint_id": "mission_execution_checkpoint:54428eb3fc55150039e98dfdfa0d71bdc3f92f6b89929fbb60d9e4be765f77a8",
-      "parent_snapshot_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
-      "file_sha256": "c3bebcee89c1963a355004cab7181fa84c9687eb283ab98ec87426a2c318dcc5",
-      "file_bytes": 13579
+      "checkpoint_id": "mission_execution_checkpoint:65843d68558d01070c55dbdce3de14da8998488e641649361f9c879d129200b0",
+      "parent_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
+      "file_sha256": "7b5ba1ac50c3893e79ee39a14fc78e5ae32dbcf22402377a6dcdea8f5a4c3e8f",
+      "file_bytes": 21363
     },
     {
       "path": "tmp/operations_loop_recorded/step-02-execution_snapshot.json",
-      "snapshot_id": "mission_plan_snapshot:64e8eb2ae31963375644c2c992628e2f2264106a5f59a5899f75f3e5b12c9292",
-      "parent_snapshot_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
-      "file_sha256": "34e095524849f75b8a6034b81796834ebb1aa332f3aeb9326c546eefc2e98449",
-      "file_bytes": 4434606
+      "snapshot_id": "mission_plan_snapshot:c2b6a99dddf14bdb373b7d83aa1c1d82a7dbf70c3c60f20572873b3969d7a705",
+      "parent_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
+      "file_sha256": "9d6aba2f7e8a208ec6f9dd5e8810adabcb3db20040a6e9a65013be1abb20e03f",
+      "file_bytes": 4883839
     },
     {
       "path": "tmp/operations_loop_recorded/step-02-revised_snapshot.json",
-      "snapshot_id": "mission_plan_snapshot:62a2abf12a7076600e468266d516c6cbc09296ab18a96fa5c2dd828ecf743e79",
-      "parent_snapshot_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
-      "file_sha256": "757520490642865ae5c9497759ce2400ddc9236571bfb955df9e9fe6cdddb407",
-      "file_bytes": 7677342
+      "snapshot_id": "mission_plan_snapshot:50b6bb098e3f118242244a4c843b61260a7d6f3a624044fa4d1ac7ea24f4f672",
+      "parent_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
+      "file_sha256": "368feb7df352e538ec60752246772856579ce265078d8750e311fd8a96db08ca",
+      "file_bytes": 7987697
     },
     {
       "path": "tmp/operations_loop_recorded/step-03-revised_snapshot.json",
-      "snapshot_id": "mission_plan_snapshot:d9c9035ac389843eda84097c9e1f46ef3c391edea20b68a6bf9824ab47dac63f",
-      "parent_snapshot_id": "mission_plan_snapshot:62a2abf12a7076600e468266d516c6cbc09296ab18a96fa5c2dd828ecf743e79",
-      "file_sha256": "7749be0a34afa6126de6b653a5806a25536b7f86acb7a2af75c14255bba2021e",
-      "file_bytes": 6138082
+      "snapshot_id": "mission_plan_snapshot:c63e33b2d6cb824e04c8c352db84bfe556791ed41a1ccefdd84b3b57166f296a",
+      "parent_snapshot_id": "mission_plan_snapshot:50b6bb098e3f118242244a4c843b61260a7d6f3a624044fa4d1ac7ea24f4f672",
+      "file_sha256": "48dd7659c9073281f4a1c79fcaabc558b4faf51f1661e10a102cd5f9596e2c7a",
+      "file_bytes": 6426871
     },
     {
       "path": "tmp/operations_loop_recorded/step-04-revised_snapshot.json",
-      "snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
-      "parent_snapshot_id": "mission_plan_snapshot:d9c9035ac389843eda84097c9e1f46ef3c391edea20b68a6bf9824ab47dac63f",
-      "file_sha256": "481a6cd469cef400090eefb9ea50583ca4f236c89d41b5ea716dcd6abc9c05cd",
-      "file_bytes": 7677342
+      "snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
+      "parent_snapshot_id": "mission_plan_snapshot:c63e33b2d6cb824e04c8c352db84bfe556791ed41a1ccefdd84b3b57166f296a",
+      "file_sha256": "cfcbcd26afbe893fd78ee303ef15343c55803a2cedb4c056aa3b29d979832282",
+      "file_bytes": 7987697
     },
     {
       "path": "tmp/operations_loop_recorded/step-05-execution_checkpoint.json",
-      "checkpoint_id": "mission_execution_checkpoint:60944ac430d544440af5d825ca0436aad23f6fcc3228a8b23f3810a8e04e7ca8",
-      "parent_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
-      "file_sha256": "aaa424b5006ecef35da4bfa566428f86b6f40a8e142b36896cd434f6de1afbd0",
-      "file_bytes": 19334
+      "checkpoint_id": "mission_execution_checkpoint:27097391ce15fdf0f3347f9514c901ea2db1bbcd0a4ad344aa6612a114b45fbe",
+      "parent_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
+      "file_sha256": "0af4ff9edc2aabe889ed452cd46ae26f767c10b5741a9c2ab10850e198e0c0c9",
+      "file_bytes": 21775
     },
     {
       "path": "tmp/operations_loop_recorded/step-05-execution_snapshot.json",
-      "snapshot_id": "mission_plan_snapshot:d44672074999ab0075f5291e9709ca287122a41c122dc2dd55562e189ef224f6",
-      "parent_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
-      "file_sha256": "b5e56311296f8b06d1e6c4be172b4d9733968f3c5242170697ed732b8ed52d8d",
-      "file_bytes": 7388132
+      "snapshot_id": "mission_plan_snapshot:ce20bd6df605d0b1fd3775dd1c198f1b9f7568f68ffdc5a2d9ee4e75825ac1fe",
+      "parent_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
+      "file_sha256": "9f49d8528be22992c28e429eb560ca52b0f50c049443597f0c4a6ed987af13de",
+      "file_bytes": 6899240
     },
     {
       "path": "tmp/operations_loop_recorded/step-05-revised_snapshot.json",
-      "snapshot_id": "mission_plan_snapshot:8b0fc8524316bfaa85708420c5438541c9f2550162ec12aa244d562b9229eb4f",
-      "parent_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
-      "file_sha256": "0a7a2d95483ab1f80a5bf5b3e08e79abc271f03825c8673661cef07b1c40a26b",
-      "file_bytes": 160081
+      "snapshot_id": "mission_plan_snapshot:e5d83a60e7b616fcda5527f5910da51424cb532fefc61638e76f15b8eef019c9",
+      "parent_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
+      "file_sha256": "37e021b6d70bdc4fb911abec2fb37fdeacfb28dc573dda49b652cf6952f32f93",
+      "file_bytes": 157245
     }
   ],
   "independent_accounting": {
@@ -893,9 +893,9 @@
         },
         {
           "asset_id": "demo-2",
-          "ends_at_s": 820498098.4299219,
+          "ends_at_s": 820498091.6525781,
           "request_id": "late-2",
-          "starts_at_s": 820498078.4299219,
+          "starts_at_s": 820498071.6525781,
           "value": 21.0
         }
       ],
@@ -1035,7 +1035,7 @@
       ],
       "scheduled_value": 130.0
     },
-    "baseline_snapshot_id": "mission_plan_snapshot:6a22e2e72981e882093c299fe533eade0bad732ee450cb82c4483ce81d2ea514",
+    "baseline_snapshot_id": "mission_plan_snapshot:ce672cd1a1349b5b3c6e8d4ab045c8edb111b4e0ff9badc93e9c41a9ec88c5a8",
     "execution_boundary": "synthetic_analysis_no_commands_or_telemetry",
     "execution_epoch_s": 820498190,
     "execution_summary": {
@@ -1156,9 +1156,9 @@
         {
           "baseline_activity": {
             "asset_id": "demo-1",
-            "ends_at_s": 820498087.5607812,
+            "ends_at_s": 820498081.0861719,
             "request_id": "late-1",
-            "starts_at_s": 820498067.5607812
+            "starts_at_s": 820498061.0861719
           },
           "reported_at_s": 820498190,
           "request": {
@@ -1191,9 +1191,9 @@
         {
           "baseline_activity": {
             "asset_id": "demo-2",
-            "ends_at_s": 820498098.4299219,
+            "ends_at_s": 820498091.6525781,
             "request_id": "late-2",
-            "starts_at_s": 820498078.4299219
+            "starts_at_s": 820498071.6525781
           },
           "reported_at_s": 820498190,
           "request": {
@@ -1320,9 +1320,9 @@
           "late-1",
           "late-2"
         ],
-        "expected_baseline_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+        "expected_baseline_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
         "frame": "eci_j2000",
-        "motion_source_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+        "motion_source_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
         "not_executed_request_ids": [],
         "protect_request_ids": [],
         "revision_id": "second_execution_cycle",
@@ -1334,7 +1334,7 @@
         "time_scale": "utc"
       },
       "source_id": "scripted_execution_and_declared_energy_loss",
-      "state_update_sha256": "82b52cb615914840e679b815286b2848ad4a6c0f5ca43cdedaa8bbe7effd2f61",
+      "state_update_sha256": "2a79a4d3d870e5ff3b82bc8e45989ce39dc59f2f73c992d934378424bce06965",
       "time_scale": "utc"
     },
     "final_plan_bound_execution_history": {
@@ -1448,9 +1448,9 @@
         {
           "baseline_activity": {
             "asset_id": "demo-1",
-            "ends_at_s": 820498087.5607812,
+            "ends_at_s": 820498081.0861719,
             "request_id": "late-1",
-            "starts_at_s": 820498067.5607812
+            "starts_at_s": 820498061.0861719
           },
           "reported_at_s": 820498190,
           "request": {
@@ -1483,9 +1483,9 @@
         {
           "baseline_activity": {
             "asset_id": "demo-2",
-            "ends_at_s": 820498098.4299219,
+            "ends_at_s": 820498091.6525781,
             "request_id": "late-2",
-            "starts_at_s": 820498078.4299219
+            "starts_at_s": 820498071.6525781
           },
           "reported_at_s": 820498190,
           "request": {
@@ -1612,9 +1612,9 @@
           "late-1",
           "late-2"
         ],
-        "expected_baseline_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+        "expected_baseline_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
         "frame": "eci_j2000",
-        "motion_source_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+        "motion_source_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
         "not_executed_request_ids": [],
         "protect_request_ids": [],
         "revision_id": "second_execution_cycle",
@@ -1626,13 +1626,13 @@
         "time_scale": "utc"
       },
       "source_id": "scripted_execution_and_declared_energy_loss",
-      "state_update_sha256": "82b52cb615914840e679b815286b2848ad4a6c0f5ca43cdedaa8bbe7effd2f61",
+      "state_update_sha256": "2a79a4d3d870e5ff3b82bc8e45989ce39dc59f2f73c992d934378424bce06965",
       "time_scale": "utc"
     },
-    "final_snapshot_id": "mission_plan_snapshot:8b0fc8524316bfaa85708420c5438541c9f2550162ec12aa244d562b9229eb4f",
+    "final_snapshot_id": "mission_plan_snapshot:e5d83a60e7b616fcda5527f5910da51424cb532fefc61638e76f15b8eef019c9",
     "format": "mission_operations_scenario.v2",
     "latest_execution_checkpoint_artifact": "step-05-execution_checkpoint.json",
-    "latest_execution_checkpoint_id": "mission_execution_checkpoint:60944ac430d544440af5d825ca0436aad23f6fcc3228a8b23f3810a8e04e7ca8",
+    "latest_execution_checkpoint_id": "mission_execution_checkpoint:27097391ce15fdf0f3347f9514c901ea2db1bbcd0a4ad344aa6612a114b45fbe",
     "limits": [
       "unchanged execution follows saved parent motion through the checkpoint without an artificial terminal return",
       "declared skips use explicit counterfactual replanning; motion already committed at a prior boundary cannot be silently aborted",
@@ -1770,10 +1770,10 @@
             },
             {
               "asset_id": "demo-2",
-              "ends_at_s": 820498098.4299219,
+              "ends_at_s": 820498091.6525781,
               "protected": true,
               "request_id": "late-2",
-              "starts_at_s": 820498078.4299219,
+              "starts_at_s": 820498071.6525781,
               "value": 21.0
             }
           ],
@@ -1913,9 +1913,9 @@
           "scheduled_value": 130.0
         },
         "accepted_plan_epoch_s": 820497600,
-        "accepted_snapshot_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
+        "accepted_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
         "adopted": true,
-        "baseline_snapshot_id": "mission_plan_snapshot:6a22e2e72981e882093c299fe533eade0bad732ee450cb82c4483ce81d2ea514",
+        "baseline_snapshot_id": "mission_plan_snapshot:ce672cd1a1349b5b3c6e8d4ab045c8edb111b4e0ff9badc93e9c41a9ec88c5a8",
         "candidate_report_artifact": null,
         "checks": [
           {
@@ -1965,7 +1965,7 @@
         "kind": "revise",
         "plan_readiness": "supported_at_declared_boundary",
         "review": {
-          "baseline_snapshot_id": "mission_plan_snapshot:6a22e2e72981e882093c299fe533eade0bad732ee450cb82c4483ce81d2ea514",
+          "baseline_snapshot_id": "mission_plan_snapshot:ce672cd1a1349b5b3c6e8d4ab045c8edb111b4e0ff9badc93e9c41a9ec88c5a8",
           "change_sha256": "05227be6c7742bee3a009794e6b6ec997f837154252220a9132bbe2b837c0f08",
           "changes": {
             "add_requests": [],
@@ -2074,16 +2074,16 @@
               {
                 "after": {
                   "asset_id": "demo-2",
-                  "ends_at_s": 820498098.4299219,
+                  "ends_at_s": 820498091.6525781,
                   "request_id": "late-2",
-                  "starts_at_s": 820498078.4299219,
+                  "starts_at_s": 820498071.6525781,
                   "value": 21.0
                 },
                 "before": {
                   "asset_id": "demo-2",
-                  "ends_at_s": 820498098.4299219,
+                  "ends_at_s": 820498091.6525781,
                   "request_id": "late-2",
-                  "starts_at_s": 820498078.4299219,
+                  "starts_at_s": 820498071.6525781,
                   "value": 21.0
                 },
                 "change": "unchanged",
@@ -2182,12 +2182,12 @@
             },
             {
               "asset_id": "demo-2",
-              "ends_at_s": 820498098.4299219,
+              "ends_at_s": 820498091.6525781,
               "request_id": "late-2",
-              "starts_at_s": 820498078.4299219
+              "starts_at_s": 820498071.6525781
             }
           ],
-          "revised_snapshot_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
+          "revised_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
           "revision_id": "commit_services",
           "service_availability_changes": {
             "newly_unavailable": [],
@@ -2330,7 +2330,7 @@
                 ],
                 "excluded_unknown_intervals": [],
                 "failed_check_counts": {
-                  "minimum_elevation_deg": 61,
+                  "minimum_elevation_deg": 53,
                   "minimum_nominal_irradiance_w_m2": 72
                 },
                 "opportunity_search_status": "complete_under_search_policy",
@@ -2399,7 +2399,7 @@
                 "excluded_unknown_intervals": [],
                 "failed_check_counts": {
                   "minimum_elevation_deg": 41,
-                  "minimum_nominal_irradiance_w_m2": 63
+                  "minimum_nominal_irradiance_w_m2": 58
                 },
                 "opportunity_search_status": "complete_under_search_policy",
                 "rejected_window_reasons": {},
@@ -2483,17 +2483,17 @@
           "activities": [
             {
               "asset_id": "demo-1",
-              "ends_at_s": 820498087.5607812,
+              "ends_at_s": 820498081.0861719,
               "request_id": "late-1",
-              "starts_at_s": 820498067.5607812,
+              "starts_at_s": 820498061.0861719,
               "value": 22.0
             },
             {
               "asset_id": "demo-2",
-              "ends_at_s": 820498098.4299219,
+              "ends_at_s": 820498091.6525781,
               "protected": true,
               "request_id": "late-2",
-              "starts_at_s": 820498078.4299219,
+              "starts_at_s": 820498071.6525781,
               "value": 21.0
             }
           ],
@@ -2593,20 +2593,30 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498073.0,
+                    "epoch_s": 820498072.0,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -0.2782500867628528,
+                    "margin": -0.21299029080121556,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "incoming",
                     "status": "violated"
                   },
                   {
+                    "epoch_s": 820498073.5,
+                    "id": "minimum_angle",
+                    "kind": "path",
+                    "margin": -0.21109022543571143,
+                    "margin_unit": "deg",
+                    "rule_id": "limb_axis",
+                    "scope": "activity",
+                    "status": "violated"
+                  },
+                  {
                     "epoch_s": 820498075.0,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -1.2412699877067155,
+                    "margin": -1.974010719383699,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "incoming",
@@ -2616,7 +2626,7 @@
                     "epoch_s": 820498075.5,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -0.03809913195831882,
+                    "margin": -0.8007393466109534,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "activity",
@@ -2662,12 +2672,12 @@
               "request_id": "late-3",
               "scheduling_summary": {
                 "attempt_reasons": {
-                  "outgoing_transition": 1,
+                  "outgoing_transition": 2,
                   "resource_feasibility_violated": 1
                 },
                 "constraint_issues": [
                   {
-                    "epoch_s": 820498100.6935937,
+                    "epoch_s": 820498093.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -4.440892098500626e-16,
@@ -2676,7 +2686,7 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498103.6935937,
+                    "epoch_s": 820498096.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -0.5,
@@ -2690,7 +2700,7 @@
                 "search_status": "greedy_complete",
                 "selected_in_trial_ids": [],
                 "start_search_truncated": false,
-                "tested_start_count": 2,
+                "tested_start_count": 3,
                 "unknown_placement_count": 0
               },
               "status": "unfulfilled"
@@ -2699,9 +2709,9 @@
           "scheduled_value": 43.0
         },
         "accepted_plan_epoch_s": 820497800,
-        "accepted_snapshot_id": "mission_plan_snapshot:62a2abf12a7076600e468266d516c6cbc09296ab18a96fa5c2dd828ecf743e79",
+        "accepted_snapshot_id": "mission_plan_snapshot:50b6bb098e3f118242244a4c843b61260a7d6f3a624044fa4d1ac7ea24f4f672",
         "adopted": true,
-        "baseline_snapshot_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
+        "baseline_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
         "candidate_report_artifact": null,
         "checks": [
           {
@@ -2771,7 +2781,7 @@
         ],
         "execution_checkpoint_accepted": true,
         "execution_checkpoint_artifact": "step-02-execution_checkpoint.json",
-        "execution_checkpoint_id": "mission_execution_checkpoint:54428eb3fc55150039e98dfdfa0d71bdc3f92f6b89929fbb60d9e4be765f77a8",
+        "execution_checkpoint_id": "mission_execution_checkpoint:65843d68558d01070c55dbdce3de14da8998488e641649361f9c879d129200b0",
         "execution_epoch_s": 820497800,
         "execution_replay": {
           "artifact": "step-02-execution_snapshot.json",
@@ -2780,7 +2790,7 @@
               "battery": 7.5
             }
           },
-          "policy": "replanned_counterfactual_for_declared_skips",
+          "policy": "follow_saved_parent_motion_except_declared_skip_windows",
           "predicted_assets": {
             "demo-1": {
               "angular_velocity_inertial_deg_s": [
@@ -2811,10 +2821,10 @@
                 "battery": 8.000000000000007
               },
               "quaternion_wxyz": [
-                1.0,
-                0.0,
-                0.0,
-                0.0
+                0.7213489049384484,
+                0.1801544749051826,
+                -0.6368408798990454,
+                0.20404366249690076
               ],
               "resource_budgets": {
                 "service_tokens": 1.0
@@ -2840,7 +2850,7 @@
               }
             }
           },
-          "snapshot_id": "mission_plan_snapshot:64e8eb2ae31963375644c2c992628e2f2264106a5f59a5899f75f3e5b12c9292"
+          "snapshot_id": "mission_plan_snapshot:c2b6a99dddf14bdb373b7d83aa1c1d82a7dbf70c3c60f20572873b3969d7a705"
         },
         "expectation_met": true,
         "expected_status": "ready_for_review",
@@ -2850,8 +2860,8 @@
         "kind": "advance",
         "plan_readiness": "supported_at_declared_boundary",
         "review": {
-          "baseline_snapshot_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
-          "change_sha256": "c0377bad5318f27934cb58ce3725ffa4eb119b424326c59a630c7ba95cccd773",
+          "baseline_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
+          "change_sha256": "80c6972a87ef4e82cd77d5e861afefd0253524c18cdc54e6daba252bbd77f832",
           "changes": {
             "as_of_s": 820497800,
             "assets": {
@@ -2884,10 +2894,10 @@
                   "battery": 8.000000000000007
                 },
                 "quaternion_wxyz": [
-                  1.0,
-                  0.0,
-                  0.0,
-                  0.0
+                  0.7213489049384484,
+                  0.1801544749051826,
+                  -0.6368408798990454,
+                  0.20404366249690076
                 ],
                 "resource_budgets": {
                   "service_tokens": 1.0
@@ -2917,8 +2927,9 @@
               "early-1",
               "early-2"
             ],
-            "expected_baseline_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
+            "expected_baseline_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
             "frame": "eci_j2000",
+            "motion_source_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
             "not_executed_request_ids": [
               "early-3"
             ],
@@ -3045,9 +3056,9 @@
               {
                 "after": {
                   "asset_id": "demo-1",
-                  "ends_at_s": 820498087.5607812,
+                  "ends_at_s": 820498081.0861719,
                   "request_id": "late-1",
-                  "starts_at_s": 820498067.5607812,
+                  "starts_at_s": 820498061.0861719,
                   "value": 22.0
                 },
                 "before": {
@@ -3071,16 +3082,16 @@
               {
                 "after": {
                   "asset_id": "demo-2",
-                  "ends_at_s": 820498098.4299219,
+                  "ends_at_s": 820498091.6525781,
                   "request_id": "late-2",
-                  "starts_at_s": 820498078.4299219,
+                  "starts_at_s": 820498071.6525781,
                   "value": 21.0
                 },
                 "before": {
                   "asset_id": "demo-2",
-                  "ends_at_s": 820498098.4299219,
+                  "ends_at_s": 820498091.6525781,
                   "request_id": "late-2",
-                  "starts_at_s": 820498078.4299219,
+                  "starts_at_s": 820498071.6525781,
                   "value": 21.0
                 },
                 "change": "unchanged",
@@ -3113,12 +3124,12 @@
                 "request_id": "late-3",
                 "scheduling_summary": {
                   "attempt_reasons": {
-                    "outgoing_transition": 1,
+                    "outgoing_transition": 2,
                     "resource_feasibility_violated": 1
                   },
                   "constraint_issues": [
                     {
-                      "epoch_s": 820498100.6935937,
+                      "epoch_s": 820498093.7892969,
                       "id": "battery_reserve",
                       "kind": "resource",
                       "margin": -4.440892098500626e-16,
@@ -3127,7 +3138,7 @@
                       "status": "violated"
                     },
                     {
-                      "epoch_s": 820498103.6935937,
+                      "epoch_s": 820498096.7892969,
                       "id": "battery_reserve",
                       "kind": "resource",
                       "margin": -0.5,
@@ -3141,7 +3152,7 @@
                   "search_status": "greedy_complete",
                   "selected_in_trial_ids": [],
                   "start_search_truncated": false,
-                  "tested_start_count": 2,
+                  "tested_start_count": 3,
                   "unknown_placement_count": 0
                 },
                 "value": 20.0
@@ -3150,7 +3161,7 @@
             "value_delta": 0.0
           },
           "execution_boundary": "analysis_only_no_approval_or_command_execution",
-          "execution_checkpoint_id": "mission_execution_checkpoint:54428eb3fc55150039e98dfdfa0d71bdc3f92f6b89929fbb60d9e4be765f77a8",
+          "execution_checkpoint_id": "mission_execution_checkpoint:65843d68558d01070c55dbdce3de14da8998488e641649361f9c879d129200b0",
           "execution_checkpoint_status": "accepted",
           "execution_update": {
             "as_of_s": 820497800,
@@ -3161,6 +3172,26 @@
             "not_executed_request_ids": [
               "early-3"
             ],
+            "skip_scope": {
+              "assets": {
+                "demo-3": {
+                  "disposition": "recovered_to_declared_terminal",
+                  "skipped_request_ids": [
+                    "early-3"
+                  ],
+                  "windows": [
+                    {
+                      "ends_at_s": 820497800,
+                      "reconverges_at_request_id": null,
+                      "starts_at_s": 820497600
+                    }
+                  ]
+                }
+              },
+              "requests": {
+                "early-3": "expired"
+              }
+            },
             "source_id": "scripted_execution_and_declared_energy_loss"
           },
           "format": "mission_plan_revision.v1",
@@ -3254,12 +3285,12 @@
           "protected_activities": [
             {
               "asset_id": "demo-2",
-              "ends_at_s": 820498098.4299219,
+              "ends_at_s": 820498091.6525781,
               "request_id": "late-2",
-              "starts_at_s": 820498078.4299219
+              "starts_at_s": 820498071.6525781
             }
           ],
-          "revised_snapshot_id": "mission_plan_snapshot:62a2abf12a7076600e468266d516c6cbc09296ab18a96fa5c2dd828ecf743e79",
+          "revised_snapshot_id": "mission_plan_snapshot:50b6bb098e3f118242244a4c843b61260a7d6f3a624044fa4d1ac7ea24f4f672",
           "revision_id": "first_execution_cycle",
           "service_availability_changes": {
             "newly_unavailable": [],
@@ -3299,10 +3330,10 @@
                 "battery": 8.000000000000007
               },
               "quaternion_wxyz": [
-                1.0,
-                0.0,
-                0.0,
-                0.0
+                0.7213489049384484,
+                0.1801544749051826,
+                -0.6368408798990454,
+                0.20404366249690076
               ],
               "resource_budgets": {
                 "service_tokens": 1.0
@@ -3332,8 +3363,9 @@
             "early-1",
             "early-2"
           ],
-          "expected_baseline_id": "mission_plan_snapshot:886d37fa24219d2bb000582cf0042ca55a6ec56d36ea4e874fc68b504bb524ec",
+          "expected_baseline_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
           "frame": "eci_j2000",
+          "motion_source_snapshot_id": "mission_plan_snapshot:dee1723612b6d7a93c58f111aeeec98ad30946922796a7cc19cf076890f405e0",
           "not_executed_request_ids": [
             "early-3"
           ],
@@ -3480,7 +3512,7 @@
                 ],
                 "excluded_unknown_intervals": [],
                 "failed_check_counts": {
-                  "minimum_elevation_deg": 61,
+                  "minimum_elevation_deg": 53,
                   "minimum_nominal_irradiance_w_m2": 72
                 },
                 "opportunity_search_status": "complete_under_search_policy",
@@ -3549,7 +3581,7 @@
                 "excluded_unknown_intervals": [],
                 "failed_check_counts": {
                   "minimum_elevation_deg": 41,
-                  "minimum_nominal_irradiance_w_m2": 63
+                  "minimum_nominal_irradiance_w_m2": 58
                 },
                 "opportunity_search_status": "complete_under_search_policy",
                 "rejected_window_reasons": {},
@@ -3569,14 +3601,14 @@
                 "assessment_status": "infeasible_on_tested_start_grid",
                 "asset_id": "demo-3",
                 "attempt_reasons": {
-                  "outgoing_transition": 1,
+                  "outgoing_transition": 2,
                   "resource_feasibility_violated": 1
                 },
                 "attempts": [
                   {
                     "constraint_issues": [
                       {
-                        "epoch_s": 820498103.6935937,
+                        "epoch_s": 820498096.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -0.5,
@@ -3585,7 +3617,7 @@
                         "status": "violated"
                       },
                       {
-                        "epoch_s": 820498100.6935937,
+                        "epoch_s": 820498093.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -4.440892098500626e-16,
@@ -3596,23 +3628,51 @@
                     ],
                     "evaluation_limits": [],
                     "incoming": {
-                      "available_s": 296.19359374046326,
-                      "destination_epoch_s": 820498096.1935937,
-                      "required_s": 68.38565979350882,
+                      "available_s": 289.28929686546326,
+                      "destination_epoch_s": 820498089.2892969,
+                      "required_s": 67.80791593767769,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 227.80793394695445
+                      "time_margin_s": 221.48138092778555
                     },
                     "outgoing": {
-                      "available_s": 83.80640625953674,
+                      "available_s": 90.71070313453674,
                       "destination_epoch_s": 820498200,
-                      "required_s": 71.94100410067605,
-                      "source_epoch_s": 820498116.1935937,
+                      "required_s": 71.26783726404761,
+                      "source_epoch_s": 820498109.2892969,
                       "status": "ok",
-                      "time_margin_s": 11.86540215886069
+                      "time_margin_s": 19.44286587048913
                     },
                     "reason_code": "resource_feasibility_violated",
-                    "start_s": 820498096.1935937,
+                    "start_s": 820498089.2892969,
+                    "status": "infeasible",
+                    "timeline_neighbors": {
+                      "following": null,
+                      "previous": null
+                    }
+                  },
+                  {
+                    "constraint_issues": [],
+                    "evaluation_limits": [],
+                    "incoming": {
+                      "available_s": 309.28929686546326,
+                      "destination_epoch_s": 820498109.2892969,
+                      "required_s": 70.96617226547315,
+                      "source_epoch_s": 820497800,
+                      "status": "ok",
+                      "time_margin_s": 238.3231245999901
+                    },
+                    "outgoing": {
+                      "available_s": 70.71070313453674,
+                      "destination_epoch_s": 820498200,
+                      "reason": "insufficient_transition_time",
+                      "required_s": 74.76729527091972,
+                      "source_epoch_s": 820498129.2892969,
+                      "status": "infeasible",
+                      "time_margin_s": -4.0565921363829744
+                    },
+                    "reason_code": "outgoing_transition",
+                    "start_s": 820498109.2892969,
                     "status": "infeasible",
                     "timeline_neighbors": {
                       "following": null,
@@ -3625,19 +3685,19 @@
                     "incoming": {
                       "available_s": 309.5,
                       "destination_epoch_s": 820498109.5,
-                      "required_s": 70.50495508768849,
+                      "required_s": 71.00121438177652,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 238.99504491231153
+                      "time_margin_s": 238.49878561822348
                     },
                     "outgoing": {
                       "available_s": 70.5,
                       "destination_epoch_s": 820498200,
                       "reason": "insufficient_transition_time",
-                      "required_s": 74.28992569295569,
+                      "required_s": 74.80524408645495,
                       "source_epoch_s": 820498129.5,
                       "status": "infeasible",
-                      "time_margin_s": -3.7899256929556913
+                      "time_margin_s": -4.305244086454948
                     },
                     "reason_code": "outgoing_transition",
                     "start_s": 820498109.5,
@@ -3650,7 +3710,7 @@
                 ],
                 "constraint_issues": [
                   {
-                    "epoch_s": 820498100.6935937,
+                    "epoch_s": 820498093.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -4.440892098500626e-16,
@@ -3659,7 +3719,7 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498103.6935937,
+                    "epoch_s": 820498096.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -0.5,
@@ -3673,7 +3733,7 @@
                 "opportunity_id": "opportunity:6:demo-3:6:late-3:1",
                 "resource_ids": [],
                 "start_search_truncated": false,
-                "tested_start_count": 2
+                "tested_start_count": 3
               }
             ],
             "reasons": [
@@ -3692,12 +3752,12 @@
                   "reason": "greedy_baseline",
                   "request_outcome": {
                     "attempt_reasons": {
-                      "outgoing_transition": 1,
+                      "outgoing_transition": 2,
                       "resource_feasibility_violated": 1
                     },
                     "constraint_issues": [
                       {
-                        "epoch_s": 820498100.6935937,
+                        "epoch_s": 820498093.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -4.440892098500626e-16,
@@ -3706,7 +3766,7 @@
                         "status": "violated"
                       },
                       {
-                        "epoch_s": 820498103.6935937,
+                        "epoch_s": 820498096.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -0.5,
@@ -3722,7 +3782,7 @@
                     "request_id": "late-3",
                     "selected": false,
                     "start_search_truncated": false,
-                    "tested_start_count": 2,
+                    "tested_start_count": 3,
                     "unknown_assessment_count": 0
                   },
                   "trial": 1
@@ -3732,12 +3792,12 @@
             "status": "unfulfilled",
             "summary": {
               "attempt_reasons": {
-                "outgoing_transition": 1,
+                "outgoing_transition": 2,
                 "resource_feasibility_violated": 1
               },
               "constraint_issues": [
                 {
-                  "epoch_s": 820498100.6935937,
+                  "epoch_s": 820498093.7892969,
                   "id": "battery_reserve",
                   "kind": "resource",
                   "margin": -4.440892098500626e-16,
@@ -3746,7 +3806,7 @@
                   "status": "violated"
                 },
                 {
-                  "epoch_s": 820498103.6935937,
+                  "epoch_s": 820498096.7892969,
                   "id": "battery_reserve",
                   "kind": "resource",
                   "margin": -0.5,
@@ -3760,7 +3820,7 @@
               "search_status": "greedy_complete",
               "selected_in_trial_ids": [],
               "start_search_truncated": false,
-              "tested_start_count": 2,
+              "tested_start_count": 3,
               "unknown_placement_count": 0
             }
           }
@@ -3772,10 +3832,10 @@
           "activities": [
             {
               "asset_id": "demo-2",
-              "ends_at_s": 820498098.4299219,
+              "ends_at_s": 820498091.6525781,
               "protected": true,
               "request_id": "late-2",
-              "starts_at_s": 820498078.4299219,
+              "starts_at_s": 820498071.6525781,
               "value": 21.0
             }
           ],
@@ -3877,20 +3937,30 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498073.0,
+                    "epoch_s": 820498072.0,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -0.2782500867628528,
+                    "margin": -0.21299029080121556,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "incoming",
                     "status": "violated"
                   },
                   {
+                    "epoch_s": 820498073.5,
+                    "id": "minimum_angle",
+                    "kind": "path",
+                    "margin": -0.21109022543571143,
+                    "margin_unit": "deg",
+                    "rule_id": "limb_axis",
+                    "scope": "activity",
+                    "status": "violated"
+                  },
+                  {
                     "epoch_s": 820498075.0,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -1.2412699877067155,
+                    "margin": -1.974010719383699,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "incoming",
@@ -3900,7 +3970,7 @@
                     "epoch_s": 820498075.5,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -0.03809913195831882,
+                    "margin": -0.8007393466109534,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "activity",
@@ -3944,12 +4014,12 @@
               "request_id": "late-3",
               "scheduling_summary": {
                 "attempt_reasons": {
-                  "outgoing_transition": 1,
+                  "outgoing_transition": 2,
                   "resource_feasibility_violated": 1
                 },
                 "constraint_issues": [
                   {
-                    "epoch_s": 820498100.6935937,
+                    "epoch_s": 820498093.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -4.440892098500626e-16,
@@ -3958,7 +4028,7 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498103.6935937,
+                    "epoch_s": 820498096.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -0.5,
@@ -3972,7 +4042,7 @@
                 "search_status": "greedy_complete",
                 "selected_in_trial_ids": [],
                 "start_search_truncated": false,
-                "tested_start_count": 2,
+                "tested_start_count": 3,
                 "unknown_placement_count": 0
               },
               "status": "unfulfilled"
@@ -3981,9 +4051,9 @@
           "scheduled_value": 21.0
         },
         "accepted_plan_epoch_s": 820497800,
-        "accepted_snapshot_id": "mission_plan_snapshot:d9c9035ac389843eda84097c9e1f46ef3c391edea20b68a6bf9824ab47dac63f",
+        "accepted_snapshot_id": "mission_plan_snapshot:c63e33b2d6cb824e04c8c352db84bfe556791ed41a1ccefdd84b3b57166f296a",
         "adopted": true,
-        "baseline_snapshot_id": "mission_plan_snapshot:62a2abf12a7076600e468266d516c6cbc09296ab18a96fa5c2dd828ecf743e79",
+        "baseline_snapshot_id": "mission_plan_snapshot:50b6bb098e3f118242244a4c843b61260a7d6f3a624044fa4d1ac7ea24f4f672",
         "candidate_report_artifact": null,
         "checks": [
           {
@@ -4022,7 +4092,7 @@
         "executed_services": [],
         "execution_checkpoint_accepted": false,
         "execution_checkpoint_artifact": "step-02-execution_checkpoint.json",
-        "execution_checkpoint_id": "mission_execution_checkpoint:54428eb3fc55150039e98dfdfa0d71bdc3f92f6b89929fbb60d9e4be765f77a8",
+        "execution_checkpoint_id": "mission_execution_checkpoint:65843d68558d01070c55dbdce3de14da8998488e641649361f9c879d129200b0",
         "execution_epoch_s": 820497800,
         "execution_replay": null,
         "expectation_met": true,
@@ -4033,7 +4103,7 @@
         "kind": "revise",
         "plan_readiness": "supported_at_declared_boundary",
         "review": {
-          "baseline_snapshot_id": "mission_plan_snapshot:62a2abf12a7076600e468266d516c6cbc09296ab18a96fa5c2dd828ecf743e79",
+          "baseline_snapshot_id": "mission_plan_snapshot:50b6bb098e3f118242244a4c843b61260a7d6f3a624044fa4d1ac7ea24f4f672",
           "change_sha256": "c71d3213020dab1c81eab31c6514e9180b25637672c6762fb39682a4ed9323de",
           "changes": {
             "add_requests": [],
@@ -4054,9 +4124,9 @@
                 "after": null,
                 "before": {
                   "asset_id": "demo-1",
-                  "ends_at_s": 820498087.5607812,
+                  "ends_at_s": 820498081.0861719,
                   "request_id": "late-1",
-                  "starts_at_s": 820498067.5607812,
+                  "starts_at_s": 820498061.0861719,
                   "value": 22.0
                 },
                 "change": "removed",
@@ -4072,16 +4142,16 @@
               {
                 "after": {
                   "asset_id": "demo-2",
-                  "ends_at_s": 820498098.4299219,
+                  "ends_at_s": 820498091.6525781,
                   "request_id": "late-2",
-                  "starts_at_s": 820498078.4299219,
+                  "starts_at_s": 820498071.6525781,
                   "value": 21.0
                 },
                 "before": {
                   "asset_id": "demo-2",
-                  "ends_at_s": 820498098.4299219,
+                  "ends_at_s": 820498091.6525781,
                   "request_id": "late-2",
-                  "starts_at_s": 820498078.4299219,
+                  "starts_at_s": 820498071.6525781,
                   "value": 21.0
                 },
                 "change": "unchanged",
@@ -4195,20 +4265,30 @@
                       "status": "violated"
                     },
                     {
-                      "epoch_s": 820498073.0,
+                      "epoch_s": 820498072.0,
                       "id": "minimum_angle",
                       "kind": "path",
-                      "margin": -0.2782500867628528,
+                      "margin": -0.21299029080121556,
                       "margin_unit": "deg",
                       "rule_id": "limb_axis",
                       "scope": "incoming",
                       "status": "violated"
                     },
                     {
+                      "epoch_s": 820498073.5,
+                      "id": "minimum_angle",
+                      "kind": "path",
+                      "margin": -0.21109022543571143,
+                      "margin_unit": "deg",
+                      "rule_id": "limb_axis",
+                      "scope": "activity",
+                      "status": "violated"
+                    },
+                    {
                       "epoch_s": 820498075.0,
                       "id": "minimum_angle",
                       "kind": "path",
-                      "margin": -1.2412699877067155,
+                      "margin": -1.974010719383699,
                       "margin_unit": "deg",
                       "rule_id": "limb_axis",
                       "scope": "incoming",
@@ -4218,7 +4298,7 @@
                       "epoch_s": 820498075.5,
                       "id": "minimum_angle",
                       "kind": "path",
-                      "margin": -0.03809913195831882,
+                      "margin": -0.8007393466109534,
                       "margin_unit": "deg",
                       "rule_id": "limb_axis",
                       "scope": "activity",
@@ -4242,12 +4322,12 @@
                 "request_id": "late-3",
                 "scheduling_summary": {
                   "attempt_reasons": {
-                    "outgoing_transition": 1,
+                    "outgoing_transition": 2,
                     "resource_feasibility_violated": 1
                   },
                   "constraint_issues": [
                     {
-                      "epoch_s": 820498100.6935937,
+                      "epoch_s": 820498093.7892969,
                       "id": "battery_reserve",
                       "kind": "resource",
                       "margin": -4.440892098500626e-16,
@@ -4256,7 +4336,7 @@
                       "status": "violated"
                     },
                     {
-                      "epoch_s": 820498103.6935937,
+                      "epoch_s": 820498096.7892969,
                       "id": "battery_reserve",
                       "kind": "resource",
                       "margin": -0.5,
@@ -4270,7 +4350,7 @@
                   "search_status": "greedy_complete",
                   "selected_in_trial_ids": [],
                   "start_search_truncated": false,
-                  "tested_start_count": 2,
+                  "tested_start_count": 3,
                   "unknown_placement_count": 0
                 },
                 "value": 20.0
@@ -4324,12 +4404,12 @@
           "protected_activities": [
             {
               "asset_id": "demo-2",
-              "ends_at_s": 820498098.4299219,
+              "ends_at_s": 820498091.6525781,
               "request_id": "late-2",
-              "starts_at_s": 820498078.4299219
+              "starts_at_s": 820498071.6525781
             }
           ],
-          "revised_snapshot_id": "mission_plan_snapshot:d9c9035ac389843eda84097c9e1f46ef3c391edea20b68a6bf9824ab47dac63f",
+          "revised_snapshot_id": "mission_plan_snapshot:c63e33b2d6cb824e04c8c352db84bfe556791ed41a1ccefdd84b3b57166f296a",
           "revision_id": "service_outage",
           "service_availability_changes": {
             "newly_unavailable": [
@@ -4530,18 +4610,18 @@
                     "incoming": {
                       "available_s": 180.5,
                       "destination_epoch_s": 820497980.5,
-                      "required_s": 67.70973840024821,
+                      "required_s": 68.15713420047113,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 112.79026159975179
+                      "time_margin_s": 112.34286579952887
                     },
                     "outgoing": {
                       "available_s": 199.5,
                       "destination_epoch_s": 820498200,
-                      "required_s": 71.7564674391314,
+                      "required_s": 72.22846467606004,
                       "source_epoch_s": 820498000.5,
                       "status": "ok",
-                      "time_margin_s": 127.7435325608686
+                      "time_margin_s": 127.27153532393996
                     },
                     "reason_code": "resource_feasibility_violated",
                     "start_s": 820497980.5,
@@ -4576,18 +4656,18 @@
                     "incoming": {
                       "available_s": 200.5,
                       "destination_epoch_s": 820498000.5,
-                      "required_s": 71.36163066549898,
+                      "required_s": 71.83166529670491,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 129.13836933450102
+                      "time_margin_s": 128.6683347032951
                     },
                     "outgoing": {
                       "available_s": 179.5,
                       "destination_epoch_s": 820498200,
-                      "required_s": 75.63407425103952,
+                      "required_s": 76.09783064095014,
                       "source_epoch_s": 820498020.5,
                       "status": "ok",
-                      "time_margin_s": 103.86592574896048
+                      "time_margin_s": 103.40216935904986
                     },
                     "reason_code": "resource_feasibility_violated",
                     "start_s": 820498000.5,
@@ -4622,18 +4702,18 @@
                     "incoming": {
                       "available_s": 220.5,
                       "destination_epoch_s": 820498020.5,
-                      "required_s": 75.21603947983198,
+                      "required_s": 75.68291227068097,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 145.28396052016802
+                      "time_margin_s": 144.81708772931904
                     },
                     "outgoing": {
                       "available_s": 159.5,
                       "destination_epoch_s": 820498200,
-                      "required_s": 79.49398708269646,
+                      "required_s": 79.92637530297323,
                       "source_epoch_s": 820498040.5,
                       "status": "ok",
-                      "time_margin_s": 80.00601291730354
+                      "time_margin_s": 79.57362469702677
                     },
                     "reason_code": "resource_feasibility_violated",
                     "start_s": 820498020.5,
@@ -4668,18 +4748,18 @@
                     "incoming": {
                       "available_s": 240.5,
                       "destination_epoch_s": 820498040.5,
-                      "required_s": 79.08851794022354,
+                      "required_s": 79.52839190152812,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 161.41148205977646
+                      "time_margin_s": 160.97160809847188
                     },
                     "outgoing": {
                       "available_s": 139.5,
                       "destination_epoch_s": 820498200,
-                      "required_s": 83.17616953883129,
+                      "required_s": 83.56218508352883,
                       "source_epoch_s": 820498060.5,
                       "status": "ok",
-                      "time_margin_s": 56.32383046116871
+                      "time_margin_s": 55.93781491647117
                     },
                     "reason_code": "resource_feasibility_violated",
                     "start_s": 820498040.5,
@@ -4695,7 +4775,17 @@
                         "epoch_s": 820498075.5,
                         "id": "minimum_angle",
                         "kind": "path",
-                        "margin": -0.03809913195831882,
+                        "margin": -0.8007393466109534,
+                        "margin_unit": "deg",
+                        "rule_id": "limb_axis",
+                        "scope": "activity",
+                        "status": "violated"
+                      },
+                      {
+                        "epoch_s": 820498073.5,
+                        "id": "minimum_angle",
+                        "kind": "path",
+                        "margin": -0.21109022543571143,
                         "margin_unit": "deg",
                         "rule_id": "limb_axis",
                         "scope": "activity",
@@ -4706,18 +4796,18 @@
                     "incoming": {
                       "available_s": 260.5,
                       "destination_epoch_s": 820498060.5,
-                      "required_s": 82.81273288479102,
+                      "required_s": 83.20863571399127,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 177.68726711520898
+                      "time_margin_s": 177.29136428600873
                     },
                     "outgoing": {
                       "available_s": 119.5,
                       "destination_epoch_s": 820498200,
-                      "required_s": 86.57732536670851,
+                      "required_s": 86.911073052849,
                       "source_epoch_s": 820498080.5,
                       "status": "ok",
-                      "time_margin_s": 32.92267463329149
+                      "time_margin_s": 32.588926947150995
                     },
                     "reason_code": "path_constraint_violated",
                     "start_s": 820498060.5,
@@ -4733,17 +4823,17 @@
                         "epoch_s": 820498075.0,
                         "id": "minimum_angle",
                         "kind": "path",
-                        "margin": -1.2412699877067155,
+                        "margin": -1.974010719383699,
                         "margin_unit": "deg",
                         "rule_id": "limb_axis",
                         "scope": "incoming",
                         "status": "violated"
                       },
                       {
-                        "epoch_s": 820498073.0,
+                        "epoch_s": 820498072.0,
                         "id": "minimum_angle",
                         "kind": "path",
-                        "margin": -0.2782500867628528,
+                        "margin": -0.21299029080121556,
                         "margin_unit": "deg",
                         "rule_id": "limb_axis",
                         "scope": "incoming",
@@ -4754,18 +4844,18 @@
                     "incoming": {
                       "available_s": 280.5,
                       "destination_epoch_s": 820498080.5,
-                      "required_s": 86.27172165705753,
+                      "required_s": 86.61558627765447,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 194.22827834294247
+                      "time_margin_s": 193.88441372234553
                     },
                     "outgoing": {
                       "available_s": 99.5,
                       "destination_epoch_s": 820498200,
-                      "required_s": 89.65720642092867,
+                      "required_s": 89.9413886203475,
                       "source_epoch_s": 820498100.5,
                       "status": "ok",
-                      "time_margin_s": 9.842793579071326
+                      "time_margin_s": 9.558611379652504
                     },
                     "reason_code": "path_constraint_violated",
                     "start_s": 820498080.5,
@@ -4781,19 +4871,19 @@
                     "incoming": {
                       "available_s": 300.5,
                       "destination_epoch_s": 820498100.5,
-                      "required_s": 89.41083942804474,
+                      "required_s": 89.70358882657952,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 211.08916057195526
+                      "time_margin_s": 210.7964111734205
                     },
                     "outgoing": {
                       "available_s": 79.5,
                       "destination_epoch_s": 820498200,
                       "reason": "insufficient_transition_time",
-                      "required_s": 92.44529036430566,
+                      "required_s": 92.69309813904687,
                       "source_epoch_s": 820498120.5,
                       "status": "infeasible",
-                      "time_margin_s": -12.945290364305663
+                      "time_margin_s": -13.193098139046867
                     },
                     "reason_code": "outgoing_transition",
                     "start_s": 820498100.5,
@@ -4809,19 +4899,19 @@
                     "incoming": {
                       "available_s": 309.5,
                       "destination_epoch_s": 820498109.5,
-                      "required_s": 90.72021622171391,
+                      "required_s": 90.99291468176617,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 218.7797837782861
+                      "time_margin_s": 218.50708531823383
                     },
                     "outgoing": {
                       "available_s": 70.5,
                       "destination_epoch_s": 820498200,
                       "reason": "insufficient_transition_time",
-                      "required_s": 93.63654275227775,
+                      "required_s": 93.87642495975983,
                       "source_epoch_s": 820498129.5,
                       "status": "infeasible",
-                      "time_margin_s": -23.136542752277748
+                      "time_margin_s": -23.37642495975983
                     },
                     "reason_code": "outgoing_transition",
                     "start_s": 820498109.5,
@@ -4906,20 +4996,30 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498073.0,
+                    "epoch_s": 820498072.0,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -0.2782500867628528,
+                    "margin": -0.21299029080121556,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "incoming",
                     "status": "violated"
                   },
                   {
+                    "epoch_s": 820498073.5,
+                    "id": "minimum_angle",
+                    "kind": "path",
+                    "margin": -0.21109022543571143,
+                    "margin_unit": "deg",
+                    "rule_id": "limb_axis",
+                    "scope": "activity",
+                    "status": "violated"
+                  },
+                  {
                     "epoch_s": 820498075.0,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -1.2412699877067155,
+                    "margin": -1.974010719383699,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "incoming",
@@ -4929,7 +5029,7 @@
                     "epoch_s": 820498075.5,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -0.03809913195831882,
+                    "margin": -0.8007393466109534,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "activity",
@@ -5055,20 +5155,30 @@
                         "status": "violated"
                       },
                       {
-                        "epoch_s": 820498073.0,
+                        "epoch_s": 820498072.0,
                         "id": "minimum_angle",
                         "kind": "path",
-                        "margin": -0.2782500867628528,
+                        "margin": -0.21299029080121556,
                         "margin_unit": "deg",
                         "rule_id": "limb_axis",
                         "scope": "incoming",
                         "status": "violated"
                       },
                       {
+                        "epoch_s": 820498073.5,
+                        "id": "minimum_angle",
+                        "kind": "path",
+                        "margin": -0.21109022543571143,
+                        "margin_unit": "deg",
+                        "rule_id": "limb_axis",
+                        "scope": "activity",
+                        "status": "violated"
+                      },
+                      {
                         "epoch_s": 820498075.0,
                         "id": "minimum_angle",
                         "kind": "path",
-                        "margin": -1.2412699877067155,
+                        "margin": -1.974010719383699,
                         "margin_unit": "deg",
                         "rule_id": "limb_axis",
                         "scope": "incoming",
@@ -5078,7 +5188,7 @@
                         "epoch_s": 820498075.5,
                         "id": "minimum_angle",
                         "kind": "path",
-                        "margin": -0.03809913195831882,
+                        "margin": -0.8007393466109534,
                         "margin_unit": "deg",
                         "rule_id": "limb_axis",
                         "scope": "activity",
@@ -5181,20 +5291,30 @@
                   "status": "violated"
                 },
                 {
-                  "epoch_s": 820498073.0,
+                  "epoch_s": 820498072.0,
                   "id": "minimum_angle",
                   "kind": "path",
-                  "margin": -0.2782500867628528,
+                  "margin": -0.21299029080121556,
                   "margin_unit": "deg",
                   "rule_id": "limb_axis",
                   "scope": "incoming",
                   "status": "violated"
                 },
                 {
+                  "epoch_s": 820498073.5,
+                  "id": "minimum_angle",
+                  "kind": "path",
+                  "margin": -0.21109022543571143,
+                  "margin_unit": "deg",
+                  "rule_id": "limb_axis",
+                  "scope": "activity",
+                  "status": "violated"
+                },
+                {
                   "epoch_s": 820498075.0,
                   "id": "minimum_angle",
                   "kind": "path",
-                  "margin": -1.2412699877067155,
+                  "margin": -1.974010719383699,
                   "margin_unit": "deg",
                   "rule_id": "limb_axis",
                   "scope": "incoming",
@@ -5204,7 +5324,7 @@
                   "epoch_s": 820498075.5,
                   "id": "minimum_angle",
                   "kind": "path",
-                  "margin": -0.03809913195831882,
+                  "margin": -0.8007393466109534,
                   "margin_unit": "deg",
                   "rule_id": "limb_axis",
                   "scope": "activity",
@@ -5293,7 +5413,7 @@
                 ],
                 "excluded_unknown_intervals": [],
                 "failed_check_counts": {
-                  "minimum_elevation_deg": 61,
+                  "minimum_elevation_deg": 53,
                   "minimum_nominal_irradiance_w_m2": 72
                 },
                 "opportunity_search_status": "complete_under_search_policy",
@@ -5362,7 +5482,7 @@
                 "excluded_unknown_intervals": [],
                 "failed_check_counts": {
                   "minimum_elevation_deg": 41,
-                  "minimum_nominal_irradiance_w_m2": 63
+                  "minimum_nominal_irradiance_w_m2": 58
                 },
                 "opportunity_search_status": "complete_under_search_policy",
                 "rejected_window_reasons": {},
@@ -5382,14 +5502,14 @@
                 "assessment_status": "infeasible_on_tested_start_grid",
                 "asset_id": "demo-3",
                 "attempt_reasons": {
-                  "outgoing_transition": 1,
+                  "outgoing_transition": 2,
                   "resource_feasibility_violated": 1
                 },
                 "attempts": [
                   {
                     "constraint_issues": [
                       {
-                        "epoch_s": 820498103.6935937,
+                        "epoch_s": 820498096.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -0.5,
@@ -5398,7 +5518,7 @@
                         "status": "violated"
                       },
                       {
-                        "epoch_s": 820498100.6935937,
+                        "epoch_s": 820498093.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -4.440892098500626e-16,
@@ -5409,23 +5529,51 @@
                     ],
                     "evaluation_limits": [],
                     "incoming": {
-                      "available_s": 296.19359374046326,
-                      "destination_epoch_s": 820498096.1935937,
-                      "required_s": 68.38565979350882,
+                      "available_s": 289.28929686546326,
+                      "destination_epoch_s": 820498089.2892969,
+                      "required_s": 67.80791593767769,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 227.80793394695445
+                      "time_margin_s": 221.48138092778555
                     },
                     "outgoing": {
-                      "available_s": 83.80640625953674,
+                      "available_s": 90.71070313453674,
                       "destination_epoch_s": 820498200,
-                      "required_s": 71.94100410067605,
-                      "source_epoch_s": 820498116.1935937,
+                      "required_s": 71.26783726404761,
+                      "source_epoch_s": 820498109.2892969,
                       "status": "ok",
-                      "time_margin_s": 11.86540215886069
+                      "time_margin_s": 19.44286587048913
                     },
                     "reason_code": "resource_feasibility_violated",
-                    "start_s": 820498096.1935937,
+                    "start_s": 820498089.2892969,
+                    "status": "infeasible",
+                    "timeline_neighbors": {
+                      "following": null,
+                      "previous": null
+                    }
+                  },
+                  {
+                    "constraint_issues": [],
+                    "evaluation_limits": [],
+                    "incoming": {
+                      "available_s": 309.28929686546326,
+                      "destination_epoch_s": 820498109.2892969,
+                      "required_s": 70.96617226547315,
+                      "source_epoch_s": 820497800,
+                      "status": "ok",
+                      "time_margin_s": 238.3231245999901
+                    },
+                    "outgoing": {
+                      "available_s": 70.71070313453674,
+                      "destination_epoch_s": 820498200,
+                      "reason": "insufficient_transition_time",
+                      "required_s": 74.76729527091972,
+                      "source_epoch_s": 820498129.2892969,
+                      "status": "infeasible",
+                      "time_margin_s": -4.0565921363829744
+                    },
+                    "reason_code": "outgoing_transition",
+                    "start_s": 820498109.2892969,
                     "status": "infeasible",
                     "timeline_neighbors": {
                       "following": null,
@@ -5438,19 +5586,19 @@
                     "incoming": {
                       "available_s": 309.5,
                       "destination_epoch_s": 820498109.5,
-                      "required_s": 70.50495508768849,
+                      "required_s": 71.00121438177652,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 238.99504491231153
+                      "time_margin_s": 238.49878561822348
                     },
                     "outgoing": {
                       "available_s": 70.5,
                       "destination_epoch_s": 820498200,
                       "reason": "insufficient_transition_time",
-                      "required_s": 74.28992569295569,
+                      "required_s": 74.80524408645495,
                       "source_epoch_s": 820498129.5,
                       "status": "infeasible",
-                      "time_margin_s": -3.7899256929556913
+                      "time_margin_s": -4.305244086454948
                     },
                     "reason_code": "outgoing_transition",
                     "start_s": 820498109.5,
@@ -5463,7 +5611,7 @@
                 ],
                 "constraint_issues": [
                   {
-                    "epoch_s": 820498100.6935937,
+                    "epoch_s": 820498093.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -4.440892098500626e-16,
@@ -5472,7 +5620,7 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498103.6935937,
+                    "epoch_s": 820498096.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -0.5,
@@ -5486,7 +5634,7 @@
                 "opportunity_id": "opportunity:6:demo-3:6:late-3:1",
                 "resource_ids": [],
                 "start_search_truncated": false,
-                "tested_start_count": 2
+                "tested_start_count": 3
               }
             ],
             "reasons": [
@@ -5505,12 +5653,12 @@
                   "reason": "greedy_baseline",
                   "request_outcome": {
                     "attempt_reasons": {
-                      "outgoing_transition": 1,
+                      "outgoing_transition": 2,
                       "resource_feasibility_violated": 1
                     },
                     "constraint_issues": [
                       {
-                        "epoch_s": 820498100.6935937,
+                        "epoch_s": 820498093.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -4.440892098500626e-16,
@@ -5519,7 +5667,7 @@
                         "status": "violated"
                       },
                       {
-                        "epoch_s": 820498103.6935937,
+                        "epoch_s": 820498096.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -0.5,
@@ -5535,7 +5683,7 @@
                     "request_id": "late-3",
                     "selected": false,
                     "start_search_truncated": false,
-                    "tested_start_count": 2,
+                    "tested_start_count": 3,
                     "unknown_assessment_count": 0
                   },
                   "trial": 1
@@ -5545,12 +5693,12 @@
             "status": "unfulfilled",
             "summary": {
               "attempt_reasons": {
-                "outgoing_transition": 1,
+                "outgoing_transition": 2,
                 "resource_feasibility_violated": 1
               },
               "constraint_issues": [
                 {
-                  "epoch_s": 820498100.6935937,
+                  "epoch_s": 820498093.7892969,
                   "id": "battery_reserve",
                   "kind": "resource",
                   "margin": -4.440892098500626e-16,
@@ -5559,7 +5707,7 @@
                   "status": "violated"
                 },
                 {
-                  "epoch_s": 820498103.6935937,
+                  "epoch_s": 820498096.7892969,
                   "id": "battery_reserve",
                   "kind": "resource",
                   "margin": -0.5,
@@ -5573,7 +5721,7 @@
               "search_status": "greedy_complete",
               "selected_in_trial_ids": [],
               "start_search_truncated": false,
-              "tested_start_count": 2,
+              "tested_start_count": 3,
               "unknown_placement_count": 0
             }
           }
@@ -5585,17 +5733,17 @@
           "activities": [
             {
               "asset_id": "demo-1",
-              "ends_at_s": 820498087.5607812,
+              "ends_at_s": 820498081.0861719,
               "request_id": "late-1",
-              "starts_at_s": 820498067.5607812,
+              "starts_at_s": 820498061.0861719,
               "value": 22.0
             },
             {
               "asset_id": "demo-2",
-              "ends_at_s": 820498098.4299219,
+              "ends_at_s": 820498091.6525781,
               "protected": true,
               "request_id": "late-2",
-              "starts_at_s": 820498078.4299219,
+              "starts_at_s": 820498071.6525781,
               "value": 21.0
             }
           ],
@@ -5695,20 +5843,30 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498073.0,
+                    "epoch_s": 820498072.0,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -0.2782500867628528,
+                    "margin": -0.21299029080121556,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "incoming",
                     "status": "violated"
                   },
                   {
+                    "epoch_s": 820498073.5,
+                    "id": "minimum_angle",
+                    "kind": "path",
+                    "margin": -0.21109022543571143,
+                    "margin_unit": "deg",
+                    "rule_id": "limb_axis",
+                    "scope": "activity",
+                    "status": "violated"
+                  },
+                  {
                     "epoch_s": 820498075.0,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -1.2412699877067155,
+                    "margin": -1.974010719383699,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "incoming",
@@ -5718,7 +5876,7 @@
                     "epoch_s": 820498075.5,
                     "id": "minimum_angle",
                     "kind": "path",
-                    "margin": -0.03809913195831882,
+                    "margin": -0.8007393466109534,
                     "margin_unit": "deg",
                     "rule_id": "limb_axis",
                     "scope": "activity",
@@ -5764,12 +5922,12 @@
               "request_id": "late-3",
               "scheduling_summary": {
                 "attempt_reasons": {
-                  "outgoing_transition": 1,
+                  "outgoing_transition": 2,
                   "resource_feasibility_violated": 1
                 },
                 "constraint_issues": [
                   {
-                    "epoch_s": 820498100.6935937,
+                    "epoch_s": 820498093.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -4.440892098500626e-16,
@@ -5778,7 +5936,7 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498103.6935937,
+                    "epoch_s": 820498096.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -0.5,
@@ -5792,7 +5950,7 @@
                 "search_status": "greedy_complete",
                 "selected_in_trial_ids": [],
                 "start_search_truncated": false,
-                "tested_start_count": 2,
+                "tested_start_count": 3,
                 "unknown_placement_count": 0
               },
               "status": "unfulfilled"
@@ -5801,9 +5959,9 @@
           "scheduled_value": 43.0
         },
         "accepted_plan_epoch_s": 820497800,
-        "accepted_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+        "accepted_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
         "adopted": true,
-        "baseline_snapshot_id": "mission_plan_snapshot:d9c9035ac389843eda84097c9e1f46ef3c391edea20b68a6bf9824ab47dac63f",
+        "baseline_snapshot_id": "mission_plan_snapshot:c63e33b2d6cb824e04c8c352db84bfe556791ed41a1ccefdd84b3b57166f296a",
         "candidate_report_artifact": null,
         "checks": [
           {
@@ -5842,7 +6000,7 @@
         "executed_services": [],
         "execution_checkpoint_accepted": false,
         "execution_checkpoint_artifact": "step-02-execution_checkpoint.json",
-        "execution_checkpoint_id": "mission_execution_checkpoint:54428eb3fc55150039e98dfdfa0d71bdc3f92f6b89929fbb60d9e4be765f77a8",
+        "execution_checkpoint_id": "mission_execution_checkpoint:65843d68558d01070c55dbdce3de14da8998488e641649361f9c879d129200b0",
         "execution_epoch_s": 820497800,
         "execution_replay": null,
         "expectation_met": true,
@@ -5853,7 +6011,7 @@
         "kind": "revise",
         "plan_readiness": "supported_at_declared_boundary",
         "review": {
-          "baseline_snapshot_id": "mission_plan_snapshot:d9c9035ac389843eda84097c9e1f46ef3c391edea20b68a6bf9824ab47dac63f",
+          "baseline_snapshot_id": "mission_plan_snapshot:c63e33b2d6cb824e04c8c352db84bfe556791ed41a1ccefdd84b3b57166f296a",
           "change_sha256": "568f4ce4a74dc295488ca2a22efb924434d93b2a42b078a245ec71c1b7886bd9",
           "changes": {
             "add_requests": [],
@@ -5871,9 +6029,9 @@
               {
                 "after": {
                   "asset_id": "demo-1",
-                  "ends_at_s": 820498087.5607812,
+                  "ends_at_s": 820498081.0861719,
                   "request_id": "late-1",
-                  "starts_at_s": 820498067.5607812,
+                  "starts_at_s": 820498061.0861719,
                   "value": 22.0
                 },
                 "before": null,
@@ -5887,16 +6045,16 @@
               {
                 "after": {
                   "asset_id": "demo-2",
-                  "ends_at_s": 820498098.4299219,
+                  "ends_at_s": 820498091.6525781,
                   "request_id": "late-2",
-                  "starts_at_s": 820498078.4299219,
+                  "starts_at_s": 820498071.6525781,
                   "value": 21.0
                 },
                 "before": {
                   "asset_id": "demo-2",
-                  "ends_at_s": 820498098.4299219,
+                  "ends_at_s": 820498091.6525781,
                   "request_id": "late-2",
-                  "starts_at_s": 820498078.4299219,
+                  "starts_at_s": 820498071.6525781,
                   "value": 21.0
                 },
                 "change": "unchanged",
@@ -5931,12 +6089,12 @@
                 "request_id": "late-3",
                 "scheduling_summary": {
                   "attempt_reasons": {
-                    "outgoing_transition": 1,
+                    "outgoing_transition": 2,
                     "resource_feasibility_violated": 1
                   },
                   "constraint_issues": [
                     {
-                      "epoch_s": 820498100.6935937,
+                      "epoch_s": 820498093.7892969,
                       "id": "battery_reserve",
                       "kind": "resource",
                       "margin": -4.440892098500626e-16,
@@ -5945,7 +6103,7 @@
                       "status": "violated"
                     },
                     {
-                      "epoch_s": 820498103.6935937,
+                      "epoch_s": 820498096.7892969,
                       "id": "battery_reserve",
                       "kind": "resource",
                       "margin": -0.5,
@@ -5959,7 +6117,7 @@
                   "search_status": "greedy_complete",
                   "selected_in_trial_ids": [],
                   "start_search_truncated": false,
-                  "tested_start_count": 2,
+                  "tested_start_count": 3,
                   "unknown_placement_count": 0
                 },
                 "value": 20.0
@@ -6013,12 +6171,12 @@
           "protected_activities": [
             {
               "asset_id": "demo-2",
-              "ends_at_s": 820498098.4299219,
+              "ends_at_s": 820498091.6525781,
               "request_id": "late-2",
-              "starts_at_s": 820498078.4299219
+              "starts_at_s": 820498071.6525781
             }
           ],
-          "revised_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+          "revised_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
           "revision_id": "service_restored",
           "service_availability_changes": {
             "newly_unavailable": [],
@@ -6163,7 +6321,7 @@
                 ],
                 "excluded_unknown_intervals": [],
                 "failed_check_counts": {
-                  "minimum_elevation_deg": 61,
+                  "minimum_elevation_deg": 53,
                   "minimum_nominal_irradiance_w_m2": 72
                 },
                 "opportunity_search_status": "complete_under_search_policy",
@@ -6232,7 +6390,7 @@
                 "excluded_unknown_intervals": [],
                 "failed_check_counts": {
                   "minimum_elevation_deg": 41,
-                  "minimum_nominal_irradiance_w_m2": 63
+                  "minimum_nominal_irradiance_w_m2": 58
                 },
                 "opportunity_search_status": "complete_under_search_policy",
                 "rejected_window_reasons": {},
@@ -6252,14 +6410,14 @@
                 "assessment_status": "infeasible_on_tested_start_grid",
                 "asset_id": "demo-3",
                 "attempt_reasons": {
-                  "outgoing_transition": 1,
+                  "outgoing_transition": 2,
                   "resource_feasibility_violated": 1
                 },
                 "attempts": [
                   {
                     "constraint_issues": [
                       {
-                        "epoch_s": 820498103.6935937,
+                        "epoch_s": 820498096.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -0.5,
@@ -6268,7 +6426,7 @@
                         "status": "violated"
                       },
                       {
-                        "epoch_s": 820498100.6935937,
+                        "epoch_s": 820498093.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -4.440892098500626e-16,
@@ -6279,23 +6437,51 @@
                     ],
                     "evaluation_limits": [],
                     "incoming": {
-                      "available_s": 296.19359374046326,
-                      "destination_epoch_s": 820498096.1935937,
-                      "required_s": 68.38565979350882,
+                      "available_s": 289.28929686546326,
+                      "destination_epoch_s": 820498089.2892969,
+                      "required_s": 67.80791593767769,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 227.80793394695445
+                      "time_margin_s": 221.48138092778555
                     },
                     "outgoing": {
-                      "available_s": 83.80640625953674,
+                      "available_s": 90.71070313453674,
                       "destination_epoch_s": 820498200,
-                      "required_s": 71.94100410067605,
-                      "source_epoch_s": 820498116.1935937,
+                      "required_s": 71.26783726404761,
+                      "source_epoch_s": 820498109.2892969,
                       "status": "ok",
-                      "time_margin_s": 11.86540215886069
+                      "time_margin_s": 19.44286587048913
                     },
                     "reason_code": "resource_feasibility_violated",
-                    "start_s": 820498096.1935937,
+                    "start_s": 820498089.2892969,
+                    "status": "infeasible",
+                    "timeline_neighbors": {
+                      "following": null,
+                      "previous": null
+                    }
+                  },
+                  {
+                    "constraint_issues": [],
+                    "evaluation_limits": [],
+                    "incoming": {
+                      "available_s": 309.28929686546326,
+                      "destination_epoch_s": 820498109.2892969,
+                      "required_s": 70.96617226547315,
+                      "source_epoch_s": 820497800,
+                      "status": "ok",
+                      "time_margin_s": 238.3231245999901
+                    },
+                    "outgoing": {
+                      "available_s": 70.71070313453674,
+                      "destination_epoch_s": 820498200,
+                      "reason": "insufficient_transition_time",
+                      "required_s": 74.76729527091972,
+                      "source_epoch_s": 820498129.2892969,
+                      "status": "infeasible",
+                      "time_margin_s": -4.0565921363829744
+                    },
+                    "reason_code": "outgoing_transition",
+                    "start_s": 820498109.2892969,
                     "status": "infeasible",
                     "timeline_neighbors": {
                       "following": null,
@@ -6308,19 +6494,19 @@
                     "incoming": {
                       "available_s": 309.5,
                       "destination_epoch_s": 820498109.5,
-                      "required_s": 70.50495508768849,
+                      "required_s": 71.00121438177652,
                       "source_epoch_s": 820497800,
                       "status": "ok",
-                      "time_margin_s": 238.99504491231153
+                      "time_margin_s": 238.49878561822348
                     },
                     "outgoing": {
                       "available_s": 70.5,
                       "destination_epoch_s": 820498200,
                       "reason": "insufficient_transition_time",
-                      "required_s": 74.28992569295569,
+                      "required_s": 74.80524408645495,
                       "source_epoch_s": 820498129.5,
                       "status": "infeasible",
-                      "time_margin_s": -3.7899256929556913
+                      "time_margin_s": -4.305244086454948
                     },
                     "reason_code": "outgoing_transition",
                     "start_s": 820498109.5,
@@ -6333,7 +6519,7 @@
                 ],
                 "constraint_issues": [
                   {
-                    "epoch_s": 820498100.6935937,
+                    "epoch_s": 820498093.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -4.440892098500626e-16,
@@ -6342,7 +6528,7 @@
                     "status": "violated"
                   },
                   {
-                    "epoch_s": 820498103.6935937,
+                    "epoch_s": 820498096.7892969,
                     "id": "battery_reserve",
                     "kind": "resource",
                     "margin": -0.5,
@@ -6356,7 +6542,7 @@
                 "opportunity_id": "opportunity:6:demo-3:6:late-3:1",
                 "resource_ids": [],
                 "start_search_truncated": false,
-                "tested_start_count": 2
+                "tested_start_count": 3
               }
             ],
             "reasons": [
@@ -6375,12 +6561,12 @@
                   "reason": "greedy_baseline",
                   "request_outcome": {
                     "attempt_reasons": {
-                      "outgoing_transition": 1,
+                      "outgoing_transition": 2,
                       "resource_feasibility_violated": 1
                     },
                     "constraint_issues": [
                       {
-                        "epoch_s": 820498100.6935937,
+                        "epoch_s": 820498093.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -4.440892098500626e-16,
@@ -6389,7 +6575,7 @@
                         "status": "violated"
                       },
                       {
-                        "epoch_s": 820498103.6935937,
+                        "epoch_s": 820498096.7892969,
                         "id": "battery_reserve",
                         "kind": "resource",
                         "margin": -0.5,
@@ -6405,7 +6591,7 @@
                     "request_id": "late-3",
                     "selected": false,
                     "start_search_truncated": false,
-                    "tested_start_count": 2,
+                    "tested_start_count": 3,
                     "unknown_assessment_count": 0
                   },
                   "trial": 1
@@ -6415,12 +6601,12 @@
             "status": "unfulfilled",
             "summary": {
               "attempt_reasons": {
-                "outgoing_transition": 1,
+                "outgoing_transition": 2,
                 "resource_feasibility_violated": 1
               },
               "constraint_issues": [
                 {
-                  "epoch_s": 820498100.6935937,
+                  "epoch_s": 820498093.7892969,
                   "id": "battery_reserve",
                   "kind": "resource",
                   "margin": -4.440892098500626e-16,
@@ -6429,7 +6615,7 @@
                   "status": "violated"
                 },
                 {
-                  "epoch_s": 820498103.6935937,
+                  "epoch_s": 820498096.7892969,
                   "id": "battery_reserve",
                   "kind": "resource",
                   "margin": -0.5,
@@ -6443,7 +6629,7 @@
               "search_status": "greedy_complete",
               "selected_in_trial_ids": [],
               "start_search_truncated": false,
-              "tested_start_count": 2,
+              "tested_start_count": 3,
               "unknown_placement_count": 0
             }
           }
@@ -6468,9 +6654,9 @@
           "scheduled_value": 0
         },
         "accepted_plan_epoch_s": 820498190,
-        "accepted_snapshot_id": "mission_plan_snapshot:8b0fc8524316bfaa85708420c5438541c9f2550162ec12aa244d562b9229eb4f",
+        "accepted_snapshot_id": "mission_plan_snapshot:e5d83a60e7b616fcda5527f5910da51424cb532fefc61638e76f15b8eef019c9",
         "adopted": true,
-        "baseline_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+        "baseline_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
         "candidate_report_artifact": null,
         "checks": [
           {
@@ -6525,22 +6711,22 @@
         "executed_services": [
           {
             "asset_id": "demo-1",
-            "ends_at_s": 820498087.5607812,
+            "ends_at_s": 820498081.0861719,
             "request_id": "late-1",
-            "starts_at_s": 820498067.5607812,
+            "starts_at_s": 820498061.0861719,
             "value": 22.0
           },
           {
             "asset_id": "demo-2",
-            "ends_at_s": 820498098.4299219,
+            "ends_at_s": 820498091.6525781,
             "request_id": "late-2",
-            "starts_at_s": 820498078.4299219,
+            "starts_at_s": 820498071.6525781,
             "value": 21.0
           }
         ],
         "execution_checkpoint_accepted": true,
         "execution_checkpoint_artifact": "step-05-execution_checkpoint.json",
-        "execution_checkpoint_id": "mission_execution_checkpoint:60944ac430d544440af5d825ca0436aad23f6fcc3228a8b23f3810a8e04e7ca8",
+        "execution_checkpoint_id": "mission_execution_checkpoint:27097391ce15fdf0f3347f9514c901ea2db1bbcd0a4ad344aa6612a114b45fbe",
         "execution_epoch_s": 820498190,
         "execution_replay": {
           "artifact": "step-05-execution_snapshot.json",
@@ -6605,7 +6791,7 @@
               }
             }
           },
-          "snapshot_id": "mission_plan_snapshot:d44672074999ab0075f5291e9709ca287122a41c122dc2dd55562e189ef224f6"
+          "snapshot_id": "mission_plan_snapshot:ce20bd6df605d0b1fd3775dd1c198f1b9f7568f68ffdc5a2d9ee4e75825ac1fe"
         },
         "expectation_met": true,
         "expected_status": "ready_for_review",
@@ -6615,8 +6801,8 @@
         "kind": "advance",
         "plan_readiness": "supported_at_declared_boundary",
         "review": {
-          "baseline_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
-          "change_sha256": "82b52cb615914840e679b815286b2848ad4a6c0f5ca43cdedaa8bbe7effd2f61",
+          "baseline_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
+          "change_sha256": "2a79a4d3d870e5ff3b82bc8e45989ce39dc59f2f73c992d934378424bce06965",
           "changes": {
             "as_of_s": 820498190,
             "assets": {
@@ -6682,9 +6868,9 @@
               "late-1",
               "late-2"
             ],
-            "expected_baseline_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+            "expected_baseline_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
             "frame": "eci_j2000",
-            "motion_source_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+            "motion_source_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
             "not_executed_request_ids": [],
             "protect_request_ids": [],
             "revision_id": "second_execution_cycle",
@@ -6699,9 +6885,9 @@
             {
               "baseline_activity": {
                 "asset_id": "demo-1",
-                "ends_at_s": 820498087.5607812,
+                "ends_at_s": 820498081.0861719,
                 "request_id": "late-1",
-                "starts_at_s": 820498067.5607812
+                "starts_at_s": 820498061.0861719
               },
               "reported_at_s": 820498190,
               "request": {
@@ -6734,9 +6920,9 @@
             {
               "baseline_activity": {
                 "asset_id": "demo-2",
-                "ends_at_s": 820498098.4299219,
+                "ends_at_s": 820498091.6525781,
                 "request_id": "late-2",
-                "starts_at_s": 820498078.4299219
+                "starts_at_s": 820498071.6525781
               },
               "reported_at_s": 820498190,
               "request": {
@@ -6819,7 +7005,7 @@
             "value_delta": 0
           },
           "execution_boundary": "analysis_only_no_approval_or_command_execution",
-          "execution_checkpoint_id": "mission_execution_checkpoint:60944ac430d544440af5d825ca0436aad23f6fcc3228a8b23f3810a8e04e7ca8",
+          "execution_checkpoint_id": "mission_execution_checkpoint:27097391ce15fdf0f3347f9514c901ea2db1bbcd0a4ad344aa6612a114b45fbe",
           "execution_checkpoint_status": "accepted",
           "execution_update": {
             "as_of_s": 820498190,
@@ -6919,7 +7105,7 @@
             "time_scale": "utc"
           },
           "protected_activities": [],
-          "revised_snapshot_id": "mission_plan_snapshot:8b0fc8524316bfaa85708420c5438541c9f2550162ec12aa244d562b9229eb4f",
+          "revised_snapshot_id": "mission_plan_snapshot:e5d83a60e7b616fcda5527f5910da51424cb532fefc61638e76f15b8eef019c9",
           "revision_id": "second_execution_cycle",
           "service_availability_changes": {
             "newly_unavailable": [],
@@ -6992,9 +7178,9 @@
             "late-1",
             "late-2"
           ],
-          "expected_baseline_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+          "expected_baseline_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
           "frame": "eci_j2000",
-          "motion_source_snapshot_id": "mission_plan_snapshot:707212d6a2661aa6e47f4857d261e67b7429a87eca0830997dd11fabdc33b586",
+          "motion_source_snapshot_id": "mission_plan_snapshot:0488c73ff1bd2d84553ac89efe6817ecfa7993f337e67454628c72aefa0cd067",
           "not_executed_request_ids": [],
           "protect_request_ids": [],
           "revision_id": "second_execution_cycle",

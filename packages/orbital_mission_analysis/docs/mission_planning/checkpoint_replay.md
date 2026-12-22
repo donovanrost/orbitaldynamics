@@ -58,8 +58,11 @@ its remaining motion before newly planned work can start.
 
 State updates explicitly confirm following saved motion with
 `motion_source_snapshot_id`, which must equal their parent snapshot identity.
-Prediction and unchanged synthetic execution stamp this automatically. An update
-inside a maneuver without confirmation yields `in_progress_motion_unconfirmed`.
+Prediction and scripted execution stamp this for the spacecraft that follow the
+parent at the boundary. A trailing skip excludes its owner from confirmation.
+If every spacecraft recovers to its declared terminal, the script omits the field.
+An unconfirmed maneuver on any other spacecraft yields
+`in_progress_motion_unconfirmed`.
 Confirmation is a declared fact, not an authenticated command acknowledgment.
 Freshness/quality gates and attitude/rate continuity checks remain in force.
 An acquisition already committed at an earlier boundary cannot later be declared
@@ -67,12 +70,24 @@ unexecuted without a separate abort contract.
 
 ## Explicit deviations and numerical scope
 
-Scripts with `not_executed_request_ids` describe changed execution. They retain an
-explicitly labeled `replanned_counterfactual_for_declared_skips` policy, rather
-than claiming to follow the unchanged parent route. Their resulting counterfactual
-path is checked, and they cannot silently abort previously committed acquisition.
-The unchanged policy is labeled `follow_saved_parent_motion` in the chronology.
-No live command or telemetry action occurs in either policy.
+An unchanged step uses `follow_saved_parent_motion`. A step with skips uses
+`follow_saved_parent_motion_except_declared_skip_windows`. Each skip means the
+spacecraft never attempted the service. Group consecutive skips on each
+spacecraft into one interval, starting at its preceding service end or the
+replay start. A maneuver already committed at that start must finish first.
+
+If a later service has begun by the checkpoint, the planner computes a new
+approach to its exact start and resumes the saved route there. A service
+starting exactly at the checkpoint still belongs to the future. Without a
+later executed or running service, the spacecraft must reach its declared
+terminal by the checkpoint. An infeasible recovery gives `invalid_step`.
+Only this last case discards that spacecraft's saved future motion. Other
+spacecraft keep their committed maneuvers and destination reservations.
+
+Resources are integrated over the resulting joint replay. Rejoining the saved
+attitude profile does not reset energy, wheel momentum or temperature. The
+same checkpoint with and without a skip has identical per-spacecraft motion
+and state evidence on unaffected assets, excluding fleet totals and identities.
 
 Motion checkpoints may fall between saved resource samples; in-activity
 checkpoints still require an exact saved pointing sample.

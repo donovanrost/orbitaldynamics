@@ -56,6 +56,11 @@ neither is promoted to an observation. Existing receipts cannot be edited or
 dropped by an update. Closed requests leave current prerequisites while the
 source-bound snapshot chain and execution update retain their history.
 
+Receipts are unique by `(request_id, asset_id)`. If a skipped request moves to
+another spacecraft, the first delivery remains in history and cannot authorize
+the second spacecraft. Its own eligible delivery can be recorded alongside the
+first. Skipping a service does not reallocate the station calendar.
+
 `command_receipts` on an advance supplies these facts. Prediction and scripted
 execution generate labeled synthetic receipts only from accepted parent contacts
 and scheduled work. A past contact without a receipt cannot authorize future
