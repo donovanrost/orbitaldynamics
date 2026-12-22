@@ -16,6 +16,21 @@ The independent calculation takes range, ground cosine and transmitted
 power from the recorded inputs. It does not propagate orbits or infer
 pointing from attitude telemetry.
 
+For continuous illumination, `verify/2` accepts an accurate report of
+unmet service. `SiteIrradiance.strict/2` additionally rejects any rejected
+or unmet coverage request. The checker reconstructs the eligible shell
+limit from the geodetic site, tests saved Sun-vector brackets and their
+direction, and checks that truncations and effective components partition
+the requested interval. This tests internal consistency. It cannot certify
+the ephemeris, the enclosing radius between samples or a missing crossing.
+
+The checker reconstructs membership at each booking boundary and uses
+the checked endpoint sums to rebuild the gap list, durations, overlap,
+minimum margins, surplus beam-seconds, acceptance and credit. It checks
+incoming transition membership and phase timing against tracking start
+when attitude evidence is present. The planner performs the full slew,
+path and resource evaluations. See the [coverage rules](../orbital_mission_analysis/docs/mission_planning/reference_missions.md#continuous-illumination).
+
 ## Hardware replay
 
 The checker resolves selected facts from the snapshot's pinned records and

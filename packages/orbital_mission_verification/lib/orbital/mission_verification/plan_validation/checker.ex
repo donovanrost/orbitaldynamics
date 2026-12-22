@@ -91,7 +91,14 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           unique(assets, "id", label) ++
           unique(requests, "id", label) ++
           unique(rs, "request_id", label) ++
-          unique(acts, "request_id", label) ++
+          unique(
+            Enum.reject(
+              acts,
+              &coverage?(rm[&1["request_id"]])
+            ),
+            "request_id",
+            label
+          ) ++
           unique(acts, "id", label) ++
           check(
             Enum.sort(Enum.map(rs, & &1["request_id"])) == Enum.sort(Map.keys(rm)),
@@ -154,7 +161,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
                     "activity outside its allowed request window"
                   ) ++
                     check(
-                      a["ends_at_s"] == a["starts_at_s"] + q["duration_s"],
+                      duration_ok?(a, q),
                       "activity_duration",
                       here,
                       "activity duration differs from requested duration"
@@ -403,7 +410,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
                 base ++
                   check(
                     a["request_id"] == q["id"] and a["ends_at_s"] <= t and
-                      a["ends_at_s"] == a["starts_at_s"] + q["duration_s"] and
+                      duration_ok?(a, q) and
                       a["starts_at_s"] >= q["starts_at_s"] and a["ends_at_s"] <= q["ends_at_s"],
                     "completion_placement",
                     path,
@@ -925,6 +932,19 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
     ensure(is_map(a), path, "asset object required")
     id(a["id"], path)
     costs(a["resource_budgets"], path)
+  end
+
+  defp coverage?(%{"model" => "illumination"} = q),
+    do: is_map(get_in(q, ~w(parameters site_service coverage)))
+
+  defp coverage?(_), do: false
+
+  defp duration_ok?(a, q) do
+    minimum = a["starts_at_s"] + q["duration_s"]
+
+    if coverage?(q),
+      do: a["ends_at_s"] >= minimum,
+      else: a["ends_at_s"] == minimum
   end
 
   defp request_schema(q, path) do

@@ -4,6 +4,18 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
   transmitted power. Geometry and power are evidence, not repropagated here.
   """
 
+  alias Orbital.MissionVerification.PlanValidation.Relay
+
+  @doc "Verify evidence and require every coverage request to meet its budgets."
+  def strict(mission, report) do
+    with :ok <- verify(mission, report) do
+      if (mission["demand_distribution"]["rejected"] || []) == [] and
+           Enum.all?(report["site_service"] || %{}, fn {_, s} ->
+             is_nil(s["coverage"]) or s["met"]
+           end), do: :ok, else: {:error, :coverage_unmet}
+    end
+  end
+
   def verify(mission, report) do
     requests = Enum.filter(mission["requests"], &(&1["model"] == "illumination"))
     locations = Map.new(mission["sites"] || [], &{&1["id"], &1})
@@ -30,6 +42,15 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
       )
     end
 
+    if Enum.any?(requests, &get_in(&1, ~w(parameters site_service coverage))) do
+      require!(
+        is_map(ledger["coverage"]) and map_size(ledger["coverage"]) == map_size(sites),
+        "coverage membership"
+      )
+
+      Relay.motion!(report, activities)
+    end
+
     grouped = Enum.group_by(activities, & &1["request_id"])
 
     for {id, rs} <- sites do
@@ -39,7 +60,17 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
       site = actual[id]
       specs = Map.new(rs, &{&1["id"], &1})
       rows = Enum.flat_map(rs, &Map.get(grouped, &1["id"], []))
+
+      if c = site["coverage"] do
+        require!(length(rs) == 1 and is_map(ledger), "coverage request")
+        Relay.resolution!(mission, hd(rs), hd(targets), c)
+      end
+
       check_site(site, rs, rows, assets, specs, ledger, id)
+    end
+
+    if ledger && ledger["coverage"] do
+      require!(ledger["met_count"] == Enum.count(actual, fn {_, s} -> s["met"] end), "met count")
     end
 
     :ok
@@ -49,7 +80,7 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
   end
 
   defp check_site(site, rs, rows, assets, specs, ledger, id) do
-    declaration = Map.take(site, ~w(region target))
+    declaration = Map.take(site, ~w(region target coverage))
 
     require!(
       Enum.all?(rs, &(&1["parameters"]["site_service"] == declaration)),
@@ -64,6 +95,7 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
       "invalid target"
     )
 
+    coverage = site["coverage"]
     origin = Enum.min(Enum.map(rs, & &1["starts_at_s"]))
 
     for row <- rows do
@@ -72,11 +104,14 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
       d = r["duration_s"]
 
       require!(
-        t >= r["starts_at_s"] and row["ends_at_s"] == t + d and t + d <= r["ends_at_s"],
+        t >= r["starts_at_s"] and
+          if(coverage, do: row["ends_at_s"] >= t + d, else: row["ends_at_s"] == t + d) and
+          row["ends_at_s"] <= r["ends_at_s"],
         "activity interval"
       )
 
-      if ledger, do: require!(t == origin + round((t - origin) / d) * d, "cell alignment")
+      if ledger && !coverage,
+        do: require!(t == origin + round((t - origin) / d) * d, "cell alignment")
     end
 
     cuts =
@@ -150,7 +185,7 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
           require!(
             abs(v - sum) <= tolerance and
               abs(v - Enum.sum_by(parts, &elem(&1, 2))) <= 1.0e-12 * max(v, 1.0e-15) and
-              v >= target and sum + tolerance >= target,
+              (not is_nil(coverage) or (v >= target and sum + tolerance >= target)),
             "summed shortfall or mismatch"
           )
         end)
@@ -171,6 +206,9 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
         {acc + max(0, r["ends_at_s"] - max(last, r["starts_at_s"])), max(last, r["ends_at_s"])}
       end)
 
+    duration =
+      if coverage, do: Enum.sum(for [a, b] <- coverage["intervals"], do: b - a), else: duration
+
     time = Enum.sum_by(totals, &elem(&1, 0))
     minimum = if time < duration, do: 0, else: Enum.min(Enum.map(totals, &elem(&1, 2)))
     mean = Enum.sum_by(totals, &elem(&1, 1)) / duration
@@ -181,8 +219,10 @@ defmodule Orbital.MissionVerification.PlanValidation.SiteIrradiance do
       "site statistics"
     )
 
+    time = if coverage, do: Relay.audit!(site, rows, ledger, id, target), else: time
+
     credit =
-      if ledger do
+      if ledger && !coverage do
         %{"kind" => "time_at_target", "seconds" => cap} = site["service"]
 
         require!(is_number(cap) and cap >= 0, "service cap")
