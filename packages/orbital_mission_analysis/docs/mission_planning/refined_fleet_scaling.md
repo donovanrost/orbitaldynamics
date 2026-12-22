@@ -43,6 +43,121 @@ Only active candidates on that site are examined. Failed or impossible
 demand can exhaust every aligned start. Coverage stops the queue for that
 site. The greedy choices need not maximize delivered time.
 
+### Fleet-day measurements with summed light
+
+The 64-spacecraft illumination day credited **30,520 seconds** in 1,526
+sets. Of these, 343 needed several spacecraft. The mixed day credited
+**29,400 seconds** in 1,470 sets, 121 with several spacecraft. Both
+designs passed the horizon and resource checks on all 64 spacecraft.
+
+Each day used 2,000 sites, 40 s per site, 20 s cells, a 30 s anchor and
+coarse scan, time blocks, certified interiors and four workers on an
+M1 Pro. The production driver was `timed_refined_fleet.py` with native
+illumination, trajectory and platform kernels, typed admission, partitioned
+publication and a separate post-run audit. Wall time includes startup and
+publication and excludes decoding and auditing in the second VM. The
+baseline used the former per-window 0.0001 W/m² floor with the trace
+probe pointed at the installed interval module. The low control sets
+`--site-target 0.0001`. The high case sets `--site-target 0.002`, close to
+the 90th percentile (0.00198) of peak booked span sums in the initial
+16-spacecraft low illumination run. This is a load test. The four-beam
+partial-overlap test separately demonstrates a target beyond every single
+member throughout its request.
+
+Times are seconds. Discovery overlaps asset routing in the baseline.
+For additive demand the planner waits for discovery, then reads compact
+inputs (index column). Scheduling includes that read, cell processing
+and the final physical timeline checks. Trials are included in cells.
+The rows give 12 hex digits of the booking SHA-256.
+
+| Fleet | Design | Demand | Wall | Discovery | Index | Scheduling | Cells | Trials | Bookings | Credit | Schedule |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 16 | illumination | Former | 49.422 | 1.847 | — | 44.881 | — | — | 706 | 14120 | 10119e5fd5c6 |
+| 16 | illumination | Low | 134.696 | 1.673 | 0.166 | 130.142 | 118.721 | 114.175 | 768 | 15300 | cb8eab3fd7b3 |
+| 16 | illumination | High | 79.077 | 1.69 | 0.167 | 75.008 | 67.202 | 61.068 | 435 | 7500 | 2e8e14e15622 |
+| 16 | mixed | Former | 40.534 | 1.123 | — | 37.09 | — | — | 480 | 9600 | 63dddcbcd61d |
+| 16 | mixed | Low | 174.523 | 1.074 | 0.085 | 170.592 | 160.175 | 155.342 | 681 | 13600 | 6f6734d15f88 |
+| 16 | mixed | High | 84.989 | 1.066 | 0.08 | 81.524 | 73.084 | 69.262 | 421 | 7820 | 2b822cc089fd |
+| 64 | illumination | Former | 163.63 | 6.661 | — | 151.271 | — | — | 2076 | 41520 | 693bdd014ed8 |
+| 64 | illumination | Low | 582.99 | 6.282 | 0.619 | 570.046 | 508.259 | 483.344 | 2560 | 50940 | 01f5c07b653a |
+| 64 | illumination | High | 562.707 | 6.29 | 0.622 | 550.211 | 500.741 | 448.258 | 2039 | 30520 | 73cfbf301cd3 |
+| 64 | mixed | Former | 158.935 | 3.846 | — | 149.792 | — | — | 1692 | 33840 | 3596c3f90456 |
+| 64 | mixed | Low | 497.295 | 3.719 | 0.243 | 486.819 | 434.943 | 419.244 | 2327 | 46520 | 4836fc7f9e9d |
+| 64 | mixed | High | 295.97 | 3.646 | 0.251 | 287.119 | 247.95 | 233.247 | 1604 | 29400 | 591072999ac5 |
+
+At the high target the 64-spacecraft order was illumination, mixed,
+mixed, illumination. Wall times were 554.353, 299.949, 291.990 and
+571.061 seconds. The table averages each pair. Schedule, decision,
+physics, per-asset verdict, state and design hashes and all search counts
+matched within each pair. The other cases are single runs.
+
+| Fleet | Cells visited | First sample passed | Physical trials | Refusals | Sets rolled back | Sets by size, starting at 1 |
+|---|---:|---:|---:|---:|---:|---|
+| 16 illumination | 59,870 | 4,480 | 5,272 | 4,663 | 159 | 324, 44, 5, 2 |
+| 16 mixed | 29,170 | 5,628 | 7,306 | 6,792 | 81 | 365, 23, 2, 1 |
+| 64 illumination | 105,417 | 22,413 | 30,088 | 26,733 | 1,048 | 1,183, 228, 83, 19, 4, 8, 1 |
+| 64 mixed | 60,256 | 12,161 | 15,704 | 13,765 | 317 | 1,349, 109, 11, 1 |
+
+These high-target counts are in `scheduling_search.site_search`.
+A cell can try several assets. A refusal can leave earlier tentative
+members short of the target. The final decision per opportunity records
+its last physical outcome, including `site_set_incomplete` for such
+members. A later attempt can succeed. The journal's tentative selections
+therefore cannot be converted directly to delivered time.
+
+In the 64-spacecraft runs the first discovery result preceded the barrier
+by about 5.68 s for illumination and 3.16 s for mixed. The major cost
+was testing candidate histories. Physical trials took 448 of 501 cell
+seconds and 233 of 248 respectively. The residual includes propagation,
+batched optical evaluation, queue work, sorting and summation. Chronological
+processing revisits failed windows and interleaves assets. It costs more
+than the former asset-local routes. Extrapolating the historical large
+fleet times below to this planner would be unreliable.
+
+A preliminary build discarding battery checkpoints before every trial
+spent 77.435, 96.568, 652.108 and 308.146 seconds scheduling the four
+high cases in the order of the counts table. With per-asset checkpoints
+the planner reused 63, 285, 267 and 912 prefixes. Booking and verdict
+hashes stayed fixed. Work counters in the physics report changed, and
+keeping refusal decisions changed the decision hash. The earlier runs
+overlapped some package testing, especially the 64-spacecraft illumination
+case. The difference does not isolate the speedup from reuse.
+
+The low case is mostly singletons. Counts by size in the same fleet order
+are 762, 3 / 679, 1 / 2534, 13 / 2325, 1. Weak individual beams can now
+qualify together even at the old numerical floor. The former planner
+opened windows only after each beam cleared the floor and covered the
+site. It proposed asset-local starts and credited overlapping beam seconds
+separately. Removing those gates changes physical window boundaries and
+opportunity identities. A common grid then changes start times, asset
+competition, transitions and available energy. Consequently schedule,
+decision and physics hashes change even at the low target. The high
+threshold prunes more cells before physical verification. A lower target
+can therefore cost more to plan. Design, initial state and per-asset
+verdict hashes are unchanged at each fleet size and design.
+
+### Per-beam cost
+
+`benchmark_indexed_illumination.exs` measures nine warm calls per size.
+The table gives median microseconds for 4,096 indexed rows. The native
+column measures the dirty-scheduler call on prepacked data. The API
+column includes packing and decoding without selected evidence.
+
+| Kernel and inputs | Native | API |
+|---|---:|---:|
+| ABI 6, trajectory | 927.625 | 4121.917 |
+| ABI 7, trajectory | 880.917 | 4055.417 |
+| ABI 7, containment | 876.916 | 2065.625 |
+| ABI 7, partial overlap | 970.458 | 1481.209 |
+
+The trajectory comparison repeats the same 256 knots, including those
+below the horizon. For the two isolated cases pass `contained` or
+`partial` as the third argument. Both repeat the same 16 visible knots.
+The control uses the fully covered reference site. The partial case uses
+a 3 km disk and a reflected-axis displacement across the ground azimuth
+of 0.0046 times the range. Only knots with a strictly partial contribution
+enter that comparison. The older ABI had no partial-overlap operation.
+
 All older experiments below use the previous service semantics unless
 explicitly stated. Their booking counts and credited seconds are historical.
 

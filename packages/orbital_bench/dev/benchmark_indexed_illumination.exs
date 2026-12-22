@@ -22,7 +22,7 @@ p =
 {:ok, session, _} = Illumination.prepare(request, asset.capabilities[Illumination], p.context)
 # For the two optical microbenchmarks, use exactly the same visible states.
 # Select rows where the biased disk really is partially covered.
-partial = %{session | target_radius: 3.0, bias_slope: 0.003}
+partial = %{session | target_radius: 3.0, bias_slope: -0.0046}
 states =
   if mode in [["partial"], ["contained"]] do
     Enum.filter(asset.trajectory.states, fn state ->
