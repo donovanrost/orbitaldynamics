@@ -159,7 +159,7 @@ reference consumes a stream of verification records with rewritten IDs.
 | TLE | 3.07 / 15.62 | 3.29 / 5.77 |
 | GP JSON | 19.02 / 26.80 | 10.50 / 16.02 |
 | GP KVN | 54.12 / 59.42 | 26.26 / 33.02 |
-| GP XML | 219.72 / 232.16 | 98.72 / 98.32 |
+| GP XML | 209.44 / 214.35 | 90.25 / 87.51 |
 
 The benchmark runs five samples per stage, three for XML. XML time is dominated
 by xmerl SAX parsing. A large minimum heap trades memory for fewer collections.
