@@ -213,14 +213,17 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
             {entry, "start_boundary", event.starts_at},
             {exit, "end_boundary", event.ends_at}
           ] do
-        Map.merge(product[key], %{"type" => kind, "epoch_s" => epoch.seconds_since_j2000})
+        Map.merge(product[key], %{
+          "type" => kind,
+          "epoch_s" => Orbital.Foundation.Epoch.to_seconds(epoch)
+        })
       end
     end)
   end
 
   @doc false
   def sampling_controls(trajectory, integration, output) do
-    actual = Enum.map(trajectory.states, & &1.epoch.seconds_since_j2000)
+    actual = Enum.map(trajectory.states, &Orbital.Foundation.Epoch.to_seconds(&1.epoch))
     expected = for i <- 0..trunc(21600 / output), do: i * output
     actual_step = Map.get(trajectory.assumptions, :max_step_s, :null)
 
@@ -294,11 +297,11 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
   end
 
   defp state_residuals(trajectory, reference) do
-    states = Map.new(trajectory.states, &{&1.epoch.seconds_since_j2000, &1})
+    states = Map.new(trajectory.states, &{Orbital.Foundation.Epoch.to_seconds(&1.epoch), &1})
 
     residuals =
       for r <- reference do
-        o = Map.fetch!(states, r.epoch.seconds_since_j2000)
+        o = Map.fetch!(states, Orbital.Foundation.Epoch.to_seconds(r.epoch))
 
         {max_component(o.position_km, r.position_km) * 1000,
          max_component(o.velocity_km_s, r.velocity_km_s) * 1000}

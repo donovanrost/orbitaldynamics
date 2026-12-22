@@ -4,7 +4,7 @@ defmodule Mix.Tasks.Compile.Sgp4Rust do
   @impl true
   def run(_) do
     target = cargo_target()
-    library = Path.join(Mix.Project.app_path(), "priv/sgp4_v1.so")
+    library = Path.join(Mix.Project.app_path(), "priv/sgp4_v2.so")
     helper = Path.expand("../../tools/build_rust_nif", __DIR__)
     args = ["native/sgp4/Cargo.toml", target, "orbital_sgp4", library]
 

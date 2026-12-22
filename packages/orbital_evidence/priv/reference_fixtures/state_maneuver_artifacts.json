@@ -173,7 +173,8 @@
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "epoch_s": 0,
+      "epoch_seconds": 0,
+      "epoch_femtoseconds": 0,
       "frame": "earth_inertial_j2000",
       "position_component_count": 3,
       "position_sigma_component_count": 3,
@@ -203,7 +204,8 @@
     "model_id": "artifact.spacecraft_state_estimate.v1",
     "reference_case": "checked-in spacecraft state estimate artifact",
     "tolerances": {
-      "epoch_s": 0,
+      "epoch_seconds": 0,
+      "epoch_femtoseconds": 0,
       "position_component_count": 0,
       "position_sigma_component_count": 0,
       "position_x_km": 0,

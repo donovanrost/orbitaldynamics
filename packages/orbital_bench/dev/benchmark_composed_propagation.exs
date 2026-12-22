@@ -68,7 +68,7 @@ if Code.ensure_loaded?(Numerical) do
     rhs = Orbital.Astro.ForceModels.Force.compile(prepared)
 
     measure.(label <> "_rhs", 10000, fn ->
-      {_, _, _} = rhs.(s.epoch.seconds_since_j2000, s.position_km, s.velocity_km_s)
+      {_, _, _} = rhs.(Epoch.to_seconds(s.epoch), s.position_km, s.velocity_km_s)
     end)
   end
 end
@@ -158,7 +158,7 @@ if "--kernels" in System.argv() do
   end
 
   Code.compiler_options(ignore_module_conflict: true)
-  t = s.epoch.seconds_since_j2000
+  t = Epoch.to_seconds(s.epoch)
   r = s.position_km
   v = s.velocity_km_s
   prepared? = Code.ensure_loaded?(Numerical)

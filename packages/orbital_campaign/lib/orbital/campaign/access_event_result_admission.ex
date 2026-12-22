@@ -603,15 +603,14 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
     with :ok <- validate_epoch_struct(epoch, field),
          {:ok, scale} <- fetch_required(epoch, :scale, field),
          :ok <- validate_epoch_scale(scale, field),
-         {:ok, seconds} <- fetch_required(epoch, :seconds_since_j2000, field),
+         seconds = Epoch.to_seconds(epoch),
          :ok <- validate_number(field, seconds) do
       {:ok, epoch, seconds}
     end
   end
 
   defp validate_epoch_struct(%Epoch{} = epoch, field) do
-    if map_size(epoch) == 3 and Map.has_key?(epoch, :scale) and
-         Map.has_key?(epoch, :seconds_since_j2000) do
+    if map_size(epoch) == 4 and Epoch.valid?(epoch) do
       :ok
     else
       {:error, {:invalid_option, field}}
@@ -1240,8 +1239,6 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
       {:error, {:invalid_option, field}}
     end
   end
-
-  defp validate_number(field, _value), do: {:error, {:invalid_option, field}}
 
   defp bounded_list_items(list, field, limit) when is_list(list) do
     bounded_list_items(list, [], 0, field, limit)

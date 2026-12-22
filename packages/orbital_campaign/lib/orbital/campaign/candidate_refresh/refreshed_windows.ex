@@ -69,7 +69,9 @@ defmodule Orbital.Campaign.CandidateRefresh.RefreshedWindows do
 
   defp event_sort_key(event), do: inspect(event)
 
-  defp event_epoch_seconds(%{seconds_since_j2000: seconds}), do: seconds
+  defp event_epoch_seconds(%Orbital.Foundation.Epoch{} = epoch),
+    do: Orbital.Foundation.Epoch.to_seconds(epoch)
+
   defp event_epoch_seconds(_epoch), do: nil
 
   defp map_sort_key(%{} = map) do
@@ -221,7 +223,8 @@ defmodule Orbital.Campaign.CandidateRefresh.RefreshedWindows do
     end)
   end
 
-  defp epoch_seconds(%{seconds_since_j2000: seconds}), do: seconds
+  defp epoch_seconds(%Orbital.Foundation.Epoch{} = epoch),
+    do: Orbital.Foundation.Epoch.to_seconds(epoch)
 
   defp window_id(scenario_id, type, source_id, index) do
     ["window", scenario_id, type, source_id, index]

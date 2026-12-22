@@ -17,7 +17,7 @@ defmodule Orbital.MissionReference.Opportunity.RunnerTest do
     end
 
     def evaluate(state, _, {token, opts}) do
-      t = state.epoch.seconds_since_j2000
+      t = Epoch.to_seconds(state.epoch)
       send(self(), {:evaluated, token, t})
 
       checks =
@@ -61,7 +61,7 @@ defmodule Orbital.MissionReference.Opportunity.RunnerTest do
              Orbital.Events.EventSearch.Function.new!(
                id,
                fn state ->
-                 t = state.epoch.seconds_since_j2000
+                 t = Epoch.to_seconds(state.epoch)
 
                  v =
                    case id do

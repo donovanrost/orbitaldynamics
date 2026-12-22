@@ -45,7 +45,14 @@ defmodule Orbital.MissionAnalysis.Asset do
     Enum.reduce(states, nil, fn %StateVector{} = state, previous ->
       Arguments.vector!(state.position_km, "position_km")
       Arguments.vector!(state.velocity_km_s, "velocity_km_s")
-      t = Arguments.number!(state.epoch.seconds_since_j2000, "sample epoch", -1.0e12, 1.0e12)
+
+      t =
+        Arguments.number!(
+          Orbital.Foundation.Epoch.to_seconds(state.epoch),
+          "sample epoch",
+          -1.0e12,
+          1.0e12
+        )
 
       unless state.epoch.scale ==
                scale and

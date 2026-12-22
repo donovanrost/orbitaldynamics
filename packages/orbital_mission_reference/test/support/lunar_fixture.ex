@@ -26,7 +26,7 @@ defmodule Orbital.MissionReference.LunarFixture do
 
   def attach(c) do
     states = c.asset.trajectory.states
-    h = handle(hd(states).epoch.seconds_since_j2000, List.last(states).epoch.seconds_since_j2000)
+    h = handle(Epoch.to_seconds(hd(states).epoch), Epoch.to_seconds(List.last(states).epoch))
     scene = SphericalScene.with_moon!(c.scene, h)
     {sample, _, lookup} = RefinedScreen.build!([c.asset], 30, scene, true)
     %{c | scene: scene, sample: sample, lookup: lookup}

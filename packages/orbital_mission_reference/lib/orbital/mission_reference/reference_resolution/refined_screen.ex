@@ -376,7 +376,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   defp native_anchors(%TrajectoryBlocks{first: first} = table) do
     if first.epoch.scale == :utc and Frame.compatible?(first.frame, Frame.earth_inertial_j2000()),
-      do: TrajectoryBlocks.rows(table),
+      do: TrajectoryBlocks.scheduling_rows(table),
       else: TrajectoryBlocks.states(table)
   end
 
@@ -423,8 +423,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
             if covers?(
                  rotating,
-                 hd(states).epoch.seconds_since_j2000,
-                 List.last(states).epoch.seconds_since_j2000
+                 Orbital.Foundation.Epoch.to_seconds(hd(states).epoch),
+                 Orbital.Foundation.Epoch.to_seconds(List.last(states).epoch)
                ) and
                  Enum.all?(Tuple.to_list(rotating), fn {_, _, center, _} -> center != :unknown end),
                do: sites
@@ -446,8 +446,13 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
           request ->
             states = asset.trajectory.states
-            start = max(hd(states).epoch.seconds_since_j2000, request.starts_at_s)
-            stop = min(List.last(states).epoch.seconds_since_j2000, request.ends_at_s)
+
+            start =
+              max(Orbital.Foundation.Epoch.to_seconds(hd(states).epoch), request.starts_at_s)
+
+            stop =
+              min(Orbital.Foundation.Epoch.to_seconds(List.last(states).epoch), request.ends_at_s)
+
             exclude(rotating, scene.body, request, start, stop)
         end
       end
@@ -622,8 +627,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
     case intervals do
       spans when is_list(spans) ->
-        first = hd(asset.trajectory.states).epoch.seconds_since_j2000
-        last = List.last(asset.trajectory.states).epoch.seconds_since_j2000
+        first = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch)
+        last = Orbital.Foundation.Epoch.to_seconds(List.last(asset.trajectory.states).epoch)
         # Charge the finer of the output and event grids. For each span allow
         # both touching edge cells and the possibly shortened final grid cell.
         step = min((last - first) / (n - 1), scan_step)
@@ -837,8 +842,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   # Its acceleration residual is bounded by A*v²/2, including all preceding
   # time in that anchor interval. No new propagation anchors are introduced.
   defp subinterval_balls(a, b, step, radius, accel) do
-    start = a.epoch.seconds_since_j2000
-    stop = b.epoch.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(a.epoch)
+    stop = Orbital.Foundation.Epoch.to_seconds(b.epoch)
     h = stop - start
     speed = Vector3.norm(a.velocity_km_s)
 
@@ -860,7 +865,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             do: max(reach, Vector3.norm(Vector3.subtract(b.position_km, center)) + 1.0e-6),
             else: reach
 
-        state = %{a | epoch: %{a.epoch | seconds_since_j2000: left}}
+        state = %{a | epoch: Orbital.Foundation.Epoch.new!(left, a.epoch.scale)}
         {state, {left, right, center, reach}}
       end
     else
@@ -875,15 +880,19 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defp centered_ball([a | _] = states, step, radius, accel) do
     b = List.last(states)
     center = Vector3.scale(Vector3.add(a.position_km, b.position_km), 0.5)
-    start = a.epoch.seconds_since_j2000
-    stop = b.epoch.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(a.epoch)
+    stop = Orbital.Foundation.Epoch.to_seconds(b.epoch)
 
     d =
       states
       |> Enum.chunk_every(2, 1, :discard)
       |> Enum.reduce_while(Vector3.norm(Vector3.subtract(b.position_km, center)), fn [p, q],
                                                                                      reach ->
-        h = Orbital.Foundation.Epoch.diff(q.epoch, p.epoch)
+        # Bound the same absolute float interval that the scheduling kernel will search.
+        h =
+          Orbital.Foundation.Epoch.to_seconds(q.epoch) -
+            Orbital.Foundation.Epoch.to_seconds(p.epoch)
+
         stage_reach = h * (Vector3.norm(p.velocity_km_s) + h * accel) + 1.0e-6
 
         if h > 0 and h <= step and Vector3.norm(p.position_km) - stage_reach > radius do
@@ -901,8 +910,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   defp ball([a | _] = states, step, radius, accel) do
     b = List.last(states)
-    start = a.epoch.seconds_since_j2000
-    stop = b.epoch.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(a.epoch)
+    stop = Orbital.Foundation.Epoch.to_seconds(b.epoch)
     center = a.position_km
     # For each anchor interval the four RK4 stage positions and the output
     # lie within h*(|v|+h*A) of its anchor, provided that ball is exterior.
@@ -912,7 +921,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       states
       |> Enum.chunk_every(2, 1, :discard)
       |> Enum.reduce_while(0.0, fn [p, q], max_d ->
-        h = Orbital.Foundation.Epoch.diff(q.epoch, p.epoch)
+        # Bound the same absolute float interval that the scheduling kernel will search.
+        h =
+          Orbital.Foundation.Epoch.to_seconds(q.epoch) -
+            Orbital.Foundation.Epoch.to_seconds(p.epoch)
+
         d = h * (Vector3.norm(p.velocity_km_s) + h * accel) + 1.0e-6
 
         if h > 0 and h <= step and Vector3.norm(p.position_km) - d > radius do

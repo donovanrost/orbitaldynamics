@@ -18,7 +18,7 @@ defmodule Orbital.MissionReference.J2SamplerTest do
     p = prepare(10)
     [a] = p.assets
     sample = J2Sampler.new!(p.assets, CentralBody.earth(), 10)
-    start = hd(a.trajectory.states).epoch.seconds_since_j2000
+    start = Epoch.to_seconds(hd(a.trajectory.states).epoch)
     {:ok, expected} = sample.(a, start + 40)
     for t <- 0..40, do: assert({:ok, _} = sample.(a, start + t))
     assert {:ok, ^expected} = sample.(a, start + 40)
@@ -58,7 +58,7 @@ defmodule Orbital.MissionReference.J2SamplerTest do
     [fine_asset] = prepare(1).assets
     coarse = J2Sampler.new!([asset], CentralBody.earth(), 10)
     fine = J2Sampler.new!([fine_asset], CentralBody.earth(), 1)
-    t = hd(asset.trajectory.states).epoch.seconds_since_j2000 + 16.75
+    t = Epoch.to_seconds(hd(asset.trajectory.states).epoch) + 16.75
     {:ok, expected} = coarse.(asset, t)
     {:ok, fine_expected} = fine.(fine_asset, t)
     refute expected === fine_expected
@@ -89,7 +89,7 @@ defmodule Orbital.MissionReference.J2SamplerTest do
   test "evicting sampled states preserves exact off-grid propagation" do
     [asset] = prepare(10).assets
     sample = J2Sampler.new!([asset], CentralBody.earth(), 10)
-    start = hd(asset.trajectory.states).epoch.seconds_since_j2000
+    start = Epoch.to_seconds(hd(asset.trajectory.states).epoch)
 
     J2Sampler.with_state_cache(fn ->
       {:ok, first} = sample.(asset, start + 0.5)

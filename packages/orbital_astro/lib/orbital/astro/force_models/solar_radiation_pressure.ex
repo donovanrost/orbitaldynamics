@@ -37,7 +37,12 @@ defmodule Orbital.Astro.ForceModels.SolarRadiationPressure do
          true <-
            Enum.all?([area, cr, mass], &(Arguments.finite_number?(&1) and &1 >= 0)) and mass > 0,
          {:ok, geometry} <-
-           SolarGeometry.prepare(opts, body, state, state.epoch.seconds_since_j2000 + duration) do
+           SolarGeometry.prepare(
+             opts,
+             body,
+             state,
+             Orbital.Foundation.Epoch.to_seconds(state.epoch) + duration
+           ) do
       {:ok,
        Map.merge(geometry, %{
          cr: cr,

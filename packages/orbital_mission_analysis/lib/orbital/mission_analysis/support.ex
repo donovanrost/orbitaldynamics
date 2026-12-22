@@ -59,8 +59,8 @@ defmodule Orbital.MissionAnalysis.Support do
          SphericalScene.tracking_rate(
            before,
            now,
-           state.epoch.seconds_since_j2000,
-           previous.epoch.seconds_since_j2000
+           Orbital.Foundation.Epoch.to_seconds(state.epoch),
+           Orbital.Foundation.Epoch.to_seconds(previous.epoch)
          )}
       end
     end

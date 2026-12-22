@@ -60,7 +60,7 @@ defmodule Orbital.ManeuverDesign.TargetingTest do
     r = Vector3.norm(base.scenario.initial_state.position_km)
     v = :math.sqrt(p.mu / r) + elem(departure.delta_v_km_s, 1)
     a = 1 / (2 / r - v * v / p.mu)
-    coast = restore.epoch.seconds_since_j2000 - departure.epoch.seconds_since_j2000
+    coast = Epoch.to_seconds(restore.epoch) - Epoch.to_seconds(departure.epoch)
     revolutions = coast * :math.sqrt(p.mu / (a * a * a)) / (2 * :math.pi())
     assert_in_delta revolutions, round(revolutions), 1.0e-12
 

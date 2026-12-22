@@ -40,8 +40,7 @@ defmodule Orbital.Estimation.Evidence.Product do
                true
            end),
          true <-
-           state.epoch.seconds_since_j2000 == s["epoch"]["seconds_since_j2000"] and
-             to_string(state.epoch.scale) == s["epoch"]["scale"] and
+           Epoch.to_map(state.epoch) == s["epoch"] and
              to_string(state.frame.name) == s["frame"]["name"] and
              Tuple.to_list(state.position_km) ++ Tuple.to_list(state.velocity_km_s) == s["state"],
          true <- joint["axes"] == axes and joint["units"] == units do
@@ -78,13 +77,13 @@ defmodule Orbital.Estimation.Evidence.Product do
     frame = %{"eci_j2000" => "EME2000", "gcrf" => "GCRF"}[s["frame"]["name"]]
 
     with true <- is_binary(frame) and s["central_body"] == "earth",
-         {:ok, scale} <- Epoch.parse_scale(s["epoch"]["scale"]),
+         {:ok, epoch} <- Epoch.from_map(s["epoch"]),
          %{object_name: name, object_id: id, originator: org, creation_date: date} <- metadata do
-      epoch = Epoch.new!(s["epoch"]["seconds_since_j2000"], scale)
+      scale = epoch.scale
 
       state =
         Map.new(Enum.zip(~w(X Y Z X_DOT Y_DOT Z_DOT), s["state"]))
-        |> Map.put("EPOCH", Orbital.Ccsds.Epoch.format(epoch, 12))
+        |> Map.put("EPOCH", Orbital.Ccsds.Epoch.format(epoch))
 
       values =
         covariance(s) |> Enum.take(6) |> Matrix.pack() |> List.flatten() |> List.to_tuple()

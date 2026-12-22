@@ -66,7 +66,7 @@ defmodule Orbital.Optimization.Search.GridTest do
     assert [first | _] = scenarios
     assert [burn] = first.maneuvers
     assert burn.id == "raise_apogee_1_1_burn"
-    assert burn.epoch.seconds_since_j2000 == 55.0
+    assert Orbital.Foundation.Epoch.to_seconds(burn.epoch) == 55.0
     assert burn.delta_v_km_s == {0.0, 0.005, 0.0}
   end
 

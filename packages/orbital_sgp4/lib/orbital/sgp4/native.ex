@@ -1,9 +1,9 @@
-defmodule Orbital.Sgp4.Native.V1 do
+defmodule Orbital.Sgp4.Native.V2 do
   @moduledoc false
   @on_load :load
   def load do
-    with :ok <- :erlang.load_nif(:filename.join(:code.priv_dir(:orbital_sgp4), ~c"sgp4_v1"), 0),
-         1 <- abi_version() do
+    with :ok <- :erlang.load_nif(:filename.join(:code.priv_dir(:orbital_sgp4), ~c"sgp4_v2"), 0),
+         2 <- abi_version() do
       {compiler, version, profile, bytes} = build()
 
       :persistent_term.put({__MODULE__, :build}, %{

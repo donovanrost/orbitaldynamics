@@ -125,7 +125,7 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
     ephemeris = trajectory.assumptions.dense_ephemeris
 
     for burn <- burns do
-      t = burn.epoch.seconds_since_j2000
+      t = Epoch.to_seconds(burn.epoch)
       assert {:ok, left} = DenseEphemeris.at(ephemeris, t, :left)
       assert {:ok, right} = DenseEphemeris.at(ephemeris, t, :right)
       assert {:ok, ^right} = DenseEphemeris.at(ephemeris, t)
@@ -147,7 +147,7 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
 
     s = %{s | maneuvers: [burn]}
     contact_offset = 2501.25
-    epoch = s.initial_state.epoch.seconds_since_j2000
+    epoch = Epoch.to_seconds(s.initial_state.epoch)
     opts = [initial_step_s: 200, contact_epochs_s: [epoch + contact_offset]]
     {:ok, tr} = propagate(s, opts)
     row = %{scenario: s, forces: [{Gravity, []}], integrator: {DOP853, opts}}
@@ -185,7 +185,7 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
     assert {:ok, [{:error, {:unsupported_output, :dense_ephemeris}, nil}]} =
              Numerical.propagate_many(desc, [invalid], [s.initial_state], [{0, 0, 0, n}])
 
-    t = burn.epoch.seconds_since_j2000
+    t = Epoch.to_seconds(burn.epoch)
     {:ok, before} = DenseEphemeris.at(ephem, t - 1.0e-6)
     {:ok, after_burn} = DenseEphemeris.at(ephem, t)
 
@@ -219,8 +219,16 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
     assert :math.log10(coarse / fine) / 4 > 0.8
   end
 
-  test "unrepresentable epochs and minimum-step failures are typed" do
-    assert {:error, :step_size_underflow} = propagate(scenario(0, 1.0e-9, 1.0e-9), [])
+  test "nanosecond samples advance and minimum-step failures are typed" do
+    s = scenario(0, 1.0e-9, 1.0e-9)
+
+    assert {:ok, %{states: [a, b], assumptions: %{dense_ephemeris: dense}}} =
+             propagate(s, retain_steps: 8)
+
+    query = Epoch.add(a.epoch, 0, 500_000)
+    assert {:ok, %{epoch: ^query}} = DenseEphemeris.at(dense, query)
+    assert {:unknown, _} = DenseEphemeris.at(dense, Epoch.add(b.epoch, 0, 1))
+    assert Epoch.diff_exact(b.epoch, a.epoch) == {0, 1_000_000}
 
     assert {:error, :step_size_underflow} =
              propagate(scenario(0.7, 1000, 1000),

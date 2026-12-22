@@ -469,11 +469,11 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
   defp epoch_schema do
     object_property(
       %{
-        "seconds_since_j2000" => number_property(),
-        "scale" => enum_property(@scenario_scale_labels),
-        "time_scale" => enum_property(@scenario_scale_labels)
+        "seconds" => %{"type" => "integer"},
+        "femtoseconds" => %{"type" => "integer", "minimum" => 0, "maximum" => 999_999_999_999_999},
+        "scale" => enum_property(@scenario_scale_labels)
       },
-      ["seconds_since_j2000"]
+      ["seconds", "femtoseconds", "scale"]
     )
   end
 
@@ -617,9 +617,6 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         "scenario_id" => string_property(),
         "dry_mass_kg" => number_property(),
         "epoch" => epoch_schema(),
-        "seconds_since_j2000" => number_property(),
-        "time_scale" => enum_property(@scenario_scale_labels),
-        "scale" => enum_property(@scenario_scale_labels),
         "frame" => frame_schema(),
         "state_vector" =>
           object_property(
@@ -635,9 +632,8 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         "quality" => object_property(),
         "metadata" => object_property()
       },
-      ["spacecraft_id", "source"]
+      ["spacecraft_id", "source", "epoch"]
     )
-    |> Map.put("anyOf", [%{"required" => ["epoch"]}, %{"required" => ["seconds_since_j2000"]}])
     |> Map.put("allOf", [
       %{
         "anyOf" => [

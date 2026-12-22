@@ -147,7 +147,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
     with {:ok, a, b} <- break_interval(p, t, limit),
          next when is_number(next) <- p.driver.next_change(p.state, a, b),
          {:ok, e} <- Epoch.convert(Epoch.new!(next, :utc), p.epoch.scale, time_options(p)) do
-      candidate = e.seconds_since_j2000 * 1.0
+      candidate = Epoch.to_seconds(e) * 1.0
       previous = EphemerisTime.previous_float(candidate)
 
       with {:ok, left} <- utc(p, previous),
@@ -214,18 +214,20 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   end
 
   defp utc(p, t) do
-    epoch = %{p.epoch | seconds_since_j2000: t}
+    epoch = Epoch.new!(t, p.epoch.scale)
 
     case Epoch.convert(epoch, :utc, time_options(p)) do
       {:ok, e} ->
-        {:ok, e.seconds_since_j2000}
+        # Keep the civil slot when float rounding would cross its right boundary.
+        t = Epoch.to_seconds(e)
+        {:ok, if(t == e.seconds + 1, do: EphemerisTime.previous_float(t), else: t)}
 
       {:error, :unrepresentable_utc_leap_second} ->
         # The UTC scalar omits 23:59:60. Keep that SI second in the final
         # civil slot until the following midnight becomes representable.
         with {:ok, tai} <- Epoch.convert(epoch, :tai, time_options(p)),
              {:ok, preceding} <- Epoch.convert(Epoch.add(tai, -1), :utc, time_options(p)) do
-          midnight = floor(preceding.seconds_since_j2000) + 1
+          midnight = preceding.seconds + 1
           {:ok, EphemerisTime.previous_float(midnight * 1.0)}
         end
 

@@ -106,8 +106,7 @@ defmodule Orbital.ManeuverDesign.Designs do
             {f, m - consumed}
           end)
 
-        if hd(finite).epoch.seconds_since_j2000 <
-             base.scenario.initial_state.epoch.seconds_since_j2000 do
+        if Epoch.compare(hd(finite).epoch, base.scenario.initial_state.epoch) == :lt do
           {:error, :insufficient_lead_in}
         else
           cs =

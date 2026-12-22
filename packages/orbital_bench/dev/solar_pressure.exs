@@ -29,12 +29,12 @@ defmodule SolarPressureTiming do
         :dense_rhs
       ])
 
-  def elapsed(tr), do: List.last(tr.states).epoch.seconds_since_j2000
+  def elapsed(tr), do: Epoch.to_seconds(List.last(tr.states).epoch)
   def difference(a, b), do: Vector3.norm(Vector3.subtract(a.position_km, b.position_km)) * 1000
 
   def split(s, forces, stops) do
     Enum.reduce(stops, {s.initial_state, %{}}, fn t, {state, stats} ->
-      duration = t - state.epoch.seconds_since_j2000
+      duration = t - Epoch.to_seconds(state.epoch)
       piece = %{s | initial_state: state, duration_s: duration, output_step_s: duration}
       {:ok, tr} = Numerical.propagate(piece, forces, {Numerical.DOP853, [locate_contacts: false]})
       {List.last(tr.states), Map.merge(stats, stats(tr), fn _, a, b -> a + b end)}
@@ -82,7 +82,7 @@ third =
    ]}
 
 j2 = {Numerical.Gravity, [degree: 2]}
-t = epoch.seconds_since_j2000
+t = Epoch.to_seconds(epoch)
 sun = Ephemeris.position(handles[:sun], Orbital.Astro.Environment.EphemerisTime.tdb(t, :tai))
 u = Vector3.scale(sun, 1 / Vector3.norm(sun))
 cross = Vector3.cross(u, {0, 0, 1})
@@ -213,14 +213,14 @@ end
 complete = fn events ->
   Enum.find(
     events,
-    &(&1.starts_at.seconds_since_j2000 > t and &1.ends_at.seconds_since_j2000 < t + 21600)
+    &(Epoch.to_seconds(&1.starts_at) > t and Epoch.to_seconds(&1.ends_at) < t + 21600)
   )
 end
 
 old = complete.(cylinder)
 new = complete.(conical)
-ingress = new.starts_at.seconds_since_j2000 - old.starts_at.seconds_since_j2000
-egress = new.ends_at.seconds_since_j2000 - old.ends_at.seconds_since_j2000
+ingress = Epoch.to_seconds(new.starts_at) - Epoch.to_seconds(old.starts_at)
+egress = Epoch.to_seconds(new.ends_at) - Epoch.to_seconds(old.ends_at)
 IO.inspect({:reference_shift_s, ingress, egress, egress - ingress})
 
 observer = {0.0, 0.0, 0.0}

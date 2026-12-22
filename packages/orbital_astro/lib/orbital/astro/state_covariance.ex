@@ -15,8 +15,7 @@ defmodule Orbital.Astro.StateCovariance do
     with true <-
            is_list(parameters) and length(parameters) <= 16 and
              Enum.uniq(parameters) == parameters and Enum.all?(parameters, &selector?/1),
-         %Epoch{scale: scale, seconds_since_j2000: t} <- state.epoch,
-         true <- scale in Epoch.scales() and Arguments.finite_number?(t),
+         true <- Epoch.valid?(state.epoch) and Arguments.finite_number?(state.epoch.seconds),
          %Frame{} <- state.frame,
          {:ok, factor} <- factor(representation, 6 + length(parameters)) do
       {:ok,

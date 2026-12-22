@@ -174,7 +174,7 @@ defmodule Orbital.Campaign.Planner.TestSupport do
               "spacecraft_id" => "sat_1",
               "scenario_id" => "leo_1",
               "dry_mass_kg" => 250.0,
-              "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
+              "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
               "frame" => "earth_inertial_j2000",
               "state_vector" => %{
                 "position_km" => @initial_state["position_km"],
@@ -224,7 +224,7 @@ defmodule Orbital.Campaign.Planner.TestSupport do
           scenario_id: "leo_1",
           spacecraft_id: "sat_1",
           dry_mass_kg: 250.0,
-          epoch: %{seconds_since_j2000: 0.0, time_scale: "tdb"},
+          epoch: %{seconds: 0, femtoseconds: 0, scale: "tdb"},
           frame: "earth_inertial_j2000",
           state_vector: %{
             position_km: @initial_state["position_km"],

@@ -187,7 +187,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     assert [state] = artifact["spacecraft_states"]
     assert state["spacecraft_id"] == "sat_1"
     assert state["scenario_id"] == "leo_1"
-    assert state["epoch"] == %{"seconds_since_j2000" => 120.0, "time_scale" => "utc"}
+    assert state["epoch"] == %{"seconds" => 120, "femtoseconds" => 0, "scale" => "utc"}
     assert state["state_vector"]["position_km"] == [7000.0, 0.0, 0.0]
     assert state["state_vector"]["velocity_km_s"] == [0.0, 7.5, 0.0]
     assert state["source"] == %{"system" => "od_tool", "source_id" => "estimate-1"}
@@ -322,7 +322,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
   test "imports CCSDS OPM KVN into accepted planning state" do
     assert {:ok, artifact} = OrbitData.import_ccsds_opm(opm_kvn())
 
-    assert artifact["snapshot_id"] == "ccsds_opm:1998-067A:120.0"
+    assert artifact["snapshot_id"] == "ccsds_opm:1998-067A:2000-01-01T12:02:00.000000Z"
     assert artifact["source"]["format"] == "ccsds_opm_kvn"
     assert artifact["source"]["center_name"] == "EARTH"
     assert artifact["source"]["ref_frame"] == "EME2000"
@@ -341,7 +341,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              %{
                "spacecraft_id" => "1998-067A",
                "scenario_id" => "1998-067A",
-               "epoch" => %{"seconds_since_j2000" => 120.0, "time_scale" => "utc"},
+               "epoch" => %{"seconds" => 120, "femtoseconds" => 0, "scale" => "utc"},
                "frame" => "earth_inertial_j2000",
                "state_vector" => %{
                  "position_km" => position_km,
@@ -842,6 +842,15 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     assert {:error, {:invalid_field, "covariance_epoch_binding"}} =
              OrbitData.export_ccsds_oem(metadata_epoch_variant)
 
+    wrong_fraction =
+      covariance_export_artifact(valid_covariance_matrix(), %{
+        covariance_epoch_binding:
+          Map.merge(canonical_binding, %{"seconds" => 120, "femtoseconds" => 1})
+      })
+
+    assert {:error, {:invalid_field, "covariance_epoch_binding"}} =
+             OrbitData.export_ccsds_oem(wrong_fraction)
+
     quality_binding_variant =
       covariance_export_artifact(valid_covariance_matrix(), %{
         covariance_epoch_binding:
@@ -1100,9 +1109,9 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
     assert [
              %{
-               "activity_id" => "ccsds_opm_maneuver:1998-067A:240.0",
+               "activity_id" => "ccsds_opm_maneuver:1998-067A:2000-01-01T12:04:00.000000Z",
                "status" => "reported",
-               "epoch_s" => 240.0,
+               "epoch" => %{"seconds" => 240, "femtoseconds" => 0, "scale" => "utc"},
                "delta_v_km_s" => delta_v_km_s,
                "source" => %{
                  "format" => "ccsds_opm_kvn",
@@ -1154,8 +1163,8 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
     assert [
              %{
-               "activity_id" => "ccsds_opm_maneuver:1998-067A:240.0",
-               "epoch_s" => 240.0,
+               "activity_id" => "ccsds_opm_maneuver:1998-067A:2000-01-01T12:04:00.000000Z",
+               "epoch" => %{"seconds" => 240, "femtoseconds" => 0, "scale" => "utc"},
                "delta_v_km_s" => first_delta_v_km_s,
                "metadata" => %{
                  "man_epoch" => "2000-01-01T12:04:00.000",
@@ -1164,8 +1173,8 @@ defmodule Orbital.OrbitData.OrbitDataTest do
                }
              },
              %{
-               "activity_id" => "ccsds_opm_maneuver:1998-067A:390.0",
-               "epoch_s" => 390.0,
+               "activity_id" => "ccsds_opm_maneuver:1998-067A:2000-01-01T12:06:30.000000Z",
+               "epoch" => %{"seconds" => 390, "femtoseconds" => 0, "scale" => "utc"},
                "delta_v_km_s" => second_delta_v_km_s,
                "source" => %{
                  "maneuver_reference_frame" => "EME2000"
@@ -1204,7 +1213,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
     assert [
              %{
-               "epoch_s" => first_round_trip_epoch_s,
+               "epoch" => %{"seconds" => first_round_trip_epoch_s, "femtoseconds" => 0},
                "delta_v_km_s" => first_round_trip_delta_v_km_s,
                "metadata" => %{
                  "man_duration_s" => first_round_trip_duration_s,
@@ -1212,7 +1221,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
                }
              },
              %{
-               "epoch_s" => second_round_trip_epoch_s,
+               "epoch" => %{"seconds" => second_round_trip_epoch_s, "femtoseconds" => 0},
                "delta_v_km_s" => second_round_trip_delta_v_km_s,
                "metadata" => %{
                  "man_duration_s" => second_round_trip_duration_s,
@@ -1239,7 +1248,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
   test "imports CCSDS OEM KVN by selecting one ephemeris sample" do
     assert {:ok, artifact} = OrbitData.import_ccsds_oem(oem_kvn(), sample: :last)
 
-    assert artifact["snapshot_id"] == "ccsds_oem:1998-067A:180.0"
+    assert artifact["snapshot_id"] == "ccsds_oem:1998-067A:2000-01-01T12:03:00.000000Z"
     assert artifact["source"]["format"] == "ccsds_oem_kvn"
     assert artifact["provenance"]["ccsds_oem_version"] == "2.0"
     assert artifact["provenance"]["input_format"] == "ccsds_oem_kvn"
@@ -1260,7 +1269,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
              %{
                "spacecraft_id" => "1998-067A",
                "scenario_id" => "1998-067A",
-               "epoch" => %{"seconds_since_j2000" => 180.0, "time_scale" => "utc"},
+               "epoch" => %{"seconds" => 180, "femtoseconds" => 0, "scale" => "utc"},
                "frame" => "earth_inertial_j2000",
                "state_vector" => %{
                  "position_km" => position_km,
@@ -1357,7 +1366,8 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     assert quality["covariance_epoch_binding"] == %{
              "state_epoch" => "2000-01-01T12:03:00.000000Z",
              "covariance_epoch" => "2000-01-01T12:03:00.000000Z",
-             "seconds_since_j2000" => 180.0,
+             "seconds" => 180,
+             "femtoseconds" => 0,
              "time_scale" => "utc",
              "matched" => true
            }
@@ -1719,16 +1729,16 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     for time_scale <- [String.duplicate("utc", 512)] do
       artifact = export_artifact_with_time_scale(time_scale)
 
-      assert {:error, {:invalid_field, "epoch.time_scale"}} =
+      assert {:error, {:invalid_field, "epoch.scale"}} =
                OrbitData.export_ccsds_opm(artifact)
 
-      assert {:error, {:invalid_field, "epoch.time_scale"}} =
+      assert {:error, {:invalid_field, "epoch.scale"}} =
                OrbitData.export_ccsds_oem(artifact)
 
-      assert {:error, {:invalid_field, "epoch.time_scale"}} =
+      assert {:error, {:invalid_field, "epoch.scale"}} =
                Orbital.OrbitData.export_ccsds_opm(artifact)
 
-      assert {:error, {:invalid_field, "epoch.time_scale"}} =
+      assert {:error, {:invalid_field, "epoch.scale"}} =
                Orbital.OrbitData.export_ccsds_oem(artifact)
     end
 
@@ -1747,7 +1757,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
         assert Enum.any?(
                  errors,
-                 &(&1["path"] == "$.spacecraft_states[0].epoch.time_scale" and
+                 &(&1["path"] == "$.spacecraft_states[0].epoch.scale" and
                      &1["message"] == "must be a string")
                )
       end
@@ -1835,13 +1845,13 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
   test "top-level facades import direct OPM and OEM KVN formats" do
     assert {:ok, opm_artifact} = Orbital.OrbitData.import_ccsds_opm(opm_kvn())
-    assert opm_artifact["snapshot_id"] == "ccsds_opm:1998-067A:120.0"
+    assert opm_artifact["snapshot_id"] == "ccsds_opm:1998-067A:2000-01-01T12:02:00.000000Z"
     assert opm_artifact["provenance"]["input_format"] == "ccsds_opm_kvn"
 
     assert {:ok, oem_artifact} =
              Orbital.OrbitData.import_ccsds_oem(oem_kvn(), sample: :last)
 
-    assert oem_artifact["snapshot_id"] == "ccsds_oem:1998-067A:180.0"
+    assert oem_artifact["snapshot_id"] == "ccsds_oem:1998-067A:2000-01-01T12:03:00.000000Z"
     assert oem_artifact["provenance"]["sample_index"] == 1
 
     assert {:ok, %{"schema_contract" => "accepted_planning_state.v1"}} =
@@ -2106,8 +2116,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
     %{
       spacecraft_id: :sat_1,
       scenario_id: :leo_1,
-      seconds_since_j2000: 120.0,
-      time_scale: :utc,
+      epoch: %{seconds: 120, femtoseconds: 0, scale: :utc},
       frame: :earth_inertial_j2000,
       position_km: [7000, 0, 0],
       velocity_km_s: [0, 7.5, 0],
@@ -2157,7 +2166,7 @@ defmodule Orbital.OrbitData.OrbitDataTest do
 
   defp export_artifact_with_time_scale(time_scale) do
     covariance_export_artifact(nil)
-    |> put_in(["spacecraft_states", Access.at(0), "epoch", "time_scale"], time_scale)
+    |> put_in(["spacecraft_states", Access.at(0), "epoch", "scale"], time_scale)
   end
 
   defp assert_ref_frame_option_rejected(result) do

@@ -16,7 +16,7 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
              opts,
              body,
              first,
-             List.last(tr.states).epoch.seconds_since_j2000
+             Orbital.Foundation.Epoch.to_seconds(List.last(tr.states).epoch)
            ),
          {:ok, controls} when is_map(controls) <-
            BoundaryRoot.options(opts, :linear_sample_crossing),
@@ -47,7 +47,8 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
   end
 
   defp margins(p, state) do
-    with {:ok, sun, bodies} <- SolarGeometry.positions(p, state.epoch.seconds_since_j2000, nil),
+    with {:ok, sun, bodies} <-
+           SolarGeometry.positions(p, Orbital.Foundation.Epoch.to_seconds(state.epoch), nil),
          {:ok, values} <-
            SampledBoundary.map(bodies, &Shadow.contact_margins(state.position_km, sun, &1)),
          do: {:ok, List.to_tuple(values)}
@@ -106,8 +107,8 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
 
         case Orbital.Foundation.BracketedRoot.interior_minimum(
                at,
-               left.epoch.seconds_since_j2000,
-               right.epoch.seconds_since_j2000
+               Orbital.Foundation.Epoch.to_seconds(left.epoch),
+               Orbital.Foundation.Epoch.to_seconds(right.epoch)
              ) do
           {:ok, {g, sample}} when g < 0 -> {:cont, {:ok, [b, sample | acc]}}
           {:ok, _} -> {:cont, {:ok, [b | acc]}}
@@ -169,8 +170,8 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
     do: %{
       occulter: body,
       regime: kind,
-      starts_at_s: a.seconds_since_j2000,
-      ends_at_s: b.seconds_since_j2000,
+      starts_at_s: Orbital.Foundation.Epoch.to_seconds(a),
+      ends_at_s: Orbital.Foundation.Epoch.to_seconds(b),
       start_boundary_detail: ad,
       end_boundary_detail: bd
     }
@@ -197,7 +198,7 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
     binding = SolarGeometry.binding(p)
     outer = Enum.filter(windows, &(&1.regime == :any_obscuration))
     umbra = windows |> Enum.filter(&(&1.regime == :umbra)) |> union()
-    times = Enum.map(tr.states, & &1.epoch.seconds_since_j2000)
+    times = Enum.map(tr.states, &Orbital.Foundation.Epoch.to_seconds(&1.epoch))
 
     gap =
       times
@@ -215,8 +216,8 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
 
       %{
         type: :eclipse,
-        starts_at: %{epoch | seconds_since_j2000: a},
-        ends_at: %{epoch | seconds_since_j2000: b},
+        starts_at: Orbital.Foundation.Epoch.new!(a, epoch.scale),
+        ends_at: Orbital.Foundation.Epoch.new!(b, epoch.scale),
         metadata: %{
           scenario_id: tr.scenario_id,
           shadow_model: @model,

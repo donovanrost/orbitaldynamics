@@ -1,6 +1,7 @@
 defmodule Orbital.Estimation.Evidence.Statistics do
   @moduledoc false
   alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.Epoch
 
   def groups(records) do
     records
@@ -61,18 +62,21 @@ defmodule Orbital.Estimation.Evidence.Statistics do
 
   def summary(records, state, axes) do
     used = Enum.filter(records, &(&1.status == :accepted))
-    times = used |> Enum.map(& &1.propagation_epoch.seconds_since_j2000) |> Enum.sort()
-    epoch = state.epoch.seconds_since_j2000
+
+    times =
+      used |> Enum.map(& &1.propagation_epoch) |> Enum.sort(Epoch)
+
+    epoch = state.epoch
     n = Enum.sum(Enum.map(used, &length(&1.units)))
 
     %{
       observations_available: length(records),
       observations_used: length(used),
-      actual_od_span_s: if(times != [], do: List.last(times) - hd(times)),
-      time_since_first_used_s: if(times != [], do: epoch - hd(times)),
-      time_since_last_used_s: if(times != [], do: epoch - List.last(times)),
+      actual_od_span_s: if(times != [], do: Epoch.diff(List.last(times), hd(times))),
+      time_since_first_used_s: if(times != [], do: Epoch.diff(epoch, hd(times))),
+      time_since_last_used_s: if(times != [], do: Epoch.diff(epoch, List.last(times))),
       maximum_gap_s:
-        Enum.zip_with(times, Enum.drop(times, 1), &(&2 - &1)) |> Enum.max(fn -> nil end),
+        Enum.zip_with(times, Enum.drop(times, 1), &Epoch.diff(&2, &1)) |> Enum.max(fn -> nil end),
       weighted_rms:
         if(n > 0, do: :math.sqrt(Enum.sum(Enum.map(used, & &1.mahalanobis_squared)) / n)),
       solve_states: axes,

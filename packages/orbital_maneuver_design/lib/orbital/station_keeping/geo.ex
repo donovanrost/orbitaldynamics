@@ -57,7 +57,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Geo do
   end
 
   def lookahead(policy, checkpoint) do
-    epoch = checkpoint.state.epoch.seconds_since_j2000
+    epoch = Epoch.to_seconds(checkpoint.state.epoch)
     due = Map.get(checkpoint.last_actions, :east_west, epoch - policy.cycle)
     max(0, due + policy.cycle - epoch) + policy.cycle + policy.period + 1
   end

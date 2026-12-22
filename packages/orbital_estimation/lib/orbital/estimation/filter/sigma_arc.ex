@@ -43,9 +43,12 @@ defmodule Orbital.Estimation.Filter.SigmaArc do
     # still uses its own embedded error estimate, contact stops and step cap.
     integrator = initial_step(p.integrator, List.last(times))
 
+    # Noise substeps between requested epochs exist only on the solver grid.
+    epoch = Map.get_lazy(p.by_offset, t, fn -> Epoch.add(p.scenario.initial_state.epoch, t) end)
+
     Enum.reduce_while(keys, {:ok, %{}, nil}, fn key, {:ok, acc, descriptions} ->
       {s, _} = Problem.scenario(p, key)
-      state = %{s.initial_state | epoch: Epoch.add(s.initial_state.epoch, t)}
+      state = %{s.initial_state | epoch: epoch}
       s = %{s | initial_state: state, duration_s: List.last(times)}
 
       case Numerical.propagate_at(s, p.forces, integrator, times) do

@@ -36,8 +36,8 @@ defmodule OrbitalWorkbench.Events.Eclipse do
               Enum.map(intervals, fn e ->
                 Events.event("eclipse", %{
                   "asset" => asset.id,
-                  "start" => e.starts_at.seconds_since_j2000,
-                  "end" => e.ends_at.seconds_since_j2000,
+                  "start" => Orbital.Foundation.Epoch.to_seconds(e.starts_at),
+                  "end" => Orbital.Foundation.Epoch.to_seconds(e.ends_at),
                   "uncertainty_s" => e.metadata[:event_time_tolerance_s]
                 })
               end)

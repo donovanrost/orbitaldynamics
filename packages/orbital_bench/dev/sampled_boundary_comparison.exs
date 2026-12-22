@@ -38,11 +38,11 @@ defmodule BoundaryComparison do
             ],
             detail = event.metadata[key],
             detail.interpolation != :clipped_to_sample do
-          {detail.boundary, epoch.seconds_since_j2000, detail}
+          {detail.boundary, Epoch.to_seconds(epoch), detail}
         end
       else
         [
-          {event.metadata.crossing_direction, event.starts_at.seconds_since_j2000,
+          {event.metadata.crossing_direction, Epoch.to_seconds(event.starts_at),
            event.metadata.timing_boundary}
         ]
       end

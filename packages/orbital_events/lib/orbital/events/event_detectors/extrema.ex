@@ -10,7 +10,7 @@ defmodule Orbital.Events.EventDetectors.Extrema do
     Function.new!(
       id,
       fn state ->
-        t = state.epoch.seconds_since_j2000
+        t = Orbital.Foundation.Epoch.to_seconds(state.epoch)
         left = t - h
         right = t + h
 

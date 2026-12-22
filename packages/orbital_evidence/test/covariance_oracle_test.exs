@@ -85,7 +85,7 @@ defmodule Orbital.Evidence.CovarianceOracleTest do
 
         for {{t, [ax, ay, az | expected]}, state, a, b} <-
               Enum.zip([rows, r6.trajectory.states, r6.covariances, r7.covariances]) do
-          assert state.epoch.seconds_since_j2000 == t
+          assert Orbital.Foundation.Epoch.to_seconds(state.epoch) == t
 
           local =
             for {axis, kin} <- [rtn: :rotating, rtn: :inertial, vnc: :rotating, tnw: :rotating] do

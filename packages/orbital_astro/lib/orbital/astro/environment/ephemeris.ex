@@ -45,8 +45,8 @@ defmodule Orbital.Astro.Environment.Ephemeris do
          {:ok, observer} <- id(observer),
          {:ok, a} <- Epoch.convert(start, :tdb, conversion),
          {:ok, b} <- Epoch.convert(stop, :tdb, conversion) do
-      lo = a.seconds_since_j2000
-      hi = b.seconds_since_j2000
+      lo = Epoch.to_seconds(a)
+      hi = Epoch.to_seconds(b)
 
       if lo <= hi and axes in [:icrf, :eci_j2000] and outputs in [:position, :state] do
         DAF.with_records(kernel, fn read ->
@@ -113,7 +113,7 @@ defmodule Orbital.Astro.Environment.Ephemeris do
 
   def at(p, epoch, opts \\ []) do
     with {:ok, tdb} <- Epoch.convert(epoch, :tdb, opts),
-         do: query(p, tdb.seconds_since_j2000, p.outputs)
+         do: query(p, Epoch.to_seconds(tdb), p.outputs)
   end
 
   def batch(p, times),

@@ -39,7 +39,7 @@ defmodule OrbitalWorkbench.Events.EquatorCrossings do
                 (direction = c.metadata[:crossing_direction]) in [:northbound, :southbound] do
               Events.event("equator_crossing", %{
                 "asset" => asset.id,
-                "start" => c.starts_at.seconds_since_j2000,
+                "start" => Orbital.Foundation.Epoch.to_seconds(c.starts_at),
                 "direction" => to_string(direction),
                 "uncertainty_s" => c.metadata[:event_time_tolerance_s]
               })

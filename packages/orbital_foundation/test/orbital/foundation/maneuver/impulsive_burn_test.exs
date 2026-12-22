@@ -26,8 +26,7 @@ defmodule Orbital.Foundation.Maneuver.ImpulsiveBurnTest do
     assert %{
              id: :burn_1,
              type: :impulsive_burn,
-             epoch_s: 60.0,
-             epoch_scale: :tdb,
+             epoch: %{"scale" => "tdb", "seconds" => 60, "femtoseconds" => 0},
              delta_v_magnitude_km_s: 0.01,
              frame: :eci_j2000
            } = assumptions = ImpulsiveBurn.assumptions(burn)

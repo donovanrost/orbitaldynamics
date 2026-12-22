@@ -55,7 +55,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
         function(
           "elevation",
           fn state ->
-            t = state.epoch.seconds_since_j2000
+            t = Epoch.to_seconds(state.epoch)
             value = (t - left) * (right - t)
             {:ok, value, nil, %{"elevation_deg" => value}}
           end,
@@ -125,7 +125,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     assert {:ok, [first | _] = windows} = Products.access(trajectory, opts)
     assert length(windows) == 4
     assert first.metadata.max_elevation_deg < 4.5
-    assert first.ends_at.seconds_since_j2000 - first.starts_at.seconds_since_j2000 < 40
+    assert Epoch.to_seconds(first.ends_at) - Epoch.to_seconds(first.starts_at) < 40
 
     # Split at epochs outside passes to stay below the per-search interval limit.
     dense =
@@ -147,18 +147,18 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     assert length(dense) == length(windows)
 
     for {w, d} <- Enum.zip(windows, dense) do
-      assert_in_delta w.starts_at.seconds_since_j2000, d["starts_at_s"], 1.0e-6
-      assert_in_delta w.ends_at.seconds_since_j2000, d["ends_at_s"], 1.0e-6
+      assert_in_delta Epoch.to_seconds(w.starts_at), d["starts_at_s"], 1.0e-6
+      assert_in_delta Epoch.to_seconds(w.ends_at), d["ends_at_s"], 1.0e-6
     end
   end
 
   test "accelerated point reports preserve shared midpoint counts and recheck every root" do
     functions = [
       function("rise", fn s ->
-        {:ok, s.epoch.seconds_since_j2000 - 1.25, nil, %{"side" => "up"}}
+        {:ok, Epoch.to_seconds(s.epoch) - 1.25, nil, %{"side" => "up"}}
       end),
       %{
-        function("fall", fn s -> {:ok, 1.75 - s.epoch.seconds_since_j2000, nil, %{}} end)
+        function("fall", fn s -> {:ok, 1.75 - Epoch.to_seconds(s.epoch), nil, %{}} end)
         | value_tolerance: 0.001
       }
     ]
@@ -211,7 +211,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   test "exact hits use immediate neighbours within each run and suppress near-zero plateaus" do
     f =
       function("zeros", fn state ->
-        case state.epoch.seconds_since_j2000 do
+        case Epoch.to_seconds(state.epoch) do
           t when t == 1 -> {:unknown, :gap}
           t when t == 3 -> {:ok, -1, nil, %{}}
           t when t == 7 -> {:ok, 1.0e-12, nil, %{}}
@@ -233,7 +233,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   test "a sign change across an impulse cannot be refined as a continuous root" do
     f =
       function("jump", fn state ->
-        {:ok, if(state.epoch.seconds_since_j2000 < 5, do: -1, else: 1), nil, %{}}
+        {:ok, if(Epoch.to_seconds(state.epoch) < 5, do: -1, else: 1), nil, %{}}
       end)
 
     assert {:error, :discontinuous_state_source} =
@@ -267,7 +267,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
       function(
         "margin",
         fn state ->
-          t = state.epoch.seconds_since_j2000
+          t = Epoch.to_seconds(state.epoch)
           {:ok, (t - 0.83) * (9.13 - t), nil, %{}}
         end,
         condition: :nonnegative
@@ -316,16 +316,16 @@ defmodule Orbital.Events.EventSearch.SearchTest do
 
     prerequisite =
       function("baseline", fn state ->
-        if state.epoch.seconds_since_j2000 == 3,
+        if Epoch.to_seconds(state.epoch) == 3,
           do: {:unknown, :no_baseline},
-          else: {:ok, 1, nil, %{ready: true, epoch: state.epoch.seconds_since_j2000}}
+          else: {:ok, 1, nil, %{ready: true, epoch: Epoch.to_seconds(state.epoch)}}
       end)
 
     margin =
       function(
         "margin",
         fn state ->
-          t = state.epoch.seconds_since_j2000
+          t = Epoch.to_seconds(state.epoch)
           {:ok, if(t == 1.25, do: -1, else: 8.3 - t), nil, %{units: "s"}}
         end,
         condition: :nonnegative
@@ -398,7 +398,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
 
   test "refines directed crossings and estimated windows with explicit timing brackets" do
     f =
-      function("cross", fn s -> {:ok, s.epoch.seconds_since_j2000 - 4.3, 1, %{}} end,
+      function("cross", fn s -> {:ok, Epoch.to_seconds(s.epoch) - 4.3, 1, %{}} end,
         condition: :nonnegative
       )
 
@@ -422,7 +422,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
       function(
         "island",
         fn s ->
-          t = s.epoch.seconds_since_j2000
+          t = Epoch.to_seconds(s.epoch)
           {:ok, (t - 5) * (t - 5) - 1, 2 * (t - 5), %{}}
         end,
         condition: :nonpositive
@@ -442,7 +442,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   test "grazing tolerance contacts identify a stationary point without claiming a scalar zero" do
     f =
       function("graze", fn s ->
-        t = s.epoch.seconds_since_j2000
+        t = Epoch.to_seconds(s.epoch)
         {:ok, (t - 4.3) * (t - 4.3), 2 * (t - 4.3), %{}}
       end)
 
@@ -455,7 +455,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
 
     near =
       function("near", fn s ->
-        t = s.epoch.seconds_since_j2000
+        t = Epoch.to_seconds(s.epoch)
         {:ok, (t - 4.3) * (t - 4.3) + 1.0e-11, 2 * (t - 4.3), %{}}
       end)
 
@@ -467,7 +467,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   test "grazes without derivative evidence are explicitly outside the discovery guarantee" do
     f =
       function("no_rate", fn s ->
-        t = s.epoch.seconds_since_j2000
+        t = Epoch.to_seconds(s.epoch)
         {:ok, (t - 4.3) * (t - 4.3), nil, %{}}
       end)
 
@@ -491,7 +491,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   end
 
   test "unknown scan or refinement samples are never bridged; providers and budgets fail closed" do
-    f = function("cross", fn s -> {:ok, s.epoch.seconds_since_j2000 - 5.3, 1, %{}} end)
+    f = function("cross", fn s -> {:ok, Epoch.to_seconds(s.epoch) - 5.3, 1, %{}} end)
 
     hole =
       source(fn t ->
@@ -510,7 +510,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   end
 
   test "bounded source coverage leaves gaps while retaining observed interior events" do
-    f = function("cross", fn s -> {:ok, s.epoch.seconds_since_j2000 - 5, 1, %{}} end)
+    f = function("cross", fn s -> {:ok, Epoch.to_seconds(s.epoch) - 5, 1, %{}} end)
 
     assert {:ok, r} =
              search(f, [starts_at: Epoch.new!(-3, :tai), ends_at: Epoch.new!(13, :tai)], source())
@@ -522,7 +522,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   end
 
   test "exact sample roots deduplicate, direction filters apply and boundary ambiguity is explicit" do
-    f = function("root", fn s -> {:ok, s.epoch.seconds_since_j2000 - 3, 1, %{}} end)
+    f = function("root", fn s -> {:ok, Epoch.to_seconds(s.epoch) - 3, 1, %{}} end)
     assert {:ok, r} = search(f)
     assert length(result(r)["events"]) == 1
     f = %{f | direction: :decreasing}
@@ -530,7 +530,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     assert result(r)["events"] == []
 
     f =
-      function("boundary", fn s -> {:ok, s.epoch.seconds_since_j2000, nil, %{}} end,
+      function("boundary", fn s -> {:ok, Epoch.to_seconds(s.epoch), nil, %{}} end,
         direction: :increasing
       )
 
@@ -544,7 +544,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
       {:ok, state(t)}
     end
 
-    make = fn id -> function(id, fn s -> {:ok, s.epoch.seconds_since_j2000 - 4.3, 1, %{}} end) end
+    make = fn id -> function(id, fn s -> {:ok, Epoch.to_seconds(s.epoch) - 4.3, 1, %{}} end) end
     assert {:ok, r} = search([make.("a"), make.("b")], [], source(sampler))
     times = drain([])
     assert length(times) == length(Enum.uniq(times))
@@ -691,7 +691,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
         function(
           "island",
           fn s ->
-            t = s.epoch.seconds_since_j2000
+            t = Epoch.to_seconds(s.epoch)
             {:ok, sign * ((t - 0.5) * (t - 0.5) - 0.1), nil, %{}}
           end,
           condition: :nonpositive
@@ -711,7 +711,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
       function(
         "island",
         fn s ->
-          t = s.epoch.seconds_since_j2000
+          t = Epoch.to_seconds(s.epoch)
           {:ok, (t - 1.0e-12) * (t - 0.48) * (t - 0.9), nil, %{}}
         end,
         condition: :nonnegative
@@ -736,7 +736,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
 
     outer =
       function("outer", fn state ->
-        Source.at(down, state.epoch.seconds_since_j2000)
+        Source.at(down, Epoch.to_seconds(state.epoch))
         {:ok, 1, 0, %{}}
       end)
 
@@ -787,7 +787,7 @@ defmodule Orbital.Events.EventSearch.SearchTest do
 
   test "optional function observations retain nested refinement evidence without extra work or changing ordinary reports" do
     model =
-      function("model", fn s -> {:ok, 1, nil, %{"epoch" => s.epoch.seconds_since_j2000}} end)
+      function("model", fn s -> {:ok, 1, nil, %{"epoch" => Epoch.to_seconds(s.epoch)}} end)
 
     crossing =
       function("constraint", fn s ->

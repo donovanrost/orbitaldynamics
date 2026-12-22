@@ -157,7 +157,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     [asset] = p.assets
     [request] = p.requests
     {sample, screen} = RefinedScreen.build!(p.assets, 30, p.context)
-    t = hd(asset.trajectory.states).epoch.seconds_since_j2000
+    t = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch)
 
     [a, m, b] =
       for dt <- [0, 15, 30] do
@@ -266,8 +266,8 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
 
     request = %{
       request
-      | starts_at_s: a.epoch.seconds_since_j2000,
-        ends_at_s: b.epoch.seconds_since_j2000
+      | starts_at_s: Orbital.Foundation.Epoch.to_seconds(a.epoch),
+        ends_at_s: Orbital.Foundation.Epoch.to_seconds(b.epoch)
     }
 
     assert RefinedScreen.exclusion(screen, sample, asset, %{scene: p.context}, request) == nil
@@ -295,7 +295,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
         policy.discovery_shard.(policy.state_at, policy.screening_state, p.context, [asset.id])
 
       {sampler, _screen} = factory.()
-      epoch = hd(asset.trajectory.states).epoch.seconds_since_j2000 + 4.5
+      epoch = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch) + 4.5
       assert sampler.(asset, epoch) == policy.state_at.(asset, epoch)
       assert_raise KeyError, fn -> sampler.(other, epoch) end
     end

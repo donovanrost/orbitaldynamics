@@ -18,9 +18,9 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
                max_bracket_s: 60.0
              )
 
-    assert artifact["snapshot_id"] == "ccsds_oem:LINEAR-1:90.0"
+    assert artifact["snapshot_id"] == "ccsds_oem:LINEAR-1:2000-01-01T12:01:30.000000Z"
     assert [state] = artifact["spacecraft_states"]
-    assert state["epoch"] == %{"seconds_since_j2000" => 90.0, "time_scale" => "utc"}
+    assert state["epoch"] == %{"seconds" => 90, "femtoseconds" => 0, "scale" => "utc"}
     assert state["state_vector"]["position_km"] == [7090.0, 180.0, 270.0]
     assert state["state_vector"]["velocity_km_s"] == [1.0, 2.0, 3.0]
     assert state["quality"]["covariance_status"] == "not_present"
@@ -29,8 +29,9 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
     assert evidence["id"] =~ ~r/^oem_interpolation:sha256:[0-9a-f]{64}$/
 
     assert evidence["requested_epoch"] == %{
-             "seconds_since_j2000" => 90.0,
-             "time_scale" => "utc"
+             "seconds" => 90,
+             "femtoseconds" => 0,
+             "scale" => "utc"
            }
 
     assert evidence["interpolation"] == %{
@@ -46,14 +47,14 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
              "before" => %{
                "sample_index" => 1,
                "epoch" => "2000-01-01T12:01:00.000",
-               "seconds_since_j2000" => 60.0,
+               "instant" => %{"seconds" => 60, "femtoseconds" => 0, "scale" => "utc"},
                "position_km" => [7060.0, 120.0, 180.0],
                "velocity_km_s" => [1.0, 2.0, 3.0]
              },
              "after" => %{
                "sample_index" => 2,
                "epoch" => "2000-01-01T12:02:00.000",
-               "seconds_since_j2000" => 120.0,
+               "instant" => %{"seconds" => 120, "femtoseconds" => 0, "scale" => "utc"},
                "position_km" => [7120.0, 240.0, 360.0],
                "velocity_km_s" => [1.0, 2.0, 3.0]
              },
@@ -323,7 +324,7 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
              "single_ephemeris_sample_no_interpolation"
 
     assert [state] = default_artifact["spacecraft_states"]
-    assert state["epoch"]["seconds_since_j2000"] == 0.0
+    assert state["epoch"]["seconds"] == 0.0
     assert state["state_vector"]["position_km"] == [7000.0, 0.0, 0.0]
     refute Map.has_key?(state["metadata"], "oem_interpolation_evidence_id")
   end
@@ -347,8 +348,9 @@ defmodule Orbital.Campaign.OrbitDataOemInterpolationTest do
       "content" => linear_oem(),
       "interpolate" => true,
       "strategy_epoch" => %{
-        "seconds_since_j2000" => 90.0,
-        "time_scale" => "UTC"
+        "seconds" => 90,
+        "femtoseconds" => 0,
+        "scale" => "utc"
       },
       "source_revision" => @revision,
       "quality" => %{"level" => "planning_accepted"}

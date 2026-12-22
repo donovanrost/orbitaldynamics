@@ -35,7 +35,7 @@ defmodule Orbital.Astro.Environment.FixedEnvironment do
 
     stop = Arguments.number!(Keyword.fetch!(opts, :ends_at_s), "environment end", -1.0e12, 1.0e12)
 
-    unless start <= epoch.seconds_since_j2000 and epoch.seconds_since_j2000 <= stop and
+    unless start <= Epoch.to_seconds(epoch) and Epoch.to_seconds(epoch) <= stop and
              stop > start,
            do: raise(ArgumentError, "environment reference epoch must be inside finite coverage")
 
@@ -68,8 +68,8 @@ defmodule Orbital.Astro.Environment.FixedEnvironment do
       epoch.scale != config.epoch.scale ->
         {:error, :environment_time_scale_mismatch}
 
-      epoch.seconds_since_j2000 < config.starts_at_s or
-          epoch.seconds_since_j2000 > config.ends_at_s ->
+      Epoch.to_seconds(epoch) < config.starts_at_s or
+          Epoch.to_seconds(epoch) > config.ends_at_s ->
         {:error, :environment_outside_coverage}
 
       true ->
@@ -80,9 +80,9 @@ defmodule Orbital.Astro.Environment.FixedEnvironment do
            sun_direction: config.sun_direction,
            rotation_angle_rad:
              ConstantEarthRotationProvider.rotation_angle_rad(
-               epoch.seconds_since_j2000,
+               Epoch.to_seconds(epoch),
                config.rotation_rate_rad_s,
-               config.epoch.seconds_since_j2000,
+               Epoch.to_seconds(config.epoch),
                config.rotation_angle_rad
              )
          }}
@@ -106,7 +106,7 @@ defmodule Orbital.Astro.Environment.FixedEnvironment do
       "validation_level" => "assumption_declared",
       "frame" => Atom.to_string(config.frame.name),
       "time_scale" => Atom.to_string(config.epoch.scale),
-      "reference_epoch_s" => config.epoch.seconds_since_j2000,
+      "reference_epoch_s" => Epoch.to_seconds(config.epoch),
       "sun_direction" => Tuple.to_list(config.sun_direction),
       "rotation_rate_rad_s" => config.rotation_rate_rad_s,
       "rotation_angle_at_reference_epoch_rad" => config.rotation_angle_rad,

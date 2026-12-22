@@ -29,16 +29,17 @@ defmodule Orbital.Astro.Constellation.ShellOrbit do
         Frame.earth_inertial_j2000()
       )
 
-    {grid, last} = orbit(seed, body, [seed], 0)
-    period = last.epoch.seconds_since_j2000
+    # The calibration mesh is already in elapsed seconds. Reconstructing its
+    # quadrature weights from absolute epochs makes the seed depend on clock rounding.
+    {grid, period, last} = orbit(seed, body, [{0.0, seed}], 0)
     {x, y, _} = last.position_km
     rate = :math.atan2(y, x) * @deg / period
 
     {mean_r, mean_i} =
-      [last | grid]
+      [{period, last} | grid]
       |> Enum.chunk_every(2, 1, :discard)
-      |> Enum.reduce({0.0, 0.0}, fn [b, a], {ar, ai} ->
-        w = Epoch.diff(b.epoch, a.epoch) / (2 * period)
+      |> Enum.reduce({0.0, 0.0}, fn [{tb, b}, {ta, a}], {ar, ai} ->
+        w = (tb - ta) / (2 * period)
 
         {ar + w * (Vector3.norm(a.position_km) + Vector3.norm(b.position_km)),
          ai + w * (inclination(a) + inclination(b))}
@@ -66,7 +67,7 @@ defmodule Orbital.Astro.Constellation.ShellOrbit do
           "iterations" => iteration
         }
 
-        {List.to_tuple(Enum.reverse(grid)), data}
+        {List.to_tuple(Enum.reverse(Enum.map(grid, &elem(&1, 1)))), data}
 
       iteration >= 12 ->
         raise ArgumentError, "J2 shell calibration did not converge"
@@ -80,13 +81,14 @@ defmodule Orbital.Astro.Constellation.ShellOrbit do
     b = coast(a, body, @step)
 
     if elem(a.position_km, 2) < 0 and elem(b.position_km, 2) >= 0 do
-      {grid, node(a, body, 0.0, @step, 32)}
+      dt = node(a, body, 0.0, @step, 32)
+      {grid, n * @step + dt, coast(a, body, dt)}
     else
-      orbit(b, body, [b | grid], n + 1)
+      orbit(b, body, [{(n + 1) * @step, b} | grid], n + 1)
     end
   end
 
-  defp node(a, body, lo, hi, 0), do: coast(a, body, (lo + hi) / 2)
+  defp node(_a, _body, lo, hi, 0), do: (lo + hi) / 2
 
   defp node(a, body, lo, hi, n) do
     mid = (lo + hi) / 2

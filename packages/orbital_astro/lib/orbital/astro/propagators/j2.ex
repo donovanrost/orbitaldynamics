@@ -87,9 +87,9 @@ defmodule Orbital.Astro.Propagators.J2 do
 
     with :ok <- validate_max_step(max_step),
          :ok <- validate_initial_state(state, body) do
-      y = {state.epoch.seconds_since_j2000, state.position_km, state.velocity_km_s}
+      y = {0.0, state.position_km, state.velocity_km_s}
 
-      with {:ok, {t, r, v}, _} <-
+      with {:ok, {_t, r, v}, _} <-
              RK4.advance(
                dynamics(body),
                %{mode: :fixed_step, max_step_s: max_step},
@@ -99,7 +99,7 @@ defmodule Orbital.Astro.Propagators.J2 do
         {:ok,
          %{
            state
-           | epoch: %{state.epoch | seconds_since_j2000: t},
+           | epoch: Orbital.Foundation.Epoch.add(state.epoch, seconds),
              position_km: r,
              velocity_km_s: v
          }}

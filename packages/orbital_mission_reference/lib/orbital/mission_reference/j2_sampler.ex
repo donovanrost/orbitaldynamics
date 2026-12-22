@@ -43,14 +43,14 @@ defmodule Orbital.MissionReference.J2Sampler do
         if table = Map.get(stored, asset.id) do
           first = Orbital.MissionAnalysis.Asset.Source.first_epoch(asset)
           last = Orbital.MissionAnalysis.Asset.Source.last_epoch(asset)
-          {asset.id, {table, first.seconds_since_j2000, last.seconds_since_j2000}}
+          {asset.id, {table, Epoch.to_seconds(first), Epoch.to_seconds(last)}}
         else
           states = asset.trajectory.states
 
           unless is_list(states) and length(states) >= 2,
             do: raise(ArgumentError, "at least two J2 anchors required")
 
-          first = hd(states).epoch.seconds_since_j2000
+          first = Epoch.to_seconds(hd(states).epoch)
           last = List.last(states)
 
           unless length(states) >= 2 and
@@ -62,7 +62,7 @@ defmodule Orbital.MissionReference.J2Sampler do
                    Enum.with_index(states)
                    |> Enum.all?(fn {s, i} ->
                      s == last or
-                       abs(s.epoch.seconds_since_j2000 - first - i * anchor_step_s) < 1.0e-6
+                       abs(Epoch.to_seconds(s.epoch) - first - i * anchor_step_s) < 1.0e-6
                    end),
                  do:
                    raise(
@@ -70,7 +70,7 @@ defmodule Orbital.MissionReference.J2Sampler do
                      "J2 sampler requires ordered uniform anchors with at most a shorter final interval"
                    )
 
-          {asset.id, {List.to_tuple(states), first, List.last(states).epoch.seconds_since_j2000}}
+          {asset.id, {List.to_tuple(states), first, Epoch.to_seconds(List.last(states).epoch)}}
         end
       end)
 
@@ -162,7 +162,7 @@ defmodule Orbital.MissionReference.J2Sampler do
       index = min(trunc(:math.floor((t - start) / anchor_step_s)), size(states) - 1)
       index = locate(states, index, t)
       anchor = at(states, index)
-      delta = t - anchor.epoch.seconds_since_j2000
+      delta = t - Epoch.to_seconds(anchor.epoch)
 
       cond do
         delta == 0 ->
@@ -186,10 +186,10 @@ defmodule Orbital.MissionReference.J2Sampler do
 
   defp locate(states, i, t) do
     cond do
-      i > 0 and at(states, i).epoch.seconds_since_j2000 > t ->
+      i > 0 and Epoch.to_seconds(at(states, i).epoch) > t ->
         locate(states, i - 1, t)
 
-      i < size(states) - 1 and at(states, i + 1).epoch.seconds_since_j2000 <= t ->
+      i < size(states) - 1 and Epoch.to_seconds(at(states, i + 1).epoch) <= t ->
         locate(states, i + 1, t)
 
       true ->

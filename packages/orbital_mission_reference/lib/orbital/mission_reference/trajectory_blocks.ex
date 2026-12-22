@@ -2,7 +2,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   @moduledoc false
   alias Orbital.Astro.Propagators.J2
   alias J2.Batch
-  alias Orbital.Foundation.Trajectory
+  alias Orbital.Foundation.{Epoch, Trajectory}
 
   @row 56
 
@@ -79,7 +79,9 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
         nil ->
           {:ok, rows, assumptions} =
             J2.propagate_into(scenario, [max_step_s: step], fn states ->
-              for state <- states, into: <<>>, do: Batch.pack(state)
+              for state <- states,
+                  into: <<>>,
+                  do: Batch.pack(state, Epoch.diff(state.epoch, scenario.initial_state.epoch))
             end)
 
           {rows, assumptions, false}
@@ -135,6 +137,16 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
 
   def rows(table) do
     for i <- 0..(stored_anchors(table.size, true) - 1), into: <<>>, do: block(table, i)
+  end
+
+  # The scheduling kernels consume absolute f64 coordinates. Keep the stored
+  # propagation grid relative to the exact seed until this boundary.
+  def scheduling_rows(table) do
+    origin = Epoch.to_seconds(table.first.epoch)
+
+    for <<elapsed::float-native, state::binary-size(48) <- rows(table)>>,
+      into: <<>>,
+      do: <<origin + elapsed::float-native, state::binary>>
   end
 
   def fetch(table, index) when index >= 0 and index < table.size do
@@ -198,7 +210,10 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
         local = %{scenario | initial_state: first, duration_s: duration}
         {:ok, trajectory} = J2.propagate(local, max_step_s: step)
         ^count = length(trajectory.states)
-        for state <- trajectory.states, into: <<>>, do: Batch.pack(state)
+
+        for state <- trajectory.states,
+            into: <<>>,
+            do: Batch.pack(state, Epoch.diff(state.epoch, scenario.initial_state.epoch))
     end
   end
 

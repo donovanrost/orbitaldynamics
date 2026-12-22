@@ -8,7 +8,7 @@ defmodule Orbital.MissionAnalysis.Attitude.ProfileTest do
 
   defmodule Analytic do
     def pointing(state, p, _) do
-      t = state.epoch.seconds_since_j2000 - p.origin
+      t = Epoch.to_seconds(state.epoch) - p.origin
       q = Quaternion.increment({0, 0, 2 * t + 0.25 * t * t})
       # Deliberately flip quaternion representation at some samples.
       q =

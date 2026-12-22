@@ -244,7 +244,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
       Map.new(mission["requests"], &{&1["target"]["id"], %{"demand_s" => 40, "priority" => 1}})
 
     # Serial geodesic-disk report, including the untouched spacecraft balances.
-    digest = "053350430146b075afc75dd4bec699f64f2882294376dec5aa94b34454d167e8"
+    digest = "2f61d7c9ea8531b07afc244630c0898e5ba3f229ea6f8286388a52786c62e51c"
 
     for workers <- [1, 4] do
       options = [

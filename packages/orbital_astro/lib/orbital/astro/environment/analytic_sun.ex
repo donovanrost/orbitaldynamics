@@ -62,7 +62,8 @@ defmodule Orbital.Astro.Environment.AnalyticSun do
 
   @doc false
   def geometry(epoch, :earth, :eci_j2000) do
-    with t when is_number(t) <- EphemerisTime.tdb(epoch.seconds_since_j2000, epoch.scale),
+    with t when is_number(t) <-
+           EphemerisTime.tdb(Orbital.Foundation.Epoch.to_seconds(epoch), epoch.scale),
          {_, _, _} = pos <- position(%__MODULE__{}, t) do
       direction_product(pos)
     end

@@ -33,7 +33,10 @@ rows =
   Enum.map(asset.trajectory.states, fn state ->
     {:ok, e} = p.context.environment_provider.at(state.epoch, p.context.environment_config)
 
-    [state.epoch.seconds_since_j2000 - config["epoch_s"], e.rotation_angle_rad | e.sun_direction]
+    [
+      Orbital.Foundation.Epoch.to_seconds(state.epoch) - config["epoch_s"],
+      e.rotation_angle_rad | e.sun_direction
+    ]
     |> Enum.join(",")
   end)
 

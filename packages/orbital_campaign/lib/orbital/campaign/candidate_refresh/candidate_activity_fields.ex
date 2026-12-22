@@ -15,7 +15,8 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateActivityFields do
     |> encode_value()
   end
 
-  def epoch_seconds(%{seconds_since_j2000: seconds}), do: seconds
+  def epoch_seconds(%Orbital.Foundation.Epoch{} = epoch),
+    do: Orbital.Foundation.Epoch.to_seconds(epoch)
 
   def window_id(scenario_id, type, source_id, index) do
     ["window", scenario_id, type, source_id, index]

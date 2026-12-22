@@ -224,8 +224,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       "reason" => reason,
       "uncovered_intervals" => [
         %{
-          "starts_at_s" => policy.horizon.start.seconds_since_j2000,
-          "ends_at_s" => policy.horizon.stop.seconds_since_j2000,
+          "starts_at_s" => Orbital.Foundation.Epoch.to_seconds(policy.horizon.start),
+          "ends_at_s" => Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop),
           "reason" => reason
         }
       ]
@@ -233,7 +233,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp pose(i),
     do: %{
-      "epoch_s" => i.epoch.seconds_since_j2000,
+      "epoch_s" => Orbital.Foundation.Epoch.to_seconds(i.epoch),
       "quaternion_wxyz" => Tuple.to_list(i.quaternion),
       "angular_velocity_inertial_deg_s" => Tuple.to_list(i.angular_velocity_deg_s)
     }
@@ -672,8 +672,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # for a midpoint. Check the mandatory edges themselves without walking the day.
   defp route_mesh?(segments, boundaries, policy, guard) do
     step = Enum.min(policy.resources.sample_steps_s)
-    first = policy.horizon.start.seconds_since_j2000
-    last = policy.horizon.stop.seconds_since_j2000
+    first = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
+    last = Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop)
     edges = Enum.sort(boundaries) |> Enum.dedup_by(&(&1 * 1.0))
     limit = policy.resources.max_intervals_per_asset
 
@@ -913,8 +913,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
             &Arguments.number!(
               &1,
               "resource contact",
-              source.start.seconds_since_j2000,
-              source.stop.seconds_since_j2000
+              Orbital.Foundation.Epoch.to_seconds(source.start),
+              Orbital.Foundation.Epoch.to_seconds(source.stop)
             )
           )
 
@@ -1096,8 +1096,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   end
 
   defp level(asset, model, intervals, step, policy, state_at, cache) do
-    start = policy.horizon.start.seconds_since_j2000
-    stop = policy.horizon.stop.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
+    stop = Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop)
 
     initial = %{
       state: model.initial,

@@ -102,7 +102,7 @@ defmodule Orbital.Astro.Environment.MsisWeatherTest do
       assert {:ok, p} = Atmosphere.prepare(MsisAtmosphere, config, origin)
 
       for edge <- first..last//10800 do
-        converted = Epoch.convert!(Epoch.new!(edge, :utc), scale).seconds_since_j2000
+        converted = Epoch.to_seconds(Epoch.convert!(Epoch.new!(edge, :utc), scale))
         stop = Atmosphere.next_change(p, converted - 2, converted + 2)
         after_stop = EphemerisTime.next_float(stop)
         assert Atmosphere.next_change(p, after_stop, stop) == stop
@@ -117,7 +117,7 @@ defmodule Orbital.Astro.Environment.MsisWeatherTest do
         end
       end
 
-      assert {:ok, stage} = Atmosphere.stage(p, origin.seconds_since_j2000, nil)
+      assert {:ok, stage} = Atmosphere.stage(p, Epoch.to_seconds(origin), nil)
 
       for z <- [1500, 5000, 36000] do
         pos = {6378.137 + z, 0, 0}

@@ -28,8 +28,8 @@ defmodule Orbital.MissionAnalysis.SampledScreen do
            r = Vector3.norm(state.position_km),
            true <- r > radius + 1.0e-6 do
         row =
-          {state.epoch.seconds_since_j2000, SphericalScene.fixed(env, state.position_km),
-           r * 1.0e-10}
+          {Orbital.Foundation.Epoch.to_seconds(state.epoch),
+           SphericalScene.fixed(env, state.position_km), r * 1.0e-10}
 
         {:cont, [row | acc]}
       else

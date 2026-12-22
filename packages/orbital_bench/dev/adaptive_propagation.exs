@@ -70,7 +70,7 @@ defmodule AdaptivePropagationBenchmark do
     {dense, _} =
       median(fn ->
         Enum.each(1..10000, fn i ->
-          DenseEphemeris.at(ephem, p.epoch.seconds_since_j2000 + i / 1000)
+          DenseEphemeris.at(ephem, Orbital.Foundation.Epoch.to_seconds(p.epoch) + i / 1000)
         end)
       end)
 

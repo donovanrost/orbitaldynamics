@@ -8,18 +8,19 @@ mod atoms {
 
 struct Model {
     record: ElsetRec,
-    utc: f64,
+    utc: (i64, i64),
 }
 #[rustler::resource_impl]
 impl rustler::Resource for Model {}
 
+const FS: i64 = 1_000_000_000_000_000;
 const MAX_MINUTES: f64 = 2_000_000.0;
 const MAX_SAMPLES: usize = 32_768;
 const MAX_STEPS: usize = 16_384;
 
 #[rustler::nif]
 fn abi_version() -> u32 {
-    1
+    2
 }
 
 #[rustler::nif]
@@ -42,7 +43,7 @@ fn init<'a>(
     env: Env<'a>,
     gravity: u8,
     mode: u8,
-    utc: f64,
+    utc: (i64, i64),
     shape: (f64, f64, f64, f64),
     angles: (f64, f64, f64, f64),
 ) -> NifResult<Term<'a>> {
@@ -55,7 +56,8 @@ fn init<'a>(
     let (epoch, bstar, ecc, motion) = shape;
     let (argp, incl, mo, node) = angles;
     if !matches!(mode, b'i' | b'a')
-        || ![utc, epoch, bstar, ecc, argp, incl, mo, motion, node]
+        || !(0..FS).contains(&utc.1)
+        || ![epoch, bstar, ecc, argp, incl, mo, motion, node]
             .iter()
             .all(|x| x.is_finite())
     {
@@ -167,10 +169,10 @@ fn batch<'a>(
     epochs: Binary<'a>,
     rotations: Binary<'a>,
 ) -> NifResult<Term<'a>> {
-    let times = epochs.len() / 8;
+    let times = epochs.len() / 16;
     if times == 0
         || times > MAX_SAMPLES
-        || epochs.len() % 8 != 0
+        || epochs.len() % 16 != 0
         || (!rotations.is_empty() && rotations.len() != times * 96)
     {
         return Err(Error::BadArg);
@@ -191,8 +193,23 @@ fn batch<'a>(
     let mut steps = 0;
     for (i, model) in models.iter().enumerate() {
         let mut rec = model.record;
-        for (j, time) in epochs.chunks_exact(8).enumerate() {
-            let t = (read(time) - model.utc) / 60.0;
+        for (j, time) in epochs.chunks_exact(16).enumerate() {
+            // Match Epoch.diff, including a borrow across an integral second.
+            let seconds = i64::from_ne_bytes(time[..8].try_into().unwrap());
+            let fraction = i64::from_ne_bytes(time[8..].try_into().unwrap());
+            if !(0..FS).contains(&fraction) {
+                return Err(Error::BadArg);
+            }
+            let mut s = seconds.saturating_sub(model.utc.0);
+            let mut fs = fraction - model.utc.1;
+            if s > 0 && fs < 0 {
+                s -= 1;
+                fs += FS;
+            } else if s < 0 && fs > 0 {
+                s += 1;
+                fs -= FS;
+            }
+            let t = (s as f64 + fs as f64 / FS as f64) / 60.0;
             if rec.irez != 0 && t.abs() <= MAX_MINUTES {
                 // dspace restarts at epoch on a reversal or a move closer to epoch.
                 let start = if t * rec.atime > 0.0 && t.abs() >= rec.atime.abs() {
@@ -227,4 +244,4 @@ fn batch<'a>(
         .encode(env))
 }
 
-rustler::init!("Elixir.Orbital.Sgp4.Native.V1");
+rustler::init!("Elixir.Orbital.Sgp4.Native.V2");

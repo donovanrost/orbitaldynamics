@@ -17,7 +17,6 @@ defmodule Orbital.OrbitData do
   alias Orbital.OrbitData.OemInterpolation
   alias Orbital.OrbitData.TleMetadata
 
-  @j2000 ~U[2000-01-01 12:00:00Z]
   @export_time_scales Orbital.OrbitData.EvidenceSpec.supported_time_scales()
   @export_ref_frames ~w(EME2000 J2000 ICRF)
   @export_ref_frame_max_bytes 32
@@ -666,8 +665,8 @@ defmodule Orbital.OrbitData do
          covariance_evidence
        ) do
     with {:ok, object_name} <- opm_object_name(fields),
-         {:ok, epoch_s} <- oem_epoch_seconds(sample, fields["TIME_SYSTEM"]),
-         {:ok, time_scale} <- opm_time_scale(fields),
+         {:ok, instant} <- oem_epoch(sample, fields["TIME_SYSTEM"]),
+         {:ok, _time_scale} <- opm_time_scale(fields),
          {:ok, center_name} <- opm_center_name(fields),
          {:ok, frame} <- opm_frame(fields) do
       covariance_status =
@@ -682,8 +681,7 @@ defmodule Orbital.OrbitData do
        %{
          "spacecraft_id" => object_name,
          "scenario_id" => object_name,
-         "seconds_since_j2000" => epoch_s,
-         "time_scale" => time_scale,
+         "epoch" => Orbital.Foundation.Epoch.to_map(instant),
          "frame" => frame,
          "position_km" => Map.fetch!(sample, "position_km"),
          "velocity_km_s" => Map.fetch!(sample, "velocity_km_s"),
@@ -703,15 +701,9 @@ defmodule Orbital.OrbitData do
     end
   end
 
-  defp oem_epoch_seconds(%{"seconds_since_j2000" => epoch_s}, _scale) when is_number(epoch_s),
-    do: {:ok, epoch_s * 1.0}
-
-  defp oem_epoch_seconds(%{"epoch" => epoch}, scale), do: epoch_seconds(epoch, scale)
-
-  defp epoch_seconds(text, scale) do
-    with {:ok, epoch} <- Orbital.Ccsds.Epoch.to_epoch(text, scale),
-         do: {:ok, epoch.seconds_since_j2000}
-  end
+  defp oem_epoch(%{"instant" => %Orbital.Foundation.Epoch{} = e}, _scale), do: {:ok, e}
+  defp oem_epoch(%{"epoch" => epoch}, scale), do: parse_epoch(epoch, scale)
+  defp parse_epoch(text, scale), do: Orbital.Ccsds.Epoch.to_epoch(text, scale)
 
   defp oem_accepted_at(fields, sample, opts, nil) do
     with {:ok, accepted_at} <- legacy_oem_accepted_at(fields, sample) do
@@ -836,7 +828,7 @@ defmodule Orbital.OrbitData do
 
   defp oem_snapshot_id(fields, estimate) do
     object_id = Map.get(fields, "OBJECT_ID") || Map.fetch!(estimate, "spacecraft_id")
-    "ccsds_oem:#{object_id}:#{Map.fetch!(estimate, "seconds_since_j2000")}"
+    "ccsds_oem:#{object_id}:#{epoch_label(estimate["epoch"])}"
   end
 
   defp oem_metadata(
@@ -897,14 +889,14 @@ defmodule Orbital.OrbitData do
   defp covariance_status(_covariance_evidence), do: nil
 
   defp oem_covariance_evidence(covariance_fields, fields, sample) do
-    with {:ok, epoch_s} <- oem_epoch_seconds(sample, fields["TIME_SYSTEM"]),
+    with {:ok, instant} <- oem_epoch(sample, fields["TIME_SYSTEM"]),
          {:ok, time_scale} <- opm_time_scale(fields),
          {:ok, frame} <- opm_frame(fields) do
       Covariance.from_message(:oem, covariance_fields, %{
         "source_ref_frame" => fields["REF_FRAME"] || "EME2000",
         "accepted_state_frame" => frame,
         "state_epoch" => Map.fetch!(sample, "epoch"),
-        "state_epoch_s" => epoch_s,
+        "state_coordinate" => Orbital.Foundation.Epoch.to_map(instant),
         "time_scale" => time_scale
       })
     end
@@ -912,8 +904,8 @@ defmodule Orbital.OrbitData do
 
   defp opm_state_estimate(format, segment, fields, source, covariance_evidence) do
     with {:ok, object_name} <- opm_object_name(fields),
-         {:ok, epoch_s} <- opm_epoch_seconds(fields),
-         {:ok, time_scale} <- opm_time_scale(fields),
+         {:ok, instant} <- opm_epoch(fields),
+         {:ok, _time_scale} <- opm_time_scale(fields),
          {:ok, center_name} <- opm_center_name(fields),
          {:ok, frame} <- opm_frame(fields) do
       state = segment.blocks.state
@@ -928,8 +920,7 @@ defmodule Orbital.OrbitData do
        %{
          "spacecraft_id" => object_name,
          "scenario_id" => object_name,
-         "seconds_since_j2000" => epoch_s,
-         "time_scale" => time_scale,
+         "epoch" => Orbital.Foundation.Epoch.to_map(instant),
          "frame" => frame,
          "position_km" => position_km,
          "velocity_km_s" => velocity_km_s,
@@ -949,7 +940,7 @@ defmodule Orbital.OrbitData do
     end
   end
 
-  defp opm_epoch_seconds(fields), do: epoch_seconds(fields["EPOCH"], fields["TIME_SYSTEM"])
+  defp opm_epoch(fields), do: parse_epoch(fields["EPOCH"], fields["TIME_SYSTEM"])
 
   defp opm_accepted_at(fields) do
     case Map.get(fields, "CREATION_DATE") do
@@ -1044,14 +1035,14 @@ defmodule Orbital.OrbitData do
 
   defp opm_snapshot_id(fields, estimate) do
     object_id = Map.get(fields, "OBJECT_ID") || Map.fetch!(estimate, "spacecraft_id")
-    "ccsds_opm:#{object_id}:#{Map.fetch!(estimate, "seconds_since_j2000")}"
+    "ccsds_opm:#{object_id}:#{epoch_label(estimate["epoch"])}"
   end
 
   defp opm_maneuver_execution_deltas(format, maneuvers, fields, estimate) do
     maneuvers
     |> Enum.reduce_while({:ok, []}, fn %{fields: maneuver_block}, {:ok, deltas} ->
-      with {:ok, epoch_s} <-
-             epoch_seconds(maneuver_block["MAN_EPOCH_IGNITION"], fields["TIME_SYSTEM"]) do
+      with {:ok, instant} <-
+             parse_epoch(maneuver_block["MAN_EPOCH_IGNITION"], fields["TIME_SYSTEM"]) do
         delta_v_km_s = Enum.map(~w(MAN_DV_1 MAN_DV_2 MAN_DV_3), &Map.fetch!(maneuver_block, &1))
 
         {:cont,
@@ -1063,7 +1054,7 @@ defmodule Orbital.OrbitData do
                 fields,
                 maneuver_block,
                 estimate,
-                epoch_s,
+                instant,
                 delta_v_km_s
               )
             ]}}
@@ -1078,16 +1069,16 @@ defmodule Orbital.OrbitData do
          fields,
          maneuver_block,
          estimate,
-         epoch_s,
+         instant,
          delta_v_km_s
        ) do
     object_id = fields["OBJECT_ID"] || Map.fetch!(estimate, "spacecraft_id")
-    activity_id = "ccsds_opm_maneuver:#{object_id}:#{epoch_s}"
+    activity_id = "ccsds_opm_maneuver:#{object_id}:#{Orbital.Ccsds.Epoch.format(instant)}"
 
     %{
       "activity_id" => activity_id,
       "status" => "reported",
-      "epoch_s" => epoch_s,
+      "epoch" => Orbital.Foundation.Epoch.to_map(instant),
       "delta_v_km_s" => delta_v_km_s,
       "source" =>
         %{
@@ -1130,32 +1121,36 @@ defmodule Orbital.OrbitData do
   defp single_spacecraft_state(_artifact), do: {:error, {:missing_field, "spacecraft_states"}}
 
   defp opm_covariance_evidence(fields, covariance) do
-    with {:ok, epoch_s} <- opm_epoch_seconds(fields),
+    with {:ok, instant} <- opm_epoch(fields),
          {:ok, time_scale} <- opm_time_scale(fields),
          {:ok, frame} <- opm_frame(fields) do
       Covariance.from_message(:opm, covariance, %{
         "source_ref_frame" => fields["REF_FRAME"] || "EME2000",
         "accepted_state_frame" => frame,
         "state_epoch" => fields["EPOCH"],
-        "state_epoch_s" => epoch_s,
+        "state_coordinate" => Orbital.Foundation.Epoch.to_map(instant),
         "time_scale" => time_scale
       })
     end
   end
 
-  defp opm_epoch_from_state(%{"epoch" => %{"seconds_since_j2000" => seconds}})
-       when is_number(seconds) do
-    {:ok,
-     @j2000 |> DateTime.add(round(seconds * 1_000_000), :microsecond) |> DateTime.to_iso8601()}
+  defp epoch_label(map) do
+    {:ok, epoch} = Orbital.Foundation.Epoch.from_map(map)
+    Orbital.Ccsds.Epoch.format(epoch)
+  end
+
+  defp opm_epoch_from_state(%{"epoch" => map}) do
+    with {:ok, e} <- Orbital.Foundation.Epoch.from_map(map),
+         do: {:ok, Orbital.Ccsds.Epoch.format(e)}
   end
 
   defp opm_epoch_from_state(_state), do: {:error, {:missing_field, "epoch"}}
 
-  defp export_time_scale_from_state(%{"epoch" => %{"time_scale" => time_scale}})
+  defp export_time_scale_from_state(%{"epoch" => %{"scale" => time_scale}})
        when time_scale in @export_time_scales,
        do: {:ok, time_scale}
 
-  defp export_time_scale_from_state(_state), do: {:error, {:invalid_field, "epoch.time_scale"}}
+  defp export_time_scale_from_state(_state), do: {:error, {:invalid_field, "epoch.scale"}}
 
   defp export_ref_frame(metadata, opts) do
     case Keyword.get_values(opts, :ref_frame) do
@@ -1280,7 +1275,7 @@ defmodule Orbital.OrbitData do
       "accepted_state_frame" => Map.get(state, "frame"),
       "source_ref_frame" => ref_frame,
       "state_epoch" => epoch,
-      "state_epoch_s" => get_in(state, ["epoch", "seconds_since_j2000"]),
+      "state_coordinate" => state["epoch"],
       "time_scale" => time_scale,
       "metadata" => metadata,
       "opts" => opts
@@ -1315,14 +1310,11 @@ defmodule Orbital.OrbitData do
   defp map_or_empty(%{} = map), do: map
   defp map_or_empty(_value), do: %{}
 
-  defp opm_export_maneuver_epoch(_delta, %{"man_epoch" => man_epoch})
-       when is_binary(man_epoch) and man_epoch != "",
-       do: man_epoch
-
-  defp opm_export_maneuver_epoch(%{"epoch_s" => epoch_s}, _metadata) when is_number(epoch_s) do
-    @j2000
-    |> DateTime.add(round(epoch_s * 1_000_000), :microsecond)
-    |> DateTime.to_iso8601()
+  defp opm_export_maneuver_epoch(%{"epoch" => map}, _metadata) do
+    case Orbital.Foundation.Epoch.from_map(map) do
+      {:ok, epoch} -> Orbital.Ccsds.Epoch.format(epoch)
+      _ -> nil
+    end
   end
 
   defp opm_export_maneuver_epoch(_delta, _metadata), do: nil
@@ -1384,7 +1376,7 @@ defmodule Orbital.OrbitData do
       "accepted_state_frame" => Map.get(state, "frame"),
       "source_ref_frame" => ref_frame,
       "state_epoch" => epoch,
-      "state_epoch_s" => get_in(state, ["epoch", "seconds_since_j2000"]),
+      "state_coordinate" => state["epoch"],
       "time_scale" => time_scale,
       "metadata" => metadata,
       "opts" => opts

@@ -1601,7 +1601,9 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
 
   defp observed_states(trajectory) do
     states_by_epoch =
-      Map.new(trajectory.states, fn state -> {state.epoch.seconds_since_j2000, state} end)
+      Map.new(trajectory.states, fn state ->
+        {Orbital.Foundation.Epoch.to_seconds(state.epoch), state}
+      end)
 
     Enum.map(@state_epochs_s, fn epoch_s ->
       case Map.fetch(states_by_epoch, epoch_s) do
@@ -1623,12 +1625,12 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       [
         observed_access_boundary(
           "aos",
-          event.starts_at.seconds_since_j2000,
+          Orbital.Foundation.Epoch.to_seconds(event.starts_at),
           event.metadata.start_boundary_detail
         ),
         observed_access_boundary(
           "los",
-          event.ends_at.seconds_since_j2000,
+          Orbital.Foundation.Epoch.to_seconds(event.ends_at),
           event.metadata.end_boundary_detail
         )
       ]
@@ -1646,8 +1648,8 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   defp observed_eclipse_boundaries(events) do
     Enum.flat_map(events, fn event ->
       [
-        %{type: "ingress", epoch_s: event.starts_at.seconds_since_j2000},
-        %{type: "egress", epoch_s: event.ends_at.seconds_since_j2000}
+        %{type: "ingress", epoch_s: Orbital.Foundation.Epoch.to_seconds(event.starts_at)},
+        %{type: "egress", epoch_s: Orbital.Foundation.Epoch.to_seconds(event.ends_at)}
       ]
     end)
   end
@@ -1745,10 +1747,10 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
         "frame" => external_frame_name(initial_state.frame.name),
         "epoch" => external_epoch_name(initial_state.epoch),
         "time_scale" => external_time_scale(initial_state.epoch.scale),
-        "horizon_starts_at_s" => initial_state.epoch.seconds_since_j2000,
+        "horizon_starts_at_s" => Orbital.Foundation.Epoch.to_seconds(initial_state.epoch),
         "horizon_ends_at_s" => scenario.duration_s,
         "state_output_grid" => %{
-          "starts_at_s" => initial_state.epoch.seconds_since_j2000,
+          "starts_at_s" => Orbital.Foundation.Epoch.to_seconds(initial_state.epoch),
           "ends_at_s" => scenario.duration_s,
           "step_s" => scenario.output_step_s,
           "epoch_count" => length(@state_epochs_s),
@@ -1811,7 +1813,8 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       "body_flattening" => access_geometry_flattening(shape),
       "earth_rotation_rate_rad_s" => earth_rotation_rate_rad_s,
       "earth_rotation_angle_at_epoch_rad" =>
-        earth_rotation_rate_rad_s * scenario.initial_state.epoch.seconds_since_j2000,
+        earth_rotation_rate_rad_s *
+          Orbital.Foundation.Epoch.to_seconds(scenario.initial_state.epoch),
       "station_latitude_deg" => station.latitude_deg,
       "station_longitude_deg" => station.longitude_deg,
       "station_altitude_m" => station.altitude_km * 1_000.0,
@@ -1917,7 +1920,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   defp internal_frame_name(:eci_j2000), do: "earth_inertial_j2000"
   defp internal_frame_name(frame), do: {:unexpected_frame, frame}
 
-  defp external_epoch_name(%Epoch{seconds_since_j2000: seconds, scale: :tdb})
+  defp external_epoch_name(%Epoch{seconds: seconds, femtoseconds: 0, scale: :tdb})
        when seconds == 0.0,
        do: "2000-01-01T12:00:00_TDB"
 
@@ -1949,8 +1952,8 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
     states = trajectory.states
 
     %{
-      starts_at_s: states |> List.first() |> then(& &1.epoch.seconds_since_j2000),
-      ends_at_s: states |> List.last() |> then(& &1.epoch.seconds_since_j2000),
+      starts_at_s: states |> List.first() |> then(&Orbital.Foundation.Epoch.to_seconds(&1.epoch)),
+      ends_at_s: states |> List.last() |> then(&Orbital.Foundation.Epoch.to_seconds(&1.epoch)),
       sample_count: length(states)
     }
   end

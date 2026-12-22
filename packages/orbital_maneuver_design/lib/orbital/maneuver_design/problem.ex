@@ -101,13 +101,15 @@ defmodule Orbital.ManeuverDesign.Problem do
   def evaluate(ctx, x) do
     p = ctx.problem
     {s, columns} = Control.apply_values(p.scenario, p.controls, x, ctx.selectors)
-    origin = s.initial_state.epoch.seconds_since_j2000
+    origin = s.initial_state.epoch
     adjustable = MapSet.new(p.controls, & &1.burn_id)
 
     last =
       s.maneuvers
       |> Enum.filter(&MapSet.member?(adjustable, &1.id))
-      |> Enum.map(&(&1.epoch.seconds_since_j2000 - origin + Map.get(&1, :duration_s, 0)))
+      |> Enum.map(
+        &(Orbital.Foundation.Epoch.diff(&1.epoch, origin) + Map.get(&1, :duration_s, 0))
+      )
       |> Enum.max()
 
     with true <- hd(ctx.times) > last,
@@ -183,7 +185,7 @@ defmodule Orbital.ManeuverDesign.Problem do
 
   defp ordered(actual, template) do
     order = fn burns ->
-      burns |> Enum.sort_by(& &1.epoch.seconds_since_j2000) |> Enum.map(& &1.id)
+      burns |> Enum.sort_by(& &1.epoch, Orbital.Foundation.Epoch) |> Enum.map(& &1.id)
     end
 
     if order.(actual) == order.(template), do: :ok, else: {:error, :burn_order}

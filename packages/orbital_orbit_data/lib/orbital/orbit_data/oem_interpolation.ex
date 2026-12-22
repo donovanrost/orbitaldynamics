@@ -85,7 +85,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
          sample:
            result
            |> Map.put("epoch", selected_epoch_label(selection, strategy_epoch))
-           |> Map.put("seconds_since_j2000", strategy_epoch.seconds_since_j2000),
+           |> Map.put("instant", strategy_epoch.instant),
          sample_index: selection.exact_index,
          evidence: evidence
        }}
@@ -124,45 +124,27 @@ defmodule Orbital.OrbitData.OemInterpolation do
 
   defp strategy_epoch(opts) do
     case Keyword.get(opts, :strategy_epoch) do
-      %Epoch{scale: scale, seconds_since_j2000: seconds} ->
-        normalize_strategy_epoch(seconds, scale)
-
-      %{} = epoch ->
-        seconds = Map.get(epoch, "seconds_since_j2000", Map.get(epoch, :seconds_since_j2000))
-        scale = Map.get(epoch, "time_scale", Map.get(epoch, :time_scale, Map.get(epoch, :scale)))
-        normalize_strategy_epoch(seconds, scale)
-
       nil ->
         {:error, {:missing_option, :strategy_epoch}}
 
-      _epoch ->
-        {:error, {:invalid_option, :strategy_epoch}}
+      %Epoch{} = e ->
+        normalize_strategy_epoch(e)
+
+      map ->
+        case Epoch.from_map(map) do
+          {:ok, e} -> normalize_strategy_epoch(e)
+          _ -> {:error, {:invalid_option, :strategy_epoch}}
+        end
     end
   end
 
-  defp normalize_strategy_epoch(seconds, scale)
-       when is_number(seconds) and scale in @interpolation_scales do
-    normalize_strategy_epoch(seconds, Atom.to_string(scale))
-  end
-
-  defp normalize_strategy_epoch(seconds, scale) when is_number(seconds) and is_binary(scale) do
-    normalize_strategy_epoch(seconds, String.downcase(scale), :normalized)
-  end
-
-  defp normalize_strategy_epoch(_seconds, _scale),
-    do: {:error, {:invalid_option, :strategy_epoch}}
-
-  defp normalize_strategy_epoch(seconds, scale, :normalized)
-       when scale in @supported_time_scales do
-    if finite_number?(seconds) do
-      {:ok, %{seconds_since_j2000: seconds * 1.0, time_scale: scale}}
+  defp normalize_strategy_epoch(e) do
+    if Epoch.valid?(e) and e.scale in @interpolation_scales and finite_number?(e.seconds) do
+      {:ok, %{instant: e, time_scale: Atom.to_string(e.scale)}}
     else
       {:error, {:invalid_option, :strategy_epoch}}
     end
   end
-
-  defp normalize_strategy_epoch(_seconds, _scale, :normalized),
-    do: {:error, {:invalid_option, :strategy_epoch}}
 
   defp source_metadata(fields) do
     object_name = value(fields, "OBJECT_NAME")
@@ -221,12 +203,16 @@ defmodule Orbital.OrbitData.OemInterpolation do
        %{
          "declared_start_epoch" => declared_start.label,
          "declared_stop_epoch" => declared_stop.label,
-         "declared_starts_at_s" => declared_start.seconds_since_j2000,
-         "declared_ends_at_s" => declared_stop.seconds_since_j2000,
+         :declared_start => declared_start.instant,
+         "declared_starts_at_s" => Epoch.to_seconds(declared_start.instant),
+         :declared_stop => declared_stop.instant,
+         "declared_ends_at_s" => Epoch.to_seconds(declared_stop.instant),
          "effective_start_epoch" => effective_start.label,
          "effective_stop_epoch" => effective_stop.label,
-         "effective_starts_at_s" => effective_start.seconds_since_j2000,
-         "effective_ends_at_s" => effective_stop.seconds_since_j2000,
+         :effective_start => effective_start.instant,
+         "effective_starts_at_s" => Epoch.to_seconds(effective_start.instant),
+         :effective_stop => effective_stop.instant,
+         "effective_ends_at_s" => Epoch.to_seconds(effective_stop.instant),
          "policy" =>
            if(usable_start,
              do: "OEM_USEABLE_START_TIME_USEABLE_STOP_TIME",
@@ -242,14 +228,14 @@ defmodule Orbital.OrbitData.OemInterpolation do
   defp paired_usable_coverage(%{}, nil), do: {:error, {:missing_field, "USEABLE_STOP_TIME"}}
 
   defp ordered_coverage(start_epoch, stop_epoch, field) do
-    if start_epoch.seconds_since_j2000 <= stop_epoch.seconds_since_j2000,
+    if Epoch.diff(start_epoch.instant, stop_epoch.instant) <= 0,
       do: :ok,
       else: {:error, {:invalid_field, field}}
   end
 
   defp usable_within_declared(usable_start, usable_stop, declared_start, declared_stop) do
-    if usable_start.seconds_since_j2000 >= declared_start.seconds_since_j2000 and
-         usable_stop.seconds_since_j2000 <= declared_stop.seconds_since_j2000 do
+    if Epoch.diff(usable_start.instant, declared_start.instant) >= 0 and
+         Epoch.diff(usable_stop.instant, declared_stop.instant) <= 0 do
       :ok
     else
       {:error, {:invalid_field, "OEM_COVERAGE"}}
@@ -303,7 +289,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
        %{
          index: index,
          epoch: epoch.label,
-         seconds_since_j2000: epoch.seconds_since_j2000,
+         instant: epoch.instant,
          position_km: Map.fetch!(sample, "position_km"),
          velocity_km_s: Map.fetch!(sample, "velocity_km_s")
        }}
@@ -325,14 +311,14 @@ defmodule Orbital.OrbitData.OemInterpolation do
     samples
     |> Enum.chunk_every(2, 1, :discard)
     |> Enum.all?(fn [left, right] ->
-      left.seconds_since_j2000 < right.seconds_since_j2000
+      Epoch.diff(left.instant, right.instant) < 0
     end)
   end
 
   defp validate_samples_against_coverage(samples, coverage) do
     if Enum.all?(samples, fn sample ->
-         sample.seconds_since_j2000 >= coverage["declared_starts_at_s"] and
-           sample.seconds_since_j2000 <= coverage["declared_ends_at_s"]
+         Epoch.diff(sample.instant, coverage.declared_start) >= 0 and
+           Epoch.diff(sample.instant, coverage.declared_stop) <= 0
        end) do
       :ok
     else
@@ -341,10 +327,10 @@ defmodule Orbital.OrbitData.OemInterpolation do
   end
 
   defp validate_requested_coverage(strategy_epoch, coverage) do
-    requested = strategy_epoch.seconds_since_j2000
+    requested = strategy_epoch.instant
 
-    if requested >= coverage["effective_starts_at_s"] and
-         requested <= coverage["effective_ends_at_s"] do
+    if Epoch.diff(requested, coverage.effective_start) >= 0 and
+         Epoch.diff(requested, coverage.effective_stop) <= 0 do
       :ok
     else
       {:error, {:out_of_coverage, :strategy_epoch}}
@@ -367,9 +353,9 @@ defmodule Orbital.OrbitData.OemInterpolation do
   end
 
   defp select_bracket(samples, strategy_epoch, max_bracket_s) do
-    requested = strategy_epoch.seconds_since_j2000
+    requested = strategy_epoch.instant
 
-    case Enum.find(samples, &(&1.seconds_since_j2000 == requested)) do
+    case Enum.find(samples, &(&1.instant == requested)) do
       nil -> select_bounding_bracket(samples, requested, max_bracket_s)
       exact -> {:ok, %{before: exact, after: exact, exact_index: exact.index, fraction: 0.0}}
     end
@@ -377,11 +363,11 @@ defmodule Orbital.OrbitData.OemInterpolation do
 
   defp select_bounding_bracket(samples, requested, max_bracket_s) do
     case Enum.find(Enum.chunk_every(samples, 2, 1, :discard), fn [before, after_sample] ->
-           before.seconds_since_j2000 < requested and
-             requested < after_sample.seconds_since_j2000
+           Epoch.compare(before.instant, requested) == :lt and
+             Epoch.compare(requested, after_sample.instant) == :lt
          end) do
       [before, after_sample] ->
-        span_s = after_sample.seconds_since_j2000 - before.seconds_since_j2000
+        span_s = Epoch.diff(after_sample.instant, before.instant)
 
         if is_number(max_bracket_s) and span_s > max_bracket_s do
           {:error, {:max_bracket_exceeded, span_s, max_bracket_s}}
@@ -391,7 +377,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
              before: before,
              after: after_sample,
              exact_index: nil,
-             fraction: (requested - before.seconds_since_j2000) / span_s
+             fraction: Epoch.diff(requested, before.instant) / span_s
            }}
         end
 
@@ -408,7 +394,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
   defp interpolate(selection, strategy_epoch) do
     before = selection.before
     after_sample = selection.after
-    span_s = after_sample.seconds_since_j2000 - before.seconds_since_j2000
+    span_s = Epoch.diff(after_sample.instant, before.instant)
     fraction = selection.fraction
 
     %{
@@ -430,7 +416,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
           span_s,
           fraction
         ),
-      "seconds_since_j2000" => strategy_epoch.seconds_since_j2000
+      "instant" => strategy_epoch.instant
     }
   end
 
@@ -515,12 +501,13 @@ defmodule Orbital.OrbitData.OemInterpolation do
         %{
           "before" => sample_evidence(selection.before),
           "after" => sample_evidence(selection.after),
-          "span_s" => selection.after.seconds_since_j2000 - selection.before.seconds_since_j2000,
+          "span_s" => Epoch.diff(selection.after.instant, selection.before.instant),
           "max_bracket_s" => max_bracket_s,
           "bounded" => true
         }
         |> compact_map(),
-      "coverage" => coverage,
+      "coverage" =>
+        Map.drop(coverage, [:declared_start, :declared_stop, :effective_start, :effective_stop]),
       "object" => Map.take(source_metadata, ["object_name", "object_id", "center_name"]),
       "frame" => %{
         "source_ref_frame" => source_metadata["ref_frame"],
@@ -575,22 +562,15 @@ defmodule Orbital.OrbitData.OemInterpolation do
     %{
       "sample_index" => sample.index,
       "epoch" => sample.epoch,
-      "seconds_since_j2000" => sample.seconds_since_j2000,
+      "instant" => Epoch.to_map(sample.instant),
       "position_km" => sample.position_km,
       "velocity_km_s" => sample.velocity_km_s
     }
   end
 
-  defp epoch_evidence(epoch) do
-    %{
-      "seconds_since_j2000" => epoch.seconds_since_j2000,
-      "time_scale" => epoch.time_scale
-    }
-  end
+  defp epoch_evidence(epoch), do: Epoch.to_map(epoch.instant)
 
-  defp strategy_epoch_label(epoch) do
-    "#{epoch.seconds_since_j2000} seconds_since_j2000 #{String.upcase(epoch.time_scale)}"
-  end
+  defp strategy_epoch_label(epoch), do: Orbital.Ccsds.Epoch.format(epoch.instant)
 
   defp selected_epoch_label(%{exact_index: index, before: sample}, _epoch)
        when is_integer(index),
@@ -600,7 +580,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
 
   defp parse_epoch(label, field, scale) do
     case Orbital.Ccsds.Epoch.to_epoch(label, scale) do
-      {:ok, epoch} -> {:ok, %{label: label, seconds_since_j2000: epoch.seconds_since_j2000}}
+      {:ok, epoch} -> {:ok, %{label: label, instant: epoch}}
       _ -> {:error, {:invalid_field, field}}
     end
   end

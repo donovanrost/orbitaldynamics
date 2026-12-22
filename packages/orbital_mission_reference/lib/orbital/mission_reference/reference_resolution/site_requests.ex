@@ -50,8 +50,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
 
         spans ->
           states = asset.trajectory.states
-          first = hd(states).epoch.seconds_since_j2000
-          last = List.last(states).epoch.seconds_since_j2000
+          first = Orbital.Foundation.Epoch.to_seconds(hd(states).epoch)
+          last = Orbital.Foundation.Epoch.to_seconds(List.last(states).epoch)
           # Preserve unsupported/invalid payload and no-coverage explanations.
           # All spacecraft share the site and time indexes, even with distinct payloads.
           missing =

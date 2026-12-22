@@ -65,7 +65,7 @@ defmodule Orbital.Ccsds.Opm do
        %{
          comments: [],
          fields: %{
-           "MAN_EPOCH_IGNITION" => Orbital.Ccsds.Epoch.format(b.epoch, 12),
+           "MAN_EPOCH_IGNITION" => Orbital.Ccsds.Epoch.format(b.epoch),
            "MAN_DURATION" => 0.0,
            "MAN_DELTA_MASS" => dm,
            "MAN_REF_FRAME" => frame,

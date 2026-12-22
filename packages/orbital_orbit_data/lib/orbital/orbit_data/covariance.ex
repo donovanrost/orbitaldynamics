@@ -3,7 +3,7 @@ defmodule Orbital.OrbitData.Covariance do
 
   @scale_labels Orbital.OrbitData.EvidenceSpec.supported_time_scales()
 
-  @j2000 ~U[2000-01-01 12:00:00Z]
+  alias Orbital.Foundation.Epoch
   @finite_max_abs_component 1.0e30
   @numerical_support_relative_tolerance 1.0e-12
   @numerical_support_check_name "normalized_principal_minors_nonnegative_relative_symmetric_6x6_bounded_float"
@@ -406,8 +406,8 @@ defmodule Orbital.OrbitData.Covariance do
   defp epoch_binding(:opm, _fields, context) do
     state_epoch = Map.fetch!(context, "state_epoch")
 
-    with {:ok, state_epoch_s} <- epoch_seconds(state_epoch) do
-      if state_epoch_s == Map.fetch!(context, "state_epoch_s") do
+    with {:ok, state_coordinate} <- epoch_coordinate(state_epoch, context["time_scale"]) do
+      if state_coordinate == Map.fetch!(context, "state_coordinate") do
         {:ok,
          %{
            "state_epoch" => state_epoch,
@@ -423,16 +423,17 @@ defmodule Orbital.OrbitData.Covariance do
 
   defp epoch_binding(:oem, fields, context) do
     with {:ok, covariance_epoch} <- required_value(fields, "EPOCH"),
-         {:ok, covariance_epoch_s} <- epoch_seconds(covariance_epoch) do
-      state_epoch_s = Map.fetch!(context, "state_epoch_s")
+         {:ok, covariance_coordinate} <- epoch_coordinate(covariance_epoch, context["time_scale"]) do
+      state_coordinate = Map.fetch!(context, "state_coordinate")
       state_epoch = Map.fetch!(context, "state_epoch")
 
-      if covariance_epoch == state_epoch and covariance_epoch_s == state_epoch_s do
+      if covariance_epoch == state_epoch and covariance_coordinate == state_coordinate do
         {:ok,
          %{
            "state_epoch" => state_epoch,
            "covariance_epoch" => covariance_epoch,
-           "seconds_since_j2000" => covariance_epoch_s,
+           "seconds" => covariance_coordinate["seconds"],
+           "femtoseconds" => covariance_coordinate["femtoseconds"],
            "time_scale" => Map.fetch!(context, "time_scale"),
            "matched" => true
          }}
@@ -442,27 +443,10 @@ defmodule Orbital.OrbitData.Covariance do
     end
   end
 
-  defp epoch_seconds(epoch) do
-    with {:ok, datetime} <- parse_datetime(epoch) do
-      {:ok, DateTime.diff(datetime, @j2000, :microsecond) / 1_000_000.0}
-    end
-  end
-
-  defp parse_datetime(epoch) do
-    epoch = exact_text(epoch)
-
-    cond do
-      String.ends_with?(epoch, "Z") ->
-        case DateTime.from_iso8601(epoch) do
-          {:ok, datetime, _offset} -> {:ok, datetime}
-          {:error, _reason} -> {:error, {:invalid_field, "covariance_epoch_binding"}}
-        end
-
-      true ->
-        case NaiveDateTime.from_iso8601(epoch) do
-          {:ok, naive} -> DateTime.from_naive(naive, "Etc/UTC")
-          {:error, _reason} -> {:error, {:invalid_field, "covariance_epoch_binding"}}
-        end
+  defp epoch_coordinate(text, scale) do
+    case Orbital.Ccsds.Epoch.to_epoch(String.trim_trailing(text, "Z"), String.upcase(scale)) do
+      {:ok, e} -> {:ok, Epoch.to_map(e)}
+      _ -> {:error, {:invalid_field, "covariance_epoch_binding"}}
     end
   end
 
@@ -759,79 +743,33 @@ defmodule Orbital.OrbitData.Covariance do
     do: {:error, {:invalid_field, "covariance_frame_binding"}}
 
   defp export_epoch_binding(format, quality, metadata, opts, context) do
-    state_epoch = Map.fetch!(context, "state_epoch")
-    state_epoch_s = Map.fetch!(context, "state_epoch_s")
-    time_scale = Map.fetch!(context, "time_scale")
+    epoch = Map.fetch!(context, "state_epoch")
+    coordinate = Map.fetch!(context, "state_coordinate")
+    scale = Map.fetch!(context, "time_scale")
 
-    with :ok <- supported_time_scale(time_scale) do
-      export_epoch_binding(
-        format,
-        quality,
-        metadata,
-        opts,
-        state_epoch,
-        state_epoch_s,
-        time_scale
-      )
-    end
-  end
-
-  defp export_epoch_binding(:opm, quality, metadata, opts, state_epoch, state_epoch_s, time_scale) do
-    with :ok <- export_epoch_candidates(quality, metadata, opts, state_epoch),
-         :ok <- export_epoch_candidate_matches_state(state_epoch, state_epoch_s),
+    with :ok <- supported_time_scale(scale),
+         :ok <- export_epoch_candidates(quality, metadata, opts, epoch),
+         :ok <- export_epoch_candidate_matches_state(epoch, coordinate),
+         :ok <-
+           export_epoch_binding_map(quality["covariance_epoch_binding"], epoch, coordinate, scale),
          :ok <-
            export_epoch_binding_map(
-             :opm,
-             Map.get(quality, "covariance_epoch_binding"),
-             state_epoch,
-             state_epoch_s,
-             time_scale
-           ),
-         :ok <-
-           export_epoch_binding_map(
-             :opm,
-             Map.get(metadata, "covariance_epoch_binding"),
-             state_epoch,
-             state_epoch_s,
-             time_scale
+             metadata["covariance_epoch_binding"],
+             epoch,
+             coordinate,
+             scale
            ) do
-      {:ok,
-       %{
-         "state_epoch" => state_epoch,
-         "covariance_epoch" => state_epoch,
-         "time_scale" => time_scale,
-         "matched" => true
-       }}
-    end
-  end
+      binding = %{
+        "state_epoch" => epoch,
+        "covariance_epoch" => epoch,
+        "time_scale" => scale,
+        "matched" => true
+      }
 
-  defp export_epoch_binding(:oem, quality, metadata, opts, state_epoch, state_epoch_s, time_scale) do
-    with :ok <- export_epoch_candidates(quality, metadata, opts, state_epoch),
-         :ok <- export_epoch_candidate_matches_state(state_epoch, state_epoch_s),
-         :ok <-
-           export_epoch_binding_map(
-             :oem,
-             Map.get(quality, "covariance_epoch_binding"),
-             state_epoch,
-             state_epoch_s,
-             time_scale
-           ),
-         :ok <-
-           export_epoch_binding_map(
-             :oem,
-             Map.get(metadata, "covariance_epoch_binding"),
-             state_epoch,
-             state_epoch_s,
-             time_scale
-           ) do
-      {:ok,
-       %{
-         "state_epoch" => state_epoch,
-         "covariance_epoch" => state_epoch,
-         "seconds_since_j2000" => state_epoch_s,
-         "time_scale" => time_scale,
-         "matched" => true
-       }}
+      case format do
+        :opm -> {:ok, binding}
+        :oem -> {:ok, Map.merge(binding, Map.take(coordinate, ["seconds", "femtoseconds"]))}
+      end
     end
   end
 
@@ -860,9 +798,10 @@ defmodule Orbital.OrbitData.Covariance do
   defp exact_epoch_candidate(_candidate, _state_epoch),
     do: {:error, {:invalid_field, "covariance_epoch_binding"}}
 
-  defp export_epoch_candidate_matches_state(candidate, state_epoch_s) when is_binary(candidate) do
-    with {:ok, candidate_s} <- epoch_seconds(candidate) do
-      if candidate_s == state_epoch_s do
+  defp export_epoch_candidate_matches_state(candidate, state_coordinate)
+       when is_binary(candidate) do
+    with {:ok, candidate_s} <- epoch_coordinate(candidate, state_coordinate["scale"]) do
+      if candidate_s == state_coordinate do
         :ok
       else
         {:error, {:invalid_field, "covariance_epoch_binding"}}
@@ -870,32 +809,22 @@ defmodule Orbital.OrbitData.Covariance do
     end
   end
 
-  defp export_epoch_candidate_matches_state(_candidate, _state_epoch_s),
+  defp export_epoch_candidate_matches_state(_candidate, _state_coordinate),
     do: {:error, {:invalid_field, "covariance_epoch_binding"}}
 
-  defp export_epoch_binding_map(_format, nil, _epoch, _state_epoch_s, _time_scale), do: :ok
+  defp export_epoch_binding_map(nil, _epoch, _coordinate, _scale), do: :ok
 
-  defp export_epoch_binding_map(:opm, %{} = binding, epoch, state_epoch_s, time_scale) do
-    with :ok <- same_value(Map.get(binding, "time_scale"), time_scale, "covariance_epoch_binding"),
-         :ok <- same_value(Map.get(binding, "matched"), true, "covariance_epoch_binding"),
-         :ok <- exact_epoch_candidate(Map.get(binding, "state_epoch"), epoch),
-         :ok <- exact_epoch_candidate(Map.get(binding, "covariance_epoch"), epoch),
-         :ok <- export_epoch_candidate_matches_state(epoch, state_epoch_s) do
-      :ok
+  defp export_epoch_binding_map(%{} = binding, epoch, coordinate, scale) do
+    with :ok <- same_value(binding["time_scale"], scale, "covariance_epoch_binding"),
+         :ok <- same_value(binding["matched"], true, "covariance_epoch_binding"),
+         :ok <- exact_epoch_candidate(binding["state_epoch"], epoch),
+         :ok <- exact_epoch_candidate(binding["covariance_epoch"], epoch) do
+      parts = Map.take(binding, ["seconds", "femtoseconds"])
+      same_value(parts, Map.take(coordinate, Map.keys(parts)), "covariance_epoch_binding")
     end
   end
 
-  defp export_epoch_binding_map(:oem, %{} = binding, epoch, state_epoch_s, time_scale) do
-    with :ok <- same_value(Map.get(binding, "time_scale"), time_scale, "covariance_epoch_binding"),
-         :ok <- same_value(Map.get(binding, "matched"), true, "covariance_epoch_binding"),
-         :ok <- exact_epoch_candidate(Map.get(binding, "state_epoch"), epoch),
-         :ok <- exact_epoch_candidate(Map.get(binding, "covariance_epoch"), epoch),
-         :ok <- export_epoch_candidate_matches_state(epoch, state_epoch_s) do
-      :ok
-    end
-  end
-
-  defp export_epoch_binding_map(_format, _binding, _epoch, _state_epoch_s, _time_scale),
+  defp export_epoch_binding_map(_binding, _epoch, _state_coordinate, _time_scale),
     do: {:error, {:invalid_field, "covariance_epoch_binding"}}
 
   defp map_value(%{} = map), do: map

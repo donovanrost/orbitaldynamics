@@ -33,7 +33,7 @@ defmodule Orbital.Studies.Manifest.EclipseEphemeris do
         epoch = s.initial_state.epoch
 
         for offset <- [0, s.duration_s],
-            do: EphemerisTime.tdb(epoch.seconds_since_j2000 + offset, epoch.scale, leaps)
+            do: EphemerisTime.tdb(Epoch.to_seconds(epoch) + offset, epoch.scale, leaps)
       end)
 
     if times != [] and Enum.all?(times, &is_number/1) do

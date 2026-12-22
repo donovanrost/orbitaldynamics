@@ -52,9 +52,9 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
              )
 
     assert event.type == :target_visibility
-    assert event.starts_at.seconds_since_j2000 == 0.0
-    assert event.ends_at.seconds_since_j2000 > 60.0
-    assert event.ends_at.seconds_since_j2000 < 120.0
+    assert Epoch.to_seconds(event.starts_at) == 0.0
+    assert Epoch.to_seconds(event.ends_at) > 60.0
+    assert Epoch.to_seconds(event.ends_at) < 120.0
     assert event.metadata.target_id == :target_a
     assert event.metadata.target_priority == 4.0
     assert event.metadata.sample_count == 2
@@ -112,8 +112,8 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
     assert visibility_start.interpolation == :cubic_hermite_state
     assert visibility_start.interpolation_fraction > 0.0
     assert visibility_start.interpolation_fraction < 1.0
-    assert visibility_start.epoch.seconds_since_j2000 > 0.0
-    assert visibility_start.epoch.seconds_since_j2000 < 60.0
+    assert Epoch.to_seconds(visibility_start.epoch) > 0.0
+    assert Epoch.to_seconds(visibility_start.epoch) < 60.0
     assert visibility_start.assumptions.root_solved == true
     assert visibility_start.assumptions.event_time_bracket_s <= 1.0e-6
     assert visibility_start.assumptions.before_epoch_s == 0.0
@@ -128,8 +128,8 @@ defmodule Orbital.Events.EventDetectors.TargetVisibilityTest do
              )
 
     assert visibility_end.boundary == :visibility_end
-    assert visibility_end.epoch.seconds_since_j2000 > 60.0
-    assert visibility_end.epoch.seconds_since_j2000 < 120.0
+    assert Epoch.to_seconds(visibility_end.epoch) > 60.0
+    assert Epoch.to_seconds(visibility_end.epoch) < 120.0
   end
 
   test "rejects unbracketed target visibility boundary refinement" do

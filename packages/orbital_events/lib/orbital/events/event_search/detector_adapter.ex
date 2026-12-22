@@ -37,7 +37,7 @@ defmodule Orbital.Events.EventSearch.DetectorAdapter do
             }
           end
 
-        {:ok, Enum.sort_by(events, & &1.starts_at.seconds_since_j2000)}
+        {:ok, Enum.sort_by(events, &Orbital.Foundation.Epoch.to_seconds(&1.starts_at))}
       end
     end
   rescue

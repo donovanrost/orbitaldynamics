@@ -23,7 +23,7 @@ defmodule Orbital.Campaign.CandidateRefresh.OrientationTest do
     Fixtures.candidate_refresh_request()
     |> Map.put("eop", eop)
     |> Map.put("current_epoch_s", t)
-    |> put_in(state_path() ++ ~w(epoch seconds_since_j2000), t)
+    |> put_in(state_path() ++ ~w(epoch seconds), trunc(t))
     |> put_in(~w(remaining_horizon starts_at_s), t)
     |> put_in(~w(remaining_horizon ends_at_s), t + duration)
   end

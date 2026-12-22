@@ -96,12 +96,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     orbit_data_state_estimate =
       candidate_refresh_properties["orbit_data"]["properties"]["state_estimates"]["items"]
 
-    assert orbit_data_state_estimate["required"] == ["spacecraft_id", "source"]
-
-    assert orbit_data_state_estimate["anyOf"] == [
-             %{"required" => ["epoch"]},
-             %{"required" => ["seconds_since_j2000"]}
-           ]
+    assert orbit_data_state_estimate["required"] == ["spacecraft_id", "source", "epoch"]
 
     assert orbit_data_state_estimate["allOf"] == [
              %{
@@ -1019,7 +1014,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert scenario.output_step_s == 60.0
     assert [maneuver] = scenario.maneuvers
     assert maneuver.id == "raise_apogee"
-    assert maneuver.epoch.seconds_since_j2000 == 60.0
+    assert Orbital.Foundation.Epoch.to_seconds(maneuver.epoch) == 60.0
     assert maneuver.delta_v_km_s == {0.0, 0.01, 0.0}
   end
 
@@ -1033,7 +1028,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert [maneuver] = scenario.maneuvers
     assert maneuver.id == "raise_apogee"
-    assert maneuver.epoch.seconds_since_j2000 == 60.0
+    assert Orbital.Foundation.Epoch.to_seconds(maneuver.epoch) == 60.0
     assert maneuver.delta_v_km_s == {0.0, 0.01, 0.0}
 
     assert get_in(scenario.metadata, [:mission_plan, :metadata]) == %{"objective" => "checkout"}
@@ -1804,7 +1799,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
               "spacecraft_id" => "sat_1",
               "scenario_id" => "leo_1",
               "dry_mass_kg" => 250.0,
-              "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
+              "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
               "frame" => "earth_inertial_j2000",
               "state_vector" => %{
                 "position_km" => [1238.6857349954385, -6889.532469617863, 0.0],
@@ -2414,25 +2409,25 @@ defmodule OrbitalDynamics.Study.ManifestTest do
       "spacecraft_states",
       Access.at(0),
       "epoch",
-      "time_scale"
+      "scale"
     ]
 
     source = put_in(candidate_refresh_manifest(), path, "gps")
-    assert {:error, {:invalid_field, "time_scale"}} = Manifest.from_map(source)
+    assert {:error, {:invalid_field, "scale"}} = Manifest.from_map(source)
   end
 
-  test "scenario epoch aliases use the same propagation scale policy" do
+  test "scenario epochs use the propagation scale policy" do
     path = ["scenarios", Access.at(0), "initial_state", "epoch"]
     source = explicit_scenario_manifest()
 
-    for {fields, expected} <- [{%{}, :tdb}, {%{"time_scale" => "tai"}, :tai}] do
-      epoch = Map.put(fields, "seconds_since_j2000", 0)
+    for {fields, expected} <- [{%{"scale" => "tdb"}, :tdb}, {%{"scale" => "tai"}, :tai}] do
+      epoch = Map.merge(fields, %{"seconds" => 0, "femtoseconds" => 0})
       assert {:ok, manifest} = Manifest.from_map(put_in(source, path, epoch))
       assert hd(manifest.study.scenarios).initial_state.epoch.scale == expected
     end
 
     for fields <- [%{"time_scale" => "gps"}, %{"scale" => "tdb", "time_scale" => "gps"}] do
-      epoch = Map.put(fields, "seconds_since_j2000", 0)
+      epoch = Map.merge(fields, %{"seconds" => 0, "femtoseconds" => 0})
 
       assert {:error, {:invalid_field, "time_scale"}} =
                Manifest.from_map(put_in(source, path, epoch))
@@ -2522,7 +2517,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
     assert [first | _] = manifest.study.scenarios
     assert [burn] = first.maneuvers
-    assert burn.epoch.seconds_since_j2000 == 55.0
+    assert Orbital.Foundation.Epoch.to_seconds(burn.epoch) == 55.0
     assert burn.delta_v_km_s == {0.0, 0.005, 0.0}
     assert manifest.study.metadata["search"]["objective"] == "final_radius_km"
     assert manifest.study.metadata["search"]["objective_direction"] == "maximize"
@@ -2641,7 +2636,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
         %{
           "generator" => "circular_leo",
           "count" => 1,
-          "epoch" => %{"seconds_since_j2000" => epoch, "scale" => "tdb"},
+          "epoch" => Orbital.Foundation.Epoch.to_map(Orbital.Foundation.Epoch.new!(epoch, :tdb)),
           "duration_s" => 5700,
           "output_step_s" => 60,
           "radius_km" => 6778.137,
@@ -3037,7 +3032,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
               "spacecraft_id" => "sat_1",
               "scenario_id" => "leo_1",
               "dry_mass_kg" => 250.0,
-              "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
+              "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
               "frame" => "earth_inertial_j2000",
               "state_vector" => %{
                 "position_km" => [1238.6857349954385, -6889.532469617863, 0.0],
@@ -3125,8 +3120,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "spacecraft_id" => "sat_1",
             "scenario_id" => "leo_1",
             "dry_mass_kg" => 250.0,
-            "seconds_since_j2000" => 0.0,
-            "time_scale" => "tdb",
+            "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
             "frame" => "earth_inertial_j2000",
             "position_km" => [1238.6857349954385, -6889.532469617863, 0.0],
             "velocity_km_s" => [7.4269684513803735, 1.3353126522816583, 0.0],
@@ -3208,7 +3202,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "position_km" => [7000.0, 0.0, 0.0],
             "velocity_km_s" => [0.0, 7.5, 0.0],
             "epoch" => %{
-              "seconds_since_j2000" => 0.0,
+              "seconds" => 0,
+              "femtoseconds" => 0,
               "scale" => "tdb"
             },
             "frame" => "earth_inertial_j2000"
@@ -3219,7 +3214,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             %{
               "id" => "raise_apogee",
               "epoch" => %{
-                "seconds_since_j2000" => 60.0,
+                "seconds" => 60,
+                "femtoseconds" => 0,
                 "scale" => "tdb"
               },
               "delta_v_km_s" => [0.0, 0.01, 0.0],
@@ -3250,7 +3246,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "position_km" => [7000.0, 0.0, 0.0],
             "velocity_km_s" => [0.0, 7.5, 0.0],
             "epoch" => %{
-              "seconds_since_j2000" => 0.0,
+              "seconds" => 0,
+              "femtoseconds" => 0,
               "scale" => "tdb"
             },
             "frame" => "earth_inertial_j2000"
@@ -3487,7 +3484,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "initial_state" => %{
               "position_km" => [7000.0, 0.0, 0.0],
               "velocity_km_s" => [0.0, 7.5, 0.0],
-              "epoch" => %{"seconds_since_j2000" => 0.0, "scale" => "tdb"},
+              "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
               "frame" => "earth_inertial_j2000"
             }
           },
@@ -3497,7 +3494,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "initial_state" => %{
               "position_km" => [0.0, 7000.0, 0.0],
               "velocity_km_s" => [-7.5, 0.0, 0.0],
-              "epoch" => %{"seconds_since_j2000" => 0.0, "scale" => "tdb"},
+              "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
               "frame" => "earth_inertial_j2000"
             }
           }
@@ -3592,7 +3589,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "position_km" => [7000.0, 0.0, 0.0],
             "velocity_km_s" => [0.0, 7.5, 0.0],
             "epoch" => %{
-              "seconds_since_j2000" => 0.0,
+              "seconds" => 0,
+              "femtoseconds" => 0,
               "scale" => "tdb"
             },
             "frame" => "earth_inertial_j2000"
@@ -3631,7 +3629,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "position_km" => [7000.0, 0.0, 0.0],
             "velocity_km_s" => [0.0, 7.5, 0.0],
             "epoch" => %{
-              "seconds_since_j2000" => 0.0,
+              "seconds" => 0,
+              "femtoseconds" => 0,
               "scale" => "tdb"
             },
             "frame" => "earth_inertial_j2000"

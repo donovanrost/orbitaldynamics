@@ -36,7 +36,7 @@ defmodule Orbital.MissionAnalysis.Attitude.SchedulerTest do
           {:error, :provider_down}
 
         _ ->
-          t = state.epoch.seconds_since_j2000
+          t = Epoch.to_seconds(state.epoch)
           angle = p["angle"] + p["rate"] * t + p["acceleration"] * t * t / 2
           {:ok, Pointing.new!(state.frame, Quaternion.increment({0, 0, angle}))}
       end
@@ -258,7 +258,7 @@ defmodule Orbital.MissionAnalysis.Attitude.SchedulerTest do
       status =
         cond do
           mode["parameters"]["behavior"] == "unknown" -> "unknown"
-          state.epoch.seconds_since_j2000 >= Map.get(config, "violate_after", 10000) -> "violated"
+          Epoch.to_seconds(state.epoch) >= Map.get(config, "violate_after", 10000) -> "violated"
           true -> "supported"
         end
 

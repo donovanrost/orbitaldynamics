@@ -338,8 +338,9 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
 
       {:ok,
        fn
-         %Epoch{scale: :utc, seconds_since_j2000: seconds} = epoch when is_number(seconds) ->
-           with {:ok, direction, position, _interpolation} <- sun_at(samples, seconds * 1.0),
+         %Epoch{scale: :utc, seconds: seconds} = epoch when is_integer(seconds) ->
+           with {:ok, direction, position, _interpolation} <-
+                  sun_at(samples, Epoch.to_seconds(epoch)),
                 {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, frame) do
              {:ok, Tuple.to_list(direction), position, rotation}
            end

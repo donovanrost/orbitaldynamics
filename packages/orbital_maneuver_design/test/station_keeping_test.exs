@@ -170,7 +170,7 @@ defmodule Orbital.ManeuverDesign.StationKeepingTest do
 
   @tag timeout: 120_000
   test "Cartesian repropagation matches independent Orekit positions at each scheduled impulse" do
-    for {kind, days, slot, tol} <- [{"leo", 30, 0, 0.05}, {"geo", 90, 35, 1.0}] do
+    for {kind, days, slot} <- [{"leo", 30, 0}, {"geo", 90, 35}] do
       {b, s, p} = StationCases.build(kind, days, slot)
       {:ok, r} = StationKeeping.run(b, s, "bol", p)
       assert r.plan["termination"] in ["horizon_reached", "horizon_reached_pending_burn"]
@@ -194,12 +194,17 @@ defmodule Orbital.ManeuverDesign.StationKeepingTest do
         for line <- Enum.drop(lines, -1),
             do: Enum.map(String.split(line, ","), &elem(Float.parse(&1), 0))
 
-      origin = b.scenario.initial_state.epoch.seconds_since_j2000
+      origin = Orbital.Foundation.Epoch.to_seconds(b.scenario.initial_state.epoch)
       assert length(rows) == length(r.burns) + 1
       times = Enum.map(rows, fn [t | _] -> t - origin end)
 
-      for {burn, [t | _]} <- Enum.zip(r.burns, rows),
-          do: assert_in_delta(burn.epoch.seconds_since_j2000, t, 2.0e-4)
+      for {burn, [t | _]} <- Enum.zip(r.burns, rows) do
+        # The north-south optimizer varies the epoch to meet inclination goals.
+        # Limit its drift from the original plan to one microradian of GEO phase.
+        {_, _, normal} = burn.delta_v_km_s
+        dt = if kind == "geo" and normal != 0, do: 1.0e-6 / 7.292115e-5, else: 2.0e-4
+        assert_in_delta Orbital.Foundation.Epoch.to_seconds(burn.epoch), t, dt
+      end
 
       {:ok, replay} =
         Numerical.propagate_at(%{b.scenario | maneuvers: r.burns}, b.forces, b.integrator, times)
@@ -209,7 +214,8 @@ defmodule Orbital.ManeuverDesign.StationKeepingTest do
           Vector3.norm(Vector3.subtract({x, y, z}, s.position_km))
         end)
 
-      assert Enum.max(errors) < tol
+      # Compare at the original Orekit timestamps to within one metre.
+      assert Enum.max(errors) < 0.001
     end
   end
 
@@ -269,7 +275,8 @@ defmodule Orbital.ManeuverDesign.StationKeepingTest do
         z = elem(a.position_km, 2)
 
         t =
-          a.epoch.seconds_since_j2000 - st.epoch.seconds_since_j2000 +
+          Orbital.Foundation.Epoch.to_seconds(a.epoch) -
+            Orbital.Foundation.Epoch.to_seconds(st.epoch) +
             dt * z / (z - elem(b.position_km, 2))
 
         abs(StationKeeping.Arc.wrap(omega * t - 2 * :math.pi() * round(t / period) / 15))

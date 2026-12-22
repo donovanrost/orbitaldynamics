@@ -203,7 +203,7 @@ defmodule EstimationBench do
             Geometry.rotate(
               FrameTransform.position(tr, fixed),
               site,
-              td.seconds_since_j2000 - e.epoch.seconds_since_j2000
+              Epoch.to_seconds(td) - Epoch.to_seconds(e.epoch)
             )
 
           expected = FrameTransform.position(at, fixed)
@@ -320,7 +320,7 @@ case System.argv() do
     File.write!(
       path,
       Enum.map_join(z, "\n", fn fix ->
-        Enum.join([fix.epoch.seconds_since_j2000 | fix.value], ",")
+        Enum.join([Epoch.to_seconds(fix.epoch) | fix.value], ",")
       end) <> "\n"
     )
 

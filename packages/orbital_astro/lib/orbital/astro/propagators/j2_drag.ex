@@ -501,7 +501,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   end
 
   defp validate_captured_provider_request(capability, scenario) do
-    start_s = scenario.initial_state.epoch.seconds_since_j2000 * 1.0
+    start_s = Orbital.Foundation.Epoch.to_seconds(scenario.initial_state.epoch) * 1.0
     end_s = start_s + scenario.duration_s
     coverage = Map.get(capability, "coverage")
 
@@ -678,7 +678,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   end
 
   defp validate_provider_request(capability, scenario) do
-    start_s = scenario.initial_state.epoch.seconds_since_j2000 * 1.0
+    start_s = Orbital.Foundation.Epoch.to_seconds(scenario.initial_state.epoch) * 1.0
     end_s = start_s + scenario.duration_s
 
     request = %{
@@ -741,7 +741,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
            drag_acceleration_km_s2}} <-
            drag_terms(
              policy,
-             state.epoch.seconds_since_j2000,
+             Orbital.Foundation.Epoch.to_seconds(state.epoch),
              state.position_km,
              state.velocity_km_s,
              scenario.central_body.equatorial_radius_km
@@ -1084,10 +1084,10 @@ defmodule Orbital.Astro.Propagators.J2Drag do
       not match?(%Epoch{}, state.epoch) ->
         {:error, {:invalid_scenario, :initial_state_epoch}}
 
-      not number?(state.epoch.seconds_since_j2000) ->
+      not number?(Orbital.Foundation.Epoch.to_seconds(state.epoch)) ->
         {:error, {:invalid_scenario, :initial_state_epoch}}
 
-      abs(state.epoch.seconds_since_j2000) > @maximum_epoch_magnitude_s ->
+      abs(Orbital.Foundation.Epoch.to_seconds(state.epoch)) > @maximum_epoch_magnitude_s ->
         {:error, {:unsupported_time, :seconds_since_j2000}}
 
       state.epoch.scale != :tdb ->

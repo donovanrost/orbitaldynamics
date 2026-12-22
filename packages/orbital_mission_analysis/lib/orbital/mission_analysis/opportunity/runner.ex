@@ -11,8 +11,8 @@ defmodule Orbital.MissionAnalysis.Opportunity.Runner do
     first = hd(states)
     last = List.last(states)
 
-    start = max(request.starts_at_s, first.epoch.seconds_since_j2000)
-    stop = min(request.ends_at_s, last.epoch.seconds_since_j2000)
+    start = max(request.starts_at_s, Orbital.Foundation.Epoch.to_seconds(first.epoch))
+    stop = min(request.ends_at_s, Orbital.Foundation.Epoch.to_seconds(last.epoch))
 
     cond do
       start >= stop ->

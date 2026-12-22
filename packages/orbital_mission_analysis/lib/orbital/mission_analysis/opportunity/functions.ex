@@ -137,8 +137,11 @@ defmodule Orbital.MissionAnalysis.Opportunity.Functions do
   end
 
   defp prior(source, state, lookback) do
-    t = state.epoch.seconds_since_j2000 - lookback
-    if t < source.start.seconds_since_j2000, do: {:ok, nil}, else: Source.at(source, t)
+    t = Orbital.Foundation.Epoch.to_seconds(state.epoch) - lookback
+
+    if t < Orbital.Foundation.Epoch.to_seconds(source.start),
+      do: {:ok, nil},
+      else: Source.at(source, t)
   end
 
   defp observation(result, ids) do

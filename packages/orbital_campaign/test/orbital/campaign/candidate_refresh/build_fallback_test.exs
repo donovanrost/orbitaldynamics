@@ -204,7 +204,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildFallbackTest do
       |> Map.delete("current_epoch_s")
       |> put_in(["remaining_horizon", "starts_at_s"], 120.0)
       |> Map.put("mission_state", %{
-        "current_epoch" => %{"seconds_since_j2000" => "120.0"}
+        "current_epoch" => %{"seconds" => 120, "femtoseconds" => 0, "scale" => "tdb"}
       })
 
     artifact =
@@ -230,7 +230,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildFallbackTest do
         %{
           "spacecraft_id" => "sat_1",
           "scenario_id" => "leo_1",
-          "epoch" => %{"seconds_since_j2000" => 120.0}
+          "epoch" => %{"seconds" => 120, "femtoseconds" => 0, "scale" => "tdb"}
         }
       ])
 

@@ -146,7 +146,7 @@ defmodule Orbital.MissionReference.NativeTrajectoryTest do
       session = solar(scene)
 
       for offset <- [0, 1080] do
-        t = source.start.seconds_since_j2000 + offset
+        t = Epoch.to_seconds(source.start) + offset
         {:ok, state} = Source.at(source, t)
         {:ok, env} = SphericalScene.environment_at(scene, state)
         ray = Vector3.subtract(env.sun_position_km, state.position_km)
@@ -168,7 +168,7 @@ defmodule Orbital.MissionReference.NativeTrajectoryTest do
     test "a pass entirely between checks stays undiscovered on the coarser grid" do
       scene = contact_scene()
       {refinement, asset, source} = contact_inputs(scene, orbit(scene, 1.11, 9000), true)
-      first = Epoch.new!(source.start.seconds_since_j2000 + 3000, :utc)
+      first = Epoch.new!(Epoch.to_seconds(source.start) + 3000, :utc)
       inputs = {refinement, asset, %{source | start: first}}
       session = solar(scene)
       assert [2, _, 0] = compare_contacts(inputs, session)
@@ -193,7 +193,7 @@ defmodule Orbital.MissionReference.NativeTrajectoryTest do
 
       replaced = %{refinement | state_at: fn _, _ -> {:unknown, :missing} end}
       assert :fallback = SolarArray.solar_contacts(replaced, asset, session, source)
-      clipped = %{source | start: Epoch.new!(source.start.seconds_since_j2000 - 1, :utc)}
+      clipped = %{source | start: Epoch.new!(Epoch.to_seconds(source.start) - 1, :utc)}
       assert :fallback = SolarArray.solar_contacts(refinement, asset, session, clipped)
     end
 

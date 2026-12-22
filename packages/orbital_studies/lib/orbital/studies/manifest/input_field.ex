@@ -146,11 +146,7 @@ defmodule Orbital.Studies.Manifest.InputField do
                            &Atom.to_string/1
                          )
 
-  def scenario_time_scale(%{"time_scale" => primary, "scale" => other}) when primary != other,
-    do: {:error, {:invalid_field, "time_scale"}}
-
-  def scenario_time_scale(%{"time_scale" => _} = epoch),
-    do: optional_atom(epoch, "time_scale", :tdb, @scenario_scale_labels)
+  def scenario_time_scale(%{"time_scale" => _}), do: {:error, {:invalid_field, "time_scale"}}
 
   def scenario_time_scale(epoch),
     do: optional_atom(epoch, "scale", :tdb, @scenario_scale_labels)

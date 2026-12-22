@@ -42,7 +42,7 @@ s =
 
 uniform = {:uniform_rotation, epoch, 0.0, 7.292115e-5}
 solver = {DOP853, [abs_position_km: 1.0e-7, abs_velocity_km_s: 1.0e-10, rel: 1.0e-12]}
-{:ok, timeline} = Timeline.prepare(:nominal, epoch, %{epoch | seconds_since_j2000: 100_000})
+{:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.new!(100_000, epoch.scale))
 
 IO.inspect(
   {:timeline_rotation_us,
@@ -54,7 +54,7 @@ IO.inspect(
    GravityTiming.us(
      fn ->
        Orbital.Astro.EarthOrientation.Matrix.rz(
-         7.292115e-5 * (state.epoch.seconds_since_j2000 - 5000)
+         7.292115e-5 * (Epoch.to_seconds(state.epoch) - 5000)
        )
      end,
      10000

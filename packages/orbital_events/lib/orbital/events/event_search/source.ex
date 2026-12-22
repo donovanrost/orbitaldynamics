@@ -8,12 +8,12 @@ defmodule Orbital.Events.EventSearch.Source do
 
   def new!(sampler, %Epoch{} = start, %Epoch{} = stop, %Frame{} = frame, provenance)
       when is_function(sampler, 1) and is_map(provenance) do
-    Arguments.number!(start.seconds_since_j2000, "source start", -1.0e12, 1.0e12)
-    Arguments.number!(stop.seconds_since_j2000, "source end", -1.0e12, 1.0e12)
+    Arguments.number!(Epoch.to_seconds(start), "source start", -1.0e12, 1.0e12)
+    Arguments.number!(Epoch.to_seconds(stop), "source end", -1.0e12, 1.0e12)
 
     unless start.scale in Orbital.Events.EventTiming.supported_time_scales() and
              start.scale == stop.scale and
-             stop.seconds_since_j2000 > start.seconds_since_j2000,
+             Epoch.to_seconds(stop) > Epoch.to_seconds(start),
            do:
              raise(
                ArgumentError,
@@ -36,7 +36,7 @@ defmodule Orbital.Events.EventSearch.Source do
 
   @doc "Construct a bounded event source from retained adaptive integration steps."
   def from_dense!(%DenseEphemeris{} = e) do
-    first = %{e.final.epoch | seconds_since_j2000: e.origin}
+    first = Epoch.new!(e.origin, e.final.epoch.scale)
 
     new!(&DenseEphemeris.at(e, &1), first, e.final.epoch, e.final.frame, %{
       "evaluation" => "dop853_continuous_extension",
@@ -68,8 +68,8 @@ defmodule Orbital.Events.EventSearch.Source do
       })
 
     Enum.reduce(states, nil, fn state, previous ->
-      validate!(source, state, state.epoch.seconds_since_j2000)
-      t = state.epoch.seconds_since_j2000
+      validate!(source, state, Epoch.to_seconds(state.epoch))
+      t = Epoch.to_seconds(state.epoch)
 
       if previous != nil and t <= previous,
         do: raise(ArgumentError, "event source anchors must strictly increase")
@@ -86,8 +86,8 @@ defmodule Orbital.Events.EventSearch.Source do
 
       state =
         cond do
-          t == a.epoch.seconds_since_j2000 -> a
-          t == b.epoch.seconds_since_j2000 -> b
+          t == Epoch.to_seconds(a.epoch) -> a
+          t == Epoch.to_seconds(b.epoch) -> b
           true -> interpolate(a, b, t)
         end
 
@@ -101,9 +101,13 @@ defmodule Orbital.Events.EventSearch.Source do
     do: Orbital.Events.EventSearch.Context.state(s, t, fn -> evaluate(s, t) end)
 
   defp evaluate(s, t) do
-    if t < s.start.seconds_since_j2000 or t > s.stop.seconds_since_j2000 do
+    if t < Epoch.to_seconds(s.start) or t > Epoch.to_seconds(s.stop) do
       {:unknown, :outside_state_source_coverage}
     else
+      # A sub-femtosecond float near the origin must map to the same
+      # sampler input when a nested detector queries the returned epoch.
+      t = if abs(t) < 8, do: Epoch.to_seconds(Epoch.new!(t, s.start.scale)), else: t
+
       case s.sampler.(t) do
         {:ok, %StateVector{} = state} ->
           validate!(s, state, t)
@@ -124,8 +128,8 @@ defmodule Orbital.Events.EventSearch.Source do
   def describe(s),
     do: %{
       "coverage" => %{
-        "starts_at_s" => s.start.seconds_since_j2000,
-        "ends_at_s" => s.stop.seconds_since_j2000
+        "starts_at_s" => Epoch.to_seconds(s.start),
+        "ends_at_s" => Epoch.to_seconds(s.stop)
       },
       "time_scale" => Atom.to_string(s.start.scale),
       "frame" => %{
@@ -138,7 +142,7 @@ defmodule Orbital.Events.EventSearch.Source do
 
   defp validate!(s, state, t) do
     unless Frame.compatible?(s.frame, state.frame) and state.epoch.scale == s.start.scale and
-             state.epoch.seconds_since_j2000 == t,
+             (Epoch.to_seconds(state.epoch) == t or state.epoch == Epoch.new!(t, s.start.scale)),
            do: raise(ArgumentError, "state source returned incompatible frame, scale or epoch")
 
     Arguments.vector!(state.position_km, "event state position")
@@ -150,14 +154,14 @@ defmodule Orbital.Events.EventSearch.Source do
   defp index(states, t, lo, hi) do
     mid = div(lo + hi, 2)
 
-    if elem(states, mid).epoch.seconds_since_j2000 <= t,
+    if Epoch.to_seconds(elem(states, mid).epoch) <= t,
       do: index(states, t, mid, hi),
       else: index(states, t, lo, mid)
   end
 
   defp interpolate(a, b, t) do
     dt = Epoch.diff(b.epoch, a.epoch)
-    u = (t - a.epoch.seconds_since_j2000) / dt
+    u = (t - Epoch.to_seconds(a.epoch)) / dt
     Orbital.Events.Hermite.at_fraction(a, b, dt, u, Epoch.new!(t, a.epoch.scale))
   end
 end

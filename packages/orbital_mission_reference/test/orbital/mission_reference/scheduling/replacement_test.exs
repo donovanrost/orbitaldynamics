@@ -36,7 +36,7 @@ defmodule Orbital.MissionReference.Scheduling.ReplacementTest do
       {x, _, _} =
         Orbital.Foundation.Quaternion.rotate(pose.quaternion, {1, 0, 0})
 
-      t = state.epoch.seconds_since_j2000
+      t = Orbital.Foundation.Epoch.to_seconds(state.epoch)
       status = if t >= 39 and t <= 41 and x > 0.995, do: "violated", else: "supported"
 
       {:ok,

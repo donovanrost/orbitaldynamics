@@ -6,7 +6,7 @@ defmodule Orbital.Astro.PredictionSupportTest do
   defp tai(day) do
     Epoch.new!((day - 51544.5) * 86400, :utc)
     |> Epoch.convert!(:tai)
-    |> Map.fetch!(:seconds_since_j2000)
+    |> Epoch.to_seconds()
   end
 
   test "counts derived LOD dependencies at exact nodes and deduplicates overlapping supports" do

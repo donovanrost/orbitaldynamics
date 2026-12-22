@@ -102,7 +102,12 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
     with {:ok,
           {altitude_km, density_kg_m3, atmosphere_velocity_km_s, relative_velocity_km_s,
            acceleration_km_s2, density_product}} <-
-           terms(p, state.epoch.seconds_since_j2000, state.position_km, state.velocity_km_s) do
+           terms(
+             p,
+             Orbital.Foundation.Epoch.to_seconds(state.epoch),
+             state.position_km,
+             state.velocity_km_s
+           ) do
       {model, validation} =
         case p.atmosphere do
           %{driver: Orbital.Astro.Environment.MsisAtmosphere} ->
@@ -201,8 +206,8 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
          :ok <-
            validate_span(
              prepared,
-             state.epoch.seconds_since_j2000,
-             state.epoch.seconds_since_j2000 + Map.get(context, :duration_s, 0)
+             Orbital.Foundation.Epoch.to_seconds(state.epoch),
+             Orbital.Foundation.Epoch.to_seconds(state.epoch) + Map.get(context, :duration_s, 0)
            ) do
       {:ok, %{prepared | original_opts: opts}}
     end
@@ -270,7 +275,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
            ),
          {:ok, rotation} <-
            ConstantEarthRotationProvider.fetch(:earth_rotation,
-             seconds_since_j2000: state.epoch.seconds_since_j2000
+             seconds_since_j2000: Orbital.Foundation.Epoch.to_seconds(state.epoch)
            ) do
       coverage = cap["coverage"]
 
@@ -530,18 +535,15 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
   defp validate_state_vector(%StateVector{
          position_km: position_km,
          velocity_km_s: velocity_km_s,
-         epoch: %{seconds_since_j2000: seconds_since_j2000}
+         epoch: epoch
        }) do
     if Vector3.valid?(position_km) and Vector3.valid?(velocity_km_s) and
-         is_number(seconds_since_j2000) do
+         Orbital.Foundation.Epoch.valid?(epoch) do
       :ok
     else
       {:error, {:invalid_state, :state_vector}}
     end
   end
-
-  defp validate_state_vector(%StateVector{}),
-    do: {:error, {:invalid_state, :state_vector}}
 
   defp validate_state_frame(%StateVector{frame: frame}, central_body) do
     if Frame.compatible_with_central_body?(frame, central_body) and frame.name == :eci_j2000 and
@@ -554,8 +556,8 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
 
   defp validate_atmosphere_provider(provider, state, central_body) do
     request = %{
-      starts_at_s: state.epoch.seconds_since_j2000,
-      ends_at_s: state.epoch.seconds_since_j2000,
+      starts_at_s: Orbital.Foundation.Epoch.to_seconds(state.epoch),
+      ends_at_s: Orbital.Foundation.Epoch.to_seconds(state.epoch),
       body: central_body.name,
       output: :density_kg_m3
     }

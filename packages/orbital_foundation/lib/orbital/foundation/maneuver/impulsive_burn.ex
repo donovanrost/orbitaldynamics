@@ -54,8 +54,7 @@ defmodule Orbital.Foundation.Maneuver.ImpulsiveBurn do
     %{
       id: burn.id,
       type: :impulsive_burn,
-      epoch_s: burn.epoch.seconds_since_j2000,
-      epoch_scale: burn.epoch.scale,
+      epoch: Epoch.to_map(burn.epoch),
       delta_v_km_s: burn.delta_v_km_s,
       delta_v_magnitude_km_s: Vector3.norm(burn.delta_v_km_s),
       frame: if(is_struct(burn.axes, Frame), do: burn.axes.name, else: burn.axes)

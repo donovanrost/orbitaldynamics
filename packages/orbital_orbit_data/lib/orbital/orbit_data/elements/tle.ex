@@ -271,7 +271,8 @@ defmodule Orbital.OrbitData.Tle do
     micros = ticks * 864
 
     Epoch.new!(
-      days * 86400 - 43200 + div(micros, 1_000_000) + rem(micros, 1_000_000) / 1_000_000,
+      days * 86400 - 43200 + div(micros, 1_000_000),
+      rem(micros, 1_000_000) * 1_000_000_000,
       :utc
     )
   end

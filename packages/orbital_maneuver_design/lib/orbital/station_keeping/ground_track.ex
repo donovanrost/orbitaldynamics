@@ -29,7 +29,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping.GroundTrack do
          {:ok, frame, _} <- Arc.prepare_frame(frame, b) do
       {:ok,
        %{
-         epoch: e.seconds_since_j2000,
+         epoch: Epoch.to_seconds(e),
          longitude: lon,
          period: period,
          node_step: -2 * :math.pi() * days / revs,

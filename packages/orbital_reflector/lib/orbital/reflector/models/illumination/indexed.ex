@@ -108,7 +108,24 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
       {{a, b, c}, {d, e, f}, {g, h, i}} = env.to_fixed
 
       {:ok,
-       floats([x, y, z, sx, sy, sz, state.epoch.seconds_since_j2000, a, b, c, d, e, f, g, h, i])}
+       floats([
+         x,
+         y,
+         z,
+         sx,
+         sy,
+         sz,
+         Orbital.Foundation.Epoch.to_seconds(state.epoch),
+         a,
+         b,
+         c,
+         d,
+         e,
+         f,
+         g,
+         h,
+         i
+       ])}
     end
   end
 

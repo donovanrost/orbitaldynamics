@@ -576,7 +576,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          %StateVector{
            position_km: position_km,
            velocity_km_s: velocity_km_s,
-           epoch: %Epoch{scale: scale, seconds_since_j2000: seconds_since_j2000},
+           epoch: %Epoch{scale: scale} = epoch,
            frame: %Frame{name: name, center: center, orientation: orientation}
          },
          field
@@ -589,7 +589,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
         {:error, {:invalid_state, field}}
 
       scale not in EventTiming.supported_time_scales() or
-          not Arguments.finite_number?(seconds_since_j2000) ->
+        not Epoch.valid?(epoch) or not Arguments.finite_number?(epoch.seconds) ->
         {:error, {:invalid_state, field}}
 
       not (is_atom(name) and is_atom(center) and is_atom(orientation)) ->
@@ -602,7 +602,9 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
 
   defp validate_state(_state, field), do: {:error, {:invalid_state, field}}
 
-  defp state_epoch_seconds(%StateVector{epoch: %Epoch{seconds_since_j2000: seconds}}, field) do
+  defp state_epoch_seconds(%StateVector{epoch: %Epoch{} = epoch}, field) do
+    seconds = if Epoch.valid?(epoch), do: Epoch.to_seconds(epoch)
+
     if Arguments.finite_number?(seconds) do
       {:ok, seconds * 1.0}
     else
@@ -1146,10 +1148,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   defp interpolate_epoch(before_epoch, after_epoch, fraction) do
     duration_s = Orbital.Foundation.Epoch.diff(after_epoch, before_epoch)
 
-    %{
-      before_epoch
-      | seconds_since_j2000: before_epoch.seconds_since_j2000 + fraction * duration_s
-    }
+    Orbital.Foundation.Epoch.add(before_epoch, fraction * duration_s)
   end
 
   defp fraction_epoch_seconds(before_epoch, after_epoch, fraction) do
@@ -1161,7 +1160,8 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     epoch_seconds(after_epoch) - epoch_seconds(before_epoch)
   end
 
-  defp epoch_seconds(%{seconds_since_j2000: seconds}), do: seconds * 1.0
+  defp epoch_seconds(%Orbital.Foundation.Epoch{} = epoch),
+    do: Orbital.Foundation.Epoch.to_seconds(epoch)
 
   defp interpolation_fraction(before_margin, after_margin) do
     denominator = after_margin - before_margin

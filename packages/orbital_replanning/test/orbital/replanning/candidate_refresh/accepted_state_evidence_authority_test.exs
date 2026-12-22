@@ -327,8 +327,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
         valid_covariance_quality()
         |> accepted_state_with_quality()
         |> put_state_container("metadata", %{
-          "covariance_epoch_binding" =>
-            Map.put(valid_epoch_binding(), "seconds_since_j2000", seconds)
+          "covariance_epoch_binding" => Map.put(valid_epoch_binding(), "seconds", seconds)
         })
         |> refresh_with_accepted_state()
         |> build_artifact()
@@ -336,7 +335,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
       assert_issue(
         artifact,
         "invalid_covariance_epoch_binding_shape",
-        "$.accepted_planning_state.spacecraft_states[0].metadata.covariance_epoch_binding.seconds_since_j2000"
+        "$.accepted_planning_state.spacecraft_states[0].metadata.covariance_epoch_binding.seconds"
       )
 
       assert @review_warning in artifact["warnings"]
@@ -490,7 +489,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
         "covariance_epoch" => "",
         "time_scale" => "utc",
         "matched" => true,
-        "seconds_since_j2000" => 0.0
+        "seconds" => 0.0
       })
 
     empty_summary =
@@ -610,7 +609,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
         "covariance_epoch" => :utc,
         "time_scale" => "utc",
         "matched" => true,
-        "seconds_since_j2000" => 0.0
+        "seconds" => 0.0
       })
 
     {all_atom_summary, all_atom_artifact} = assert_freeform_epoch_review(all_atom_quality)
@@ -700,7 +699,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
         "covariance_epoch" => :utc,
         "time_scale" => "utc",
         "matched" => true,
-        "seconds_since_j2000" => 0.0
+        "seconds" => 0.0
       })
 
     {mixed_summary, mixed_artifact} = assert_freeform_epoch_review(mixed_quality)
@@ -759,10 +758,10 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
     base_surface = build_artifact() |> decision_surface()
 
     state_seconds_path =
-      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
 
     binding_seconds_path =
-      "$.accepted_planning_state.spacecraft_states[0].quality.covariance_epoch_binding.seconds_since_j2000"
+      "$.accepted_planning_state.spacecraft_states[0].quality.covariance_epoch_binding.seconds"
 
     invalid_values = [
       nil,
@@ -820,7 +819,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
 
     allowed_missing_state =
       valid_covariance_quality()
-      |> update_in(["covariance_epoch_binding"], &Map.delete(&1, "seconds_since_j2000"))
+      |> update_in(["covariance_epoch_binding"], &Map.delete(&1, "seconds"))
       |> accepted_state_with_quality()
       |> delete_state_epoch_seconds()
 
@@ -859,10 +858,10 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
     base_surface = build_artifact() |> decision_surface()
 
     state_seconds_path =
-      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
 
     binding_seconds_path =
-      "$.accepted_planning_state.spacecraft_states[0].quality.covariance_epoch_binding.seconds_since_j2000"
+      "$.accepted_planning_state.spacecraft_states[0].quality.covariance_epoch_binding.seconds"
 
     accepted_state =
       valid_covariance_quality()
@@ -892,7 +891,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
     base_surface = build_artifact() |> decision_surface()
 
     state_seconds_path =
-      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
 
     accepted_state =
       valid_covariance_quality()
@@ -977,7 +976,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
   end
 
   test "build projection treats dotted and bracketed evidence keys as literal segments" do
-    literal_epoch_key = "covariance_epoch_binding.seconds_since_j2000"
+    literal_epoch_key = "covariance_epoch_binding.seconds"
     literal_matrix_key = "covariance_matrix_6x6[0]"
 
     literal_epoch_path =
@@ -1047,7 +1046,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
                Access.at(0),
                "quality",
                "covariance_epoch_binding",
-               "seconds_since_j2000"
+               "seconds"
              ]
            ) == 0.0
 
@@ -2133,7 +2132,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
   test "public analyzer keeps epoch and covariance semantics while projecting carriers" do
     stale_quality =
       valid_covariance_quality()
-      |> put_in(["covariance_epoch_binding", "seconds_since_j2000"], 1.0)
+      |> put_in(["covariance_epoch_binding", "seconds"], 1.0)
 
     stale_analysis =
       stale_quality
@@ -2146,7 +2145,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
     assert_summary_issue(
       stale_summary,
       "covariance_epoch_mismatch",
-      "$.accepted_planning_state.spacecraft_states[0].quality.covariance_epoch_binding.seconds_since_j2000"
+      "$.accepted_planning_state.spacecraft_states[0].quality.covariance_epoch_binding.seconds"
     )
 
     valid_analysis =
@@ -2599,14 +2598,14 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
       |> Map.put("omitted_issue_count", 1)
       |> Map.put("accepted_state_encoding_projection_required", true)
       |> Map.put("accepted_state_encoding_projection_paths", [
-        "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+        "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
       ])
       |> Map.put("build_encoding_projection_actions", [
         projection_action("accepted_planning_state", "delete", [
           "spacecraft_states",
           0,
           "epoch",
-          "seconds_since_j2000"
+          "seconds"
         ])
       ])
 
@@ -2620,7 +2619,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
     assert "accepted_state_evidence_binary_oversize" in handoff_summary["review_reasons"]
     assert handoff_summary["accepted_state_encoding_projection_required"] == true
 
-    assert "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000" in handoff_summary[
+    assert "$.accepted_planning_state.spacecraft_states[0].epoch.seconds" in handoff_summary[
              "accepted_state_encoding_projection_paths"
            ]
 
@@ -2628,7 +2627,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
       handoff_summary,
       "accepted_planning_state",
       "delete",
-      ["spacecraft_states", 0, "epoch", "seconds_since_j2000"]
+      ["spacecraft_states", 0, "epoch", "seconds"]
     )
 
     refute Enum.any?(handoff_summary["issues"], fn issue ->
@@ -2660,7 +2659,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
         |> Map.put(:issues, [
           %{
             "reason" => hidden_reason,
-            "path" => "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+            "path" => "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
           }
         ]),
         "atom_string_alias_collision"
@@ -2680,7 +2679,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
         |> Map.put("review_reasons", [hidden_reason])
         |> Map.put("accepted_state_encoding_projection_required", true)
         |> Map.put("accepted_state_encoding_projection_paths", [
-          "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+          "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
         ])
         |> Map.put("build_encoding_projection_actions", []),
         "invalid_evidence_authority_projection_summary"
@@ -2755,7 +2754,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
         |> Map.put("issues", [
           %{
             "reason" => hidden_reason,
-            "path" => "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+            "path" => "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
           }
         ]),
         hidden_reason
@@ -2779,7 +2778,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
 
   test "refresh encoding boundary validates malformed legacy summary members before build" do
     state_seconds_path =
-      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
 
     accepted_state =
       valid_covariance_quality()
@@ -2837,7 +2836,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
              "spacecraft_states",
              Access.at(0),
              "epoch",
-             "seconds_since_j2000"
+             "seconds"
            ])
 
     for summary <- [path_alias_summary, over_cap_reason_summary, incomplete_summary] do
@@ -2851,7 +2850,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
                "spacecraft_states",
                Access.at(0),
                "epoch",
-               "seconds_since_j2000"
+               "seconds"
              ])
     end
 
@@ -2869,7 +2868,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
 
   test "refresh encoding boundary fails closed for non-map roots and summaries" do
     state_seconds_path =
-      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds_since_j2000"
+      "$.accepted_planning_state.spacecraft_states[0].epoch.seconds"
 
     unsafe_refresh =
       valid_covariance_quality()
@@ -2964,7 +2963,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
     refresh_request()
     |> Map.fetch!("accepted_planning_state")
     |> put_in(["spacecraft_states", Access.at(0), "epoch"], %{
-      "seconds_since_j2000" => 0.0,
+      "seconds" => 0.0,
       "time_scale" => "tdb"
     })
     |> put_in(["spacecraft_states", Access.at(0), "frame"], "earth_inertial_j2000")
@@ -3199,7 +3198,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
   defp unsafe_epoch_seconds_present?(%{
          "accepted_planning_state" => %{
            "spacecraft_states" => [
-             %{"epoch" => %{"seconds_since_j2000" => [_head | _tail]}} | _rest
+             %{"epoch" => %{"seconds" => [_head | _tail]}} | _rest
            ]
          }
        }),
@@ -3214,14 +3213,14 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
   defp put_state_epoch_seconds(accepted_state, value) do
     put_in(
       accepted_state,
-      ["spacecraft_states", Access.at(0), "epoch", "seconds_since_j2000"],
+      ["spacecraft_states", Access.at(0), "epoch", "seconds"],
       value
     )
   end
 
   defp delete_state_epoch_seconds(accepted_state) do
     update_in(accepted_state, ["spacecraft_states", Access.at(0), "epoch"], fn epoch ->
-      Map.delete(epoch, "seconds_since_j2000")
+      Map.delete(epoch, "seconds")
     end)
   end
 
@@ -3335,7 +3334,7 @@ defmodule Orbital.Replanning.CandidateRefresh.AcceptedStateEvidenceAuthorityTest
       "covariance_epoch" => epoch,
       "time_scale" => "utc",
       "matched" => true,
-      "seconds_since_j2000" => 0.0
+      "seconds" => 0.0
     }
   end
 

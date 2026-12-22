@@ -64,7 +64,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ManifestSection do
          {:ok, spacecraft_id} <- required(state, "spacecraft_id"),
          {:ok, initial_state} <- planning_state_vector(state),
          {:ok, dry_mass_kg} <- spacecraft_dry_mass(state),
-         duration_s = end_s - initial_state.epoch.seconds_since_j2000,
+         duration_s = end_s - Orbital.Foundation.Epoch.to_seconds(initial_state.epoch),
          :ok <- validate_positive_duration(duration_s, "candidate_refresh.remaining_horizon") do
       spacecraft = Spacecraft.new!(spacecraft_id, dry_mass_kg)
 
@@ -202,15 +202,12 @@ defmodule Orbital.Campaign.CandidateRefresh.ManifestSection do
        when is_integer(value) or is_float(value),
        do: {:ok, value * 1.0}
 
-  defp candidate_refresh_current_epoch(
-         %{"current_epoch" => %{"seconds_since_j2000" => value}},
-         _accepted_state
-       )
-       when is_integer(value) or is_float(value),
-       do: {:ok, value * 1.0}
+  defp candidate_refresh_current_epoch(%{"current_epoch" => map}, _accepted_state) do
+    with {:ok, e} <- Epoch.from_map(map), do: {:ok, Epoch.to_seconds(e)}
+  end
 
   defp candidate_refresh_current_epoch(_refresh, %{"spacecraft_states" => [state | _]}) do
-    case get_in(state, ["epoch", "seconds_since_j2000"]) do
+    case Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(get_in(state, ["epoch"])) do
       value when is_integer(value) or is_float(value) -> {:ok, value * 1.0}
       _value -> {:error, {:missing_field, "candidate_refresh.current_epoch_s"}}
     end
@@ -381,10 +378,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ManifestSection do
   end
 
   defp planning_state_epoch(%{"epoch" => %{} = epoch}) do
-    with {:ok, seconds_since_j2000} <- required_number(epoch, "seconds_since_j2000"),
-         {:ok, scale} <- InputField.scenario_time_scale(epoch) do
-      {:ok, Epoch.new!(seconds_since_j2000, scale)}
-    end
+    with {:ok, _} <- InputField.scenario_time_scale(epoch), do: Epoch.from_map(epoch)
   end
 
   defp planning_state_epoch(_state),

@@ -74,11 +74,11 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Transa
   defp transaction_record_state_scalar(
          stats,
          event,
-         ["spacecraft_states", index, "epoch", "seconds_since_j2000"]
+         ["spacecraft_states", index, "epoch", field]
        )
-       when is_integer(index) do
+       when is_integer(index) and field in ["seconds", "femtoseconds"] do
     transaction_update_state(stats, index, fn state ->
-      Map.put(state, :epoch_seconds, transaction_epoch_seconds_record(event))
+      Map.put(state, {:epoch, field}, transaction_epoch_seconds_record(event))
     end)
   end
 

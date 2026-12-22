@@ -43,7 +43,7 @@ defmodule Orbital.MissionAnalysis.Motion.Wait do
   def plan(source, dest, limits, position, config) do
     initial? =
       match?(%{epoch: _}, limits[:initial]) and
-        source["epoch_s"] == limits.initial.epoch.seconds_since_j2000
+        source["epoch_s"] == Orbital.Foundation.Epoch.to_seconds(limits.initial.epoch)
 
     source_mode = source["source_mode"] || (initial? && config["initial_mode"])
     kinematic = Map.delete(limits, :rigid_body)

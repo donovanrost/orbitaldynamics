@@ -26,7 +26,9 @@ defmodule Orbital.Foundation.LeapPinTest do
         assert_in_delta TimeScale.utc_to_tai(utc, table), tai, 2.5e-7
         assert_in_delta TimeScale.tai_to_utc(tai, table), utc, 2.5e-7
 
-        assert_in_delta Epoch.convert!(Epoch.new!(utc, :utc), :tai, leap_seconds: table).seconds_since_j2000,
+        assert_in_delta Epoch.to_seconds(
+                          Epoch.convert!(Epoch.new!(utc, :utc), :tai, leap_seconds: table)
+                        ),
                         tai,
                         2.5e-7
 

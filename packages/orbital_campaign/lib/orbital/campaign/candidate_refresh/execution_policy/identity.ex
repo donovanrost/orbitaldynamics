@@ -135,11 +135,11 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Identity do
            Inputs.validate_projection(
              :time_scale,
              [
-               get_in(state, ["epoch", "time_scale"]),
+               get_in(state, ["epoch", "scale"]),
                get_in(state, ["metadata", "time_scale"]),
-               get_in(accepted_state, ["current_epoch", "time_scale"]),
-               get_in(refresh, ["current_epoch", "time_scale"]),
-               get_in(mission_state, ["current_epoch", "time_scale"]),
+               get_in(accepted_state, ["current_epoch", "scale"]),
+               get_in(refresh, ["current_epoch", "scale"]),
+               get_in(mission_state, ["current_epoch", "scale"]),
                accepted_state["time_scale"],
                refresh["time_scale"],
                mission_state["time_scale"]
@@ -151,13 +151,21 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Identity do
            Inputs.validate_projection(
              :current_epoch_s,
              [
-               get_in(state, ["epoch", "seconds_since_j2000"]),
+               Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(
+                 get_in(state, ["epoch"])
+               ),
                accepted_state["current_epoch_s"],
-               get_in(accepted_state, ["current_epoch", "seconds_since_j2000"]),
+               Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(
+                 get_in(accepted_state, ["current_epoch"])
+               ),
                refresh["current_epoch_s"],
-               get_in(refresh, ["current_epoch", "seconds_since_j2000"]),
+               Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(
+                 get_in(refresh, ["current_epoch"])
+               ),
                mission_state["current_epoch_s"],
-               get_in(mission_state, ["current_epoch", "seconds_since_j2000"]),
+               Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(
+                 get_in(mission_state, ["current_epoch"])
+               ),
                coverage["starts_at_s"]
              ],
              initial_state["epoch_s"],
@@ -209,13 +217,13 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Identity do
            ),
          :ok <-
            Inputs.require_equal(
-             get_in(state, ["epoch", "seconds_since_j2000"]),
+             Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(get_in(state, ["epoch"])),
              request.initial_state["epoch_s"],
              {:policy_refresh_identity_mismatch, :state_epoch_s}
            ),
          :ok <-
            Inputs.require_equal(
-             get_in(state, ["epoch", "time_scale"]),
+             get_in(state, ["epoch", "scale"]),
              request.initial_state["time_scale"],
              {:policy_refresh_identity_mismatch, :time_scale}
            ),

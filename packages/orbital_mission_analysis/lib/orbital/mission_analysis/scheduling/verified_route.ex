@@ -187,7 +187,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
 
     repairs = Map.get(options, :max_repairs, 8)
     trials = Map.get(options, :max_trials, options[:max_rounds])
-    origin = runtime.policy.horizon.start.seconds_since_j2000
+    origin = Orbital.Foundation.Epoch.to_seconds(runtime.policy.horizon.start)
 
     unless is_integer(repairs) and repairs in 1..1024 and
              (is_nil(trials) or (is_integer(trials) and trials > 0)),
@@ -256,7 +256,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       failures: [],
       pruned: pruned,
       origin: origin,
-      stop: runtime.policy.horizon.stop.seconds_since_j2000,
+      stop: Orbital.Foundation.Epoch.to_seconds(runtime.policy.horizon.stop),
       rounds: 0,
       accepted: 0,
       proposed: 0,

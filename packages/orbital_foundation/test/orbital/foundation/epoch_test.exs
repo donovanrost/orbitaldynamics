@@ -10,7 +10,7 @@ defmodule Orbital.Foundation.EpochTest do
       converted = Epoch.convert!(original, dst, ut1_utc: -0.312)
       assert converted.scale == dst
       actual = Epoch.convert!(converted, src, ut1_utc: -0.312)
-      assert_in_delta actual.seconds_since_j2000, s, 4 * abs(s) * 2.22e-16
+      assert_in_delta Epoch.to_seconds(actual), s, 4 * abs(s) * 2.22e-16
     end
   end
 
@@ -54,13 +54,13 @@ defmodule Orbital.Foundation.EpochTest do
   test "GPS full week counts are independent of broadcast rollover" do
     for {day, week} <- [{~D[1980-01-06], 0}, {~D[2019-04-07], 2048}] do
       assert {:ok, epoch} = Epoch.from_gps_week(week, 0.25)
-      assert Epoch.gps_week(epoch) == {:ok, {week, 0.25}}
-      assert epoch.seconds_since_j2000 == midnight(day) + 0.25
-      assert Epoch.convert!(epoch, :tai).seconds_since_j2000 == epoch.seconds_since_j2000 + 19
+      assert Epoch.gps_week(epoch) == {:ok, {week, 0, 250_000_000_000_000}}
+      assert Epoch.to_seconds(epoch) == midnight(day) + 0.25
+      assert Epoch.to_seconds(Epoch.convert!(epoch, :tai)) == Epoch.to_seconds(epoch) + 19
     end
 
     origin = Epoch.convert!(Epoch.new!(midnight(~D[1980-01-06]), :utc), :gps)
-    assert Epoch.gps_week(origin) == {:ok, {0, 0}}
+    assert Epoch.gps_week(origin) == {:ok, {0, 0, 0}}
     assert {:error, :invalid_gps_epoch} = Epoch.gps_week(Epoch.add(origin, -1))
 
     for {w, s} <- [{-1, 0}, {1, -1}, {1, 604_800}, {0.5, 0}],
@@ -72,7 +72,7 @@ defmodule Orbital.Foundation.EpochTest do
     assert {:ok, ^ut1} = Epoch.convert(ut1, :ut1)
     assert {:error, :missing_ut1_utc} = Epoch.convert(ut1, :utc)
     assert {:error, :invalid_conversion_options} = Epoch.convert(ut1, :utc, ut1_utc: nil)
-    assert Epoch.convert!(ut1, :utc, ut1_utc: 0.25).seconds_since_j2000 == -1_000_000_000.25
+    assert Epoch.to_seconds(Epoch.convert!(ut1, :utc, ut1_utc: 0.25)) == -1_000_000_000.25
     assert_raise ArgumentError, fn -> Epoch.convert!(ut1, :tai) end
     assert {:error, :invalid_time_scale} = Epoch.parse_scale("unknown")
   end

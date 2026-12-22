@@ -80,7 +80,7 @@ defmodule Orbital.Estimation.Linearization do
       {states, matrices} =
         Enum.reduce(p.epochs, {%{}, %{}}, fn {epoch, t}, {ss, ms} ->
           {state, m} = Map.fetch!(samples, t)
-          {Map.put(ss, epoch, state), Map.put(ms, epoch, m)}
+          {Map.put(ss, epoch, %{state | epoch: epoch}), Map.put(ms, epoch, m)}
         end)
 
       {:ok, states, matrices, result.trajectory.assumptions.forces}

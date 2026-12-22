@@ -11,12 +11,12 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
 
   def new!(%{start: %Epoch{} = start, stop: %Epoch{} = stop, terminals: terminals} = h)
       when map_size(h) == 3 and is_map(terminals) do
-    Arguments.number!(start.seconds_since_j2000, "horizon start", -1.0e12, 1.0e12)
-    Arguments.number!(stop.seconds_since_j2000, "horizon stop", -1.0e12, 1.0e12)
+    Arguments.number!(Epoch.to_seconds(start), "horizon start", -1.0e12, 1.0e12)
+    Arguments.number!(Epoch.to_seconds(stop), "horizon stop", -1.0e12, 1.0e12)
 
     unless Orbital.MissionAnalysis.Support.supported_time_scale?(start.scale) and
              start.scale == stop.scale and
-             stop.seconds_since_j2000 > start.seconds_since_j2000,
+             Epoch.to_seconds(stop) > Epoch.to_seconds(start),
            do: raise(ArgumentError, "horizon requires ordered epochs in one explicit scale")
 
     terminals =
@@ -71,8 +71,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
 
   def describe(h) do
     %{
-      "starts_at_s" => h.start.seconds_since_j2000,
-      "ends_at_s" => h.stop.seconds_since_j2000,
+      "starts_at_s" => Epoch.to_seconds(h.start),
+      "ends_at_s" => Epoch.to_seconds(h.stop),
       "time_scale" => Atom.to_string(h.start.scale),
       "terminal_strategy" =>
         if(Enum.any?(h.terminals, fn {_, t} -> is_map(t) and t[:boundary] == true end),
@@ -145,7 +145,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
       limits.initial == :unknown ->
         :initial_attitude_unknown
 
-      limits.initial.epoch.seconds_since_j2000 != h.start.seconds_since_j2000 ->
+      Epoch.to_seconds(limits.initial.epoch) != Epoch.to_seconds(h.start) ->
         :initial_epoch_not_horizon_start
 
       terminal in [nil, :unknown] ->
@@ -154,9 +154,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
       terminal.mode == :unknown ->
         :terminal_mode_unknown
 
-      hd(asset.trajectory.states).epoch.seconds_since_j2000 > h.start.seconds_since_j2000 or
-          List.last(asset.trajectory.states).epoch.seconds_since_j2000 <
-            h.stop.seconds_since_j2000 ->
+      Epoch.to_seconds(hd(asset.trajectory.states).epoch) > Epoch.to_seconds(h.start) or
+          Epoch.to_seconds(List.last(asset.trajectory.states).epoch) <
+            Epoch.to_seconds(h.stop) ->
         :horizon_outside_trajectory_coverage
 
       policy.path_constraints == nil ->
@@ -172,7 +172,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     t = h.terminals[asset.id]
 
     destination = %{
-      "epoch_s" => h.stop.seconds_since_j2000,
+      "epoch_s" => Epoch.to_seconds(h.stop),
       "quaternion_wxyz" => Tuple.to_list(t.quaternion),
       "angular_velocity_inertial_deg_s" =>
         if(t[:boundary], do: Tuple.to_list(t.angular_velocity_deg_s), else: [0, 0, 0])
@@ -344,8 +344,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
     last = List.last(timeline)
 
     base = %{
-      "starts_at_s" => h.start.seconds_since_j2000,
-      "ends_at_s" => h.stop.seconds_since_j2000,
+      "starts_at_s" => Epoch.to_seconds(h.start),
+      "ends_at_s" => Epoch.to_seconds(h.stop),
       "scheduled_activity_count" => length(timeline)
     }
 
@@ -386,7 +386,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
 
         reason ->
           {:result, "unknown", base, %{"reason" => Atom.to_string(reason)},
-           h.start.seconds_since_j2000, cache}
+           Epoch.to_seconds(h.start), cache}
       end
 
     case result do
@@ -401,7 +401,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
                 else: [
                   %{
                     "starts_at_s" => tail_start,
-                    "ends_at_s" => h.stop.seconds_since_j2000,
+                    "ends_at_s" => Epoch.to_seconds(h.stop),
                     "reason" => "not_fully_supported",
                     "status" => status
                   }
@@ -500,7 +500,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
 
   defp pose(i),
     do: %{
-      "epoch_s" => i.epoch.seconds_since_j2000,
+      "epoch_s" => Epoch.to_seconds(i.epoch),
       "quaternion_wxyz" => Tuple.to_list(i.quaternion),
       "angular_velocity_inertial_deg_s" => Tuple.to_list(i.angular_velocity_deg_s)
     }

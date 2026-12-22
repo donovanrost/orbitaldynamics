@@ -4,12 +4,11 @@ defmodule Orbital.Estimation.Filter.Arc do
   alias Orbital.Foundation.Matrix
   alias Orbital.Astro.StateCovariance.ProcessNoise, as: Noise
   alias Orbital.Astro.Propagators.Numerical
-  alias Orbital.Foundation.Epoch
 
   # Restart local STMs within bounded windows even for a fixed nominal orbit.
   def window(p, t, x, times) do
     {s, _} = Problem.scenario(p, x)
-    initial = %{s.initial_state | epoch: Epoch.add(s.initial_state.epoch, t)}
+    initial = %{s.initial_state | epoch: Map.fetch!(p.by_offset, t)}
     duration = List.last(times) - t
     s = %{s | initial_state: initial, duration_s: duration}
 

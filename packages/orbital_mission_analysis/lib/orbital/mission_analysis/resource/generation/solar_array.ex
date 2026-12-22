@@ -22,8 +22,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
              refinement,
              asset,
              scene,
-             source.start.seconds_since_j2000,
-             source.stop.seconds_since_j2000
+             Orbital.Foundation.Epoch.to_seconds(source.start),
+             Orbital.Foundation.Epoch.to_seconds(source.stop)
            ) do
       radii = {solar.solar_radius * 1.0, scene.body.equatorial_radius_km * 1.0}
       c = solar.search
@@ -337,7 +337,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         session.bus_efficiency == :null or session.unknown_panels ->
         {:unknown, :solar_configuration_unknown}
 
-      input.epoch_s != input.spacecraft_state.epoch.seconds_since_j2000 ->
+      input.epoch_s != Orbital.Foundation.Epoch.to_seconds(input.spacecraft_state.epoch) ->
         {:error, :solar_input_epoch_mismatch}
 
       not Frame.compatible?(input.pointing.frame, input.spacecraft_state.frame) ->

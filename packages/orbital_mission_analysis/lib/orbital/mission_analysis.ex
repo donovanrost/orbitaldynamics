@@ -845,7 +845,8 @@ defmodule Orbital.MissionAnalysis do
     states = asset.trajectory.states
 
     duration =
-      List.last(states).epoch.seconds_since_j2000 - hd(states).epoch.seconds_since_j2000
+      Orbital.Foundation.Epoch.to_seconds(List.last(states).epoch) -
+        Orbital.Foundation.Epoch.to_seconds(hd(states).epoch)
 
     max(sample_count(asset, refinement), ceil(duration / policy.max_check_step_s) + 1)
   end
@@ -1430,7 +1431,8 @@ defmodule Orbital.MissionAnalysis do
     Enum.each(assets, fn
       %Asset.Source{first_epoch: first, last_epoch: last} ->
         unless first.scale == scale and last.scale == scale and
-                 first.seconds_since_j2000 < last.seconds_since_j2000,
+                 Orbital.Foundation.Epoch.to_seconds(first) <
+                   Orbital.Foundation.Epoch.to_seconds(last),
                do: raise(ArgumentError, "invalid spacecraft source coverage")
 
       %Asset{} = asset ->
@@ -1935,7 +1937,7 @@ defmodule Orbital.MissionAnalysis do
   defp evaluate_samples(asset, request, session, gap, refinement) do
     asset.trajectory.states
     |> Enum.reduce_while({:ok, [], nil}, fn state, {:ok, samples, previous} ->
-      t = state.epoch.seconds_since_j2000
+      t = Orbital.Foundation.Epoch.to_seconds(state.epoch)
 
       cond do
         t > request.ends_at_s ->
@@ -1943,7 +1945,9 @@ defmodule Orbital.MissionAnalysis do
 
         t >= request.starts_at_s ->
           prior =
-            if previous && t - previous.epoch.seconds_since_j2000 <= gap, do: previous, else: nil
+            if previous && t - Orbital.Foundation.Epoch.to_seconds(previous.epoch) <= gap,
+              do: previous,
+              else: nil
 
           result =
             if refinement,
@@ -1980,8 +1984,8 @@ defmodule Orbital.MissionAnalysis do
 
   defp analyze_windows(asset, request, session, samples, gap, refinement) do
     states = asset.trajectory.states
-    start = max(request.starts_at_s, hd(states).epoch.seconds_since_j2000)
-    stop = min(request.ends_at_s, List.last(states).epoch.seconds_since_j2000)
+    start = max(request.starts_at_s, Orbital.Foundation.Epoch.to_seconds(hd(states).epoch))
+    stop = min(request.ends_at_s, Orbital.Foundation.Epoch.to_seconds(List.last(states).epoch))
 
     if start > stop,
       do: {:ok, [], [], 0},
@@ -1997,7 +2001,7 @@ defmodule Orbital.MissionAnalysis do
   end
 
   defp sample_at(asset, request, session, t, refinement) do
-    start = hd(asset.trajectory.states).epoch.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch)
     before = t - refinement.tracking_lookback_s
 
     with {:ok, state} <- sampled_state(asset, t, refinement),
@@ -2015,7 +2019,8 @@ defmodule Orbital.MissionAnalysis do
         Arguments.vector!(state.position_km, "sampled position")
         Arguments.vector!(state.velocity_km_s, "sampled velocity")
 
-        unless state.epoch.seconds_since_j2000 == t and state.epoch.scale == first.epoch.scale and
+        unless Orbital.Foundation.Epoch.to_seconds(state.epoch) == t and
+                 state.epoch.scale == first.epoch.scale and
                  Frame.compatible?(state.frame, first.frame),
                do:
                  raise(
@@ -2042,7 +2047,7 @@ defmodule Orbital.MissionAnalysis do
 
         {:ok,
          %{
-           "epoch_s" => state.epoch.seconds_since_j2000,
+           "epoch_s" => Orbital.Foundation.Epoch.to_seconds(state.epoch),
            "feasible" => Evaluation.feasible?(result),
            "checks" => result.checks,
            "metrics" => result.metrics

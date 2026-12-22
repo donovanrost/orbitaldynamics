@@ -36,7 +36,8 @@ defmodule Orbital.Estimation.Evidence.Residuals do
     field(:dimension, :list, required: true)
     field(:component_offsets, :list, required: true)
     field(:index, :list, required: true)
-    field(:epoch, :map, required: true)
+    field(:epoch_seconds, :map, required: true)
+    field(:epoch_femtoseconds, :map, required: true)
   end
 
   field :vectors, :object, required: true do

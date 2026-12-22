@@ -17,6 +17,13 @@ defmodule Orbital.OrbitData.ManeuverExecutionDeltaSpec do
   field :source, :map, required: true
   field :quality, :map, required: true
   field :epoch_s, :number
+
+  field :epoch, :object do
+    field :seconds, :integer, required: true
+    field :femtoseconds, :integer, required: true
+    field :scale, :string, required: true
+  end
+
   field :delta_v_km_s, vector(3)
   field :trust_boundary, :string
 

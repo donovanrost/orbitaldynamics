@@ -5,7 +5,7 @@ alias Orbital.Astro.EarthOrientation.Model
 [original, out] = Enum.reject(System.argv(), &(&1 == "--"))
 epoch = Epoch.new!(0, :tdb)
 utc = Epoch.convert!(epoch, :utc)
-angle = Model.era(utc.seconds_since_j2000) - 2 * :math.pi()
+angle = Model.era(Epoch.to_seconds(utc)) - 2 * :math.pi()
 c = :math.cos(angle)
 s = :math.sin(angle)
 files = ~w(accepted_planning_state_simple candidate_refresh_orbit_data_v1 candidate_refresh_v1

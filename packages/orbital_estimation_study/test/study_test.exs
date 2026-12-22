@@ -220,7 +220,7 @@ defmodule Orbital.EstimationStudyTest do
     input = %{"path" => c04, "format" => "eop_c04", "sha256" => digest}
     source = JSON.decode!(File.read!(@manifest))
     epoch = Date.diff(~D[2016-12-30], ~D[2000-01-01]) * 86400
-    offset = fn tag -> Map.update!(tag, "seconds_since_j2000", &(&1 + epoch)) end
+    offset = fn tag -> Map.update!(tag, "seconds", &(&1 + epoch)) end
     fixpath = Path.join(dir, "fixes.json")
 
     fixes =

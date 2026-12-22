@@ -12,7 +12,7 @@ defmodule Orbital.Bench.PhysicalPass do
   @rad :math.pi() / 180
 
   def epoch(t), do: Epoch.new!(@day_start + t, :utc)
-  def offset(epoch), do: epoch.seconds_since_j2000 - @day_start
+  def offset(epoch), do: Epoch.to_seconds(epoch) - @day_start
 
   def series do
     path = Application.app_dir(:orbital_astro, "priv/reference_data/finals2000A.daily")

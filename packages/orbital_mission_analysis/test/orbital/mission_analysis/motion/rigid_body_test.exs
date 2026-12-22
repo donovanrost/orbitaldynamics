@@ -164,7 +164,7 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBodyTest do
          Pointing.new!(
            s.frame,
            Quaternion.increment(
-             {s.epoch.seconds_since_j2000 * 20, s.epoch.seconds_since_j2000 * 20, 0}
+             {Epoch.to_seconds(s.epoch) * 20, Epoch.to_seconds(s.epoch) * 20, 0}
            )
          )}
 

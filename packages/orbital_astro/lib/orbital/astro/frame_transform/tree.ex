@@ -74,7 +74,7 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   def timeline_parameters(%Timeline{cip: %CIPTable{} = table} = timeline, epoch) do
     with {:ok, p, _} = result <- Timeline.parameters(timeline, epoch),
          {:ok, tt} <- Epoch.convert(epoch, :tt, Parameters.time_options(p)) do
-      if tt.seconds_since_j2000 >= table.first_tt_s and tt.seconds_since_j2000 <= table.last_tt_s,
+      if Epoch.to_seconds(tt) >= table.first_tt_s and Epoch.to_seconds(tt) <= table.last_tt_s,
         do: result,
         else: {:error, {:unsupported_time, :outside_cip_table}}
     end
@@ -111,7 +111,7 @@ defmodule Orbital.Astro.FrameTransform.Tree do
     opts = if p, do: Parameters.time_options(p), else: []
 
     with {:ok, tt} <- Epoch.convert(epoch, :tt, opts),
-         {:ok, m} <- celestial(frame, tt.seconds_since_j2000, cip),
+         {:ok, m} <- celestial(frame, Epoch.to_seconds(tt), cip),
          do: {:ok, %Prepared{matrix: m, tt: tt}}
   end
 
@@ -126,8 +126,8 @@ defmodule Orbital.Astro.FrameTransform.Tree do
     with {:ok, ut1} <- Epoch.convert(epoch, :ut1, Parameters.time_options(p)) do
       gmst =
         if epoch.scale == :utc,
-          do: Model.gmst82(epoch.seconds_since_j2000, dut1),
-          else: Model.gmst82(ut1.seconds_since_j2000)
+          do: Model.gmst82(Epoch.to_seconds(epoch), dut1),
+          else: Model.gmst82(Epoch.to_seconds(ut1))
 
       w = Model.polar(p.xp_rad, p.yp_rad, 0)
       m = Matrix.transpose(Matrix.multiply(w, Matrix.rz(gmst)))

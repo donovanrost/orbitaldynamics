@@ -155,7 +155,7 @@ defmodule Orbital.Estimation.Station do
     s = Epoch.add(tag, a)
     e = Epoch.add(tag, b)
 
-    if e.seconds_since_j2000 > s.seconds_since_j2000,
+    if Epoch.compare(e, s) == :gt,
       do: {:ok, [s, e]},
       else: {:error, :collapsed_interval}
   end

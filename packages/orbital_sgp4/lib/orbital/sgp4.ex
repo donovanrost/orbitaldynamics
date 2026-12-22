@@ -13,7 +13,7 @@ defmodule Orbital.Sgp4 do
   alias Orbital.Foundation.{Epoch, Frame, StateVector}
   alias Orbital.Astro.{FrameTransform, Scenario}
   alias Orbital.Sgp4.Error
-  alias Orbital.Sgp4.Native.V1, as: Native
+  alias Orbital.Sgp4.Native.V2, as: Native
 
   defstruct [
     :handle,
@@ -39,7 +39,7 @@ defmodule Orbital.Sgp4 do
          {:ok, gravity} <- option(@gravity, options[:gravity], :gravity),
          {:ok, mode} <- option(@mode, options[:mode], :mode),
          :ok <- validate(e) do
-      utc = e.epoch.seconds_since_j2000 * 1.0
+      utc = Epoch.to_seconds(e.epoch) * 1.0
       days = initialization_days(utc)
 
       shape = {days, e.bstar * 1.0, e.eccentricity * 1.0, e.mean_motion_rev_per_day / @xpdotp}
@@ -48,7 +48,7 @@ defmodule Orbital.Sgp4 do
         {e.argument_of_perigee_deg * @rad, e.inclination_deg * @rad, e.mean_anomaly_deg * @rad,
          e.raan_deg * @rad}
 
-      case Native.init(gravity, mode, utc, shape, angles) do
+      case Native.init(gravity, mode, {e.epoch.seconds, e.epoch.femtoseconds}, shape, angles) do
         {:ok, handle, diagnostics, epoch_status} ->
           {:ok,
            %__MODULE__{
@@ -91,7 +91,8 @@ defmodule Orbital.Sgp4 do
 
   defp validate(e) do
     cond do
-      !match?(%Epoch{scale: :utc, seconds_since_j2000: t} when is_number(t), e.epoch) or
+      not Epoch.valid?(e.epoch) or e.epoch.scale != :utc or
+        e.epoch.seconds not in -9_223_372_036_854_775_808..9_223_372_036_854_775_807 or
           e.frame != Frame.teme() ->
         Error.invalid(:invalid_epoch_or_frame)
 

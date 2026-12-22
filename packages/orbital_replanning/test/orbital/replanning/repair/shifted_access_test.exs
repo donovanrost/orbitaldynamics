@@ -406,7 +406,7 @@ defmodule Orbital.Replanning.Repair.ShiftedAccessTest do
         %{
           "spacecraft_id" => @spacecraft["spacecraft_id"],
           "scenario_id" => @spacecraft["scenario_id"],
-          "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
+          "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
           "frame" => "earth_inertial_j2000",
           "state_vector" => %{
             "position_km" => position_km,

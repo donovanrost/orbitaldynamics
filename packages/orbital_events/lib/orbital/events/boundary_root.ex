@@ -77,8 +77,8 @@ defmodule Orbital.Events.BoundaryRoot do
   def interpolation(%DenseEphemeris{}), do: :dop853_dense_output
 
   def solve(a, b, ga, gb, dense, evaluate, model, controls) do
-    start = a.epoch.seconds_since_j2000
-    stop = b.epoch.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(a.epoch)
+    stop = Orbital.Foundation.Epoch.to_seconds(b.epoch)
     duration = stop - start
 
     at = fn t ->
@@ -99,7 +99,7 @@ defmodule Orbital.Events.BoundaryRoot do
 
       {:ok,
        %{
-         epoch: %{a.epoch | seconds_since_j2000: t},
+         epoch: Orbital.Foundation.Epoch.new!(t, a.epoch.scale),
          interpolation: interpolation(dense),
          interpolation_fraction: (t - start) / duration,
          assumptions: %{
@@ -140,14 +140,17 @@ defmodule Orbital.Events.BoundaryRoot do
   def state_at(_a, _b, %DenseEphemeris{} = dense, t), do: DenseEphemeris.at(dense, t)
 
   def state_at(a, b, nil, t) do
-    start = a.epoch.seconds_since_j2000
-    duration = b.epoch.seconds_since_j2000 - start
+    start = Orbital.Foundation.Epoch.to_seconds(a.epoch)
+    duration = Orbital.Foundation.Epoch.to_seconds(b.epoch) - start
 
     {:ok,
-     Hermite.at_fraction(a, b, duration, (t - start) / duration, %{
-       a.epoch
-       | seconds_since_j2000: t
-     })}
+     Hermite.at_fraction(
+       a,
+       b,
+       duration,
+       (t - start) / duration,
+       Orbital.Foundation.Epoch.new!(t, a.epoch.scale)
+     )}
   end
 
   defp compatible_pair(a, b) do

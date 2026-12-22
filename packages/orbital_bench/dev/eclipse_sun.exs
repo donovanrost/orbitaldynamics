@@ -35,7 +35,7 @@ state =
   StateVector.new!(
     List.to_tuple(initial["state_vector"]["position_km"]),
     List.to_tuple(initial["state_vector"]["velocity_km_s"]),
-    Epoch.new!(initial["epoch"]["seconds_since_j2000"]),
+    elem(Epoch.from_map(initial["epoch"]), 1),
     Frame.earth_inertial_j2000()
   )
 

@@ -81,8 +81,8 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
 
   def observe(result, {event, index}, campaign, eclipse_intervals, policy) do
     with {:ok, result, event} <- AccessEventResultAdmission.admit_observation_input(result, event),
-         starts_at_s = event.starts_at.seconds_since_j2000,
-         ends_at_s = event.ends_at.seconds_since_j2000,
+         starts_at_s = Orbital.Foundation.Epoch.to_seconds(event.starts_at),
+         ends_at_s = Orbital.Foundation.Epoch.to_seconds(event.ends_at),
          target_id = event.metadata.target_id,
          {:ok, duration_s} <- duration_seconds(starts_at_s, ends_at_s),
          {:ok, eclipse_intervals} <- validate_eclipse_intervals(eclipse_intervals),
@@ -187,8 +187,8 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
   end
 
   def contact(result, {event, index}, policy, type) do
-    a = event.starts_at.seconds_since_j2000
-    b = event.ends_at.seconds_since_j2000
+    a = Orbital.Foundation.Epoch.to_seconds(event.starts_at)
+    b = Orbital.Foundation.Epoch.to_seconds(event.ends_at)
     margins = Encoding.encode_value(event.metadata[:window_margins])
 
     case {Map.get(policy, "contact_window_policy", "nominal"), margins} do
@@ -319,7 +319,9 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
 
   defp event_sort_key(event), do: inspect(event)
 
-  defp event_epoch_seconds(%{seconds_since_j2000: seconds}), do: seconds
+  defp event_epoch_seconds(%Orbital.Foundation.Epoch{} = epoch),
+    do: Orbital.Foundation.Epoch.to_seconds(epoch)
+
   defp event_epoch_seconds(_epoch), do: nil
 
   defp map_sort_key(%{} = map) do
@@ -341,8 +343,8 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
         events
         |> Enum.reduce(intervals_by_scenario, fn event, intervals_by_scenario ->
           interval = {
-            event.starts_at.seconds_since_j2000,
-            event.ends_at.seconds_since_j2000
+            Orbital.Foundation.Epoch.to_seconds(event.starts_at),
+            Orbital.Foundation.Epoch.to_seconds(event.ends_at)
           }
 
           Map.update(intervals_by_scenario, scenario_id, [interval], &[interval | &1])

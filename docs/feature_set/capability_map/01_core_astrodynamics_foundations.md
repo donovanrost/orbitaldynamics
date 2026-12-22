@@ -1,7 +1,9 @@
 # 1. Core Astrodynamics Foundations
 
 - `implemented`: `StateVector` with kilometers and kilometers per second;
-  `Epoch` seconds since J2000 with `:tdb`, `:tai`, and `:utc` labels;
+  `Epoch` with whole J2000 seconds and an integer femtosecond fraction in
+  TAI, UTC, TT, GPS, UT1, TCG, TDB or TCB, exact interval arithmetic and
+  lossless JSON and CCSDS calendar round trips for representable instants;
   `Frame.earth_inertial_j2000/0`; `CentralBody.earth/0`; explicit
   central-body radius, `mu_km3_s2`, and J2 metadata;
   `Orbital.Foundation.OrbitElements` converts Cartesian states into two-body

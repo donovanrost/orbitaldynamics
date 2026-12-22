@@ -272,14 +272,18 @@ defmodule Orbital.Events.Events.CatalogTest do
     assert_in_delta hd(times(r)), 5, 1.0e-7
 
     a =
-      Function.new!("a", fn s -> {:ok, s.epoch.seconds_since_j2000 - 2, 1, %{}} end,
+      Function.new!(
+        "a",
+        fn s -> {:ok, Orbital.Foundation.Epoch.to_seconds(s.epoch) - 2, 1, %{}} end,
         units: "s",
         condition: :nonnegative,
         value_tolerance: 1.0e-10
       )
 
     b =
-      Function.new!("b", fn s -> {:ok, 8 - s.epoch.seconds_since_j2000, -1, %{}} end,
+      Function.new!(
+        "b",
+        fn s -> {:ok, 8 - Orbital.Foundation.Epoch.to_seconds(s.epoch), -1, %{}} end,
         units: "s",
         condition: :nonnegative,
         value_tolerance: 1.0e-10
@@ -511,14 +515,18 @@ defmodule Orbital.Events.Events.CatalogTest do
 
   test "composition honors negative-is-true conditions and rejects point-only children" do
     a =
-      Function.new!("negative", fn s -> {:ok, s.epoch.seconds_since_j2000 - 5, 1, %{}} end,
+      Function.new!(
+        "negative",
+        fn s -> {:ok, Orbital.Foundation.Epoch.to_seconds(s.epoch) - 5, 1, %{}} end,
         units: "s",
         value_tolerance: 1.0e-10,
         condition: :nonpositive
       )
 
     b =
-      Function.new!("positive", fn s -> {:ok, s.epoch.seconds_since_j2000 - 2, 1, %{}} end,
+      Function.new!(
+        "positive",
+        fn s -> {:ok, Orbital.Foundation.Epoch.to_seconds(s.epoch) - 2, 1, %{}} end,
         units: "s",
         value_tolerance: 1.0e-10,
         condition: :nonnegative
@@ -540,7 +548,9 @@ defmodule Orbital.Events.Events.CatalogTest do
       {:ok,
        Pointing.new!(
          frame(),
-         Orbital.Foundation.Quaternion.increment({0, 0, (epoch.seconds_since_j2000 - 5) * 10})
+         Orbital.Foundation.Quaternion.increment(
+           {0, 0, (Orbital.Foundation.Epoch.to_seconds(epoch) - 5) * 10}
+         )
        )}
     end
 

@@ -23,7 +23,7 @@ end
 pack = fn states ->
   for st <- states,
       v <- [
-        st.epoch.seconds_since_j2000
+        Epoch.to_seconds(st.epoch)
         | Tuple.to_list(st.position_km) ++ Tuple.to_list(st.velocity_km_s)
       ],
       into: <<>>,

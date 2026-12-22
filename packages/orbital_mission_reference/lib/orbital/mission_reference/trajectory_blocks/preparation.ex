@@ -32,7 +32,8 @@ defmodule Orbital.MissionReference.TrajectoryBlocks.Preparation do
     end
   end
 
-  defp seeds(jobs), do: for(job <- jobs, into: <<>>, do: Batch.pack(job.scenario.initial_state))
+  defp seeds(jobs),
+    do: for(job <- jobs, into: <<>>, do: Batch.pack(job.scenario.initial_state, 0.0))
 
   def eager(jobs, mesh, workers, finish) do
     width = if mesh, do: mesh.capacity, else: 1

@@ -18,21 +18,21 @@
     "frame": "eci_j2000",
     "epoch": {
       "scale": "utc",
-      "seconds_since_j2000": 0
+      "femtoseconds": 0, "seconds": 0
     }
   },
   "force_profile": "two_body",
   "reporting_epochs": [
     {
       "scale": "utc",
-      "seconds_since_j2000": 360
+      "femtoseconds": 0, "seconds": 360
     }
   ],
   "measurements": [
     {
       "format": "gnss",
       "path": "fixes.json",
-      "sha256": "c19865ed24f53aacbf1768f6dcdd68d689183c6c1c1220acc784a58d694ee727"
+      "sha256": "0bf93d81555ecf331977ad60b79b67af931be246faea74da0e2a6c8d7e0fc06b"
     }
   ]
 }

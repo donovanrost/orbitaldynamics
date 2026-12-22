@@ -56,7 +56,7 @@ median = fn reps, fun ->
   Enum.at(Enum.sort(times), 1)
 end
 
-t = epoch.seconds_since_j2000
+t = Epoch.to_seconds(epoch)
 r = state.position_km
 v = state.velocity_km_s
 frame = {:iers, timeline}

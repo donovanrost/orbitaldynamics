@@ -48,7 +48,7 @@ defmodule Orbital.Astro.Propagators.TwoBodyTest do
     assert initial_state == scenario.initial_state
     assert_close_tuple(final_state.position_km, {-radius_km, 0.0, 0.0}, 0.02)
     assert_close_tuple(final_state.velocity_km_s, {0.0, -velocity_km_s, 0.0}, 0.00005)
-    assert_in_delta final_state.epoch.seconds_since_j2000, half_period_s, 1.0e-9
+    assert_in_delta Orbital.Foundation.Epoch.to_seconds(final_state.epoch), half_period_s, 1.0e-9
 
     assert trajectory.assumptions.force_model == :point_mass_two_body
     assert trajectory.assumptions.numerical_method == :rk4_fixed_step
@@ -78,7 +78,7 @@ defmodule Orbital.Astro.Propagators.TwoBodyTest do
 
     assert {:ok, trajectory} = TwoBody.propagate(scenario, max_step_s: 10.0)
 
-    assert Enum.map(trajectory.states, & &1.epoch.seconds_since_j2000) == [
+    assert Enum.map(trajectory.states, &Orbital.Foundation.Epoch.to_seconds(&1.epoch)) == [
              0.0,
              30.0,
              60.0,

@@ -445,7 +445,7 @@ defmodule Orbital.Astro.FrameTransform do
   defp validate_state(%StateVector{
          position_km: position_km,
          velocity_km_s: velocity_km_s,
-         epoch: %Epoch{seconds_since_j2000: seconds_since_j2000},
+         epoch: %Epoch{} = epoch,
          frame: %Frame{}
        }) do
     position_status =
@@ -456,7 +456,8 @@ defmodule Orbital.Astro.FrameTransform do
 
     cond do
       position_status == :invalid or velocity_status == :invalid or
-          not number?(seconds_since_j2000) ->
+        not is_integer(epoch.seconds) or not is_integer(epoch.femtoseconds) or
+          epoch.femtoseconds not in 0..999_999_999_999_999 ->
         {:error, {:invalid_state, :state_vector}}
 
       position_status == :out_of_range ->
@@ -465,7 +466,8 @@ defmodule Orbital.Astro.FrameTransform do
       velocity_status == :out_of_range ->
         {:error, {:unsupported_state, :velocity_km_s}}
 
-      not number_in_symmetric_range?(seconds_since_j2000, @maximum_epoch_magnitude_s) ->
+      epoch.seconds < -@maximum_epoch_magnitude_s or epoch.seconds > @maximum_epoch_magnitude_s or
+          (epoch.seconds == @maximum_epoch_magnitude_s and epoch.femtoseconds != 0) ->
         {:error, {:unsupported_time, :seconds_since_j2000}}
 
       true ->
@@ -617,8 +619,8 @@ defmodule Orbital.Astro.FrameTransform do
 
   defp validate_policy_request(%ProviderPolicy{capability: capability}, state, central_body) do
     request = %{
-      starts_at_s: state.epoch.seconds_since_j2000,
-      ends_at_s: state.epoch.seconds_since_j2000,
+      starts_at_s: Orbital.Foundation.Epoch.to_seconds(state.epoch),
+      ends_at_s: Orbital.Foundation.Epoch.to_seconds(state.epoch),
       body: central_body.name,
       output: :earth_rotation
     }
@@ -628,7 +630,9 @@ defmodule Orbital.Astro.FrameTransform do
         if Environment.provider_covers_time_span?(capability, request) do
           {:error, {:unsupported_environment_request, :earth_rotation}}
         else
-          {:error, {:unsupported_provider_coverage, state.epoch.seconds_since_j2000 * 1.0}}
+          {:error,
+           {:unsupported_provider_coverage,
+            Orbital.Foundation.Epoch.to_seconds(state.epoch) * 1.0}}
         end
 
       true ->
@@ -641,7 +645,7 @@ defmodule Orbital.Astro.FrameTransform do
       Keyword.put(
         policy.provider_opts,
         :seconds_since_j2000,
-        state.epoch.seconds_since_j2000
+        Orbital.Foundation.Epoch.to_seconds(state.epoch)
       )
 
     case policy.provider.fetch(:earth_rotation, opts) do
@@ -852,7 +856,7 @@ defmodule Orbital.Astro.FrameTransform do
       direction: direction,
       central_body: central_body.name,
       epoch: %{
-        seconds_since_j2000: state.epoch.seconds_since_j2000 * 1.0,
+        seconds_since_j2000: Orbital.Foundation.Epoch.to_seconds(state.epoch) * 1.0,
         time_scale: state.epoch.scale
       },
       source_frame: frame_evidence(state.frame),

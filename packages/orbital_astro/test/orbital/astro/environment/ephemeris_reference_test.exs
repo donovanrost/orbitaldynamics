@@ -158,7 +158,7 @@ defmodule Orbital.Astro.Environment.EphemerisReferenceTest do
     {:ok, moon} = Ephemeris.prepare(k, :moon, :earth, win, axes: :eci_j2000)
     {:ok, a} = Ephemeris.prepare(k, :moon, 3, win)
     {:ok, b} = Ephemeris.prepare(k, :earth, 3, win)
-    t = e.seconds_since_j2000
+    t = Epoch.to_seconds(e)
     {r, v} = Ephemeris.state(moon, t)
     {ra, va} = Ephemeris.state(a, t)
     {rb, vb} = Ephemeris.state(b, t)

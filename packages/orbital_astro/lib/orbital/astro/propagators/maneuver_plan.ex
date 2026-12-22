@@ -11,7 +11,7 @@ defmodule Orbital.Astro.Propagators.ManeuverPlan do
       ) do
     wet = sc.dry_mass_kg + sc.propellant_mass_kg
     dm = Map.new(for {:maneuver, _, _} = p <- parameters, do: {p, 0.0})
-    initial = %{time: state.epoch.seconds_since_j2000, mass: wet, burn: nil, flow: 0.0, dm: dm}
+    initial = %{time: 0.0, mass: wet, burn: nil, flow: 0.0, dm: dm}
 
     with {:ok, timeline} <- timeline(burns, state, duration) do
       Enum.reduce_while(timeline, {initial, [], %{}}, fn {t, group},
@@ -23,7 +23,7 @@ defmodule Orbital.Astro.Propagators.ManeuverPlan do
         case boundary(group, before, reports, sc.dry_mass_kg) do
           {:ok, segment, reports} ->
             event = %{after: segment, actions: group}
-            {:cont, {segment, [{t - initial.time, event} | events], reports}}
+            {:cont, {segment, [{t, event} | events], reports}}
 
           error ->
             {:halt, error}
@@ -36,6 +36,7 @@ defmodule Orbital.Astro.Propagators.ManeuverPlan do
         {_, events, reports} ->
           {:ok,
            %{
+             reference_epoch: state.epoch,
              initial: initial,
              events: Enum.reverse(events),
              reports: Enum.map(burns, &Map.fetch!(reports, &1.id))
@@ -95,14 +96,14 @@ defmodule Orbital.Astro.Propagators.ManeuverPlan do
   defp positive?(n), do: Orbital.Foundation.Arguments.finite_number?(n) and n > 0
 
   defp actions(%{epoch: %Epoch{} = epoch} = burn, state, duration) do
-    t = epoch.seconds_since_j2000 * 1.0
+    t = if epoch.scale == state.epoch.scale, do: Epoch.diff(epoch, state.epoch), else: 0.0
     stop = t + Map.get(burn, :duration_s, 0)
 
     cond do
       epoch.scale != state.epoch.scale ->
         {:error, {:unsupported_maneuver, :epoch_scale}}
 
-      t < state.epoch.seconds_since_j2000 or stop > state.epoch.seconds_since_j2000 + duration ->
+      t < 0 or stop > duration ->
         {:error, {:unsupported_maneuver, :epoch_outside_scenario}}
 
       is_struct(burn, FiniteBurn) and stop > t ->
@@ -137,8 +138,7 @@ defmodule Orbital.Astro.Propagators.ManeuverPlan do
     row = %{
       id: b.id,
       type: :finite_burn,
-      epoch_s: b.epoch.seconds_since_j2000,
-      epoch_scale: b.epoch.scale,
+      epoch: Epoch.to_map(b.epoch),
       duration_s: b.duration_s,
       thrust_n: b.thrust_n,
       isp_s: b.isp_s,
@@ -216,17 +216,23 @@ defmodule Orbital.Astro.Propagators.ManeuverPlan do
   end
 
   @doc "Mass in kilograms at absolute seconds since J2000, after any impulses at that epoch."
-  def mass_at(%{events: events, initial: initial}, t) do
+  def mass_at(%{reference_epoch: origin} = plan, %Epoch{} = epoch),
+    do: mass_at_elapsed(plan, Epoch.diff(epoch, origin))
+
+  def mass_at(%{reference_epoch: origin} = plan, t),
+    do: mass_at_elapsed(plan, t - Epoch.to_seconds(origin))
+
+  def mass_at(s, t), do: s.mass - s.flow * (t - s.time)
+
+  defp mass_at_elapsed(%{events: events, initial: initial}, t) do
     events
-    |> Enum.take_while(fn {dt, _} -> initial.time + dt <= t end)
+    |> Enum.take_while(fn {dt, _} -> dt <= t end)
     |> List.last()
     |> case do
       nil -> mass_at(initial, t)
       {_, event} -> mass_at(event.after, t)
     end
   end
-
-  def mass_at(s, t), do: s.mass - s.flow * (t - s.time)
 
   def prepare(s, parameters \\ [])
 

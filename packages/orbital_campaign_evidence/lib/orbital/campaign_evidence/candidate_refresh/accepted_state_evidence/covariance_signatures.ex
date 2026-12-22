@@ -195,10 +195,10 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Covari
   end
 
   @doc false
-  def transaction_epoch_seconds_consistency_issues(binding, state_epoch_s, path) do
-    field_path = path <> ".seconds_since_j2000"
+  def transaction_epoch_seconds_consistency_issues(binding, state_epoch_s, path, field) do
+    field_path = path <> "." <> field
 
-    case TransactionRecords.transaction_member_record(binding, "seconds_since_j2000") do
+    case TransactionRecords.transaction_member_record(binding, field) do
       nil ->
         []
 
@@ -347,7 +347,8 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Covari
          {:ok, time_scale} <-
            transaction_signature_text_member(binding, "time_scale", @supported_time_scales),
          {:ok, true} <- transaction_signature_true(binding, "matched"),
-         :ok <- transaction_signature_optional_number(binding, "seconds_since_j2000"),
+         :ok <- transaction_signature_optional_number(binding, "seconds"),
+         :ok <- transaction_signature_optional_number(binding, "femtoseconds"),
          true <- state_epoch == covariance_epoch do
       {:ok, {:epoch_binding, state_epoch, covariance_epoch, time_scale}}
     else

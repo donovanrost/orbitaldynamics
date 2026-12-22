@@ -19,7 +19,7 @@ defmodule OrbitalWorkbench.ResultProjection do
           {sx, sy, sz} = SphericalScene.fixed(env, env.sun_direction)
 
           %{
-            "t" => state.epoch.seconds_since_j2000,
+            "t" => Orbital.Foundation.Epoch.to_seconds(state.epoch),
             "lon" => longitude,
             "lat" => latitude,
             "sun_lon" => wrap(deg(:math.atan2(sy, sx))),

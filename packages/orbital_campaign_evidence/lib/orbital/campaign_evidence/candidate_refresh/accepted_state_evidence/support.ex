@@ -90,7 +90,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Suppor
         "spacecraft_states",
         index,
         "epoch",
-        "seconds_since_j2000"
+        "seconds"
       ])
 
     issues
@@ -144,7 +144,11 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Suppor
   end
 
   defp epoch_binding_issues(state, container, binding, path, state_path) do
-    state_epoch_s = state_epoch_seconds_result(state, state_path)
+    numeric_issues =
+      Enum.flat_map(["seconds", "femtoseconds"], fn field ->
+        result = state_epoch_seconds_result(state, state_path, nil, field)
+        CovarianceRules.optional_numeric_epoch_issues(binding, result, path, field)
+      end)
 
     {state_epoch_text, state_epoch_issues} =
       CovarianceRules.required_binary_text(
@@ -186,7 +190,7 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Suppor
         "covariance_epoch_mismatch"
       )
     )
-    |> Kernel.++(CovarianceRules.optional_numeric_epoch_issues(binding, state_epoch_s, path))
+    |> Kernel.++(numeric_issues)
     |> Issue.maybe(
       is_binary(state_epoch_text) and is_binary(covariance_epoch_text) and
         state_epoch_text != covariance_epoch_text,
@@ -277,12 +281,12 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Suppor
 
   def get_in_fields(_value, _keys), do: nil
 
-  defp state_epoch_seconds_result(state, path, projection_segments \\ nil) do
+  defp state_epoch_seconds_result(state, path, projection_segments, field \\ "seconds") do
     epoch_path = path <> ".epoch"
 
     case EvidenceValues.fetch_public_field(state, "epoch") do
       {:ok, %{} = epoch} ->
-        state_epoch_seconds_field_result(epoch, epoch_path, projection_segments)
+        state_epoch_seconds_field_result(epoch, epoch_path, projection_segments, field)
 
       {:ok, nil} ->
         {:invalid, nil, [Issue.new("invalid_state_epoch_shape", epoch_path, "nil")]}
@@ -299,10 +303,10 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Suppor
     end
   end
 
-  defp state_epoch_seconds_field_result(epoch, epoch_path, projection_segments) do
-    field_path = epoch_path <> ".seconds_since_j2000"
+  defp state_epoch_seconds_field_result(epoch, epoch_path, projection_segments, field) do
+    field_path = epoch_path <> "." <> field
 
-    case EvidenceValues.fetch_public_field(epoch, "seconds_since_j2000") do
+    case EvidenceValues.fetch_public_field(epoch, field) do
       {:ok, value} ->
         state_epoch_seconds_value_result(value, field_path, projection_segments)
 

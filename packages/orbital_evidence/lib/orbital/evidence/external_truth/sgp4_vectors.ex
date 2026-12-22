@@ -104,7 +104,7 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
       Comparison.coordinates(
         frame,
         "UTC",
-        "Element epoch #{e.epoch.seconds_since_j2000} s from J2000"
+        "Element epoch #{Epoch.to_seconds(e.epoch)} s from J2000"
       )
 
     series = fn col ->

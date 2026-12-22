@@ -43,7 +43,7 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
     end
 
     def evaluate(state, p, mode, {config, revision}) do
-      t = state.epoch.seconds_since_j2000
+      t = Epoch.to_seconds(state.epoch)
       angle = Quaternion.distance_deg({1, 0, 0, 0}, p.quaternion)
 
       status =

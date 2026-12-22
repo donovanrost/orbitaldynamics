@@ -435,7 +435,7 @@ defmodule Orbital.Events.EventDetectors.Geometry do
                "event geometry sources require a common origin, axes and scale"
              )
 
-    Source.at(source, state.epoch.seconds_since_j2000)
+    Source.at(source, Orbital.Foundation.Epoch.to_seconds(state.epoch))
   end
 
   defp scene_description(scene),

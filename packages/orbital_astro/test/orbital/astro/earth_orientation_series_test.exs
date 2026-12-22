@@ -42,7 +42,7 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
       {:ok, p, _} = Series.sample(s, e)
       ut = Epoch.convert!(e, :ut1, ut1_utc: p.supplied.ut1_utc_s)
       {:ok, tai} = Series.to_tai(s, ut)
-      assert_in_delta tai.seconds_since_j2000, Epoch.convert!(e, :tai).seconds_since_j2000, 6.0e-8
+      assert_in_delta Epoch.to_seconds(tai), Epoch.to_seconds(Epoch.convert!(e, :tai)), 6.0e-8
     end
 
     gap = Epoch.add(Epoch.convert!(utc(57754), :tai), -0.5)

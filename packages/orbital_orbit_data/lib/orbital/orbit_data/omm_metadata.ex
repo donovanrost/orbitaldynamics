@@ -129,10 +129,11 @@ defmodule Orbital.OrbitData.OmmMetadata do
   defp epoch(fields) do
     with {:ok, epoch} <- Orbital.Ccsds.Epoch.to_epoch(fields["EPOCH"], fields["TIME_SYSTEM"]) do
       {:ok,
-       %{
-         "iso8601" => Orbital.Ccsds.Epoch.format(epoch),
-         "seconds_since_j2000" => epoch.seconds_since_j2000
-       }}
+       Map.put(
+         Orbital.Foundation.Epoch.to_map(epoch),
+         "iso8601",
+         Orbital.Ccsds.Epoch.format(epoch)
+       )}
     end
   end
 

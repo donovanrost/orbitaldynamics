@@ -1,7 +1,7 @@
 defmodule Orbital.Astro.Propagators.Numerical.Packed do
   @moduledoc """
-  Big-endian, version-one wire adapter for the numerical fleet runner. One
-  input state occupies 56 bytes, and each indexed work item occupies 16 bytes.
+  Big-endian, version-two wire adapter for the numerical fleet runner. One
+  input state occupies 64 bytes, and each indexed work item occupies 16 bytes.
   """
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Foundation.{Epoch, StateVector}
@@ -43,7 +43,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Packed do
   @doc "Decodes the binary64 state table and indexed work table after checking their row bounds."
   def decode(desc, states, work) when is_binary(states) and is_binary(work) do
     with :ok <- Numerical.validate_descriptor(desc),
-         :ok <- table_size(states, 56, Numerical.limits().states),
+         :ok <- table_size(states, 64, Numerical.limits().states),
          :ok <- table_size(work, 16, Numerical.limits().work),
          {:ok, decoded} <- decode_states(states, desc, []),
          jobs = for(<<si::32, ci::32, first::32, count::32 <- work>>, do: {si, ci, first, count}) do
@@ -95,7 +95,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Packed do
     do: {1, Enum.map(states, &state_bytes/1), checkpoint, nil}
 
   defp result_row({:error, reason, checkpoint}, {_, _, _, count}),
-    do: {0, :binary.copy(<<0::448>>, count), checkpoint, reason}
+    do: {0, :binary.copy(<<0::512>>, count), checkpoint, reason}
 
   defp work_bytes({si, ci, first, count}) do
     if Enum.all?([si, ci, first, count], &(is_integer(&1) and &1 in 0..0xFFFF_FFFF)) do
@@ -108,8 +108,8 @@ defmodule Orbital.Astro.Propagators.Numerical.Packed do
   defp work_bytes(_), do: {:error, :invalid_work}
 
   defp state_bytes(%{epoch: epoch, position_km: {x, y, z}, velocity_km_s: {vx, vy, vz}}) do
-    <<epoch.seconds_since_j2000::float-64, x::float-64, y::float-64, z::float-64, vx::float-64,
-      vy::float-64, vz::float-64>>
+    <<epoch.seconds::signed-64, epoch.femtoseconds::64, x::float-64, y::float-64, z::float-64,
+      vx::float-64, vy::float-64, vz::float-64>>
   end
 
   defp encode_rows(rows, fun) do
@@ -130,13 +130,14 @@ defmodule Orbital.Astro.Propagators.Numerical.Packed do
   defp decode_states(<<>>, _, acc), do: {:ok, Enum.reverse(acc)}
 
   defp decode_states(
-         <<t::float-64, x::float-64, y::float-64, z::float-64, vx::float-64, vy::float-64,
-           vz::float-64, rest::binary>>,
+         <<t::signed-64, fs::64, x::float-64, y::float-64, z::float-64, vx::float-64,
+           vy::float-64, vz::float-64, rest::binary>>,
          desc,
          acc
-       ) do
+       )
+       when fs < 1_000_000_000_000_000 do
     state = %StateVector{
-      epoch: %Epoch{seconds_since_j2000: t, scale: desc.time_scale},
+      epoch: Epoch.new!(t, fs, desc.time_scale),
       frame: desc.frame,
       position_km: {x, y, z},
       velocity_km_s: {vx, vy, vz}

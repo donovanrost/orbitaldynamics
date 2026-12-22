@@ -48,7 +48,7 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
 
   test "RK4 and dense DOP853 use one-sided derivatives at a known force change", %{s: template} do
     s = %{template | duration_s: 60.0, output_step_s: 10.0, maneuvers: []}
-    epoch = s.initial_state.epoch.seconds_since_j2000
+    epoch = Epoch.to_seconds(s.initial_state.epoch)
 
     for transition <- [20.0, 24.375], module <- [RK4, Numerical.DOP853] do
       assert {:ok, trajectory} =
@@ -59,7 +59,7 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
                )
 
       for state <- trajectory.states do
-        t = state.epoch.seconds_since_j2000 - epoch
+        t = Epoch.to_seconds(state.epoch) - epoch
         coast = max(0.0, t - transition)
 
         x =
@@ -142,7 +142,7 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     {vx, _, _} = final.velocity_km_s
 
     assert_in_delta vx,
-                    elem(state.velocity_km_s, 0) + state.epoch.seconds_since_j2000 + 0.5,
+                    elem(state.velocity_km_s, 0) + Epoch.to_seconds(state.epoch) + 0.5,
                     1.0e-10
   end
 
@@ -257,7 +257,7 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     row: row,
     state: state
   } do
-    expiring = %{row | forces: [{Timed, state.epoch.seconds_since_j2000 + 18.0}]}
+    expiring = %{row | forces: [{Timed, Epoch.to_seconds(state.epoch) + 18.0}]}
     work = [{0, 1, 0, 4}, {0, 0, 0, 2}]
 
     {:ok, [{:error, :expired_snapshot, checkpoint}, {:ok, _}]} =
@@ -268,7 +268,7 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     {:ok, wire} = Packed.propagate_many(desc, [row, expiring], states, jobs)
     assert wire.status == <<0, 1>>
     assert wire.reasons == %{0 => :expired_snapshot}
-    assert byte_size(wire.states) == 6 * 56
+    assert byte_size(wire.states) == 6 * 64
   end
 
   test "an incoming orbit below the atmosphere domain fails independently", %{
@@ -346,14 +346,14 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
       eph = result.trajectory.assumptions.dense_ephemeris
 
       for {state, matrix} <- Enum.zip(result.trajectory.states, result.stm) do
-        t = state.epoch.seconds_since_j2000
+        t = Epoch.to_seconds(state.epoch)
         assert {:ok, ^state} = Numerical.DenseEphemeris.at(eph, t)
         assert {:ok, ^matrix} = Numerical.DenseEphemeris.stm_at(eph, t)
       end
 
       if duration > 0 do
         {:ok, matrix} =
-          Numerical.DenseEphemeris.stm_at(eph, ctx.state.epoch.seconds_since_j2000 + 2.25)
+          Numerical.DenseEphemeris.stm_at(eph, Epoch.to_seconds(ctx.state.epoch) + 2.25)
 
         assert_in_delta Enum.at(matrix, 3), 2.25, 1.0e-4
       end
@@ -433,12 +433,12 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     state: state
   } do
     assert {:error, :invalid_descriptor} =
-             Numerical.propagate_many(%{desc | version: 2}, [], [], [])
+             Numerical.propagate_many(%{desc | version: 1}, [], [], [])
 
     assert {:error, :invalid_table} = Packed.propagate_many(desc, [row], <<0>>, <<>>)
 
     assert {:error, :invalid_state_encoding} =
-             Packed.propagate_many(desc, [row], <<0x7FF8000000000000::64, 0::384>>, <<>>)
+             Packed.propagate_many(desc, [row], <<0::128, 0x7FF8000000000000::64, 0::320>>, <<>>)
 
     assert {:error, :invalid_work} =
              Numerical.propagate_many(desc, [row], [state], [{1, 0, 0, 1}])

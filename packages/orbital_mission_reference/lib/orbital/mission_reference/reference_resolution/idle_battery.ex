@@ -31,8 +31,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
         state_at,
         %{idle_battery_source: {state_at, refinement}}
       ) do
-    start = policy.horizon.start.seconds_since_j2000
-    stop = policy.horizon.stop.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
+    stop = Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop)
     config = session.configuration
     solar = session.generation_session
     lookup = refinement.path_state
@@ -121,8 +121,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
         cache
       ) do
     with {:ok, peak} <- storage_write_bound(segments, recorder),
-         start = policy.horizon.start.seconds_since_j2000,
-         stop = policy.horizon.stop.seconds_since_j2000,
+         start = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start),
+         stop = Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop),
          generated = peak * (stop - start),
          padding =
            @roundoff * (policy.resources.max_intervals_per_asset + 1) *
@@ -168,8 +168,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
   # The edge replaces that tick within a few ulps. Leave an absolute epoch
   # guard on either side, and require well-resolved ticks in the mesh check.
   def prepare_route(asset, policy, refinement, cache) do
-    start = policy.horizon.start.seconds_since_j2000
-    stop = policy.horizon.stop.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
+    stop = Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop)
 
     with %{prepared: prepared} <- cache.resource,
          [
@@ -201,8 +201,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
   def route(session, segments, prepared, policy) do
     c = session.configuration
-    start = policy.horizon.start.seconds_since_j2000
-    hours = (policy.horizon.stop.seconds_since_j2000 - start) / 3600
+    start = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
+    hours = (Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop) - start) / 3600
 
     with {:ok, load} <- maximum_load(segments, c, :route),
          true <- is_nil(session.discharge_limit) or load <= session.discharge_limit do

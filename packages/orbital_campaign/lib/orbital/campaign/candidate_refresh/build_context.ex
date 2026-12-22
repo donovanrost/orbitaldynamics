@@ -87,14 +87,22 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildContext do
 
   def snapshot_id(refresh), do: Map.get(accepted_planning_state(refresh), "snapshot_id")
 
+  # Only the planning horizon uses a floating-point projection.
+  def coordinate(map) do
+    case Orbital.Foundation.Epoch.from_map(map) do
+      {:ok, e} -> Orbital.Foundation.Epoch.to_seconds(e)
+      _ -> nil
+    end
+  end
+
   def current_epoch_s(refresh, numeric_value) do
     [
       Map.get(refresh, "current_epoch_s"),
-      get_in(refresh, ["current_epoch", "seconds_since_j2000"]),
+      coordinate(get_in(refresh, ["current_epoch"])),
       get_in(refresh, ["mission_state", "current_epoch_s"]),
-      get_in(refresh, ["mission_state", "current_epoch", "seconds_since_j2000"]),
+      coordinate(get_in(refresh, ["mission_state", "current_epoch"])),
       get_in(refresh, ["accepted_planning_state", "current_epoch_s"]),
-      get_in(refresh, ["accepted_planning_state", "current_epoch", "seconds_since_j2000"]),
+      coordinate(get_in(refresh, ["accepted_planning_state", "current_epoch"])),
       accepted_state_spacecraft_epoch_s(refresh, numeric_value)
     ]
     |> Enum.find_value(numeric_value)
@@ -122,7 +130,8 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildContext do
              AcceptedStateEvidenceAuthority.max_encoding_projection_list_entries()
            ) do
       state
-      |> get_in(["epoch", "seconds_since_j2000"])
+      |> Map.get("epoch")
+      |> coordinate()
       |> then(numeric_value)
     else
       _result -> nil

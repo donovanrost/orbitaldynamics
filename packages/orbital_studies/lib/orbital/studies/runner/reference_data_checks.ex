@@ -59,8 +59,8 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
             exposure =
               Orbital.Astro.ReferenceData.MsisWeather.exposure(
                 weather,
-                a.seconds_since_j2000,
-                b.seconds_since_j2000
+                Epoch.to_seconds(a),
+                Epoch.to_seconds(b)
               )
 
             result =
@@ -83,7 +83,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
                   check: quality,
                   measurement: %{
                     scenario_id: scenario.id,
-                    utc_seconds_since_j2000: [a.seconds_since_j2000, b.seconds_since_j2000],
+                    utc_seconds_since_j2000: [Epoch.to_seconds(a), Epoch.to_seconds(b)],
                     seconds: seconds
                   },
                   outcome: outcome
@@ -116,8 +116,8 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
         {:cont,
          {:ok,
           [
-            {min(a.seconds_since_j2000, b.seconds_since_j2000),
-             max(a.seconds_since_j2000, b.seconds_since_j2000)}
+            {min(Epoch.to_seconds(a), Epoch.to_seconds(b)),
+             max(Epoch.to_seconds(a), Epoch.to_seconds(b))}
             | acc
           ]}}
       else
@@ -244,8 +244,8 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
 
   defp elements(scenarios, policy) do
     for %{mean_elements: e} = scenario <- scenarios, e != nil do
-      origin = e.epoch.seconds_since_j2000
-      a = (scenario.initial_state.epoch.seconds_since_j2000 - origin) / 86400
+      origin = Epoch.to_seconds(e.epoch)
+      a = (Epoch.to_seconds(scenario.initial_state.epoch) - origin) / 86400
       b = a + scenario.duration_s / 86400
 
       measurement = %{

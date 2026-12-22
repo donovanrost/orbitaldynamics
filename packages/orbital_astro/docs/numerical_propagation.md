@@ -191,7 +191,7 @@ retention, dense output still supplies ordinary output samples.
   Numerical.propagate(scenario, forces, {Numerical.DOP853, [retain_steps: 4096]})
 
 ephemeris = trajectory.assumptions.dense_ephemeris
-{:ok, state} = Numerical.DenseEphemeris.at(ephemeris, absolute_seconds_since_j2000)
+{:ok, state} = Numerical.DenseEphemeris.at(ephemeris, query_epoch)
 source = Orbital.Events.EventSearch.Source.from_dense!(ephemeris)
 ```
 
@@ -276,7 +276,7 @@ Drag and solar pressure use the resulting mass on thrust and coast segments.
 The returned maneuver rows give boundary masses, propellant used and equivalent
 delta-v. For an impulse inside a finite burn, the finite row counts only its own
 continuous thrust. For absolute time queries, call `ManeuverPlan.compile(scenario)`
-in the propagators namespace and `ManeuverPlan.mass_at(plan, seconds_since_j2000)`.
+in the propagators namespace and `ManeuverPlan.mass_at(plan, query_epoch)`.
 State-dependent thrust would require a coupled mass equation.
 
 Use `{:maneuver, id, name}` in the parameter list. An impulse supports
@@ -308,7 +308,7 @@ parameters = [{:force, 1, :drag_coefficient}]
 {:ok, result} = Numerical.propagate_variational(scenario, forces,
   {Numerical.DOP853, [retain_steps: 1024]}, parameters: parameters)
 {:ok, matrix} = Numerical.DenseEphemeris.stm_at(result.trajectory.assumptions.dense_ephemeris,
-  scenario.initial_state.epoch.seconds_since_j2000 + 15.0)
+  Orbital.Foundation.Epoch.add(scenario.initial_state.epoch, 15))
 ```
 
 Each entry of `result.stm` is a flat row-major list with six rows and `6+p` columns, at the corresponding
@@ -351,7 +351,7 @@ configuration accepts up to 16 selectors. The supplemental matrix budget is 2,40
 all requested samples, including failed rows. Invalid selector layouts fail the call before integration.
 A well-formed but unavailable parameter fails the affected item.
 
-## Packed layout version 1
+## Packed layout version 2
 
 ```elixir
 {:ok, states, jobs} = Packed.encode(descriptor, [scenario.initial_state], work)
@@ -360,7 +360,7 @@ A well-formed but unavailable parameter fails the affected item.
 
 | Buffer | Big-endian fields in storage order |
 | --- | --- |
-| Input or output state | Seven IEEE 754 f64 values. Absolute seconds since J2000, x/y/z in km, then vx/vy/vz in km/s. |
+| Input or output state | 64 bytes. Signed i64 whole J2000 seconds, unsigned u64 femtoseconds below 10¹⁵, then six IEEE 754 f64 values for x/y/z in km and vx/vy/vz in km/s. |
 | Work | Four u32 values. State index, configuration index, first sample index and sample count. |
 | Output status | One byte per work item. One indicates valid states, zero indicates a failure. |
 

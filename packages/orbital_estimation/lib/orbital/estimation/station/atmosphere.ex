@@ -30,9 +30,10 @@ defmodule Orbital.Estimation.Station.Atmosphere do
          {:ok, utc} <- Epoch.convert(epoch, :utc, opts),
          {:ok, dry} <- hydrostatic(data, site, utc, opts),
          {:ok, wet} <- sample(Map.get(data, :wet_m, 0), utc, opts) do
-      day = utc.seconds_since_j2000 / 86400 + 0.5
-      date = Date.add(~D[2000-01-01], floor(day))
-      doy = Date.day_of_year(date) - 0.5 + (day - floor(day))
+      day = Integer.floor_div(utc.seconds + 43_200, 86_400)
+      midnight = Epoch.new!(day * 86_400 - 43_200, :utc)
+      date = Date.add(~D[2000-01-01], day)
+      doy = Date.day_of_year(date) - 0.5 + Epoch.diff(utc, midnight) / 86_400
       phase = (doy - if(site.latitude_deg < 0, do: 211, else: 28)) * 86400 * @year_rate
       coord = min(4.0, max(0.0, abs(site.latitude_deg) / 15 - 1))
 
@@ -77,23 +78,22 @@ defmodule Orbital.Estimation.Station.Atmosphere do
 
   defp sample({:utc_series, points}, t, _) when is_tuple(points) and tuple_size(points) > 0 do
     last = tuple_size(points) - 1
-    sec = t.seconds_since_j2000
     {a, v} = elem(points, 0)
     {b, _} = elem(points, last)
 
     cond do
-      sec < a or sec > b ->
+      Epoch.compare(t, a) == :lt or Epoch.compare(t, b) == :gt ->
         {:error, :no_troposphere_coverage}
 
       last == 0 ->
         {:ok, {v, 0}}
 
       true ->
-        i = bracket(points, sec, 0, last)
+        i = bracket(points, t, 0, last)
         {lo, x} = elem(points, i)
         {hi, y} = elem(points, i + 1)
-        slope = (y - x) / (hi - lo)
-        {:ok, {x + (sec - lo) * slope, slope}}
+        slope = (y - x) / Epoch.diff(hi, lo)
+        {:ok, {x + Epoch.diff(t, lo) * slope, slope}}
     end
   end
 
@@ -104,8 +104,8 @@ defmodule Orbital.Estimation.Station.Atmosphere do
            Enum.reduce_while(input, {:ok, []}, fn
              {%Epoch{} = epoch, v}, {:ok, acc} when is_number(v) and v >= 0 ->
                with {:ok, e} <- Epoch.convert(epoch, :utc, opts),
-                    true <- acc == [] or elem(hd(acc), 0) < e.seconds_since_j2000 do
-                 {:cont, {:ok, [{e.seconds_since_j2000, v} | acc]}}
+                    true <- acc == [] or Epoch.compare(elem(hd(acc), 0), e) == :lt do
+                 {:cont, {:ok, [{e, v} | acc]}}
                else
                  _ -> {:halt, {:error, :invalid_atmosphere_series}}
                end
@@ -125,7 +125,7 @@ defmodule Orbital.Estimation.Station.Atmosphere do
   defp bracket(points, sec, lo, hi) do
     mid = div(lo + hi, 2)
 
-    if elem(elem(points, mid), 0) <= sec,
+    if Epoch.compare(elem(elem(points, mid), 0), sec) != :gt,
       do: bracket(points, sec, mid, hi),
       else: bracket(points, sec, lo, mid)
   end

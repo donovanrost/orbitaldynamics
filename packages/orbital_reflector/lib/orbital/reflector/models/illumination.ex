@@ -223,7 +223,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       fixed_geometry(
         SphericalScene.fixed(env, state.position_km),
         SphericalScene.fixed(env, env.sun_direction),
-        state.epoch.seconds_since_j2000,
+        Orbital.Foundation.Epoch.to_seconds(state.epoch),
         env,
         session
       )

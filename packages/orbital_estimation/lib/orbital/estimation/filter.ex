@@ -4,7 +4,7 @@ defmodule Orbital.Estimation.Filter do
   package README for covariance ordering, process noise, and retention options.
   """
   alias Orbital.Astro.Scenario
-  alias Orbital.Foundation.{Arguments, Epoch}
+  alias Orbital.Foundation.Arguments
   alias Orbital.Estimation.{Problem, Result}
   alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.SquareRoot
@@ -137,7 +137,7 @@ defmodule Orbital.Estimation.Filter do
   defp loop(_, [], a), do: {:ok, a}
 
   defp loop(p, [t | rest] = times, a) do
-    epoch = Epoch.add(p.scenario.initial_state.epoch, t)
+    epoch = Map.fetch!(p.by_offset, t)
     obs = Map.get(p.groups, t, [])
 
     with {:ok, a, f} <- predict(p, a, t, times),
@@ -382,14 +382,14 @@ defmodule Orbital.Estimation.Filter do
 
       records =
         if p.options.smoother do
-          by_epoch = Map.new(nodes, fn n -> {n.epoch.seconds_since_j2000, n.smoothed} end)
+          by_epoch = Map.new(nodes, fn n -> {n.epoch, n.smoothed} end)
           by_index = Map.new(p.obs, &{&1.index, &1})
 
           Enum.map(records, fn rec ->
             if rec.status in [:accepted, :edited] do
               o = by_index[rec.index]
               [e | _] = o.measurement.epochs
-              x = by_epoch[1.0 * e.seconds_since_j2000] || by_epoch[e.seconds_since_j2000]
+              x = Map.fetch!(by_epoch, e)
               %{rec | smoothed: Observation.residual(o, p, %{x: x, clones: []}, e)}
             else
               rec

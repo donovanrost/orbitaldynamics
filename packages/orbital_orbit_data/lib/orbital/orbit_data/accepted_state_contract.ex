@@ -23,8 +23,20 @@ defmodule Orbital.OrbitData.AcceptedStateContract do
     [
       %{
         "scope" => "accepted_planning_state.v1.spacecraft_states",
-        "identity_fields" => ["spacecraft_id", "scenario_id", "epoch.seconds_since_j2000"],
-        "ordering" => ["spacecraft_id", "scenario_id", "epoch.seconds_since_j2000"]
+        "identity_fields" => [
+          "spacecraft_id",
+          "scenario_id",
+          "epoch.seconds",
+          "epoch.femtoseconds",
+          "epoch.scale"
+        ],
+        "ordering" => [
+          "spacecraft_id",
+          "scenario_id",
+          "epoch.seconds",
+          "epoch.femtoseconds",
+          "epoch.scale"
+        ]
       }
     ]
   end

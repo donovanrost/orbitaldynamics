@@ -23,7 +23,7 @@ defmodule Orbital.Astro.Environment.SolarGeometry do
     with true <- is_nil(p.leap_seconds) or is_struct(p.leap_seconds, LeapSeconds.Handle),
          true <- valid?(sun, 10) and (is_nil(moon) or valid?(moon, 301)),
          true <- Arguments.finite_number?(radius) and radius > 0,
-         :ok <- validate_span(p, epoch.seconds_since_j2000, stop) do
+         :ok <- validate_span(p, Orbital.Foundation.Epoch.to_seconds(epoch), stop) do
       {:ok, p}
     else
       false -> {:error, :invalid_solar_geometry}

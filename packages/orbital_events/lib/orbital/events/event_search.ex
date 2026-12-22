@@ -473,8 +473,21 @@ defmodule Orbital.Events.EventSearch do
     unless match?(%Epoch{}, a) and match?(%Epoch{}, b),
       do: raise(ArgumentError, "explicit Epoch search bounds required")
 
-    start = Arguments.number!(a.seconds_since_j2000, "event search start", -1.0e12, 1.0e12)
-    stop = Arguments.number!(b.seconds_since_j2000, "event search end", -1.0e12, 1.0e12)
+    start =
+      Arguments.number!(
+        Orbital.Foundation.Epoch.to_seconds(a),
+        "event search start",
+        -1.0e12,
+        1.0e12
+      )
+
+    stop =
+      Arguments.number!(
+        Orbital.Foundation.Epoch.to_seconds(b),
+        "event search end",
+        -1.0e12,
+        1.0e12
+      )
 
     unless a.scale == source.start.scale and b.scale == a.scale and stop > start,
       do:

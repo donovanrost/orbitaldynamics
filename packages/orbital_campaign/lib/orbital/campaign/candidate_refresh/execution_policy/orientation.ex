@@ -145,9 +145,9 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
          {:ok, b} <- Series.to_tai(series, last),
          {:ok, utc} <- Epoch.convert(b, :utc, LeapSeconds.options(series.leap_seconds)),
          {:ok, support} <-
-           Series.prediction_support(series, [{a.seconds_since_j2000, b.seconds_since_j2000}]) do
+           Series.prediction_support(series, [{Epoch.to_seconds(a), Epoch.to_seconds(b)}]) do
       cond do
-        utc.seconds_since_j2000 >= LeapSeconds.expiry(series.leap_seconds) ->
+        Epoch.to_seconds(utc) >= LeapSeconds.expiry(series.leap_seconds) ->
           {:error, :expired_leap_table}
 
         not padded?(series, span.requested_utc_mjd) ->

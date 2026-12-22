@@ -89,7 +89,7 @@ defmodule Orbital.ManeuverDesign.Budget do
           state.burns
 
         burn ->
-          key = {burn["epoch_scale"], burn["epoch_s"], burn["id"]}
+          key = {burn["epoch"], burn["id"]}
           Demand.check(not MapSet.member?(state.burns, key), :duplicate_plan_burn)
           MapSet.put(state.burns, key)
       end

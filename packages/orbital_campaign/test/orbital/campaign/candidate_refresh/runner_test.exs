@@ -257,7 +257,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
       ),
       put_in(
         refresh(),
-        ["accepted_planning_state", "spacecraft_states", Access.at(0), "epoch", "time_scale"],
+        ["accepted_planning_state", "spacecraft_states", Access.at(0), "epoch", "scale"],
         "utc"
       ),
       put_in(refresh(), ["remaining_horizon", "starts_at_s"], 1.0),

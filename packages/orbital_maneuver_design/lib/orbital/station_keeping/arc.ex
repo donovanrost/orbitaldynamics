@@ -107,7 +107,8 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Arc do
   end
 
   def geographic(s, frame) do
-    with {:ok, {m, _, _, _}} <- BodyFrame.at(frame, s.epoch.seconds_since_j2000, nil) do
+    with {:ok, {m, _, _, _}} <-
+           BodyFrame.at(frame, Orbital.Foundation.Epoch.to_seconds(s.epoch), nil) do
       {x, y, z} = Matrix.rotate(m, s.position_km)
       {:math.atan2(y, x), :math.atan2(z, :math.sqrt(x * x + y * y))}
     else

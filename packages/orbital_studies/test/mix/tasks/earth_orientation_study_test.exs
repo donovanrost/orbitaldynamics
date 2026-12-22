@@ -8,7 +8,11 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
     records = File.read!("../orbital_astro/test/fixtures/earth_orientation/leap.txt")
     File.write!(Path.join(dir, "eop.txt"), records)
     sha = Base.encode16(:crypto.hash(:sha256, records), case: :lower)
-    epoch = %{"seconds_since_j2000" => (57753.5 - 51544.5) * 86400, "scale" => "utc"}
+
+    epoch =
+      Orbital.Foundation.Epoch.to_map(
+        Orbital.Foundation.Epoch.new!((57753.5 - 51544.5) * 86400, :utc)
+      )
 
     source = %{
       "path" => "eop.txt",
@@ -275,7 +279,7 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
           "count" => 1,
           "duration_s" => duration,
           "output_step_s" => duration,
-          "epoch" => %{"seconds_since_j2000" => epoch, "scale" => to_string(scale)}
+          "epoch" => Orbital.Foundation.Epoch.to_map(Orbital.Foundation.Epoch.new!(epoch, scale))
         }
       ]
     })

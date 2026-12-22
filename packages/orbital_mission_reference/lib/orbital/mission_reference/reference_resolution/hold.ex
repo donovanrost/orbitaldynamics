@@ -30,7 +30,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
     Enum.reduce_while(states, <<>>, fn state, rows ->
       if state.epoch.scale == :utc and
            Frame.compatible?(state.frame, Frame.earth_inertial_j2000()) do
-        {:cont, <<rows::binary, Orbital.Astro.Propagators.J2.Batch.pack(state)::binary>>}
+        {:cont,
+         <<rows::binary,
+           Orbital.Astro.Propagators.J2.Batch.pack(
+             state,
+             Orbital.Foundation.Epoch.to_seconds(state.epoch)
+           )::binary>>}
       else
         {:halt, nil}
       end

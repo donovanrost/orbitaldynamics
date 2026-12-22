@@ -99,10 +99,10 @@ defmodule Orbital.Astro.PinnedTimeTest do
     assert sun ==
              AnalyticSun.position(
                p.sun,
-               Epoch.convert!(utc, :tdb, leap_seconds: h).seconds_since_j2000
+               Epoch.to_seconds(Epoch.convert!(utc, :tdb, leap_seconds: h))
              )
 
-    refute sun == AnalyticSun.position(p.sun, Epoch.convert!(utc, :tdb).seconds_since_j2000)
+    refute sun == AnalyticSun.position(p.sun, Epoch.to_seconds(Epoch.convert!(utc, :tdb)))
     assert {:error, :utc_span_crosses_leap_second} = SolarGeometry.validate_span(p, @t - 1, @t)
   end
 end

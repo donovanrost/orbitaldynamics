@@ -270,7 +270,7 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
              Enum.any?(row["rules"], &Map.has_key?(&1, "beam_interval_proof_index"))
            end)
 
-    start = hd(states).epoch.seconds_since_j2000
+    start = Orbital.Foundation.Epoch.to_seconds(hd(states).epoch)
 
     for level <- assets["demo-2"]["terminal_path_evidence"]["levels"] do
       assert level["first_issue"]["epoch_s"] > start + 112

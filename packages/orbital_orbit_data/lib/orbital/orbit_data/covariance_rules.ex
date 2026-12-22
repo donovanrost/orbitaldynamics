@@ -286,10 +286,10 @@ defmodule Orbital.OrbitData.CovarianceRules do
   end
 
   @doc false
-  def optional_numeric_epoch_issues(binding, state_epoch_s, path) do
-    field_path = path <> ".seconds_since_j2000"
+  def optional_numeric_epoch_issues(binding, state_epoch_s, path, field) do
+    field_path = path <> "." <> field
 
-    case EvidenceValues.fetch_public_field(binding, "seconds_since_j2000") do
+    case EvidenceValues.fetch_public_field(binding, field) do
       {:ok, value} when is_number(value) ->
         cond do
           not Bounds.number?(value) ->
@@ -524,7 +524,8 @@ defmodule Orbital.OrbitData.CovarianceRules do
          {:ok, covariance_epoch} <- signature_binary_text(binding, "covariance_epoch"),
          {:ok, time_scale} <- signature_text_member(binding, "time_scale", @supported_time_scales),
          {:ok, true} <- signature_true(binding, "matched"),
-         :ok <- signature_optional_number(binding, "seconds_since_j2000"),
+         :ok <- signature_optional_number(binding, "seconds"),
+         :ok <- signature_optional_number(binding, "femtoseconds"),
          true <- state_epoch == covariance_epoch do
       {:ok, {:epoch_binding, state_epoch, covariance_epoch, time_scale}}
     else

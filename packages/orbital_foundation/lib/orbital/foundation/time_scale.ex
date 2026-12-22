@@ -37,14 +37,26 @@ defmodule Orbital.Foundation.TimeScale do
     with offset when is_integer(offset) <- LeapSeconds.tai_minus_utc(s), do: s + offset
   end
 
-  def tt_to_tcg(s), do: s + (@origin_interval + s) * (@lg / (1 - @lg))
-  def tcg_to_tt(s), do: s - (@origin_interval + s) * @lg
-  def tcb_to_tdb(s), do: s + (@tdb0 - (@origin_interval + s) * @lb)
-  def tdb_to_tcb(s), do: s + ((@origin_interval + s) * @lb - @tdb0) / (1 - @lb)
+  def tt_to_tcg(s), do: s + tcg_minus_tt(s)
+  @doc false
+  def tcg_minus_tt(s), do: (@origin_interval + s) * (@lg / (1 - @lg))
+  def tcg_to_tt(s), do: s + tt_minus_tcg(s)
+  @doc false
+  def tt_minus_tcg(s), do: -(@origin_interval + s) * @lg
+  def tcb_to_tdb(s), do: s + tdb_minus_tcb(s)
+  @doc false
+  def tdb_minus_tcb(s), do: @tdb0 - (@origin_interval + s) * @lb
+  def tdb_to_tcb(s), do: s + tcb_minus_tdb(s)
+  @doc false
+  def tcb_minus_tdb(s), do: ((@origin_interval + s) * @lb - @tdb0) / (1 - @lb)
 
-  def tt_to_tdb(s), do: s + geocentric_tdb_minus_tt(s)
+  def tt_to_tdb(s), do: s + tdb_minus_tt(s)
+  @doc false
+  def tdb_minus_tt(s), do: geocentric_tdb_minus_tt(s)
   # One inverse iteration suffices: the model's amplitude times its slope is below 1 ps.
-  def tdb_to_tt(s), do: s - geocentric_tdb_minus_tt(s)
+  def tdb_to_tt(s), do: s + tt_minus_tdb(s)
+  @doc false
+  def tt_minus_tdb(s), do: -geocentric_tdb_minus_tt(s)
 
   defp geocentric_tdb_minus_tt(s) do
     t = s / 3_155_760_000

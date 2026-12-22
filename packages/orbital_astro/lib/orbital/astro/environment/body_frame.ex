@@ -13,13 +13,13 @@ defmodule Orbital.Astro.Environment.BodyFrame do
     description = %{
       uniform_rotation: %{
         epoch_scale: scale,
-        epoch_seconds_since_j2000: epoch.seconds_since_j2000,
+        epoch_seconds_since_j2000: Epoch.to_seconds(epoch),
         angle_rad: theta,
         rate_rad_s: omega
       }
     }
 
-    {:ok, {:uniform_rotation, epoch.seconds_since_j2000, theta, omega}, description}
+    {:ok, {:uniform_rotation, Epoch.to_seconds(epoch), theta, omega}, description}
   end
 
   def prepare(_, _), do: {:error, :invalid_body_frame}
@@ -30,7 +30,7 @@ defmodule Orbital.Astro.Environment.BodyFrame do
     with {:ok, r} <-
            Timeline.rotation_at(
              timeline,
-             %{epoch | seconds_since_j2000: t},
+             Epoch.new!(t, epoch.scale),
              Frame.earth_inertial_j2000()
            ),
          do: {:ok, {Matrix.multiply(r.from_tirs, r.to_tirs), r.to_tirs, r.from_tirs, 7.292115e-5}}

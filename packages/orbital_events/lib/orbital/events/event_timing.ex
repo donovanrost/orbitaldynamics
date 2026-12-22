@@ -142,7 +142,7 @@ defmodule Orbital.Events.EventTiming do
   defp max_state_step_s(states) do
     max_step_s =
       states
-      |> Enum.map(& &1.epoch.seconds_since_j2000)
+      |> Enum.map(&Epoch.to_seconds(&1.epoch))
       |> Enum.chunk_every(2, 1, :discard)
       |> Enum.map(fn [before_s, after_s] -> abs(after_s - before_s) end)
       |> Enum.max(fn -> 0.0 end)
@@ -185,7 +185,7 @@ defmodule Orbital.Events.EventTiming do
   defp epoch_seconds(%Epoch{} = epoch, field) do
     if exact_epoch_shape?(epoch) do
       scale = Map.fetch!(epoch, :scale)
-      seconds = Map.fetch!(epoch, :seconds_since_j2000)
+      seconds = Epoch.to_seconds(epoch)
 
       if scale in @epoch_scales and Arguments.finite_number?(seconds) do
         {:ok, seconds * 1.0}
@@ -203,8 +203,7 @@ defmodule Orbital.Events.EventTiming do
   defp epoch_seconds(_epoch, field), do: {:error, {:invalid_epoch, field}}
 
   defp exact_epoch_shape?(epoch) do
-    map_size(epoch) == 3 and Map.has_key?(epoch, :scale) and
-      Map.has_key?(epoch, :seconds_since_j2000)
+    map_size(epoch) == 4 and Epoch.valid?(epoch)
   end
 
   defp validate_opts(opts) do

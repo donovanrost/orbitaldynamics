@@ -34,7 +34,7 @@ defmodule RefinedIntervalShadow do
           |> Enum.chunk_every(2, 1, :discard)
           |> Enum.map(fn [a, b] ->
             abs(b.earth_rotation_angle_rad - a.earth_rotation_angle_rad) /
-              (b.seconds_since_j2000 - a.seconds_since_j2000)
+              (Orbital.Foundation.Epoch.to_seconds(b) - Orbital.Foundation.Epoch.to_seconds(a))
           end)
           |> Enum.max()
 
@@ -71,7 +71,7 @@ defmodule RefinedIntervalShadow do
                                                                                 acc ->
               {q, _, session, wins} = row
 
-              spans(q, from, until, a.epoch.seconds_since_j2000 + l, flag)
+              spans(q, from, until, Orbital.Foundation.Epoch.to_seconds(a.epoch) + l, flag)
               |> Enum.reduce(acc, fn span, acc ->
                 audit(span, why, wins, session, verify, dense?, acc)
               end)

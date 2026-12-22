@@ -5,7 +5,7 @@ defmodule Orbital.Sgp4.Batch do
   sample in the same order. Failed samples contain six canonical quiet NaNs.
   """
   alias Orbital.Sgp4
-  alias Orbital.Sgp4.Native.V1, as: Native
+  alias Orbital.Sgp4.Native.V2, as: Native
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Astro.FrameTransform
 
@@ -14,11 +14,16 @@ defmodule Orbital.Sgp4.Batch do
          true <-
            Enum.all?(
              epochs,
-             &match?(%Epoch{scale: :utc, seconds_since_j2000: s} when is_number(s), &1)
+             &(Epoch.valid?(&1) and &1.scale == :utc and
+                 &1.seconds in -9_223_372_036_854_775_808..9_223_372_036_854_775_807)
            ),
          {:ok, rotations} <-
            rotations(epochs, Keyword.get(opts, :frame, Frame.teme()), opts[:policy]) do
-      times = for e <- epochs, into: <<>>, do: <<e.seconds_since_j2000::float-native-64>>
+      times =
+        for e <- epochs,
+            into: <<>>,
+            do: <<e.seconds::signed-native-64, e.femtoseconds::signed-native-64>>
+
       {states, status} = packed(Enum.map(models, & &1.handle), times, rotations)
       {:ok, %{states: states, status: status, shape: {length(models), length(epochs), 6}}}
     else
@@ -32,7 +37,7 @@ defmodule Orbital.Sgp4.Batch do
 
   defp packed(handles, times, rotations) do
     limit = Native.sample_limit()
-    count = div(byte_size(times), 8)
+    count = div(byte_size(times), 16)
 
     if count * length(handles) <= limit do
       segment(handles, times, rotations) |> binaries()
@@ -48,7 +53,12 @@ defmodule Orbital.Sgp4.Batch do
       for group <- Enum.chunk_every(handles, rows),
           start <- 0..(count - 1)//limit do
         n = min(limit, count - start)
-        segment(group, binary_part(times, start * 8, n * 8), rotation_slice(rotations, start, n))
+
+        segment(
+          group,
+          binary_part(times, start * 16, n * 16),
+          rotation_slice(rotations, start, n)
+        )
       end
 
     parts |> Enum.unzip() |> binaries()
@@ -65,10 +75,10 @@ defmodule Orbital.Sgp4.Batch do
   end
 
   # One epoch fits the native resonance-step budget even at the maximum offset.
-  defp split_resonance([handle], times, rotations) when byte_size(times) >= 16 do
-    n = div(byte_size(times), 8)
+  defp split_resonance([handle], times, rotations) when byte_size(times) >= 32 do
+    n = div(byte_size(times), 16)
     left = div(n, 2)
-    bytes = left * 8
+    bytes = left * 16
     <<first::binary-size(^bytes), rest::binary>> = times
 
     join(

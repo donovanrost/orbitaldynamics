@@ -1045,13 +1045,14 @@ defmodule Orbital.Campaign.CandidateRefresh.LightingSummaryConsumerTotalityTest 
     %{
       __struct__: Epoch,
       scale: :tdb,
-      seconds_since_j2000: seconds_since_j2000,
+      seconds: seconds_since_j2000,
+      femtoseconds: 0,
       forged: true
     }
   end
 
   defp bogus_scale_epoch(seconds_since_j2000) do
-    %Epoch{scale: :gps, seconds_since_j2000: seconds_since_j2000}
+    Epoch.new!(seconds_since_j2000, :gps)
   end
 
   defp wide_map(map, prefix) do
@@ -1070,7 +1071,7 @@ defmodule Orbital.Campaign.CandidateRefresh.LightingSummaryConsumerTotalityTest 
   end
 
   defp epoch(seconds_since_j2000) do
-    %Epoch{seconds_since_j2000: seconds_since_j2000, scale: :tdb}
+    %Epoch{scale: :tdb, seconds: seconds_since_j2000, femtoseconds: 0}
   end
 
   defp result_set(event_results) do

@@ -138,7 +138,7 @@ rows =
         Enum.sort_by(for(_ <- 1..3, do: :timer.tc(search)), &elem(&1, 0))
 
       epochs =
-        Enum.flat_map(events, &[&1.starts_at.seconds_since_j2000, &1.ends_at.seconds_since_j2000])
+        Enum.flat_map(events, &[Epoch.to_seconds(&1.starts_at), Epoch.to_seconds(&1.ends_at)])
 
       # A condition already true at a coverage endpoint produces a clipped window.
       times = Enum.reject(epochs, &(&1 in [0.0, 21600.0]))

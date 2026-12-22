@@ -23,7 +23,7 @@ defmodule Orbital.MissionAnalysis.ActivitySegmentTest do
          Pointing.new!(
            state.frame,
            Quaternion.increment(
-             {0, 0, 120 * (state.epoch.seconds_since_j2000 - s.start) / s.duration}
+             {0, 0, 120 * (Epoch.to_seconds(state.epoch) - s.start) / s.duration}
            )
          )}
 

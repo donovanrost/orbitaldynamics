@@ -168,7 +168,8 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateActivities do
     end)
   end
 
-  defp epoch_seconds(%{seconds_since_j2000: seconds}), do: seconds
+  defp epoch_seconds(%Orbital.Foundation.Epoch{} = epoch),
+    do: Orbital.Foundation.Epoch.to_seconds(epoch)
 
   defp boolean_value(value) when is_boolean(value), do: value
 

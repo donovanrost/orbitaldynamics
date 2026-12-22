@@ -1,7 +1,8 @@
 {
   "contract": "spacecraft_state_estimate.v1",
   "observations": {
-    "epoch_s": "epoch.seconds_since_j2000",
+    "epoch_seconds": "epoch.seconds",
+    "epoch_femtoseconds": "epoch.femtoseconds",
     "frame": "frame",
     "position_component_count": {
       "length": ["$position"]
@@ -18,7 +19,7 @@
     "source_id": "source.source_id",
     "source_system": "source.system",
     "spacecraft_id": "spacecraft_id",
-    "time_scale": "epoch.time_scale",
+    "time_scale": "epoch.scale",
     "trust_boundary": "provenance.trust_boundary",
     "velocity_component_count": {
       "length": ["$velocity"]

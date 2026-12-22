@@ -294,7 +294,7 @@ defmodule Orbital.Astro.FrameTransformTest do
        {:error, {:unsupported_time, :seconds_since_j2000}}},
       {%{base | position_km: {:nan, 0.0, 0.0}}, {:error, {:invalid_state, :state_vector}}},
       {%{base | velocity_km_s: {0.0, :infinity, 0.0}}, {:error, {:invalid_state, :state_vector}}},
-      {%{base | epoch: %{base.epoch | seconds_since_j2000: :infinity}},
+      {%{base | epoch: %{base.epoch | seconds: :infinity}},
        {:error, {:invalid_state, :state_vector}}},
       {%{base | position_km: {7_000.0, 0.0}}, {:error, {:invalid_state, :state_vector}}},
       {%{base | velocity_km_s: [0.0, 7.5, 0.0]}, {:error, {:invalid_state, :state_vector}}},
@@ -331,11 +331,7 @@ defmodule Orbital.Astro.FrameTransformTest do
        }, {:error, {:invalid_state, :state_vector}}},
       {%{
          base
-         | epoch: %{
-             base.epoch
-             | scale: :ut1,
-               seconds_since_j2000: next_up(@maximum_epoch_magnitude_s)
-           }
+         | epoch: Epoch.new!(next_up(@maximum_epoch_magnitude_s), :ut1)
        }, {:error, {:unsupported_time, :seconds_since_j2000}}}
     ]
 

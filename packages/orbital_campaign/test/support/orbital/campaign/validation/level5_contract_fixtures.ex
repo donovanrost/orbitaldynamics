@@ -217,7 +217,7 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
           %{
             "spacecraft_id" => "sat_a",
             "scenario_id" => "scenario_a",
-            "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
+            "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
             "frame" => "earth_inertial_j2000",
             "state_vector" => %{
               "position_km" => [7_000.0, 0.0, 0.0],

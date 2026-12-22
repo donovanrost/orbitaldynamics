@@ -19,7 +19,7 @@ defmodule Orbital.MissionAnalysis.WindowRefinementTest do
     end
 
     def evaluate(state, _previous, p) do
-      t = state.epoch.seconds_since_j2000
+      t = Epoch.to_seconds(state.epoch)
 
       checks = [
         Support.check("after_start", t >= p["start"], t, p["start"], :min, "s"),

@@ -224,8 +224,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
              )
 
     assert event.type == :latitude_crossing
-    assert event.starts_at.seconds_since_j2000 > 0.0
-    assert event.starts_at.seconds_since_j2000 < 60.0
+    assert Epoch.to_seconds(event.starts_at) > 0.0
+    assert Epoch.to_seconds(event.starts_at) < 60.0
     assert event.metadata.crossing == :latitude
     assert event.metadata.target_deg == 0.0
     assert event.metadata.coordinate_model == :geocentric_spherical_inertial
@@ -250,8 +250,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
              GroundTrackCrossings.detect(trajectory, crossing: :longitude, longitude_deg: 180.0)
 
     assert event.type == :longitude_crossing
-    assert event.starts_at.seconds_since_j2000 > 0.0
-    assert event.starts_at.seconds_since_j2000 < 60.0
+    assert Epoch.to_seconds(event.starts_at) > 0.0
+    assert Epoch.to_seconds(event.starts_at) < 60.0
     assert event.metadata.crossing_direction == :eastbound
   end
 
@@ -286,7 +286,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
                frame: :body_fixed
              )
 
-    assert_in_delta event.starts_at.seconds_since_j2000, ten_degrees_s / 2.0, 1.0e-9
+    assert_in_delta Epoch.to_seconds(event.starts_at), ten_degrees_s / 2.0, 1.0e-9
     assert event.metadata.frame == :body_fixed
     assert event.metadata.coordinate_model == :geocentric_spherical_body_fixed_constant_rotation
     assert event.metadata.earth_rotation_rate_rad_s == 7.2921150e-5
@@ -312,7 +312,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
                rotation_angle_offset_rad: 0.0
              )
 
-    assert_in_delta event.starts_at.seconds_since_j2000, 50.0, 1.0e-9
+    assert_in_delta Epoch.to_seconds(event.starts_at), 50.0, 1.0e-9
 
     assert event.metadata.coordinate_model ==
              :geocentric_spherical_body_fixed_configured_constant_rotation
@@ -339,7 +339,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
                earth_rotation_provider: Orbital.Astro.Environment.ConstantEarthRotationProvider
              )
 
-    assert_in_delta event.starts_at.seconds_since_j2000, ten_degrees_s / 2.0, 1.0e-9
+    assert_in_delta Epoch.to_seconds(event.starts_at), ten_degrees_s / 2.0, 1.0e-9
 
     assert event.metadata.coordinate_model ==
              :geocentric_spherical_body_fixed_provider_rotation
@@ -381,7 +381,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
                   samples: rotation_samples}
              )
 
-    assert_in_delta event.starts_at.seconds_since_j2000, 50.0, 1.0e-9
+    assert_in_delta Epoch.to_seconds(event.starts_at), 50.0, 1.0e-9
 
     assert event.metadata.coordinate_model ==
              :geocentric_spherical_body_fixed_provider_rotation
@@ -508,8 +508,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
     assert latitude.interpolation == :cubic_hermite_state
     assert latitude.interpolation_fraction > 0.0
     assert latitude.interpolation_fraction < 1.0
-    assert latitude.epoch.seconds_since_j2000 > 0.0
-    assert latitude.epoch.seconds_since_j2000 < 60.0
+    assert Epoch.to_seconds(latitude.epoch) > 0.0
+    assert Epoch.to_seconds(latitude.epoch) < 60.0
     assert latitude.assumptions.root_solved == true
     assert latitude.assumptions.confidence == :bounded_root_in_interpolated_state
     assert latitude.assumptions.coordinate_model == :geocentric_spherical_inertial
@@ -530,7 +530,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
 
     assert longitude.boundary == :longitude_crossing
     assert longitude.crossing_direction == :eastbound
-    assert_in_delta longitude.epoch.seconds_since_j2000, 30.0, 1.0e-9
+    assert_in_delta Epoch.to_seconds(longitude.epoch), 30.0, 1.0e-9
   end
 
   test "refines body-fixed longitude crossings with configured rotation assumptions" do
@@ -550,7 +550,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossingsTest do
 
     assert refined.crossing == :longitude
     assert refined.crossing_direction == :westbound
-    assert_in_delta refined.epoch.seconds_since_j2000, 50.0, 1.0e-9
+    assert_in_delta Epoch.to_seconds(refined.epoch), 50.0, 1.0e-9
 
     assert refined.assumptions.coordinate_model ==
              :geocentric_spherical_body_fixed_configured_constant_rotation

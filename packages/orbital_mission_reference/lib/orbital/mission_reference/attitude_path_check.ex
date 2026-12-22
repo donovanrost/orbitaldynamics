@@ -39,7 +39,7 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
 
   defmodule ProfileModel do
     def pointing(state, row, _) do
-      t = state.epoch.seconds_since_j2000
+      t = Epoch.to_seconds(state.epoch)
 
       first =
         Quaternion.increment(

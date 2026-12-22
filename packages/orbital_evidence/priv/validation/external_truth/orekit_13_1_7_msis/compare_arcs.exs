@@ -51,7 +51,7 @@ for {date, height} <- [{"2019-12-01", 250}, {"2024-05-10", 400}] do
 
   {:ok, p} = AtmosphericDrag.prepare([atmosphere_provider: {NRLMSISE00, atm}], s)
   {:ok, product} = AtmosphericDrag.evidence(p, state)
-  t = epoch.seconds_since_j2000
+  t = Epoch.to_seconds(epoch)
   {_, dr, dv, _} = AtmosphericDrag.partials(p, t, state.position_km, state.velocity_km_s, nil, [])
 
   relative = fn actual, ref ->

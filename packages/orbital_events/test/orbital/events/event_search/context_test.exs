@@ -58,7 +58,7 @@ defmodule Orbital.Events.EventSearch.ContextTest do
   test "source identity retains sampler, coverage and frame; provenance does not change cache identity" do
     sampler = fn _ -> {:unknown, :gap} end
     a = source(sampler)
-    b = source(sampler, 0.0, 10.0)
+    b = %{a | stop: Epoch.add(a.stop, 0, 1)}
     c = %{a | stop: Epoch.new!(9, :tai)}
     d = %{a | frame: Frame.new!(:different, :toy, :other)}
     e = source(fn _ -> {:unknown, :other_gap} end)
@@ -68,8 +68,8 @@ defmodule Orbital.Events.EventSearch.ContextTest do
       assert {:unknown, :gap} = Source.at(%{a | provenance: %{"different" => true}}, 1.0)
       assert {:unknown, :other_gap} = Source.at(e, 1)
       assert Context.counts() == %{source_queries: 5, function_evaluations: 0}
-      # Both numeric representations remain visible to the unknown-span audit.
-      assert length(Context.observations(function("unused", captured_function(1)), a)) == 2
+      # A distinct coverage endpoint is excluded from this source’s audit.
+      assert length(Context.observations(function("unused", captured_function(1)), a)) == 1
     end)
   end
 
@@ -79,7 +79,7 @@ defmodule Orbital.Events.EventSearch.ContextTest do
 
     parent =
       function("parent", fn s ->
-        {:ok, sampled} = Source.at(sampler, s.epoch.seconds_since_j2000)
+        {:ok, sampled} = Source.at(sampler, Epoch.to_seconds(s.epoch))
         Function.call(child, sampled)
       end)
 

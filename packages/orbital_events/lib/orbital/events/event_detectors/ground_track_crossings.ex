@@ -1058,7 +1058,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
         before_state.epoch.scale != after_state.epoch.scale ->
           {:error, :incompatible_epoch_scales}
 
-        after_state.epoch.seconds_since_j2000 <= before_state.epoch.seconds_since_j2000 ->
+        Orbital.Foundation.Epoch.to_seconds(after_state.epoch) <=
+            Orbital.Foundation.Epoch.to_seconds(before_state.epoch) ->
           {:error, :non_increasing_state_epochs}
 
         true ->
@@ -1071,7 +1072,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
          %StateVector{
            position_km: position_km,
            velocity_km_s: velocity_km_s,
-           epoch: %Epoch{scale: scale, seconds_since_j2000: seconds_since_j2000},
+           epoch: %Epoch{scale: scale} = epoch,
            frame: %Frame{name: name, center: center, orientation: orientation}
          },
          field
@@ -1084,7 +1085,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
         {:error, {:invalid_state, field}}
 
       scale not in EventTiming.supported_time_scales() or
-          not Arguments.finite_number?(seconds_since_j2000) ->
+        not Epoch.valid?(epoch) or not Arguments.finite_number?(epoch.seconds) ->
         {:error, {:invalid_state, field}}
 
       not (is_atom(name) and is_atom(center) and is_atom(orientation)) ->
@@ -1097,7 +1098,9 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
 
   defp validate_state(_state, field), do: {:error, {:invalid_state, field}}
 
-  defp state_epoch_seconds(%StateVector{epoch: %Epoch{seconds_since_j2000: seconds}}, field) do
+  defp state_epoch_seconds(%StateVector{epoch: %Epoch{} = epoch}, field) do
+    seconds = if Epoch.valid?(epoch), do: Epoch.to_seconds(epoch)
+
     if Arguments.finite_number?(seconds) do
       {:ok, seconds * 1.0}
     else
@@ -1271,7 +1274,8 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
          :body_fixed,
          %{trusted_campaign?: true, timeline: timeline} = rotation
        ) do
-    with {:ok, _, meta} <- provider_rotation_angle(rotation, epoch.seconds_since_j2000),
+    with {:ok, _, meta} <-
+           provider_rotation_angle(rotation, Orbital.Foundation.Epoch.to_seconds(epoch)),
          {:ok, r} <- Timeline.rotation_at(timeline, epoch, state.frame) do
       {:ok, EarthOrientation.position(r, state.position_km, :forward), meta}
     end
@@ -1281,10 +1285,11 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     do: {:error, :campaign_environment_requires_utc}
 
   defp position_for_frame(
-         %{position_km: position_km, epoch: %{seconds_since_j2000: seconds_since_j2000}},
+         %{position_km: position_km, epoch: epoch},
          :body_fixed,
          %{mode: :constant_rate} = rotation
        ) do
+    seconds_since_j2000 = Epoch.to_seconds(epoch)
     angle_rad = earth_rotation_angle(seconds_since_j2000, rotation)
 
     if Arguments.finite_number?(angle_rad) do
@@ -1296,10 +1301,12 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   end
 
   defp position_for_frame(
-         %{position_km: position_km, epoch: %{seconds_since_j2000: seconds_since_j2000}},
+         %{position_km: position_km, epoch: epoch},
          :body_fixed,
          %{mode: :provider} = rotation
        ) do
+    seconds_since_j2000 = Epoch.to_seconds(epoch)
+
     with {:ok, angle_rad, metadata} <-
            provider_rotation_angle(rotation, seconds_since_j2000) do
       {:ok, rotate_z(position_km, -angle_rad), metadata}
@@ -1364,10 +1371,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     after_epoch = after_sample.state.epoch
     duration_s = Orbital.Foundation.Epoch.diff(after_epoch, before_epoch)
 
-    starts_at = %{
-      before_epoch
-      | seconds_since_j2000: before_epoch.seconds_since_j2000 + fraction * duration_s
-    }
+    starts_at = Orbital.Foundation.Epoch.add(before_epoch, fraction * duration_s)
 
     %{
       type: crossing_type(crossing),
@@ -1785,10 +1789,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   defp interpolate_epoch(before_epoch, after_epoch, fraction) do
     duration_s = Orbital.Foundation.Epoch.diff(after_epoch, before_epoch)
 
-    %{
-      before_epoch
-      | seconds_since_j2000: before_epoch.seconds_since_j2000 + fraction * duration_s
-    }
+    Orbital.Foundation.Epoch.add(before_epoch, fraction * duration_s)
   end
 
   defp margin_deg(:latitude, value_deg, target_deg), do: value_deg - target_deg

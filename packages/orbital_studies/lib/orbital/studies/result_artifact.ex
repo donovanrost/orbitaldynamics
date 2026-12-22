@@ -355,8 +355,8 @@ defmodule Orbital.Studies.ResultArtifact do
         %{
           scenario_id: encode_value(result.scenario_id),
           ground_station_id: encode_value(result.source.ground_station_id),
-          starts_at_s: event.starts_at.seconds_since_j2000,
-          ends_at_s: event.ends_at.seconds_since_j2000,
+          starts_at_s: Orbital.Foundation.Epoch.to_seconds(event.starts_at),
+          ends_at_s: Orbital.Foundation.Epoch.to_seconds(event.ends_at),
           max_elevation_deg: event.metadata.max_elevation_deg,
           minimum_elevation_deg: event.metadata.minimum_elevation_deg,
           sample_count: event.metadata.sample_count,
@@ -419,8 +419,8 @@ defmodule Orbital.Studies.ResultArtifact do
       Enum.map(result.events, fn event ->
         %{
           scenario_id: encode_value(result.scenario_id),
-          starts_at_s: event.starts_at.seconds_since_j2000,
-          ends_at_s: event.ends_at.seconds_since_j2000,
+          starts_at_s: Orbital.Foundation.Epoch.to_seconds(event.starts_at),
+          ends_at_s: Orbital.Foundation.Epoch.to_seconds(event.ends_at),
           sample_count: event.metadata.sample_count,
           any_obscuration_duration_s: event.metadata.any_obscuration_duration_s,
           umbra_duration_s: event.metadata.umbra_duration_s,
@@ -471,8 +471,8 @@ defmodule Orbital.Studies.ResultArtifact do
         %{
           scenario_id: encode_value(result.scenario_id),
           target_id: encode_value(result.source.target_id),
-          starts_at_s: event.starts_at.seconds_since_j2000,
-          ends_at_s: event.ends_at.seconds_since_j2000,
+          starts_at_s: Orbital.Foundation.Epoch.to_seconds(event.starts_at),
+          ends_at_s: Orbital.Foundation.Epoch.to_seconds(event.ends_at),
           max_elevation_deg: event.metadata.max_elevation_deg,
           minimum_elevation_deg: event.metadata.minimum_elevation_deg,
           target_priority: event.metadata.target_priority,
@@ -522,7 +522,7 @@ defmodule Orbital.Studies.ResultArtifact do
           crossing: encode_value(result.source.crossing),
           target_deg: result.source.target_deg,
           frame: encode_value(result.source.frame),
-          starts_at_s: event.starts_at.seconds_since_j2000,
+          starts_at_s: Orbital.Foundation.Epoch.to_seconds(event.starts_at),
           crossing_direction: encode_value(event.metadata.crossing_direction),
           start_sample_index: Map.get(event.metadata, :start_sample_index),
           end_sample_index: Map.get(event.metadata, :end_sample_index),
@@ -643,19 +643,23 @@ defmodule Orbital.Studies.ResultArtifact do
       |> List.wrap()
       |> Enum.map(&maneuver_recommendation(scenario_id, &1, maneuver_model))
     end)
-    |> Enum.sort_by(&{&1["scenario_id"], &1["epoch_s"], &1["id"]})
+    |> Enum.sort_by(
+      &{&1["scenario_id"], &1["epoch"]["seconds"], &1["epoch"]["femtoseconds"], &1["id"]}
+    )
   end
 
   defp maneuver_recommendation(scenario_id, maneuver, maneuver_model) do
     maneuver = encode_value(maneuver)
+    {:ok, epoch} = Orbital.Foundation.Epoch.from_map(maneuver["epoch"])
 
     %{
       "schema_contract" => "maneuver_recommendation.v1",
       "id" => Map.fetch!(maneuver, "id"),
       "scenario_id" => scenario_id,
       "type" => Map.get(maneuver, "type", "impulsive_burn"),
-      "epoch_s" => Map.fetch!(maneuver, "epoch_s"),
-      "epoch_scale" => Map.get(maneuver, "epoch_scale"),
+      "epoch" => maneuver["epoch"],
+      "epoch_s" => Orbital.Foundation.Epoch.to_seconds(epoch),
+      "epoch_scale" => Atom.to_string(epoch.scale),
       "frame" => Map.get(maneuver, "frame"),
       "delta_v_km_s" => Map.fetch!(maneuver, "delta_v_km_s"),
       "delta_v_magnitude_km_s" => Map.get(maneuver, "delta_v_magnitude_km_s"),
@@ -1006,7 +1010,7 @@ defmodule Orbital.Studies.ResultArtifact do
   defp maybe_put_assumption(assumptions, key, values), do: Map.put(assumptions, key, values)
 
   defp epoch_seconds(nil), do: nil
-  defp epoch_seconds(state), do: state.epoch.seconds_since_j2000
+  defp epoch_seconds(state), do: Orbital.Foundation.Epoch.to_seconds(state.epoch)
 
   defp radius_stats([]), do: %{min_radius_km: nil, max_radius_km: nil}
 

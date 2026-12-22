@@ -41,7 +41,7 @@ defmodule Orbital.Estimation.FilterTest do
             [1]
 
           [a, b] ->
-            dt = b.seconds_since_j2000 - a.seconds_since_j2000
+            dt = Epoch.to_seconds(b) - Epoch.to_seconds(a)
             [-1 / dt, 1 / dt]
         end
 
@@ -279,16 +279,24 @@ defmodule Orbital.Estimation.FilterTest do
     s = scenario()
     st = s.initial_state
     o = GNSS.position(st.epoch, st.frame, {6801, 0, 0}, GNSS.noise(0.01))
+    target = Epoch.add(st.epoch, 90, 1)
     z = [o, %{o | value: [7800, 0, 0]}, %{o | enabled: false}]
 
     {:ok, r} =
       Filter.run(s, @forces, z,
         covariance: Matrix.identity(6),
         history: false,
-        output_epochs: [Epoch.add(st.epoch, 3)]
+        output_epochs: [target]
       )
 
-    assert length(r.nodes) == 1
+    assert [%{epoch: ^target}] = r.nodes
+
+    assert {:error, :invalid_estimation_problem} =
+             Filter.run(s, @forces, z,
+               covariance: Matrix.identity(6),
+               output_epochs: [Epoch.add(st.epoch, 90), target]
+             )
+
     assert r.counts == %{accepted: 1, edited: 1, disabled: 1}
     assert r.residuals == []
     assert Filter.Result.covariance(r, :smoothed) == nil

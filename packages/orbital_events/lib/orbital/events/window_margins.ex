@@ -57,10 +57,10 @@ defmodule Orbital.Events.WindowMargins do
   end
 
   defp window(event, source, arc, k, g) do
-    a = event.starts_at.seconds_since_j2000
-    b = event.ends_at.seconds_since_j2000
-    lo = source.start.seconds_since_j2000
-    hi = source.stop.seconds_since_j2000
+    a = Orbital.Foundation.Epoch.to_seconds(event.starts_at)
+    b = Orbital.Foundation.Epoch.to_seconds(event.ends_at)
+    lo = Orbital.Foundation.Epoch.to_seconds(source.start)
+    hi = Orbital.Foundation.Epoch.to_seconds(source.stop)
 
     with {:ok, left} <- edge(a, source, arc, g, lo, hi),
          {:ok, right} <- edge(b, source, arc, g, lo, hi),

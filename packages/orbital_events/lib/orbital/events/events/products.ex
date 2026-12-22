@@ -45,8 +45,8 @@ defmodule Orbital.Events.Events.Products do
   def surface_samples(trajectory, orientation) do
     source = Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory))
     step = controls(source, trajectory, [])[:max_check_step_s]
-    first = source.start.seconds_since_j2000
-    last = source.stop.seconds_since_j2000
+    first = Orbital.Foundation.Epoch.to_seconds(source.start)
+    last = Orbital.Foundation.Epoch.to_seconds(source.stop)
     epochs = EventSearch.scan_epochs(first, last, step, ceil((last - first) / step))
 
     # Window classification also samples the midpoint of each unsplit scan interval.

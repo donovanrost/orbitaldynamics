@@ -19,7 +19,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.Standby do
          nil <- limits[:saved_motion],
          %{"hold_mode" => ^mode, "park_quaternion_wxyz" => park} <- limits[:wait_policy],
          true <- Quaternion.distance_deg(q, park) < 1.0e-9,
-         span = {h.start.seconds_since_j2000, h.stop.seconds_since_j2000, q},
+         span =
+           {Orbital.Foundation.Epoch.to_seconds(h.start),
+            Orbital.Foundation.Epoch.to_seconds(h.stop), q},
          {report, _} <- fixed(refinement, asset, terminal, state_at, cache, span, :proposal) do
       %{path: report, energy: IdleBattery.prepare_route(asset, policy, refinement, cache)}
     else

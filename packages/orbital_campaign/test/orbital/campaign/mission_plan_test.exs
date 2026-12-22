@@ -914,7 +914,7 @@ defmodule Orbital.Campaign.MissionPlanTest do
 
     assert [maneuver] = scenario.maneuvers
     assert maneuver.id == :raise_apogee
-    assert maneuver.epoch.seconds_since_j2000 == 60.0
+    assert Orbital.Foundation.Epoch.to_seconds(maneuver.epoch) == 60.0
     assert maneuver.delta_v_km_s == {0.0, 0.01, 0.0}
 
     assert %{execution_uncertainty: %{timing_3sigma_s: 2.0}} =

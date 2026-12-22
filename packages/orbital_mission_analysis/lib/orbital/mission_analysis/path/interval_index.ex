@@ -24,7 +24,7 @@ defmodule Orbital.MissionAnalysis.Path.IntervalIndex do
 
   @doc "The proof evidence for a sample inside one proved interval, or nil."
   def result(index, rule, state, point, scene) do
-    t = state.epoch.seconds_since_j2000
+    t = Orbital.Foundation.Epoch.to_seconds(state.epoch)
 
     with intervals when is_list(intervals) <- index[rule],
          {_, _, _, _, _, result} <-

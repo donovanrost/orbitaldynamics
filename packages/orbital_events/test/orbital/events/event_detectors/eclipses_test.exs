@@ -154,8 +154,8 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
     assert hd(spk).metadata.sun_direction_dataset_semantic_sha256 == p.identity
 
     for {a, b} <- Enum.zip(spk, table) do
-      assert_in_delta a.starts_at.seconds_since_j2000, b.starts_at.seconds_since_j2000, 0.001
-      assert_in_delta a.ends_at.seconds_since_j2000, b.ends_at.seconds_since_j2000, 0.001
+      assert_in_delta Epoch.to_seconds(a.starts_at), Epoch.to_seconds(b.starts_at), 0.001
+      assert_in_delta Epoch.to_seconds(a.ends_at), Epoch.to_seconds(b.ends_at), 0.001
     end
 
     assert {:error, :ephemeris_frame_or_origin_mismatch} =
@@ -249,9 +249,9 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
              )
 
     assert event.type == :eclipse
-    assert event.starts_at.seconds_since_j2000 == 0.0
-    assert event.ends_at.seconds_since_j2000 > 60.0
-    assert event.ends_at.seconds_since_j2000 < 120.0
+    assert Epoch.to_seconds(event.starts_at) == 0.0
+    assert Epoch.to_seconds(event.ends_at) > 60.0
+    assert Epoch.to_seconds(event.ends_at) < 120.0
     assert event.metadata.scenario_id == :eclipse_test
     assert event.metadata.shadow_model == :cylindrical_central_body_shadow
     assert event.metadata.interpolation == :linear_sample_crossing
@@ -324,8 +324,8 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
     assert entry.interpolation == :cubic_hermite_state
     assert entry.interpolation_fraction > 0.0
     assert entry.interpolation_fraction < 1.0
-    assert entry.epoch.seconds_since_j2000 > 0.0
-    assert entry.epoch.seconds_since_j2000 < 60.0
+    assert Epoch.to_seconds(entry.epoch) > 0.0
+    assert Epoch.to_seconds(entry.epoch) < 60.0
     assert entry.before_eclipsed == false
     assert entry.after_eclipsed == true
     assert entry.assumptions.root_solved == true
@@ -342,8 +342,8 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
              )
 
     assert exit_boundary.boundary == :eclipse_exit
-    assert exit_boundary.epoch.seconds_since_j2000 > 60.0
-    assert exit_boundary.epoch.seconds_since_j2000 < 120.0
+    assert Epoch.to_seconds(exit_boundary.epoch) > 60.0
+    assert Epoch.to_seconds(exit_boundary.epoch) < 120.0
   end
 
   test "rejects unbracketed eclipse boundary refinement" do
@@ -390,12 +390,12 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
                sun_direction: {1.0, 0.0, 0.0}
              )
 
-    assert first.starts_at.seconds_since_j2000 == 0.0
-    assert first.ends_at.seconds_since_j2000 > 0.0
-    assert first.ends_at.seconds_since_j2000 < 60.0
-    assert second.starts_at.seconds_since_j2000 > 60.0
-    assert second.starts_at.seconds_since_j2000 < 120.0
-    assert second.ends_at.seconds_since_j2000 == 120.0
+    assert Epoch.to_seconds(first.starts_at) == 0.0
+    assert Epoch.to_seconds(first.ends_at) > 0.0
+    assert Epoch.to_seconds(first.ends_at) < 60.0
+    assert Epoch.to_seconds(second.starts_at) > 60.0
+    assert Epoch.to_seconds(second.starts_at) < 120.0
+    assert Epoch.to_seconds(second.ends_at) == 120.0
   end
 
   test "rejects invalid detector options" do

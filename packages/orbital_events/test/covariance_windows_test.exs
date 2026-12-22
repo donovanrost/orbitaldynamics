@@ -59,8 +59,8 @@ defmodule Orbital.Events.CovarianceWindowsTest do
     [w | _] = passes
     m = w.metadata.window_margins
     assert m.start.sigma_s > 0 and m.end.sigma_s > 0
-    assert m.inner.starts_at_s > w.starts_at.seconds_since_j2000
-    assert m.widened.ends_at_s > w.ends_at.seconds_since_j2000
+    assert m.inner.starts_at_s > Epoch.to_seconds(w.starts_at)
+    assert m.widened.ends_at_s > Epoch.to_seconds(w.ends_at)
     {:ok, eclipses} = Products.eclipse(r.trajectory, window_margins: {r, 3})
 
     assert Enum.any?(eclipses, fn e ->
@@ -78,10 +78,10 @@ defmodule Orbital.Events.CovarianceWindowsTest do
     do:
       Enum.find(
         events,
-        &(&1.starts_at.seconds_since_j2000 > 0 and &1.ends_at.seconds_since_j2000 < 6000)
+        &(Epoch.to_seconds(&1.starts_at) > 0 and Epoch.to_seconds(&1.ends_at) < 6000)
       )
 
-  defp epochs(e), do: [e.starts_at.seconds_since_j2000, e.ends_at.seconds_since_j2000]
+  defp epochs(e), do: [Epoch.to_seconds(e.starts_at), Epoch.to_seconds(e.ends_at)]
 
   test "position gradients converge against analytic elevation and finite-Sun contact rates" do
     {s, _, _} = setup_arc(60, 30, 1)
@@ -180,7 +180,7 @@ defmodule Orbital.Events.CovarianceWindowsTest do
           )
           |> Enum.max()
 
-        IO.inspect({scale, mean.epoch.seconds_since_j2000, ratios, corr},
+        IO.inspect({scale, Epoch.to_seconds(mean.epoch), ratios, corr},
           label: "MC RTN sigma ratios, max correlation discrepancy"
         )
 

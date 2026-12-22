@@ -311,7 +311,7 @@ defmodule Orbital.Astro.Propagators.ScheduledBurnTest do
     for {t, flat} <- Enum.zip(times, ref.stm) do
       {:ok, c} = Numerical.covariance_at(res, t)
 
-      if sampled = Enum.find(res.covariances, &(&1.epoch.seconds_since_j2000 == t)),
+      if sampled = Enum.find(res.covariances, &(Epoch.to_seconds(&1.epoch) == t)),
         do: assert(sampled.factor == c.factor)
 
       j = Enum.chunk_every(flat, 9) ++ Enum.drop(Matrix.identity(9), 6)

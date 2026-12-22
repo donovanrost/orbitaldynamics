@@ -512,11 +512,14 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Covari
           binding_path,
           "covariance_epoch_mismatch"
         ) ++
-        CovarianceSignatures.transaction_epoch_seconds_consistency_issues(
-          binding,
-          Map.get(state, :epoch_seconds, %{status: :missing}),
-          binding_path
-        ) ++
+        Enum.flat_map(["seconds", "femtoseconds"], fn field ->
+          CovarianceSignatures.transaction_epoch_seconds_consistency_issues(
+            binding,
+            Map.get(state, {:epoch, field}, %{status: :missing}),
+            binding_path,
+            field
+          )
+        end) ++
         CovarianceSignatures.transaction_maybe_mismatch_issue(
           is_binary(state_epoch_text) and is_binary(covariance_epoch_text) and
             state_epoch_text != covariance_epoch_text,

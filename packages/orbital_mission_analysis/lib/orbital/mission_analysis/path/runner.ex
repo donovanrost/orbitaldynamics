@@ -251,7 +251,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
           phase = Motion.phase_at_epoch(plan, t)
           q = Motion.kinematics_at_phase(phase, plan["source_epoch_s"], t).quaternion
           point = Pointing.new!(state.frame, q)
-          key = {state.epoch.seconds_since_j2000 * 1.0, point.quaternion, mode}
+          key = {Orbital.Foundation.Epoch.to_seconds(state.epoch) * 1.0, point.quaternion, mode}
           {row, cache} = evaluate_rule(asset, {state, point, mode, key}, rule, cache)
 
           if row["status"] == "violated" do
@@ -675,8 +675,8 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
          %{"status" => "unknown", "reason" => "payload_mode_not_declared", "scope" => scope},
          cache}
 
-      start < hd(asset.trajectory.states).epoch.seconds_since_j2000 or
-          stop > List.last(asset.trajectory.states).epoch.seconds_since_j2000 ->
+      start < Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch) or
+          stop > Orbital.Foundation.Epoch.to_seconds(List.last(asset.trajectory.states).epoch) ->
         {:unknown, :path_outside_coverage,
          %{
            "status" => "unknown",
@@ -1040,7 +1040,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
       point = Pointing.new!(state.frame, q)
 
       # All rule keys in this asset partition share the same sample term.
-      key = {state.epoch.seconds_since_j2000 * 1.0, point.quaternion, mode}
+      key = {Orbital.Foundation.Epoch.to_seconds(state.epoch) * 1.0, point.quaternion, mode}
 
       sample = {state, point, mode, key}
 
@@ -1114,12 +1114,13 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
          t,
          %{moving_proofs: proofs, path_section: phase, phase_checks: %{owner: phase}} = cache
        )
-       when is_map_key(proofs, id) and state.epoch.seconds_since_j2000 == t do
+       when is_map_key(proofs, id) do
     {a, b, ranges} = proofs[id]
 
     scene = cache.path.sessions[{asset.id, id}].session.scene
 
-    if t > a and t < b and Enum.any?(ranges, fn {lo, hi} -> t >= lo and t <= hi end) and
+    if Orbital.Foundation.Epoch.to_seconds(state.epoch) == t and t > a and t < b and
+         Enum.any?(ranges, fn {lo, hi} -> t >= lo and t <= hi end) and
          Orbital.Astro.SphericalScene.validate_state(scene, state) == :ok do
       {%{"status" => "supported", "moving_proof" => true}, cache}
     else
@@ -1134,14 +1135,22 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
          t,
          %{phase_checks: %{reusable: reusable, owner: phase}} = cache
        )
-       when is_function(:erlang.map_get(id, reusable), 2) and is_map(phase) and
-              state.epoch.seconds_since_j2000 == t do
-    {marker, cache} = assess_phase(asset, phase, rule, cache)
+       when is_function(:erlang.map_get(id, reusable), 2) and is_map(phase) do
+    if Orbital.Foundation.Epoch.to_seconds(state.epoch) != t do
+      sample_rule(asset, sample, rule, cache)
+    else
+      {marker, cache} = assess_phase(asset, phase, rule, cache)
 
-    case marker && reusable[id].(state, point) do
-      :ok -> {marker, cache}
-      {:error, reason} -> throw({:path_evaluation_failed, {:path_rule_error, id, reason}, cache})
-      _ -> sample_rule(asset, sample, rule, cache)
+      case marker && reusable[id].(state, point) do
+        :ok ->
+          {marker, cache}
+
+        {:error, reason} ->
+          throw({:path_evaluation_failed, {:path_rule_error, id, reason}, cache})
+
+        _ ->
+          sample_rule(asset, sample, rule, cache)
+      end
     end
   end
 
@@ -1208,9 +1217,11 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   defp invoke_rule(asset, state, point, mode, rule, cache, captured, key, sun_key) do
     runtime = cache.path
 
+    sample_time = Orbital.Foundation.Epoch.to_seconds(state.epoch)
+
     {cache, charge} =
       case cache[:prepaid] do
-        {epoch, ids} when epoch == state.epoch.seconds_since_j2000 ->
+        {epoch, ids} when epoch == sample_time ->
           if rule.id in ids,
             do: {%{cache | prepaid: {epoch, List.delete(ids, rule.id)}}, 0},
             else: {cache, 1}

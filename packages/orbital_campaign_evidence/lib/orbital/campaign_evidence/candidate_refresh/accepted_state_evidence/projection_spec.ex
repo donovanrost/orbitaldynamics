@@ -652,7 +652,8 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Projec
     schema_contract
     schema_version
     scope
-    seconds_since_j2000
+    seconds
+    femtoseconds
     segments
     sha256
     signature

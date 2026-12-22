@@ -145,14 +145,22 @@ defmodule Orbital.Astro.EarthOrientation.Series do
            Epoch.convert(start_tai, :utc, LeapSeconds.options(series.leap_seconds)),
          {:ok, stop_utc} <-
            Epoch.convert(stop_tai, :utc, LeapSeconds.options(series.leap_seconds)) do
-      start = start_utc.seconds_since_j2000 / @day + 51544.5
-      stop = stop_utc.seconds_since_j2000 / @day + 51544.5
+      start = Epoch.to_seconds(start_utc) / @day + 51544.5
+      stop = Epoch.to_seconds(stop_utc) / @day + 51544.5
+
+      first_day = Integer.floor_div(start_utc.seconds + 43_200, 86_400) + 51_544
+      last_day = Integer.floor_div(stop_utc.seconds + 43_200, 86_400) + 51_544
+
+      end_node =
+        if stop_utc.seconds == utc_day(last_day) and stop_utc.femtoseconds == 0,
+          do: last_day,
+          else: last_day + 1
 
       cond do
-        start > stop ->
+        Epoch.compare(start_tai, stop_tai) == :gt ->
           {:error, :invalid_orientation_span}
 
-        start < series.first_mjd or stop > series.last_mjd ->
+        first_day < series.first_mjd or end_node > series.last_mjd ->
           outside(series)
 
         true ->
@@ -160,7 +168,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
             Map.new(series.provenance.groups, fn {group, runs} ->
               by_status =
                 Enum.reduce(runs, %{}, fn run, acc ->
-                  n = min(ceil(stop), run.last_mjd) - max(floor(start), run.first_mjd) + 1
+                  n = min(end_node, run.last_mjd) - max(first_day, run.first_mjd) + 1
                   if n > 0, do: Map.update(acc, run.status, n, &(&1 + n)), else: acc
                 end)
 
@@ -252,7 +260,8 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   end
 
   @doc "Resolve an epoch on the continuous TAI axis. UT1 uses the interpolated UT1−TAI."
-  def to_tai(%__MODULE__{} = s, %Epoch{scale: :ut1, seconds_since_j2000: ut}) do
+  def to_tai(%__MODULE__{} = s, %Epoch{scale: :ut1} = epoch) do
+    ut = Epoch.to_seconds(epoch)
     last = s.last_mjd - s.first_mjd
     first_t = tai_day(s, 0)
     last_t = tai_day(s, last)
@@ -269,7 +278,9 @@ defmodule Orbital.Astro.EarthOrientation.Series do
           min(max(ut - offset, first_t), last_t)
         end)
 
-      {:ok, Epoch.new!(t, :tai)}
+      {a, b} = bracket(s, t)
+      {offset, _, _} = interpolate(s, 0, 6, a, b, weights(s, a, b, t))
+      {:ok, Epoch.add(%{epoch | scale: :tai}, -offset)}
     end
   end
 
@@ -290,10 +301,14 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
   defp lookup(s, epoch, policy, evidence?) do
     with {:ok, tai} <- to_tai(s, epoch),
-         t = tai.seconds_since_j2000,
-         true <- t >= tai_day(s, 0) and t <= tai_day(s, s.last_mjd - s.first_mjd),
-         {a, b} = bracket(s, t),
-         :ok <- representable(s, t, a, b) do
+         t = Epoch.to_seconds(tai),
+         last = tai_day(s, s.last_mjd - s.first_mjd),
+         true <-
+           tai.seconds >= tai_day(s, 0) and
+             (tai.seconds < last or (tai.seconds == last and tai.femtoseconds == 0)),
+         {a, node} = bracket(s, tai.seconds),
+         b = if(a == node and tai.femtoseconds != 0, do: a + 1, else: node),
+         :ok <- representable(s, tai.seconds, a, b) do
       w = weights(s, a, b, t)
       {ut, us, um} = interpolate(s, 0, 6, a, b, w)
       {xp, ps, pm} = interpolate(s, 1, 7, a, b, w)

@@ -24,9 +24,9 @@ Candidate-refresh request inputs normalize clean numeric strings before deriving
 When the top-level request omits `current_epoch_s`, candidate refresh falls back, in order, to:
 
 1. `mission_state.current_epoch_s`
-2. `mission_state.current_epoch.seconds_since_j2000`
+2. `mission_state.current_epoch` projected from its scale, seconds and femtoseconds
 3. `accepted_planning_state.current_epoch_s`
-4. `accepted_planning_state.current_epoch.seconds_since_j2000`
+4. `accepted_planning_state.current_epoch` projected from its scale, seconds and femtoseconds
 5. The first accepted-state spacecraft epoch.
 
 This preserves request precedence while allowing durable mission snapshots to supply freshness timing.

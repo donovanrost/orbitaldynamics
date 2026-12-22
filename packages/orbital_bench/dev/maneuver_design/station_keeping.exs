@@ -26,8 +26,12 @@ case StationKeeping.run(p, sys, "bol", policy, subdivisions: samples) do
       File.write!(path, JSON.encode!(r.plan))
 
       csv =
-        Enum.map_join(r.plan["burns"], "\n", fn b ->
-          Enum.join([b["epoch_s"] | b["delta_v_km_s"]] ++ [b["isp_s"]], ",")
+        Enum.zip(r.plan["burns"], r.burns)
+        |> Enum.map_join("\n", fn {b, burn} ->
+          Enum.join(
+            [Orbital.Foundation.Epoch.to_seconds(burn.epoch) | b["delta_v_km_s"]] ++ [b["isp_s"]],
+            ","
+          )
         end)
 
       File.write!(path <> ".csv", csv <> "\n")

@@ -156,8 +156,13 @@ defmodule Orbital.Estimation.StationTest do
     {:ok, hidden} = Station.prepare(%{o | site: %{site | minimum_elevation_deg: 89}}, ctx)
     assert {:invalid, :below_mask} = Station.evaluate(hidden, states, %{})
 
-    assert {:error, :collapsed_interval} =
+    assert {:ok, %{epochs: [first, last]}} =
              Station.prepare(%{o | kind: :integrated_rate, interval: 1.0e-15}, ctx)
+
+    assert Orbital.Foundation.Epoch.diff_exact(last, first) == {0, 1}
+
+    assert {:error, :collapsed_interval} =
+             Station.prepare(%{o | kind: :integrated_rate, interval: 1.0e-16}, ctx)
 
     assert {:error, :mismatched_reference_frame} =
              Station.prepare(%{o | kind: :radec, reference_frame: Frame.gcrf()}, ctx)

@@ -20,7 +20,7 @@ defmodule Orbital.Studies.PinnedStudyTest do
           "count" => 1,
           "duration_s" => 120,
           "output_step_s" => 60,
-          "epoch" => %{"seconds_since_j2000" => t, "scale" => "utc"}
+          "epoch" => Orbital.Foundation.Epoch.to_map(Orbital.Foundation.Epoch.new!(t, :utc))
         }
       ]
     }

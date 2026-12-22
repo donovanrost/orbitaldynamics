@@ -117,7 +117,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
       unless (request && request.segment && request.segment.asset_id == id) and
                config.initial != :unknown and
-               request.starts_at_s == config.initial.epoch.seconds_since_j2000 and
+               request.starts_at_s == Orbital.Foundation.Epoch.to_seconds(config.initial.epoch) and
                request.segment.starts_at_s < request.starts_at_s and
                Enum.any?(
                  protected,
@@ -717,7 +717,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           :ramp
         )
 
-      stop = runtime.policy.horizon.stop.seconds_since_j2000
+      stop = Orbital.Foundation.Epoch.to_seconds(runtime.policy.horizon.stop)
 
       slots = Enum.filter(slots, &Map.has_key?(limits.pointing_configurations, &1.request.model))
 
@@ -749,7 +749,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             Motion.route_arc?(
               initial,
               s.first,
-              s.start - limits.initial.epoch.seconds_since_j2000,
+              s.start - Orbital.Foundation.Epoch.to_seconds(limits.initial.epoch),
               limits
             )
 
@@ -864,8 +864,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             runtime.policy.horizon == nil ->
               :protected_horizon_required
 
-            p["starts_at_s"] < runtime.policy.horizon.start.seconds_since_j2000 or
-                p["ends_at_s"] > runtime.policy.horizon.stop.seconds_since_j2000 ->
+            p["starts_at_s"] < Orbital.Foundation.Epoch.to_seconds(runtime.policy.horizon.start) or
+                p["ends_at_s"] > Orbital.Foundation.Epoch.to_seconds(runtime.policy.horizon.stop) ->
               :protected_outside_horizon
 
             limits == nil ->
@@ -1164,13 +1164,20 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
         start =
           if policy.horizon,
-            do: max(opportunity["starts_at_s"], policy.horizon.start.seconds_since_j2000),
+            do:
+              max(
+                opportunity["starts_at_s"],
+                Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
+              ),
             else: opportunity["starts_at_s"]
 
         stop =
           if policy.horizon,
             do:
-              min(opportunity["ends_at_s"], policy.horizon.stop.seconds_since_j2000) -
+              min(
+                opportunity["ends_at_s"],
+                Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop)
+              ) -
                 request.duration_s,
             else: opportunity["ends_at_s"] - request.duration_s
 
@@ -1689,7 +1696,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
   defp initial_pose(initial),
     do: %{
-      "epoch_s" => initial.epoch.seconds_since_j2000,
+      "epoch_s" => Orbital.Foundation.Epoch.to_seconds(initial.epoch),
       "quaternion_wxyz" => Tuple.to_list(initial.quaternion),
       "angular_velocity_inertial_deg_s" => Tuple.to_list(initial.angular_velocity_deg_s)
     }

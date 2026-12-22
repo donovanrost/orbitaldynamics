@@ -175,7 +175,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
 
       # Narrow the query to one invisible cell. A precomputed decoder must
       # never override the reference exclusion, even if already present.
-      start = hd(asset.trajectory.states).epoch.seconds_since_j2000
+      start = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch)
 
       {excluded, session} =
         Enum.find_value(requests, fn {q, s} ->
@@ -592,7 +592,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
     pairs = Enum.zip(states, [nil | states])
     {:ok, first} = Illumination.evaluate(hd(states), nil, session)
     elevation = first.metrics["elevation_deg"]
-    by_epoch = Map.new(states, &{&1.epoch.seconds_since_j2000, &1})
+    by_epoch = Map.new(states, &{Orbital.Foundation.Epoch.to_seconds(&1.epoch), &1})
 
     source =
       Orbital.Events.EventSearch.Source.new!(
@@ -603,7 +603,9 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
         %{}
       )
 
-    lookback = Enum.at(states, 1).epoch.seconds_since_j2000 - hd(states).epoch.seconds_since_j2000
+    lookback =
+      Orbital.Foundation.Epoch.to_seconds(Enum.at(states, 1).epoch) -
+        Orbital.Foundation.Epoch.to_seconds(hd(states).epoch)
 
     for threshold <- [elevation - 1.0e-10, elevation, elevation + 1.0e-10] do
       session = %{session | min_elevation: threshold}

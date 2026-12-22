@@ -226,13 +226,19 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
     accepted_state = refresh["accepted_planning_state"]
 
     epoch_values = [
-      get_in(state, ["epoch", "seconds_since_j2000"]),
+      Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(get_in(state, ["epoch"])),
       refresh["current_epoch_s"],
-      get_in(refresh, ["current_epoch", "seconds_since_j2000"]),
+      Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(
+        get_in(refresh, ["current_epoch"])
+      ),
       get_in(refresh, ["mission_state", "current_epoch_s"]),
-      get_in(refresh, ["mission_state", "current_epoch", "seconds_since_j2000"]),
+      Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(
+        get_in(refresh, ["mission_state", "current_epoch"])
+      ),
       get_in(accepted_state, ["current_epoch_s"]),
-      get_in(accepted_state, ["current_epoch", "seconds_since_j2000"])
+      Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(
+        get_in(accepted_state, ["current_epoch"])
+      )
     ]
 
     horizon_values = [
@@ -509,8 +515,9 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
            "scenario_id" => state["scenario_id"],
            "body" => body,
            "frame" => state["frame"],
-           "time_scale" => get_in(state, ["epoch", "time_scale"]),
-           "epoch_s" => get_in(state, ["epoch", "seconds_since_j2000"]),
+           "time_scale" => get_in(state, ["epoch", "scale"]),
+           "epoch_s" =>
+             Orbital.Campaign.CandidateRefresh.BuildContext.coordinate(get_in(state, ["epoch"])),
            "position_km" => get_in(state, ["state_vector", "position_km"]),
            "velocity_km_s" => get_in(state, ["state_vector", "velocity_km_s"])
          },

@@ -101,7 +101,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
             } = initial
             when map_size(initial) == 4 ->
               Arguments.number!(
-                epoch.seconds_since_j2000,
+                Epoch.to_seconds(epoch),
                 "initial attitude epoch",
                 -1.0e12,
                 1.0e12
@@ -262,7 +262,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
               s ->
                 %{
                   "status" => "declared",
-                  "epoch_s" => s.epoch.seconds_since_j2000,
+                  "epoch_s" => Epoch.to_seconds(s.epoch),
                   "time_scale" => Atom.to_string(s.epoch.scale),
                   "frame" => Atom.to_string(s.frame.name),
                   "frame_center" => Atom.to_string(s.frame.center),

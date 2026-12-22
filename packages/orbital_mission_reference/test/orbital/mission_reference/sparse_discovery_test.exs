@@ -20,7 +20,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
           assert List.last(a.trajectory.states) == List.last(b.trajectory.states)
 
           for offset <- [0, 62.75, 63, 63.5, 64, 127.25, 128, 249.9, 250] do
-            t = hd(a.trajectory.states).epoch.seconds_since_j2000 + offset
+            t = Orbital.Foundation.Epoch.to_seconds(hd(a.trajectory.states).epoch) + offset
 
             assert full.options[:window_refinement].state_at.(a, t) ==
                      sparse.options[:window_refinement].state_at.(b, t)
@@ -66,7 +66,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
         asset = hd(deferred.assets)
         scene = deferred.context
-        query = hd(asset.trajectory.states).epoch.seconds_since_j2000 + 47.125
+        query = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch) + 47.125
         policy = deferred.options[:window_refinement]
         base = eager.options[:window_refinement]
         assert length(asset.trajectory.states) == 2
@@ -178,7 +178,10 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
           if elevation <= angle do
             assert SiteDarkness.intersect(
-                     [{epoch.seconds_since_j2000, epoch.seconds_since_j2000}],
+                     [
+                       {Orbital.Foundation.Epoch.to_seconds(epoch),
+                        Orbital.Foundation.Epoch.to_seconds(epoch)}
+                     ],
                      spans
                    ) != []
           end
@@ -293,11 +296,13 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
       [first, last] = asset.trajectory.states
       table = prepared.anchor_tables[asset.id]
       assert table.size == 86401
-      assert last.epoch.seconds_since_j2000 - first.epoch.seconds_since_j2000 == 86400
+
+      assert Orbital.Foundation.Epoch.to_seconds(last.epoch) -
+               Orbital.Foundation.Epoch.to_seconds(first.epoch) == 86400
 
       for index <- [0, 64, 128, 192, 256, 64, 0] do
-        assert TrajectoryBlocks.fetch(table, index).epoch.seconds_since_j2000 ==
-                 first.epoch.seconds_since_j2000 + index
+        assert Orbital.Foundation.Epoch.to_seconds(TrajectoryBlocks.fetch(table, index).epoch) ==
+                 Orbital.Foundation.Epoch.to_seconds(first.epoch) + index
       end
 
       assert TrajectoryBlocks.fetch(table, 86400) === last

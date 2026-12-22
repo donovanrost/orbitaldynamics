@@ -18,7 +18,7 @@ defmodule Orbital.Events.SampledBoundaryTest do
     Trajectory
   }
 
-  test "explicit linear mode reproduces the historical event bytes for all four detectors" do
+  test "explicit linear mode has deterministic split-epoch events for all four detectors" do
     earth = CentralBody.earth()
     body = %{earth | reference_ellipsoid: Ellipsoid.sphere(earth.equatorial_radius_km)}
     radius = body.equatorial_radius_km + 500.0
@@ -33,14 +33,14 @@ defmodule Orbital.Events.SampledBoundaryTest do
 
     for {module, opts, expected} <- [
           {Eclipses, [central_body: body, sun_direction: {1.0, 0.0, 0.0}],
-           "d7c0e84c5748e5026bb40ec7082346eb7272aa29912606d004a4f471bf45cc9a"},
+           "e156b27983b254ce682f23cddf02c92b9cea8ff2587133ca0bce0a51b5d418f6"},
           {AccessWindows,
            [ground_station: site, central_body: body, earth_orientation: :synthetic],
-           "f139a3a4512c4dec6ba86398720bf408c2414ee9e73baae9df6ea856afbbde52"},
+           "7868c8c0ab28e38d8fd891909f1b20704b284942a96c244df599b4a36fa4b7de"},
           {TargetVisibility, [target: site, central_body: body, earth_orientation: :synthetic],
-           "14842951de64d1495573bad4ee04d4cc5ed3310ccf0f18611c1142f8dc021343"},
+           "55bd8aed98ea7735685ee77e9d7d09571006a78ec2a6652bd0ce1e3bbca4cf21"},
           {GroundTrackCrossings, [crossing: :longitude, longitude_deg: 45.0],
-           "7c9719c184c42dca7760767f7e1f6770622beff9c5c01c43682291cdc206060b"}
+           "444557e67a0b57f04816fc1d42310fece2c6073444584b2e4c231dcd13937213"}
         ] do
       assert {:ok, [_] = events} =
                historical(module, tr, [boundary_refinement: :linear_sample_crossing] ++ opts)

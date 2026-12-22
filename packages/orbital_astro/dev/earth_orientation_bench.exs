@@ -77,8 +77,8 @@ measure = fn fun ->
 end
 
 IO.inspect(%{
-  exact_xys_us: measure.(fn s -> Model.xys(s.epoch.seconds_since_j2000) end),
-  lookup_us: measure.(fn s -> {:ok, _} = CIPTable.lookup(table, s.epoch.seconds_since_j2000) end)
+  exact_xys_us: measure.(fn s -> Model.xys(Epoch.to_seconds(s.epoch)) end),
+  lookup_us: measure.(fn s -> {:ok, _} = CIPTable.lookup(table, Epoch.to_seconds(s.epoch)) end)
 })
 
 [exact, interpolated] =

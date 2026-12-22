@@ -102,11 +102,7 @@ defmodule Orbital.EstimationStudy.Inputs do
 
   defp covariance(_, _), do: {:error, :missing_covariance}
 
-  def epoch(%{"seconds_since_j2000" => s, "scale" => label}) when is_number(s) do
-    with {:ok, scale} <- Epoch.parse_scale(label), do: {:ok, Epoch.new!(s, scale)}
-  end
-
-  def epoch(_), do: {:error, :invalid_epoch}
+  defdelegate epoch(map), to: Epoch, as: :from_map
   def frame("eci_j2000"), do: {:ok, Frame.earth_inertial_j2000()}
   def frame("gcrf"), do: {:ok, Frame.gcrf()}
   def frame("itrf"), do: {:ok, Frame.itrf()}

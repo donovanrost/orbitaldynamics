@@ -65,9 +65,9 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
              )
 
     assert event.type == :ground_station_access
-    assert event.starts_at.seconds_since_j2000 == 0.0
-    assert event.ends_at.seconds_since_j2000 > 60.0
-    assert event.ends_at.seconds_since_j2000 < 120.0
+    assert Epoch.to_seconds(event.starts_at) == 0.0
+    assert Epoch.to_seconds(event.ends_at) > 60.0
+    assert Epoch.to_seconds(event.ends_at) < 120.0
     assert event.metadata.ground_station_id == :equator
     assert event.metadata.sample_count == 2
     assert event.metadata.geometry_model == :iau_2006_2000a_cio
@@ -124,8 +124,8 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
     assert aos.interpolation == :cubic_hermite_state
     assert aos.interpolation_fraction > 0.0
     assert aos.interpolation_fraction < 1.0
-    assert aos.epoch.seconds_since_j2000 > 0.0
-    assert aos.epoch.seconds_since_j2000 < 60.0
+    assert Epoch.to_seconds(aos.epoch) > 0.0
+    assert Epoch.to_seconds(aos.epoch) < 60.0
     assert aos.assumptions.root_solved == true
     assert aos.assumptions.event_time_bracket_s <= 1.0e-6
     assert aos.assumptions.before_epoch_s == 0.0
@@ -140,8 +140,8 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
              )
 
     assert los.boundary == :los
-    assert los.epoch.seconds_since_j2000 > 60.0
-    assert los.epoch.seconds_since_j2000 < 120.0
+    assert Epoch.to_seconds(los.epoch) > 60.0
+    assert Epoch.to_seconds(los.epoch) < 120.0
   end
 
   test "root-refines AOS and LOS on the cubic-Hermite state path with deterministic bounds" do
@@ -194,10 +194,10 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
     assert root.interpolation == :cubic_hermite_state
 
     aos_model_error_s =
-      abs(root.epoch.seconds_since_j2000 - analytical_spherical_crossing_s)
+      abs(Epoch.to_seconds(root.epoch) - analytical_spherical_crossing_s)
 
     assert aos_model_error_s <
-             abs(linear.epoch.seconds_since_j2000 - analytical_spherical_crossing_s)
+             abs(Epoch.to_seconds(linear.epoch) - analytical_spherical_crossing_s)
 
     assert aos_model_error_s < 0.5
 
@@ -294,10 +294,10 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
 
     assert los.boundary == :los
 
-    los_model_error_s = abs(los.epoch.seconds_since_j2000 - analytical_los_s)
+    los_model_error_s = abs(Epoch.to_seconds(los.epoch) - analytical_los_s)
 
     assert los_model_error_s <
-             abs(linear_los.epoch.seconds_since_j2000 - analytical_los_s)
+             abs(Epoch.to_seconds(linear_los.epoch) - analytical_los_s)
 
     assert los_model_error_s < 0.5
 
@@ -423,12 +423,12 @@ defmodule Orbital.Events.EventDetectors.AccessWindowsTest do
     assert {:ok, [first, second]} =
              AccessWindows.detect(trajectory, ground_station: station, central_body: earth)
 
-    assert first.starts_at.seconds_since_j2000 == 0.0
-    assert first.ends_at.seconds_since_j2000 > 0.0
-    assert first.ends_at.seconds_since_j2000 < 60.0
-    assert second.starts_at.seconds_since_j2000 > 60.0
-    assert second.starts_at.seconds_since_j2000 < 120.0
-    assert second.ends_at.seconds_since_j2000 == 120.0
+    assert Epoch.to_seconds(first.starts_at) == 0.0
+    assert Epoch.to_seconds(first.ends_at) > 0.0
+    assert Epoch.to_seconds(first.ends_at) < 60.0
+    assert Epoch.to_seconds(second.starts_at) > 60.0
+    assert Epoch.to_seconds(second.starts_at) < 120.0
+    assert Epoch.to_seconds(second.ends_at) == 120.0
   end
 
   test "rejects invalid detector options" do

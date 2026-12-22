@@ -11,7 +11,7 @@ defmodule Orbital.MissionReference.BaselineCheck do
   alias Orbital.MissionReference.ReferenceMission
   alias Orbital.Astro.SphericalScene
 
-  @manifest_sha256 "19c95a686e356ffb436895effbe207331e7fc188fbe7df0597287bb8bbce1ce0"
+  @manifest_sha256 "639af094b4cc5c317d33e936bb54dd2e4f0268d16bd62ec6ebdbc9f57b66e168"
   @files ~w(MissionBaseline.java generate.sh export_inputs.exs dependencies.lock case.properties environment.csv inputs.json reference-output.csv)
   @header "elapsed_s,x_m,y_m,z_m,vx_m_s,vy_m_s,vz_m_s,range_m,elevation_deg,target_sun_elevation_deg,off_nadir_deg,sunlit"
   @tolerances %{
@@ -27,7 +27,7 @@ defmodule Orbital.MissionReference.BaselineCheck do
     @moduledoc false
 
     def at(epoch, config) do
-      case Map.fetch(config.samples, epoch.seconds_since_j2000 - config.start) do
+      case Map.fetch(config.samples, Orbital.Foundation.Epoch.to_seconds(epoch) - config.start) do
         {:ok, {angle, sun}} ->
           {:ok,
            %{epoch: epoch, frame: config.frame, rotation_angle_rad: angle, sun_direction: sun}}
@@ -79,7 +79,7 @@ defmodule Orbital.MissionReference.BaselineCheck do
         |> Enum.map(fn {state, row} ->
           [t, x, y, z, vx, vy, vz, range, elevation, solar_elevation, off_nadir, sunlit] = row
 
-          unless state.epoch.seconds_since_j2000 - config["epoch_s"] == t,
+          unless Orbital.Foundation.Epoch.to_seconds(state.epoch) - config["epoch_s"] == t,
             do: raise(ArgumentError, "baseline sample epoch mismatch")
 
           {:ok, scene} = SphericalScene.at(context, state, request.subject)

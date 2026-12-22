@@ -88,7 +88,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
             classify(prev, a, b, scene, rates, tree, sites)
 
           buckets ->
-            case buckets[floor(a.epoch.seconds_since_j2000 / @bucket)] do
+            case buckets[floor(Epoch.to_seconds(a.epoch) / @bucket)] do
               nil -> []
               {local, sites} -> classify(prev, a, b, scene, rates, local, sites)
             end
@@ -97,7 +97,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
       rows
       |> Enum.reduce(acc, fn
         {{id, packed}, left, right, flag, _}, acc when flag in [1, 3] ->
-          start = if flag == 1, do: max(left, a.epoch.seconds_since_j2000 + lookback), else: left
+          start = if flag == 1, do: max(left, Epoch.to_seconds(a.epoch) + lookback), else: left
 
           if start < right do
             Map.update(acc, id, {packed, [{start, right}]}, fn
@@ -172,8 +172,8 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   end
 
   def classify(prev, a, b, scene, {omega, rate, l}, tree, by_site) do
-    t = a.epoch.seconds_since_j2000
-    h = b.epoch.seconds_since_j2000 - t
+    t = Epoch.to_seconds(a.epoch)
+    h = Epoch.to_seconds(b.epoch) - t
 
     radius = scene.body.equatorial_radius_km
     accel = scene.body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(scene.body.j2))
@@ -237,7 +237,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   defp history_error(nil, _, _, _, _), do: -1.0
 
   defp history_error(prev, anchor, lookback, accel, radius) do
-    h = Epoch.diff(anchor.epoch, prev.epoch)
+    h = Epoch.to_seconds(anchor.epoch) - Epoch.to_seconds(prev.epoch)
 
     if h >= lookback and
          Vector3.norm(prev.position_km) - h * (Vector3.norm(prev.velocity_km_s) + h * accel) >

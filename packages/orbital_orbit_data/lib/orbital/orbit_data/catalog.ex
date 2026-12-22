@@ -193,8 +193,8 @@ defmodule Orbital.OrbitData.Catalog do
           primary: Map.put(a.primary, e.id, a.count),
           alias_pairs: pairs,
           count: a.count + 1,
-          min: min(a.min || e.tai_s, e.tai_s),
-          max: max(a.max || e.tai_s, e.tai_s),
+          min: min(a.min || Epoch.to_seconds(e.tai_epoch), Epoch.to_seconds(e.tai_epoch)),
+          max: max(a.max || Epoch.to_seconds(e.tai_epoch), Epoch.to_seconds(e.tai_epoch)),
           sgp4_count: if(elem(e.orbit, 0) == :sgp4, do: a.sgp4_count + 1, else: a.sgp4_count),
           supplied_count:
             if(e.covariance == :absent, do: a.supplied_count, else: a.supplied_count + 1)
@@ -222,7 +222,7 @@ defmodule Orbital.OrbitData.Catalog do
 
   def age_days(entry, ref) do
     with {:ok, tai} <- Epoch.convert(ref, :tai),
-         do: {:ok, (tai.seconds_since_j2000 - entry.tai_s) / 86400}
+         do: {:ok, Epoch.diff(tai, entry.tai_epoch) / 86400}
   end
 
   def assess(snapshot, %Epoch{} = ref, policy), do: assess(snapshot, {ref, ref}, policy)
@@ -230,7 +230,7 @@ defmodule Orbital.OrbitData.Catalog do
   def assess(snapshot, {a, b}, %Policy{settings: settings}) do
     with {:ok, start} <- Epoch.convert(a, :tai),
          {:ok, stop} <- Epoch.convert(b, :tai),
-         true <- start.seconds_since_j2000 <= stop.seconds_since_j2000 do
+         true <- Epoch.compare(start, stop) != :gt do
       limit = get_in(settings, ["catalog", "element_age"])
 
       init = %{
@@ -245,8 +245,8 @@ defmodule Orbital.OrbitData.Catalog do
       result =
         Enum.reduce(0..(tuple_size(snapshot.entries) - 1)//1, init, fn i, acc ->
           e = elem(snapshot.entries, i)
-          lo = (start.seconds_since_j2000 - e.tai_s) / 86400
-          hi = (stop.seconds_since_j2000 - e.tai_s) / 86400
+          lo = Epoch.diff(start, e.tai_epoch) / 86400
+          hi = Epoch.diff(stop, e.tai_epoch) / 86400
 
           acc = %{
             acc

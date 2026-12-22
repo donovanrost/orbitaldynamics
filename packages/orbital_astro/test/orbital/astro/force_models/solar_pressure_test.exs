@@ -101,7 +101,7 @@ defmodule Orbital.Astro.ForceModels.SolarPressureTest do
         solar_radiation_pressure_coefficient: cr
       )
 
-    s = AnalyticSun.position(%AnalyticSun{}, t.seconds_since_j2000)
+    s = AnalyticSun.position(%AnalyticSun{}, Epoch.to_seconds(t))
     u = Vector3.scale(s, 1 / Vector3.norm(s))
     cross = Vector3.cross(u, {0, 0, 1})
 
@@ -128,7 +128,7 @@ defmodule Orbital.Astro.ForceModels.SolarPressureTest do
         s
       )
 
-    t = s.initial_state.epoch.seconds_since_j2000
+    t = Epoch.to_seconds(s.initial_state.epoch)
     r = s.initial_state.position_km
     v = s.initial_state.velocity_km_s
     plain = Force.compile(forces)

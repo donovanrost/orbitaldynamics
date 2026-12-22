@@ -96,9 +96,7 @@ defmodule Orbital.ManeuverDesign.Plan do
         if(to_string(frame.name) == r["frame"], do: frame)
 
     with true <- axes != nil,
-         {:ok, scale} <- Epoch.parse_scale(r["epoch_scale"]) do
-      epoch = Epoch.new!(r["epoch_s"], scale)
-
+         {:ok, epoch} <- Epoch.from_map(r["epoch"]) do
       case r["type"] do
         "impulsive_burn" ->
           {:ok,

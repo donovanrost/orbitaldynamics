@@ -32,8 +32,10 @@ low-inclination deep-space orbits. CelesTrak recommends AFSPC and WGS-72 for
 JSPOC compatibility. [CelesTrak FAQ](https://celestrak.org/publications/AIAA/2006-6753/faq.php)
 
 Initialization combines the UTC Julian day and its fraction before subtracting
-2433281.5, reproducing the reference decoder's rounding. Propagation subtracts
-the original UTC epoch seconds before converting to minutes. UTC days have
+2433281.5, reproducing the reference decoder's rounding. Scalar and batch propagation
+subtract the whole seconds and femtosecond fractions before converting the
+interval to minutes. The native V2 batch interface receives both integers for
+each model epoch and each absolute grid query. UTC days have
 86,400 coordinate seconds. The ±2,000,000-minute range bounds resonant
 integration to 2778 steps and keeps the 720-minute increments exactly representable.
 The range bounds computation. Prediction accuracy depends on element quality and age.

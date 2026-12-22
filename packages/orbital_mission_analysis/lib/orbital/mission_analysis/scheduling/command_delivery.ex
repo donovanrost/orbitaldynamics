@@ -341,15 +341,15 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
   # The planning boundary separates past contacts (which need receipts) from future ones. An
   # attitude study declares it; a sampled plan starts where its trajectories start.
   defp boundary!(%{horizon: %{start: start}}, _assets),
-    do: {start.seconds_since_j2000, Atom.to_string(start.scale)}
+    do: {Orbital.Foundation.Epoch.to_seconds(start), Atom.to_string(start.scale)}
 
   defp boundary!(_attitude, [_ | _] = assets) do
     first =
       assets
       |> Enum.map(&Orbital.MissionAnalysis.Asset.Source.first_epoch/1)
-      |> Enum.min_by(& &1.seconds_since_j2000)
+      |> Enum.min_by(&Orbital.Foundation.Epoch.to_seconds(&1))
 
-    {first.seconds_since_j2000, Atom.to_string(first.scale)}
+    {Orbital.Foundation.Epoch.to_seconds(first), Atom.to_string(first.scale)}
   end
 
   defp boundary!(_, _),

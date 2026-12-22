@@ -255,7 +255,7 @@ defmodule Orbital.OrbitData.Catalog.Reader do
            aliases: aliases,
            orbit: orbit,
            covariance: cov,
-           tai_s: tai.seconds_since_j2000,
+           tai_epoch: tai,
            format: d.format,
            member: name,
            record: i

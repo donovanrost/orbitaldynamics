@@ -21,9 +21,9 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Transa
         "spacecraft_states",
         index,
         "epoch",
-        "seconds_since_j2000"
+        field
       ])
-      when is_integer(index),
+      when field in ["seconds", "femtoseconds"] and is_integer(index),
       do: true
 
   def state_epoch_seconds_segments?(_segments), do: false
@@ -129,17 +129,19 @@ defmodule Orbital.CampaignEvidence.CandidateRefresh.AcceptedStateEvidence.Transa
         index,
         container,
         "covariance_epoch_binding",
-        "seconds_since_j2000"
+        field
       ])
-      when is_integer(index) and container in ["quality", "metadata", "provenance"],
+      when field in ["seconds", "femtoseconds"] and is_integer(index) and
+             container in ["quality", "metadata", "provenance"],
       do: true
 
   def covariance_epoch_binding_seconds_segments?([
         container,
         "covariance_epoch_binding",
-        "seconds_since_j2000"
+        field
       ])
-      when container in ["quality", "provenance", "source"],
+      when field in ["seconds", "femtoseconds"] and
+             container in ["quality", "provenance", "source"],
       do: true
 
   def covariance_epoch_binding_seconds_segments?(_segments), do: false

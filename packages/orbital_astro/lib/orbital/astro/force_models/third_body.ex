@@ -23,8 +23,8 @@ defmodule Orbital.Astro.ForceModels.ThirdBody do
          :ok <-
            validate_span(
              prepared,
-             epoch.seconds_since_j2000,
-             epoch.seconds_since_j2000 + duration
+             Orbital.Foundation.Epoch.to_seconds(epoch),
+             Orbital.Foundation.Epoch.to_seconds(epoch) + duration
            ) do
       {:ok, prepared}
     else

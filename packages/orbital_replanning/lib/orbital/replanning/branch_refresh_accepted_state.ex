@@ -2,6 +2,7 @@ defmodule Orbital.Replanning.BranchRefreshAcceptedState do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
+  alias Orbital.Foundation.Epoch
 
   alias Orbital.{Campaign.Planner.CandidateRefreshRequest, CampaignEvidence.PriorActivityContext}
 
@@ -155,7 +156,7 @@ defmodule Orbital.Replanning.BranchRefreshAcceptedState do
       key = {
         delta["activity_id"],
         delta["status"],
-        get_in(delta, ["actual_epoch", "seconds_since_j2000"]),
+        delta["actual_epoch"],
         delta["epoch_s"],
         get_in(delta, ["source", "system"]),
         get_in(delta, ["source", "source_id"])
@@ -230,10 +231,7 @@ defmodule Orbital.Replanning.BranchRefreshAcceptedState do
 
   defp maybe_put_actual_epoch(delta, %{"actual_starts_at_s" => actual_starts_at_s})
        when is_number(actual_starts_at_s) do
-    Map.put(delta, "actual_epoch", %{
-      "seconds_since_j2000" => actual_starts_at_s * 1.0,
-      "time_scale" => "tdb"
-    })
+    Map.put(delta, "actual_epoch", Epoch.to_map(Epoch.new!(actual_starts_at_s, :tdb)))
   end
 
   defp maybe_put_actual_epoch(delta, _event), do: delta

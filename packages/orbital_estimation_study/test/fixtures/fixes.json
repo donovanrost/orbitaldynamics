@@ -20,7 +20,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 0
+        "femtoseconds": 0, "seconds": 0
       },
       "units": [
         "km",
@@ -52,7 +52,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 60
+        "femtoseconds": 0, "seconds": 60
       },
       "units": [
         "km",
@@ -84,7 +84,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 120
+        "femtoseconds": 0, "seconds": 120
       },
       "units": [
         "km",
@@ -116,7 +116,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 180
+        "femtoseconds": 0, "seconds": 180
       },
       "units": [
         "km",
@@ -148,7 +148,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 240
+        "femtoseconds": 0, "seconds": 240
       },
       "units": [
         "km",
@@ -180,7 +180,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 300
+        "femtoseconds": 0, "seconds": 300
       },
       "units": [
         "km",
@@ -212,7 +212,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 360
+        "femtoseconds": 0, "seconds": 360
       },
       "units": [
         "km",
@@ -244,7 +244,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 420
+        "femtoseconds": 0, "seconds": 420
       },
       "units": [
         "km",
@@ -276,7 +276,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 480
+        "femtoseconds": 0, "seconds": 480
       },
       "units": [
         "km",
@@ -308,7 +308,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 540
+        "femtoseconds": 0, "seconds": 540
       },
       "units": [
         "km",
@@ -340,7 +340,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 600
+        "femtoseconds": 0, "seconds": 600
       },
       "units": [
         "km",
@@ -372,7 +372,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 660
+        "femtoseconds": 0, "seconds": 660
       },
       "units": [
         "km",
@@ -404,7 +404,7 @@
       ],
       "epoch": {
         "scale": "utc",
-        "seconds_since_j2000": 720
+        "femtoseconds": 0, "seconds": 720
       },
       "units": [
         "km",

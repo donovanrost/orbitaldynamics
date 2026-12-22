@@ -7,9 +7,13 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
   def excerpt(bytes, first, last) when is_binary(bytes) do
     with {:ok, a} <- Orbital.Foundation.Epoch.convert(first, :utc),
          {:ok, b} <- Orbital.Foundation.Epoch.convert(last, :utc),
-         true <- a.seconds_since_j2000 <= b.seconds_since_j2000 do
-      left = floor(a.seconds_since_j2000 / 86400 + 51544.5) - 1
-      right = ceil(b.seconds_since_j2000 / 86400 + 51544.5) + 1
+         true <- Orbital.Foundation.Epoch.compare(a, b) != :gt do
+      left = Integer.floor_div(a.seconds + 43_200, 86_400) + 51_544 - 1
+
+      right =
+        Integer.floor_div(b.seconds + 43_200, 86_400) + 51_544 +
+          if(rem(b.seconds + 43_200, 86_400) == 0 and b.femtoseconds == 0, do: 1, else: 2)
+
       # Keep line endings (including a missing final newline) in the digest.
       rows =
         for [record, day] <- Regex.scan(~r/^.{7}(\d{5})\.00[^\n]*\n?/m, bytes),

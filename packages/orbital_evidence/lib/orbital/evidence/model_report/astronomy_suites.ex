@@ -146,7 +146,7 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
           0
       end
 
-    Epoch.convert!(Epoch.new!(seconds, from), to, ut1_utc: dut1).seconds_since_j2000
+    Epoch.to_seconds(Epoch.convert!(Epoch.new!(seconds, from), to, ut1_utc: dut1))
   end
 
   defp compose(c, era, p), do: Matrix.multiply(p, Matrix.multiply(Matrix.rz(era), c))

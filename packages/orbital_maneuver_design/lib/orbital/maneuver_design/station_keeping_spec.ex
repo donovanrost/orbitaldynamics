@@ -36,11 +36,16 @@ defmodule Orbital.ManeuverDesign.StationKeepingSpec do
     field(:id, :string, required: true)
     field(:delta_v_km_s, vector(3), required: true)
     field(:isp_s, :number, min: 0, required: true)
-    field(:epoch_scale, :string, required: true)
+
+    field :epoch, :object, required: true do
+      field(:seconds, :integer, required: true)
+      field(:femtoseconds, :integer, required: true, min: 0, max: 999_999_999_999_999)
+      field(:scale, :string, required: true)
+    end
+
     field(:frame, :string, required: true)
     field(:mass_before_kg, :number, required: true, min: 0)
     field(:mass_after_kg, :number, required: true, min: 0)
-    field(:epoch_s, :number, required: true)
     field(:delta_v_magnitude_km_s, :number, required: true)
     field(:propellant_used_kg, :number, required: true)
   end

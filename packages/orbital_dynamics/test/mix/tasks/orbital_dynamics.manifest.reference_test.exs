@@ -134,8 +134,6 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
              fields,
              &(&1["path"] == "$.candidate_refresh.orbit_data.state_estimates.[]")
            )["required_alternatives"] == [
-             ["epoch"],
-             ["seconds_since_j2000"],
              ["state_vector"],
              ["position_km", "velocity_km_s"]
            ]

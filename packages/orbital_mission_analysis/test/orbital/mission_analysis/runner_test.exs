@@ -16,7 +16,12 @@ defmodule Orbital.MissionAnalysis.RunnerTest do
     def evaluate(state, _, {excluded, _}) do
       {:ok,
        Evaluation.new!(
-         [%{"id" => "available", "passed" => state.epoch.seconds_since_j2000 not in excluded}],
+         [
+           %{
+             "id" => "available",
+             "passed" => not Enum.any?(excluded, &(Epoch.to_seconds(state.epoch) == &1))
+           }
+         ],
          %{"count" => 1}
        )}
     end

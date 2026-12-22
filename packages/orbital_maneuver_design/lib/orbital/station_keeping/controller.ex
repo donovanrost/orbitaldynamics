@@ -129,7 +129,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
        binding: binding,
        state: b.scenario.initial_state,
        mass: sc.dry_mass_kg + sc.propellant_mass_kg,
-       origin: b.scenario.initial_state.epoch.seconds_since_j2000,
+       origin: Orbital.Foundation.Epoch.to_seconds(b.scenario.initial_state.epoch),
        index: 0,
        remaining: config.horizon,
        measurement_us: 0,
@@ -271,7 +271,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
       cond do
         Enum.any?(
           problem.scenario.maneuvers,
-          &(&1.epoch.seconds_since_j2000 > arc.origin + checkpoint.remaining)
+          &(Orbital.Foundation.Epoch.diff(&1.epoch, checkpoint.state.epoch) > checkpoint.remaining)
         ) ->
           pending(config, checkpoint, metrics, arc, t, values)
 
@@ -334,11 +334,11 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
   defp commit(config, checkpoint, next, metrics, arc, t, values, problem, duration, axis, sol) do
     rows = sol.plan["burns"]
     last = List.last(rows)
-    times = Enum.map(rows, & &1["epoch_s"])
+    times = Enum.map(sol.burns, &Orbital.Foundation.Epoch.to_seconds(&1.epoch))
 
     spaced =
-      Enum.all?(Enum.chunk_every(times, 2, 1, :discard), fn [a, b] ->
-        b - a >= config.spacing_s
+      Enum.all?(Enum.chunk_every(sol.burns, 2, 1, :discard), fn [a, b] ->
+        Orbital.Foundation.Epoch.diff(b.epoch, a.epoch) >= config.spacing_s
       end)
 
     horizon = arc.origin + checkpoint.remaining
@@ -390,9 +390,9 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
                 Map.put(
                   checkpoint.last_actions,
                   axis,
-                  Map.get(values, "control_epoch_s", hd(rows)["epoch_s"])
+                  Map.get(values, "control_epoch_s", hd(times))
                 ),
-              last_burn: last["epoch_s"]
+              last_burn: List.last(times)
           }
 
           checkpoint =
@@ -468,7 +468,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping do
 
     row =
       Map.merge(values, %{
-        "epoch_s" => s.epoch.seconds_since_j2000,
+        "epoch_s" => Orbital.Foundation.Epoch.to_seconds(s.epoch),
         "decision" => action,
         "position_km" => Tuple.to_list(s.position_km),
         "velocity_km_s" => Tuple.to_list(s.velocity_km_s),

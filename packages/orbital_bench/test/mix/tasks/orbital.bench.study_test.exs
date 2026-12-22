@@ -136,7 +136,8 @@ defmodule Mix.Tasks.Orbital.Bench.StudyTest do
             "position_km" => [7000.0, 0.0, 0.0],
             "velocity_km_s" => [0.0, 7.5, 0.0],
             "epoch" => %{
-              "seconds_since_j2000" => 0.0,
+              "seconds" => 0,
+              "femtoseconds" => 0,
               "scale" => "tdb"
             },
             "frame" => "earth_inertial_j2000"
@@ -175,7 +176,8 @@ defmodule Mix.Tasks.Orbital.Bench.StudyTest do
             "position_km" => [7000.0, 0.0, 0.0],
             "velocity_km_s" => [0.0, 7.546053290107541, 0.0],
             "epoch" => %{
-              "seconds_since_j2000" => 0.0,
+              "seconds" => 0,
+              "femtoseconds" => 0,
               "scale" => "tdb"
             },
             "frame" => "earth_inertial_j2000"

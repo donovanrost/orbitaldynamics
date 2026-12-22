@@ -971,9 +971,8 @@ defmodule Orbital.Studies.Manifest do
 
   defp epoch(source) do
     with {:ok, epoch} <- required_map(source, "epoch"),
-         {:ok, seconds_since_j2000} <- required_number(epoch, "seconds_since_j2000"),
-         {:ok, scale} <- InputField.scenario_time_scale(epoch) do
-      {:ok, Epoch.new!(seconds_since_j2000, scale)}
+         {:ok, _} <- InputField.scenario_time_scale(epoch) do
+      Epoch.from_map(epoch)
     end
   end
 

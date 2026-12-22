@@ -56,17 +56,17 @@ defmodule Orbital.Events.EventTimingTest do
     end
 
     for bad_epoch <- [
-          %{seconds_since_j2000: 10.0},
+          %{seconds: 10, femtoseconds: 0},
           %{"seconds_since_j2000" => 10.0},
-          %{"seconds_since_j2000" => 10.0, seconds_since_j2000: 10.0},
-          %{__struct__: Epoch, scale: :tdb, seconds_since_j2000: 10.0, caller_shadow: true},
+          %{"seconds_since_j2000" => 10.0, seconds: 10, femtoseconds: 0},
+          %{__struct__: Epoch, scale: :tdb, seconds: 10, femtoseconds: 0, caller_shadow: true},
           %{__struct__: Epoch, scale: :tdb},
-          %{__struct__: Epoch, seconds_since_j2000: 10.0},
-          %StructProbe{scale: :tdb, seconds_since_j2000: 10.0},
-          %Epoch{scale: :gps, seconds_since_j2000: 10.0},
-          %Epoch{scale: :unknown, seconds_since_j2000: 10.0},
-          %Epoch{scale: :tdb, seconds_since_j2000: 1.0e16},
-          %Epoch{scale: :tdb, seconds_since_j2000: :not_numeric}
+          %{__struct__: Epoch, seconds: 10, femtoseconds: 0},
+          %StructProbe{scale: :tdb, seconds_since_j2000: 10},
+          %Epoch{scale: :gps, seconds: 10, femtoseconds: 0},
+          %Epoch{scale: :unknown, seconds: 10, femtoseconds: 0},
+          %Epoch{scale: :tdb, seconds: 10_000_000_000_000_000, femtoseconds: 0},
+          %Epoch{scale: :tdb, seconds: :not_numeric, femtoseconds: 0}
         ] do
       assert {:error, {:invalid_epoch, :before_epoch}} =
                EventTiming.boundary_policy(bad_epoch, Epoch.new!(25.0, :tdb))
@@ -76,7 +76,8 @@ defmodule Orbital.Events.EventTimingTest do
              EventTiming.policy(
                trajectory_with_epoch(%Epoch{
                  scale: :gps,
-                 seconds_since_j2000: 0.0
+                 seconds: 0,
+                 femtoseconds: 0
                }),
                :eclipses
              )
@@ -86,7 +87,8 @@ defmodule Orbital.Events.EventTimingTest do
                trajectory_with_epoch(%{
                  __struct__: Epoch,
                  scale: :tdb,
-                 seconds_since_j2000: 0.0,
+                 seconds: 0,
+                 femtoseconds: 0,
                  caller_shadow: true
                }),
                :eclipses
@@ -191,7 +193,7 @@ defmodule Orbital.Events.EventTimingTest do
 
     assert {:error, {:invalid_epoch, :before_epoch}} =
              EventTiming.boundary_policy(
-               %{seconds_since_j2000: 1.0e16},
+               %{seconds: 10_000_000_000_000_000, femtoseconds: 0},
                Epoch.new!(0.0, :tdb)
              )
 

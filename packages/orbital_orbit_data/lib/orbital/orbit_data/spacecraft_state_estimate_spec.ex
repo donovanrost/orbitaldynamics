@@ -16,8 +16,9 @@ defmodule Orbital.OrbitData.SpacecraftStateEstimateSpec do
   field :scenario_id, :stable_id, required: true
 
   field :epoch, :object, required: true do
-    field :seconds_since_j2000, :number, required: true
-    field :time_scale, :string, required: true
+    field :seconds, :integer, required: true
+    field :femtoseconds, :integer, required: true
+    field :scale, :string, required: true
   end
 
   field :frame, :string, required: true

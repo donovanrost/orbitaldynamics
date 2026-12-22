@@ -79,7 +79,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     s = cursor.state
 
     Map.merge(cursor, %{
-      origin: s.epoch.seconds_since_j2000,
+      origin: Orbital.Foundation.Epoch.to_seconds(s.epoch),
       duration: scenario.duration_s,
       node: 0.0,
       y: {s.position_km, s.velocity_km_s},
@@ -88,7 +88,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
       contact_stops:
         for(
           t <- Map.get(cursor.controller.settings, :contact_epochs_s, []),
-          offset = t - s.epoch.seconds_since_j2000,
+          offset = t - Orbital.Foundation.Epoch.to_seconds(s.epoch),
           offset > 0 and offset < scenario.duration_s,
           do: offset
         ),
@@ -116,7 +116,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
         c.state
         | position_km: r,
           velocity_km_s: v,
-          epoch: %{c.state.epoch | seconds_since_j2000: c.origin + target}
+          epoch: Orbital.Foundation.Epoch.add(c.reference_epoch, target)
       }
 
       {:ok, %{c | state: state, elapsed_s: target, index: c.index + 1}}
@@ -192,7 +192,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
     remaining = stop - c.node
     # Land directly when rounding would leave an unrepresentable final sliver.
     h =
-      if c.origin + (c.node + 1.01 * c.proposal) >= c.origin + stop,
+      if c.node + 1.01 * c.proposal >= stop,
         do: remaining,
         else: c.proposal
 
@@ -202,7 +202,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
       stats.accepted + stats.rejected >= opts.max_steps ->
         {:error, :max_steps_exceeded}
 
-      c.origin + endpoint <= c.origin + c.node or (h < opts.min_step_s and h < remaining) ->
+      endpoint <= c.node or (h < opts.min_step_s and h < remaining) ->
         {:error, :step_size_underflow}
 
       true ->

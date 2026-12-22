@@ -141,8 +141,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Profile do
   end
 
   def orientation(asset, request, session, t, configuration, policy, state_at, cache) do
-    first = hd(asset.trajectory.states).epoch.seconds_since_j2000
-    last = List.last(asset.trajectory.states).epoch.seconds_since_j2000
+    first = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch)
+    last = Orbital.Foundation.Epoch.to_seconds(List.last(asset.trajectory.states).epoch)
 
     cond do
       t < first or t > last ->
@@ -180,7 +180,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Profile do
   defp physical(asset, request, session, t, policy, refinement, state_at, cache) do
     cached({:physical, asset.id, request.id, t * 1.0}, policy, cache, fn ->
       before = t - refinement.tracking_lookback_s
-      start = hd(asset.trajectory.states).epoch.seconds_since_j2000
+      start = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch)
 
       with {:ok, state} <- state_at.(asset, t),
            {:ok, prior} <- if(before >= start, do: state_at.(asset, before), else: {:ok, nil}) do

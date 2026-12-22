@@ -27,7 +27,7 @@ defmodule Orbital.OrbitData.TleTest do
       for {key, value} <- fields,
           do: assert(Map.fetch!(r.elements, String.to_existing_atom(key)) == value)
 
-      assert_in_delta r.elements.epoch.seconds_since_j2000, sec, 1.0e-6
+      assert_in_delta Orbital.Foundation.Epoch.to_seconds(r.elements.epoch), sec, 1.0e-6
       assert r.elements.frame == Frame.teme()
       {nil, tail} = r.trailing
       assert tail == binary_part(r.line2, 69, byte_size(r.line2) - 69)
@@ -59,7 +59,7 @@ defmodule Orbital.OrbitData.TleTest do
       assert Orbital.Ccsds.Epoch.format(r.elements.epoch) == iso
       {:ok, dt, 0} = DateTime.from_iso8601(iso)
 
-      assert round(r.elements.epoch.seconds_since_j2000 * 1_000_000) ==
+      assert round(Orbital.Foundation.Epoch.to_seconds(r.elements.epoch) * 1_000_000) ==
                DateTime.diff(dt, ~U[2000-01-01 12:00:00Z], :microsecond)
     end
 

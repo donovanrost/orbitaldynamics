@@ -229,9 +229,9 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     i = %{
       input()
       | spacecraft_state: state,
-        epoch_s: epoch.seconds_since_j2000,
-        interval_start_s: epoch.seconds_since_j2000,
-        interval_end_s: epoch.seconds_since_j2000,
+        epoch_s: Epoch.to_seconds(epoch),
+        interval_start_s: Epoch.to_seconds(epoch),
+        interval_end_s: Epoch.to_seconds(epoch),
         pointing: Pointing.new!(sc.frame, {1, 0, 0, 0})
     }
 

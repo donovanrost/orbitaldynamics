@@ -27,13 +27,13 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.SiteDarkness do
       first =
         Enum.min(
           for a <- assets,
-              do: Orbital.MissionAnalysis.Asset.Source.first_epoch(a).seconds_since_j2000
+              do: Epoch.to_seconds(Orbital.MissionAnalysis.Asset.Source.first_epoch(a))
         )
 
       last =
         Enum.max(
           for a <- assets,
-              do: Orbital.MissionAnalysis.Asset.Source.last_epoch(a).seconds_since_j2000
+              do: Epoch.to_seconds(Orbital.MissionAnalysis.Asset.Source.last_epoch(a))
         )
 
       width = max(300, ceil((last - first) / 288))

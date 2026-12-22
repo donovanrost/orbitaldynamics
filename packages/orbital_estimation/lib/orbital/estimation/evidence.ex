@@ -77,7 +77,7 @@ defmodule Orbital.Estimation.Evidence do
     reported =
       if batch do
         r.mapped_covariances
-        |> Enum.sort_by(fn {e, _} -> e.seconds_since_j2000 end)
+        |> Enum.sort_by(&elem(&1, 0), Orbital.Foundation.Epoch)
         |> Enum.map(fn {e, p} ->
           %{
             epoch: e,
@@ -88,10 +88,10 @@ defmodule Orbital.Estimation.Evidence do
           }
         end)
       else
-        epochs = MapSet.new(r.configuration.output_epochs, &(&1.seconds_since_j2000 * 1.0))
+        epochs = MapSet.new(r.configuration.output_epochs)
 
         for n <- r.nodes,
-            MapSet.member?(epochs, n.epoch.seconds_since_j2000 * 1.0),
+            MapSet.member?(epochs, n.epoch),
             do: %{
               epoch: n.epoch,
               state: Map.get(n, :smoothed, n.filtered),

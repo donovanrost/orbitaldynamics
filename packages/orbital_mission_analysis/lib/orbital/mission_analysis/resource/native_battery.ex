@@ -29,8 +29,8 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
         state_at,
         cache
       ) do
-    a = policy.horizon.start.seconds_since_j2000
-    b = policy.horizon.stop.seconds_since_j2000
+    a = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
+    b = Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop)
 
     with true <- Orbital.MissionAnalysis.Native.available?(),
          {^state_at, refinement} <-

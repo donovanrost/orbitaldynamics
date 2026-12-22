@@ -214,7 +214,7 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
       with {:ok, rate} when is_number(rate) and rate >= 0 <-
              provider.sun_direction_rate_bound(scene.environment_config, {a, b}),
            {:ok, state} <- state_at.(mid),
-           true <- state.epoch.seconds_since_j2000 == mid,
+           true <- Orbital.Foundation.Epoch.to_seconds(state.epoch) == mid,
            {:ok, env} <- SphericalScene.environment_at(scene, state) do
         {:ok, env.sun_direction, SphericalScene.degrees(rate * max(mid - a, b - mid)),
          %{
@@ -260,12 +260,16 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
   defp reference(state, %{kind: "moon_limb", scene: scene}) do
     with :ok <- SphericalScene.validate_state(scene, state),
          {:ok, u, alpha} <-
-           Moon.disc(scene.moon, state.epoch.seconds_since_j2000, state.position_km),
+           Moon.disc(
+             scene.moon,
+             Orbital.Foundation.Epoch.to_seconds(state.epoch),
+             state.position_km
+           ),
          do: {:ok, u, SphericalScene.degrees(alpha)}
   end
 
   defp reference(state, %{kind: "body_limb", scene: scene}) do
-    t = state.epoch.seconds_since_j2000
+    t = Orbital.Foundation.Epoch.to_seconds(state.epoch)
 
     with :ok <- SphericalScene.validate_state(scene, state),
          :ok <- admit_epoch(scene, state, t) do

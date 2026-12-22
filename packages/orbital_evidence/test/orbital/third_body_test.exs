@@ -80,7 +80,7 @@ defmodule Orbital.Evidence.ThirdBodyTest do
       a =
         ThirdBody.acceleration(
           p,
-          @epoch.seconds_since_j2000 + number(dt),
+          Epoch.to_seconds(@epoch) + number(dt),
           s.initial_state.position_km,
           nil,
           nil
@@ -91,7 +91,7 @@ defmodule Orbital.Evidence.ThirdBodyTest do
       {pos, gm, _} = body
 
       tdb =
-        Orbital.Astro.Environment.EphemerisTime.tdb(@epoch.seconds_since_j2000 + number(dt), :tai)
+        Orbital.Astro.Environment.EphemerisTime.tdb(Epoch.to_seconds(@epoch) + number(dt), :tai)
 
       range = Vector3.norm(Ephemeris.position(pos, tdb))
       absolute = distance(a, reference)
@@ -141,7 +141,7 @@ defmodule Orbital.Evidence.ThirdBodyTest do
 
             for {state, matrix, [_, _, _, dt, _, x, y, z, vx, vy, vz | stm]} <-
                   Enum.zip([out.states, matrices, refs]) do
-              assert state.epoch.seconds_since_j2000 == @epoch.seconds_since_j2000 + number(dt)
+              assert Epoch.to_seconds(state.epoch) == Epoch.to_seconds(@epoch) + number(dt)
               residual = Vector3.subtract(state.position_km, {number(x), number(y), number(z)})
               error = Vector3.norm(residual)
 

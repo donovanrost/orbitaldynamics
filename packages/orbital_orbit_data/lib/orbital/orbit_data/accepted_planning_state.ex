@@ -104,24 +104,19 @@ defmodule Orbital.OrbitData.AcceptedPlanningState do
   defp epoch(%{"epoch" => %{} = epoch}, path) do
     epoch = stringify_keys(epoch)
 
-    with {:ok, seconds_since_j2000} <-
-           number_field(epoch, "seconds_since_j2000", path <> ".epoch"),
-         {:ok, time_scale} <- time_scale(epoch, path <> ".epoch") do
-      {:ok, %{"seconds_since_j2000" => seconds_since_j2000, "time_scale" => time_scale}}
-    end
-  end
-
-  defp epoch(%{"seconds_since_j2000" => _value} = estimate, path) do
-    with {:ok, seconds_since_j2000} <- number_field(estimate, "seconds_since_j2000", path),
-         {:ok, time_scale} <- time_scale(estimate, path) do
-      {:ok, %{"seconds_since_j2000" => seconds_since_j2000, "time_scale" => time_scale}}
+    with {:ok, scale} <- time_scale(epoch, path),
+         {:ok, e} <- Orbital.Foundation.Epoch.from_map(Map.put(epoch, "scale", scale)) do
+      {:ok, Orbital.Foundation.Epoch.to_map(e)}
+    else
+      {:error, :invalid_epoch} -> {:error, {:invalid_field, path <> ".epoch"}}
+      error -> error
     end
   end
 
   defp epoch(_estimate, path), do: {:error, {:missing_field, path <> ".epoch"}}
 
   defp time_scale(source, _path) do
-    case Map.get(source, "time_scale", Map.get(source, "scale", "tdb")) do
+    case Map.get(source, "scale") do
       scale when scale in @scale_labels -> {:ok, scale}
       scale when scale in @scales -> {:ok, Atom.to_string(scale)}
       _scale -> {:error, {:invalid_field, "time_scale"}}
@@ -199,6 +194,7 @@ defmodule Orbital.OrbitData.AcceptedPlanningState do
          "source" => source,
          "quality" => quality
        }
+       |> maybe_put("epoch", Map.get(delta, "epoch"))
        |> maybe_put("epoch_s", Map.get(delta, "epoch_s"))
        |> maybe_put("actual_epoch", Map.get(delta, "actual_epoch"))
        |> maybe_put("delta_v_km_s", Map.get(delta, "delta_v_km_s"))
@@ -245,13 +241,6 @@ defmodule Orbital.OrbitData.AcceptedPlanningState do
       value when is_binary(value) and value != "" -> {:ok, value}
       value when is_atom(value) -> {:ok, Atom.to_string(value)}
       _value -> {:error, {:missing_field, path <> "." <> key}}
-    end
-  end
-
-  defp number_field(source, key, path) do
-    case Map.get(source, key) do
-      value when is_integer(value) or is_float(value) -> {:ok, value * 1.0}
-      _value -> {:error, {:invalid_field, path <> "." <> key}}
     end
   end
 

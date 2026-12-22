@@ -72,7 +72,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitSTM do
 
     actual =
       Enum.zip_with(result.trajectory.states, result.stm, fn state, matrix ->
-        {state.epoch.seconds_since_j2000, matrix}
+        {Orbital.Foundation.Epoch.to_seconds(state.epoch), matrix}
       end)
 
     coords = Comparison.coordinates("EME2000", "TDB", "2000-01-01T12:00:00")

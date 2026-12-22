@@ -1061,7 +1061,7 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
       "initial_state" => %{
         "position_km" => position_km,
         "velocity_km_s" => [0.0, 7.5, 0.0],
-        "epoch" => %{"seconds_since_j2000" => 0.0, "scale" => "tdb"},
+        "epoch" => Orbital.Foundation.Epoch.to_map(Orbital.Foundation.Epoch.new!(0.0, :tdb)),
         "frame" => "earth_inertial_j2000"
       },
       "duration_s" => 120.0,

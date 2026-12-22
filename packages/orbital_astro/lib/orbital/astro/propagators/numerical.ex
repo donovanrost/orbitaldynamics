@@ -24,7 +24,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
 
   def descriptor(%Scenario{central_body: body, initial_state: state}) do
     %{
-      version: 1,
+      version: 2,
       central_body: body,
       origin: body.name,
       frame: state.frame,
@@ -34,7 +34,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
   end
 
   def validate_descriptor(%{
-        version: 1,
+        version: 2,
         central_body: %CentralBody{name: origin},
         origin: origin,
         frame: %Frame{center: origin, orientation: :j2000},
@@ -454,7 +454,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
          true <- first + count - 1 <= row.last_index,
          scenario = %{row.scenario | initial_state: state},
          :ok <-
-           validate_spans(row.span_checks, state.epoch.seconds_since_j2000, scenario.duration_s),
+           validate_spans(row.span_checks, Epoch.to_seconds(state.epoch), scenario.duration_s),
          {:ok, plan} <- ManeuverPlan.prepare(scenario, row.parameters),
          {:ok, start} <- resume(checkpoint, row, state, scenario, first, plan) do
       times =
@@ -545,14 +545,16 @@ defmodule Orbital.Astro.Propagators.Numerical do
   def validate_state(
         %StateVector{
           frame: frame,
-          epoch: %Epoch{scale: scale, seconds_since_j2000: t},
+          epoch: %Epoch{scale: scale, seconds: t} = epoch,
           position_km: r,
           velocity_km_s: v
         },
         %{frame: frame, time_scale: scale}
       )
-      when is_number(t) do
-    if Vector3.valid?(r) and Vector3.valid?(v), do: :ok, else: {:error, :invalid_state}
+      when t in -9_223_372_036_854_775_808..9_223_372_036_854_775_807 do
+    if Epoch.valid?(epoch) and Vector3.valid?(r) and Vector3.valid?(v),
+      do: :ok,
+      else: {:error, :invalid_state}
   end
 
   def validate_state(%StateVector{}, _), do: {:error, :state_descriptor_mismatch}

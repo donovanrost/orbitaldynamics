@@ -35,10 +35,10 @@ defmodule Orbital.Events.EventSearch.Context do
           id == f.id and token in function_ids do
         case result do
           {:ok, value, _, _} ->
-            %{t: state.epoch.seconds_since_j2000, status: :known, value: value}
+            %{t: Orbital.Foundation.Epoch.to_seconds(state.epoch), status: :known, value: value}
 
           _ ->
-            %{t: state.epoch.seconds_since_j2000, status: :unknown}
+            %{t: Orbital.Foundation.Epoch.to_seconds(state.epoch), status: :unknown}
         end
       end
 
@@ -62,7 +62,7 @@ defmodule Orbital.Events.EventSearch.Context do
         {:ok, value, rate, metadata} ->
           %{
             "function_id" => id,
-            "epoch_s" => state.epoch.seconds_since_j2000,
+            "epoch_s" => Orbital.Foundation.Epoch.to_seconds(state.epoch),
             "status" => "known",
             "value" => value,
             "rate" => rate || :null,
@@ -72,7 +72,7 @@ defmodule Orbital.Events.EventSearch.Context do
         {:unknown, reason} ->
           %{
             "function_id" => id,
-            "epoch_s" => state.epoch.seconds_since_j2000,
+            "epoch_s" => Orbital.Foundation.Epoch.to_seconds(state.epoch),
             "status" => "unknown",
             "reason" => inspect(reason)
           }

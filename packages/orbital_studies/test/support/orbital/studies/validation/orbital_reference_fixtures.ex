@@ -49,7 +49,7 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
 
     %{
       "sample_count" => length(trajectory.states),
-      "final_epoch_s" => final_state.epoch.seconds_since_j2000,
+      "final_epoch_s" => Orbital.Foundation.Epoch.to_seconds(final_state.epoch),
       "final_position_km" => Tuple.to_list(final_state.position_km),
       "final_velocity_km_s" => Tuple.to_list(final_state.velocity_km_s)
     }
@@ -80,7 +80,7 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
 
     %{
       "sample_count" => length(trajectory.states),
-      "final_epoch_s" => final_state.epoch.seconds_since_j2000,
+      "final_epoch_s" => Orbital.Foundation.Epoch.to_seconds(final_state.epoch),
       "final_position_km" => Tuple.to_list(final_state.position_km),
       "final_velocity_km_s" => Tuple.to_list(final_state.velocity_km_s)
     }
@@ -270,8 +270,8 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     assert {:ok, [event]} =
              AccessWindows.detect(trajectory, ground_station: station, central_body: earth)
 
-    starts_at_s = event.starts_at.seconds_since_j2000
-    ends_at_s = event.ends_at.seconds_since_j2000
+    starts_at_s = Orbital.Foundation.Epoch.to_seconds(event.starts_at)
+    ends_at_s = Orbital.Foundation.Epoch.to_seconds(event.ends_at)
 
     %{
       "boundary_refinement" => Atom.to_string(event.metadata.boundary_refinement),
@@ -304,8 +304,8 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
                sun_direction: {1.0, 0.0, 0.0}
              )
 
-    starts_at_s = event.starts_at.seconds_since_j2000
-    ends_at_s = event.ends_at.seconds_since_j2000
+    starts_at_s = Orbital.Foundation.Epoch.to_seconds(event.starts_at)
+    ends_at_s = Orbital.Foundation.Epoch.to_seconds(event.ends_at)
 
     %{
       "boundary_refinement" => Atom.to_string(event.metadata.boundary_refinement),
@@ -338,8 +338,8 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     assert {:ok, [event]} =
              TargetVisibility.detect(trajectory, target: target, central_body: earth)
 
-    starts_at_s = event.starts_at.seconds_since_j2000
-    ends_at_s = event.ends_at.seconds_since_j2000
+    starts_at_s = Orbital.Foundation.Epoch.to_seconds(event.starts_at)
+    ends_at_s = Orbital.Foundation.Epoch.to_seconds(event.ends_at)
 
     %{
       "boundary_refinement" => Atom.to_string(event.metadata.boundary_refinement),
@@ -369,7 +369,7 @@ defmodule Orbital.Studies.Validation.OrbitalReferenceFixtures do
     %{
       "boundary_refinement" => Atom.to_string(event.metadata.boundary_refinement),
       "crossing_count" => 1,
-      "first_crossing_epoch_s" => event.starts_at.seconds_since_j2000,
+      "first_crossing_epoch_s" => Orbital.Foundation.Epoch.to_seconds(event.starts_at),
       "first_crossing_target_deg" => event.metadata.target_deg,
       "first_crossing_direction" => Atom.to_string(event.metadata.crossing_direction)
     }

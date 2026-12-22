@@ -41,7 +41,8 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
       %{"plan_sha256" => digest, "problem_fingerprint" => plan["problem_fingerprint"]}
       |> Map.merge(Map.take(plan, ~w(impulsive_seed_delta_v_km_s delta_v_above_seed_km_s)))
 
-    for burn <- Enum.sort_by(plan["burns"], & &1["epoch_s"]),
+    for burn <-
+          Enum.sort_by(plan["burns"], &{&1["epoch"]["seconds"], &1["epoch"]["femtoseconds"]}),
         do: Map.merge(Map.drop(entry, ["plan"]), %{"source" => source, "burn" => burn})
   end
 

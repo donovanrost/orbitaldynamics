@@ -116,6 +116,10 @@ defmodule Orbital.Estimation.Problem do
            ),
          ts = Enum.map(all, &Epoch.diff(&1, s.initial_state.epoch)),
          :ok <- coverage(ts, s.duration_s),
+         epochs = Map.new(Enum.zip(all, ts)),
+         # Distinct requested instants must remain distinct on the solver's elapsed-time grid.
+         by_offset = Map.new(epochs, fn {epoch, t} -> {t, epoch} end),
+         true <- map_size(by_offset) == map_size(epochs),
          true <-
            not o.editing or
              Enum.all?(obs, fn %{measurement: m} ->
@@ -126,7 +130,8 @@ defmodule Orbital.Estimation.Problem do
          scenario: s,
          forces: forces,
          obs: obs,
-         epochs: Enum.zip(all, ts) |> Map.new(),
+         epochs: epochs,
+         by_offset: Map.put(by_offset, 0.0, s.initial_state.epoch),
          offsets: Enum.uniq(Enum.sort(ts)),
          ids: ids,
          mids: mids,

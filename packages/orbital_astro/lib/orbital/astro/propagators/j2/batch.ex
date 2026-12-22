@@ -22,12 +22,12 @@ defmodule Orbital.Astro.Propagators.J2.Batch do
   def capacity(duration, cadence),
     do: min(16, div(8 * 1024 * 1024, count(duration, cadence) * @row))
 
-  def pack(state) do
+  def pack(state, time) do
     {x, y, z} = state.position_km
     {u, v, w} = state.velocity_km_s
 
-    <<state.epoch.seconds_since_j2000::float-native, x::float-native, y::float-native,
-      z::float-native, u::float-native, v::float-native, w::float-native>>
+    <<time::float-native, x::float-native, y::float-native, z::float-native, u::float-native,
+      v::float-native, w::float-native>>
   end
 
   def at(rows, index, template) do
@@ -36,7 +36,7 @@ defmodule Orbital.Astro.Propagators.J2.Batch do
 
     %{
       template
-      | epoch: %{template.epoch | seconds_since_j2000: t},
+      | epoch: Orbital.Foundation.Epoch.add(template.epoch, t),
         position_km: {x, y, z},
         velocity_km_s: {u, v, w}
     }

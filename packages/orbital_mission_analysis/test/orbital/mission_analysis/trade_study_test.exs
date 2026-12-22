@@ -13,7 +13,7 @@ defmodule Orbital.MissionAnalysis.TradeStudyTest do
 
       {:ok,
        Evaluation.new!(checks, %{
-         "quantity_w" => state.epoch.seconds_since_j2000 + payload["seed"],
+         "quantity_w" => Epoch.to_seconds(state.epoch) + payload["seed"],
          "flag" => true
        })}
     end

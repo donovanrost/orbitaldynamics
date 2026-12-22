@@ -26,7 +26,7 @@ defmodule ThirdBodyTiming do
 end
 
 epoch = Epoch.new!(820_497_600, :tdb)
-t = epoch.seconds_since_j2000
+t = Epoch.to_seconds(epoch)
 r = {6778.137, 100.0, 51.0}
 v = {-0.3, 7.6, 0.81}
 state = StateVector.new!(r, v, epoch, Frame.earth_inertial_j2000())

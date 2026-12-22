@@ -88,23 +88,46 @@ defmodule Orbital.Ccsds.Epoch do
     is_integer(before) and LeapSeconds.tai_minus_utc(whole) == before + 1
   end
 
-  defp fractional(""), do: 0.0
-  defp fractional(ds), do: String.to_float("0." <> ds)
-
   def to_epoch(text, scale) do
-    with {:ok, s} <- resolve_scale(scale), {:ok, {whole, ds, leap}} <- parts(text, scale) do
-      if leap,
-        do: {:error, :unrepresentable_utc_leap_second},
-        else: {:ok, Epoch.new!(whole + fractional(ds), s)}
+    with {:ok, s} <- resolve_scale(scale),
+         {:ok, {whole, ds, leap}} <- parts(text, scale) do
+      significant = String.trim_trailing(ds, "0")
+
+      cond do
+        leap ->
+          {:error, :unrepresentable_utc_leap_second}
+
+        byte_size(significant) > 15 ->
+          {:error, :excess_epoch_precision}
+
+        true ->
+          fs = String.to_integer(String.pad_trailing(significant, 15, "0"))
+          {:ok, Epoch.new!(whole, fs, s)}
+      end
     end
   end
 
-  @doc "Formats a Foundation epoch with a fixed number of decimal places (six by default)."
-  def format(%Epoch{seconds_since_j2000: seconds, scale: scale}, digits \\ 6)
-      when digits in 0..16 do
-    whole = floor(seconds)
+  @doc """
+  Formats at least six fractional digits, extending to 15 as needed. Explicit lower precisions
+  round to nearest with ties to even, including carries to the next day.
+  """
+  def format(%Epoch{femtoseconds: fs} = epoch) do
+    format(epoch, precision(fs, 15))
+  end
+
+  defp precision(fs, digits) when digits > 6 and rem(fs, 10) == 0,
+    do: precision(div(fs, 10), digits - 1)
+
+  defp precision(_, digits), do: digits
+
+  def format(%Epoch{seconds: whole, femtoseconds: fs, scale: scale}, digits)
+      when digits in 0..15 do
     base = Integer.pow(10, digits)
-    fraction = round((seconds - whole) * base)
+    unit = Integer.pow(10, 15 - digits)
+    q = div(fs, unit)
+    r = rem(fs, unit) * 2
+    parity = if digits == 0, do: whole, else: q
+    fraction = if r > unit or (r == unit and rem(parity, 2) != 0), do: q + 1, else: q
 
     {date, {h, m, s}} =
       :calendar.gregorian_seconds_to_datetime(@origin + whole + div(fraction, base))

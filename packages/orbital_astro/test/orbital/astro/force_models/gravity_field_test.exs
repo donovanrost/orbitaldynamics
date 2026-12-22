@@ -146,10 +146,10 @@ defmodule Orbital.Astro.ForceModels.GravityFieldTest do
   test "both solvers propagate timeline failures per item, with and without STM" do
     s = scenario()
     epoch = s.initial_state.epoch
-    {:ok, t} = Timeline.prepare(:nominal, epoch, %{epoch | seconds_since_j2000: 10060})
+    {:ok, t} = Timeline.prepare(:nominal, epoch, Epoch.new!(10060, epoch.scale))
     {:ok, f} = Coefficients.parse("2 0 -4.8e-4 0", @nga)
     forces = [{GravityField, [field: f, body_frame: {:iers, t}]}]
-    late = %{s.initial_state | epoch: %{epoch | seconds_since_j2000: 10050}}
+    late = %{s.initial_state | epoch: Epoch.new!(10050, epoch.scale)}
 
     for mod <- [Numerical.RK4, Numerical.DOP853], stm <- [false, true] do
       solver = {mod, [max_step_s: 10.0]}

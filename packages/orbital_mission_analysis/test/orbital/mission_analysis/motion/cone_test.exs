@@ -9,7 +9,7 @@ defmodule Orbital.MissionAnalysis.Motion.ConeTest do
 
   defmodule MovingSun do
     def at(epoch, {frame, rate}) do
-      theta = epoch.seconds_since_j2000 * rate
+      theta = Epoch.to_seconds(epoch) * rate
 
       {:ok,
        %{

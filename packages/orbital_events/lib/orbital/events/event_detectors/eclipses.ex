@@ -336,7 +336,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   defp provider_sun_sample(state, index, central_body, provider_model) do
     fetch_opts =
       provider_model.provider_opts
-      |> Keyword.put(:seconds_since_j2000, state.epoch.seconds_since_j2000)
+      |> Keyword.put(:seconds_since_j2000, Orbital.Foundation.Epoch.to_seconds(state.epoch))
       |> Keyword.put(:body, central_body.name)
       |> Keyword.put(:frame, state.frame.name)
       |> Keyword.put(:time_scale, state.epoch.scale)
@@ -662,7 +662,8 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
         before_state.epoch.scale != after_state.epoch.scale ->
           {:error, :incompatible_epoch_scales}
 
-        after_state.epoch.seconds_since_j2000 <= before_state.epoch.seconds_since_j2000 ->
+        Orbital.Foundation.Epoch.to_seconds(after_state.epoch) <=
+            Orbital.Foundation.Epoch.to_seconds(before_state.epoch) ->
           {:error, :non_increasing_state_epochs}
 
         true ->
@@ -675,7 +676,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
          %StateVector{
            position_km: position_km,
            velocity_km_s: velocity_km_s,
-           epoch: %Epoch{scale: scale, seconds_since_j2000: seconds_since_j2000},
+           epoch: %Epoch{scale: scale} = epoch,
            frame: %Frame{name: name, center: center, orientation: orientation}
          },
          field
@@ -688,7 +689,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
         {:error, {:invalid_state, field}}
 
       scale not in EventTiming.supported_time_scales() or
-          not Arguments.finite_number?(seconds_since_j2000) ->
+        not Epoch.valid?(epoch) or not Arguments.finite_number?(epoch.seconds) ->
         {:error, {:invalid_state, field}}
 
       not (is_atom(name) and is_atom(center) and is_atom(orientation)) ->
@@ -701,7 +702,9 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
 
   defp validate_state(_state, field), do: {:error, {:invalid_state, field}}
 
-  defp state_epoch_seconds(%StateVector{epoch: %Epoch{seconds_since_j2000: seconds}}, field) do
+  defp state_epoch_seconds(%StateVector{epoch: %Epoch{} = epoch}, field) do
+    seconds = if Epoch.valid?(epoch), do: Epoch.to_seconds(epoch)
+
     if Arguments.finite_number?(seconds) do
       {:ok, seconds * 1.0}
     else
@@ -1253,10 +1256,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
   defp interpolate_epoch(before_epoch, after_epoch, fraction) do
     duration_s = Orbital.Foundation.Epoch.diff(after_epoch, before_epoch)
 
-    %{
-      before_epoch
-      | seconds_since_j2000: before_epoch.seconds_since_j2000 + fraction * duration_s
-    }
+    Orbital.Foundation.Epoch.add(before_epoch, fraction * duration_s)
   end
 
   defp interpolation_fraction(before_margin, after_margin) do

@@ -26,8 +26,9 @@ defmodule Orbital.OrbitData.Schema.AcceptedStateContractsTest do
              Orbital.Artifact.StableIdValidation.pattern()
 
     assert get_in(state_schema, ["properties", "epoch", "required"]) == [
-             "seconds_since_j2000",
-             "time_scale"
+             "seconds",
+             "femtoseconds",
+             "scale"
            ]
 
     assert get_in(state_schema, ["properties", "state_vector", "required"]) == [
@@ -259,7 +260,7 @@ defmodule Orbital.OrbitData.Schema.AcceptedStateContractsTest do
         %{
           "spacecraft_id" => "sat_1",
           "scenario_id" => "leo_1",
-          "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
+          "epoch" => %{"seconds" => 0, "femtoseconds" => 0, "scale" => "tdb"},
           "frame" => "earth_inertial_j2000",
           "state_vector" => %{
             "position_km" => [7000.0, 0.0, 0.0],

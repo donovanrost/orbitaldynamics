@@ -57,7 +57,7 @@ defmodule Orbital.Conjunction.Screening.Assumptions do
             obj = Enum.at(u["objects"], i)
             {:ok, tai} = Epoch.convert(e.query_epoch, :tai)
 
-            tai.seconds_since_j2000 == u["tca_tai_s"] and
+            Epoch.to_seconds(tai) == u["tca_tai_s"] and
               Enum.any?(
                 ~w(position_covariance_present nondefault_covariance),
                 &(obj["checks"][&1]["status"] == "failed")

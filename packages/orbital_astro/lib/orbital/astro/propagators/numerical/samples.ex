@@ -9,6 +9,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
   def initial(scenario, {module, options}, plan \\ nil) do
     cursor = %{
       state: scenario.initial_state,
+      reference_epoch: scenario.initial_state.epoch,
       elapsed_s: 0.0,
       controller: options,
       index: -1
@@ -113,8 +114,12 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
     {:maneuver_error, reason} -> {:error, reason}
   end
 
+  # Force callbacks receive absolute model seconds. Keep burn boundaries on the elapsed mesh.
+  defp model_segment(c, segment),
+    do: %{segment | time: Orbital.Foundation.Epoch.to_seconds(c.reference_epoch) + segment.time}
+
   defp scheduled(%{burn_events: events} = c, target, rhs, module) do
-    segment_rhs = BurnDynamics.segment(rhs, c.mass_segment, c.parameters)
+    segment_rhs = BurnDynamics.segment(rhs, model_segment(c, c.mass_segment), c.parameters)
 
     case events do
       [] ->
@@ -129,7 +134,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
           if target < stop do
             {:ok, next}
           else
-            right = BurnDynamics.segment(rhs, event.after, c.parameters)
+            right = BurnDynamics.segment(rhs, model_segment(c, event.after), c.parameters)
             old = sample_pair(next)
 
             y =
@@ -140,7 +145,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
                 y,
                 old,
                 event.actions,
-                next.state.epoch.seconds_since_j2000,
+                Orbital.Foundation.Epoch.to_seconds(next.state.epoch),
                 segment_rhs,
                 right,
                 c.parameters
@@ -197,7 +202,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
   end
 
   defp sample(c, time, {:known_breaks, rhs, callbacks} = wrapped, module) do
-    t = c.state.epoch.seconds_since_j2000
+    t = Orbital.Foundation.Epoch.to_seconds(c.state.epoch)
     origin = Map.get(c, :origin, t - c.elapsed_s)
     horizon = Map.get(c, :duration, time)
 
@@ -245,9 +250,9 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
         _ -> {state.position_km, state.velocity_km_s}
       end
 
-    y = {state.epoch.seconds_since_j2000, r, v}
+    y = {Orbital.Foundation.Epoch.to_seconds(state.epoch), r, v}
 
-    with {:ok, {t, r, v}, controller} <-
+    with {:ok, {_t, r, v}, controller} <-
            module.advance(rhs, cursor.controller, y, time - cursor.elapsed_s) do
       {cursor, r, v} =
         case {r, v} do
@@ -257,7 +262,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Samples do
 
       next = %{
         state
-        | epoch: %{state.epoch | seconds_since_j2000: t},
+        | epoch: Orbital.Foundation.Epoch.add(cursor.reference_epoch, time),
           position_km: r,
           velocity_km_s: v
       }

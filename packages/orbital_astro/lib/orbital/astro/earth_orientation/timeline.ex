@@ -105,7 +105,7 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
     with {:ok, a} <- tt(source, first),
          {:ok, b} <- tt(source, last),
-         {:ok, cip} <- CIPTable.build(a.seconds_since_j2000, b.seconds_since_j2000) do
+         {:ok, cip} <- CIPTable.build(Epoch.to_seconds(a), Epoch.to_seconds(b)) do
       {:ok, %{timeline | cip: cip}}
     end
   end
@@ -118,7 +118,7 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
       Enum.reduce_while(epochs, nil, fn epoch, bounds ->
         case tt(clock, epoch) do
           {:ok, time} ->
-            seconds = time.seconds_since_j2000
+            seconds = Epoch.to_seconds(time)
             {first, last} = bounds || {seconds, seconds}
             {:cont, {min(first, seconds), max(last, seconds)}}
 

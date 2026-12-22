@@ -115,8 +115,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
 
       project_asset = fn asset ->
         first = hd(asset.trajectory.states)
-        start = first.epoch.seconds_since_j2000 * 1.0
-        stop = List.last(asset.trajectory.states).epoch.seconds_since_j2000 * 1.0
+        start = Epoch.to_seconds(first.epoch) * 1.0
+        stop = Epoch.to_seconds(List.last(asset.trajectory.states).epoch) * 1.0
         count = trunc(:math.floor((stop - start) / step))
 
         if directory == nil and count > 9998,
@@ -129,7 +129,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             Enum.map(asset.trajectory.states, fn state ->
               %{
                 state
-                | epoch: Epoch.new!(state.epoch.seconds_since_j2000 * 1.0, first.epoch.scale)
+                | epoch: Epoch.new!(Epoch.to_seconds(state.epoch) * 1.0, first.epoch.scale)
               }
             end)
           else

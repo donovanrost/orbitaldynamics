@@ -22,7 +22,9 @@ defmodule Orbital.ManeuverDesign.StationVerification do
       Enum.map(arc.states, fn state ->
         mass =
           Enum.reduce_while(sol.plan["burns"], 50.0, fn row, m ->
-            if row["epoch_s"] <= state.epoch.seconds_since_j2000,
+            {:ok, epoch} = Orbital.Foundation.Epoch.from_map(row["epoch"])
+
+            if Orbital.Foundation.Epoch.compare(epoch, state.epoch) != :gt,
               do: {:cont, row["mass_after_kg"]},
               else: {:halt, m}
           end)
@@ -70,7 +72,7 @@ defmodule Orbital.ManeuverDesign.StationVerification do
     {:ok, r} = StationKeeping.run(b, sys, "bol", policy)
     # Include skipped opportunities in the observation span. Exclude the
     # initial capture pair and use a fixed calendar interval at all three slots.
-    epoch = b.scenario.initial_state.epoch.seconds_since_j2000
+    epoch = Orbital.Foundation.Epoch.to_seconds(b.scenario.initial_state.epoch)
     start = epoch + 2 * 7 * 86400
 
     rows =
@@ -166,7 +168,9 @@ defmodule Orbital.ManeuverDesign.StationVerification do
       for {r, idx} <- Enum.with_index(sol.plan["cycles"], 1), r["axis"] == "north_south" do
         burn = Enum.find(sol.plan["burns"], &(&1["id"] == "cycle-#{idx}"))
 
-        {burn["epoch_s"] - base.scenario.initial_state.epoch.seconds_since_j2000,
+        {:ok, epoch} = Orbital.Foundation.Epoch.from_map(burn["epoch"])
+
+        {Orbital.Foundation.Epoch.diff(epoch, base.scenario.initial_state.epoch),
          r["delta_v_km_s"] * 1000}
       end
 

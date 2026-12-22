@@ -328,8 +328,7 @@ defmodule Orbital.OrbitData.InputIntegrityTest do
         %{
           "spacecraft_id" => "sat_integrity",
           "scenario_id" => "scenario_integrity",
-          "seconds_since_j2000" => 120.0,
-          "time_scale" => "utc",
+          "epoch" => %{"seconds" => 120, "femtoseconds" => 0, "scale" => "utc"},
           "frame" => "earth_inertial_j2000",
           "position_km" => [7000.0, 0.0, 0.0],
           "velocity_km_s" => [0.0, 7.5, 0.0],

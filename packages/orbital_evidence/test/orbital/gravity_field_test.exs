@@ -101,10 +101,7 @@ defmodule Orbital.Evidence.GravityFieldTest do
     {:ok, series} = Series.parse(File.read!(eop), column_set: :bulletin_b)
 
     {:ok, timeline} =
-      Timeline.prepare(series, epoch, %{
-        epoch
-        | seconds_since_j2000: epoch.seconds_since_j2000 + 21600
-      })
+      Timeline.prepare(series, epoch, Epoch.add(epoch, 21600))
 
     groups = Enum.group_by(rows("orbit.csv"), fn [n, frame | _] -> {n, frame} end)
     assert Enum.sort(Map.keys(groups)) == [{"20", "uniform"}, {"70", "iers"}, {"70", "uniform"}]
@@ -156,7 +153,7 @@ defmodule Orbital.Evidence.GravityFieldTest do
       assert length(points) == length(states)
 
       for {state, matrix, [_, _, t | row]} <- Enum.zip([states, matrices, points]) do
-        assert state.epoch.seconds_since_j2000 == epoch.seconds_since_j2000 + String.to_integer(t)
+        assert Epoch.to_seconds(state.epoch) == Epoch.to_seconds(epoch) + String.to_integer(t)
         [x, y, z, vx, vy, vz | ref] = numbers(row)
         assert distance(Tuple.to_list(state.position_km), [x, y, z]) < 1.0e-6
         assert distance(Tuple.to_list(state.velocity_km_s), [vx, vy, vz]) < 2.0e-9
@@ -197,7 +194,7 @@ defmodule Orbital.Evidence.GravityFieldTest do
     frame = {:uniform_rotation, ctx.scenario.initial_state.epoch, 0.37, 7.292115e-5}
     {:ok, p} = GravityField.prepare([field: f, body_frame: frame], ctx.scenario)
     r = ctx.scenario.initial_state.position_km
-    t = ctx.scenario.initial_state.epoch.seconds_since_j2000 + 75
+    t = Epoch.to_seconds(ctx.scenario.initial_state.epoch) + 75
     {_, h, nil, []} = GravityField.partials(p, t, r, nil, nil, [])
 
     for j <- 0..2 do

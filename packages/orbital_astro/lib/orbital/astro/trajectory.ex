@@ -114,12 +114,14 @@ defmodule Orbital.Astro.Trajectory do
     {rows, _} =
       Enum.reduce_while(anchors, {<<>>, nil}, fn
         %{
-          epoch: %{seconds_since_j2000: t, scale: :utc},
+          epoch: %{scale: :utc} = epoch,
           frame: frame,
           position_km: {x, y, z},
           velocity_km_s: {u, v, w}
         },
         {rows, previous} ->
+          t = Orbital.Foundation.Epoch.to_seconds(epoch)
+
           if Frame.compatible?(frame, inertial) and
                (is_nil(previous) or (t > previous and t - previous <= step)) and
                byte_size(rows) < 5_600_000 do

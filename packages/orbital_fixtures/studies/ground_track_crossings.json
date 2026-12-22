@@ -13,7 +13,7 @@
       "initial_state": {
         "position_km": [6893.6542710854565, -1174.1188164756443, -314.60418869283444],
         "velocity_km_s": [1.3103584024047186, 7.178192568670451, 1.9233909018903335],
-        "epoch": {"seconds_since_j2000": 0.0, "scale": "tdb"},
+        "epoch": {"seconds": 0, "femtoseconds": 0, "scale": "tdb"},
         "frame": "earth_inertial_j2000"
       },
       "duration_s": 600.0,

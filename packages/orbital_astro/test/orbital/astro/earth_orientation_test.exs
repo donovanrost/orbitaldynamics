@@ -35,9 +35,9 @@ defmodule Orbital.Astro.EarthOrientationTest do
       })
 
     {:ok, r} = EarthOrientation.rotation(e, p)
-    assert_in_delta r.tt.seconds_since_j2000 - e.seconds_since_j2000, 65.184, 2.0e-8
-    assert_in_delta r.ut1.seconds_since_j2000 - e.seconds_since_j2000, -0.072073685, 2.0e-8
-    {x, y, s} = Model.xys(r.tt.seconds_since_j2000)
+    assert_in_delta Epoch.to_seconds(r.tt) - Epoch.to_seconds(e), 65.184, 2.0e-8
+    assert_in_delta Epoch.to_seconds(r.ut1) - Epoch.to_seconds(e), -0.072073685, 2.0e-8
+    {x, y, s} = Model.xys(Epoch.to_seconds(r.tt))
     x = x + p.dx_rad
     y = y + p.dy_rad
     assert_in_delta x, 0.000712264729599, 5.0e-16
@@ -52,7 +52,7 @@ defmodule Orbital.Astro.EarthOrientationTest do
       7.0e-16
     )
 
-    assert_in_delta Model.era(e.seconds_since_j2000, p.supplied.ut1_utc_s) * 180 / :math.pi(),
+    assert_in_delta Model.era(Epoch.to_seconds(e), p.supplied.ut1_utc_s) * 180 / :math.pi(),
                     13.318492966097,
                     8.0e-13
 

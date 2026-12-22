@@ -77,7 +77,7 @@ defmodule Orbital.Sgp4.ApiTest do
 
     for {epoch, state} <- Enum.zip(epochs, twobody.states) do
       # The integrator accumulates step durations; the GP grid uses absolute offsets.
-      assert_in_delta epoch.seconds_since_j2000, state.epoch.seconds_since_j2000, 4.0e-9
+      assert_in_delta Epoch.to_seconds(epoch), Epoch.to_seconds(state.epoch), 4.0e-9
     end
   end
 
@@ -111,11 +111,13 @@ defmodule Orbital.Sgp4.ApiTest do
       Epoch.add(epoch, -600),
       epoch,
       epoch,
+      Epoch.add(epoch, 12_000_000, -123_456_789_012_345),
+      Epoch.add(epoch, -600, -1),
       Epoch.add(epoch, 2_500_000 * 60)
     ]
 
     {:ok, packed} = Batch.propagate(models, epochs)
-    assert packed.shape == {2, 5, 6}
+    assert packed.shape == {2, 7, 6}
 
     for {model, i} <- Enum.with_index(models), {t, j} <- Enum.with_index(epochs) do
       k = i * length(epochs) + j
@@ -133,7 +135,7 @@ defmodule Orbital.Sgp4.ApiTest do
       end
     end
 
-    assert {:ok, %{shape: {0, 5, 6}, states: <<>>}} = Batch.propagate([], epochs)
+    assert {:ok, %{shape: {0, 7, 6}, states: <<>>}} = Batch.propagate([], epochs)
     assert {:ok, %{shape: {2, 0, 6}, status: <<>>}} = Batch.propagate(models, [])
 
     assert Enum.all?(
@@ -145,20 +147,20 @@ defmodule Orbital.Sgp4.ApiTest do
   test "resonant grids are scalar-exact across time reversals and native work limits", %{
     models: models
   } do
-    alias Orbital.Sgp4.Native.V1
+    alias Orbital.Sgp4.Native.V2
     m = List.last(models)
     assert elem(m.diagnostics, 3) == 2
     epoch = m.elements.epoch
-    limit = V1.sample_limit()
-    assert_raise ArgumentError, fn -> V1.propagate(m.handle, 14_401.0) end
-    assert V1.propagate_dirty(m.handle, 14_401.0) == Sgp4.propagate(m, 14_401)
+    limit = V2.sample_limit()
+    assert_raise ArgumentError, fn -> V2.propagate(m.handle, 14_401.0) end
+    assert V2.propagate_dirty(m.handle, 14_401.0) == Sgp4.propagate(m, 14_401)
 
     assert_raise ArgumentError, fn ->
-      V1.batch([m.handle], :binary.copy(<<0::64>>, limit + 1), <<>>)
+      V2.batch([m.handle], :binary.copy(<<0::128>>, limit + 1), <<>>)
     end
 
     assert_raise ArgumentError, fn ->
-      V1.batch(List.duplicate(m.handle, limit + 1), <<0::64>>, <<>>)
+      V2.batch(List.duplicate(m.handle, limit + 1), <<0::128>>, <<>>)
     end
 
     # Check both axes, with repeated, sorted, and alternating long-arc epochs.
@@ -173,7 +175,7 @@ defmodule Orbital.Sgp4.ApiTest do
       {states, codes} =
         epochs
         |> Enum.map(fn sample_epoch ->
-          offset = (sample_epoch.seconds_since_j2000 - epoch.seconds_since_j2000) / 60
+          offset = Epoch.diff(sample_epoch, epoch) / 60
 
           case Sgp4.propagate(m, offset) do
             {:ok, {r, v}} ->

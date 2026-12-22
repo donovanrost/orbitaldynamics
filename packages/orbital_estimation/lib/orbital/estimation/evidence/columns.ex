@@ -36,7 +36,8 @@ defmodule Orbital.Estimation.Evidence.Columns do
         "index" => Enum.map(records, & &1.index),
         "dimension" => dims,
         "component_offsets" => offsets(dims),
-        "epoch" => numbers(Enum.map(records, & &1.epoch.seconds_since_j2000), encoding)
+        "epoch_seconds" => integers(Enum.map(records, & &1.epoch.seconds), encoding),
+        "epoch_femtoseconds" => integers(Enum.map(records, & &1.epoch.femtoseconds), encoding)
       })
 
     vectors =
@@ -88,7 +89,8 @@ defmodule Orbital.Estimation.Evidence.Columns do
       "count" => length(nodes),
       "axes" => length(first.filtered),
       "epoch_scale" => to_string(first.epoch.scale),
-      "epochs" => numbers(Enum.map(nodes, & &1.epoch.seconds_since_j2000), encoding),
+      "epoch_seconds" => integers(Enum.map(nodes, & &1.epoch.seconds), encoding),
+      "epoch_femtoseconds" => integers(Enum.map(nodes, & &1.epoch.femtoseconds), encoding),
       "kinds" => Enum.map(nodes, &to_string(&1.kind))
     }
 
@@ -123,6 +125,43 @@ defmodule Orbital.Estimation.Evidence.Columns do
     }
   end
 
+  defp integers(values, encoding) do
+    unless Enum.all?(values, &(&1 in -9_223_372_036_854_775_808..9_223_372_036_854_775_807)),
+      do: raise(ArgumentError, "epoch column exceeds the signed 64-bit range")
+
+    integer_column(values, encoding)
+  end
+
+  defp integer_column(values, :json),
+    do: %{"dtype" => "int64", "length" => length(values), "values" => values}
+
+  defp integer_column(values, :base64) do
+    bytes = for x <- values, into: <<>>, do: <<x::signed-little-64>>
+
+    %{
+      "dtype" => "int64",
+      "length" => length(values),
+      "byte_order" => "little",
+      "data" => Base.encode64(bytes)
+    }
+  end
+
+  def unpack(%{"dtype" => "int64", "length" => n, "values" => values}) when is_list(values) do
+    if length(values) == n and
+         Enum.all?(values, &(&1 in -9_223_372_036_854_775_808..9_223_372_036_854_775_807)),
+       do: {:ok, values},
+       else: {:error, :column_length}
+  end
+
+  def unpack(%{"dtype" => "int64", "length" => n, "byte_order" => "little", "data" => data})
+      when is_binary(data) and is_integer(n) and n >= 0 do
+    with {:ok, bytes} <- Base.decode64(data), true <- byte_size(bytes) == n * 8 do
+      {:ok, for(<<x::signed-little-64 <- bytes>>, do: x)}
+    else
+      _ -> {:error, :column_bytes}
+    end
+  end
+
   def unpack(%{"dtype" => "float64", "length" => n, "byte_order" => "little", "data" => data})
       when is_binary(data) and is_integer(n) and n >= 0 do
     with {:ok, bytes} <- Base.decode64(data), true <- byte_size(bytes) == n * 8 do
@@ -149,8 +188,7 @@ defmodule Orbital.Estimation.Evidence.Columns do
            is_list(dims) and length(dims) == n and Enum.all?(dims, &(is_integer(&1) and &1 > 0)),
          true <- c["component_offsets"] == offsets(dims),
          true <- is_list(c["index"]) and Enum.sort(c["index"]) == Enum.to_list(0..(n - 1)//1),
-         {:ok, epochs} <- unpack(c["epoch"]),
-         true <- length(epochs) == n,
+         true <- valid_epochs?(c, n),
          :ok <- validate_codes(c, d, n) do
       keys =
         if t["method"] == "batch",
@@ -173,12 +211,11 @@ defmodule Orbital.Estimation.Evidence.Columns do
     k = div(a * (a + 1), 2)
 
     with true <-
-           a >= 6 and n > 0 and length(t["kinds"]) == n and
+           a >= 6 and n > 0 and valid_epochs?(t, n) and length(t["kinds"]) == n and
              Enum.all?(t["kinds"], &(&1 in ~w(output measurement))),
          {:ok, s} <- unpack(t["smoothed"]),
          true <- length(s) in [0, n * a] do
       sizes = [
-        {"epochs", n},
         {"filtered", n * a},
         {"factor", n * k},
         {"smoothed_factor", if(s == [], do: 0, else: n * k)}
@@ -192,6 +229,16 @@ defmodule Orbital.Estimation.Evidence.Columns do
       end)
     else
       _ -> {:error, :column_shape}
+    end
+  end
+
+  defp valid_epochs?(columns, n) do
+    with {:ok, seconds} <- unpack(columns["epoch_seconds"]),
+         {:ok, fractions} <- unpack(columns["epoch_femtoseconds"]) do
+      length(seconds) == n and length(fractions) == n and Enum.all?(seconds, &is_integer/1) and
+        Enum.all?(fractions, &(&1 in 0..999_999_999_999_999))
+    else
+      _ -> false
     end
   end
 

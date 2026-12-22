@@ -73,7 +73,10 @@ defmodule Orbital.Astro.AccessGeometry do
 
   defp fixed_position(state, :synthetic) do
     {:ok,
-     Matrix.rotate(Matrix.rz(7.2921150e-5 * state.epoch.seconds_since_j2000), state.position_km)}
+     Matrix.rotate(
+       Matrix.rz(7.2921150e-5 * Orbital.Foundation.Epoch.to_seconds(state.epoch)),
+       state.position_km
+     )}
   end
 
   defp fixed_position(state, %Timeline{} = timeline) do

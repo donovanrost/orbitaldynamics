@@ -42,14 +42,14 @@ defmodule Orbital.Astro.EarthOrientation do
 
     with {:ok, tt} <- Epoch.convert(epoch, :tt, opts),
          {:ok, ut1} <- Epoch.convert(epoch, :ut1, opts),
-         {:ok, {x, y, s}} <- cip(source, tt.seconds_since_j2000) do
+         {:ok, {x, y, s}} <- cip(source, Epoch.to_seconds(tt)) do
       x = x + eop.dx_rad
       y = y + eop.dy_rad
 
       if x * x + y * y < 1 do
         q = Model.celestial(x, y, s)
         r = Matrix.rz(rotation_angle(epoch, ut1, eop.supplied.ut1_utc_s))
-        w = Model.polar(eop.xp_rad, eop.yp_rad, Model.sp(Model.centuries(tt.seconds_since_j2000)))
+        w = Model.polar(eop.xp_rad, eop.yp_rad, Model.sp(Model.centuries(Epoch.to_seconds(tt))))
 
         {:ok,
          %__MODULE__{
@@ -69,10 +69,10 @@ defmodule Orbital.Astro.EarthOrientation do
 
   def rotation(_, _, _), do: {:error, :invalid_earth_orientation_input}
 
-  defp rotation_angle(%Epoch{scale: :utc, seconds_since_j2000: utc}, _, dut1),
-    do: Model.era(utc, dut1)
+  defp rotation_angle(%Epoch{scale: :utc} = utc, _, dut1),
+    do: Model.era(Epoch.to_seconds(utc), dut1)
 
-  defp rotation_angle(_, ut1, _), do: Model.era(ut1.seconds_since_j2000)
+  defp rotation_angle(_, ut1, _), do: Model.era(Epoch.to_seconds(ut1))
 
   defp cip(:exact, tt), do: {:ok, Model.xys(tt)}
   defp cip(%CIPTable{} = table, tt), do: CIPTable.lookup(table, tt)

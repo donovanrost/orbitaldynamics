@@ -536,7 +536,7 @@ defmodule Orbital.Studies.Runner do
   defp campaign_environment_request(%Study{scenarios: scenarios}) do
     spans =
       Enum.map(scenarios, fn scenario ->
-        starts_at_s = scenario.initial_state.epoch.seconds_since_j2000 * 1.0
+        starts_at_s = Orbital.Foundation.Epoch.to_seconds(scenario.initial_state.epoch) * 1.0
         {starts_at_s, starts_at_s + scenario.duration_s}
       end)
 
@@ -961,7 +961,7 @@ defmodule Orbital.Studies.Runner do
   defp earth_rotation_provider_request(%Study{scenarios: scenarios}) do
     spans =
       Enum.map(scenarios, fn scenario ->
-        starts_at_s = scenario.initial_state.epoch.seconds_since_j2000 * 1.0
+        starts_at_s = Orbital.Foundation.Epoch.to_seconds(scenario.initial_state.epoch) * 1.0
         {starts_at_s, starts_at_s + scenario.duration_s}
       end)
 

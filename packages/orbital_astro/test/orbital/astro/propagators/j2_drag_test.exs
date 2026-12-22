@@ -314,7 +314,7 @@ defmodule Orbital.Astro.Propagators.J2DragTest do
 
     assert hd(trajectory.states) == scenario.initial_state
 
-    assert Enum.map(trajectory.states, & &1.epoch.seconds_since_j2000) == [
+    assert Enum.map(trajectory.states, &Orbital.Foundation.Epoch.to_seconds(&1.epoch)) == [
              0.0,
              30.0,
              60.0,

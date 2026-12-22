@@ -53,13 +53,13 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
          true <-
            Enum.chunk_every(states, 2, 1, :discard)
            |> Enum.all?(fn [a, b] ->
-             a.epoch.seconds_since_j2000 < b.epoch.seconds_since_j2000
+             Orbital.Foundation.Epoch.compare(a.epoch, b.epoch) == :lt
            end),
          {:ok, blocks} <- blocks(states, covs, label, opts) do
       samples =
         Enum.map(states, fn s ->
           [
-            Epoch.format(s.epoch, 12)
+            Epoch.format(s.epoch)
             | Tuple.to_list(s.position_km) ++ Tuple.to_list(s.velocity_km_s)
           ]
           |> List.to_tuple()
@@ -106,7 +106,7 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
          {:ok,
           [
             %Covariance{
-              epoch: Epoch.format(s.epoch, 12),
+              epoch: Epoch.format(s.epoch),
               cov_ref_frame: name,
               values: List.to_tuple(p)
             }

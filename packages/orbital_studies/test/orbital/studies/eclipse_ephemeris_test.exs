@@ -20,7 +20,8 @@ defmodule Orbital.Studies.EclipseEphemerisTest do
           "duration_s" => 2400,
           "output_step_s" => 5,
           "initial_state" => %{
-            "epoch" => %{"seconds_since_j2000" => 839_826_997, "time_scale" => "tai"},
+            "epoch" =>
+              Orbital.Foundation.Epoch.to_map(Orbital.Foundation.Epoch.new!(839_826_997, :tai)),
             "position_km" => [1684.0321876763066, -6426.068975116824, -2206.7335856217605],
             "velocity_km_s" => [-3.2393549059560325, -2.9574972091852647, 6.140253277191655]
           }

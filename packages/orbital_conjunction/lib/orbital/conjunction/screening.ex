@@ -28,7 +28,7 @@ defmodule Orbital.Conjunction.Screening do
       selection = %{
         "contract" => "conjunction_screening_report.v4",
         "assumed_covariance_sha256" => digest,
-        "analysis_tai_s" => epoch.seconds_since_j2000,
+        "analysis_tai_s" => Epoch.to_seconds(epoch),
         "earth_orientation" => binding,
         "leap_seconds" => Dataset.ref(LeapSeconds.dataset()),
         "coefficients" => Dataset.ref(Coefficients.dataset()),

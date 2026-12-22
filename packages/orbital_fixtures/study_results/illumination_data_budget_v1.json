@@ -11,7 +11,7 @@
         }
       ],
       "coverage": "supported",
-      "ends_at_s": 820497850,
+      "ends_at_s": 820497850.0,
       "initial_lots": [
         {
           "generated_at_s": null,
@@ -324,13 +324,13 @@
       "max_write_bit_s": 40000000,
       "recorder_id": "recorder",
       "sample_step_s": 2.0,
-      "starts_at_s": 820497600,
+      "starts_at_s": 820497600.0,
       "study_id": "illumination_recorder",
       "time_system": {
         "epoch_origin": "J2000",
         "scale": "utc"
       },
-      "trace_digest": "1feb08a6789194fbf8b9a4fcda81d98a83638d8c701c65b9aa81c29e408acbb5"
+      "trace_digest": "797e9e4f4fac9ae78cdc842b182a5ca40072230c585639a72b77663d24504748"
     }
   },
   "closure": {},
@@ -356,7 +356,7 @@
       "p99_s": 150.05
     }
   },
-  "id": "data_budget:31fac2966f02dded2272b6a5b6fc1e4aefe93934417107e274cdb923e0241b51",
+  "id": "data_budget:6803d124b5007de9a7c764dfe86f18e0e70d8ea2de48d1e77c1bff3cc2c3edb6",
   "overflow": "reject_incoming",
   "playback": "fifo",
   "policy": {},
@@ -411,7 +411,7 @@
         }
       },
       "storage_history_s_bit": [
-        [820497600,1.0e6],
+        [820497600.0,1.0e6],
         [820497661.0,1.0e6],
         [820497663.0,3.0e6],
         [820497665.0,5.0e6],
@@ -445,7 +445,7 @@
         [820497846.1295142,0],
         [820497848.1295142,0],
         [820497848.5,0],
-        [820497850,0.0]
+        [820497850.0,0.0]
       ],
       "totals": {
         "backlog_bit": 0.0,

@@ -39,7 +39,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
     epoch = initial_epoch(config["epoch_utc"])
 
     expected_offset = number(config, "tai_minus_utc_s")
-    actual_offset = Epoch.convert!(epoch, :tai).seconds_since_j2000 - epoch.seconds_since_j2000
+    actual_offset = Epoch.to_seconds(Epoch.convert!(epoch, :tai)) - Epoch.to_seconds(epoch)
     step = Keyword.get(opts, :step_s, number(config, "integrator_step_s"))
     output = number(config, "sample_step_s")
 

@@ -804,7 +804,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   defp observed_states(trajectory) do
     Enum.map(trajectory.states, fn state ->
       %{
-        epoch_s: state.epoch.seconds_since_j2000,
+        epoch_s: Orbital.Foundation.Epoch.to_seconds(state.epoch),
         position_m: state.position_km |> Tuple.to_list() |> Enum.map(&(&1 * 1_000.0)),
         velocity_m_s: state.velocity_km_s |> Tuple.to_list() |> Enum.map(&(&1 * 1_000.0))
       }
