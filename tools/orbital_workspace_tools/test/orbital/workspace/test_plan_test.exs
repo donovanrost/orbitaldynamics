@@ -92,6 +92,27 @@ defmodule Orbital.Workspace.TestPlanTest do
     assert names(pick(root, found, ["apps/orbital_workbench/lib/a.ex"])) == [:orbital_workbench]
   end
 
+  test "shared test support selects its readers and their dependents", %{tmp_dir: root} do
+    {root, found} = workspace(root)
+    file = "tools/test_support/check.exs"
+
+    Fixture.write!(root, [
+      {"packages/orbital_studies/test/test_helper.exs",
+       ~s|Code.require_file("../../../#{file}", __DIR__)|},
+      {"packages/orbital_bench/test/test_helper.exs",
+       ~s|Code.require_file("../../../#{file}", __DIR__)|},
+      {"packages/orbital_planning/test/test_helper.exs",
+       ~s|Code.require_file("../../../tools/test_support/other.exs", __DIR__)|}
+    ])
+
+    assert names(pick(root, found, [file], dependents: false)) |> Enum.sort() == [
+             :orbital_bench,
+             :orbital_studies
+           ]
+
+    assert :orbital_dynamics in names(pick(root, found, [file]))
+  end
+
   test "the shared Cargo helper selects each native package" do
     packages = [:orbital_astro, :orbital_reflector, :orbital_sgp4]
     units = Map.from_keys(packages ++ [:orbital_foundation], %{})

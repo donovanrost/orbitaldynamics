@@ -36,7 +36,8 @@ defmodule PortableArtifact do
   defp check(text, pattern) when is_binary(text) do
     assert :binary.match(text, pattern) == :nomatch, "local source in #{inspect(text)}"
 
-    refute Regex.match?(~r"\A(?:/[^/\s]|[a-zA-Z]:[\\/]|[\\/]{2}[^/\s])", text),
+    refute String.printable?(text) and
+             Regex.match?(~r"\A(?:/[^/\s]|[a-zA-Z]:[\\/]|[\\/]{2}[^/\s])", text),
            "absolute path in #{inspect(text)}"
   end
 

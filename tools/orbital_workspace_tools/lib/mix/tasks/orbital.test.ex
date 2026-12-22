@@ -36,6 +36,7 @@ defmodule Mix.Tasks.Orbital.Test do
       detected, not listed);
     * `packages/<pkg>/**` selects `<pkg>`, `apps/<app>/**` selects the application and
       `tools/orbital_workspace_tools/**` selects the tools project's own tests;
+    * `tools/test_support/**` selects projects whose `test/test_helper.exs` loads that file;
     * anything else (the root README, `.github/`, ...) selects nothing.
 
   The selected libraries are expanded to every library that depends on them (the same

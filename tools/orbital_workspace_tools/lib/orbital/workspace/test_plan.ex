@@ -24,7 +24,8 @@ defmodule Orbital.Workspace.TestPlan do
     4. `packages/<pkg>/**` selects `<pkg>`; `apps/<app>/**` selects `<app>`;
        `tools/orbital_workspace_tools/**` selects the tools project.
     5. `tools/build_rust_nif` selects the three native library packages.
-    6. Anything else (the root README, `.github/`, ...) selects
+    6. Shared files in `tools/test_support/` select units that load them in `test/test_helper.exs`.
+    7. Anything else (the root README, `.github/`, ...) selects
        nothing.
 
   ## Expansion
@@ -110,6 +111,15 @@ defmodule Orbital.Workspace.TestPlan do
           [:orbital_astro, :orbital_reflector, :orbital_sgp4],
           "shared Rust NIF build"
         )
+
+      match?(["tools", "test_support", _ | _], segments) ->
+        readers =
+          for {name, unit} <- units,
+              {:ok, helper} <- [File.read(Path.join(unit.dir, "test/test_helper.exs"))],
+              String.contains?(helper, file),
+              do: name
+
+        units_for(units, Enum.sort(readers), "test helper loads #{file}")
 
       file in @workspace_files ->
         {:all, "workspace-wide file #{file}"}
