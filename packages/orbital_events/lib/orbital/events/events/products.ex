@@ -97,21 +97,8 @@ defmodule Orbital.Events.Events.Products do
   end
 
   defp ground_product(trajectory, opts, type, key, object, body, timeline) do
-    site = AccessGeometry.site(object, body)
     assumptions = AccessGeometry.assumptions(timeline, body)
-
-    f =
-      Function.new!(
-        Atom.to_string(type),
-        fn state ->
-          with {:ok, elevation} <- AccessGeometry.elevation(state, site, timeline) do
-            {:ok, elevation - object.minimum_elevation_deg, nil, %{"elevation_deg" => elevation}}
-          end
-        end,
-        units: "deg",
-        value_tolerance: 1.0e-9,
-        condition: :nonnegative
-      )
+    f = ground_function(type, object, body, timeline)
 
     run(trajectory, f, opts, type, fn samples ->
       elevations = Enum.map(samples, & &1["metadata"]["elevation_deg"])
@@ -127,6 +114,23 @@ defmodule Orbital.Events.Events.Products do
           else: %{target_id: object.id, target_priority: object.priority}
       )
     end)
+  end
+
+  @doc false
+  def ground_function(type, object, body, timeline) do
+    site = AccessGeometry.site(object, body)
+
+    Function.new!(
+      Atom.to_string(type),
+      fn state ->
+        with {:ok, elevation} <- AccessGeometry.elevation(state, site, timeline) do
+          {:ok, elevation - object.minimum_elevation_deg, nil, %{"elevation_deg" => elevation}}
+        end
+      end,
+      units: "deg",
+      value_tolerance: 1.0e-9,
+      condition: :nonnegative
+    )
   end
 
   defdelegate eclipse(trajectory, opts), to: Orbital.Events.EventDetectors.Eclipses, as: :detect

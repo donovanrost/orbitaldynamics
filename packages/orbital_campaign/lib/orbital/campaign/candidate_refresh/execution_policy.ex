@@ -29,7 +29,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
   @enforce_keys [:document]
   defstruct [:document, :orientation]
 
-  @type t :: %__MODULE__{document: map()}
+  @type t :: %__MODULE__{document: map(), orientation: map() | nil}
 
   @doc "Returns the only executable bundle supported by this runner."
   def bundle_id, do: @bundle_id

@@ -81,7 +81,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
       :atmosphere_source_revision,
       :earth_rotation_capability,
       :earth_rotation_source_revision,
-      :earth_rotation_rate_rad_s,
+      :co_rotation_rate_rad_s,
       :spacecraft_mass_kg,
       :drag_area_m2,
       :drag_coefficient
@@ -347,7 +347,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
              atmosphere_source_revision: p.atmosphere.description.revision,
              earth_rotation_capability: rot,
              earth_rotation_source_revision: "frozen_pole.v1",
-             earth_rotation_rate_rad_s: p.rotation,
+             co_rotation_rate_rad_s: p.rotation,
              spacecraft_mass_kg: p.mass,
              drag_area_m2: p.area,
              drag_coefficient: p.cd
@@ -386,7 +386,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
          atmosphere_source_revision: source_revision,
          earth_rotation_capability: earth_rotation_capability,
          earth_rotation_source_revision: @earth_rotation_source_revision,
-         earth_rotation_rate_rad_s:
+         co_rotation_rate_rad_s:
            get_in(earth_rotation_capability, ["parameters", "earth_rotation_rate_rad_s"]),
          spacecraft_mass_kg: mass_kg,
          drag_area_m2: scenario.spacecraft.area_m2 * 1.0,
@@ -432,7 +432,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
          atmosphere_source_revision: atmosphere_source_revision,
          earth_rotation_capability: nil,
          earth_rotation_source_revision: nil,
-         earth_rotation_rate_rad_s: rate,
+         co_rotation_rate_rad_s: rate,
          spacecraft_mass_kg: mass_kg,
          drag_area_m2: scenario.spacecraft.area_m2 * 1.0,
          drag_coefficient: scenario.spacecraft.drag_coefficient * 1.0
@@ -793,7 +793,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
       policy.spacecraft_mass_kg,
       policy.drag_area_m2,
       policy.drag_coefficient,
-      policy.earth_rotation_rate_rad_s,
+      policy.co_rotation_rate_rad_s,
       policy.atmosphere_capability
     )
   end
@@ -954,7 +954,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   end
 
   defp rotation_assumptions(%{atmosphere_evaluation: :captured_exponential} = policy, _) do
-    {:ok, rotation} = co_rotation(policy.earth_rotation_rate_rad_s)
+    {:ok, rotation} = co_rotation(policy.co_rotation_rate_rad_s)
     %{atmosphere_co_rotation: rotation}
   end
 
@@ -969,7 +969,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
       earth_rotation_source: policy.earth_rotation_capability["source"],
       earth_rotation_source_revision: policy.earth_rotation_source_revision,
       earth_rotation_coverage: policy.earth_rotation_capability["coverage"],
-      earth_rotation_rate_rad_s: policy.earth_rotation_rate_rad_s
+      earth_rotation_rate_rad_s: policy.co_rotation_rate_rad_s
     }
   end
 

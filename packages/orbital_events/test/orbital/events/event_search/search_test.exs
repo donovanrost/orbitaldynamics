@@ -67,6 +67,91 @@ defmodule Orbital.Events.EventSearch.SearchTest do
     end
   end
 
+  test "physical ground search matches the general report and every one-second pass over six hours" do
+    alias Orbital.Astro.{
+      Scenario,
+      Propagators.J2Drag,
+      EarthOrientation.Series,
+      EarthOrientation.Timeline
+    }
+
+    alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector, SurfaceSite}
+    alias Orbital.Events.Events.Products
+
+    spacecraft =
+      Spacecraft.new!("sat_a", 100.0,
+        propellant_mass_kg: 5.0,
+        area_m2: 2.0,
+        drag_coefficient: 2.2
+      )
+
+    t = 845_510_400.0
+
+    initial =
+      StateVector.new!(
+        {7000.0, 0.0, 0.0},
+        {0.0, 4.5, 6.0},
+        Epoch.new!(t),
+        Frame.earth_inertial_j2000()
+      )
+
+    scenario =
+      Scenario.new!("scenario_a", spacecraft, initial,
+        duration_s: 21600.0,
+        output_step_s: 10.0,
+        central_body: CentralBody.earth()
+      )
+
+    {:ok, trajectory} = J2Drag.propagate(scenario, max_step_s: 10.0)
+
+    {:ok, series} =
+      Series.parse(
+        File.read!(Application.app_dir(:orbital_astro, "priv/reference_data/finals2000A.daily")),
+        column_set: :bulletin_b
+      )
+
+    {:ok, timeline} = Timeline.for_states(series, trajectory.states)
+
+    # The first pass peaks just 0.04 degrees above the mask.
+    station = SurfaceSite.new!("station", 45, 160, minimum_elevation_deg: 4.45)
+    opts = [ground_station: station, earth_orientation: timeline, root_tolerance_s: 1.0e-6]
+    source = Source.from_trajectory!(trajectory, interpolation: :cubic_hermite)
+    f = Products.ground_function(:ground_station_access, station, CentralBody.earth(), timeline)
+    controls = Products.controls(source, trajectory, opts)
+    assert {:ok, report} = EventSearch.ground_search(source, f, controls)
+    assert {:ok, ^report} = EventSearch.run(source, [f], controls)
+    assert length(result(report)["scan_samples"]) == 2161
+
+    assert {:ok, [first | _] = windows} = Products.access(trajectory, opts)
+    assert length(windows) == 4
+    assert first.metadata.max_elevation_deg < 4.5
+    assert first.ends_at.seconds_since_j2000 - first.starts_at.seconds_since_j2000 < 40
+
+    # Split at epochs outside passes to stay below the per-search interval limit.
+    dense =
+      for offset <- [0, 7200, 14400], reduce: [] do
+        acc ->
+          span =
+            Keyword.merge(controls,
+              starts_at: Epoch.new!(t + offset),
+              ends_at: Epoch.new!(t + offset + 7200),
+              max_check_step_s: 1.0,
+              include_samples: false
+            )
+
+          assert {:ok, scan} = EventSearch.run(source, [f], span)
+          assert scan["status"] == "complete_under_search_policy"
+          acc ++ result(scan)["condition_windows"]
+      end
+
+    assert length(dense) == length(windows)
+
+    for {w, d} <- Enum.zip(windows, dense) do
+      assert_in_delta w.starts_at.seconds_since_j2000, d["starts_at_s"], 1.0e-6
+      assert_in_delta w.ends_at.seconds_since_j2000, d["ends_at_s"], 1.0e-6
+    end
+  end
+
   test "accelerated point reports preserve shared midpoint counts and recheck every root" do
     functions = [
       function("rise", fn s ->

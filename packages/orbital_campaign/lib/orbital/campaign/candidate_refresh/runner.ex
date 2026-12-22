@@ -73,6 +73,10 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
   @type execution_error :: {:candidate_refresh_execution_failed, stage(), term()}
 
   def run(refresh, opts) do
+    ExecutionPolicy.Orientation.with_source_cache(fn -> execute(refresh, opts) end)
+  end
+
+  defp execute(refresh, opts) do
     with {:ok, context} <-
            stage(:validate_input, fn -> validate_input(refresh, opts) end),
          {:ok, policy} <-

@@ -16,6 +16,36 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
            )
   def records, do: @records
 
+  # Catalog validation recaptures the policy before returning the artifact.
+  # Share only the parser result, keyed by every parser input. Each capture
+  # still checks the pin, age, interpolation support and derived document.
+  @cache_key {__MODULE__, :source}
+  def with_source_cache(fun) do
+    previous = Process.put(@cache_key, :empty)
+
+    try do
+      fun.()
+    after
+      if is_nil(previous), do: Process.delete(@cache_key), else: Process.put(@cache_key, previous)
+    end
+  end
+
+  defp parse(bytes, opts) do
+    case Process.get(@cache_key) do
+      {^bytes, ^opts, series} ->
+        {:ok, series}
+
+      :empty ->
+        with {:ok, series} <- Series.parse(bytes, opts) do
+          Process.put(@cache_key, {bytes, opts, series})
+          {:ok, series}
+        end
+
+      _ ->
+        Series.parse(bytes, opts)
+    end
+  end
+
   def capture(nil, _), do: {:error, :missing_source}
 
   def capture(%{"bytes" => bytes, "sha256" => pin} = input, coverage)
@@ -33,7 +63,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
          {:ok, retrieved} <- date(input, "retrieved_on"),
          {:ok, age} <- age_options(input),
          {:ok, series} <-
-           Series.parse(bytes, format: format, column_set: columns, retrieved_on: retrieved),
+           parse(bytes, format: format, column_set: columns, retrieved_on: retrieved),
          :ok <- verify_pin(series, pin),
          {:ok, timeline} <- Timeline.preflight(series, first, last, [predicted: predicted] ++ age),
          :ok <- check_support(timeline, first, last) do

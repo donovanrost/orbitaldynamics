@@ -266,17 +266,23 @@ defmodule Orbital.Campaign.CandidateRefresh.OrientationTest do
     assert get_in(policy(result), @source ++ ["column_set"]) == "c04"
   end
 
-  test "validation does not evaluate a CIP table and execution builds just one" do
+  test "execution parses once and builds one CIP table, independent replay only reparses" do
+    parser = {Orbital.Astro.EarthOrientation.Series, :parse, 2}
+    Code.ensure_loaded!(elem(parser, 0))
     target = {CIPTable, :build, 3}
     Code.ensure_loaded!(CIPTable)
     assert :erlang.trace_pattern(target, true, [:call_count]) == 1
+    assert :erlang.trace_pattern(parser, true, [:call_count]) == 1
 
     try do
       assert {:ok, artifact} = run(Fixtures.candidate_refresh_request())
+      assert {:call_count, 1} = :erlang.trace_info(parser, :call_count)
       assert :ok = ExecutionPolicy.validate_serialized(policy(artifact))
       assert {:ok, _} = Catalog.validate(artifact)
+      assert {:call_count, 3} = :erlang.trace_info(parser, :call_count)
       assert {:call_count, 1} = :erlang.trace_info(target, :call_count)
     after
+      :erlang.trace_pattern(parser, false, [:call_count])
       :erlang.trace_pattern(target, false, [:call_count])
     end
   end
