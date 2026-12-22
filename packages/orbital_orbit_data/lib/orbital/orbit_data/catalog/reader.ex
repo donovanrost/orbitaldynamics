@@ -5,7 +5,7 @@ defmodule Orbital.OrbitData.Catalog.Reader do
   alias Orbital.OrbitData.{Covariance, Sgp4Elements, Tle}
   alias Orbital.OrbitData.Catalog.{Entry, Identity}
 
-  def declaration(%{format: fmt} = d) when fmt in [:tle, :omm, :opm] do
+  def declaration(%{format: fmt} = d) when fmt in [:tle, :omm, :gp_json, :opm] do
     ns = d[:namespace]
     primary = d[:primary]
     options = Map.get(d, :options, [])
@@ -30,6 +30,7 @@ defmodule Orbital.OrbitData.Catalog.Reader do
          do: {:ok, opts}
   end
 
+  defp options(:omm, [profile: :gp_producer] = opts), do: {:ok, opts}
   defp options(:opm, [convention: :iau_2006_2000a] = opts), do: {:ok, opts}
   defp options(_, []), do: {:ok, []}
   defp options(_, _), do: :error
@@ -44,7 +45,60 @@ defmodule Orbital.OrbitData.Catalog.Reader do
       }
       |> Map.reject(fn {_, v} -> is_nil(v) end)
 
-  def records(name, bytes, %{format: :tle} = d) do
+  def reduce(name, bytes, %{format: :tle} = d, acc, fun),
+    do: {Enum.reduce(tle(name, bytes, d), acc, fun), %{}}
+
+  def reduce(name, bytes, %{format: :opm} = d, acc, fun) do
+    result =
+      if String.valid?(bytes),
+        do: Ccsds.Opm.decode(bytes),
+        else: {:error, %Ccsds.ParseError{reason: :invalid_encoding}}
+
+    case result do
+      {:ok, _} = ok -> {fun.(record(ok, 0, name, d), acc), %{}}
+      {:error, e} -> {fun.(failure(name, d, e), acc), %{}}
+    end
+  end
+
+  # Fold directly into the snapshot. A failed document or ambiguous explicit
+  # primary discards the tentative accumulator, including its index updates.
+  def reduce(name, bytes, d, acc, fun) do
+    declaration = %{d | format: :omm}
+
+    emit = fn result, {i, notes, rows} ->
+      notes =
+        case result do
+          {:ok, msg} -> Enum.reduce(msg.deviations, notes, &note(&1, &2, i))
+          {:error, _} -> notes
+        end
+
+      {i + 1, notes, fun.(record(result, i, name, declaration), rows)}
+    end
+
+    initial = {0, %{}, acc}
+
+    decoded =
+      case d.format do
+        :gp_json -> Ccsds.Odm.GpJson.reduce(bytes, initial, emit)
+        :omm -> Ccsds.reduce_omm(bytes, d.options, initial, emit)
+      end
+
+    case decoded do
+      {:ok, {n, notes, _}} when n != 1 and d.primary != nil ->
+        error =
+          {:error, %{"level" => "member", "member" => name, "reason" => "ambiguous_primary"}}
+
+        {fun.(error, acc), evidence(n, notes, d.format)}
+
+      {:ok, {n, notes, rows}} ->
+        {rows, evidence(n, notes, d.format)}
+
+      {:error, e} ->
+        {fun.(failure(name, d, e), acc), evidence(0, %{}, d.format)}
+    end
+  end
+
+  defp tle(name, bytes, d) do
     bytes
     |> :binary.split("\n", [:global])
     |> Tle.stream(d.options)
@@ -78,107 +132,105 @@ defmodule Orbital.OrbitData.Catalog.Reader do
     end)
   end
 
-  def records(name, bytes, d) do
-    codec = if d.format == :omm, do: Ccsds.Omm, else: Ccsds.Opm
+  defp note(note, acc, i) do
+    key = {note.kind, note.keyword}
 
-    case decode(bytes, codec) do
-      {:ok, messages} when length(messages) != 1 and d.primary != nil ->
-        [{:error, %{"level" => "member", "member" => name, "reason" => "ambiguous_primary"}}]
-
-      {:ok, messages} ->
-        messages
-        |> Stream.with_index()
-        |> Stream.map(fn
-          {%{__struct__: ^codec, segments: [seg]}, i} ->
-            result = finish(segment(seg, d), name, i, d)
-
-            case {result, seg.metadata["OBJECT_ID"]} do
-              {{:ok, %Entry{aliases: [], id: id} = entry}, value}
-              when value not in [nil, ""] and id != {"COSPAR", value} ->
-                {:ok, entry,
-                 [
-                   %{
-                     "member" => name,
-                     "record" => i,
-                     "reason" => "non_designator_object_id",
-                     "value" => value
-                   }
-                 ]}
-
-              _ ->
-                result
-            end
-
-          {_, i} ->
-            {:error,
-             %{
-               "level" => "record",
-               "record" => i,
-               "member" => name,
-               "reason" => "unexpected_message"
-             }}
-        end)
-
-      {:error, e, collection?} ->
-        detail = %{
-          "member" => name,
-          "line" => e.line,
-          "field" => to_string(e.keyword),
-          "reason" => to_string(e.reason)
-        }
-
-        # An OPM or OMM carries one segment. Semantic errors in its known
-        # data fields have a record location even when the codec stops early.
-        group = Ccsds.Odm.Fields.group(d.format, e.keyword)
-
-        detail =
-          if not collection? and
-               group in [
-                 :metadata,
-                 :state,
-                 :mean,
-                 :tle,
-                 :covariance,
-                 :keplerian,
-                 :spacecraft,
-                 :maneuver
-               ] and
-               e.reason in [
-                 :invalid_unit,
-                 :missing_keyword,
-                 :invalid_number,
-                 :invalid_value,
-                 :empty_value,
-                 :invalid_epoch
-               ] do
-            Map.merge(detail, %{"level" => "record", "record" => 0})
-          else
-            Map.put(detail, "level", "member")
-          end
-
-        [{:error, Map.reject(detail, fn {_, v} -> is_nil(v) end)}]
+    case acc do
+      %{^key => {n, first, line}} -> Map.put(acc, key, {n + 1, first, line})
+      _ -> Map.put(acc, key, {1, i, note.line})
     end
   end
 
-  defp decode(bytes, codec) do
-    if String.valid?(bytes) do
-      case codec.decode(bytes) do
-        {:ok, msg} ->
-          {:ok, [msg]}
-
-        {:error, %Ccsds.ParseError{reason: :unsupported_message, keyword: "ndm"}}
-        when codec == Ccsds.Omm ->
-          case Ccsds.decode_ndm(bytes) do
-            {:ok, msgs} -> {:ok, msgs}
-            {:error, error} -> {:error, error, true}
-          end
-
-        {:error, error} ->
-          {:error, error, false}
+  defp evidence(count, notes, format) do
+    deviations =
+      for {{kind, key}, {n, i, line}} <- Enum.sort(notes) do
+        %{
+          "kind" => to_string(kind),
+          "keyword" => key,
+          "count" => n,
+          "first_record" => i,
+          "first_line" => line || :null
+        }
       end
-    else
-      {:error, %Ccsds.ParseError{reason: :invalid_encoding}, false}
+
+    data = %{"message_count" => count, "deviations" => deviations}
+    if format == :gp_json, do: Map.put(data, "implied", Ccsds.Odm.GpJson.implied()), else: data
+  end
+
+  defp record({:error, e}, i, name, _) do
+    {:error,
+     Map.reject(
+       %{
+         "level" => "record",
+         "member" => name,
+         "record" => i,
+         "reason" => to_string(e.reason),
+         "field" => e.keyword && to_string(e.keyword),
+         "line" => e.line
+       },
+       fn {_, v} -> is_nil(v) end
+     )}
+  end
+
+  defp record({:ok, %{segments: [seg]}}, i, name, d) do
+    result = finish(segment(seg, d), name, i, d)
+
+    case {result, seg.metadata["OBJECT_ID"]} do
+      {{:ok, %Entry{aliases: [], id: id} = entry}, value}
+      when value not in [nil, ""] and id != {"COSPAR", value} ->
+        {:ok, entry,
+         [
+           %{
+             "member" => name,
+             "record" => i,
+             "reason" => "non_designator_object_id",
+             "value" => value
+           }
+         ]}
+
+      _ ->
+        result
     end
+  end
+
+  defp failure(name, d, e) do
+    detail = %{
+      "member" => name,
+      "line" => e.line,
+      "field" => to_string(e.keyword),
+      "reason" => to_string(e.reason)
+    }
+
+    # An OPM carries one segment. Semantic errors in its known
+    # data fields have a record location even when the codec stops early.
+    group = Ccsds.Odm.Fields.group(d.format, e.keyword)
+
+    detail =
+      if d.format == :opm and
+           group in [
+             :metadata,
+             :state,
+             :mean,
+             :tle,
+             :covariance,
+             :keplerian,
+             :spacecraft,
+             :maneuver
+           ] and
+           e.reason in [
+             :invalid_unit,
+             :missing_keyword,
+             :invalid_number,
+             :invalid_value,
+             :empty_value,
+             :invalid_epoch
+           ] do
+        Map.merge(detail, %{"level" => "record", "record" => 0})
+      else
+        Map.put(detail, "level", "member")
+      end
+
+    {:error, Map.reject(detail, fn {_, v} -> is_nil(v) end)}
   end
 
   defp checksum_note({:missing_checksum, line}, name, i),

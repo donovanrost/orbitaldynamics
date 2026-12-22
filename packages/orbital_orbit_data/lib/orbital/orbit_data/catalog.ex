@@ -90,11 +90,14 @@ defmodule Orbital.OrbitData.Catalog do
       max: nil
     }
 
-    acc =
-      Enum.reduce(members, init, fn {name, bytes, d}, acc ->
-        Enum.reduce(Reader.records(name, bytes, d), acc, &collect/2)
+    {details, acc} =
+      Enum.map_reduce(members, init, fn {name, bytes, d}, acc ->
+        {acc, details} = Reader.reduce(name, bytes, d, acc, &collect/2)
+
+        {{name, Map.put(details, "declaration", declarations[name])}, acc}
       end)
 
+    details = Map.new(details)
     rows = acc.rows |> Enum.reverse() |> List.to_tuple()
     # Construct the immutable multimap in bulk. Most identifiers have one
     # match; only shared aliases need the grouping pass.
@@ -119,8 +122,7 @@ defmodule Orbital.OrbitData.Catalog do
 
     report = %{
       "contract_version" => @version,
-      "members" =>
-        Enum.map(dataset.members, &Map.put(&1, "declaration", declarations[&1["name"]])),
+      "members" => Enum.map(dataset.members, &Map.merge(&1, details[&1["name"]])),
       "counts" => %{
         "sgp4" => acc.sgp4_count,
         "state" => acc.count - acc.sgp4_count,

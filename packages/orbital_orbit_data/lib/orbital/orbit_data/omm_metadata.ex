@@ -36,18 +36,23 @@ defmodule Orbital.OrbitData.OmmMetadata do
   def supported_metadata_fields, do: @supported_metadata_fields
 
   def inspect(source, opts) when is_binary(source) do
-    with {:ok, %{fields: fields, format: format}} <-
-           Orbital.OrbitData.Ccsds.read(source, Orbital.Ccsds.Omm),
+    with {:ok, %{fields: fields, format: format, deviations: notes}} <-
+           Orbital.OrbitData.Ccsds.read(source, Orbital.Ccsds.Omm, Keyword.take(opts, [:profile])),
          {:ok, metadata} <- metadata(fields, format, opts) do
-      {:ok, metadata}
+      if notes == [] do
+        {:ok, metadata}
+      else
+        {:ok, Map.put(metadata, "deviations", stringify_keys(notes))}
+      end
     end
   end
 
   def inspect(_source, _opts), do: {:error, {:invalid_field, "ccsds_omm"}}
 
   defp metadata(fields, format, opts) do
-    with {:ok, object_name} <- required_value(fields, "OBJECT_NAME"),
-         {:ok, epoch} <- epoch(fields),
+    object_name = fields["OBJECT_NAME"]
+
+    with {:ok, epoch} <- epoch(fields),
          {:ok, center_name} <- center_name(fields),
          {:ok, time_system} <- time_scale(fields),
          {:ok, mean_element_theory} <- required_value(fields, "MEAN_ELEMENT_THEORY"),
@@ -59,7 +64,7 @@ defmodule Orbital.OrbitData.OmmMetadata do
            ),
          {:ok, provenance} <- optional_map(Keyword.get(opts, :provenance, %{}), "provenance") do
       regime = TleMetadata.mean_element_regime(mean_motion_rev_per_day, fields["ECCENTRICITY"])
-      object_id = fields["OBJECT_ID"] || object_name
+      object_id = fields["OBJECT_ID"]
 
       provenance =
         provenance

@@ -1,7 +1,9 @@
 # Orbital SGP4
 
 Propagate Earth-centered TLE and SGP4 OMM mean elements using Vallado's July 2020
-SGP4/SDP4 implementation. Both readers produce `Orbital.OrbitData.Sgp4Elements`.
+SGP4/SDP4 implementation. TLE and [GP catalogs](../orbital_orbit_data/README.md#gp-catalogs)
+in KVN, XML or typed JSON supply `Orbital.OrbitData.Sgp4Elements`. Pass the
+elements from an entry’s `{:sgp4, elements}` orbit to `Orbital.Sgp4.init/1`.
 Building this package or the distribution requires Rust 1.86 or later and its platform linker. Mix builds the locked Rustler crate in
 release mode on Linux and macOS.
 

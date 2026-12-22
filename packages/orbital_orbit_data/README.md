@@ -55,7 +55,7 @@ provides the TEME transformations.
 ## Space-object catalogs
 
 `Orbital.OrbitData.Catalog` accepts caller-supplied snapshot bytes. Each member
-has a unique relative name, a format (`:tle`, `:omm` or `:opm`), and an identity
+has a unique relative name, a format (`:tle`, `:omm`, `:gp_json` or `:opm`), and an identity
 declaration. TLE and SGP4 OMM produce TEME mean elements. OPM produces an
 Earth-centred Cartesian state with its declared frame and epoch.
 
@@ -114,11 +114,36 @@ A caller may pass a rule map in place of the bundled name. Use `Orbital.Astro.As
 `priv/catalog` and verifies their checksums. They illustrate the formats,
 namespaces and covariance policy. The values have no operational provenance.
 
-An OMM member accepts a single KVN or XML message, or an XML NDM collection.
-Each message in an NDM collection has its own zero-based record index. Split
-concatenated KVN messages into named members. A free-text CCSDS object identifier
-that does not match a COSPAR designator is retained in a report warning. Access
-the source epoch with `Catalog.Entry.epoch(entry)`.
+### GP catalogs
+
+Pass a complete feed as a single member. Choose one of these declarations for
+the bytes supplied by the caller.
+
+```elixir
+json = %{format: :gp_json, namespace: "SATCAT"}
+omm = %{format: :omm, namespace: "SATCAT", options: [profile: :gp_producer]}
+{:ok, catalog} = Catalog.ingest([{"gp.json", json_bytes, json}], source: "archive")
+{:ok, %{orbit: {:sgp4, elements}}} = Catalog.fetch(catalog, {"SATCAT", 25544})
+```
+
+An `:omm` member accepts KVN, including concatenated records, or XML, including
+an NDM collection. Omit `options` for strict reading. The same profile works
+with `Orbital.OrbitData.inspect_ccsds_omm/2` for one message. The
+[typed JSON declaration](../orbital_ccsds/README.md#typed-gp-json) accepts
+CelesTrak-style arrays and takes no options.
+
+The three encodings yield the same `:omm` entries, mean elements, primary
+index and aliases for equivalent data with the same member name and record order.
+A free-text object ID outside the COSPAR grammar produces a warning and stays
+in the elements. Missing IDs produce no alias. Use `Catalog.Entry.epoch(entry)`
+for the source epoch.
+
+Each GP member report records message count and aggregates deviations by
+kind and keyword with a count, first zero-based record and first source line
+(JSON has no line). JSON reports also list implied metadata. Replay binds
+these details, the declared format and profile, and the exact input bytes.
+Malformed JSON or XML invalidates that member, even if parsing reached valid
+records first. KVN and JSON record errors support exclusion by index.
 
 On the [50,000-object benchmark workload](../orbital_orbit_data/dev/catalog_bench.exs)
 on an Apple M1, a dedicated build process with a pre-sized heap took 7.3 µs per

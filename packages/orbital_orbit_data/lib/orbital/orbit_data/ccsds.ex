@@ -2,8 +2,8 @@ defmodule Orbital.OrbitData.Ccsds do
   @moduledoc false
   alias Orbital.Ccsds.{Oem, Omm, Opm}
 
-  def read(source, mod) do
-    with {:ok, message} <- mod.decode(source) do
+  def read(source, mod, opts \\ []) do
+    with {:ok, message} <- mod.decode(source, opts) do
       case message.segments do
         [segment] -> project(message, segment, format(source, mod))
         _ -> {:error, {:unsupported_field, "oem_metadata_segment"}}
@@ -46,7 +46,14 @@ defmodule Orbital.OrbitData.Ccsds do
         end)
 
       {:ok,
-       %{fields: fields, format: format, segment: seg, covariance: covariance, samples: samples}}
+       %{
+         fields: fields,
+         deviations: Map.get(msg, :deviations, []),
+         format: format,
+         segment: seg,
+         covariance: covariance,
+         samples: samples
+       }}
     end
   end
 
