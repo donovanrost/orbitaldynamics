@@ -43,18 +43,30 @@ struct Screen<'a> {
     radius: f64,
     lookback: f64,
 }
+#[derive(Clone, Copy)]
+struct Frame {
+    rotation: [V; 3],
+    sun: V,
+}
 impl Screen<'_> {
+    fn frame(&self, t: f64) -> Option<Frame> {
+        Some(Frame {
+            rotation: self.src.orientation(t)?,
+            sun: self.src.sun_at(t)?,
+        })
+    }
+
     fn enclosure(
         &self,
+        frame: Frame,
         left: f64,
         right: f64,
         p: V,
         d: f64,
         out: &mut Vec<u8>,
-    ) -> Option<(V, f64)> {
+    ) -> (V, f64) {
         let h = right - left;
-        let m = self.src.orientation(left)?;
-        let sun = self.src.sun_at(left)?;
+        let Frame { rotation: m, sun } = frame;
         let center = rotate(m, p);
         let reach = d + norm(p) * self.omega * h + 1e-6;
         let drift = self.rate * h + 1e-12;
@@ -67,7 +79,7 @@ impl Screen<'_> {
         numbers(out, &rotate(m, sun));
         numbers(out, &[drift + self.omega * h]);
         out.push(dark as u8);
-        Some((center, reach))
+        (center, reach)
     }
     fn cell(&self, i: usize, out: &mut Vec<u8>) -> Option<Cell> {
         let a = self.src.anchor(i)?;
@@ -83,7 +95,11 @@ impl Screen<'_> {
         let x = sub(p, c);
         let line = norm(x).max(norm(add(x, scale(v, h))));
         let d = norm(sub(r, c)).max(line + 0.5 * self.acc * h * h + 1e-6);
-        let (center, reach) = self.enclosure(t, end, c, d, out)?;
+        // The whole cell starts with its first quarter. The classifier
+        // uses the same midpoint as the start of the third quarter.
+        let start = self.frame(t)?;
+        let middle = self.frame(t + h / 2.)?;
+        let (center, reach) = self.enclosure(start, t, end, c, d, out);
         for j in 0..4 {
             let left = t + h * j as f64 / 4.;
             let right = if j == 3 {
@@ -97,10 +113,15 @@ impl Screen<'_> {
             if j == 3 {
                 length = length.max(norm(sub(r, point)) + 1e-6)
             }
-            self.enclosure(left, right, point, length, out)?;
+            let frame = match j {
+                0 => start,
+                2 => middle,
+                _ => self.frame(left)?,
+            };
+            self.enclosure(frame, left, right, point, length, out);
         }
-        let m = self.src.orientation(t + h / 2.)?;
-        let sun = rotate(m, self.src.sun_at(t + h / 2.)?);
+        let m = middle.rotation;
+        let sun = rotate(m, middle.sun);
         let mut params = [0.; 19];
         params[..3].copy_from_slice(&rotate(m, p));
         params[3..6].copy_from_slice(&rotate(m, v));
