@@ -374,3 +374,195 @@ defmodule Orbital.Ccsds.CdmTest do
     end
   end
 end
+
+defmodule Orbital.Ccsds.CdmProducerTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Ccsds
+  alias Orbital.Ccsds.Cdm
+
+  defp replace(:kvn, key, token, unit) do
+    suffix = if unit, do: " [#{unit}]", else: ""
+
+    Regex.replace(
+      ~r/^#{key} +?=.*$/m,
+      CdmExamples.repaired("b1c2-2.kvn"),
+      "#{key} = #{token}#{suffix}",
+      global: false
+    )
+  end
+
+  defp replace(:xml, key, token, unit) do
+    attr = if unit, do: ~s( units="#{unit}"), else: ""
+
+    Regex.replace(
+      ~r/<#{key}[ >].*?<\/#{key}>/,
+      CdmExamples.repaired("b1c2-4.xml"),
+      "<#{key}#{attr}>\n#{token}</#{key}>",
+      global: false
+    )
+  end
+
+  test "both readers retain located source tokens and apply only the selected interpretation" do
+    for format <- [:kvn, :xml],
+        {key, token, unit, kind, action} <- [
+          {"RELATIVE_VELOCITY_R", "-9.000", "m", :velocity_unit_label,
+           :unit_relabelled_direction_unverified},
+          {"OBS_USED", "NaN", nil, :nan_placeholder, :absent},
+          {"ACTUAL_OD_SPAN", "NaN", "d", :nan_placeholder, :absent},
+          {"INTERNATIONAL_DESIGNATOR", "12345", nil, :designator_grammar, :unknown},
+          {"INTERNATIONAL_DESIGNATOR", "NONE", nil, :designator_grammar, :unknown},
+          {"INTERNATIONAL_DESIGNATOR", "NaN", nil, :designator_grammar, :unknown},
+          {"CD_AREA_OVER_MASS", "-0.048677", "m**2/kg", :negative_solved_for, :kept_signed},
+          {"SEDR", "-1.0E-06", "W/kg", :negative_solved_for, :kept_signed}
+        ] do
+      bytes = replace(format, key, token, unit)
+      assert {:error, %{line: line, keyword: ^key}} = Cdm.decode(bytes)
+      assert {:error, _} = Ccsds.decode(bytes)
+      assert {:ok, msg} = Cdm.decode(bytes, profile: :producer)
+      assert {:ok, ^msg} = Ccsds.decode(bytes, cdm_profile: :producer)
+
+      assert [
+               %{
+                 line: ^line,
+                 keyword: ^key,
+                 supplied: ^token,
+                 supplied_unit: ^unit,
+                 kind: ^kind,
+                 interpretation: ^action
+               } = d
+             ] = msg.deviations
+
+      assert Enum.at(String.split(bytes, "\n"), line - 1) =~ key
+      assert d.object == if(kind == :velocity_unit_label, do: nil, else: 1)
+      {obj, _} = msg.objects
+
+      case kind do
+        :velocity_unit_label ->
+          assert d.interpreted_unit == "m/s"
+          assert msg.relative[key] == -9.0
+          assert msg.relative["RELATIVE_SPEED"] == 14762.0
+
+        :nan_placeholder ->
+          refute Map.has_key?(obj.od, key)
+
+        :designator_grammar ->
+          assert obj.metadata[key] == "UNKNOWN"
+
+        :negative_solved_for ->
+          assert obj.additional[key] == String.to_float(token)
+      end
+    end
+  end
+
+  test "only the bare KVN percent bracket is recoverable" do
+    bytes = replace(:kvn, "RESIDUALS_ACCEPTED", "85.40 [", nil)
+    assert {:error, %{reason: :invalid_unit}} = Cdm.decode(bytes)
+
+    assert {:ok,
+            %{
+              objects: {a, _},
+              deviations: [
+                %{
+                  kind: :truncated_unit,
+                  supplied: "85.40",
+                  supplied_unit: "[",
+                  interpreted_unit: "%",
+                  interpretation: :table_unit
+                }
+              ]
+            }} = Cdm.decode(bytes, profile: :producer)
+
+    assert a.od["RESIDUALS_ACCEPTED"] == 85.4
+
+    for bad <- ["101 [", "85.4[", "85.4 [%", "NaN ["] do
+      assert {:error, _} = Cdm.decode(String.replace(bytes, "85.40 [", bad), profile: :producer)
+    end
+  end
+
+  test "placeholders are present for ordering and duplicate checks" do
+    bytes = replace(:kvn, "OBS_USED", "NaN", nil)
+
+    for {line, reason} <- [
+          {"OBS_USED = 1", :duplicate_keyword},
+          {"OBS_AVAILABLE = 1", :duplicate_keyword}
+        ] do
+      assert {:error, %{reason: ^reason}} =
+               Cdm.decode(String.replace(bytes, "OBS_USED = NaN", "OBS_USED = NaN\n" <> line),
+                 profile: :producer
+               )
+    end
+  end
+
+  test "a placeholder still advances the field order" do
+    bytes =
+      replace(:kvn, "OBS_USED", "NaN", nil)
+      |> String.replace(~r/^OBS_AVAILABLE .*\n/m, "")
+      |> String.replace("OBS_USED = NaN", "OBS_USED = NaN\nOBS_AVAILABLE = 1")
+
+    assert {:error, %{reason: :unexpected_order, keyword: "OBS_AVAILABLE"}} =
+             Cdm.decode(bytes, profile: :producer)
+  end
+
+  test "draft HBR and coupled vector components cannot be placeholders" do
+    xml = CdmExamples.repaired("p11-4.xml")
+    kvn = CdmExamples.repaired("p11-2.kvn")
+
+    for bytes <- [
+          String.replace(
+            xml,
+            "<CD_AREA_OVER_MASS",
+            ~s(<HBR units="m">NaN</HBR><CD_AREA_OVER_MASS)
+          ),
+          String.replace(kvn, ~r/^CD_AREA_OVER_MASS/m, "HBR = NaN [m]\nCD_AREA_OVER_MASS")
+        ] do
+      assert {:error, %{keyword: "HBR", reason: :invalid_number}} =
+               Cdm.decode(bytes, profile: :producer)
+    end
+
+    assert {:error, %{keyword: "RELATIVE_VELOCITY_R"}} =
+             Cdm.decode(String.replace(xml, ">-7.2<", ">NaN<"), profile: :producer)
+  end
+
+  test "unlisted violations remain errors in both encodings" do
+    for format <- [:kvn, :xml],
+        {key, token, unit} <- [
+          {"X", "NaN", "km"},
+          {"CR_R", "NaN", "m**2"},
+          {"MISS_DISTANCE", "NaN", "m"},
+          {"COLLISION_PROBABILITY", "NaN", nil},
+          {"RELATIVE_SPEED", "1", "m"},
+          {"RELATIVE_POSITION_T", "2", "m/s"},
+          {"CR_AREA_OVER_MASS", "-1", "m**2/kg"},
+          {"AREA_PC", "-1", "m**2"},
+          {"SEDR", "NaN", "m"},
+          {"OBS_USED", "nan", nil},
+          {"INTERNATIONAL_DESIGNATOR", "54321", nil},
+          {"INTERNATIONAL_DESIGNATOR", "garbage", nil},
+          {"WEIGHTED_RMS", "Inf", nil},
+          {"CD_AREA_OVER_MASS", "INF", "m**2/kg"}
+        ] do
+      assert {:error, %{keyword: ^key}} =
+               Cdm.decode(replace(format, key, token, unit), profile: :producer)
+    end
+  end
+
+  test "collection configuration resets evidence and rejects invalid profiles" do
+    bad = replace(:xml, "OBS_USED", "NaN", nil)
+    clean = CdmExamples.repaired("b1c2-4.xml")
+    body = fn bytes -> Regex.replace(~r/^<\?xml.*?\?>/, bytes, "") end
+    omm = File.read!(Path.join(__DIR__, "fixtures/g10.xml"))
+    ndm = "<ndm>" <> body.(bad) <> body.(omm) <> body.(clean) <> "</ndm>"
+    assert {:error, _} = Ccsds.decode_ndm(ndm)
+
+    assert {:ok, [%{deviations: [d]}, %Ccsds.Omm{}, %{deviations: []}]} =
+             Ccsds.decode_ndm(ndm, cdm_profile: :producer)
+
+    assert d.line ==
+             Enum.find_index(String.split(ndm, "\n"), &String.contains?(&1, "<OBS_USED>")) + 1
+
+    assert {:error, %{reason: :invalid_option}} = Ccsds.decode_ndm(ndm, cdm_profile: :other)
+    assert {:error, %{reason: :invalid_option}} = Cdm.decode(clean, profile: :other)
+    assert {:error, %{reason: :invalid_option}} = Cdm.decode(clean, unknown: true)
+    assert Cdm.decode(clean, profile: :strict) == Cdm.decode(clean)
+  end
+end

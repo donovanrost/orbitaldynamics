@@ -35,22 +35,46 @@ defmodule Orbital.Ccsds.Cdm do
     :header,
     :relative,
     :objects,
+    deviations: [],
     relative_comments: [],
     user_defined: [],
     user_comments: []
   ]
 
-  def decode(bytes, _opts \\ []) do
+  @doc """
+  Read a KVN or XML CDM. The default profile is strict. With `profile: :producer`,
+  `deviations` records each interpreted field in source order. Supplied text is
+  the trimmed field token after XML decoding, with its unit recorded separately.
+  A velocity unit correction never verifies or changes vector direction.
+  """
+  def decode(bytes, opts \\ []) do
+    profile = profile(opts)
     input = String.trim_leading(bytes, "\uFEFF")
 
     msg =
       if String.starts_with?(String.trim_leading(input), "<"),
-        do: Orbital.Ccsds.Ndm.Xml.decode(bytes, false, %{"cdm" => {:cdm, Xml}}),
-        else: Kvn.decode(input)
+        do:
+          Orbital.Ccsds.Ndm.Xml.decode(bytes, false, %{"cdm" => {:cdm, Xml}}, configure(profile)),
+        else: Kvn.decode(input, profile)
 
     {:ok, msg}
   rescue
     e in ParseError -> {:error, e}
+  end
+
+  @doc false
+  def profile([]), do: :strict
+  def profile(profile: p) when p in [:strict, :producer], do: p
+  def profile(_), do: ParseError.fail(:invalid_option, nil, "profile")
+
+  @doc false
+  def configure(:strict), do: nil
+
+  def configure(:producer) do
+    fn
+      %{type: :cdm} = builder -> %{builder | deviations: []}
+      builder -> builder
+    end
   end
 
   def tca(%__MODULE__{relative: r}), do: Epoch.to_epoch(r["TCA"], "UTC")

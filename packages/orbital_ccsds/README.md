@@ -161,4 +161,25 @@ Object states are six-tuples in km and km/s in the declared reference frame. Rel
 
 CDM 1.0 XML uses the unit-attribute policy of the SANA NDM/XML 4.0.0 schema. For example, omitting the miss-distance unit implies metres. Cartesian state and covariance elements require units. In KVN, all dimensional values require their table units. [Published examples and independent checks](test/fixtures/cdm/README.md)
 
+### Reading producer CDMs
+
+Strict decoding is the default. For the conventions found in the pinned [NASA CARA test inputs](../orbital_conjunction/test/fixtures/cara/README.md), opt in explicitly.
+
+```elixir
+{:ok, cdm} = Orbital.Ccsds.Cdm.decode(bytes, profile: :producer)
+for d <- cdm.deviations, do: {d.line, d.object, d.keyword, d.supplied, d.interpretation}
+```
+
+Use `cdm_profile: :producer` with `Orbital.Ccsds.decode/2` or `decode_ndm/2`. In a mixed XML collection this option affects only CDMs. Each message keeps its own deviations in source order. Line numbers start at one and refer to the KVN field or XML opening tag. Object numbers are 1 and 2, or nil for relative fields. Each entry keeps the trimmed source token (after XML decoding), supplied unit, interpreted unit, kind and interpretation.
+
+| Source field | Producer interpretation |
+|---|---|
+| `RELATIVE_VELOCITY_R/T/N` labelled `m` | Read as m/s without rescaling or changing the sign. Direction is unverified. |
+| Literal `NaN` in `RECOMMENDED_OD_SPAN`, `ACTUAL_OD_SPAN`, `OBS_AVAILABLE`, `OBS_USED`, `TRACKS_AVAILABLE`, `TRACKS_USED`, `RESIDUALS_ACCEPTED`, `WEIGHTED_RMS`, `AREA_PC`, `CD_AREA_OVER_MASS`, `CR_AREA_OVER_MASS` or `SEDR` | Omit the key from the decoded map. Units, ordering and duplicates are still checked. |
+| CDM 1.0 `INTERNATIONAL_DESIGNATOR` of `NONE`, `NaN` or the object's own all-digit `OBJECT_DESIGNATOR` | Record `UNKNOWN`. |
+| KVN `RESIDUALS_ACCEPTED` ending in a space and a lone `[` | Apply percent and check the range 0–100. XML uses a unit attribute and has no corresponding exception. |
+| Negative `CD_AREA_OVER_MASS` or `SEDR` | Keep the signed estimate. The [SANA schema](https://sanaregistry.org/r/ndmxml_unqualified/ndmxml-2.0.0-cdm-1.0.xsd) requires nonnegative values in strict mode. |
+
+**Check vector direction before use.** In all 18 mislabeled CARA examples, both relative position and velocity match object 1 minus object 2 in object 1's RTN frame. [CCSDS 508.0-B-1, section 3](https://ccsds.org/Pubs/508x0b1e2c2.pdf#page=18) specifies object 2 relative to object 1. The reader preserves the supplied components. Agreement with relative speed cannot establish direction.
+
 Run `tools/test orbital_ccsds --jobs 1` and `tools/gate orbital_ccsds` from the workspace root.

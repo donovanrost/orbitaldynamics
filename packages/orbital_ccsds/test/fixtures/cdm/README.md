@@ -23,7 +23,7 @@ The unmodified §4.4 example validates against the pinned SANA 2.0.0, 3.0.0 and 
 
 ## Producer samples
 
-The classification uses original bytes at the pinned commits. Offline tests exercise synthetic operator metadata, comments, opaque identifiers and Earth-fixed states. Free text retains its original case, including mixed-case originators in 1.0. The shared finite number reader accepts additional decimal places. CSpOC covariance terms with leading zeroes exceed a literal 16-digit count while retaining at most 16 significant digits.
+The table gives the first strict result for the original bytes at the pinned commits. The [offline CARA regression](../../../../orbital_conjunction/test/cara_producer_test.exs) checks all 34 NASA test inputs and all 53 workbook messages. Alfano01 and Frisbee01 each have three unit corrections, two international designators mapped to UNKNOWN and 24 absent numeric fields. Both relative vectors in the 18 mislabeled inputs use object 1 minus object 2 in object 1’s RTN frame. The producer profile preserves those signs. Offline tests exercise synthetic operator metadata, comments, opaque identifiers and Earth-fixed states. Free text retains its original case, including mixed-case originators in 1.0. The shared finite number reader accepts additional decimal places. CSpOC covariance terms with leading zeroes exceed a literal 16-digit count while retaining at most 16 significant digits.
 
 | Upstream file | SHA-256 | Reader result |
 |---|---|---|

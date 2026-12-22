@@ -6,6 +6,8 @@ defmodule Orbital.Ccsds.Cdm.Builder do
 
   defstruct type: :cdm,
             version: nil,
+            # nil selects the strict path. Producer evidence accumulates in reverse order.
+            deviations: nil,
             rank: -1,
             block: nil,
             blocks: %{},
@@ -62,8 +64,13 @@ defmodule Orbital.Ccsds.Cdm.Builder do
         do: Value.kvn_value(text, key, line),
         else: {text, unit}
 
-    Value.unit!(key, unit, required_unit, s.version, expected, line)
-    value = Value.parse(kind, text, key, s.version, values, line)
+    {s, value} =
+      if is_nil(s.deviations) or block not in [:relative, :metadata, :od, :additional] do
+        Value.unit!(key, unit, required_unit, s.version, expected, line)
+        {s, Value.parse(kind, text, key, s.version, values, line)}
+      else
+        Cdm.Producer.parse(s, key, text, unit, spec, expected, values, line)
+      end
 
     if key == "OBJECT" and value != "OBJECT#{length(s.objects) + 1}",
       do: ParseError.fail(:invalid_value, line, key)
@@ -121,6 +128,7 @@ defmodule Orbital.Ccsds.Cdm.Builder do
 
     %Cdm{
       header: s.header,
+      deviations: Enum.reverse(s.deviations || []),
       relative: s.relative,
       relative_comments: s.relative_comments,
       objects: {first, second},
@@ -164,8 +172,8 @@ defmodule Orbital.Ccsds.Cdm.Builder do
       state: tuple(state, Fields.state_keys()),
       covariance: rtn,
       alt_covariance: alt,
-      od: Map.get(s.blocks, :od, %{}),
-      additional: extra,
+      od: present(s, Map.get(s.blocks, :od, %{})),
+      additional: present(s, extra),
       covariance_metadata: Map.get(s.blocks, :covariance_metadata, %{}),
       comments:
         for(
@@ -176,6 +184,10 @@ defmodule Orbital.Ccsds.Cdm.Builder do
         )
     }
   end
+
+  # Keep placeholders until the object closes so duplicates and misplaced comments still fail.
+  defp present(%{deviations: nil}, fields), do: fields
+  defp present(_, fields), do: Map.reject(fields, fn {_, value} -> is_nil(value) end)
 
   defp alternate(s, m, line) do
     type = m["ALT_COV_TYPE"]

@@ -8,7 +8,7 @@ defmodule Orbital.Ccsds.Cdm.Value do
   def unit!(key, _, _, _, _, line), do: ParseError.fail(:invalid_unit, line, key)
 
   def kvn_value(value, key, line) do
-    if String.ends_with?(value, "]") do
+    if value != "" and :binary.last(value) == ?] do
       case :binary.split(value, "[") do
         [before, suffix] when byte_size(before) > 0 and byte_size(suffix) > 1 ->
           unless :binary.last(before) == 32, do: ParseError.fail(:invalid_unit, line, key)

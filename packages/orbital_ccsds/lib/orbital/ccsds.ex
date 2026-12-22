@@ -19,15 +19,14 @@ defmodule Orbital.Ccsds do
   @kvn_decoders [
     {"CCSDS_AEM_VERS", Aem},
     {"CCSDS_APM_VERS", Apm},
-    {"CCSDS_TDM_VERS", Tdm},
-    {"CCSDS_CDM_VERS", Cdm}
+    {"CCSDS_TDM_VERS", Tdm}
   ]
   def decode(bytes, opts \\ []) do
     input = String.trim_leading(bytes, "\uFEFF")
     prefix = String.trim_leading(input)
 
     cond do
-      String.starts_with?(prefix, "<") -> xml(bytes, false)
+      String.starts_with?(prefix, "<") -> xml(bytes, false, opts)
       true -> kvn(prefix, input, opts)
     end
   end
@@ -36,15 +35,19 @@ defmodule Orbital.Ccsds do
     defp kvn(unquote(prefix) <> _, bytes, opts), do: unquote(module).decode(bytes, opts)
   end
 
+  defp kvn("CCSDS_CDM_VERS" <> _, bytes, opts), do: Cdm.decode(bytes, cdm_options(opts))
   defp kvn(_, bytes, _), do: Odm.Codec.decode(bytes, nil)
 
   @doc false
   def reduce_omm(bytes, opts, acc, fun), do: Odm.Codec.reduce(bytes, opts, @families, acc, fun)
 
-  def decode_ndm(bytes, _opts \\ []), do: xml(bytes, true)
+  def decode_ndm(bytes, opts \\ []), do: xml(bytes, true, opts)
 
-  defp xml(bytes, collection) do
-    data = Ndm.Xml.decode(bytes, collection, @families)
+  defp cdm_options(opts), do: for({:cdm_profile, p} <- opts, do: {:profile, p})
+
+  defp xml(bytes, collection, opts) do
+    init = opts |> cdm_options() |> Cdm.profile() |> Cdm.configure()
+    data = Ndm.Xml.decode(bytes, collection, @families, init)
     {:ok, if(collection, do: Enum.map(data, &message/1), else: message(data))}
   rescue
     e in ParseError -> {:error, e}
