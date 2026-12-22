@@ -626,11 +626,8 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
         Orbital.Astro.EarthOrientation.Coefficients.dataset().sha256
       )
       |> expect_exact(path <> ".eop_source.consumer", source["consumer"], "earth_orientation")
-      |> expect_exact(
-        path <> ".eop_source.leap_table_sha256",
-        source["leap_table_sha256"],
-        Orbital.Foundation.LeapSeconds.dataset().sha256
-      )
+      # Standalone evidence binds the same digest on both surfaces. The embedded
+      # policy additionally replays the pinned bytes in validate_policy/3.
       |> expect_exact(
         "$.policies.access.geometry.earth_orientation",
         geometry["earth_orientation"],

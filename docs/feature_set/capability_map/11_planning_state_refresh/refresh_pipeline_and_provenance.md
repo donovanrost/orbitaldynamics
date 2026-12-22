@@ -176,8 +176,11 @@ fields, paths, missing data and incomplete coverage fail validation. Keep one
 outer record beyond each bracket for cubic interpolation. Mixed quality uses
 linear interpolation. The default `predicted: "reject"` requires observations
 including celestial pole offsets and checks support for derived length of day.
-Use `"allow"` to opt into predictions. The horizon must end before compiled
-leap-table expiry. For an age limit supply ISO dates `retrieved_on` and `as_of`
+Use `"allow"` to opt into predictions. The horizon must end before the selected
+leap table expires. To override the compiled table, set `eop.leap_seconds` to
+an object with `bytes` (up to 65,536 bytes), `sha256` and `format`
+(`leap_second_dat` or `leap_seconds_list`). Replay rechecks the publication
+and binds its digest in `eop_source.leap_table_sha256`. For an age limit supply ISO dates `retrieved_on` and `as_of`
 with `max_age_days`. The latter two are paired. Future retrievals and stale
 snapshots fail against that explicit date. Replay never consults a wall clock.
 

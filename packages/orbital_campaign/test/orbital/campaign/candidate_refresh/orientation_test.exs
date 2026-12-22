@@ -41,6 +41,32 @@ defmodule Orbital.Campaign.CandidateRefresh.OrientationTest do
     reason
   end
 
+  test "a captured publication governs expiry and is reverified offline" do
+    bytes = File.read!("../orbital_foundation/priv/Leap_Second.dat")
+    records = File.read!("../orbital_astro/test/fixtures/earth_orientation/expiry.txt")
+
+    first =
+      records |> String.split("\n") |> hd() |> String.replace("27 628 61584", "27 627 61583")
+
+    eop = source(first <> "\n" <> records) |> Map.put("predicted", "allow")
+    t = (61584 - 51544) * 86400.0
+
+    leap =
+      String.replace(bytes, "28 June 2027", "1 January 2028")
+      |> pin()
+      |> Map.put("format", "leap_second_dat")
+
+    input = request(t, 600, Map.put(eop, "leap_seconds", leap))
+    assert {:ok, artifact} = run(input)
+    assert get_in(policy(artifact), @source ++ ["leap_table_sha256"]) == leap["sha256"]
+
+    assert {:earth_orientation, :source_digest_mismatch} =
+             failure(put_in(input, ~w(eop leap_seconds bytes), bytes))
+
+    assert {:earth_orientation, :expired_leap_table} =
+             failure(put_in(input, ~w(eop leap_seconds), Map.merge(leap, pin(bytes))))
+  end
+
   test "physical orientation removes the zero-phase pass at Greenwich" do
     assert {:ok, artifact} =
              Fixtures.candidate_refresh_request()

@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
   alias Orbital.Astro.EarthOrientation.{Coefficients, Series, Timeline}
   alias Orbital.Foundation.{Epoch, LeapSeconds}
 
-  @keys ~w(bytes sha256 format column_set predicted retrieved_on as_of max_age_days)
+  @keys ~w(leap_seconds bytes sha256 format column_set predicted retrieved_on as_of max_age_days)
   @formats %{
     {"finals2000a", "bulletin_a"} => {:finals2000a, :bulletin_a},
     {"finals2000a", "bulletin_b"} => {:finals2000a, :bulletin_b},
@@ -62,8 +62,14 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
            %{"allow" => :allow, "reject" => :reject}[eop["predicted"]],
          {:ok, retrieved} <- date(input, "retrieved_on"),
          {:ok, age} <- age_options(input),
+         {:ok, leaps} <- leap_pin(Map.fetch(input, "leap_seconds")),
          {:ok, series} <-
-           parse(bytes, format: format, column_set: columns, retrieved_on: retrieved),
+           parse(bytes,
+             leap_seconds: leaps,
+             format: format,
+             column_set: columns,
+             retrieved_on: retrieved
+           ),
          :ok <- verify_pin(series, pin),
          {:ok, timeline} <- Timeline.preflight(series, first, last, [predicted: predicted] ++ age),
          :ok <- check_support(timeline, first, last) do
@@ -75,6 +81,24 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
   end
 
   def capture(_, _), do: {:error, :invalid_eop_source}
+
+  defp leap_pin(:error), do: {:ok, nil}
+
+  defp leap_pin({:ok, %{"bytes" => bytes, "sha256" => sha, "format" => name} = input})
+       when map_size(input) == 3 and is_binary(bytes) and byte_size(bytes) <= 65536 do
+    with true <- String.valid?(bytes),
+         {:ok, format} <-
+           Map.fetch(
+             %{"leap_second_dat" => :leap_second_dat, "leap_seconds_list" => :leap_seconds_list},
+             name
+           ) do
+      LeapSeconds.pin(bytes, format, sha)
+    else
+      _ -> {:error, :invalid_leap_table}
+    end
+  end
+
+  defp leap_pin(_), do: {:error, :invalid_leap_table}
 
   def describe(%{timeline: timeline}) do
     %{
@@ -119,11 +143,11 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
   defp check_support(%{source: series, predicted: policy, span_evidence: span}, first, last) do
     with {:ok, a} <- Series.to_tai(series, first),
          {:ok, b} <- Series.to_tai(series, last),
-         {:ok, utc} <- Epoch.convert(b, :utc),
+         {:ok, utc} <- Epoch.convert(b, :utc, LeapSeconds.options(series.leap_seconds)),
          {:ok, support} <-
            Series.prediction_support(series, [{a.seconds_since_j2000, b.seconds_since_j2000}]) do
       cond do
-        LeapSeconds.beyond_table?(utc.seconds_since_j2000) ->
+        utc.seconds_since_j2000 >= LeapSeconds.expiry(series.leap_seconds) ->
           {:error, :expired_leap_table}
 
         not padded?(series, span.requested_utc_mjd) ->
