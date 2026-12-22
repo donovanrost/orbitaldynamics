@@ -83,7 +83,8 @@
      :orbital_link,
      :orbital_mission_analysis,
      :orbital_propulsion,
-     :orbital_reflector
+     :orbital_reflector,
+     :orbital_transceiver
    ]},
   {:orbital_mission_verification, deps: [:orbital_foundation]},
   {:orbital_optimization, deps: [:orbital_artifact, :orbital_astro, :orbital_foundation]},
@@ -107,5 +108,6 @@
      :orbital_resources
    ]},
   {:orbital_timeline, deps: [:orbital_activity, :orbital_governance]},
+  {:orbital_transceiver, deps: [:orbital_link, :orbital_mission_analysis]},
   {:orbital_workbench, app: true, deps: :runtime}
 ]
