@@ -76,6 +76,10 @@ allocation. The threshold, implementation and modulation losses and
 | Receive | Terminal input | Spacecraft peak gain − 10 log₁₀(system temperature in K) |
 | Transmit | 10 log₁₀(RF power in W) − feeder loss + spacecraft peak gain | Terminal input |
 
+Refer receive system temperature to the same antenna port as peak gain.
+Include feeder loss and receiver noise in that temperature. On transmit,
+specify RF power at the amplifier output before the feeder.
+
 C/N₀ in dB-Hz is the sum of peak EIRP and peak G/T minus free-space,
 spacecraft pointing, terminal pointing, polarization and atmospheric losses,
 minus 10 log₁₀(k). Boltzmann's constant k is 1.380649 × 10⁻²³ J/K.

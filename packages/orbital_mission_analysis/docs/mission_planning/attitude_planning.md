@@ -320,7 +320,8 @@ adds across loads and bypasses the allocated channel’s `downlink_rate_cap_bit_
 It must fit both the read bandwidth and the inventory including concurrent
 admitted writes. The recorder reports actual delivery as `delivered_bit`.
 The full displaced contact offer counts toward `unused_downlink_bit` and
-is identified separately as `preempted_downlink_bit`. Normal allocated
+is identified separately as `preempted_downlink_bit`. The pre-empted amount
+is a subset of unused downlink. Adding them double-counts it. Normal allocated
 playback resumes at the mode boundary.
 
 ## Explicit initial state, mounts and roll
