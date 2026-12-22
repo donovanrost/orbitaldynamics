@@ -47,9 +47,11 @@ For independent demand, append `--distinct-sites`, for example `6000 25 4 --dist
 
 Pass `--screen-pairs` to the mission CLI or `include_samples: false, screen_pairs: true` to the library. The CLI flag selects compact evidence. Exhaustive evaluation remains available for complete model failure counts.
 
-For built-in imaging and illumination at zero-altitude targets in the campaign environment, a sample needs positive elevation to pass either model. At each request sample the screen compares the spacecraft position projected onto the rotating target normal with the body radius. A numerical margin retains borderline cases. Only a consecutive run of possibly visible samples inside the request interval, with gaps within the declared limit, can support the requested duration. Equality at either time limit survives. If such a run exists, the ordinary evaluator processes the entire pair. This reasoning applies to sampled windows; the refined event-search path uses its original evaluator.
+Built-in imaging and illumination both require positive elevation. The screen projects the spacecraft-to-site geometry onto the geodetic normal at the site. For spacecraft position `p`, site position `g` and outward unit normal `u`, it keeps samples where `p·u ≥ g·u`, allowing a rounding margin proportional to `|p| + |g|`. The site position includes its ellipsoidal height, including negative heights.
 
-Screened reports record `sampled_pair_screen` with the exclusion reason and the number of samples in the request interval. Their evaluation counters describe model calls actually performed. The filter runs after payload/request preparation. Elevated targets, other models and custom providers use ordinary discovery, as do assets whose environment or geometry cannot be admitted by the screen.
+Only a consecutive run of possibly visible samples inside the request interval, with gaps within the declared limit, can support the requested duration. Equality at either time limit survives. If such a run exists, the ordinary evaluator processes the entire pair. This reasoning applies to sampled windows; the refined event-search path uses its original evaluator.
+
+Screened reports record `sampled_pair_screen` with the exclusion reason and the number of samples in the request interval. Their evaluation counters describe model calls actually performed. The filter runs after payload/request preparation. Other models and custom providers use ordinary discovery, as do assets whose environment or geometry cannot be admitted by the screen.
 
 Reproduce the comparison with the same fixture and add `--screen-pairs` for the second run.
 

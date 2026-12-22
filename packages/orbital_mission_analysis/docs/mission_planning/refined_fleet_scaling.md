@@ -1141,7 +1141,15 @@ For a saved reference study, use `mix orbital.mission.attitude --study study.jso
 
 ## Exclusion rule
 
-For built-in zero-altitude surface imaging and illumination, eligibility requires positive elevation. In Earth-fixed coordinates a necessary condition is that the spacecraft position projected onto the target's unit surface normal exceeds the projection of the geodetic site position onto that normal. The planner bounds this projection over *every* anchor interval overlapping the request.
+For built-in surface imaging and illumination, eligibility requires positive elevation. In Earth-fixed coordinates a necessary condition is that the spacecraft position projected onto the target's unit surface normal exceeds the projection of the geodetic site position onto that normal. The planner bounds this projection over *every* anchor interval overlapping the request.
+
+At fixed latitude and longitude the geodetic normal `u` stays fixed and the
+site position is `g(h) = g(0) + h u`. Raising the site by one kilometre
+raises the projection threshold by one kilometre, shrinking the region
+above its local horizontal. Negative heights expand it. The tree uses the
+smallest indexed threshold to prune whole branches and tests each remaining
+site against its own threshold. No extra height allowance is needed. This
+model omits horizon dip, terrain masking and atmospheric refraction.
 
 For a partial fixed-anchor RK4 step of duration at most `h`, starting at velocity `v`, the stage and output positions fit within `h (|v| + h A)` of the anchor when this ball lies wholly outside the reference radius `R`. The bound follows stage by stage from the four RK4 derivatives and the positive integration weights. Outside `R` the implemented acceleration has norm at most `A = μ/R² (1 + 6 |J2|)`: the absolute component multipliers in the J2 correction are at most four. The implementation adds outward numerical slack. It includes the stored endpoint independently.
 
@@ -2924,7 +2932,7 @@ region. No other decoded report fields changed.
 
 ## Indexing fixed sites during refined discovery
 
-Compact reference planning with `refined_screen: true` builds one Earth-fixed spatial index of the mission's zero-altitude sites. For each trajectory enclosure it queries the index for sites that could clear the horizon and merges consecutive candidate blocks per site. Each discovery worker receives only its spacecraft's bounds and candidate spans. Uncertified trajectories, unsupported models and unindexed sites fall back to ordinary discovery.
+Compact reference planning with `refined_screen: true` builds one Earth-fixed spatial index keyed by geodetic latitude, longitude and ellipsoidal height in km. Requests at the same coordinates and height share a horizon calculation. Sites at different heights have separate spans. For each trajectory enclosure it queries the index for sites that could clear the horizon and merges consecutive candidate blocks per site. Each discovery worker receives only its spacecraft's bounds and candidate spans. Uncertified trajectories, unsupported models and unindexed sites fall back to ordinary discovery.
 
 The event search retains every original scan cell touching a candidate span, including cells on either side of an exact grid boundary. Disjoint runs share one evaluation budget and the original state source for tracking lookback. The report records `searched_scan_intervals` when cells were omitted. Scalar events, failure examples and sample counts describe the searched portion of the request window.
 
@@ -3601,6 +3609,12 @@ the 54 window identities and boundaries stayed fixed. Fine scan fell from
 7,920 to 582 pair-seconds and evaluation charges from 192,489 to 25,077.
 The first window's sample count fell from 151 to 15. Scheduling and
 remaining resource budgets matched after excluding sample counts.
+
+The classifier bounds the displacement of the rotating site by its actual
+geocentric distance times the angular displacement. Range and elevation use
+the same site position. The body radius in the spacecraft shadow and J2
+checks stays fixed. Sites at different heights can share darkness intervals
+because the model projects the distant Sun onto the same geodetic normal.
 
 The planner computes source-bound certificates on the original J2 anchors
 and matches each certificate to its prepared optics, site and tracking
@@ -4852,6 +4866,30 @@ took 0.159 s and 0.162 s respectively. These are discovery times. The
 planner still has to route bookings and verify the resulting activities.
 
 ### Search and coverage
+
+The native screen reads the Earth-fixed site position and normal from each
+packed row. Its horizon test uses the same height-dependent projection as
+the [site index](#indexing-fixed-sites-during-refined-discovery). Interior
+proofs remain tied to the request and its packed geometry and optics.
+
+A one-second replay of a full day for two spacecraft per design used
+co-located sites at −0.5, 0, 0.3, 2, 5 and 9 km. Both screens retained all
+93,855 positive-elevation samples and the visible sides of 293 crossings
+refined by bisection. All 11,455 direct checks in 87 certified intervals
+passed the illumination model.
+
+To measure elevated demand, pass `--synthetic-heights` to
+`benchmark_verified_fleet.exs`. It assigns each twilight target a deterministic
+ellipsoidal height from −0.5 to 9 km, weighted toward low terrain. With 16
+spacecraft, 2,000 sites, four workers and `--discovery-only`, both search
+backends produced identical retained rows and evaluation counts for each
+design. The reference run uses `--search-backend reference` with the same
+screening. Times below are single runs on the development host.
+
+| Design | Native search | Reference search | Native pairs | Reference retries |
+| --- | ---: | ---: | ---: | ---: |
+| Illumination | 2.125 s | 29.205 s | 13,980 | 0 |
+| Mixed | 1.399 s | 15.475 s | 9,549 | 0 |
 
 Compact, coarse indexed summary discovery can run a batch of illumination
 searches after admission. The optional illumination library uses ABI 5.

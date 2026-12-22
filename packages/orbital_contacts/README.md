@@ -4,6 +4,15 @@ Namespace `Orbital.Contacts`.
 
 Ground network and contact planning: station calendar (reservations, holds, counteroffers), contact filtering, contention, allocation, intent, command windows, link capacity and the relay data path, with their artifact specs.
 
+## Station height and visibility
+
+For Earth stations, supply `SurfaceSite.altitude_km` as height above the
+WGS-84 ellipsoid in kilometres. Heights below the ellipsoid are negative.
+Convert heights relative to mean sea level before constructing the site.
+Geometric elevation uses the local horizontal at the station position. This
+calculation omits refraction, terrain and horizon dip. See the
+[station frame](../orbital_astro/README.md#equinox-orbit-relative-and-station-frames) for the coordinate convention.
+
 ## Main modules
 
 - `Orbital.Contacts.GroundNetwork.StationCalendar`, `ContactFilter`

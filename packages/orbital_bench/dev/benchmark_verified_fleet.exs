@@ -6,6 +6,7 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
 {opts, [], []} =
   OptionParser.parse(System.argv(),
     strict: [
+      synthetic_heights: :boolean,
       discovery_only: :boolean,
       publication_probe: :boolean,
       preparation_only: :boolean,
@@ -84,6 +85,22 @@ preparation =
   :timer.tc(fn ->
     ConstellationScaling.fleet_day_inputs!(design, size, sites, 1, availability)
   end)
+
+synthetic? = Keyword.get(opts, :synthetic_heights, false)
+
+mission =
+  if synthetic? do
+    # A golden-ratio sequence cubed to favour low terrain, in ellipsoidal km.
+    Map.update!(mission, "requests", fn requests ->
+      Enum.with_index(requests, fn request, i ->
+        x = i * 0.6180339887498949
+        u = x - floor(x)
+        put_in(request, ["target", "altitude_km"], 9.5 * u * u * u - 0.5)
+      end)
+    end)
+  else
+    mission
+  end
 
 if opts[:preparation_only] do
   alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
@@ -328,6 +345,7 @@ if opts[:discovery_only] do
       throw(
         {:discovery_complete,
          Map.merge(times, %{
+           synthetic_heights: synthetic?,
            processed: acc.batches,
            native_pairs: calls.(native),
            reference_pairs: calls.(reference),
@@ -444,6 +462,9 @@ result = %{
   score: demand["weighted_score"],
   credited_s: Enum.sum(Map.values(demand["credited_s"])),
   unmet_s: Enum.sum(Map.values(demand["unmet_s"])),
+  synthetic_heights: synthetic?,
+  report_sha256:
+    Orbital.MissionAnalysis.Support.ReplayCache.digest(report) |> Base.encode16(case: :lower),
   science_sha256:
     Map.take(
       report,
