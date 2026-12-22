@@ -107,7 +107,8 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
             "checkpoint has invalid update fields, incomplete outcomes or unconfirmed motion"
           ) ++
           C.check(
-            normalized(p["inputs"]) == normalized(expected),
+            p["inputs"]["hardware"] === expected["hardware"] and
+              normalized(p["inputs"]) == normalized(expected),
             "execution_checkpoint_state",
             label,
             "checkpoint state/history differs from independent parent reconstruction"

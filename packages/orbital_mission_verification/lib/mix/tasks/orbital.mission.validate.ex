@@ -1,6 +1,7 @@
 defmodule Mix.Tasks.Orbital.Mission.Validate do
   use Mix.Task
-  @shortdoc "Independently check saved plan structure and constant-power accounting offline"
+
+  @shortdoc "Independently check saved plan structure and hardware and resource accounting offline"
   alias Orbital.MissionVerification.PlanValidation.{Reader, Checker, Operations, Report}
   alias Orbital.MissionVerification.PlanValidation.OutputDirectory
   @impl true

@@ -1,5 +1,6 @@
 defmodule Orbital.MissionVerification.PlanValidation.Checker do
-  @moduledoc "Independent structural and ideal constant-power accounting checks over JSON artifacts. No planning helpers or physical evaluators are called."
+  @moduledoc "Independent structural and bus power accounting checks over JSON artifacts. No planning helpers or physical evaluators are called."
+  alias Orbital.MissionVerification.PlanValidation.{Battery, Hardware}
   @tol 1.0e-8
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
 
@@ -37,12 +38,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
         "reference mission, study and report required"
       )
 
-      ensure(
-        not Map.has_key?(study, "spacecraft_designs") and not Map.has_key?(r, "design_provenance"),
-        label,
-        "independent hardware verification for compiled spacecraft designs is unsupported"
-      )
-
+      Hardware.verify!(i, r)
       assets = list(m["assets"], 20, label)
       requests = list(m["requests"], 100, label)
       acts = list(r["activities"], 100, label)
@@ -122,6 +118,12 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
               here,
               "activity references unknown demand or spacecraft"
             ) ++
+              check(
+                is_map(q) and Map.has_key?(am[a["asset_id"]]["payloads"] || %{}, q["model"]),
+                "payload_ownership",
+                here,
+                "asset lacks requested payload"
+              ) ++
               check(
                 a["asset_id"] not in availability,
                 "unavailable_asset_scheduled",
@@ -249,6 +251,16 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           label
         )
 
+      result =
+        if i["hardware"],
+          do:
+            Map.put(
+              result,
+              "trusted_by_digest",
+              ~w(mass_budget dry_mass fidelity curation document_references panel_rating_factors)
+            ),
+          else: result
+
       result = if storage == %{}, do: result, else: Map.put(result, "expected_storage", storage)
 
       result =
@@ -275,6 +287,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           )
     rescue
       e in [
+        MatchError,
+        CaseClauseError,
+        BadBooleanError,
         KeyError,
         BadMapError,
         FunctionClauseError,
@@ -688,95 +703,31 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
                  ], expected}
 
             {:ok, segments} ->
-              predicted =
-                Orbital.MissionVerification.PlanValidation.Battery.integrate(c, segments)
+              evidence = get_in(resource, ["assets", asset, "models"]) || []
 
-              evidence =
-                if is_map(resource),
-                  do: get_in(resource, ["assets", asset, "models"]) || [],
-                  else: []
+              case Enum.filter(evidence, &(&1["id"] == model["id"])) do
+                [saved] ->
+                  {es, predicted} =
+                    Battery.verify(
+                      c,
+                      segments,
+                      saved,
+                      i["study"]["resources"]["sample_steps_s"],
+                      name
+                    )
 
-              found = Enum.filter(evidence, &(&1["id"] == model["id"]))
+                  {issues ++ es, put_in_nested(expected, asset, model["id"], predicted)}
 
-              es =
-                check(
-                  predicted["minimum_energy_wh"] + @tol >= c["reserve_wh"],
-                  "battery_reserve",
-                  name,
-                  "independent energy balance crosses reserve"
-                ) ++
-                  check(
-                    predicted["unserved_wh"] <= @tol,
-                    "battery_supply",
-                    name,
-                    "independent energy balance has unmet demand"
-                  ) ++
-                  check(
-                    length(found) == 1,
-                    "battery_evidence_identity",
-                    name,
-                    "one resource evidence model is required"
-                  )
-
-              es =
-                if length(found) == 1 do
-                  levels = list(hd(found)["levels"], 10, name)
-
-                  es ++
-                    check(
-                      Enum.sort(Enum.map(levels, & &1["sample_step_s"])) ==
-                        Enum.sort(i["study"]["resources"]["sample_steps_s"]),
-                      "battery_coverage",
-                      name,
-                      "every configured battery cadence is required"
-                    ) ++
-                    check(
-                      levels != [],
-                      "battery_evidence_missing",
-                      name,
-                      "resource levels are missing"
-                    ) ++
-                    Enum.flat_map(levels, fn level ->
-                      state = level["final_state"] || %{}
-
-                      Orbital.MissionVerification.PlanValidation.Battery.samples(
-                        level,
-                        c,
-                        segments,
-                        name
-                      ) ++
-                        check(
-                          near?(get_in(level, ["initial_state", "energy_wh"]), c["initial_wh"]) and
-                            near?(get_in(level, ["initial_state", "unserved_wh"]), 0) and
-                            near?(get_in(level, ["initial_state", "curtailed_wh"]), 0),
-                          "battery_initial_state",
-                          name,
-                          "resource runner initial state differs from input"
-                        ) ++
-                        check(
-                          Enum.all?(
-                            ~w(energy_wh unserved_wh curtailed_wh),
-                            &near?(state[&1], predicted[&1])
-                          ),
-                          "battery_final_state",
-                          name,
-                          "reported final state differs from analytic piecewise energy balance"
-                        ) ++
-                        check(
-                          near?(
-                            get_in(level, ["state_extrema", "energy_wh", "min"]),
-                            predicted["minimum_energy_wh"]
-                          ),
-                          "battery_minimum_energy",
-                          name,
-                          "reported minimum stored energy differs from analytic balance"
-                        )
-                    end)
-                else
-                  es
-                end
-
-              {issues ++ es, put_in_nested(expected, asset, model["id"], predicted)}
+                _ ->
+                  {issues ++
+                     [
+                       issue(
+                         "battery_evidence_identity",
+                         name,
+                         "one battery evidence model required"
+                       )
+                     ], expected}
+              end
           end
         end
       )
@@ -789,14 +740,16 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
 
     cond do
       model["model"] != "battery" or not is_map(c) ->
-        {:unsupported, "only the declared ideal battery is checked"}
+        {:unsupported, "only the declared battery is checked"}
 
-      Map.has_key?(c, "max_charge_bus_w") or Map.has_key?(c, "max_discharge_bus_w") ->
-        {:unsupported, "battery power limits require rate-limited replay"}
+      not Enum.all?(
+        ~w(max_charge_bus_w max_discharge_bus_w),
+        &(not Map.has_key?(c, &1) or nonnegative?(c[&1]))
+      ) ->
+        {:unsupported, "known nonnegative bus limits required"}
 
-      not is_map(c["generation"]) or c["generation"]["kind"] != "constant" or
-          not nonnegative?(c["generation"]["power_w"]) ->
-        {:unsupported, "constant known bus generation required; source geometry is outside scope"}
+      not Battery.known?(c["generation"]) ->
+        {:unsupported, "declared generation or saved solar inputs required"}
 
       not Enum.all?(~w(initial_wh capacity_wh reserve_wh), &nonnegative?(c[&1])) or
         c["capacity_wh"] <= 0 or c["initial_wh"] > c["capacity_wh"] ->
@@ -838,7 +791,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
             })
           end)
 
-        {:ok, segments}
+        Battery.split(c["generation"], segments)
     end
   end
 
@@ -848,6 +801,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
     rescue
       e in [
         ArgumentError,
+        MatchError,
+        CaseClauseError,
+        BadBooleanError,
         KeyError,
         BadMapError,
         FunctionClauseError,
@@ -874,7 +830,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
       "expected_battery" => expected,
       "scope" => [
         "JSON content identity, reference input bindings, activity windows/durations/overlaps, commitments, lifecycle exclusion and static balances",
-        "analytic ideal battery accounting across saved modes and maneuver phase loads where explicitly supported",
+        "bus energy and rate limits over declared power or saved solar observations",
         "no orbital, pointing, path feasibility, opportunity discovery or optimality validation"
       ]
     }

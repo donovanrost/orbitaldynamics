@@ -40,7 +40,7 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
 
   def with_operations!(study), do: study
 
-  defp expand_passes(%{"allocated_passes" => wrapper} = values, asset, scale) do
+  def expand_passes(%{"allocated_passes" => wrapper} = values, asset, scale) do
     require!(
       not Map.has_key?(values, "downlink_contacts") and wrapper["epoch_origin"] == "J2000" and
         wrapper["time_scale"] == scale and is_binary(wrapper["source"]) and
@@ -78,10 +78,12 @@ defmodule Orbital.MissionVerification.PlanValidation.DataStorage do
         end
       end)
 
-    values |> Map.delete("allocated_passes") |> Map.put("downlink_contacts", rows)
+    values
+    |> Map.delete("allocated_passes")
+    |> Map.put("downlink_contacts", Enum.sort_by(rows, & &1["starts_at_s"]))
   end
 
-  defp expand_passes(values, _, _), do: values
+  def expand_passes(values, _, _), do: values
 
   def check(inputs, report, label) do
     study = with_operations!(inputs["study"])

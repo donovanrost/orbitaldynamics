@@ -268,6 +268,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
       "service_unavailable_asset_ids" => old["service_unavailable_asset_ids"]
     }
 
+    result = Map.merge(result, Map.take(old, ["hardware"]))
     if old["execution"], do: Map.put(result, "execution", old["execution"]), else: result
   end
 

@@ -51,44 +51,6 @@ defmodule Orbital.Bench.PlanValidation.CheckerTest do
     assert_in_delta battery["energy_wh"], 6, 1.0e-10
   end
 
-  test "design-fed plans fail explicitly before resource verification or snapshot revision" do
-    load = fn app, path ->
-      app |> Application.app_dir(path) |> File.read!() |> Orbital.Components.Catalog.decode!()
-    end
-
-    design = load.(:orbital_components, "priv/examples/spacecraft_design.json")
-
-    mission =
-      load.(:orbital_mission_reference, "priv/studies/reflect_like_assessment_reference.json")
-      |> update_in(["assets", Access.at(0)], &Map.drop(&1, ~w(payloads dry_mass_kg)))
-
-    study =
-      load.(:orbital_mission_reference, "priv/studies/reflect_like_assessment_planning.json")
-      |> update_in(["resources", "assets"], &Map.delete(&1, "demo-1"))
-      |> Map.put("spacecraft_designs", %{"demo-1" => design})
-      |> Map.put("operating_conditions", %{
-        "demo-1" => load.(:orbital_components, "priv/examples/spacecraft_conditions.json")
-      })
-
-    report =
-      Orbital.MissionReference.Attitude.Reference.run!(mission, study,
-        catalog_snapshot: Orbital.Components.Catalog.snapshot!()
-      )
-
-    inputs = %{"mission" => mission, "study" => study, "service_unavailable_asset_ids" => []}
-    snapshot = Orbital.MissionReference.PlanRevision.Snapshot.new!(inputs, report)
-
-    assert %{"status" => "failed", "issues" => [%{"message" => message}]} =
-             Checker.snapshot(snapshot)
-
-    assert message =~
-             "independent hardware verification for compiled spacecraft designs is unsupported"
-
-    assert_raise ArgumentError, ~r/compiled spacecraft designs are unsupported/, fn ->
-      Orbital.MissionReference.PlanRevision.Reference.source!(snapshot)
-    end
-  end
-
   test "rehashed placement corruptions detect windows, duration, overlap and exact commitments",
        ctx do
     s = ctx.snapshots["step-01-revised_snapshot.json"]
@@ -331,7 +293,7 @@ defmodule Orbital.Bench.PlanValidation.CheckerTest do
 
     assert solar["status"] == "partial" and "battery_model_unsupported" in codes(solar)
     limited = put_in(s, base ++ ["max_charge_bus_w"], 12) |> F.bind() |> Checker.snapshot()
-    assert limited["status"] == "partial" and "battery_model_unsupported" in codes(limited)
+    assert limited["status"] == "failed" and "battery_configuration" in codes(limited)
 
     dynamic = put_in(s, base ++ ["phase_load_w", "brake"], 10) |> F.bind() |> Checker.snapshot()
     assert dynamic["status"] == "failed"

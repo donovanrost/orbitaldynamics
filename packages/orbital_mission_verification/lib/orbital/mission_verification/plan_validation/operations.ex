@@ -422,7 +422,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
             "completed or skipped IDs contradict parent plan"
           ) ++
           C.check(
-            same_replay_inputs?(actual_replay, replay_expected) and
+            Orbital.MissionVerification.PlanValidation.Hardware.same?(parent, replay) and
+              same_replay_inputs?(actual_replay, replay_expected) and
               same_placements?(replay["payload"]["report"]["activities"], replay_acts),
             "execution_replay_binding",
             "step-#{n}",
@@ -809,7 +810,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
       )
 
     C.check(
-      child["payload"]["parent_snapshot_id"] == parent["snapshot_id"] and
+      Orbital.MissionVerification.PlanValidation.Hardware.same?(parent, child) and
+        child["payload"]["parent_snapshot_id"] == parent["snapshot_id"] and
         row["accepted_snapshot_id"] == child["snapshot_id"] and
         row["status"] == "ready_for_review",
       "accepted_transition",
