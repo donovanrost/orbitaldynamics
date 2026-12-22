@@ -214,7 +214,8 @@ defmodule OrbitalWorkbench.Missions.Compiler do
     }
 
   @doc """
-  The bus supplies diagonal inertia. The inverse spectral norm is the reciprocal
+  Catalog.Assembly builds a diagonal tensor from the three principal moments.
+  For this diagonal tensor the inverse spectral norm is the reciprocal
   of its smallest moment. Bound total torque and momentum by the sum of ratings,
   leaving directional limits to the wheel model and tracking to the payload.
   """

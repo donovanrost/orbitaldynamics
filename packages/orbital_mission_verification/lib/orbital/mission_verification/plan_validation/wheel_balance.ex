@@ -121,7 +121,23 @@ defmodule Orbital.MissionVerification.PlanValidation.WheelBalance do
           do: cross(a, sub(b, scale(a, dot(a, b))))
 
     values = distribute(wheels, v, d, normals, nil)
-    Enum.sort(values) |> Enum.map(&elem(&1, 1)) |> Enum.unzip()
+    {h, motor} = Enum.sort(values) |> Enum.map(&elem(&1, 1)) |> Enum.unzip()
+    balance!(c, h, v)
+    balance!(c, motor, d)
+    {h, motor}
+  end
+
+  # Compare in body coordinates. Scale by the summed wheel magnitudes so
+  # cancellation between opposing rotors does not demand exact arithmetic.
+  defp balance!(c, values, target) do
+    scale = max(norm(target), Enum.sum_by(values, &abs/1))
+
+    if norm(sub(body(c, values), target)) > 1.0e-10 * scale,
+      do:
+        throw(
+          {:wheel, "wheel_allocation_balance",
+           "allocated wheels do not reproduce the required body vector"}
+        )
   end
 
   defp distribute(wheels, v, d, normals, plane) do

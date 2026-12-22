@@ -54,6 +54,7 @@ defmodule Orbital.MissionAnalysis.Motion.Inertia do
   defp det({a, b, c}), do: V.dot(a, V.cross(b, c))
   def norm({a, b, c}), do: :math.sqrt(V.dot(a, a) + V.dot(b, b) + V.dot(c, c))
 
+  @doc "Inverse of a symmetric positive definite 3×3 matrix, stored by rows."
   def inverse({a, b, c} = m) do
     d = det(m)
     if d <= 0, do: raise(ArgumentError, "wheel axes must have rank three")
