@@ -38,8 +38,9 @@ export const itemDrafted = (drafts: Record<string, string> | undefined, kind: It
 
 function parse(field: string, raw: string, before: unknown, what: string): unknown {
   if (field === "initial_momentum_nms") {
+    if (!raw.trim()) return null
     const values = raw.trim().split(/[\s,]+/).map(Number)
-    if (values.length !== 3 || !values.every(Number.isFinite)) throw new Error("Initial momentum needs three body-axis values.")
+    if (values.length < 3 || !values.every(Number.isFinite)) throw new Error("Initial momentum needs one value per wheel.")
     return values
   }
   if (TEXT.has(field) || typeof before === "string") return raw.trim()

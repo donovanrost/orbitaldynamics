@@ -101,9 +101,9 @@ const THERMAL = [
         <p class="note full">How the design flies in detailed planning: slews between services, settles, then tracks. Every watt drawn is assumed to heat the thermal node.</p>
         <p v-if="!readiness.ready" class="note full">Detailed planning is blocked: {{ readiness.reason }}. These settings apply once it isn't.</p>
         <template v-if="craft.agility">
-          <div class="k">Slew acceleration</div><div class="v">{{ fmtNum(craft.agility.max_accel_deg_s2, 3) }} °/s²</div>
-          <div class="k">Slew rate</div><div class="v">{{ fmtNum(craft.agility.max_rate_deg_s, 3) }} °/s</div>
-          <p class="note full">From the weakest wheel's torque and momentum against the principal moments, capped by the mirror's tracking rate.</p>
+          <div class="k">Acceleration cap</div><div class="v">{{ fmtNum(craft.agility.max_accel_deg_s2, 3) }} °/s²</div>
+          <div class="k">Rate cap</div><div class="v">{{ fmtNum(craft.agility.max_rate_deg_s, 3) }} °/s</div>
+          <p class="note full">These upper bounds include the payload tracking cap. Each slew also uses the wheel limits for its direction.</p>
         </template>
         <label class="k" for="ops-settle">Settling time</label>
         <span class="inp"><input id="ops-settle" type="number" step="any" min="0" :value="a.bus.settling_s ?? 5" @change="setBus('settling_s', ($event.target as HTMLInputElement).value)" /><em>s</em></span>

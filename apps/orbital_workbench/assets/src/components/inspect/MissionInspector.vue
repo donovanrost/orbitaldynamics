@@ -24,7 +24,7 @@ const horizon = computed(() => Number(drafts.value[fieldKey("doc", "duration_s")
 const designs = computed(() =>
   [...new Set(doc.value.fleet.map((g) => g.design_id))].map((id) => ({ id, craft: store.spacecraft.find((c) => c.id === id) })),
 )
-/** Designs detailed planning can't model: not built from parts, or without three working wheels. */
+/** Designs detailed planning can't model: not built from parts, or without a working wheel array. */
 const notDetailed = computed(() =>
   designs.value
     .map((d) => ({ name: d.craft?.name.split(" ·")[0] ?? "A missing design", r: detailedPlanning(d.craft) }))

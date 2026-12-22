@@ -3,7 +3,7 @@ import type { Spacecraft } from "./types"
 
 export interface Readiness {
   ready: boolean
-  /** Short status for a badge: "Detailed planning ready" or "Detailed planning blocked · 1 of 3 wheels installed". */
+  /** Short status for a badge: "Detailed planning ready" or "Detailed planning blocked · 1 of 3 required wheels installed". */
   label: string
   /** Why it's blocked, in a phrase that reads after the design's name; null when ready. */
   reason: string | null
@@ -11,7 +11,7 @@ export interface Readiness {
 
 /**
  * Can missions plan this design at detailed fidelity? The server decides (it compiles a slew
- * model only from a working set of three reaction wheels); this names the reason when it can't.
+ * model only from a wheel array spanning all three body axes); this names the reason when it can't.
  */
 export function detailedPlanning(craft: Spacecraft | null | undefined): Readiness {
   if (craft?.agility) return { ready: true, label: "Detailed planning ready", reason: null }
@@ -20,7 +20,7 @@ export function detailedPlanning(craft: Spacecraft | null | undefined): Readines
   else if (!craft.assembly) reason = "not built from parts"
   else {
     const n = craft.compiled?.budgets.wheel_count ?? 0
-    reason = n === 3 ? "its three wheels don't form a working set" : `${n} of 3 wheels installed`
+    reason = n >= 3 ? "its wheel array or inertia is invalid" : `${n} of 3 required wheels installed`
   }
   return { ready: false, label: `Detailed planning blocked · ${reason}`, reason }
 }
@@ -39,8 +39,8 @@ export interface Verdict {
 export function planningVerdict(before: { ready: boolean; wheels: number }, after: { ready?: boolean; wheels: number }): Verdict | null {
   if (after.ready == null) return null
   if (!before.ready && after.ready) return { tone: "gain", text: "Clears planning blocker" }
-  if (before.ready && !after.ready) return { tone: "lost", text: `Blocks detailed planning · ${after.wheels} of 3 wheels` }
-  if (!before.ready && after.wheels !== before.wheels) return { tone: "neutral", text: `Still blocked · ${after.wheels} of 3 wheels` }
+  if (before.ready && !after.ready) return { tone: "lost", text: `Blocks detailed planning · ${after.wheels} wheels installed` }
+  if (!before.ready && after.wheels !== before.wheels) return { tone: "neutral", text: `Still blocked · ${after.wheels} wheels installed` }
   return null
 }
 

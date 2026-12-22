@@ -23,7 +23,7 @@ defmodule OrbitalWorkbench.Catalog.Kinds.ReactionWheel do
       "library_model" => "reaction_wheels",
       "record" => nil,
       "summary" =>
-        "Three orthogonal ideal wheels: signed momentum, motor torque limits and declared unloading torque, checked along the planned attitude.",
-      "ignores" => "Friction, jitter, speed limits, and arrays other than three wheels."
+        "Checks rotor momentum, motor torque and declared unloading along the planned attitude for a rank-three wheel array.",
+      "ignores" => "Friction, jitter and speed limits."
     }
 end

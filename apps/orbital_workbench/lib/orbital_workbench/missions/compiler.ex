@@ -214,9 +214,9 @@ defmodule OrbitalWorkbench.Missions.Compiler do
     }
 
   @doc """
-  Slew limits from the design's wheels and inertia: the weakest axis's motor torque over its
-  moment of inertia bounds acceleration, its momentum capacity over inertia bounds rate (an
-  ideal-transfer upper bound). The payload's own tracking limit caps the rate.
+  The bus supplies diagonal inertia. The inverse spectral norm is the reciprocal
+  of its smallest moment. Bound total torque and momentum by the sum of ratings,
+  leaving directional limits to the wheel model and tracking to the payload.
   """
   def agility(%{spacecraft: craft, compiled: compiled}) do
     wheels =
@@ -224,10 +224,10 @@ defmodule OrbitalWorkbench.Missions.Compiler do
 
     if wheels do
       c = wheels["configuration"]
-      inertia = c["principal_moments_kg_m2"]
-      axes = Enum.zip([c["max_motor_torque_nm"], c["momentum_capacity_nms"], inertia])
-      accel = axes |> Enum.map(fn {t, _h, i} -> t / i end) |> Enum.min()
-      rate = axes |> Enum.map(fn {_t, h, i} -> h / i end) |> Enum.min()
+      [[x, _, _], [_, y, _], [_, _, z]] = c["inertia_tensor_kg_m2"]
+      moment = min(x, min(y, z))
+      accel = Enum.sum(c["max_motor_torque_nm"]) / moment
+      rate = Enum.sum(c["momentum_capacity_nms"]) / moment
 
       tracking =
         (OrbitalWorkbench.Catalog.configuration(craft, compiled)["payloads"] || %{})
@@ -240,16 +240,10 @@ defmodule OrbitalWorkbench.Missions.Compiler do
          "max_accel_deg_s2" => accel / @deg,
          "max_rate_deg_s" => min(rate / @deg, tracking),
          "settling_s" => get_in(craft.assembly, ["bus", "settling_s"]) || 5,
-         # The wheel model checks torques against the same rigid body the attitude planner uses.
-         "rigid_body" => %{
-           "frame" => "body_principal_axes",
-           "principal_moments_kg_m2" => inertia,
-           "max_body_torque_nm" => c["max_motor_torque_nm"]
-         }
+         "wheel_timing_resource_id" => wheels["id"]
        }}
     else
-      {:error,
-       "Detailed planning needs #{craft.name} to have a working set of three reaction wheels."}
+      {:error, "Detailed planning needs #{craft.name} to have a rank-three reaction wheel array."}
     end
   end
 

@@ -146,7 +146,7 @@ async function apply() {
           </template>
           <span class="k">Detailed planning</span>
           <span :class="['v', chosenPreview.detailed_planning?.ready ? 'st-ready' : 'st-warn']">
-            {{ chosenPreview.detailed_planning?.ready ? "Ready" : `Blocked · ${chosenPreview.budgets.wheel_count} of 3 wheels` }}
+            {{ chosenPreview.detailed_planning?.ready ? "Ready" : `Blocked · ${chosenPreview.budgets.wheel_count} wheels installed` }}
           </span>
         </div>
         <p v-if="verdict(chosenPreview)" :class="['pp-verdict', verdict(chosenPreview)!.tone]">{{ verdict(chosenPreview)!.text }}</p>

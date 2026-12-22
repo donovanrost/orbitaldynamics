@@ -66,7 +66,7 @@ function modelSummary(m: { model: string; configuration: Record<string, unknown>
     const gen = c.generation as { kind: string; panels?: unknown[] }
     return `${fmtNum(c.capacity_wh as number)} Wh, reserve ${fmtNum(c.reserve_wh as number)} Wh, load ${fmtNum((c.phase_load_w as Record<string, number>).hold)} W · ${gen.kind === "solar_array" ? `${gen.panels?.length} panels` : "no generation"}`
   }
-  if (m.model === "reaction_wheels") return `3 wheels · ${(c.momentum_capacity_nms as number[]).map((x) => fmtNum(x, 3)).join(" / ")} N·m·s`
+  if (m.model === "reaction_wheels") return `${(c.momentum_capacity_nms as number[]).length} wheels · ${(c.momentum_capacity_nms as number[]).map((x) => fmtNum(x, 3)).join(" / ")} N·m·s`
   if (m.model === "thermal") return `${fmtNum(c.heat_capacity_j_k as number)} J/K · ${fmtNum(c.minimum_temperature_k as number)}–${fmtNum(c.maximum_temperature_k as number)} K`
   return ""
 }
@@ -145,8 +145,8 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
               </div>
               <div class="budget">
                 <div class="k">Momentum</div>
-                <div class="big">{{ b.wheel_count ? fmtNum(Math.min(...b.wheel_momentum_nms.map((x) => x ?? 0)), 3) : "—" }} <small>N·m·s per axis</small></div>
-                <div :class="['meter', (proj?.wheel_count ?? b.wheel_count) === 3 ? '' : 'warn']"><i :style="{ width: pct((proj?.wheel_count ?? b.wheel_count) / 3) }"></i></div>
+                <div class="big">{{ b.wheel_count ? fmtNum(Math.min(...b.wheel_momentum_nms.map((x) => x ?? 0)), 3) : "—" }} <small>N·m·s per wheel</small></div>
+                <div :class="['meter', (proj?.wheel_count ?? b.wheel_count) >= 3 ? '' : 'warn']"><i :style="{ width: pct((proj?.wheel_count ?? b.wheel_count) / 3) }"></i></div>
                 <div class="detail">{{ b.wheel_count }}<span v-if="proj && moved(proj.wheel_count, b.wheel_count)" class="proj"> → {{ proj.wheel_count }}</span> wheel{{ (proj?.wheel_count ?? b.wheel_count) === 1 ? "" : "s" }}{{ b.wheel_count ? ` · ${linesOf(['reaction_wheel']).flatMap((l) => Array(l.quantity).fill(axisName(l.placement?.axis))).join(" ")}` : "" }}</div>
               </div>
             </div>

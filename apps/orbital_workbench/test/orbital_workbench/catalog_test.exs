@@ -120,22 +120,36 @@ defmodule OrbitalWorkbench.CatalogTest do
     assert_in_delta models["battery"]["reserve_wh"], 200, 1.0e-9
   end
 
-  test "what the models can't represent is reported, not silently dropped", %{parts: parts} do
+  test "redundant and skewed wheels are ready and missing ratings are reported", %{
+    parts: parts,
+    craft: craft
+  } do
     wheel = part(parts, "Generic small wheel · 0.05 N·m·s")
 
     four =
       for axis <- [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]], do: {wheel, 1, %{"axis" => axis}}
 
     compiled = Assembly.compile(assembly(four), Catalog.components_map())
-    assert Enum.any?(compiled["issues"], &(&1["message"] =~ "exactly three wheels"))
-    refute Enum.any?(compiled["resource_models"], &(&1["model"] == "reaction_wheels"))
 
-    skewed = for axis <- [[1, 0, 0], [1, 1, 0], [0, 0, 1]], do: {wheel, 1, %{"axis" => axis}}
+    assert %{"detailed_planning" => %{"ready" => true}} =
+             OrbitalWorkbench.Missions.Compiler.detailed_planning(craft, compiled)
 
-    assert Enum.any?(
-             Assembly.compile(assembly(skewed), Catalog.components_map())["issues"],
-             &(&1["message"] =~ "orthogonal")
-           )
+    row = Enum.find(compiled["resource_models"], &(&1["model"] == "reaction_wheels"))
+
+    assert length(
+             OrbitalWorkbench.Missions.Conditions.resource(
+               row,
+               OrbitalWorkbench.Missions.Conditions.defaults()
+             )["configuration"]["initial_momentum_nms"]
+           ) == 4
+
+    skewed = Assembly.compile(assembly(tl(four)), Catalog.components_map())
+
+    assert %{"detailed_planning" => %{"ready" => true}} =
+             OrbitalWorkbench.Missions.Compiler.detailed_planning(craft, skewed)
+
+    flat = Assembly.compile(assembly(Enum.take(four, 2) ++ [hd(four)]), Catalog.components_map())
+    assert Enum.any?(flat["issues"], &(&1["message"] =~ "rank three"))
 
     {:ok, sparse} =
       Catalog.create_component(%{
@@ -169,7 +183,7 @@ defmodule OrbitalWorkbench.CatalogTest do
     assert swap["budgets"]["targets"] == %{"mass_kg" => 300}
 
     [add] = Catalog.preview_parts(saved, nil, [wheel])
-    assert Enum.any?(add["new_issues"], &(&1["message"] =~ "exactly three wheels"))
+    assert add["new_issues"] == []
 
     assert {:error, _} =
              Catalog.save_assembly(saved, Map.put(saved.assembly, "targets", %{"mass_kg" => -1}))

@@ -78,7 +78,7 @@ const conditionValue = (name: string, fallback: string | number) => {
       <Field v-for="[name,label,unit,fallback] in conditionFields" :key="name" :draft-key="key"
         :field="fieldKey('fleet', id, 'operating_conditions', name)" :label="label" :unit="unit" :value="conditionValue(name,fallback)" />
       <Field :draft-key="key" :field="fieldKey('fleet', id, 'operating_conditions', 'initial_momentum_nms')"
-        label="Initial wheel momentum" type="text" unit="N·m·s" :value="String(g.operating_conditions?.initial_momentum_nms ?? [0,0,0])" />
+        label="Initial momentum per wheel (blank for zero)" type="text" unit="N·m·s" :value="String(g.operating_conditions?.initial_momentum_nms ?? '')" />
       <p class="note">Blank mode loads use standby power. Blank initial energy starts with a full battery.</p>
     </div>
   </Section>

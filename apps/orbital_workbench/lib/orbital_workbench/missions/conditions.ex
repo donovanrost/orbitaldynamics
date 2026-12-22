@@ -7,7 +7,7 @@ defmodule OrbitalWorkbench.Missions.Conditions do
       "maneuver_w" => nil,
       "payload_w" => nil,
       "initial_wh" => nil,
-      "initial_momentum_nms" => [0, 0, 0],
+      "initial_momentum_nms" => nil,
       "initial_temperature_k" => 295,
       "sink_temperature_k" => 290,
       "atmospheric_transmission" => 0.8,
@@ -55,11 +55,10 @@ defmodule OrbitalWorkbench.Missions.Conditions do
              conditions["atmospheric_transmission"] <= 1,
            do: raise(ArgumentError, "Invalid atmospheric transmission")
 
-    unless match?(
-             [x, y, z] when is_number(x) and is_number(y) and is_number(z),
-             conditions["initial_momentum_nms"]
-           ),
-           do: raise(ArgumentError, "Invalid initial wheel momentum")
+    h = conditions["initial_momentum_nms"]
+
+    unless is_nil(h) or (is_list(h) and length(h) >= 3 and Enum.all?(h, &is_number/1)),
+      do: raise(ArgumentError, "Invalid initial wheel momentum")
 
     conditions
   end
@@ -71,7 +70,11 @@ defmodule OrbitalWorkbench.Missions.Conditions do
           Map.take(conditions, ~w(initial_temperature_k sink_temperature_k))
 
         "reaction_wheels" ->
-          Map.take(conditions, ["initial_momentum_nms"])
+          %{
+            "initial_momentum_nms" =>
+              conditions["initial_momentum_nms"] ||
+                List.duplicate(0, length(cfg["wheel_axes_body"]))
+          }
 
         "battery" ->
           generation = cfg["generation"]

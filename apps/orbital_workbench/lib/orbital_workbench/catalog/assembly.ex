@@ -241,39 +241,40 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
       gaps != [] ->
         {nil, gaps}
 
-      length(units) != 3 ->
-        {nil,
-         [
-           issue(
-             :warning,
-             "The reaction wheel model needs exactly three wheels; this design has #{length(units)}. Arrays of other sizes need library work."
-           )
-         ]}
-
-      not orthogonal?(axes) ->
-        {nil,
-         [
-           issue(
-             :warning,
-             "The reaction wheel model needs three orthogonal wheel axes; these are not. Skewed arrays need library work."
-           )
-         ]}
+      length(units) < 3 ->
+        {nil, [issue(:warning, "At least three reaction wheels are required.")]}
 
       true ->
-        {%{
-           "id" => "wheels",
-           "model" => "reaction_wheels",
-           "configuration" => %{
-             "frame" => "body_principal_axes",
-             "wheel_axes_body" => axes,
-             "principal_moments_kg_m2" => bus["principal_moments_kg_m2"] || [50, 50, 50],
-             "momentum_capacity_nms" => Enum.map(units, &v(&1, "momentum_capacity_nms")),
-             "max_motor_torque_nm" => Enum.map(units, &v(&1, "max_torque_nm")),
-             "disturbance_torque_body_nm" => [0, 0, 0],
-             "max_unload_torque_body_nm" => [0, 0, 0],
-             "unload_modes" => %{}
-           }
-         }, []}
+        row = %{
+          "id" => "wheels",
+          "model" => "reaction_wheels",
+          "configuration" => %{
+            "wheel_axes_body" => axes,
+            "inertia_tensor_kg_m2" =>
+              Orbital.MissionAnalysis.Motion.Inertia.diagonal(
+                bus["principal_moments_kg_m2"] || [50, 50, 50]
+              ),
+            "momentum_capacity_nms" => Enum.map(units, &v(&1, "momentum_capacity_nms")),
+            "max_motor_torque_nm" => Enum.map(units, &v(&1, "max_torque_nm")),
+            "disturbance_torque_body_nm" => [0, 0, 0],
+            "max_unload_torque_body_nm" => [0, 0, 0],
+            "unload_modes" => %{}
+          }
+        }
+
+        try do
+          config =
+            Map.put(
+              row["configuration"],
+              "initial_momentum_nms",
+              List.duplicate(0, length(units))
+            )
+
+          Orbital.MissionAnalysis.Resource.ReactionWheels.prepare(nil, nil, config)
+          {row, []}
+        rescue
+          e in ArgumentError -> {nil, [issue(:warning, Exception.message(e))]}
+        end
     end
   end
 
@@ -338,9 +339,4 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
   end
 
   defp unit(_), do: [1.0, 0.0, 0.0]
-
-  defp orthogonal?([a, b, c]),
-    do: Enum.all?([{a, b}, {a, c}, {b, c}], fn {p, q} -> abs(dot(p, q)) < 1.0e-6 end)
-
-  defp dot([a, b, c], [x, y, z]), do: a * x + b * y + c * z
 end

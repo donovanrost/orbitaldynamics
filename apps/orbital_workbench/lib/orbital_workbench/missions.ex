@@ -129,7 +129,7 @@ defmodule OrbitalWorkbench.Missions do
     }
   end
 
-  @doc "Parts-built designs with three wheels plan in detail by default; others geometrically."
+  @doc "Parts-built designs with a rank-three wheel array plan in detail by default; others geometrically."
   def default_fidelity(%Spacecraft{} = design) do
     case Compiler.agility(%{spacecraft: design, compiled: Catalog.compile(design)}) do
       {:ok, _} -> "detailed"
