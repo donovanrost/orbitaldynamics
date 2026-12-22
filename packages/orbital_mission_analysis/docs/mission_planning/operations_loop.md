@@ -148,6 +148,11 @@ are covered by the linked follow-up documents.
 
 Recorded results are in [operations_loop_observation.json](operations_loop_observation.json).
 
+> Historical observation. This record uses the earlier per-beam request fields
+> `minimum_irradiance_w_m2` and `target_radius_km`. It is not valid input to
+> the current library. See the [site_service example](reference_missions.md#illumination)
+> and [current fleet measurements](refined_fleet_scaling.md#summed-site-service).
+
 Run the focused checks from the repository root.
 
 ```sh

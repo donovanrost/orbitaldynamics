@@ -97,6 +97,11 @@ runtime acceptance thresholds. The complete compact data and input assumptions
 are retained in [constellation_benchmark_initial.json](constellation_benchmark_initial.json).
 Full local reports are under `tmp/small_constellation_v1/`.
 
+> Historical observation. This record uses the earlier per-beam request fields
+> `minimum_irradiance_w_m2` and `target_radius_km`. It is not valid input to
+> the current library. See the [site_service example](reference_missions.md#illumination)
+> and [current fleet measurements](refined_fleet_scaling.md#summed-site-service).
+
 | Spacecraft | Pairs | Fulfilled | Value / 234 | Opportunity generation | Scheduling | Total |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 9 | 1 / 9 | 30 | 10.52 s | 0.73 s | 11.27 s |
@@ -180,6 +185,11 @@ compact observation and report SHA-256 digests are in
 [constellation_benchmark_cache.json](constellation_benchmark_cache.json).
 Local raw reports are in `tmp/small_constellation_cache/`; eprof output is in
 `tmp/constellation_eprof_before.txt` and `tmp/constellation_eprof_after.txt`.
+
+> Historical observation. This record uses the earlier per-beam request fields
+> `minimum_irradiance_w_m2` and `target_radius_km`. It is not valid input to
+> the current library. See the [site_service example](reference_missions.md#illumination)
+> and [current fleet measurements](refined_fleet_scaling.md#summed-site-service).
 
 Regression coverage exercises callback factories with different captured values,
 callbacks changed through struct updates, full input-state distinctions, source

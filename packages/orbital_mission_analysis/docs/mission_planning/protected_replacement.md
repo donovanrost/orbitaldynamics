@@ -187,6 +187,11 @@ model counts, independent oracle results and report SHA-256 digests are in
 Local raw reports are under `tmp/protected_replacement_constellation/`,
 `tmp/protected_replacement_greedy/` and `tmp/protected_replacement_workload/`.
 
+> Historical observation. This record uses the earlier per-beam request fields
+> `minimum_irradiance_w_m2` and `target_radius_km`. It is not valid input to
+> the current library. See the [site_service example](reference_missions.md#illumination)
+> and [current fleet measurements](refined_fleet_scaling.md#summed-site-service).
+
 Validation: 170 focused mission-planning/CLI tests passed, including exact
 non-grid commitments, collective neighbor checks and independent controller
 defenses. Frozen mission numerical baseline and independent read-only review

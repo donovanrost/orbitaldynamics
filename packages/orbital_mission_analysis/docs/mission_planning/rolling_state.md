@@ -135,6 +135,11 @@ execution in this slice.
 Recorded inputs and outcomes are in
 [rolling_state_observation.json](rolling_state_observation.json).
 
+> Historical observation. This record uses the earlier per-beam request fields
+> `minimum_irradiance_w_m2` and `target_radius_km`. It is not valid input to
+> the current library. See the [site_service example](reference_missions.md#illumination)
+> and [current fleet measurements](refined_fleet_scaling.md#summed-site-service).
+
 The [scripted operations loop](operations_loop.md) exercises this handoff across
 multiple cycles with execution replay, skipped services, energy changes and outages.
 

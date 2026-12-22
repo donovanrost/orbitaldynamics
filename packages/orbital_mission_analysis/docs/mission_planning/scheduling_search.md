@@ -169,6 +169,11 @@ configurations and full-report SHA-256 digests are retained in
 [scheduling_comparison.json](scheduling_comparison.json). Local compressed reports
 are in `tmp/scheduling_greedy/` and `tmp/scheduling_reassignment/`.
 
+> Historical observation. This record uses the earlier per-beam request fields
+> `minimum_irradiance_w_m2` and `target_radius_km`. It is not valid input to
+> the current library. See the [site_service example](reference_missions.md#illumination)
+> and [current fleet measurements](refined_fleet_scaling.md#summed-site-service).
+
 Validation: 149 focused mission-planning/CLI tests passed, including 12 search
 and physical regressions; frozen mission numerical baseline passed; independent
 read-only review found no remaining blocker. Full fast suite with

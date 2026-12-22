@@ -141,9 +141,10 @@ defmodule RefinedFleetJournal do
         time_us: System.monotonic_time(:microsecond),
         unix_us: System.system_time(:microsecond),
         memory: memory,
-        bookings: stats.selected,
+        tentative_selections: stats.selected,
         decisions: stats.evaluated,
-        remaining_s: remaining(j, stats.selected),
+        # Failed sets roll back and simultaneous members share one credit.
+        remaining_s: :null,
         trajectory_bytes: trajectory_bytes(),
         native_pairs: calls.(@native),
         reference_pairs: calls.(@reference)

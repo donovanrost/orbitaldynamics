@@ -133,6 +133,11 @@ not speed requirements. The complete compact measurements and configurations are
 in [repeated_service_observation.json](repeated_service_observation.json); local
 raw evidence is in `tmp/repeated_service_v1/`.
 
+> Historical observation. This record uses the earlier per-beam request fields
+> `minimum_irradiance_w_m2` and `target_radius_km`. It is not valid input to
+> the current library. See the [site_service example](reference_missions.md#illumination)
+> and [current fleet measurements](refined_fleet_scaling.md#summed-site-service).
+
 | Strategy | Fulfilled | Value | Activities per asset | Schedule trials | Total |
 | --- | --- | --- | --- | --- | --- |
 | Greedy | 5 / 12 | 130 | 1 / 2 / 2 | 1 | 18.53 s |

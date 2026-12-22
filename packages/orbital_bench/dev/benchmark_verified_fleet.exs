@@ -58,7 +58,7 @@ size = Keyword.get(opts, :assets, 6)
 sites = Keyword.get(opts, :sites, 2000)
 workers = Keyword.get(opts, :workers, 4)
 design = Keyword.get(opts, :design, "illumination")
-planner = if opts[:discovery_only], do: "global", else: Keyword.get(opts, :planner, "bounded")
+planner = if opts[:discovery_only], do: "global", else: Keyword.get(opts, :planner, "global")
 availability = Keyword.get(opts, :availability, "twilight")
 if path = opts[:prepare_nif], do: :ok = Batch.load(path)
 
@@ -204,7 +204,7 @@ end
 specs =
   Map.new(
     mission["requests"],
-    &{&1["target"]["id"], %{"priority" => &1["value"], "demand_s" => 40}}
+    &{&1["target"]["id"], %{"priority" => &1["value"], "service" => %{"kind"=>"time_at_target","seconds"=>40}}}
   )
 
 shared = %{sites: specs, site_change_s: 2, workers: workers}

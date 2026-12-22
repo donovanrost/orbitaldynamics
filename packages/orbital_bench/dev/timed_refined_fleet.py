@@ -74,22 +74,30 @@ def published_service(path, site_by_request, demand, timeout=600):
         verdict.get(row["asset_id"]) == "supported" for verdict in statuses.values()
     )]
     delivered = {}
+    if len(verified) != len(bookings):
+        raise ValueError("unsupported booked spacecraft")
     for row in verified:
         site = site_by_request[row["request_id"].removesuffix("-wrap")]
-        delivered[site] = delivered.get(site, 0) + row["ends_at_s"] - row["starts_at_s"]
+        delivered.setdefault(site, set()).add((row["starts_at_s"], row["ends_at_s"]))
+    credit = sum(min(sum(b-a for a,b in spans), demand) for spans in delivered.values())
+    if credit != sum(audit["credit"].values()):
+        raise ValueError("site credit disagrees with booked spans")
     return {
         "verified_bookings": len(verified),
         "asset_verdicts": {part: dict(Counter(rows.values())) for part, rows in statuses.items()},
         "decision_reasons": dict(decisions),
         "decision_outcomes_sha256": choices.hexdigest(),
         "asset_verdicts_sha256": hashlib.sha256(json.dumps(statuses, sort_keys=True).encode()).hexdigest(),
-        "credited_s": sum(min(seconds, demand) for seconds in delivered.values()),
+        "credited_s": credit,
+        "set_sizes": audit["sets"],
+        "peak_quantiles": statistics.quantiles(audit["peaks"], n=10) if len(audit["peaks"]) > 1 else [],
         "physics_sha256": audit["physics_sha256"],
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--site-target", type=float)
     parser.add_argument("--journal", type=Path, help="append global fleet progress to a JSONL file")
     parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"], default="twilight")
     parser.add_argument("--design", choices=["illumination", "mixed"], default="illumination")
@@ -203,6 +211,8 @@ def main():
         command.extend(["--sparse-grid-budget", "100000000"])
     else:
         command.extend(["--spacecraft-grid-budget", str(options.spacecraft_grid_budget)])
+    if options.site_target is not None:
+        command.extend(["--site-target", str(options.site_target)])
     if options.demand_seconds is not None:
         command.extend(["--demand-seconds", str(options.demand_seconds)])
     if options.illumination_nif:

@@ -92,5 +92,10 @@ execution remain future work.
 
 Recorded example outcomes are in [plan_revision_observation.json](plan_revision_observation.json).
 
+> Historical observation. This record uses the earlier per-beam request fields
+> `minimum_irradiance_w_m2` and `target_radius_km`. It is not valid input to
+> the current library. See the [site_service example](reference_missions.md#illumination)
+> and [current fleet measurements](refined_fleet_scaling.md#summed-site-service).
+
 Use [request scheduling evidence](scheduling_explanations.md) to inspect an
 unfulfilled request from a saved snapshot without rerunning the planner.

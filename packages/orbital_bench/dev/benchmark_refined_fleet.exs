@@ -30,6 +30,7 @@ size = String.to_integer(size_arg)
       discovery_node: :keep,
       shared_sun: :boolean,
       demand_seconds: :integer,
+      site_target: :float,
       route_screens: :boolean,
       battery_checkpoints: :boolean,
       reduced_demand: :boolean,
@@ -94,7 +95,7 @@ native_mfas = if path = opts[:illumination_nif] do
   Code.ensure_loaded!(Orbital.Reflector.Models.Illumination.Batch)
   1 = :erlang.trace_pattern(fused_mfa, true, [:call_count])
   alias Orbital.Reflector.Models.Illumination.Native
-  calls = [{Native.KernelV6,:evaluate_one,3},{Native.KernelV6,:evaluate_indexed,3}]
+  calls = [{Native.KernelV7,:evaluate_one,3},{Native.KernelV7,:evaluate_indexed,3}]
   for mfa <- calls, do: 1 = :erlang.trace_pattern(mfa, true, [:call_count])
   calls
 else
@@ -127,6 +128,14 @@ mission = %{
     "requests" =>
       Enum.map(mission["requests"], &Map.update!(&1, "ends_at_s", fn stop -> stop + delta end))
 }
+
+mission = if target = opts[:site_target] do
+  update_in(mission, ["requests"], fn rs ->
+    Enum.map(rs,&put_in(&1,["parameters","site_service","target","value"],target))
+  end)
+else
+  mission
+end
 
 study = update_in(study, ["horizon", "ends_at_s"], &(&1 + delta))
 study =
@@ -228,14 +237,14 @@ end
         site = r["site_id"] || r["target"]["id"]
         "site-" <> index = site
         active = !opts[:reduced_demand] || rem(String.to_integer(index), 16) < 2
-        {site, %{"demand_s" => if(active, do: demand, else: 0), "priority" => r["value"]}}
+        {site, %{"service" => %{"kind"=>"time_at_target","seconds"=>if(active, do: demand, else: 0)}, "priority" => r["value"]}}
       end)
 
     mission =
       if opts[:reduced_demand] do
         update_in(mission, ["demand_distribution"], &Map.merge(&1, %{
           "active_site_rule" => "zero-based site index modulo 16 is 0 or 1",
-          "active_site_count" => Enum.count(sites, fn {_, spec} -> spec["demand_s"] > 0 end),
+          "active_site_count" => Enum.count(sites, fn {_, spec} -> spec["service"]["seconds"] > 0 end),
           "active_site_demand_s" => demand,
           "other_site_demand_s" => 0
         }))
@@ -279,7 +288,7 @@ for {m, _, _} = mfa <- probes do
   1 = :erlang.trace_pattern(mfa, true, [:call_time])
 end
 
-certificate_mfa = {Orbital.MissionReference.ReferenceResolution.NativeIntervals, :interiors, 5}
+certificate_mfa = {Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals, :interiors, 5}
 Code.ensure_loaded!(elem(certificate_mfa, 0))
 1 = :erlang.trace_pattern(certificate_mfa, true, [:call_count])
 
@@ -655,7 +664,7 @@ result =
           bookings = manifest["activities"]
           credited = Enum.sum(for a <- bookings, do: a["ends_at_s"] - a["starts_at_s"])
           %{"status" => "completed", "report_stream" => stream, "timings" => times,
-            "demand_distribution" => mission["demand_distribution"], "scheduled_seconds" => credited, "bookings" => length(bookings), "schedule_sha256" => Orbital.Artifact.Encoding.content_digest(bookings),
+            "demand_distribution" => mission["demand_distribution"], "site_target" => opts[:site_target] || 0.0001, "scheduled_beam_seconds" => credited, "bookings" => length(bookings), "schedule_sha256" => Orbital.Artifact.Encoding.content_digest(bookings),
             "design_sha256" => mission["constellation"]["design_sha256"], "state_sha256" => mission["constellation"]["state_sha256"]}
         else
           RefinedFleetMemory.phase(memory, "report_reconstruction")

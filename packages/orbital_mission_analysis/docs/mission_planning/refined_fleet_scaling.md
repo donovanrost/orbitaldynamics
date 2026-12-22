@@ -4,6 +4,48 @@ The fleet-day target is **6,000 spacecraft, 2,000 distinct illumination sites an
 
 See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measured global scheduling, verification and publication costs.
 
+## Summed site service
+
+Use the [disk and target declaration](reference_missions.md#illumination)
+on every request for the same site. Pass the following shared options to
+`Orbital.MissionReference.Attitude.Reference.run!/3` for a single site.
+
+```elixir
+shared_demand: %{
+  sites: %{"south" => %{"priority" => 30,
+    "service" => %{"kind" => "time_at_target", "seconds" => 40}}},
+  workers: 4, site_change_s: 2
+}
+```
+
+Use the global planner. Bounded verification consumes one spacecraft at a
+time and rejects additive requests. The global planner waits for all
+discovery results. It retains compact intervals and model sessions, then
+queues one start per opportunity. Each site's grid starts at its earliest
+request start and advances by the common booking duration. Only whole
+bookings inside eligible windows are considered. UTC fragments share a cap.
+At equal epochs higher priorities go first, with ties resolved by site ID.
+The planner checks the first sample before sampling the rest of a cell,
+ranks distinct assets by descending minimum contribution then asset ID, and
+tries eligible substitutes after a refusal. Each asset sees its committed
+prefix, including standby, slew, path, energy and static budget checks.
+All members commit together when every sampled sum meets the target.
+Unsuccessful groups spend verification work but no service or resource
+budget. Every opportunity supplies at most one booking. The final audit
+rebuilds the physical timelines and resamples the actual groups.
+
+For W eligible windows the priority queue uses O(W) space. Visiting K
+candidate starts costs O((W+K) log(W+1)) queue work. A cell with m
+candidates and n samples costs O(m log(m+1) + mn) before physical checks.
+After a refusal, scanning for enough remaining light costs at most another
+O(mn) per refusal. A failed scan skips all remaining physical trials.
+Only active candidates on that site are examined. Failed or impossible
+demand can exhaust every aligned start. Coverage stops the queue for that
+site. The greedy choices need not maximize delivered time.
+
+All older experiments below use the previous service semantics unless
+explicitly stated. Their booking counts and credited seconds are historical.
+
 ## Complete fleet days at 6,000 spacecraft
 
 **The full fleet day took 17.14 minutes for illumination and 13.18 minutes
@@ -4891,7 +4933,7 @@ screening. Times below are single runs on the development host.
 | Mixed | 1.431 s | 15.302 s | 9,546 | 0 |
 
 Compact, coarse indexed summary discovery can run a batch of illumination
-searches after admission. The optional illumination library uses ABI 6.
+searches after admission. The optional illumination library uses ABI 7.
 The reference adapter builds one [astro trajectory](numerical_batch_interface.md#trajectory-handle) per spacecraft on the
 discovery worker. The anchor stream has 56-byte rows of seven native-endian
 doubles, UTC seconds since J2000 followed by inertial position in km and
