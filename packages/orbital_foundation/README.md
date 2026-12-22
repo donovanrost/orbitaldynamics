@@ -46,4 +46,17 @@ IERS calendar or NTP publication and returns an immutable table with an expiry d
 `LeapSecondTable.tai_minus_utc(table, seconds_since_j2000)` queries its transitions.
 `LeapSeconds.reconcile(table)` compares the entries and expiry with the compiled baseline,
 distinguishing identical tables, extended or older validity, and the first differing entry.
-`Epoch` conversions always use the compiled baseline.
+Without an override, `Epoch` uses the compiled baseline. To select a publication,
+verify its exact bytes against an independently supplied lowercase SHA-256 once.
+
+```elixir
+{:ok, table} = LeapSeconds.pin(bytes, :leap_second_dat, expected_sha256)
+{:ok, tai} = Epoch.convert(utc, :tai, leap_seconds: table)
+{:ok, ut1} = Epoch.convert(tai, :ut1, leap_seconds: table, ut1_utc: dut1)
+```
+
+The same handle works with `TimeScale.utc_to_tai/2` and `TimeScale.tai_to_utc/2`.
+Conversion rejects negative steps and conflicting history. A shorter history must
+expire by its first omitted transition. From midnight UTC on the expiry date,
+the final offset is extrapolated. Check `table.expiry` in UTC seconds since J2000
+or enforce the study expiry policy. Calendar UTC cannot represent 23:59:60.
