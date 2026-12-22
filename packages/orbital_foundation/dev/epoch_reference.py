@@ -12,12 +12,15 @@ root = Path(__file__).resolve().parents[1]
 origin = datetime(2000, 1, 1, 12)
 unit = 10**15
 vectors = []
-for year in [1900, 1972, 2000, 2026, 2100]:
-    date = datetime(year, 6, 1, 1, 23, 45)
+cases = [(datetime(year, 6, 1, 1, 23, 45), 123456789012345)
+         for year in [1900, 1972, 2000, 2026, 2100]]
+for boundary in [datetime(1900, 3, 1), datetime(2000, 1, 1), origin,
+                 datetime(2000, 2, 29), datetime(2100, 1, 1), datetime(2100, 3, 1)]:
+    cases.extend([(boundary - timedelta(seconds=1), unit - 1), (boundary, 0), (boundary, 1)])
+for date, fs in cases:
     whole = int((date - origin).total_seconds())
-    fs = 123456789012345
     seconds = Fraction(whole) + Fraction(fs, unit)
-    day = sum(erfa.cal2jd(year, 6, 1))
+    day = sum(erfa.cal2jd(date.year, date.month, date.day))
     fraction = float((seconds + 43200) % 86400 / 86400)
     offsets = {}
     for name in ["taitt", "tttcg", "tcgtt", "tdbtcb", "tcbtdb"]:
@@ -30,7 +33,8 @@ for year in [1900, 1972, 2000, 2026, 2100]:
         (5,606.9777,4.0212), (5,52.9691,0.4444), (2,21.3299,5.5431),
         (10*t,628.3076,4.2490)]) / 1e6
     delta = Fraction(-2*unit-987654321098765, unit)
-    vectors.append(dict(text=f"{date.isoformat()}.{fs:015}", seconds=whole, fs=fs,
+    digits = f"{fs:015}" if fs else "000000"
+    vectors.append(dict(text=f"{date.isoformat()}.{digits}", seconds=whole, fs=fs,
                         shifted=divmod(int((seconds+delta)*unit), unit), offsets=offsets))
 
 leaps = []
