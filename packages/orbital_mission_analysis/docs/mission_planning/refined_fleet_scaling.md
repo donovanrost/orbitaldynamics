@@ -4880,16 +4880,17 @@ passed the illumination model.
 
 To measure elevated demand, pass `--synthetic-heights` to
 `benchmark_verified_fleet.exs`. It assigns each twilight target a deterministic
-ellipsoidal height from −0.5 to 9 km, weighted toward low terrain. With 16
+ellipsoidal height from −0.5 to 9 km, weighted toward low terrain. Both
+parts of a window split at midnight use the same site height. With 16
 spacecraft, 2,000 sites, four workers and `--discovery-only`, both search
 backends produced identical retained rows and evaluation counts for each
 design. The reference run uses `--search-backend reference` with the same
 screening. Times below are single runs on the development host.
 
-| Design | Native search | Reference search | Native pairs | Reference retries |
+| Design | Native search | Reference search | Native pairs | Native-run reference retries |
 | --- | ---: | ---: | ---: | ---: |
-| Illumination | 2.125 s | 29.205 s | 13,980 | 0 |
-| Mixed | 1.399 s | 15.475 s | 9,549 | 0 |
+| Illumination | 2.175 s | 30.485 s | 13,977 | 0 |
+| Mixed | 1.431 s | 15.302 s | 9,546 | 0 |
 
 Compact, coarse indexed summary discovery can run a batch of illumination
 searches after admission. The optional illumination library uses ABI 5.

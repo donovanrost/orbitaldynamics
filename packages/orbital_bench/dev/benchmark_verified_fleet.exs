@@ -92,8 +92,10 @@ mission =
   if synthetic? do
     # A golden-ratio sequence cubed to favour low terrain, in ellipsoidal km.
     Map.update!(mission, "requests", fn requests ->
-      Enum.with_index(requests, fn request, i ->
-        x = i * 0.6180339887498949
+      Enum.map(requests, fn request ->
+        # Both parts of a window split at midnight refer to the same site.
+        "site-" <> index = request["target"]["id"]
+        x = String.to_integer(index) * 0.6180339887498949
         u = x - floor(x)
         put_in(request, ["target", "altitude_km"], 9.5 * u * u * u - 0.5)
       end)
