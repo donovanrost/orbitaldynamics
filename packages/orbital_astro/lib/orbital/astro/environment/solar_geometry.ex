@@ -11,9 +11,17 @@ defmodule Orbital.Astro.Environment.SolarGeometry do
       ) do
     sun = Keyword.get(opts, :sun, %AnalyticSun{})
     moon = Keyword.get(opts, :moon)
-    p = %{sun: sun, moon: moon, earth_radius_km: radius, scale: epoch.scale}
 
-    with true <- valid?(sun, 10) and (is_nil(moon) or valid?(moon, 301)),
+    p = %{
+      sun: sun,
+      moon: moon,
+      earth_radius_km: radius,
+      scale: epoch.scale,
+      leap_seconds: opts[:leap_seconds]
+    }
+
+    with true <- is_nil(p.leap_seconds) or is_struct(p.leap_seconds, LeapSeconds.Handle),
+         true <- valid?(sun, 10) and (is_nil(moon) or valid?(moon, 301)),
          true <- Arguments.finite_number?(radius) and radius > 0,
          :ok <- validate_span(p, epoch.seconds_since_j2000, stop) do
       {:ok, p}
@@ -39,9 +47,9 @@ defmodule Orbital.Astro.Environment.SolarGeometry do
   def handles(p), do: if(p.moon, do: [p.sun, p.moon], else: [p.sun])
 
   def validate_span(p, start, stop) do
-    with :ok <- EphemerisTime.continuous_span(p.scale, start, stop),
-         lo when is_number(lo) <- EphemerisTime.tdb(start, p.scale),
-         hi when is_number(hi) <- EphemerisTime.tdb(stop, p.scale) do
+    with :ok <- EphemerisTime.continuous_span(p.scale, start, stop, p.leap_seconds),
+         lo when is_number(lo) <- EphemerisTime.tdb(start, p.scale, p.leap_seconds),
+         hi when is_number(hi) <- EphemerisTime.tdb(stop, p.scale, p.leap_seconds) do
       Enum.reduce_while(handles(p), :ok, fn h, :ok ->
         cond do
           lo < h.lo -> {:halt, {:error, {:outside_ephemeris_coverage, h.target, h.observer, lo}}}
@@ -55,7 +63,7 @@ defmodule Orbital.Astro.Environment.SolarGeometry do
   def binding(p) do
     %{
       scale: p.scale,
-      leap_seconds_sha256: if(p.scale == :utc, do: LeapSeconds.provenance().sha256),
+      leap_seconds_sha256: if(p.scale == :utc, do: LeapSeconds.dataset(p.leap_seconds).sha256),
       positions: Enum.map(handles(p), &Map.take(&1, [:identity, :observer, :axes, :target])),
       earth_radius_km: p.earth_radius_km,
       sun_radius_km: Shadow.sun_radius_km(),
@@ -65,7 +73,8 @@ defmodule Orbital.Astro.Environment.SolarGeometry do
   end
 
   def positions(p, t, stage) do
-    with tdb when is_number(tdb) or tdb == :prepared <- StagePositions.time(t, p.scale, stage),
+    with tdb when is_number(tdb) or tdb == :prepared <-
+           StagePositions.time(t, p.scale, stage, p.leap_seconds),
          {_, _, _} = sun <- StagePositions.position(Map.get(p, :sun_slot, p.sun), tdb, stage) do
       earth = {{0.0, 0.0, 0.0}, p.earth_radius_km}
 

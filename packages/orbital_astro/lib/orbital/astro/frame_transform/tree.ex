@@ -73,7 +73,7 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   # timeline span even when no celestial interpolation is needed.
   def timeline_parameters(%Timeline{cip: %CIPTable{} = table} = timeline, epoch) do
     with {:ok, p, _} = result <- Timeline.parameters(timeline, epoch),
-         {:ok, tt} <- Epoch.convert(epoch, :tt, ut1_utc: p.supplied.ut1_utc_s) do
+         {:ok, tt} <- Epoch.convert(epoch, :tt, Parameters.time_options(p)) do
       if tt.seconds_since_j2000 >= table.first_tt_s and tt.seconds_since_j2000 <= table.last_tt_s,
         do: result,
         else: {:error, {:unsupported_time, :outside_cip_table}}
@@ -108,7 +108,7 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   defp edge(@bias, _, _, _), do: {:ok, %Prepared{matrix: @bias_matrix}}
 
   defp edge(frame, epoch, p, cip) when frame in [@mod_frame, @tod] do
-    opts = if p, do: [ut1_utc: p.supplied.ut1_utc_s], else: []
+    opts = if p, do: Parameters.time_options(p), else: []
 
     with {:ok, tt} <- Epoch.convert(epoch, :tt, opts),
          {:ok, m} <- celestial(frame, tt.seconds_since_j2000, cip),
@@ -123,7 +123,7 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   defp edge(@teme, epoch, p, _) do
     dut1 = p.supplied.ut1_utc_s
 
-    with {:ok, ut1} <- Epoch.convert(epoch, :ut1, ut1_utc: dut1) do
+    with {:ok, ut1} <- Epoch.convert(epoch, :ut1, Parameters.time_options(p)) do
       gmst =
         if epoch.scale == :utc,
           do: Model.gmst82(epoch.seconds_since_j2000, dut1),

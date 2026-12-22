@@ -38,7 +38,7 @@ defmodule Orbital.Astro.EarthOrientation do
   def rotation(epoch, eop, source \\ :exact)
 
   def rotation(%Epoch{} = epoch, %Parameters{} = eop, source) do
-    opts = [ut1_utc: eop.supplied.ut1_utc_s]
+    opts = Parameters.time_options(eop)
 
     with {:ok, tt} <- Epoch.convert(epoch, :tt, opts),
          {:ok, ut1} <- Epoch.convert(epoch, :ut1, opts),

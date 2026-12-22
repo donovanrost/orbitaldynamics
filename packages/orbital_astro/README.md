@@ -180,6 +180,13 @@ redistribution involves multiple data providers.
 | `:leap_second_dat`, `:leap_seconds_list` | Foundation.LeapSecondTable. The NTP list requires its published SHA-1 line. |
 | `:celestrak_sw_csv` | ReferenceData.SpaceWeather. `lookup(series, date)` returns the published fields and flux and geomagnetic quality. The forecast boundary for geomagnetic data uses the caller's retrieval instant. |
 
+A parsed leap publication is available for inspection even if it contains a
+negative step. For conversion, call `ReferenceData.pin_leap_seconds(snapshot, expected_sha256)`.
+Pass the returned handle as `leap_seconds: handle` to `Series.parse/2`,
+`Series.from_file/3` or EOP ingestion. Queries, sampled parameters and rotations
+retain that choice. A daily UT1−TAI jump over 0.5 s raises a table mismatch
+error in either EOP format. This check only covers adjacent usable records.
+
 The report uses UTC modified Julian days. Each coverage interval and quantity segment has
 `first_mjd`, `last_mjd`, `bounds` and `cadence`. Closed intervals include both endpoints,
 half-open intervals exclude the last endpoint, and a node covers its exact epoch.

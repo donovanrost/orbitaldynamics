@@ -143,7 +143,7 @@ defmodule Orbital.Sgp4 do
   def propagate(_, _), do: Error.invalid(:invalid_query)
 
   def state_at(model, epoch, opts \\ []) do
-    with {:ok, utc} <- Epoch.convert(epoch, :utc, Keyword.take(opts, [:ut1_utc])),
+    with {:ok, utc} <- Epoch.convert(epoch, :utc, Keyword.take(opts, [:ut1_utc, :leap_seconds])),
          {:ok, {r, v}} <-
            propagate(
              model,

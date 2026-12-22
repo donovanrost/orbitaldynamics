@@ -133,6 +133,7 @@ defmodule Orbital.Events.EventDetectors.Eclipses do
                  :central_body,
                  :sun,
                  :moon,
+                 :leap_seconds,
                  :root_tolerance_s,
                  :root_max_iterations,
                  :boundary_refinement

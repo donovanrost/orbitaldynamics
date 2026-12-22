@@ -9,7 +9,7 @@ defmodule Orbital.Astro.EarthOrientation.C04 do
 
   @errors ~w(x_arcsec y_arcsec ut1_utc_s dx_arcsec dy_arcsec x_rate_arcsec_per_day y_rate_arcsec_per_day lod_s)
 
-  def parse(bytes) do
+  def parse(bytes, leaps \\ nil) do
     lines = bytes |> String.trim_trailing() |> :binary.split("\n", [:global])
     {header, body} = Enum.split_while(lines, &String.starts_with?(&1, "#"))
 
@@ -26,14 +26,14 @@ defmodule Orbital.Astro.EarthOrientation.C04 do
          true <- Enum.any?(header, fn l -> String.split(l) == ["#" | String.split(@columns)] end) do
       body
       |> Enum.with_index(length(header) + 1)
-      |> Enum.reduce_while({nil, nil, [], []}, &record/2)
+      |> Enum.reduce_while({nil, nil, [], []}, &record(&1, &2, leaps))
       |> finish()
     else
       false -> {:error, :unsupported_c04_header}
     end
   end
 
-  defp record({line, n}, {first, prev, rows, errors}) do
+  defp record({line, n}, {first, prev, rows, errors}, leaps) do
     with [ys, ms, ds, "0", mjds | data] <- String.split(line),
          {y, ""} <- Integer.parse(ys),
          {m, ""} <- Integer.parse(ms),
@@ -51,7 +51,7 @@ defmodule Orbital.Astro.EarthOrientation.C04 do
       if day < 41317 do
         {:cont, {first || day, day, rows, errors}}
       else
-        offset = LeapSeconds.tai_minus_utc((day - 51544.5) * 86400)
+        offset = LeapSeconds.tai_minus_utc((day - 51544.5) * 86400, leaps)
 
         pole_quality =
           if day < @pole_offsets_start and dx == 0 and dy == 0, do: :absent, else: :observed

@@ -74,6 +74,7 @@ defmodule Orbital.Astro.Environment.StagePositions do
 
   def position(slot, _tdb, stage) when is_integer(slot), do: elem(stage, slot)
   def position(h, tdb, nil), do: h.__struct__.position(h, tdb)
-  def time(_t, _scale, stage) when is_tuple(stage), do: :prepared
-  def time(t, scale, nil), do: EphemerisTime.tdb(t, scale)
+  def time(t, scale, stage, h \\ nil)
+  def time(_t, _scale, stage, _) when is_tuple(stage), do: :prepared
+  def time(t, scale, nil, h), do: EphemerisTime.tdb(t, scale, h)
 end

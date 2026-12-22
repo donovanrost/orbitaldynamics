@@ -58,6 +58,8 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   def for_states(_, _, _), do: {:error, :empty_orientation_span}
 
+  def nominal_parameters, do: @zero
+
   @doc "Nominal zero EOP with exact CIP evaluation at each epoch."
   def nominal, do: %__MODULE__{source: :nominal, cip: :exact, predicted: :allow}
 
@@ -140,9 +142,11 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
     with {:ok, tai} <- Series.to_tai(s, epoch), do: Epoch.convert(tai, :tt)
   end
 
-  defp tt(%Series{}, epoch), do: Epoch.convert(epoch, :tt)
+  defp tt(%Series{} = s, epoch),
+    do: Epoch.convert(epoch, :tt, Orbital.Foundation.LeapSeconds.options(s.leap_seconds))
+
   defp tt(:nominal, epoch), do: tt(@zero, epoch)
-  defp tt(%Parameters{} = p, epoch), do: Epoch.convert(epoch, :tt, ut1_utc: p.supplied.ut1_utc_s)
+  defp tt(%Parameters{} = p, epoch), do: Epoch.convert(epoch, :tt, Parameters.time_options(p))
   defp tt(_, _), do: {:error, :invalid_orientation_source}
 
   def parameters(%__MODULE__{source: :nominal}, _), do: {:ok, @zero, %{quality: :nominal}}

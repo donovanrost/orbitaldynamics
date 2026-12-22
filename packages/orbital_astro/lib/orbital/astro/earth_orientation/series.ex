@@ -8,7 +8,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   alias Orbital.Foundation.{Epoch, LeapSeconds}
   @day 86_400
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
-  defstruct @enforce_keys ++ [:dataset, :formal_errors]
+  defstruct @enforce_keys ++ [:dataset, :formal_errors, :leap_seconds]
 
   def from_file(path, identity, opts \\ []) do
     with {:ok, %{bytes: bytes, evidence: evidence}} <-
@@ -24,11 +24,14 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   def parse_snapshot(bytes, opts, sha256) do
     format = Keyword.get(opts, :format, :finals2000a)
     set = Keyword.get(opts, :column_set, if(format == :eop_c04, do: :c04, else: :bulletin_a))
+    leaps = opts[:leap_seconds]
     retrieved = Keyword.get(opts, :retrieved_on)
 
     with true <-
-           is_nil(retrieved) or is_struct(retrieved, Date),
-         {:ok, rows, extra} <- read_rows(bytes, format, set) do
+           (is_nil(retrieved) or is_struct(retrieved, Date)) and
+             (is_nil(leaps) or is_struct(leaps, LeapSeconds.Handle)),
+         {:ok, rows, extra} <- read_rows(bytes, format, set, leaps),
+         :ok <- continuous(rows) do
       {first, _} = hd(rows)
       {last, _} = List.last(rows)
       columns = for i <- 0..9, do: List.to_tuple(Enum.map(rows, fn {_, row} -> elem(row, i) end))
@@ -57,13 +60,14 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         forecast_start_mjd:
           Map.new(groups, fn {group, runs} -> {group, forecast_start(runs)} end),
         derivations: %{missing_lod: :negative_ut1_tai_slope, absent_celestial_pole: :zero_offset},
-        leap_table: LeapSeconds.provenance(),
-        beyond_leap_table_expiry: LeapSeconds.beyond_table?(utc_day(last)),
+        leap_table: LeapSeconds.provenance(leaps),
+        beyond_leap_table_expiry: utc_day(last) >= LeapSeconds.expiry(leaps),
         interpolation: :centered_lagrange_or_linear
       }
 
       {:ok,
        %__MODULE__{
+         leap_seconds: leaps,
          formal_errors: extra[:formal_errors],
          first_mjd: first,
          last_mjd: last,
@@ -92,12 +96,21 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     end
   end
 
-  defp read_rows(bytes, :finals2000a, set) when set in [:bulletin_a, :bulletin_b] do
-    with {:ok, rows} <- Finals2000A.parse(bytes, set), do: {:ok, rows, %{}}
+  # A one-second discontinuity in UT1-TAI indicates inconsistent leap histories.
+  defp continuous([{day, a} | [{next, b} | _] = rest]) do
+    if next == day + 1 and abs(elem(a, 0) - elem(b, 0)) > 0.5,
+      do: {:error, {:leap_table_eop_mismatch, next}},
+      else: continuous(rest)
   end
 
-  defp read_rows(bytes, :eop_c04, :c04), do: C04.parse(bytes)
-  defp read_rows(_, _, _), do: {:error, :invalid_series_options}
+  defp continuous(_), do: :ok
+
+  defp read_rows(bytes, :finals2000a, set, leaps) when set in [:bulletin_a, :bulletin_b] do
+    with {:ok, rows} <- Finals2000A.parse(bytes, set, leaps), do: {:ok, rows, %{}}
+  end
+
+  defp read_rows(bytes, :eop_c04, :c04, leaps), do: C04.parse(bytes, leaps)
+  defp read_rows(_, _, _, _), do: {:error, :invalid_series_options}
 
   defp group_status(row, 5), do: if(is_nil(elem(row, 5)), do: :derived, else: elem(row, 6))
   defp group_status(row, index), do: elem(row, index)
@@ -128,8 +141,10 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   def span(%__MODULE__{} = series, first, last) do
     with {:ok, start_tai} <- to_tai(series, first),
          {:ok, stop_tai} <- to_tai(series, last),
-         {:ok, start_utc} <- Epoch.convert(start_tai, :utc),
-         {:ok, stop_utc} <- Epoch.convert(stop_tai, :utc) do
+         {:ok, start_utc} <-
+           Epoch.convert(start_tai, :utc, LeapSeconds.options(series.leap_seconds)),
+         {:ok, stop_utc} <-
+           Epoch.convert(stop_tai, :utc, LeapSeconds.options(series.leap_seconds)) do
       start = start_utc.seconds_since_j2000 / @day + 51544.5
       stop = stop_utc.seconds_since_j2000 / @day + 51544.5
 
@@ -258,7 +273,8 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     end
   end
 
-  def to_tai(%__MODULE__{}, epoch), do: Epoch.convert(epoch, :tai)
+  def to_tai(%__MODULE__{} = s, epoch),
+    do: Epoch.convert(epoch, :tai, LeapSeconds.options(s.leap_seconds))
 
   def sample(s, epoch, policy \\ :allow)
 
@@ -274,10 +290,10 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
   defp lookup(s, epoch, policy, evidence?) do
     with {:ok, tai} <- to_tai(s, epoch),
-         {:ok, utc} <- Epoch.convert(tai, :utc),
          t = tai.seconds_since_j2000,
-         true <- t >= tai_day(s, 0) and t <= tai_day(s, s.last_mjd - s.first_mjd) do
-      {a, b} = bracket(s, t)
+         true <- t >= tai_day(s, 0) and t <= tai_day(s, s.last_mjd - s.first_mjd),
+         {a, b} = bracket(s, t),
+         :ok <- representable(s, t, a, b) do
       w = weights(s, a, b, t)
       {ut, us, um} = interpolate(s, 0, 6, a, b, w)
       {xp, ps, pm} = interpolate(s, 1, 7, a, b, w)
@@ -294,13 +310,15 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       else
         with {:ok, params} <-
                Parameters.new(%{
-                 ut1_utc_s: ut + LeapSeconds.tai_minus_utc(utc.seconds_since_j2000),
+                 ut1_utc_s: ut + at(s, 9, a),
                  xp_arcsec: xp,
                  yp_arcsec: yp,
                  dx_mas: dx,
                  dy_mas: dy,
                  lod_s: lod
                }) do
+          params = if s.leap_seconds, do: %{params | leap_seconds: s.leap_seconds}, else: params
+
           if evidence? do
             evidence = %{
               dataset_id: s.provenance.sha256,
@@ -330,9 +348,22 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         end
       end
     else
-      false -> outside(s)
-      error -> error
+      false ->
+        with {:ok, tai} <- to_tai(s, epoch),
+             {:ok, _} <- Epoch.convert(tai, :utc, LeapSeconds.options(s.leap_seconds)),
+             do: outside(s)
+
+      error ->
+        error
     end
+  end
+
+  # The left node carries the effective offset until the next midnight.
+  # The final SI second of a long day has no calendar UTC coordinate.
+  defp representable(s, t, a, b) do
+    if at(s, 9, a) != at(s, 9, b) and t >= tai_day(s, b) - 1,
+      do: {:error, :unrepresentable_utc_leap_second},
+      else: :ok
   end
 
   defp utc_day(day), do: (day - 51544.5) * @day

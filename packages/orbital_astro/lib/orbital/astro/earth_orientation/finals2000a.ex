@@ -27,7 +27,8 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
     end
   end
 
-  def parse(bytes, columns) when is_binary(bytes) and columns in [:bulletin_a, :bulletin_b] do
+  def parse(bytes, columns, leaps \\ nil)
+      when is_binary(bytes) and columns in [:bulletin_a, :bulletin_b] do
     bytes
     |> :binary.split("\n", [:global])
     |> Enum.map(&String.trim_trailing(&1, "\r"))
@@ -38,7 +39,7 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
     |> Enum.reduce_while({[], nil, false}, fn {line, n}, {rows, previous, tail?} ->
       with {:ok, day} <- date(line),
            true <- previous == nil or day == previous + 1,
-           {:ok, sample} <- sample(String.pad_trailing(line, 185), day, columns) do
+           {:ok, sample} <- sample(String.pad_trailing(line, 185), day, columns, leaps) do
         case sample do
           nil -> {:cont, {rows, day, true}}
           _ when tail? -> {:halt, {:error, {:interior_gap, n}}}
@@ -74,7 +75,7 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
 
   defp date(_), do: {:error, :invalid_mjd_date}
 
-  defp sample(line, day, set) do
+  defp sample(line, day, set, leaps) do
     {start, size} = if set == :bulletin_a, do: {16, 118}, else: {134, 51}
 
     if String.trim(binary_part(line, start, size)) == "" do
@@ -86,7 +87,8 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
            true <-
              (is_number(dx) and is_number(dy) and cp in [:observed, :predicted]) or
                (dx == nil and dy == nil and cp == :absent),
-           offset when is_integer(offset) <- LeapSeconds.tai_minus_utc((day - 51544.5) * 86400) do
+           offset when is_integer(offset) <-
+             LeapSeconds.tai_minus_utc((day - 51544.5) * 86400, leaps) do
         {:ok, {dut - offset, xp, yp, dx || 0.0, dy || 0.0, lod, ut, pm, cp, offset}}
       else
         _ -> {:error, :invalid_eop_record}

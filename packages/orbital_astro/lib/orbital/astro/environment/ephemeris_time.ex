@@ -9,6 +9,12 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
     end
   end
 
+  def tdb(t, :utc, h) when is_number(t) and not is_nil(h) do
+    with tai when is_number(tai) <- TimeScale.utc_to_tai(t, h), do: tdb(tai, :tai)
+  end
+
+  def tdb(t, scale, _), do: tdb(t, scale)
+
   def tdb(t, :tdb) when is_number(t), do: t
   def tdb(t, :tt) when is_number(t), do: TimeScale.tt_to_tdb(t)
   def tdb(t, :tai) when is_number(t), do: t |> TimeScale.tai_to_tt() |> TimeScale.tt_to_tdb()
@@ -19,14 +25,16 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
 
   def tdb(_, _), do: {:error, :invalid_ephemeris_epoch}
 
-  def continuous_span(:utc, lo, hi) do
-    with a when is_integer(a) <- LeapSeconds.tai_minus_utc(lo),
-         b when is_integer(b) <- LeapSeconds.tai_minus_utc(hi) do
+  def continuous_span(scale, lo, hi, h \\ nil)
+
+  def continuous_span(:utc, lo, hi, h) do
+    with a when is_integer(a) <- LeapSeconds.tai_minus_utc(lo, h),
+         b when is_integer(b) <- LeapSeconds.tai_minus_utc(hi, h) do
       if a == b, do: :ok, else: {:error, :utc_span_crosses_leap_second}
     end
   end
 
-  def continuous_span(_, _, _), do: :ok
+  def continuous_span(_, _, _, _), do: :ok
 
   @doc false
   def next_float(value), do: -previous_float(-value)

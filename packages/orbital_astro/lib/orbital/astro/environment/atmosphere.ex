@@ -20,6 +20,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   alias Orbital.Foundation.{Epoch, Vector3}
 
   defstruct [
+    :leap_seconds,
     :driver,
     :state,
     :description,
@@ -61,7 +62,8 @@ defmodule Orbital.Astro.Environment.Atmosphere do
 
   def prepare(driver, opts, epoch) do
     if Keyword.keyword?(opts) do
-      {common, model_opts} = Keyword.split(opts, [:body_frame, :sun, :restart_at_weather_changes])
+      {common, model_opts} =
+        Keyword.split(opts, [:leap_seconds, :body_frame, :sun, :restart_at_weather_changes])
 
       with {:ok, state, description} <- driver.prepare_inputs(model_opts),
            restart when is_boolean(restart) <-
@@ -78,6 +80,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
                )
              ),
            frame = Keyword.get(common, :body_frame, {:iers, Timeline.nominal()}),
+           {:ok, frame} <- bind_frame(frame, common[:leap_seconds]),
            {:ok, orientation, binding} <- BodyFrame.prepare(frame, epoch) do
         rate =
           case orientation do
@@ -98,6 +101,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
            state: state,
            description: metadata,
            epoch: epoch,
+           leap_seconds: common[:leap_seconds],
            sun: sun,
            sun_slot: sun,
            orientation: orientation,
@@ -120,10 +124,24 @@ defmodule Orbital.Astro.Environment.Atmosphere do
 
   defp sun(_), do: {:error, :invalid_atmosphere_sun}
 
+  defp bind_frame(frame, nil), do: {:ok, frame}
+
+  defp bind_frame({:iers, %Timeline{source: :nominal} = tl}, h),
+    do: {:ok, {:iers, %{tl | source: %{Timeline.nominal_parameters() | leap_seconds: h}}}}
+
+  defp bind_frame({:iers, %Timeline{source: %{leap_seconds: other}}} = frame, h) do
+    if Orbital.Foundation.LeapSeconds.dataset(other).sha256 == h.dataset.sha256,
+      do: {:ok, frame},
+      else: {:error, :leap_table_mismatch}
+  end
+
+  defp bind_frame(frame, _), do: {:ok, frame}
+  defp time_options(p), do: Orbital.Foundation.LeapSeconds.options(p.leap_seconds)
+
   def next_change(p, t, limit) do
     with {:ok, a, b} <- break_interval(p, t, limit),
          next when is_number(next) <- p.driver.next_change(p.state, a, b),
-         {:ok, e} <- Epoch.convert(Epoch.new!(next, :utc), p.epoch.scale) do
+         {:ok, e} <- Epoch.convert(Epoch.new!(next, :utc), p.epoch.scale, time_options(p)) do
       candidate = e.seconds_since_j2000 * 1.0
       previous = EphemerisTime.previous_float(candidate)
 
@@ -170,7 +188,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   end
 
   def validate_span(p, a, b) do
-    with :ok <- EphemerisTime.continuous_span(p.epoch.scale, a, b),
+    with :ok <- EphemerisTime.continuous_span(p.epoch.scale, a, b, p.leap_seconds),
          :ok <- sun_span(p, a, b),
          {:ok, _} <- BodyFrame.at(p.orientation, a, nil),
          {:ok, _} <- BodyFrame.at(p.orientation, b, nil),
@@ -182,8 +200,8 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   defp sun_span(%{sun: nil}, _, _), do: :ok
 
   defp sun_span(p, a, b) do
-    with lo when is_number(lo) <- EphemerisTime.tdb(a, p.epoch.scale),
-         hi when is_number(hi) <- EphemerisTime.tdb(b, p.epoch.scale) do
+    with lo when is_number(lo) <- EphemerisTime.tdb(a, p.epoch.scale, p.leap_seconds),
+         hi when is_number(hi) <- EphemerisTime.tdb(b, p.epoch.scale, p.leap_seconds) do
       if min(lo, hi) >= p.sun.lo and max(lo, hi) <= p.sun.hi,
         do: :ok,
         else: {:error, :outside_sun_coverage}
@@ -193,15 +211,15 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   defp utc(p, t) do
     epoch = %{p.epoch | seconds_since_j2000: t}
 
-    case Epoch.convert(epoch, :utc) do
+    case Epoch.convert(epoch, :utc, time_options(p)) do
       {:ok, e} ->
         {:ok, e.seconds_since_j2000}
 
       {:error, :unrepresentable_utc_leap_second} ->
         # The UTC scalar omits 23:59:60. Keep that SI second in the final
         # civil slot until the following midnight becomes representable.
-        with {:ok, tai} <- Epoch.convert(epoch, :tai),
-             {:ok, preceding} <- Epoch.convert(Epoch.shift(tai, -1), :utc) do
+        with {:ok, tai} <- Epoch.convert(epoch, :tai, time_options(p)),
+             {:ok, preceding} <- Epoch.convert(Epoch.shift(tai, -1), :utc, time_options(p)) do
           midnight = floor(preceding.seconds_since_j2000) + 1
           {:ok, EphemerisTime.previous_float(midnight * 1.0)}
         end
@@ -234,7 +252,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
 
   defp position(p, t, shared) do
     with tdb when is_number(tdb) or tdb == :prepared <-
-           StagePositions.time(t, p.epoch.scale, shared),
+           StagePositions.time(t, p.epoch.scale, shared, p.leap_seconds),
          {_, _, _} = sun <- StagePositions.position(p.sun_slot, tdb, shared),
          do: {:ok, sun}
   end

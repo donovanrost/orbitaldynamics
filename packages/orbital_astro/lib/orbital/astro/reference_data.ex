@@ -30,6 +30,19 @@ defmodule Orbital.Astro.ReferenceData do
     )
   end
 
+  @doc "Verify an ingested leap publication against an independently supplied SHA-256."
+  def pin_leap_seconds(%Ingested{publication: {format, bytes, opts}} = input, expected) do
+    with {:ok, h} <- Orbital.Foundation.LeapSeconds.pin(bytes, format, expected),
+         {:ok, ^input} <- ingest(format, bytes, opts) do
+      {:ok, %{h | dataset: input.dataset}}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_leap_publication}
+    end
+  end
+
+  def pin_leap_seconds(_, _), do: {:error, :invalid_leap_publication}
+
   def ingest(format, bytes, opts) when is_binary(bytes) do
     build(format, bytes, Encoding.sha256_hex(bytes), opts)
   end
@@ -85,7 +98,12 @@ defmodule Orbital.Astro.ReferenceData do
 
       with {:ok, dataset} <- Dataset.from_map(fields) do
         value = if is_struct(value, Series), do: %{value | dataset: dataset}, else: value
-        {:ok, %Ingested{dataset: dataset, value: value, report: report}}
+
+        publication =
+          if is_struct(value, LeapSecondTable),
+            do: {format, bytes, [source: source, retrieved_on: date, retrieved_at: utc]}
+
+        {:ok, %Ingested{dataset: dataset, value: value, report: report, publication: publication}}
       end
     else
       {:error, _} = e -> e
