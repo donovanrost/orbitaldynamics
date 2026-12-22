@@ -134,3 +134,31 @@ Receive writes net information bits. Transmit with `from_storage` false
 models service only. With it true, [required playback](attitude_planning.md#payload-loads)
 must supply the full rate. Playback draws from a common inventory. The
 model makes no promise about which product reaches a particular terminal.
+
+## Measured fleet day
+
+On an Apple M1 Pro with four workers and both platform libraries loaded,
+the planner booked all 128 receives and 128 transmissions. Planning, path
+and resource checks passed. The fleet started with 11.2 Gbit, recorded
+640 Mbit, delivered 640 Mbit to terminals and downlinked 11.2 Gbit during
+allocated playback. Final inventory, loss and pre-empted capacity were
+all zero. The [overlap test](../../../orbital_bench/test/data_budget_test.exs)
+exercises pre-emption and checks the two playback totals independently.
+
+The horizon index excluded 111 of 4,096 spacecraft–terminal pairs. The
+combined radio bounds excluded another 770, leaving 3,215 for search.
+Of 621,428 horizon-visible 30-second blocks, 92,873 survived the first
+radio screen. Finer bounds run before scalar opportunity search.
+
+| Stage | Wall time |
+|---|---:|
+| Opportunity generation | 32.01 s |
+| Endpoint verification | 0.058 s |
+| Scheduling, including final resource replay | 77.26 s |
+| Final resource replay alone | 10.77 s |
+| Total planner call | 110.52 s |
+
+This single run used native trajectory preparation and solar contacts for
+all 16 spacecraft. Input construction and reconstruction of the screening
+counts are outside the timed call. The fleet report counted 24,236,375
+opportunity evaluations and 4,843,308 resource evaluations.
