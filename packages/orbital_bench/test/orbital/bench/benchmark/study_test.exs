@@ -10,7 +10,7 @@ defmodule Orbital.Bench.Benchmark.StudyTest do
 
     assert {:ok, artifact} = StudyBenchmark.run(path, modes: ["local"], repetitions: 2)
 
-    assert artifact.manifest.path == path
+    assert artifact.manifest == %{sha256: Orbital.Artifact.Encoding.sha256_hex(File.read!(path))}
     assert artifact.model_limits == Report.model_limits()
     assert artifact.benchmark_options.modes == ["local"]
     assert length(artifact.results) == 2

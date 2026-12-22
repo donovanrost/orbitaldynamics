@@ -19,7 +19,10 @@ defmodule Mix.Tasks.Orbital.Bench.Study.ReportTest do
       end)
 
     assert output =~ "OrbitalDynamics study benchmark report"
-    assert output =~ "manifest: studies/leo_dispersion_monte_carlo.json"
+
+    assert output =~
+             "manifest SHA-256: e3488ca9d1ac2f9284dad3f6b990008ae72df312fb79d6a607a97d0fdb48e9dd"
+
     assert output =~ "mc count"
     assert output =~ "propagator"
     assert output =~ "conc"
@@ -200,7 +203,9 @@ defmodule Mix.Tasks.Orbital.Bench.Study.ReportTest do
     %{
       "schema_version" => 1,
       "generated_at" => "2026-05-14T00:00:00Z",
-      "manifest" => %{"path" => "studies/leo_dispersion_monte_carlo.json"},
+      "manifest" => %{
+        "sha256" => "e3488ca9d1ac2f9284dad3f6b990008ae72df312fb79d6a607a97d0fdb48e9dd"
+      },
       "benchmark_options" => %{
         "modes" => ["local", "distributed"],
         "propagators" => ["two_body"],

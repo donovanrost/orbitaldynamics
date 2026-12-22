@@ -9,7 +9,7 @@
       "last": ["$outputs"]
     },
     "lint_task": "lint_task",
-    "manifest_path": "manifest.path",
+    "manifest_sha256": "manifest.sha256",
     "manifest_schema_contract": "manifest_schema_contract",
     "output_count": {
       "length": ["$outputs"]

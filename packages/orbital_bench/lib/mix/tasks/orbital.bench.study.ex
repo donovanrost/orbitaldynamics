@@ -182,7 +182,7 @@ defmodule Mix.Tasks.Orbital.Bench.Study do
 
     Mix.shell().info("")
     Mix.shell().info("OrbitalDynamics study benchmark")
-    Mix.shell().info("manifest: #{artifact.manifest.path}")
+    Mix.shell().info("manifest SHA-256: #{artifact.manifest.sha256}")
     Mix.shell().info("")
 
     Mix.shell().info(

@@ -33,7 +33,7 @@ defmodule Orbital.Bench.Benchmark.Study do
        %{
          schema_version: @schema_version,
          generated_at: DateTime.to_iso8601(DateTime.utc_now()),
-         manifest: Keyword.get(manifest.run_opts, :manifest, %{path: manifest_path}),
+         manifest: Keyword.fetch!(manifest.run_opts, :manifest),
          model_limits: Report.model_limits(),
          benchmark_options:
            %{

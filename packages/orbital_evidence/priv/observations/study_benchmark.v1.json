@@ -52,7 +52,7 @@
         }
       ]
     },
-    "manifest_path": "manifest.path",
+    "manifest_sha256": "manifest.sha256",
     "manifest_sha256_length": {
       "string_length": ["$.manifest.sha256"]
     },

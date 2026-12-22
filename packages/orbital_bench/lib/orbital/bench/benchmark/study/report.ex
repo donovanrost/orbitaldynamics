@@ -182,7 +182,7 @@ defmodule Orbital.Bench.Benchmark.Study.Report do
     %{
       schema_version: artifact["schema_version"],
       generated_at: artifact["generated_at"],
-      manifest: artifact["manifest"] || %{},
+      manifest: Map.take(artifact["manifest"] || %{}, ["sha256"]),
       model_limits: model_limits(),
       benchmark_options: artifact["benchmark_options"] || %{},
       operational_scale_target: Keyword.get(opts, :scale_target),
@@ -258,7 +258,7 @@ defmodule Orbital.Bench.Benchmark.Study.Report do
     Enum.map(summary.groups, fn group ->
       %{
         generated_at: summary.generated_at,
-        manifest_path: get_in(summary, [:manifest, "path"]),
+        manifest_sha256: get_in(summary, [:manifest, "sha256"]),
         group: group
       }
     end)
@@ -304,7 +304,7 @@ defmodule Orbital.Bench.Benchmark.Study.Report do
         Enum.map(points, fn point ->
           %{
             generated_at: point.generated_at,
-            manifest_path: point.manifest_path,
+            manifest_sha256: point.manifest_sha256,
             median_duration_ms: point.group.median_duration_ms,
             median_artifact_size_mb: Map.get(point.group, :median_artifact_size_mb),
             output_matches_baseline: point.group.output_matches_baseline

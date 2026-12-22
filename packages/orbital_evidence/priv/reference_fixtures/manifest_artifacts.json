@@ -69,7 +69,7 @@
       "first_output": "trajectories",
       "last_output": "target_visibility",
       "lint_task": "mix orbital.study.lint --manifest PATH",
-      "manifest_path": "studies/leo_constellation_campaign.json",
+      "manifest_sha256": "0764fda000cc6af775c6a2667f13571acee4edaa8f8a3f333cb50776c1f25f35",
       "manifest_schema_contract": "study_manifest.v2",
       "output_count": 4,
       "scenario_count": 2,
@@ -80,7 +80,7 @@
       "study_id": "leo_constellation_campaign",
       "supported_lint_error_code_count": 15,
       "supported_output_count": 5,
-      "supported_propagator_count": 7,
+      "supported_propagator_count": 8,
       "supported_search_objective_count": 15,
       "validation_mode": "study_manifest_lint",
       "warning_count": 0

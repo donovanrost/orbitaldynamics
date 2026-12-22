@@ -83,7 +83,7 @@ defmodule Mix.Tasks.Orbital.Bench.Study.Report do
     Mix.shell().info("OrbitalDynamics study benchmark report")
     Mix.shell().info("artifact: #{path}")
     Mix.shell().info("generated_at: #{summary.generated_at}")
-    Mix.shell().info("manifest: #{summary.manifest["path"] || "unknown"}")
+    Mix.shell().info("manifest SHA-256: #{summary.manifest["sha256"] || "unknown"}")
     Mix.shell().info("options: #{inspect(summary.benchmark_options)}")
     Mix.shell().info("")
 

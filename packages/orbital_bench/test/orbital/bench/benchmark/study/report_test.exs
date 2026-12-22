@@ -37,7 +37,9 @@ defmodule Orbital.Bench.Benchmark.Study.ReportTest do
   test "public facade interprets checked-in accelerator comparison evidence" do
     summary = Orbital.Bench.Benchmark.Study.Report.summarize(nx_study_benchmark_fixture())
 
-    assert summary.manifest["path"] == "studies/leo_dispersion_monte_carlo.json"
+    assert summary.manifest == %{
+             "sha256" => "e3488ca9d1ac2f9284dad3f6b990008ae72df312fb79d6a607a97d0fdb48e9dd"
+           }
 
     assert summary.benchmark_options["propagators"] == [
              "two_body",
@@ -83,7 +85,10 @@ defmodule Orbital.Bench.Benchmark.Study.ReportTest do
   test "summarizes study benchmark medians by mode and monte carlo count" do
     summary = Report.summarize(artifact())
 
-    assert summary.manifest["path"] == "studies/leo_dispersion_monte_carlo.json"
+    assert summary.manifest == %{
+             "sha256" => "e3488ca9d1ac2f9284dad3f6b990008ae72df312fb79d6a607a97d0fdb48e9dd"
+           }
+
     assert summary.model_limits == Report.model_limits()
     assert summary.benchmark_options["monte_carlo_counts"] == [20]
 
@@ -364,7 +369,9 @@ defmodule Orbital.Bench.Benchmark.Study.ReportTest do
     %{
       "schema_version" => 1,
       "generated_at" => "2026-05-14T00:00:00Z",
-      "manifest" => %{"path" => "studies/leo_dispersion_monte_carlo.json"},
+      "manifest" => %{
+        "sha256" => "e3488ca9d1ac2f9284dad3f6b990008ae72df312fb79d6a607a97d0fdb48e9dd"
+      },
       "benchmark_options" => %{
         "modes" => ["local", "distributed"],
         "propagators" => ["two_body"],
