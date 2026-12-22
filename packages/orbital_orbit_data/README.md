@@ -145,6 +145,36 @@ these details, the declared format and profile, and the exact input bytes.
 Malformed JSON or XML invalidates that member, even if parsing reached valid
 records first. KVN and JSON record errors support exclusion by index.
 
+### Catalog throughput
+
+The [GP benchmark](dev/gp_bench.exs) cycles three Vallado cases with synthetic
+identifiers. Times below are median microseconds per object for 30,000 objects
+on an Apple M1 Pro, OTP 29, two schedulers, after warm-up. Each cell gives
+decode / full ingest. The two measurements run independently. Decode returns
+all OMM results, while ingest folds each record into the snapshot. The TLE
+reference consumes a stream of verification records with rewritten IDs.
+
+| Format | Default heap | Minimum 600 words per object |
+| --- | ---: | ---: |
+| TLE | 2.97 / 15.18 | 3.17 / 4.99 |
+| GP JSON | 19.25 / 26.36 | 10.55 / 16.44 |
+| GP KVN | 64.56 / 72.81 | 32.52 / 38.02 |
+| GP XML | 219.72 / 232.16 | 98.72 / 98.32 |
+
+The benchmark runs five samples per stage, three for XML. XML time is dominated
+by xmerl SAX parsing. A large minimum heap trades memory for fewer collections.
+For example, the KVN process peaked at 481 MiB with default settings and
+1,887 MiB pre-sized, including fixture generation, decoding and ingest.
+
+```sh
+mix run dev/gp_bench.exs verify 30000
+ERL_FLAGS='+S 2:2' /usr/bin/time -l mix run dev/gp_bench.exs kvn 30000 default
+```
+
+Use `tle`, `json`, `kvn` or `xml` and `default` or `sized`. The output tuple gives
+format, count, heap, plain JSON decode time if applicable, decode time and
+ingest time in microseconds per object.
+
 On the [50,000-object benchmark workload](../orbital_orbit_data/dev/catalog_bench.exs)
 on an Apple M1, a dedicated build process with a pre-sized heap took 7.3 µs per
 entry versus 20.8 µs with its default heap. When passing a snapshot between
