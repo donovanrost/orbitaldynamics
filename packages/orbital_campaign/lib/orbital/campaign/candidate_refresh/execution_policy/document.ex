@@ -3,7 +3,8 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
   Policy document construction and capture-time assertions.
   """
 
-  alias Orbital.Astro.Environment
+  alias Orbital.Astro.{Environment, AccessGeometry}
+  alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation
   alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy
   alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Executables
   alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Identity
@@ -12,16 +13,12 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
   alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec
 
   @access_capability Spec.access_capability()
-  @access_geometry Spec.access_geometry()
   @access_revision Spec.access_revision()
   @atmosphere_capability Spec.atmosphere_capability()
   @atmosphere_id Spec.atmosphere_id()
   @atmosphere_revision Spec.atmosphere_revision()
   @bundle_id Spec.bundle_id()
   @central_body Spec.central_body()
-  @earth_rotation_capability Spec.earth_rotation_capability()
-  @earth_rotation_id Spec.earth_rotation_id()
-  @earth_rotation_revision Spec.earth_rotation_revision()
   @eclipse_capability Spec.eclipse_capability()
   @eclipse_revision Spec.eclipse_revision()
   @execution_mode Spec.execution_mode()
@@ -42,28 +39,19 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
   def build_document(request) do
     try do
       with :ok <- Environment.validate_provider_capability(@atmosphere_capability),
-           :ok <- Environment.validate_provider_capability(@earth_rotation_capability),
            :ok <- Environment.validate_capability(@analytic_sun_capability),
            :ok <- validate_offline_capability(@atmosphere_capability, :atmosphere),
-           :ok <- validate_offline_capability(@earth_rotation_capability, :earth_rotation),
            :ok <-
              validate_provider_coverage(
                @atmosphere_capability,
                request.coverage,
                :density_kg_m3
              ),
-           :ok <-
-             validate_provider_coverage(
-               @earth_rotation_capability,
-               request.coverage,
-               :earth_rotation
-             ),
            {:ok, executable_beam_digests} <- Executables.current_executable_beam_digests() do
         raw_document =
           captured_document(
             request,
             @atmosphere_capability,
-            @earth_rotation_capability,
             @analytic_sun_capability,
             @propagator_capability,
             @access_capability,
@@ -90,7 +78,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
   defp captured_document(
          request,
          atmosphere,
-         earth_rotation,
          analytic_sun,
          propagator_capability,
          access_capability,
@@ -99,19 +86,16 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
        ) do
     provider_capabilities = %{
       "atmosphere" => atmosphere,
-      "earth_rotation" => earth_rotation,
       "sun_direction" => analytic_sun
     }
 
     provider_revisions = %{
       "atmosphere" => @atmosphere_revision,
-      "earth_rotation" => @earth_rotation_revision,
       "sun_direction" => @sun_revision
     }
 
     provider_coverage = %{
       "atmosphere" => atmosphere["coverage"],
-      "earth_rotation" => earth_rotation["coverage"],
       "requested_horizon" => request.coverage
     }
 
@@ -126,6 +110,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
       "ground_station" => request.ground_station,
       "initial_state" => request.initial_state,
       "coverage" => request.coverage,
+      "eop" => request.orientation.input,
       "refresh_identity_input" => request.refresh_identity_input,
       "central_body" => %{
         "name" => "earth",
@@ -135,6 +120,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
       },
       "propagation" => %{
         "module" => @propagator_id,
+        "drag" => %{"atmosphere_co_rotation" => request.rotation},
         "source_revision" => @propagator_revision,
         "force_models" => ["point_mass_two_body", "j2", "atmospheric_drag"],
         "numerical_method" => "rk4_fixed_step",
@@ -150,11 +136,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
           "source_revision" => @atmosphere_revision,
           "capability" => atmosphere
         },
-        "earth_rotation_provider" => %{
-          "module" => @earth_rotation_id,
-          "source_revision" => @earth_rotation_revision,
-          "capability" => earth_rotation
-        },
+        "earth_orientation" => Orientation.describe(request.orientation),
         "sun_direction" => %{
           "source_revision" => @sun_revision,
           "capability" => analytic_sun
@@ -164,7 +146,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
         "module" => "events.products",
         "evaluation_api" => "access/2",
         "source_revision" => @access_revision,
-        "geometry" => @access_geometry,
+        "geometry" => AccessGeometry.assumptions(request.orientation.timeline, @central_body),
         "boundary_refinement" => "shared_scalar_bisection",
         "root_solver" => "bisection",
         "root_tolerance_s" => @root_tolerance_s,
@@ -217,7 +199,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document do
 
     if full_policy? do
       with :ok <- ExecutionPolicy.verify_executable_modules(raw) do
-        if raw == document,
+        if raw === document,
           do: :ok,
           else: {:error, :captured_policy_drift}
       end

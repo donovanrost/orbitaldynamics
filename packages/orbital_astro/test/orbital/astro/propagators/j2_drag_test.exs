@@ -220,7 +220,7 @@ defmodule Orbital.Astro.Propagators.J2DragTest do
     end
   end
 
-  alias Orbital.Astro.Environment.{ConstantEarthRotationProvider, ExponentialAtmosphereProvider}
+  alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
 
   alias Orbital.Foundation.Maneuver.ImpulsiveBurn
   alias Orbital.Astro.Propagators.{J2, J2Drag, TwoBody, TwoBodyDrag}
@@ -376,8 +376,7 @@ defmodule Orbital.Astro.Propagators.J2DragTest do
     captured_environment = %{
       "atmosphere_capability" => atmosphere_capability,
       "atmosphere_source_revision" => "captured-exponential.v1",
-      "earth_rotation_capability" => ConstantEarthRotationProvider.capabilities(),
-      "earth_rotation_source_revision" => "captured-earth-rotation.v1"
+      "atmosphere_co_rotation" => elem(J2Drag.co_rotation(7.2921150e-5), 1)
     }
 
     assert {:ok, captured} =
@@ -393,10 +392,15 @@ defmodule Orbital.Astro.Propagators.J2DragTest do
     assert captured.assumptions.atmosphere_provider.source_revision ==
              "captured-exponential.v1"
 
-    assert {:error, {:missing_option, :earth_rotation_capability}} =
+    assert captured.assumptions.atmosphere_co_rotation ==
+             captured_environment["atmosphere_co_rotation"]
+
+    refute Map.has_key?(captured.assumptions, :earth_rotation_provider)
+
+    assert {:error, {:missing_option, :atmosphere_co_rotation}} =
              J2Drag.propagate_captured(
                scenario,
-               Map.delete(captured_environment, "earth_rotation_capability"),
+               Map.delete(captured_environment, "atmosphere_co_rotation"),
                max_step_s: 10.0
              )
   end

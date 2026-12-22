@@ -2,7 +2,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
   use ExUnit.Case, async: false
 
   @policy_module_names %{
-    Orbital.Events.EventDetectors.AccessWindows => "access_windows",
+    Orbital.Astro.EarthOrientation.Model => "orientation.model",
     Orbital.Astro.AccessGeometry => "access_geometry",
     Orbital.Events.EventDetectors.Eclipses => "eclipses",
     Orbital.Astro.Environment.ExponentialAtmosphereProvider => "exponential_atmosphere_provider",
@@ -23,7 +23,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
 
   alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
 
-  alias Orbital.Events.EventDetectors.{AccessWindows, Eclipses}
+  alias Orbital.Events.EventDetectors.Eclipses
   alias Orbital.Astro.ForceModels.AtmosphericDrag
   alias Orbital.Astro.Propagators.J2
   alias Orbital.Astro.Propagators.J2Drag
@@ -66,7 +66,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
 
     assert report["external_validation"] == %{
              "case_id" => "orekit_13_1_7_leo_j2_drag_access_eclipse",
-             "validation_scope" => "exact_case_only",
+             "validation_scope" => "exact_case_propagation_only",
              "status" => "referenced_not_evaluated_by_runner"
            }
 
@@ -221,7 +221,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
       assert {:error, {:candidate_refresh_execution_failed, :capture_policy, _reason}} =
                CandidateRefresh.run(
                  refresh()
-                 |> Map.drop(["spacecraft", "ground_station"])
+                 |> Map.drop(["spacecraft", "ground_station", "eop"])
                  |> Map.put("execution_policy", tampered),
                  generated_at: @generated_at
                )
@@ -489,17 +489,22 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
       do: {:ok, %{"density_kg_m3" => 1.0e-6}}
     """
 
+    geometry =
+      Orbital.Astro.AccessGeometry.assumptions(
+        Orbital.Astro.EarthOrientation.Timeline.nominal(),
+        Orbital.Foundation.CentralBody.earth()
+      )
+
+    {:ok, rotation} = J2Drag.co_rotation(7.2921150e-5)
+
     modules = [
       {ExponentialAtmosphereProvider, changed_atmosphere},
-      {J2Drag, "def hot_reload_probe, do: :changed_integrator"},
+      {J2Drag, "def co_rotation(_), do: {:ok, #{inspect(rotation)}}"},
       {J2, "def hot_reload_probe, do: :changed_j2_force"},
       {AtmosphericDrag, "def hot_reload_probe, do: :changed_drag_force"},
-      {AccessWindows, "def hot_reload_probe, do: :changed_access_detector"},
+      {Orbital.Astro.EarthOrientation.Model, "def hot_reload_probe, do: :changed_orientation"},
       {AccessGeometry,
-       "def legacy_sphere_assumptions(), do: %{geometry_model: :simplified_spherical_earth_rotation, " <>
-         "earth_rotation_rate_rad_s: 7.2921150e-5, interpolation: :sample_based, " <>
-         "refraction: :none, terrain_mask: :none}\n" <>
-         "def hot_reload_probe, do: :changed_access_geometry"},
+       "def assumptions(timeline, _), do: Map.put(#{inspect(geometry)}, :earth_orientation, Orbital.Astro.EarthOrientation.Timeline.describe(timeline))"},
       {Eclipses, "def hot_reload_probe, do: :changed_eclipse_detector"}
     ]
 
@@ -514,12 +519,14 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
                access_geometry
                central_body
                environment
-               constant_earth_rotation_provider
+               earth_orientation orientation.timeline orientation.cip_table orientation.series
+               orientation.model orientation.matrix orientation.parameters orientation.finals2000a
+               orientation.c04 orientation.coefficients topocentric ellipsoid
                exponential_atmosphere_provider
                analytic_sun
                environment.provider
                epoch
-               access_windows
+               force numerical.gravity numerical.samples numerical.rk4 numerical.stepper numerical.known_breaks window_margins
                eclipses
                conical_eclipses
                shadow_geometry
@@ -563,7 +570,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
         recapture_input =
           Map.take(
             policy,
-            ~w(spacecraft ground_station initial_state coverage refresh_identity_input)
+            ~w(spacecraft ground_station initial_state coverage refresh_identity_input eop)
           )
 
         recaptured_result = ExecutionPolicy.capture(recapture_input)
@@ -591,7 +598,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
 
           fixed_policy_input =
             refresh()
-            |> Map.drop(["spacecraft", "ground_station"])
+            |> Map.drop(["spacecraft", "ground_station", "eop"])
             |> Map.put("execution_policy", policy)
 
           assert {:error,
@@ -621,7 +628,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
 
     on_exit(fn ->
       :erlang.trace_pattern(
-        {Orbital.Events.Events.Products, :legacy_spherical_access, 2},
+        {Orbital.Events.Events.Products, :access, 2},
         false,
         [:local]
       )
@@ -637,7 +644,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
     {:module, Orbital.Events.Events.Products} = Code.ensure_loaded(Orbital.Events.Events.Products)
 
     assert :erlang.trace_pattern(
-             {Orbital.Events.Events.Products, :legacy_spherical_access, 2},
+             {Orbital.Events.Events.Products, :access, 2},
              true,
              [
                :local
@@ -648,7 +655,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
     send(runner_pid, :run)
 
     assert_receive {:trace, ^runner_pid, :call,
-                    {Orbital.Events.Events.Products, :legacy_spherical_access, _arguments}},
+                    {Orbital.Events.Events.Products, :access, _arguments}},
                    5_000
 
     assert true = :erlang.suspend_process(runner_pid)
@@ -729,67 +736,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
     assert CandidateRefresh.build(result_set, opts) == Build.build(result_set, opts)
   end
 
-  defp refresh do
-    %{
-      "accepted_planning_state" => accepted_planning_state(),
-      "current_epoch_s" => 0.0,
-      "remaining_horizon" => %{
-        "starts_at_s" => 0.0,
-        "ends_at_s" => 600.0,
-        "output_step_s" => 10.0
-      },
-      "spacecraft" => %{
-        "spacecraft_id" => "sat_a",
-        "scenario_id" => "scenario_a",
-        "dry_mass_kg" => 100.0,
-        "propellant_mass_kg" => 5.0,
-        "drag_area_m2" => 2.0,
-        "drag_coefficient" => 2.2
-      },
-      "ground_station" => %{
-        "ground_station_id" => "station_a",
-        "latitude_deg" => 0.0,
-        "longitude_deg" => 0.0,
-        "altitude_km" => 0.0,
-        "minimum_elevation_deg" => 5.0
-      },
-      "constraints" => %{"avoid_eclipse" => true},
-      "scoring_policy" => %{
-        "contact_value_weight" => 0.5,
-        "downlink_rate_mb_s" => 3.0
-      },
-      "model_assumptions" => %{}
-    }
-  end
-
-  defp accepted_planning_state do
-    %{
-      "schema_version" => 1,
-      "schema_contract" => "accepted_planning_state.v1",
-      "artifact_type" => "accepted_planning_state",
-      "snapshot_id" => "snapshot_a",
-      "accepted_at" => "2026-05-14T00:00:00Z",
-      "spacecraft_states" => [
-        %{
-          "spacecraft_id" => "sat_a",
-          "scenario_id" => "scenario_a",
-          "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
-          "frame" => "earth_inertial_j2000",
-          "state_vector" => %{
-            "position_km" => [7_000.0, 0.0, 0.0],
-            "velocity_km_s" => [0.0, 7.5, 0.0]
-          },
-          "source" => %{"system" => "operator_import", "source_id" => "state_a"},
-          "provenance" => %{"trust_boundary" => "operator_supplied"},
-          "quality" => %{"level" => "accepted"}
-        }
-      ],
-      "maneuver_execution_deltas" => [],
-      "source" => %{"system" => "cadence_snapshot", "source_id" => "snapshot_a"},
-      "quality" => %{"level" => "planning_accepted"},
-      "provenance" => %{"created_by" => "test"}
-    }
-  end
+  defp refresh, do: Orbital.Campaign.Validation.Level5ContractFixtures.candidate_refresh_request()
 
   defp legacy_refresh do
     %{

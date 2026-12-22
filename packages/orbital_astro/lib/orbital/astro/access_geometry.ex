@@ -36,16 +36,6 @@ defmodule Orbital.Astro.AccessGeometry do
     })
   end
 
-  def legacy_sphere_assumptions do
-    %{
-      geometry_model: :simplified_spherical_earth_rotation,
-      earth_rotation_rate_rad_s: 7.2921150e-5,
-      interpolation: :sample_based,
-      refraction: :none,
-      terrain_mask: :none
-    }
-  end
-
   defp orientation_assumptions(%Samples{orientation: source}), do: orientation_assumptions(source)
 
   defp orientation_assumptions(:synthetic),

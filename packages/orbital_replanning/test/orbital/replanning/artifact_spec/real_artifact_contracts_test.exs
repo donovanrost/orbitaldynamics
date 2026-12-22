@@ -63,7 +63,7 @@ defmodule Orbital.Replanning.ArtifactSpec.RealArtifactContractsTest do
     {"candidate_diff_report.v1", CandidateDiffReportSpec},
     {"candidate_diff_row.v1", CandidateDiffRowSpec},
     {"candidate_refresh.v2", CandidateRefreshSpec},
-    {"candidate_refresh_execution.v1", CandidateRefreshExecutionSpec},
+    {"candidate_refresh_execution.v2", CandidateRefreshExecutionSpec},
     {"candidate_rejection_report.v2", CandidateRejectionReportSpec},
     {"freshness_report.v1", FreshnessReportSpec},
     {"invalidated_candidate.v1", InvalidatedCandidateSpec},
@@ -101,10 +101,10 @@ defmodule Orbital.Replanning.ArtifactSpec.RealArtifactContractsTest do
         Map.new(@specs, fn {name, spec} -> {name, &Mutations.matches?(&1, spec)} end)
       )
 
-    {:ok, artifacts: Map.update!(found, "candidate_refresh_execution.v1", &producer_fixture/1)}
+    {:ok, artifacts: Map.update!(found, "candidate_refresh_execution.v2", &producer_fixture/1)}
   end
 
-  # `study_results/` holds only registry rows for `candidate_refresh_execution.v1`; the
+  # `study_results/` holds only registry rows for `candidate_refresh_execution.v2`; the
   # execution evidence the candidate refresh runner produces stands in.
   defp producer_fixture(_registry_rows),
     do: [Level5ContractFixtures.candidate_refresh_execution_fixture()]

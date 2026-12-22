@@ -105,10 +105,10 @@ defmodule Orbital.Campaign.CandidateRefresh.Capabilities do
       validation_level: :artifact_contract,
       executable_refresh: %{
         opt_in: true,
-        bundle_id: "candidate_refresh.earth_j2_drag_access_eclipse.v1",
+        bundle_id: "candidate_refresh.earth_j2_drag_access_eclipse.v2",
         execution_mode: :offline_deterministic,
         input_contract: "accepted_planning_state.v1",
-        report_contract: "candidate_refresh_execution.v1",
+        report_contract: "candidate_refresh_execution.v2",
         candidate_sources: [:ground_station_access],
         archived_event_families: [:eclipse],
         implementation_identity: :captured_executable_beam_digests,

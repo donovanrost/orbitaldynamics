@@ -70,13 +70,14 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
     source_revision
     force_models
     numerical_method
+    drag
     max_step_s
     output_step_s
     capability
   )
-  @environment_fields ~w(mode atmosphere_provider earth_rotation_provider sun_direction)
+  @environment_fields ~w(mode atmosphere_provider earth_orientation sun_direction)
   @atmosphere_provider_fields ~w(module evaluation_api source_revision capability)
-  @earth_rotation_provider_fields ~w(module source_revision capability)
+  @earth_orientation_fields ~w(model frame_bridge cip_evaluation cip_step_s coefficients_sha256 eop_source)
   @sun_direction_fields ~w(source_revision capability)
   @access_fields ~w(
     evaluation_api
@@ -102,9 +103,11 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
 
   @policy_object_fields [
     {~w(propagation), @propagation_fields},
+    {~w(propagation drag), ~w(atmosphere_co_rotation)},
+    {~w(propagation drag atmosphere_co_rotation), ~w(model axis rate_rad_s)},
     {~w(environment), @environment_fields},
     {~w(environment atmosphere_provider), @atmosphere_provider_fields},
-    {~w(environment earth_rotation_provider), @earth_rotation_provider_fields},
+    {~w(environment earth_orientation), @earth_orientation_fields},
     {~w(environment sun_direction), @sun_direction_fields},
     {~w(access), @access_fields},
     {~w(eclipse), @eclipse_fields}
@@ -113,7 +116,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
   @policy_map_paths [
     ~w(propagation capability),
     ~w(environment atmosphere_provider capability),
-    ~w(environment earth_rotation_provider capability),
+    ~w(environment earth_orientation eop_source),
     ~w(environment sun_direction capability),
     ~w(access geometry),
     ~w(access capability),
@@ -131,8 +134,12 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
     {~w(environment atmosphere_provider module), "exponential_atmosphere_provider"},
     {~w(environment atmosphere_provider evaluation_api), "fetch_captured/3"},
     {~w(environment atmosphere_provider source_revision), "exponential-reference.v1"},
-    {~w(environment earth_rotation_provider module), "constant_earth_rotation_provider"},
-    {~w(environment earth_rotation_provider source_revision), "constant-earth-rotation.v1"},
+    {~w(environment earth_orientation model), "iau_2006_2000a_cio"},
+    {~w(environment earth_orientation frame_bridge), "eme2000_frame_bias"},
+    {~w(environment earth_orientation cip_evaluation), "cip_table"},
+    {~w(environment earth_orientation cip_step_s), 14400},
+    {~w(propagation drag atmosphere_co_rotation model), "constant_rate_co_rotation"},
+    {~w(propagation drag atmosphere_co_rotation axis), "eme2000_z"},
     {~w(environment sun_direction source_revision), "montenbruck_gill_sun_eme2000.v1"},
     {~w(access evaluation_api), "access/2"},
     {~w(access module), "events.products"},
@@ -201,7 +208,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
     |> expect_exact(
       "$.schema_contract",
       report["schema_contract"],
-      "candidate_refresh_execution.v1"
+      "candidate_refresh_execution.v2"
     )
     |> expect_exact("$.bundle_id", report["bundle_id"], ExecutionPolicy.bundle_id())
     |> expect_exact(
@@ -260,7 +267,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
     |> expect_exact(
       "$.candidate_refresh_execution.schema_contract",
       report["schema_contract"],
-      "candidate_refresh_execution.v1"
+      "candidate_refresh_execution.v2"
     )
     |> expect_exact(
       "$.candidate_refresh_execution.bundle_id",
@@ -278,6 +285,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
       report["snapshot_id"],
       artifact["snapshot_id"]
     )
+    |> validate_orientation_records(artifact)
     |> validate_policy(policy, report)
     |> validate_identity_surfaces(artifact, policy, report)
     |> validate_evidence(artifact, policy, report)
@@ -292,6 +300,15 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
     |> validate_access_only_candidates(artifact)
     |> validate_window_and_candidate_causality(artifact, policy)
     |> validate_refresh_id(artifact, policy, report)
+  end
+
+  defp validate_orientation_records(issues, artifact) do
+    records = list_at(artifact, ["validation_records"])
+
+    Enum.reduce(ExecutionPolicy.Orientation.records(), issues, fn record, acc ->
+      matching = Enum.filter(records, &(&1["id"] == record["id"]))
+      expect_exact(acc, "$.validation_records", matching, [record])
+    end)
   end
 
   defp validate_policy(issues, policy, report) do
@@ -577,6 +594,8 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
           )
         end)
 
+      issues = validate_orientation_and_drag(issues, policies)
+
       Enum.reduce(@policy_exact_values, issues, fn {fields, expected}, acc ->
         expect_exact(
           acc,
@@ -587,6 +606,70 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
       end)
     else
       issues
+    end
+  end
+
+  defp validate_orientation_and_drag(issues, policies) do
+    orientation = map_at(policies, ~w(environment earth_orientation))
+    source = map_at(orientation, ["eop_source"])
+    geometry = map_at(policies, ~w(access geometry))
+    rotation = map_at(policies, ~w(propagation drag atmosphere_co_rotation))
+    path = "$.policies.environment.earth_orientation"
+    descriptor = Map.drop(source, ~w(consumer byte_count))
+
+    issues =
+      issues
+      |> validate_sha256_fields(path <> ".eop_source", source, ~w(sha256 leap_table_sha256))
+      |> expect_exact(
+        path <> ".coefficients_sha256",
+        orientation["coefficients_sha256"],
+        Orbital.Astro.EarthOrientation.Coefficients.dataset().sha256
+      )
+      |> expect_exact(path <> ".eop_source.consumer", source["consumer"], "earth_orientation")
+      |> expect_exact(
+        path <> ".eop_source.leap_table_sha256",
+        source["leap_table_sha256"],
+        Orbital.Foundation.LeapSeconds.dataset().sha256
+      )
+      |> expect_exact(
+        "$.policies.access.geometry.earth_orientation",
+        geometry["earth_orientation"],
+        descriptor
+      )
+      |> expect_exact(
+        "$.policies.access.geometry.geometry_model",
+        geometry["geometry_model"],
+        "iau_2006_2000a_cio"
+      )
+      |> expect_exact(
+        "$.policies.access.geometry.site_surface",
+        geometry["site_surface"],
+        Orbital.Foundation.Ellipsoid.describe(Orbital.Foundation.Ellipsoid.wgs84())
+      )
+
+    issues =
+      if source["byte_count"] in 1..65_536 and source["predicted"] in ["reject", "allow"] and
+           {source["format"], source["column_set"]} in [
+             {"finals2000a", "bulletin_a"},
+             {"finals2000a", "bulletin_b"},
+             {"eop_c04", "c04"}
+           ] and
+           not Map.has_key?(source, "bytes") and not Map.has_key?(source, "path"),
+         do: issues,
+         else: [error(path <> ".eop_source", "invalid orientation descriptor") | issues]
+
+    case Orbital.Astro.Propagators.J2Drag.co_rotation(rotation["rate_rad_s"]) do
+      {:ok, _} ->
+        issues
+
+      _ ->
+        [
+          error(
+            "$.policies.propagation.drag.atmosphere_co_rotation.rate_rad_s",
+            "invalid co-rotation rate"
+          )
+          | issues
+        ]
     end
   end
 
@@ -754,7 +837,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
       |> expect_exact(
         path <> ".external_validation.validation_scope",
         validation["validation_scope"],
-        "exact_case_only"
+        "exact_case_propagation_only"
       )
       |> expect_exact(
         path <> ".external_validation.status",
@@ -805,7 +888,13 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
       target_windows,
       []
     )
-    |> validate_access_windows(access_windows, scenario_id, ground_station_id, coverage)
+    |> validate_access_windows(
+      access_windows,
+      scenario_id,
+      ground_station_id,
+      coverage,
+      map_at(policy, ~w(access geometry))
+    )
     |> validate_eclipse_intervals(eclipse_intervals, scenario_id, coverage)
     |> validate_candidates(candidates, access_by_id, scenario_id, ground_station_id)
     |> expect_exact(
@@ -835,7 +924,14 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
     end)
   end
 
-  defp validate_access_windows(issues, windows, scenario_id, ground_station_id, coverage) do
+  defp validate_access_windows(
+         issues,
+         windows,
+         scenario_id,
+         ground_station_id,
+         coverage,
+         geometry
+       ) do
     windows
     |> Enum.with_index(1)
     |> Enum.reduce(issues, fn {window, index}, acc ->
@@ -852,6 +948,16 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
       acc
       |> expect_exact(path <> ".id", window["id"], expected_id)
       |> expect_exact(path <> ".type", window["type"], "ground_station_access")
+      |> expect_exact(
+        path <> ".assumptions.earth_orientation",
+        map_at(window, ~w(assumptions earth_orientation)),
+        geometry["earth_orientation"]
+      )
+      |> expect_exact(
+        path <> ".assumptions.geometry_model",
+        map_at(window, ["assumptions"])["geometry_model"],
+        geometry["geometry_model"]
+      )
       |> expect_exact(path <> ".scenario_id", window["scenario_id"], scenario_id)
       |> expect_exact(
         path <> ".ground_station_id",

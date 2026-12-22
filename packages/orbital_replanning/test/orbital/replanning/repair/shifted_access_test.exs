@@ -23,7 +23,7 @@ defmodule Orbital.Replanning.Repair.ShiftedAccessTest do
   @station %{
     "ground_station_id" => "station_a",
     "latitude_deg" => 0.0,
-    "longitude_deg" => 0.0,
+    "longitude_deg" => 79.81,
     "altitude_km" => 0.0,
     "minimum_elevation_deg" => 5.0
   }
@@ -59,7 +59,7 @@ defmodule Orbital.Replanning.Repair.ShiftedAccessTest do
         refresh_request
         |> Map.delete("execution_path")
         |> Map.delete("candidate_refresh")
-        |> Map.put(:execution_path, "candidate_refresh_run_v1")
+        |> Map.put(:execution_path, "candidate_refresh_run_v2")
         |> Map.put(:candidate_refresh, refresh)
       end)
 
@@ -207,7 +207,7 @@ defmodule Orbital.Replanning.Repair.ShiftedAccessTest do
       |> update_in([:candidate_refresh_request], fn refresh_request ->
         refresh_request
         |> Map.delete("execution_path")
-        |> Map.put(:execution_path, "candidate_refresh_run_v1")
+        |> Map.put(:execution_path, "candidate_refresh_run_v2")
         |> Map.put("execution_path", nil)
       end)
 
@@ -357,7 +357,7 @@ defmodule Orbital.Replanning.Repair.ShiftedAccessTest do
       remaining_horizon: @horizon,
       generated_at: @generated_at,
       candidate_refresh_request: %{
-        "execution_path" => "candidate_refresh_run_v1",
+        "execution_path" => "candidate_refresh_run_v2",
         "candidate_refresh" => refresh_input(snapshot_id, position_km, velocity_km_s)
       }
     }
@@ -384,6 +384,7 @@ defmodule Orbital.Replanning.Repair.ShiftedAccessTest do
       "remaining_horizon" => @horizon,
       "spacecraft" => @spacecraft,
       "ground_station" => @station,
+      "eop" => Orbital.Campaign.Validation.Level5ContractFixtures.eop(),
       "constraints" => %{"avoid_eclipse" => false},
       "scoring_policy" => %{
         "contact_value_weight" => 0.5,
@@ -474,7 +475,7 @@ defmodule Orbital.Replanning.Repair.ShiftedAccessTest do
   defp refresh_identity_input(snapshot_id, position_km, velocity_km_s) do
     snapshot_id
     |> refresh_input(position_km, velocity_km_s)
-    |> Map.drop(["ground_station", "spacecraft"])
+    |> Map.drop(["ground_station", "spacecraft", "eop"])
   end
 
   defp access_windows(repair), do: repair["source_refreshed_windows"]["access_windows"]

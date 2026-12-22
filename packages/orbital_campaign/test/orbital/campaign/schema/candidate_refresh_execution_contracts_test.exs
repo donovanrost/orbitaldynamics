@@ -31,7 +31,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
 
   test "registers and exports the nested execution report contract with typed fields" do
     assert {:ok, contract} =
-             Map.fetch(Orbital.Artifact.Catalog.contracts(), "candidate_refresh_execution.v1")
+             Map.fetch(Orbital.Artifact.Catalog.contracts(), "candidate_refresh_execution.v2")
 
     assert contract["artifact_family"] == "candidate_refresh_execution"
 
@@ -41,7 +41,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
     assert report["additionalProperties"] == false
 
     assert get_in(report, ["properties", "schema_contract", "const"]) ==
-             "candidate_refresh_execution.v1"
+             "candidate_refresh_execution.v2"
 
     assert get_in(report, ["properties", "bundle_id", "const"]) ==
              ExecutionPolicy.bundle_id()
@@ -75,7 +75,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
              ExecutionPolicy.external_case_id()
 
     assert {:ok, standalone_schema} =
-             Orbital.Artifact.JsonExport.json_schema("candidate_refresh_execution.v1")
+             Orbital.Artifact.JsonExport.json_schema("candidate_refresh_execution.v2")
 
     assert Map.take(standalone_schema, [
              "type",
@@ -93,7 +93,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
 
     assert {:ok,
             %{
-              "schema_contract" => "candidate_refresh_execution.v1",
+              "schema_contract" => "candidate_refresh_execution.v2",
               "artifact_family" => "candidate_refresh_execution",
               "status" => "pass"
             }} = Orbital.Artifact.Catalog.validate(report)
@@ -103,7 +103,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
     all_nil =
       @execution_report_fields
       |> Map.new(&{&1, nil})
-      |> Map.put("schema_contract", "candidate_refresh_execution.v1")
+      |> Map.put("schema_contract", "candidate_refresh_execution.v2")
 
     assert {:error, %{"status" => "fail", "errors" => [_first | _rest]}} =
              Orbital.Artifact.Catalog.validate(all_nil)
@@ -137,7 +137,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
     report = run!()["candidate_refresh_execution"]
 
     invalid_cases = [
-      {Map.put(report, "schema_contract", "candidate_refresh_execution.v2"), "$.schema_contract"},
+      {Map.put(report, "schema_contract", "candidate_refresh_execution.v1"), "$.schema_contract"},
       {Map.put(report, "bundle_id", "candidate_refresh.other.v1"), "$.bundle_id"},
       {Map.put(report, "execution_mode", "online"), "$.execution_mode"},
       {Map.put(report, "refresh_id", "not a stable id"), "$.refresh_id"},
@@ -570,7 +570,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
       {~w(propagation module), "Untrusted.Propagator"},
       {~w(environment atmosphere_provider module), ""},
       {~w(environment atmosphere_provider evaluation_api), false},
-      {~w(environment earth_rotation_provider module), true},
+      {~w(environment earth_orientation model), true},
       {~w(access module), :null},
       {~w(eclipse module), "Untrusted.Detector"}
     ]
@@ -586,14 +586,13 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
     aliases = [
       {"propagator", "j2_drag"},
       {"atmosphere_provider", "exponential_atmosphere_provider"},
-      {"earth_rotation_provider", "constant_earth_rotation_provider"},
       {"sun_direction_provider", "analytic_sun"},
       {"access_detector", "access_windows"},
       {"eclipse_detector", "eclipses"}
     ]
 
     for {{field, _expected}, value} <-
-          Enum.zip(aliases, ["", :null, false, true, "Untrusted.Access", "Untrusted.Eclipse"]) do
+          Enum.zip(aliases, ["", :null, true, "Untrusted.Access", "Untrusted.Eclipse"]) do
       invalid =
         policy
         |> update_in(["refresh_identity_input"], fn refresh_identity ->
@@ -716,7 +715,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
   defp assert_standalone_error(report, path) do
     assert {:error, validation} =
              Orbital.Artifact.Catalog.validate(report,
-               schema_contract: "candidate_refresh_execution.v1"
+               schema_contract: "candidate_refresh_execution.v2"
              )
 
     assert Enum.any?(validation["errors"], &(&1["path"] == path))
@@ -791,61 +790,5 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
 
   defp nil_paths(_value, _path), do: []
 
-  defp refresh do
-    %{
-      "accepted_planning_state" => %{
-        "schema_version" => 1,
-        "schema_contract" => "accepted_planning_state.v1",
-        "artifact_type" => "accepted_planning_state",
-        "snapshot_id" => "snapshot_a",
-        "accepted_at" => "2026-05-14T00:00:00Z",
-        "spacecraft_states" => [
-          %{
-            "spacecraft_id" => "sat_a",
-            "scenario_id" => "scenario_a",
-            "epoch" => %{"seconds_since_j2000" => 0.0, "time_scale" => "tdb"},
-            "frame" => "earth_inertial_j2000",
-            "state_vector" => %{
-              "position_km" => [7_000.0, 0.0, 0.0],
-              "velocity_km_s" => [0.0, 7.5, 0.0]
-            },
-            "source" => %{"system" => "operator_import", "source_id" => "state_a"},
-            "provenance" => %{"trust_boundary" => "operator_supplied"},
-            "quality" => %{"level" => "accepted"}
-          }
-        ],
-        "maneuver_execution_deltas" => [],
-        "source" => %{"system" => "cadence_snapshot", "source_id" => "snapshot_a"},
-        "quality" => %{"level" => "planning_accepted"},
-        "provenance" => %{"created_by" => "test"}
-      },
-      "current_epoch_s" => 0.0,
-      "remaining_horizon" => %{
-        "starts_at_s" => 0.0,
-        "ends_at_s" => 600.0,
-        "output_step_s" => 10.0
-      },
-      "spacecraft" => %{
-        "spacecraft_id" => "sat_a",
-        "scenario_id" => "scenario_a",
-        "dry_mass_kg" => 100.0,
-        "propellant_mass_kg" => 5.0,
-        "drag_area_m2" => 2.0,
-        "drag_coefficient" => 2.2
-      },
-      "ground_station" => %{
-        "ground_station_id" => "station_a",
-        "latitude_deg" => 0.0,
-        "longitude_deg" => 0.0,
-        "altitude_km" => 0.0,
-        "minimum_elevation_deg" => 5.0
-      },
-      "constraints" => %{"avoid_eclipse" => true},
-      "scoring_policy" => %{
-        "contact_value_weight" => 0.5,
-        "downlink_rate_mb_s" => 3.0
-      },
-      "model_assumptions" => %{}
-    }
-  end
+  defp refresh, do: Orbital.Campaign.Validation.Level5ContractFixtures.candidate_refresh_request()
 end

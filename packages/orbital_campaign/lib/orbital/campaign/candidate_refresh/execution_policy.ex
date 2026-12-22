@@ -9,6 +9,8 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
   modules directly.
   """
 
+  alias Orbital.Astro.Propagators.J2Drag
+  alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation
   alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Document
   alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Executables
   alias Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Identity
@@ -25,7 +27,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
   @reserved_key Spec.reserved_key()
 
   @enforce_keys [:document]
-  defstruct [:document]
+  defstruct [:document, :orientation]
 
   @type t :: %__MODULE__{document: map()}
 
@@ -196,18 +198,43 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
   Captures one immutable, offline execution policy.
 
   The request must include normalized-equivalent spacecraft, ground-station,
-  initial-state, and coverage values. A previously serialized policy may also
+  initial-state and coverage values, and a digest-pinned `eop` source covering
+  the interpolation stencil. A previously serialized policy may also
   be supplied; every captured capability, revision, coverage record, and the
   fingerprint must still match the current fixed bundle.
   """
   def capture(input) do
     with {:ok, request} <- validate_request(input),
          :ok <- Document.require_capture_inputs(request),
-         {:ok, document} <- Document.build_document(request),
+         {:ok, orientation} <- capture_orientation(request),
+         {:ok, rotation} <- capture_rotation(request.raw),
+         {:ok, document} <-
+           Document.build_document(
+             Map.merge(request, %{orientation: orientation, rotation: rotation})
+           ),
          :ok <- Document.validate_assertions(request.raw, document) do
-      {:ok, %__MODULE__{document: document}}
+      {:ok, %__MODULE__{document: document, orientation: orientation}}
     end
   end
+
+  defp capture_orientation(request) do
+    case Orientation.capture(request.raw["eop"], request.coverage) do
+      {:error, reason} -> {:error, {:earth_orientation, reason}}
+      ok -> ok
+    end
+  end
+
+  defp capture_rotation(
+         %{"propagation" => %{"drag" => %{"atmosphere_co_rotation" => %{"rate_rad_s" => rate}}}} =
+           raw
+       ) do
+    if Map.has_key?(raw, "co_rotation_rate_rad_s"),
+      do: {:error, {:duplicate_aliases, :co_rotation_rate_rad_s}},
+      else: J2Drag.co_rotation(rate)
+  end
+
+  defp capture_rotation(raw),
+    do: J2Drag.co_rotation(Map.get(raw, "co_rotation_rate_rad_s", 7.2921150e-5))
 
   @doc "Returns the JSON-serializable captured policy document."
   def serialize(%__MODULE__{document: document}), do: document
@@ -229,7 +256,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
   def validate_serialized(%{} = document) do
     with {:ok, normalized} <- JsonTerms.normalize_serialized_value(document, "$"),
          {:ok, policy} <- capture(normalized) do
-      if serialize(policy) == normalized,
+      if serialize(policy) === normalized,
         do: :ok,
         else: {:error, :captured_policy_drift}
     end

@@ -87,7 +87,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.candidate_refresh_execution.v1": {
+  "fixture.artifact.candidate_refresh_execution.v2": {
     "evidence": [
       "generated through Orbital.Campaign.CandidateRefresh.run/2",
       "pins executable policy identity and access, eclipse, and source-window evidence digests",
@@ -97,30 +97,33 @@
     "expected": {
       "access_boundary_refinement": "shared_scalar_bisection",
       "access_window_count": 1,
-      "access_windows_sha256": "6156bce4158fb37fdb25787be1b2f86be73a37b2073e7af5f7cb2df92a280942",
-      "bundle_id": "candidate_refresh.earth_j2_drag_access_eclipse.v1",
+      "access_windows_sha256": "58523baeebe4a47085fde87f5e73b7d9d8f8a8063e23e02ac00f4d00aec7ebc0",
+      "atmosphere_co_rotation_rate_rad_s": 7.292115e-05,
+      "bundle_id": "candidate_refresh.earth_j2_drag_access_eclipse.v2",
       "candidate_activity_count": 1,
-      "candidate_source_windows_sha256": "97047d2995617b782845ced54d320f43e6a87c42634da31e053e2b1687d4d47f",
+      "candidate_source_windows_sha256": "5f861511ea53d931638831d43f5ccffbb236e3a8f3ae7a70d2bae80cef6656e8",
       "downlink_candidate_count": 1,
+      "earth_orientation_model": "iau_2006_2000a_cio",
       "eclipse_interval_count": 0,
       "eclipse_intervals_sha256": "df071894cd939bc2281c5ca0325b880152b9717dd0fc0a3ce971847e02fb76e2",
+      "eop_sha256": "14c340866d3382cc52edd5c4d5b5e92a9e0fc71a807bbefb1337282955ed7556",
       "execution_mode": "offline_deterministic",
       "external_validation_case_id": "orekit_13_1_7_leo_j2_drag_access_eclipse",
       "external_validation_status": "referenced_not_evaluated_by_runner",
       "ground_station_id": "station_a",
-      "model_limit_count": 14,
-      "policy_fingerprint": "047bec989c63fcf3f520ff77491a762fe78833c266939ea309ed9186e6e0d8e7",
+      "model_limit_count": 16,
+      "policy_fingerprint": "0e6a08b844618b7f6ea8bb348424212d9f8abca2443840916318d94555f46a70",
       "propagation_max_step_s": 10.0,
-      "refresh_id": "candidate_refresh:scenario_a:b88bd2703cf174a8",
+      "refresh_id": "candidate_refresh:scenario_a:197a74f589d42d1b",
       "scenario_id": "scenario_a",
-      "schema_contract": "candidate_refresh_execution.v1",
+      "schema_contract": "candidate_refresh_execution.v2",
       "snapshot_id": "snapshot_a",
       "spacecraft_id": "sat_a",
       "study_id": "scenario_a",
       "trajectory_sample_count": 61
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.candidate_refresh_execution.v1",
+    "id": "fixture.artifact.candidate_refresh_execution.v2",
     "inputs": {
       "generated_at": "2026-05-14T00:00:00Z",
       "producer": "candidate_refresh.run",
@@ -131,9 +134,10 @@
       "internal exact-case execution regression, not generalized external validation",
       "offline deterministic policy bundle only"
     ],
-    "model_id": "artifact.candidate_refresh_execution.v1",
+    "model_id": "artifact.candidate_refresh_execution.v2",
     "reference_case": "offline deterministic Earth J2-drag access and eclipse candidate refresh execution",
     "tolerances": {
+      "atmosphere_co_rotation_rate_rad_s": 0.0,
       "access_window_count": 0,
       "candidate_activity_count": 0,
       "downlink_candidate_count": 0,

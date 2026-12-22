@@ -10,7 +10,7 @@ alias Orbital.Foundation.{
 }
 
 alias Orbital.Astro.{Scenario, Propagators}
-alias Orbital.Astro.Environment.{ExponentialAtmosphereProvider, ConstantEarthRotationProvider}
+alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
 alias Propagators.{TwoBody, TwoBodyDrag, J2, J2Drag}
 
 defmodule AlternateDensity do
@@ -41,9 +41,8 @@ with_burn = %{scenario | maneuvers: [burn]}
 
 env = %{
   "atmosphere_capability" => ExponentialAtmosphereProvider.capabilities(),
-  "earth_rotation_capability" => ConstantEarthRotationProvider.capabilities(),
   "atmosphere_source_revision" => "exp",
-  "earth_rotation_source_revision" => "rotation"
+  "atmosphere_co_rotation" => elem(J2Drag.co_rotation(7.2921150e-5), 1)
 }
 
 rows = [

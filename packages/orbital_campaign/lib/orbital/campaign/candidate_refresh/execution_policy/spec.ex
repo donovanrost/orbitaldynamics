@@ -5,7 +5,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   alias Orbital.Astro.AccessGeometry
   alias Orbital.Astro.Environment
-  alias Orbital.Astro.Environment.ConstantEarthRotationProvider
   alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
   alias Orbital.Astro.Environment.AnalyticSun
   alias Orbital.Astro.Environment.Provider
@@ -13,7 +12,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   alias Orbital.Astro.Propagators.J2
   alias Orbital.Astro.Propagators.J2Drag
   alias Orbital.Astro.Scenario
-  alias Orbital.Events.EventDetectors.AccessWindows
   alias Orbital.Events.EventDetectors.Eclipses
   alias Orbital.Events.EventTiming
   alias Orbital.Foundation.CentralBody
@@ -24,9 +22,9 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   alias Orbital.Foundation.SurfaceSite
   alias Orbital.Foundation.Vector3
 
-  @bundle_id "candidate_refresh.earth_j2_drag_access_eclipse.v1"
+  @bundle_id "candidate_refresh.earth_j2_drag_access_eclipse.v2"
 
-  @schema_contract "candidate_refresh_execution_policy.v1"
+  @schema_contract "candidate_refresh_execution_policy.v2"
 
   @execution_mode "offline_deterministic"
 
@@ -58,8 +56,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @atmosphere_revision "exponential-reference.v1"
 
-  @earth_rotation_revision "constant-earth-rotation.v1"
-
   @sun_revision "montenbruck_gill_sun_eme2000.v1"
 
   @propagator_revision "j2-drag-rk4-10s.v1"
@@ -70,31 +66,15 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @atmosphere_capability ExponentialAtmosphereProvider.capabilities()
 
-  # Preserve the serialized rotation record and fingerprint of the v1 execution policy.
-  @earth_rotation_capability ConstantEarthRotationProvider.capabilities()
-                             |> put_in(
-                               ["parameters", "geometry_model"],
-                               "simplified_spherical_earth_rotation"
-                             )
-                             |> Map.put(
-                               "known_limits",
-                               Orbital.Astro.Environment.legacy_rotation_limits()
-                             )
-
   @analytic_sun_capability Environment.analytic_sun_direction()
 
   @propagator_capability J2Drag.capabilities()
 
-  @access_capability Orbital.Events.Events.Products.capabilities(
-                       :ground_station_access,
-                       :spherical_ground_geometry
-                     )
+  @access_capability Orbital.Events.Events.Products.capabilities(:ground_station_access)
 
   @eclipse_capability Orbital.Events.Events.Products.capabilities(
                         :finite_sun_spherical_occultation
                       )
-
-  @access_geometry AccessGeometry.legacy_sphere_assumptions()
 
   @central_body CentralBody.earth()
 
@@ -111,8 +91,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   @propagator_id J2Drag.id()
 
   @atmosphere_id ExponentialAtmosphereProvider.id()
-
-  @earth_rotation_id ConstantEarthRotationProvider.id()
 
   # Allowlisted executable modules by declared identifier. Behaviour implementations use their own
   # `id/0`; other modules declare the identifier here. Identifiers, not module names, are hashed.
@@ -138,14 +116,31 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
     {"environment", Environment},
     {"environment.provider", Provider},
     {ExponentialAtmosphereProvider.id(), ExponentialAtmosphereProvider},
-    {ConstantEarthRotationProvider.id(), ConstantEarthRotationProvider},
     {AnalyticSun.id(), AnalyticSun},
     {J2Drag.id(), J2Drag},
     {J2.id(), J2},
     {"atmospheric_drag", AtmosphericDrag},
-    {AccessWindows.id(), AccessWindows},
+    {"force", Orbital.Astro.ForceModels.Force},
+    {"numerical.gravity", Orbital.Astro.Propagators.Numerical.Gravity},
+    {"numerical.samples", Orbital.Astro.Propagators.Numerical.Samples},
+    {"numerical.rk4", Orbital.Astro.Propagators.Numerical.RK4},
+    {"numerical.stepper", Orbital.Astro.Propagators.Numerical.Stepper},
+    {"numerical.known_breaks", Orbital.Astro.Propagators.Numerical.KnownBreaks},
+    {"window_margins", Orbital.Events.WindowMargins},
     {Eclipses.id(), Eclipses},
     {"access_geometry", AccessGeometry},
+    {"earth_orientation", Orbital.Astro.EarthOrientation},
+    {"orientation.timeline", Orbital.Astro.EarthOrientation.Timeline},
+    {"orientation.cip_table", Orbital.Astro.EarthOrientation.CIPTable},
+    {"orientation.series", Orbital.Astro.EarthOrientation.Series},
+    {"orientation.model", Orbital.Astro.EarthOrientation.Model},
+    {"orientation.matrix", Orbital.Astro.EarthOrientation.Matrix},
+    {"orientation.parameters", Orbital.Astro.EarthOrientation.Parameters},
+    {"orientation.finals2000a", Orbital.Astro.EarthOrientation.Finals2000A},
+    {"orientation.c04", Orbital.Astro.EarthOrientation.C04},
+    {"orientation.coefficients", Orbital.Astro.EarthOrientation.Coefficients},
+    {"topocentric", Orbital.Astro.Topocentric},
+    {"ellipsoid", Orbital.Foundation.Ellipsoid},
     {"event_timing", EventTiming},
     {"vector3", Vector3},
     {"epoch", Epoch},
@@ -162,19 +157,18 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   @execution_module_aliases [
     {"propagator", J2Drag.id()},
     {"atmosphere_provider", ExponentialAtmosphereProvider.id()},
-    {"earth_rotation_provider", ConstantEarthRotationProvider.id()},
     {"sun_direction_provider", AnalyticSun.id()},
     {"access_detector", "events.products"},
     {"eclipse_detector", "events.products"}
   ]
 
-  @structured_provider_aliases ~w(atmosphere_provider earth_rotation_provider)
+  @structured_provider_aliases ~w(atmosphere_provider)
 
   @serialized_execution_identity_surfaces [
     {~w(propagation module), J2Drag.id()},
     {~w(environment atmosphere_provider module), ExponentialAtmosphereProvider.id()},
     {~w(environment atmosphere_provider evaluation_api), "fetch_captured/3"},
-    {~w(environment earth_rotation_provider module), ConstantEarthRotationProvider.id()},
+    {~w(environment earth_orientation model), "iau_2006_2000a_cio"},
     {~w(access module), "events.products"},
     {~w(eclipse module), "events.products"}
   ]
@@ -186,8 +180,10 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
     "ten_second_output_cadence_and_fixed_rk4_step",
     "fixed_ballistic_properties_for_full_horizon",
     "built_in_offline_environment_providers_only",
-    "constant_earth_rotation_and_analytic_sun",
-    "spherical_access_without_terrain_or_refraction",
+    "constant_rate_atmosphere_co_rotation_about_eme2000_z",
+    "analytic_sun_without_lunar_occultation",
+    "no_subdaily_tidal_or_libration_eop",
+    "geometric_elevation_without_terrain_or_refraction",
     "access_roots_bounded_on_interpolated_state_only",
     "spherical_earth_eclipse_without_lunar_occultation",
     "access_only_candidate_generation_eclipse_archive_only",
@@ -212,8 +208,8 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
     eclipse_source_revision
     environment
     executable_beam_digests
-    earth_rotation_provider
-    earth_rotation_source_revision
+    eop
+    co_rotation_rate_rad_s
     execution_bundle
     execution_bundle_id
     execution_mode
@@ -309,8 +305,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   @doc false
   def atmosphere_revision, do: @atmosphere_revision
   @doc false
-  def earth_rotation_revision, do: @earth_rotation_revision
-  @doc false
   def sun_revision, do: @sun_revision
   @doc false
   def propagator_revision, do: @propagator_revision
@@ -321,8 +315,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   @doc false
   def atmosphere_capability, do: @atmosphere_capability
   @doc false
-  def earth_rotation_capability, do: @earth_rotation_capability
-  @doc false
   def analytic_sun_capability, do: @analytic_sun_capability
   @doc false
   def propagator_capability, do: @propagator_capability
@@ -330,8 +322,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   def access_capability, do: @access_capability
   @doc false
   def eclipse_capability, do: @eclipse_capability
-  @doc false
-  def access_geometry, do: @access_geometry
   @doc false
   def central_body, do: @central_body
   @doc false
@@ -346,8 +336,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   def propagator_id, do: @propagator_id
   @doc false
   def atmosphere_id, do: @atmosphere_id
-  @doc false
-  def earth_rotation_id, do: @earth_rotation_id
   @doc false
   def executable_modules, do: @executable_modules
   @doc false

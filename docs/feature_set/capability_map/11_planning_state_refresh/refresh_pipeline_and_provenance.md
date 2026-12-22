@@ -33,7 +33,7 @@ From those inputs the pipeline:
 ### Opt-in executable Level 5 bundle
 
 `CandidateRefresh.run/2` is the executable entry point for the single fixed
-bundle `candidate_refresh.earth_j2_drag_access_eclipse.v1`. The existing
+bundle `candidate_refresh.earth_j2_drag_access_eclipse.v2`. The existing
 `CandidateRefresh.build/2` result-set composition path is unchanged. The
 executable path accepts a direct, schema-valid `accepted_planning_state.v1`
 with exactly one matching spacecraft state and rejects indirect, missing,
@@ -44,19 +44,14 @@ horizon must start at the current state epoch, be positive and no longer than
 Before any propagation, `ExecutionPolicy.capture/1` freezes a lossless,
 JSON-safe policy document containing:
 
-- explicit dry mass, propellant mass, drag area, and drag coefficient;
-- one explicit spherical ground-station geometry;
-- Earth central-body constants and the fixed J2/drag RK4 10-second model;
-- built-in exponential-atmosphere and constant-Earth-rotation capabilities,
-  revisions, and coverage;
-- a fixed +X ECI Sun direction;
-- spherical access with bracketed bisection at `1.0e-6` seconds and at most 64
-  iterations, plus cylindrical-eclipse shadow-margin root refinement;
-- the loaded BEAM module-version digests for the explicit capture, scenario
-  construction, propagation, force-model, vector/epoch/frame, access-geometry,
-  event-timing, and eclipse execution graph;
-- an explicit module allowlist, offline execution mode, `network_access:
-  false`, and the bundle's model limits.
+- explicit dry mass, propellant mass, drag area and drag coefficient
+- WGS-84 station geometry and digest-pinned IAU 2006/2000A CIO orientation
+- Earth constants, fixed ten-second J2/drag RK4, exponential atmosphere and
+  separate constant-rate atmospheric co-rotation
+- geometric elevation roots refined by bisection to `1.0e-6` seconds, with
+  at most 64 iterations
+- a time-varying analytic Sun and finite-Sun conical eclipse contacts
+- the offline executable module allowlist, loaded BEAM digests and model limits
 
 Public policy and snapshot values are recursively checked before capture. Only
 finite JSON scalars, proper lists, and plain maps with UTF-8 binary or atom keys
@@ -84,7 +79,7 @@ validation. Boolean values remain booleans.
 After capture, the runner does not dynamically dispatch caller-selected
 modules or reread configuration, source, campaign, or network providers. It
 builds one ballistic `Scenario` and calls `J2Drag.propagate_captured/3` with the
-serialized atmosphere and Earth-rotation capabilities and revisions. `J2Drag`
+captured atmosphere capability, revision and co-rotation parameter. `J2Drag`
 calls the canonical `ExponentialAtmosphereProvider.fetch_captured/3` evaluator
 directly; that is the single exponential-density equation, and neither API
 rediscovers capabilities or configuration on the captured path. The runner
@@ -108,20 +103,20 @@ normalized refresh-identity input, while the evidence binds scenario/station
 identity, trajectory sample count, canonical access/eclipse digests, and the
 exact candidate source-window projection derived from access evidence. State,
 ballistics, station geometry,
-provider/detector revisions and BEAM digests, fixed model settings, and
+provider/detector revisions, EOP identity, fixed model settings and
 generated window evidence therefore participate in the existing refresh ID.
+BEAM digests guard runtime drift separately from the policy fingerprint.
 Equivalent input order and the same `generated_at` are deterministic.
 
 Only regenerated ground-station access produces downlink candidates. Eclipse
 intervals are archived under refreshed windows and do not create candidates.
-The nested `candidate_refresh_execution.v1` report binds bundle, execution
+The nested `candidate_refresh_execution.v2` report binds bundle, execution
 mode, policy fingerprint, refresh/study/snapshot/spacecraft/scenario/station
 identity, detector evidence, generated counts, selected policies, model limits,
 and Domain 18 case
 `orekit_13_1_7_leo_j2_drag_access_eclipse` with validation scope
-`exact_case_only`. This branch references that case but does not claim or run
-the final exact external-truth integration; that gate remains pending the
-Domain 18 merge.
+`exact_case_propagation_only`. That case uses synthetic zero-phase rotation
+and cannot validate physical access.
 
 Every execution stage returns a typed
 `candidate_refresh_execution_failed` error. Failures return no partial
@@ -149,6 +144,81 @@ fingerprint, detector digests, and both refresh-ID surfaces are recomputed.
 - Embeds a `contact_allocation_report.v2` over refreshed contact candidates for allocated/deferred/blocked branch-refresh review, with optional allocation policy decisions over post-resource-filter contacts plus contact-filtered blocked rows.
 - Keeps only effectively allocated contacts in final `candidate_activities` and `contact_intents`.
 - Reuses the shared contact/resource filter modules so refresh `approval_policy` evidence is preserved on embedded contact and resource suppression rows.
+
+#### Binding Earth orientation
+
+Supply `eop` in the request or runner options. For example, given a verified
+local finals2000A snapshot and a trusted SHA-256 pin for the selected records,
+prepare the J2000 day as follows.
+
+```elixir
+alias Orbital.Astro.EarthOrientation.Finals2000A
+alias Orbital.Foundation.Epoch
+
+{:ok, records} =
+  Finals2000A.excerpt(snapshot, Epoch.new!(0.0, :tdb), Epoch.new!(86400.0, :tdb))
+
+eop = %{
+  "bytes" => records,
+  "sha256" => "14c340866d3382cc52edd5c4d5b5e92a9e0fc71a807bbefb1337282955ed7556",
+  "format" => "finals2000a",
+  "column_set" => "bulletin_b"
+}
+
+Orbital.Campaign.CandidateRefresh.run(Map.put(request, "eop", eop), opts)
+```
+
+The example pin covers the five records in the fixture excerpt, including
+spaces and line endings. Supply at most 65,536 ASCII bytes. Use
+`finals2000a` with `bulletin_a` or `bulletin_b`, or `eop_c04` with `c04`.
+Capture and replay parse the bytes and check the lowercase SHA-256. Unknown
+fields, paths, missing data and incomplete coverage fail validation. Keep one
+outer record beyond each bracket for cubic interpolation. Mixed quality uses
+linear interpolation. The default `predicted: "reject"` requires observations
+including celestial pole offsets and checks support for derived length of day.
+Use `"allow"` to opt into predictions. The horizon must end before compiled
+leap-table expiry. For an age limit supply ISO dates `retrieved_on` and `as_of`
+with `max_age_days`. The latter two are paired. Future retrievals and stale
+snapshots fail against that explicit date. Replay never consults a wall clock.
+
+Only `candidate_refresh_execution_policy.v2` carries the records. Its
+`environment.earth_orientation.eop_source` identifies the source and support.
+The policy also records the EME2000 frame bias, coefficient identity and
+four-hour celestial intermediate pole (CIP) grid. Execution prepares one
+table. Artifact validation reconstructs the descriptor without building it.
+A replacement source with a new pin and consistent evidence creates a new
+policy and refresh ID. Retain an independent trusted pin to detect substitution.
+
+Set `co_rotation_rate_rad_s` between 0 and 0.001 inclusive to change drag.
+The default is 7.2921150e-5 rad/s about EME2000 Z. EOP changes leave the
+trajectory unchanged. Geometric access scans ten-second anchors and midpoints
+without a rotation-based pruning screen. Shorter passes can escape sampling.
+The model omits subdaily tides, libration, pole rates, terrain and refraction.
+
+#### Access timing
+
+At J2000 the old zero-phase rotation put the 0° equatorial station in view
+from 0 to 344.062706 s. With the same inputs, Earth rotation angle (ERA)
+starts near 280.19394° and no pass occurs in 600 s. Moving the station to
+79.81° E gives a clipped pass ending at 344.130444 s. The 0.067738 s
+difference includes the rounded longitude change and the 0.7 m increase
+in equatorial site radius. The dynamics radius stays 6378.1363 km.
+
+To isolate orientation, compare the physical chain with a constant spin
+initialized at the same ERA, using identical WGS-84 sites and trajectories.
+Positive values mean a later crossing with physical orientation.
+
+| Epoch | Station and orbit | Acquisition Δs | Loss Δs |
+| --- | --- | ---: | ---: |
+| J2000 | 0°, equatorial, clipped | 0 | +0.000079 |
+| J2000 | 0°, equatorial | +0.000084 | +0.000076 |
+| J2000 | 45° N, inclined | +0.021420 | +0.018544 |
+| 2026-10-17 | 0°, equatorial | +0.008150 | −0.004201 |
+| 2026-10-17 | 45° N, inclined | −2.127598 | −1.934183 |
+
+The differences include pole tilt (about 500 arcseconds in 2026), the CIO
+locator, polar motion and the nominal spin-rate difference of about
+1.47 × 10⁻¹² rad/s. The CIO chain has no equation-of-equinoxes term.
 
 ### Station-calendar trust and provider overlays
 

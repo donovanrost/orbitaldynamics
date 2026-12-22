@@ -1,7 +1,18 @@
 # Candidate Refresh Artifact
 
-`candidate_refresh.v2` is the executable boundary for rebuilding opportunities
-from updated state.
+`candidate_refresh.v2` rebuilds opportunities from updated state.
+
+## Offline execution evidence
+
+`CandidateRefresh.run/2` embeds `candidate_refresh_execution_policy.v2` under
+`assumptions.model_assumptions.candidate_refresh_execution_policy`. Its `eop`
+holds exact source bytes, SHA-256, format, column set and prediction policy.
+Replay checks the pin, interpolation coverage, prediction and age rules and
+leap-table expiry. The compact `environment.earth_orientation` descriptor
+binds IAU 2006/2000A CIO access for WGS-84 sites. Drag uses the independent
+`propagation.drag.atmosphere_co_rotation` rate about EME2000 Z.
+The `candidate_refresh_execution.v2` report binds the policy fingerprint
+and detector evidence. See the [source example and timing comparison](../../feature_set/capability_map/11_planning_state_refresh/refresh_pipeline_and_provenance.md#binding-earth-orientation).
 
 ## Inputs and provenance
 

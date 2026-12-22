@@ -103,7 +103,7 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
 
   def candidate_refresh_execution_fixture_observations do
     Evidence.artifact_observations(
-      "candidate_refresh_execution.v1",
+      "candidate_refresh_execution.v2",
       candidate_refresh_execution_fixture()
     )
   end
@@ -177,7 +177,35 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
     |> Map.fetch!("timeline_revision")
   end
 
-  defp candidate_refresh_request do
+  @orientation Path.expand("../../../../fixtures/orientation/finals2000A.all", __DIR__)
+  @external_resource @orientation
+  @snapshot File.read!(@orientation)
+  @external_resource Path.join(Path.dirname(@orientation), "SHA256SUMS")
+  unless String.starts_with?(
+           File.read!(Path.join(Path.dirname(@orientation), "SHA256SUMS")),
+           Orbital.Artifact.Encoding.sha256_hex(@snapshot)
+         ),
+         do: raise("unexpected orientation fixture")
+
+  def eop do
+    alias Orbital.Foundation.Epoch
+
+    {:ok, bytes} =
+      Orbital.Astro.EarthOrientation.Finals2000A.excerpt(
+        @snapshot,
+        Epoch.new!(0.0),
+        Epoch.new!(86400.0)
+      )
+
+    %{
+      "format" => "finals2000a",
+      "column_set" => "bulletin_b",
+      "bytes" => bytes,
+      "sha256" => Orbital.Artifact.Encoding.sha256_hex(bytes)
+    }
+  end
+
+  def candidate_refresh_request do
     %{
       "accepted_planning_state" => %{
         "schema_version" => 1,
@@ -205,6 +233,7 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
         "quality" => %{"level" => "planning_accepted"},
         "provenance" => %{"created_by" => "validation_reference_fixture"}
       },
+      "eop" => eop(),
       "current_epoch_s" => 0.0,
       "remaining_horizon" => %{
         "starts_at_s" => 0.0,
@@ -222,7 +251,7 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
       "ground_station" => %{
         "ground_station_id" => "station_a",
         "latitude_deg" => 0.0,
-        "longitude_deg" => 0.0,
+        "longitude_deg" => 79.81,
         "altitude_km" => 0.0,
         "minimum_elevation_deg" => 5.0
       },

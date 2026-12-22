@@ -321,12 +321,6 @@ defmodule Orbital.Astro.Environment do
     end
   end
 
-  defp known_model_limits(%{
-         "id" => @constant_earth_rotation_id,
-         "parameters" => %{"geometry_model" => "simplified_spherical_earth_rotation"}
-       }),
-       do: legacy_rotation_limits()
-
   defp known_model_limits(%{"id" => @fixed_sun_id}),
     do: fixed_sun_direction({1, 0, 0})["known_limits"]
 
@@ -355,12 +349,6 @@ defmodule Orbital.Astro.Environment do
     end
   end
 
-  defp known_provider_limits(%{
-         "id" => "environment.provider.earth_rotation.constant_rate",
-         "parameters" => %{"geometry_model" => "simplified_spherical_earth_rotation"}
-       }),
-       do: legacy_rotation_limits()
-
   defp known_provider_limits(%{"id" => id}) do
     provider_capabilities()
     |> Enum.find(&(&1["id"] == id))
@@ -371,14 +359,6 @@ defmodule Orbital.Astro.Environment do
   end
 
   defp known_provider_limits(_record), do: nil
-
-  @doc "Known limits in archived constant-rotation capability records."
-  def legacy_rotation_limits,
-    do: [
-      "no Earth orientation parameters",
-      "no UT1 or polar-motion correction",
-      "spherical surface geometry"
-    ]
 
   defp normalize_limits(limits) when is_list(limits), do: limits |> Enum.uniq() |> Enum.sort()
 

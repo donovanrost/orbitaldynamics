@@ -67,8 +67,6 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   @earth_rotation_source_revision "constant-earth-rotation.v1"
   @captured_atmosphere_provider_id "environment.provider.atmosphere.exponential_reference"
   @captured_atmosphere_model "single_scale_height_exponential_atmosphere"
-  @captured_earth_rotation_provider_id "environment.provider.earth_rotation.constant_rate"
-  @captured_earth_rotation_model "constant_earth_rotation"
   @convergence_position_tolerance_km 1.0e-3
   @convergence_velocity_tolerance_km_s 1.0e-6
 
@@ -243,11 +241,11 @@ defmodule Orbital.Astro.Propagators.J2Drag do
   def propagate(_scenario, _opts), do: {:error, {:invalid_input, :scenario}}
 
   @doc """
-  Propagates with explicitly captured atmosphere and Earth-rotation inputs.
+  Propagates with an explicitly captured atmosphere and co-rotation rate.
 
   This immutable composition path never selects a provider, calls provider
   capability functions, or reads ambient configuration. The caller supplies
-  the already captured capability documents and source revisions. Density is
+  the atmosphere capability, source revision and `atmosphere_co_rotation`. Density is
   evaluated by the canonical exponential-atmosphere implementation.
   """
   def propagate_captured(scenario, captured_environment, opts \\ [])
@@ -408,14 +406,9 @@ defmodule Orbital.Astro.Propagators.J2Drag do
              "atmosphere_source_revision",
              :atmosphere_source_revision
            ),
-         {:ok, earth_rotation_capability} <-
-           captured_field(captured, "earth_rotation_capability", :earth_rotation_capability),
-         {:ok, earth_rotation_source_revision} <-
-           captured_field(
-             captured,
-             "earth_rotation_source_revision",
-             :earth_rotation_source_revision
-           ),
+         {:ok, rotation} <-
+           captured_field(captured, "atmosphere_co_rotation", :atmosphere_co_rotation),
+         {:ok, rate} <- co_rotation_rate(rotation),
          :ok <-
            validate_captured_provider_identity(
              atmosphere_capability,
@@ -428,24 +421,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
          :ok <- validate_provider_time_scale(atmosphere_capability),
          :ok <- validate_atmosphere_capability_parameters(atmosphere_capability),
          :ok <- validate_captured_provider_request(atmosphere_capability, scenario),
-         :ok <-
-           validate_captured_provider_identity(
-             earth_rotation_capability,
-             @captured_earth_rotation_provider_id,
-             @captured_earth_rotation_model,
-             "body_rotation",
-             "earth_rotation_rate_rad_s"
-           ),
-         :ok <- validate_offline_provider(earth_rotation_capability),
-         :ok <- validate_provider_time_scale(earth_rotation_capability),
          :ok <- validate_source_revision(atmosphere_source_revision, :atmosphere_source_revision),
-         :ok <-
-           validate_source_revision(
-             earth_rotation_source_revision,
-             :earth_rotation_source_revision
-           ),
-         {:ok, earth_rotation_rate_rad_s} <-
-           captured_earth_rotation_rate(earth_rotation_capability),
          {:ok, mass_kg} <- spacecraft_mass(scenario.spacecraft) do
       {:ok,
        %EnvironmentPolicy{
@@ -454,9 +430,9 @@ defmodule Orbital.Astro.Propagators.J2Drag do
          atmosphere_provider_opts: [],
          atmosphere_capability: atmosphere_capability,
          atmosphere_source_revision: atmosphere_source_revision,
-         earth_rotation_capability: earth_rotation_capability,
-         earth_rotation_source_revision: earth_rotation_source_revision,
-         earth_rotation_rate_rad_s: earth_rotation_rate_rad_s,
+         earth_rotation_capability: nil,
+         earth_rotation_source_revision: nil,
+         earth_rotation_rate_rad_s: rate,
          spacecraft_mass_kg: mass_kg,
          drag_area_m2: scenario.spacecraft.area_m2 * 1.0,
          drag_coefficient: scenario.spacecraft.drag_coefficient * 1.0
@@ -483,13 +459,23 @@ defmodule Orbital.Astro.Propagators.J2Drag do
 
   defp validate_source_revision(_value, field), do: {:error, {:invalid_option, field}}
 
-  defp captured_earth_rotation_rate(capability) do
-    rate_rad_s = get_in(capability, ["parameters", "earth_rotation_rate_rad_s"])
-
-    if number_in_range?(rate_rad_s, 0.0, @maximum_earth_rotation_rate_rad_s),
-      do: {:ok, rate_rad_s * 1.0},
-      else: {:error, {:invalid_environment_product, :earth_rotation_rate_rad_s}}
+  @doc "Rigid co-rotation about the inertial reference pole for the captured exponential model."
+  def co_rotation(rate)
+      when is_number(rate) and rate >= 0 and rate <= @maximum_earth_rotation_rate_rad_s do
+    {:ok,
+     %{"model" => "constant_rate_co_rotation", "axis" => "eme2000_z", "rate_rad_s" => rate * 1.0}}
   end
+
+  def co_rotation(_), do: {:error, {:invalid_environment_product, :atmosphere_co_rotation}}
+
+  defp co_rotation_rate(%{"rate_rad_s" => rate} = rotation) do
+    case co_rotation(rate) do
+      {:ok, canonical} when canonical == rotation -> {:ok, canonical["rate_rad_s"]}
+      _ -> {:error, {:invalid_environment_product, :atmosphere_co_rotation}}
+    end
+  end
+
+  defp co_rotation_rate(_), do: {:error, {:invalid_environment_product, :atmosphere_co_rotation}}
 
   defp validate_captured_provider_identity(
          capability,
@@ -786,9 +772,9 @@ defmodule Orbital.Astro.Propagators.J2Drag do
          force_composition: :direct_component_vector_sum,
          validation_level: :educational,
          spacecraft_ballistic_parameters: ballistic_parameters(policy),
-         atmosphere_provider: atmosphere_provider_provenance(policy),
-         earth_rotation_provider: earth_rotation_provider_provenance(policy)
-       }}
+         atmosphere_provider: atmosphere_provider_provenance(policy)
+       }
+       |> Map.merge(rotation_assumptions(policy, :components))}
     end
   end
 
@@ -922,18 +908,11 @@ defmodule Orbital.Astro.Propagators.J2Drag do
           epoch_scale: scenario.initial_state.epoch.scale,
           environment_policy: :offline_immutable_captured_once_before_integration,
           atmosphere_provider: atmosphere_provider_provenance(policy),
-          earth_rotation_provider: earth_rotation_provider_provenance(policy),
           atmosphere_provider_id: policy.atmosphere_capability["id"],
           atmosphere_provider_model: policy.atmosphere_capability["model"],
           atmosphere_provider_source: policy.atmosphere_capability["source"],
           atmosphere_provider_source_revision: policy.atmosphere_source_revision,
           atmosphere_provider_coverage: policy.atmosphere_capability["coverage"],
-          earth_rotation_provider_id: policy.earth_rotation_capability["id"],
-          earth_rotation_model: policy.earth_rotation_capability["model"],
-          earth_rotation_source: policy.earth_rotation_capability["source"],
-          earth_rotation_source_revision: policy.earth_rotation_source_revision,
-          earth_rotation_coverage: policy.earth_rotation_capability["coverage"],
-          earth_rotation_rate_rad_s: policy.earth_rotation_rate_rad_s,
           spacecraft_ballistic_parameters: ballistic_parameters(policy),
           spacecraft_mass_kg: policy.spacecraft_mass_kg,
           drag_area_m2: policy.drag_area_m2,
@@ -946,6 +925,7 @@ defmodule Orbital.Astro.Propagators.J2Drag do
               else: model_limits()
             )
         }
+        |> Map.merge(rotation_assumptions(policy, :trajectory))
         |> maybe_merge_scenario_metadata(scenario.metadata)
     }
   end
@@ -970,6 +950,26 @@ defmodule Orbital.Astro.Propagators.J2Drag do
       network_access: policy.atmosphere_capability["network_access"],
       validation_level: policy.atmosphere_capability["validation_level"],
       known_limits: policy.atmosphere_capability["known_limits"]
+    }
+  end
+
+  defp rotation_assumptions(%{atmosphere_evaluation: :captured_exponential} = policy, _) do
+    {:ok, rotation} = co_rotation(policy.earth_rotation_rate_rad_s)
+    %{atmosphere_co_rotation: rotation}
+  end
+
+  defp rotation_assumptions(policy, :components),
+    do: %{earth_rotation_provider: earth_rotation_provider_provenance(policy)}
+
+  defp rotation_assumptions(policy, :trajectory) do
+    %{
+      earth_rotation_provider: earth_rotation_provider_provenance(policy),
+      earth_rotation_provider_id: policy.earth_rotation_capability["id"],
+      earth_rotation_model: policy.earth_rotation_capability["model"],
+      earth_rotation_source: policy.earth_rotation_capability["source"],
+      earth_rotation_source_revision: policy.earth_rotation_source_revision,
+      earth_rotation_coverage: policy.earth_rotation_capability["coverage"],
+      earth_rotation_rate_rad_s: policy.earth_rotation_rate_rad_s
     }
   end
 

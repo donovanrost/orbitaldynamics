@@ -33,6 +33,8 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
     :execution_bundle,
     :execution_bundle_id,
     :execution_policy,
+    :eop,
+    :co_rotation_rate_rad_s,
     :generated_at,
     :ground_station,
     :spacecraft,
@@ -47,7 +49,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
   @runner_only_refresh_keys @bundle_aliases ++
                               @spacecraft_aliases ++
                               @station_aliases ++
-                              ["execution_policy", "study_id"]
+                              ["execution_policy", "study_id", "eop", "co_rotation_rate_rad_s"]
   @geometry_fields ~w(latitude_deg longitude_deg altitude_km minimum_elevation_deg)
   @coverage_keys ~w(ends_at_s output_step_s starts_at_s)
   @order_invariant_list_fields ~w(
@@ -378,12 +380,17 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
              @bundle_aliases,
              ExecutionPolicy.bundle_id()
            ),
+         {:ok, eop} <- cross_source_alias_value([options, refresh], ["eop"], :required),
+         {:ok, rate} <-
+           cross_source_alias_value([options, refresh], ["co_rotation_rate_rad_s"], 7.2921150e-5),
          {:ok, spacecraft} <- explicit_spacecraft(refresh, state, options),
          {:ok, ground_station} <-
            explicit_ground_station(refresh, accepted_state, options) do
       {:ok,
        %{
          "bundle_id" => bundle,
+         "eop" => eop,
+         "co_rotation_rate_rad_s" => rate,
          "spacecraft" => spacecraft,
          "ground_station" => ground_station
        }}
@@ -461,7 +468,8 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
   end
 
   defp reject_flat_policy_aliases_when_captured(refresh, options) do
-    flat_aliases = @bundle_aliases ++ @spacecraft_aliases ++ @station_aliases
+    flat_aliases =
+      @bundle_aliases ++ @spacecraft_aliases ++ @station_aliases ++ ~w(eop co_rotation_rate_rad_s)
 
     case cross_source_alias_value([options, refresh], flat_aliases, :missing) do
       {:ok, :missing} -> :ok
@@ -829,15 +837,13 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
   defp propagate(scenario, policy) do
     document = ExecutionPolicy.serialize(policy)
     atmosphere = document["environment"]["atmosphere_provider"]
-    earth_rotation = document["environment"]["earth_rotation_provider"]
 
     J2Drag.propagate_captured(
       scenario,
       %{
         "atmosphere_capability" => atmosphere["capability"],
         "atmosphere_source_revision" => atmosphere["source_revision"],
-        "earth_rotation_capability" => earth_rotation["capability"],
-        "earth_rotation_source_revision" => earth_rotation["source_revision"]
+        "atmosphere_co_rotation" => document["propagation"]["drag"]["atmosphere_co_rotation"]
       },
       max_step_s: document["propagation"]["max_step_s"]
     )
@@ -857,13 +863,18 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
         minimum_elevation_deg: station_policy["minimum_elevation_deg"]
       )
 
-    Orbital.Events.Events.Products.legacy_spherical_access(trajectory,
-      earth_orientation: :synthetic,
-      ground_station: station,
-      central_body: central_body(policy),
-      root_tolerance_s: access_policy["root_tolerance_s"],
-      root_max_iterations: access_policy["root_max_iterations"]
-    )
+    %{timeline: timeline, first: first, last: last} = policy.orientation
+
+    with {:ok, prepared} <-
+           Orbital.Astro.EarthOrientation.Timeline.prepare_table(timeline, first, last) do
+      Orbital.Events.Events.Products.access(trajectory,
+        earth_orientation: prepared,
+        ground_station: station,
+        central_body: central_body(policy),
+        root_tolerance_s: access_policy["root_tolerance_s"],
+        root_max_iterations: access_policy["root_max_iterations"]
+      )
+    end
   end
 
   defp detect_eclipse(trajectory, policy) do
@@ -877,7 +888,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
 
     CentralBody.new!(:earth, captured["mu_km3_s2"],
       equatorial_radius_km: captured["equatorial_radius_km"],
-      reference_ellipsoid: Orbital.Foundation.Ellipsoid.sphere(captured["equatorial_radius_km"]),
+      reference_ellipsoid: Orbital.Foundation.Ellipsoid.wgs84(),
       j2: captured["j2"]
     )
   end
@@ -934,6 +945,12 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
            end),
          artifact =
            artifact
+           |> update_in(["validation_records"], &(&1 ++ ExecutionPolicy.Orientation.records()))
+           |> update_in(["refreshed_windows", "access_windows"], fn windows ->
+             # Generic refresh encoding uses nil for absent forecasts. Executable
+             # artifacts require canonical JSON nulls throughout.
+             Enum.map(windows, &Orbital.Artifact.JsonSafety.normalize_input!(&1, "access window"))
+           end)
            |> restore_captured_execution_inputs(serialized_policy, evidence)
            |> Map.put("refresh_id", executable_refresh_id(enriched_refresh, context.study_id)) do
       {:ok,
@@ -997,7 +1014,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
     eclipse_intervals = get_in(artifact, ["refreshed_windows", "eclipse_intervals"]) || []
 
     %{
-      "schema_contract" => "candidate_refresh_execution.v1",
+      "schema_contract" => "candidate_refresh_execution.v2",
       "bundle_id" => ExecutionPolicy.bundle_id(),
       "execution_mode" => ExecutionPolicy.execution_mode(),
       "policy_fingerprint" => ExecutionPolicy.fingerprint(policy),
@@ -1028,7 +1045,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
       },
       "external_validation" => %{
         "case_id" => ExecutionPolicy.external_case_id(),
-        "validation_scope" => "exact_case_only",
+        "validation_scope" => "exact_case_propagation_only",
         "status" => "referenced_not_evaluated_by_runner"
       },
       "model_limits" => ExecutionPolicy.model_limits()
@@ -1061,9 +1078,17 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
   defp stage(stage, fun) do
     try do
       case fun.() do
-        {:ok, value} -> {:ok, value}
-        {:error, reason} -> {:error, {:candidate_refresh_execution_failed, stage, reason}}
-        other -> {:error, {:candidate_refresh_execution_failed, stage, {:invalid_return, other}}}
+        {:ok, value} ->
+          {:ok, value}
+
+        {:error, {:earth_orientation, _} = reason} when stage == :capture_policy ->
+          {:error, {:candidate_refresh_execution_failed, :validate_input, reason}}
+
+        {:error, reason} ->
+          {:error, {:candidate_refresh_execution_failed, stage, reason}}
+
+        other ->
+          {:error, {:candidate_refresh_execution_failed, stage, {:invalid_return, other}}}
       end
     rescue
       error ->

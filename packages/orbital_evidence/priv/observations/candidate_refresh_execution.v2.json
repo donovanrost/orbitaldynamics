@@ -1,9 +1,12 @@
 {
-  "contract": "candidate_refresh_execution.v1",
+  "contract": "candidate_refresh_execution.v2",
   "observations": {
     "access_boundary_refinement": "policies.access.boundary_refinement",
     "access_window_count": "$counts.access_window_count",
     "access_windows_sha256": "$evidence.access_windows_sha256",
+    "atmosphere_co_rotation_rate_rad_s": "policies.propagation.drag.atmosphere_co_rotation.rate_rad_s",
+    "earth_orientation_model": "policies.environment.earth_orientation.model",
+    "eop_sha256": "policies.environment.earth_orientation.eop_source.sha256",
     "bundle_id": "bundle_id",
     "candidate_activity_count": "$counts.candidate_activity_count",
     "candidate_source_windows_sha256": "$evidence.candidate_source_windows_sha256",

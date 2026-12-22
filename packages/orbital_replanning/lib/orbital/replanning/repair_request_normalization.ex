@@ -26,7 +26,7 @@ defmodule Orbital.Replanning.RepairRequestNormalization do
   alias Orbital.Campaign.CandidateRefresh
   alias Orbital.Studies.Runner, as: StudyRunner
 
-  @candidate_refresh_execution_path "candidate_refresh_run_v1"
+  @candidate_refresh_execution_path "candidate_refresh_run_v2"
   @candidate_refresh_execution_path_key "execution_path"
 
   def from_map(request) do

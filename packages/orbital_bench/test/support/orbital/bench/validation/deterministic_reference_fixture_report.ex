@@ -812,7 +812,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.authority_context.v1" => authority_context_fixture_observations(),
       "fixture.artifact.campaign_plan_search_trace.v1" =>
         campaign_plan_search_trace_fixture_observations(),
-      "fixture.artifact.candidate_refresh_execution.v1" =>
+      "fixture.artifact.candidate_refresh_execution.v2" =>
         candidate_refresh_execution_fixture_observations(),
       "fixture.artifact.station_keeping_plan.v1" =>
         Evidence.artifact_observations("station_keeping_plan.v1", station_keeping_plan()),

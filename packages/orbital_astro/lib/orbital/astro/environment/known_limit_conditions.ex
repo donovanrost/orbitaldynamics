@@ -24,8 +24,8 @@ defmodule Orbital.Astro.Environment.KnownLimitConditions do
   defp keywords(capabilities) do
     %{
       "allOf" =>
-        Enum.flat_map(capabilities, fn %{"id" => id, "known_limits" => limits} ->
-          condition = %{
+        Enum.map(capabilities, fn %{"id" => id, "known_limits" => limits} ->
+          %{
             "if" => %{
               "properties" => %{
                 "id" => %{
@@ -37,30 +37,6 @@ defmodule Orbital.Astro.Environment.KnownLimitConditions do
             },
             "then" => %{"properties" => %{"known_limits" => %{"const" => limits}}}
           }
-
-          if id in [
-               "environment.earth_rotation.constant_rate",
-               "environment.provider.earth_rotation.constant_rate"
-             ] do
-            legacy = %{
-              "required" => ["geometry_model"],
-              "properties" => %{
-                "geometry_model" => %{"const" => "simplified_spherical_earth_rotation"}
-              }
-            }
-
-            [
-              put_in(condition, ["if", "properties", "parameters"], %{"not" => legacy}),
-              condition
-              |> put_in(["if", "properties", "parameters"], legacy)
-              |> put_in(
-                ["then", "properties", "known_limits", "const"],
-                Environment.legacy_rotation_limits()
-              )
-            ]
-          else
-            [condition]
-          end
         end)
     }
   end

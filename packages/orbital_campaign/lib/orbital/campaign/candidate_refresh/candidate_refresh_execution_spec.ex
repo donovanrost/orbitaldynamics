@@ -2,17 +2,17 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "candidate_refresh_execution.v1",
+    contract: "candidate_refresh_execution.v2",
     family: "candidate_refresh_execution",
-    version: 1,
+    version: 2,
     nested_contracts: [],
     closed: true
 
-  field :schema_contract, :string, required: true, const: "candidate_refresh_execution.v1"
+  field :schema_contract, :string, required: true, const: "candidate_refresh_execution.v2"
 
   field :bundle_id, :string,
     required: true,
-    const: "candidate_refresh.earth_j2_drag_access_eclipse.v1"
+    const: "candidate_refresh.earth_j2_drag_access_eclipse.v2"
 
   field :execution_mode, :string, required: true, const: "offline_deterministic"
   field :policy_fingerprint, :string, required: true, pattern: "^[0-9a-f]{64}$"
@@ -53,7 +53,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec do
 
   field :external_validation, :object, required: true, closed: true do
     field :case_id, :string, required: true, const: "orekit_13_1_7_leo_j2_drag_access_eclipse"
-    field :validation_scope, :string, required: true, const: "exact_case_only"
+    field :validation_scope, :string, required: true, const: "exact_case_propagation_only"
     field :status, :string, required: true, const: "referenced_not_evaluated_by_runner"
   end
 
@@ -66,8 +66,10 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec do
       "ten_second_output_cadence_and_fixed_rk4_step",
       "fixed_ballistic_properties_for_full_horizon",
       "built_in_offline_environment_providers_only",
-      "constant_earth_rotation_and_analytic_sun",
-      "spherical_access_without_terrain_or_refraction",
+      "constant_rate_atmosphere_co_rotation_about_eme2000_z",
+      "analytic_sun_without_lunar_occultation",
+      "no_subdaily_tidal_or_libration_eop",
+      "geometric_elevation_without_terrain_or_refraction",
       "access_roots_bounded_on_interpolated_state_only",
       "spherical_earth_eclipse_without_lunar_occultation",
       "access_only_candidate_generation_eclipse_archive_only",

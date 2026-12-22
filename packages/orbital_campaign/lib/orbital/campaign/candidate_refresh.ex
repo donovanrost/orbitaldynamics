@@ -38,6 +38,10 @@ defmodule Orbital.Campaign.CandidateRefresh do
   @doc """
   Runs the opt-in, offline deterministic Earth J2/drag refresh bundle.
 
+  Supply `eop` in the request or options with exact ASCII records, a SHA-256 pin,
+  format and column set. See `Orbital.Astro.EarthOrientation.Finals2000A.excerpt/3`.
+  The optional `co_rotation_rate_rad_s` controls only atmospheric drag.
+
   Returns `{:ok, artifact}` or a typed stage error. The legacy `build/2`
   composition boundary is unchanged and remains available for callers that
   already supply a result set.

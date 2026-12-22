@@ -69,26 +69,9 @@ defmodule Orbital.Events.Events.Products do
   def access(trajectory, opts),
     do: ground(trajectory, opts, :ground_station_access, :ground_station)
 
-  @doc "Spherical constant-rotation access with the original candidate-refresh evidence contract."
-  def legacy_spherical_access(trajectory, opts) do
-    body = Keyword.fetch!(opts, :central_body)
-
-    if Keyword.fetch!(opts, :earth_orientation) == :synthetic and CentralBody.surface(body).f == 0 do
-      ground(
-        trajectory,
-        opts,
-        :ground_station_access,
-        :ground_station,
-        AccessGeometry.legacy_sphere_assumptions()
-      )
-    else
-      {:error, :expected_spherical_constant_rotation}
-    end
-  end
-
   def visibility(trajectory, opts), do: ground(trajectory, opts, :target_visibility, :target)
 
-  defp ground(trajectory, opts, type, key, legacy \\ nil) do
+  defp ground(trajectory, opts, type, key) do
     object = Keyword.fetch!(opts, key)
     body = Keyword.get(opts, :central_body, CentralBody.earth())
     validate_frame!(trajectory, body)
@@ -106,16 +89,16 @@ defmodule Orbital.Events.Events.Products do
              trajectory.states,
              opts
            ) do
-      ground_product(trajectory, opts, type, key, object, body, timeline, legacy)
+      ground_product(trajectory, opts, type, key, object, body, timeline)
     end
   rescue
     e in [ArgumentError, KeyError, MatchError] ->
       {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
-  defp ground_product(trajectory, opts, type, key, object, body, timeline, legacy) do
+  defp ground_product(trajectory, opts, type, key, object, body, timeline) do
     site = AccessGeometry.site(object, body)
-    assumptions = legacy || AccessGeometry.assumptions(timeline, body)
+    assumptions = AccessGeometry.assumptions(timeline, body)
 
     f =
       Function.new!(
@@ -262,7 +245,15 @@ defmodule Orbital.Events.Events.Products do
     source = Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory))
     controls = controls(source, trajectory, opts)
 
-    with {:ok, report} <- EventSearch.run(source, [f], controls) do
+    search =
+      if type in [:ground_station_access, :target_visibility] and
+           Source.interpolation(trajectory) == :cubic_hermite do
+        EventSearch.ground_search(source, f, controls)
+      else
+        EventSearch.run(source, [f], controls)
+      end
+
+    with {:ok, report} <- search do
       if report["status"] != "complete_under_search_policy" do
         {:error, {:incomplete_event_search, report}}
       else
@@ -333,37 +324,40 @@ defmodule Orbital.Events.Events.Products do
               }
             end
           else
-            for w <- result["condition_windows"] do
-              samples =
-                Enum.filter(
-                  result["scan_samples"],
-                  &(&1["epoch_s"] >= w["starts_at_s"] and &1["epoch_s"] <= w["ends_at_s"])
-                )
+            {windows, _} =
+              Enum.map_reduce(result["condition_windows"], result["scan_samples"], fn w,
+                                                                                      remaining ->
+                # Windows are ordered and disjoint. Keep a shared endpoint eligible
+                # for the next window when an unresolved gap has zero duration.
+                remaining = Enum.drop_while(remaining, &(&1["epoch_s"] < w["starts_at_s"]))
+                samples = Enum.take_while(remaining, &(&1["epoch_s"] <= w["ends_at_s"]))
 
-              # Reuse accounted observations; never sample after the search context closes.
-              samples =
-                if samples == [],
-                  do:
-                    Enum.filter(
-                      result["events"],
-                      &(&1["epoch_s"] >= w["starts_at_s"] and &1["epoch_s"] <= w["ends_at_s"])
-                    ),
-                  else: samples
+                # Reuse accounted observations; never sample after the search context closes.
+                samples =
+                  if samples == [],
+                    do:
+                      Enum.filter(
+                        result["events"],
+                        &(&1["epoch_s"] >= w["starts_at_s"] and &1["epoch_s"] <= w["ends_at_s"])
+                      ),
+                    else: samples
 
-              %{
-                type: type,
-                starts_at: Epoch.new!(w["starts_at_s"], source.start.scale),
-                ends_at: Epoch.new!(w["ends_at_s"], source.start.scale),
-                metadata:
-                  metadata.(w, samples)
-                  |> Map.merge(%{
-                    start_boundary: w["start_kind"],
-                    end_boundary: w["end_kind"],
-                    start_boundary_detail: w["start_boundary"],
-                    end_boundary_detail: w["end_boundary"]
-                  })
-              }
-            end
+                {%{
+                   type: type,
+                   starts_at: Epoch.new!(w["starts_at_s"], source.start.scale),
+                   ends_at: Epoch.new!(w["ends_at_s"], source.start.scale),
+                   metadata:
+                     metadata.(w, samples)
+                     |> Map.merge(%{
+                       start_boundary: w["start_kind"],
+                       end_boundary: w["end_kind"],
+                       start_boundary_detail: w["start_boundary"],
+                       end_boundary_detail: w["end_boundary"]
+                     })
+                 }, remaining}
+              end)
+
+            windows
           end
 
         if f.condition == :none do
