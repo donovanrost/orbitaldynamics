@@ -1,3 +1,4 @@
+Code.require_file("fleet_coverage.exs", __DIR__)
 # Run a single size per VM under /usr/bin/time -l to capture peak process RSS.
 alias Orbital.MissionReference.{ConstellationScaling, ConstellationBenchmark, ReferenceMission}
 
@@ -11,6 +12,13 @@ size = String.to_integer(size_arg)
       screen: :boolean,
       design: :string,
       availability: :string,
+      coverage_target: :float,
+      coverage_interval: :string,
+      shell_radius_km: :float,
+      max_gap_s: :integer,
+      max_shortfall_s: :integer,
+      handover_overlap_s: :integer,
+      coverage_screen: :boolean,
       site_index: :boolean,
       sparse: :boolean,
       batch_scan: :boolean,
@@ -62,7 +70,9 @@ size = String.to_integer(size_arg)
   )
 
 
-if opts[:partitioned_report] && (!opts[:report_stream] || opts[:plain_report] || !opts[:demand_seconds] || !opts[:admission]),
+if opts[:partitioned_report] &&
+     (!opts[:report_stream] || opts[:plain_report] ||
+        (!opts[:demand_seconds] && !opts[:coverage_target]) || !opts[:admission]),
   do: raise(ArgumentError, "partitioned publication requires a gzip report path, admission and shared demand")
 
 if path = opts[:prepare_nif], do: :ok = Orbital.Astro.Propagators.J2.Batch.load(path)
@@ -112,7 +122,8 @@ requests_per_site = Keyword.get(opts, :requests_per_site, 1)
 
 {mission, study} =
   if opts[:duration_s] == 86400 do
-    availability = Keyword.get(opts, :availability, "twilight")
+    availability =
+      if opts[:coverage_target], do: "all-day", else: Keyword.get(opts, :availability, "twilight")
     ConstellationScaling.fleet_day_inputs!(design, size, sites, requests_per_site, availability)
   else
     ConstellationScaling.fleet_inputs!(design, size, sites, requests_per_site)
@@ -263,6 +274,14 @@ end
     {Keyword.put(controls, :shared_demand, shared), mission}
   else
     {controls, mission}
+  end
+
+{mission, study, controls} =
+  if opts[:coverage_target] do
+    {m, s, shared} = FleetCoverage.prepare(mission, study, opts, workers)
+    {m, s, Keyword.put(controls, :shared_demand, shared)}
+  else
+    {mission, study, controls}
   end
 
 RefinedFleetMemory.demand(progress, controls[:shared_demand])
@@ -542,6 +561,10 @@ defmodule RefinedFleetSummary do
               do: reason
         ),
       "demand_per_site_s" => opts[:demand_seconds] || :null,
+      "demand_distribution" => mission["demand_distribution"] || :null,
+      "resolutions" => if(opts[:coverage_target], do: FleetCoverage.resolutions(mission), else: :null),
+      "coverage" => get_in(report, ~w(scheduling_search demand coverage)) || :null,
+      "coverage_met" => get_in(report, ~w(scheduling_search demand met_count)) || :null,
       "idle_battery_certificates" =>
         Enum.sum(
           for {_id, asset} <- report["attitude_planning"]["resource_feasibility"]["assets"] do
@@ -664,7 +687,10 @@ result =
           bookings = manifest["activities"]
           credited = Enum.sum(for a <- bookings, do: a["ends_at_s"] - a["starts_at_s"])
           %{"status" => "completed", "report_stream" => stream, "timings" => times,
-            "demand_distribution" => mission["demand_distribution"], "site_target" => opts[:site_target] || 0.0001, "scheduled_beam_seconds" => credited, "bookings" => length(bookings), "schedule_sha256" => Orbital.Artifact.Encoding.content_digest(bookings),
+            "demand_distribution" => mission["demand_distribution"],
+            "site_target" => opts[:coverage_target] || opts[:site_target] || 0.0001,
+            "scheduled_beam_seconds" => credited, "bookings" => length(bookings),
+            "schedule_sha256" => Orbital.Artifact.Encoding.content_digest(bookings),
             "design_sha256" => mission["constellation"]["design_sha256"], "state_sha256" => mission["constellation"]["state_sha256"]}
         else
           RefinedFleetMemory.phase(memory, "report_reconstruction")

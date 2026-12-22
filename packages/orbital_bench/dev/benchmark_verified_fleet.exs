@@ -1,3 +1,4 @@
+Code.require_file("fleet_coverage.exs", __DIR__)
 # From orbital_mission_reference: MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_verified_fleet.exs
 alias Orbital.Astro.Propagators.J2.Batch
 alias Orbital.MissionAnalysis.Admission
@@ -21,6 +22,13 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       prefetch_batches: :integer,
       design: :string,
       availability: :string,
+      coverage_target: :float,
+      coverage_interval: :string,
+      shell_radius_km: :float,
+      max_gap_s: :integer,
+      max_shortfall_s: :integer,
+      handover_overlap_s: :integer,
+      coverage_screen: :boolean,
       planner: :string,
       resources: :boolean,
       force_recompute: :boolean,
@@ -59,7 +67,8 @@ sites = Keyword.get(opts, :sites, 2000)
 workers = Keyword.get(opts, :workers, 4)
 design = Keyword.get(opts, :design, "illumination")
 planner = if opts[:discovery_only], do: "global", else: Keyword.get(opts, :planner, "global")
-availability = Keyword.get(opts, :availability, "twilight")
+availability =
+  if opts[:coverage_target], do: "all-day", else: Keyword.get(opts, :availability, "twilight")
 if path = opts[:prepare_nif], do: :ok = Batch.load(path)
 
 preparation =
@@ -208,6 +217,14 @@ specs =
   )
 
 shared = %{sites: specs, site_change_s: 2, workers: workers}
+
+{mission, study, shared} =
+  if opts[:coverage_target] do
+    unless planner == "global", do: raise(ArgumentError, "coverage requires global scheduling")
+    FleetCoverage.prepare(mission, study, opts, workers)
+  else
+    {mission, study, shared}
+  end
 
 shared =
   case planner do
@@ -422,7 +439,15 @@ bookings =
     }
   )
 
-demand = Orbital.MissionAnalysis.Scheduling.SharedDemand.summary(bookings, specs)
+demand =
+  if opts[:coverage_target] do
+    unless length(verified) == length(report["activities"]),
+      do: raise("coverage includes an unsupported spacecraft")
+
+    report["scheduling_search"]["demand"]
+  else
+    Orbital.MissionAnalysis.Scheduling.SharedDemand.summary(bookings, specs)
+  end
 
 by_id = Map.new(verified, &{&1["opportunity_id"], &1["asset_id"]})
 
@@ -460,6 +485,9 @@ result = %{
   elapsed_ms: us / 1000,
   timings: times,
   bookings: length(bookings),
+  resolutions: if(opts[:coverage_target], do: FleetCoverage.resolutions(mission), else: :null),
+  coverage: demand["coverage"] || :null,
+  coverage_met: demand["met_count"] || :null,
   score: demand["weighted_score"],
   credited_s: Enum.sum(Map.values(demand["credited_s"])),
   unmet_s: Enum.sum(Map.values(demand["unmet_s"])),

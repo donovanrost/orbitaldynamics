@@ -79,10 +79,17 @@ def published_service(path, site_by_request, demand, timeout=600):
     for row in verified:
         site = site_by_request[row["request_id"].removesuffix("-wrap")]
         delivered.setdefault(site, set()).add((row["starts_at_s"], row["ends_at_s"]))
-    credit = sum(min(sum(b-a for a,b in spans), demand) for spans in delivered.values())
-    if credit != sum(audit["credit"].values()):
-        raise ValueError("site credit disagrees with booked spans")
+    credit = sum(audit["credit"].values())
+    if demand is not None:
+        expected = sum(min(sum(b-a for a,b in spans), demand) for spans in delivered.values())
+        if credit != expected:
+            raise ValueError("site credit disagrees with booked spans")
     return {
+        "coverage": audit.get("coverage"),
+        "truncations": audit["truncations"],
+        "site_bytes": audit["site_bytes"],
+        "activity_bytes": audit["activity_bytes"],
+        "booking_lengths_s": [r["ends_at_s"] - r["starts_at_s"] for r in bookings],
         "verified_bookings": len(verified),
         "asset_verdicts": {part: dict(Counter(rows.values())) for part, rows in statuses.items()},
         "decision_reasons": dict(decisions),
@@ -98,6 +105,13 @@ def published_service(path, site_by_request, demand, timeout=600):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--coverage-target", type=float)
+    parser.add_argument("--coverage-interval")
+    parser.add_argument("--shell-radius-km", type=float)
+    parser.add_argument("--max-gap-s", type=int)
+    parser.add_argument("--max-shortfall-s", type=int)
+    parser.add_argument("--handover-overlap-s", type=int)
+    parser.add_argument("--coverage-screen", action="store_true")
     parser.add_argument("--site-target", type=float)
     parser.add_argument("--journal", type=Path, help="append global fleet progress to a JSONL file")
     parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"], default="twilight")
@@ -212,6 +226,12 @@ def main():
         command.extend(["--sparse-grid-budget", "100000000"])
     else:
         command.extend(["--spacecraft-grid-budget", str(options.spacecraft_grid_budget)])
+    for key in ("coverage_target", "coverage_interval", "shell_radius_km", "max_gap_s",
+                "max_shortfall_s", "handover_overlap_s"):
+        if getattr(options, key) is not None:
+            command.extend(["--" + key.replace("_", "-"), str(getattr(options, key))])
+    if options.coverage_screen:
+        command.append("--coverage-screen")
     if options.site_target is not None:
         command.extend(["--site-target", str(options.site_target)])
     if options.demand_seconds is not None:
@@ -364,7 +384,9 @@ def main():
     result["verification_budget"] = options.verification_budget
     result["design"] = options.design
     result["availability"] = options.availability if options.duration_s == 86400 else "fixture"
-    if options.publication_only and result["status"] == "completed" and options.demand_seconds:
+    if options.coverage_target is not None:
+        result["availability"] = options.coverage_interval or "alternating"
+    if options.publication_only and result["status"] == "completed" and (options.demand_seconds or options.coverage_target):
         # The fixture numbers requests consecutively within each site's demand group.
         sites = {f"request-{i + 1}": i // options.requests_per_site
                  for i in range(options.sites * options.requests_per_site)}
