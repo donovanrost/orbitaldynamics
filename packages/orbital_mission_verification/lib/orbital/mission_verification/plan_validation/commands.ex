@@ -66,7 +66,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Commands do
               "declared contact allocation violates identity, calendar or shared station/spacecraft capacity"
             )
 
-          receipt_ids = Enum.map(c["receipts"], & &1["request_id"])
+          receipt_ids = Enum.map(c["receipts"], &receipt_key/1)
 
           receipt_errors =
             C.check(
@@ -175,13 +175,13 @@ defmodule Orbital.MissionVerification.PlanValidation.Commands do
           |> Enum.filter(&(&1["effective_allocation_status"] == "allocated"))
           |> Enum.map(& &1["contact_id"])
 
-        old = Map.new(c["receipts"], &{&1["request_id"], &1})
+        old = Map.new(c["receipts"], &{receipt_key(&1), &1})
 
         expected =
           Enum.reduce(parent["payload"]["report"]["activities"], old, fn act, acc ->
             req = Enum.find(c["requirements"], &(&1["request_id"] == act["request_id"]))
 
-            if req && not Map.has_key?(acc, act["request_id"]) do
+            if req && not Map.has_key?(acc, receipt_key(act)) do
               x =
                 Enum.filter(
                   c["contacts"],
@@ -194,7 +194,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Commands do
 
               if x,
                 do:
-                  Map.put(acc, act["request_id"], %{
+                  Map.put(acc, receipt_key(act), %{
                     "request_id" => act["request_id"],
                     "asset_id" => act["asset_id"],
                     "contact_id" => x["id"],
@@ -208,7 +208,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Commands do
             end
           end)
           |> Map.values()
-          |> Enum.sort_by(& &1["request_id"])
+          |> Enum.sort_by(&receipt_key/1)
 
         C.check(
           u["command_receipts"] == expected,
@@ -226,4 +226,5 @@ defmodule Orbital.MissionVerification.PlanValidation.Commands do
         x["ends_at_s"] <= r["deadline_s"]
 
   defp overlap?(a, b), do: a["starts_at_s"] < b["ends_at_s"] and b["starts_at_s"] < a["ends_at_s"]
+  defp receipt_key(row), do: {row["request_id"], row["asset_id"]}
 end

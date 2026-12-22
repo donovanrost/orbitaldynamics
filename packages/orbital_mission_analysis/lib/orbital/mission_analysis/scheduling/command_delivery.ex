@@ -119,7 +119,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
     unique!(c["requirements"], "request_id")
 
     Enum.each(c["receipts"], &validate_receipt!/1)
-    unique!(c["receipts"], "request_id")
+
+    unless length(Enum.uniq_by(c["receipts"], &receipt_key/1)) == length(c["receipts"]),
+      do: raise(ArgumentError, "duplicate command receipt for request and asset")
+
     c
   end
 
@@ -385,12 +388,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
 
       c ->
         a = allocation(c)
-        old = Map.new(c["receipts"], &{&1["request_id"], &1})
+        old = Map.new(c["receipts"], &{receipt_key(&1), &1})
 
         Enum.reduce(report["activities"], old, fn act, acc ->
           req = Enum.find(c["requirements"], &(&1["request_id"] == act["request_id"]))
 
-          if req && not Map.has_key?(acc, act["request_id"]) do
+          if req && not Map.has_key?(acc, receipt_key(act)) do
             contact =
               Enum.filter(
                 a.contacts,
@@ -402,7 +405,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
 
             if contact,
               do:
-                Map.put(acc, act["request_id"], %{
+                Map.put(acc, receipt_key(act), %{
                   "request_id" => act["request_id"],
                   "asset_id" => act["asset_id"],
                   "contact_id" => contact["id"],
@@ -416,7 +419,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
           end
         end)
         |> Map.values()
-        |> Enum.sort_by(& &1["request_id"])
+        |> Enum.sort_by(&receipt_key/1)
     end
   end
 
@@ -425,4 +428,6 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
       unless(length(Enum.uniq_by(xs, & &1[k])) == length(xs),
         do: raise(ArgumentError, "duplicate command #{k}")
       )
+
+  defp receipt_key(row), do: {row["request_id"], row["asset_id"]}
 end
