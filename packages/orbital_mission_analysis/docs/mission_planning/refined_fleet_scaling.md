@@ -2913,6 +2913,15 @@ and 570 existing hit coordinates respectively. In each run 13 previously
 occulted samples now report an invisible region and retain the reflected
 ray metrics. These changes concern rejection evidence only.
 
+The mixed timing change prompted a full 6,000-spacecraft day. Wall time was
+739.19 s against 790.51 s for the saved production control, a single
+comparison. Independent audit verified 2,864 bookings and 57,280 credited
+seconds. All 6,000 horizon and resource verdicts, opportunity shards,
+decision outcomes, schedules and 343,924,616 replay evaluations matched.
+Besides the captured model and ellipsoid, 897 existing hit coordinates
+changed and 99 incoming samples changed from full occultation to a hidden
+region. No other decoded report fields changed.
+
 ## Indexing fixed sites during refined discovery
 
 Compact reference planning with `refined_screen: true` builds one Earth-fixed spatial index of the mission's zero-altitude sites. For each trajectory enclosure it queries the index for sites that could clear the horizon and merges consecutive candidate blocks per site. Each discovery worker receives only its spacecraft's bounds and candidate spans. Uncertified trajectories, unsupported models and unindexed sites fall back to ordinary discovery.

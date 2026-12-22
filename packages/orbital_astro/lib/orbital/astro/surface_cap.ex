@@ -8,12 +8,15 @@ defmodule Orbital.Astro.SurfaceCap do
   """
   alias Orbital.Foundation.{Ellipsoid, Vector3}
 
+  @doc "Prepare ellipsoid axes in kilometres and the fixed z scale a/b."
   def new(%Ellipsoid{a_km: a, f: f} = shape) do
     %{shape: shape, a: a, b: a * (1 - f), k: 1 / (1 - f)}
   end
 
+  @doc "Map a body-fixed vector to the auxiliary sphere, preserving its units."
   def scaled(%{k: k}, {x, y, z}), do: {x, y, k * z}
 
+  @doc "Geodetic latitude and east longitude in degrees to fixed and scaled positions in km."
   def center(surface, lat, lon) do
     point = Ellipsoid.to_cartesian(surface.shape, lat, lon, 0)
     %{point: point, axis: scaled(surface, point)}

@@ -77,6 +77,14 @@ defmodule Orbital.Reflector.Path.GeodeticBeamTest do
   test "a Sun above the polar limb is not hidden by the equatorial sphere" do
     angle = SphericalScene.radians(65.63)
     sun = {-:math.cos(angle), 0, :math.sin(angle)}
+
+    assert 65.63 + 0.01 <
+             SphericalScene.degrees(:math.asin(6378.1363 / 7000)) - ReflectedBeam.guard_deg()
+
+    surface = SurfaceCap.new(Ellipsoid.wgs84())
+    scaled_sun = SurfaceCap.scaled(surface, sun)
+    assert SurfaceCap.separation(scaled_sun, {-1, 0, 0}) > :math.asin(surface.a / 7000)
+
     assert {:ok, result} = evaluate({7000, 0, 0}, {6378.137, 0, 0}, sun, 0, 0)
     assert [%{status: :violated}] = result.checks
 
