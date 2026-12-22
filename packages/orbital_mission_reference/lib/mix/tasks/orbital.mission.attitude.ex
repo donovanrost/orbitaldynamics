@@ -72,7 +72,7 @@ defmodule Mix.Tasks.Orbital.Mission.Attitude do
       [
         refined_screen: screen,
         limb_intervals: limb?,
-        beam_intervals: beam?,
+        interval_checks: if(beam?, do: ["reflected_beam"], else: []),
         idle_horizon_bounds: Keyword.get(opts, :idle_horizon_bounds, limb?),
         idle_battery_bounds: idle?,
         include_samples: not screen

@@ -1,7 +1,6 @@
 defmodule Orbital.MissionAnalysis.SampledScreen do
   @moduledoc """
-  The `PairScreen` for surface visibility models: any model whose `pair_screen/0` names this module
-  (the reference imaging and illumination models do).
+  The `PairScreen` for surface visibility models: any model whose `pair_screen/0` names this module.
 
   Rejects a pair when the spacecraft is never above the target's horizon for as long
   as the request lasts at the sampled cadence.

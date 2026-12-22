@@ -85,7 +85,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.Availability do
           do: get_in(attitude.path_constraints.assets, [id, :activity_modes, request.id]),
           else: nil
 
-      outages = Enum.filter(c["outages"], &matches?(&1, id, request.activity_type, mode))
+      base = if mode, do: get_in(attitude.path_constraints.assets, [id, :base_modes, mode])
+      outages = Enum.filter(c["outages"], &matches?(&1, id, request.activity_type, base || mode))
       original = report["opportunities"]
 
       clipped =

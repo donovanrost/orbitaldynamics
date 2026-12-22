@@ -27,7 +27,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
   end
 
   test "indexed block candidates match a full site scan across the antimeridian and poles" do
-    alias Orbital.MissionReference.ReferenceResolution.SiteIndex
+    alias Orbital.MissionAnalysis.Discovery.SiteIndex
 
     sites =
       for lat <- [-90, -30, 0, 30, 90],
@@ -75,8 +75,8 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
   test "co-located tangent planes separate low and high passes in both screens" do
     alias Orbital.Foundation.{CentralBody, SurfaceSite}
     alias Orbital.MissionAnalysis.SampledScreen
-    alias Orbital.MissionReference.ReferenceResolution.SiteIndex
-    alias Orbital.MissionReference.Models.Imaging
+    alias Orbital.MissionAnalysis.Discovery.SiteIndex
+    alias Orbital.Imager.Models.Imaging
 
     body = CentralBody.earth()
 
@@ -114,7 +114,8 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
   end
 
   test "packed and time-bucketed illumination rows retain separate co-located origins" do
-    alias Orbital.MissionReference.ReferenceResolution.{NativeIntervals, SiteIndex}
+    alias Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals
+    alias Orbital.MissionAnalysis.Discovery.SiteIndex
     alias Orbital.Reflector.Models.Illumination
 
     {mission, _} = ConstellationScaling.fleet_inputs!("illumination", 1, 1)
@@ -187,7 +188,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     {indexed_sampler, indexed_screen, _, _} =
       RefinedScreen.projectable!([asset], 30, p.context, false, [graze, far])
 
-    indexed = %{reference_screen: indexed_screen, state_at: indexed_sampler}
+    indexed = %{screening_state: indexed_screen, state_at: indexed_sampler}
     assert RefinedScreen.candidate_intervals(indexed, asset, session, graze) == [{t, t + 30}]
 
     assert RefinedScreen.candidate_intervals(
@@ -225,7 +226,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
              31
            ) == 31
 
-    policy = %{reference_screen: screen, state_at: sample}
+    policy = %{screening_state: screen, state_at: sample}
     assert RefinedScreen.within_budget?([asset], [far], p.context, policy, 0)
     refute RefinedScreen.within_budget?([asset], [graze], p.context, policy, 0)
 
@@ -270,7 +271,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     }
 
     assert RefinedScreen.exclusion(screen, sample, asset, %{scene: p.context}, request) == nil
-    policy = %{reference_screen: screen, state_at: sample}
+    policy = %{screening_state: screen, state_at: sample}
     refute RefinedScreen.within_budget?([asset], [request], p.context, policy, 1)
     assert RefinedScreen.within_budget?([asset], [request], p.context, policy, 2)
   end
@@ -291,7 +292,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
       policy = p.options[:window_refinement]
 
       factory =
-        policy.discovery_shard.(policy.state_at, policy.reference_screen, p.context, [asset.id])
+        policy.discovery_shard.(policy.state_at, policy.screening_state, p.context, [asset.id])
 
       {sampler, _screen} = factory.()
       epoch = hd(asset.trajectory.states).epoch.seconds_since_j2000 + 4.5
@@ -316,13 +317,13 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     [asset | _] = p.assets
     project = RefinedScreen.horizon_projector(policy, p.context)
     shard = project.(asset.id).()
-    assert is_nil(shard.reference_screen)
+    assert is_nil(shard.screening_state)
     query = {:standby_cells, asset.id}
-    expected = policy.limb_lookup.(policy.state_at, p.context, query)
+    expected = policy.path_state.(policy.state_at, p.context, query)
     assert {_, [_ | _]} = expected
-    assert shard.limb_lookup.(shard.state_at, p.context, query) === expected
+    assert shard.path_state.(shard.state_at, p.context, query) === expected
 
-    changed = %{policy | limb_lookup: fn _, _, _ -> [] end}
+    changed = %{policy | path_state: fn _, _, _ -> [] end}
     refute RefinedScreen.horizon_projector(changed, p.context)
     changed = %{policy | state_at: fn a, t -> policy.state_at.(a, t) end}
     refute RefinedScreen.horizon_projector(changed, p.context)
@@ -359,7 +360,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
       include_samples: false,
       refined_screen: true,
       limb_intervals: true,
-      beam_intervals: true,
+      interval_checks: ["reflected_beam"],
       idle_battery_bounds: true,
       service_unavailable_asset_ids: ["demo-17"]
     ]

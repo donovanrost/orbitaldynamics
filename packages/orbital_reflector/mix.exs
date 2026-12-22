@@ -16,7 +16,13 @@ defmodule OrbitalReflector.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger]]
+    [
+      extra_applications: [:logger],
+      env: [
+        mission_models: [Orbital.Reflector.Models.Illumination],
+        mission_path_checks: [Orbital.Reflector.Path.Checks.ReflectedBeam]
+      ]
+    ]
   end
 
   defp deps do

@@ -6,7 +6,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
   alias Orbital.MissionReference.{J2Sampler, ReferenceResolution}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.Policy
-  alias Orbital.{Reflector.Models.Illumination, MissionReference.Models.Imaging}
+  alias Orbital.MissionAnalysis.Models.Registry
+  alias Orbital.MissionReference.ReferenceResolution.Platform
   alias Orbital.MissionAnalysis.Support
 
   def run!(mission, study, opts \\ []), do: elem(run_profiled!(mission, study, opts), 0)
@@ -159,7 +160,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                  :path_kernel,
                  :moving_limb,
                  :moon,
-                 :beam_intervals,
+                 :interval_checks,
                  :standby_bounds,
                  :idle_horizon_bounds,
                  :idle_battery_bounds
@@ -170,11 +171,13 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     {mission, study, designs} =
       Orbital.MissionReference.Design.Study.expand!(source_mission, source_study, opts)
 
+    models = Registry.models()
     mission = Orbital.MissionReference.ReferenceMission.resolve_sites!(mission)
 
     if opts[:admission] do
       Enum.each(mission["requests"], fn request ->
-        unless request["model"] in ["imaging", "illumination"] and
+        unless Orbital.MissionAnalysis.PairScreen.module_for(%{model: models[request["model"]]}) ==
+                 Orbital.MissionAnalysis.SampledScreen and
                  is_number(get_in(request, ["target", "altitude_km"])) do
           raise Admission.Rejection,
             budget: :unsupported_model,
@@ -183,7 +186,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
             limit: 0,
             unit: :models,
             stage: :preflight,
-            hint: "Use the indexed budget for surface imaging or illumination."
+            hint: "Use a model with a surface visibility screen and specify target height."
         end
       end)
     end
@@ -222,14 +225,24 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     if opts[:coarse_scan_s] && not site_index?,
       do: raise(ArgumentError, "coarse_scan_s requires indexed screening")
 
+    native_discovery? =
+      case Enum.uniq(Enum.map(mission["requests"], &models[&1["model"]])) do
+        [model] ->
+          adapter = Orbital.MissionAnalysis.Discovery.native(model)
+          not is_nil(adapter) and adapter.available?()
+
+        _ ->
+          false
+      end
+
     unless is_boolean(Keyword.get(opts, :certified_interiors, false)) and
              (!opts[:certified_interiors] or
                 (opts[:discovery_sink] == :summary and is_integer(opts[:coarse_scan_s]) and
-                   Illumination.Native.available())),
+                   native_discovery?)),
            do:
              raise(
                ArgumentError,
-               "certified_interiors requires native illumination, coarse screening and summary discovery"
+               "certified_interiors requires native discovery, coarse screening and summary discovery"
              )
 
     backend = Keyword.get(opts, :search_backend, :native)
@@ -246,13 +259,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
              (limb? or (is_nil(kernel) and not moving)),
            do: raise(ArgumentError, "path acceleration requires compact limb screening")
 
-    if kernel == :native and not Orbital.Reflector.Path.Native.available?(),
+    if kernel == :native and not Platform.path_available?(),
       do: raise(ArgumentError, "native path kernel is not loaded")
 
-    beam? = Keyword.get(opts, :beam_intervals, false)
-
-    unless is_boolean(beam?) and (not beam? or limb?),
-      do: raise(ArgumentError, "beam_intervals requires limb_intervals")
+    interval_checks =
+      Enum.map(Keyword.get(opts, :interval_checks, []), &Registry.resolve!(Registry.checks(), &1))
 
     horizon? = Keyword.get(opts, :idle_horizon_bounds, limb?)
 
@@ -314,7 +325,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     certify =
       opts[:discovery_sink] == :summary and is_integer(opts[:coarse_scan_s]) and
-        Illumination.Native.available() and is_number(lookback) and lookback >= 1 and
+        native_discovery? and is_number(lookback) and lookback >= 1 and
         trunc(lookback) == lookback
 
     opts = Keyword.put_new(opts, :certified_interiors, certify)
@@ -421,7 +432,10 @@ defmodule Orbital.MissionReference.Attitude.Reference do
               }
           end
 
-        configs = Map.new(a["pointing_configurations"], fn {name, c} -> {model!(name), c} end)
+        configs =
+          Map.new(a["pointing_configurations"], fn {name, c} ->
+            {Registry.resolve!(models, name), c}
+          end)
 
         value = %{
           max_rate_deg_s: a["max_rate_deg_s"],
@@ -509,7 +523,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         &%{
           &1
           | route_worker: fn run -> J2Sampler.with_state_cache(run) end,
-            beam_intervals: beam?,
+            interval_checks: interval_checks,
             path_batch:
               if(kernel, do: {Orbital.MissionReference.ReferenceResolution.Hold, kernel}),
             moving_limb: moving,
@@ -717,11 +731,4 @@ defmodule Orbital.MissionReference.Attitude.Reference do
       terminals: terminals
     }
   end
-
-  defp model!("illumination"), do: Illumination
-  defp model!("imaging"), do: Imaging
-  defp model!("fixed_attitude"), do: Orbital.MissionAnalysis.Models.FixedAttitude
-
-  defp model!(other),
-    do: raise(ArgumentError, "unsupported reference pointing model: #{inspect(other)}")
 end

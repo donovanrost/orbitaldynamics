@@ -11,7 +11,7 @@ defmodule Orbital.MissionReference.PhysicsTest do
   alias Orbital.Astro.SphericalScene
   alias Orbital.Astro.Environment.CachedEnvironment
   alias Orbital.Astro.Environment.FixedEnvironment
-  alias Orbital.{Reflector.Models.Illumination, MissionReference.Models.Imaging}
+  alias Orbital.{Reflector.Models.Illumination, Imager.Models.Imaging}
   alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
 
   defp scene(sun, body \\ CentralBody.earth()) do
@@ -142,8 +142,13 @@ defmodule Orbital.MissionReference.PhysicsTest do
 
   test "camera nadir GSD follows angle and pixel count; night and strict resolution fail" do
     payload = %{
-      "field_of_view_deg" => 5,
-      "pixels_across" => 4096,
+      "columns" => 4096,
+      "rows" => 4096,
+      "bits_per_sample" => 10,
+      "focal_length_m" => 1,
+      "pixel_pitch_m" => 2.0 * :math.tan(5 * :math.pi() / 360) / 4096,
+      "idle_power_w" => 2.75,
+      "imaging_power_w" => 6.75,
       "max_off_nadir_deg" => 70,
       "max_tracking_rate_deg_s" => 2
     }
@@ -181,8 +186,13 @@ defmodule Orbital.MissionReference.PhysicsTest do
     previous = %{state(s, 600, -10) | position_km: position}
 
     camera = %{
-      "field_of_view_deg" => 10,
-      "pixels_across" => 1_000_000,
+      "columns" => 1_000_000,
+      "rows" => 1_000_000,
+      "bits_per_sample" => 10,
+      "focal_length_m" => 1,
+      "pixel_pitch_m" => 2.0 * :math.tan(10 * :math.pi() / 360) / 1_000_000,
+      "idle_power_w" => 2.75,
+      "imaging_power_w" => 6.75,
       "max_off_nadir_deg" => 89.9,
       "max_tracking_rate_deg_s" => 2
     }

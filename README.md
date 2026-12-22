@@ -74,6 +74,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_data_storage`](packages/orbital_data_storage/README.md) | Bounded recorder arithmetic and replayable fleet data budgets with per-contact delivery and FIFO latency. |
 | [`orbital_components`](packages/orbital_components/README.md) | Versioned spacecraft component facts, per-fact datasheet provenance and exact model parameter bindings. |
 | [`orbital_mission_analysis`](packages/orbital_mission_analysis/README.md) | Mission-independent engine: runner, assets, requests, opportunity search, attitude/path/resource checks, scheduling. |
+| [`orbital_imager`](packages/orbital_imager/README.md) | Frame camera geometry, daylight opportunities, imaging power and data loads. |
 | [`orbital_reflector`](packages/orbital_reflector/README.md) | Specular-reflection payload plugin for the engine: illumination model and reflected-beam path check. |
 | [`orbital_mission_reference`](packages/orbital_mission_reference/README.md) | Reference missions, manifests, studies and the `orbital.mission.*` tasks (not an official format). |
 | [`orbital_mission_verification`](packages/orbital_mission_verification/README.md) | Independent N-version plan checker; depends on no engine module. |
@@ -147,6 +148,7 @@ graph TD
   orbital_fixtures{{orbital_fixtures}}
   orbital_foundation[orbital_foundation]
   orbital_governance[orbital_governance]
+  orbital_imager[orbital_imager]
   orbital_lineage[orbital_lineage]
   orbital_link[orbital_link]
   orbital_maneuver_design[orbital_maneuver_design]
@@ -264,6 +266,7 @@ graph TD
   orbital_foundation --> orbital_artifact
   orbital_governance --> orbital_activity
   orbital_governance -.-> orbital_evidence
+  orbital_imager --> orbital_mission_analysis
   orbital_lineage --> orbital_artifact
   orbital_link --> orbital_artifact
   orbital_link --> orbital_foundation
@@ -275,6 +278,7 @@ graph TD
   orbital_mission_analysis --> orbital_events
   orbital_mission_reference --> orbital_components
   orbital_mission_reference --> orbital_data_storage
+  orbital_mission_reference --> orbital_imager
   orbital_mission_reference --> orbital_link
   orbital_mission_reference --> orbital_mission_analysis
   orbital_mission_reference --> orbital_propulsion

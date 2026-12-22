@@ -16,8 +16,13 @@
       "dry_mass_kg": 250,
       "payloads": {
         "imaging": {
-          "field_of_view_deg": 5,
-          "pixels_across": 4096,
+          "focal_length_m": 0.58,
+          "pixel_pitch_m": 0.0000055,
+          "columns": 4096,
+          "rows": 3072,
+          "bits_per_sample": 10,
+          "idle_power_w": 2.75,
+          "imaging_power_w": 6.75,
           "max_off_nadir_deg": 70,
           "max_tracking_rate_deg_s": 2
         }

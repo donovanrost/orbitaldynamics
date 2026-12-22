@@ -125,15 +125,26 @@ irradiance is not a guaranteed minimum delivered across the actual target.
 
 ### Imaging
 
-A target-centered camera uses the same geometry and runner. Its nominal minor
-footprint width is `2 × range × tan(FOV/2)`. At the field center, worst-axis nominal ground sampling
-distance is that width divided by pixel count and `sin(elevation)`. The model
-checks daylight, elevation, off-nadir angle, sampled boresight tracking rate,
-target fit, and requested GSD. It omits optical MTF, exposure, smear, clouds,
-terrain, image quality, and achieved attitude. Full FOV is limited to 10° for
-this small-angle estimate, and the square FOV corner angle must stay above the
-local tangent horizon. The GSD metric is a center estimate, not a fieldwide
-worst-pixel bound.
+The [frame imager](imaging.md) tracks a geodetic target and delivers one
+rectangular image per booking. It checks both principal ground sampling
+distances, daylight, elevation, pointing and tracking limits, nominal disk
+fit and optional caller-supplied cloud probability. Its electronics draw
+idle power continuously. A collection adds power and a recorder input rate.
+
+### Adding a payload
+
+Register model modules in the plugin application's `:mission_models` list
+and path checks in `:mission_path_checks`. The registry indexes each stable
+dotted id and its final segment. Both must be unique. A model can supply
+`pair_screen/0` for sampled rejection and `discovery/0` for refined bounds.
+Unknown bounds fall through to evaluation. Use `payload!/1` for hardware
+validation and the [mode callbacks](attitude_planning.md#payload-loads)
+for dynamic resources.
+
+Under shared demand the site id names one service budget in seconds.
+Repeated service across spacecraft draws on that budget. Give independent
+services distinct site ids, even at identical coordinates. Reuse across
+different models in one shared budget raises an error.
 
 ## Optional attitude planning
 

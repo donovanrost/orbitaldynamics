@@ -64,7 +64,7 @@ for {asset, member} <- pairs, id = asset["id"], members == [] or id in members d
         anchor_step_s: 30,
         path_kernel: kernel,
         moving_limb: kernel != nil,
-        beam_intervals: true,
+        interval_checks: ["reflected_beam"],
         limb_intervals: true,
         idle_battery_bounds: true,
         idle_horizon_bounds: enabled

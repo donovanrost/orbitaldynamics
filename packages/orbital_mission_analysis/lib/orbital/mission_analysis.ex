@@ -212,6 +212,8 @@ defmodule Orbital.MissionAnalysis do
         do: raise(ArgumentError, "spacecraft sources require typed admission")
 
       validate_inputs!(assets, requests, attitude)
+      if shared, do: Scheduling.SharedDemand.request_map!(requests, shared.sites)
+      attitude = Orbital.MissionAnalysis.Models.Loads.bind(attitude, assets, requests)
       samples = if is_nil(typed), do: Enum.sum(Enum.map(assets, &sample_count(&1, refinement)))
 
       sink = Keyword.get(opts, :discovery_sink)
@@ -700,7 +702,7 @@ defmodule Orbital.MissionAnalysis do
             result
         end
       else
-        refinement = %{refinement | reference_screen: nil, discovery_shard: nil}
+        refinement = %{refinement | screening_state: nil, discovery_shard: nil}
         {attitude, bindings} = pack_bindings(attitude)
 
         fold = fn reader ->
@@ -1315,15 +1317,15 @@ defmodule Orbital.MissionAnalysis do
           |> Map.put(:search_backend, r.search_backend)
           |> Map.put(:minimum_sample_count, r.minimum_sample_count)
           |> Map.put(:screening, r.screening)
-          |> Map.put(:reference_screen, r.reference_screen)
+          |> Map.put(:screening_state, r.screening_state)
           |> Map.put(:discovery_shard, r.discovery_shard)
           |> Map.put(:standby_bounds, not include and r.standby_bounds)
           |> Map.put(:idle_horizon_bounds, not include and r.idle_horizon_bounds)
           |> Map.put(:idle_battery_bounds, not include and r.idle_battery_bounds)
           |> Map.put(:path_batch, if(not include, do: r.path_batch))
           |> Map.put(:moving_limb, not include and r.moving_limb)
-          |> Map.put(:beam_intervals, not include and r.beam_intervals)
-          |> Map.put(:limb_lookup, if(opts[:include_samples] == false, do: r.limb_lookup))
+          |> Map.put(:interval_checks, if(include, do: [], else: r.interval_checks))
+          |> Map.put(:path_state, if(opts[:include_samples] == false, do: r.path_state))
 
         _ ->
           raise ArgumentError, "window_refinement must be a WindowRefinement policy"
@@ -1499,7 +1501,7 @@ defmodule Orbital.MissionAnalysis do
             input =
               refinement.discovery_shard.(
                 refinement.state_at,
-                refinement.reference_screen,
+                refinement.screening_state,
                 context,
                 Enum.map(chunk, & &1.id)
               )
@@ -1511,8 +1513,8 @@ defmodule Orbital.MissionAnalysis do
         template = %{
           refinement
           | state_at: nil,
-            reference_screen: nil,
-            limb_lookup: nil,
+            screening_state: nil,
+            path_state: nil,
             discovery_shard: nil
         }
 
@@ -1522,7 +1524,7 @@ defmodule Orbital.MissionAnalysis do
           nodes,
           fn {chunk, shard} ->
             {sampler, lookup} = shard.()
-            analyze.(chunk, %{template | state_at: sampler, reference_screen: lookup})
+            analyze.(chunk, %{template | state_at: sampler, screening_state: lookup})
           end,
           context
         )

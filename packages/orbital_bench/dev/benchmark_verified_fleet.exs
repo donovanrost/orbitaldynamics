@@ -256,7 +256,7 @@ controls = [
   search_backend: backend,
   prepare_backend: preparation,
   limb_intervals: Keyword.get(opts, :limb_intervals, true),
-  beam_intervals: Keyword.get(opts, :beam_intervals, true),
+  interval_checks: if(Keyword.get(opts, :beam_intervals, true), do: ["reflected_beam"], else: []),
   standby_bounds:
     Keyword.get(opts, :standby_bounds, Keyword.get(opts, :idle_battery_bounds, true)),
   idle_horizon_bounds:
@@ -443,7 +443,7 @@ result = %{
   demand_distribution: mission["demand_distribution"],
   tokens_per_spacecraft: hd(mission["assets"])["resource_budgets"]["observation_tokens"],
   limb_intervals: controls[:limb_intervals],
-  beam_intervals: controls[:beam_intervals],
+  beam_intervals: controls[:interval_checks] != [],
   idle_horizon_bounds: controls[:idle_horizon_bounds],
   idle_battery_bounds: controls[:idle_battery_bounds],
   standby_bounds: controls[:standby_bounds],

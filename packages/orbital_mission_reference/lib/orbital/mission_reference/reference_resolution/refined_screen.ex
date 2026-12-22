@@ -4,7 +4,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   Builds one J2 sampler plus conservative block bounds from the original integration
   anchors, then uses them to exclude surface requests whose horizon the spacecraft
-  provably never clears, to prove limb and reflected-beam intervals, and to certify
+  provably never clears, to prove path intervals, and to certify
   idle battery reserves. Set as `screening` on the `WindowRefinement` by
   `ReferenceResolution`.
   """
@@ -13,14 +13,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   alias Orbital.MissionReference.{J2Sampler, TrajectoryBlocks}
   alias Orbital.{MissionAnalysis.Path.Check, MissionReference.ReferenceResolution.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
-  alias Orbital.MissionReference.ReferenceResolution.CoarseIllumination
-
-  alias Orbital.MissionReference.ReferenceResolution.{
-    IdleBattery,
-    SiteDarkness,
-    SiteIndex,
-    NativeIntervals
-  }
+  alias Orbital.MissionAnalysis.Discovery
+  alias Discovery.{Blocks, SiteIndex}
+  alias Orbital.MissionReference.ReferenceResolution.{IdleBattery, Platform}
 
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.{PairScreen, SampledScreen}
@@ -34,8 +29,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   def build!(assets, step, scene, limb?) do
-    {sampler, screen, limb_lookup, _subset} = projectable!(assets, step, scene, limb?)
-    {sampler, screen, limb_lookup}
+    {sampler, screen, path_state, _subset} = projectable!(assets, step, scene, limb?)
+    {sampler, screen, path_state}
   end
 
   def projectable!(
@@ -60,29 +55,44 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     rotation_rate = CachedEnvironment.angular_speed_bound()
 
     if coarse_s && not (is_integer(coarse_s) and coarse_s in 15..30),
-      do: raise(ArgumentError, "coarse illumination block must be in 15..30 seconds")
+      do: raise(ArgumentError, "coarse surface block must be in 15..30 seconds")
 
     stride = if coarse_s, do: max(1, floor(coarse_s / step)), else: 16
-    sun_rate = if coarse_s, do: CoarseIllumination.sun_rate(samples)
+    sun_rate = if coarse_s, do: Blocks.sun_rate(samples)
 
-    night =
-      SiteDarkness.build(assets, requests, scene, if(sun_rate, do: rotation_rate + sun_rate))
+    adapters =
+      for model <- Enum.uniq_by(requests, & &1.model) |> Enum.map(& &1.model),
+          adapter = Discovery.adapter(model),
+          into: %{},
+          do: {model, adapter}
+
+    context =
+      Map.new(adapters, fn {model, adapter} ->
+        {model,
+         adapter.prepare(assets, requests, scene, if(sun_rate, do: rotation_rate + sun_rate))}
+      end)
+
+    # A packed index covers one model. Mixed models use the shared scalar screen.
+    {model, native} =
+      case Map.to_list(adapters) do
+        [{model, adapter}] -> {model, adapter.native()}
+        _ -> {nil, nil}
+      end
 
     known = SiteIndex.keys(requests)
     sites = SiteIndex.from_keys(known, scene.body)
 
     # Prepared optics are shared across spacecraft with identical payloads.
-    illumination = Orbital.Reflector.Models.Illumination
 
     payload_sites =
-      if interior_lookback && sun_rate && interior_lookback >= 1 &&
+      if native && interior_lookback && sun_rate && interior_lookback >= 1 &&
            trunc(interior_lookback) == interior_lookback do
         assets
-        |> Enum.map(& &1.capabilities[illumination])
+        |> Enum.map(& &1.capabilities[model])
         |> Enum.reject(&is_nil/1)
         |> Enum.uniq()
         |> Map.new(fn payload ->
-          {payload, NativeIntervals.index(requests, payload, scene, step, interior_lookback)}
+          {payload, native.index(requests, payload, scene, step, interior_lookback)}
         end)
       else
         %{}
@@ -92,7 +102,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       Map.new(assets, fn asset ->
         source = Map.get_lazy(tables, asset.id, fn -> asset.trajectory.states end)
 
-        prepared_sites = payload_sites[asset.capabilities[illumination]]
+        prepared_sites = payload_sites[asset.capabilities[model]]
 
         build = fn source ->
           anchors = anchor_states(source)
@@ -116,8 +126,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
           search =
             if backend == :native && coarse_s && bounds_mode && count in 2..100_000 &&
-                 Orbital.Reflector.Models.Illumination.Native.point_backend() == {:native, 5} do
-              Orbital.Reflector.Models.Illumination.Search.prepare(
+                 native && native.available?() do
+              native.prepare(
                 scene,
                 native_anchors(source),
                 step
@@ -126,7 +136,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
           fast =
             if search && stride == 1 && step >= 15 do
-              NativeIntervals.screen(search, prepared_sites, count, [
+              native.screen(search, prepared_sites, count, [
                 rotation_rate,
                 sun_rate,
                 acceleration,
@@ -147,8 +157,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
                   ball = centered_ball(states, step, radius, acceleration)
                   fixed = rotating_ball(ball, scene, a, rotation_rate)
 
-                  {fixed,
-                   CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)}
+                  {fixed, Blocks.block(fixed, ball, scene, a, rotation_rate, sun_rate)}
                 end
                 |> Enum.unzip()
                 |> then(fn {fixed, certificates} -> {fixed, List.to_tuple(certificates)} end)
@@ -166,7 +175,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
                   for [a | _] = states <- blocks(anchors, max(1, div(stride, 4))) do
                     ball = centered_ball(states, step, radius, acceleration)
                     fixed = rotating_ball(ball, scene, a, rotation_rate)
-                    CoarseIllumination.block(fixed, ball, scene, a, rotation_rate, sun_rate)
+                    Blocks.block(fixed, ball, scene, a, rotation_rate, sun_rate)
                   end
                   |> List.to_tuple()
 
@@ -174,7 +183,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
                   for [a, b] <- blocks(anchors, 1),
                       {state, ball} <- subinterval_balls(a, b, step, radius, acceleration) do
                     fixed = rotating_ball(ball, scene, state, rotation_rate)
-                    CoarseIllumination.block(fixed, ball, scene, state, rotation_rate, sun_rate)
+                    Blocks.block(fixed, ball, scene, state, rotation_rate, sun_rate)
                   end
                   |> List.to_tuple()
 
@@ -186,7 +195,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
             interiors =
               if prepared_sites && prepared_sites != %{} do
-                NativeIntervals.interiors(
+                native.interiors(
                   anchors,
                   scene,
                   {rotation_rate, sun_rate, interior_lookback},
@@ -204,7 +213,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
          if(bounds_mode, do: {:deferred, make_ref(), source, build}, else: build.(source))}
       end)
 
-    lookup = lookup(sampler, scene, bounds, known, night)
+    lookup = lookup(sampler, scene, bounds, known, context)
 
     limb_for = fn owner_sampler, asset_bounds ->
       if limb? do
@@ -253,7 +262,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         entry -> entry
       end)
 
-    limb_lookup = limb_for.(sampler, motion_sources)
+    path_state = limb_for.(sampler, motion_sources)
 
     subset = fn selection ->
       {purpose, selection} =
@@ -298,7 +307,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
         :replay ->
           fn ->
-            {shard_sampler, lookup(shard_sampler, scene, projected, known, night),
+            {shard_sampler, lookup(shard_sampler, scene, projected, known, context),
              limb_for.(shard_sampler, projected)}
           end
 
@@ -313,16 +322,16 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
                 do: TrajectoryBlocks.prepare!(prepare),
                 else: prepare.()
 
-            {shard_sampler, lookup(shard_sampler, scene, ready, known, night)}
+            {shard_sampler, lookup(shard_sampler, scene, ready, known, context)}
           end
       end
     end
 
-    {sampler, lookup, limb_lookup, subset}
+    {sampler, lookup, path_state, subset}
   end
 
   defp resolve_bounds(projected, scene) do
-    # Rotating balls and illumination bounds sample the same anchor epochs.
+    # Rotating balls and surface bounds sample the same anchor epochs.
     Provider.with_epoch_cache(scene, fn ->
       Map.new(projected, fn {id, value} -> {id, TrajectoryBlocks.screen_bounds(value)} end)
     end)
@@ -377,7 +386,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defp anchor_states(%TrajectoryBlocks{} = table), do: TrajectoryBlocks.states(table)
   defp anchor_states(states), do: states
 
-  defp lookup(sampler, scene, bounds, known, night) do
+  defp lookup(sampler, scene, bounds, known, context) do
     fn current_sampler, current_scene, asset, query ->
       if current_sampler === sampler and current_scene === scene do
         {rotating, _, sites, coarse, certificates} =
@@ -393,14 +402,15 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             with {bound_lookback, indexed, _} when bound_lookback == lookback and is_map(indexed) <-
                    certificates,
                  {packed, spans} <- Map.get(indexed, request.id),
-                 true <- packed == NativeIntervals.pack_site(session) do
+                 native when not is_nil(native) <- Discovery.native(request.model),
+                 true <- packed == native.pack_site(session) do
               spans
             else
               _ -> []
             end
 
-          :night_spans ->
-            night
+          :discovery_context ->
+            context
 
           :known_sites ->
             known
@@ -424,23 +434,13 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               spans =
                 Map.get(sites, SiteIndex.key(request.subject))
 
-              if coarse && is_list(spans) &&
-                   request.model == Orbital.Reflector.Models.Illumination &&
-                   is_map_key(session, :min_irradiance) do
-                key =
-                  SiteDarkness.key(
-                    request.subject.latitude_deg,
-                    request.subject.longitude_deg,
-                    session.max_sun_elevation
-                  )
-
-                CoarseIllumination.intervals(
-                  coarse,
-                  SiteDarkness.intersect(spans, night[key]),
-                  session
-                )
+              with true <- is_list(spans) and not is_nil(coarse),
+                   adapter when not is_nil(adapter) <- Discovery.adapter(request.model),
+                   filter when is_function(filter, 2) <-
+                     adapter.filter(session, context[request.model]) do
+                filter.(coarse, spans)
               else
-                spans
+                _ -> spans
               end
             end
 
@@ -463,7 +463,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   @impl true
   def projected_selector(
-        %{reference_screen: lookup, state_at: sampler} = refinement,
+        %{screening_state: lookup, state_at: sampler} = refinement,
         assets,
         requests,
         scene
@@ -478,11 +478,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               requests,
               scene,
               known,
-              lookup.(sampler, scene, nil, :night_spans),
+              lookup.(sampler, scene, nil, :discovery_context),
               refinement.summarize_empty_intervals
             )
 
-          # Match the request limit of the packed screen in NativeIntervals.index/5.
+          # Match the request limit of the packed screen in native.index/5.
           bounded? = length(requests) <= 4096
 
           fn asset, local ->
@@ -491,7 +491,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             select.(
               asset,
               fn a, query ->
-                local.reference_screen.(local.state_at, scene, a, query)
+                local.screening_state.(local.state_at, scene, a, query)
               end,
               plan?
             )
@@ -507,7 +507,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   @impl true
   def exclusion(refinement, asset, session, request),
-    do: exclusion(refinement.reference_screen, refinement.state_at, asset, session, request)
+    do: exclusion(refinement.screening_state, refinement.state_at, asset, session, request)
 
   @impl true
   def candidate_intervals(
@@ -517,7 +517,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         %{subject: target} = request
       )
       when is_number(target.altitude_km) do
-    lookup = refinement.reference_screen
+    lookup = refinement.screening_state
 
     if is_function(lookup, 4) and Function.info(lookup, :module) == {:module, __MODULE__} and
          PairScreen.module_for(request) == SampledScreen do
@@ -529,22 +529,22 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   @impl true
   def search_batch(
-        %{reference_screen: lookup, summarize_empty_intervals: true} = refinement,
+        %{screening_state: lookup, summarize_empty_intervals: true} = refinement,
         asset,
         requests,
         scene,
         policy
       )
       when is_function(lookup, 4) do
-    alias Orbital.Reflector.Models.Illumination
-
     with {:module, __MODULE__} <- Function.info(lookup, :module),
-         {:native, 5} <- Illumination.Native.point_backend(),
-         {:ok, payload} <- Map.fetch(asset.capabilities, Illumination),
+         [%{model: model} | _] <- requests,
+         native when not is_nil(native) <- Discovery.native(model),
+         true <- native.available?(),
+         {:ok, payload} <- Map.fetch(asset.capabilities, model),
          source when is_reference(source) <-
            lookup.(refinement.state_at, scene, asset, :search_source) do
       inputs =
-        for %{model: Illumination, segment: nil, subject: %{altitude_km: h}} = q <- requests,
+        for %{model: ^model, segment: nil, subject: %{altitude_km: h}} = q <- requests,
             is_number(h),
             q.starts_at_s < q.ends_at_s,
             {session, _, spans} when is_list(spans) <- [
@@ -553,7 +553,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           {q, session, spans, certified_interiors(refinement, asset, session, q)}
         end
 
-      Illumination.Search.run(source, inputs, refinement, policy)
+      native.run(source, inputs, refinement, policy)
     else
       _ -> %{}
     end
@@ -563,7 +563,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   defp pair_plan(refinement, asset, request, payload, scene) do
     Map.get_lazy(Map.get(refinement, :pair_plans, %{}), request.id, fn ->
-      case Orbital.Reflector.Models.Illumination.prepare(request, payload, scene) do
+      case request.model.prepare(request, payload, scene) do
         {:ok, session, assumptions} ->
           {session, assumptions, candidate_intervals(refinement, asset, session, request)}
 
@@ -578,11 +578,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         refinement,
         asset,
         %{scene: scene} = session,
-        %{model: Orbital.Reflector.Models.Illumination, subject: %{altitude_km: h}, segment: nil} =
+        %{subject: %{altitude_km: h}, segment: nil} =
           request
       )
       when is_number(h) do
-    lookup = refinement.reference_screen
+    lookup = refinement.screening_state
 
     if is_function(lookup, 4) && Function.info(lookup, :module) == {:module, __MODULE__},
       do:
@@ -611,7 +611,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     # Other models and non-summary runs retain their horizon-only estimate.
     intervals =
       with true <- Map.get(refinement, :summarize_empty_intervals, false),
-           Orbital.Reflector.Models.Illumination = model <- request.model,
+           model = request.model,
+           adapter when not is_nil(adapter) <- Discovery.adapter(model),
            {:ok, payload} <- Map.fetch(asset.capabilities, model),
            {_, _, spans} <- pair_plan(refinement, asset, request, payload, scene) do
         spans
@@ -641,7 +642,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   @impl true
   def position_cells(refinement, asset, scene) do
-    lookup = refinement.limb_lookup
+    lookup = refinement.path_state
 
     if is_function(lookup, 3) and Function.info(lookup, :module) == {:module, __MODULE__},
       do: lookup.(refinement.state_at, scene, {:moving_cells, asset.id})
@@ -657,18 +658,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
          proof
        end)}
 
-    # Checks that can prove their own intervals (the reflector's beam check) contribute through
-    # `Path.Check.interval_proofs/5`; this module names none of them.
-    others =
-      case cache do
-        %{limb_refinement: %{limb_lookup: lookup}} when is_function(lookup, 3) ->
-          if Function.info(lookup, :module) == {:module, __MODULE__},
-            do: check_proofs(cache, asset, plan, mode),
-            else: []
-
-        _ ->
-          []
-      end
+    others = check_proofs(cache, asset, plan, mode)
 
     for {_table, _field, rows} = proofs <- [limb | others], rows != [], do: proofs
   end
@@ -680,6 +670,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       _ -> []
     end)
     |> Enum.uniq()
+    |> Enum.filter(&(&1 in Map.get(cache.limb_refinement, :interval_checks, [])))
     |> Enum.sort()
     |> Enum.flat_map(&List.wrap(Check.interval_proofs(&1, cache, asset, plan, mode)))
   end
@@ -698,7 +689,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   defp covered_anchors(refinement, asset, scene, a, b) do
-    lookup = refinement.limb_lookup
+    lookup = refinement.path_state
 
     with true <-
            is_function(lookup, 3) and Function.info(lookup, :module) == {:module, __MODULE__},
@@ -714,10 +705,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
 
   @impl true
   def solar_contacts(refinement, asset, %{scene: scene} = solar, source) do
-    alias Orbital.Reflector.Models.Illumination.{Native, Search}
     alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
 
-    with {:native, 5} <- Native.point_backend(),
+    with true <- Platform.available(),
          true <- source.start.scale == :utc and Frame.compatible?(source.frame, scene.frame),
          {rows, step} <-
            covered_anchors(
@@ -727,7 +717,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
              source.start.seconds_since_j2000,
              source.stop.seconds_since_j2000
            ),
-         prepared when not is_nil(prepared) <- Search.prepare(scene, rows, step) do
+         prepared when not is_nil(prepared) <- Platform.prepare(scene, rows, step) do
       radii = {solar.solar_radius * 1.0, scene.body.equatorial_radius_km * 1.0}
       c = solar.search
 
@@ -737,7 +727,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
            tolerance * 1.0}
 
         grid = for t <- times, into: <<>>, do: <<t::float-native>>
-        Native.KernelV5.contacts_v1(prepared, grid, radii, controls)
+        Platform.contacts(prepared, grid, radii, controls)
       end)
     else
       _ -> :fallback
@@ -787,12 +777,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   @impl true
-  def horizon_projector(%{limb_lookup: lookup} = refinement, scene) do
+  def horizon_projector(%{path_state: lookup} = refinement, scene) do
     if is_function(lookup, 3) and local_discovery?(refinement) and
          Orbital.Astro.Environment.Provider.deterministic?(scene) and
          refinement.discovery_shard.(
            refinement.state_at,
-           refinement.reference_screen,
+           refinement.screening_state,
            scene,
            {:horizon_source, lookup}
          ) do
@@ -809,8 +799,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     template = %{
       refinement
       | state_at: nil,
-        reference_screen: nil,
-        limb_lookup: nil,
+        screening_state: nil,
+        path_state: nil,
         discovery_shard: nil
     }
 
@@ -818,14 +808,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       shard =
         refinement.discovery_shard.(
           refinement.state_at,
-          refinement.reference_screen,
+          refinement.screening_state,
           scene,
           {purpose, [id]}
         )
 
       fn ->
         {sample, screen, limb} = shard.()
-        %{template | state_at: sample, reference_screen: screen, limb_lookup: limb}
+        %{template | state_at: sample, screening_state: screen, path_state: limb}
       end
     end
   end
@@ -847,7 +837,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   def exclusion(_, _, _, _, _), do: nil
 
   @impl true
-  def within_budget?(_, _, _, %{reference_screen: nil}, _), do: false
+  def within_budget?(_, _, _, %{screening_state: nil}, _), do: false
 
   def within_budget?(assets, requests, context, refinement, limit) do
     Enum.reduce_while(assets, 0, fn asset, used ->
@@ -856,7 +846,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           request.segment != nil or
             is_nil(
               exclusion(
-                refinement.reference_screen,
+                refinement.screening_state,
                 refinement.state_at,
                 asset,
                 %{scene: context},

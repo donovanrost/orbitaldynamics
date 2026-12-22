@@ -13,15 +13,15 @@ The generic, mission-independent mission-analysis engine: runner, assets, reques
 
 ## Workspace dependencies
 
-`orbital_artifact`, `orbital_events`
+`orbital_artifact`, `orbital_data_storage`, `orbital_events`
 
 The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
 
 ## Extension points
 
-None registered or consumed.
+`Models.Registry` reads `:mission_models` and `:mission_path_checks` from loaded applications. See [reference missions](docs/mission_planning/reference_missions.md#adding-a-payload) for discovery and mode binding.
 
-Built on it: `orbital_reflector` (payload plugin), `orbital_mission_reference` (reference app), `orbital_mission_verification` (independent checker), `orbital_bench`. Design notes are in `docs/mission_planning/`.
+Built on it: `orbital_imager` and `orbital_reflector` (payload plugins), `orbital_mission_reference` (reference app), `orbital_mission_verification` (independent checker), `orbital_bench`. Design notes are in `docs/mission_planning/`.
 
 ## Tests
 

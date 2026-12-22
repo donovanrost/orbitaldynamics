@@ -3,7 +3,12 @@ defmodule Orbital.MissionReference.IdleBatteryTest do
   alias Orbital.MissionReference.ConstellationScaling
   alias Orbital.{MissionReference.Attitude.Reference, MissionAnalysis.Attitude.Report}
 
-  @opts [refined_screen: true, limb_intervals: true, beam_intervals: true, include_samples: false]
+  @opts [
+    refined_screen: true,
+    limb_intervals: true,
+    interval_checks: ["reflected_beam"],
+    include_samples: false
+  ]
 
   test "idle bounds enclose every reference cadence and preserve scheduled battery checks" do
     {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 6)

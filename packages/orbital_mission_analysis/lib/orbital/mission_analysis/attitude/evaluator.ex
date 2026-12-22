@@ -157,9 +157,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     end
 
     cache =
-      if refinement && Map.get(refinement, :limb_lookup),
-        do: Map.put(cache, :limb_refinement, refinement),
-        else: cache
+      if refinement &&
+           (Map.get(refinement, :path_state) || Map.get(refinement, :interval_checks, []) != []),
+         do: Map.put(cache, :limb_refinement, refinement),
+         else: cache
 
     balances = Map.new(assets, fn {id, a} -> {id, a.resource_budgets} end)
 
@@ -352,7 +353,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     cache = Map.merge(cache, %{values: %{}, evaluations: 0, path: nil, resource: nil})
 
     cache =
-      if refinement.limb_lookup, do: Map.put(cache, :limb_refinement, refinement), else: cache
+      if refinement.path_state || refinement.interval_checks != [],
+        do: Map.put(cache, :limb_refinement, refinement),
+        else: cache
 
     Orbital.MissionAnalysis.Scheduling.SharedDemand.fold_routes(
       store,

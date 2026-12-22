@@ -1,10 +1,15 @@
-defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
+defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
+  @behaviour Orbital.MissionAnalysis.Discovery.Native
   @moduledoc false
   alias Orbital.Astro.SphericalScene
   alias Orbital.Foundation.{Epoch, Vector3}
-  alias Orbital.MissionReference.ReferenceResolution.SiteIndex
+  alias Orbital.MissionAnalysis.Discovery.SiteIndex
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Native
+
+  def available?, do: Native.point_backend() == {:native, 5}
+  defdelegate prepare(scene, rows, step), to: Illumination.Search
+  defdelegate run(source, inputs, refinement, policy), to: Illumination.Search
 
   def sites(requests, payload, scene) do
     for %{model: Illumination, subject: %{altitude_km: h} = target, segment: nil} = q <- requests,

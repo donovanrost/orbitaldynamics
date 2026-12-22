@@ -1,0 +1,129 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "camera.triscape100",
+  "record_revision": "1",
+  "kind": "imaging_camera",
+  "part": {
+    "manufacturer": "Simera Sense",
+    "part_number": "TriScape100"
+  },
+  "documents": {
+    "spec": {
+      "title": "TriScape100 technical specifications",
+      "publisher": "Simera Sense",
+      "revision": "undated",
+      "origin": "vendor",
+      "url": "https://simera-sense.com/products/triscape100/"
+    }
+  },
+  "facts": {
+    "focal_length_m": {
+      "type": "quantity",
+      "property": "focal_length_m",
+      "unit": "m",
+      "value": 0.58,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "Focal length (580 mm)"
+        }
+      }
+    },
+    "pixel_pitch_m": {
+      "type": "quantity",
+      "property": "pixel_pitch_m",
+      "unit": "m",
+      "value": 5.5e-06,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "Pixel size (5.5 \u00b5m)"
+        }
+      }
+    },
+    "columns": {
+      "type": "quantity",
+      "property": "columns",
+      "unit": "{pixel}",
+      "value": 4096,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "Resolution, across"
+        }
+      }
+    },
+    "rows": {
+      "type": "quantity",
+      "property": "rows",
+      "unit": "{pixel}",
+      "value": 3072,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "Resolution, along"
+        }
+      }
+    },
+    "bits_per_sample": {
+      "type": "quantity",
+      "property": "bits_per_sample",
+      "unit": "bit",
+      "value": 10,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "Pixel depth"
+        }
+      }
+    },
+    "idle_power_w": {
+      "type": "quantity",
+      "property": "idle_power_w",
+      "unit": "W",
+      "value": 2.75,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "Power consumption, idle"
+        }
+      }
+    },
+    "imaging_power_w": {
+      "type": "quantity",
+      "property": "imaging_power_w",
+      "unit": "W",
+      "value": 6.75,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "Power consumption, imaging"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "unit": "kg",
+      "value": 1.26,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "Mass, nominal"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-21"
+  }
+}

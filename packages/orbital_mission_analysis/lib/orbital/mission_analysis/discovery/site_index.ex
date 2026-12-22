@@ -1,4 +1,4 @@
-defmodule Orbital.MissionReference.ReferenceResolution.SiteIndex do
+defmodule Orbital.MissionAnalysis.Discovery.SiteIndex do
   @moduledoc false
   alias Orbital.Foundation.{CentralBody, Ellipsoid}
   alias Orbital.Foundation.Vector3

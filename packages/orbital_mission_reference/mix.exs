@@ -26,6 +26,7 @@ defmodule OrbitalMissionReference.MixProject do
       {:orbital_data_storage, path: "../orbital_data_storage"},
       {:orbital_link, path: "../orbital_link"},
       {:orbital_mission_analysis, path: "../orbital_mission_analysis"},
+      {:orbital_imager, path: "../orbital_imager"},
       {:orbital_reflector, path: "../orbital_reflector"},
       {:orbital_workspace_tools,
        path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}

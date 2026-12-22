@@ -62,7 +62,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedFleet do
 
           replay = fn ->
             {sample, screen, limb} = job.shard.()
-            policy = %{template | state_at: sample, reference_screen: screen, limb_lookup: limb}
+            policy = %{template | state_at: sample, screening_state: screen, path_state: limb}
 
             sessions =
               Map.new(job.sessions, fn {k, s} -> {k, DiscoveryBatch.restore_session(s, scene)} end)

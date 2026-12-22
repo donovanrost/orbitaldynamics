@@ -32,11 +32,9 @@ defmodule Orbital.MissionAnalysis.Motion.Wait do
 
   def activity_end(point, policy, id, request) do
     if policy.assets[id][:wait_policy] do
-      Map.put(
-        point,
-        "source_mode",
-        get_in(policy.path_constraints.assets, [id, :activity_modes, request])
-      )
+      path = policy.path_constraints.assets[id]
+      mode = path.activity_modes[request]
+      Map.put(point, "source_mode", Map.get(Map.get(path, :base_modes, %{}), mode, mode))
     else
       point
     end

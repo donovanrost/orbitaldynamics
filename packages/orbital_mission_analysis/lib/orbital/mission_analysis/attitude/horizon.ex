@@ -476,15 +476,21 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
           Map.merge(acc, Orbital.MissionAnalysis.Path.IntervalIndex.index(rows, field))
         end)
 
-      cache = Map.put(cache, :limb_intervals, index)
+      cache =
+        cache
+        |> Map.put(:interval_proof_index, index)
+        |> Map.put(:proof_fields, Enum.map(proofs, &elem(&1, 1)))
+
       tables = Map.new(proofs, fn {table, _field, rows} -> {table, rows} end)
 
       case check(asset, plan, policy, state_at, cache) do
         {:ok, evidence, next} ->
-          {:ok, Map.merge(evidence, tables), Map.delete(next, :limb_intervals)}
+          {:ok, Map.merge(evidence, tables),
+           Map.drop(next, [:interval_proof_index, :proof_fields])}
 
         {status, reason, evidence, next} ->
-          {status, reason, Map.merge(evidence, tables), Map.delete(next, :limb_intervals)}
+          {status, reason, Map.merge(evidence, tables),
+           Map.drop(next, [:interval_proof_index, :proof_fields])}
 
         error ->
           error

@@ -1,11 +1,9 @@
 defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
   @moduledoc false
-  alias Orbital.MissionReference.Models.Imaging
-  alias Orbital.Reflector.Models.Illumination
+  alias Orbital.MissionAnalysis.{Discovery, PairScreen, SampledScreen}
+  alias Discovery.SiteIndex
 
-  alias Orbital.MissionReference.ReferenceResolution.{CoarseIllumination, SiteDarkness, SiteIndex}
-
-  def selector(assets, requests, scene, known, night, coarse?) do
+  def selector(assets, requests, scene, known, context, coarse?) do
     ordered = Enum.with_index(requests)
 
     {indexed, fallback} =
@@ -15,7 +13,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
            subject: target,
            segment: nil
          }, _} ->
-          model in [Imaging, Illumination] and MapSet.member?(known, SiteIndex.key(target))
+          PairScreen.module_for(%{model: model}) == SampledScreen and
+            MapSet.member?(known, SiteIndex.key(target))
 
         _ ->
           false
@@ -33,27 +32,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
     # predicates. Heterogeneous payloads use the ordinary per-pair check.
     predicates =
       if coarse? do
-        payloads = assets |> Enum.map(& &1.capabilities[Illumination]) |> Enum.uniq()
-
-        case payloads do
-          [payload] when not is_nil(payload) ->
-            if MapSet.member?(valid, {Illumination, payload}) do
-              Map.new(Map.get(by_model, Illumination, []), fn {r, _} ->
-                {:ok, session, _} = Illumination.prepare(r, payload, scene)
-
-                key =
-                  SiteDarkness.key(
-                    r.subject.latitude_deg,
-                    r.subject.longitude_deg,
-                    session.max_sun_elevation
-                  )
-
-                {r.id, {CoarseIllumination.predicate(session), night[key]}}
-              end)
-            end
-
-          _ ->
-            nil
+        for {model, rows} <- by_model,
+            adapter = Discovery.adapter(model),
+            [payload] <- [Enum.uniq(Enum.map(assets, & &1.capabilities[model]))],
+            MapSet.member?(valid, {model, payload}),
+            {r, _} <- rows,
+            into: %{} do
+          {:ok, session, _} = model.prepare(r, payload, scene)
+          {r.id, adapter.filter(session, context[model])}
         end
       end
 
@@ -87,12 +73,12 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
                 proof = possible(levels, predicates, r, intervals, first, last, plan?),
                 do: {row, proof}
 
-          # Only homogeneous, validated illumination payloads have a predicate.
+          # Only homogeneous, validated payloads have a predicate.
           # Keep the complete filtered spans on this worker for charging and search.
           plans =
             for {{r, _}, spans} when is_list(spans) <- selected, into: %{} do
               {:ok, session, assumptions} =
-                Illumination.prepare(r, asset.capabilities[Illumination], scene)
+                r.model.prepare(r, asset.capabilities[r.model], scene)
 
               {r.id, {session, assumptions, spans}}
             end
@@ -120,16 +106,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
       _ when request.starts_at_s < first or request.ends_at_s > last ->
         true
 
-      {predicate, night} when plan? ->
-        case CoarseIllumination.filter(levels, SiteDarkness.intersect(spans, night), predicate) do
+      filter when plan? ->
+        case filter.(levels, spans) do
           [] -> false
           candidates -> candidates
         end
 
-      {predicate, night} ->
-        Enum.any?(SiteDarkness.intersect(spans, night), fn span ->
-          CoarseIllumination.filter(levels, [span], predicate) != []
-        end)
+      filter ->
+        filter.(levels, spans) != []
     end
   end
 

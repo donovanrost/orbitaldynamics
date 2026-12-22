@@ -87,7 +87,10 @@ defmodule Orbital.MissionReference.Design.Conditions do
             add(
               {payload, %{}},
               inputs,
-              ~w(atmospheric_transmission solar_irradiance_w_m2 solar_angular_diameter_deg)
+              Orbital.MissionAnalysis.Models.Registry.resolve!(
+                Orbital.MissionAnalysis.Models.Registry.models(),
+                key
+              ).operating_conditions()
             )
 
           {Map.put(map, key, config), Map.merge(origins, prefix(fields, "$.payloads.#{key}"))}

@@ -41,7 +41,9 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
       )
     end
 
-    initial = Reference.run!(mission, study, Keyword.put(opts, :beam_intervals, true))
+    initial =
+      Reference.run!(mission, study, Keyword.put(opts, :interval_checks, ["reflected_beam"]))
+
     assert proofs.(get_in(initial, key)) != []
 
     study =
@@ -70,7 +72,10 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
     exact = get_in(Reference.run!(mission, study, opts), key)
 
     optimized =
-      get_in(Reference.run!(mission, study, Keyword.put(opts, :beam_intervals, true)), key)
+      get_in(
+        Reference.run!(mission, study, Keyword.put(opts, :interval_checks, ["reflected_beam"])),
+        key
+      )
 
     assert proofs.(optimized) == []
     assert exact["status"] == "violated"
@@ -104,7 +109,9 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
 
     opts = [include_samples: false, refined_screen: true, limb_intervals: true]
     exact = Reference.run!(mission, study, opts)
-    proved = Reference.run!(mission, study, Keyword.put(opts, :beam_intervals, true))
+
+    proved =
+      Reference.run!(mission, study, Keyword.put(opts, :interval_checks, ["reflected_beam"]))
 
     for id <- ~w(demo-2 demo-3) do
       key = ["attitude_planning", "horizon_coverage", "assets", id, "terminal_path_evidence"]
@@ -172,7 +179,7 @@ defmodule Orbital.MissionReference.LimbIntervalsTest do
       Reference.run!(
         mission,
         study,
-        Keyword.merge(opts, limb_intervals: true, beam_intervals: true)
+        Keyword.merge(opts, limb_intervals: true, interval_checks: ["reflected_beam"])
       )
 
     for key <-

@@ -1,0 +1,51 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "camera.frame",
+  "binding_revision": "1",
+  "component": {
+    "id": "camera.triscape100",
+    "record_revision": "1",
+    "sha256": "7a7dd0bf2cbf75e1b45cca437a64bef98b46e7d6b92eefe2154aa39eaa7d0c00"
+  },
+  "model": {
+    "id": "mission_analysis.model.imaging",
+    "variant": "frame_imaging.v2"
+  },
+  "parameters": {
+    "focal_length_m": {
+      "fact": "focal_length_m",
+      "statistic": "value",
+      "unit": "m"
+    },
+    "pixel_pitch_m": {
+      "fact": "pixel_pitch_m",
+      "statistic": "value",
+      "unit": "m"
+    },
+    "columns": {
+      "fact": "columns",
+      "statistic": "value",
+      "unit": "{pixel}"
+    },
+    "rows": {
+      "fact": "rows",
+      "statistic": "value",
+      "unit": "{pixel}"
+    },
+    "bits_per_sample": {
+      "fact": "bits_per_sample",
+      "statistic": "value",
+      "unit": "bit"
+    },
+    "idle_power_w": {
+      "fact": "idle_power_w",
+      "statistic": "value",
+      "unit": "W"
+    },
+    "imaging_power_w": {
+      "fact": "imaging_power_w",
+      "statistic": "value",
+      "unit": "W"
+    }
+  }
+}

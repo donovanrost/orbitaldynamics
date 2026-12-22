@@ -14,7 +14,7 @@ defmodule Orbital.MissionReference.Path.GeometryTest do
     Reflector.Path.Checks.ReflectedBeam
   }
 
-  alias Orbital.{Reflector.Models.Illumination, MissionReference.Models.Imaging}
+  alias Orbital.{Reflector.Models.Illumination, Imager.Models.Imaging}
 
   defp scene(sun \\ {0, 1, 0}) do
     body = CentralBody.new!(:toy, 1000, equatorial_radius_km: 1000, j2: 0)

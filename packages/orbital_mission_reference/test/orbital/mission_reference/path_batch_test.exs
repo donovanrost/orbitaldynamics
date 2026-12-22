@@ -153,7 +153,7 @@ defmodule Orbital.MissionReference.PathBatchTest do
 
     refinement = %{
       state_at: c.sample,
-      limb_lookup: c.lookup,
+      path_state: c.lookup,
       screening: RefinedScreen,
       path_batch: if(engine, do: {Keyword.get(opts, :backend, Hold), engine}),
       moving_limb: opts[:certify] == true

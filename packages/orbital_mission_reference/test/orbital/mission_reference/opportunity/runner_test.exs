@@ -412,7 +412,7 @@ defmodule Orbital.MissionReference.Opportunity.RunnerTest do
     alias Orbital.Foundation.{CentralBody, SurfaceSite}
     alias Orbital.Astro.SphericalScene
     alias Orbital.Astro.Environment.FixedEnvironment
-    alias Orbital.MissionReference.Models.Imaging
+    alias Orbital.Imager.Models.Imaging
     frame = Frame.new!(:toy, :toy, :inertial)
 
     sampler = fn _, t ->
@@ -423,8 +423,13 @@ defmodule Orbital.MissionReference.Opportunity.RunnerTest do
     {:ok, last} = sampler.(nil, 100)
 
     payload = %{
-      "field_of_view_deg" => 1,
-      "pixels_across" => 1000,
+      "columns" => 1000,
+      "rows" => 1000,
+      "bits_per_sample" => 10,
+      "focal_length_m" => 1,
+      "pixel_pitch_m" => 2.0 * :math.tan(1 * :math.pi() / 360) / 1000,
+      "idle_power_w" => 2.75,
+      "imaging_power_w" => 6.75,
       "max_off_nadir_deg" => 80,
       "max_tracking_rate_deg_s" => 2
     }

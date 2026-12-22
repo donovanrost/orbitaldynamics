@@ -22,7 +22,16 @@ defmodule Orbital.Reflector.Models.Illumination do
   @impl Orbital.MissionAnalysis.Model
   def id, do: "mission_analysis.model.illumination"
 
+  @impl true
+  def design_parameters,
+    do: %{"max_mirror_incidence_deg" => "deg", "max_tracking_rate_deg_s" => "deg/s"}
+
+  @impl true
+  def operating_conditions,
+    do: ~w(atmospheric_transmission solar_irradiance_w_m2 solar_angular_diameter_deg)
+
   @doc "Binding inputs and limits of this model for component fidelity reports."
+  @impl true
   def fidelity_declaration,
     do: %{
       "schema_contract" => "model_fidelity_declaration.v1",
@@ -93,6 +102,9 @@ defmodule Orbital.Reflector.Models.Illumination do
   def shared_search_key(request), do: Support.search_key(request)
 
   @impl true
+  def discovery, do: Orbital.Reflector.Models.Illumination.Discovery
+
+  @impl true
   def pair_screen, do: Orbital.MissionAnalysis.SampledScreen
 
   @impl true
@@ -111,6 +123,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   @doc "Validate a mirror configuration and return its numerical model inputs."
+  @impl true
   def payload!(payload) do
     Support.fields!(payload, @payload_fields, "mirror payload")
     area = Support.positive!(payload, "mirror_area_m2")

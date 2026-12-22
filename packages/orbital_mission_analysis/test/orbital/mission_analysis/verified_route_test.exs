@@ -283,7 +283,7 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       wave,
       assets,
       requests,
-      %{state_at: nil, reference_screen: nil, limb_lookup: nil},
+      %{state_at: nil, screening_state: nil, path_state: nil},
       project,
       policy,
       nil,
@@ -714,8 +714,8 @@ defmodule Orbital.MissionAnalysis.VerifiedRouteTest do
       max_evaluations: 50,
       discovery_shard: shard,
       state_at: nil,
-      reference_screen: nil,
-      limb_lookup: nil
+      screening_state: nil,
+      path_state: nil
     }
 
     opts = %{sites: %{"site" => %{"demand_s" => 4, "priority" => 1}}, site_change_s: 0}

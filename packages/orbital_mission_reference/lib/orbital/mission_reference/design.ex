@@ -13,12 +13,19 @@ defmodule Orbital.MissionReference.Design do
 
   alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, ReactionWheels, Thermal}
   alias Orbital.MissionReference.Design.{Inputs, Power}
-  alias Orbital.Reflector.Models.Illumination
+  alias Orbital.MissionAnalysis.Models.Registry
 
   @battery "mission_analysis.resource.battery"
   @panel "mission_analysis.resource_generation.solar_array"
   @wheel "mission_analysis.resource.reaction_wheels"
-  @mirror "mission_analysis.model.illumination"
+  defp payload_models do
+    Registry.models()
+    |> Map.values()
+    |> Enum.uniq()
+    |> Enum.filter(&function_exported?(&1, :fidelity_declaration, 0))
+    |> Enum.sort()
+  end
+
   @doc "Component fidelity declarations for the variants supported by this compiler."
   def fidelity_declarations do
     Enum.map(
@@ -26,9 +33,8 @@ defmodule Orbital.MissionReference.Design do
         Battery,
         DataStorage,
         Orbital.MissionAnalysis.Resource.Generation.SolarArray,
-        ReactionWheels,
-        Illumination
-      ],
+        ReactionWheels
+      ] ++ payload_models(),
       & &1.fidelity_declaration()
     ) ++
       Orbital.MissionAnalysis.Resource.Generation.SolarArray.rated_declarations() ++
@@ -170,22 +176,24 @@ defmodule Orbital.MissionReference.Design do
             )
 
     wheels = Map.get(grouped, @wheel, [])
-    mirrors = Map.get(grouped, @mirror, [])
+    payloads = for model <- payload_models(), entries = grouped[model.id()], do: {model, entries}
     recorders = Map.get(grouped, DataStorage.id(), [])
     conditioners = Map.get(grouped, Power.id(), [])
     params = design["parameters"]
 
-    checks = [
-      {length(Enum.uniq_by(batteries, & &1.pin)) <= 1, "battery packs must share one binding"},
-      {panels == [] or batteries != [], "solar generation requires a battery"},
-      {count(conditioners) <= 1, "at most one power conditioner supported"},
-      {conditioners == [] or panels != [],
-       "power conditioner requires installed panels and battery"},
-      {count(recorders) <= 1, "at most one recorder supported"},
-      {count(panels) <= 32, "at most 32 panels supported"},
-      {count(wheels) in [0, 3], "exactly three wheels required"},
-      {count(mirrors) <= 1, "at most one illumination payload supported"}
-    ]
+    checks =
+      [
+        {length(Enum.uniq_by(batteries, & &1.pin)) <= 1, "battery packs must share one binding"},
+        {panels == [] or batteries != [], "solar generation requires a battery"},
+        {count(conditioners) <= 1, "at most one power conditioner supported"},
+        {conditioners == [] or panels != [],
+         "power conditioner requires installed panels and battery"},
+        {count(recorders) <= 1, "at most one recorder supported"},
+        {count(panels) <= 32, "at most 32 panels supported"},
+        {count(wheels) in [0, 3], "exactly three wheels required"}
+      ] ++
+        for {model, entries} <- payloads,
+            do: {count(entries) <= 1, "at most one #{Registry.short(model)} payload supported"}
 
     issues = for {false, reason} <- checks, do: Spec.issue("$.instances", reason)
 
@@ -199,7 +207,7 @@ defmodule Orbital.MissionReference.Design do
         ]
         |> Enum.reject(&is_nil/1)
 
-      finish(design, snapshot, entries, rows, payloads(mirrors, params), targets)
+      finish(design, snapshot, entries, rows, payloads(payloads, params), targets)
     else
       {:error, issues}
     end
@@ -227,16 +235,11 @@ defmodule Orbital.MissionReference.Design do
       do: row("node", "thermal", parameters(params, @thermal), "$.parameters")
   end
 
-  defp payloads([], _), do: %{}
-
-  defp payloads([mirror], params) do
-    operating =
-      parameters(params, %{
-        "max_mirror_incidence_deg" => "deg",
-        "max_tracking_rate_deg_s" => "deg/s"
-      })
-
-    %{"illumination" => Map.merge(facts(mirror), operating)}
+  defp payloads(payloads, params) do
+    Map.new(payloads, fn {model, [entry]} ->
+      operating = parameters(params, model.design_parameters())
+      {Registry.short(model), Map.merge(facts(entry), operating)}
+    end)
   end
 
   defp finish(design, snapshot, entries, rows, payloads, targets) do
@@ -497,9 +500,9 @@ defmodule Orbital.MissionReference.Design do
       end
 
     payloads =
-      for {"illumination", payload} <- hardware["payloads"] do
-        validate("$.payloads.illumination", fn ->
-          Illumination.payload!(payload)
+      for {name, payload} <- hardware["payloads"] do
+        validate("$.payloads.#{name}", fn ->
+          Registry.resolve!(Registry.models(), name).payload!(payload)
           {:ok, nil}
         end)
       end

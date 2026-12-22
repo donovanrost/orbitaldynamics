@@ -55,7 +55,7 @@ defmodule Orbital.MissionReference.StandbyTest do
       include_samples: false,
       idle_battery_bounds: true,
       limb_intervals: true,
-      beam_intervals: true,
+      interval_checks: ["reflected_beam"],
       anchor_step_s: 30
     ]
 

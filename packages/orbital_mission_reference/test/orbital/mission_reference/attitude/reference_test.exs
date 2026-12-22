@@ -3,7 +3,7 @@ defmodule Orbital.MissionReference.Attitude.ReferenceTest do
   alias Orbital.Foundation.{Vector3}
   alias Orbital.MissionReference.ReferenceMission
   alias Orbital.Astro.SphericalScene
-  alias Orbital.{MissionReference.Models.Imaging, Reflector.Models.Illumination}
+  alias Orbital.{Imager.Models.Imaging, Reflector.Models.Illumination}
   alias Orbital.MissionReference.Attitude.Reference
   alias Orbital.Foundation.Quaternion
 

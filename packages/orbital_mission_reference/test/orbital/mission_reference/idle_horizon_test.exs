@@ -90,7 +90,7 @@ defmodule Orbital.MissionReference.IdleHorizonTest do
 
     refinement = %{
       state_at: c.sample,
-      limb_lookup: c.lookup,
+      path_state: c.lookup,
       screening: RefinedScreen,
       idle_horizon_bounds: Keyword.get(opts, :enabled, true)
     }
@@ -186,7 +186,7 @@ defmodule Orbital.MissionReference.IdleHorizonTest do
       end
 
     local = fn sampler, limb ->
-      %{state_at: sampler, limb_lookup: limb, screening: RefinedScreen, idle_horizon_bounds: true}
+      %{state_at: sampler, path_state: limb, screening: RefinedScreen, idle_horizon_bounds: true}
     end
 
     refinement = local.(sample, lookup)
@@ -270,7 +270,7 @@ defmodule Orbital.MissionReference.IdleHorizonTest do
     assert_received {:project, "b"}
 
     refute RefinedScreen.horizon_projector(
-             %{limb_lookup: c.lookup, discovery_shard: fn _, _, _, _ -> :bad end},
+             %{path_state: c.lookup, discovery_shard: fn _, _, _, _ -> :bad end},
              c.scene
            )
   end

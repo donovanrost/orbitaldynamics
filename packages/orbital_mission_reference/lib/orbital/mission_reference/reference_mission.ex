@@ -22,7 +22,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
   alias Orbital.Foundation.Arguments
   alias Orbital.Astro.SphericalScene
   alias Orbital.Astro.Environment.CachedEnvironment
-  alias Orbital.{Reflector.Models.Illumination, MissionReference.Models.Imaging}
+  alias Orbital.MissionAnalysis.Models.Registry
   alias Orbital.MissionAnalysis.Support
   alias Orbital.Astro.Propagators.J2
   alias Orbital.MissionReference.TrajectoryBlocks
@@ -234,6 +234,8 @@ defmodule Orbital.MissionReference.ReferenceMission do
     if selected && length(specs) != MapSet.size(selected),
       do: raise(ArgumentError, "unknown replay asset")
 
+    models = Registry.models()
+
     jobs =
       Enum.map(specs, fn spec ->
         {state, inclination, raan} =
@@ -253,7 +255,14 @@ defmodule Orbital.MissionReference.ReferenceMission do
           do: raise(ArgumentError, "payloads must be a nonempty object")
 
         capabilities =
-          Map.new(spec["payloads"], fn {name, payload} -> {model!(name), payload} end)
+          Map.new(spec["payloads"], fn {name, payload} ->
+            model = Registry.resolve!(models, name)
+            if function_exported?(model, :payload!, 1), do: model.payload!(payload)
+            {model, payload}
+          end)
+
+        if map_size(capabilities) != map_size(spec["payloads"]),
+          do: raise(ArgumentError, "duplicate payload model on asset #{spec["id"]}")
 
         %{
           scenario: scenario,
@@ -337,7 +346,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
           Preparation.eager(jobs, mesh, workers, finish)
       end
 
-    requests = Enum.map(config["requests"], &request!/1)
+    requests = Enum.map(config["requests"], &request!(&1, models))
 
     %{
       assets: Enum.map(pairs, &elem(&1, 0)),
@@ -457,7 +466,9 @@ defmodule Orbital.MissionReference.ReferenceMission do
   defp scheduling_option(_), do: []
 
   @doc "Parse one trusted reference request, also used to preserve original sessions for activity segments."
-  def request!(spec) do
+  def request!(spec), do: request!(spec, Registry.models())
+
+  defp request!(spec, models) do
     fields!(
       spec,
       ~w(id model activity_type target starts_at_s ends_at_s duration_s value parameters resource_costs)
@@ -479,7 +490,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
         )
       end
 
-    Request.new!(spec["id"], model!(spec["model"]), subject,
+    Request.new!(spec["id"], Registry.resolve!(models, spec["model"]), subject,
       activity_type: spec["activity_type"],
       starts_at_s: spec["starts_at_s"],
       ends_at_s: spec["ends_at_s"],
@@ -491,10 +502,6 @@ defmodule Orbital.MissionReference.ReferenceMission do
     )
   end
 
-  defp model!("illumination"), do: Illumination
-  defp model!("imaging"), do: Imaging
-  defp model!("fixed_attitude"), do: Orbital.MissionAnalysis.Models.FixedAttitude
-  defp model!(other), do: raise(ArgumentError, "unsupported reference model: #{inspect(other)}")
   defp fields!(map, keys), do: Support.fields!(map, keys, "reference configuration")
 
   defp spool_directory({:pipeline, path, _, _}), do: path

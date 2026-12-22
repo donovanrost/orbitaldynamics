@@ -186,7 +186,7 @@ controls =
       discovery_sink: if(opts[:sparse], do: :summary),
       site_index: Keyword.get(opts, :site_index, true),
       limb_intervals: limb?,
-      beam_intervals: beam?,
+      interval_checks: if(beam?, do: ["reflected_beam"], else: []),
       standby_bounds: Keyword.get(opts, :standby_bounds, idle?),
       idle_horizon_bounds: Keyword.get(opts, :idle_horizon_bounds, limb?),
       idle_battery_bounds: idle?

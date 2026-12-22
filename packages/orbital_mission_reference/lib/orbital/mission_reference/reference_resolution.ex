@@ -82,7 +82,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
           do: %{p | context: Orbital.Astro.SphericalScene.with_moon!(p.context, moon)},
           else: p
 
-      {state_at, screen, limb_lookup, subset} =
+      {state_at, screen, path_state, subset} =
         if screen? do
           Orbital.MissionReference.ReferenceResolution.RefinedScreen.projectable!(
             p.assets,
@@ -169,7 +169,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
       # Projection runs on the coordinator. Workers receive only their original
       # integration anchors, which can differ from the output sampling mesh.
       shard = fn
-        ^state_at, ^screen, ^scene, {:horizon_source, ^limb_lookup} -> true
+        ^state_at, ^screen, ^scene, {:horizon_source, ^path_state} -> true
         _, _, _, {:horizon_source, _} -> false
         ^state_at, ^screen, ^scene, ids -> subset.(ids)
         _, _, _, _ -> raise ArgumentError, "reference discovery sampler or scene changed"
@@ -190,8 +190,8 @@ defmodule Orbital.MissionReference.ReferenceResolution do
              | minimum_sample_count:
                  if(directory, do: ceil(config["duration_s"] / step) + 1, else: 0),
                screening: Orbital.MissionReference.ReferenceResolution.RefinedScreen,
-               reference_screen: screen,
-               limb_lookup: limb_lookup,
+               screening_state: screen,
+               path_state: path_state,
                discovery_shard: shard
            }
          ]

@@ -1,7 +1,7 @@
 defmodule Orbital.MissionReference.MarginsTest do
   use ExUnit.Case, async: true
   alias Orbital.{MissionAnalysis.Evaluation, MissionReference.ReferenceMission}
-  alias Orbital.{Reflector.Models.Illumination, MissionReference.Models.Imaging}
+  alias Orbital.{Reflector.Models.Illumination, Imager.Models.Imaging}
 
   test "real illumination and imaging checks report direction and explicit units" do
     for {file, model, id, metric, unit, sense} <- [

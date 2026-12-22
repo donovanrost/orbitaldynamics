@@ -1,14 +1,13 @@
 # Library layering, bottom to top. A file may depend only on files in its own
 # layer or a lower one. Checked by `mix orbital.layers` (part of tools/gate).
 [
-  # Reference surface imaging model, J2 sampling and screening, reference manifest decoders and the reference mission.
+  # J2 sampling and screening, reference manifest decoders and the reference mission.
   {:reference_adapters,
    [
      paths: [
        "orbital/mission_reference/design",
        "orbital/mission_reference/j2_sampler",
        "orbital/mission_reference/trajectory_blocks",
-       "orbital/mission_reference/models",
        "orbital/mission_reference/path",
        "orbital/mission_reference/reference_mission",
        "orbital/mission_reference/reference_resolution",
@@ -50,6 +49,7 @@
        "orbital/mission_reference/baseline_check",
        "orbital/mission_reference/constellation_benchmark",
        "orbital/mission_reference/constellation_scaling",
+       "orbital/mission_reference/imaging_study",
        "orbital/mission_reference/reaction_wheel_quality_cases",
        "orbital/mission_reference/verification_baseline",
        "orbital/mission_reference/wheel_check"

@@ -53,8 +53,8 @@ defmodule Orbital.MissionAnalysis.Path.Policy do
             {name, JsonSafety.normalize_input!(parameters, "mode parameters")}
           end)
 
-        unless is_list(a.rules) and length(a.rules) in 1..32,
-          do: raise(ArgumentError, "1..32 path rules required per asset")
+        unless is_list(a.rules) and length(a.rules) in 0..32,
+          do: raise(ArgumentError, "0..32 path rules required per asset")
 
         rules =
           Enum.map(a.rules, fn r ->

@@ -73,12 +73,12 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
         expected =
           {base.state_at.(asset, query),
-           base.reference_screen.(base.state_at, scene, asset, :coarse_levels)}
+           base.screening_state.(base.state_at, scene, asset, :coarse_levels)}
 
         restore =
           policy.discovery_shard.(
             policy.state_at,
-            policy.reference_screen,
+            policy.screening_state,
             scene,
             {:portable, [asset.id]}
           )
@@ -112,7 +112,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
     alias Orbital.Astro.SphericalScene
     alias Orbital.Foundation.Vector3
-    alias Orbital.MissionReference.ReferenceResolution.SiteDarkness
+    alias Orbital.Reflector.Models.Illumination.Discovery.SiteDarkness
     {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 1, 1)
     [q] = mission["requests"]
     target = %{q["target"] | "latitude_deg" => 0, "longitude_deg" => 179.99}
@@ -146,7 +146,12 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
         )
 
       r = p.options[:window_refinement]
-      night = r.reference_screen.(r.state_at, p.context, nil, :night_spans)
+
+      night =
+        r.screening_state.(r.state_at, p.context, nil, :discovery_context)[
+          Orbital.Reflector.Models.Illumination
+        ]
+
       [asset] = p.assets
       start = hd(asset.trajectory.states).epoch
       phi = SphericalScene.radians(target["longitude_deg"])
@@ -417,8 +422,8 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
     policy = %{
       state_at: nil,
-      reference_screen: nil,
-      limb_lookup: nil,
+      screening_state: nil,
+      path_state: nil,
       discovery_shard: fn _, _, _, _ -> fn -> {nil, nil} end end
     }
 
@@ -466,8 +471,8 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
 
     policy = %{
       state_at: nil,
-      reference_screen: nil,
-      limb_lookup: nil,
+      screening_state: nil,
+      path_state: nil,
       discovery_shard: fn _, _, _, _ -> fn -> {nil, nil} end end
     }
 

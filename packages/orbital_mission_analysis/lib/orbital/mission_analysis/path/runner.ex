@@ -80,7 +80,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     replay_path(
       fn ->
         {:activity, asset.id, request.id, start, stop, cache.path.policy.sample_steps_s,
-         cache[:limb_intervals]}
+         cache[:interval_proof_index]}
       end,
       cache,
       fn ->
@@ -292,7 +292,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     replay_path(
       fn ->
         {:motion, asset.id, scope, mode, plan, cache.path.policy.sample_steps_s,
-         cache[:limb_intervals], get_in(cache, [:proposal_bounds, asset.id, :path])}
+         cache[:interval_proof_index], get_in(cache, [:proposal_bounds, asset.id, :path])}
       end,
       cache,
       fn ->
@@ -1060,13 +1060,12 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
 
       {rules, cache} =
         if status != "supported" and
-             (Map.has_key?(cache, :limb_intervals) or
+             (Map.has_key?(cache, :interval_proof_index) or
                 Map.has_key?(cache, :phase_checks)) do
           Enum.zip(rules, cache.path.policy.assets[asset.id].rules)
           |> Enum.map_reduce(cache, fn {row, rule}, c ->
             if Map.has_key?(row, "phase_proof_index") or
-                 Map.has_key?(row, "interval_proof_index") or
-                 Map.has_key?(row, "beam_interval_proof_index") or
+                 Enum.any?(Map.get(cache, :proof_fields, []), &Map.has_key?(row, &1)) or
                  Map.has_key?(row, "moving_proof"),
                do: evaluate_rule(asset, sample, rule, c),
                else: {row, c}
@@ -1153,7 +1152,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
          asset,
          {state, point, mode, _} = sample,
          rule,
-         %{limb_intervals: index} = cache
+         %{interval_proof_index: index} = cache
        )
        when is_map_key(index, rule.id) do
     if Check.interval_proof_applies?(rule.module, mode) do

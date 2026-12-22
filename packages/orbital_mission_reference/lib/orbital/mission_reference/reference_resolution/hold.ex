@@ -6,7 +6,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
   alias Orbital.MissionAnalysis.{Budget, Motion}
   alias Orbital.MissionAnalysis.Path.{Checks.Angular, Clearance, Result}
   alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
-  alias Orbital.Reflector.Path.{Checks.ReflectedBeam, Native}
+  alias Orbital.MissionReference.ReferenceResolution.Platform
 
   @row 56
 
@@ -56,7 +56,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
 
   @impl true
   def prepare(refinement, asset, mode, cache, a, b) do
-    lookup = refinement.limb_lookup
+    lookup = refinement.path_state
     phase = cache.path_section
     checks = cache.phase_checks
 
@@ -84,12 +84,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
       end
 
     limbs = for {Angular, %{kind: "body_limb"} = s, _} <- rules, do: s
-    optics = for {ReflectedBeam, _, _} <- rules, do: mode["parameters"]["optical_behavior"]
 
     with [limb] <- limbs,
          scene = limb.scene,
          true <- Enum.all?(rules, &eligible?(&1, scene)),
-         true <- length(optics) <= 1 and optics != ["reflecting"],
+         behavior when is_integer(behavior) <- Platform.hold_code(rules, mode),
          true <- Provider.covers_span?(scene, a, b),
          true <-
            is_function(lookup, 3) and Function.info(lookup, :module) == {:module, RefinedScreen},
@@ -97,14 +96,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
          true <- a >= first and b <= first + (div(byte_size(rows), @row) - 1) * spacing do
       point = Pointing.new!(scene.frame, Motion.phase_at(phase, 0.0).quaternion)
       axis = Quaternion.rotate(point.quaternion, limb.axis)
-      params = Native.parameters(scene.body, axis, limb.low, limb.high)
-
-      behavior =
-        case optics do
-          [] -> 0
-          ["blocked_by_assumption"] -> 1
-          [_] -> 2
-        end
+      params = Platform.parameters(scene.body, axis, limb.low, limb.high)
 
       prepared = %{
         first: first,
@@ -137,8 +129,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
        do: true
 
   defp eligible?({Angular, %{kind: "inertial"}, %{"status" => "supported"}}, _), do: true
-  defp eligible?({ReflectedBeam, %{scene: scene}, nil}, scene), do: true
-  defp eligible?(_, _), do: false
+  defp eligible?(rule, scene), do: Platform.supports?(rule, scene)
 
   @impl true
   def check(data, :native, start, step, count, skip) do
@@ -146,7 +137,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
     j = floor((start + (count - 1) * step - data.first) / data.spacing)
     anchors = binary_part(data.rows, i * @row, (j - i + 1) * @row)
 
-    case Native.check(anchors, data.params, start, step, count, data.optics, skip) do
+    case Platform.check(anchors, data.params, start, step, count, data.optics, skip) do
       {^count, _} ->
         :supported
 

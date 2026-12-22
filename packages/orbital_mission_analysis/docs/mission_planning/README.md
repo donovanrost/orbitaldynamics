@@ -102,6 +102,8 @@ The cross-package feature map lives in the root [docs/](../../../../docs/README.
 - [trade_studies.md](trade_studies.md) — configurable parameter sweeps, compact
   comparison reports and an independently checked reference baseline.
 
+- [imaging.md](imaging.md) — frame geometry, recorder loads and a daylight fleet study.
+
 - [reference_missions.md](reference_missions.md) — runnable configurable illumination
   and imaging examples using the opt-in mission-independent analysis API.
 

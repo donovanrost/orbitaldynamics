@@ -1,11 +1,6 @@
 defmodule Orbital.MissionReference.Path.Reference do
   @moduledoc false
-  alias Orbital.{
-    MissionAnalysis.Path.Policy,
-    MissionAnalysis.Path.Checks.Angular,
-    Reflector.Path.Checks.ReflectedBeam
-  }
-
+  alias Orbital.MissionAnalysis.{Path.Policy, Models.Registry}
   alias Orbital.MissionAnalysis.Support, as: S
 
   def policy!(config, compact \\ false) do
@@ -16,6 +11,8 @@ defmodule Orbital.MissionReference.Path.Reference do
       "path policy"
     )
 
+    checks = Registry.checks()
+
     assets =
       Map.new(config["assets"], fn {id, a} ->
         S.fields!(a, ~w(activity_modes transition_mode modes rules), "asset path policy")
@@ -24,13 +21,7 @@ defmodule Orbital.MissionReference.Path.Reference do
           Enum.map(a["rules"], fn r ->
             S.fields!(r, ~w(id model configuration), "reference path rule")
 
-            module =
-              case r["model"] do
-                "angular" -> Angular
-                "reflected_beam" -> ReflectedBeam
-                _ -> raise ArgumentError, "unsupported reference path rule"
-              end
-
+            module = Registry.resolve!(checks, r["model"])
             %{id: r["id"], module: module, configuration: r["configuration"]}
           end)
 

@@ -21,8 +21,8 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     template = %{
       policy
       | state_at: nil,
-        reference_screen: nil,
-        limb_lookup: nil,
+        screening_state: nil,
+        path_state: nil,
         discovery_shard: nil
     }
 
@@ -51,7 +51,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
         {sampler, lookup} = shard.()
 
         local =
-          Map.put(%{template | state_at: sampler, reference_screen: lookup}, :pair_plans, plans)
+          Map.put(%{template | state_at: sampler, screening_state: lookup}, :pair_plans, plans)
 
         result =
           if is_function(analyze, 4) do
@@ -87,7 +87,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
     project = fn asset, worker ->
       ids = [asset.id]
       selection = if worker == node(), do: ids, else: {:portable, ids}
-      policy.discovery_shard.(policy.state_at, policy.reference_screen, scene, selection)
+      policy.discovery_shard.(policy.state_at, policy.screening_state, scene, selection)
     end
 
     results =
@@ -122,7 +122,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
               shard =
                 policy.discovery_shard.(
                   policy.state_at,
-                  policy.reference_screen,
+                  policy.screening_state,
                   scene,
                   selection
                 )
@@ -163,7 +163,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
         policy.discovery_shard.(
           policy.state_at,
-          policy.reference_screen,
+          policy.screening_state,
           scene,
           {:replay, selection}
         )
@@ -329,7 +329,7 @@ defmodule Orbital.MissionAnalysis.SparseDiscovery do
 
       Worker.start(node, fn ->
         {sampler, lookup} = shard.()
-        local = %{template | state_at: sampler, reference_screen: lookup}
+        local = %{template | state_at: sampler, screening_state: lookup}
         plan? = match?({:grid, _}, batch_size) and Map.get(local, :search_backend) == :native
 
         {candidates, plans} =

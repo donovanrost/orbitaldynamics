@@ -33,7 +33,7 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 
 ## Extension points
 
-None registered or consumed.
+The application registers `Models.Illumination` in `:mission_models` and `Path.Checks.ReflectedBeam` in `:mission_path_checks`. The illumination discovery adapter owns darkness bounds, coarse rejection and optional native search.
 
 ## Tests
 

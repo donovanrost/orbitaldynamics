@@ -72,7 +72,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
         do:
           "Declared path rules gate all tested cadences. Angular phase evidence identifies continuously checked transition intervals.\n\n",
         else:
-          "Intermediate transitions are not screened for Sun/keep-out, unintended ground illumination or communications constraints.\n\n"
+          "Intermediate transitions are not screened for Sun/keep-out, payload hazards or communications constraints.\n\n"
       ) <>
       Enum.join(
         [

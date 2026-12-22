@@ -1,4 +1,4 @@
-defmodule Orbital.MissionReference.ReferenceResolution.SiteDarkness do
+defmodule Orbital.Reflector.Models.Illumination.Discovery.SiteDarkness do
   @moduledoc false
   alias Orbital.Astro.SphericalScene
   alias Orbital.Foundation.{Epoch, Vector3}

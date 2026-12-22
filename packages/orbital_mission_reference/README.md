@@ -12,8 +12,7 @@ Library code reads data with `Application.app_dir/2`; the commands below run fro
 Main modules: `Orbital.MissionReference.ReferenceMission` (manifests and decoders), `J2Sampler`,
 `PlanRevision`, `ReferenceResolution`, `VerificationBaseline`, and the `orbital.mission.*` tasks
 in `lib/mix/tasks/`. Extension points: it registers none; add a study by dropping a manifest in
-`priv/studies/` and a decoder under `Orbital.MissionReference`. Depends on `orbital_mission_analysis`
-and `orbital_reflector` (the allowed set is in `packages.exs`).
+`priv/studies/` and a decoder under `Orbital.MissionReference`. Uses `orbital_mission_analysis` with `orbital_imager` and `orbital_reflector` (the allowed set is in `packages.exs`).
 
 ```sh
 tools/gate orbital_mission_reference
@@ -21,6 +20,9 @@ cd packages/orbital_mission_reference && mix test
 ```
 
 ## Configurable reference missions
+
+`ImagingStudy` builds a [daylight fleet example](../orbital_mission_analysis/docs/mission_planning/imaging.md)
+with a catalog camera, a battery, a recorder and allocated contacts.
 
 The [fleet-day designs](../orbital_mission_analysis/docs/mission_planning/fleet_day_designs.md) provide two 6,000-member constellations and reproducible nested subsets.
 

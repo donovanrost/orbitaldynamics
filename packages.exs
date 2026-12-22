@@ -71,6 +71,7 @@
   {:orbital_fixtures, dev_only: true, deps: []},
   {:orbital_foundation, deps: [:orbital_artifact]},
   {:orbital_governance, deps: [:orbital_activity]},
+  {:orbital_imager, deps: [:orbital_mission_analysis]},
   {:orbital_lineage, deps: [:orbital_artifact]},
   {:orbital_link, deps: [:orbital_foundation]},
   {:orbital_maneuver_design, deps: [:orbital_astro, :orbital_ccsds, :orbital_propulsion]},
@@ -78,6 +79,7 @@
   {:orbital_mission_reference,
    deps: [
      :orbital_components,
+     :orbital_imager,
      :orbital_link,
      :orbital_mission_analysis,
      :orbital_propulsion,

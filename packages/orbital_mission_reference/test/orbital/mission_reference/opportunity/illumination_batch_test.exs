@@ -96,7 +96,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
         source =
           Source.new!(fn t -> sample.(asset, t) end, first.epoch, last.epoch, scene.frame, %{})
 
-        {%{state_at: sample, limb_lookup: lookup}, asset, source}
+        {%{state_at: sample, path_state: lookup}, asset, source}
       end)
     end
 
@@ -353,7 +353,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
         %{
           base
           | screening: RefinedScreen,
-            reference_screen: lookup,
+            screening_state: lookup,
             minimum_sample_count: 43201,
             summarize_empty_intervals: true,
             time_blocks: true,
@@ -364,8 +364,8 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
       native = build.(true)
       reference = build.(false)
 
-      assert native.reference_screen.(native.state_at, scene, asset, :night_spans) ===
-               reference.reference_screen.(reference.state_at, scene, asset, :night_spans)
+      assert native.screening_state.(native.state_at, scene, asset, :night_spans) ===
+               reference.screening_state.(reference.state_at, scene, asset, :night_spans)
 
       requests =
         for q <- mission.requests do
@@ -494,7 +494,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
       end
 
       [{q, s} | _] = requests
-      source = native.reference_screen.(native.state_at, scene, asset, :search_source)
+      source = native.screening_state.(native.state_at, scene, asset, :search_source)
 
       # Over 4096 complete observations but within one 100k evaluation
       # budget. The following small pair must also stay native.

@@ -4,9 +4,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.Standby do
   design the attitude is never used as evidence of path clearance.
   """
   alias Orbital.Foundation.{Frame, Pointing, Quaternion}
-  alias Orbital.MissionAnalysis.Path.{Checks.Angular, Clearance, Result}
+  alias Orbital.MissionAnalysis.Path.{Checks.Angular, Clearance}
   alias Orbital.MissionReference.ReferenceResolution.{IdleBattery, RefinedScreen}
-  alias Orbital.Reflector.Path.Checks.ReflectedBeam
 
   @guard_deg 1.0e-7
 
@@ -41,13 +40,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.Standby do
   end
 
   defp fixed(refinement, asset, terminal, state_at, cache, {start, stop, q}, purpose) do
-    lookup = refinement.limb_lookup
+    lookup = refinement.path_state
     id = asset.id
 
     with true <-
            is_function(lookup, 3) and Function.info(lookup, :module) == {:module, RefinedScreen},
          %{rules: rules, modes: modes} <- cache.path.policy.assets[id],
-         %{"optical_behavior" => "blocked_by_assumption"} = params <- modes[terminal.mode],
+         %{} = params <- modes[terminal.mode],
+         true <-
+           Enum.all?(rules, fn rule ->
+             not function_exported?(rule.module, :fixed_mode_eligible?, 1) or
+               rule.module.fixed_mode_eligible?(params)
+           end),
          {:ok, first} <- state_at.(asset, start),
          true <- Frame.compatible?(first.frame, terminal.frame),
          entries = Enum.map(rules, &{&1.id, cache.path.sessions[{id, &1.id}]}),
@@ -148,17 +152,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.Standby do
               _ -> nil
             end
 
-          %{module: ReflectedBeam, session: s} ->
-            with {:ok, result} <-
-                   ReflectedBeam.evaluate(first, Pointing.new!(first.frame, q), descriptor, s),
-                 "supported" <- Result.status(result) do
-              %{"method" => "blocked_by_explicit_assumption"}
-            else
-              _ -> nil
-            end
-
-          _ ->
-            nil
+          %{module: module, session: s} ->
+            if function_exported?(module, :fixed_mode_proof, 4),
+              do: module.fixed_mode_proof(s, descriptor, first, Pointing.new!(first.frame, q))
         end
 
       case bound do

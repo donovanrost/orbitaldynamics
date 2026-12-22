@@ -7,12 +7,12 @@ defmodule Orbital.Reflector.Path.BeamIntervals do
   alias Orbital.{Reflector.Path.Checks.ReflectedBeam, MissionAnalysis.Path.Clearance}
 
   def prepare(
-        %{limb_refinement: %{beam_intervals: true} = refinement, path: path},
+        %{limb_refinement: refinement, path: path},
         asset,
         plan,
         mode
       ) do
-    lookup = refinement.limb_lookup
+    lookup = refinement.path_state
 
     with {start, stop, q} <- Clearance.terminal_hold(plan),
          %{rules: rules, modes: modes} <- path.policy.assets[asset.id],

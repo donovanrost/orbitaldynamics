@@ -1,0 +1,126 @@
+defmodule Orbital.MissionReference.ImagingStudyTest do
+  use ExUnit.Case, async: true
+  alias Orbital.MissionReference.{Attitude.Reference, ImagingStudy}
+  alias Orbital.MissionAnalysis.{Models.Registry, Motion.Wait, Scheduling.SharedDemand}
+  alias Orbital.Imager.Models.Imaging
+  alias Orbital.Reflector.Models.Illumination
+
+  defmodule Other do
+    def id, do: "other.imaging"
+  end
+
+  test "registry names are unique, explicit and confined to known modules" do
+    registry = Registry.models()
+    assert Registry.resolve!(registry, "imaging") == Imaging
+    assert Registry.resolve!(registry, Illumination.id()) == Illumination
+
+    assert Registry.resolve!(Registry.checks(), "reflected_beam") ==
+             Orbital.Reflector.Path.Checks.ReflectedBeam
+
+    assert_raise ArgumentError, fn -> Registry.index([Imaging, Imaging]) end
+    assert_raise ArgumentError, fn -> Registry.index([Imaging, Other]) end
+    name = "unknown_plugin_#{System.unique_integer([:positive])}"
+    assert_raise ArgumentError, fn -> Registry.resolve!(registry, name) end
+    assert_raise ArgumentError, fn -> String.to_existing_atom(name) end
+  end
+
+  test "site identity separates co-located services and caps repeated credit across spacecraft" do
+    sites = Map.new(["photo", "light"], &{&1, %{"priority" => 1, "demand_s" => 10}})
+    photo = %{id: "a", model: Imaging, subject: %{id: "photo", latitude_deg: 0, longitude_deg: 0}}
+    light = %{photo | id: "b", model: Illumination}
+    assert_raise ArgumentError, fn -> SharedDemand.request_map!([photo, light], sites) end
+    light = put_in(light.subject.id, "light")
+    assert map_size(SharedDemand.request_map!([photo, light], sites)) == 2
+
+    rows =
+      for {id, asset, site, t} <- [
+            {"one", "sat", "photo", 0},
+            {"two", "sat", "light", 5},
+            {"three", "sat", "light", 11},
+            {"four", "other", "photo", 0}
+          ] do
+        %{"id" => id, "asset" => asset, "site" => site, "start_s" => t, "end_s" => t + 10}
+      end
+
+    assert length(SharedDemand.plan!(Enum.take(rows, 3), sites, 2)["selected"]) == 1
+    assert length(SharedDemand.plan!(Enum.take(rows, 3), sites, 1)["selected"]) == 2
+    assert SharedDemand.plan!(rows, sites, 2)["credited_s"] == %{"photo" => 10, "light" => 10}
+  end
+
+  test "braking retains an unmodified source mode for a passive payload" do
+    policy = %{
+      assets: %{"sat" => %{wait_policy: %{}}},
+      path_constraints: %{assets: %{"sat" => %{activity_modes: %{"light" => "reflecting"}}}}
+    }
+
+    assert Wait.activity_end(%{}, policy, "sat", "light") == %{"source_mode" => "reflecting"}
+  end
+
+  test "direct fleet replay generates exactly one frame per booking and accepts the same collect on a 1 s path mesh" do
+    {m, s} = ImagingStudy.inputs!(1, 12)
+    r = Reference.run!(m, s, ImagingStudy.options(m))
+    assert length(r["activities"]) > 0
+    resources = r["attitude_planning"]["resource_feasibility"]
+    assert resources["status"] == "supported"
+    recorder = Enum.find(resources["assets"]["demo-1"]["models"], &(&1["id"] == "recorder"))
+    state = List.last(recorder["levels"])["final_state"]
+    assert_in_delta state["generated_bit"], 125_829_120 * length(r["activities"]), 0.1
+    assert state["downlinked_bit"] > 0
+    assert_in_delta state["stored_bit"] + state["downlinked_bit"], state["generated_bit"], 0.1
+    id = hd(r["activities"])["request_id"]
+    one = %{m | "requests" => Enum.filter(m["requests"], &(&1["id"] == id))}
+
+    study =
+      put_in(s, ["path_constraints", "assets", "demo-1", "activity_modes"], %{id => "collect"})
+
+    outcomes =
+      for step <- [5, 1] do
+        result =
+          Reference.run!(
+            one,
+            put_in(study, ["path_constraints", "sample_steps_s"], [step]),
+            ImagingStudy.options(one)
+          )
+
+        assert [activity] = result["activities"]
+        {activity["starts_at_s"], result["attitude_planning"]["path_status"]}
+      end
+
+    assert [{_, "supported"}] = Enum.uniq(outcomes)
+
+    slow =
+      update_in(study, ["resources", "assets", "demo-1"], fn [battery, storage] ->
+        [battery, put_in(storage, ["configuration", "max_write_bit_s"], 1000)]
+      end)
+
+    rejected = Reference.run!(one, slow, ImagingStudy.options(one))
+    assert rejected["activities"] == []
+    assert contains?(rejected["selection_decisions"], "data_storage_write_rate")
+
+    # Start full. Without a pass there is no space for the first image.
+    # The same allocation before the collection makes that booking possible.
+    storage_path = ["resources", "assets", "demo-1", Access.at(1), "configuration"]
+
+    full =
+      update_in(study, storage_path, fn config ->
+        Map.merge(config, %{"initial_bit" => config["capacity_bit"], "downlink_contacts" => []})
+      end)
+
+    refused = Reference.run!(one, full, ImagingStudy.options(one))
+    assert refused["activities"] == []
+    assert contains?(refused["selection_decisions"], "data_storage_capacity")
+    [pass | _] = get_in(study, storage_path ++ ["downlink_contacts"])
+    early = %{pass | "starts_at_s" => m["epoch_s"], "ends_at_s" => m["epoch_s"] + 300}
+    released = put_in(full, storage_path ++ ["downlink_contacts"], [early])
+
+    assert [%{"request_id" => ^id}] =
+             Reference.run!(one, released, ImagingStudy.options(one))["activities"]
+  end
+
+  defp contains?(map, value) when is_map(map), do: contains?(Map.values(map), value)
+  defp contains?(list, value) when is_list(list), do: Enum.any?(list, &contains?(&1, value))
+
+  defp contains?(item, value) do
+    item == value
+  end
+end

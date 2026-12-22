@@ -64,7 +64,27 @@ defmodule Orbital.MissionAnalysis.Model do
   @callback compact_opportunity(term(), term(), number(), boolean()) ::
               {:ok, struct(), [struct()], function(), function(), function()} | {:error, term()}
 
-  @optional_callbacks compact_opportunity: 4,
+  @doc "Validate payload hardware independently of a target or scene."
+  @callback payload!(map()) :: term()
+  @doc "Always-on mode loads added to the bus, in W and bit/s."
+  @callback idle_parameters(map()) :: map()
+  @doc "Mode increments above idle for this request, in W and bit/s."
+  @callback activity_parameters(Request.t(), map()) :: map()
+
+  @doc "Optional conservative surface discovery adapter."
+  @callback discovery() :: module()
+  @doc "Catalog-enabled models declare hardware facts, design units and runtime conditions together."
+  @callback fidelity_declaration() :: map()
+  @callback design_parameters() :: %{String.t() => String.t()}
+  @callback operating_conditions() :: [String.t()]
+  @optional_callbacks discovery: 0,
+                      fidelity_declaration: 0,
+                      design_parameters: 0,
+                      operating_conditions: 0,
+                      payload!: 1,
+                      idle_parameters: 1,
+                      activity_parameters: 2,
+                      compact_opportunity: 4,
                       evaluate_raw: 3,
                       evaluate_batch: 2,
                       pointing: 3,

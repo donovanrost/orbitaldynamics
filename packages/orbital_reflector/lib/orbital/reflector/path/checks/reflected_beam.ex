@@ -108,6 +108,26 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
   def prepare(_, _, _), do: {:error, :reflected_beam_requires_spherical_scene}
 
   @impl true
+  def fixed_mode_eligible?(params), do: params["optical_behavior"] == "blocked_by_assumption"
+
+  @impl true
+  def fixed_mode_proof(
+        session,
+        %{"parameters" => %{"optical_behavior" => "blocked_by_assumption"}} = mode,
+        state,
+        point
+      ) do
+    with {:ok, result} <- evaluate(state, point, mode, session),
+         "supported" <- Orbital.MissionAnalysis.Path.Result.status(result) do
+      %{"method" => "blocked_by_explicit_assumption"}
+    else
+      _ -> nil
+    end
+  end
+
+  def fixed_mode_proof(_, _, _, _), do: nil
+
+  @impl true
   def evaluate(state, pointing, mode, s) do
     unless Orbital.Foundation.Frame.compatible?(state.frame, pointing.frame),
       do: raise(ArgumentError, "path orientation frame must match state frame")

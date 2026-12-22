@@ -24,6 +24,21 @@ defmodule Orbital.Reflector.Path.Native do
   alias __MODULE__.V2
   alias Orbital.Astro.Propagators.Numerical.Gravity
 
+  alias Orbital.Reflector.Path.Checks.ReflectedBeam
+
+  def supports?({ReflectedBeam, %{scene: scene}, nil}, scene), do: true
+  def supports?(_, _), do: false
+
+  def hold_code(rules, mode) do
+    case for({ReflectedBeam, _, _} <- rules, do: mode["parameters"]["optical_behavior"]) do
+      [] -> 0
+      ["blocked_by_assumption"] -> 1
+      ["reflecting"] -> nil
+      [_] -> 2
+      _ -> nil
+    end
+  end
+
   def load!(path) do
     :ok = V2.load(path)
     2 = V2.abi_version()

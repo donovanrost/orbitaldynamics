@@ -3,7 +3,7 @@ defmodule Orbital.MissionAnalysis.TradeStudy do
   Bounded, deterministic Cartesian parameter sweeps over mission configurations.
 
   Axes contain named cases with explicit updates to existing map/list paths.
-  One case can update correlated inputs (such as mirror area and dimension).
+  One case can update correlated inputs (such as detector width and height).
   An evaluator receives each complete configuration and returns a MissionAnalysis
   report or a tagged error. The sweep has no mission-specific parameter names.
   """

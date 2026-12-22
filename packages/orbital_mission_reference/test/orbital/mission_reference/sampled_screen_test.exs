@@ -1,7 +1,7 @@
 defmodule Orbital.MissionReference.SampledScreenTest do
   use ExUnit.Case, async: true
   alias Orbital.{MissionReference.ReferenceMission, MissionAnalysis.SampledScreen}
-  alias Orbital.MissionReference.Models.Imaging
+  alias Orbital.Imager.Models.Imaging
 
   test "keeps grazing and exact-duration windows and splits on a failed sample or excessive gap" do
     r = %{

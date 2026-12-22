@@ -1,0 +1,106 @@
+{
+  "schema_contract": "spacecraft_design.v2",
+  "id": "camera.example",
+  "design_revision": "1",
+  "instances": [
+    {
+      "id": "camera",
+      "quantity": 1,
+      "component": {
+        "id": "camera.triscape100",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "camera.frame",
+          "binding_revision": "1",
+          "sha256": "b7d15b0e8379863e41367456b5976e1014493e1857bb4b692e71e834f705d211"
+        },
+        {
+          "id": "camera.mass",
+          "binding_revision": "1",
+          "sha256": "92e325f0c7f07aad6bc2cb89e01793f16b089ebe3278ad645b938ba77b3965b4"
+        }
+      ],
+      "maturity": "off_the_shelf"
+    }
+  ],
+  "parameters": {
+    "max_off_nadir_deg": {
+      "value": 45,
+      "unit": "deg",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic pointing envelope and uncompressed frame."
+      }
+    },
+    "max_tracking_rate_deg_s": {
+      "value": 2,
+      "unit": "deg/s",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic pointing envelope and uncompressed frame."
+      }
+    },
+    "compression_ratio": {
+      "value": 1,
+      "unit": "1",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic pointing envelope and uncompressed frame."
+      }
+    }
+  },
+  "mass": {
+    "growth_policy": {
+      "fractions": {
+        "off_the_shelf": 0.05,
+        "minor_modification": 0.1,
+        "new_design": 0.2
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, R-M1-4 equipment maturity minima (R-M1-41, R-M2-42 as printed, R-M1-43)."
+      }
+    },
+    "system_margin": {
+      "fraction": 0.2,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, R-M1-1 and R-M1-2: system margin on nominal dry mass including equipment maturity margins."
+      }
+    },
+    "allowances": [
+      {
+        "name": "structure",
+        "basis": "kg",
+        "value": 15,
+        "category": "new_design",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      },
+      {
+        "name": "harness",
+        "basis": "fraction_of_basic_equipment",
+        "value": 0.05,
+        "category": "minor_modification",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      },
+      {
+        "name": "installation",
+        "basis": "kg",
+        "value": 1,
+        "category": "off_the_shelf",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      }
+    ]
+  }
+}

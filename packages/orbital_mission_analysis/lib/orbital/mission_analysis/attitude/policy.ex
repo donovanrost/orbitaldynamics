@@ -325,7 +325,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
         "inertial angular velocity convention; unlimited jerk and no actuator torque, momentum, flexible-body or disturbance model",
         "discrete bounded start search; rejection is relative to tested starts, not proof of no feasible schedule",
         "settling is a declared rest dwell before ramping into tracking; no settling dynamics model",
-        "intermediate transition paths are not screened for Sun/keep-out, ground illumination, occultation or communications constraints"
+        "intermediate transition paths are not screened for Sun/keep-out, payload hazards, occultation or communications constraints"
       ]
     }
     |> then(fn d ->

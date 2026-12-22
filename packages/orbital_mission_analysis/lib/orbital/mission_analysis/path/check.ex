@@ -60,7 +60,12 @@ defmodule Orbital.MissionAnalysis.Path.Check do
                  :ok | :sampled | {:error, term()})
               | nil
 
-  @optional_callbacks phase_admission: 1,
+  @callback fixed_mode_eligible?(map()) :: boolean()
+  @doc "Evidence for a rule independent of state throughout a fixed mode, or nil."
+  @callback fixed_mode_proof(term(), map(), struct(), struct()) :: map() | nil
+  @optional_callbacks fixed_mode_eligible?: 1,
+                      fixed_mode_proof: 4,
+                      phase_admission: 1,
                       phase_check_applies?: 1,
                       phase_check: 4,
                       interval_proof_applies?: 1,

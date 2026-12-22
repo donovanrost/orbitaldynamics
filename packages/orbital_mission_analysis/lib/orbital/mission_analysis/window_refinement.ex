@@ -9,7 +9,7 @@ defmodule Orbital.MissionAnalysis.WindowRefinement do
 
   `screening` optionally names an `Orbital.MissionAnalysis.Screening` module that
   supplies proofs (exclusion bounds, proved intervals, reserve certificates) which let the
-  engine skip evaluations. `reference_screen`, `limb_lookup` and `discovery_shard` are the
+  engine skip evaluations. `screening_state`, `path_state` and `discovery_shard` are the
   data that module reads; without a `screening` module the engine ignores them.
   """
   alias Orbital.Foundation.Arguments
@@ -28,12 +28,12 @@ defmodule Orbital.MissionAnalysis.WindowRefinement do
                 summarize_empty_intervals: false,
                 minimum_sample_count: 0,
                 screening: nil,
-                reference_screen: nil,
+                screening_state: nil,
                 discovery_shard: nil,
-                limb_lookup: nil,
+                path_state: nil,
                 path_batch: nil,
                 moving_limb: false,
-                beam_intervals: false,
+                interval_checks: [],
                 standby_bounds: false,
                 idle_horizon_bounds: false,
                 idle_battery_bounds: false

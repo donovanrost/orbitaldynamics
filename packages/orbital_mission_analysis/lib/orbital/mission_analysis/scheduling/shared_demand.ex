@@ -56,6 +56,17 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
   @doc false
   def request_map!(requests, sites) do
+    Enum.reduce(requests, %{}, fn
+      %{subject: %{id: id}, model: model}, seen ->
+        if Map.get(seen, id, model) != model,
+          do: raise(ArgumentError, "independent models require distinct demand site IDs")
+
+        Map.put(seen, id, model)
+
+      _, seen ->
+        seen
+    end)
+
     Map.new(requests, fn request ->
       case request.subject do
         %{id: id} when is_map_key(sites, id) -> {request.id, request}

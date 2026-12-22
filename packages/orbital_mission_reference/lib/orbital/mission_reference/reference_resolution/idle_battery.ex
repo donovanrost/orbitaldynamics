@@ -35,7 +35,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
     stop = policy.horizon.stop.seconds_since_j2000
     config = session.configuration
     solar = session.generation_session
-    lookup = refinement.limb_lookup
+    lookup = refinement.path_state
 
     with true <-
            is_function(lookup, 3) and Function.info(lookup, :module) == {:module, RefinedScreen},
@@ -181,7 +181,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
          ] <- prepared[asset.id],
          solar = session.generation_session,
          {:ok, {first, last, far, boxes, peak}} <-
-           solar_envelope(solar, refinement.limb_lookup, refinement, asset, start, stop) do
+           solar_envelope(solar, refinement.path_state, refinement, asset, start, stop) do
       guard = @roundoff * (1 + max(abs(start), abs(stop)))
       erosion = Enum.max(policy.resources.sample_steps_s) / 2 + guard
       shadow = SolarArray.shadow_envelope(solar, first, last, far)

@@ -138,7 +138,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
             :deferred
           )
 
-        refinement = %{screening: RefinedScreen, state_at: sample, limb_lookup: lookup}
+        refinement = %{screening: RefinedScreen, state_at: sample, path_state: lookup}
         {asset, refinement, a, a + duration}
       end)
     end

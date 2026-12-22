@@ -298,6 +298,20 @@ after the winner's demand snapshot validates. Retries may reuse matching
 trial proofs. Discarded proposals receive no winner audit. Wholly idle spacecraft retain the separate
 idle reserve check.
 
+## Payload loads
+
+Declare the bus contribution in each mode. The detailed planner adds each
+installed model's `idle_parameters/1` to every mode, then binds the selected
+model's `activity_parameters/2` to the corresponding request. These increments
+use watts and bits per second. The resulting mode appears in replay evidence.
+For example, the [camera](imaging.md) adds 2.75 W throughout the timeline
+and 4 W more only during collection. A brake or wait that inherits the
+source bus mode keeps its idle loads and drops the activity increment,
+including image generation. A passive reflector keeps the original mode
+through braking. Static request costs remain separate. In a bus mode with
+`payload_power_as_heat` set to true, the same extra watts enter the
+thermal node as heat. The workbench uses this conservative hot-case assumption.
+
 ## Explicit initial state, mounts and roll
 
 The study names its mission file relative to the study file and declares:

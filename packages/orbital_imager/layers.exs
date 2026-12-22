@@ -1,0 +1,1 @@
+[imager: [paths: ["orbital/imager"]]]

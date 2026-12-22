@@ -9,7 +9,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.LimbIntervals do
         asset,
         plan
       ) do
-    lookup = refinement.limb_lookup
+    lookup = refinement.path_state
 
     with {start, stop, q} <- Clearance.terminal_hold(plan),
          %{rules: rules} <- policy.assets[asset.id],

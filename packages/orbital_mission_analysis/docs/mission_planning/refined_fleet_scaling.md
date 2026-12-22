@@ -2652,7 +2652,7 @@ The 409,029 observed cone-miss samples formed 445 runs, with a median duration o
 MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 1000 --limb-intervals --shared-sun --beam-outcomes
 ```
 
-Use `--beam-intervals` on the attitude CLI or benchmark to enable compact proofs for cone misses. This also enables limb intervals and compact refined discovery. For the library, add `beam_intervals: true` to the existing limb-interval options. Reproduction at the larger size uses the same model, sampling cadences, integration tolerances and one-million path-evaluation allowance.
+Use `--beam-intervals` on the attitude CLI or benchmark to enable compact proofs for cone misses. This also enables limb intervals and compact refined discovery. For the library, add `interval_checks: ["reflected_beam"]` to the existing limb-interval options. Reproduction at the larger size uses the same model, sampling cadences, integration tolerances and one-million path-evaluation allowance.
 
 ```sh
 MIX_ENV=test mix run dev/benchmark_refined_fleet.exs 2000 --beam-intervals --shared-sun --profile-path
