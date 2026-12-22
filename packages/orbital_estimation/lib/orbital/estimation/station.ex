@@ -152,8 +152,8 @@ defmodule Orbital.Estimation.Station do
         :start -> {0, i}
       end
 
-    s = Epoch.shift(tag, a)
-    e = Epoch.shift(tag, b)
+    s = Epoch.add(tag, a)
+    e = Epoch.add(tag, b)
 
     if e.seconds_since_j2000 > s.seconds_since_j2000,
       do: {:ok, [s, e]},
@@ -246,7 +246,7 @@ defmodule Orbital.Estimation.Station do
   defp predict([s, e], o, sites, states) do
     with {:ok, [a], [ha]} <- sample(s, o, sites, states),
          {:ok, [b], [hb]} <- sample(e, o, sites, states) do
-      dt = e.seconds_since_j2000 - s.seconds_since_j2000
+      dt = Epoch.diff(e, s)
       {:ok, [(b - a) / dt], [{s, [Enum.map(ha, &(-&1 / dt))]}, {e, [Enum.map(hb, &(&1 / dt))]}]}
     end
   end

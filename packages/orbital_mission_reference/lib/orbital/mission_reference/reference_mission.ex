@@ -216,7 +216,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
     {:ok, dataset} = Provider.load(Provider.checked_in_options())
     {:ok, environment} = CachedEnvironment.at(epoch, dataset)
     # Check the full propagation interval, not just each eventual opportunity.
-    {:ok, _} = CachedEnvironment.at(Epoch.shift(epoch, duration), dataset)
+    {:ok, _} = CachedEnvironment.at(Epoch.add(epoch, duration), dataset)
     scene = SphericalScene.new!(body, frame, :utc, {CachedEnvironment, dataset})
 
     solar_year = config["solar_year_s"]
@@ -308,7 +308,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
               capabilities: job.capabilities,
               resource_budgets: job.budgets,
               first_epoch: epoch,
-              last_epoch: Epoch.shift(epoch, duration),
+              last_epoch: Epoch.add(epoch, duration),
               prepare: fn ->
                 # Keep allocations and file IO off the coordinator's fleet-sized heap.
                 {{asset, _, table}, rows} =

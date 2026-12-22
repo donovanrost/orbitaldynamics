@@ -27,7 +27,7 @@ defmodule Orbital.Evidence.ThirdBodyTest do
             kernel,
             body,
             :earth,
-            {Epoch.shift(@epoch, -1), Epoch.shift(@epoch, 30 * 86400 + 1)},
+            {Epoch.add(@epoch, -1), Epoch.add(@epoch, 30 * 86400 + 1)},
             axes: :eci_j2000,
             outputs: :position
           )
@@ -216,7 +216,7 @@ defmodule Orbital.Evidence.ThirdBodyTest do
     {:ok, k} = Ephemeris.load(path)
 
     {:ok, other} =
-      Ephemeris.prepare(k, :sun, :earth, {Epoch.shift(@epoch, -1), Epoch.shift(@epoch, 4000)},
+      Ephemeris.prepare(k, :sun, :earth, {Epoch.add(@epoch, -1), Epoch.add(@epoch, 4000)},
         axes: :eci_j2000,
         outputs: :position
       )

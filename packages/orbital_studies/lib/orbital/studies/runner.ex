@@ -468,7 +468,7 @@ defmodule Orbital.Studies.Runner do
     endpoints =
       Enum.flat_map(study.scenarios, fn scenario ->
         first = scenario.initial_state.epoch
-        [first, Orbital.Foundation.Epoch.shift(first, scenario.duration_s)]
+        [first, Orbital.Foundation.Epoch.add(first, scenario.duration_s)]
       end)
 
     Timeline.prepare_epochs(source, endpoints, opts)

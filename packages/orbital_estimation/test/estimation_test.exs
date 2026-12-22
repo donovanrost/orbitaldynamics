@@ -86,7 +86,7 @@ defmodule Orbital.EstimationTest do
     assert {:error, :rank_deficient} = Estimation.estimate(s, [{Gravity, []}], [pos])
 
     assert {:error, :epoch_after_measurement} =
-             Estimation.estimate(s, [{Gravity, []}], [%{obs | epoch: Epoch.shift(obs.epoch, -1)}])
+             Estimation.estimate(s, [{Gravity, []}], [%{obs | epoch: Epoch.add(obs.epoch, -1)}])
   end
 
   test "ITRF GPS fixes and mixed inertial fixes recover two-body truth" do

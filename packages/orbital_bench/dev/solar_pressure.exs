@@ -64,7 +64,7 @@ geo = scenario.({42164, 0, 0}, {0, 3.074, 0.03}, 604_800, 120)
 handles =
   for body <- [:sun, :moon] do
     {:ok, h} =
-      Ephemeris.prepare(k, body, :earth, {epoch, Epoch.shift(epoch, 31 * 86400)},
+      Ephemeris.prepare(k, body, :earth, {epoch, Epoch.add(epoch, 31 * 86400)},
         axes: :eci_j2000,
         outputs: :position
       )

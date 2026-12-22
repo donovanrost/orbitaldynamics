@@ -45,7 +45,7 @@ defmodule Orbital.Estimation.FilterReferenceTest do
         column_set: :bulletin_b
       )
 
-    {:ok, policy} = Timeline.prepare(eop, Epoch.shift(epoch, -5), Epoch.shift(epoch, 245))
+    {:ok, policy} = Timeline.prepare(eop, Epoch.add(epoch, -5), Epoch.add(epoch, 245))
 
     for mode <- ["pv", "station"] do
       [{_, _, [x, y, z, vx, vy, vz], prior}] = data[mode <> "-prior"]
@@ -54,7 +54,7 @@ defmodule Orbital.Estimation.FilterReferenceTest do
 
       obs =
         for {t, observed, _, _} <- data[mode] do
-          e = Epoch.shift(epoch, t)
+          e = Epoch.add(epoch, t)
 
           case observed do
             [x, y, z, vx, vy, vz] ->

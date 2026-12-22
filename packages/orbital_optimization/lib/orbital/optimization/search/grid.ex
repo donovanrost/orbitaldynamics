@@ -40,7 +40,7 @@ defmodule Orbital.Optimization.Search.Grid do
     for {burn_epoch_s, epoch_index} <- Enum.with_index(burn_epoch_s_values, 1),
         {delta_v_km_s, delta_v_index} <- Enum.with_index(delta_v_km_s_values, 1) do
       scenario_id = "#{id_prefix}_#{epoch_index}_#{delta_v_index}"
-      burn_epoch = Epoch.shift(base_scenario.initial_state.epoch, burn_epoch_s)
+      burn_epoch = Epoch.add(base_scenario.initial_state.epoch, burn_epoch_s)
 
       burn =
         ImpulsiveBurn.new!(

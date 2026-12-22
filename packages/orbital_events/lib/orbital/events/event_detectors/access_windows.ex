@@ -1144,7 +1144,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   end
 
   defp interpolate_epoch(before_epoch, after_epoch, fraction) do
-    duration_s = after_epoch.seconds_since_j2000 - before_epoch.seconds_since_j2000
+    duration_s = Orbital.Foundation.Epoch.diff(after_epoch, before_epoch)
 
     %{
       before_epoch

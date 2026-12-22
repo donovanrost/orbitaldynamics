@@ -36,7 +36,7 @@ s =
 
 sc = Spacecraft.new!(:sat, 100.0, area_m2: 4.0, drag_coefficient: 2.2)
 scenario = Scenario.new!(:case, sc, s, duration_s: 79.375, output_step_s: 17.125, central_body: b)
-burn = ImpulsiveBurn.new!(:burn, Epoch.shift(s.epoch, 17.125), {0.0, 0.001, 0.0}, f)
+burn = ImpulsiveBurn.new!(:burn, Epoch.add(s.epoch, 17.125), {0.0, 0.001, 0.0}, f)
 with_burn = %{scenario | maneuvers: [burn]}
 
 env = %{

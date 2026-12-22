@@ -95,7 +95,7 @@ defmodule Orbital.ManeuverDesign.Designs do
             f =
               FiniteBurn.new!(
                 b.id,
-                Epoch.shift(b.epoch, -duration / 2),
+                Epoch.add(b.epoch, -duration / 2),
                 duration,
                 thrust,
                 isp,
@@ -429,13 +429,13 @@ defmodule Orbital.ManeuverDesign.Designs do
 
   defp impulse(base, id, t, dv, _opts),
     do:
-      ImpulsiveBurn.new!(id, Epoch.shift(base.scenario.initial_state.epoch, t), dv, :rtn,
+      ImpulsiveBurn.new!(id, Epoch.add(base.scenario.initial_state.epoch, t), dv, :rtn,
         isp_s: base.engine[:isp_s]
       )
 
   defp finish(base, b),
     do:
-      b.epoch.seconds_since_j2000 - base.scenario.initial_state.epoch.seconds_since_j2000 +
+      Epoch.diff(b.epoch, base.scenario.initial_state.epoch) +
         Map.get(b, :duration_s, 0)
 
   defp observation(opts, t, period),

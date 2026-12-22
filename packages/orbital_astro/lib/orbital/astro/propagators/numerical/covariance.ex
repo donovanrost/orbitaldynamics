@@ -255,7 +255,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Covariance do
 
     with {:ok, g} <-
            if(t == a and r.noise != nil, do: {:ok, g}, else: evaluate(r, anchor, t, source)) do
-      {:ok, %{r.seed | epoch: Epoch.shift(r.seed.epoch, t), factor: g}}
+      {:ok, %{r.seed | epoch: Epoch.add(r.seed.epoch, t), factor: g}}
     end
   end
 

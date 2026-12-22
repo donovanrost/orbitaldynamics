@@ -86,7 +86,7 @@ defmodule Orbital.Astro.LocalFramesTest do
              LocalOrbitalFrame.prepare(c, :rtn, :rotating)
 
     assert {:error, :epoch_mismatch} =
-             LocalOrbitalFrame.relative(f, %{c | epoch: Epoch.shift(c.epoch, 1)})
+             LocalOrbitalFrame.relative(f, %{c | epoch: Epoch.add(c.epoch, 1)})
 
     assert {:error, :frame_mismatch} = LocalOrbitalFrame.relative(f, %{c | frame: Frame.teme()})
   end

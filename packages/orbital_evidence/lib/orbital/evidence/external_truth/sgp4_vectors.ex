@@ -67,7 +67,7 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
         pairs =
           for row <- rows do
             t = row["minutes"] * 60
-            {:ok, s} = Sgp4.state_at(m, Epoch.shift(e.epoch, t), frame: frame, policy: p)
+            {:ok, s} = Sgp4.state_at(m, Epoch.add(e.epoch, t), frame: frame, policy: p)
 
             {t, row[Atom.to_string(frame.name)],
              Tuple.to_list(s.position_km) ++ Tuple.to_list(s.velocity_km_s)}

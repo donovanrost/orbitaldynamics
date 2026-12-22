@@ -38,7 +38,7 @@ defmodule Orbital.Astro.Constellation.ShellOrbit do
       [last | grid]
       |> Enum.chunk_every(2, 1, :discard)
       |> Enum.reduce({0.0, 0.0}, fn [b, a], {ar, ai} ->
-        w = (b.epoch.seconds_since_j2000 - a.epoch.seconds_since_j2000) / (2 * period)
+        w = Epoch.diff(b.epoch, a.epoch) / (2 * period)
 
         {ar + w * (Vector3.norm(a.position_km) + Vector3.norm(b.position_km)),
          ai + w * (inclination(a) + inclination(b))}

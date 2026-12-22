@@ -34,7 +34,7 @@ defmodule Orbital.Evidence.GpScreeningTest do
       Catalog.CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v1"})
 
     for fmt <- ~w(json kvn) do
-      {bytes, d} = feed(fmt, Epoch.shift(tca, -86400))
+      {bytes, d} = feed(fmt, Epoch.add(tca, -86400))
 
       assert {:ok, s} =
                Catalog.ingest([{"gp", bytes, Map.put(d, :namespace, "SATCAT")}],

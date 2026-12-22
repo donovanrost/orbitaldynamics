@@ -56,7 +56,7 @@ defmodule Orbital.MissionReference.J2Sampler do
           unless length(states) >= 2 and
                    Enum.chunk_every(states, 2, 1, :discard)
                    |> Enum.all?(fn [a, b] ->
-                     dt = b.epoch.seconds_since_j2000 - a.epoch.seconds_since_j2000
+                     dt = Epoch.diff(b.epoch, a.epoch)
                      dt > 0 and dt <= anchor_step_s + 1.0e-6
                    end) and
                    Enum.with_index(states)

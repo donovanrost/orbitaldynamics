@@ -75,7 +75,7 @@ defmodule Orbital.EstimationStudy do
 
   defp orientation(input, s, _, base) do
     first = s.initial_state.epoch
-    last = Orbital.Foundation.Epoch.shift(first, s.duration_s)
+    last = Orbital.Foundation.Epoch.add(first, s.duration_s)
 
     with {:ok, [earth_orientation: series]} <-
            Orbital.Studies.Manifest.EarthOrientationInput.parse(input, base),

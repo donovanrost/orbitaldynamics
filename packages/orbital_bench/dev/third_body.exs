@@ -39,7 +39,7 @@ s =
 build = fn ->
   for {body, gm} <- [{:sun, 132_712_440_041.27942}, {:moon, 4902.8001184575496}] do
     {:ok, pos} =
-      Ephemeris.prepare(k, body, :earth, {epoch, Epoch.shift(epoch, 365 * 86400 - 1)},
+      Ephemeris.prepare(k, body, :earth, {epoch, Epoch.add(epoch, 365 * 86400 - 1)},
         axes: :eci_j2000,
         outputs: :position
       )

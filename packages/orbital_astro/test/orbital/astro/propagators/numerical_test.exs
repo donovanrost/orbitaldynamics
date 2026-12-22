@@ -92,7 +92,7 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
     epoch = Epoch.new!(12345.125, :tdb)
     state = StateVector.new!({6778.0, 17.0, 0.25}, {0.1, 7.5, 0.25}, epoch, frame)
     craft = Spacecraft.new!(:demo, 100.0, area_m2: 4.0, drag_coefficient: 2.2)
-    burn = ImpulsiveBurn.new!(:trim, Epoch.shift(epoch, 17.125), {0.0, 0.001, 0.0}, frame)
+    burn = ImpulsiveBurn.new!(:trim, Epoch.add(epoch, 17.125), {0.0, 0.001, 0.0}, frame)
 
     scenario =
       Scenario.new!(:orbit, craft, state,

@@ -61,7 +61,7 @@ defmodule Orbital.Foundation.EpochTest do
 
     origin = Epoch.convert!(Epoch.new!(midnight(~D[1980-01-06]), :utc), :gps)
     assert Epoch.gps_week(origin) == {:ok, {0, 0}}
-    assert {:error, :invalid_gps_epoch} = Epoch.gps_week(Epoch.shift(origin, -1))
+    assert {:error, :invalid_gps_epoch} = Epoch.gps_week(Epoch.add(origin, -1))
 
     for {w, s} <- [{-1, 0}, {1, -1}, {1, 604_800}, {0.5, 0}],
         do: assert({:error, :invalid_gps_week} == Epoch.from_gps_week(w, s))

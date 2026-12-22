@@ -318,7 +318,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
     end
 
     for patch <- [
-          %{query_epoch: Epoch.shift(tca, 1)},
+          %{query_epoch: Epoch.add(tca, 1)},
           %{frame: :inertial},
           %{model_digest: ""},
           %{model_id: ""},

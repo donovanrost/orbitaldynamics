@@ -150,7 +150,7 @@ defmodule Orbital.ConjunctionTest do
     assert {:error, :zero_relative_speed} = check.(p, @tagged, 1)
     assert {:error, :missing_covariance} = check.(s, nil, 1)
     for r <- [-1, :infinity], do: assert({:error, :invalid_radius} = check.(s, @tagged, r))
-    assert {:error, :epoch_mismatch} = check.(%{s | epoch: Epoch.shift(s.epoch, 1)}, @tagged, 1)
+    assert {:error, :epoch_mismatch} = check.(%{s | epoch: Epoch.add(s.epoch, 1)}, @tagged, 1)
     assert {:error, :frame_mismatch} = check.(%{s | frame: Frame.teme()}, @tagged, 1)
 
     assert {:error, :unsupported_center} =

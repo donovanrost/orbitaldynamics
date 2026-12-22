@@ -40,9 +40,25 @@ defmodule Orbital.Foundation.Epoch do
   Adds coordinate seconds in the epoch's own scale. For elapsed SI seconds
   across a UTC leap or between UT1 readings, convert each endpoint to TAI.
   """
-  def shift(%__MODULE__{} = epoch, delta_seconds) when is_number(delta_seconds) do
+  def add(%__MODULE__{} = epoch, delta_seconds) when is_number(delta_seconds) do
     %{epoch | seconds_since_j2000: epoch.seconds_since_j2000 + delta_seconds}
   end
+
+  @doc "Coordinate seconds from b to a in their common scale."
+  def diff(%__MODULE__{scale: scale} = a, %__MODULE__{scale: scale} = b),
+    do: a.seconds_since_j2000 - b.seconds_since_j2000
+
+  @doc "Orders coordinates in the same scale."
+  def compare(%__MODULE__{scale: scale} = a, %__MODULE__{scale: scale} = b) do
+    cond do
+      a.seconds_since_j2000 < b.seconds_since_j2000 -> :lt
+      a.seconds_since_j2000 > b.seconds_since_j2000 -> :gt
+      true -> :eq
+    end
+  end
+
+  @doc "Numeric J2000 coordinate for models that accept floating-point absolute time."
+  def to_seconds(%__MODULE__{seconds_since_j2000: seconds}), do: seconds
 
   @doc """
   Converts an epoch to the target scale. When converting to or from UT1, pass

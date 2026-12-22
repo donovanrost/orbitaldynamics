@@ -59,13 +59,13 @@ defmodule Orbital.Astro.PinnedTimeTest do
       for dt <- [-43200, -1, 0, 1, 43200] do
         utc = Epoch.new!(@t + dt, :utc)
         {:ok, p} = Series.parameters(s, utc, :allow)
-        {:ok, old} = Series.parameters(original, Epoch.shift(utc, -3833 * 86400), :allow)
+        {:ok, old} = Series.parameters(original, Epoch.add(utc, -3833 * 86400), :allow)
         assert_in_delta p.supplied.ut1_utc_s, old.supplied.ut1_utc_s, 1.0e-12
       end
 
       utc = Epoch.new!(@t + 10, :utc)
       tai = Epoch.convert!(utc, :tai, leap_seconds: h)
-      {:ok, tl} = Timeline.prepare(s, Epoch.shift(utc, -1), Epoch.shift(utc, 1))
+      {:ok, tl} = Timeline.prepare(s, Epoch.add(utc, -1), Epoch.add(utc, 1))
       {:ok, r} = Timeline.rotation_at(tl, tai, Frame.gcrf())
       {:ok, r2} = Timeline.rotation_at(tl, utc, Frame.gcrf())
       assert r.tt == r2.tt and r.ut1 == r2.ut1

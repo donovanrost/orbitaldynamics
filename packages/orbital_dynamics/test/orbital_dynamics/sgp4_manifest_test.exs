@@ -50,7 +50,7 @@ defmodule OrbitalDynamics.Sgp4ManifestTest do
              Runner.run(%{m.study | scenarios: [wrong_scale]}, m.run_opts)
 
     earlier =
-      update_in(scenario_input.initial_state.epoch, &Orbital.Foundation.Epoch.shift(&1, -60))
+      update_in(scenario_input.initial_state.epoch, &Orbital.Foundation.Epoch.add(&1, -60))
 
     assert {:ok, back} =
              Runner.ReferenceDataChecks.assess(%{m.study | scenarios: [earlier]}, :nominal, %{})

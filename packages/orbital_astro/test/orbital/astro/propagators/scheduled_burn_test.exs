@@ -167,7 +167,7 @@ defmodule Orbital.Astro.Propagators.ScheduledBurnTest do
     burns =
       Enum.map(s.maneuvers, fn
         %{id: ^id} = b when n in [:epoch, :start] ->
-          %{b | epoch: Epoch.shift(b.epoch, h)}
+          %{b | epoch: Epoch.add(b.epoch, h)}
 
         %{id: ^id} = b when n == :duration ->
           %{b | duration_s: b.duration_s + h}

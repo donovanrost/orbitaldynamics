@@ -44,7 +44,7 @@ options =
 
 for opts <- options do
   {:ok, s} = Series.parse(bytes, opts)
-  {:ok, tl} = Timeline.prepare(s, sample, Epoch.shift(sample, 100))
+  {:ok, tl} = Timeline.prepare(s, sample, Epoch.add(sample, 100))
   {:ok, p} = Series.parameters(s, sample, :allow)
   IO.inspect({opts != [], :erts_debug.flat_size(s), :erts_debug.flat_size(p)})
 

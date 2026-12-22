@@ -47,7 +47,7 @@ defmodule Orbital.OrbitData.CatalogTest do
       ns = if fmt == :opm, do: "EXAMPLE", else: "SATCAT"
       assert {:ok, s} = load(b, fmt, %{namespace: ns})
       e = elem(s.entries, 0)
-      query = Epoch.shift(Catalog.Entry.epoch(e), :rand.uniform(100_000) - 50000)
+      query = Epoch.add(Catalog.Entry.epoch(e), :rand.uniform(100_000) - 50000)
 
       if cov? do
         assert {:supplied, _} = Catalog.covariance(e, p, query)
@@ -73,7 +73,7 @@ defmodule Orbital.OrbitData.CatalogTest do
 
     {:ok, s} = Catalog.bundled()
     e = elem(s.entries, 0)
-    q = Epoch.shift(Catalog.Entry.epoch(e), -86400)
+    q = Epoch.add(Catalog.Entry.epoch(e), -86400)
     assert {:assumed, a} = Catalog.covariance(e, p, q)
     assert a.matrix_km2 == [[1, 0, 0], [0, 4, 0], [0, 0, 9]]
     assert a.element_age_days == -1 and a.model_digest == p.digest and a.query_epoch == q
@@ -101,10 +101,10 @@ defmodule Orbital.OrbitData.CatalogTest do
     t = Catalog.Entry.epoch(e)
 
     assert {:assumed, %{element_epoch: ^t, day_bin: 1, age_s: 86400.0}} =
-             Catalog.covariance(e, policy, Epoch.shift(t, 86400))
+             Catalog.covariance(e, policy, Epoch.add(t, 86400))
 
     assert {:unsupported, :outside_calibrated_age} =
-             Catalog.covariance(e, policy, Epoch.shift(t, 8 * 86400))
+             Catalog.covariance(e, policy, Epoch.add(t, 8 * 86400))
 
     {:ok, bundled} = Catalog.bundled()
 
@@ -348,7 +348,7 @@ defmodule Orbital.OrbitData.CatalogTest do
   test "signed ages use TAI across UTC leaps, with strict exceedance in either direction" do
     {:ok, s} = load(bytes("mean.omm") |> String.replace("2024-01-02", "2016-12-31"), :omm)
     e = elem(s.entries, 0)
-    assert {:ok, days} = Catalog.age_days(e, Epoch.shift(Catalog.Entry.epoch(e), 86400))
+    assert {:ok, days} = Catalog.age_days(e, Epoch.add(Catalog.Entry.epoch(e), 86400))
     assert_in_delta days, 86401 / 86400, 1.0e-12
 
     for scale <- [:gps, :tt, :tai, :utc], action <- ["warn", "fail"] do
@@ -358,13 +358,13 @@ defmodule Orbital.OrbitData.CatalogTest do
         })
 
       origin = Epoch.convert!(Catalog.Entry.epoch(e), :tai)
-      from = Epoch.convert!(Epoch.shift(origin, -86400), scale)
+      from = Epoch.convert!(Epoch.add(origin, -86400), scale)
 
       assert {:ok, %{outcome: :pass, min_days: -1.0}} =
                Catalog.assess(s, {from, Catalog.Entry.epoch(e)}, p)
 
       assert {:ok, r} =
-               Catalog.assess(s, {Epoch.shift(origin, -86401), Catalog.Entry.epoch(e)}, p)
+               Catalog.assess(s, {Epoch.add(origin, -86401), Catalog.Entry.epoch(e)}, p)
 
       assert to_string(r.outcome) == action and r.over_limit == 1
       assert [%{id: %{"namespace" => "SATCAT", "value" => 123_456_789}}] = r.exceedances

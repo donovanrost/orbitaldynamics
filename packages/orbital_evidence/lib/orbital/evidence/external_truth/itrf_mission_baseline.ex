@@ -94,7 +94,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
     obs =
       Enum.map(orbit.states, fn s ->
         to_row(
-          s.epoch.seconds_since_j2000 - epoch.seconds_since_j2000,
+          Epoch.diff(s.epoch, epoch),
           s.position_km,
           s.velocity_km_s
         )
@@ -255,7 +255,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
              Enum.map(
                trajectory.states,
                &to_row(
-                 &1.epoch.seconds_since_j2000 - epoch.seconds_since_j2000,
+                 Epoch.diff(&1.epoch, epoch),
                  &1.position_km,
                  &1.velocity_km_s
                )
@@ -316,7 +316,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
   end
 
   defp terrestrial({t, r, v}, start, series, zero) do
-    epoch = Epoch.shift(start, t)
+    epoch = Epoch.add(start, t)
 
     {:ok, eop} =
       if zero,

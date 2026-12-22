@@ -50,7 +50,7 @@ defmodule EstimationBench do
 
   def full(s) do
     epoch = s.initial_state.epoch
-    {:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.shift(epoch, 86400))
+    {:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.add(epoch, 86400))
     frame = {:iers, timeline}
 
     :ok =
@@ -81,7 +81,7 @@ defmodule EstimationBench do
     bodies =
       for {body, gm} <- [{:sun, 132_712_440_041.27942}, {:moon, 4902.8001184575496}] do
         {:ok, h} =
-          Ephemeris.prepare(k, body, :earth, {Epoch.shift(et, -1), Epoch.shift(et, 86401)},
+          Ephemeris.prepare(k, body, :earth, {Epoch.add(et, -1), Epoch.add(et, 86401)},
             axes: :eci_j2000,
             outputs: :position
           )
@@ -176,7 +176,7 @@ defmodule EstimationBench do
           {p, v} =
             Geometry.shift(Geometry.motion(e.position_km, e.velocity_km_s, s.central_body), -dt)
 
-          td = Epoch.shift(e.epoch, -2 * dt)
+          td = Epoch.add(e.epoch, -2 * dt)
 
           {:ok, tr} =
             FrameTransform.prepare(
@@ -301,9 +301,9 @@ defmodule EstimationBench do
 end
 
 case System.argv() do
-  ["filter",mode] ->
-    Code.require_file("sequential_estimation.exs",__DIR__)
-    apply(SequentialEstimationBench,:run,[mode])
+  ["filter", mode] ->
+    Code.require_file("sequential_estimation.exs", __DIR__)
+    apply(SequentialEstimationBench, :run, [mode])
 
   ["shift"] ->
     EstimationBench.shift_validation()

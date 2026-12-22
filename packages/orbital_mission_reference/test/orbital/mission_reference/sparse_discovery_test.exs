@@ -163,7 +163,7 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
         assert Enum.sum(for {a, b} <- spans, do: b - a) < 80000
 
         for delta <- 0..86400//137 do
-          epoch = Orbital.Foundation.Epoch.shift(start, delta)
+          epoch = Orbital.Foundation.Epoch.add(start, delta)
           {:ok, env} = p.context.environment_provider.at(epoch, p.context.environment_config)
           up = SphericalScene.inertial(env, {:math.cos(phi), :math.sin(phi), 0})
 

@@ -154,7 +154,7 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
 
       {:ok, {actual, {:inertial, block}}} = Kepler.at(Kepler.prepare(original, cov), sign * 3600)
       [expected] = arc.trajectory.states
-      assert actual.epoch == Epoch.shift(original.epoch, sign * 3600)
+      assert actual.epoch == Epoch.add(original.epoch, sign * 3600)
       assert Vector3.norm(Vector3.subtract(actual.position_km, expected.position_km)) < 1.0e-7
 
       assert Vector3.norm(
@@ -251,7 +251,7 @@ defmodule Orbital.Conjunction.DiagnosticsTest do
 
     {%{
        out
-       | epoch: Epoch.shift(state.epoch, dt),
+       | epoch: Epoch.add(state.epoch, dt),
          velocity_km_s: Vector3.scale(out.velocity_km_s, sign)
      }, symmetric}
   end

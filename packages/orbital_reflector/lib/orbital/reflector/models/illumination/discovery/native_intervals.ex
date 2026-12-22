@@ -179,7 +179,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
     accel = scene.body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(scene.body.j2))
 
     {:ok, env} =
-      scene.environment_provider.at(Epoch.shift(a.epoch, h / 2), scene.environment_config)
+      scene.environment_provider.at(Epoch.add(a.epoch, h / 2), scene.environment_config)
 
     sun = Orbital.Foundation.Arguments.unit!(env.sun_direction, "Sun")
 
@@ -237,7 +237,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   defp history_error(nil, _, _, _, _), do: -1.0
 
   defp history_error(prev, anchor, lookback, accel, radius) do
-    h = anchor.epoch.seconds_since_j2000 - prev.epoch.seconds_since_j2000
+    h = Epoch.diff(anchor.epoch, prev.epoch)
 
     if h >= lookback and
          Vector3.norm(prev.position_km) - h * (Vector3.norm(prev.velocity_km_s) + h * accel) >

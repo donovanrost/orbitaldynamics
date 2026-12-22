@@ -29,7 +29,7 @@ for {date, height} <- [{"2019-12-01", 250}, {"2024-05-10", 400}] do
 
   craft = Spacecraft.new!(:leo, 250, area_m2: 1, drag_coefficient: 2.2)
   s = Scenario.new!(:leo, craft, state, duration_s: 259_200, output_step_s: 86400)
-  {:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.shift(epoch, 259_200))
+  {:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.add(epoch, 259_200))
   atm = [weather: weather, body_frame: {:iers, timeline}]
   gravity = [{Numerical.Gravity, [degree: 2, order: 0]}]
   forces = gravity ++ [{AtmosphericDrag, [atmosphere_provider: {NRLMSISE00, atm}]}]

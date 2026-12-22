@@ -224,7 +224,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
         # The UTC scalar omits 23:59:60. Keep that SI second in the final
         # civil slot until the following midnight becomes representable.
         with {:ok, tai} <- Epoch.convert(epoch, :tai, time_options(p)),
-             {:ok, preceding} <- Epoch.convert(Epoch.shift(tai, -1), :utc, time_options(p)) do
+             {:ok, preceding} <- Epoch.convert(Epoch.add(tai, -1), :utc, time_options(p)) do
           midnight = floor(preceding.seconds_since_j2000) + 1
           {:ok, EphemerisTime.previous_float(midnight * 1.0)}
         end

@@ -179,7 +179,7 @@ defmodule Orbital.Astro.EarthOrientationTest do
 
     old = epoch(~D[1960-01-01], 0)
     assert EarthOrientation.rotation(old, p) == Epoch.convert(old, :tt)
-    leap = Epoch.shift(Epoch.convert!(epoch(~D[2017-01-01], 0), :tai), -1)
+    leap = Epoch.add(Epoch.convert!(epoch(~D[2017-01-01], 0), :tai), -1)
     assert {:error, _} = reason = Epoch.convert(leap, :utc)
     assert EarthOrientation.rotation(leap, p) == reason
   end

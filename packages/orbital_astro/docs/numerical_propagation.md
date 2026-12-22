@@ -81,7 +81,7 @@ alias Orbital.Foundation.Epoch
 
 {:ok, kernel} = Ephemeris.load(kernel_path)
 start = scenario.initial_state.epoch
-window = {start, Epoch.shift(start, scenario.duration_s)}
+window = {start, Epoch.add(start, scenario.duration_s)}
 options = [axes: :eci_j2000, outputs: :position]
 {:ok, sun} = Ephemeris.prepare(kernel, :sun, :earth, window, options)
 {:ok, moon} = Ephemeris.prepare(kernel, :moon, :earth, window, options)

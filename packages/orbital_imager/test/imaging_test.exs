@@ -46,7 +46,7 @@ defmodule Orbital.Imager.ImagingTest do
 
     scene = SphericalScene.new!(CentralBody.earth(), frame, :tai, {FixedEnvironment, env})
     state = StateVector.new!(pos, {0, 0, 0}, epoch, frame)
-    previous = %{state | epoch: Epoch.shift(epoch, -1), position_km: prior || pos}
+    previous = %{state | epoch: Epoch.add(epoch, -1), position_km: prior || pos}
     {:ok, s, _} = Imaging.prepare(request(lat, lon, params), payload, scene)
     {:ok, e} = Imaging.evaluate(state, previous, s)
     e

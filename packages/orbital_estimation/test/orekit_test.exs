@@ -56,7 +56,7 @@ defmodule Orbital.Estimation.OrekitTest do
       for [t, x, y, z, vx, vy, vz] <- rows("observations.csv"),
           do:
             GNSS.pv(
-              Epoch.shift(epoch, t),
+              Epoch.add(epoch, t),
               frame,
               {x, y, z},
               {vx, vy, vz},

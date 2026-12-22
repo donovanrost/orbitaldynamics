@@ -75,7 +75,7 @@ defmodule Orbital.ManeuverDesign.StationCases do
                 k,
                 name,
                 :earth,
-                {Epoch.shift(epoch, -100), Epoch.shift(epoch, seconds + 100)},
+                {Epoch.add(epoch, -100), Epoch.add(epoch, seconds + 100)},
                 axes: :eci_j2000,
                 outputs: :position
               )

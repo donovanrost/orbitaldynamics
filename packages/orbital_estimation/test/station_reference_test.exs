@@ -30,14 +30,14 @@ defmodule Orbital.Estimation.StationReferenceTest do
 
   test "receive-epoch observables and Jacobians against Orekit" do
     t = Epoch.new!(@day * 1.0, :utc)
-    start = Epoch.shift(t, -2)
+    start = Epoch.add(t, -2)
 
     {:ok, series} =
       Series.parse(File.read!("#{@root}/orekit_13_1_7_itrf_eop_mission_baseline/finals2000A.all"),
         column_set: :bulletin_b
       )
 
-    {:ok, policy} = Timeline.prepare(series, Epoch.shift(t, -5), Epoch.shift(t, 5))
+    {:ok, policy} = Timeline.prepare(series, Epoch.add(t, -5), Epoch.add(t, 5))
 
     rows =
       File.read!("#{@root}/orekit_13_1_7_station_measurements/reference.csv")
@@ -149,7 +149,7 @@ defmodule Orbital.Estimation.StationReferenceTest do
         end
 
       for day <- [0, 80, 180], {key, field} <- [{"hydro", :dry_m}, {"wet", :wet_m}] do
-        {:ok, a} = Atmosphere.prepare(%{field => 1.0}, site, Epoch.shift(t, day * 86400), [])
+        {:ok, a} = Atmosphere.prepare(%{field => 1.0}, site, Epoch.add(t, day * 86400), [])
         {delay, _} = Atmosphere.delay(a, :math.sin(geometric * :math.pi() / 180), 0)
         assert_in_delta delay * 1000, elem(table["#{key}#{day}"], 1), 1.0e-11
       end

@@ -89,7 +89,7 @@ defmodule Orbital.Conjunction.Kepler do
       h = Matrix.dot(pz, z)
 
       {:ok,
-       {%{s | position_km: pos, velocity_km_s: vel, epoch: Epoch.shift(s.epoch, t)},
+       {%{s | position_km: pos, velocity_km_s: vel, epoch: Epoch.add(s.epoch, t)},
         {:inertial, {{a, b, d}, {b, c, e}, {d, e, h}}}}}
     end
   rescue

@@ -19,7 +19,7 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
 
     for ref <- :json.decode(bytes("reference.json")) do
       source = series(ref["excerpt"])
-      epoch = Epoch.shift(utc(ref["mjd"]), ref["seconds"])
+      epoch = Epoch.add(utc(ref["mjd"]), ref["seconds"])
       {:ok, p, %{stencil: stencil}} = Series.sample(source, epoch)
 
       for group <- [:ut1, :polar_motion],
@@ -38,14 +38,14 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
       end
     end
 
-    for e <- [utc(57751), Epoch.shift(utc(57754), -0.05), utc(57754), utc(57756)] do
+    for e <- [utc(57751), Epoch.add(utc(57754), -0.05), utc(57754), utc(57756)] do
       {:ok, p, _} = Series.sample(s, e)
       ut = Epoch.convert!(e, :ut1, ut1_utc: p.supplied.ut1_utc_s)
       {:ok, tai} = Series.to_tai(s, ut)
       assert_in_delta tai.seconds_since_j2000, Epoch.convert!(e, :tai).seconds_since_j2000, 6.0e-8
     end
 
-    gap = Epoch.shift(Epoch.convert!(utc(57754), :tai), -0.5)
+    gap = Epoch.add(Epoch.convert!(utc(57754), :tai), -0.5)
     assert {:error, :unrepresentable_utc_leap_second} = Series.sample(s, gap)
   end
 

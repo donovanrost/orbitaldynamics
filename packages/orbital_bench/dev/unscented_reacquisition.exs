@@ -29,7 +29,7 @@ integrator =
   {Numerical.DOP853,
    [rel: 1.0e-13, max_step_s: 120, abs_position_km: 1.0e-10, abs_velocity_km_s: 1.0e-13]}
 
-epoch1 = Epoch.shift(epoch, gap)
+epoch1 = Epoch.add(epoch, gap)
 opts = [integrator: integrator, editing: false, frame_policy: Timeline.nominal()]
 
 forecasts =
@@ -56,7 +56,7 @@ offsets = [0, 15, 30]
 
 models =
   for offset <- offsets do
-    tag = Epoch.shift(epoch1, offset)
+    tag = Epoch.add(epoch1, offset)
     obs = Station.new(:range, site, tag, [0], [[0.003 ** 2]], path: :two_way, scaling: :half)
 
     {:ok, m} =

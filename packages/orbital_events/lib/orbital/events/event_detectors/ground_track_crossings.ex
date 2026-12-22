@@ -1362,7 +1362,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     fraction = max(0.0, min(1.0, -before_margin / denominator))
     before_epoch = before.state.epoch
     after_epoch = after_sample.state.epoch
-    duration_s = after_epoch.seconds_since_j2000 - before_epoch.seconds_since_j2000
+    duration_s = Orbital.Foundation.Epoch.diff(after_epoch, before_epoch)
 
     starts_at = %{
       before_epoch
@@ -1783,7 +1783,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   end
 
   defp interpolate_epoch(before_epoch, after_epoch, fraction) do
-    duration_s = after_epoch.seconds_since_j2000 - before_epoch.seconds_since_j2000
+    duration_s = Orbital.Foundation.Epoch.diff(after_epoch, before_epoch)
 
     %{
       before_epoch

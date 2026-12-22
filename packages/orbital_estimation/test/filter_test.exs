@@ -20,7 +20,7 @@ defmodule Orbital.Estimation.FilterTest do
     end
 
     def prepare({ts, y}, ctx) do
-      epochs = Enum.map(ts, &Epoch.shift(ctx.state.epoch, &1))
+      epochs = Enum.map(ts, &Epoch.add(ctx.state.epoch, &1))
 
       {:ok,
        %Measurement{
@@ -78,7 +78,7 @@ defmodule Orbital.Estimation.FilterTest do
     obs =
       for {t, dx} <- [{50, 0.002}, {10, 0.01}, {10, -0.003}, {70, 0.02}] do
         GNSS.pv(
-          Epoch.shift(st.epoch, t),
+          Epoch.add(st.epoch, t),
           st.frame,
           {6800 + dx, 7 * t, 0},
           {0.0001, 7, 0},
@@ -218,7 +218,7 @@ defmodule Orbital.Estimation.FilterTest do
   test "the sigma set after clone expiry matches a restart from its physical marginal" do
     s = %{scenario() | duration_s: 1800}
     forces = [{Orbital.Astro.Propagators.Numerical.Gravity, []}]
-    final = Epoch.shift(s.initial_state.epoch, 1800)
+    final = Epoch.add(s.initial_state.epoch, 1800)
     obs = [{Count, {[0, 600], 0}}]
     opts = [method: :unscented, covariance: GNSS.noise(10, 0.01), editing: false]
     {:ok, first} = Filter.run(s, forces, obs, opts)
@@ -285,7 +285,7 @@ defmodule Orbital.Estimation.FilterTest do
       Filter.run(s, @forces, z,
         covariance: Matrix.identity(6),
         history: false,
-        output_epochs: [Epoch.shift(st.epoch, 3)]
+        output_epochs: [Epoch.add(st.epoch, 3)]
       )
 
     assert length(r.nodes) == 1

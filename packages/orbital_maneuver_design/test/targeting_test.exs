@@ -178,7 +178,7 @@ defmodule Orbital.ManeuverDesign.TargetingTest do
     for bias <- [-0.008, 0.0, 0.008], timing <- [-30, 30] do
       [b, c] = p.scenario.maneuvers
       b = %{b | delta_v_km_s: Vector3.add(b.delta_v_km_s, {0, bias, 0})}
-      c = %{c | epoch: Epoch.shift(c.epoch, timing)}
+      c = %{c | epoch: Epoch.add(c.epoch, timing)}
       assert {:ok, sol} = MD.solve(%{p | scenario: %{p.scenario | maneuvers: [b, c]}})
       assert length(sol.history) in 2..9
       {:ok, burns} = Plan.replay(sol.plan, p.scenario.initial_state.frame)

@@ -883,7 +883,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       |> Enum.chunk_every(2, 1, :discard)
       |> Enum.reduce_while(Vector3.norm(Vector3.subtract(b.position_km, center)), fn [p, q],
                                                                                      reach ->
-        h = q.epoch.seconds_since_j2000 - p.epoch.seconds_since_j2000
+        h = Orbital.Foundation.Epoch.diff(q.epoch, p.epoch)
         stage_reach = h * (Vector3.norm(p.velocity_km_s) + h * accel) + 1.0e-6
 
         if h > 0 and h <= step and Vector3.norm(p.position_km) - stage_reach > radius do
@@ -912,7 +912,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       states
       |> Enum.chunk_every(2, 1, :discard)
       |> Enum.reduce_while(0.0, fn [p, q], max_d ->
-        h = q.epoch.seconds_since_j2000 - p.epoch.seconds_since_j2000
+        h = Orbital.Foundation.Epoch.diff(q.epoch, p.epoch)
         d = h * (Vector3.norm(p.velocity_km_s) + h * accel) + 1.0e-6
 
         if h > 0 and h <= step and Vector3.norm(p.position_km) - d > radius do

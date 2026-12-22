@@ -118,7 +118,7 @@ defmodule Orbital.Events.WindowMargins do
     with {:ok, c} <-
            Numerical.covariance_at(
              arc,
-             s.epoch.seconds_since_j2000 - arc.seed.epoch.seconds_since_j2000
+             Orbital.Foundation.Epoch.diff(s.epoch, arc.seed.epoch)
            ),
          {:ok, gradient} <- position_gradient(s, g) do
       {:ok, StateCovariance.position_sigma(c, gradient)}

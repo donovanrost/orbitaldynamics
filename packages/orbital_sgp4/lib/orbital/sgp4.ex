@@ -147,7 +147,7 @@ defmodule Orbital.Sgp4 do
          {:ok, {r, v}} <-
            propagate(
              model,
-             (utc.seconds_since_j2000 - model.elements.epoch.seconds_since_j2000) / 60
+             Epoch.diff(utc, model.elements.epoch) / 60
            ) do
       target = Keyword.get(opts, :frame, Frame.teme())
 

@@ -122,7 +122,7 @@ defmodule Orbital.Events.EventDetectors.EclipsesTest do
       )
 
     {:ok, p} =
-      Ephemeris.prepare(k, :sun, :earth, {epoch, Epoch.shift(epoch, 6001)},
+      Ephemeris.prepare(k, :sun, :earth, {epoch, Epoch.add(epoch, 6001)},
         axes: :eci_j2000,
         outputs: :position
       )

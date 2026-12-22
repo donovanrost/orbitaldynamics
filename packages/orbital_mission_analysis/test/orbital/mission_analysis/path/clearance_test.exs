@@ -29,7 +29,7 @@ defmodule Orbital.MissionAnalysis.Path.ClearanceTest do
     {:ok, kernel} = Ephemeris.load(@kernel)
 
     {:ok, moon} =
-      Ephemeris.prepare(kernel, :moon, :earth, {first, Epoch.shift(first, 5)}, axes: :eci_j2000)
+      Ephemeris.prepare(kernel, :moon, :earth, {first, Epoch.add(first, 5)}, axes: :eci_j2000)
 
     %{scene: SphericalScene.with_moon!(scene, moon)}
   end

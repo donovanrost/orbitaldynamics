@@ -45,7 +45,7 @@ if System.get_env("BASELINE_ONLY") != "1" do
   for n <- [0, 1, 10, 100] do
     burns =
       for i <- 1..n//1,
-          do: ImpulsiveBurn.new!(i, Epoch.shift(epoch, 86400 * i / (n + 1)), {0, 0.0001, 0}, :rtn)
+          do: ImpulsiveBurn.new!(i, Epoch.add(epoch, 86400 * i / (n + 1)), {0, 0.0001, 0}, :rtn)
 
     day = %{s | duration_s: 86400, output_step_s: 3600, maneuvers: burns}
     BurnTiming.median("day_impulses_#{n}_us", 3, fn -> run.(day) end)
@@ -72,7 +72,7 @@ if System.get_env("BASELINE_ONLY") != "1" do
     end
   end
 
-  burns = [ImpulsiveBurn.new!(:trim, Epoch.shift(epoch, 40), {0, 0.01, 0}, :vnc)]
+  burns = [ImpulsiveBurn.new!(:trim, Epoch.add(epoch, 40), {0, 0.01, 0}, :vnc)]
   short = %{s | duration_s: 120, output_step_s: 120}
   cfg = %{scenario: short, forces: forces, integrator: integrator}
   plan = %{maneuvers: burns, wet_mass_kg: 100, dry_mass_kg: 50}

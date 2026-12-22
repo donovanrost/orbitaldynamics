@@ -275,7 +275,7 @@ defmodule Orbital.MissionReference.PhysicsTest do
     {:ok, env} = CachedEnvironment.at(epoch, dataset)
     assert env.sun_direction == direct["sun_direction"]
     assert {:error, _} = CachedEnvironment.at(%{epoch | scale: :tdb}, dataset)
-    assert {:error, _} = CachedEnvironment.at(Epoch.shift(epoch, -1), dataset)
+    assert {:error, _} = CachedEnvironment.at(Epoch.add(epoch, -1), dataset)
   end
 
   test "scheduling reuses only exact campaign epochs from the captured dataset" do
@@ -286,8 +286,8 @@ defmodule Orbital.MissionReference.PhysicsTest do
     epochs = [
       first,
       Epoch.new!(820_497_600.0, :utc),
-      Epoch.shift(first, 0.25),
-      Epoch.shift(first, -1),
+      Epoch.add(first, 0.25),
+      Epoch.add(first, -1),
       %{first | scale: :tdb}
     ]
 

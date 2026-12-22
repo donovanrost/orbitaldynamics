@@ -156,7 +156,7 @@ defmodule Orbital.Events.EventSearch.Source do
   end
 
   defp interpolate(a, b, t) do
-    dt = b.epoch.seconds_since_j2000 - a.epoch.seconds_since_j2000
+    dt = Epoch.diff(b.epoch, a.epoch)
     u = (t - a.epoch.seconds_since_j2000) / dt
     Orbital.Events.Hermite.at_fraction(a, b, dt, u, Epoch.new!(t, a.epoch.scale))
   end

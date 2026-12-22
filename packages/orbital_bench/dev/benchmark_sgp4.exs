@@ -42,7 +42,7 @@ models =
     model
   end
 
-epochs = for i <- 0..1439, do: Epoch.shift(epoch, i * 60)
+epochs = for i <- 0..1439, do: Epoch.add(epoch, i * 60)
 
 {:ok, policy} =
   Parameters.new(%{

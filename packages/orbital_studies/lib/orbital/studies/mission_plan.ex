@@ -122,7 +122,7 @@ defmodule Orbital.Studies.MissionPlan do
     |> Enum.map(fn activity ->
       ImpulsiveBurn.new!(
         activity.id,
-        Epoch.shift(plan.initial_state.epoch, activity.epoch_s),
+        Epoch.add(plan.initial_state.epoch, activity.epoch_s),
         activity.delta_v_km_s,
         activity.frame || plan.initial_state.frame
       )

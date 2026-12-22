@@ -80,7 +80,7 @@ task =
 
       evidence =
         Map.merge(evidence, %{
-          element_epoch: Epoch.shift(tca, -86400),
+          element_epoch: Epoch.add(tca, -86400),
           query_epoch: tca,
           frame: :rtn_of_object_at_query_epoch
         })

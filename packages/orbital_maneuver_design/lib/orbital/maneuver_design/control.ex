@@ -53,7 +53,7 @@ defmodule Orbital.ManeuverDesign.Control do
   defp valid?(_, _), do: false
 
   defp initial(%{parameter: p}, b, e) when p in [:start, :epoch],
-    do: b.epoch.seconds_since_j2000 - e.seconds_since_j2000
+    do: Epoch.diff(b.epoch, e)
 
   defp initial(%{parameter: p}, b, _) when p in @dv,
     do: elem(b.delta_v_km_s, Enum.find_index(@dv, &(&1 == p)))
@@ -73,7 +73,7 @@ defmodule Orbital.ManeuverDesign.Control do
         changed =
           Enum.reduce(edits, b, fn
             {p, y}, b when p in [:start, :epoch] ->
-              %{b | epoch: Epoch.shift(s.initial_state.epoch, y)}
+              %{b | epoch: Epoch.add(s.initial_state.epoch, y)}
 
             {p, y}, b when p in @dv ->
               %{b | delta_v_km_s: put_elem(b.delta_v_km_s, Enum.find_index(@dv, &(&1 == p)), y)}

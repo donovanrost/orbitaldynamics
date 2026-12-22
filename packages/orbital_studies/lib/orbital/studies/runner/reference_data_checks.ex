@@ -52,7 +52,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
           with {:ok, a} <- Epoch.convert(epoch, :utc, LeapSeconds.options(leaps)),
                {:ok, b} <-
                  Epoch.convert(
-                   Epoch.shift(epoch, scenario.duration_s),
+                   Epoch.add(epoch, scenario.duration_s),
                    :utc,
                    LeapSeconds.options(leaps)
                  ) do
@@ -112,7 +112,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
     |> Enum.uniq()
     |> Enum.reduce_while({:ok, []}, fn {epoch, duration}, {:ok, acc} ->
       with {:ok, a} <- tai(source, epoch, leaps),
-           {:ok, b} <- tai(source, Epoch.shift(epoch, duration), leaps) do
+           {:ok, b} <- tai(source, Epoch.add(epoch, duration), leaps) do
         {:cont,
          {:ok,
           [

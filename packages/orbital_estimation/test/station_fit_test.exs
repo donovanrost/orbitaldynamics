@@ -59,7 +59,7 @@ defmodule Orbital.Estimation.StationFitTest do
           Station.new(
             kind,
             site,
-            Epoch.shift(t, i * step),
+            Epoch.add(t, i * step),
             List.duplicate(0, length(sigmas)),
             cov,
             path: :two_way,

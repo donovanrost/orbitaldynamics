@@ -30,7 +30,7 @@ state =
 
 craft = Spacecraft.new!(:leo, 250, area_m2: 1, drag_coefficient: 2.2)
 s = Scenario.new!(:leo, craft, state, duration_s: 86_400, output_step_s: 86400)
-{:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.shift(epoch, 86_400))
+{:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.add(epoch, 86_400))
 
 alias Orbital.Astro.ForceModels.{Force, GravityField}
 alias Numerical.Variational

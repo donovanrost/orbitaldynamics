@@ -45,7 +45,7 @@ defmodule Orbital.Estimation.Filter.SigmaArc do
 
     Enum.reduce_while(keys, {:ok, %{}, nil}, fn key, {:ok, acc, descriptions} ->
       {s, _} = Problem.scenario(p, key)
-      state = %{s.initial_state | epoch: Epoch.shift(s.initial_state.epoch, t)}
+      state = %{s.initial_state | epoch: Epoch.add(s.initial_state.epoch, t)}
       s = %{s | initial_state: state, duration_s: List.last(times)}
 
       case Numerical.propagate_at(s, p.forces, integrator, times) do

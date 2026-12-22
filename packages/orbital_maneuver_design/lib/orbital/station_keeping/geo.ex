@@ -161,7 +161,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Geo do
 
     state = Arc.state(arc, start)
     phase0 = Arc.value(state, :longitude, c.mu)
-    sun_epoch = Epoch.shift(state.epoch, p.cycle / 2)
+    sun_epoch = Epoch.add(state.epoch, p.cycle / 2)
     {:ok, {x, y, _}, _} = AnalyticSun.geometry(sun_epoch, :earth, :eci_j2000)
     radius = if p.ec == :free, do: 0.0, else: p.ec
     ex = radius * x / norm(x, y)
@@ -334,7 +334,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Geo do
   defp circle_within?(p, epoch, start, span, mean) do
     Enum.all?(Arc.grid(span, @day), fn dt ->
       {:ok, {x, y, _}, _} =
-        AnalyticSun.geometry(Epoch.shift(epoch, dt + @day / 2), :earth, :eci_j2000)
+        AnalyticSun.geometry(Epoch.add(epoch, dt + @day / 2), :earth, :eci_j2000)
 
       mag = norm(x, y)
 
@@ -453,7 +453,7 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Geo do
 
   defp impulse(b, id, t, dv, c),
     do:
-      ImpulsiveBurn.new!(id, Epoch.shift(b.scenario.initial_state.epoch, t), dv, :rtn,
+      ImpulsiveBurn.new!(id, Epoch.add(b.scenario.initial_state.epoch, t), dv, :rtn,
         isp_s: c.engine.isp_s
       )
 

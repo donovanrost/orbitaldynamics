@@ -117,7 +117,7 @@ for arg <- System.argv() do
 
   time =
     CatalogBench.median(fn ->
-      Catalog.assess(s, {epoch, Orbital.Foundation.Epoch.shift(epoch, 86400)}, p)
+      Catalog.assess(s, {epoch, Orbital.Foundation.Epoch.add(epoch, 86400)}, p)
     end)
 
   {:ok, cp} =

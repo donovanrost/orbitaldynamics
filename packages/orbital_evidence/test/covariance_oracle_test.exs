@@ -14,13 +14,13 @@ defmodule Orbital.Evidence.CovarianceOracleTest do
     eop = File.read!(Path.join(root, "orekit_13_1_7_itrf_eop_mission_baseline/finals2000A.all"))
     {:ok, series} = Series.parse(eop, column_set: :bulletin_b)
     epoch = Epoch.new!(Date.diff(~D[2024-04-12], ~D[2000-01-01]) * 86400, :utc)
-    {:ok, timeline} = Timeline.prepare(series, epoch, Epoch.shift(epoch, 7200))
+    {:ok, timeline} = Timeline.prepare(series, epoch, Epoch.add(epoch, 7200))
     prior = Matrix.diagonal([0.010, 0.018, 0.007, 0.000012, 0.000009, 0.000006])
 
     errors =
       for line <- File.stream!(Path.join(root, "orekit_13_1_7_covariance/itrf.csv")) do
         [time | values] = String.split(String.trim(line), ",")
-        date = Epoch.shift(epoch, String.to_integer(time))
+        date = Epoch.add(epoch, String.to_integer(time))
         st = StateVector.new!({7000, 0, 0}, {0, 7.5, 0}, date, Frame.earth_inertial_j2000())
         {:ok, c} = StateCovariance.new(st, {:factor, prior})
         {:ok, fixed} = StateCovariance.change_frame(c, Frame.itrf(), timeline)

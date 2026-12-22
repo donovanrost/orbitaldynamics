@@ -58,7 +58,7 @@ defmodule Orbital.Sgp4.ApiTest do
     assert {:error, %{code: 6}} = Sgp4.propagate(m, 0)
     assert {:ok, _} = Sgp4.propagate(m, -30)
     assert {:ok, _} = Sgp4.propagate(m, 30)
-    epochs = Enum.map([0, -1800, 1800], &Epoch.shift(m.elements.epoch, &1))
+    epochs = Enum.map([0, -1800, 1800], &Epoch.add(m.elements.epoch, &1))
     assert {:ok, %{status: <<6, 0, 0>>}} = Batch.propagate([m], epochs)
   end
 
@@ -86,7 +86,7 @@ defmodule Orbital.Sgp4.ApiTest do
     {:ok, s} = Sgp4.scenario("test", craft, m.elements, duration_s: 61, output_step_s: 30)
     assert {:ok, trajectory} = Propagator.propagate(s, [])
     assert length(trajectory.states) == 4
-    assert List.last(trajectory.states).epoch == Epoch.shift(s.initial_state.epoch, 61)
+    assert List.last(trajectory.states).epoch == Epoch.add(s.initial_state.epoch, 61)
 
     for {changed, reason} <- [
           {%{s | mean_elements: nil}, :missing_mean_elements},
@@ -107,11 +107,11 @@ defmodule Orbital.Sgp4.ApiTest do
     models = [m, hd(models)]
 
     epochs = [
-      Epoch.shift(epoch, 86400),
-      Epoch.shift(epoch, -600),
+      Epoch.add(epoch, 86400),
+      Epoch.add(epoch, -600),
       epoch,
       epoch,
-      Epoch.shift(epoch, 2_500_000 * 60)
+      Epoch.add(epoch, 2_500_000 * 60)
     ]
 
     {:ok, packed} = Batch.propagate(models, epochs)
@@ -167,7 +167,7 @@ defmodule Orbital.Sgp4.ApiTest do
           {List.duplicate(m, div(limit, 3) + 1), [720, 0, -720]},
           {[m, m], List.duplicate([-2_000_000, 2_000_000], 8) |> List.flatten()}
         ] do
-      epochs = Enum.map(offsets, &Epoch.shift(epoch, &1 * 60))
+      epochs = Enum.map(offsets, &Epoch.add(epoch, &1 * 60))
       {:ok, packed} = Batch.propagate(objects, epochs)
 
       {states, codes} =
@@ -207,7 +207,7 @@ defmodule Orbital.Sgp4.ApiTest do
 
     for row <- fixture["rows"], frame <- [Frame.gcrf(), Frame.itrf()] do
       m = Enum.at(models, row["index"])
-      t = Epoch.shift(m.elements.epoch, row["minutes"] * 60)
+      t = Epoch.add(m.elements.epoch, row["minutes"] * 60)
       {:ok, %{states: bytes, status: <<0>>}} = Batch.propagate([m], [t], frame: frame, policy: p)
       values = for <<f::float-little-64 <- bytes>>, do: f
       ref = row[Atom.to_string(frame.name)]

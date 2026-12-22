@@ -150,7 +150,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
           site = SurfaceSite.new!("station", 3, 5)
 
           obs =
-            Station.new(:range, site, Epoch.shift(epoch, gap), [0], [[1.0e-12]],
+            Station.new(:range, site, Epoch.add(epoch, gap), [0], [[1.0e-12]],
               path: :two_way,
               scaling: :half
             )
@@ -273,7 +273,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
 
   test "GEO SNC converges under subdivision across a twelve-hour gap" do
     s = %{scenario(:geo) | duration_s: 43200}
-    epoch = Epoch.shift(s.initial_state.epoch, 43200)
+    epoch = Epoch.add(s.initial_state.epoch, 43200)
 
     opts = [
       covariance: Matrix.diagonal(List.duplicate(1.0e-20, 6)),
@@ -324,7 +324,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
 
   test "long-gap nonlinear prediction resolves curvature and conditions a millimetre range" do
     s = %{scenario(:geo) | duration_s: 43200}
-    stop = Epoch.shift(s.initial_state.epoch, 43200)
+    stop = Epoch.add(s.initial_state.epoch, 43200)
 
     opts = [
       method: :unscented,
@@ -386,7 +386,7 @@ defmodule Orbital.Estimation.FilterConsistencyTest do
     s =
       Scenario.new!(:leo, Spacecraft.new!(:sat, 100), st, duration_s: 86400, output_step_s: 86400)
 
-    opts = [covariance: GNSS.noise(1, 0.001), output_epochs: [Epoch.shift(epoch, 86400)]]
+    opts = [covariance: GNSS.noise(1, 0.001), output_epochs: [Epoch.add(epoch, 86400)]]
     forces = [{Numerical.Gravity, [degree: 0]}]
     {:ok, extended} = Filter.run(s, forces, [], opts)
     {:ok, unscented} = Filter.run(s, forces, [], [method: :unscented] ++ opts)

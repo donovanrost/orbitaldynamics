@@ -137,7 +137,7 @@ defmodule Orbital.Estimation.Filter do
   defp loop(_, [], a), do: {:ok, a}
 
   defp loop(p, [t | rest] = times, a) do
-    epoch = Epoch.shift(p.scenario.initial_state.epoch, t)
+    epoch = Epoch.add(p.scenario.initial_state.epoch, t)
     obs = Map.get(p.groups, t, [])
 
     with {:ok, a, f} <- predict(p, a, t, times),

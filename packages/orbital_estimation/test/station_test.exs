@@ -87,13 +87,13 @@ defmodule Orbital.Estimation.StationTest do
     site = SurfaceSite.new!(:station, 0, 0)
     st = ctx.state
     t = st.epoch
-    series = [{Epoch.shift(t, -10), 0.1}, {Epoch.shift(t, 10), 0.2}]
+    series = [{Epoch.add(t, -10), 0.1}, {Epoch.add(t, 10), 0.2}]
     motion = Station.Geometry.motion(st.position_km, st.velocity_km_s, ctx.central_body)
 
     for path <- [:downlink, :two_way], atm <- [nil, %{pressure_hpa: 1013.25, wet_m: series}] do
       prediction = fn k, dt ->
         {p, v} = Station.Geometry.shift(motion, dt)
-        epoch = Epoch.shift(t, dt)
+        epoch = Epoch.add(t, dt)
         state = %{st | position_km: p, velocity_km_s: v, epoch: epoch}
 
         o =
@@ -123,14 +123,14 @@ defmodule Orbital.Estimation.StationTest do
     assert {:ok, a} = Station.Atmosphere.prepare(%{pressure_hpa: 1000}, site, t, [])
     {zenith, _} = Station.Atmosphere.delay(a, 1, 0)
     assert_in_delta zenith * 1000, 2.2768, 1.0e-12
-    wet = [{Epoch.shift(t, -5), 0.1}, {t, 0.2}, {Epoch.shift(t, 5), 0.5}]
+    wet = [{Epoch.add(t, -5), 0.1}, {t, 0.2}, {Epoch.add(t, 5), 0.5}]
     {:ok, a} = Station.Atmosphere.prepare(%{wet_m: wet}, site, t, [])
     {val, rate} = Station.Atmosphere.delay(a, 1, 0)
     assert_in_delta val * 1000, 0.2, 1.0e-12
     assert_in_delta rate * 1000, 0.06, 1.0e-12
 
     assert {:error, :no_troposphere_coverage} =
-             Station.Atmosphere.prepare(%{wet_m: wet}, site, Epoch.shift(t, 6), [])
+             Station.Atmosphere.prepare(%{wet_m: wet}, site, Epoch.add(t, 6), [])
   end
 
   test "ambiguities, masks, invalid spans and rank-deficient station fits" do

@@ -114,7 +114,7 @@ defmodule Orbital.Estimation.Problem do
              all,
              &match?(%Epoch{scale: scale} when scale == s.initial_state.epoch.scale, &1)
            ),
-         ts = Enum.map(all, &(&1.seconds_since_j2000 - s.initial_state.epoch.seconds_since_j2000)),
+         ts = Enum.map(all, &Epoch.diff(&1, s.initial_state.epoch)),
          :ok <- coverage(ts, s.duration_s),
          true <-
            not o.editing or

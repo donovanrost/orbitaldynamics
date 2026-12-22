@@ -383,11 +383,11 @@ defmodule Orbital.Events.Events.Products do
     gaps =
       trajectory.states
       |> Enum.chunk_every(2, 1, :discard)
-      |> Enum.map(fn [a, b] -> b.epoch.seconds_since_j2000 - a.epoch.seconds_since_j2000 end)
+      |> Enum.map(fn [a, b] -> Orbital.Foundation.Epoch.diff(b.epoch, a.epoch) end)
 
     step =
       max(
-        (source.stop.seconds_since_j2000 - source.start.seconds_since_j2000) / 9999,
+        Orbital.Foundation.Epoch.diff(source.stop, source.start) / 9999,
         min(60.0, Enum.max(gaps))
       )
 

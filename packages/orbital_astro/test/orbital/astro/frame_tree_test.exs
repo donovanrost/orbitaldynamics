@@ -67,9 +67,9 @@ defmodule Orbital.Astro.FrameTreeTest do
   test "a direct TEME reduction uses no CIP but a prepared timeline enforces its span" do
     alias Orbital.Astro.EarthOrientation.Timeline
     epoch = Epoch.new!(800_000_000, :tt)
-    {:ok, t} = Timeline.prepare(:nominal, epoch, Epoch.shift(epoch, 60))
+    {:ok, t} = Timeline.prepare(:nominal, epoch, Epoch.add(epoch, 60))
     {:ok, p, _} = Timeline.parameters(t, epoch)
-    later = Epoch.shift(epoch, 61)
+    later = Epoch.add(epoch, 61)
     assert {:ok, _} = F.prepare(Frame.teme(), Frame.itrf(), later, {:iers, p, t.cip})
 
     assert {:error, {:unsupported_time, :outside_cip_table}} =

@@ -89,7 +89,7 @@ defmodule Orbital.Sgp4.Propagator do
   defp states(s, m, opts) do
     Scenario.sample_times(s.duration_s, s.output_step_s, :stream)
     |> Enum.reduce_while({:ok, []}, fn seconds, {:ok, acc} ->
-      epoch = Epoch.shift(s.initial_state.epoch, seconds)
+      epoch = Epoch.add(s.initial_state.epoch, seconds)
 
       case Sgp4.state_at(m, epoch, opts) do
         {:ok, state} -> {:cont, {:ok, [state | acc]}}

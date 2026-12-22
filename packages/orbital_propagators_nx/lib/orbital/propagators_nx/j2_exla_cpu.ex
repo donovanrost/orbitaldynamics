@@ -193,7 +193,7 @@ defmodule Orbital.PropagatorsNx.J2ExlaCpu do
           initial_state
           | position_km: position,
             velocity_km_s: velocity,
-            epoch: Epoch.shift(initial_state.epoch, sample_time_s)
+            epoch: Epoch.add(initial_state.epoch, sample_time_s)
         }
       end)
 

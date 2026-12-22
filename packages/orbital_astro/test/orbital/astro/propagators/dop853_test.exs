@@ -115,7 +115,7 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
       for offset <- [0, 60] do
         ImpulsiveBurn.new!(
           "burn-#{offset}",
-          Epoch.shift(s.initial_state.epoch, offset),
+          Epoch.add(s.initial_state.epoch, offset),
           dv,
           s.initial_state.frame
         )
@@ -140,7 +140,7 @@ defmodule Orbital.Astro.Propagators.DOP853Test do
     burn =
       ImpulsiveBurn.new!(
         :trim,
-        Epoch.shift(s.initial_state.epoch, 1761.5),
+        Epoch.add(s.initial_state.epoch, 1761.5),
         {0.0, 0.01, 0.0},
         s.initial_state.frame
       )

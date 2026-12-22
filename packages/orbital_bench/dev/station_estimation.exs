@@ -26,7 +26,7 @@ defmodule StationBench do
     t = Epoch.new!(830_000_000.0, :utc)
     site = SurfaceSite.new!(:station, 35, -120)
     frame = Frame.earth_inertial_j2000()
-    {:ok, policy} = Timeline.prepare(:nominal, Epoch.shift(t, -10), Epoch.shift(t, 601))
+    {:ok, policy} = Timeline.prepare(:nominal, Epoch.add(t, -10), Epoch.add(t, 601))
     {:ok, tr} = FrameTransform.prepare(Frame.itrf(), frame, t, policy)
     topo = Orbital.Astro.Topocentric.prepare(site, CentralBody.earth())
     {east, north, up} = topo.basis
