@@ -338,7 +338,7 @@ defmodule Orbital.MissionReference.Operations.Scenario do
         "policy" =>
           if(step["not_executed_request_ids"] == [],
             do: "follow_saved_parent_motion",
-            else: "replanned_counterfactual_for_declared_skips"
+            else: "follow_saved_parent_motion_except_declared_skip_windows"
           ),
         "artifact" => artifact(n, "execution_snapshot"),
         "snapshot_id" => execution.snapshot["snapshot_id"],

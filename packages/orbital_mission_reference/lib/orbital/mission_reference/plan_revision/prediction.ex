@@ -44,9 +44,19 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
       else: Map.put(update, "in_progress_request_ids", Enum.map(running, & &1["request_id"]))
   end
 
+  @doc "Build the execution snapshot and sample it before returning it to the caller."
+  def replay!(inputs, report, parent_id) do
+    snapshot = Snapshot.new!(inputs, report, parent_id)
+    t = snapshot["payload"]["inputs"]["study"]["horizon"]["ends_at_s"]
+    {snapshot, sample!(snapshot, t)}
+  end
+
   @doc "State at an exact supported sample, including the terminal boundary, for synthetic execution replay."
   def state_at!(snapshot, t) do
-    Snapshot.verify!(snapshot)
+    snapshot |> Snapshot.verify!() |> sample!(t)
+  end
+
+  defp sample!(snapshot, t) do
     source = Reference.source!(snapshot)
     h = source["study"]["horizon"]
 

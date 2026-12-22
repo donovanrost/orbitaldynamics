@@ -1,5 +1,6 @@
 defmodule Orbital.MissionVerification.PlanValidation.Operations do
   @moduledoc "Independent accounting and lifecycle validation of a saved operations artifact chain."
+  alias Orbital.MissionVerification.PlanValidation.SkipScope
   alias Orbital.MissionVerification.PlanValidation.Checker, as: C
 
   def validate(report, load) do
@@ -363,13 +364,17 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
           &{&1["starts_at_s"], &1["request_id"]}
         )
 
+      scope = SkipScope.derive(parent, u)
+      confirm = Enum.any?(old["mission"]["assets"], &(not SkipScope.recovered(scope, &1["id"])))
+
       replay_expected =
         Orbital.MissionVerification.PlanValidation.Continuations.replay_inputs(
           old,
           parent,
           executed,
           running,
-          t
+          t,
+          scope
         )
 
       actual_replay = replay["payload"]["inputs"]
@@ -380,11 +385,18 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
             row["execution_replay"]["policy"] ==
               if(skip == [],
                 do: "follow_saved_parent_motion",
-                else: "replanned_counterfactual_for_declared_skips"
+                else: "follow_saved_parent_motion_except_declared_skip_windows"
               ),
             "execution_motion_policy",
             "step-#{n}",
             "replay policy contradicts the scripted execution change"
+          ) ++
+          C.check(
+            row["review"]["execution_update"]["skip_scope"] == scope and
+              SkipScope.permissible?(parent, skip),
+            "execution_skip_scope",
+            "step-#{n}",
+            "skip windows or request outcomes contradict the parent schedule"
           ) ++
           replay_result["issues"] ++
           C.check(
@@ -410,7 +422,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
             "completed or skipped IDs contradict parent plan"
           ) ++
           C.check(
-            same_replay_inputs?(actual_replay, replay_expected, skip == []) and
+            same_replay_inputs?(actual_replay, replay_expected) and
               same_placements?(replay["payload"]["report"]["activities"], replay_acts),
             "execution_replay_binding",
             "step-#{n}",
@@ -434,7 +446,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
       es =
         es ++
           C.check(
-            if(skip == [],
+            if(confirm,
               do: u["motion_source_snapshot_id"] == parent["snapshot_id"],
               else: not Map.has_key?(u, "motion_source_snapshot_id")
             ),
@@ -493,7 +505,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
         )
 
       motion =
-        Orbital.MissionVerification.PlanValidation.MotionHistory.future(parent, t)["assets"]
+        Orbital.MissionVerification.PlanValidation.MotionHistory.future(parent, t, scope)[
+          "assets"
+        ]
 
       confirmed =
         u["motion_source_snapshot_id"] == parent["snapshot_id"] or
@@ -837,14 +851,12 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
         stopped: not acc.pending
     }
 
-  defp same_replay_inputs?(a, b, true),
+  defp same_replay_inputs?(a, b),
     do:
       Orbital.MissionVerification.PlanValidation.MotionHistory.same_replay_inputs?(
         normalized(a),
         normalized(b)
       )
-
-  defp same_replay_inputs?(a, b, false), do: same_inputs?(a, b)
 
   defp same_inputs?(a, b), do: normalized(a) == normalized(b)
 

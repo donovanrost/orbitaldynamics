@@ -4,6 +4,8 @@ defmodule Orbital.MissionReference.PlanRevision.Advance do
     Snapshot,
     Reference,
     ExecutionState,
+    MotionHistory,
+    SkipScope,
     ExecutionCheckpoint
   }
 
@@ -56,6 +58,19 @@ defmodule Orbital.MissionReference.PlanRevision.Advance do
       "execution_boundary" => "analysis_only_no_approval_or_command_execution"
     }
 
+    scope = SkipScope.derive(snapshot, t, u["not_executed_request_ids"])
+    future = MotionHistory.future(snapshot, t, scope)
+
+    review =
+      if scope == %{},
+        do: review,
+        else:
+          put_in(
+            review,
+            ["execution_update", "skip_scope"],
+            SkipScope.evidence(scope, source["mission"], t)
+          )
+
     quality = Orbital.MissionReference.PlanRevision.StateQuality.review(u, source)
     review = if quality, do: Map.put(review, "state_quality", quality), else: review
 
@@ -84,7 +99,7 @@ defmodule Orbital.MissionReference.PlanRevision.Advance do
           )
         )
 
-      Orbital.MissionReference.PlanRevision.MotionHistory.committed?(snapshot, t) and
+      Enum.any?(future["assets"], fn {_, c} -> is_map(c["committed"]) end) and
           u["motion_source_snapshot_id"] != snapshot["snapshot_id"] ->
         rejected(review, "in_progress_motion_unconfirmed", [
           %{"kind" => "saved_maneuver_requires_execution_confirmation"}
@@ -104,7 +119,9 @@ defmodule Orbital.MissionReference.PlanRevision.Advance do
         )
 
       true ->
-        {inputs, comparison, protected, closed} = ExecutionState.prepare(source, snapshot, u)
+        {inputs, comparison, protected, closed} =
+          ExecutionState.prepare(source, snapshot, u, future)
+
         inherited = get_in(source, ["study", "scheduling", "protected_activities"]) || []
         missed = Enum.filter(inherited, &(&1["request_id"] in u["not_executed_request_ids"]))
 

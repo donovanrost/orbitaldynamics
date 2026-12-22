@@ -1,0 +1,40 @@
+{
+  "scenario_id": "partial_skip_motion",
+  "mission_manifest": "operations_loop_reference.json",
+  "planning_study": "operations_loop_planning.json",
+  "steps": [
+    {
+      "id": "commit_services",
+      "kind": "revise",
+      "expected_status": "ready_for_review",
+      "change": {
+        "revision_id": "commit_services",
+        "protect_request_ids": [
+          "early-1",
+          "late-2"
+        ],
+        "add_requests": [],
+        "unavailable_asset_ids": [],
+        "scheduling": {
+          "strategy": "greedy",
+          "max_trials": 1
+        }
+      }
+    },
+    {
+      "id": "first_execution_cycle",
+      "kind": "advance",
+      "expected_status": "ready_for_review",
+      "as_of_s": 820497960,
+      "not_executed_request_ids": [
+        "early-2"
+      ],
+      "energy_losses_wh": {},
+      "protect_request_ids": [],
+      "scheduling": {
+        "strategy": "greedy",
+        "max_trials": 1
+      }
+    }
+  ]
+}

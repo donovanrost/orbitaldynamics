@@ -1,6 +1,7 @@
 defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
   @moduledoc "Source-bound execution intervals and reusable future motion; no observation or abort is inferred."
   alias Orbital.MissionAnalysis.Motion.SavedMotion
+  alias Orbital.MissionReference.PlanRevision.SkipScope
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
 
   def records(snapshot) do
@@ -51,9 +52,14 @@ defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
       "strict" => strict
     }
 
-  def future(snapshot, t) do
+  def future(snapshot, t, scope \\ %{}) do
     assets =
       Map.new(records(snapshot), fn {id, c} ->
+        c =
+          if SkipScope.recovered?(scope, id),
+            do: %{"acquisitions" => %{}, "terminal" => :null},
+            else: c
+
         acquisitions =
           Enum.flat_map(c["acquisitions"], fn {req, r} ->
             if r["ends_at_s"] > t do
@@ -117,7 +123,11 @@ defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
   defp committed_phase?(p), do: p["kind"] != "hold" or p["mode_window"] in ["enter", "exit"]
 
   def pins(snapshot, t) do
-    future(snapshot, t)["assets"]
+    pins_from(snapshot, future(snapshot, t))
+  end
+
+  def pins_from(snapshot, future) do
+    future["assets"]
     |> Enum.flat_map(fn {id, c} ->
       for {req, r} <- c["acquisitions"],
           r["strict"],
@@ -131,7 +141,7 @@ defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
   def committed?(snapshot, t),
     do: Enum.any?(future(snapshot, t)["assets"], fn {_, c} -> is_map(c["committed"]) end)
 
-  def replay(snapshot, t, executed, running) do
+  def replay(snapshot, t, executed, running, scope) do
     all = records(snapshot)
     s = snapshot["payload"]["inputs"]["study"]
 
@@ -139,9 +149,12 @@ defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
       Map.new(all, fn {id, c} ->
         acts = Enum.filter(executed, &(&1["asset_id"] == id))
 
+        windows = scope[id]["windows"] || []
+        rejoin = Enum.map(windows, & &1["reconverges_at_request_id"])
+
         acquisitions =
           Map.take(c["acquisitions"], Enum.map(acts, & &1["request_id"]))
-          |> Enum.filter(fn {_, r} -> r["ends_at_s"] > r["starts_at_s"] end)
+          |> Map.drop(rejoin)
           |> Map.new(fn {req, r} -> {req, Map.put(r, "strict", true)} end)
 
         inside = Enum.find(running, &(&1["asset_id"] == id))
@@ -149,7 +162,7 @@ defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
         from = if last, do: last["ends_at_s"], else: s["horizon"]["starts_at_s"]
 
         tail =
-          if inside != nil or from == t do
+          if SkipScope.recovered?(scope, id) or inside != nil or from == t do
             :null
           else
             r =
@@ -167,17 +180,37 @@ defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
             |> Map.put("strict", true)
           end
 
-        {id, %{"acquisitions" => acquisitions, "terminal" => tail, "committed" => :null}}
+        # A prior checkpoint may have committed the first part of the omitted approach.
+        prefix = get_in(s, ["saved_motion", "assets", id, "committed"])
+
+        committed =
+          if is_map(prefix) and windows != [] and
+               hd(windows)["starts_at_s"] == prefix["ends_at_s"], do: prefix, else: :null
+
+        {id, %{"acquisitions" => acquisitions, "terminal" => tail, "committed" => committed}}
       end)
 
-    %{
-      "source_snapshot_id" => snapshot["snapshot_id"],
-      "role" => "execution_prefix",
-      "assets" => assets
-    }
+    terminals =
+      Map.new(all, fn {id, c} ->
+        terminal =
+          if SkipScope.recovered?(scope, id),
+            do: s["horizon"]["terminals"][id],
+            else: terminal(snapshot, id, t, c)
+
+        {id, terminal}
+      end)
+
+    history =
+      %{
+        "source_snapshot_id" => snapshot["snapshot_id"],
+        "role" => "execution_prefix",
+        "assets" => assets
+      }
+
+    {history, terminals}
   end
 
-  def terminal(snapshot, id, t) do
+  defp terminal(snapshot, id, t, c) do
     r = snapshot["payload"]["report"]
     s = snapshot["payload"]["inputs"]["study"]
 
@@ -202,8 +235,6 @@ defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
           get_in(s, ["path_constraints", "assets", id, "activity_modes", activity["request_id"]])
       })
     else
-      c = records(snapshot)[id]
-
       plan =
         Enum.find_value(c["acquisitions"], fn {_, r} ->
           if r["starts_at_s"] <= t and t <= r["ends_at_s"], do: r

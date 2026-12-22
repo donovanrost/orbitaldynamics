@@ -1,5 +1,6 @@
 defmodule Orbital.MissionVerification.PlanValidation.Continuations do
   @moduledoc "Independent segment identity, reservation and executed-prefix reconstruction. No producer continuation helpers are used."
+  alias Orbital.MissionVerification.PlanValidation.SkipScope
   alias Orbital.MissionVerification.PlanValidation.Checker, as: C
 
   def check(i, r, label) do
@@ -191,7 +192,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
     })
   end
 
-  def replay_inputs(old, parent, completed, running, t) do
+  def replay_inputs(old, parent, completed, running, t, scope) do
     partial = Enum.map(running, &(&1 |> Map.put("ends_at_s", t) |> Map.put("value", 0)))
     acts = Enum.sort_by(completed ++ partial, &{&1["starts_at_s"], &1["request_id"]})
     ids = Enum.map(acts, & &1["request_id"])
@@ -234,32 +235,6 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
     all_rows = Map.merge(Map.take(old["study"]["continuations"] || %{}, ids), rows)
     study = put_rows(study, all_rows)
 
-    checkpoints = running ++ Enum.filter(completed, &(&1["ends_at_s"] == t))
-
-    study =
-      Enum.reduce(checkpoints, study, fn a, s ->
-        p = Enum.find(a["attitude_profile"], &(&1["epoch_s"] == t))
-        ensure!(p != nil, "exact execution checkpoint attitude missing")
-
-        mode =
-          get_in(old, [
-            "study",
-            "path_constraints",
-            "assets",
-            a["asset_id"],
-            "activity_modes",
-            a["request_id"]
-          ])
-
-        put_in(s, ["horizon", "terminals", a["asset_id"]], %{
-          "strategy" => "activity_boundary",
-          "frame" => "eci_j2000",
-          "quaternion_wxyz" => p["quaternion_wxyz"],
-          "angular_velocity_inertial_deg_s" => p["angular_velocity_inertial_deg_s"],
-          "mode" => mode
-        })
-      end)
-
     study =
       if c = get_in(study, ["scheduling", "command_delivery"]) do
         ids = Enum.map(mission["requests"], & &1["id"])
@@ -275,41 +250,17 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
         study
       end
 
-    ended = Enum.filter(parent["payload"]["report"]["activities"], &(&1["ends_at_s"] <= t))
-
-    faithful =
-      Enum.sort(Enum.map(ended, & &1["request_id"])) ==
-        Enum.sort(Enum.map(completed, & &1["request_id"]))
+    {history, terminals} =
+      Orbital.MissionVerification.PlanValidation.MotionHistory.replay(
+        parent,
+        t,
+        acts,
+        running,
+        scope
+      )
 
     study =
-      if faithful do
-        study =
-          Map.put(
-            study,
-            "saved_motion",
-            Orbital.MissionVerification.PlanValidation.MotionHistory.replay(
-              parent,
-              t,
-              acts,
-              running
-            )
-          )
-
-        put_in(
-          study,
-          ["horizon", "terminals"],
-          Map.new(old["mission"]["assets"], fn asset ->
-            {asset["id"],
-             Orbital.MissionVerification.PlanValidation.MotionHistory.terminal(
-               parent,
-               asset["id"],
-               t
-             )}
-          end)
-        )
-      else
-        Map.delete(study, "saved_motion")
-      end
+      study |> Map.put("saved_motion", history) |> put_in(["horizon", "terminals"], terminals)
 
     result = %{
       "mission" => mission,
@@ -423,20 +374,20 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
 
     follow = u["motion_source_snapshot_id"] == parent["snapshot_id"]
 
-    motion_pins =
-      if follow,
-        do: Orbital.MissionVerification.PlanValidation.MotionHistory.pins(parent, t),
-        else: []
+    {study, motion_pins} =
+      if follow do
+        history =
+          Orbital.MissionVerification.PlanValidation.MotionHistory.future(
+            parent,
+            t,
+            SkipScope.derive(parent, u)
+          )
 
-    study =
-      if follow,
-        do:
-          Map.put(
-            study,
-            "saved_motion",
-            Orbital.MissionVerification.PlanValidation.MotionHistory.future(parent, t)
-          ),
-        else: Map.delete(study, "saved_motion")
+        {Map.put(study, "saved_motion", history),
+         Orbital.MissionVerification.PlanValidation.MotionHistory.pins(parent, history)}
+      else
+        {Map.delete(study, "saved_motion"), []}
+      end
 
     inherited =
       (get_in(old, ["study", "scheduling", "protected_activities"]) || [])

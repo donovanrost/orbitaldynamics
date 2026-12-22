@@ -245,22 +245,10 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
     unless Enum.all?(running, fn id -> Enum.any?(active, &(&1["request_id"] == id)) end),
       do: raise(ArgumentError, "in-progress IDs must name currently running baseline activities")
 
-    motion_committed = get_in(source, ["study", "saved_motion", "assets"]) || %{}
-
-    for {_, c} <- motion_committed, {id, r} <- c["acquisitions"], r["strict"] do
-      if id in u["not_executed_request_ids"],
-        do:
-          raise(
-            ArgumentError,
-            "a committed acquisition cannot be declared not executed without an abort contract"
-          )
-    end
-
-    if Enum.any?(
-         u["not_executed_request_ids"],
-         &Map.has_key?(source["study"]["continuations"] || %{}, &1)
-       ),
-       do: raise(ArgumentError, "a previously started activity cannot be declared not executed")
+    Orbital.MissionReference.PlanRevision.SkipScope.validate!(
+      source,
+      u["not_executed_request_ids"]
+    )
 
     completed = u["completed_request_ids"]
     skipped = u["not_executed_request_ids"]
@@ -440,7 +428,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
     u
   end
 
-  def prepare(source, snapshot, u) do
+  def prepare(source, snapshot, u, future) do
     Orbital.MissionReference.Design.Study.require_authored!(
       source["study"],
       snapshot["payload"]["report"]
@@ -465,7 +453,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
       for r <- source["mission"]["requests"],
           not MapSet.member?(active_ids, r["id"]) and
             (MapSet.member?(completed, r["id"]) or
-               r["ends_at_s"] - r["duration_s"] < t) do
+               Orbital.MissionReference.PlanRevision.SkipScope.expired?(r, t)) do
         %{
           "status" => if(MapSet.member?(completed, r["id"]), do: "completed", else: "expired"),
           "request" =>
@@ -581,17 +569,12 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
 
     motion_pins =
       if follow,
-        do: Orbital.MissionReference.PlanRevision.MotionHistory.pins(snapshot, t),
+        do: Orbital.MissionReference.PlanRevision.MotionHistory.pins_from(snapshot, future),
         else: []
 
     study =
       if follow,
-        do:
-          Map.put(
-            study,
-            "saved_motion",
-            Orbital.MissionReference.PlanRevision.MotionHistory.future(snapshot, t)
-          ),
+        do: Map.put(study, "saved_motion", future),
         else: Map.delete(study, "saved_motion")
 
     inherited = get_in(source, ["study", "scheduling", "protected_activities"]) || []

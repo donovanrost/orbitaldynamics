@@ -1,6 +1,13 @@
 defmodule Orbital.MissionReference.Operations.Execution do
   @moduledoc "Scripted execution follows saved motion to its checkpoint; declared skips use an explicit counterfactual replay."
-  alias Orbital.MissionReference.PlanRevision.{Snapshot, Reference, Prediction, Continuation}
+  alias Orbital.MissionReference.PlanRevision.{
+    Snapshot,
+    Reference,
+    Prediction,
+    Continuation,
+    SkipScope,
+    MotionHistory
+  }
 
   alias Orbital.MissionReference.Attitude.Reference, as: Planner
   alias Orbital.Foundation.Arguments
@@ -25,8 +32,7 @@ defmodule Orbital.MissionReference.Operations.Execution do
     unless Enum.all?(skipped, fn id -> Enum.any?(ended, &(&1["request_id"] == id)) end),
       do: raise(ArgumentError, "script can skip only ended baseline services")
 
-    if Enum.any?(skipped, &Map.has_key?(source["study"]["continuations"] || %{}, &1)),
-      do: raise(ArgumentError, "already started activities cannot be skipped")
+    SkipScope.validate!(source, skipped)
 
     executed = Enum.reject(ended, &(&1["request_id"] in skipped))
     completed_ids = Enum.map(executed, & &1["request_id"])
@@ -96,59 +102,20 @@ defmodule Orbital.MissionReference.Operations.Execution do
         do: Map.delete(study, "continuations"),
         else: Map.put(study, "continuations", continuations)
 
-    # Unchanged execution uses saved motion rather than planning a new terminal return.
-    faithful = skipped == []
+    scope = SkipScope.derive(parent, t, skipped)
+    {history, terminals} = MotionHistory.replay(parent, t, executed, running, scope)
 
     study =
-      if faithful do
-        study =
-          Map.put(
-            study,
-            "saved_motion",
-            Orbital.MissionReference.PlanRevision.MotionHistory.replay(
-              parent,
-              t,
-              executed,
-              running
-            )
-          )
+      study |> Map.put("saved_motion", history) |> put_in(["horizon", "terminals"], terminals)
 
-        terminals =
-          Map.new(source["mission"]["assets"], fn a ->
-            {a["id"],
-             Orbital.MissionReference.PlanRevision.MotionHistory.terminal(
-               parent,
-               a["id"],
-               t
-             )}
-          end)
-
-        put_in(study, ["horizon", "terminals"], terminals)
-      else
-        study = Map.delete(study, "saved_motion")
-
-        Enum.reduce(executed, study, fn activity, acc ->
-          if activity["ends_at_s"] == t,
-            do:
-              put_in(
-                acc,
-                ["horizon", "terminals", activity["asset_id"]],
-                Orbital.MissionReference.PlanRevision.MotionHistory.terminal(
-                  parent,
-                  activity["asset_id"],
-                  t
-                )
-              ),
-            else: acc
-        end)
-      end
+    confirm = Enum.any?(mission["assets"], &(not SkipScope.recovered?(scope, &1["id"])))
 
     case Planner.run_profiled(mission, study,
            service_unavailable_asset_ids: source["service_unavailable_asset_ids"]
          ) do
       {:ok, report, _timings} ->
         unless report["attitude_planning"]["planning_status"] == "supported",
-          do: raise(ArgumentError, "scripted execution replay is unsupported")
+          do: replay_error!(scope, "scripted execution replay is unsupported")
 
         inputs = %{
           "mission" => mission,
@@ -161,8 +128,7 @@ defmodule Orbital.MissionReference.Operations.Execution do
             do: Map.put(inputs, "execution", source["execution"]),
             else: inputs
 
-        replay = Snapshot.new!(inputs, report, parent["snapshot_id"])
-        predicted_assets = Prediction.state_at!(replay, t)
+        {replay, predicted_assets} = Prediction.replay!(inputs, report, parent["snapshot_id"])
 
         predicted_assets =
           Map.new(predicted_assets, fn {id, a} ->
@@ -195,7 +161,7 @@ defmodule Orbital.MissionReference.Operations.Execution do
         }
 
         update =
-          if faithful,
+          if confirm,
             do: Map.put(update, "motion_source_snapshot_id", parent["snapshot_id"]),
             else: update
 
@@ -223,8 +189,19 @@ defmodule Orbital.MissionReference.Operations.Execution do
         %{snapshot: replay, update: update, predicted_assets: predicted_assets}
 
       {:error, reason} ->
-        raise ArgumentError, "execution replay failed: #{inspect(reason, limit: 10)}"
+        replay_error!(scope, "execution replay failed: #{inspect(reason, limit: 10)}")
     end
+  end
+
+  defp replay_error!(scope, reason) when map_size(scope) == 0, do: raise(ArgumentError, reason)
+
+  defp replay_error!(scope, reason) do
+    windows =
+      for {id, row} <- scope,
+          w <- row["windows"],
+          do: "#{id} [#{w["starts_at_s"]}, #{w["ends_at_s"]}]"
+
+    raise ArgumentError, "#{reason} during skip recovery for #{Enum.join(windows, ", ")}"
   end
 
   defp apply_losses!(assets, losses) do

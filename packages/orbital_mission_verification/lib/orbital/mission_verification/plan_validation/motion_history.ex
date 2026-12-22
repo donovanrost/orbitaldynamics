@@ -1,5 +1,6 @@
 defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
   @moduledoc "Independent parent-derived motion interval reconstruction and checkpoint kinematics. No producer motion/history helpers."
+  alias Orbital.MissionVerification.PlanValidation.SkipScope
   alias Orbital.MissionVerification.PlanValidation.Checker, as: C
 
   def records(parent) do
@@ -78,7 +79,7 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
 
   defp committed_phase?(p), do: p["kind"] != "hold" or p["mode_window"] in ["enter", "exit"]
 
-  def future(parent, t) do
+  def future(parent, t, scope) do
     assets =
       Map.new(records(parent), fn {id, c} ->
         acquisitions =
@@ -111,11 +112,18 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
         {id, %{"acquisitions" => acquisitions, "terminal" => tail, "committed" => committed}}
       end)
 
+    assets =
+      Map.new(assets, fn {id, c} ->
+        if SkipScope.recovered(scope, id),
+          do: {id, %{"acquisitions" => %{}, "terminal" => :null, "committed" => :null}},
+          else: {id, c}
+      end)
+
     %{"source_snapshot_id" => parent["snapshot_id"], "role" => "replanning", "assets" => assets}
   end
 
-  def pins(parent, t) do
-    future(parent, t)["assets"]
+  def pins(parent, history) do
+    history["assets"]
     |> Enum.flat_map(fn {asset, c} ->
       c["acquisitions"]
       |> Enum.filter(fn {_, r} -> r["strict"] end)
@@ -127,13 +135,18 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
     end)
   end
 
-  def replay(parent, t, acts, running) do
+  def replay(parent, t, acts, running, scope) do
+    records = records(parent)
     start = parent["payload"]["inputs"]["study"]["horizon"]["starts_at_s"]
 
     assets =
-      Map.new(records(parent), fn {id, c} ->
+      Map.new(records, fn {id, c} ->
         list = Enum.filter(acts, &(&1["asset_id"] == id))
-        selected = Enum.map(list, & &1["request_id"])
+        windows = scope["assets"][id]["windows"] || []
+
+        selected =
+          Enum.map(list, & &1["request_id"]) --
+            Enum.map(windows, & &1["reconverges_at_request_id"])
 
         acquisitions =
           Map.new(Map.take(c["acquisitions"], selected), fn {req, r} ->
@@ -143,7 +156,8 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
         from = if list == [], do: start, else: List.last(list)["ends_at_s"]
 
         tail =
-          if from == t or Enum.any?(running, &(&1["asset_id"] == id)) do
+          if SkipScope.recovered(scope, id) or from == t or
+               Enum.any?(running, &(&1["asset_id"] == id)) do
             :null
           else
             candidates =
@@ -159,17 +173,40 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
             Map.merge(r, %{"starts_at_s" => from, "ends_at_s" => t, "strict" => true})
           end
 
-        {id, %{"acquisitions" => acquisitions, "terminal" => tail, "committed" => :null}}
+        inherited =
+          get_in(parent, ["payload", "inputs", "study", "saved_motion", "assets", id, "committed"])
+
+        keep =
+          is_map(inherited) and Enum.any?(windows, &(&1["starts_at_s"] == inherited["ends_at_s"]))
+
+        {id,
+         %{
+           "acquisitions" => acquisitions,
+           "terminal" => tail,
+           "committed" => if(keep, do: inherited, else: :null)
+         }}
       end)
 
-    %{
+    terminals =
+      Map.new(records, fn {id, c} ->
+        value =
+          if SkipScope.recovered(scope, id),
+            do: parent["payload"]["inputs"]["study"]["horizon"]["terminals"][id],
+            else: terminal(parent, id, t, c)
+
+        {id, value}
+      end)
+
+    history = %{
       "source_snapshot_id" => parent["snapshot_id"],
       "role" => "execution_prefix",
       "assets" => assets
     }
+
+    {history, terminals}
   end
 
-  def terminal(parent, id, t) do
+  defp terminal(parent, id, t, c) do
     report = parent["payload"]["report"]
     study = parent["payload"]["inputs"]["study"]
 
@@ -191,8 +228,6 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
           study["path_constraints"]["assets"][id]["activity_modes"][activity["request_id"]]
       })
     else
-      c = records(parent)[id]
-
       candidates =
         Map.values(c["acquisitions"]) ++ if(is_map(c["terminal"]), do: [c["terminal"]], else: [])
 
@@ -284,7 +319,10 @@ defmodule Orbital.MissionVerification.PlanValidation.MotionHistory do
 
   def same_replay_inputs?(actual, expected) do
     # Float arithmetic is compared only at independently reconstructed boundary states.
-    ids = Map.keys(expected["study"]["horizon"]["terminals"])
+    ids =
+      for {id, terminal} <- expected["study"]["horizon"]["terminals"],
+          terminal["strategy"] == "execution_boundary",
+          do: id
 
     valid =
       Enum.all?(ids, fn id ->

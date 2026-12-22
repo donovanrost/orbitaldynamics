@@ -1,5 +1,7 @@
 defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
   @moduledoc "Independent checkpoint envelope, parent-derived state and retry-control checks; no producer acceptance or planning helpers."
+  alias Orbital.MissionVerification.PlanValidation.SkipScope
+
   alias Orbital.MissionVerification.PlanValidation.{
     Checker,
     Continuations,
@@ -75,7 +77,11 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
           end)
 
       source_motion =
-        Orbital.MissionVerification.PlanValidation.MotionHistory.future(parent, u["as_of_s"])[
+        Orbital.MissionVerification.PlanValidation.MotionHistory.future(
+          parent,
+          u["as_of_s"],
+          SkipScope.derive(parent, u)
+        )[
           "assets"
         ]
 
@@ -94,7 +100,8 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
           "checkpoint envelope, content, update or parent identity differs"
         ) ++
           C.check(
-            shape and outcomes and confirmation,
+            shape and outcomes and confirmation and
+              SkipScope.permissible?(parent, u["not_executed_request_ids"]),
             "execution_checkpoint_outcomes",
             label,
             "checkpoint has invalid update fields, incomplete outcomes or unconfirmed motion"
