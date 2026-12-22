@@ -1,0 +1,91 @@
+defmodule Orbital.MissionReference.NativeReplayFixture do
+  @moduledoc false
+  import ExUnit.Assertions
+  alias Orbital.Astro.Propagators.J2.Batch
+  alias Orbital.MissionAnalysis.{Budget, Native}
+  alias Orbital.MissionReference.{Attitude.Reference, ImagingStudy}
+
+  def run(platform, batch) do
+    :ok = Native.load!(platform)
+    :ok = Batch.load(batch)
+    imager()
+    angular_hold()
+
+    assert catch_error(Orbital.Reflector.Models.Illumination.Native.KernelV6.abi_version()) ==
+             :nif_not_loaded
+
+    :ok
+  end
+
+  defp imager do
+    {mission, study} = ImagingStudy.inputs!(1, 12)
+
+    options =
+      Keyword.merge(ImagingStudy.options(mission), prepare_backend: :native, path_kernel: :native)
+
+    {report, times} = Budget.with_stage_times(fn -> Reference.run!(mission, study, options) end)
+    assert report["evidence_replay"]["native_prepared_assets"] == 1
+    assert report["activities"] != []
+    assert Map.get(times, "solar_contact_native", 0) > 0, inspect(times)
+    # The recorder needs scalar callbacks. Exercise the battery-only fast
+    # path on the same imager trajectory and pointing phases.
+    power = update_in(study, ["resources", "assets", "demo-1"], fn [battery, _] -> [battery] end)
+
+    {_, times} =
+      Budget.with_stage_times(fn ->
+        Reference.run!(mission, power, Keyword.put(options, :idle_battery_bounds, true))
+      end)
+
+    assert Map.get(times, "battery_native_hold", 0) > 0, inspect(times)
+  end
+
+  defp angular_hold do
+    alias Orbital.Astro.{Propagators.J2, SphericalScene}
+    alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
+    alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector}
+    alias Orbital.MissionAnalysis.Path.Checks.Angular
+    alias Orbital.MissionReference.ReferenceResolution.{Hold, RefinedScreen}
+
+    {:ok, data} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
+
+    scene =
+      SphericalScene.new!(
+        CentralBody.earth(),
+        Frame.earth_inertial_j2000(),
+        :utc,
+        {CachedEnvironment, data}
+      )
+
+    t = 820_500_000.0
+
+    first =
+      StateVector.new!({7000.0, 0.0, 0.0}, {0.0, 7.4, 0.0}, Epoch.new!(t, :utc), scene.frame)
+
+    {:ok, last} = J2.coast(first, scene.body, 30, 30)
+    asset = %{id: "sat", trajectory: %{states: [first, last]}, capabilities: %{}}
+    {sample, _, lookup} = RefinedScreen.build!([asset], 30, scene, true)
+    refinement = %{state_at: sample, path_state: lookup}
+    limb = %{kind: "body_limb", scene: scene, axis: {0, 1, 0}, low: -180, high: 180}
+
+    cache = %{
+      path: %{
+        policy: %{assets: %{"sat" => %{rules: [%{id: "limb"}]}}},
+        sessions: %{{"sat", "limb"} => %{module: Angular, session: limb}}
+      },
+      path_stage: "hold",
+      phase_checks: %{entries: %{}, state_at: sample},
+      path_section: %{
+        "starts_after_s" => 0,
+        "ends_after_s" => 30,
+        "quaternion_wxyz" => [1, 0, 0, 0],
+        "angular_acceleration_inertial_deg_s2" => [0, 0, 0],
+        "angular_velocity_inertial_deg_s" => [0, 0, 0]
+      }
+    }
+
+    assert {:ok, %{verdict: 0} = hold, ["limb"]} =
+             Hold.prepare(refinement, asset, %{}, cache, t, t + 30)
+
+    assert :supported = Hold.check(hold, :native, t, 0.25, 120, {0, 0})
+  end
+end

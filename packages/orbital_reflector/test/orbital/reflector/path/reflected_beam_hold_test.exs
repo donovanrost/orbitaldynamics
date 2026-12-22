@@ -1,4 +1,4 @@
-defmodule Orbital.Reflector.Path.NativeTest do
+defmodule Orbital.Reflector.Path.ReflectedBeamHoldTest do
   use ExUnit.Case, async: false
   @moduletag :integration
   alias Orbital.Astro.{Propagators.J2, SphericalScene}
