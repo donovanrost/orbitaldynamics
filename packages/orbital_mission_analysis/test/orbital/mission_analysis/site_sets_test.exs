@@ -93,7 +93,7 @@ defmodule Orbital.MissionAnalysis.SiteSetsTest do
 
     assert length(bookings) == 2
 
-    assert [%{"sums" => [3.0, 3.0, 3.0, 3.0], "times_s" => [0.0, 1.0, 2.0, 2.5]}] =
+    assert [%{"sums" => [3.0, 3.0, 3.0, 3.0], "times_s" => [+0.0, 1.0, 2.0, 2.5]}] =
              SiteService.report(requests, bookings, assets, sessions, options, state_at)["site"][
                "spans"
              ]
