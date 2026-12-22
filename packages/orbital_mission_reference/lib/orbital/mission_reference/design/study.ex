@@ -25,7 +25,7 @@ defmodule Orbital.MissionReference.Design.Study do
     scale = get_in(study, ["horizon", "time_scale"])
     initial = {Map.drop(study, ["spacecraft_designs", "operating_conditions"]), %{}, %{}}
 
-    {assets, {study, evidence, _cache}} =
+    {assets, {study, evidence, cache}} =
       Enum.map_reduce(mission["assets"], initial, fn asset, {study, refs, cache} = acc ->
         id = asset["id"]
 
@@ -80,7 +80,19 @@ defmodule Orbital.MissionReference.Design.Study do
         end
       end)
 
-    {Map.put(mission, "assets", assets), storage_operations!(study), evidence}
+    result = {Map.put(mission, "assets", assets), storage_operations!(study), evidence}
+
+    if opts[:include_static] do
+      static =
+        Map.new(designs, fn {id, d} ->
+          {compiled, _} = Map.fetch!(cache, Encoding.content_digest(d))
+          {id, compiled.hardware}
+        end)
+
+      Tuple.insert_at(result, 3, static)
+    else
+      result
+    end
   end
 
   def expand!(_, %{"spacecraft_designs" => _}, _),
@@ -138,9 +150,9 @@ defmodule Orbital.MissionReference.Design.Study do
 
   def storage_operations!(study), do: study
 
-  def require_authored!(study, report \\ %{}) do
-    if match?(%{"spacecraft_designs" => _}, study) or match?(%{"design_provenance" => _}, report),
-      do: raise(ArgumentError, "compiled spacecraft designs are unsupported in this workflow")
+  def require_effective!(study) do
+    if Map.has_key?(study, "spacecraft_designs") or Map.has_key?(study, "operating_conditions"),
+      do: raise(ArgumentError, "unexpanded design inputs in effective study")
   end
 
   defp install_loads!(study, _, nil), do: study

@@ -8,7 +8,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
 
   def validate_source!(source) do
-    Orbital.MissionReference.Design.Study.require_authored!(source["study"])
+    Orbital.MissionReference.Design.Study.require_effective!(source["study"])
 
     Orbital.MissionReference.PlanRevision.StateQuality.validate_policy!(
       source["study"]["state_quality_policy"],
@@ -182,10 +182,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
   end
 
   def validate_update!(u, source, snapshot) do
-    Orbital.MissionReference.Design.Study.require_authored!(
-      source["study"],
-      snapshot["payload"]["report"]
-    )
+    Orbital.MissionReference.Design.Study.require_effective!(source["study"])
 
     u = Orbital.Artifact.JsonSafety.normalize_input!(u, "state update")
 
@@ -429,10 +426,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
   end
 
   def prepare(source, snapshot, u, future) do
-    Orbital.MissionReference.Design.Study.require_authored!(
-      source["study"],
-      snapshot["payload"]["report"]
-    )
+    Orbital.MissionReference.Design.Study.require_effective!(source["study"])
 
     t = u["as_of_s"]
     baseline = snapshot["payload"]["report"]

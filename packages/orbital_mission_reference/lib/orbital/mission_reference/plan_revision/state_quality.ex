@@ -8,7 +8,7 @@ defmodule Orbital.MissionReference.PlanRevision.StateQuality do
   def validate_policy!(nil, _, _), do: nil
 
   def validate_policy!(p, mission, study) do
-    Orbital.MissionReference.Design.Study.require_authored!(study)
+    Orbital.MissionReference.Design.Study.require_effective!(study)
 
     unless is_map(p), do: raise(ArgumentError, "state quality policy must be an object")
 
@@ -40,7 +40,7 @@ defmodule Orbital.MissionReference.PlanRevision.StateQuality do
   end
 
   def review(u, source) do
-    Orbital.MissionReference.Design.Study.require_authored!(source["study"])
+    Orbital.MissionReference.Design.Study.require_effective!(source["study"])
 
     p = source["study"]["state_quality_policy"]
     present = Enum.any?(u["assets"], fn {_, a} -> Map.has_key?(a, "quality") end)
@@ -71,7 +71,7 @@ defmodule Orbital.MissionReference.PlanRevision.StateQuality do
   end
 
   def stamp(source, id, t, kind, source_id) do
-    Orbital.MissionReference.Design.Study.require_authored!(source["study"])
+    Orbital.MissionReference.Design.Study.require_effective!(source["study"])
 
     if source["study"]["state_quality_policy"] do
       limits = source["study"]["state_quality_policy"]["assets"][id]

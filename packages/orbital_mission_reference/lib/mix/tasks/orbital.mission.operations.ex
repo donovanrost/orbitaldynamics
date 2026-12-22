@@ -34,7 +34,12 @@ defmodule Mix.Tasks.Orbital.Mission.Operations do
       File.write!(Path.join(dir, name), [:json.encode(value), "\n"], [:exclusive])
     end
 
-    report = Scenario.run!(mission, study, script, emit)
+    opts =
+      if study["spacecraft_designs"],
+        do: [catalog_snapshot: Orbital.Components.Catalog.snapshot!()],
+        else: []
+
+    report = Scenario.run!(mission, study, script, emit, opts)
     emit.("operations.json", report)
     File.write!(Path.join(dir, "README.md"), Report.markdown(report), [:exclusive])
 

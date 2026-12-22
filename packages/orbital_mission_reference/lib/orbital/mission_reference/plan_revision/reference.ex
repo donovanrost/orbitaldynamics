@@ -6,20 +6,18 @@ defmodule Orbital.MissionReference.PlanRevision.Reference do
   alias Orbital.MissionAnalysis.Scheduling.Commitments
   alias Orbital.MissionReference.Scheduling.Reference, as: Search
   alias Orbital.MissionReference.PlanRevision.{Snapshot, Diff}
+  alias Orbital.MissionReference.Design.Replay
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
 
-  def create!(mission, study) do
-    Orbital.MissionReference.Design.Study.require_authored!(study)
+  def create!(mission, study, opts \\ []) do
+    {inputs, refs} = Replay.baseline(mission, study, opts)
     require_horizon!(study)
-    report = Planner.run!(mission, study)
+    report = Planner.run!(inputs["mission"], inputs["study"]) |> Replay.attach(refs)
 
     unless supported?(report),
       do: raise(ArgumentError, "baseline planning evidence must be supported")
 
-    Snapshot.new!(
-      %{"mission" => mission, "study" => study, "service_unavailable_asset_ids" => []},
-      report
-    )
+    Snapshot.new!(inputs, report)
   end
 
   def revise!(snapshot, change, planner \\ &plan/3) do
@@ -128,6 +126,8 @@ defmodule Orbital.MissionReference.PlanRevision.Reference do
 
     case planner.(mission, study, unavailable) do
       {:ok, report, timings} ->
+        report = Replay.attach(report, snapshot["payload"]["report"]["design_provenance"])
+
         bind_report!(report, %{
           "mission" => mission,
           "study" => study,
@@ -310,14 +310,11 @@ defmodule Orbital.MissionReference.PlanRevision.Reference do
     Support.fields!(
       source,
       ~w(mission study service_unavailable_asset_ids) ++
-        Enum.filter(~w(execution execution_checkpoint_id), &Map.has_key?(source, &1)),
+        Enum.filter(~w(execution execution_checkpoint_id hardware), &Map.has_key?(source, &1)),
       "reference snapshot inputs"
     )
 
-    Orbital.MissionReference.Design.Study.require_authored!(
-      source["study"],
-      snapshot["payload"]["report"]
-    )
+    Replay.verify!(source, snapshot["payload"]["report"])
 
     require_horizon!(source["study"])
     bind_report!(snapshot["payload"]["report"], source)

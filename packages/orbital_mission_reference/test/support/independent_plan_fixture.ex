@@ -3,7 +3,7 @@ defmodule Orbital.MissionReference.IndependentPlanFixture do
   alias Orbital.MissionReference.Operations.Scenario
   alias Orbital.MissionReference.PlanRevision.Snapshot
 
-  def build do
+  def inputs do
     m =
       ReferenceMission.load!(
         Application.app_dir(
@@ -57,15 +57,30 @@ defmodule Orbital.MissionReference.IndependentPlanFixture do
       ]
     }
 
+    {m, s, script}
+  end
+
+  def build do
+    {m, s, script} = inputs()
+    run(m, s, script, [])
+  end
+
+  def run(m, s, script, opts) do
     Process.put(:independent_artifacts, %{})
 
     report =
-      Scenario.run!(m, s, script, fn name, value ->
-        Process.put(
-          :independent_artifacts,
-          Map.put(Process.get(:independent_artifacts), name, value)
-        )
-      end)
+      Scenario.run!(
+        m,
+        s,
+        script,
+        fn name, value ->
+          Process.put(
+            :independent_artifacts,
+            Map.put(Process.get(:independent_artifacts), name, value)
+          )
+        end,
+        opts
+      )
 
     unless report["verification_status"] == "passed", do: raise("fixture scenario failed")
     %{operations: report, snapshots: Process.get(:independent_artifacts)}

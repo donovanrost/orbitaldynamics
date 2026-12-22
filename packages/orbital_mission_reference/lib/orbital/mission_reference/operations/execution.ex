@@ -128,6 +128,14 @@ defmodule Orbital.MissionReference.Operations.Execution do
             do: Map.put(inputs, "execution", source["execution"]),
             else: inputs
 
+        inputs = Map.merge(inputs, Map.take(source, ["hardware"]))
+
+        report =
+          Orbital.MissionReference.Design.Replay.attach(
+            report,
+            parent["payload"]["report"]["design_provenance"]
+          )
+
         {replay, predicted_assets} = Prediction.replay!(inputs, report, parent["snapshot_id"])
 
         predicted_assets =

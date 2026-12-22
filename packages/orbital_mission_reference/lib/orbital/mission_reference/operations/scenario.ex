@@ -97,9 +97,9 @@ defmodule Orbital.MissionReference.Operations.Scenario do
       )
   end
 
-  def run!(mission, study, script, emit \\ fn _, _ -> :ok end) do
+  def run!(mission, study, script, emit \\ fn _, _ -> :ok end, opts \\ []) do
     script = validate!(script)
-    baseline = Reference.create!(mission, study)
+    baseline = Reference.create!(mission, study, opts)
     emit.("baseline_snapshot.json", baseline)
 
     {current, latest, checkpoint_artifact, pending, rows} =
