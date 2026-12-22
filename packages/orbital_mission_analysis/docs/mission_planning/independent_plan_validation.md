@@ -74,9 +74,9 @@ are evaluated with original clocks; activity poses bind to declared inputs or
 matching saved profile points. Intermediate tracking poses remain declared input,
 not independently derived pointing geometry.
 
-One three-wheel array per asset with signed orthogonal coordinate axes is
-supported. Older moving artifacts without kinematics remain partial; older
-stationary fixed-attitude artifacts retain analytic checking. See
+One rank-three array per asset is supported, including redundant axes and full
+body inertia. Moving or minimax histories without kinematics remain partial.
+Stationary pseudoinverse histories retain analytic checking. See
 [moving_resource_validation.md](moving_resource_validation.md) for equations,
 evidence, tolerances, reproduction commands and the sampled validation boundary.
 

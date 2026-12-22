@@ -16,8 +16,11 @@ it calls no producer quaternion, wheel, motion, pointing or replay functions.
 
 Starting from declared initial total angular momentum, it accumulates external
 angular impulse globally in inertial axes. At each interval endpoint and midpoint
-it subtracts body angular momentum and projects the remainder onto the configured
-wheel axes. Motor demand follows body-frame Euler balance, including rotor
+it subtracts body angular momentum using the full inertia tensor. For pseudoinverse
+allocation it orthogonalizes the three constraint equations and adds the minimum-norm
+change to the initial rotor state. For minimax it enumerates signed supporting planes,
+solves the residual in the plane, and checks the wheel demands against the resulting
+minimum peak. Motor demand follows body-frame Euler balance, including rotor
 momentum in the gyroscopic term. The external impulse uses midpoint quadrature,
 matching the declared discrete integration contract. This checks that contract;
 it is not a higher-accuracy reconstruction of continuous torque integration.
@@ -40,11 +43,10 @@ matching epochs; intermediate resource poses remain declared kinematic evidence.
 The checker does not derive tracking from spacecraft and Sun/target geometry.
 A consistently fabricated path remains outside this validation boundary.
 
-One wheel array per spacecraft and signed orthogonal coordinate wheel axes remain
-the supported saved-plan scope. External unloading requires its explicit stationary
+Each spacecraft can declare one rank-three array of three or more wheels. External unloading requires its explicit stationary
 activity/mode and declared torque limits. Older moving artifacts without kinematic
 evidence remain partial and should be regenerated. The older analytic stationary
-checker remains available for stationary artifacts without that new evidence.
+checker remains available for stationary pseudoinverse histories without kinematics. Minimax needs sampled kinematics to check the one-sided motor demands.
 
 ## Battery accounting
 

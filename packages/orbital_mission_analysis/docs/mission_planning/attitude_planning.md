@@ -632,13 +632,14 @@ limits with declared inertia and net body torque capacity.
 ## Wheel-derived transition timing
 
 Set an attitude asset's `wheel_timing_resource_id` to the ID of its reaction-wheel
-resource, for example `"wheels"`. The planner projects principal-axis inertia
-onto the three mounted wheel axes separately for braking, the central slew and
+resource, for example `"wheels"`. The planner applies the body inertia tensor and the selected
+wheel allocation separately for braking, the central slew and
 the ramp to tracking. Each phase uses the lower of its wheel-derived limit and
 the declared controller limit. An endpoint that already exceeds its directional
 rate limit is infeasible. Settling uses the declared dwell.
 
 The timing model assumes zero total angular momentum and zero external torque.
+Pseudoinverse timing retains the constant null-space bias from the initial wheel state.
 The report records the body axis, effective limits and limiting wheel or controller
 cap. Tracking profiles still use the declared scalar rate and acceleration caps.
 The stateful wheel resource checks actual momentum and torque, including

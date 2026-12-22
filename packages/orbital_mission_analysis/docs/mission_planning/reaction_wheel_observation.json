@@ -1,49 +1,18 @@
 {
-  "date": "2026-11-03",
+  "date": "2026-12-22",
   "format": "reaction_wheel_observation.v1",
   "independent_validation": {
-    "issues": [
-      {
-        "code": "resource_model_unsupported",
-        "location": "baseline_snapshot.json/demo-3/wheels",
-        "message": "only the declared ideal battery is checked",
-        "severity": "unsupported"
-      },
-      {
-        "code": "resource_model_unsupported",
-        "location": "step-01-execution_snapshot.json/demo-3/wheels",
-        "message": "only the declared ideal battery is checked",
-        "severity": "unsupported"
-      },
-      {
-        "code": "resource_model_unsupported",
-        "location": "step-01-revised_snapshot.json/demo-3/wheels",
-        "message": "only the declared ideal battery is checked",
-        "severity": "unsupported"
-      },
-      {
-        "code": "resource_model_unsupported",
-        "location": "step-02-execution_snapshot.json/demo-3/wheels",
-        "message": "only the declared ideal battery is checked",
-        "severity": "unsupported"
-      },
-      {
-        "code": "resource_model_unsupported",
-        "location": "step-02-revised_snapshot.json/demo-3/wheels",
-        "message": "only the declared ideal battery is checked",
-        "severity": "unsupported"
-      }
-    ],
-    "status": "partial"
+    "issues": [],
+    "status": "passed"
   },
   "input_sha256": {
     "studies/wheel_momentum_operations.json": "98f2594148fbff267089ae347010caf3987e325b9023252788c03e5c153bb960",
-    "studies/wheel_momentum_planning.json": "a13e60e211b660243d7204a3840678b82467798ac3fb2469fe22869d8d1b5ead",
+    "studies/wheel_momentum_planning.json": "21cd842765307c573d6d3f334ad52420aaf5af69dab796db810ca802e9c35f66",
     "studies/wheel_momentum_reference.json": "da49aea3f84c46a58a3a3989b22efdf1e77b347a04200b92a511726a47fd37f2"
   },
-  "limits": "Synthetic prescribed-path model. Independent wheel physics validation remains unsupported. Raw evidence was generated in tmp/wheel_quality_verified and tmp/wheel_operations_verified; rerun documented commands for complete reports.",
+  "limits": "Synthetic prescribed paths with sampled wheel checks. The independent checker verifies balance on saved kinematics.",
   "operations": {
-    "baseline_snapshot_id": "mission_plan_snapshot:3fc04c8a31db4b379c393a032b823408408d355e8fea1ead264a187a6eefa2f1",
+    "baseline_snapshot_id": "mission_plan_snapshot:f706a65bf36153009d07fee73f9528321dcfb220afa8e728069990a04f4d0bd4",
     "execution_summary": {
       "accepted_completion_count": 2,
       "accepted_expired_count": 0,
@@ -51,12 +20,12 @@
       "simulated_completed_value": 10.0,
       "simulated_completion_count": 2
     },
-    "final_snapshot_id": "mission_plan_snapshot:f22c0d09cccb4c4190ebbda05cfc5b5f6d4cb13e4f37e5452e68da22622d114d",
+    "final_snapshot_id": "mission_plan_snapshot:0fca0174d656e009e2d0b1d67df773ab7ca1146c86991ac62f3986df5394fb91",
     "run_status": "completed",
     "scenario_id": "wheel_momentum_operations",
     "steps": [
       {
-        "accepted_snapshot_id": "mission_plan_snapshot:b1b8fcee54b574b04b08a9b217e4cb37708a6b1867fab4644a3cb6046515f40d",
+        "accepted_snapshot_id": "mission_plan_snapshot:fe5347e47f6c7572b845ee2650747560b925453d5bfb795059d2f85c40dd1493",
         "adopted": true,
         "id": "execute_unload",
         "invariant_status": "passed",
@@ -94,8 +63,9 @@
           "completed_request_ids": [
             "unload"
           ],
-          "expected_baseline_id": "mission_plan_snapshot:3fc04c8a31db4b379c393a032b823408408d355e8fea1ead264a187a6eefa2f1",
+          "expected_baseline_id": "mission_plan_snapshot:f706a65bf36153009d07fee73f9528321dcfb220afa8e728069990a04f4d0bd4",
           "frame": "eci_j2000",
+          "motion_source_snapshot_id": "mission_plan_snapshot:f706a65bf36153009d07fee73f9528321dcfb220afa8e728069990a04f4d0bd4",
           "not_executed_request_ids": [],
           "protect_request_ids": [
             "service"
@@ -111,7 +81,7 @@
         "status": "ready_for_review"
       },
       {
-        "accepted_snapshot_id": "mission_plan_snapshot:f22c0d09cccb4c4190ebbda05cfc5b5f6d4cb13e4f37e5452e68da22622d114d",
+        "accepted_snapshot_id": "mission_plan_snapshot:0fca0174d656e009e2d0b1d67df773ab7ca1146c86991ac62f3986df5394fb91",
         "adopted": true,
         "id": "execute_service",
         "invariant_status": "passed",
@@ -149,8 +119,9 @@
           "completed_request_ids": [
             "service"
           ],
-          "expected_baseline_id": "mission_plan_snapshot:b1b8fcee54b574b04b08a9b217e4cb37708a6b1867fab4644a3cb6046515f40d",
+          "expected_baseline_id": "mission_plan_snapshot:fe5347e47f6c7572b845ee2650747560b925453d5bfb795059d2f85c40dd1493",
           "frame": "eci_j2000",
+          "motion_source_snapshot_id": "mission_plan_snapshot:fe5347e47f6c7572b845ee2650747560b925453d5bfb795059d2f85c40dd1493",
           "not_executed_request_ids": [],
           "protect_request_ids": [],
           "revision_id": "execute_service",
@@ -741,16 +712,6 @@
     "status": "passed"
   },
   "verification": {
-    "battery_only_regression": "complete report identical to saved rolling_state_baseline report",
-    "fast_suite": {
-      "command": "mix test.fast --max-cases 8",
-      "elapsed_s": 248.0,
-      "excluded": 1148,
-      "passed": 5374
-    },
-    "focused_tests": "12 passed",
-    "independent_validation": "partial; only unsupported wheel-physics issues, no failed checks",
-    "numerical_baseline": "pass",
-    "operations_checks": "12/12 invariants passed at each of two execution boundaries"
+    "independent_validation": "Run mix orbital.mission.validate --operations-dir tmp/wheel_ops --output-dir tmp/wheel_validation in orbital_mission_verification with the operations output from reaction_wheels.md."
   }
 }

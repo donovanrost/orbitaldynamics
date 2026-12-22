@@ -147,8 +147,8 @@
       "actual_status": "supported",
       "case_id": "changing_axis_disturbance",
       "expected_status": "supported",
-      "momentum_error_nms": 3.0434389753780655e-06,
-      "motor_error_nm": 1.5381420774493448e-06,
+      "momentum_error_nms": 3.043438975489088e-06,
+      "motor_error_nm": 1.5381420774528143e-06,
       "passed": true,
       "reference_resolution_delta": 1.6028844918025698e-15,
       "reference_zero_torque_conservation_error_nms": 0.0,
@@ -160,13 +160,13 @@
       "actual_status": "supported",
       "case_id": "changing_axis_disturbance",
       "expected_status": "supported",
-      "momentum_error_nms": 1.9025068789813027e-07,
-      "motor_error_nm": 9.975186505105371e-08,
+      "momentum_error_nms": 1.902506880785415e-07,
+      "motor_error_nm": 9.975186505625788e-08,
       "passed": true,
       "reference_resolution_delta": 1.6028844918025698e-15,
       "reference_zero_torque_conservation_error_nms": 0.0,
       "step_s": 0.25,
-      "total_momentum_error_nms": 2.102117785951485e-07
+      "total_momentum_error_nms": 2.102117781510593e-07
     },
     {
       "absolute_tolerance": 0.0001,

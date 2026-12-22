@@ -1,12 +1,12 @@
 {
   "format": "rigid_body_torque_observation.v1",
-  "recorded_date": "2026-11-03",
+  "recorded_date": "2026-12-22",
   "scope": "synthetic fixed-principal-inertia model and declared net body torque box; no actual Reflect Orbital parameters or flight validation",
   "cases": {
     "ample": {
-      "snapshot_id": "mission_plan_snapshot:18716c99abddecda9e6bfa16cc5b1310b2caa1e27efcff454b2a51f11a3479cf",
+      "snapshot_id": "mission_plan_snapshot:1c58401512f8723882807effa3390640e523e4806cb7ca2150bb34da95ab4a5b",
       "raw_path": "tmp/rigid_body_reference/baseline_snapshot.json",
-      "file_sha256": "e04ab375aef8706bf751299fd76417000b60ba9dff8299570e07ed530b8cf643",
+      "file_sha256": "bb01c49c2f0dcc9b726630e989d3e8ffe11a4ef05e9d4ec7ca22740d39cde429",
       "study": {
         "attitude": {
           "assets": {
@@ -45,16 +45,27 @@
                 }
               },
               "rigid_body": {
-                "frame": "body_principal_axes",
+                "inertia_tensor_kg_m2": [
+                  [
+                    100,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    120,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    160
+                  ]
+                ],
                 "max_body_torque_nm": [
                   1,
                   1,
                   1
-                ],
-                "principal_moments_kg_m2": [
-                  100,
-                  120,
-                  160
                 ]
               },
               "settling_s": 2
@@ -290,9 +301,9 @@
       ]
     },
     "limited": {
-      "snapshot_id": "mission_plan_snapshot:cf4d348f760ef68446371a3f3817ad27370a1c7d3c5b470e48a4f0e8dfcf183c",
+      "snapshot_id": "mission_plan_snapshot:cafa8cc1cf2b527721dca20e4704324fb665debae2e46577ed86cd4b8987bf23",
       "raw_path": "tmp/rigid_body_limited/baseline_snapshot.json",
-      "file_sha256": "17e53547064b2d1d01d7d2b6776c64db1d504ebc61e9da54dc20ad9400a4ffe6",
+      "file_sha256": "4d72d2e2b8e06eae3eb6319e416e10a965201a1ab2ec3da2b9f4e55edbb815be",
       "study": {
         "attitude": {
           "assets": {
@@ -331,16 +342,27 @@
                 }
               },
               "rigid_body": {
-                "frame": "body_principal_axes",
+                "inertia_tensor_kg_m2": [
+                  [
+                    100,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    120,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    160
+                  ]
+                ],
                 "max_body_torque_nm": [
                   0.01,
                   0.01,
                   0.01
-                ],
-                "principal_moments_kg_m2": [
-                  100,
-                  120,
-                  160
                 ]
               },
               "settling_s": 2
@@ -1365,15 +1387,6 @@
   },
   "primary_equation_reference": "https://ocw.mit.edu/courses/16-07-dynamics-fall-2009/5e1d8699338146e5127080b880b906d6_MIT16_07F09_Lec28.pdf",
   "validation": {
-    "fast_suite_command": "mix test.fast --max-cases 8",
-    "passed": 5362,
-    "excluded": 1148,
-    "elapsed_s": 272.2,
-    "focused_attitude_scheduling_revision_tests_passed": 57,
-    "new_rigid_body_tests": 11,
-    "frozen_numerical_baseline": "pass",
-    "disabled_model_full_reference_report": "unchanged",
-    "format_check": "pass",
-    "diff_whitespace_check": "pass"
+    "reproduction": "Regenerate the ample and limited baseline snapshots with the commands in rigid_body_torque.md. Compare the stored study, scheduled activities and snapshot identifiers."
   }
 }

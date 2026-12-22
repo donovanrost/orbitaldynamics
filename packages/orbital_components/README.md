@@ -127,8 +127,11 @@ component revision and record digest. The compiler rejects unsupported variants,
 units, repeated or unused inputs, and parameters that shadow a bound value. Use a sourced
 design parameter for hardware configuration and a sourced study condition for operating state. Its unit applies to the supplied
 scalar or homogeneous subtree. Omit the unit for choice strings and mixed-unit configurations such as declared
-generation or event search. Mounting vectors use the planner body frame, whose axes
-are the principal axes of `principal_moments_kg_m2`, and must have unit length within 1e-10.
+generation or event search. Mounting vectors use the planner body frame and must have unit length within 1e-10.
+Three or more wheel axes must span that frame. Supply the signed symmetric 3×3
+`inertia_tensor_kg_m2` in kg.m2 and one initial momentum per installed wheel.
+The optional unitless choice `policy.allocation` selects `pseudoinverse` (default)
+or `minimax`. Omit its unit and supply its source.
 
 The [conditioned design](priv/examples/conditioned_spacecraft_design.json) adds
 a power conditioner and uses the continuous terminal ratings on the second

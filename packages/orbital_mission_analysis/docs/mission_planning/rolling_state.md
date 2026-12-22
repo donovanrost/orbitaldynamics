@@ -139,8 +139,8 @@ The [scripted operations loop](operations_loop.md) exercises this handoff across
 multiple cycles with execution replay, skipped services, energy changes and outages.
 
 When an asset configures reaction wheels, its state packet also requires
-`wheel_momentum_nms`, a map from every wheel model ID to three signed rotor
-momenta in Nms. Prediction and execution replay populate this map; advancing
+`wheel_momentum_nms`, a map from every wheel model ID to a list of signed rotor
+momenta in Nms, one per wheel in mounting order. Prediction and execution replay populate this map; advancing
 sets each model’s `initial_momentum_nms` without resetting stored momentum.
 See [reaction_wheels.md](reaction_wheels.md) for the equations and examples.
 

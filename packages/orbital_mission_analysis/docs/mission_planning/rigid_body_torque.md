@@ -11,21 +11,18 @@ Add `rigid_body` to an asset's attitude configuration:
 
 ```json
 {
-  "frame": "body_principal_axes",
-  "principal_moments_kg_m2": [100, 120, 160],
+  "inertia_tensor_kg_m2": [[100, 5, 0], [5, 120, 0], [0, 0, 160]],
   "max_body_torque_nm": [1, 1, 1]
 }
 ```
 
-The core Elixir policy accepts the same fields as atom keys, with
-`frame: :body_principal_axes`. These are synthetic example values, not estimates
-of a Reflect Orbital spacecraft.
-
-Moments are positive principal moments about the center of mass, in kg m². They
-must satisfy the rigid-body triangle inequalities. Equality is permitted for an
-ideal planar mass distribution. Spacecraft body X/Y/Z must coincide with those
-principal axes; arbitrary products of inertia or a separate inertia-frame rotation
-are not supported in this slice. Inertia is fixed through the planning horizon.
+The Elixir policy accepts the same fields as atom keys. Supply the symmetric
+inertia matrix about the center of mass in body coordinates, in kg m². Enter
+signed matrix entries, including the minus sign in Ixy = −∫xy dm. The matrix
+must be positive definite and its principal moments must satisfy the triangle
+inequalities. Equivalently, half the trace times the identity minus the tensor
+must be positive semidefinite. This permits a planar mass distribution. The
+tensor stays fixed through the planning horizon.
 
 Capacities are positive Nm values defining a symmetric **simultaneously available
 body torque box**: each component must fit its declared bound. These are net body
@@ -35,13 +32,13 @@ dry mass, mirror area or optical parameters.
 
 ## Calculation and coverage
 
-The model uses Euler's rigid-body equation in body principal axes:
+The model uses Euler's rigid-body equation in body axes:
 
 ```
 tau_body = I * alpha_body + omega_body × (I * omega_body)
 ```
 
-Here `I` is the diagonal inertia matrix. Quaternion profiles use active
+Here `I` is the body inertia matrix. Quaternion profiles use active
 body-to-inertial rotations, and their angular velocity and acceleration components
 are inertial degrees/s and degrees/s². The check converts both vectors to body
 axes and radians before calculating Nm. The acceleration transform is valid
@@ -134,6 +131,6 @@ mix test.fast test/orbital_dynamics/mission_analysis/attitude/rigid_body_test.ex
 ```
 
 The optional [reaction-wheel resource model](reaction_wheels.md) now adds rotor
-momentum, motor allocation for three orthogonal wheels, constant disturbances
+momentum, motor allocation for rank-three arrays, constant disturbances
 and declared external unloading. The exclusions above describe the standalone
 rigid-body torque box; the wheel model has its own documented limits.
