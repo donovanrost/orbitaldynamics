@@ -314,6 +314,15 @@ through braking. Static request costs remain separate. In a bus mode with
 `payload_power_as_heat` set to true, the same extra watts enter the
 thermal node as heat. The workbench uses this conservative hot-case assumption.
 
+During [stored-data transmission](transceiver.md), a positive mode
+`delivery_rate_bit_s` reserves the entire recorder read port. This rate
+adds across loads and bypasses the allocated channel’s `downlink_rate_cap_bit_s`.
+It must fit both the read bandwidth and the inventory including concurrent
+admitted writes. The recorder reports actual delivery as `delivered_bit`.
+The full displaced contact offer counts toward `unused_downlink_bit` and
+is identified separately as `preempted_downlink_bit`. Normal allocated
+playback resumes at the mode boundary.
+
 ## Explicit initial state, mounts and roll
 
 The study names its mission file relative to the study file and declares:

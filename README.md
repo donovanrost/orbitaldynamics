@@ -75,6 +75,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_components`](packages/orbital_components/README.md) | Versioned spacecraft component facts, per-fact datasheet provenance and exact model parameter bindings. |
 | [`orbital_mission_analysis`](packages/orbital_mission_analysis/README.md) | Mission-independent engine: runner, assets, requests, opportunity search, attitude/path/resource checks, scheduling. |
 | [`orbital_imager`](packages/orbital_imager/README.md) | Frame camera geometry, daylight opportunities, imaging power and data loads. |
+| [`orbital_transceiver`](packages/orbital_transceiver/README.md) | Ground-terminal receive and transmit service with steering, link margin and recorder playback. |
 | [`orbital_reflector`](packages/orbital_reflector/README.md) | Specular-reflection payload plugin for the engine: illumination model and reflected-beam path check. |
 | [`orbital_mission_reference`](packages/orbital_mission_reference/README.md) | Reference missions, manifests, studies and the `orbital.mission.*` tasks (not an official format). |
 | [`orbital_mission_verification`](packages/orbital_mission_verification/README.md) | Independent N-version plan checker; depends on no engine module. |
@@ -167,6 +168,7 @@ graph TD
   orbital_sgp4[orbital_sgp4]
   orbital_studies[orbital_studies]
   orbital_timeline[orbital_timeline]
+  orbital_transceiver[orbital_transceiver]
   orbital_workbench([orbital_workbench])
   orbital_activity --> orbital_artifact
   orbital_activity --> orbital_foundation
@@ -283,6 +285,7 @@ graph TD
   orbital_mission_reference --> orbital_mission_analysis
   orbital_mission_reference --> orbital_propulsion
   orbital_mission_reference --> orbital_reflector
+  orbital_mission_reference --> orbital_transceiver
   orbital_mission_verification --> orbital_foundation
   orbital_optimization --> orbital_artifact
   orbital_optimization --> orbital_astro
@@ -328,6 +331,8 @@ graph TD
   orbital_timeline --> orbital_activity
   orbital_timeline -.-> orbital_evidence
   orbital_timeline --> orbital_governance
+  orbital_transceiver --> orbital_link
+  orbital_transceiver --> orbital_mission_analysis
   orbital_workbench --> orbital_astro
   orbital_workbench --> orbital_events
   orbital_workbench --> orbital_foundation

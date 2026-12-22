@@ -131,6 +131,8 @@ distances, daylight, elevation, pointing and tracking limits, nominal disk
 fit and optional caller-supplied cloud probability. Its electronics draw
 idle power continuously. A collection adds power and a recorder input rate.
 
+The [transceiver](transceiver.md) uses the same model registration for receive and transmit bookings.
+
 ### Adding a payload
 
 Register model modules in the plugin application's `:mission_models` list

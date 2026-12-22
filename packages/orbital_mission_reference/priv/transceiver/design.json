@@ -1,0 +1,90 @@
+{
+  "schema_contract": "spacecraft_design.v2",
+  "id": "radio.example",
+  "design_revision": "1",
+  "instances": [
+    {
+      "id": "radio",
+      "quantity": 1,
+      "component": {
+        "id": "radio.dual_band",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "radio.service",
+          "binding_revision": "1",
+          "sha256": "e6b825e07aede152f8e0b5348600919cc1229259d207686ba204e7a12c92d9e4"
+        },
+        {
+          "id": "radio.mass",
+          "binding_revision": "1",
+          "sha256": "1b5d1e081c68e5be01e37cd39b1dc692d838cf3f7e2a90ec0c816d1916899b29"
+        }
+      ],
+      "maturity": "new_design"
+    }
+  ],
+  "parameters": {
+    "maximum_residual_look_angle_deg": {
+      "value": 35,
+      "unit": "deg",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic service cone beyond the steering stop."
+      }
+    }
+  },
+  "mass": {
+    "growth_policy": {
+      "fractions": {
+        "off_the_shelf": 0.05,
+        "minor_modification": 0.1,
+        "new_design": 0.2
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, R-M1-4 equipment maturity minima (R-M1-41, R-M2-42 as printed, R-M1-43)."
+      }
+    },
+    "system_margin": {
+      "fraction": 0.2,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, R-M1-1 and R-M1-2: system margin on nominal dry mass including equipment maturity margins."
+      }
+    },
+    "allowances": [
+      {
+        "name": "structure",
+        "basis": "kg",
+        "value": 15,
+        "category": "new_design",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      },
+      {
+        "name": "harness",
+        "basis": "fraction_of_basic_equipment",
+        "value": 0.05,
+        "category": "minor_modification",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      },
+      {
+        "name": "installation",
+        "basis": "kg",
+        "value": 1,
+        "category": "off_the_shelf",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      }
+    ]
+  }
+}

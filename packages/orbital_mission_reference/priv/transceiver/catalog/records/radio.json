@@ -1,0 +1,233 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "radio.dual_band",
+  "record_revision": "1",
+  "kind": "transceiver",
+  "part": {
+    "manufacturer": "Synthetic engineering team",
+    "part_number": "Dual band"
+  },
+  "documents": {
+    "spec": {
+      "title": "Synthetic dual-band transceiver",
+      "publisher": "Orbital Dynamics example authors",
+      "revision": "1",
+      "origin": "synthetic_example",
+      "sha256": "d6d39824b7d31424bedc3c7e50befedc04e3f6a151aec867b00f2342e3769f91"
+    }
+  },
+  "facts": {
+    "receive_frequency_hz": {
+      "type": "quantity",
+      "property": "receive_frequency_hz",
+      "unit": "Hz",
+      "value": 2050000000,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "receive_frequency_hz"
+        }
+      }
+    },
+    "transmit_frequency_hz": {
+      "type": "quantity",
+      "property": "transmit_frequency_hz",
+      "unit": "Hz",
+      "value": 2250000000,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "transmit_frequency_hz"
+        }
+      }
+    },
+    "receive_bandwidth_hz": {
+      "type": "quantity",
+      "property": "receive_bandwidth_hz",
+      "unit": "Hz",
+      "value": 500000,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "receive_bandwidth_hz"
+        }
+      }
+    },
+    "transmit_bandwidth_hz": {
+      "type": "quantity",
+      "property": "transmit_bandwidth_hz",
+      "unit": "Hz",
+      "value": 500000,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "transmit_bandwidth_hz"
+        }
+      }
+    },
+    "peak_gain_dbi": {
+      "type": "quantity",
+      "property": "peak_gain_dbi",
+      "unit": "dBi",
+      "value": 6,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "peak_gain_dbi"
+        }
+      }
+    },
+    "hpbw_deg": {
+      "type": "quantity",
+      "property": "hpbw_deg",
+      "unit": "deg",
+      "value": 80,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "hpbw_deg"
+        }
+      }
+    },
+    "floor_dbi": {
+      "type": "quantity",
+      "property": "floor_dbi",
+      "unit": "dBi",
+      "value": -20,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "floor_dbi"
+        }
+      }
+    },
+    "polarization_ratio": {
+      "type": "quantity",
+      "property": "polarization_ratio",
+      "unit": "1",
+      "value": 0.7,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "polarization_ratio"
+        }
+      }
+    },
+    "steering_limit_deg": {
+      "type": "quantity",
+      "property": "steering_limit_deg",
+      "unit": "deg",
+      "value": 25,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "steering_limit_deg"
+        }
+      }
+    },
+    "idle_power_w": {
+      "type": "quantity",
+      "property": "idle_power_w",
+      "unit": "W",
+      "value": 2,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "idle_power_w"
+        }
+      }
+    },
+    "receive_power_w": {
+      "type": "quantity",
+      "property": "receive_power_w",
+      "unit": "W",
+      "value": 8,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "receive_power_w"
+        }
+      }
+    },
+    "transmit_power_w": {
+      "type": "quantity",
+      "property": "transmit_power_w",
+      "unit": "W",
+      "value": 20,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "transmit_power_w"
+        }
+      }
+    },
+    "rf_power_w": {
+      "type": "quantity",
+      "property": "rf_power_w",
+      "unit": "W",
+      "value": 5,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "rf_power_w"
+        }
+      }
+    },
+    "feeder_loss_db": {
+      "type": "quantity",
+      "property": "feeder_loss_db",
+      "unit": "dB",
+      "value": 1,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "feeder_loss_db"
+        }
+      }
+    },
+    "system_temperature_k": {
+      "type": "quantity",
+      "property": "system_temperature_k",
+      "unit": "K",
+      "value": 450,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "system_temperature_k"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "unit": "kg",
+      "value": 2,
+      "source": {
+        "transcription": "transcribed",
+        "document": "spec",
+        "locator": {
+          "row": "mass"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-21"
+  }
+}

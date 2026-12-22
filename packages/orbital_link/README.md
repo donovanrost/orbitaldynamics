@@ -2,6 +2,8 @@
 
 Compute reciprocal antenna gain, polarization coupling and point-geometry budgets for a fixed one-way downlink mode. Gain is absolute in dBi. A pointing or polarization loss is a positive quantity in dB.
 
+For scheduled uplink reception and downlink transmission see the [transceiver guide](../orbital_mission_analysis/docs/mission_planning/transceiver.md).
+
 ## Select a symbol rate
 
 Declare one modulation and coding scheme and the symbol clocks the radio supports.

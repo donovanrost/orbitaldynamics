@@ -12,7 +12,7 @@ Library code reads data with `Application.app_dir/2`; the commands below run fro
 Main modules: `Orbital.MissionReference.ReferenceMission` (manifests and decoders), `J2Sampler`,
 `PlanRevision`, `ReferenceResolution`, `VerificationBaseline`, and the `orbital.mission.*` tasks
 in `lib/mix/tasks/`. Extension points: it registers none; add a study by dropping a manifest in
-`priv/studies/` and a decoder under `Orbital.MissionReference`. Uses `orbital_mission_analysis` with `orbital_imager` and `orbital_reflector` (the allowed set is in `packages.exs`).
+`priv/studies/` and a decoder under `Orbital.MissionReference`. Uses `orbital_mission_analysis` with `orbital_imager`, `orbital_reflector` and `orbital_transceiver` (the allowed set is in `packages.exs`).
 
 ```sh
 tools/gate orbital_mission_reference
@@ -23,6 +23,9 @@ cd packages/orbital_mission_reference && mix test
 
 `ImagingStudy` builds a [daylight fleet example](../orbital_mission_analysis/docs/mission_planning/imaging.md)
 with a catalog camera, a battery, a recorder and allocated contacts.
+
+`TransceiverStudy` builds a [two-way terminal service example](../orbital_mission_analysis/docs/mission_planning/transceiver.md)
+with separate receive and transmit bookings, a preloaded recorder and allocated playback.
 
 The [fleet-day designs](../orbital_mission_analysis/docs/mission_planning/fleet_day_designs.md) provide two 6,000-member constellations and reproducible nested subsets.
 
@@ -123,6 +126,11 @@ for the example and provenance format.
 ### Onboard data storage
 
 Run `mix orbital.mission.attitude --study priv/studies/illumination_recorder.json --output-dir tmp/recorder` for an example of acquisition followed by downlink. The recorder uses bits of usable storage and sustained read and write rates in bit/s. Each mode supplies its post-compression `data_rate_bit_s`. Optional phase generation adds to that rate. A mode enables playback by declaring a positive `downlink_rate_cap_bit_s`.
+
+A positive `delivery_rate_bit_s` reserves the read port for required playback.
+The FIFO budget represents it as a declared-rate contact named `delivery:<activity id>`
+during service. Allocations must use distinct identifiers. Pre-empted offers
+remain in the recorder trace and are excluded from FIFO service.
 
 Add `--data-budget` to write `data_budget.json` and `data_budget.md` beside the plan. For saved plans, call `Orbital.MissionReference.Resource.DataBudget.build(study, report, policy)`. Full recorder histories at all requested resolutions establish coverage. Missing samples or disagreement yields an indeterminate budget for the affected spacecraft.
 
