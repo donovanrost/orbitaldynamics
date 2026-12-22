@@ -1,8 +1,8 @@
 defmodule Orbital.MissionReference.NativeBatteryTest do
   use ExUnit.Case, async: true
-  alias Orbital.MissionAnalysis.Resource.NativeBattery
 
-  if System.get_env("ORBITAL_TEST_BATTERY_NIF") do
+  if System.get_env("ORBITAL_TEST_PLATFORM_NIF") do
+    alias Orbital.MissionAnalysis.Resource.NativeBattery
     alias Orbital.Astro.{Scenario, SphericalScene}
     alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
     alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector, Vector3}
@@ -20,7 +20,9 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
     alias Orbital.MissionReference.{ReferenceResolution.RefinedScreen, TrajectoryBlocks}
 
     setup_all do
-      :ok = NativeBattery.load!(System.fetch_env!("ORBITAL_TEST_BATTERY_NIF"))
+      unless Orbital.MissionAnalysis.Native.available?(),
+        do: Orbital.MissionAnalysis.Native.load!(System.fetch_env!("ORBITAL_TEST_PLATFORM_NIF"))
+
       {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
 
       scene =
@@ -44,9 +46,11 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           bounds = [b + 5, edge, a - 1, a + 4, trunc(a) + 4, a, b]
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
-          assert NativeBattery.Kernel.diagnostic_epochs({a, b, step}, packed) === expected
 
-          assert NativeBattery.Kernel.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV1.diagnostic_epochs({a, b, step}, packed) ===
+                   expected
+
+          assert Orbital.MissionAnalysis.Native.KernelV1.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -75,7 +79,9 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
 
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
-        assert NativeBattery.Kernel.diagnostic_epochs({a, b, step}, <<>>) === expected
+
+        assert Orbital.MissionAnalysis.Native.KernelV1.diagnostic_epochs({a, b, step}, <<>>) ===
+                 expected
       end
     end
 
@@ -458,7 +464,9 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
     end
   else
     test "the optional library is absent by default" do
-      assert_raise ErlangError, fn -> NativeBattery.Kernel.stats({0.0, 1.0, 1.0}, <<>>) end
+      assert_raise ErlangError, fn ->
+        Orbital.MissionAnalysis.Native.KernelV1.stats({0.0, 1.0, 1.0}, <<>>)
+      end
     end
   end
 end

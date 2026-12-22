@@ -199,7 +199,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     with {:ok, row} <- numerical_row(state, previous, session), do: {:ok, full_row(row)}
   end
 
-  defp numerical_row(state, prior, %{backend: {:native, 5}} = session) do
+  defp numerical_row(state, prior, %{backend: {:native, 6}} = session) do
     native_row(Indexed.one(state, prior, session), session)
   end
 
@@ -235,7 +235,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     with {:ok, rows} <- numerical_batch(pairs, session), do: {:ok, Enum.map(rows, &full_row/1)}
   end
 
-  defp numerical_batch(pairs, %{backend: {:native, 5}} = session) do
+  defp numerical_batch(pairs, %{backend: {:native, 6}} = session) do
     results = Enum.map(native_pairs(pairs, session), &native_row(&1, session))
 
     case Enum.find(results, &match?({:error, _}, &1)) do
@@ -659,7 +659,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   @impl true
-  def compact_opportunity(%{backend: {:native, 5}} = session, source, lookback, batch?) do
+  def compact_opportunity(%{backend: {:native, 6}} = session, source, lookback, batch?) do
     scalar = fn state, prior, session -> compact_native(Indexed.one(state, prior, session)) end
 
     batch = fn pairs, session ->

@@ -1,5 +1,5 @@
 [package]
-name = "orbital_solar"
+name = "orbital_trajectory"
 version = "0.1.0"
 rust-version = "1.91"
 edition = "2021"

@@ -38,6 +38,7 @@
    [
      paths: [
        "orbital/astro/surface_cap",
+       "orbital/astro/trajectory",
        "orbital/astro/spherical_scene"
      ]
    ]},

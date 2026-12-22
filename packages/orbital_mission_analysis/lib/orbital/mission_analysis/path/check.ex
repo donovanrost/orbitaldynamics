@@ -63,7 +63,10 @@ defmodule Orbital.MissionAnalysis.Path.Check do
   @callback fixed_mode_eligible?(map()) :: boolean()
   @doc "Evidence for a rule independent of state throughout a fixed mode, or nil."
   @callback fixed_mode_proof(term(), map(), struct(), struct()) :: map() | nil
-  @optional_callbacks fixed_mode_eligible?: 1,
+  @doc "Verdict for one unproved extra rule during a fixed-attitude Earth-limb scan."
+  @callback hold_verdict(term(), struct(), map()) :: :proved | :unknown | :scalar
+  @optional_callbacks hold_verdict: 3,
+                      fixed_mode_eligible?: 1,
                       fixed_mode_proof: 4,
                       phase_admission: 1,
                       phase_check_applies?: 1,

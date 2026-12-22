@@ -839,7 +839,12 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
          source,
          refinement
        ) do
-    case Orbital.MissionAnalysis.Screening.solar_contacts(refinement, asset, solar, source) do
+    case Orbital.MissionAnalysis.Resource.Generation.SolarArray.solar_contacts(
+           refinement,
+           asset,
+           solar,
+           source
+         ) do
       {:ok, _, _} = result ->
         Budget.count_stage("solar_contact_native")
         result
@@ -855,7 +860,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp search_boundaries(asset, policy, state_at, cache) do
     refinement =
-      case cache[:contact_source] || cache[:idle_battery_source] do
+      case cache[:contact_source] || cache[:idle_battery_source] || cache[:path_source] do
         {^state_at, refinement} -> refinement
         _ -> nil
       end

@@ -16,6 +16,7 @@
        "orbital/mission_analysis/command_limits",
        "orbital/mission_analysis/model",
        "orbital/mission_analysis/motion",
+       "orbital/mission_analysis/native",
        "orbital/mission_analysis/native_data",
        "orbital/mission_analysis/path/check",
        "orbital/mission_analysis/path/check_result",

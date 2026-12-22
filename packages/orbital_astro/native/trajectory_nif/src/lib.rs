@@ -1,0 +1,21 @@
+//! The borrowed trajectory is valid only for the calling NIF's environment.
+use orbital_trajectory::Source;
+use rustler::{Binary, Error, NifResult};
+pub type Handle<'a> = (
+    (u32, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>),
+    Binary<'a>,
+    f64,
+    (f64, f64),
+);
+pub fn decode(
+    ((version, h, c, s, d), anchors, step, gravity): Handle<'_>,
+) -> NifResult<Source<'_>> {
+    Source::new(
+        version,
+        [h.as_slice(), c.as_slice(), s.as_slice(), d.as_slice()],
+        anchors.as_slice(),
+        step,
+        gravity,
+    )
+    .ok_or(Error::BadArg)
+}

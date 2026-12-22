@@ -7,7 +7,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.Policy
   alias Orbital.MissionAnalysis.Models.Registry
-  alias Orbital.MissionReference.ReferenceResolution.Platform
+  alias Orbital.MissionAnalysis.Native
   alias Orbital.MissionAnalysis.Support
 
   def run!(mission, study, opts \\ []), do: elem(run_profiled!(mission, study, opts), 0)
@@ -259,7 +259,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
              (limb? or (is_nil(kernel) and not moving)),
            do: raise(ArgumentError, "path acceleration requires compact limb screening")
 
-    if kernel == :native and not Platform.path_available?(),
+    if kernel == :native and not Native.available?(),
       do: raise(ArgumentError, "native path kernel is not loaded")
 
     interval_checks =

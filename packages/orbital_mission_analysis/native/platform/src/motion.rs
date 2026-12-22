@@ -1,6 +1,6 @@
 //! Motion.phase_at for a single unsplit phase. Epoch translation and
 //! normalization order are observable in the battery's accumulated energy.
-use orbital_solar::{dot, V};
+use orbital_trajectory::{dot, V};
 use std::f64::consts::PI;
 
 type Quaternion = (f64, f64, f64, f64);

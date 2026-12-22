@@ -1,12 +1,10 @@
+use orbital_trajectory::{rotate, Source};
+use orbital_trajectory_nif::{decode, Handle};
 // Fused fixed-frame enclosures for the reference sampler's single-anchor
 // cadence. The horizon index uses the full day, certificates use request time.
 use super::{Block, INTERIOR, INTERIOR_WITH_HISTORY};
-use crate::{
-    dot, norm, read, scale, sub,
-    timeline::{rotate, Source},
-    V,
-};
-use rustler::{Binary, Env, Error, NifResult, OwnedBinary, ResourceArc};
+use crate::{dot, norm, read, scale, sub, V};
+use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 struct Cell {
     t: f64,
     end: f64,
@@ -38,7 +36,7 @@ fn numbers(dst: &mut Vec<u8>, values: &[f64]) {
     }
 }
 struct Screen<'a> {
-    src: &'a Source,
+    src: &'a Source<'a>,
     omega: f64,
     rate: f64,
     acc: f64,
@@ -72,8 +70,8 @@ impl Screen<'_> {
         Some((center, reach))
     }
     fn cell(&self, i: usize, out: &mut Vec<u8>) -> Option<Cell> {
-        let a = self.src.anchors[i];
-        let b = self.src.anchors[i + 1];
+        let a = self.src.anchor(i)?;
+        let b = self.src.anchor(i + 1)?;
         let (t, end) = (a[0], b[0]);
         let h = end - t;
         let (p, v, r) = (pos(a), vel(a), pos(b));
@@ -118,7 +116,7 @@ impl Screen<'_> {
         ]);
         let mut classifier = Block::new(params)?;
         if i > 0 {
-            let prev = self.src.anchors[i - 1];
+            let prev = self.src.anchor(i - 1)?;
             let dt = t - prev[0];
             let pv = vel(prev);
             let pp = pos(prev);
@@ -158,15 +156,16 @@ type Output<'a> = (Binary<'a>, Binary<'a>, Binary<'a>);
 #[rustler::nif(schedule = "DirtyCpu")]
 fn screen<'a>(
     env: Env<'a>,
-    src: ResourceArc<Source>,
+    src: Handle<'a>,
     params: Binary<'a>,
     sites: Binary<'a>,
     first: usize,
 ) -> NifResult<Option<Output<'a>>> {
+    let src = decode(src)?;
     if params.len() != 40
         || !sites.len().is_multiple_of(136)
         || sites.len() > 4096 * 136
-        || first >= src.anchors.len() - 1
+        || first >= src.anchor_count() - 1
     {
         return Err(Error::BadArg);
     }
@@ -181,7 +180,7 @@ fn screen<'a>(
     let mut levels = vec![];
     let mut hits = vec![];
     let mut certs = vec![];
-    let Some(cells) = (first..(first + 128).min(src.anchors.len() - 1))
+    let Some(cells) = (first..(first + 128).min(src.anchor_count() - 1))
         .map(|i| s.cell(i, &mut levels))
         .collect::<Option<Vec<_>>>()
     else {

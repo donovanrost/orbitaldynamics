@@ -108,6 +108,17 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
   def prepare(_, _, _), do: {:error, :reflected_beam_requires_spherical_scene}
 
   @impl true
+  def hold_verdict(%{scene: scene}, scene, mode) do
+    case mode["parameters"]["optical_behavior"] do
+      "blocked_by_assumption" -> :proved
+      "reflecting" -> :scalar
+      _ -> :unknown
+    end
+  end
+
+  def hold_verdict(_, _, _), do: :scalar
+
+  @impl true
   def fixed_mode_eligible?(params), do: params["optical_behavior"] == "blocked_by_assumption"
 
   @impl true

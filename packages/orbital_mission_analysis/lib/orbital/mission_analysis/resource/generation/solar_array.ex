@@ -11,6 +11,44 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
   alias __MODULE__.Rating
 
+  @doc false
+  def solar_contacts(refinement, asset, %{scene: scene} = solar, source) do
+    alias Orbital.MissionAnalysis.{Native, Screening}
+
+    with true <- Native.available?(),
+         true <- source.start.scale == :utc and Frame.compatible?(source.frame, scene.frame),
+         %Orbital.Astro.Trajectory{} = prepared <-
+           Screening.trajectory(
+             refinement,
+             asset,
+             scene,
+             source.start.seconds_since_j2000,
+             source.stop.seconds_since_j2000
+           ) do
+      radii = {solar.solar_radius * 1.0, scene.body.equatorial_radius_km * 1.0}
+      c = solar.search
+
+      contact_search(solar, source, fn times, tolerance ->
+        controls =
+          {c["time_tolerance_s"] * 1.0, c["max_iterations"], c["max_evaluations"],
+           tolerance * 1.0}
+
+        grid = for t <- times, into: <<>>, do: <<t::float-native>>
+
+        Native.KernelV1.solar_contacts(
+          Orbital.Astro.Trajectory.handle(prepared),
+          grid,
+          radii,
+          controls
+        )
+      end)
+    else
+      _ -> :fallback
+    end
+  rescue
+    _ in [ArgumentError, ArithmeticError, ErlangError] -> :fallback
+  end
+
   def id, do: "mission_analysis.resource_generation.solar_array"
 
   @doc "Binding inputs and limits of this model for component fidelity reports."

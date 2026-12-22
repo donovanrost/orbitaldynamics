@@ -1,7 +1,5 @@
-mod contacts;
 mod interval;
 mod search;
-mod timeline;
 use std::f64::consts::PI;
 
 type V = [f64; 3];
@@ -93,7 +91,7 @@ mod indexed;
 
 #[rustler::nif]
 fn abi_version() -> u32 {
-    5
+    6
 }
 
-rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV5");
+rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV6");

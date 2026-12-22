@@ -34,22 +34,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "orbital_battery"
-version = "0.1.0"
-dependencies = [
- "orbital_solar",
- "rustler",
-]
-
-[[package]]
 name = "orbital_j2"
 version = "0.1.0"
 
 [[package]]
-name = "orbital_solar"
+name = "orbital_trajectory"
 version = "0.1.0"
 dependencies = [
  "orbital_j2",
+]
+
+[[package]]
+name = "orbital_trajectory_nif"
+version = "0.1.0"
+dependencies = [
+ "orbital_trajectory",
+ "rustler",
 ]
 
 [[package]]

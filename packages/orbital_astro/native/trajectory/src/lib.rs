@@ -12,34 +12,9 @@ fn scale(a: V, k: f64) -> V {
 fn sub(a: V, b: V) -> V {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
-fn preceding<const N: usize>(table: &[[f64; N]], t: f64) -> Option<usize> {
-    if t > table.last()?[0] {
-        return None;
-    }
-    table.partition_point(|r| r[0] <= t).checked_sub(1)
-}
-pub fn sun_position(sun: &[[f64; 4]], t: f64) -> Option<V> {
-    let i = preceding(sun, t)?;
-    let a = sun[i];
-    let v = if t == a[0] {
-        [a[1], a[2], a[3]]
-    } else {
-        let b = sun.get(i + 1)?;
-        let f = (t - a[0]) / (b[0] - a[0]);
-        std::array::from_fn(|k| a[k + 1] * (1. - f) + b[k + 1] * f)
-    };
-    Some(v)
-}
-pub fn position(anchors: &[[f64; 7]], gravity: (f64, f64), t: f64) -> Option<V> {
-    let a = anchors[preceding(anchors, t)?];
-    Some(orbital_j2::position(
-        [a[1], a[2], a[3]],
-        [a[4], a[5], a[6]],
-        t - a[0],
-        gravity.0,
-        gravity.1,
-    ))
-}
+mod timeline;
+pub use timeline::{rotate, Source};
+pub mod contacts;
 pub struct Geometry {
     pub ray: V,
     pub range: f64,

@@ -7,8 +7,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Native
 
-  def available?, do: Native.point_backend() == {:native, 5}
-  defdelegate prepare(scene, rows, step), to: Illumination.Search
+  def available?, do: Native.point_backend() == {:native, 6}
   defdelegate run(source, inputs, refinement, policy), to: Illumination.Search
 
   def sites(requests, payload, scene) do
@@ -118,12 +117,13 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
 
   # Each native chunk covers complete anchor cells. Stitch adjacent runs
   # before handing them to either admission or the event grid.
-  def screen(source, {:packed, keys, rows, _}, count, parameters) when is_reference(source) do
+  def screen(source, {:packed, keys, rows, _}, count, parameters)
+      when is_struct(source, Orbital.Astro.Trajectory) do
     params = pack(parameters)
 
     chunks =
       Enum.reduce_while(0..(count - 2)//128, {[], %{}, %{}}, fn first, {levels, hits, certs} ->
-        case Native.KernelV5.screen(source, params, rows, first) do
+        case Native.KernelV6.screen(Orbital.Astro.Trajectory.handle(source), params, rows, first) do
           nil -> {:halt, nil}
           {data, h, c} -> {:cont, {[data | levels], collect(h, hits), collect(c, certs)}}
         end

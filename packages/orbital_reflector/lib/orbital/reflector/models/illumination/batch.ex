@@ -15,7 +15,7 @@ defmodule Orbital.Reflector.Models.Illumination.Batch do
   def run_indexed(states, sites, work) do
     case Process.whereis(__MODULE__) do
       nil ->
-        Native.KernelV5.evaluate_indexed(states, sites, work)
+        Native.KernelV6.evaluate_indexed(states, sites, work)
 
       pid ->
         case GenServer.call(pid, {:indexed, states, sites, work}, :infinity) do
@@ -104,7 +104,7 @@ defmodule Orbital.Reflector.Models.Illumination.Batch do
   end
 
   defp invoke_indexed(states, sites, work) do
-    Native.KernelV5.evaluate_indexed(states, sites, work)
+    Native.KernelV6.evaluate_indexed(states, sites, work)
   rescue
     ArgumentError -> {:error, :invalid_native_geometry}
   end

@@ -8,7 +8,8 @@ defmodule Orbital.MissionReference.PathBatchTest do
   alias Orbital.MissionReference.ReferenceResolution.Hold
   alias Orbital.MissionAnalysis.Path.Clearance
   alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
-  alias Orbital.Reflector.Path.{Native, Checks.ReflectedBeam}
+  alias Orbital.MissionAnalysis.Native
+  alias Orbital.Reflector.Path.Checks.ReflectedBeam
   @start 820_500_000.0
   @name "sampled_path_verification_long_hold"
 
@@ -283,11 +284,13 @@ defmodule Orbital.MissionReference.PathBatchTest do
   test "native, scalar, ambiguous and failing chunks have the same accounting and evidence", c do
     unless Native.available?() do
       {_, 0} =
-        System.cmd(Path.expand("../orbital_reflector/native/path/build"), [],
+        System.cmd(Path.expand("../orbital_mission_analysis/native/platform/build"), [],
           stderr_to_stdout: true
         )
 
-      Native.load!("../orbital_reflector/native/path/target/release/liborbital_path")
+      Native.load!(
+        "../orbital_mission_analysis/native/platform/target/release/liborbital_platform"
+      )
     end
 
     lunar = Orbital.MissionReference.LunarFixture.attach(c)

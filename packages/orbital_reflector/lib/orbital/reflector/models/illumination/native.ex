@@ -5,21 +5,21 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   The Elixir wrapper checks frame, epoch, radius and environment coverage before
   handing the kernel big-endian f64 positions, Sun directions in terrestrial coordinates.
   """
-  alias __MODULE__.KernelV5
+  alias __MODULE__.KernelV6
 
   def load!(path, options \\ []) do
     points = Keyword.get(options, :point_backend, :native)
     unless points in [:native, :elixir], do: raise(ArgumentError, "invalid point backend")
 
-    :ok = KernelV5.load(path)
-    5 = KernelV5.abi_version()
+    :ok = KernelV6.load(path)
+    6 = KernelV6.abi_version()
 
     if Keyword.get(options, :combine_workers, false),
       do: Orbital.Reflector.Models.Illumination.Batch.start()
 
     :persistent_term.put(
       {__MODULE__, :point_backend},
-      if(points == :elixir, do: :elixir, else: {:native, 5})
+      if(points == :elixir, do: :elixir, else: {:native, 6})
     )
 
     :persistent_term.put({__MODULE__, :loaded}, true)
@@ -27,7 +27,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
 
   def point_backend, do: :persistent_term.get({__MODULE__, :point_backend}, :elixir)
   def available, do: :persistent_term.get({__MODULE__, :loaded}, false)
-  defdelegate abi_version(), to: KernelV5
+  defdelegate abi_version(), to: KernelV6
 
   @doc """
   Classifies one fixed J2 anchor interval against packed geodetic sites.
@@ -49,5 +49,5 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   3 certifies its interior. Code 1 certifies only the portion at or after the
   anchor start plus lookback. The final run includes the stored right endpoint.
   """
-  defdelegate classify_interval(block, sites), to: KernelV5
+  defdelegate classify_interval(block, sites), to: KernelV6
 end

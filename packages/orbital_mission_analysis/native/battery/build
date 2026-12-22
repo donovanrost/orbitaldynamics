@@ -1,4 +1,0 @@
-#!/bin/sh
-set -eu
-cd "$(dirname "$0")"
-exec ../../../../tools/build_rust_nif Cargo.toml target orbital_battery target/release/liborbital_battery.so

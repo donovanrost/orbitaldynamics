@@ -5,13 +5,20 @@ defmodule Orbital.Reflector.Path.NativeTest do
   alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
   alias Orbital.Foundation.{Arguments, CentralBody, Epoch, Frame, Pointing, StateVector}
   alias Orbital.MissionAnalysis.Path.Checks.Angular
-  alias Orbital.Reflector.Path.{Native, Checks.ReflectedBeam}
+  alias Orbital.MissionAnalysis.Native
+  alias Orbital.Reflector.Path.Checks.ReflectedBeam
   @t 820_500_000.0
 
   setup_all do
     unless Native.available?() do
-      {_, 0} = System.cmd(Path.expand("native/path/build"), [], stderr_to_stdout: true)
-      Native.load!("native/path/target/release/liborbital_path")
+      {_, 0} =
+        System.cmd(Path.expand("../orbital_mission_analysis/native/platform/build"), [],
+          stderr_to_stdout: true
+        )
+
+      Native.load!(
+        "../orbital_mission_analysis/native/platform/target/release/liborbital_platform"
+      )
     end
 
     {:ok, data} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())

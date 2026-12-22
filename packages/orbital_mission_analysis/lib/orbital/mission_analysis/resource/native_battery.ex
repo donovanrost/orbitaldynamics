@@ -1,38 +1,14 @@
-defmodule Orbital.MissionAnalysis.Resource.NativeBattery.Kernel do
-  @moduledoc false
-  @nifs [available: 0, prepare: 4, replay: 7, stats: 2, diagnostic_epochs: 2]
-  def load(path), do: :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
-  def available, do: :erlang.nif_error(:nif_not_loaded)
-  def prepare(_, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
-  def replay(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
-  def stats(_, _), do: :erlang.nif_error(:nif_not_loaded)
-  def diagnostic_epochs(_, _), do: :erlang.nif_error(:nif_not_loaded)
-end
-
 defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   @moduledoc """
-  Optional compact finite-Sun battery evaluator. Build with `native/battery/build`
+  Optional compact finite-Sun battery evaluator. Build with `native/platform/build`
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias __MODULE__.Kernel
-  alias Orbital.Astro.Propagators.Numerical.Gravity
+  alias Orbital.MissionAnalysis.Native.KernelV1, as: Kernel
   alias Orbital.Foundation.{Frame, Pointing, Quaternion}
   alias Orbital.MissionAnalysis.{Budget, Motion, Screening}
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
   alias Orbital.MissionAnalysis.Support.SampleMesh
-
-  def load!(path) do
-    :ok = Kernel.load(path)
-    true = Kernel.available()
-    :ok
-  end
-
-  def available? do
-    Kernel.available()
-  rescue
-    ErlangError -> false
-  end
 
   @doc false
   def prepare(
@@ -56,7 +32,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     a = policy.horizon.start.seconds_since_j2000
     b = policy.horizon.stop.seconds_since_j2000
 
-    with true <- available?(),
+    with true <- Orbital.MissionAnalysis.Native.available?(),
          {^state_at, refinement} <-
            cache[:contact_source] || cache[:idle_battery_source],
          true <- Battery.replay_deterministic?(session),
@@ -72,10 +48,10 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
          false <-
            is_integer(solar.input_limit) and is_integer(solar.bus_efficiency) and
              is_integer(session.discharge_limit),
-         {rows, step, sun} <- Screening.battery_source(refinement, asset, solar.scene, a, b),
-         body = solar.scene.body,
-         gravity = Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2),
-         source when not is_nil(source) <- Kernel.prepare(rows, sun, gravity, step * 1.0) do
+         %Orbital.Astro.Trajectory{} = trajectory <-
+           Screening.trajectory(refinement, asset, solar.scene, a, b) do
+      source = Orbital.Astro.Trajectory.handle(trajectory)
+      body = solar.scene.body
       c = session.configuration
 
       model = %{

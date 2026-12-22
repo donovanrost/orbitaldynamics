@@ -140,20 +140,13 @@ defmodule Orbital.MissionAnalysis.Screening do
   def idle_horizon(refinement, asset, plan, terminal, state_at, cache),
     do: call(refinement, :idle_horizon, [refinement, asset, plan, terminal, state_at, cache], nil)
 
-  @doc "Return complete finite-Sun boundary evidence or defer to the model's scalar search."
-  @callback solar_contacts(struct(), struct(), map(), struct()) ::
-              {:ok, list(), map()} | :fallback
-  def solar_contacts(refinement, asset, session, source),
-    do: call(refinement, :solar_contacts, [refinement, asset, session, source], :fallback)
+  @doc "Return a covered J2 trajectory for native sampling and replay."
+  @callback trajectory(struct(), struct(), struct(), number(), number()) ::
+              Orbital.Astro.Trajectory.t() | nil
+  def trajectory(refinement, asset, scene, a, b),
+    do: call(refinement, :trajectory, [refinement, asset, scene, a, b], nil)
 
-  @doc "Covered inertial J2 rows, maximum step and Sun table for compact battery replay."
-  @callback battery_source(struct(), struct(), struct(), number(), number()) ::
-              {binary(), number(), binary()} | nil
-  def battery_source(refinement, asset, scene, a, b),
-    do: call(refinement, :battery_source, [refinement, asset, scene, a, b], nil)
-
-  @optional_callbacks battery_source: 5,
-                      solar_contacts: 4,
+  @optional_callbacks trajectory: 5,
                       search_batch: 5,
                       idle_horizon: 6,
                       position_cells: 3,

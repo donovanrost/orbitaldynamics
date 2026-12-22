@@ -32,21 +32,16 @@ fn angle(a: V, b: V) -> f64 {
 }
 
 #[rustler::nif]
-fn abi_version() -> u32 {
-    2
-}
-
-#[rustler::nif]
 fn check(
     anchors: Binary,
     params: Binary,
     start: f64,
     step: f64,
     count: usize,
-    optics: u8,
+    verdict: u8,
     skip: (usize, usize),
 ) -> NifResult<(usize, u8)> {
-    scan(&anchors, &params, start, step, count, optics, skip, None)
+    scan(&anchors, &params, start, step, count, verdict, skip, None)
 }
 
 #[rustler::nif]
@@ -57,7 +52,7 @@ fn diagnostics<'a>(
     start: f64,
     step: f64,
     count: usize,
-    optics: u8,
+    verdict: u8,
 ) -> NifResult<(usize, Binary<'a>)> {
     if !(1..=MAX_TICKS).contains(&count) {
         return Err(Error::BadArg);
@@ -69,7 +64,7 @@ fn diagnostics<'a>(
         start,
         step,
         count,
-        optics,
+        verdict,
         (0, 0),
         Some(out.as_mut_slice()),
     )?;
@@ -83,7 +78,7 @@ fn scan(
     start: f64,
     step: f64,
     count: usize,
-    optics: u8,
+    verdict: u8,
     (offset, stride): (usize, usize),
     mut rows: Option<&mut [u8]>,
 ) -> NifResult<(usize, u8)> {
@@ -93,7 +88,7 @@ fn scan(
         || !anchors.len().is_multiple_of(ANCHOR)
         || anchors.len() > ANCHOR * (MAX_TICKS + 1)
         || params.len() != 64
-        || optics > 2
+        || verdict > 2
         || !start.is_finite()
         || !(step > 0.0 && step.is_finite())
     {
@@ -139,9 +134,9 @@ fn scan(
             };
             (code, lo, hi)
         };
-        // 0 supported, 1 violated, 2 replay. Optics: 0 absent, 1 blocked, 2 unknown.
-        if first.0 == count && (code != 0 || optics == 2) {
-            first = (i, if optics == 2 { 2 } else { code });
+        // 0 supported, 1 violated, 2 replay. Extra rule: 0 absent, 1 proved, 2 unknown.
+        if first.0 == count && (code != 0 || verdict == 2) {
+            first = (i, if verdict == 2 { 2 } else { code });
             if rows.is_none() {
                 return Ok(first);
             }
@@ -151,7 +146,7 @@ fn scan(
         };
         let row = &mut output[i * ROW..(i + 1) * ROW];
         row[0] = code;
-        row[1] = optics;
+        row[1] = verdict;
         for (dst, x) in row[2..]
             .as_chunks_mut::<8>()
             .0
@@ -163,4 +158,3 @@ fn scan(
     }
     Ok(first)
 }
-rustler::init!("Elixir.Orbital.Reflector.Path.Native.V2");

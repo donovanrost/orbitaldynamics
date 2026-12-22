@@ -15,7 +15,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   alias Orbital.MissionReference.ReferenceResolution
   alias Orbital.MissionAnalysis.Discovery
   alias Discovery.{Blocks, SiteIndex}
-  alias Orbital.MissionReference.ReferenceResolution.{IdleBattery, Platform}
+  alias Orbital.MissionReference.ReferenceResolution.IdleBattery
 
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.{PairScreen, SampledScreen}
@@ -127,7 +127,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           search =
             if backend == :native && coarse_s && bounds_mode && count in 2..100_000 &&
                  native && native.available?() do
-              native.prepare(
+              Orbital.Astro.Trajectory.prepare(
                 scene,
                 native_anchors(source),
                 step
@@ -541,7 +541,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
          native when not is_nil(native) <- Discovery.native(model),
          true <- native.available?(),
          {:ok, payload} <- Map.fetch(asset.capabilities, model),
-         source when is_reference(source) <-
+         %Orbital.Astro.Trajectory{} = source <-
            lookup.(refinement.state_at, scene, asset, :search_source) do
       inputs =
         for %{model: ^model, segment: nil, subject: %{altitude_km: h}} = q <- requests,
@@ -678,13 +678,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   defp check_proofs(_, _, _, _), do: []
 
   @impl true
-  def battery_source(refinement, asset, scene, a, b) do
-    with {rows, step} <- covered_anchors(refinement, asset, scene, a, b),
-         {:ok, {_, _, sun, _}} <-
-           Orbital.Astro.Environment.PackedTimeline.pack(scene.environment_config) do
-      {rows, step, sun}
-    else
-      _ -> nil
+  def trajectory(refinement, asset, scene, a, b) do
+    if covered = covered_anchors(refinement, asset, scene, a, b) do
+      {rows, step} = covered
+      Orbital.Astro.Trajectory.prepare(scene, rows, step)
     end
   end
 
@@ -701,39 +698,6 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     else
       _ -> nil
     end
-  end
-
-  @impl true
-  def solar_contacts(refinement, asset, %{scene: scene} = solar, source) do
-    alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
-
-    with true <- Platform.available(),
-         true <- source.start.scale == :utc and Frame.compatible?(source.frame, scene.frame),
-         {rows, step} <-
-           covered_anchors(
-             refinement,
-             asset,
-             scene,
-             source.start.seconds_since_j2000,
-             source.stop.seconds_since_j2000
-           ),
-         prepared when not is_nil(prepared) <- Platform.prepare(scene, rows, step) do
-      radii = {solar.solar_radius * 1.0, scene.body.equatorial_radius_km * 1.0}
-      c = solar.search
-
-      SolarArray.contact_search(solar, source, fn times, tolerance ->
-        controls =
-          {c["time_tolerance_s"] * 1.0, c["max_iterations"], c["max_evaluations"],
-           tolerance * 1.0}
-
-        grid = for t <- times, into: <<>>, do: <<t::float-native>>
-        Platform.contacts(prepared, grid, radii, controls)
-      end)
-    else
-      _ -> :fallback
-    end
-  rescue
-    _ in [ArgumentError, ArithmeticError, ErlangError] -> :fallback
   end
 
   @impl true

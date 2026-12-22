@@ -13,6 +13,20 @@ See [Composable numerical propagation](docs/numerical_propagation.md) for ordere
 - `Orbital.Astro.Environment`, `FrameTransform`, `ForceModels.*`
 - `Orbital.Astro.AccessGeometry`, `SphericalScene`, `InputIntegrity`
 
+## Native trajectories
+
+`Orbital.Astro.Trajectory.prepare/3` accepts a cached UTC Earth scene, J2000
+states or packed anchor rows, and the maximum J2 step in seconds. It returns
+`nil` for unsupported coverage or grids. The worker keeps one validated
+environment and the last validated binary grid. The handle shares immutable
+binaries across calls and is local to the VM.
+
+The Rust library in `native/trajectory` implements the J2 timeline, terrestrial
+transform, Sun interpolation, finite-disk geometry and contact search.
+`native/trajectory_nif` decodes the [borrowed trajectory format](../orbital_mission_analysis/docs/mission_planning/numerical_batch_interface.md#trajectory-handle).
+The platform and payload libraries link the same reader. Neither needs a
+resource created by another native module.
+
 ## Earth orientation
 
 `EarthOrientation` implements the CIO-based GCRF to ITRF chain using IAU 2006 precession,

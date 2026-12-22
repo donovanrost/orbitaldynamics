@@ -1,51 +1,38 @@
 //! Compact finite-Sun battery replay. Only supported intervals commit.
 //! Keep operation order in sync with Battery.balance and SolarArray.panel_power.
 mod grid;
+mod hold;
 mod motion;
-use orbital_solar::{dot, geometry, position, sun_position};
-use rustler::{Binary, ResourceArc};
+use orbital_trajectory::{contacts, dot, geometry, Source};
+use orbital_trajectory_nif::{decode, Handle};
+use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 
-struct Source {
-    anchors: Vec<[f64; 7]>,
-    sun: Vec<[f64; 4]>,
-    gravity: (f64, f64),
-}
-#[rustler::resource_impl]
-impl rustler::Resource for Source {}
-
-fn rows<const N: usize>(bytes: &[u8]) -> Option<Vec<[f64; N]>> {
-    if bytes.len() > N * 8 * 100_000 || !bytes.len().is_multiple_of(N * 8) {
-        return None;
-    }
-    let data: Vec<[f64; N]> = bytes
-        .chunks_exact(N * 8)
-        .map(|row| {
-            std::array::from_fn(|i| f64::from_ne_bytes(row[i * 8..i * 8 + 8].try_into().unwrap()))
-        })
-        .collect();
-    (data.len() >= 2
-        && data.iter().flatten().all(|x| x.is_finite())
-        && data.windows(2).all(|p| p[0][0] < p[1][0]))
-    .then_some(data)
+#[rustler::nif(schedule = "DirtyCpu")]
+fn solar_contacts(
+    handle: Handle,
+    grid: Binary,
+    radii: (f64, f64),
+    controls: (f64, usize, usize, f64),
+) -> Option<contacts::Report> {
+    contacts::search(&decode(handle).ok()?, &grid, radii, controls)
 }
 #[rustler::nif(schedule = "DirtyCpu")]
-fn prepare(
-    anchors: Binary,
-    sun: Binary,
-    gravity: (f64, f64),
-    step: f64,
-) -> Option<ResourceArc<Source>> {
-    let anchors = rows(&anchors)?;
-    if anchors.windows(2).any(|p| p[1][0] - p[0][0] > step) {
-        return None;
+fn states<'a>(env: Env<'a>, src: Handle<'a>, times: Binary<'a>) -> NifResult<Binary<'a>> {
+    let src = decode(src)?;
+    if times.is_empty() || !times.len().is_multiple_of(8) || times.len() > 4096 * 8 {
+        return Err(Error::BadArg);
     }
-    Some(ResourceArc::new(Source {
-        anchors,
-        sun: rows(&sun)?,
-        gravity,
-    }))
+    let epochs = times.as_chunks::<8>().0;
+    let mut out = OwnedBinary::new(epochs.len() * 152).ok_or(Error::BadArg)?;
+    for (row, bytes) in out.as_chunks_mut::<152>().0.iter_mut().zip(epochs) {
+        let (position, data) = src.state(f64::from_ne_bytes(*bytes)).ok_or(Error::BadArg)?;
+        for (b, n) in row[..24].as_chunks_mut::<8>().0.iter_mut().zip(position) {
+            b.copy_from_slice(&n.to_be_bytes())
+        }
+        row[24..].copy_from_slice(&data);
+    }
+    Ok(out.release(env))
 }
-
 #[derive(rustler::NifMap)]
 struct Model {
     radii: (f64, f64),
@@ -70,8 +57,8 @@ impl Model {
         panels: &[Panel],
         command: Option<motion::Command>,
     ) -> Option<f64> {
-        let r = position(&source.anchors, source.gravity, t)?;
-        let sun = sun_position(&source.sun, t)?;
+        let r = source.position(t)?;
+        let sun = source.sun_position(t)?;
         let g = geometry(r, sun, self.radii)?;
         let fraction = g.visible();
         let flux = if let Some(d) = self.distance {
@@ -195,7 +182,7 @@ impl Summary {
 
 #[rustler::nif(schedule = "DirtyCpu")]
 fn replay(
-    source: ResourceArc<Source>,
+    source: Handle,
     span: grid::Span,
     boundaries: Binary,
     model: Model,
@@ -203,11 +190,9 @@ fn replay(
     loads: (f64, f64),
     state: (f64, f64, f64),
 ) -> Option<Summary> {
+    let source = decode(source).ok()?;
     let (panels, command) = pose;
-    if !(1..=32).contains(&panels.len())
-        || span.0 < source.anchors.first()?[0]
-        || span.1 > source.anchors.last()?[0]
-    {
+    if !(1..=32).contains(&panels.len()) || span.0 < source.first() || span.1 > source.last() {
         return None;
     }
     let times = grid::epochs(span, &boundaries)?;
@@ -229,10 +214,10 @@ fn replay(
     Some(acc)
 }
 #[rustler::nif]
-fn available() -> bool {
-    true
+fn abi_version() -> u32 {
+    1
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Resource.NativeBattery.Kernel");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV1");
 
 #[cfg(test)]
 mod tests {

@@ -1,75 +1,6 @@
 defmodule Orbital.Reflector.Models.Illumination.Search do
   @moduledoc false
-  alias Orbital.Astro.Environment.{CachedEnvironment, PackedTimeline}
-  alias Orbital.Astro.Propagators.Numerical.Gravity
-  alias Orbital.Foundation.Frame
-  alias Orbital.Reflector.Models.Illumination.Native.KernelV5
-
-  def prepare(
-        %{environment_provider: CachedEnvironment, time_scale: :utc, body: body} = scene,
-        anchors,
-        step
-      ) do
-    with {:ok, data} <- PackedTimeline.pack(scene.environment_config) do
-      rows = pack(anchors, step)
-
-      if byte_size(rows) >= 112 do
-        KernelV5.prepare(
-          data,
-          rows,
-          Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2)
-        )
-      end
-    else
-      _ -> nil
-    end
-  end
-
-  def prepare(_, _, _), do: nil
-
-  defp pack(rows, step) when is_binary(rows) do
-    if byte_size(rows) <= 5_600_000 and valid_gaps?(rows, nil, step), do: rows, else: <<>>
-  end
-
-  defp pack(anchors, step) do
-    # A rounded anchor gap longer than step may require two RK4 steps.
-    # Never use the one-step kernel on such a table.
-    inertial = Frame.earth_inertial_j2000()
-
-    {rows, _} =
-      Enum.reduce_while(anchors, {<<>>, nil}, fn
-        %{
-          epoch: %{seconds_since_j2000: t, scale: :utc},
-          frame: frame,
-          position_km: {x, y, z},
-          velocity_km_s: {u, v, w}
-        },
-        {rows, previous} ->
-          if Frame.compatible?(frame, inertial) and
-               (is_nil(previous) or (t > previous and t - previous <= step)) and
-               byte_size(rows) < 5_600_000 do
-            {:cont,
-             {<<rows::binary, t::float-native, x::float-native, y::float-native, z::float-native,
-                u::float-native, v::float-native, w::float-native>>, t}}
-          else
-            {:halt, {<<>>, nil}}
-          end
-
-        _, _ ->
-          {:halt, {<<>>, nil}}
-      end)
-
-    rows
-  end
-
-  defp valid_gaps?(<<>>, _, _), do: true
-
-  defp valid_gaps?(<<t::float-native, _::binary-size(48), rest::binary>>, previous, step)
-       when is_nil(previous) or (t > previous and t - previous <= step),
-       do: valid_gaps?(rest, t, step)
-
-  defp valid_gaps?(_, _, _), do: false
-
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV6
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Indexed
   alias Orbital.MissionAnalysis.Opportunity.Windows
@@ -112,7 +43,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
     |> Enum.chunk_every(8)
     |> Enum.reduce(fallback, fn chunk, acc ->
       work = for input <- chunk, into: <<>>, do: pack_request(input)
-      results = KernelV5.search(source, controls, work)
+      results = KernelV6.search(Orbital.Astro.Trajectory.handle(source), controls, work)
 
       {rows, <<>>} =
         Enum.reduce(chunk, {acc, results}, fn {q, _, spans, _} = input,
@@ -168,7 +99,9 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
 
     Enum.reduce_while(groups, <<0>>, fn group, acc ->
       work = pack_request({q, session, group, inside})
-      <<_::32, result::binary>> = KernelV5.search(source, controls, work)
+
+      <<_::32, result::binary>> =
+        KernelV6.search(Orbital.Astro.Trajectory.handle(source), controls, work)
 
       case result do
         <<0, records::binary>> -> {:cont, <<acc::binary, records::binary>>}

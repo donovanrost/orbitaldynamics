@@ -7,7 +7,7 @@ name = "orbital_j2"
 version = "0.1.0"
 
 [[package]]
-name = "orbital_solar"
+name = "orbital_trajectory"
 version = "0.1.0"
 dependencies = [
  "orbital_j2",

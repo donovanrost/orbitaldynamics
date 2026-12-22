@@ -1,11 +1,12 @@
+use orbital_trajectory::Source;
+use orbital_trajectory_nif::{decode, Handle};
 // Compact illumination specialization of EventSearch. The outer checked
 // functions share complete observations but each has its own audit and charges.
 use super::{
     indexed::{item, OUTPUT},
     read,
-    timeline::Source,
 };
-use rustler::{Binary, Env, Error, NifResult, OwnedBinary, ResourceArc};
+use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 use std::collections::{HashMap, HashSet};
 type Span = (f64, f64);
 type Row = [u8; OUTPUT];
@@ -30,7 +31,7 @@ struct Policy {
     near: [f64; 11],
 }
 struct Batch<'a> {
-    source: &'a Source,
+    source: &'a Source<'a>,
     states: HashMap<u64, [u8; 128]>,
     remaining: usize,
 }
@@ -767,10 +768,11 @@ fn pair(batch: &mut Batch, p: &Policy, b: &[u8]) -> Result<Vec<u8>> {
 #[rustler::nif(schedule = "DirtyCpu")]
 fn search<'a>(
     env: Env<'a>,
-    src: ResourceArc<Source>,
+    src: Handle<'a>,
     controls: Binary<'a>,
     work: Binary<'a>,
 ) -> NifResult<Binary<'a>> {
+    let src = decode(src)?;
     if controls.len() != 19 * 8
         || work.len() > 2_000_000
         || !(0..19).all(|i| read(&controls, i).is_finite())
@@ -885,7 +887,14 @@ mod tests {
     // Supply the same compact margins as the point kernel so the detector
     // can be exercised at contacts that are unlikely in real trajectories.
     fn detect(id: usize, samples: &[Option<f64>]) -> (Vec<Window>, Vec<Gap>, Vec<Gap>) {
-        let source = Source::default();
+        let source = Source::new(
+            1,
+            [&[1; 96], &[0; 144], &[0; 64], &[0; 160]],
+            &[0; 112],
+            30.,
+            (1., 0.),
+        )
+        .unwrap();
         let mut batch = Batch {
             source: &source,
             states: HashMap::new(),

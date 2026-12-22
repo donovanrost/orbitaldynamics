@@ -1,12 +1,12 @@
 //! Point events only. The caller supplies the exact EventSearch grid and
 //! reconstructs metadata at the returned midpoints with the original sampler.
 use super::timeline::Source;
-use orbital_solar::{margins, V};
-use rustler::{Binary, ResourceArc};
+use crate::{margins, V};
+
 use std::collections::HashSet;
 
 type Root = (f64, f64, f64, bool, f64);
-type Report = (usize, usize, Vec<Vec<Root>>);
+pub type Report = (usize, usize, Vec<Vec<Root>>);
 
 fn refine(
     mut a: f64,
@@ -37,10 +37,9 @@ fn refine(
     None
 }
 
-#[rustler::nif(schedule = "DirtyCpu")]
-fn contacts_v1(
-    source: ResourceArc<Source>,
-    grid: Binary,
+pub fn search(
+    source: &Source,
+    grid: &[u8],
     radii: (f64, f64),
     controls: (f64, usize, usize, f64),
 ) -> Option<Report> {

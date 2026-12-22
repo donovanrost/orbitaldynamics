@@ -1,13 +1,10 @@
 [package]
-name = "orbital_path"
+name = "orbital_trajectory_nif"
 version = "0.1.0"
 rust-version = "1.91"
 edition = "2021"
 publish = false
 
-[lib]
-crate-type = ["cdylib"]
-
 [dependencies]
 rustler = "0.37"
-orbital_j2 = { path = "../../../orbital_astro/native/j2" }
+orbital_trajectory = { path = "../trajectory" }
