@@ -119,8 +119,18 @@ An attitude study may supply a `spacecraft_designs` object mapping asset ids to 
 Pass the verified catalog with `catalog_snapshot:` on the reference planner call. Each
 design supplies its emitted payload entries and its asset's resource model list. Omit
 those authored entries and the asset’s dry mass, which comes from the design mass budget. Keep the study integration settings and mission scheduling budgets. The report records the source inputs and per-asset
-compilation evidence. Revision, operations and independent verification workflows
-currently require authored hardware. See [spacecraft designs](../orbital_components/README.md#spacecraft-designs)
+compilation evidence.
+
+For revision, call `PlanRevision.Reference.create!(mission, study, catalog_snapshot: catalog)`.
+For the operations loop, pass the same option after the artifact callback in
+`Operations.Scenario.run!(mission, study, script, emit, catalog_snapshot: catalog)`.
+The operations task uses the built-in catalog for a design study. Use the API
+for a team catalog. A baseline stores the effective mission and study, the
+selected hardware sources and the compilation evidence. Execution updates
+replace only the ledger-backed initial energy, recorder fill, temperature and
+wheel momentum. Revisions, execution prefixes and retries reuse the sealed
+selection offline. Start a new baseline to adopt new hardware or conditions.
+ See [spacecraft designs](../orbital_components/README.md#spacecraft-designs)
 for the example and provenance format.
 
 ### Onboard data storage

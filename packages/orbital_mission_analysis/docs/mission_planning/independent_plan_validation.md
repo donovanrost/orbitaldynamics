@@ -63,12 +63,25 @@ each request and spacecraft. See [checkpoint replay](checkpoint_replay.md).
 ## Analytic battery model
 
 Battery checks require finite known capacity, initial energy, reserve and
-efficiencies, constant known bus generation, and complete nonnegative mode/phase
+efficiencies, known bus generation and complete nonnegative mode/phase
 loads. The checker independently partitions saved phases and activities, integrates
 Wh with clipping, curtailment and unmet demand, and verifies every diagnostic
 sample plus aggregate balances, minimum energy and reserve. Idle and terminal
 loads may differ. Executed prefixes are checked separately from future forecasts.
-Solar geometry and unknown generation remain unsupported.
+Constant and piecewise-constant bus inputs are integrated across half-open
+intervals. Gaps leave generation unknown. For solar arrays, the checker uses
+saved incident power and visible fraction, applies the panel rating factors,
+sums terminal power, clips to the conditioner input rating and applies bus
+efficiency. Solar geometry and unknown generation remain unsupported.
+
+The checker subtracts mode and phase loads before applying the charge or
+discharge bus limit. It multiplies accepted charging power by charge efficiency
+and divides delivered power by discharge efficiency. It then clamps energy
+to the pack capacity. Curtailment and unmet demand include both power and
+energy constraints, expressed on the bus side. The discharge margin is the
+bus rating minus the positive deficit before clipping. The finest saved
+cadence supplies the checkpoint balance. See [hardware replay](../../../orbital_mission_verification/README.md#hardware-replay)
+for the independent reconstruction and its trust boundary.
 
 ## Reaction-wheel accounting through motion
 

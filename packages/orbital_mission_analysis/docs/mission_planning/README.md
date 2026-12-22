@@ -43,7 +43,7 @@ The cross-package feature map lives in the root [docs/](../../../../docs/README.
   body torque capacity, including gyroscopic coupling and transition screening.
 
 - [independent_plan_validation.md](independent_plan_validation.md) — offline checks
-  of declared structure, lifecycle and constant-power accounting, with mutation tests.
+  of declared structure, lifecycle, compiled hardware and bus energy accounting, with mutation tests.
 
 - [operations_loop.md](operations_loop.md) — deterministic execution/replanning
   cycles, scripted anomalies, lifecycle invariants and one chronological review.

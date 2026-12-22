@@ -4,6 +4,29 @@ Namespace `Orbital.MissionVerification`.
 
 The independent N-version plan checker and its `orbital.mission.validate` task. It depends on no engine or reference module, so the package graph enforces its independence; cross-check tests that run engine and checker together live in `orbital_bench`.
 
+## Hardware replay
+
+The checker resolves selected facts from the snapshot's pinned records and
+bindings. It reconstructs battery and panel configuration, recorder limits,
+wheel axes in installation order, thermal inputs, payload parameters and mode
+loads. It checks payload ownership on each activity and compares effective
+initial states with the execution ledger. The operations checker also compares
+hardware and provenance across parent edges.
+
+`trusted_by_digest` identifies the mass budget and selected dry mass, fidelity
+and curation, document references and panel rating factors. Their derivations
+and the referenced document bytes are outside independent replay. A content
+digest checks consistency. To detect a complete rewrite of a baseline, retain
+its original ID separately.
+
+Each expected battery reports `generation_basis`. For `declared` power, the
+checker integrates constant or piecewise-constant watts. For `saved_evidence`,
+it uses recorded panel incident power and visibility, checks fixed irradiance
+against panel area and incidence cosine, and recomputes electrical conversion
+and clipping. It checks each cadence separately and uses the finest cadence
+at handoff. Orbital geometry, eclipse timing and Sun distance remain external.
+See the [accounting guide](../orbital_mission_analysis/docs/mission_planning/independent_plan_validation.md).
+
 ## Main modules
 
 - `Orbital.MissionVerification.PlanValidation.Checker`, `Reader`, `Report`

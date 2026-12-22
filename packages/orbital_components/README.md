@@ -119,6 +119,15 @@ From the repository root, run `tools/test --jobs 1 orbital_components` and
 
 ## Spacecraft designs
 
+Revision snapshots store the original designs and operating conditions in
+`inputs.hardware`, alongside the selected records and bindings, their layer
+origins, the catalog dataset descriptor, static hardware and payload ownership.
+Only the selected entries travel with the snapshot. This includes their facts
+and provenance, so review them before sharing a team design. Source documents
+stay outside the snapshot. Replay checks their recorded references and cannot
+recheck the original document bytes. Changes to the installed catalog do not
+affect a sealed baseline. See the [reference workflow](../orbital_mission_reference/README.md#catalog-assembled-hardware).
+
 A [complete example](priv/examples/spacecraft_design.json) installs two identical battery
 packs, a body-mounted solar panel, three orthogonal wheels and an illumination mirror.
 Instance order fixes the ordering of wheel axes, capacities and torque limits. Each binding
