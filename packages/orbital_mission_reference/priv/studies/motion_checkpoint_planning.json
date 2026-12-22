@@ -41,12 +41,7 @@
           "fixed_attitude": {}
         },
         "rigid_body": {
-          "frame": "body_principal_axes",
-          "principal_moments_kg_m2": [
-            50,
-            50,
-            50
-          ],
+          "inertia_tensor_kg_m2": [[50, 0, 0], [0, 50, 0], [0, 0, 50]],
           "max_body_torque_nm": [
             1,
             1,
@@ -161,7 +156,6 @@
           "id": "wheels",
           "model": "reaction_wheels",
           "configuration": {
-            "frame": "body_principal_axes",
             "wheel_axes_body": [
               [
                 1,
@@ -179,11 +173,7 @@
                 1
               ]
             ],
-            "principal_moments_kg_m2": [
-              50,
-              50,
-              50
-            ],
+            "inertia_tensor_kg_m2": [[50, 0, 0], [0, 50, 0], [0, 0, 50]],
             "initial_momentum_nms": [
               0,
               0,

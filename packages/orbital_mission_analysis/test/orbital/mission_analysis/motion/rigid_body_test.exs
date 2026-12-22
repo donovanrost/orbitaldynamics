@@ -14,8 +14,7 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBodyTest do
   defp body(moments \\ [2, 3, 4], capacities \\ [10, 10, 10]),
     do:
       RigidBody.new!(%{
-        frame: :body_principal_axes,
-        principal_moments_kg_m2: moments,
+        inertia_tensor_kg_m2: Orbital.MissionAnalysis.Motion.Inertia.diagonal(moments),
         max_body_torque_nm: capacities
       })
 
@@ -245,20 +244,21 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBodyTest do
 
   test "malformed, nonphysical inertia and ambiguous frame declarations are rejected" do
     for c <- [
-          %{frame: :inertial, principal_moments_kg_m2: [1, 1, 1], max_body_torque_nm: [1, 1, 1]},
           %{
-            frame: :body_principal_axes,
-            principal_moments_kg_m2: [1, 1, 3],
+            frame: :inertial,
+            inertia_tensor_kg_m2: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
             max_body_torque_nm: [1, 1, 1]
           },
           %{
-            frame: :body_principal_axes,
-            principal_moments_kg_m2: [0, 1, 1],
+            inertia_tensor_kg_m2: [[1, 0, 0], [0, 1, 0], [0, 0, 3]],
             max_body_torque_nm: [1, 1, 1]
           },
           %{
-            frame: :body_principal_axes,
-            principal_moments_kg_m2: [1, 1, 1],
+            inertia_tensor_kg_m2: [[0, 0, 0], [0, 1, 0], [0, 0, 1]],
+            max_body_torque_nm: [1, 1, 1]
+          },
+          %{
+            inertia_tensor_kg_m2: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
             max_body_torque_nm: [0, 1, 1]
           }
         ] do

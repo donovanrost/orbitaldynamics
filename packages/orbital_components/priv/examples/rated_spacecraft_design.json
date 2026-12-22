@@ -64,7 +64,7 @@
         {
           "id": "example.wheel_binding",
           "binding_revision": "2",
-          "sha256": "d577be63b8540f62ae1f2d25897d69a7c826b783ffb2b3b6eccc78a15513f4c9"
+          "sha256": "de75d55417132cfcb9ead2b0c7e193675d734ea34fdd0d1aa59a314f5936d6f3"
         },
         {
           "id": "example.reaction_wheel_mass",
@@ -189,12 +189,8 @@
     }
   ],
   "parameters": {
-    "principal_moments_kg_m2": {
-      "value": [
-        50,
-        50,
-        50
-      ],
+    "inertia_tensor_kg_m2": {
+      "value": [[50, 0, 0], [0, 50, 0], [0, 0, 50]],
       "unit": "kg.m2",
       "source": {
         "transcription": "assumed",

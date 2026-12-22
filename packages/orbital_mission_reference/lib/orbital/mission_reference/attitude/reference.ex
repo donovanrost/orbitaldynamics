@@ -471,16 +471,12 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
             Support.fields!(
               c,
-              ~w(frame principal_moments_kg_m2 max_body_torque_nm),
+              ~w(inertia_tensor_kg_m2 max_body_torque_nm),
               "rigid body"
             )
 
-            unless c["frame"] == "body_principal_axes",
-              do: raise(ArgumentError, "rigid body frame must explicitly be body_principal_axes")
-
             Map.put(value, :rigid_body, %{
-              frame: :body_principal_axes,
-              principal_moments_kg_m2: c["principal_moments_kg_m2"],
+              inertia_tensor_kg_m2: c["inertia_tensor_kg_m2"],
               max_body_torque_nm: c["max_body_torque_nm"]
             })
           else

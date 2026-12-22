@@ -396,7 +396,14 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
                do: raise(ArgumentError, "state requires every configured wheel array")
 
         Enum.each(wheels, fn model ->
-          Arguments.vector!(a["wheel_momentum_nms"][model["id"]], "reported wheel momentum")
+          config =
+            Map.put(
+              model["configuration"],
+              "initial_momentum_nms",
+              a["wheel_momentum_nms"][model["id"]]
+            )
+
+          Orbital.MissionAnalysis.Resource.ReactionWheels.prepare(nil, nil, config)
         end)
       end
 

@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "bed292dbd7fa0398ca25e51d9bb00db1f05dc64a1ed83012911ebd2b1123e171"
+        "sha256": "d8f12b3030e27570d1e54a97be9518802146be7c11d80605698bd1badbaf3fba"
       }
     ],
     "provenance": {},
-    "sha256": "a322a62d8573addd74e4b98faaaeddfca81dab98e9f1f24cb8271b159aa7cfd3",
+    "sha256": "3ebff8ba43a669e021fffea377354d71692f588c426cc1fddd170e3581646835",
     "source": "composed"
   },
   "entries": [
@@ -3706,7 +3706,7 @@
           "binding": {
             "binding_revision": "1",
             "id": "example.wheel_binding",
-            "sha256": "72e2d66748a964507d60a0b0d75cb8152ed9d5cd7ab209ca9b4c7e551e39f504"
+            "sha256": "db4ab4ff4ef4b59aa1f4112993df95d36e217bff2d05ae446c497cedfb045f6a"
           },
           "facts": {
             "bidirectional": {
@@ -3820,7 +3820,7 @@
           },
           "model": {
             "id": "mission_analysis.resource.reaction_wheels",
-            "variant": "orthogonal_three_wheel_momentum.v1"
+            "variant": "wheel_array_momentum.v2"
           },
           "not_represented": [
             {
@@ -4350,7 +4350,7 @@
           "binding": {
             "binding_revision": "2",
             "id": "example.wheel_binding",
-            "sha256": "d577be63b8540f62ae1f2d25897d69a7c826b783ffb2b3b6eccc78a15513f4c9"
+            "sha256": "de75d55417132cfcb9ead2b0c7e193675d734ea34fdd0d1aa59a314f5936d6f3"
           },
           "facts": {
             "bidirectional": {
@@ -4518,7 +4518,7 @@
           },
           "model": {
             "id": "mission_analysis.resource.reaction_wheels",
-            "variant": "orthogonal_three_wheel_momentum.v1"
+            "variant": "wheel_array_momentum.v2"
           },
           "not_represented": [
             {

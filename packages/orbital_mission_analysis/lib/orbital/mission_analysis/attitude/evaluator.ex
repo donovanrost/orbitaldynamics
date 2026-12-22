@@ -30,22 +30,17 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           )
 
         unless length(wheels) <= 1,
-          do: raise(ArgumentError, "only one three-wheel array per asset supported")
+          do: raise(ArgumentError, "only one wheel array per asset supported")
 
         for m <- wheels do
           rigid = policy.assets[id][:rigid_body]
 
-          unless rigid &&
-                   rigid.principal_moments_kg_m2 ==
-                     Orbital.Foundation.Arguments.vector!(
-                       m.configuration["principal_moments_kg_m2"],
-                       "wheel inertia"
-                     ),
-                 do:
-                   raise(
-                     ArgumentError,
-                     "wheel model requires matching rigid-body principal inertia"
-                   )
+          if rigid &&
+               rigid.inertia_tensor_kg_m2 !=
+                 Orbital.MissionAnalysis.Motion.Inertia.new!(
+                   m.configuration["inertia_tensor_kg_m2"]
+                 ),
+             do: raise(ArgumentError, "wheel and rigid-body inertia tensors must match")
         end
       end
     end

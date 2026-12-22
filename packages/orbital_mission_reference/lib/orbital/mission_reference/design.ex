@@ -190,7 +190,7 @@ defmodule Orbital.MissionReference.Design do
          "power conditioner requires installed panels and battery"},
         {count(recorders) <= 1, "at most one recorder supported"},
         {count(panels) <= 32, "at most 32 panels supported"},
-        {count(wheels) in [0, 3], "exactly three wheels required"}
+        {count(wheels) == 0 or count(wheels) >= 3, "at least three wheels required"}
       ] ++
         for {model, entries} <- payloads,
             do: {count(entries) <= 1, "at most one #{Registry.short(model)} payload supported"}
@@ -450,17 +450,13 @@ defmodule Orbital.MissionReference.Design do
   defp wheels(entries, params) do
     config =
       parameters(params, %{
-        "principal_moments_kg_m2" => "kg.m2",
+        "inertia_tensor_kg_m2" => "kg.m2",
         "max_unload_torque_body_nm" => "N.m"
       })
 
     units = for e <- entries, n <- 1..e.instance["quantity"], do: {e, n}
 
     Map.merge(config, %{
-      "frame" =>
-        Inputs.derived("body_principal_axes", "mounting_frame_is_principal_body_frame", [
-          hd(entries).path
-        ]),
       "wheel_axes_body" => Enum.map(units, fn {e, n} -> mount(e, n, "axis_body") end),
       "momentum_capacity_nms" =>
         Enum.map(units, fn {e, n} -> Inputs.fact(e, "momentum_capacity_nms", n) end),

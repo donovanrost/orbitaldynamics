@@ -1,49 +1,32 @@
 defmodule Orbital.MissionAnalysis.Motion.RigidBody do
-  @moduledoc "Ideal rigid-body torque demand in declared body principal axes; no wheel allocation, stored wheel momentum or external disturbances."
+  @moduledoc "Ideal rigid-body torque demand in declared body axes; no wheel allocation, stored wheel momentum or external disturbances."
   alias Orbital.Foundation.Arguments
   alias Orbital.Foundation.Quaternion, as: Q
   alias Orbital.Foundation.Vector3, as: V
   @rad :math.pi() / 180
 
-  def new!(c) when is_map(c) do
-    unless Enum.sort(Map.keys(c)) == ~w(frame max_body_torque_nm principal_moments_kg_m2)a and
-             c.frame == :body_principal_axes,
-           do:
-             raise(
-               ArgumentError,
-               "rigid_body requires frame: :body_principal_axes, principal_moments_kg_m2 and max_body_torque_nm"
-             )
+  alias Orbital.MissionAnalysis.Motion.Inertia
 
-    moments = Arguments.vector!(c.principal_moments_kg_m2, "principal inertia kg m^2")
-    capacity = Arguments.vector!(c.max_body_torque_nm, "body torque capacity Nm")
+  def new!(%{inertia_tensor_kg_m2: j, max_body_torque_nm: cap} = c) when map_size(c) == 2 do
+    capacity = Arguments.vector!(cap, "body torque capacity Nm")
 
-    unless Enum.all?(Tuple.to_list(moments), &(&1 > 0)) and
-             Enum.all?(Tuple.to_list(capacity), &(&1 > 0)),
-           do: raise(ArgumentError, "principal moments and torque capacities must be positive")
+    unless Enum.all?(Tuple.to_list(capacity), &(&1 > 0)),
+      do: raise(ArgumentError, "body torque capacities must be positive")
 
-    [x, y, z] = Tuple.to_list(moments)
-
-    unless x <= y + z and y <= x + z and z <= x + y,
-      do:
-        raise(
-          ArgumentError,
-          "principal inertia moments violate the rigid-body triangle inequalities"
-        )
-
-    %{frame: :body_principal_axes, principal_moments_kg_m2: moments, max_body_torque_nm: capacity}
+    %{inertia_tensor_kg_m2: Inertia.new!(j), max_body_torque_nm: capacity}
   end
 
   def new!(_), do: raise(ArgumentError, "rigid_body must be an explicit model map")
 
   def describe(c),
     do: %{
-      "model" => "ideal_principal_axes_euler_torque.v1",
-      "frame" => "body_principal_axes",
-      "principal_moments_kg_m2" => Tuple.to_list(c.principal_moments_kg_m2),
+      "model" => "ideal_body_euler_torque.v2",
+      "frame" => "body",
+      "inertia_tensor_kg_m2" => Inertia.list(c.inertia_tensor_kg_m2),
       "max_body_torque_nm" => Tuple.to_list(c.max_body_torque_nm),
       "equation" => "tau_body = I alpha_body + omega_body cross (I omega_body)",
       "assumptions" => [
-        "spacecraft body axes coincide with fixed principal axes about the center of mass",
+        "constant inertia expressed in body axes about the center of mass",
         "symmetric independent positive/negative torque limits on each body axis",
         "zero external disturbance torque and no rotor angular momentum coupling",
         "no actuator allocation, power dependence, wheel-speed/momentum, flexible-body or jerk limits"
@@ -67,8 +50,8 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBody do
 
     torque =
       V.add(
-        diagonal(c.principal_moments_kg_m2, a),
-        V.cross(w, diagonal(c.principal_moments_kg_m2, w))
+        Inertia.mul(c.inertia_tensor_kg_m2, a),
+        V.cross(w, Inertia.mul(c.inertia_tensor_kg_m2, w))
       )
 
     required = torque |> Tuple.to_list() |> Enum.map(&abs/1)
@@ -80,7 +63,7 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBody do
       "absolute_body_torque_nm" => required,
       "capacity_body_torque_nm" => Tuple.to_list(c.max_body_torque_nm),
       "margin_body_torque_nm" => margins,
-      "frame" => "body_principal_axes",
+      "frame" => "body",
       "epoch_s" => pose["epoch_s"]
     }
   end
@@ -149,7 +132,7 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBody do
     %{
       "status" => if(Enum.all?(margins, &(&1 >= 0)), do: "supported", else: "violated"),
       "coverage" => "fixed_axis_phase_endpoint_envelope",
-      "frame" => "body_principal_axes",
+      "frame" => "body",
       "maximum_absolute_body_torque_nm" => peak,
       "capacity_body_torque_nm" => Tuple.to_list(c.max_body_torque_nm),
       "minimum_margin_body_torque_nm" => margins,
@@ -158,6 +141,4 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBody do
       "phase_endpoints" => assessments
     }
   end
-
-  defp diagonal({x, y, z}, {a, b, c}), do: {x * a, y * b, z * c}
 end

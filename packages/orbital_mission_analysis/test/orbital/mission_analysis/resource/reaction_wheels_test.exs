@@ -6,9 +6,8 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
 
   defp config,
     do: %{
-      "frame" => "body_principal_axes",
       "wheel_axes_body" => [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-      "principal_moments_kg_m2" => [2, 3, 4],
+      "inertia_tensor_kg_m2" => [[2, 0, 0], [0, 3, 0], [0, 0, 4]],
       "initial_momentum_nms" => [0, 0, 0],
       "momentum_capacity_nms" => [10, 10, 10],
       "max_motor_torque_nm" => [1, 1, 1],

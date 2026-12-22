@@ -31,9 +31,8 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     "phase_heat_w" => @zero_heat
   }
   @wheels %{
-    "frame" => "body_principal_axes",
     "wheel_axes_body" => [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-    "principal_moments_kg_m2" => [1, 1, 1],
+    "inertia_tensor_kg_m2" => [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
     "initial_momentum_nms" => [0, 0, 0],
     "momentum_capacity_nms" => [0.05, 0.05, 0.05],
     "max_motor_torque_nm" => [5, 5, 5],
@@ -301,8 +300,7 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
       if module == Resource.ReactionWheels,
         do:
           Map.put(limits, :rigid_body, %{
-            frame: :body_principal_axes,
-            principal_moments_kg_m2: [1, 1, 1],
+            inertia_tensor_kg_m2: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
             max_body_torque_nm: [5, 5, 5]
           }),
         else: limits

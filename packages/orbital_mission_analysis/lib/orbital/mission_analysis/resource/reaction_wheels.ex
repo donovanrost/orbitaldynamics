@@ -1,5 +1,5 @@
 defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
-  @moduledoc "Three orthogonal ideal wheels with signed rotor momentum, motor torque and declared external unloading torque. Prescribed attitude and sampled capacity checks, not closed-loop control."
+  @moduledoc "Rank-three arrays of ideal wheels with signed rotor momentum, motor torque and declared external unloading torque. Prescribed attitude and sampled capacity checks, not closed-loop control."
   @behaviour Orbital.MissionAnalysis.Resource.Model
   alias Orbital.MissionAnalysis.Path.CheckResult
   alias Orbital.MissionAnalysis.Support
@@ -14,7 +14,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
   def fidelity_declaration,
     do: %{
       "schema_contract" => "model_fidelity_declaration.v1",
-      "model" => %{"id" => id(), "variant" => "orthogonal_three_wheel_momentum.v1"},
+      "model" => %{"id" => id(), "variant" => "wheel_array_momentum.v2"},
       "component_kinds" => ["reaction_wheel"],
       "binding_parameters" => %{
         "momentum_capacity_nms" => %{
@@ -77,46 +77,46 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
     }
 
   @rad :math.pi() / 180
-  @keys ~w(wheel_1_momentum_nms wheel_2_momentum_nms wheel_3_momentum_nms)
+  alias Orbital.MissionAnalysis.Motion.{Allocation, Inertia}
 
   def prepare(_, _, c) do
     Support.fields!(
       c,
-      ~w(frame wheel_axes_body principal_moments_kg_m2 initial_momentum_nms momentum_capacity_nms max_motor_torque_nm disturbance_torque_body_nm max_unload_torque_body_nm unload_modes) ++
-        Map.keys(Map.take(c, ~w(momentum_headroom_fraction torque_headroom_fraction))),
+      ~w(wheel_axes_body inertia_tensor_kg_m2 initial_momentum_nms momentum_capacity_nms max_motor_torque_nm disturbance_torque_body_nm max_unload_torque_body_nm unload_modes) ++
+        Map.keys(Map.take(c, ~w(allocation momentum_headroom_fraction torque_headroom_fraction))),
       "reaction wheels"
     )
 
-    unless c["frame"] == "body_principal_axes",
-      do: raise(ArgumentError, "wheel frame must be body_principal_axes")
+    raw = c["wheel_axes_body"]
 
-    unless is_list(c["wheel_axes_body"]) and length(c["wheel_axes_body"]) == 3,
-      do: raise(ArgumentError, "exactly three wheel axes required")
+    unless is_list(raw) and length(raw) >= 3,
+      do: raise(ArgumentError, "at least three wheel axes required")
 
-    axes = Enum.map(c["wheel_axes_body"], &Arguments.vector!(&1, "wheel axis"))
+    n = length(raw)
 
-    unless Enum.all?(axes, &(abs(V.norm(&1) - 1) <= 1.0e-10)) and
-             Enum.all?([{0, 1}, {0, 2}, {1, 2}], fn {a, b} ->
-               abs(V.dot(Enum.at(axes, a), Enum.at(axes, b))) <= 1.0e-10
+    axes =
+      Enum.map(raw, fn v ->
+        a = Arguments.vector!(v, "wheel axis")
+        unless abs(V.norm(a) - 1) <= 1.0e-10, do: raise(ArgumentError, "unit wheel axes required")
+        V.scale(a, 1 / V.norm(a))
+      end)
+
+    inertia = Inertia.new!(c["inertia_tensor_kg_m2"])
+    capacity = values!(c["momentum_capacity_nms"], n, "wheel momentum capacity", true)
+    motor = values!(c["max_motor_torque_nm"], n, "wheel motor torque", true)
+    initial = values!(c["initial_momentum_nms"], n, "initial wheel momentum", false)
+    allocator = Allocation.prepare(axes, capacity, Map.get(c, "allocation", "pseudoinverse"))
+
+    if match?({:minimax, _}, allocator) do
+      target = Allocation.momentum(allocator, Allocation.body(axes, initial), nil, nil)
+
+      unless Enum.all?(0..(n - 1), fn i ->
+               abs(elem(target, i) - elem(initial, i)) <= 1.0e-10 * elem(capacity, i)
              end),
-           do: raise(ArgumentError, "three orthonormal body wheel axes required")
+             do:
+               raise(ArgumentError, "initial wheel momentum inconsistent with minimax allocation")
+    end
 
-    [first, second, third] = axes
-    first = V.scale(first, 1 / V.norm(first))
-    second = V.subtract(second, V.scale(first, V.dot(first, second)))
-    second = V.scale(second, 1 / V.norm(second))
-    normal = V.cross(first, second)
-    third = V.scale(normal, if(V.dot(normal, third) < 0, do: -1.0, else: 1.0))
-    axes = [first, second, third]
-    inertia = positive(c["principal_moments_kg_m2"], "wheel model principal inertia")
-    [x, y, z] = Tuple.to_list(inertia)
-
-    unless x <= y + z and y <= x + z and z <= x + y,
-      do: raise(ArgumentError, "wheel model inertia violates triangle inequalities")
-
-    capacity = positive(c["momentum_capacity_nms"], "wheel momentum capacity")
-    motor = positive(c["max_motor_torque_nm"], "wheel motor torque")
-    initial = Arguments.vector!(c["initial_momentum_nms"], "initial wheel momentum")
     disturbance = Arguments.vector!(c["disturbance_torque_body_nm"], "disturbance torque")
 
     unload_cap =
@@ -146,6 +146,8 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
     {:ok,
      %{
        axes: axes,
+       allocator: allocator,
+       keys: keys(n),
        momentum_headroom_fraction: fraction!(c, "momentum_headroom_fraction"),
        torque_headroom_fraction: fraction!(c, "torque_headroom_fraction"),
        inertia: inertia,
@@ -156,7 +158,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
        unload_modes: modes
      },
      %{
-       "model" => "orthogonal_three_wheel_momentum.v1",
+       "model" => "wheel_array_momentum.v2",
        "comparison_tolerance" => %{"Nm" => 1.0e-12, "Nms" => 1.0e-12},
        "configuration" => c,
        "normalized_wheel_axes_body" => Enum.map(axes, &Tuple.to_list/1),
@@ -165,10 +167,10 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
        "checks" =>
          "start/midpoint/end rotor momentum and motor torque at each configured resource interval; no continuous certification",
        "limits" => [
-         "constant principal inertia and three orthogonal ideal wheel axes",
+         "constant symmetric body inertia and fixed ideal wheel axes",
          "constant body disturbance and declared external unloading torques, not magnetic/thruster feasibility",
          "unloading requires a stationary body and an explicit momentum_unload activity/mode",
-         "no wheel speed conversion, motor power model, redundant allocation or flexible-body dynamics",
+         "no wheel speed conversion, motor power model, null-space control or flexible-body dynamics",
          "violated prescribed-path demand is retained for diagnostics, not achievable execution"
        ]
      }}
@@ -182,10 +184,12 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
 
   def replay_deterministic?(_session), do: true
 
-  def initial(s), do: state(s.initial)
+  def keys(n), do: for(i <- 1..n, do: "wheel_#{i}_momentum_nms")
+  def initial(s), do: state(s.initial, s.keys)
   def boundaries(_), do: []
-  def vector(state), do: @keys |> Enum.map(&Map.fetch!(state, &1)) |> List.to_tuple()
-  defp state(v), do: Map.new(Enum.zip(@keys, Tuple.to_list(v)))
+  def vector(state), do: vector(state, keys(map_size(state)))
+  defp vector(state, keys), do: keys |> Enum.map(&Map.fetch!(state, &1)) |> List.to_tuple()
+  defp state(v, keys), do: Map.new(Enum.zip(keys, Tuple.to_list(v)))
 
   def step(current, input, dt, s) do
     Arguments.number!(dt, "wheel interval duration", 0, 1.0e12)
@@ -214,9 +218,10 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
     start = input.kinematics_start
     mid = input.kinematics_mid
     stop = input.kinematics_end
-    h0 = vector(current)
+    h0 = vector(current, s.keys)
     w0 = body_rate(start)
-    body_h0 = V.add(diagonal(s.inertia, w0), body(s.axes, h0))
+    old = Allocation.body(s.axes, h0)
+    body_h0 = V.add(Inertia.mul(s.inertia, w0), old)
     total0 = Q.rotate(Q.new!(start["quaternion_wxyz"]), body_h0)
     mode = input.mode["name"]
     unload = s.unload_modes[mode]
@@ -240,27 +245,34 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
     torque_i = Q.rotate(Q.new!(mid["quaternion_wxyz"]), external)
     total_mid = V.add(total0, V.scale(torque_i, dt / 2))
     total_end = V.add(total0, V.scale(torque_i, dt))
-    hm = rotor(s, mid, total_mid)
-    h1 = rotor(s, stop, total_end)
+    wm = body_rate(mid)
+    w1 = body_rate(stop)
+    hm = rotor(s, mid, wm, total_mid, h0, old)
+    h1 = rotor(s, stop, w1, total_end, h0, old)
     hs = [h0, hm, h1]
 
     torques =
-      Enum.zip([start, mid, stop], hs)
-      |> Enum.map(fn {p, h} ->
-        w = body_rate(p)
-        a = body_accel(p)
+      Enum.map(
+        [
+          {start, w0, old, 1},
+          {mid, wm, Allocation.body(s.axes, hm), 1},
+          {stop, w1, Allocation.body(s.axes, h1), -1}
+        ],
+        fn {p, w, rotor_body, side} ->
+          a = body_accel(p)
 
-        required =
-          V.add(
-            diagonal(s.inertia, a),
-            V.cross(w, V.add(diagonal(s.inertia, w), body(s.axes, h)))
-          )
+          required =
+            V.add(
+              Inertia.mul(s.inertia, a),
+              V.cross(w, V.add(Inertia.mul(s.inertia, w), rotor_body))
+            )
 
-        project(s.axes, V.subtract(external, required))
-      end)
+          Allocation.torque(s.allocator, rotor_body, V.subtract(external, required), side)
+        end
+      )
 
     checks =
-      for axis <- 0..2,
+      for axis <- 0..(tuple_size(h0) - 1),
           {values, caps, suffix, unit} <- [
             {hs, s.capacity, "momentum", "Nms"},
             {torques, s.motor, "motor_torque", "Nm"}
@@ -304,7 +316,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
           }
         ]
 
-    {:ok, state(h1),
+    {:ok, state(h1, s.keys),
      Result.build(checks, %{
        "rotor_momentum_mid_nms" => Tuple.to_list(hm),
        "motor_torque_mid_nm" => torques |> Enum.at(1) |> Tuple.to_list(),
@@ -315,14 +327,16 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
      })}
   end
 
-  defp rotor(s, p, total),
+  defp rotor(s, p, w, total, h0, old),
     do:
-      project(
-        s.axes,
+      Allocation.momentum(
+        s.allocator,
         V.subtract(
           Q.rotate(Q.inverse(Q.new!(p["quaternion_wxyz"])), total),
-          diagonal(s.inertia, body_rate(p))
-        )
+          Inertia.mul(s.inertia, w)
+        ),
+        h0,
+        old
       )
 
   defp body_rate(p),
@@ -339,21 +353,15 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
       |> V.scale(@rad)
       |> then(&Q.rotate(Q.inverse(Q.new!(p["quaternion_wxyz"])), &1))
 
-  defp body(axes, v),
-    do:
-      axes
-      |> Enum.zip(Tuple.to_list(v))
-      |> Enum.reduce({0, 0, 0}, fn {a, k}, acc -> V.add(acc, V.scale(a, k)) end)
+  defp values!(v, n, label, positive) do
+    unless is_list(v) and length(v) == n and
+             Enum.all?(v, &(is_number(&1) and (not positive or &1 > 0))),
+           do:
+             raise(
+               ArgumentError,
+               "#{label} requires one #{if positive, do: "positive ", else: ""}number per wheel"
+             )
 
-  defp project(axes, v), do: axes |> Enum.map(&V.dot(&1, v)) |> List.to_tuple()
-  defp diagonal({x, y, z}, {a, b, c}), do: {x * a, y * b, z * c}
-
-  defp positive(v, label) do
-    v = Arguments.vector!(v, label)
-
-    unless Enum.all?(Tuple.to_list(v), &(&1 > 0)),
-      do: raise(ArgumentError, "#{label} must be positive")
-
-    v
+    List.to_tuple(Enum.map(v, &Arguments.number!(&1, label, -1.0e15, 1.0e15)))
   end
 end

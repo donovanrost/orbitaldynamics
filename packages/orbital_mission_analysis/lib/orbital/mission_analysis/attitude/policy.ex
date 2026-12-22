@@ -351,9 +351,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
              )
            end) do
         Map.update!(d, "limits", fn xs ->
-          Enum.reject(xs, &String.starts_with?(&1, "rigid-body torque checked only")) ++
+          Enum.reject(
+            xs,
+            &String.starts_with?(&1, [
+              "rigid-body torque checked only",
+              "inertial angular velocity convention; unlimited jerk"
+            ])
+          ) ++
             [
-              "configured three-wheel arrays additionally check rotor momentum, motor torque and declared disturbance/unloading torque at resource samples; no redundant allocation, flexible body, jerk or real unloading-mechanism validation"
+              "configured wheel arrays additionally check rotor momentum, motor torque and declared disturbance/unloading torque at resource samples; no flexible body, jerk or real unloading-mechanism validation"
             ]
         end)
       else

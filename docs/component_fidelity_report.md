@@ -619,7 +619,7 @@ Binding layer `builtin` (public).
 
 - Only the selected dry mass contributes to the roll-up. Matching facts: bidirectional, max_speed, momentum_capacity, motor_torque, torque_speed.
 
-### orthogonal_three_wheel_momentum.v1
+### wheel_array_momentum.v2
 
 Binding `example.wheel_binding`, revision 1. Validation evidence: no linked validation record.
 
@@ -713,7 +713,7 @@ Binding layer `builtin` (public).
 
 - Only equipment input power enters the mode balance. Matching facts: bidirectional, mass, max_speed, momentum_capacity, motor_torque, torque_speed.
 
-### orthogonal_three_wheel_momentum.v1
+### wheel_array_momentum.v2
 
 Binding `example.wheel_binding`, revision 2. Validation evidence: no linked validation record.
 

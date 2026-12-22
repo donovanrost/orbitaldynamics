@@ -51,6 +51,40 @@ defmodule Orbital.MissionReference.DesignTest do
     %{"resources" => [battery, wheels, node], "payloads" => hd(ctx.mission["assets"])["payloads"]}
   end
 
+  test "the catalog compiles a redundant array and its surviving skewed triad", ctx do
+    d = 1 / :math.sqrt(3)
+    axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [d, d, d]]
+
+    for active <- [axes, tl(axes)] do
+      n = length(active)
+
+      design =
+        update_in(ctx.design, ["instances", Access.at(2)], fn wheel ->
+          %{wheel | "quantity" => n, "mounting" => Enum.map(active, &%{"axis_body" => &1})}
+        end)
+
+      allocation = %{
+        "value" => "minimax",
+        "source" => ctx.conditions["policy"]["unload_modes"]["source"]
+      }
+
+      conditions =
+        ctx.conditions
+        |> put_in(["initial_state", "initial_momentum_nms", "value"], List.duplicate(0, n))
+        |> put_in(["policy", "allocation"], allocation)
+
+      assert {:ok, c} = Design.compile(design, ctx.snapshot)
+      assert {:ok, applied} = Design.instantiate(c, conditions)
+      config = Enum.at(applied.hardware["resources"], 1)["configuration"]
+      assert config["wheel_axes_body"] == active
+      assert config["allocation"] == "minimax"
+
+      assert applied.evidence["provenance"]["$.resources[1].configuration.allocation"][
+               "condition"
+             ]["subtree_path"] == "$.policy.allocation.value"
+    end
+  end
+
   test "study headroom has a condition origin", ctx do
     param = %{ctx.design["parameters"]["bus_efficiency"] | "value" => 0.125}
     conditions = put_in(ctx.conditions, ["policy", "torque_headroom_fraction"], param)
@@ -462,7 +496,7 @@ defmodule Orbital.MissionReference.DesignTest do
           {2, ["mounting", Access.at(0), "axis_body"], [2, 0, 0], "$.instances[2].mounting",
            "required unit directions"},
           {2, ["mounting", Access.at(0), "axis_body"], [0, 1, 0], "$.resources[1].configuration",
-           "orthonormal"},
+           "rank three"},
           {3, ["quantity"], 2, "$.instances", "at most one illumination"}
         ] do
       result =
@@ -486,7 +520,7 @@ defmodule Orbital.MissionReference.DesignTest do
         wheel |> Map.put("quantity", 2) |> Map.update!("mounting", &Enum.take(&1, 2))
       end)
 
-    assert {:error, [%{"path" => "$.instances", "message" => "exactly three wheels required"}]} =
+    assert {:error, [%{"path" => "$.instances", "message" => "at least three wheels required"}]} =
              Design.compile(pair, ctx.snapshot)
 
     d =

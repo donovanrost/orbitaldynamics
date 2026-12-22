@@ -21,7 +21,7 @@ defmodule Orbital.MissionReference.Motion.RigidBodyReferenceTest do
 
     for a <- r["activities"], p <- a["attitude_profile"] do
       assert p["rigid_body_torque"]["status"] == "supported"
-      assert p["rigid_body_torque"]["frame"] == "body_principal_axes"
+      assert p["rigid_body_torque"]["frame"] == "body"
     end
 
     for t <- r["attitude_planning"]["transitions"],
@@ -134,7 +134,7 @@ defmodule Orbital.MissionReference.Motion.RigidBodyReferenceTest do
     for body <- [
           %{
             "frame" => "inertial",
-            "principal_moments_kg_m2" => [1, 1, 1],
+            "inertia_tensor_kg_m2" => [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
             "max_body_torque_nm" => [1, 1, 1]
           },
           :null

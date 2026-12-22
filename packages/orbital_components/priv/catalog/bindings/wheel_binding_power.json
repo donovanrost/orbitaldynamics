@@ -9,7 +9,7 @@
   },
   "model": {
     "id": "mission_analysis.resource.reaction_wheels",
-    "variant": "orthogonal_three_wheel_momentum.v1"
+    "variant": "wheel_array_momentum.v2"
   },
   "parameters": {
     "momentum_capacity_nms": {

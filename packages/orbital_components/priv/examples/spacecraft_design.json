@@ -64,7 +64,7 @@
         {
           "id": "example.wheel_binding",
           "binding_revision": "1",
-          "sha256": "72e2d66748a964507d60a0b0d75cb8152ed9d5cd7ab209ca9b4c7e551e39f504"
+          "sha256": "db4ab4ff4ef4b59aa1f4112993df95d36e217bff2d05ae446c497cedfb045f6a"
         },
         {
           "id": "example.reaction_wheel_mass",
@@ -137,12 +137,8 @@
         "basis": "Synthetic reference planning scenario."
       }
     },
-    "principal_moments_kg_m2": {
-      "value": [
-        50,
-        50,
-        50
-      ],
+    "inertia_tensor_kg_m2": {
+      "value": [[50, 0, 0], [0, 50, 0], [0, 0, 50]],
       "unit": "kg.m2",
       "source": {
         "transcription": "assumed",

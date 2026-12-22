@@ -29,7 +29,12 @@ defmodule Orbital.MissionReference.Resource.Reference do
 
                "reaction_wheels" ->
                  {Orbital.MissionAnalysis.Resource.ReactionWheels,
-                  ~w(wheel_momentum_nms wheel_1_momentum_nms wheel_2_momentum_nms wheel_3_momentum_nms)}
+                  [
+                    "wheel_momentum_nms"
+                    | Orbital.MissionAnalysis.Resource.ReactionWheels.keys(
+                        length(m["configuration"]["wheel_axes_body"])
+                      )
+                  ]}
 
                _ ->
                  raise ArgumentError, "unsupported reference resource model"

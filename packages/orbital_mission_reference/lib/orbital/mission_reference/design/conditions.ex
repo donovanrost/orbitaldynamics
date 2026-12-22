@@ -39,6 +39,7 @@ defmodule Orbital.MissionReference.Design.Conditions do
       "reserve_wh" => "Wh",
       "max_depth_of_discharge" => "1",
       "reserve_bit" => "bit",
+      "allocation" => nil,
       "momentum_headroom_fraction" => "1",
       "torque_headroom_fraction" => "1",
       "unload_modes" => "N.m",
@@ -217,7 +218,7 @@ defmodule Orbital.MissionReference.Design.Conditions do
         {config, %{}},
         inputs,
         ~w(initial_momentum_nms disturbance_torque_body_nm unload_modes),
-        ~w(momentum_headroom_fraction torque_headroom_fraction)
+        ~w(allocation momentum_headroom_fraction torque_headroom_fraction)
       )
 
   defp row_inputs("thermal", config, inputs, _),
