@@ -105,6 +105,11 @@ def published_service(path, site_by_request, demand, timeout=600):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--profile")
+    profiles.add_argument("--profile-mix")
+    parser.add_argument("--luminous-efficacy", type=float)
+    parser.add_argument("--best-effort", action="store_true")
     parser.add_argument("--coverage-target", type=float)
     parser.add_argument("--coverage-interval")
     parser.add_argument("--shell-radius-km", type=float)
@@ -114,7 +119,7 @@ def main():
     parser.add_argument("--coverage-screen", action="store_true")
     parser.add_argument("--site-target", type=float)
     parser.add_argument("--journal", type=Path, help="append global fleet progress to a JSONL file")
-    parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"], default="twilight")
+    parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"])
     parser.add_argument("--design", choices=["illumination", "mixed"], default="illumination")
     parser.add_argument("assets", type=int)
     parser.add_argument("--admission", type=Path, help="JSON Admission envelope")
@@ -174,11 +179,15 @@ def main():
     directory = Path(__file__).resolve().parents[2] / "orbital_mission_reference"
     command = [
         "mix", "run", "--no-compile", "../orbital_bench/dev/benchmark_refined_fleet.exs",
-        str(options.assets), "--availability", options.availability, "--design", options.design, "--sites", str(options.sites), "--duration-s", str(options.duration_s),
+        str(options.assets), "--design", options.design, "--sites", str(options.sites), "--duration-s", str(options.duration_s),
         "--discovery-workers", str(options.workers), "--sparse", "--shared-sun",
         "--beam-intervals", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.availability is not None:
+        command.extend(["--availability", options.availability])
+    if options.best_effort:
+        command.append("--best-effort")
     if options.no_battery_checkpoints:
         command.append("--no-battery-checkpoints")
     if options.no_route_screens:
@@ -226,7 +235,8 @@ def main():
         command.extend(["--sparse-grid-budget", "100000000"])
     else:
         command.extend(["--spacecraft-grid-budget", str(options.spacecraft_grid_budget)])
-    for key in ("coverage_target", "coverage_interval", "shell_radius_km", "max_gap_s",
+    for key in ("profile", "profile_mix", "luminous_efficacy", "coverage_target",
+                "coverage_interval", "shell_radius_km", "max_gap_s",
                 "max_shortfall_s", "handover_overlap_s"):
         if getattr(options, key) is not None:
             command.extend(["--" + key.replace("_", "-"), str(getattr(options, key))])
@@ -383,10 +393,14 @@ def main():
     result["battery_checkpoints"] = not (options.no_battery_checkpoints or options.no_route_screens)
     result["verification_budget"] = options.verification_budget
     result["design"] = options.design
-    result["availability"] = options.availability if options.duration_s == 86400 else "fixture"
+    result["availability"] = (options.availability or "twilight") if options.duration_s == 86400 else "fixture"
     if options.coverage_target is not None:
         result["availability"] = options.coverage_interval or "alternating"
-    if options.publication_only and result["status"] == "completed" and (options.demand_seconds or options.coverage_target):
+    has_profile = options.profile is not None or options.profile_mix is not None
+    if has_profile:
+        result["availability"] = "service_profiles"
+    shared = options.demand_seconds is not None or options.coverage_target is not None or has_profile
+    if options.publication_only and result["status"] == "completed" and shared:
         # The fixture numbers requests consecutively within each site's demand group.
         sites = {f"request-{i + 1}": i // options.requests_per_site
                  for i in range(options.sites * options.requests_per_site)}

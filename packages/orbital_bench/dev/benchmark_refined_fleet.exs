@@ -12,6 +12,10 @@ size = String.to_integer(size_arg)
       screen: :boolean,
       design: :string,
       availability: :string,
+      profile: :string,
+      profile_mix: :string,
+      luminous_efficacy: :float,
+      best_effort: :boolean,
       coverage_target: :float,
       coverage_interval: :string,
       shell_radius_km: :float,
@@ -69,10 +73,11 @@ size = String.to_integer(size_arg)
     ]
   )
 
+opts = FleetCoverage.options!(opts)
 
 if opts[:partitioned_report] &&
      (!opts[:report_stream] || opts[:plain_report] ||
-        (!opts[:demand_seconds] && !opts[:coverage_target]) || !opts[:admission]),
+        (!opts[:demand_seconds] && !FleetCoverage.continuous?(opts)) || !opts[:admission]),
   do: raise(ArgumentError, "partitioned publication requires a gzip report path, admission and shared demand")
 
 if path = opts[:prepare_nif], do: :ok = Orbital.Astro.Propagators.J2.Batch.load(path)
@@ -123,7 +128,7 @@ requests_per_site = Keyword.get(opts, :requests_per_site, 1)
 {mission, study} =
   if opts[:duration_s] == 86400 do
     availability =
-      if opts[:coverage_target], do: "all-day", else: Keyword.get(opts, :availability, "twilight")
+      if FleetCoverage.continuous?(opts), do: "all-day", else: Keyword.get(opts, :availability, "twilight")
     ConstellationScaling.fleet_day_inputs!(design, size, sites, requests_per_site, availability)
   else
     ConstellationScaling.fleet_inputs!(design, size, sites, requests_per_site)
@@ -277,7 +282,7 @@ end
   end
 
 {mission, study, controls} =
-  if opts[:coverage_target] do
+  if FleetCoverage.continuous?(opts) do
     {m, s, shared} = FleetCoverage.prepare(mission, study, opts, workers)
     {m, s, Keyword.put(controls, :shared_demand, shared)}
   else
@@ -561,8 +566,7 @@ defmodule RefinedFleetSummary do
               do: reason
         ),
       "demand_per_site_s" => opts[:demand_seconds] || :null,
-      "demand_distribution" => mission["demand_distribution"] || :null,
-      "resolutions" => if(opts[:coverage_target], do: FleetCoverage.resolutions(mission), else: :null),
+      "resolutions" => if(FleetCoverage.continuous?(opts), do: FleetCoverage.resolutions(mission), else: :null),
       "coverage" => get_in(report, ~w(scheduling_search demand coverage)) || :null,
       "coverage_met" => get_in(report, ~w(scheduling_search demand met_count)) || :null,
       "idle_battery_certificates" =>
@@ -687,11 +691,10 @@ result =
           bookings = manifest["activities"]
           credited = Enum.sum(for a <- bookings, do: a["ends_at_s"] - a["starts_at_s"])
           %{"status" => "completed", "report_stream" => stream, "timings" => times,
-            "demand_distribution" => mission["demand_distribution"],
-            "site_target" => opts[:coverage_target] || opts[:site_target] || 0.0001,
             "scheduled_beam_seconds" => credited, "bookings" => length(bookings),
             "schedule_sha256" => Orbital.Artifact.Encoding.content_digest(bookings),
             "design_sha256" => mission["constellation"]["design_sha256"], "state_sha256" => mission["constellation"]["state_sha256"]}
+          |> Map.merge(FleetCoverage.publication_target(opts, mission))
         else
           RefinedFleetMemory.phase(memory, "report_reconstruction")
           report = Orbital.MissionAnalysis.ReportStream.read!(file)
@@ -792,6 +795,7 @@ IO.puts(
       "batch_scan" => batch_scan,
       "sites" => Keyword.get(opts, :sites, 25),
       "requests" => length(mission["requests"]),
+      "demand_distribution" => mission["demand_distribution"] || :null,
       "duration_s" => duration,
       "discovery_workers" => workers,
       "discovery_nodes" => Enum.map(nodes, &Atom.to_string/1),

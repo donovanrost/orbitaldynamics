@@ -4,8 +4,8 @@ alias Orbital.Astro.Propagators.J2.Batch
 alias Orbital.MissionAnalysis.Admission
 alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
 
-{opts, [], []} =
-  OptionParser.parse(System.argv(),
+{opts, []} =
+  OptionParser.parse!(System.argv(),
     strict: [
       synthetic_heights: :boolean,
       discovery_only: :boolean,
@@ -22,6 +22,10 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
       prefetch_batches: :integer,
       design: :string,
       availability: :string,
+      profile: :string,
+      profile_mix: :string,
+      luminous_efficacy: :float,
+      best_effort: :boolean,
       coverage_target: :float,
       coverage_interval: :string,
       shell_radius_km: :float,
@@ -53,6 +57,8 @@ alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling}
     ]
   )
 
+opts = FleetCoverage.options!(opts)
+
 if path = opts[:platform_nif], do: Orbital.MissionAnalysis.Native.load!(path)
 
 backend =
@@ -68,7 +74,7 @@ workers = Keyword.get(opts, :workers, 4)
 design = Keyword.get(opts, :design, "illumination")
 planner = if opts[:discovery_only], do: "global", else: Keyword.get(opts, :planner, "global")
 availability =
-  if opts[:coverage_target], do: "all-day", else: Keyword.get(opts, :availability, "twilight")
+  if FleetCoverage.continuous?(opts), do: "all-day", else: Keyword.get(opts, :availability, "twilight")
 if path = opts[:prepare_nif], do: :ok = Batch.load(path)
 
 preparation =
@@ -112,6 +118,22 @@ mission =
     mission
   end
 
+specs =
+  Map.new(
+    mission["requests"],
+    &{&1["target"]["id"], %{"priority" => &1["value"], "service" => %{"kind"=>"time_at_target","seconds"=>40}}}
+  )
+
+shared = %{sites: specs, site_change_s: 2, workers: workers}
+
+{mission, study, shared} =
+  if FleetCoverage.continuous?(opts) do
+    unless planner == "global", do: raise(ArgumentError, "coverage requires global scheduling")
+    FleetCoverage.prepare(mission, study, opts, workers)
+  else
+    {mission, study, shared}
+  end
+
 if opts[:preparation_only] do
   alias Orbital.MissionReference.{ReferenceMission, TrajectoryBlocks}
   config = %{mission | "sample_step_s" => 30, "max_step_s" => 1}
@@ -136,6 +158,7 @@ if opts[:preparation_only] do
         spacecraft: length(result.assets),
         workers: workers,
         backend: preparation,
+        demand_distribution: mission["demand_distribution"],
         setup_ms: setup_us / 1000,
         preparation_ms: us / 1000,
         spool_bytes: result.spool_bytes
@@ -209,22 +232,6 @@ for target <- nodes, target != node() do
   true = Node.connect(target)
   true = :erpc.call(target, Orbital.Reflector.Models.Illumination.Native, :available, [])
 end
-
-specs =
-  Map.new(
-    mission["requests"],
-    &{&1["target"]["id"], %{"priority" => &1["value"], "service" => %{"kind"=>"time_at_target","seconds"=>40}}}
-  )
-
-shared = %{sites: specs, site_change_s: 2, workers: workers}
-
-{mission, study, shared} =
-  if opts[:coverage_target] do
-    unless planner == "global", do: raise(ArgumentError, "coverage requires global scheduling")
-    FleetCoverage.prepare(mission, study, opts, workers)
-  else
-    {mission, study, shared}
-  end
 
 shared =
   case planner do
@@ -387,7 +394,8 @@ if opts[:discovery_only] do
 
     raise "expected partitioned discovery"
   catch
-    {:discovery_complete, result} -> IO.puts(:json.encode(result))
+    {:discovery_complete, result} ->
+      IO.puts(:json.encode(Map.put(result, :demand_distribution, mission["demand_distribution"])))
   end
 
   System.halt(0)
@@ -440,7 +448,7 @@ bookings =
   )
 
 demand =
-  if opts[:coverage_target] do
+  if FleetCoverage.continuous?(opts) do
     unless length(verified) == length(report["activities"]),
       do: raise("coverage includes an unsupported spacecraft")
 
@@ -485,7 +493,7 @@ result = %{
   elapsed_ms: us / 1000,
   timings: times,
   bookings: length(bookings),
-  resolutions: if(opts[:coverage_target], do: FleetCoverage.resolutions(mission), else: :null),
+  resolutions: if(FleetCoverage.continuous?(opts), do: FleetCoverage.resolutions(mission), else: :null),
   coverage: demand["coverage"] || :null,
   coverage_met: demand["met_count"] || :null,
   score: demand["weighted_score"],
