@@ -1,9 +1,7 @@
 # Configurable reference missions
 
-This opt-in analysis slice explores a Reflect-like illumination service without
-assuming access to Reflect Orbital spacecraft specifications. A second optical
-imaging case exercises the same interfaces. The examples are synthetic experiments,
-not predictions of either company's capabilities or validated operations plans.
+The reference missions are synthetic illumination and optical imaging
+experiments. Both use the same planning interfaces.
 
 ## Run and iterate
 
@@ -285,6 +283,132 @@ every gap and handover, the smallest covered sum minus the target
 The mean includes subtarget tails. `surplus_beam_s` counts each member
 whose removal alone would leave a step covered, weighted by step length.
 Simultaneously removing all such members need not preserve coverage.
+
+### Service profiles
+
+Use a profile to ask how much of a specified interval the fleet can
+illuminate at a useful brightness. The [catalog](../../../orbital_mission_reference/priv/service_profiles.json)
+defines the experiment. Each target is the **additional mean irradiance over
+the site's disk** from all booked reflectors. The disk radius stays with the
+site. Existing sky light, minimum brightness at any point, uniformity, glare,
+clouds and electrical yield are outside the model. These examples cannot
+establish safe lighting or regulatory compliance.
+
+| Profile | Requested interval at each site | Target | Basis |
+|---|---|---:|---|
+| `pv-100-1h` | First hour after geometric dusk and last hour before geometric dawn | 100 W/m² | Low irradiance test point and energy scenario |
+| `pv-200-2h` | Two hours on each side, with the same gates | 200 W/m² | Higher test point and longer scenario |
+| `area-work-3fc` | Full servable window | 32.29 lx | Access ways, excavation and field maintenance |
+| `area-work-5fc` | Full servable window | 53.82 lx | General construction area lighting |
+| `search-10` | Full servable window | 10 lx | Exploratory search lighting |
+| `emergency-egress` | 90 min from civil dusk | 10.76 lx | Initial average held for the full period |
+| `event-ambient` | 3 h from civil dusk | 2 lx | Pedestrian lighting analogy |
+| `event-sport` | 2 h from civil dusk | 200 lx | Semi-professional competition example |
+| `lighting-10` | One hour after geometric dusk and one hour before geometric dawn | 10 lx | Single-spot lighting comparison |
+
+The two PV levels are module characterization points in
+[IEC 61853-1 Table 2, reproduced on slide 2](https://pvpmc.sandia.gov/app/uploads/sites/243/2022/10/driesse-2019-matrix-measurements-pvpmc.pdf).
+They imply neither inverter start nor a particular energy output. There is
+no universal 20 W/m² start threshold assumed here. Both brightness and
+duration change between the two examples, so their difference cannot
+isolate the effect of either variable.
+[Timpe (2026)](https://arxiv.org/html/2612.16208v1) studies one and two
+hours, 100–1,000 W/m² for energy and 10 lx for lighting. The PV variants
+and `lighting-10` use the paper's geometric 0° gate for both anchoring and
+discovery. A sizing comparison must also match which sides of the night,
+latitude range, seasons, elevation mask and spot geometry are served.
+The search scenario borrows only the 10 lx level. Its adequacy for finding
+an object depends on contrast, terrain and the task.
+
+For the work examples, [29 CFR 1926.56(a), Table D-3](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.56)
+gives 3 and 5 foot-candles as minima for different operations. The catalog
+uses those levels as disk averages. One foot-candle equals 1/0.3048² lux.
+The [July 1, 2025 notice, 90 FR 28366](https://www.govinfo.gov/content/pkg/FR-2025-07-01/html/2025-11645.htm)
+proposed rescinding these requirements. The table is a historical design
+reference here.
+
+The 2021 International Building Code as adopted in the
+[2021 Seattle Building Code, §§1008.3.4–5](https://www.seattle.gov/documents/Departments/SDCI/Codes/SeattleBuildingCode/2021SBCChapter10.pdf#page=13)
+specifies at least 90 minutes of emergency power and an initial floor
+average of 1 foot-candle along an egress route. This scenario starts at
+civil dusk and holds that average. It omits the initial 0.1 foot-candle
+point minimum, 40:1 uniformity limit and permitted decline to 0.6 average
+and 0.06 minimum. It cannot assess emergency power reliability.
+
+The ambient event uses the P6 maintained horizontal average in
+[EN 13201-2:2015 Table 3 as reproduced in Table A1.5](https://nsip-documents.planninginspectorate.gov.uk/published-documents/TR020005-000907-5.3%20ES%20Appendix%205.2.2%20Operational%20Lighting%20Framework.pdf#page=47).
+This is a pedestrian class. The sports case takes 200 lx from the
+[Victorian lighting guide, diagram 5](https://sport.vic.gov.au/__data/assets/pdf_file/0009/2259990/football-netball-soccer-lighting-guide-2012.pdf).
+The two event durations and their civil dusk starts are scenario choices.
+
+#### Converting illuminance
+
+Divide lux by the study's luminous efficacy in lm/W. At the default
+98 lm/W, 10 lx requires 0.10204 W/m². Radiometric targets pass through
+unchanged. The default matches the reflected sunlight convention in
+[Timpe's nomenclature](https://arxiv.org/html/2612.16208v1). The
+[70–105 lm/W direct sunlight range](https://doi.org/10.1177/14771535850170040401)
+is a sensitivity band, not a confidence interval for the reflected beam.
+[Direct-beam measurements](https://doi.org/10.1177/096032718802000405)
+found about 70 lm/W at 10° and 95 lm/W at 60°. The relevant path here is
+from the reflector down to the site. Low passes may need more irradiance
+than the default predicts. At 70 lm/W the required irradiance increases
+by a factor of 1.4. The broadband optical model has no wavelength-dependent
+mirror or atmospheric transfer.
+
+#### Applying a mix
+
+```elixir
+alias Orbital.MissionReference.{ConstellationScaling, ReferenceMission.Coverage,
+  ReferenceMission.ServiceProfile}
+
+{mission, study} = ConstellationScaling.fleet_day_inputs!("illumination", 16, 2000, 1, "all-day")
+mix = [{"area-work-3fc", 2}, {"pv-100-1h", 1}]
+resolved = ServiceProfile.resolve!(mission, 7100, mix, luminous_efficacy: 98)
+study = Coverage.study(study, resolved)
+shared = Coverage.shared(resolved, 4, true)
+```
+
+Use one request per `site-N` and a single pair such as
+`[{"lighting-10", 1}]` for a uniform fleet day. The mix uses the remainder
+of N divided by the sum of positive integer weights, taking successive
+blocks in list order. The example gives sites 0 and 1 work lighting,
+site 2 PV, then repeats. Reordering requests or rejecting a site leaves
+the other assignments intact. The deterministic site grid can alias
+with the period. A period of two fixes longitude parity within each
+slot and three fixes both latitude and longitude residues modulo three.
+Check geographic balance before generalizing a comparison.
+
+The paired rule has `kind: "union"` and an ordered `windows` list of
+solar rules. The resolver retains the requested pair and anchor for each
+child, merges touching or overlapping pairs in time order, then clips
+each component. A missing required crossing rejects the site. The
+denominator of `requested_fraction` is the duration of the union, excluding
+time between components. The full servable window instead starts with
+the entire study horizon as one absolute interval and keeps all eligible
+parts, even on a polar night without crossings. Its darkness gate is −6°,
+as for civil dusk. Use **coverage_fraction** for the fraction of eligible
+time lit. The full-day requested fraction also counts daylight in its
+denominator.
+
+Every profile assumes zero gap, zero total shortfall and two seconds
+of overlap at handovers. These are experimental service budgets.
+`best_effort: true` removes the gap limit and allows the entire effective
+duration to be missed, retaining the overlap rule. A dark site can then
+meet its budgets. Use credited seconds and coverage fractions to judge
+delivery. See the [fleet measurements](refined_fleet_scaling.md#service-profile-fleet-days)
+for driver settings including zero opportunity margins.
+
+The mission's `demand_distribution.service_profiles` records the selected
+definitions, references, ordered mix, efficacy, overrides and SHA-256
+of this selection excluding the digest itself. The full mission digest
+also binds geometry, resolved requests and rejections. Each site carries
+its `profile_id` in coverage. Preparation checks targets, gates, rules
+and budgets against the recorded selection and shipped definitions.
+Reuse the resolved requests and demand distribution across fleet sizes
+only when sites, request constraints, horizon, definitions and enclosing
+shell stay fixed. Use the new fleet's assets and study mode maps.
+Preparation still rechecks the resolution and shell.
 
 ### Imaging
 

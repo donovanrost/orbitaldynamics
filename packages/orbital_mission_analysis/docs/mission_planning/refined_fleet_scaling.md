@@ -39,7 +39,7 @@ file was
 }
 ```
 
-The default allows an unbounded single gap and total shortfall up to the
+The custom coverage default allows an unbounded single gap and total shortfall up to the
 effective duration. Even a site with no light can meet those budgets.
 Use the fractions and covered seconds to assess best effort.
 Add `--max-gap-s 0 --max-shortfall-s 0 --coverage-screen` for strict
@@ -229,6 +229,114 @@ member sets and resource histories. This changes schedules, decisions
 and physical evidence. Strict screening further removes most trials.
 The designs use different initial states. All 64 assets passed horizon and
 resource checks in both designs, so their verdict hashes agree.
+
+## Service profile fleet days
+
+Both `benchmark_verified_fleet.exs` (global planner) and
+`benchmark_refined_fleet.exs`, including the Python timer, take
+`--profile ID` or `--profile-mix ID:WEIGHT,ID:WEIGHT`. For example,
+`--profile-mix pv-100-1h:1,area-work-3fc:2 --luminous-efficacy 70`
+assigns every third site to PV starting at site 0. Omit availability,
+quota and custom coverage options. Use one request per site.
+See [service profiles](reference_missions.md#service-profiles) for the
+targets, sources and index rule. The quota path measures any specified
+number of seconds in a window. It remains useful for bounded planning
+and for reproducing the earlier experiments.
+
+For a single profile, use the native libraries and admission file from
+[continuous service](#continuous-service) with a fresh report directory.
+
+```sh
+MIX_ENV=prod python3 packages/orbital_bench/dev/timed_refined_fleet.py 16 \
+  --sites 2000 --design illumination --profile event-ambient --coverage-screen \
+  --time-blocks --certified-interiors --anchor-step-s 30 --coarse-scan-s 30 \
+  --verification-budget 40000000000 --timeout-s 1200 --admission "$ADMISSION" \
+  --illumination-nif "$ILLUMINATION" --prepare-nif "$J2" --platform-nif "$PLATFORM" \
+  --report-stream "$REPORT" --partitioned-report --publication-only
+```
+
+The 400 m² reference mirror with 0.9 reflectivity, 0.8 transmission,
+1,361 W/m² solar flux and 45° incidence delivers about 277 kW when
+sunlit. With a 0.53° solar diameter and a fully illuminated 1 km radius
+disk, a 600 km orbit gives 0.01146 W/m² at zenith and 0.00178 W/m² at
+30° elevation (1,075 km slant). These are examples at fixed incidence,
+not bounds. Even the 2 lx ambient target requires 0.02041 W/m² at 98 lm/W.
+
+### Strict screen
+
+Each row used a separate 16-spacecraft illumination day, 2,000 sites,
+four workers and a 7,100 km enclosing radius. The strict screen rejected
+every resolved site before physical trials. The rejected column counts
+sites removed earlier during resolution. Screen time covers the budget
+tests alone, excluding curve generation. Wall time includes setup through
+publication and excludes the separate audit. The runs used an M1 Pro,
+one fleet day at a time. Some compilation and tests overlapped the runs.
+
+| Profile | W/m² | Resolved | Rejected | Screened out | Screen ms | Wall s |
+|---|---:|---:|---:|---:|---:|---:|
+| `pv-100-1h` | 100 | 1,912 | 88 | 1,912 | 117.23 | 12.498 |
+| `pv-200-2h` | 200 | 1,912 | 88 | 1,912 | 127.56 | 13.822 |
+| `area-work-3fc` | 0.32951 | 1,871 | 129 | 1,871 | 61.47 | 13.559 |
+| `area-work-5fc` | 0.54918 | 1,871 | 129 | 1,871 | 61.77 | 13.360 |
+| `search-10` | 0.10204 | 1,871 | 129 | 1,871 | 63.54 | 13.670 |
+| `emergency-egress` | 0.10984 | 1,867 | 133 | 1,867 | 80.81 | 8.041 |
+| `event-ambient` | 0.02041 | 1,867 | 133 | 1,867 | 130.63 | 9.064 |
+| `event-sport` | 2.04082 | 1,867 | 133 | 1,867 | 98.65 | 8.835 |
+| `lighting-10` | 0.10204 | 1,912 | 88 | 1,912 | 122.46 | 12.928 |
+
+### Partial service
+
+Replace `--coverage-screen` with `--best-effort`. The two switches are
+mutually exclusive. The latter relaxes the gap and shortfall budgets,
+so a zero-light result can pass. Compare total covered seconds divided
+by total effective seconds across resolved sites.
+
+| Profile | Design | Wall s | Curves s | Trials / refused | Bookings | Sites lit | Covered s | Effective time lit |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `area-work-3fc` | illumination | 199.174 | 180.734 | 0 / 0 | 0 | 0 | 0.00 | 0.000000% |
+| `area-work-5fc` | illumination | 197.828 | 179.482 | 0 / 0 | 0 | 0 | 0.00 | 0.000000% |
+| `emergency-egress` | illumination | 96.452 | 86.341 | 0 / 0 | 0 | 0 | 0.00 | 0.000000% |
+| `event-ambient` | illumination | 356.483 | 296.667 | 521 / 379 | 56 | 18 | 549.00 | 0.002971% |
+| `event-ambient` | mixed | 109.077 | 98.369 | 28 / 23 | 0 | 0 | 0.00 | 0.000000% |
+| `event-sport` | illumination | 122.603 | 111.583 | 0 / 0 | 0 | 0 | 0.00 | 0.000000% |
+| `lighting-10` | illumination | 132.030 | 115.761 | 0 / 0 | 0 | 0 | 0.00 | 0.000000% |
+| `pv-100-1h` | illumination | 119.614 | 104.166 | 0 / 0 | 0 | 0 | 0.00 | 0.000000% |
+| `search-10` | illumination | 198.826 | 180.650 | 0 / 0 | 0 | 0 | 0.00 | 0.000000% |
+
+The illumination fleet held 2 lx for 549 of 18,479,416 effective
+site-seconds. No site received its entire interval. All 1,867 resolved
+sites met the permissive budgets, including those that received no
+light. The mixed fleet made 28 trials and rolled back four incomplete
+groups. It earned no credit. Every reported spacecraft passed its
+horizon and resource checks.
+
+For the higher targets the available candidate sums failed the planner's
+brightness test before a physical trial could start. The curve column
+measures generating candidate beam samples. For the ambient illumination
+day, physical trials took 40.562 s. These timings explain why the strict
+screen is useful for repeated feasibility tests. A strict rejection alone
+says nothing about the quantity of partial service available.
+
+The ambient profile delivered some light at 16 spacecraft, so a separate
+strict run tested whether quadrupling the fleet could sustain even one
+eligible interval. The 64-spacecraft illumination run used a 240 s
+deadline and finished in 25.041 s. The screen ruled out all
+1,867 resolved sites in 1679.35 ms of budget testing.
+This result applies to the discovered windows and the selected design.
+It does not bound partial delivery or size an optimal constellation.
+
+### Resolution cost
+
+A separate in-memory timing compared identical 2,000-site inputs and a
+one-hour rule from civil dusk. Before sharing the darkness and anchor
+crossings, the median of three warmed runs was 1.499 s. After sharing
+it was 0.980 s with the same resolved output. Adding the hour before
+civil dawn took the median to 0.996 s. Separate instrumented runs counted
+10,048 completed bisections before sharing and 6,312 afterward for
+either the single or paired case. Both use the same Sun knots. Loading
+and checking the catalog took 198 µs and selecting all nine definitions
+including hashing took 61 µs (medians of 101 warmed calls). These costs
+occur outside the per-pass search.
 
 ## Summed site service
 

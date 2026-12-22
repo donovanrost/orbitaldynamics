@@ -21,7 +21,12 @@ unmet service. `SiteIrradiance.strict/2` additionally rejects any rejected
 or unmet coverage request. The checker reconstructs the eligible shell
 limit from the geodetic site, tests saved Sun-vector brackets and their
 direction, and checks that truncations and effective components partition
-the requested interval. This tests internal consistency. It cannot certify
+the requested interval. For paired solar windows it checks each child
+anchor and requested pair, sweeps their endpoints to reconstruct the
+union, and verifies every connected partition and the requested-time
+denominator separately. It takes the mission’s target and budgets as
+inputs. Profile selection and source validation belong to the reference
+adapter. This tests internal consistency. It cannot certify
 the ephemeris, the enclosing radius between samples or a missing crossing.
 
 The checker reconstructs membership at each booking boundary and uses
