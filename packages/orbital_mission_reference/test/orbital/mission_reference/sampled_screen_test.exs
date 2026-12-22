@@ -26,7 +26,7 @@ defmodule Orbital.MissionReference.SampledScreenTest do
            ] == 0
   end
 
-  test "elevated targets use exhaustive evaluation and invalid payloads still fail" do
+  test "elevated targets match exhaustive evaluation and invalid payloads still fail" do
     base = ReferenceMission.load!("priv/studies/reference_imaging.json")
     [r] = base["requests"]
     [a] = base["assets"]
@@ -50,7 +50,12 @@ defmodule Orbital.MissionReference.SampledScreenTest do
     for model <- ["illumination", "imaging"] do
       base = ReferenceMission.load!("priv/studies/reference_#{model}.json")
       [req] = base["requests"]
-      polar = %{req | "id" => "polar", "target" => %{req["target"] | "latitude_deg" => 90}}
+
+      polar = %{
+        req
+        | "id" => "polar",
+          "target" => %{req["target"] | "latitude_deg" => 90, "altitude_km" => -0.5}
+      }
 
       later = %{
         req

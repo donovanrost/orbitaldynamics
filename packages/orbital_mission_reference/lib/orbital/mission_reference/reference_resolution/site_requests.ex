@@ -3,7 +3,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
   alias Orbital.MissionReference.Models.Imaging
   alias Orbital.Reflector.Models.Illumination
 
-  alias Orbital.MissionReference.ReferenceResolution.{CoarseIllumination, SiteDarkness}
+  alias Orbital.MissionReference.ReferenceResolution.{CoarseIllumination, SiteDarkness, SiteIndex}
 
   def selector(assets, requests, scene, known, night, coarse?) do
     ordered = Enum.with_index(requests)
@@ -12,17 +12,17 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteRequests do
       Enum.split_with(ordered, fn
         {%{
            model: model,
-           subject: %{altitude_km: h, latitude_deg: lat, longitude_deg: lon},
+           subject: target,
            segment: nil
          }, _} ->
-          model in [Imaging, Illumination] and h == 0 and MapSet.member?(known, {lat, lon})
+          model in [Imaging, Illumination] and MapSet.member?(known, SiteIndex.key(target))
 
         _ ->
           false
       end)
 
     by_site =
-      Enum.group_by(indexed, fn {r, _} -> {r.subject.latitude_deg, r.subject.longitude_deg} end)
+      Enum.group_by(indexed, fn {r, _} -> SiteIndex.key(r.subject) end)
 
     by_model = Enum.group_by(indexed, fn {r, _} -> r.model end)
     by_start = Enum.sort_by(indexed, fn {r, _} -> r.starts_at_s end, :desc)

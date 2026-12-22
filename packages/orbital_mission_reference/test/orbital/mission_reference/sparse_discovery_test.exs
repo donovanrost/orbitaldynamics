@@ -118,11 +118,11 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
     target = %{q["target"] | "latitude_deg" => 0, "longitude_deg" => 179.99}
 
     requests =
-      for angle <- [-18, 0, 12],
+      for {angle, height} <- [{-18, -0.5}, {0, 9}, {0, 0}, {12, 2}],
           do:
             q
-            |> Map.put("target", target)
-            |> Map.put("id", "night#{angle}")
+            |> Map.put("target", %{target | "altitude_km" => height})
+            |> Map.put("id", "night#{angle}-#{height}")
             |> put_in(["parameters", "maximum_target_sun_elevation_deg"], angle)
 
     mission = %{
@@ -150,6 +150,8 @@ defmodule Orbital.MissionReference.SparseDiscoveryTest do
       [asset] = p.assets
       start = hd(asset.trajectory.states).epoch
       phi = SphericalScene.radians(target["longitude_deg"])
+
+      assert map_size(night) == 3
 
       for angle <- [-18, 0, 12] do
         spans = Map.fetch!(night, SiteDarkness.key(0, 179.99, angle))

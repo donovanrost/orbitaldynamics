@@ -4,7 +4,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteDarkness do
   alias Orbital.Foundation.{Epoch, Vector3}
   alias Orbital.Reflector.Models.Illumination
 
-  def key(lat, lon, angle), do: {lat * 1.0, lon * 1.0, angle * 1.0}
+  # The distant Sun projects onto the geodetic normal independently of height.
+  def key(lat, lon, angle), do: {lat + 0.0, lon + 0.0, angle + 0.0}
 
   def build(_, _, _, nil), do: %{}
 
@@ -15,7 +16,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteDarkness do
             subject: %{latitude_deg: lat, longitude_deg: lon, altitude_km: h},
             parameters: %{"maximum_target_sun_elevation_deg" => angle}
           } <- requests,
-          h == 0 and is_number(angle) and angle >= -90 and angle <= 90,
+          is_number(h) and is_number(lat) and is_number(lon) and is_number(angle) and angle >= -90 and
+            angle <= 90,
           uniq: true,
           do: key(lat, lon, angle)
 

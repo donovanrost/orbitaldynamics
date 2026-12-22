@@ -3,18 +3,30 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteIndex do
   alias Orbital.Foundation.{CentralBody, Ellipsoid}
   alias Orbital.Foundation.Vector3
 
+  def key(%{latitude_deg: lat, longitude_deg: lon, altitude_km: h})
+      when is_number(lat) and is_number(lon) and is_number(h),
+      do: {lat + 0.0, lon + 0.0, h + 0.0}
+
+  def key(_), do: nil
+
+  def keys(requests) do
+    for %{subject: target} <- requests, site = key(target), into: MapSet.new(), do: site
+  end
+
   # Earth-fixed unit vectors have no discontinuity at the poles or antimeridian.
   # Each split bounds the corresponding coordinate in its two subtrees.
   def new(requests, body \\ CentralBody.earth()) do
+    from_keys(keys(requests), body)
+  end
+
+  def from_keys(keys, body) do
     shape = CentralBody.surface(body)
 
     sites =
-      for %{subject: %{altitude_km: h, latitude_deg: lat, longitude_deg: lon}} <- requests,
-          h == 0,
-          uniq: true do
+      for {lat, lon, h} = key <- keys do
         {up, origin} = Ellipsoid.site(shape, lat, lon, h)
         offset = Vector3.dot(up, origin)
-        {{lat, lon}, up, offset}
+        {key, up, offset}
       end
 
     {tree(sites, 0), Enum.min(Enum.map(sites, &elem(&1, 2)), fn -> 0.0 end)}
@@ -39,7 +51,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.SiteIndex do
       Enum.reduce(blocks, %{}, fn {a, b, center, reach}, acc ->
         norm = Vector3.norm(center)
         unit = Vector3.scale(center, 1 / norm)
-        # dot(center, up) + reach >= radius gives this upper bound on
+        # dot(center, up) + reach >= minimum_offset gives this upper bound on
         # ||unit - up||. Round the broad phase outwards before tree traversal.
         horizon = minimum_offset - 1.0e-8
         chord = :math.sqrt(max(0.0, 2 * (1 - (horizon - reach) / norm))) + 1.0e-9

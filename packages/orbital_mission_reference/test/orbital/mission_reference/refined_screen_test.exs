@@ -32,7 +32,8 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
     sites =
       for lat <- [-90, -30, 0, 30, 90],
           lon <- [-180, -179, 0, 179, 180],
-          do: %{subject: %{latitude_deg: lat, longitude_deg: lon, altitude_km: 0}}
+          h <- [-0.5, 0, 9],
+          do: %{subject: %{latitude_deg: lat, longitude_deg: lon, altitude_km: h}}
 
     blocks = [
       {0, 16, {-6900, 0, 0}, 20},
@@ -52,7 +53,7 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
 
       included =
         Enum.any?(
-          Map.get(spans, {target.latitude_deg, target.longitude_deg}, []),
+          Map.get(spans, SiteIndex.key(target), []),
           fn {first, last} -> first <= a and b <= last end
         )
 
@@ -61,14 +62,84 @@ defmodule Orbital.MissionReference.RefinedScreenTest do
           Orbital.Foundation.Ellipsoid.wgs84(),
           target.latitude_deg,
           target.longitude_deg,
-          0
+          target.altitude_km
         )
 
       assert included == Vector3.dot(Vector3.subtract(center, origin), up) + reach >= 0
     end
 
-    assert spans[{0, 180}] == [{0, 32}, {48, 64}]
+    assert spans[{0.0, 180.0, 0.0}] == [{0, 32}, {48, 64}]
     assert SiteIndex.intervals(index, [{64, 80, :unknown, 0} | blocks]) == %{}
+  end
+
+  test "co-located tangent planes separate low and high passes in both screens" do
+    alias Orbital.Foundation.{CentralBody, SurfaceSite}
+    alias Orbital.MissionAnalysis.SampledScreen
+    alias Orbital.MissionReference.ReferenceResolution.SiteIndex
+    alias Orbital.MissionReference.Models.Imaging
+
+    body = CentralBody.earth()
+
+    requests =
+      for h <- [-0.5, 0, 9] do
+        %{
+          subject: SurfaceSite.new!(:site, 0, 0, altitude_km: h),
+          model: Imaging,
+          segment: nil,
+          starts_at_s: 0,
+          ends_at_s: 10,
+          duration_s: 10
+        }
+      end
+
+    duplicate = %{subject: %{latitude_deg: -0.0, longitude_deg: 0, altitude_km: -0.0}}
+    index = SiteIndex.new([duplicate | requests])
+    assert {sites, _} = index
+    assert length(sites) == 3
+
+    for clearance <- [-0.25, 4.5] do
+      point = {body.equatorial_radius_km + clearance, 2500.0, 0.0}
+      spans = SiteIndex.intervals(index, [{0, 10, point, 0}])
+      rows = for t <- [0, 10], do: {t, point, Vector3.norm(point) * 1.0e-10}
+
+      for q <- requests do
+        site = SphericalScene.site_constants(%{body: body}, q.subject)
+        {:ok, direct} = SphericalScene.geometry(point, {0.0, 1.0, 0.0}, site)
+        visible = direct.elevation_deg > 0
+        assert visible == clearance > q.subject.altitude_km
+        assert visible == (spans[SiteIndex.key(q.subject)] == [{0, 10}])
+        assert visible == is_nil(SampledScreen.reject({body, rows}, q, 10))
+      end
+    end
+  end
+
+  test "packed and time-bucketed illumination rows retain separate co-located origins" do
+    alias Orbital.MissionReference.ReferenceResolution.{NativeIntervals, SiteIndex}
+    alias Orbital.Reflector.Models.Illumination
+
+    {mission, _} = ConstellationScaling.fleet_inputs!("illumination", 1, 1)
+    %{assets: [asset], requests: [base], context: scene} = ReferenceMission.prepare!(mission)
+    payload = asset.capabilities[Illumination]
+
+    requests =
+      for h <- [-0.5, 0, 9] do
+        %{base | id: "request-#{h}", subject: %{base.subject | altitude_km: h}}
+      end
+
+    assert {:packed, keys, _, sites} = NativeIntervals.index(requests, payload, scene, 30, 1)
+    assert map_size(sites) == 3
+    assert MapSet.new(Map.keys(sites)) == SiteIndex.keys(requests)
+
+    for {q, {key, id, packed}} <- Enum.zip(requests, Tuple.to_list(keys)) do
+      assert key == SiteIndex.key(q.subject)
+      assert id == q.id
+      {:ok, session, _} = Illumination.prepare(q, payload, scene)
+      assert packed == NativeIntervals.pack_site(session)
+    end
+
+    buckets = NativeIntervals.index(requests, payload, scene, 10, 1)
+    assert map_size(buckets) > 0
+    for {_, {_, local}} <- buckets, do: assert(local == sites)
   end
 
   test "a grazing pass between two below-horizon anchors survives" do

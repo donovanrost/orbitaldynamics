@@ -30,7 +30,7 @@ defmodule Orbital.MissionAnalysis.SampledScreen do
            true <- r > radius + 1.0e-6 do
         row =
           {state.epoch.seconds_since_j2000, SphericalScene.fixed(env, state.position_km),
-           (r + radius) * 1.0e-10}
+           r * 1.0e-10}
 
         {:cont, [row | acc]}
       else
@@ -45,9 +45,9 @@ defmodule Orbital.MissionAnalysis.SampledScreen do
 
   @impl true
   def reject({body, rows}, %{segment: nil, subject: target} = request, gap) do
-    if PairScreen.module_for(request) == __MODULE__ and target.altitude_km == 0 do
+    if PairScreen.module_for(request) == __MODULE__ and is_number(target.altitude_km) do
       {up, origin} = Orbital.Astro.AccessGeometry.site(target, body)
-      projection = {up, Vector3.dot(up, origin)}
+      projection = {up, Vector3.dot(up, origin) - Vector3.norm(origin) * 1.0e-10}
 
       scan(rows, request, gap, projection, nil, nil, 0)
     end

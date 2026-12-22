@@ -97,9 +97,9 @@ defmodule RefinedIntervalShadow do
   defp prepare_sites(p, asset, windows) do
     Enum.group_by(
       p.requests,
-      &{&1.subject.latitude_deg, &1.subject.longitude_deg},
+      &SiteIndex.key(&1.subject),
       fn q ->
-        true = q.model == Illumination and q.subject.altitude_km == 0
+        true = q.model == Illumination
 
         {:ok, s, _} =
           Illumination.prepare(q, Map.fetch!(asset.capabilities, q.model), p.context)

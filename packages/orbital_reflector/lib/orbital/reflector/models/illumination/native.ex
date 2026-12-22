@@ -30,7 +30,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   defdelegate abi_version(), to: KernelV5
 
   @doc """
-  Classifies one fixed J2 anchor interval against packed zero-altitude sites.
+  Classifies one fixed J2 anchor interval against packed geodetic sites.
   Used by the shadow benchmark. All inputs are big-endian float64 values.
 
   The block contains inertial position, velocity, endpoint position, midpoint

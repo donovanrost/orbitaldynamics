@@ -8,9 +8,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
 
   def sites(requests, payload, scene) do
     for %{model: Illumination, subject: %{altitude_km: h} = target, segment: nil} = q <- requests,
-        h == 0,
+        is_number(h),
         {:ok, session, _} <- [Illumination.prepare(q, payload, scene)] do
-      {{target.latitude_deg, target.longitude_deg}, {q.id, pack_site(session)}}
+      {SiteIndex.key(target), {q.id, pack_site(session)}}
     end
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
   end
@@ -48,8 +48,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
   defp buckets(requests, sites, scene, step, lookback) do
     eligible =
       Enum.filter(requests, fn q ->
-        match?(%{latitude_deg: _, longitude_deg: _}, q.subject) and
-          Map.has_key?(sites, {q.subject.latitude_deg, q.subject.longitude_deg})
+        Map.has_key?(sites, SiteIndex.key(q.subject))
       end)
 
     halo = max(@bucket, step + lookback)
@@ -64,7 +63,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.NativeIntervals do
       end
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Map.new(fn {i, group} ->
-        keys = Enum.map(group, &{&1.subject.latitude_deg, &1.subject.longitude_deg})
+        keys = Enum.map(group, &SiteIndex.key(&1.subject))
         {i, {SiteIndex.new(group, scene.body), Map.take(sites, keys)}}
       end)
     end

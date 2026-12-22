@@ -315,26 +315,28 @@ mod tests {
 
     #[test]
     fn retains_a_high_latitude_pass_below_the_old_spherical_horizon() {
-        let (mut block, mut site) = inputs();
-        let phi = 78_f64.to_radians();
-        let (sin, cos) = phi.sin_cos();
-        let e2 = 0.0066943799901413165;
-        let n = 6378.137 / (1. - e2 * sin * sin).sqrt();
-        let ground = [n * cos, 0., n * (1. - e2) * sin];
-        let up = [cos, 0., sin];
-        // A nearly tangent ray with a 7 km positive vertical component.
-        let p = [ground[0] + 7. * cos, 3000., ground[2] + 7. * sin];
-        assert!(dot(p, up) < block[17]);
-        block[..3].copy_from_slice(&p);
-        block[6..9].copy_from_slice(&p);
-        site[..3].copy_from_slice(&up);
-        site[12..].copy_from_slice(&ground);
-        site[4] = 0.001;
-        site[5] = 1.;
-        site[6] = 0.;
-        site[9] = 1e-12;
-        let result = Block::new(block).unwrap().classify(site);
-        assert_ne!(result, [EXCLUDED, 1]);
+        for height in [-0.5, 0., 9.] {
+            let (mut block, mut site) = inputs();
+            let phi = 78_f64.to_radians();
+            let (sin, cos) = phi.sin_cos();
+            let e2 = 0.0066943799901413165;
+            let n = 6378.137 / (1. - e2 * sin * sin).sqrt();
+            let ground = [(n + height) * cos, 0., (n * (1. - e2) + height) * sin];
+            let up = [cos, 0., sin];
+            // A nearly tangent ray with a 7 km positive vertical component.
+            let p = [ground[0] + 7. * cos, 3000., ground[2] + 7. * sin];
+            assert!(dot(p, up) < block[17]);
+            block[..3].copy_from_slice(&p);
+            block[6..9].copy_from_slice(&p);
+            site[..3].copy_from_slice(&up);
+            site[12..].copy_from_slice(&ground);
+            site[4] = 0.001;
+            site[5] = 1.;
+            site[6] = 0.;
+            site[9] = 1e-12;
+            let result = Block::new(block).unwrap().classify(site);
+            assert_ne!(result, [EXCLUDED, 1]);
+        }
     }
 
     #[test]
@@ -368,41 +370,67 @@ mod tests {
 
     #[test]
     fn retains_two_crossings_and_a_grazing_peak_with_same_sign_endpoints() {
-        let (mut block, mut site) = inputs();
-        block[1] = -111.;
-        block[4] = 7.4;
-        block[7] = 111.;
-        block[16] = 0.000001;
-        let model = Block::new(block).unwrap();
-        site[4] = 0.994;
-        let mut runs = Vec::new();
-        model.runs(site, 0, 16, &mut runs);
-        assert_eq!(runs.first().unwrap()[1], EXCLUDED);
-        assert_eq!(runs.last().unwrap()[1], EXCLUDED);
-        assert!(runs.iter().any(|r| r[1] == INTERIOR));
-        assert!(runs.iter().any(|r| r[1] == UNKNOWN));
-        let mut first = 0;
-        for [last, class, _] in runs {
-            assert!(last > first);
-            for i in 0..=100 {
-                let t = (first as f64 + (last - first) as f64 * i as f64 / 100.) * 30. / 16.;
-                let y = -111. + 7.4 * t;
-                let sin_elevation = 622. / 622_f64.hypot(y);
-                if class == EXCLUDED {
-                    assert!(sin_elevation < site[4]);
+        for height in [-0.5, 0., 9.] {
+            let (mut block, mut site) = inputs();
+            site[12] += height;
+            block[1] = -111.;
+            block[4] = 7.4;
+            block[7] = 111.;
+            block[16] = 0.000001;
+            let model = Block::new(block).unwrap();
+            site[4] = 0.994;
+            let mut runs = Vec::new();
+            model.runs(site, 0, 16, &mut runs);
+            assert_eq!(runs.first().unwrap()[1], EXCLUDED);
+            assert_eq!(runs.last().unwrap()[1], EXCLUDED);
+            assert!(runs.iter().any(|r| r[1] == INTERIOR));
+            assert!(runs.iter().any(|r| r[1] == UNKNOWN));
+            // Translate the classifier's diameter slope and sine threshold to
+            // the point evaluator's half-slope and elevation in degrees.
+            let constants = [
+                1.,
+                0.,
+                0.,
+                site[12],
+                0.,
+                0.,
+                block[17],
+                site[3] / 2000.,
+                site[10],
+                1.,
+                1.,
+                1.,
+                crate::degrees(site[4].asin()),
+                0.25,
+                site[9],
+            ];
+            let mut first = 0;
+            for [last, class, _] in runs {
+                assert!(last > first);
+                for i in 0..=100 {
+                    let t = (first as f64 + (last - first) as f64 * i as f64 / 100.) * 30. / 16.;
+                    let y = -111. + 7.4 * t;
+                    let row: Vec<_> = [7000., y, 0., 0., 1., 0.]
+                        .into_iter()
+                        .flat_map(f64::to_be_bytes)
+                        .collect();
+                    let geometry = crate::geometry(&row, constants).unwrap();
+                    if class == EXCLUDED {
+                        assert!(geometry[17] < 0.);
+                    }
+                    if class == INTERIOR {
+                        assert!(geometry[17] > 0. && geometry[19] > 0. && geometry[11] >= 0.);
+                    }
                 }
-                if class == INTERIOR {
-                    assert!(sin_elevation > site[4]);
-                }
+                first = last;
             }
-            first = last;
+            assert_eq!(first, 16);
+            site[4] = 1.;
+            let mut tangent = Vec::new();
+            model.runs(site, 0, 16, &mut tangent);
+            assert!(tangent.iter().any(|r| r[1] == UNKNOWN));
+            assert!(tangent.iter().all(|r| r[1] != INTERIOR));
         }
-        assert_eq!(first, 16);
-        site[4] = 1.;
-        let mut tangent = Vec::new();
-        model.runs(site, 0, 16, &mut tangent);
-        assert!(tangent.iter().any(|r| r[1] == UNKNOWN));
-        assert!(tangent.iter().all(|r| r[1] != INTERIOR));
     }
 
     #[test]

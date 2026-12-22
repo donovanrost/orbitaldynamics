@@ -175,7 +175,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     if opts[:admission] do
       Enum.each(mission["requests"], fn request ->
         unless request["model"] in ["imaging", "illumination"] and
-                 get_in(request, ["target", "altitude_km"]) == 0 do
+                 is_number(get_in(request, ["target", "altitude_km"])) do
           raise Admission.Rejection,
             budget: :unsupported_model,
             scope: {:request, request["id"]},
@@ -183,7 +183,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
             limit: 0,
             unit: :models,
             stage: :preflight,
-            hint: "Use the indexed budget for surface imaging or illumination at zero altitude."
+            hint: "Use the indexed budget for surface imaging or illumination."
         end
       end)
     end

@@ -178,6 +178,20 @@ defmodule Orbital.MissionReference.AdmissionTest do
     refute_received {:searched, "r3"}
   end
 
+  test "indexed admission accepts terrain heights and rejects a non-numeric height" do
+    {mission, study} = ConstellationScaling.fleet_inputs!("illumination", 1, 2)
+    [a, b] = mission["requests"]
+    at_height = fn q, h -> put_in(q, ["target", "altitude_km"], h) end
+    valid = %{mission | "requests" => [at_height.(a, -0.5), at_height.(b, 9)]}
+    assert {:ok, report, _} = run(valid, study, envelope())
+    assert length(report["requests"]) == 2
+
+    invalid = %{mission | "requests" => [at_height.(a, "9")]}
+
+    assert {:error, {:admission_rejected, %{budget: :unsupported_model, stage: :preflight}}} =
+             run(invalid, study, envelope())
+  end
+
   test "unsupported reference models fail before trajectory preparation" do
     {mission, study} = ConstellationScaling.clustered_inputs!(6)
 

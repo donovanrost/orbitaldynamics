@@ -68,14 +68,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     night =
       SiteDarkness.build(assets, requests, scene, if(sun_rate, do: rotation_rate + sun_rate))
 
-    sites = SiteIndex.new(requests, scene.body)
-
-    known =
-      MapSet.new(
-        for %{subject: %{latitude_deg: lat, longitude_deg: lon, altitude_km: h}} <- requests,
-            h == 0,
-            do: {lat, lon}
-      )
+    known = SiteIndex.keys(requests)
+    sites = SiteIndex.from_keys(known, scene.body)
 
     # Prepared optics are shared across spacecraft with identical payloads.
     illumination = Orbital.Reflector.Models.Illumination
@@ -428,7 +422,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
           {:candidate_intervals, request, session} ->
             if covers?(rotating, request.starts_at_s, request.ends_at_s) do
               spans =
-                Map.get(sites, {request.subject.latitude_deg, request.subject.longitude_deg})
+                Map.get(sites, SiteIndex.key(request.subject))
 
               if coarse && is_list(spans) &&
                    request.model == Orbital.Reflector.Models.Illumination &&
@@ -522,7 +516,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         %{scene: scene} = session,
         %{subject: target} = request
       )
-      when target.altitude_km == 0 do
+      when is_number(target.altitude_km) do
     lookup = refinement.reference_screen
 
     if is_function(lookup, 4) and Function.info(lookup, :module) == {:module, __MODULE__} and
@@ -551,7 +545,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
            lookup.(refinement.state_at, scene, asset, :search_source) do
       inputs =
         for %{model: Illumination, segment: nil, subject: %{altitude_km: h}} = q <- requests,
-            h == 0,
+            is_number(h),
             q.starts_at_s < q.ends_at_s,
             {session, _, spans} when is_list(spans) <- [
               pair_plan(refinement, asset, q, payload, scene)
@@ -587,7 +581,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         %{model: Orbital.Reflector.Models.Illumination, subject: %{altitude_km: h}, segment: nil} =
           request
       )
-      when h == 0 do
+      when is_number(h) do
     lookup = refinement.reference_screen
 
     if is_function(lookup, 4) && Function.info(lookup, :module) == {:module, __MODULE__},
@@ -844,7 +838,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     do: is_function(shard, 4) and Function.info(shard, :module) == {:module, ReferenceResolution}
 
   def exclusion(lookup, sampler, asset, %{scene: scene}, %{subject: target} = request)
-      when is_function(lookup, 4) and target.altitude_km == 0 do
+      when is_function(lookup, 4) and is_number(target.altitude_km) do
     if PairScreen.module_for(request) == SampledScreen and
          Function.info(lookup, :module) == {:module, __MODULE__},
        do: lookup.(sampler, scene, asset, request)
