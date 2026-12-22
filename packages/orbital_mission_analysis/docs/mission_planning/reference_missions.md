@@ -173,6 +173,114 @@ zeros outside bookings. `time_at_target_s` counts covered time once and
 `credited_s` applies the shared quota. `max_contributors` counts simultaneous
 booked beams. No idle samples are stored.
 
+### Continuous illumination
+
+Use a separate request for each site and give it the existing disk and
+region-mean target. Start with inline targets. Resolve the service interval
+before discovery. For example, this applies an hour of strict civil-dusk
+service to every site in a reference fleet day.
+
+```elixir
+alias Orbital.MissionReference.{ConstellationScaling, ReferenceMission.Coverage}
+
+{mission, study} = ConstellationScaling.fleet_day_inputs!("illumination", 6, 10, 1, "all-day")
+
+resolved = Coverage.resolve!(mission, 7100, fn _request ->
+  %{"rule" => %{"kind" => "solar", "event" => "dusk", "sun_elevation_deg" => -6,
+               "offset_s" => 0, "duration_s" => 3600},
+    "max_gap_s" => 0, "max_shortfall_s" => 0, "handover_overlap_s" => 2}
+end)
+
+study = Coverage.study(study, resolved)
+shared = Coverage.shared(resolved, 4)
+```
+
+The second argument declares an enclosing geocentric shell radius in km.
+The callback can choose different rules and gap budgets per site. Use
+`"event" => "dawn"` with an offset of −3600 for the hour before dawn.
+For absolute time use `%{"kind" => "absolute", "starts_at_s" => a, "ends_at_s" => b}`
+with UTC seconds from J2000. The rule's duration is independent of the
+request's `duration_s`, which gives the minimum length of each booking.
+Adjust the study's activity-mode maps to the surviving request IDs before
+running. The [fleet drivers](refined_fleet_scaling.md#continuous-service)
+do this automatically, including admission and native backend setup.
+
+The resolver uses the first descending (dusk) or rising (dawn) crossing
+in the horizon. Solar elevation is geometric, measured from the ellipsoidal
+horizon to the Sun's centre, without refraction. The default threshold is
+the request's maximum target Sun elevation, recorded in the rule. A threshold
+of −6° gives [civil twilight](https://aa.usno.navy.mil/faq/RST_defs).
+A 0° gate, as in [the reflector sizing study](https://arxiv.org/abs/2612.16208),
+is a different choice. The independent site-darkness limit still applies.
+
+The resolver brackets crossings on a 120 s grid in the same pinned Sun and
+Earth-orientation data as discovery, then bisects to a bracket at most
+0.5 ms wide. It takes the dark side of an anchor and the admissible side
+of each band edge. Grazing events that cross twice within one scan step
+can be missed. Against Skyfield 1.55 `dark_twilight_day` with the checked-in
+DE440s excerpt, the maximum difference over twelve non-grazing crossings
+was 3.207 s (10 s test tolerance). The six sites span 45° S to 60° N.
+The campaign table covers January 1–3, 2026 only. These checks give no
+seasonal or near-polar error bound. Timing becomes more sensitive as the
+elevation slope approaches zero.
+
+For a shell radius r, the cylindrical shadow radius R, site geocentric
+radius g, radial-to-geodetic tilt α and effective minimum elevation e,
+use the following angles in degrees.
+
+```text
+e' = e − α
+λ  = 90° − e' − asin((g/r) cos e')
+D  = acos(R/r) + λ + α
+```
+
+The ground-to-spacecraft triangle bounds the central angle by λ. The
+sunward edge can remain lit up to a further acos(R/r) below its local
+horizontal. The two tilt allowances account for the elevation cone and
+the Sun's depression relative to geodetic up. This is an outer bound
+conditional on the declared shell. Leave headroom above the highest orbit.
+The adapter checks trajectory samples, which cannot certify the radius
+between samples. The bound omits atmospheric shadow widening, penumbra,
+incidence, tracking and brightness. Fleet sparsity and operational refusals
+inside the band therefore remain visible as gaps.
+
+The resolved request records its rule, requested bounds, effective
+components, Sun brackets and truncations in `parameters.site_service.coverage`.
+Clipping uses `outside_horizon`, `site_not_dark` or `reflector_shadow`.
+A dawn interval can start before the horizon. Neither end wraps to the
+other side of the day. A missing event or no component long enough for a
+booking produces `no_solar_crossing` or `insufficient_interval` in
+`demand_distribution.rejected`. No empty request enters discovery.
+
+Use `Coverage.shared(resolved, workers)` as the global `shared_demand`
+option. Quotas and coverage use separate runs. Bounded planning, revision
+and independent-request scheduling cannot consume coverage requests.
+The workbench edits the disk and target only.
+
+For coverage, both ends of a one-second step must reach the target with
+the same booked contributors. The last step can be shorter. Each booking
+counts only while tracking, after its incoming brake, slew, settling and
+ramp. The check is sampled and does not bound light between samples.
+Gaps are maximal uncovered runs inside each effective component. A leading
+or trailing gap takes precedence over an interior classification. An
+interior gap starting at a departure is a `handover` gap. A simultaneous
+departure counts as one handover when it joins covered steps.
+All beams ending there drop out together. The remaining beams must supply
+the target throughout the preceding `handover_overlap_s` whole seconds
+(default zero). A missed overlap fails acceptance without inventing a
+dark interval.
+
+`max_gap_s` limits each gap (JSON null removes this limit) and
+`max_shortfall_s` limits the total. Neither stops the search. The report
+counts covered seconds once, including partial service on unmet sites.
+It gives coverage fractions against effective and requested durations,
+every gap and handover, the smallest covered sum minus the target
+(`min_margin`) and the smallest covered sum divided by the target
+(`min_ratio`). Both margins are null when no step qualifies.
+The mean includes subtarget tails. `surplus_beam_s` counts each member
+whose removal alone would leave a step covered, weighted by step length.
+Simultaneously removing all such members need not preserve coverage.
+
 ### Imaging
 
 The [frame imager](imaging.md) tracks a geodetic target and delivers one

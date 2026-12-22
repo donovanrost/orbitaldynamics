@@ -4,6 +4,191 @@ The fleet-day target is **6,000 spacecraft, 2,000 distinct illumination sites an
 
 See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measured global scheduling, verification and publication costs.
 
+## Continuous service
+
+Both fleet drivers take `--coverage-target 0.002 --coverage-interval dusk:0:3600`
+to hold a region mean of 0.002 W/m² for one hour from local civil dusk.
+Use `dawn:-3600:3600` for the hour before dawn. Omit the interval to
+alternate dusk on even site indices with dawn on odd ones. Use one request
+per site and omit `--demand-seconds` and `--site-target`. The
+[interval, shadow and handover definitions](reference_missions.md#continuous-illumination)
+also cover absolute intervals through the reference API.
+
+For a production day, set the paths to the three compiled native libraries,
+an admission JSON file and a fresh report directory. From the repository root run
+
+```sh
+MIX_ENV=prod python3 packages/orbital_bench/dev/timed_refined_fleet.py 64 \
+  --sites 2000 --design illumination --coverage-target 0.002 \
+  --shell-radius-km 7100.0 --handover-overlap-s 2 \
+  --time-blocks --certified-interiors --anchor-step-s 30 --coarse-scan-s 30 \
+  --verification-budget 40000000000 --timeout-s 5400 --admission "$ADMISSION" \
+  --illumination-nif "$ILLUMINATION" --prepare-nif "$J2" --platform-nif "$PLATFORM" \
+  --report-stream "$REPORT" --partitioned-report --publication-only
+```
+
+The example uses the defaults for shell and overlap. The measured admission
+file was
+
+```json
+{
+  "workers": 4, "mission_work": 18000000000, "spacecraft_work": 3000000,
+  "batch_work": 3000000, "result_bytes": 33554432, "retained_bytes": 2147483648,
+  "spool_bytes": 536870912, "opportunity_spool_bytes": 8589934592,
+  "replay_evaluations": 40000000000, "output_bytes": 4294967296
+}
+```
+
+The default allows an unbounded single gap and total shortfall up to the
+effective duration. Even a site with no light can meet those budgets.
+Use the fractions and covered seconds to assess best effort.
+Add `--max-gap-s 0 --max-shortfall-s 0 --coverage-screen` for strict
+screening. The screen first tests the union of aligned windows. For sites
+that survive, it sums all distinct available beams at each step, ignoring
+competition, acquisition, resources and overlap. Failure proves the gap
+budgets impossible within the discovered windows. Discovery already
+applies elevation, incidence, tracking and operational filters. Passing
+this test offers no guarantee of a feasible plan. By default every site
+enters the search for partial service.
+
+The coverage drivers set the opportunity search entry and exit margins
+to zero. A 0.5 s trim would discard the first point on an aligned 1 s
+grid. The five-second standby entry and exit times, slew, settling and
+tracking acquisition remain in force. Trials and final refined replay
+check physical eligibility at the endpoints and interior seconds. The
+quota drivers keep their own margins.
+
+### Relay search and cost
+
+A priority queue keeps one frontier per site, ordered by actual start
+time, then descending priority and site ID. The search checks rising
+contributions between window arrivals and looks ahead by the requested
+overlap at a departure. It never inserts a booking before an already
+processed start. At a deficit, rank candidates by sustained combined
+reach, then contribution at the first failing step and asset ID. Try
+the remaining pass, clipped to the component. On refusal try the minimum
+booking rounded up to the grid if shorter. Substitute other members as
+needed. Commit the group atomically or roll back its bookings and resource
+changes while retaining work counts. Attempted passes retire. Long
+bookings can occupy an asset after its contribution ceases to be needed.
+Surplus beam-seconds measure this cost one removable member at a time.
+
+For S sites a queue operation costs O(log S). Each activated pass needs
+one batched contribution curve with space proportional to its sampled
+length. The planner drops expired candidates and keeps selected curves
+until that site's result is measured. Screening can visit every step
+against every discovered pass for a site. Ranking can rescan a candidate's
+remaining seconds against all current members at each substitution.
+The physical trial count is bounded by twice the number of eligible
+pass components. Each trial can replay a growing spacecraft history.
+There is no backtracking or global optimum guarantee.
+
+### Matched memory pilot
+
+Two 16-spacecraft illumination runs used all 2,000 sites, the same 0.002 W/m²
+target and the original 0.5 s numerical trims. Both made 4,882 physical
+trials with 3,895 refusals, booked 768 passes for 47,507 beam-seconds and
+credited 25,670 s. The schedule, decisions, physical evidence and asset
+verdict hashes matched. The tracking cache now stores the validated
+eligibility boolean consumed by its only reader. Its keys, validation,
+failure paths and stored attitude samples are unchanged. The resource
+replay partition fell from 614,636,937 to 115,282,917 serialized bytes.
+Separately, activating curves per pass instead of per site reduced peak
+curve storage from 3,563,136 to 867,728 bytes. The site report and
+activities used 5,705,783 and 17,655,914 serialized bytes respectively.
+Peak child RSS fell from 4,065 to 1,753 MiB. These are combined changes,
+with some concurrent compilation and focused testing during the pilots.
+The timing difference cannot be attributed to either change alone.
+
+| Pilot | Wall s | Schedule s | Curves s | Physical trials s |
+|---|---:|---:|---:|---:|
+| Initial | 610.996 | 601.990 | 97.622 | 480.675 |
+| Compact | 379.541 | 369.795 | 32.202 | 321.993 |
+
+### Continuous fleet days
+
+The 64-spacecraft illumination design delivered **76,048 s across 566 sites**.
+The mixed design reached **871 sites with 67,804 s**. Neither supplied a
+whole effective interval with all required overlaps at any site.
+Illumination spent more time on fewer sites and used more surplus
+beam-seconds. Physical verification of candidate bookings dominated both
+runs. These measurements describe the greedy planner on this day. They
+do not bound the service achievable by another schedule.
+
+All runs used the alternating rule, 20 s minimum bookings and the same
+native backends and M1 Pro as the quota study below. Wall includes startup
+and publication. The post-run audit in a separate VM reads the published
+report, checks support on every booked asset and recounts lit steps from
+the emitted sums. The independent chord checker also accepted the first
+published report of each design and the strict report. The order was
+illumination, mixed, mixed, illumination. Times are individual observations
+in seconds. Brief tests and report checks overlapped parts of the series.
+The curve column includes building the screen's curves. Screen time covers
+the two rejection tests alone. Peak curve memory estimates the flat size
+of live sampled tuples, excluding pass metadata and allocator overhead.
+
+| Design | Wall | Schedule | Curves | Physical trials | Screen | Curve MiB | Peak RSS MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Illumination | 3267.245 | 3232.411 | 243.947 | 2907.024 | — | 3.17 | 4796 |
+| Mixed | 1511.731 | 1484.831 | 174.450 | 1234.525 | — | 1.31 | 4247 |
+| Mixed | 1503.114 | 1477.333 | 160.305 | 1249.991 | — | 1.31 | 4510 |
+| Illumination | 3289.688 | 3254.919 | 236.037 | 2934.911 | — | 3.17 | 5262 |
+| Illumination strict | 58.472 | 44.603 | 25.411 | 11.768 | 1.051 | 0.76 | 975 |
+
+| Design | Trials | Refusals | Trials per covered s | Rolled back sets | Bookings | Length p50 / p90 / max (s) | Beam s | Surplus beam s |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| Illumination | 24512 | 19446 | 0.322 | 1564 | 3071 | 20 / 164 / 448 | 164076 | 19183 |
+| Mixed | 21350 | 18372 | 0.315 | 696 | 2202 | 20 / 203 / 417 | 127719 | 4660 |
+| Illumination strict | 103 | 56 | 0.056 | 2 | 44 | 20 / 306 / 397 | 4529 | 381 |
+
+The denominator for requested time includes all 2,000 hours, even at the
+131 sites without an anchor. The 1,869 resolved sites retained 6,570,961.47 s
+of effective time. Gap counts per site include zeroes. Length quantiles
+pool individual gaps. All quantiles use nearest ranks.
+
+| Design | Covered s | Effective | Requested | Met | Failed / total handovers | Gaps | Count p50 / p90 / max | Length p50 / p90 / max (s) |
+|---|---:|---:|---:|---:|---|---:|---|---|
+| Illumination | 76048 | 1.157% | 1.056% | 1865 | 4 / 178 | 3270 | 1 / 4 / 15 | 1845 / 3600 / 3600 |
+| Mixed | 67804 | 1.032% | 0.942% | 1867 | 2 / 46 | 3402 | 1 / 4 / 7 | 1649 / 3600 / 3600 |
+| Illumination strict | 1842 | 0.028% | 0.026% | 0 | 0 / 4 | 1885 | 1 / 1 / 8 | 3600 / 3600 / 3600 |
+
+The permissive met counts reflect only overlap failures. The strict
+screen ruled out 1,864 sites. The other five received some light but
+still had gaps. Of the 3,270 illumination gaps, 987 started at an
+interior departure. Mixed had 684 such gaps and strict illumination 11.
+These dark gaps are separate from failed overlaps joining lit steps.
+
+| Latitude | Resolved | No crossing | Horizon clips | Site too bright | Strict screened | Illumination lit / met | Mixed lit / met |
+|---|---:|---:|---:|---:|---:|---|---|
+| 60–70° S | 27 | 130 | 0 | 13 | 27 | 0 / 27 | 0 / 27 |
+| 30–59° S | 425 | 0 | 19 | 0 | 425 | 0 / 425 | 35 / 425 |
+| 29° S–29° N | 837 | 0 | 35 | 0 | 837 | 187 / 837 | 378 / 836 |
+| 30–59° N | 424 | 1 | 16 | 0 | 421 | 296 / 420 | 364 / 423 |
+| 60–70° N | 156 | 0 | 6 | 0 | 154 | 83 / 156 | 94 / 156 |
+
+No one-hour interval reached the outer shadow limit. A separate five-hour
+equatorial dusk test reaches it and records the removed tail. No resolved
+site was rejected for insufficient duration. Strict met counts were zero
+in every latitude band.
+
+| Design | Schedule | Decision outcomes | Physics | Asset verdicts |
+|---|---|---|---|---|
+| Illumination | 9217f9d48262 | 7c780201c881 | 33f8e1654b7a | b8868c7ba723 |
+| Mixed | c3b334d0b86a | 0882a743563d | 8699bd52ffda | b8868c7ba723 |
+| Illumination strict | 08f06cb718a1 | 1e57c4f4d573 | fff3244828a1 | b8868c7ba723 |
+
+Both repeats matched exactly on the four hashes, site records, booking
+lengths, work counts, truncations, rejections and credit. Hashes show the
+first twelve hex digits of SHA-256. The high quota rows
+below are the recorded comparison at the same target. Their 40 s caps,
+fixed 20 s cells and twilight windows produced 30,520 and 29,400 credited
+seconds respectively. Solar anchoring, clipping, different opportunity
+margins and continuing past 40 s change eligible windows, start times,
+member sets and resource histories. This changes schedules, decisions
+and physical evidence. Strict screening further removes most trials.
+The designs use different initial states. All 64 assets passed horizon and
+resource checks in both designs, so their verdict hashes agree.
+
 ## Summed site service
 
 Use the [disk and target declaration](reference_missions.md#illumination)
