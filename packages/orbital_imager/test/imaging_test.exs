@@ -85,9 +85,28 @@ defmodule Orbital.Imager.ImagingTest do
       assert_in_delta nadir, geodetic, 0.2
       assert_in_delta m["nominal_center_cross_range_gsd_m"], cross, 1.0e-6
       assert_in_delta m["nominal_center_worst_axis_gsd_m"], along, 1.0e-6
-      assert_in_delta m["nominal_swath_km"], width, width * 0.0002
+      assert_in_delta m["nominal_swath_km"], width, width * 0.0003
       assert Enum.min(edges) == nearest
       assert nearest >= m["nominal_footprint_minor_km"] / 2 - 1.0e-6
+    end
+  end
+
+  test "a diagonal rolled towards the limb must intersect WGS84 at every corner" do
+    rows =
+      File.read!(Path.join(__DIR__, "fixtures/limb.csv"))
+      |> String.split("\n", trim: true)
+      |> tl()
+
+    for row <- rows do
+      [lat, lon, x, y, z, elevation, exact_gap | corners] =
+        String.split(row, ",") |> Enum.map(&String.to_float/1)
+
+      check = hd(evaluate(lat, lon, {x, y, z}).checks)
+      assert check["id"] == "frame_inside_inscribed_limb"
+      assert length(corners) == 4
+      assert check["actual"] <= exact_gap and exact_gap - check["actual"] < 0.47
+      if Enum.min(corners) == 0, do: refute(check["passed"])
+      assert check["passed"] == (elevation >= 10 or (lat == 65 and elevation == 9))
     end
   end
 

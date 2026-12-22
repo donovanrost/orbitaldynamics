@@ -153,6 +153,7 @@ defmodule Orbital.Imager.Models.Imaging do
   def prepare(request, payload, %SphericalScene{} = scene) do
     geometry = Support.context!(request, scene)
     camera = payload!(payload)
+    shape = Orbital.Foundation.CentralBody.surface(scene.body)
     p = request.parameters
 
     Support.fields!(
@@ -172,6 +173,7 @@ defmodule Orbital.Imager.Models.Imaging do
     session =
       Map.merge(camera, %{
         scene: scene,
+        polar_radius_km: shape.a_km * (1 - shape.f),
         target: request.subject,
         prepared_site: SphericalScene.site_constants(scene, request.subject),
         min_elevation:
@@ -228,15 +230,19 @@ defmodule Orbital.Imager.Models.Imaging do
       width_m = scene.slant_range_km * 1000 * session.minor
       pixel = scene.slant_range_km * 1000 * session.scale
       gsd = if cosine > 1.0e-9, do: pixel / cosine
-      corner_angle = session.corner
+      # The polar-radius sphere is contained in the reference ellipsoid.
+      # Bound the whole detector at any roll by its circumscribed cone.
+      radius = Orbital.Foundation.Vector3.norm(state.position_km)
+      limb = SphericalScene.degrees(:math.asin(min(1.0, session.polar_radius_km / radius)))
+      clearance = limb - scene.off_nadir_deg
 
       checks =
         [
           Support.check(
-            "field_of_view_above_tangent_horizon",
-            scene.elevation_deg > corner_angle,
-            scene.elevation_deg,
-            corner_angle,
+            "frame_inside_inscribed_limb",
+            clearance > session.corner,
+            clearance,
+            session.corner,
             :strict_min,
             "deg"
           ),
@@ -329,7 +335,7 @@ defmodule Orbital.Imager.Models.Imaging do
   def opportunity_functions(session, source, lookback) do
     specs =
       [
-        {"field_of_view_above_tangent_horizon", "deg", 1.0e-9, true},
+        {"frame_inside_inscribed_limb", "deg", 1.0e-9, true},
         {"minimum_elevation_deg", "deg", 1.0e-9},
         {"minimum_target_sun_elevation_deg", "deg", 1.0e-9},
         {"maximum_off_nadir_deg", "deg", 1.0e-9},

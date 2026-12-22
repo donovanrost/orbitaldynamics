@@ -174,7 +174,7 @@ defmodule Orbital.MissionReference.PhysicsTest do
            |> passed?("maximum_nominal_center_gsd_m")
   end
 
-  test "finite camera and solar cones must stay above the local tangent horizon" do
+  test "camera field clears the limb and solar cone clears the tangent horizon" do
     s = scene({1, 0, 0})
     elevation = 5 * :math.pi() / 180
 
@@ -211,7 +211,7 @@ defmodule Orbital.MissionReference.PhysicsTest do
 
     {:ok, session, _} = Imaging.prepare(r, camera, s)
     {:ok, e} = Imaging.evaluate(now, previous, session)
-    refute passed?(e, "field_of_view_above_tangent_horizon")
+    refute passed?(e, "frame_inside_inscribed_limb")
 
     assert_raise ArgumentError, fn ->
       Imaging.prepare(r, Map.put(camera, "field_of_view_deg", 40), s)

@@ -30,8 +30,7 @@ photosite spacing, before colour reconstruction.
 
 For background see Larson and Wertz, *Space Mission Analysis and Design*,
 third edition, §§5.2 and 9.5, and Wertz, Everett and Puschell,
-[Space Mission Engineering, The New SMAD](https://astrobooks.com/spacemissionengineeringthenewsmadsme-smadwertzeverettpuschellavailablespring2011softcover.aspx),
-§§8.3–8.4. The following local projection uses the scene ellipsoid.
+*Space Mission Engineering, The New SMAD*, Microcosm Press, 2011, §§8.3–8.4. The following local projection uses the scene ellipsoid.
 
 Let ρ be slant range and ε the spacecraft elevation above the target's
 geodetic tangent plane. In the plane normal to the line of sight a pixel
@@ -45,8 +44,13 @@ edge pixels, optical resolution, pointing error, smear or atmospheric effects.
 Nominal swath is ρ times the detector width divided by f. The centred disk
 test compares the requested diameter with the smaller nominal dimension.
 It ignores changes in range across the field. Each full field angle is limited
-to 10°. The corner ray must clear the local tangent horizon. This check alone
-does not guarantee every corner intersects curved terrain. Minimum elevation
+to 10°. The frame must lie inside the apparent limb of the sphere inscribed
+in the ellipsoid. For polar radius b, spacecraft radius r and boresight
+off-nadir angle η, the available angle is asin(b/r) − η. This must exceed
+the field half-diagonal atan(p √(columns² + rows²)/(2f)). The angular
+triangle inequality then puts every detector ray inside the limb at any
+roll. Every such ray intersects the ellipsoid. This conservative check needs
+only a radius and an inverse sine per evaluation. It does not model terrain. Minimum elevation
 uses the stricter site and request masks. The Sun test uses the target normal.
 Off-nadir is the angle between the boresight and the negative spacecraft
 position vector. A request can tighten the spacecraft limit. Height is
@@ -55,7 +59,7 @@ refraction are excluded. The tracking rate is a sampled secant.
 
 The [independent Python calculation](../../../orbital_imager/test/fixtures/geometry.py)
 uses the WGS 84 ellipsoid, a fixed Sun along the first coordinate axis,
-three geodetic locations and five elevations. It intersects the rays at
+three geodetic locations and seven elevations at 500 km geodetic altitude. It intersects the rays at
 eight edge and corner points and at half-pixel offsets about the centre.
 Tests compare those finite differences within 0.000001 m and look angles
 within 0.000002°. Changing from geocentric to geodetic spacecraft nadir
@@ -71,10 +75,21 @@ a disk at arbitrary roll or on terrain.
 | Off-nadir | Elevation | Width excess | Sampled radius excess |
 |---:|---:|---:|---:|
 | 0° | 90° | 0.0015% | 0.0009% |
-| 13.88° | 75° | 0.0016% | 3.11% |
-| 27.60° | 60° | 0.0020% | 14.46% |
-| 40.84° | 45° | 0.0030% | 33.34% |
-| 52.82° | 30° | 0.0059% | 33.34% |
+| 13.89° | 75° | 0.0016% | 3.11% |
+| 27.62° | 60° | 0.0019% | 14.46% |
+| 40.97° | 45° | 0.0029% | 33.34% |
+| 53.43° | 30° | 0.0054% | 33.34% |
+| 63.61° | 15° | 0.0161% | 33.36% |
+| 65.98° | 10° | 0.0288% | 33.39% |
+
+The [limb fixture](../../../orbital_imager/test/fixtures/limb.csv) rolls a
+diagonal towards the meridional limb and intersects all four corner rays
+at latitudes 0° and 65° N. At both sites one ray misses at 5° and 8°
+elevation. The check rejects all four such cases and accepts both sites
+at 10° and 15°. The sphere understates meridional clearance by 0.116° to
+0.469° on this grid. It also rejects three frames whose four tested rays
+hit, at 8.5° at both sites and 9° at the equator. The example's 45°
+off-nadir limit excludes these grazing views independently.
 
 ## Scheduling and resources
 
@@ -145,8 +160,8 @@ path-rule evaluations and 4,978,556 resource evaluations.
 
 | Platform libraries | Discovery | Endpoint verification | Scheduling | Final resources | Total |
 |---|---:|---:|---:|---:|---:|
-| Loaded | 14.54 s | 0.083 s | 87.75 s | 13.23 s | 102.86 s |
-| Unloaded | 15.82 s | 0.079 s | 85.15 s | 12.83 s | 101.56 s |
+| Loaded | 14.81 s | 0.080 s | 85.38 s | 12.87 s | 100.76 s |
+| Unloaded | 15.62 s | 0.080 s | 85.67 s | 12.92 s | 101.86 s |
 
 Final resource replay is part of scheduling. The total covers the planner
 call, excluding input construction and the separate horizon count. These
