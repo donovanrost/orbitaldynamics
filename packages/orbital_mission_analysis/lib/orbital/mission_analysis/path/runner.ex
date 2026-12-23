@@ -476,7 +476,13 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
           t, c -> at.(t, c)
         end
       else
-        at
+        fn
+          t, %{phase_checks: %{owner: ^phase, origin: origin}} = c when t > a and t < b ->
+            {:ok, Motion.kinematics_at_phase(phase, origin, t).quaternion, c}
+
+          t, c ->
+            at.(t, c)
+        end
       end
 
     result =
@@ -1105,8 +1111,12 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     previous >= origin + phase["starts_after_s"] and t < origin + phase["ends_after_s"] and
       Orbital.Foundation.Epoch.to_seconds(state.epoch) == t and
       Enum.all?(rows, fn
-        %{"phase_proof_index" => _, "rule_id" => id} -> admissions[id].(state, point) == :ok
-        _ -> false
+        %{"phase_proof_index" => _, "rule_id" => id, "status" => "supported"} = marker
+        when map_size(marker) == 3 ->
+          admissions[id].(state, point) == :ok
+
+        _ ->
+          false
       end)
   end
 

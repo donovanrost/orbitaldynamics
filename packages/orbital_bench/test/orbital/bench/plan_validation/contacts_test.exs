@@ -82,6 +82,37 @@ defmodule Orbital.Bench.PlanValidation.ContactsTest do
     assert Enum.sum_by(ledger["demands"], fn {_, d} -> d["unmet"] end) == 150_000_000
   end
 
+  test "tilted antennas change gateway service and the independent margin budget" do
+    {inputs, base} = study(:saturated)
+
+    mission =
+      update_in(inputs["mission"], ["assets", Access.all()], fn a ->
+        axis = if a["id"] == "demo-2", do: [1, 0, 1], else: [1, 0, 0]
+        put_in(a, ["payloads", "transceiver", "antenna_boresight_body"], axis)
+      end)
+
+    opts = TransceiverStudy.options(mission) |> Keyword.delete(:verification_sink)
+    tilted = Reference.run!(mission, inputs["study"], opts)
+    changed = Map.put(inputs, "mission", mission)
+    assert :ok = Contacts.verify(changed, tilted)
+    [session] = tilted["contact_allocation"]["sessions"]
+    assert session["asset_id"] == "demo-2"
+    original = base["contact_allocation"]["sessions"]
+    assert session["volume_bit"] < Enum.sum_by(original, & &1["volume_bit"])
+    prior = Enum.find(original, &(&1["asset_id"] == session["asset_id"]))
+    assert session["min_margin_db"] < prior["min_margin_db"]
+    old = hd(prior["samples"])["margin_db"]
+
+    wrong =
+      put_in(
+        tilted,
+        ["contact_allocation", "sessions", Access.at(0), "samples", Access.at(0), "margin_db"],
+        old
+      )
+
+    assert {:error, "link_margin"} = Contacts.verify(changed, wrong)
+  end
+
   test "independent audit rejects changed lanes, occupancy, clocks, geometry, delivery and verdicts",
        %{inputs: i, report: r} do
     session = ["contact_allocation", "sessions", Access.at(0)]

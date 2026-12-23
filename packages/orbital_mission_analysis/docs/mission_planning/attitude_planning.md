@@ -368,6 +368,17 @@ Bind geometry batches by request id to evaluate it or export an AEM. Each batch
 returns the original state, scene and prepared site for the requested epochs.
 The `attitude_profile` arrays retain the sampled check evidence, including
 resolved directions. Intervening epochs use the law or analytic motion phase.
+For Earth reference reports, `{profile, sources} = Orbital.MissionReference.Attitude.Reference.profile!(report, asset_id)`
+reconstructs the trajectory and sessions. Pass both values to
+`Orbital.Attitude.Profile.reference_many/3` or `Orbital.Attitude.Aem.export/3`.
+
+The imager and reflector independently compute the site direction during
+physical evaluation. Their 1e-7 degree achieved-axis consistency check detects
+a pose inconsistent with the commanding law. It supplies no sensor accuracy
+or allowed pointing error. The independent audit reconstructs the site line
+of sight from geodetics, inertial position and the saved rotation matrix.
+It checks the mirror bisector against the reported Sun direction. Independent
+Sun ephemeris validation requires source replay.
 
 Setting an example asset's `initial` value to JSON `null` preserves its geometric
 opportunities but leaves acquisition unknown and schedules no activities on that

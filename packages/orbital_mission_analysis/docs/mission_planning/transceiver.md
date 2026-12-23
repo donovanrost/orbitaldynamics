@@ -342,3 +342,7 @@ when allowing for the two-second handover. All quotas were still met.
 The FIFO totals were unchanged. Earlier receives waited longer for the
 fixed end-of-day playback, increasing mean known-bit latency from
 65,237 to 79,936 seconds. The objective does not minimise latency.
+
+A proposed contact samples its own RF law on the closed service interval,
+including both endpoints. Setup and teardown reserve the lane and earn no
+service. The activity uses the same law and mount for acquisition and tracking.

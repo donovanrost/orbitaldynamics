@@ -889,17 +889,22 @@ defmodule Orbital.Reflector.Models.Illumination do
 
   @impl true
   def evaluate_attitude(state, prior, session, point) do
-    with {:ok, row} <- evaluate(state, prior, session) do
+    with {:ok, row} <- evaluate(state, prior, session),
+         {:ok, scene} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site) do
       axis = Orbital.Attitude.Alignment.boresight(point["body_to_payload_quaternion"])
+      target = normal(scene)
 
-      target =
-        Orbital.Foundation.Vector3.add(
-          List.to_tuple(point["target_inertial"]),
-          List.to_tuple(point["sun_inertial"])
-        )
+      error =
+        if target,
+          do: Orbital.Attitude.Alignment.error_deg(point["quaternion_wxyz"], axis, target),
+          else: 180.0
 
-      error = Orbital.Attitude.Alignment.error_deg(point["quaternion_wxyz"], axis, target)
-      check = %{"id" => "achieved_axis", "passed" => error <= 1.0e-7, "error_deg" => error}
+      check = %{
+        "id" => "achieved_axis_consistency",
+        "passed" => error <= 1.0e-7,
+        "error_deg" => error
+      }
+
       {:ok, %{row | checks: [check | row.checks]}}
     end
   end

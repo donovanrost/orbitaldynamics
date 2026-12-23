@@ -400,8 +400,8 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
     values =
       Map.new(
         ids,
-        &{{:orientation, &1, r.id, {r.model.pointing_law(r.parameters, %{}), 20.5}},
-         {:ok, %{quaternion: {1.0, 0.0, 0.0, 0.0}}}}
+        &{{:orientation, &1, r.id, 20.5},
+         {:ok, <<1.0::float, 0.0::float, 0.0::float, 0.0::float>>}}
       )
 
     {assets, activities, p, %{values: values, evaluations: 0, resource: resource}}

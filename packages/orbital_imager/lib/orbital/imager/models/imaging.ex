@@ -224,7 +224,11 @@ defmodule Orbital.Imager.Models.Imaging do
   @impl true
   def evaluate(state, previous, session) do
     with {:ok, scene} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site),
-         {:ok, rate} <- Support.rate(scene, state, previous, session, & &1.target_direction) do
+         do: evaluate_scene(state, previous, session, scene)
+  end
+
+  defp evaluate_scene(state, previous, session, scene) do
+    with {:ok, rate} <- Support.rate(scene, state, previous, session, & &1.target_direction) do
       cosine = max(0.0, :math.sin(SphericalScene.radians(scene.elevation_deg)))
 
       width_m = scene.slant_range_km * 1000 * session.minor
@@ -358,11 +362,22 @@ defmodule Orbital.Imager.Models.Imaging do
 
   @impl true
   def evaluate_attitude(state, prior, session, point) do
-    with {:ok, row} <- evaluate(state, prior, session) do
+    with {:ok, scene} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site),
+         {:ok, row} <- evaluate_scene(state, prior, session, scene) do
       axis = Orbital.Attitude.Alignment.boresight(point["body_to_payload_quaternion"])
-      target = List.to_tuple(point["target_inertial"])
-      error = Orbital.Attitude.Alignment.error_deg(point["quaternion_wxyz"], axis, target)
-      check = %{"id" => "achieved_axis", "passed" => error <= 1.0e-7, "error_deg" => error}
+      target = scene.target_direction
+
+      error =
+        if target,
+          do: Orbital.Attitude.Alignment.error_deg(point["quaternion_wxyz"], axis, target),
+          else: 180.0
+
+      check = %{
+        "id" => "achieved_axis_consistency",
+        "passed" => error <= 1.0e-7,
+        "error_deg" => error
+      }
+
       {:ok, %{row | checks: [check | row.checks]}}
     end
   end

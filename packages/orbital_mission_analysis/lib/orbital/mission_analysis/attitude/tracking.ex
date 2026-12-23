@@ -52,15 +52,38 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
             ),
           else: point
 
-      point =
-        Enum.reduce([:primary, :secondary, :sun, :target], point, fn key, acc ->
-          case k[key] do
-            nil -> acc
-            v -> Map.put(acc, Atom.to_string(key) <> "_inertial", Tuple.to_list(v))
-          end
-        end)
-
       {:ok, point, cache}
+    end
+  end
+
+  # Only selected activities need the complete audit vectors. Keep the
+  # derivative stencil and resource cache independent of publication size.
+  def evidence(profile, asset, request, session, config, state_at) do
+    law = request.model.pointing_law(session, config)
+
+    if match?(%{scene: _, prepared_site: _}, session) and is_nil(law.fixed) do
+      Enum.map(profile, fn point ->
+        {:ok, state} = state_at.(asset, point["epoch_s"])
+        {:ok, env} = Orbital.Astro.SphericalScene.environment_at(session.scene, state)
+        {:ok, k} = Law.resolve(law, state, session, false)
+        {_, ground, _} = session.prepared_site
+
+        target =
+          Vector3.subtract(Orbital.Astro.SphericalScene.inertial(env, ground), state.position_km)
+
+        point =
+          Map.merge(point, %{
+            "position_km" => Tuple.to_list(state.position_km),
+            "to_fixed" => Enum.map(Tuple.to_list(env.to_fixed), &Tuple.to_list/1),
+            "target_inertial" => Tuple.to_list(Vector3.scale(target, 1 / Vector3.norm(target))),
+            "primary_inertial" => Tuple.to_list(k.primary),
+            "secondary_inertial" => Tuple.to_list(k.secondary)
+          })
+
+        if k.sun, do: Map.put(point, "sun_inertial", Tuple.to_list(k.sun)), else: point
+      end)
+    else
+      profile
     end
   end
 
@@ -124,9 +147,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
 
         result =
           with {:ok, point, cache} <- sampled,
-               {:ok, {eligible, los}, cache} <-
+               {:ok, eligible, cache} <-
                  physical(asset, request, session, t, policy, refinement, state_at, cache, point) do
-            point = if los, do: Map.put(point, "target_inertial", los), else: point
             limits = policy.assets[asset.id]
 
             cond do
@@ -182,18 +204,51 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
   end
 
   defp resolve(law, asset, request, session, t, _config, policy, state_at, cache) do
-    first = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch)
-    last = Orbital.Foundation.Epoch.to_seconds(List.last(asset.trajectory.states).epoch)
+    # A request's law and coverage travel once across replay workers.
+    # A different law gets a separate epoch namespace even in the same cache.
+    key = {:orientation, asset.id, request.id, :binding}
+
+    {first, last, epoch, cache} =
+      case cache.values do
+        %{^key => {^law, lo, hi}} ->
+          {lo, hi, t * 1.0, cache}
+
+        %{^key => {_, lo, hi}} ->
+          {lo, hi, {law, t * 1.0}, cache}
+
+        _ ->
+          lo = Orbital.Foundation.Epoch.to_seconds(hd(asset.trajectory.states).epoch)
+          hi = Orbital.Foundation.Epoch.to_seconds(List.last(asset.trajectory.states).epoch)
+          {lo, hi, t * 1.0, %{cache | values: Map.put(cache.values, key, {law, lo, hi})}}
+      end
 
     if t < first or t > last do
       {:unknown, :profile_derivative_outside_coverage, cache}
     else
-      cached({:orientation, asset.id, request.id, {law, t * 1.0}}, policy, cache, fn ->
-        with {:ok, state} <- state_at.(asset, t) do
-          Law.resolve(law, state, session)
-        end
-      end)
+      with {:ok, bytes, cache} <-
+             cached({:orientation, asset.id, request.id, epoch}, policy, cache, fn ->
+               with {:ok, state} <- state_at.(asset, t),
+                    {:ok, row} <- Law.resolve(law, state, session),
+                    do: {:ok, encode(row)}
+             end),
+           do: {:ok, decode(bytes), cache}
     end
+  end
+
+  defp encode(%{quaternion: {w, x, y, z}, angular_velocity_deg_s: nil}),
+    do: <<w::float, x::float, y::float, z::float>>
+
+  defp encode(%{quaternion: {w, x, y, z}, angular_velocity_deg_s: {a, b, c}}),
+    do: <<w::float, x::float, y::float, z::float, a::float, b::float, c::float>>
+
+  defp decode(<<w::float, x::float, y::float, z::float, rate::binary>>) do
+    velocity =
+      case rate do
+        <<>> -> nil
+        <<a::float, b::float, c::float>> -> {a, b, c}
+      end
+
+    %{quaternion: {w, x, y, z}, angular_velocity_deg_s: velocity}
   end
 
   defp physical(asset, request, session, t, policy, refinement, state_at, cache, point) do
@@ -225,11 +280,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
               else: request.model.evaluate(state, prior, session)
 
           case result do
-            # Keep only eligibility and the achieved line of sight for the independent audit.
             {:ok, %Evaluation{} = e} ->
-              {:ok,
-               {Evaluation.feasible?(Evaluation.new!(e.checks, e.metrics)),
-                e.metrics["target_inertial"]}}
+              {:ok, Evaluation.feasible?(Evaluation.new!(e.checks, e.metrics))}
 
             {:error, reason} ->
               {:error, reason}

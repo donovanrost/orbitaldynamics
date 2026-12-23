@@ -110,6 +110,16 @@ defmodule Orbital.MissionVerification.PlanValidation.JointAttitude do
     mount = Quaternion.new!(config["body_to_payload_quaternion"])
     ref = Arguments.unit!(config["roll_reference_inertial"], "roll")
 
+    site = q["target"]
+
+    {_, ground} =
+      Orbital.Foundation.Ellipsoid.site(
+        Orbital.Foundation.Ellipsoid.wgs84(),
+        site["latitude_deg"],
+        site["longitude_deg"],
+        site["altitude_km"]
+      )
+
     law["source"] == a["request_id"] and
       Quaternion.distance_deg(law["body_to_payload_quaternion"], mount) < 1.0e-9 and
       near?(ref, law["secondary"]) and
@@ -121,7 +131,8 @@ defmodule Orbital.MissionVerification.PlanValidation.JointAttitude do
         payload =
           Quaternion.multiply(Quaternion.new!(p["quaternion_wxyz"]), Quaternion.inverse(mount))
 
-        near?(ref, p["secondary_inertial"]) and near?(z, Quaternion.rotate(payload, {0, 0, 1})) and
+        site_geometry?(p, ground) and near?(ref, p["secondary_inertial"]) and
+          near?(z, Quaternion.rotate(payload, {0, 0, 1})) and
           near?(x, Quaternion.rotate(payload, {1, 0, 0})) and
           case q["model"] do
             "imaging" ->
@@ -138,11 +149,22 @@ defmodule Orbital.MissionVerification.PlanValidation.JointAttitude do
                 )
 
             "transceiver" ->
-              law["primary"] == "nadir"
+              law["primary"] == "nadir" and
+                near?(z, Arguments.unit!(V.scale(List.to_tuple(p["position_km"]), -1), "nadir"))
           end
       end)
   rescue
     _ -> false
+  end
+
+  defp site_geometry?(p, {gx, gy, gz}) do
+    [i, j, k] = Enum.map(p["to_fixed"], &List.to_tuple/1)
+    site = V.add(V.scale(i, gx), V.add(V.scale(j, gy), V.scale(k, gz)))
+    r = List.to_tuple(p["position_km"])
+
+    abs(V.norm(i) - 1) < 1.0e-8 and abs(V.norm(j) - 1) < 1.0e-8 and
+      abs(V.dot(i, j)) < 1.0e-8 and near?(V.cross(i, j), k) and
+      near?(Arguments.unit!(V.subtract(site, r), "site line of sight"), p["target_inertial"])
   end
 
   defp near?(a, b) when is_list(b), do: near?(a, List.to_tuple(b))

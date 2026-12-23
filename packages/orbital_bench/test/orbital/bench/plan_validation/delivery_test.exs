@@ -57,6 +57,39 @@ defmodule Orbital.Bench.PlanValidation.DeliveryTest do
     %{inputs: inputs, report: report}
   end
 
+  test "a jointly displaced target and orientation do not match the declared site", %{
+    inputs: i,
+    report: r
+  } do
+    a = Enum.find(r["activities"], &(&1["type"] == "imaging")) || hd(r["activities"])
+    q = Enum.find(i["mission"]["requests"], &(&1["id"] == a["request_id"]))
+    assert q["model"] == "imaging"
+    limits = i["study"]["attitude"]["assets"][a["asset_id"]]
+    config = limits["pointing_configurations"]["imaging"]
+    alias Orbital.MissionVerification.PlanValidation.JointAttitude
+    assert JointAttitude.consistent?(a, q, limits)
+
+    shifted =
+      update_in(a, ["attitude_profile", Access.at(0)], fn point ->
+        target = [1, 0, 0]
+
+        {:ok, pose} =
+          Orbital.Attitude.Alignment.from_direction(
+            target,
+            Orbital.Foundation.Frame.earth_inertial_j2000(),
+            config
+          )
+
+        Map.merge(point, %{
+          "primary_inertial" => target,
+          "target_inertial" => target,
+          "quaternion_wxyz" => Tuple.to_list(pose.quaternion)
+        })
+      end)
+
+    refute JointAttitude.consistent?(shifted, q, limits)
+  end
+
   test "one-frame recorder forces playback between captures and matches sampled FIFO", %{
     inputs: i,
     report: r

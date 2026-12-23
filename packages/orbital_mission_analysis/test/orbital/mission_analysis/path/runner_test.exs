@@ -385,6 +385,12 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
 
     mutable = SphericalScene.new!(body, frame(), :tai, {MutableSun, environment})
     assert {:ok, evidence, _} = evaluate_transition(sp, plan(), mutable)
+
+    baseline =
+      for level <- evidence["levels"],
+          row <- level["samples"],
+          do: {row["epoch_s"], row["status"]}
+
     assert Enum.all?(hd(evidence["levels"])["samples"], &hd(&1["rules"])["checks"])
 
     assert Enum.any?(
@@ -405,6 +411,19 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
            )
 
     assert cache.path.evaluations == 2
+
+    assert baseline ==
+             for(
+               level <- evidence["levels"],
+               row <- level["samples"],
+               do: {row["epoch_s"], row["status"]}
+             )
+
+    for level <- evidence["levels"],
+        row <- level["samples"],
+        %{"phase_proof_index" => _} = marker <- row["rules"] do
+      assert map_size(marker) == 3
+    end
   end
 
   test "a coarse limb witness rejects on the same initial, parked and chained acquisition" do
