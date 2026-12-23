@@ -2,8 +2,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
   @moduledoc false
   alias Orbital.MissionAnalysis.{Budget, Scheduling.SiteService}
 
-  @relay_binary_heap_mib 16
-  @quota_binary_heap_mib 4
+  @relay_live_binary_floor_mib 16
+  @quota_live_binary_floor_mib 4
 
   # One pending start per opportunity, even for long windows. A cell owns a
   # tentative evaluator state until the whole group clears every sample.
@@ -47,7 +47,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
 
     coverage? = Enum.any?(options.sites, fn {_, s} -> s["service"]["kind"] == "coverage" end)
 
-    floor = if coverage?, do: @relay_binary_heap_mib, else: @quota_binary_heap_mib
+    floor = if coverage?, do: @relay_live_binary_floor_mib, else: @quota_live_binary_floor_mib
 
     with_trial_binaries(initial, floor, fn ->
       if coverage? do

@@ -119,7 +119,9 @@ and excludes the independent audit.
 coverage runs, scheduling took 375.1 s initially, 234.0 s with only a
 16 MiB minimum virtual binary heap, and 207.5 s with local battery reuse
 also enabled. All three published identical streams. The collection setting
-accounted for most of the gain. Off-heap binaries had triggered repeated
+accounted for most of the gain in these 16-spacecraft traces. At 64 the
+stage times include collection pauses, and the separate contributions of
+collection and reuse were not measured. Off-heap binaries had triggered repeated
 full sweeps of the growing search process. Major collections fell from
 1,487 to 83 with the higher threshold. It controls collection frequency,
 reserves no memory up front and is restored when the search exits.

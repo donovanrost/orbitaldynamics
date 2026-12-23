@@ -1582,7 +1582,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   end
 
   defp acquire(asset, request, source, first, policy, state_at, cache) do
-    retry_check(cache, :acquisition, {asset.id, request.id, source, first}, fn ->
+    retry_check(cache, :acquisition, fn -> {asset.id, request.id, source, first} end, fn ->
       acquire_uncached(asset, request, source, first, policy, state_at, cache)
     end)
   end
@@ -1590,7 +1590,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   # Only the immediate shorter retry shares this table. The source and entry
   # sample fix the acquisition. The path still runs after tracking, and its
   # key includes the complete plan. Never restore a previous trial's cache.
-  defp retry_check(%{relay_retry: entries} = cache, kind, key, check) do
+  defp retry_check(%{relay_retry: entries} = cache, kind, identity, check) do
+    key = identity.()
+
     case entries[kind] do
       {^key, outcome} ->
         Budget.count_stage("relay_#{kind}_reused")
@@ -1737,7 +1739,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     checks = [
       {"incoming",
        fn cache ->
-         retry_check(cache, :incoming_path, {asset.id, incoming}, fn ->
+         identity = fn ->
+           PathRunner.transition_identity(asset, incoming, "incoming_transition", cache)
+         end
+
+         retry_check(cache, :incoming_path, identity, fn ->
            Budget.count_stage("incoming_path_checks")
            PathRunner.transition(asset, incoming, "incoming_transition", state_at, cache)
          end)

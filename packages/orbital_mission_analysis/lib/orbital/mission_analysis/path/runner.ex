@@ -279,21 +279,28 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   end
 
   def transition(asset, plan, scope, state_at, cache) do
-    mode =
-      case cache.path do
-        nil -> nil
-        runtime -> get_in(runtime.policy.assets, [asset.id, :transition_mode])
-      end
+    transition_in_mode(asset, plan, scope, transition_mode(asset, cache), state_at, cache)
+  end
 
-    transition_in_mode(asset, plan, scope, mode, state_at, cache)
+  defp transition_mode(asset, cache) do
+    if cache.path, do: get_in(cache.path.policy.assets, [asset.id, :transition_mode])
+  end
+
+  @doc false
+  def transition_identity(asset, plan, scope, cache) do
+    transition_identity(asset, plan, scope, transition_mode(asset, cache), cache)
+  end
+
+  defp transition_identity(asset, plan, scope, mode, cache) do
+    steps = cache.path && cache.path.policy.sample_steps_s
+
+    {:motion, asset.id, scope, mode, plan, steps, cache[:interval_proof_index],
+     get_in(cache, [:proposal_bounds, asset.id, :path])}
   end
 
   def transition_in_mode(asset, plan, scope, mode, state_at, cache) do
     replay_path(
-      fn ->
-        {:motion, asset.id, scope, mode, plan, cache.path.policy.sample_steps_s,
-         cache[:interval_proof_index], get_in(cache, [:proposal_bounds, asset.id, :path])}
-      end,
+      fn -> transition_identity(asset, plan, scope, mode, cache) end,
       cache,
       fn ->
         transition_uncached(asset, plan, scope, mode, state_at, cache)
