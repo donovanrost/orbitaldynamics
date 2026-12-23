@@ -5,7 +5,6 @@ defmodule Orbital.Conjunction.OffsetVariation do
   the instantaneous miss into the local encounter plane. Full covariance
   defects accompany the unremediated curve.
   """
-  alias Orbital.Astro.LocalOrbitalFrame
   alias Orbital.Conjunction.{Covariance, Encounter, Kepler}
   alias Orbital.Foundation.{CentralBody, Matrix, Vector3}
 
@@ -19,8 +18,8 @@ defmodule Orbital.Conjunction.OffsetVariation do
     with true <-
            is_number(boundary) and boundary >= 0 and is_integer(cap) and cap > 0 and
              centre_source in [:declared_tca, :two_body_minimum],
-         {:ok, a} <- covariance(cp, p),
-         {:ok, b} <- covariance(cs, s) do
+         {:ok, a} <- Covariance.full(cp, p),
+         {:ok, b} <- Covariance.full(cs, s) do
       primary = Kepler.prepare(p, a)
       secondary = Kepler.prepare(s, b)
 
@@ -168,33 +167,6 @@ defmodule Orbital.Conjunction.OffsetVariation do
   defp unavailable(map, reason), do: Map.merge(map, %{status: :unavailable, reason: reason})
   defp budget(n, nmax) when n <= nmax, do: :ok
   defp budget(_, _), do: {:error, :evaluation_budget_exhausted}
-
-  defp covariance({axes, rows}, state) do
-    rows = Enum.map(list(rows), &list/1)
-
-    cond do
-      length(rows) == 3 ->
-        {:error, :velocity_covariance_required}
-
-      not Matrix.shape?(rows, 6, 6) or rows != Matrix.transpose(rows) ->
-        {:error, :invalid_covariance}
-
-      axes == :inertial ->
-        {:ok, rows}
-
-      true ->
-        with {:ok, %{matrix: rotation}} <- LocalOrbitalFrame.prepare(state, :rtn, :inertial) do
-          q = rotation |> Tuple.to_list() |> Enum.map(&Tuple.to_list/1) |> Matrix.transpose()
-          zeros = [0, 0, 0]
-          rot = Enum.map(q, &(&1 ++ zeros)) ++ Enum.map(q, &(zeros ++ &1))
-          {:ok, Matrix.sandwich(rot, rows)}
-        end
-    end
-  end
-
-  defp list(x) when is_tuple(x), do: Tuple.to_list(x)
-  defp list(x) when is_list(x), do: x
-  defp list(_), do: []
 
   defp period(s) do
     mu = CentralBody.earth().mu_km3_s2

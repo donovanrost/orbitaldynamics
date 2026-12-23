@@ -12,7 +12,7 @@ defmodule Orbital.Conjunction.Cdm do
   def assess(%Cdm{} = msg, opts \\ []), do: assess(msg, opts, %{})
 
   @doc false
-  def assess(%Cdm{objects: {a, b}} = msg, opts, assumed) do
+  def assess(%Cdm{} = msg, opts, assumed) do
     opts =
       case Keyword.fetch(opts, :offset_variation) do
         {:ok, true} ->
@@ -25,14 +25,21 @@ defmodule Orbital.Conjunction.Cdm do
           opts
       end
 
+    with {:ok, {p, a_cov, s, b_cov, r, source}} <- inputs(msg, opts),
+         cp = Map.get(assumed, 0, a_cov),
+         cs = Map.get(assumed, 1, b_cov),
+         {:ok, result} <- Conjunction.assess(p, cp, s, cs, r, assumption_options(assumed, opts)) do
+      {:ok, %{result | radius_source: source, source_deviations: msg.deviations}}
+    end
+  end
+
+  @doc "Resolve aligned states, tagged covariances, combined radius and source. Request offset variation for full matrices."
+  def inputs(%Cdm{objects: {a, b}} = msg, opts) do
     with {:ok, r, source} <- radius(a, b, opts),
          {:ok, epoch} <- Cdm.tca(msg),
          {:ok, p} <- state(a, epoch, opts),
-         {:ok, s} <- state(b, epoch, opts),
-         cp = Map.get(assumed, 0, cov(a, opts)),
-         cs = Map.get(assumed, 1, cov(b, opts)),
-         {:ok, result} <- Conjunction.assess(p, cp, s, cs, r, assumption_options(assumed, opts)) do
-      {:ok, %{result | radius_source: source, source_deviations: msg.deviations}}
+         {:ok, s} <- state(b, epoch, opts) do
+      {:ok, {p, cov(a, opts), s, cov(b, opts), r, source}}
     end
   end
 

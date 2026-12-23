@@ -44,4 +44,35 @@ defmodule Orbital.Conjunction.Covariance do
   end
 
   def positive?(_), do: false
+
+  def full({axes, rows}, state) when axes in [:rtn, :inertial] do
+    rows = Enum.map(list(rows), &list/1)
+
+    cond do
+      length(rows) == 3 ->
+        {:error, :velocity_covariance_required}
+
+      not Orbital.Foundation.Matrix.shape?(rows, 6, 6) or
+          rows != Orbital.Foundation.Matrix.transpose(rows) ->
+        {:error, :invalid_covariance}
+
+      axes == :inertial ->
+        {:ok, rows}
+
+      true ->
+        with {:ok, %{matrix: rotation}} <- LocalOrbitalFrame.prepare(state, :rtn, :inertial) do
+          q =
+            rotation
+            |> Tuple.to_list()
+            |> Enum.map(&Tuple.to_list/1)
+            |> Orbital.Foundation.Matrix.transpose()
+
+          zeros = [0, 0, 0]
+          rot = Enum.map(q, &(&1 ++ zeros)) ++ Enum.map(q, &(zeros ++ &1))
+          {:ok, Orbital.Foundation.Matrix.sandwich(rot, rows)}
+        end
+    end
+  end
+
+  def full(_, _), do: {:error, :invalid_covariance}
 end
