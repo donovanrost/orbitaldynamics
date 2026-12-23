@@ -47,7 +47,7 @@ defmodule Orbital.Deployment.Drift do
 
   defp arrival(m, s) do
     back = transfer(m, s.a, m.a)
-    %{a: s.a, t: s.t + back.dt, u: s.u + back.u, w: s.w + back.w}
+    %{a: s.a, t: s.t, u: s.u + back.u, w: s.w + back.w}
   end
 
   defp transfer(_m, r, s) when abs(r - s) < 1.0e-9,
@@ -83,7 +83,9 @@ defmodule Orbital.Deployment.Drift do
     k = div(lo + hi, 2)
     {point, _} = elem(run, k)
 
-    if point.u <= x == rising,
+    before = point.u <= x
+
+    if before == rising,
       do: bracket(run, x, k, hi, rising),
       else: bracket(run, x, lo, k, rising)
   end
@@ -113,17 +115,19 @@ defmodule Orbital.Deployment.Drift do
       if abs(r.u - l.u) < 1.0e-12, do: 0.0, else: max(0.0, min(1.0, (target - l.u) / (r.u - l.u)))
 
     w = l.w + f * (r.w - l.w)
-    t = l.t + f * (r.t - l.t)
+    coast_end = l.t + f * (r.t - l.t)
     radius = l.a + f * (r.a - l.a)
+
+    back = transfer(c.m, radius, c.m.a)
+    t = coast_end + back.dt
 
     if abs(Orbit.wrap(w - slot["raan_deg"])) <= c.node_tol and t <= deadline + 1.0e-6 and
          radius >= c.floor do
-      back = transfer(c.m, radius, c.m.a)
       dv = out.cost + back.cost
       key = if c.objective == "time", do: {t, dv}, else: {dv, t}
 
       if dv <= v.cap and (best == nil or key < best.key) and t + 1.0e-6 >= out.dt + back.dt do
-        burns = commands(out, 0) ++ commands(back, max(out.dt, t - back.dt))
+        burns = commands(out, 0) ++ commands(back, coast_end)
 
         %{
           slot: slot,

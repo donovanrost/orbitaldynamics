@@ -53,7 +53,7 @@ defmodule Orbital.Deployment.StudyTest do
     assert fast["delta_v_m_s"] > slow["delta_v_m_s"]
     assert hd(result["replays"])["max_phase_error_deg"] < 0.01
 
-    assert Deployment.study!(Map.put(input, "objective", "time"), replay: false)["fleet"][
+    assert Deployment.study!(Map.put(input, "objective", "time"))["fleet"][
              "makespan_s"
            ] <= @day
   end
@@ -140,6 +140,41 @@ defmodule Orbital.Deployment.StudyTest do
 
     assert Deployment.study!(Map.put(input("drag", [0, 180]), "deadlines_s", [@day]))["status"] ==
              "infeasible"
+  end
+
+  test "zero legs, subset selection and custom constant indices" do
+    original = input("propulsive", [0, 5])
+
+    input =
+      Map.merge(original, %{
+        "slots" => [["leo", 0, 0]],
+        "craft" => [hd(original["craft"])],
+        "drift_altitudes_km" => [450],
+        "forecast" => [130, 125, 10]
+      })
+
+    report = Deployment.study!(input)
+    assert report["status"] == "complete"
+    assert report["fleet"]["makespan_s"] == 0
+    assert hd(report["craft"])["impulses"] == []
+    assert report["forecast"]["identity"]["f107a"] == 125
+    assert_raise ArgumentError, fn -> Deployment.study!(Map.put(input, "anchor", "relative")) end
+  end
+
+  test "drag dispersion straddling the meridian is equivalent to signed phase" do
+    input = input("drag", [359, 1])
+    [one, two] = input["craft"]
+    two = Map.merge(two, %{"mass_kg" => 5.1, "altitude_offset_km" => 0.02})
+
+    for phase <- [359.99, -0.01] do
+      r =
+        Deployment.study!(Map.put(input, "craft", [Map.put(one, "phase_offset_deg", phase), two]),
+          replay: false
+        )
+
+      assert r["status"] == "planned"
+      assert Enum.all?(r["craft"], &(abs(&1["predicted"]["phase_error_deg"]) < 1.0e-6))
+    end
   end
 
   @tag :integration

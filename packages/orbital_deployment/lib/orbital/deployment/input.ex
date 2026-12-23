@@ -13,6 +13,24 @@ defmodule Orbital.Deployment.Input do
     ensure(backend in [:native, :elixir], "invalid backend")
     mode = input["strategy"]
     ensure(mode in ["propulsive", "drag"], "invalid strategy")
+
+    common =
+      ~w(strategy design slots sun_direction epoch_s release craft deadlines_s objective drag j2 floor_km forecast actual_bands sample_s grace_s min_separation_km)
+
+    specific =
+      if mode == "drag",
+        do: ~w(replan_epochs_s fraction phase_offset_deg),
+        else: ~w(drift_altitudes_km node_tolerance_deg)
+
+    allowed!(input, common ++ specific)
+    ensure(is_boolean(Keyword.get(opts, :replay, true)), "invalid replay option")
+
+    ensure(
+      Keyword.get(opts, :replay, true) or Map.get(input, "min_separation_km", 0) == 0,
+      "minimum separation requires replay"
+    )
+
+    ensure(backend != :native or NRLMSISE00.Native.available?(), "native MSIS is unavailable")
     drag = Map.get(input, "drag", true)
     j2 = Map.get(input, "j2", true)
 
@@ -28,8 +46,8 @@ defmodule Orbital.Deployment.Input do
     calibrated = Orbit.model(orbit, j2)
     class = Enum.at(exp.evidence["classes"], hd(slots)["class"])
     radius = Orbit.radius() + class["altitude_km"]
-    {u, w} = Orbit.rates(calibrated, radius)
-    m = %{calibrated | a: radius, n: Orbit.kepler(radius), u: u, w: w}
+    n = Orbit.kepler(radius)
+    m = %{calibrated | a: radius, n: n, u: if(j2, do: calibrated.u, else: n)}
     ensure(m.i > 0.1 and m.i < 179.9, "non-equatorial class required")
 
     ensure(
@@ -47,6 +65,15 @@ defmodule Orbital.Deployment.Input do
       "one craft per selected slot required"
     )
 
+    cartesian = is_map(release) and Map.has_key?(release, "position_km")
+
+    fields =
+      if cartesian,
+        do: ~w(release_s rtn_m_s),
+        else: ~w(phase_offset_deg altitude_offset_km node_offset_deg)
+
+    equipment = if mode == "drag", do: ~w(high), else: ~w(isp_s capacity_m_s propellant_kg)
+    Enum.each(entries, &allowed!(&1, ~w(id mass_kg low) ++ fields ++ equipment))
     {epoch, states} = states(release, entries, epoch, m, orbit)
     craft = Enum.zip_with(entries, states, &vehicle(&1, &2, mode))
     ensure(length(Enum.uniq_by(craft, & &1.id)) == length(craft), "duplicate craft id")
@@ -64,6 +91,7 @@ defmodule Orbital.Deployment.Input do
     )
 
     bands = Map.get(input, "actual_bands", [])
+    ensure(is_list(bands), "actual_bands must be a list")
     forecast = Map.get(input, "forecast", "moderate")
     Enum.each([forecast | bands], &Weather.indices/1)
 
@@ -106,12 +134,15 @@ defmodule Orbital.Deployment.Input do
   defp select(slots, nil), do: slots
 
   defp select(slots, ids) do
+    ensure(is_list(ids), "expected slot triples")
     found = Enum.filter(slots, fn s -> [s["shell"], s["plane"], s["slot"]] in ids end)
     ensure(found != [] and length(found) == length(ids), "invalid slot subset")
     found
   end
 
-  defp states(%{"position_km" => r, "velocity_km_s" => v}, entries, epoch, m, _) do
+  defp states(%{"position_km" => r, "velocity_km_s" => v} = release, entries, epoch, m, _) do
+    allowed!(release, ~w(position_km velocity_km_s))
+
     nominal =
       Orbit.state(Arguments.vector!(r, "position"), Arguments.vector!(v, "velocity"), epoch)
 
@@ -127,6 +158,7 @@ defmodule Orbital.Deployment.Input do
   end
 
   defp states(release, entries, epoch, m, orbit) do
+    allowed!(release, ~w(altitude_km phase_deg raan_deg))
     h = num(release["altitude_km"], 150, 2000)
     phase = num(release["phase_deg"], -360, 360)
     node = num(release["raan_deg"], -360, 360)
@@ -163,6 +195,11 @@ defmodule Orbital.Deployment.Input do
       else
         isp = num(e["isp_s"], 1, 100_000)
 
+        ensure(
+          Map.has_key?(e, "propellant_kg") != Map.has_key?(e, "capacity_m_s"),
+          "specify one propulsion limit"
+        )
+
         cap =
           if e["propellant_kg"] do
             fuel = num(e["propellant_kg"], 0, mass)
@@ -186,6 +223,7 @@ defmodule Orbital.Deployment.Input do
   end
 
   defp area(e, mass) do
+    allowed!(e, ~w(area_m2 drag_coefficient))
     area = num(e["area_m2"], 0.000001, 1.0e5)
     cd = num(e["drag_coefficient"], 0.001, 10)
     %{area: area, cd: cd, b: area * cd / mass}
@@ -196,6 +234,14 @@ defmodule Orbital.Deployment.Input do
 
   defp grid(_, _, _), do: raise(ArgumentError, "expected nonempty grid")
   defp num(x, lo, hi), do: Arguments.number!(x, "deployment input", lo, hi)
+
+  defp allowed!(map, keys),
+    do:
+      ensure(
+        is_map(map) and Map.keys(map) -- keys == [],
+        "unexpected deployment fields, expected a subset of #{inspect(keys)}"
+      )
+
   defp ensure(false, message), do: raise(ArgumentError, message)
   defp ensure(true, _), do: :ok
 end

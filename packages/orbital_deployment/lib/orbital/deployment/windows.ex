@@ -69,7 +69,7 @@ defmodule Orbital.Deployment.Windows do
               c.offset + u * t
 
             true ->
-              average(bounds, &((&1.lo + &1.hi) / 2)) -
+              circular_midpoint(bounds) -
                 center(Enum.map(c.slots, & &1["nodal_phase_deg"]))
           end
 
@@ -86,6 +86,11 @@ defmodule Orbital.Deployment.Windows do
         {profile, bounds, rows}
       end
     end
+  end
+
+  defp circular_midpoint([first | _] = bounds) do
+    ref = (first.lo + first.hi) / 2
+    ref + average(bounds, &Orbit.wrap((&1.lo + &1.hi) / 2 - ref))
   end
 
   defp recenter(bounds, slots) do
