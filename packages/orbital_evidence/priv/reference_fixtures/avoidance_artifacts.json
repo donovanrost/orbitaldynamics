@@ -1,0 +1,22 @@
+{
+  "fixture.artifact.avoidance_trade_report.v1": {
+    "id": "fixture.artifact.avoidance_trade_report.v1",
+    "model_id": "artifact.avoidance_trade_report.v1",
+    "reference_case": "One-revolution prograde avoidance trade",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "avoidance_trade_report.v1",
+      "artifact_path": "study_results/avoidance_trade_report_v1.json"
+    },
+    "expected": {
+      "baseline_pc": 0.04765078954666462,
+      "frontier_count": 1,
+      "catalog_status": "not_requested",
+      "reconstruction": "none"
+    },
+    "tolerances": {"baseline_pc": 1e-10, "frontier_count": 0},
+    "evidence": ["Numerically verified impulse for a synthetic crossing encounter."],
+    "known_limits": ["One signed direction without catalog screening."]
+  }
+}

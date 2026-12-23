@@ -53,7 +53,7 @@ defmodule Orbital.Conjunction.Avoidance.ReportSpec do
   def semantic_checks(r, path) do
     if Encoding.content_digest(Map.delete(r, "report_sha256")) == r["report_sha256"] and
          Enum.all?(r["frontiers"], &valid?(&1, r["inputs"]["threshold"])) and
-         summaries(r["frontiers"]) == r["epochs"] do
+         summaries(r["frontiers"]) == Encoding.encode_value(r["epochs"]) do
       []
     else
       [error(path, "invalid trade digest, verification bracket or epoch selection")]

@@ -79,29 +79,29 @@
       "breaking_change_rule_count": 5,
       "compatibility_policy_version": 1,
       "compatible_change_rule_count": 3,
-      "contract_count": 150,
-      "current_contract_count": 149,
+      "contract_count": 151,
+      "current_contract_count": 150,
       "deprecated_contract_count": 0,
       "deprecated_contracts": "",
       "deprecation_warning_count": 0,
       "execution_boundary": "artifact_only_no_schema_rewrite",
       "future_contract_count": 1,
       "migration_action_counts": {
-        "continue_current_contract": 149,
+        "continue_current_contract": 150,
         "prepare_future_contract": 1
       },
       "migration_authority": "not_granted_by_report",
-      "migration_row_count": 150,
+      "migration_row_count": 151,
       "model": "executable_schema_migration_and_deprecation_report",
       "model_limit_count": 4,
       "replacement_contracts": "",
-      "row_derived_contract_count": 150,
+      "row_derived_contract_count": 151,
       "row_derived_migration_action_counts": {
-        "continue_current_contract": 149,
+        "continue_current_contract": 150,
         "prepare_future_contract": 1
       },
       "row_derived_status_counts": {
-        "current": 149,
+        "current": 150,
         "future": 1
       },
       "schema_contract": "schema_migration_report.v1",
@@ -109,7 +109,7 @@
       "source": "orbital_dynamics.schema_registry",
       "status": "review_required",
       "status_counts": {
-        "current": 149,
+        "current": 150,
         "future": 1
       }
     },
@@ -147,22 +147,22 @@
       "schema-linted by mix orbital_dynamics.schema.lint"
     ],
     "expected": {
-      "artifact_count": 162,
+      "artifact_count": 163,
       "error_count": 0,
       "fail_report_count": 0,
-      "file_count": 162,
+      "file_count": 163,
       "input_dir": "study_results",
       "model": "executable_artifact_contract_batch_validation",
       "model_limit_count": 3,
-      "pass_report_count": 162,
+      "pass_report_count": 163,
       "remediation_count": 0,
-      "report_count": 162,
+      "report_count": 163,
       "schema_contract": "schema_validation_batch_report.v1",
       "skipped_artifact_count": 0,
       "skipped_count": 0,
       "status": "pass",
       "status_counts": {
-        "pass": 162
+        "pass": 163
       },
       "validation_mode": "artifact_directory",
       "warning_count": 0

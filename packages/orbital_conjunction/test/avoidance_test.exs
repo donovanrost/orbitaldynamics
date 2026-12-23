@@ -12,6 +12,7 @@ defmodule Orbital.Conjunction.AvoidanceTest do
   defp row(input) do
     assert {:ok, r} = Avoidance.run(input)
     assert {:ok, _} = ReportSpec.validate(r)
+    assert {:ok, _} = ReportSpec.validate(:json.decode(JSON.encode!(r)))
     hd(r["frontiers"])
   end
 

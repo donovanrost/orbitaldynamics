@@ -1,0 +1,9 @@
+{
+  "contract": "avoidance_trade_report.v1",
+  "observations": {
+    "baseline_pc": "baseline.pc",
+    "frontier_count": {"length": [{"list_values": ["$.", "frontiers"]}]},
+    "catalog_status": "catalog.status",
+    "reconstruction": "inputs.reconstruction"
+  }
+}
