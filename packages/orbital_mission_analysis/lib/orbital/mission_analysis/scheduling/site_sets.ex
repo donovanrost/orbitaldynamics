@@ -2,6 +2,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
   @moduledoc false
   alias Orbital.MissionAnalysis.{Budget, Scheduling.SiteService}
 
+  @relay_binary_heap_mib 16
+  @quota_binary_heap_mib 4
+
   # One pending start per opportunity, even for long windows. A cell owns a
   # tentative evaluator state until the whole group clears every sample.
   def run(
@@ -42,8 +45,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
       }
     }
 
-    with_trial_binaries(initial, fn ->
-      if Enum.any?(options.sites, fn {_, s} -> s["service"]["kind"] == "coverage" end) do
+    coverage? = Enum.any?(options.sites, fn {_, s} -> s["service"]["kind"] == "coverage" end)
+
+    floor = if coverage?, do: @relay_binary_heap_mib, else: @quota_binary_heap_mib
+
+    with_trial_binaries(initial, floor, fn ->
+      if coverage? do
         Orbital.MissionAnalysis.Scheduling.Relay.run(
           rows,
           Map.put(context, :record, &record/4),
@@ -57,12 +64,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
 
   # Packed trajectories and path batches can keep several MiB of binaries
   # live across trials. A smaller binary threshold repeatedly forces full
-  # sweeps of the growing planner heap. This sets a GC floor, not a reservation.
+  # sweeps of the growing planner heap. The floor reserves no memory.
+  # Relay trials retain larger batches. The smaller quota floor limits peak RSS.
   # https://www.erlang.org/doc/apps/erts/garbagecollection.html#virtual-binary-heap
-  defp with_trial_binaries({:ok, _, _, _, %{route_screens: true}}, run) do
+  defp with_trial_binaries({:ok, _, _, _, %{route_screens: true}}, mib, run) do
     {:garbage_collection, settings} = Process.info(self(), :garbage_collection)
     previous = settings[:min_bin_vheap_size]
-    floor = div(16 * 1024 * 1024, :erlang.system_info(:wordsize))
+    floor = div(mib * 1024 * 1024, :erlang.system_info(:wordsize))
 
     if previous < floor do
       Process.flag(:min_bin_vheap_size, floor)
@@ -77,7 +85,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
     end
   end
 
-  defp with_trial_binaries(_, run), do: run.()
+  defp with_trial_binaries(_, _, run), do: run.()
 
   defp quota(rows, origins, remaining, initial, %{requests: requests, options: options} = context) do
     queue =
