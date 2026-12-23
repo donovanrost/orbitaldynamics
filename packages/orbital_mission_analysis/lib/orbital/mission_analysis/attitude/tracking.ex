@@ -56,36 +56,35 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
     end
   end
 
-  # Only selected activities need the complete audit vectors. Keep the
-  # derivative stencil and resource cache independent of publication size.
-  def evidence(profile, asset, request, session, config, state_at) do
-    law = request.model.pointing_law(session, config)
+  # Resolve audit facts only after scheduling. Proposal labels and resource
+  # workers need kinematics, never a copy of the sampled Earth rotations.
+  def evidence(
+        %{"pointing_law" => law} = activity,
+        asset,
+        %{scene: scene, prepared_site: _},
+        state_at
+      ) do
+    mirror = law["primary"] == %{"bisector" => ["sun", "site"]}
 
-    if match?(%{scene: _, prepared_site: _}, session) and is_nil(law.fixed) do
+    update_in(activity, ["attitude_profile"], fn profile ->
       Enum.map(profile, fn point ->
         {:ok, state} = state_at.(asset, point["epoch_s"])
-        {:ok, env} = Orbital.Astro.SphericalScene.environment_at(session.scene, state)
-        {:ok, k} = Law.resolve(law, state, session, false)
-        {_, ground, _} = session.prepared_site
-
-        target =
-          Vector3.subtract(Orbital.Astro.SphericalScene.inertial(env, ground), state.position_km)
+        {:ok, env} = Orbital.Astro.SphericalScene.environment_at(scene, state)
 
         point =
           Map.merge(point, %{
             "position_km" => Tuple.to_list(state.position_km),
-            "to_fixed" => Enum.map(Tuple.to_list(env.to_fixed), &Tuple.to_list/1),
-            "target_inertial" => Tuple.to_list(Vector3.scale(target, 1 / Vector3.norm(target))),
-            "primary_inertial" => Tuple.to_list(k.primary),
-            "secondary_inertial" => Tuple.to_list(k.secondary)
+            "to_fixed" => Enum.map(Tuple.to_list(env.to_fixed), &Tuple.to_list/1)
           })
 
-        if k.sun, do: Map.put(point, "sun_inertial", Tuple.to_list(k.sun)), else: point
+        if mirror,
+          do: Map.put(point, "sun_inertial", Tuple.to_list(env.sun_direction)),
+          else: point
       end)
-    else
-      profile
-    end
+    end)
   end
+
+  def evidence(activity, _, _, _), do: activity
 
   def specification(request, session, config, h) do
     law = request.model.pointing_law(session, config)
@@ -148,7 +147,18 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
         result =
           with {:ok, point, cache} <- sampled,
                {:ok, eligible, cache} <-
-                 physical(asset, request, session, t, policy, refinement, state_at, cache, point) do
+                 physical(
+                   asset,
+                   request,
+                   session,
+                   t,
+                   policy,
+                   refinement,
+                   state_at,
+                   cache,
+                   point,
+                   law
+                 ) do
             limits = policy.assets[asset.id]
 
             cond do
@@ -251,9 +261,17 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
     %{quaternion: {w, x, y, z}, angular_velocity_deg_s: velocity}
   end
 
-  defp physical(asset, request, session, t, policy, refinement, state_at, cache, point) do
+  defp physical(asset, request, session, t, policy, refinement, state_at, cache, point, law) do
+    binding = {:orientation, asset.id, request.id, :binding}
+
+    epoch =
+      case cache.values do
+        %{^binding => {^law, _, _}} -> t * 1.0
+        _ -> {law, t * 1.0}
+      end
+
     cached(
-      {:physical, asset.id, request.id, {point["quaternion_wxyz"], t * 1.0}},
+      {:physical, asset.id, request.id, epoch},
       policy,
       cache,
       fn ->

@@ -219,11 +219,6 @@ defmodule Orbital.Transceiver.Models.Transceiver do
         Support.check("link_margin_db", is_number(margin) and margin >= 0, margin, 0, :min, "dB")
       ]
 
-      metrics =
-        if point,
-          do: Map.put(metrics, "target_inertial", Tuple.to_list(g.target_direction)),
-          else: metrics
-
       {:ok, %Evaluation{checks: checks, metrics: Map.merge(SphericalScene.metrics(g), metrics)}}
     end
   end

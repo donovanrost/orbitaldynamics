@@ -64,8 +64,10 @@ defmodule Orbital.MissionReference.ContactReplay do
           config = study["attitude"]["assets"][id]["pointing_configurations"][key]
           {:ok, pose} = Orbital.Attitude.Alignment.from_direction(direction, state.frame, config)
 
-          unless matches?(point["target_inertial"], scene.target_direction) and
-                   (key == "transceiver" or matches?(point["sun_inertial"], scene.sun_direction)) and
+          {:ok, env} = SphericalScene.environment_at(p.context, state)
+
+          unless matches?(point["position_km"], state.position_km) and
+                   point["to_fixed"] == Enum.map(Tuple.to_list(env.to_fixed), &Tuple.to_list/1) and
                    Quaternion.distance_deg(
                      pose.quaternion,
                      Quaternion.new!(point["quaternion_wxyz"])

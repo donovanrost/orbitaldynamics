@@ -366,8 +366,10 @@ terminal phases per asset. Reconstruct the timeline with
 `Orbital.MissionAnalysis.Attitude.Plan.profile!(report, asset_id, frame, scale)`.
 Bind geometry batches by request id to evaluate it or export an AEM. Each batch
 returns the original state, scene and prepared site for the requested epochs.
-The `attitude_profile` arrays retain the sampled check evidence, including
-resolved directions. Intervening epochs use the law or analytic motion phase.
+The `attitude_profile` arrays retain the sampled check evidence. Site checks
+store position and Earth rotation at each epoch. The mirror also stores the
+Sun direction. The roll reference lives once in the segment law. Intervening
+epochs use the law or analytic motion phase.
 For Earth reference reports, `{profile, sources} = Orbital.MissionReference.Attitude.Reference.profile!(report, asset_id)`
 reconstructs the trajectory and sessions. Pass both values to
 `Orbital.Attitude.Profile.reference_many/3` or `Orbital.Attitude.Aem.export/3`.

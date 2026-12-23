@@ -81,7 +81,6 @@ defmodule Orbital.Bench.PlanValidation.DeliveryTest do
           )
 
         Map.merge(point, %{
-          "primary_inertial" => target,
           "target_inertial" => target,
           "quaternion_wxyz" => Tuple.to_list(pose.quaternion)
         })
@@ -192,7 +191,7 @@ defmodule Orbital.Bench.PlanValidation.DeliveryTest do
     altered =
       put_in(
         r,
-        ["activities", Access.at(0), "attitude_profile", Access.at(0), "primary_inertial"],
+        ["activities", Access.at(0), "attitude_profile", Access.at(0), "position_km"],
         [1, 0, 0]
       )
 

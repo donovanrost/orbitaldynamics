@@ -555,10 +555,30 @@ defmodule Orbital.MissionAnalysis do
                  end) do
             request_by_id = Map.new(requests, &{&1.id, &1})
 
+            asset_by_id = Map.new(assets, &{&1.id, &1})
+
             activities =
-              Enum.map(activities, fn a ->
-                segment = Request.segment_description(request_by_id[a["request_id"]])
-                if segment, do: Map.put(a, "activity_segment", segment), else: a
+              Orbital.Astro.Environment.Provider.with_epoch_cache(context, fn ->
+                Enum.map(activities, fn a ->
+                  segment = Request.segment_description(request_by_id[a["request_id"]])
+                  a = if segment, do: Map.put(a, "activity_segment", segment), else: a
+
+                  if a["pointing_law"] do
+                    id = a["asset_id"]
+                    session = Map.fetch!(sessions, {id, a["request_id"]})
+
+                    Orbital.MissionAnalysis.Attitude.Tracking.evidence(
+                      a,
+                      asset_by_id[id],
+                      session,
+                      fn asset, t ->
+                        sampled_state(asset, t, refinement)
+                      end
+                    )
+                  else
+                    a
+                  end
+                end)
               end)
 
             service =

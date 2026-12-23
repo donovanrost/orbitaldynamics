@@ -321,15 +321,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           "ends_at_s" => start + request.duration_s,
           "value" => request.value,
           "resource_costs" => request.resource_costs,
-          "attitude_profile" =>
-            Tracking.evidence(
-              profile,
-              asset,
-              request,
-              sessions[{asset.id, request.id}],
-              policy.assets[asset.id].pointing_configurations[request.model],
-              state_at
-            ),
+          "attitude_profile" => profile,
           "pointing_law" =>
             Tracking.specification(
               request,
@@ -1047,15 +1039,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               draft =
                 Commitments.activity(p, request)
                 |> Map.merge(%{
-                  "attitude_profile" =>
-                    Tracking.evidence(
-                      profile,
-                      asset,
-                      request,
-                      runtime.sessions[{asset.id, request.id}],
-                      limits.pointing_configurations[request.model],
-                      state_at
-                    ),
+                  "attitude_profile" => profile,
                   "protected" => true,
                   "pointing_law" =>
                     Tracking.specification(

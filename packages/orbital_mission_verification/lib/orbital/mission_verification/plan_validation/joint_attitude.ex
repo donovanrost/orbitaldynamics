@@ -124,47 +124,44 @@ defmodule Orbital.MissionVerification.PlanValidation.JointAttitude do
       Quaternion.distance_deg(law["body_to_payload_quaternion"], mount) < 1.0e-9 and
       near?(ref, law["secondary"]) and
       Enum.all?(a["attitude_profile"], fn p ->
-        z = Arguments.unit!(p["primary_inertial"], "primary")
+        target = site_direction(p, ground)
+
+        {primary, z} =
+          case q["model"] do
+            "imaging" ->
+              {"site", target}
+
+            "illumination" ->
+              sun = Arguments.unit!(p["sun_inertial"], "Sun")
+              {%{"bisector" => ["sun", "site"]}, Arguments.unit!(V.add(sun, target), "normal")}
+
+            "transceiver" ->
+              {"nadir", Arguments.unit!(V.scale(List.to_tuple(p["position_km"]), -1), "nadir")}
+          end
+
         y = Arguments.unit!(V.cross(z, ref), "cross track")
         x = V.cross(y, z)
 
         payload =
           Quaternion.multiply(Quaternion.new!(p["quaternion_wxyz"]), Quaternion.inverse(mount))
 
-        site_geometry?(p, ground) and near?(ref, p["secondary_inertial"]) and
-          near?(z, Quaternion.rotate(payload, {0, 0, 1})) and
-          near?(x, Quaternion.rotate(payload, {1, 0, 0})) and
-          case q["model"] do
-            "imaging" ->
-              law["primary"] == "site" and near?(z, p["target_inertial"])
-
-            "illumination" ->
-              law["primary"] == %{"bisector" => ["sun", "site"]} and
-                near?(
-                  z,
-                  Arguments.unit!(
-                    V.add(List.to_tuple(p["sun_inertial"]), List.to_tuple(p["target_inertial"])),
-                    "normal"
-                  )
-                )
-
-            "transceiver" ->
-              law["primary"] == "nadir" and
-                near?(z, Arguments.unit!(V.scale(List.to_tuple(p["position_km"]), -1), "nadir"))
-          end
+        law["primary"] == primary and near?(z, Quaternion.rotate(payload, {0, 0, 1})) and
+          near?(x, Quaternion.rotate(payload, {1, 0, 0}))
       end)
   rescue
     _ -> false
   end
 
-  defp site_geometry?(p, {gx, gy, gz}) do
+  defp site_direction(p, {gx, gy, gz}) do
     [i, j, k] = Enum.map(p["to_fixed"], &List.to_tuple/1)
     site = V.add(V.scale(i, gx), V.add(V.scale(j, gy), V.scale(k, gz)))
     r = List.to_tuple(p["position_km"])
 
-    abs(V.norm(i) - 1) < 1.0e-8 and abs(V.norm(j) - 1) < 1.0e-8 and
-      abs(V.dot(i, j)) < 1.0e-8 and near?(V.cross(i, j), k) and
-      near?(Arguments.unit!(V.subtract(site, r), "site line of sight"), p["target_inertial"])
+    unless abs(V.norm(i) - 1) < 1.0e-8 and abs(V.norm(j) - 1) < 1.0e-8 and
+             abs(V.dot(i, j)) < 1.0e-8 and near?(V.cross(i, j), k),
+           do: raise(ArgumentError, "invalid Earth orientation")
+
+    Arguments.unit!(V.subtract(site, r), "site line of sight")
   end
 
   defp near?(a, b) when is_list(b), do: near?(a, List.to_tuple(b))
