@@ -170,6 +170,14 @@ defmodule Orbital.MissionAnalysis.CaptureTest do
     assert past["attempts"]["capture_reassignments"] == 0
   end
 
+  test "a protected link can finish before a later pass on the same spacecraft" do
+    l = plan(12, 1, 25, alternatives: [40])
+    assert l["attempts"]["capture_guard_refusals"] == 1
+    assert l["attempts"]["capture_reassignments"] == 1
+    assert l["attempts"]["capture_trials"] == 1
+    assert [%{"starts_at_s" => 25}, %{"starts_at_s" => 44}] = l["sessions"]
+  end
+
   test "promoted images still yield to a live higher priority session" do
     l = plan(12, 1, 35, alternatives: [32], refuse: ["image"])
     assert l["attempts"]["capture_reassignments"] == 1

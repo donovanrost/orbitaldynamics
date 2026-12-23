@@ -34,6 +34,11 @@ defmodule Orbital.MissionAnalysis.CaptureRouteTest do
     assert {^expected, 1} = route(extra ++ choices(), @budgets)
   end
 
+  test "disjoint routes in the same worker wave keep their own budgets" do
+    rows = for asset <- ["a", "b"], t <- 1..8, do: window(asset, "#{asset}#{t}", 2 * t)
+    assert {[{"a", "a1"}, {"a", "a2"}, {"b", "b1"}], 13} = route(rows, @budgets)
+  end
+
   test "a site cannot move to an undeclared or exhausted budget" do
     for balance <- [%{}, %{"image" => 0}] do
       {selected, _} = route(choices(), %{@budgets | "b" => balance})
