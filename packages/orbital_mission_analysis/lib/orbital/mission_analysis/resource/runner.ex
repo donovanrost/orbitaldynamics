@@ -1098,10 +1098,16 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       extrema: extrema(%{}, model.initial),
       margins: %{},
       last: start,
+      steady: nil,
+      stationary: false,
       uncovered: []
     }
 
     compact = policy.resources.compact_replay
+
+    reuse_recorder =
+      compact and model.module == Orbital.MissionAnalysis.Resource.DataStorage and
+        model.session.contacts == {}
 
     advance = fn {segment, a, b}, {acc, cache} ->
       midpoint = a + (b - a) / 2
@@ -1114,7 +1120,25 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           {:halt, {halt_unknown(acc, acc.last, stop, "resource_timeline_gap_or_overlap"), cache}}
 
         true ->
-          case model_input(model, asset, segment, a, b, midpoint, state_at, cache) do
+          # In a single recorder session with no contacts, epoch cannot
+          # change the rate. Mode and phase fix all flows independently of
+          # battery and pointing. Equal duration and unchanged state repeat
+          # the same checks and extrema. Keep every grid edge and charge.
+          key = if reuse_recorder, do: {segment.mode, segment.phase, b - a}
+
+          repeat = reuse_recorder and key === acc.steady and b > a
+
+          input =
+            if repeat and acc.stationary do
+              {:ok, nil, cache}
+            else
+              model_input(model, asset, segment, a, b, midpoint, state_at, cache)
+            end
+
+          case input do
+            {:ok, _, cache} when repeat ->
+              {:cont, {%{acc | last: b, propagated: acc.propagated + 1}, charge(cache)}}
+
             {:ok, input, cache} ->
               input = Map.merge(input, %{interval_start_s: a, interval_end_s: b})
               {next, result, cache} = call(model, acc.state, input, b - a, cache)
@@ -1182,6 +1206,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                  {%{
                     acc
                     | state: next,
+                      steady: if(reuse_recorder and next === acc.state, do: key),
                       last: b,
                       samples: if(compact, do: [], else: [sample | acc.samples]),
                       propagated: acc.propagated + if(b > a, do: 1, else: 0),
@@ -1224,6 +1249,15 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
         model.module == Battery and match?(%{native: _}, intervals) ->
           NativeBattery.advance(intervals, segment, pair, scalar)
+
+        reuse_recorder and match?(%{native: _}, intervals) ->
+          # The native grid certifies trajectory coverage. For a constant
+          # motion phase the validated pointing applies to every midpoint.
+          {acc, ctx} = pair
+
+          stationary = segment.phase == "hold" and NativeBattery.stationary?(intervals, segment)
+
+          scalar.(0, {%{acc | stationary: stationary, steady: nil}, ctx})
 
         true ->
           scalar.(0, pair)

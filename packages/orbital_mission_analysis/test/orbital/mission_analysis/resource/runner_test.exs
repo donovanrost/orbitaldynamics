@@ -311,6 +311,69 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
   defp energy(report), do: report["attitude_planning"]["resource_feasibility"]
   defp levels(report), do: energy(report)["assets"]["a"]["models"] |> hd() |> Map.fetch!("levels")
 
+  test "compact recorder replay preserves charges and margins across steady and writing modes" do
+    alias Orbital.MissionAnalysis.Resource.{DataStorage, Runner}
+
+    config = %{
+      "capacity_bit" => 100,
+      "max_write_bit_s" => 4,
+      "max_read_bit_s" => 4,
+      "phase_data_rate_bit_s" => %{"hold" => 1}
+    }
+
+    {:ok, session, assumptions} = DataStorage.prepare(asset(), %{}, config)
+
+    model = %{
+      id: "store",
+      module: DataStorage,
+      session: session,
+      assumptions: assumptions,
+      initial: DataStorage.initial(session),
+      boundary_status: :complete
+    }
+
+    segments =
+      for {a, b, rate, phase} <- [
+            {0, 20, 0, "activity"},
+            {20, 30, 2, "activity"},
+            {30, 40, 0, "activity"},
+            {40, 50, 0, "hold"}
+          ] do
+        %{
+          start: a,
+          stop: b,
+          scope: "test",
+          phase: phase,
+          mode: %{"parameters" => %{"data_rate_bit_s" => rate}},
+          at: fn _, cache -> {:ok, {1.0, 0.0, 0.0, 0.0}, cache} end
+        }
+      end
+
+    replay = fn compact ->
+      base = policy([request("x")], steps: [1])
+      p = put_in(base.resources.compact_replay, compact)
+      cache = %{resource: %{evaluations: 0, policy: p.resources}}
+
+      {:ok, %{"models" => [%{"levels" => [level]}]}, next} =
+        Runner.sampled(
+          asset(),
+          segments,
+          [22.5],
+          [model],
+          p,
+          fn _, t -> {:ok, state(t)} end,
+          cache,
+          false
+        )
+
+      assert next.resource.evaluations == 52
+      assert level["propagated_interval_count"] == 51
+      Map.delete(level, "samples")
+    end
+
+    assert replay.(true) === replay.(false)
+  end
+
   defp booked_fixture do
     alias Orbital.MissionAnalysis.Resource.Runner
     r = request("r")

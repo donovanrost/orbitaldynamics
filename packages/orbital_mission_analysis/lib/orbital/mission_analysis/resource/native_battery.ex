@@ -221,6 +221,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     end
   end
 
+  @doc false
+  def stationary?(grid, segment) do
+    match?({:ok, {_, nil}}, panel_pose(segment, grid.native.session.generation_session))
+  end
+
   # A phase owns a half-open translated interval. Clipped source clocks
   # and segments extending into a neighbour stay on Motion.at_epoch.
   defp panel_pose(%{replay_identity: {:motion, origin, p, phases}} = s, solar) do
