@@ -2,6 +2,7 @@ defmodule Orbital.Deployment.Weather do
   @moduledoc false
   alias Orbital.Astro.{
     Environment.NRLMSISE00,
+    Environment.Atmosphere,
     ForceModels.AtmosphericDrag,
     ReferenceData.MsisWeather
   }
@@ -56,6 +57,7 @@ defmodule Orbital.Deployment.Weather do
       for day <- 0..ceil(List.last(c.times) / @day) do
         t = day * @day
         w = hd(c.craft).w + c.m.w * t
+        {:ok, stage} = Atmosphere.stage(p.atmosphere, Epoch.to_seconds(c.epoch) + t, nil)
 
         for k <- 0..count do
           a = lo + k * @step
@@ -64,10 +66,7 @@ defmodule Orbital.Deployment.Weather do
             for j <- 0..15 do
               r = Orbit.position(a, c.m.i, w, j * 22.5)
 
-              {:ok, {_, rho, _, _, _, _}} =
-                AtmosphericDrag.terms(p, Epoch.to_seconds(c.epoch) + t, r, {0, 0, 0})
-
-              rho
+              p.atmosphere.driver.density(stage, r)
             end
 
           :math.log(Enum.sum(values) / 16)

@@ -161,7 +161,7 @@ defmodule Orbital.Deployment.StudyTest do
       c = Input.prepare(input, [])
       c = Map.put(c, :table, Weather.table(c))
       [[{_, _, pieces}]] = Drift.prepare(c)
-      {_, end_state} = List.last(pieces)
+      {_, end_state, _} = List.last(pieces)
       [v] = Replay.run(c, [%{burns: [], t: t}], c.forecast, []).states
 
       if drag do

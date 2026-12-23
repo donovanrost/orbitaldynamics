@@ -9,7 +9,7 @@ defmodule Orbital.Deployment.Assignment do
 
     result =
       Enum.reduce_while(1..n, {zeros, zeros, zeros}, fn i, {u, v, p} ->
-        case extend(costs, u, v, put_elem(p, 0, i), 0, [], Enum.to_list(1..n), %{}) do
+        case extend(costs, u, v, put_elem(p, 0, i), 0, [], Enum.to_list(1..n), %{}, 0.0) do
           nil -> {:halt, nil}
           next -> {:cont, next}
         end
@@ -34,52 +34,53 @@ defmodule Orbital.Deployment.Assignment do
   end
 
   # Hungarian shortest augmenting path. Column zero represents the new row.
-  defp extend(costs, u, v, p, j, used, free, slack) do
+  # Distances include prior dual adjustments. Apply the accumulated
+  # update once when the augmenting path reaches an unowned column.
+  defp extend(costs, u, v, p, j, used, free, slack, distance) do
     i = elem(p, j)
     row = elem(costs, i - 1)
+    base = distance - elem(u, i)
 
-    slack =
-      Enum.reduce(free, slack, fn k, acc ->
-        case elem(row, k - 1) do
-          nil ->
-            acc
+    {slack, best} =
+      Enum.reduce(free, {slack, nil}, fn k, {labels, best} ->
+        cost = elem(row, k - 1)
+        label = labels[k]
+        d = if cost, do: base + cost - elem(v, k)
 
-          c ->
-            reduced = c - elem(u, i) - elem(v, k)
+        {labels, value} =
+          cond do
+            label && elem(label, 0) <= d -> {labels, elem(label, 0)}
+            d != nil -> {Map.put(labels, k, {d, j}), d}
+            true -> {labels, nil}
+          end
 
-            case acc[k] do
-              {old, _} when old <= reduced -> acc
-              _ -> Map.put(acc, k, {reduced, j})
-            end
+        if value != nil and
+             (best == nil or value < elem(best, 0) or
+                (value == elem(best, 0) and elem(p, k) == 0 and elem(p, elem(best, 1)) != 0)) do
+          {labels, {value, k}}
+        else
+          {labels, best}
         end
       end)
 
-    if Enum.any?(slack, fn {_, {d, _}} -> is_number(d) end) do
-      {k, {delta, _}} = Enum.min_by(slack, fn {col, {d, _}} -> {d, elem(p, col) != 0, col} end)
-      used = [j | used]
+    if best do
+      {total, k} = best
+      used = [{j, distance} | used]
 
-      {u, v} =
-        Enum.reduce(used, {u, v}, fn col, {a, b} ->
-          r = elem(p, col)
-          {put_elem(a, r, elem(a, r) + delta), put_elem(b, col, elem(b, col) - delta)}
-        end)
-
-      # Keep predecessors on visited columns, but remove them from the frontier.
       if elem(p, k) == 0 do
-        {u, v, augment(p, k, slack)}
-      else
-        next =
-          Map.new(slack, fn {col, {d, prev}} ->
-            {col, {if(col == k, do: :visited, else: subtract(d, delta)), prev}}
+        {u, v} =
+          Enum.reduce(used, {u, v}, fn {col, d}, {a, b} ->
+            r = elem(p, col)
+            delta = total - d
+            {put_elem(a, r, elem(a, r) + delta), put_elem(b, col, elem(b, col) - delta)}
           end)
 
-        extend(costs, u, v, p, k, used, List.delete(free, k), next)
+        {u, v, augment(p, k, slack)}
+      else
+        extend(costs, u, v, p, k, used, List.delete(free, k), slack, total)
       end
     end
   end
-
-  defp subtract(:visited, _), do: :visited
-  defp subtract(d, x), do: d - x
 
   defp augment(p, 0, _), do: p
 

@@ -25,7 +25,7 @@ defmodule Orbital.Deployment.Drift do
             {{prev, last}, {next, last}}
           end)
 
-        {a, out, pieces}
+        {a, out, monotone(pieces)}
       end
     end
   end
@@ -65,71 +65,88 @@ defmodule Orbital.Deployment.Drift do
 
   defp remaining(dv, isp), do: :math.exp(-dv / (isp * Orbital.Propulsion.g0()))
 
+  # A decaying raised orbit can cross the target altitude and reverse
+  # drift. Index each monotone run separately so a slot can have two roots.
+  defp monotone(pieces) do
+    pieces
+    |> Enum.chunk_by(fn {a, b} -> a.u <= b.u end)
+    |> Enum.map(fn run ->
+      {left, _} = hd(run)
+      {_, right} = List.last(run)
+      {left, right, List.to_tuple(run)}
+    end)
+  end
+
+  defp bracket(run, _, lo, hi, _) when hi - lo == 1, do: elem(run, lo)
+
+  defp bracket(run, x, lo, hi, rising) do
+    k = div(lo + hi, 2)
+    {point, _} = elem(run, k)
+
+    if point.u <= x == rising,
+      do: bracket(run, x, k, hi, rising),
+      else: bracket(run, x, lo, k, rising)
+  end
+
   def matrix(c, arcs, deadline) do
     Enum.zip_with(c.craft, arcs, fn v, row ->
       for slot <- c.slots do
-        Enum.reduce(row, nil, fn {a, out, pieces}, best ->
-          Enum.reduce_while(pieces, best, fn {l, r}, best ->
-            if l.t > deadline + 1.0e-6 or l.a < c.floor do
-              {:halt, best}
-            else
-              phase = slot["nodal_phase_deg"]
-              lo = ceil((min(l.u, r.u) - phase - 1.0e-9) / 360)
-              hi = floor((max(l.u, r.u) - phase + 1.0e-9) / 360)
+        Enum.reduce(row, nil, fn {a, out, runs}, best ->
+          Enum.reduce(runs, best, fn {left, right, run}, best ->
+            phase = slot["nodal_phase_deg"]
+            lo = ceil((min(left.u, right.u) - phase - 1.0e-9) / 360)
+            hi = floor((max(left.u, right.u) - phase + 1.0e-9) / 360)
 
-              chosen =
-                Enum.reduce(lo..hi//1, best, fn wrap, best ->
-                  target = phase + 360 * wrap
-
-                  f =
-                    if abs(r.u - l.u) < 1.0e-12,
-                      do: 0.0,
-                      else: max(0.0, min(1.0, (target - l.u) / (r.u - l.u)))
-
-                  w = l.w + f * (r.w - l.w)
-                  t = l.t + f * (r.t - l.t)
-                  radius = l.a + f * (r.a - l.a)
-
-                  if abs(Orbit.wrap(w - slot["raan_deg"])) <= c.node_tol and
-                       t <= deadline + 1.0e-6 and radius >= c.floor do
-                    back = transfer(c.m, radius, c.m.a)
-                    dv = out.cost + back.cost
-                    key = if c.objective == "time", do: {t, dv}, else: {dv, t}
-
-                    if dv <= v.cap + 1.0e-9 and (best == nil or key < best.key) and
-                         t + 1.0e-6 >= out.dt + back.dt do
-                      burns = commands(out, 0) ++ commands(back, max(out.dt, t - back.dt))
-
-                      %{
-                        slot: slot,
-                        t: t,
-                        dv: dv,
-                        fuel: v.mass * (1 - remaining(dv, v.isp)),
-                        burns: burns,
-                        key: key,
-                        drift: a,
-                        a: c.m.a,
-                        u: target + c.m.u * t,
-                        w: w + c.m.w * t,
-                        loss: a - radius,
-                        drag_phase:
-                          target - v.u - out.u - back.u -
-                            (elem(Orbit.rates(c.m, a), 0) - c.m.u) * (t - out.dt - back.dt)
-                      }
-                    else
-                      best
-                    end
-                  else
-                    best
-                  end
-                end)
-
-              {:cont, chosen}
-            end
+            Enum.reduce(lo..hi//1, best, fn wrap, best ->
+              target = phase + 360 * wrap
+              {l, r} = bracket(run, target, 0, tuple_size(run), left.u <= right.u)
+              candidate(c, v, slot, deadline, a, out, l, r, target, best)
+            end)
           end)
         end)
       end
     end)
+  end
+
+  defp candidate(c, v, slot, deadline, a, out, l, r, target, best) do
+    f =
+      if abs(r.u - l.u) < 1.0e-12, do: 0.0, else: max(0.0, min(1.0, (target - l.u) / (r.u - l.u)))
+
+    w = l.w + f * (r.w - l.w)
+    t = l.t + f * (r.t - l.t)
+    radius = l.a + f * (r.a - l.a)
+
+    if abs(Orbit.wrap(w - slot["raan_deg"])) <= c.node_tol and t <= deadline + 1.0e-6 and
+         radius >= c.floor do
+      back = transfer(c.m, radius, c.m.a)
+      dv = out.cost + back.cost
+      key = if c.objective == "time", do: {t, dv}, else: {dv, t}
+
+      if dv <= v.cap and (best == nil or key < best.key) and t + 1.0e-6 >= out.dt + back.dt do
+        burns = commands(out, 0) ++ commands(back, max(out.dt, t - back.dt))
+
+        %{
+          slot: slot,
+          t: t,
+          dv: dv,
+          fuel: v.mass * (1 - remaining(dv, v.isp)),
+          burns: burns,
+          key: key,
+          drift: a,
+          a: c.m.a,
+          u: target + c.m.u * t,
+          w: w + c.m.w * t,
+          loss: a - radius,
+          drag_phase:
+            target - v.u - out.u - back.u -
+              (elem(Orbit.rates(c.m, a), 0) - c.m.u) * (t - out.dt - back.dt)
+        }
+      else
+        best
+      end
+    else
+      best
+    end
   end
 
   defp commands(leg, _) when leg.dt == 0, do: []
