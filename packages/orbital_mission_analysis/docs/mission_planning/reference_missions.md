@@ -284,6 +284,8 @@ The mean includes subtarget tails. `surplus_beam_s` counts each member
 whose removal alone would leave a step covered, weighted by step length.
 Simultaneously removing all such members need not preserve coverage.
 
+[Illumination sizing](illumination_sizing.md) compares sampled fleet sizes and mirror areas across seasons before scheduling.
+
 ### Service profiles
 
 Use a profile to ask how much of a specified interval the fleet can

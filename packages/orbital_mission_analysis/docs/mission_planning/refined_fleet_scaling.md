@@ -4,6 +4,8 @@ The fleet-day target is **6,000 spacecraft, 2,000 distinct illumination sites an
 
 See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measured global scheduling, verification and publication costs.
 
+[Illumination sizing](illumination_sizing.md) compares sampled fleet sizes and mirror areas across seasons before scheduling.
+
 ## Continuous service
 
 Both fleet drivers take `--coverage-target 0.002 --coverage-interval dusk:0:3600`
