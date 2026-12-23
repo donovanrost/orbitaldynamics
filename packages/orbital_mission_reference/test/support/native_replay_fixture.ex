@@ -24,7 +24,7 @@ defmodule Orbital.MissionReference.NativeReplayFixture do
       Keyword.merge(ImagingStudy.options(mission), prepare_backend: :native, path_kernel: :native)
 
     {report, times} = Budget.with_stage_times(fn -> Reference.run!(mission, study, options) end)
-    assert report["evidence_replay"]["native_prepared_assets"] == 1
+    assert report["contact_allocation"]["sessions"] != []
     assert report["activities"] != []
     assert Map.get(times, "solar_contact_native", 0) > 0, inspect(times)
     # The recorder needs scalar callbacks. Exercise the battery-only fast
@@ -41,11 +41,24 @@ defmodule Orbital.MissionReference.NativeReplayFixture do
       )
       |> update_in(["resources", "assets", "demo-1"], fn [battery, _] -> [battery] end)
 
-    {_, times} =
+    sites =
+      Map.new(
+        images,
+        &{&1["target"]["id"], %{"priority" => &1["value"], "demand_s" => &1["duration_s"]}}
+      )
+
+    options =
+      Keyword.merge(options,
+        shared_demand: %{sites: sites, site_change_s: 2, workers: 4},
+        idle_battery_bounds: true
+      )
+
+    {power_report, times} =
       Budget.with_stage_times(fn ->
-        Reference.run!(mission, power, Keyword.put(options, :idle_battery_bounds, true))
+        Reference.run!(mission, power, options)
       end)
 
+    assert power_report["evidence_replay"]["native_prepared_assets"] == 1
     assert Map.get(times, "battery_native_hold", 0) > 0, inspect(times)
   end
 

@@ -179,17 +179,6 @@ IO.puts(
     path: att["path_status"],
     resources: resources["status"],
     decisions: Enum.frequencies_by(report["selection_decisions"], & &1["reason"]),
-    native_prepared_assets: report["evidence_replay"]["native_prepared_assets"],
-    # Preserve the full digest. Also compare the report with just the count of
-    # platform-prepared trajectories set to the other run’s value to isolate backend provenance.
-    comparison_sha256:
-      digest.(
-        put_in(
-          report,
-          ["evidence_replay", "native_prepared_assets"],
-          if(native, do: 0, else: length(m["assets"]))
-        )
-      ),
     report_sha256: digest.(report),
     schedule_sha256: digest.(report["activities"]),
     decisions_sha256: digest.(report["selection_decisions"])

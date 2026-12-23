@@ -227,32 +227,5 @@ defmodule Orbital.MissionReference.ImagingStudy do
     {links, plan}
   end
 
-  def options(_mission) do
-    budget = %Orbital.MissionAnalysis.Admission{
-      workers: 4,
-      spacecraft_work: 3_000_000,
-      batch_work: 3_000_000,
-      result_bytes: 33_554_432,
-      retained_bytes: 536_870_912,
-      spool_bytes: 536_870_912,
-      opportunity_spool_bytes: 536_870_912,
-      replay_evaluations: 2_000_000_000,
-      output_bytes: 4_294_967_296
-    }
-
-    [
-      include_samples: false,
-      refined_screen: true,
-      discovery_sink: :summary,
-      verification_sink: :compact_replay,
-      admission: budget,
-      anchor_step_s: 30,
-      coarse_scan_s: 30,
-      time_blocks: true,
-      limb_intervals: true,
-      prepare_backend: :reference,
-      search_backend: :reference,
-      certified_interiors: false
-    ]
-  end
+  def options(_mission), do: ConstellationScaling.contact_options()
 end

@@ -513,4 +513,34 @@ defmodule Orbital.MissionReference.ConstellationScaling do
       |> Enum.sort_by(fn {name, n} -> {-n, name} end)
       |> Enum.take(40)
       |> Enum.map(fn {name, n} -> %{"function" => name, "samples" => n} end)
+
+  @doc "Common compact fleet controls for chronological RF service, with or without imaging."
+  def contact_options do
+    budget = %Orbital.MissionAnalysis.Admission{
+      workers: 4,
+      spacecraft_work: 3_000_000,
+      batch_work: 3_000_000,
+      result_bytes: 33_554_432,
+      retained_bytes: 536_870_912,
+      spool_bytes: 536_870_912,
+      opportunity_spool_bytes: 536_870_912,
+      replay_evaluations: 2_000_000_000,
+      output_bytes: 4_294_967_296
+    }
+
+    [
+      include_samples: false,
+      refined_screen: true,
+      discovery_sink: :summary,
+      verification_sink: :compact_replay,
+      admission: budget,
+      anchor_step_s: 30,
+      coarse_scan_s: 30,
+      time_blocks: true,
+      limb_intervals: true,
+      prepare_backend: :reference,
+      search_backend: :reference,
+      certified_interiors: false
+    ]
+  end
 end

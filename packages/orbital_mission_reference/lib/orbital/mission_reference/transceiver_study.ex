@@ -184,6 +184,5 @@ defmodule Orbital.MissionReference.TransceiverStudy do
     }
   end
 
-  def options(mission),
-    do: Orbital.MissionReference.ImagingStudy.options(mission)
+  def options(_mission), do: ConstellationScaling.contact_options()
 end
