@@ -5,14 +5,20 @@ defmodule Orbital.Attitude.Alignment do
   def from_direction(direction, reference) do
     z = Arguments.unit!(direction, "pointing direction")
     reference = Arguments.unit!(reference, "roll reference")
-    projection = Vector3.subtract(reference, Vector3.scale(z, Vector3.dot(reference, z)))
+    with {:ok, x, y, _, _} <- axes(z, reference), do: {:ok, Quaternion.from_axes(x, y, z)}
+  end
 
-    if Vector3.norm(projection) < 1.0e-8 do
+  @doc false
+  def axes(z, reference) do
+    cosine = Vector3.dot(z, reference)
+    projection = Vector3.subtract(reference, Vector3.scale(z, cosine))
+    sine = Vector3.norm(projection)
+
+    if sine < 1.0e-8 do
       {:unknown, :roll_reference_singular}
     else
-      x = Arguments.unit!(projection, "roll projection")
-      y = Vector3.cross(z, x)
-      {:ok, Quaternion.from_axes(x, y, z)}
+      x = Vector3.scale(projection, 1 / sine)
+      {:ok, x, Vector3.cross(z, x), cosine, sine}
     end
   end
 
@@ -29,5 +35,17 @@ defmodule Orbital.Attitude.Alignment do
            from_direction(direction, configuration["roll_reference_inertial"]) do
       {:ok, Pointing.new!(frame, Quaternion.multiply(payload_to_inertial, mount))}
     end
+  end
+
+  @doc "Mounted payload +Z in body axes."
+  def boresight(mount),
+    do: Quaternion.rotate(Quaternion.inverse(Quaternion.new!(mount)), {0, 0, 1})
+
+  @doc "Achieved inertial pointing error in degrees."
+  def error_deg(q, axis, target) do
+    actual = Quaternion.rotate(q, axis)
+
+    :math.atan2(Vector3.norm(Vector3.cross(actual, target)), Vector3.dot(actual, target)) * 180 /
+      :math.pi()
   end
 end

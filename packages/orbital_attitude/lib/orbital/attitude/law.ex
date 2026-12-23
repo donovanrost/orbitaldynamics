@@ -11,8 +11,15 @@ defmodule Orbital.Attitude.Law do
   @zero {0.0, 0.0, 0.0}
   @identity {1.0, 0.0, 0.0, 0.0}
   @deg 180 / :math.pi()
-  defstruct [:primary, :secondary, :fixed, mount: @identity, method: :analytic]
+  defstruct [:provider, :primary, :secondary, :fixed, mount: @identity, method: :analytic]
   @type t :: %__MODULE__{}
+
+  @doc """
+  Value-only attitude input. A live provider implements at(state, source)
+  returning a framed Pointing. A replay batch supplies a pointing per row.
+  """
+  def supplied(provider \\ nil),
+    do: %__MODULE__{primary: :supplied, provider: provider, method: :fd}
 
   def inertial(q), do: %__MODULE__{fixed: Quaternion.new!(q)}
 
@@ -65,41 +72,48 @@ defmodule Orbital.Attitude.Law do
   def resolve(%{fixed: q}, _, _, _) when is_tuple(q),
     do: {:ok, %{quaternion: q, angular_velocity_deg_s: @zero}}
 
+  def resolve(%{primary: :supplied, provider: provider}, state, source, _) do
+    result = if provider, do: provider.at(state, source), else: {:ok, source.pointing}
+
+    with {:ok, %Orbital.Foundation.Pointing{} = p} <- result do
+      unless Frame.compatible?(p.frame, state.frame),
+        do: raise(ArgumentError, "pointing frame must match sampled inertial frame")
+
+      {:ok, %{quaternion: p.quaternion, angular_velocity_deg_s: nil}}
+    end
+  end
+
   def resolve(law, state, source, rates) do
-    with {:ok, env} <- environment(source, state),
+    geometry =
+      case law do
+        %{primary: :nadir, secondary: {:inertial, _}} -> {:ok, %{}}
+        _ -> environment(source, state)
+      end
+
+    with {:ok, env} <- geometry,
          {:ok, z, dz} <- direction(law.primary, state, source, env),
-         {:ok, r, dr} <- direction(law.secondary, state, source, env) do
-      a = V.dot(z, r)
-      u = V.subtract(r, V.scale(z, a))
-      n = V.norm(u)
+         {:ok, r, dr} <- direction(law.secondary, state, source, env),
+         {:ok, x, y, a, n} <- Orbital.Attitude.Alignment.axes(z, r) do
+      if rates and law.method == :analytic and (is_nil(dz) or is_nil(dr)) do
+        {:unknown, :missing_direction_rate}
+      else
+        q = Quaternion.multiply(Quaternion.from_axes(x, y, z), law.mount)
+        # z cross dz fixes transverse spin. Projecting dx onto y fixes roll.
+        w =
+          if rates and law.method == :analytic do
+            roll = (V.dot(y, dr) - a * V.dot(y, dz)) / n
+            V.scale(V.add(V.cross(z, dz), V.scale(z, roll)), @deg)
+          end
 
-      cond do
-        n < 1.0e-8 ->
-          {:unknown, :roll_reference_singular}
-
-        rates and law.method == :analytic and (is_nil(dz) or is_nil(dr)) ->
-          {:unknown, :missing_direction_rate}
-
-        true ->
-          x = V.scale(u, 1 / n)
-          y = V.cross(z, x)
-          q = Quaternion.multiply(Quaternion.from_axes(x, y, z), law.mount)
-          # z cross dz fixes transverse spin. Projecting dx onto y fixes roll.
-          w =
-            if rates and law.method == :analytic do
-              roll = (V.dot(y, dr) - a * V.dot(y, dz)) / n
-              V.scale(V.add(V.cross(z, dz), V.scale(z, roll)), @deg)
-            end
-
-          {:ok,
-           %{
-             quaternion: q,
-             angular_velocity_deg_s: w,
-             primary: z,
-             secondary: r,
-             sun: env[:sun_direction],
-             target: env[:target]
-           }}
+        {:ok,
+         %{
+           quaternion: q,
+           angular_velocity_deg_s: w,
+           primary: z,
+           secondary: r,
+           sun: env[:sun_direction],
+           target: env[:target]
+         }}
       end
     end
   end

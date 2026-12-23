@@ -1,8 +1,126 @@
 # Orbital.Attitude
 
-Body-to-inertial pointing and constrained spacecraft motion. `Alignment` resolves
-a boresight and roll reference through the payload mount. `Motion` builds bounded
-transitions and evaluates analytic phases. `Wheels` computes rotor momentum and
-motor torque from body kinematics and the configured allocation.
+Use one profile to answer where a spacecraft points, how fast it turns and
+what a body-mounted instrument sees. Quaternions are active Hamilton
+`{w,x,y,z}` rotations from **body to inertial**. Angular velocity and angular
+acceleration are inertial vectors in degrees/s and degrees/s². Epochs are
+seconds since J2000 in the specified time scale.
+
+## A reference profile
+
+This example keeps payload +Z on radial nadir and +X along projected velocity.
+The circular source supplies its own acceleration, so the law can compute the
+roll rate directly. Source keys identify geometry independently of the segment
+interval. The same key can occur in multiple segments.
+
+```elixir
+alias Orbital.Attitude.{Law, Profile}
+alias Orbital.Foundation.{Epoch, Frame, StateVector, Vector3}
+
+frame = Frame.earth_inertial_j2000()
+law = Law.nadir(:none, acceleration: true)
+profile = Profile.new!(frame, :utc, [Profile.law(0, 60, law, :orbit, 0.1)])
+
+source = %{
+  orbit: fn epochs ->
+    rows = for t <- epochs do
+      c = :math.cos(0.001 * t)
+      s = :math.sin(0.001 * t)
+      r = {7000 * c, 7000 * s, 0}
+      state = StateVector.new!(r, {-7 * s, 7 * c, 0}, Epoch.new!(t, :utc), frame)
+      %{state: state, acceleration: Vector3.scale(r, -1.0e-6)}
+    end
+    {:ok, rows}
+  end
+}
+
+{:ok, poses} = Profile.evaluate_many(profile, source, [0, 30, 60])
+{:ok, reference} = Profile.reference(profile, source, 30)
+omega_body = Profile.body_rate(reference)
+```
+
+`evaluate/3` returns a quaternion and angular velocity. `reference/3` adds
+angular acceleration for a controller. Supply sorted epochs to `evaluate_many/3`.
+It walks the segments once, groups the required epochs per segment and asks
+for each distinct source epoch once. Return a geometry map per requested epoch
+in order, or an explicit error or unknown when coverage ends. Frame, centre
+and time scale must agree. The library does no network lookup.
+
+## Laws and mounts
+
+`Law.inertial(q)` fixes the bus. For tracking, a mount quaternion maps body
+coordinates to payload coordinates. The evaluator aligns payload +Z with the
+primary direction, then projects the secondary direction onto the normal
+plane to set +X. Use `Alignment.boresight/1` to recover the physical axis in
+body coordinates. Roll becomes unknown when the normalized projection is
+shorter than 1e-8. A vanishing bisector also has no commanded pose.
+
+| Law | Geometry supplied with each state |
+|---|---|
+| `Law.nadir(:none)` | Position and velocity. Nadir points to the central body's centre. |
+| `Law.nadir(:sun, provider: provider)` | Sun direction in the scene. Yaw can be arbitrarily fast near a radial Sun. |
+| `Law.sun_track(:orbit_normal, provider: provider)` | Sun and orbital angular momentum. |
+| `Law.target_track(:site, {:inertial, roll}, provider: provider)` | `scene` and `prepared_site` from `SphericalScene.site_constants/2`. |
+| `Law.target_track({:spacecraft, id}, :nadir)` or `{:body, id}` | `targets` maps each id to a simultaneous state in the same frame. Relative position and velocity give the line of sight. |
+| `Law.track({:bisector, :sun, :site}, {:inertial, roll}, provider: provider)` | The mirror normal bisects the scene Sun and site directions. |
+
+Use the `mount:` option on tracking laws. `Law.resolve(law, state, geometry, false)`
+requests orientation alone. The scene Sun is used as supplied. For a finite
+distance target with parallax, provide the body's position and velocity.
+`Orbital.Attitude.PassGeometry` offers LVLH and station tracking for pass studies.
+
+## Rates and transitions
+
+The primary unit vector z fixes transverse angular velocity through z × ż.
+The projected secondary fixes the remaining spin around z. Velocity and
+orbit-normal directions require `acceleration: true` and a supplied acceleration
+in km/s² for analytic rates. The fixed scene supplies exact spin and constant
+Sun. The cached scene differentiates its normalized position chord, taking the
+right slope at a knot and the left slope at final coverage. Site velocity uses
+the LOD-adjusted TIRS spin approximation. Differentiating the complete
+orientation matrix also includes changes in pole orientation.
+
+A binding without the required rates uses central quaternion-log differences.
+Allow source coverage of ±h for that rate and ±2h for acceleration. With
+analytic rates, acceleration needs only ±h. Keep h small enough to resolve the
+shortest rotation. Angular acceleration near a source knot is a stencil average.
+The source window can extend beyond a segment without switching laws.
+
+`Motion.transition/3` accepts endpoint maps with `epoch_s`, `quaternion_wxyz`
+and `angular_velocity_inertial_deg_s` string keys and rate, acceleration and
+settling limits. It brakes the incoming rate, traverses a triangular or
+trapezoidal minimum-time rest-to-rest eigenaxis slew, settles and ramps to
+the requested final rate. The complete manoeuvre is constructive. Wheel
+allocation and rigid-body torque checks can further constrain it.
+`Wheels.interval/7` computes rotor momentum and motor demand.
+
+Insert the resulting plan with `Profile.motion/1`. Use `Profile.hold/3` for
+a stationary interval. Segments must be contiguous and ordered. The next
+segment owns a shared boundary and the last endpoint is included. For one-sided
+torque checks use `Motion.kinematics_at_phase/3` with the original phase clock.
+
+## Sampled dynamics and exchange
+
+`Profile.sampled/1` accepts ordered `{epoch_s, quaternion, angular_velocity_deg_s}`
+rows from propagation. The normalized cubic Hermite interpolant aligns
+quaternion signs and differentiates the normalized curve for rates. Sample
+often enough to resolve every turn. A half-turn ambiguity or an endpoint
+speed times the interval of at least 180° is rejected. Endpoint samples alone
+cannot detect unobserved turns between them.
+
+```elixir
+{:ok, bytes} = Orbital.Attitude.Aem.export(profile, source,
+  step_s: 1, object_id: "2000-001A", object_name: "EXAMPLE",
+  originator: "EXAMPLE", creation_date: "2000-01-01T12:00:00")
+{:ok, sampled} = Orbital.Attitude.Aem.decode(bytes)
+```
+
+The adapter writes [CCSDS 504.0-B-2](https://ccsds.org/Pubs/504x0b2.pdf)
+table 4-4 and annex F conventions. Frame A is inertial, B is the spacecraft,
+quaternion order is x y z w and angular velocity is expressed in A. KVN
+precision is sixteen significant digits. Each law, hold and motion phase has
+its own block. The reader accepts this v2 subset for Earth EME2000/GCRF and
+Moon EME2000/ICRF. Choose cadence by checking interpolation against the
+original profile at intermediate epochs.
 
 Run `tools/test orbital_attitude` from the repository root.

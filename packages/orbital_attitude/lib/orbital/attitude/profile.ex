@@ -114,9 +114,9 @@ defmodule Orbital.Attitude.Profile do
   end
 
   defp batch(s, ts, _, _, _), do: {:ok, Enum.map(ts, &at(s, &1))}
-  defp at(%{kind: :motion, plan: plan}, t), do: Motion.at_epoch(plan, t)
-  defp at(%{kind: :hold, quaternion: q}, _), do: stationary(q)
-  defp at(%{kind: :sampled, spans: spans}, t), do: Hermite.at(spans, t)
+  def at(%{kind: :motion, plan: plan}, t), do: Motion.at_epoch(plan, t)
+  def at(%{kind: :hold, quaternion: q}, _), do: stationary(q)
+  def at(%{kind: :sampled, spans: spans}, t), do: Hermite.at(spans, t)
 
   defp stationary(q),
     do: %{

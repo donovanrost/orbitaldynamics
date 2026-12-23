@@ -133,4 +133,108 @@ defmodule Orbital.Attitude.ProfileTest do
       Profile.sampled([{0, q, {0, 0, 180}}, {1, r, {0, 0, 1}}])
     end
   end
+
+  test "motion exchange splits at phase boundaries and preserves spatial rates" do
+    q = Quaternion.increment({30, 0, 0})
+    w = {0, 0.5, 0}
+    dest = Quaternion.multiply(Quaternion.increment({0, 0, 40}), q)
+    {:ok, plan} = Motion.transition(point(0, q, w), point(60, dest, w), limits())
+    p = Profile.new!(@frame, :utc, [Profile.motion(plan)])
+
+    opts = [
+      step_s: 0.5,
+      object_id: "1999-001A",
+      object_name: "EXCHANGE",
+      originator: "TEST",
+      creation_date: "2000-001T12:00:00"
+    ]
+
+    assert {:ok, bytes} = Aem.export(p, %{}, opts)
+    assert {:ok, imported} = Aem.decode(bytes)
+
+    assert length(imported.segments) ==
+             Enum.count(plan["phases"], &(&1["ends_after_s"] > &1["starts_after_s"]))
+
+    for s <- imported.segments, t <- [s.start, s.stop] do
+      {:ok, a} = Profile.evaluate(p, %{}, t)
+      {:ok, b} = Profile.evaluate(imported, %{}, t)
+      assert Quaternion.distance_deg(a.quaternion, b.quaternion) < 1.0e-8
+      close(a.angular_velocity_deg_s, b.angular_velocity_deg_s, 1.0e-8)
+    end
+  end
+
+  test "nominal Sun yaw on both orbital arcs agrees with the circular orbit yaw angle" do
+    law = Law.nadir(:sun, environment_rates: true)
+
+    for beta <- [-0.5, 0.25], mu <- [-2.7, -1.2, 0.3, 2.9] do
+      sun = {-:math.cos(beta), 0, :math.sin(beta)}
+      %{state: state} = circular(mu / @n)
+
+      {:ok, k} =
+        Law.resolve(law, state, %{
+          environment: %{sun_direction: sun, sun_direction_rate: {0, 0, 0}}
+        })
+
+      yaw = :math.atan2(-:math.tan(beta), :math.sin(mu))
+
+      expected =
+        {-:math.sin(mu) * :math.cos(yaw), :math.cos(mu) * :math.cos(yaw), -:math.sin(yaw)}
+
+      close(Quaternion.rotate(k.quaternion, {1, 0, 0}), expected)
+    end
+  end
+
+  test "a rotating site and constrained Sun pointing agree with independent axes" do
+    alias Orbital.Astro.{Environment.FixedEnvironment, SphericalScene, Topocentric}
+    alias Orbital.Foundation.{CentralBody, SurfaceSite}
+    site = SurfaceSite.new!("observatory", 13.0, 37.0, minimum_elevation_deg: 0)
+    earth = CentralBody.earth()
+
+    env =
+      FixedEnvironment.new!(@frame, Epoch.new!(0, :utc),
+        sun_direction: {0, 1, 0},
+        rotation_rate_rad_s: 0.0001,
+        rotation_angle_rad: 0,
+        starts_at_s: 0,
+        ends_at_s: 200
+      )
+
+    scene = SphericalScene.new!(earth, @frame, :utc, {FixedEnvironment, env})
+    src = %{scene: scene, prepared_site: SphericalScene.site_constants(scene, site)}
+    %{state: state} = circular(100)
+    law = Law.target_track(:site, {:inertial, {0, 0, 1}}, provider: FixedEnvironment)
+    {:ok, k} = Law.resolve(law, state, src)
+
+    ground =
+      Quaternion.rotate(
+        Quaternion.increment({0, 0, 0.01 * @degrees}),
+        Topocentric.prepare(site, earth).origin
+      )
+
+    assert Orbital.Attitude.Alignment.error_deg(
+             k.quaternion,
+             {0, 0, 1},
+             V.subtract(ground, state.position_km)
+           ) < 1.0e-9
+
+    sun = Law.sun_track({:inertial, {1, 0, 0}}, provider: FixedEnvironment)
+    {:ok, s} = Law.resolve(sun, state, src)
+    close(Quaternion.rotate(s.quaternion, {0, 0, 1}), {0, 1, 0})
+    close(Quaternion.rotate(s.quaternion, {1, 0, 0}), {1, 0, 0})
+    close(s.angular_velocity_deg_s, {0, 0, 0})
+  end
+
+  test "discontinuous sources are never silently extrapolated through a law boundary" do
+    p =
+      Profile.new!(@frame, :utc, [
+        Profile.hold(0, 2, {1, 0, 0, 0}),
+        Profile.law(2, 5, Law.nadir(), :orbit, 0.5)
+      ])
+
+    src = %{orbit: fn ts -> if hd(ts) < 2, do: {:unknown, :outside_source}, else: source(ts) end}
+    assert {:ok, _} = Profile.evaluate(p, src, 1.99)
+    assert {:unknown, :outside_source} = Profile.evaluate(p, src, 2)
+    assert {:ok, _} = Profile.evaluate(p, src, 5)
+    assert_raise ArgumentError, fn -> Profile.evaluate_many(p, src, [4, 3]) end
+  end
 end
