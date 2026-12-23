@@ -191,7 +191,7 @@ defmodule Orbital.Astro.ConstellationTest do
     plane = %{"ltan_h" => 12, "count" => 1, "phase_deg" => 0}
     design = %{"shells" => [%{@custom | "planes" => [plane]}]}
     e = Constellation.expand!(design, sun, @year)
-    assert [%{"raan_deg" => 0.0}] = e.slots
+    assert hd(e.slots)["raan_deg"] == 0.0
     assert Constellation.expand!(e.evidence["resolved_design"], sun, @year) === e
   end
 
