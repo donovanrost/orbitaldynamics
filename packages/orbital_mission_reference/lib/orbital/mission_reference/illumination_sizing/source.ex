@@ -1,5 +1,6 @@
 defmodule Orbital.MissionReference.IlluminationSizing.Source do
   @moduledoc false
+  alias Orbital.Astro.Constellation.ReferenceArc
   alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
   alias Orbital.Astro.{Constellation, Propagators.J2}
   alias Orbital.Foundation.{Arguments, CentralBody, Epoch, Frame, Vector3}
@@ -51,23 +52,10 @@ defmodule Orbital.MissionReference.IlluminationSizing.Source do
 
     members =
       for {_, _, _, _, node, phase} <- slots, into: <<>> do
-        {delay, angle} = Constellation.ShellOrbit.offset(data, node, phase)
-        pack([delay, :math.cos(angle), :math.sin(angle)])
+        ReferenceArc.member(data, node, phase)
       end
 
     {members, grid, data}
-  end
-
-  def arc(seed, period) do
-    body = CentralBody.earth()
-
-    {rows, _} =
-      Enum.map_reduce(0..(ceil((86400 + period) / 10) + 1), seed, fn _, state ->
-        {:ok, next} = J2.coast(state, body, 10, 10)
-        {pack(Tuple.to_list(state.position_km) ++ Tuple.to_list(state.velocity_km_s)), next}
-      end)
-
-    IO.iodata_to_binary(rows)
   end
 
   # Compare against separately initialized members, including fractional mesh phases.
@@ -76,8 +64,7 @@ defmodule Orbital.MissionReference.IlluminationSizing.Source do
 
     for phase <- [0.0, 73.123, 287.65], t <- [7200, 43200, 86400], reduce: %{} do
       acc ->
-        {delay, angle} = Constellation.ShellOrbit.offset(data, 42, phase)
-        member = pack([delay, :math.cos(angle), :math.sin(angle)])
+        member = ReferenceArc.member(data, 42, phase)
         initial = Constellation.ShellOrbit.member({grid, data}, 42, phase)
 
         state = %{

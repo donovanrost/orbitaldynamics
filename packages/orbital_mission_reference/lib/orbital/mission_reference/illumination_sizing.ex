@@ -106,7 +106,12 @@ defmodule Orbital.MissionReference.IlluminationSizing do
 
               {arc, errors} =
                 Map.get_lazy(cache, calibration, fn ->
-                  arc = Source.arc(elem(grid, 0), calibration["period_s"])
+                  arc =
+                    Orbital.Astro.Constellation.ReferenceArc.arc(
+                      elem(grid, 0),
+                      86400 + calibration["period_s"]
+                    )
+
                   {arc, Source.errors(arc, grid, calibration)}
                 end)
 

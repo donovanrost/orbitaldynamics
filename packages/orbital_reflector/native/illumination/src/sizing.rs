@@ -19,21 +19,10 @@ fn rows<const N: usize>(b: &[u8]) -> NifResult<Vec<[f64; N]>> {
         .collect()
 }
 
-fn position(arc: &[[f64; 6]], [delay, c, s]: [f64; 3], t: f64) -> NifResult<V> {
-    let x = (t + delay) / 10.;
-    if !(0.0..(arc.len() - 1) as f64).contains(&x) {
-        return Err(Error::BadArg);
-    }
-    let i = x as usize;
-    let u = x - i as f64;
-    let a = &arc[i];
-    let b = &arc[i + 1];
-    let w = u * u * (3. - 2. * u);
-    let l = 10. * u * (1. - u) * (1. - u);
-    let r = 10. * u * u * (u - 1.);
-    let [x, y, z]: V =
-        std::array::from_fn(|j| a[j] + w * (b[j] - a[j]) + l * a[j + 3] + r * b[j + 3]);
-    Ok([c * x - s * y, s * x + c * y, z])
+fn position(arc: &[[f64; 6]], member: V, t: f64) -> NifResult<V> {
+    orbital_trajectory::reference_arc::state(arc, member, t)
+        .map(|state| state.0)
+        .ok_or(Error::BadArg)
 }
 
 #[rustler::nif(schedule = "DirtyCpu")]
