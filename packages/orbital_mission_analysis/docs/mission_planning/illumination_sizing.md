@@ -1,8 +1,11 @@
 # Sizing a reflector constellation
 
-For a 10 lx spot, the smallest complete 54 m designs that held both sampled
-hours across the reference sites and seasons had **3,723, 2,688 and 2,944**
-members at 561, 888.3 and 1,257.1 km respectively. None of the 36 layouts
+For a 10 lx spot and 54 m mirrors, the smallest passing complete layouts
+among those tested at each altitude had **3,723, 2,688 and 2,944** members
+at 561, 888.3 and 1,257.1 km respectively. Each held both sampled hours
+across the reference sites and seasons. We included the published designs
+among four SSO and eight Walker layouts per altitude. These minima apply
+only to that selection. None of the 36 layouts
 held the full work-area window or delivered even one step at 100 W/m² with
 54–200 m mirrors. At 50,000 members, 340 m mirrors reached the energy target
 throughout both hours on the two higher shells.
@@ -178,13 +181,31 @@ up. The work-area request is 32.292 lx over the full servable window below
 | 1,257.1 | 23 × 128 | 100 | 0 | 42.19 | 64.33 | 68.91 |
 | 1,257.1 | 23 × 128 | 200 | 68.58 | 75.92 | 79.06 | 80.85 |
 
-At 561 km and 54 m the full layout covered 55.82%, 44.78% and 43.03%
-in March, June and December. The best complete work-area layout at 200 m
+The same full SSO layouts give the following work-area percentages by
+season. Each triple is ordered by mirror side (54, 100, 200 m).
+
+| km | March | June | December |
+|---:|---:|---:|---:|
+| 561 | 55.82 / 81.58 / 88.15 | 44.78 / 67.21 / 70.46 | 43.03 / 64.28 / 69.01 |
+| 888.3 | 2.22 / 74.10 / 84.84 | 0.03 / 67.28 / 77.73 | 2.45 / 66.17 / 76.64 |
+| 1,257.1 | 0 / 72.02 / 84.59 | 0 / 69.12 / 81.38 | 0 / 65.66 / 76.66 |
+
+The best complete work-area layout at 200 m
 was the 5,120-member 53° Walker delta at 888.3 km, with 90.95%.
 For the two geometric one-hour windows at 10 lx, the 888.3 km SSO layout
 at 54 m needed four simultaneous beams at the median and five at peak
 on the equator. Its first passing prefix there was 2,010 in each season.
 At 50° N the peak was four and the prefixes were 1,334, 1,344 and 1,343.
+
+For 10 lx and 54 m, each cell below gives the peak minimum simultaneous
+count and the first passing prefix over all 12 sites. The maxima can occur
+at different instants.
+
+| km | March | June | December |
+|---:|---:|---:|---:|
+| 561 | 3 / 2,378 | 3 / 2,021 | 3 / 1,868 |
+| 888.3 | 5 / 2,208 | 5 / 2,200 | 5 / 2,173 |
+| 1,257.1 | 9 / 2,139 | 9 / 2,208 | 9 / 2,139 |
 
 All 54, 100 and 200 m energy curves were zero throughout `acceptance.json`.
 The separate `energy.json` sweep spreads 100 planes of 500 members over
@@ -250,13 +271,18 @@ At 30° Sun depression, overhead illumination requires
 Without atmospheric allowance it is 986.70 km. The resolver also allows
 off-zenith reach and geodetic tilt, so this overhead calculation is separate.
 For energy, scaling the paper's 54 m counts of 0.85–1.97 million by area
-gives `54 sqrt(N / 50000)` or 223–339 m. Its window mean at the aim point,
-narrower latitude range and continuous density assumption differ from the
-instantaneous disk threshold and explicit layouts above.
+gives `54 sqrt(N / 50000)` or 223–339 m. At 340 m, scaling the paper’s
+1.08 and 1.33 million counts by (54/340)² gives about 27,243 and 33,549
+members at 888.3 and 1,257.1 km. The corresponding prefixes of 36,150
+and 43,710 are 1.33 and 1.30 times larger. Our both-endpoint disk threshold
+and 50° N sample differ from a window mean at the aim point with a 45° N
+energy band edge. Constant transmission replaces the Hottel curve and the
+explicit 100 × 500 layout replaces a continuous density calculation.
+The comparison does not isolate the individual effects.
 
 ## Matched planner checks
 
-Run `tools/test orbital_bench --only-changed --jobs 1 -- test/site_irradiance_test.exs`
+Run `tools/test orbital_bench --only-changed --jobs 1 -- test/site_irradiance_test.exs --include integration`
 from the root. These tests independently audit the published beam evidence
 and recompute all eligible sums and the sums restricted to discovered
 windows on the planner's own one-second J2 states. Every credited step
@@ -267,6 +293,7 @@ passed both ceilings, with zero ambiguous comparisons.
 | Dawn, 10 lx, roll reference −Y | 40 | 40 | 40 | 40 |
 | Dawn, 10 lx, roll reference +Z | 40 | 40 | 40 | 0 |
 | Dawn, 100 W/m², −Y | 40 | 0 | 0 | 0 |
+| Dawn, 64 slots, 10 lx, −Y | 260 | 260 | 260 | 260 |
 | Six-member battery-limited relay | 56 | 56 | 56 | 56 |
 
 The first three runs use one 561 km dawn plane, three equally spaced
@@ -278,7 +305,11 @@ booking and permissive gap budgets. Coverage is measured by credit.
 The −Y run booked all 40 s. The +Z run refused both the full and minimum
 trials. The incoming slew violated the limb rule. Neither case needed
 a handover or exhausted the battery. Energy failed before a physical trial.
-In the separate relay fixture, long holds exhaust the battery, while
+The generated 64-slot plane keeps the same altitude, phase, site, optics
+and park policy. Over a 550 s horizon, members 1, 64 and 32 covered
+seconds 105–365 with 97, 92 and 75 s bookings. Both handovers at seconds
+202 and 292 met their 2 s overlaps. All three trials passed, with no missed
+overlaps or lost steps. In the separate relay fixture, long holds exhaust the battery, while
 three pairs with 20 s holds and two 2 s overlaps succeed. Both handovers
 passed. These small checks do not validate large-fleet physical feasibility.
 

@@ -538,92 +538,12 @@ defmodule Orbital.Bench.SiteIrradianceTest do
   end
 
   test "a dawn pass can supply light, lose the slew or fall short of the energy target" do
-    alias Orbital.MissionReference.IlluminationSizing
-    alias ReferenceMission.ServiceProfile
-
     for {profile, roll, ceiling, credit} <- [
           {"lighting-10", [0, -1, 0], 40, 40},
           {"lighting-10", [0, 0, 1], 40, 0},
           {"pv-100-1h", [0, -1, 0], 0, 0}
         ] do
-      shell = IlluminationSizing.terminator("dawn", 561, 1, 3, 5, phase: 352)
-      {m, s} = ConstellationScaling.fleet_day_inputs!(%{"shells" => [shell]}, 3, 1, 1, "all-day")
-      m = Map.put(m, "duration_s", 400)
-
-      s =
-        put_in(s, ~w(horizon ends_at_s), m["epoch_s"] + 400)
-        |> put_in(~w(resources max_intervals_per_asset), 10000)
-        |> put_in(~w(path_constraints max_samples_per_segment), 10000)
-        |> put_in(~w(resources max_evaluations), 1_000_000)
-        |> put_in(~w(attitude max_evaluations), 1_000_000)
-
-      side = 200
-
-      m =
-        update_in(m, ["assets"], fn assets ->
-          Enum.map(assets, fn a ->
-            update_in(
-              a,
-              ~w(payloads illumination),
-              &Map.merge(&1, %{
-                "mirror_area_m2" => side * side,
-                "mirror_max_dimension_m" => side,
-                "solar_angular_diameter_deg" => 0.533,
-                "atmospheric_transmission" => 0.64
-              })
-            )
-          end)
-        end)
-
-      q =
-        hd(m["requests"])
-        |> put_in(~w(target latitude_deg), 0)
-        |> put_in(~w(target longitude_deg), 89)
-        |> put_in(~w(parameters minimum_elevation_deg), 45)
-
-      day =
-        ServiceProfile.resolve!(%{m | "duration_s" => 86400, "requests" => [q]}, 6970, [
-          {profile, 1}
-        ])
-
-      full = hd(day["requests"])
-      [[l, r] | _] = full["parameters"]["site_service"]["coverage"]["intervals"]
-      a = max(l, m["epoch_s"] + 105)
-      b = min(r, m["epoch_s"] + 145)
-      assert {a, b} == {m["epoch_s"] + 105, m["epoch_s"] + 145}
-
-      q =
-        put_in(
-          q,
-          ["parameters"],
-          update_in(full["parameters"], ["site_service"], &Map.delete(&1, "coverage"))
-        )
-
-      m =
-        Coverage.resolve!(%{m | "requests" => [q]}, 6970, fn _ ->
-          %{
-            "rule" => %{"kind" => "absolute", "starts_at_s" => a, "ends_at_s" => b},
-            "max_gap_s" => :null,
-            "max_shortfall_s" => b - a,
-            "handover_overlap_s" => 2
-          }
-        end)
-
-      s =
-        Coverage.study(s, m)
-        |> put_in(~w(opportunity_search entry_margin_s), 0)
-        |> put_in(~w(opportunity_search exit_margin_s), 0)
-
-      s =
-        update_in(s, ~w(attitude assets), fn assets ->
-          Map.new(assets, fn {id, asset} ->
-            {id,
-             put_in(asset, ~w(pointing_configurations illumination roll_reference_inertial), roll)}
-          end)
-        end)
-
-      report = Reference.run!(m, s, shared_demand: Coverage.shared(m, 1), include_samples: false)
-      assert :ok == SiteIrradiance.verify(m, report)
+      {m, s, report} = dawn_pass(profile, roll, 3, 145, 400)
       assert {ceiling, ceiling} == ceilings(m, s, report)
       assert report["site_service"]["site-0"]["covered_s"] == credit
       assert report["attitude_planning"]["planning_status"] == "supported"
@@ -641,6 +561,108 @@ defmodule Orbital.Bench.SiteIrradianceTest do
                ]) == "path_constraint_violated"
       end
     end
+  end
+
+  @tag :integration
+  @tag timeout: 120_000
+  test "a generated plane holds the dawn window through two handovers" do
+    {m, s, report} = dawn_pass("lighting-10", [0, -1, 0], 64, 365, 550)
+    assert {260, 260} == ceilings(m, s, report)
+    assert :ok == SiteIrradiance.strict(m, report)
+    service = report["site_service"]["site-0"]
+    assert service["covered_s"] == 260
+    assert service["gaps"] == []
+    assert [%{"overlap_met" => true}, %{"overlap_met" => true}] = service["handovers"]
+    assert report["scheduling_search"]["site_search"]["refusals"] == 0
+    assert Enum.map(report["activities"], &(&1["ends_at_s"] - &1["starts_at_s"])) == [97, 92, 75]
+  end
+
+  defp dawn_pass(profile, roll, slots, stop, horizon) do
+    alias Orbital.MissionReference.IlluminationSizing
+    alias ReferenceMission.ServiceProfile
+
+    shell = IlluminationSizing.terminator("dawn", 561, 1, slots, 5, phase: 352)
+
+    {m, s} =
+      ConstellationScaling.fleet_day_inputs!(%{"shells" => [shell]}, slots, 1, 1, "all-day")
+
+    m = Map.put(m, "duration_s", horizon)
+
+    s =
+      put_in(s, ~w(horizon ends_at_s), m["epoch_s"] + horizon)
+      |> put_in(~w(resources max_intervals_per_asset), 10000)
+      |> put_in(~w(path_constraints max_samples_per_segment), 10000)
+      |> put_in(~w(resources max_evaluations), 1_000_000)
+      |> put_in(~w(attitude max_evaluations), 1_000_000)
+
+    side = 200
+
+    m =
+      update_in(m, ["assets"], fn assets ->
+        Enum.map(assets, fn a ->
+          update_in(
+            a,
+            ~w(payloads illumination),
+            &Map.merge(&1, %{
+              "mirror_area_m2" => side * side,
+              "mirror_max_dimension_m" => side,
+              "solar_angular_diameter_deg" => 0.533,
+              "atmospheric_transmission" => 0.64
+            })
+          )
+        end)
+      end)
+
+    q =
+      hd(m["requests"])
+      |> put_in(~w(target latitude_deg), 0)
+      |> put_in(~w(target longitude_deg), 89)
+      |> put_in(~w(parameters minimum_elevation_deg), 45)
+
+    day =
+      ServiceProfile.resolve!(%{m | "duration_s" => 86400, "requests" => [q]}, 6970, [
+        {profile, 1}
+      ])
+
+    full = hd(day["requests"])
+    [[l, r] | _] = full["parameters"]["site_service"]["coverage"]["intervals"]
+    a = max(l, m["epoch_s"] + 105)
+    b = min(r, m["epoch_s"] + stop)
+    assert {a, b} == {m["epoch_s"] + 105, m["epoch_s"] + stop}
+
+    q =
+      put_in(
+        q,
+        ["parameters"],
+        update_in(full["parameters"], ["site_service"], &Map.delete(&1, "coverage"))
+      )
+
+    m =
+      Coverage.resolve!(%{m | "requests" => [q]}, 6970, fn _ ->
+        %{
+          "rule" => %{"kind" => "absolute", "starts_at_s" => a, "ends_at_s" => b},
+          "max_gap_s" => :null,
+          "max_shortfall_s" => b - a,
+          "handover_overlap_s" => 2
+        }
+      end)
+
+    s =
+      Coverage.study(s, m)
+      |> put_in(~w(opportunity_search entry_margin_s), 0)
+      |> put_in(~w(opportunity_search exit_margin_s), 0)
+
+    s =
+      update_in(s, ~w(attitude assets), fn assets ->
+        Map.new(assets, fn {id, asset} ->
+          {id,
+           put_in(asset, ~w(pointing_configurations illumination roll_reference_inertial), roll)}
+        end)
+      end)
+
+    report = Reference.run!(m, s, shared_demand: Coverage.shared(m, 1), include_samples: false)
+    assert :ok == SiteIrradiance.verify(m, report)
+    {m, s, report}
   end
 
   # Replay the relaxation on the planner's own anchor mesh. This independent

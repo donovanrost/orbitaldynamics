@@ -263,7 +263,7 @@ defmodule Orbital.MissionReference.IlluminationSizing do
 
         frames =
           for [a, b] <- c["intervals"] do
-            ts = Enum.map(0..(ceil((b - a) / o[:step_s]) - 1), &(a + &1 * o[:step_s])) ++ [b]
+            ts = Enum.map(0..(ceil((b - a) / o[:step_s]) - 1)//1, &(a + &1 * o[:step_s])) ++ [b]
             {ts, Enum.map_join(ts, &Source.frame_row(day, &1))}
           end
 
