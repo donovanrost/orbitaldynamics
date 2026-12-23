@@ -122,6 +122,11 @@ defmodule Orbital.Attitude.ProfileTest do
     assert_in_delta z, :math.sqrt(0.5), 1.0e-14
     assert_in_delta w, z, 1.0e-14
     assert {:ok, imported} = Aem.decode(bytes)
+    [block] = msg.segments
+    [first | rest] = block.samples
+    bad = %{block | samples: [put_elem(first, 7, 500.0) | rest]}
+    assert {:ok, undersampled} = Orbital.Ccsds.Aem.encode(%{msg | segments: [bad]})
+    assert {:error, :ambiguous_attitude_interval} = Aem.decode(undersampled)
 
     for t <- [0, 0.25, 0.5, 0.75, 1] do
       assert {:ok, k} = Profile.evaluate(imported, %{}, t)
@@ -204,6 +209,7 @@ defmodule Orbital.Attitude.ProfileTest do
     %{state: state} = circular(100)
     law = Law.target_track(:site, {:inertial, {0, 0, 1}}, provider: FixedEnvironment)
     {:ok, k} = Law.resolve(law, state, src)
+    check_rate(law, fn _ -> src end)
 
     ground =
       Quaternion.rotate(
@@ -222,6 +228,48 @@ defmodule Orbital.Attitude.ProfileTest do
     close(Quaternion.rotate(s.quaternion, {0, 0, 1}), {0, 1, 0})
     close(Quaternion.rotate(s.quaternion, {1, 0, 0}), {1, 0, 0})
     close(s.angular_velocity_deg_s, {0, 0, 0})
+  end
+
+  defp check_rate(law, geometry) do
+    sample = fn t ->
+      {:ok, k} = Law.resolve(law, circular(t).state, geometry.(t))
+      k
+    end
+
+    fd = fn h ->
+      Quaternion.delta(sample.(100 - h).quaternion, sample.(100 + h).quaternion)
+      |> V.scale(0.5 / h)
+    end
+
+    extrapolated = V.scale(V.subtract(V.scale(fd.(0.05), 4), fd.(0.1)), 1 / 3)
+    close(sample.(100).angular_velocity_deg_s, extrapolated, 1.0e-9)
+  end
+
+  test "analytic spatial rates agree with extrapolated rotations for nonuniform tracking" do
+    geometry = fn t ->
+      f = 0.003 * t
+      g = 0.002 * t
+
+      %{
+        environment: %{
+          sun_direction: {0.6 * :math.cos(f), 0.6 * :math.sin(f), 0.8},
+          sun_direction_rate: {-0.0018 * :math.sin(f), 0.0018 * :math.cos(f), 0},
+          target: {:math.cos(g), 0, :math.sin(g)},
+          target_rate: {-0.002 * :math.sin(g), 0, 0.002 * :math.cos(g)}
+        }
+      }
+    end
+
+    roll = {:inertial, {0.3, 0.7, 0.4}}
+
+    for law <- [
+          Law.nadir(roll),
+          Law.nadir(:sun, environment_rates: true),
+          Law.sun_track(roll, environment_rates: true),
+          Law.target_track({:bisector, :sun, :site}, roll, environment_rates: true)
+        ] do
+      check_rate(law, geometry)
+    end
   end
 
   test "discontinuous sources are never silently extrapolated through a law boundary" do

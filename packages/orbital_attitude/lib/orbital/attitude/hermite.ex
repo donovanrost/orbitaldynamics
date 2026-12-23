@@ -2,6 +2,21 @@ defmodule Orbital.Attitude.Hermite do
   @moduledoc "Unit quaternion cubic Hermite interpolation with spatial endpoint rates."
   alias Orbital.Foundation.{Quaternion, Vector3}
   @rad :math.pi() / 180
+  @doc false
+  def spacing([_, _ | _] = rows), do: check_pairs(rows)
+  def spacing(_), do: {:error, :insufficient_attitude_samples}
+
+  defp check_pairs([_]), do: :ok
+
+  defp check_pairs([{t, q, w}, {u, p, v} = next | tail]) do
+    if ambiguous?(u - t, dot(Quaternion.new!(q), Quaternion.new!(p)), w, v),
+      do: {:error, :ambiguous_attitude_interval},
+      else: check_pairs([next | tail])
+  end
+
+  defp ambiguous?(h, d, w, v),
+    do: h <= 0 or abs(d) < 1.0e-12 or h * max(Vector3.norm(w), Vector3.norm(v)) >= 180
+
   def prepare(rows) do
     unless length(rows) >= 2, do: raise(ArgumentError, "two attitude samples required")
 
@@ -13,7 +28,7 @@ defmodule Orbital.Attitude.Hermite do
       p = Quaternion.new!(p)
       d = dot(q, p)
 
-      if h <= 0 or abs(d) < 1.0e-12 or h * max(Vector3.norm(w), Vector3.norm(v)) >= 180,
+      if ambiguous?(h, d, w, v),
         do: raise(ArgumentError, "ambiguous attitude sampling interval")
 
       p = if d < 0, do: scale(p, -1), else: p

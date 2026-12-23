@@ -12,6 +12,49 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
   def run!(mission, study, opts \\ []), do: elem(run_profiled!(mission, study, opts), 0)
 
+  @doc "Rebuild a full reference report's profile and bind its original geometry sources."
+  def profile!(report, id) do
+    alias Orbital.MissionAnalysis.Attitude.Plan
+    study = report["attitude_study_configuration"]
+    r = study["refinement"]
+
+    opts = [
+      tracking_lookback_s: r["tracking_lookback_s"],
+      time_tolerance_s: r["time_tolerance_s"],
+      max_extra_evaluations: r["max_extra_evaluations"]
+    ]
+
+    {:ok, run} =
+      ReferenceResolution.prepare(
+        report["baseline_configuration"],
+        study["resolution_level"],
+        opts,
+        false,
+        false,
+        false,
+        nil,
+        anchor_step_s:
+          report["integration_anchor_step_s"] || study["resolution_level"]["max_step_s"],
+        selected_assets: MapSet.new([id])
+      )
+
+    asset =
+      Enum.find(run.assets, &(&1.id == id)) |> Orbital.MissionAnalysis.Asset.Source.prepare!()
+
+    profile = Plan.profile!(report, id, Frame.earth_inertial_j2000(), :utc)
+    ids = MapSet.new(for %{kind: :law, key: key} <- profile.segments, do: key)
+
+    sessions =
+      for request <- run.requests, MapSet.member?(ids, request.id), into: %{} do
+        {:ok, session, _} =
+          request.model.prepare(request, asset.capabilities[request.model], run.context)
+
+        {{id, request.id}, session}
+      end
+
+    {profile, Plan.sources(profile, asset, sessions, run.options[:window_refinement].state_at)}
+  end
+
   @doc "Returns {report, timings}; timings are observations and never embedded in planning evidence."
   def run_profiled!(mission, study, opts \\ []) do
     case run_profiled(mission, study, opts) do

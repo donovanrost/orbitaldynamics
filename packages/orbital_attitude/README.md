@@ -40,7 +40,7 @@ omega_body = Profile.body_rate(reference)
 ```
 
 `evaluate/3` returns a quaternion and angular velocity. `reference/3` adds
-angular acceleration for a controller. Supply sorted epochs to `evaluate_many/3`.
+angular acceleration for a controller. Supply sorted epochs to `evaluate_many/3` or `reference_many/3` for batched guidance including acceleration.
 It walks the segments once, groups the required epochs per segment and asks
 for each distinct source epoch once. Return a geometry map per requested epoch
 in order, or an explicit error or unknown when coverage ends. Frame, centre
@@ -85,6 +85,29 @@ Allow source coverage of ±h for that rate and ±2h for acceleration. With
 analytic rates, acceleration needs only ±h. Keep h small enough to resolve the
 shortest rotation. Angular acceleration near a source knot is a stencil average.
 The source window can extend beyond a segment without switching laws.
+
+### Checking the derivative
+
+For a circular orbit of radius 7000 km and mean motion 0.001 rad/s at
+820497700 UTC seconds since J2000, the checked-in cached environment gives
+the following norms of analytic minus quaternion-log central rates (deg/s).
+The site is at 10° N, 25° E with inertial +Z roll. The LVLH source supplies
+centripetal acceleration.
+
+| Half-step (s) | Site | Mirror | Sun yaw | LVLH |
+|---:|---:|---:|---:|---:|
+| 2 | 1.86e-9 | 1.36e-8 | 1.42e-8 | 3.56e-15 |
+| 1 | 5.90e-10 | 3.54e-9 | 3.56e-9 | 1.49e-14 |
+| 0.5 | 2.82e-10 | 1.03e-9 | 8.90e-10 | 1.41e-14 |
+| 0.125 | 1.93e-10 | 2.41e-10 | 5.57e-11 | 3.95e-14 |
+| 0.01 | 1.87e-10 | 1.93e-10 | 1.20e-12 | 4.79e-13 |
+
+Halving the smooth Sun-yaw step reduces truncation error about fourfold.
+The site and mirror approach the residual of the `fixed_spin` approximation.
+LVLH shows roundoff as the interval shrinks. At internal Sun-table nodes
+820584000 and 820670400, the central direction derivative spans two chords.
+Its difference from the right derivative stays near 2.20e-10 and 8.09e-11
+deg/s respectively for half-steps from 1 to 0.125 s.
 
 `Motion.transition/3` accepts endpoint maps with `epoch_s`, `quaternion_wxyz`
 and `angular_velocity_inertial_deg_s` string keys and rate, acceleration and

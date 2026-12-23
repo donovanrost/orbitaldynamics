@@ -25,6 +25,61 @@ defmodule Orbital.MissionReference.Attitude.ReferenceTest do
     end
   end
 
+  test "bound report laws reproduce the guidance grid, joins and AEM nodes" do
+    alias Orbital.Attitude.{Profile, Aem}
+    {mission, study} = inputs()
+    report = Reference.run!(mission, study)
+    {p, sources} = Reference.profile!(report, "demo-1")
+
+    for {a, law} <- Enum.zip(report["activities"], Enum.filter(p.segments, &(&1.kind == :law))) do
+      profile = %{p | segments: [law]}
+      samples = a["attitude_profile"]
+
+      assert {:ok, rows} =
+               Profile.reference_many(profile, sources, Enum.map(samples, & &1["epoch_s"]))
+
+      for {k, e} <- Enum.zip(rows, samples) do
+        assert Quaternion.distance_deg(k.quaternion, e["quaternion_wxyz"]) < 1.0e-12
+
+        for {v, key} <- [
+              {k.angular_velocity_deg_s, "angular_velocity_inertial_deg_s"},
+              {k.angular_acceleration_deg_s2, "angular_acceleration_inertial_deg_s2"}
+            ] do
+          assert Vector3.norm(Vector3.subtract(v, List.to_tuple(e[key]))) < 1.0e-12
+        end
+      end
+    end
+
+    for [a, b] <- Enum.chunk_every(p.segments, 2, 1, :discard) do
+      {:ok, x} = Profile.evaluate(%{p | segments: [a]}, sources, a.stop)
+      {:ok, y} = Profile.evaluate(%{p | segments: [b]}, sources, b.start)
+      assert Quaternion.distance_deg(x.quaternion, y.quaternion) < 1.0e-9
+
+      assert Vector3.norm(Vector3.subtract(x.angular_velocity_deg_s, y.angular_velocity_deg_s)) <
+               1.0e-9
+    end
+
+    assert {:ok, bytes} =
+             Aem.export(p, sources,
+               step_s: 1,
+               object_id: "1999-001A",
+               object_name: "GUIDANCE",
+               originator: "TEST",
+               creation_date: "2000-001T12:00:00"
+             )
+
+    assert {:ok, copy} = Aem.decode(bytes)
+
+    for s <- copy.segments, span <- Tuple.to_list(s.spans), t <- [elem(span, 0), elem(span, 1)] do
+      {:ok, x} = Profile.evaluate(p, sources, t)
+      {:ok, y} = Profile.evaluate(copy, %{}, t)
+      assert Quaternion.distance_deg(x.quaternion, y.quaternion) < 1.0e-9
+
+      assert Vector3.norm(Vector3.subtract(x.angular_velocity_deg_s, y.angular_velocity_deg_s)) <
+               1.0e-9
+    end
+  end
+
   test "real two-request example reserves acquisition and transitions with reproducible endpoint evidence" do
     {mission, study} = inputs()
     report = Reference.run!(mission, study)
@@ -97,6 +152,11 @@ defmodule Orbital.MissionReference.Attitude.ReferenceTest do
 
       expected =
         if model == Illumination, do: Illumination.normal(scene), else: scene.target_direction
+
+      y = Orbital.Foundation.Arguments.unit!(Vector3.cross(expected, {0, 0, 1}), "cross axis")
+      x = Vector3.cross(y, expected)
+      independent = Quaternion.from_axes(x, y, expected)
+      assert Quaternion.distance_deg(pose.quaternion, independent) < 1.0e-12
 
       assert Vector3.norm(
                Vector3.subtract(Quaternion.rotate(pose.quaternion, {0, 0, 1}), expected)

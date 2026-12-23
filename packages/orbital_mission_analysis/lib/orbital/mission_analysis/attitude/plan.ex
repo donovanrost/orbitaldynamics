@@ -7,6 +7,27 @@ defmodule Orbital.MissionAnalysis.Attitude.Plan do
   alias Orbital.Attitude.{Law, Profile}
   alias Orbital.Foundation.{Frame, Arguments}
 
+  @doc "Bind each law key to the asset sampler and prepared model session of a run."
+  def sources(profile, asset, sessions, state_at) do
+    for %{kind: :law, key: id, law: law} <- profile.segments, is_nil(law.fixed), into: %{} do
+      session = Map.fetch!(sessions, {asset.id, id})
+
+      {id,
+       fn epochs ->
+         Enum.reduce_while(epochs, {:ok, []}, fn t, {:ok, rows} ->
+           case state_at.(asset, t) do
+             {:ok, state} -> {:cont, {:ok, [Map.put(session, :state, state) | rows]}}
+             error -> {:halt, error}
+           end
+         end)
+         |> case do
+           {:ok, rows} -> {:ok, Enum.reverse(rows)}
+           other -> other
+         end
+       end}
+    end
+  end
+
   def profile!(report, id, %Frame{} = frame, scale) do
     plan = report["attitude_planning"]
 

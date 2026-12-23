@@ -1,6 +1,6 @@
 defmodule Orbital.Attitude.Aem do
   @moduledoc "CCSDS 504.0-B-2 quaternion and spatial angular velocity exchange."
-  alias Orbital.Attitude.Profile
+  alias Orbital.Attitude.{Profile, Hermite}
   alias Orbital.Ccsds.{Adm.Segment, Aem, Header}
   alias Orbital.Ccsds.Epoch, as: Text
   alias Orbital.Foundation.{Epoch, Frame}
@@ -43,6 +43,14 @@ defmodule Orbital.Attitude.Aem do
 
       case Profile.evaluate_many(p, source, ts) do
         {:ok, rows} ->
+          grid =
+            Enum.zip_with(ts, rows, fn t, k -> {t, k.quaternion, k.angular_velocity_deg_s} end)
+
+          case Hermite.spacing(grid) do
+            :ok -> :ok
+            {:error, reason} -> throw({:aem_spacing, reason})
+          end
+
           samples =
             Enum.zip_with(ts, rows, fn t,
                                        %{
@@ -79,6 +87,8 @@ defmodule Orbital.Attitude.Aem do
       error ->
         error
     end
+  catch
+    {:aem_spacing, reason} -> {:error, reason}
   end
 
   defp intervals(%{kind: :motion} = s) do
@@ -120,12 +130,16 @@ defmodule Orbital.Attitude.Aem do
                    m["STOP_TIME"] == elem(List.last(block.samples), 0),
                  do: raise(ArgumentError, "unsupported AEM convention")
 
-          Profile.sampled(
+          rows =
             Enum.map(block.samples, fn {date, x, y, z, w, i, j, k} ->
               {:ok, epoch} = Text.to_epoch(date, scale)
               {Epoch.to_seconds(epoch), {w, x, y, z}, {i, j, k}}
             end)
-          )
+
+          case Hermite.spacing(rows) do
+            :ok -> Profile.sampled(rows)
+            {:error, reason} -> throw({:aem_spacing, reason})
+          end
         end)
 
       {:ok, Profile.new!(frame, system, segments)}
@@ -135,5 +149,7 @@ defmodule Orbital.Attitude.Aem do
     end
   rescue
     _ in [ArgumentError, MatchError] -> {:error, :unsupported_aem}
+  catch
+    {:aem_spacing, reason} -> {:error, reason}
   end
 end

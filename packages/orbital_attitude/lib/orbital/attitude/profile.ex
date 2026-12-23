@@ -51,11 +51,14 @@ defmodule Orbital.Attitude.Profile do
     with {:ok, [row]} <- walk(p.segments, [t], p, source, accel, []), do: {:ok, row}
   end
 
-  def evaluate_many(p, source, times) do
+  def evaluate_many(p, source, times), do: many(p, source, times, false)
+  def reference_many(p, source, times), do: many(p, source, times, true)
+
+  defp many(p, source, times, accel) do
     unless Enum.all?(Enum.chunk_every(times, 2, 1, :discard), fn [a, b] -> a <= b end),
       do: raise(ArgumentError, "epochs must be sorted")
 
-    walk(p.segments, times, p, source, false, [])
+    walk(p.segments, times, p, source, accel, [])
   end
 
   defp walk(_, [], _, _, _, acc), do: {:ok, Enum.reverse(acc)}
