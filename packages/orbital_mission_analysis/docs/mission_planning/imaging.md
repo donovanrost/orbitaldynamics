@@ -1,7 +1,7 @@
 # Planning a frame image
 
 The [imager plugin](../../../orbital_imager/README.md) tracks one target
-throughout a collection and readout interval. One booking delivers one
+throughout a collection and readout interval. One booking records one
 rectangular frame. The duration includes transfer to the recorder. It says
 nothing about shutter exposure. A line scanner would need a different pointing
 law and along-track sampling model.
@@ -93,7 +93,7 @@ off-nadir limit excludes these grazing views independently.
 
 ## Scheduling and resources
 
-Use `request.value` for priority. The optional helper multiplies priority
+Use `request.value` for route utility. The optional helper multiplies priority
 by the caller's clear-sky probability. The probability threshold is a
 separate hard constraint. Neither the scheduler nor the model estimates
 cloud cover.
@@ -102,7 +102,7 @@ The recorder receives columns × rows × bits per sample divided by the
 assumed compression ratio. A raw frame is 125,829,120 bits. A ten-second
 booking adds 12,582,912 bit/s. A resumed segment retains the original rate.
 The recorder checks input bandwidth and capacity and drains only during
-allocated downlinks, subject to read, mode and contact limits. This is a
+scheduled playback or externally allocated downlinks, subject to bandwidth limits. This is a
 fluid transfer approximation without packet overhead or file priorities.
 Supply bus-only power and generation rates. Each installed camera adds
 2.75 W continuously and another 4 W during its own booking. Declared
@@ -118,6 +118,87 @@ on the two lengths are max(0, |c| − d) and max(0, |l| − d). Uncertain
 blocks proceed to the ordinary scalar search. The imager never accepts a
 booking from a coarse bound alone.
 
+## Joint planning
+
+The [RF contact planner](transceiver.md) accepts a `captures` block in
+`contact_plan`. Use one image request per site. Declare an integer scheduling
+priority for every image, a minimum site-change interval for the geometric
+route proposal and a guard around higher-priority starts. For example,
+an asset with a single terminal alternative could use these entries.
+
+```json
+{
+  "captures": {
+    "priorities": {"image-a": 4, "image-b": 1},
+    "site_change_s": 2,
+    "capture_guard_s": 45
+  },
+  "demands": {
+    "playback": {
+      "kind": "delivery", "assets": ["sat"], "members": ["tx"],
+      "direction": "transmit", "from_storage": true, "priority": 3,
+      "starts_at_s": 0, "ends_at_s": 86400, "deliver_within_s": 5400,
+      "min_session_s": 1, "max_session_s": 300, "min_gap_s": 0
+    }
+  }
+}
+```
+
+The delivery demand covers the entire horizon for one spacecraft. Put
+alternative terminals and clocks in its members. Each member must match
+the demand's priority, window, direction, storage flag and minimum duration.
+A spacecraft can instead have fixed periodic time or volume demands.
+Do not combine the two target types on one spacecraft or supply a separate
+shared-demand policy. All joint transmit sessions draw from the same
+recorder on their spacecraft. The camera is the sole producer. A preload
+(`initial_bit`) is allowed, with unknown age and no deadline. The planner
+rejects multiple recorders, background or phase flows, receives, external
+contacts and allocated passes. Imaging without a contact plan still supports
+external playback.
+
+The route planner proposes one-shot camera starts based on geometry and
+value. It cannot anticipate physical refusals. The allocator commits these
+starts and RF sessions chronologically. Captures track the target. Playback
+holds nadir with ideal antenna steering inside a body-referenced cone.
+A zero steering limit gives a rigid nadir antenna. Each activity owns the
+attitude exclusively. Candidate trials include slews, path constraints,
+battery and recorder checks. The lane reservation includes terminal setup
+and teardown. Handover between stations still applies across a capture.
+
+A higher-priority upcoming capture caps playback at its start minus the
+guard. A higher-priority link can displace a capture if a session can start
+from the capture start up to, but excluding, its end plus the guard. This
+test uses the current lanes, timing and already recorded bits. It cannot
+count the proposed frame. The guard is a heuristic. Physical feasibility
+is tested on the actual transition. Equal-priority RF starts favour the
+earliest queued deadline. Refused captures get no second proposal. The
+algorithm is greedy and offers no guarantee of optimality or deadlines.
+
+### Reading the ledger
+
+A capture becomes available at the end of readout. The recorder charges
+continuous writes during acquisition. No playback can overlap that write.
+A dormant demand wakes on capture. At a fixed information rate, a session
+can use at most the whole seconds covered by inventory, subject to the
+window, remaining target and session bounds. Shorter tails remain on board.
+The oldest lot drains first. Equal relative deadlines on one spacecraft
+put dated products in earliest-deadline order. Priority affects scheduling
+and reporting, never the order of playback.
+
+Under `contact_allocation.inventory`, each asset has a chronological
+`backlog_s_bit` event history, `products`, transmission `slices` linking
+source activity and session IDs, `totals` and `by_priority`. The undated
+initial lot has a null source. Completion is the instant the last bit leaves
+the spacecraft, including fractional times inside a session. Product latency
+runs from capture end to completion. An incomplete product has null latency
+and a reason. The downlink model excludes propagation and ground processing
+delay. The delivery demand's `unmet` equals `late_bit`, including the fraction
+of a transmission after the deadline and any bits still queued when the
+deadline passes. Bits pending at the horizon with a later deadline are
+`censored_pending_bit`. They prevent a confirmed `met` verdict without
+increasing shortfall. `remaining_bit` includes both overdue and censored
+inventory and any residual preload.
+
 ## Run the example
 
 From `packages/orbital_mission_reference` run
@@ -126,64 +207,70 @@ From `packages/orbital_mission_reference` run
 MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_imaging.exs
 ```
 
-The script uses the first 16 mixed-design spacecraft, 256 deterministic
-sites from −0.5 to 5 km height, one day of daylight demand, four workers
-and four synthetic five-minute playback allocations per spacecraft.
-Append `--assets 64 --targets 256` to repeat the study at 64 spacecraft.
-The untimed horizon diagnostic uses the same admission budget and bounded
-time blocks as the planner so it can reconstruct the larger grid.
-The five-second path mesh checks the Sun axis. The ten-second resource
-mesh limits the cost of integrating a full day and splits at phase and
-contact boundaries. Constant recorder rates integrate exactly within
-those intervals. Solar generation still depends on cadence. A regression
-replays a single target at one-second path cadence as a local check.
-These meshes are example choices without a continuous-time guarantee.
+For native preparation and solar contacts append `--platform-nif PATH
+--prepare-nif PATH` with the extensionless library paths from the
+[fleet guide](refined_fleet_scaling.md). Use fresh VMs. In IEx inspect a
+compact single-spacecraft run with
 
-To exercise the optional platform kernels, append `--platform-nif PATH
---prepare-nif PATH` with the two
-extensionless library paths from the [fleet guide](refined_fleet_scaling.md).
-Run each configuration in a fresh VM. Native contacts and J2 preparation run without any reflector library.
-The combined battery and recorder retain scalar resource callbacks.
+```elixir
+alias Orbital.MissionReference.{Attitude.Reference, ContactReplay, ImagingStudy}
+{mission, study} = ImagingStudy.inputs!(1, 12)
+report = Reference.run!(mission, study, ImagingStudy.options(mission))
+:ok = ContactReplay.verify!(mission, study, report)
+report["contact_allocation"]["inventory"]["demo-1"]["products"]
+```
+
+Source replay regenerates positions, Earth orientation and the pointing
+law at saved profile epochs. From `orbital_bench`, use
+`Orbital.MissionVerification.PlanValidation.Contacts.verify(%{"mission" => mission, "study" => study}, report)`
+for an independent audit of the saved motion, recorder, lanes, sampled link
+and deadlines. Full snapshots with resource samples additionally support
+battery and data-budget replay. The checks do not certify between samples.
 
 ### Example results
 
-On an Apple M1 Pro the four-worker planner booked 232 ten-second frames.
-Playback delivered all 29,192,355,840 bits, with zero storage loss and
-nothing left on board. The path, resource and planning verdicts were all
-supported. Of the other opportunities, 1,882 fell outside the shared-demand
-route, 27 exhausted a static budget and 51 had no feasible start on the
-planning grid. Each spacecraft had 48 observation tokens in addition to
-its dynamic resources.
+The 16-spacecraft day has 256 targets, four workers, a five-second
+Sun-axis check and ten-second resource integration split at phase edges.
+The synthetic variant widens the reference transmitter to 12 MHz.
+At 8,388,608 symbols/s, one information bit per symbol and 0.25 roll-off,
+occupied bandwidth is 10,485,760 Hz. One raw frame takes 15 s. Ground G/T
+is +12 dB/K. Each station has one antenna, five seconds each of setup and
+teardown and a spacecraft handover of two seconds. Stations are at ±50°
+latitude at longitudes ±120° and ±32° latitude at longitude zero. The lower
+latitudes serve low-inclination orbits missed by a polar-only network.
 
-The refined horizon index excluded 111 of 4,096 pairs. The imager's block
-bounds excluded another 2,212, leaving 1,773 for search. The separate
-sampled-pair screen does not run in refined discovery. The report counted
-9,332,528 opportunity evaluations, 14,977 attitude evaluations, 5,690
-path-rule evaluations and 4,978,556 resource evaluations.
+The earlier study used four fixed five-minute allocations per spacecraft.
+It collected 232 frames and drained 29,192,355,840 bits. The other 24 targets
+lacked daylight. With one geometric proposal per eligible target and no
+reassignment after refusal, 156 kept the same opportunity and 27 moved.
+Of 49 refusals, 26 hit the 48-observation spacecraft budget, 14 failed
+the incoming transition, five failed the outgoing transition, two protected
+playback, one conflicted with another activity and one exceeded tracking
+acceleration. The schedule had 183 captures and 82 sessions. Two frames
+remained aboard with deadlines beyond the horizon. The other 181 finished
+in a median 2,293.24 s and a maximum 16,740.90 s. Of 23,026,728,960 bits
+captured, 22,775,070,720 were delivered. The 90-minute deadline shortfall
+was 2,298,478,592 bits. Minimum sampled excess link margin was 7.98 dB.
 
-| Platform libraries | Discovery | Endpoint verification | Scheduling | Final resources | Total |
-|---|---:|---:|---:|---:|---:|
-| Loaded | 14.81 s | 0.080 s | 85.38 s | 12.87 s | 100.76 s |
-| Unloaded | 15.62 s | 0.080 s | 85.67 s | 12.92 s | 101.86 s |
+Two fresh-VM runs in each order with native preparation and solar contacts
+averaged 94.31 s for the joint day. The former imaging day averaged 53.85 s
+and the standalone 256-request RF day 84.05 s. The latter has a different
+workload from the 96 RF alternatives in the joint day. These times compare
+study costs, not equivalent schedules. The unchanged standalone RF schedule
+averaged 84.94 s on the joint planner.
 
-Final resource replay is part of scheduling. The total covers the planner
-call, excluding input construction and the separate horizon count. These
-single runs establish feasibility on this machine. Schedules, decisions,
-verdicts and evaluation counts matched. The only report difference was
-`evidence_replay.native_prepared_assets` (16 versus 0). The benchmark
-keeps the original report hash and also prints the hash obtained by
-changing just this count to the other configuration's value.
+| Joint stage | Mean wall time |
+|---|---:|
+| Opportunity generation | 43.889 s |
+| Scheduling including proposal, trials and replay | 49.890 s |
+| Geometric proposal | 34.1 ms |
+| 230 capture trials | 31.574 s |
+| 98 RF trials including shorter retries | 13.116 s |
+| Final resource replay | 2.864 s |
+| Compact inventory report | 0.352 ms |
+| Endpoint verification | 71.4 ms |
 
-All 24 unserved targets were at 58°–70° N and lacked sufficient daylight.
-The maximum Earth-fixed Sun declination on a 30 s grid was −22.932°.
-Allowing another 0.064° for Sun and Earth motion to the nearest sample,
-even the best longitude at 58° N reaches at most 9.132° elevation. The
-request requires 10°. The other 232 targets each received one image.
-Thus no additional target went unserved because of the horizon, off-nadir
-limit, demand allocation or scheduling conflicts.
-
-The example has ample playback and recorder capacity. It demonstrates
-volume accounting without storage pressure. The [recorder test](../../../orbital_imager/test/imaging_test.exs)
-fills the recorder, rejects the next frame and releases space by playback.
-The [planner test](../../../orbital_mission_reference/test/imaging_study_test.exs)
-starts full and checks the same booking without and with an earlier contact.
+The stage timers overlap. The compact report omits sampled resource histories.
+The [one-frame fixture](../../../orbital_bench/test/orbital/bench/plan_validation/delivery_test.exs)
+retains them and compares the independent data budget with the capture ledger.
+Its 245,760 bit/s clock requires 512 seconds of service per frame.

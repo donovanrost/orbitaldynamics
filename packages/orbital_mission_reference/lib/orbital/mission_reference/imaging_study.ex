@@ -1,5 +1,5 @@
 defmodule Orbital.MissionReference.ImagingStudy do
-  @moduledoc "Synthetic one-day frame collection with a revision-pinned camera and allocated playback."
+  @moduledoc "Synthetic one-day frame collection with a revision-pinned camera and scheduled RF playback."
   alias Orbital.Components.Catalog
   alias Orbital.MissionReference.{ConstellationScaling, Design}
   alias Orbital.Imager.Models.Imaging
@@ -42,7 +42,19 @@ defmodule Orbital.MissionReference.ImagingStudy do
   def inputs!(size \\ 16, count \\ 256) do
     {m, s} = ConstellationScaling.fleet_day_inputs!("mixed", size, count, 1, "all-day")
     camera = camera!()
-    assets = Enum.map(m["assets"], &Map.put(&1, "payloads", %{"imaging" => camera}))
+
+    radio =
+      Map.put(
+        Orbital.MissionReference.TransceiverStudy.radio!(),
+        "transmit_bandwidth_hz",
+        12_000_000
+      )
+
+    assets =
+      Enum.map(
+        m["assets"],
+        &Map.put(&1, "payloads", %{"imaging" => camera, "transceiver" => radio})
+      )
 
     requests =
       Enum.with_index(m["requests"], fn r, i ->
@@ -64,10 +76,13 @@ defmodule Orbital.MissionReference.ImagingStudy do
         }
       end)
 
+    {links, plan} = playback(m, requests)
+    requests = requests ++ links
     mission = %{m | "assets" => assets, "requests" => requests, "mission_id" => "imaging_day"}
 
     study =
       s
+      |> Map.put("contact_plan", plan)
       |> Map.put("study_id", "imaging_day")
       |> Map.put("mission_manifest", "reference_imaging.json")
       |> put_in(["path_constraints", "sample_steps_s"], [5])
@@ -101,28 +116,13 @@ defmodule Orbital.MissionReference.ImagingStudy do
             "rules" => Enum.filter(path["rules"], &(&1["id"] == "sun_axis"))
         }
 
-        contacts =
-          for i <- 1..4 do
-            stop = m["epoch_s"] + i * 21600
-
-            %{
-              "contact_id" => "allocation-#{i}",
-              "starts_at_s" => stop - 300,
-              "ends_at_s" => stop,
-              "rate_bit_s" => 10_000_000,
-              "efficiency" => 0.8,
-              "source" => "Synthetic allocated playback"
-            }
-          end
-
         recorder = %{
           "id" => "recorder",
           "model" => "data_storage",
           "configuration" => %{
             "capacity_bit" => 2_000_000_000,
             "max_write_bit_s" => 20_000_000,
-            "max_read_bit_s" => 10_000_000,
-            "downlink_contacts" => contacts
+            "max_read_bit_s" => 10_000_000
           }
         }
 
@@ -136,7 +136,10 @@ defmodule Orbital.MissionReference.ImagingStudy do
           )
 
         acc
-        |> put_in(["attitude", "assets", id, "pointing_configurations"], %{"imaging" => pointing})
+        |> put_in(["attitude", "assets", id, "pointing_configurations"], %{
+          "imaging" => pointing,
+          "transceiver" => pointing
+        })
         |> put_in(["path_constraints", "assets", id], path)
         |> put_in(["resources", "assets", id], [battery, recorder])
       end)
@@ -144,13 +147,87 @@ defmodule Orbital.MissionReference.ImagingStudy do
     {mission, study}
   end
 
-  def options(mission) do
-    sites =
-      Map.new(
-        mission["requests"],
-        &{&1["target"]["id"], %{"priority" => &1["value"], "demand_s" => &1["duration_s"]}}
-      )
+  defp playback(m, images) do
+    terminal =
+      Application.app_dir(:orbital_mission_reference, "priv/transceiver/terminal.json")
+      |> File.read!()
+      |> Catalog.decode!()
 
+    params =
+      Map.merge(terminal["common"], terminal["transmit"])
+      |> put_in(["transmission", "symbol_rates_sps"], [8_388_608])
+      |> Map.put("terminal_g_over_t_db_k", 12)
+
+    # The prime-meridian pair also serves the low-inclination orbits.
+    sites =
+      for lat <- [-50, 50], lon <- [-120, 0, 120] do
+        %{
+          "id" => "ground-#{lat}-#{lon}",
+          "latitude_deg" => if(lon == 0, do: if(lat < 0, do: -32.0, else: 32.0), else: lat),
+          "longitude_deg" => lon,
+          "minimum_elevation_deg" => 10,
+          "altitude_km" => 0
+        }
+      end
+
+    start = m["epoch_s"]
+    stop = start + m["duration_s"]
+    members = fn asset -> Enum.map(sites, &(asset <> "-" <> &1["id"])) end
+
+    links =
+      for a <- m["assets"], site <- sites do
+        %{
+          "id" => a["id"] <> "-" <> site["id"],
+          "model" => "transceiver",
+          "activity_type" => "transmit",
+          "target" => site,
+          "starts_at_s" => start,
+          "ends_at_s" => stop,
+          "duration_s" => 1,
+          "value" => 3,
+          "resource_costs" => %{},
+          "parameters" => params
+        }
+      end
+
+    demands =
+      Map.new(m["assets"], fn a ->
+        id = a["id"]
+
+        {id,
+         %{
+           "kind" => "delivery",
+           "assets" => [id],
+           "members" => members.(id),
+           "direction" => "transmit",
+           "from_storage" => true,
+           "starts_at_s" => start,
+           "ends_at_s" => stop,
+           "deliver_within_s" => 5400,
+           "priority" => 3,
+           "min_session_s" => 1,
+           "max_session_s" => 300,
+           "min_gap_s" => 0
+         }}
+      end)
+
+    priorities = images |> Enum.with_index() |> Map.new(fn {r, i} -> {r["id"], 1 + rem(i, 5)} end)
+
+    plan = %{
+      "captures" => %{"priorities" => priorities, "site_change_s" => 2, "capture_guard_s" => 45},
+      "assets" => Map.new(m["assets"], &{&1["id"], %{"links" => 1, "handover_s" => 2}}),
+      "terminals" =>
+        Map.new(sites, &{&1["id"], %{"antennas" => 1, "setup_s" => 5, "teardown_s" => 5}}),
+      "demands" => demands,
+      "sample_step_s" => 5,
+      "retry_step_s" => 60,
+      "max_retries" => 3
+    }
+
+    {links, plan}
+  end
+
+  def options(_mission) do
     budget = %Orbital.MissionAnalysis.Admission{
       workers: 4,
       spacecraft_work: 3_000_000,
@@ -175,8 +252,7 @@ defmodule Orbital.MissionReference.ImagingStudy do
       limb_intervals: true,
       prepare_backend: :reference,
       search_backend: :reference,
-      certified_interiors: false,
-      shared_demand: %{sites: sites, site_change_s: 2, workers: 4}
+      certified_interiors: false
     ]
   end
 end

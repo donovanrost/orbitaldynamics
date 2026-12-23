@@ -65,14 +65,17 @@ defmodule Orbital.MissionReference.ImagingStudyTest do
     assert resources["status"] == "supported"
     recorder = Enum.find(resources["assets"]["demo-1"]["models"], &(&1["id"] == "recorder"))
     state = List.last(recorder["levels"])["final_state"]
-    assert_in_delta state["generated_bit"], 125_829_120 * length(r["activities"]), 0.1
-    assert state["downlinked_bit"] > 0
-    assert_in_delta state["stored_bit"] + state["downlinked_bit"], state["generated_bit"], 0.1
-    id = hd(r["activities"])["request_id"]
+    captures = Enum.filter(r["activities"], &(&1["type"] == "image"))
+    assert_in_delta state["generated_bit"], 125_829_120 * length(captures), 0.1
+    assert state["delivered_bit"] > 0
+    assert_in_delta state["stored_bit"] + state["delivered_bit"], state["generated_bit"], 0.1
+    id = hd(captures)["request_id"]
     one = %{m | "requests" => Enum.filter(m["requests"], &(&1["id"] == id))}
 
     study =
-      put_in(s, ["path_constraints", "assets", "demo-1", "activity_modes"], %{id => "collect"})
+      s
+      |> Map.delete("contact_plan")
+      |> put_in(["path_constraints", "assets", "demo-1", "activity_modes"], %{id => "collect"})
 
     outcomes =
       for step <- [5, 1] do
@@ -110,8 +113,16 @@ defmodule Orbital.MissionReference.ImagingStudyTest do
     refused = Reference.run!(one, full, ImagingStudy.options(one))
     assert refused["activities"] == []
     assert contains?(refused["selection_decisions"], "data_storage_capacity")
-    [pass | _] = get_in(study, storage_path ++ ["downlink_contacts"])
-    early = %{pass | "starts_at_s" => m["epoch_s"], "ends_at_s" => m["epoch_s"] + 300}
+
+    early = %{
+      "contact_id" => "early",
+      "starts_at_s" => m["epoch_s"],
+      "ends_at_s" => m["epoch_s"] + 300,
+      "rate_bit_s" => 10_000_000,
+      "efficiency" => 0.8,
+      "source" => "External allocation"
+    }
+
     released = put_in(full, storage_path ++ ["downlink_contacts"], [early])
 
     assert [%{"request_id" => ^id}] =

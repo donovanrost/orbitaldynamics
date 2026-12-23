@@ -4,7 +4,7 @@ The [transceiver](../../../orbital_transceiver/README.md) uses the same
 surface-site, opportunity, attitude and resource interfaces as the
 [frame imager](imaging.md). A contact plan allocates sessions across
 visible spacecraft and ground terminals. A demand specifies seconds or
-information bits per period.
+information bits per period, or a [capture delivery deadline](imaging.md#joint-planning).
 
 ## Reproduce the example
 
@@ -130,9 +130,10 @@ refused starts and actual retries. This bounded search can miss feasible
 starts between retries. A successful booking leaves its remainder available. Extra minimum sessions can maintain cadence near the gap
 deadline. This heuristic offers no guarantee of optimality.
 
-A contact plan requires an attitude horizon. RF cannot share a plan with
-imaging, summed illumination or the command-delivery gate. A storage-backed
-transmission needs an activity mode and a recorder. Inventory comes from
+A contact plan requires an attitude horizon. It can share that horizon with
+frame imaging through `contact_plan.captures`. Summed illumination and
+command delivery are excluded. A storage-backed transmission needs an
+activity mode and a recorder. In an RF-only plan, inventory comes from
 initial fill, idle production and earlier receive sessions. External recorder
 contacts remain fixed inputs. The separate campaign contact allocation
 report still uses its own contention clusters.

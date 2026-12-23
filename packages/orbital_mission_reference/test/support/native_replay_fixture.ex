@@ -29,7 +29,17 @@ defmodule Orbital.MissionReference.NativeReplayFixture do
     assert Map.get(times, "solar_contact_native", 0) > 0, inspect(times)
     # The recorder needs scalar callbacks. Exercise the battery-only fast
     # path on the same imager trajectory and pointing phases.
-    power = update_in(study, ["resources", "assets", "demo-1"], fn [battery, _] -> [battery] end)
+    images = Enum.filter(mission["requests"], &(&1["model"] == "imaging"))
+    mission = %{mission | "requests" => images}
+
+    power =
+      study
+      |> Map.delete("contact_plan")
+      |> put_in(
+        ["path_constraints", "assets", "demo-1", "activity_modes"],
+        Map.new(images, &{&1["id"], "collect"})
+      )
+      |> update_in(["resources", "assets", "demo-1"], fn [battery, _] -> [battery] end)
 
     {_, times} =
       Budget.with_stage_times(fn ->

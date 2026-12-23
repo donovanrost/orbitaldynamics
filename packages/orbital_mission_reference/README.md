@@ -22,7 +22,7 @@ cd packages/orbital_mission_reference && mix test
 ## Configurable reference missions
 
 `ImagingStudy` builds a [daylight fleet example](../orbital_mission_analysis/docs/mission_planning/imaging.md)
-with a catalog camera, a battery, a recorder and allocated contacts.
+with a catalog camera, a battery, a recorder and scheduled RF playback with delivery deadlines.
 
 `TransceiverStudy` builds a [two-way terminal service example](../orbital_mission_analysis/docs/mission_planning/transceiver.md)
 with separate receive and transmit bookings, a preloaded recorder and allocated playback.

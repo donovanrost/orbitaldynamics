@@ -29,8 +29,12 @@ if native do
 end
 
 {m, s} = ImagingStudy.inputs!(Keyword.get(opts, :assets, 16), Keyword.get(opts, :targets, 256))
-controls = Keyword.put(ImagingStudy.options(m), :prepare_backend, :native)
-controls = if native, do: Keyword.put(controls, :path_kernel, :native), else: controls
+controls = ImagingStudy.options(m)
+
+controls =
+  if native,
+    do: Keyword.merge(controls, path_kernel: :native, prepare_backend: :native),
+    else: controls
 
 {us, {{report, times}, stages}} =
   :timer.tc(fn ->
@@ -48,11 +52,14 @@ recorders =
 true = length(recorders) == length(m["assets"])
 
 totals =
-  Map.new(~w(generated_bit stored_bit lost_bit downlinked_bit), fn key ->
-    {key, Enum.sum_by(recorders, &Map.fetch!(&1, key))}
+  Map.new(~w(generated_bit stored_bit lost_bit delivered_bit), fn key ->
+    {key, Enum.sum_by(recorders, &Map.get(&1, key, 0))}
   end)
 
-bookings = length(report["activities"])
+ledger = report["contact_allocation"]
+bookings = Enum.count(report["activities"], &(&1["type"] == "image"))
+products = Enum.flat_map(ledger["inventory"], fn {_, i} -> i["products"] end)
+true = abs(totals["delivered_bit"] - Enum.sum_by(products, & &1["delivered_bit"])) < 1
 true = abs(totals["generated_bit"] - bookings * 125_829_120) < 1
 true = totals["lost_bit"] == 0
 digest = fn value -> ReplayCache.digest(value) |> Base.encode16(case: :lower) end
@@ -109,6 +116,7 @@ digest = fn value -> ReplayCache.digest(value) |> Base.encode16(case: :lower) en
 
     dark =
       for r <- p.requests,
+          r.parameters["minimum_target_sun_elevation_deg"],
           lat = r.subject.latitude_deg,
           90 - max(lat - high, low - lat) + margin <
             r.parameters["minimum_target_sun_elevation_deg"],
@@ -125,6 +133,7 @@ reasons = Enum.group_by(report["selection_decisions"], & &1["request_id"], & &1[
 # distinct reasons recorded for it across proposed routes.
 unserved =
   for r <- m["requests"],
+      r["model"] == "imaging",
       outcomes = Map.get(reasons, r["id"], []),
       "selected" not in outcomes do
     case Enum.uniq(outcomes) -- ["outside_shared_demand_route"] do
@@ -141,7 +150,7 @@ unserved =
     end
   end
 
-true = length(unserved) + bookings == length(m["requests"])
+true = length(unserved) + bookings == Enum.count(m["requests"], &(&1["model"] == "imaging"))
 
 IO.puts(
   :json.encode(%{
@@ -150,6 +159,13 @@ IO.puts(
     timings: times,
     stages: stages,
     bookings: bookings,
+    sessions: length(ledger["sessions"]),
+    attempts: ledger["attempts"],
+    late_bit: Enum.sum_by(products, & &1["late_bit"]),
+    censored_pending_bit: Enum.sum_by(products, & &1["censored_pending_bit"]),
+    max_latency_s:
+      Enum.max(for(p <- products, is_number(p["latency_s"]), do: p["latency_s"]), fn -> :null end),
+    min_margin_db: Enum.min(Enum.map(ledger["sessions"], & &1["min_margin_db"]), fn -> :null end),
     unserved_targets: Enum.frequencies(unserved),
     recorder: totals,
     horizon_exclusions: length(m["assets"]) * length(m["requests"]) - horizon_pairs,

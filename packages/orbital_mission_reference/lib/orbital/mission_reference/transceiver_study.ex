@@ -185,5 +185,5 @@ defmodule Orbital.MissionReference.TransceiverStudy do
   end
 
   def options(mission),
-    do: Orbital.MissionReference.ImagingStudy.options(mission) |> Keyword.delete(:shared_demand)
+    do: Orbital.MissionReference.ImagingStudy.options(mission)
 end
