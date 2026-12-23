@@ -44,8 +44,9 @@ omega_body = Profile.body_rate(reference)
 
 `evaluate/3` returns a quaternion and angular velocity. `reference/3` adds
 angular acceleration for a controller. Supply sorted epochs to `evaluate_many/3` or `reference_many/3` for batched guidance including acceleration.
-It walks the segments once, groups the required epochs per segment and asks
-for one row per tick, including repeated ticks. Overlapping stencils share rows. Return a geometry map per requested epoch
+The profile walks the segments once. Order-2 tracking laws request one row
+per epoch, repeats included. Lower orders request each distinct stencil
+epoch once per segment. Return a geometry map per requested epoch
 in order, or an explicit error or unknown when coverage ends. Frame, centre
 and time scale must agree. The library does no network lookup.
 
