@@ -10,13 +10,7 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
 
   @doc "Apply a per-request rule function to inline illumination targets, retaining rejections."
   def resolve!(mission, shell, rule_for) do
-    unless is_number(mission["duration_s"]) and mission["duration_s"] >= 1 and
-             mission["duration_s"] <= 86400,
-           do: raise(ArgumentError, "coverage requires a positive horizon up to one day")
-
     {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
-    start = mission["epoch_s"]
-    stop = start + mission["duration_s"]
 
     sun = fn t ->
       env =
@@ -27,6 +21,18 @@ defmodule Orbital.MissionReference.ReferenceMission.Coverage do
 
       SphericalScene.fixed(env, Arguments.unit!(env.sun_direction, "Sun direction"))
     end
+
+    resolve!(mission, shell, rule_for, sun)
+  end
+
+  @doc "Resolve against a supplied Earth-fixed unit Sun function for offline sizing studies."
+  def resolve!(mission, shell, rule_for, sun) do
+    unless is_number(mission["duration_s"]) and mission["duration_s"] >= 1 and
+             mission["duration_s"] <= 86400,
+           do: raise(ArgumentError, "coverage requires a positive horizon up to one day")
+
+    start = mission["epoch_s"]
+    stop = start + mission["duration_s"]
 
     knots =
       for i <- 0..ceil((stop - start) / 120), t = min(stop, start + i * 120), do: {t, sun.(t)}

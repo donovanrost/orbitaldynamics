@@ -138,6 +138,11 @@ defmodule Orbital.MissionReference.ReferenceMission.ServiceProfile do
 
   @doc "Apply an ordered weighted mix to a mission, retaining rejected sites."
   def resolve!(mission, shell, mix, opts \\ []) do
+    resolve!(mission, shell, mix, opts, &Coverage.resolve!/3)
+  end
+
+  @doc false
+  def resolve!(mission, shell, mix, opts, resolver) do
     selection = selection!(load!(), mix, opts)
     lookup = lookup(selection, mission)
 
@@ -151,7 +156,7 @@ defmodule Orbital.MissionReference.ReferenceMission.ServiceProfile do
       end)
 
     mission =
-      Coverage.resolve!(%{mission | "requests" => requests}, shell, fn q ->
+      resolver.(%{mission | "requests" => requests}, shell, fn q ->
         elem(lookup.(q["target"]["id"]), 2)
       end)
       |> put_in(~w(demand_distribution service_profiles), selection)

@@ -49,6 +49,7 @@
        "orbital/mission_reference/baseline_check",
        "orbital/mission_reference/constellation_benchmark",
        "orbital/mission_reference/constellation_scaling",
+       "orbital/mission_reference/illumination_sizing",
        "orbital/mission_reference/imaging_study",
        "orbital/mission_reference/transceiver_study",
        "orbital/mission_reference/reaction_wheel_quality_cases",
