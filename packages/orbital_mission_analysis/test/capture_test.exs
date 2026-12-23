@@ -58,6 +58,7 @@ defmodule Orbital.MissionAnalysis.CaptureTest do
       },
       "image" => %{
         id: "image",
+        resource_costs: %{},
         value: 1,
         duration_s: 4,
         subject: %{id: "target"},
@@ -76,21 +77,43 @@ defmodule Orbital.MissionAnalysis.CaptureTest do
         }
       end
 
+    alternatives =
+      for t <- Keyword.get(opts, :alternatives, []) do
+        %{
+          "id" => "retry-#{t}",
+          "request_id" => "image",
+          "asset_id" => "sat",
+          "starts_at_s" => t,
+          "ends_at_s" => t + 4
+        }
+      end
+
     trial = fn row, {:ok, a, d, b, c} ->
       act = Map.put(row, "id", row[:session_id] || row["id"])
-      {:cont, {:ok, [act | a], [%{"reason" => "selected"} | d], b, c}}
+
+      if row["id"] in Keyword.get(opts, :refuse, []) do
+        {:cont,
+         {:ok, a, [%{"reason" => "physical_refusal", "opportunity_id" => row["id"]} | d], b, c}}
+      else
+        {:cont,
+         {:ok, [act | a], [%{"reason" => "selected", "opportunity_id" => row["id"]} | d], b, c}}
+      end
     end
 
-    {:ok, _, _, _, cache} =
+    {:ok, _, decisions, _, cache} =
       Contacts.run(
-        rows,
+        rows ++ alternatives,
         requests,
         %{{"sat", "tx"} => 4},
         policy,
         0,
-        {:ok, [], [], %{}, %{}},
+        {:ok, [], [], %{"sat" => %{}}, %{}},
         trial
       )
+
+    for row <- [List.last(rows) | alternatives] do
+      assert Enum.count(decisions, &(&1["opportunity_id"] == row["id"])) == 1
+    end
 
     ContactLedger.build(policy, cache.site_search, Map.values(requests))
   end
@@ -132,5 +155,26 @@ defmodule Orbital.MissionAnalysis.CaptureTest do
     l = plan(0, 1, 0, target: %{"kind" => "volume_bit", "amount" => 8, "period_s" => 25})
     assert Enum.map(l["sessions"], & &1["starts_at_s"]) == [24, 25, 50, 75]
     assert l["demands"]["d"]["unmet"] == 8
+  end
+
+  test "a refusal promotes only the earliest strictly later pass and wakes playback" do
+    l = plan(0, 1, 0, alternatives: [50, 20, 10, 32], refuse: ["image"])
+    assert l["attempts"]["capture_reassignments"] == 1
+    assert [%{"activity_id" => "retry-32"}] = l["inventory"]["sat"]["products"]
+    assert [%{"starts_at_s" => 36}] = l["sessions"]
+
+    bounded = plan(0, 1, 0, alternatives: [32, 50], refuse: ["image", "retry-32"])
+    assert bounded["attempts"]["capture_trials"] == 2
+    assert bounded["sessions"] == []
+    past = plan(0, 1, 0, alternatives: [10, 20], refuse: ["image"])
+    assert past["attempts"]["capture_reassignments"] == 0
+  end
+
+  test "promoted images still yield to a live higher priority session" do
+    l = plan(12, 1, 35, alternatives: [32], refuse: ["image"])
+    assert l["attempts"]["capture_reassignments"] == 1
+    assert l["attempts"]["capture_guard_refusals"] == 1
+    assert l["attempts"]["capture_trials"] == 1
+    assert [%{"starts_at_s" => 35}] = l["sessions"]
   end
 end

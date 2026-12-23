@@ -60,7 +60,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
         acc -> Map.update(acc, w.station, [{id, w}], &[{id, w} | &1])
       end
 
-    captures = Captures.prepare(policy, rows, requests, separation)
+    {:ok, _, _, balances, _} = initial
+    captures = Captures.prepare(policy, rows, requests, separation, balances)
 
     ctx = %{
       captures: captures,
@@ -90,6 +91,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
 
       counts =
         Map.merge(ctx.counts, %{
+          "capture_reassignments" => 0,
+          "capacity_trimmed" => captures.trimmed,
           "capture_caps" => 0,
           "capture_guard_refusals" => 0,
           "capture_trials" => 0,
@@ -266,7 +269,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
           )
       end
 
-    asset = if ctx.captures, do: max(asset, Map.get(ctx.captures.busy, w.asset, a)), else: asset
+    asset =
+      case ctx.captures && ctx.captures.last_capture[w.asset] do
+        nil -> asset
+        stop -> max(asset, ceil(stop + ctx.separation))
+      end
+
     demand = if item.last, do: item.last + item.d["min_gap_s"], else: a
 
     start =
@@ -313,7 +321,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
         | "reason" => "protected_playback"
       }
 
-      loop(
+      refused_capture(
+        p,
         q,
         update_in(ctx.counts["capture_guard_refusals"], &(&1 + 1)),
         {:ok, a, [decision | d], b, cache}
@@ -324,7 +333,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
       case Intervals.attempt(p, state, ctx.evaluate, p.stop - p.start, "capture_physical_trials") do
         {:accepted, {:ok, [act | _], _, _, _} = next, _} ->
           ctx = put_in(ctx.captures.inventory[p.asset], Inventory.capture(inv, act, p.priority))
-          ctx = put_in(ctx.captures.busy[p.asset], ceil(p.stop + ctx.separation))
+          ctx = put_in(ctx.captures.last_capture[p.asset], p.stop)
 
           {q, ctx} =
             Enum.reduce(inv.spec.demands, {q, ctx}, fn id, {q, ctx} ->
@@ -339,7 +348,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
           loop(q, ctx, next)
 
         {:refused, next} ->
-          loop(q, update_in(ctx.counts["capture_refusals"], &(&1 + 1)), next)
+          refused_capture(p, q, update_in(ctx.counts["capture_refusals"], &(&1 + 1)), next)
 
         error ->
           error
@@ -448,6 +457,26 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
         error ->
           error
       end
+    end
+  end
+
+  defp refused_capture(p, q, ctx, {:ok, _, _, balances, _} = state) do
+    case Captures.reassign(ctx.captures, p, balances, ctx.assets, ctx.separation) do
+      nil ->
+        loop(q, ctx, state)
+
+      {next, captures} ->
+        counts =
+          ctx.counts
+          |> Map.update!("capture_reassignments", &(&1 + 1))
+          |> Map.update!("proposed", &(&1 + 1))
+          |> Map.update!("skipped", &(&1 - 1))
+
+        loop(
+          :gb_sets.add({next.start, next.id}, q),
+          %{ctx | counts: counts, captures: captures},
+          state
+        )
     end
   end
 

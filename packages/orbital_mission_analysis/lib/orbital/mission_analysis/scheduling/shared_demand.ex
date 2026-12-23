@@ -190,11 +190,78 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
     if length(windows) <= 12 do
       sorted = Enum.sort_by(windows, &{&1["start_s"], &1["id"]})
-      {_, path} = joint(sorted, demand, sites, gaps, %{}, {0, []})
+      {_, path} = joint(sorted, demand, sites, gaps, %{}, {0, []}, nil)
       summary(path, sites)
     else
-      plan_assets(windows, sites, gaps, workers, demand)
+      {path, _} = plan_assets(windows, sites, gaps, workers, demand, nil)
+      summary(path, sites)
     end
+  end
+
+  # A capture satisfies its entire site in one visit. Use the requested
+  # duration for credit, avoiding cancellation when subtracting large epochs.
+  @doc false
+  def capture_route(windows, sites, transition, workers, separation, balances) do
+    {gaps, demand} = settings!(sites, transition, workers, separation)
+    validate_windows!(windows, sites)
+    eligible = Enum.filter(windows, &affordable?(balances[&1["asset"]], &1.costs))
+
+    if length(eligible) <= 12 do
+      sorted = Enum.sort_by(eligible, &{&1["start_s"], &1["id"]})
+      {_, path} = joint(sorted, demand, sites, gaps, %{}, {0, []}, balances)
+      {path, 0}
+    else
+      alternatives = Enum.group_by(eligible, & &1["site"], & &1["asset"])
+      capacity = {balances, Map.new(alternatives, fn {id, assets} -> {id, Enum.uniq(assets)} end)}
+      plan_assets(eligible, sites, gaps, workers, demand, capacity)
+    end
+  end
+
+  defp affordable?(balance, costs) do
+    Enum.all?(costs, fn {key, cost} -> cost <= Map.get(balance, key, 0) end)
+  end
+
+  @doc false
+  def reserve_costs(balance, costs) do
+    if affordable?(balance, costs) do
+      Enum.reduce(costs, balance, fn {key, cost}, acc -> Map.update(acc, key, 0, &(&1 - cost)) end)
+    end
+  end
+
+  defp retain([], _, _), do: []
+  defp retain(path, _, nil), do: path
+
+  defp retain([first | _] = path, sites, {balances, alternatives}) do
+    asset = first["asset"]
+    budget = Map.fetch!(balances, asset)
+
+    # Removing stops preserves separation. Between distinct sites at least
+    # one original gap already covered the full site-change time.
+    ranked =
+      Enum.sort_by(path, fn w ->
+        site = w["site"]
+
+        {-duration(w) * sites[site]["priority"], Enum.count(alternatives[site], &(&1 > asset)),
+         w["id"]}
+      end)
+
+    ranked
+    |> fitting(budget)
+    |> Enum.sort_by(& &1["start_s"])
+    # Fractional debits can round differently in commitment order.
+    |> fitting(budget)
+  end
+
+  defp fitting(rows, budget) do
+    {kept, _} =
+      Enum.reduce(rows, {[], budget}, fn w, {kept, left} = acc ->
+        case reserve_costs(left, w.costs) do
+          nil -> acc
+          remaining -> {[w | kept], remaining}
+        end
+      end)
+
+    Enum.reverse(kept)
   end
 
   defp validate_windows!(windows, sites) do
@@ -247,7 +314,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
     if eligible_count <= 12 do
       windows = groups |> Enum.concat() |> Enum.sort_by(&{&1["start_s"], &1["id"]})
-      {_, path} = joint(windows, demand, sites, gaps, %{}, {0, []})
+      {_, path} = joint(windows, demand, sites, gaps, %{}, {0, []}, nil)
       reserve.(path)
       MapSet.new(path, & &1["id"])
     else
@@ -310,10 +377,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
 
   # On small contested fixtures an earlier spacecraft may need to give up a
   # locally better slot to a spacecraft with no alternative.
-  defp joint([], _, _, _, _, best), do: best
+  defp joint([], _, _, _, _, best, _), do: best
 
-  defp joint([w | rest], demand, sites, {same, change} = gaps, last, {score, path} = prefix) do
-    skipped = joint(rest, demand, sites, gaps, last, prefix)
+  defp joint(
+         [w | rest],
+         demand,
+         sites,
+         {same, change} = gaps,
+         last,
+         {score, path} = prefix,
+         balances
+       ) do
+    skipped = joint(rest, demand, sites, gaps, last, prefix, balances)
     site = w["site"]
     asset = w["asset"]
 
@@ -323,8 +398,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         {stop, prior} -> stop + if(prior == site, do: same, else: change) <= w["start_s"]
       end
 
-    if ready do
-      credit = min(demand[site], duration(w))
+    credit = min(demand[site], duration(w))
+    remaining = if balances, do: reserve_costs(balances[asset], w.costs)
+
+    if ready and
+         (is_nil(balances) or
+            (credit > 0 and sites[site]["priority"] > 0 and not is_nil(remaining))) do
       next = {score + credit * sites[site]["priority"], [w | path]}
 
       take =
@@ -334,7 +413,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
           sites,
           gaps,
           Map.put(last, asset, {w["end_s"], site}),
-          next
+          next,
+          if(balances, do: Map.put(balances, asset, remaining))
         )
 
       better(skipped, take)
@@ -343,7 +423,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     end
   end
 
-  defp plan_assets(windows, sites, gaps, workers, demand) do
+  defp plan_assets(windows, sites, gaps, workers, demand, capacity) do
     # A site's daily demand couples even non-overlapping service windows.
     # Preserve spacecraft order at each site. Assets in the same wave have
     # disjoint ledgers, so proposals never require a second dynamic program.
@@ -357,10 +437,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
         {Map.update(waves, wave, [{rows, ids}], &[{rows, ids} | &1]), updated}
       end)
 
-    {bookings, _remaining} =
+    {bookings, _remaining, trimmed} =
       waves
       |> Enum.sort()
-      |> Enum.reduce({[], demand}, fn {_wave, group}, {acc, remaining} ->
+      |> Enum.reduce({[], demand, 0}, fn {_wave, group}, {acc, remaining, trimmed} ->
         jobs =
           Enum.map(group, fn {rows, ids} ->
             {rows, Map.take(remaining, ids), Map.take(sites, ids)}
@@ -380,12 +460,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
             |> Enum.map(fn {:ok, path} -> path end)
           end
 
-        Enum.reduce(paths, {acc, remaining}, fn path, {chosen, ledger} ->
-          {Enum.reverse(path, chosen), debit(ledger, path)}
+        Enum.reduce(paths, {acc, remaining, trimmed}, fn path, {chosen, ledger, count} ->
+          kept = retain(path, sites, capacity)
+          {Enum.reverse(kept, chosen), debit(ledger, kept), count + length(path) - length(kept)}
         end)
       end)
 
-    summary(Enum.reverse(bookings), sites)
+    {Enum.reverse(bookings), trimmed}
   end
 
   defp debit(ledger, path) do
@@ -585,5 +666,6 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     if Enum.sort(Enum.map(xs, & &1["id"])) <= Enum.sort(Enum.map(ys, & &1["id"])), do: x, else: y
   end
 
+  defp duration(%{credit: seconds}), do: seconds
   defp duration(w), do: w["end_s"] - w["start_s"]
 end
