@@ -241,6 +241,7 @@ defmodule Orbital.Bench.SiteIrradianceTest do
     {m, s} = relay()
     opts = [shared_demand: Coverage.shared(m, 1, true), include_samples: false]
     report = Reference.run!(m, s, opts)
+    assert ceilings(m, s, report) == {56, 56}
     assert length(report["activities"]) == 6
 
     assert %{"met" => true, "coverage_fraction" => 1.0, "gaps" => [], "handovers" => [a, b]} =
@@ -534,5 +535,169 @@ defmodule Orbital.Bench.SiteIrradianceTest do
       assert stop == y + offset
       assert :ok = Relay.resolution!(overlap, r, q["target"], c)
     end
+  end
+
+  test "a dawn pass can supply light, lose the slew or fall short of the energy target" do
+    alias Orbital.MissionReference.IlluminationSizing
+    alias ReferenceMission.ServiceProfile
+
+    for {profile, roll, ceiling, credit} <- [
+          {"lighting-10", [0, -1, 0], 40, 40},
+          {"lighting-10", [0, 0, 1], 40, 0},
+          {"pv-100-1h", [0, -1, 0], 0, 0}
+        ] do
+      shell = IlluminationSizing.terminator("dawn", 561, 1, 3, 5, phase: 352)
+      {m, s} = ConstellationScaling.fleet_day_inputs!(%{"shells" => [shell]}, 3, 1, 1, "all-day")
+      m = Map.put(m, "duration_s", 400)
+
+      s =
+        put_in(s, ~w(horizon ends_at_s), m["epoch_s"] + 400)
+        |> put_in(~w(resources max_intervals_per_asset), 10000)
+        |> put_in(~w(path_constraints max_samples_per_segment), 10000)
+        |> put_in(~w(resources max_evaluations), 1_000_000)
+        |> put_in(~w(attitude max_evaluations), 1_000_000)
+
+      side = 200
+
+      m =
+        update_in(m, ["assets"], fn assets ->
+          Enum.map(assets, fn a ->
+            update_in(
+              a,
+              ~w(payloads illumination),
+              &Map.merge(&1, %{
+                "mirror_area_m2" => side * side,
+                "mirror_max_dimension_m" => side,
+                "solar_angular_diameter_deg" => 0.533,
+                "atmospheric_transmission" => 0.64
+              })
+            )
+          end)
+        end)
+
+      q =
+        hd(m["requests"])
+        |> put_in(~w(target latitude_deg), 0)
+        |> put_in(~w(target longitude_deg), 89)
+        |> put_in(~w(parameters minimum_elevation_deg), 45)
+
+      day =
+        ServiceProfile.resolve!(%{m | "duration_s" => 86400, "requests" => [q]}, 6970, [
+          {profile, 1}
+        ])
+
+      full = hd(day["requests"])
+      [[l, r] | _] = full["parameters"]["site_service"]["coverage"]["intervals"]
+      a = max(l, m["epoch_s"] + 105)
+      b = min(r, m["epoch_s"] + 145)
+      assert {a, b} == {m["epoch_s"] + 105, m["epoch_s"] + 145}
+
+      q =
+        put_in(
+          q,
+          ["parameters"],
+          update_in(full["parameters"], ["site_service"], &Map.delete(&1, "coverage"))
+        )
+
+      m =
+        Coverage.resolve!(%{m | "requests" => [q]}, 6970, fn _ ->
+          %{
+            "rule" => %{"kind" => "absolute", "starts_at_s" => a, "ends_at_s" => b},
+            "max_gap_s" => :null,
+            "max_shortfall_s" => b - a,
+            "handover_overlap_s" => 2
+          }
+        end)
+
+      s =
+        Coverage.study(s, m)
+        |> put_in(~w(opportunity_search entry_margin_s), 0)
+        |> put_in(~w(opportunity_search exit_margin_s), 0)
+
+      s =
+        update_in(s, ~w(attitude assets), fn assets ->
+          Map.new(assets, fn {id, asset} ->
+            {id,
+             put_in(asset, ~w(pointing_configurations illumination roll_reference_inertial), roll)}
+          end)
+        end)
+
+      report = Reference.run!(m, s, shared_demand: Coverage.shared(m, 1), include_samples: false)
+      assert :ok == SiteIrradiance.verify(m, report)
+      assert {ceiling, ceiling} == ceilings(m, s, report)
+      assert report["site_service"]["site-0"]["covered_s"] == credit
+      assert report["attitude_planning"]["planning_status"] == "supported"
+
+      if ceiling > credit do
+        assert report["scheduling_search"]["site_search"]["refusals"] == 2
+
+        assert get_in(report, [
+                 "selection_decisions",
+                 Access.at(0),
+                 "attitude_assessment",
+                 "attempts",
+                 Access.at(0),
+                 "reason_code"
+               ]) == "path_constraint_violated"
+      end
+    end
+  end
+
+  # Replay the relaxation on the planner's own anchor mesh. This independent
+  # oracle includes biased beams and avoids the sweep's orbit interpolation.
+  defp ceilings(m, s, report) do
+    r = s["refinement"]
+
+    {:ok, p} =
+      Orbital.MissionReference.ReferenceResolution.prepare(m, s["resolution_level"],
+        tracking_lookback_s: r["tracking_lookback_s"],
+        time_tolerance_s: r["time_tolerance_s"],
+        max_extra_evaluations: r["max_extra_evaluations"]
+      )
+
+    [request] = p.requests
+    [{_, service}] = Map.to_list(report["site_service"])
+    [[a, b]] = service["coverage"]["intervals"]
+    target = service["target"]["value"]
+    at = p.options[:window_refinement].state_at
+
+    beams =
+      for asset <- p.assets do
+        {:ok, session, _} =
+          Illumination.prepare(request, asset.capabilities[Illumination], p.context)
+
+        windows = Enum.filter(report["opportunities"], &(&1["asset_id"] == asset.id))
+
+        for i <- 0..round(b - a) do
+          t = a + i
+          {:ok, state} = at.(asset, t)
+          {:ok, row} = Illumination.evaluate_raw(state, nil, session)
+
+          eligible =
+            Enum.all?(
+              row.checks,
+              &(&1["passed"] or &1["id"] in ~w(tracking_rate_known maximum_tracking_rate_deg_s))
+            )
+
+          value = if eligible, do: row.metrics["region_mean_irradiance_w_m2"], else: 0.0
+          discovered = Enum.any?(windows, &(&1["starts_at_s"] <= t and &1["ends_at_s"] >= t))
+          {value, if(discovered, do: value, else: 0.0)}
+        end
+      end
+
+    samples =
+      Enum.zip_with(beams, fn xs ->
+        {Enum.sum_by(xs, &elem(&1, 0)), Enum.sum_by(xs, &elem(&1, 1))}
+      end)
+
+    samples
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.with_index()
+    |> Enum.reduce({0, 0}, fn {[{x, l}, {y, r}], i}, {n, k} ->
+      lit = not Enum.any?(service["gaps"], &(&1["from"] <= a + i and &1["to"] > a + i))
+      assert abs(min(x, y) - target) > 1.0e-12 * target
+      if lit, do: assert(min(l, r) >= target and min(x, y) >= target)
+      {n + if(min(x, y) >= target, do: 1, else: 0), k + if(min(l, r) >= target, do: 1, else: 0)}
+    end)
   end
 end
