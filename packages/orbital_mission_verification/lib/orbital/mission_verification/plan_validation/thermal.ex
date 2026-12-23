@@ -49,132 +49,144 @@ defmodule Orbital.MissionVerification.PlanValidation.Thermal do
 
       phase = Enum.map(@phases, &c["phase_heat_w"][&1]) |> Enum.uniq()
 
-      unless length(phase) == 1 and is_number(hd(phase)) and hd(phase) >= 0,
-        do:
-          throw(
-            {:unsupported, "independent thermal accounting requires complete equal phase heat"}
-          )
+      unless c["solar_absorption"] ||
+               (length(phase) == 1 and is_number(hd(phase)) and hd(phase) >= 0),
+             do:
+               throw(
+                 {:unsupported,
+                  "independent thermal accounting requires complete equal phase heat"}
+               )
 
       heat = hd(phase)
       h = i["study"]["horizon"]
       policy = get_in(i, ["study", "path_constraints", "assets", asset])
       timeline = Orbital.MissionVerification.PlanValidation.ResourceTimeline.segments(i, r, asset)
-      times = [h["starts_at_s"] | Enum.map(timeline, & &1.b)]
 
-      {segments, last} =
-        Enum.map_reduce(timeline, c["initial_temperature_k"], fn %{a: a, b: b, mode: mode}, t ->
-          params = policy["modes"][mode]
-          q = params["thermal_heat_w"]
-          extra = params["thermal_rejection_w_k"]
+      if c["solar_absorption"] do
+        solar_levels(r, asset, m, path, c, timeline, policy)
+      else
+        times = [h["starts_at_s"] | Enum.map(timeline, & &1.b)]
 
-          unless is_number(q) and q >= 0 and is_number(extra) and extra >= 0,
-            do: throw({:unsupported, "thermal mode inputs missing"})
+        {segments, last} =
+          Enum.map_reduce(timeline, c["initial_temperature_k"], fn %{a: a, b: b, mode: mode}, t ->
+            params = policy["modes"][mode]
+            q = params["thermal_heat_w"]
+            extra = params["thermal_rejection_w_k"]
 
-          segment = %{a: a, b: b, t: t, q: q + heat, k: c["conductance_w_k"] + extra}
-          {segment, evolve(segment, b - a, c)}
-        end)
+            unless is_number(q) and q >= 0 and is_number(extra) and extra >= 0,
+              do: throw({:unsupported, "thermal mode inputs missing"})
 
-      at = fn t ->
-        s = Enum.find(segments, &(&1.a <= t and t < &1.b)) || List.last(segments)
-        evolve(s, t - s.a, c)
-      end
-
-      values = Enum.map(times, at)
-      low = Enum.min(values)
-      high = Enum.max(values)
-
-      issues =
-        C.check(
-          low >= c["minimum_temperature_k"] - 1.0e-9,
-          "thermal_cold_limit",
-          path,
-          "analytic history crosses cold limit"
-        ) ++
-          C.check(
-            high <= c["maximum_temperature_k"] + 1.0e-9,
-            "thermal_hot_limit",
-            path,
-            "analytic history crosses hot limit"
-          )
-
-      found =
-        Enum.filter(
-          get_in(r, ["attitude_planning", "resource_feasibility", "assets", asset, "models"]) ||
-            [],
-          &(&1["id"] == m["id"])
-        )
-
-      unless length(found) == 1, do: raise(ArgumentError, "one thermal evidence model required")
-      levels = hd(found)["levels"]
-
-      unless is_list(levels) and length(levels) in 1..6,
-        do: raise(ArgumentError, "thermal levels missing")
-
-      issues =
-        issues ++
-          Enum.flat_map(levels, fn level ->
-            samples = level["samples"]
-            epochs = Enum.map(samples, & &1["epoch_s"])
-
-            C.check(
-              hd(epochs) == hd(times) and List.last(epochs) == List.last(times) and
-                level["evaluated_through_s"] == List.last(times) and
-                Enum.all?(times, fn t -> Enum.any?(epochs, &(&1 == t)) end) and
-                is_number(level["sample_step_s"]) and
-                level["sample_step_s"] > 0 and
-                Enum.all?(Enum.chunk_every(epochs, 2, 1, :discard), fn [a, b] ->
-                  b > a and b - a <= level["sample_step_s"] + 1.0e-7
-                end),
-              "thermal_coverage",
-              path,
-              "temperature samples do not cover horizon and mode boundaries"
-            ) ++
-              C.check(
-                C.near?(level["initial_state"]["temperature_k"], c["initial_temperature_k"]) and
-                  C.near?(level["final_state"]["temperature_k"], last),
-                "thermal_boundary_state",
-                path,
-                "saved thermal endpoint differs from analytic history"
-              ) ++
-              C.check(
-                C.near?(get_in(level, ["state_extrema", "temperature_k", "min"]), low) and
-                  C.near?(get_in(level, ["state_extrema", "temperature_k", "max"]), high),
-                "thermal_extrema",
-                path,
-                "saved thermal extrema differ"
-              ) ++
-              C.check(
-                C.near?(
-                  get_in(level, ["minimum_margins", "thermal_hot_limit", "margin"]),
-                  c["maximum_temperature_k"] - high
-                ) and
-                  C.near?(
-                    get_in(level, ["minimum_margins", "thermal_cold_limit", "margin"]),
-                    low - c["minimum_temperature_k"]
-                  ),
-                "thermal_margins",
-                path,
-                "saved thermal margins differ"
-              ) ++
-              Enum.flat_map(samples, fn sample ->
-                t = sample["epoch_s"]
-
-                unless is_number(t) and t >= hd(times) and t <= List.last(times),
-                  do: raise(ArgumentError, "thermal sample outside horizon")
-
-                C.check(
-                  C.near?(sample["state"]["temperature_k"], at.(t)),
-                  "thermal_sample_state",
-                  path,
-                  "saved temperature differs from independent analytic history"
-                )
-              end)
+            segment = %{a: a, b: b, t: t, q: q + heat, k: c["conductance_w_k"] + extra}
+            {segment, evolve(segment, b - a, c)}
           end)
 
-      {issues,
-       %{"temperature_k" => last, "minimum_temperature_k" => low, "maximum_temperature_k" => high}}
+        at = fn t ->
+          s = Enum.find(segments, &(&1.a <= t and t < &1.b)) || List.last(segments)
+          evolve(s, t - s.a, c)
+        end
+
+        values = Enum.map(times, at)
+        low = Enum.min(values)
+        high = Enum.max(values)
+
+        issues =
+          C.check(
+            low >= c["minimum_temperature_k"] - 1.0e-9,
+            "thermal_cold_limit",
+            path,
+            "analytic history crosses cold limit"
+          ) ++
+            C.check(
+              high <= c["maximum_temperature_k"] + 1.0e-9,
+              "thermal_hot_limit",
+              path,
+              "analytic history crosses hot limit"
+            )
+
+        found =
+          Enum.filter(
+            get_in(r, ["attitude_planning", "resource_feasibility", "assets", asset, "models"]) ||
+              [],
+            &(&1["id"] == m["id"])
+          )
+
+        unless length(found) == 1, do: raise(ArgumentError, "one thermal evidence model required")
+        levels = hd(found)["levels"]
+
+        unless is_list(levels) and length(levels) in 1..6,
+          do: raise(ArgumentError, "thermal levels missing")
+
+        issues =
+          issues ++
+            Enum.flat_map(levels, fn level ->
+              samples = level["samples"]
+              epochs = Enum.map(samples, & &1["epoch_s"])
+
+              C.check(
+                hd(epochs) == hd(times) and List.last(epochs) == List.last(times) and
+                  level["evaluated_through_s"] == List.last(times) and
+                  Enum.all?(times, fn t -> Enum.any?(epochs, &(&1 == t)) end) and
+                  is_number(level["sample_step_s"]) and
+                  level["sample_step_s"] > 0 and
+                  Enum.all?(Enum.chunk_every(epochs, 2, 1, :discard), fn [a, b] ->
+                    b > a and b - a <= level["sample_step_s"] + 1.0e-7
+                  end),
+                "thermal_coverage",
+                path,
+                "temperature samples do not cover horizon and mode boundaries"
+              ) ++
+                C.check(
+                  C.near?(level["initial_state"]["temperature_k"], c["initial_temperature_k"]) and
+                    C.near?(level["final_state"]["temperature_k"], last),
+                  "thermal_boundary_state",
+                  path,
+                  "saved thermal endpoint differs from analytic history"
+                ) ++
+                C.check(
+                  C.near?(get_in(level, ["state_extrema", "temperature_k", "min"]), low) and
+                    C.near?(get_in(level, ["state_extrema", "temperature_k", "max"]), high),
+                  "thermal_extrema",
+                  path,
+                  "saved thermal extrema differ"
+                ) ++
+                C.check(
+                  C.near?(
+                    get_in(level, ["minimum_margins", "thermal_hot_limit", "margin"]),
+                    c["maximum_temperature_k"] - high
+                  ) and
+                    C.near?(
+                      get_in(level, ["minimum_margins", "thermal_cold_limit", "margin"]),
+                      low - c["minimum_temperature_k"]
+                    ),
+                  "thermal_margins",
+                  path,
+                  "saved thermal margins differ"
+                ) ++
+                Enum.flat_map(samples, fn sample ->
+                  t = sample["epoch_s"]
+
+                  unless is_number(t) and t >= hd(times) and t <= List.last(times),
+                    do: raise(ArgumentError, "thermal sample outside horizon")
+
+                  C.check(
+                    C.near?(sample["state"]["temperature_k"], at.(t)),
+                    "thermal_sample_state",
+                    path,
+                    "saved temperature differs from independent analytic history"
+                  )
+                end)
+            end)
+
+        {issues,
+         %{
+           "temperature_k" => last,
+           "minimum_temperature_k" => low,
+           "maximum_temperature_k" => high
+         }}
+      end
     rescue
       e in [
+        MatchError,
         ArgumentError,
         KeyError,
         BadMapError,
@@ -186,6 +198,103 @@ defmodule Orbital.MissionVerification.PlanValidation.Thermal do
     catch
       {:unsupported, message} ->
         {[C.issue("thermal_model_unsupported", path, message, "unsupported")], nil}
+    end
+  end
+
+  alias Orbital.Foundation.{Arguments, Quaternion}
+  alias Orbital.Foundation.Vector3, as: V
+  alias Orbital.MissionVerification.PlanValidation.ResourceTimeline
+
+  defp solar_levels(r, asset, m, path, c, timeline, policy) do
+    models = get_in(r, ["attitude_planning", "resource_feasibility", "assets", asset, "models"])
+    [model] = Enum.filter(models, &(&1["id"] == m["id"]))
+
+    results =
+      Enum.map(model["levels"], fn level ->
+        [first | samples] = level["samples"]
+        initial = c["initial_temperature_k"]
+
+        unless first["epoch_s"] == hd(timeline).a and
+                 C.near?(first["state"]["temperature_k"], initial),
+               do: raise(ArgumentError, "thermal initial sample")
+
+        {last, stop, low, high} =
+          Enum.reduce(samples, {initial, first["epoch_s"], initial, initial}, fn row,
+                                                                                 {t, a, lo, hi} ->
+            b = row["epoch_s"]
+            mid = a + (b - a) / 2
+            seg = Enum.find(timeline, &(&1.a <= a and b <= &1.b))
+
+            unless is_map(seg) and b > a and row["starts_at_s"] == a and row["ends_at_s"] == b and
+                     row["evaluated_at_s"] == mid and b - a <= level["sample_step_s"] + 1.0e-7,
+                   do: raise(ArgumentError, "thermal sample grid")
+
+            metrics = row["metrics"]
+            pose = ResourceTimeline.pose(seg, mid)
+            q = Quaternion.new!(metrics["quaternion_wxyz"])
+
+            if pose && Quaternion.distance_deg(q, pose["quaternion_wxyz"]) > 1.0e-7,
+              do: raise(ArgumentError, "thermal attitude")
+
+            watts = solar_power(c["solar_absorption"], metrics, q)
+            params = policy["modes"][seg.mode]
+            heat = c["phase_heat_w"][seg.phase]
+
+            unless Enum.all?(
+                     [heat, params["thermal_heat_w"], params["thermal_rejection_w_k"]],
+                     &(is_number(&1) and &1 >= 0)
+                   ),
+                   do: throw({:unsupported, "thermal mode or phase inputs missing"})
+
+            input = heat + params["thermal_heat_w"] + watts
+            k = c["conductance_w_k"] + params["thermal_rejection_w_k"]
+            next = evolve(%{t: t, q: input, k: k}, b - a, c)
+
+            unless C.near?(metrics["absorbed_solar_w"], watts) and
+                     C.near?(metrics["heat_input_w"], input) and
+                     C.near?(row["state"]["temperature_k"], next),
+                   do: raise(ArgumentError, "thermal solar sample")
+
+            {next, b, min(lo, next), max(hi, next)}
+          end)
+
+        valid =
+          stop == List.last(timeline).b and low >= c["minimum_temperature_k"] - 1.0e-9 and
+            high <= c["maximum_temperature_k"] + 1.0e-9 and
+            C.near?(level["final_state"]["temperature_k"], last) and
+            C.near?(level["state_extrema"]["temperature_k"]["min"], low) and
+            C.near?(level["state_extrema"]["temperature_k"]["max"], high)
+
+        {C.check(valid, "thermal_solar_history", path, "solar heat history or limits disagree"),
+         %{
+           "temperature_k" => last,
+           "minimum_temperature_k" => low,
+           "maximum_temperature_k" => high
+         }}
+      end)
+
+    if results == [], do: raise(ArgumentError, "missing thermal levels")
+    {Enum.flat_map(results, &elem(&1, 0)), elem(List.last(results), 1)}
+  end
+
+  defp solar_power(solar, m, q) do
+    unless solar["shadow_model"] == "point_sun" and is_number(m["radius_km"]) and
+             m["radius_km"] > 0,
+           do: raise(ArgumentError, "invalid thermal shadow")
+
+    u = Arguments.unit!(m["sun_inertial"], "Sun")
+    r = List.to_tuple(m["position_km"])
+    d = V.dot(r, u)
+
+    if d < 0 and V.norm(V.subtract(r, V.scale(u, d))) < m["radius_km"] do
+      0.0
+    else
+      Enum.sum_by(solar["surfaces"], fn surface ->
+        normal = Quaternion.rotate(q, Arguments.unit!(surface["normal_body"], "normal"))
+
+        max(0, V.dot(normal, u)) * solar["irradiance_w_m2"] * surface["area_m2"] *
+          surface["absorptivity"]
+      end)
     end
   end
 

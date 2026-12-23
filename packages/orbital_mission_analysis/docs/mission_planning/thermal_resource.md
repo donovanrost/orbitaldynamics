@@ -11,7 +11,7 @@ The declared equation is
 ```
 C dT/dt = Q - K (T - Tsink)
 C: heat capacity (J/K)
-Q: mode heat + motion-phase heat (W)
+Q: mode heat + motion-phase heat + optional solar absorption (W)
 K: base conductance + mode rejection (W/K)
 T, Tsink: absolute temperature (K)
 ```
@@ -30,9 +30,35 @@ describes the fuller balance of absorbed environmental heat, internal generation
 storage and radiative loss. This model deliberately uses declared heat and a
 fixed effective sink/rejection coefficient instead of calculating those terms.
 It does not model view factors, T^4 radiation, multiple coupled nodes, internal
-gradients, optical distortion, eclipse-dependent heating, heaters or degradation.
+gradients, optical distortion, heaters or degradation.
 The linear loss is not vacuum convection. Electrical loads do not automatically
 become heat in this node; their relationship must be supplied explicitly.
+
+## Solar heating
+
+Add the following field to the thermal configuration to include direct sunlight.
+
+```json
+{
+  "solar_absorption": {
+    "shadow_model": "point_sun",
+    "irradiance_w_m2": 1361,
+    "surfaces": [
+      {"normal_body": [1, 0, 0], "area_m2": 0.2, "absorptivity": 0.4}
+    ]
+  }
+}
+```
+
+At the interval midpoint the profile rotates each fixed normal into the scene
+frame. Multiply irradiance by area, absorptivity and the positive part of the
+dot product with the unit Sun direction. A cylindrical point-Sun shadow sets
+this input to zero. A missing scene or unknown pointing leaves the interval
+unknown. Flux is explicit and independent of panel efficiency. Choose a cadence
+that resolves slews and shadow crossings. The saved midpoint geometry supports
+independent replay. Omitting the field preserves the declared heat model.
+
+## Node configuration
 
 Configuration fields are `initial_temperature_k`, `heat_capacity_j_k`,
 `sink_temperature_k`, `conductance_w_k`, `minimum_temperature_k`,

@@ -154,7 +154,31 @@ defmodule Orbital.Bench.PlanValidation.DeliveryTest do
         [1, 0, 0, 0]
       )
 
-    assert {:error, "attitude_continuity"} = Contacts.verify(i, broken)
+    assert {:error, "pointing_law"} = Contacts.verify(i, broken)
+
+    altered =
+      put_in(
+        r,
+        ["activities", Access.at(0), "attitude_profile", Access.at(0), "primary_inertial"],
+        [1, 0, 0]
+      )
+
+    assert {:error, "pointing_law"} = Contacts.verify(i, altered)
+
+    discontinuous =
+      put_in(
+        r,
+        [
+          "activities",
+          Access.at(0),
+          "attitude_profile",
+          Access.at(0),
+          "angular_velocity_inertial_deg_s"
+        ],
+        [0.1, 0.2, 0.3]
+      )
+
+    assert {:error, "attitude_continuity"} = Contacts.verify(i, discontinuous)
 
     assert_raise ArgumentError, ~r/activity pointing/, fn ->
       ContactReplay.verify!(i["mission"], i["study"], broken)

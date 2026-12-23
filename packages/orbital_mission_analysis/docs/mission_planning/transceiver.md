@@ -209,8 +209,13 @@ to 253,500 evaluations. The script runs the clock counts in both orders.
 
 The bus points the payload reference axis at geocentric nadir, with roll
 set by the study. A two-axis antenna steers toward the terminal through
-at most `steering_limit_deg` (L). Set L to zero for a fixed nadir mount.
-For off-nadir angle η the residual look angle is θ = max(0, η − L).
+at most `steering_limit_deg` (L). Set L to zero for a fixed antenna.
+Hardware may supply `antenna_boresight_body`, a nonzero three-vector. Its
+default is the payload +Z axis mapped back through the mount. The profile
+rotates the antenna axis into the inertial frame. For its angle η to the
+station the residual is θ = max(0, η − L). Co-aligned hardware on a nadir
+bus recovers the off-nadir formula. Discovery assumes nominal pointing.
+Physical admission and credited sessions use the achieved boresight.
 It must be at most `maximum_residual_look_angle_deg`. The reciprocal
 cosine pattern uses full half-power beamwidth in degrees and absolute
 peak and floor gains in dBi. The model assumes instantaneous mechanical

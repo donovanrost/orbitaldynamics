@@ -33,7 +33,9 @@ defmodule Orbital.MissionAnalysis.Resource.SolarPlanningTest do
            %{}
          )}
 
-    def pointing(state, c, _),
+    def pointing_law(_, _), do: Orbital.Attitude.Law.supplied(__MODULE__)
+
+    def at(state, c),
       do: {:ok, Pointing.new!(state.frame, Quaternion.increment({0, 0, c["angle"]}))}
   end
 

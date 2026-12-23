@@ -10,14 +10,14 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Trajectory, Vector3}
   alias Orbital.MissionAnalysis.{Asset, Request}
   alias Orbital.Astro.SphericalScene
-  alias Orbital.MissionAnalysis.Attitude.{Profile, Policy}
+  alias Orbital.MissionAnalysis.Attitude.{Tracking, Policy}
   alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Quaternion
   alias Orbital.Foundation.Pointing
   alias Orbital.{MissionAnalysis.Path.Result, Reflector.Path.Checks.ReflectedBeam}
   alias Orbital.Astro.Environment.FixedEnvironment
 
-  @manifest_sha256 "6d1d372302ba3480ebb67a93771dd06d3b2d219ac47ae9f6d2ef1b1d116054ff"
+  @manifest_sha256 "74d2761f562c1f4dc0eccdccd1c9bcaa8a12f9e5b179de4029281714f6a1cfb0"
   @files ~w(AttitudePathReference.java dependencies.lock make_inputs.py export_phases.exs generate.sh orientation-input.csv motion-input.csv beam-input.csv profile-input.csv phase-input.csv orientation-reference.csv motion-reference.csv motion-samples.csv beam-reference.csv profile-reference.csv mission.json attitude-study.json path-study.json unknown-study.json scenarios.json)
   @tolerances %{
     "orientation_quaternion_norm" => 1.0e-12,
@@ -38,7 +38,9 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
   }
 
   defmodule ProfileModel do
-    def pointing(state, row, _) do
+    def pointing_law(_, _), do: Orbital.Attitude.Law.supplied(__MODULE__)
+
+    def at(state, row) do
       t = Epoch.to_seconds(state.epoch)
 
       first =
@@ -345,7 +347,7 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
           )
 
         {:ok, sample, _} =
-          Profile.sample(
+          Tracking.sample(
             asset,
             request,
             r,

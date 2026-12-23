@@ -320,7 +320,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
         end),
       "limits" => [
         "declared initial state and limits, not telemetry or achieved attitude",
-        "sampled quaternion finite differences; internal violations and angular aliasing can remain",
+        "analytic or differenced rates with sampled acceleration can miss interior limit violations",
         "constructed brake/hold/shortest-axis slew/settle/ramp transitions; not globally minimum time",
         "inertial angular velocity convention; unlimited jerk and no actuator torque, momentum, flexible-body or disturbance model",
         "discrete bounded start search; rejection is relative to tested starts, not proof of no feasible schedule",

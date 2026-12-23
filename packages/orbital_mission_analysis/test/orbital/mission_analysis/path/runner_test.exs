@@ -17,7 +17,9 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
     def evaluate(_, _, _),
       do: {:ok, Evaluation.new!([%{"id" => "physical", "passed" => true}], %{})}
 
-    def pointing(state, p, _),
+    def pointing_law(_, _), do: Orbital.Attitude.Law.supplied(__MODULE__)
+
+    def at(state, p),
       do: {:ok, Pointing.new!(state.frame, Quaternion.increment({0, 0, p["angle"]}))}
 
     def activity_mode(mode, _) do

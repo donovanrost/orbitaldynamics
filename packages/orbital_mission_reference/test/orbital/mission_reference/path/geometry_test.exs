@@ -6,7 +6,6 @@ defmodule Orbital.MissionReference.Path.GeometryTest do
   alias Orbital.Foundation.Arguments
   alias Orbital.Astro.Environment.FixedEnvironment
   alias Orbital.Foundation.Pointing
-  alias Orbital.Foundation.Quaternion
 
   alias Orbital.{
     MissionAnalysis.Path.Result,

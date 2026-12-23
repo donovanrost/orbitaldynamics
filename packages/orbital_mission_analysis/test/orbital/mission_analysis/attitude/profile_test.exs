@@ -2,12 +2,14 @@ defmodule Orbital.MissionAnalysis.Attitude.ProfileTest do
   use ExUnit.Case, async: true
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory}
   alias Orbital.MissionAnalysis.{Asset, Request}
-  alias Orbital.MissionAnalysis.Attitude.{Policy, Profile}
+  alias Orbital.MissionAnalysis.Attitude.{Policy, Tracking}
   alias Orbital.Foundation.Pointing
   alias Orbital.Foundation.Quaternion
 
   defmodule Analytic do
-    def pointing(state, p, _) do
+    def pointing_law(_, _), do: Orbital.Attitude.Law.supplied(__MODULE__)
+
+    def at(state, p) do
       t = Epoch.to_seconds(state.epoch) - p.origin
       q = Quaternion.increment({0, 0, 2 * t + 0.25 * t * t})
       # Deliberately flip quaternion representation at some samples.
@@ -70,14 +72,17 @@ defmodule Orbital.MissionAnalysis.Attitude.ProfileTest do
     {a, r, p, state_at} = inputs(0, 0.1)
 
     assert {:ok, point, cache} =
-             Profile.sample(a, r, %{origin: 0}, 10, %{}, p, state_at, %{
+             Tracking.sample(a, r, %{origin: 0}, 10, %{}, p, state_at, %{
                values: %{},
                evaluations: 0
              })
 
     assert_in_delta point["rate_deg_s"], 7, 1.0e-9
     assert_in_delta point["accel_deg_s2"], 0.5, 1.0e-8
-    assert {:ok, ^point, reused} = Profile.sample(a, r, %{origin: 0}, 10, %{}, p, state_at, cache)
+
+    assert {:ok, ^point, reused} =
+             Tracking.sample(a, r, %{origin: 0}, 10, %{}, p, state_at, cache)
+
     assert reused.evaluations == cache.evaluations
   end
 
@@ -86,7 +91,7 @@ defmodule Orbital.MissionAnalysis.Attitude.ProfileTest do
     cache = %{values: %{}, evaluations: 0}
 
     assert {:unknown, :attitude_derivative_epoch_precision_exhausted, ^cache} =
-             Profile.sample(a, r, %{origin: 820_497_600}, 820_497_610, %{}, p, state_at, cache)
+             Tracking.sample(a, r, %{origin: 820_497_600}, 820_497_610, %{}, p, state_at, cache)
   end
 
   test "small quaternion increments retain small nonzero rotation evidence" do

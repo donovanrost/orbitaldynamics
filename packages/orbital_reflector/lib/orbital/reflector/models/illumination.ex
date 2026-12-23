@@ -274,14 +274,6 @@ defmodule Orbital.Reflector.Models.Illumination do
     end
   end
 
-  defp prior_normal(nil, _), do: {:ok, nil}
-
-  defp prior_normal(state, session) do
-    SphericalScene.at_site(session.scene, state, session.prepared_site, fn scene, env ->
-      if n = normal(scene), do: SphericalScene.inertial(env, n)
-    end)
-  end
-
   defp elixir_state(state, session) do
     with {:ok, env} <- SphericalScene.environment_at(session.scene, state) do
       fixed_geometry(
@@ -896,17 +888,25 @@ defmodule Orbital.Reflector.Models.Illumination do
   def replay_safe_pointing?(_), do: false
 
   @impl true
-  def pointing(state, session, configuration) do
-    with {:ok, direction} <- prior_normal(state, session) do
-      if direction == nil,
-        do: {:unknown, :pointing_direction_undefined},
-        else:
-          Orbital.Attitude.Alignment.from_direction(
-            direction,
-            state.frame,
-            configuration
-          )
+  def evaluate_attitude(state, prior, session, point) do
+    with {:ok, row} <- evaluate(state, prior, session) do
+      axis = Orbital.Attitude.Alignment.boresight(point["body_to_payload_quaternion"])
+
+      target =
+        Orbital.Foundation.Vector3.add(
+          List.to_tuple(point["target_inertial"]),
+          List.to_tuple(point["sun_inertial"])
+        )
+
+      error = Orbital.Attitude.Alignment.error_deg(point["quaternion_wxyz"], axis, target)
+      check = %{"id" => "achieved_axis", "passed" => error <= 1.0e-7, "error_deg" => error}
+      {:ok, %{row | checks: [check | row.checks]}}
     end
+  end
+
+  @impl true
+  def pointing_law(session, config) do
+    Orbital.Attitude.Law.mounted({:bisector, :sun, :site}, config, session.scene)
   end
 
   @impl true

@@ -2,6 +2,8 @@
 
 Namespace `Orbital.Reflector`.
 
+The mirror normal follows the Sun and site bisector. The reflected-beam rule uses the physical `mirror_normal_body` during activities, slews and holds. It must match payload +Z mapped back through the declared body-to-payload mount.
+
 A specular-reflection payload plugin for `orbital_mission_analysis`: the illumination model, the reflected-beam path check and its interval proofs. The engine never names these modules; manifests select them.
 
 ## Main modules

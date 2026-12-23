@@ -7,7 +7,6 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
     alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
     alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector, Vector3}
 
-    alias Orbital.Attitude.Motion
     alias Orbital.MissionAnalysis.Asset
     alias Orbital.MissionAnalysis.Budget
     alias Orbital.MissionAnalysis.Resource.Battery
@@ -248,7 +247,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         mode: %{"parameters" => %{"power_load_w" => load}},
         replay_identity:
           if(kind == "activity", do: {:activity, "target"}, else: {:motion, origin, p, [p]}),
-        at: fn t, c -> {:ok, Motion.at_epoch(plan, t).quaternion, c} end
+        profile: Orbital.Attitude.Profile.motion(plan)
       }
     end
 

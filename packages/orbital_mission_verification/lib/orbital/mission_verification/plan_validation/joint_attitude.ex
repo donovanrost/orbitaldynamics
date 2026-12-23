@@ -50,6 +50,7 @@ defmodule Orbital.MissionVerification.PlanValidation.JointAttitude do
             end)
         )
 
+        check!("pointing_law", consistent?(a, q, limits))
         Enum.each(profile, &limits!(&1, limits))
         {a["id"], a["ends_at_s"]}
       end)
@@ -99,6 +100,53 @@ defmodule Orbital.MissionVerification.PlanValidation.JointAttitude do
 
     :ok
   end
+
+  alias Orbital.Foundation.{Quaternion, Arguments}
+  alias Orbital.Foundation.Vector3, as: V
+
+  def consistent?(a, q, limits) do
+    law = a["pointing_law"]
+    config = limits["pointing_configurations"][q["model"]]
+    mount = Quaternion.new!(config["body_to_payload_quaternion"])
+    ref = Arguments.unit!(config["roll_reference_inertial"], "roll")
+
+    law["source"] == a["request_id"] and
+      Quaternion.distance_deg(law["body_to_payload_quaternion"], mount) < 1.0e-9 and
+      near?(ref, law["secondary"]) and
+      Enum.all?(a["attitude_profile"], fn p ->
+        z = Arguments.unit!(p["primary_inertial"], "primary")
+        y = Arguments.unit!(V.cross(z, ref), "cross track")
+        x = V.cross(y, z)
+
+        payload =
+          Quaternion.multiply(Quaternion.new!(p["quaternion_wxyz"]), Quaternion.inverse(mount))
+
+        near?(ref, p["secondary_inertial"]) and near?(z, Quaternion.rotate(payload, {0, 0, 1})) and
+          near?(x, Quaternion.rotate(payload, {1, 0, 0})) and
+          case q["model"] do
+            "imaging" ->
+              law["primary"] == "site" and near?(z, p["target_inertial"])
+
+            "illumination" ->
+              law["primary"] == %{"bisector" => ["sun", "site"]} and
+                near?(
+                  z,
+                  Arguments.unit!(
+                    V.add(List.to_tuple(p["sun_inertial"]), List.to_tuple(p["target_inertial"])),
+                    "normal"
+                  )
+                )
+
+            "transceiver" ->
+              law["primary"] == "nadir"
+          end
+      end)
+  rescue
+    _ -> false
+  end
+
+  defp near?(a, b) when is_list(b), do: near?(a, List.to_tuple(b))
+  defp near?(a, b), do: V.norm(V.subtract(a, b)) < 1.0e-8
 
   defp phases!(tr, limits) do
     phases = tr["phases"]

@@ -94,8 +94,10 @@ defmodule Orbital.Bench.PlanValidation.ContactsTest do
           {["volume_bit"], 1.0e12, "volume"},
           {["playback_bit"], 0, "recorder_playback"},
           {["rate_bit_s"], 500_000, "rate"},
-          {["samples", Access.at(1), "position_km"], [-42164, 0, 0], "link_geometry"},
+          {["samples", Access.at(1), "position_km"], [-42164, 0, 0], "link_pointing"},
+          {["samples", Access.at(1), "position_km"], [0, 0, 0], "link_geometry"},
           {["samples", Access.at(1), "margin_db"], -1, "link_margin"},
+          {["samples", Access.at(1), "quaternion_wxyz"], [1, 0, 0, 0], "link_pointing"},
           {["samples", Access.at(1), "epoch_s"], 0, "sample_epochs"},
           {["min_margin_db"], 999, "link_margin"}
         ] do

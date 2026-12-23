@@ -52,21 +52,24 @@ defmodule Orbital.MissionReference.ContactReplay do
           q = requests[act["request_id"]]
           {:ok, state} = state_at.(assets[id], point["epoch_s"])
 
+          {:ok, scene} = SphericalScene.at(p.context, state, q.subject)
+
           {key, direction} =
             if q.parameters["direction"] == "transmit" do
               {"transceiver", Vector3.scale(state.position_km, -1)}
             else
-              {:ok, scene} = SphericalScene.at(p.context, state, q.subject)
               {"imaging", scene.target_direction}
             end
 
           config = study["attitude"]["assets"][id]["pointing_configurations"][key]
           {:ok, pose} = Orbital.Attitude.Alignment.from_direction(direction, state.frame, config)
 
-          unless Quaternion.distance_deg(
-                   pose.quaternion,
-                   Quaternion.new!(point["quaternion_wxyz"])
-                 ) < 1.0e-7,
+          unless matches?(point["target_inertial"], scene.target_direction) and
+                   (key == "transceiver" or matches?(point["sun_inertial"], scene.sun_direction)) and
+                   Quaternion.distance_deg(
+                     pose.quaternion,
+                     Quaternion.new!(point["quaternion_wxyz"])
+                   ) < 1.0e-7,
                  do: raise(ArgumentError, "activity pointing differs from trajectory")
         end
       end
@@ -84,4 +87,7 @@ defmodule Orbital.MissionReference.ContactReplay do
       :ok
     end)
   end
+
+  defp matches?([x, y, z], vector), do: Vector3.norm(Vector3.subtract({x, y, z}, vector)) < 1.0e-8
+  defp matches?(_, _), do: false
 end

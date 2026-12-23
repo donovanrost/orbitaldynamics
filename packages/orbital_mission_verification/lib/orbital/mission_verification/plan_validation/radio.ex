@@ -1,13 +1,13 @@
 defmodule Orbital.MissionVerification.PlanValidation.Radio do
   @moduledoc "Independent Earth-fixed line of sight and one-way RF closure from recorded inertial samples."
-  alias Orbital.Foundation.{Ellipsoid, Vector3}
+  alias Orbital.Foundation.{Ellipsoid, Vector3, Quaternion, Arguments}
   @rad :math.pi() / 180
 
   @doc false
   def check!(_, true), do: :ok
   def check!(name, false), do: throw({:contact_check, name})
 
-  def check!(row, q, h, step) do
+  def check!(row, q, h, step, mount) do
     p = q["parameters"]
     mode = p["transmission"]
     [clock] = mode["symbol_rates_sps"]
@@ -58,9 +58,16 @@ defmodule Orbital.MissionVerification.PlanValidation.Radio do
     epochs = Enum.to_list(start..(stop - 1)//step) ++ [stop]
     check!("sample_epochs", epochs == Enum.map(row["samples"], & &1["epoch_s"]))
 
+    body = Quaternion.inverse(Quaternion.new!(mount["body_to_payload_quaternion"]))
+
+    axis =
+      if h["antenna_boresight_body"],
+        do: Arguments.unit!(h["antenna_boresight_body"], "antenna"),
+        else: Quaternion.rotate(body, {0, 0, 1})
+
     margins =
       for s <- row["samples"] do
-        {km, elevation, look} = geometry(s, point)
+        {km, elevation, look} = geometry(s, point, axis, body, mount)
 
         check!(
           "link_geometry",
@@ -98,7 +105,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Radio do
   defp db(x), do: 10 * :math.log10(x)
   defp log_cos(degrees), do: -2 * :math.atanh(:math.pow(:math.tan(degrees * @rad / 2), 2))
 
-  defp geometry(sample, {up, ground}) do
+  defp geometry(sample, {up, ground}, axis, body, mount) do
     xyz = List.to_tuple(sample["position_km"])
     [i, j, k] = Enum.map(sample["to_fixed"], &List.to_tuple/1)
 
@@ -112,7 +119,22 @@ defmodule Orbital.MissionVerification.PlanValidation.Radio do
     pos = {Vector3.dot(i, xyz), Vector3.dot(j, xyz), Vector3.dot(k, xyz)}
     check!("link_geometry", Vector3.norm(pos) > 6378.1363)
     line = Vector3.subtract(pos, ground)
-    {Vector3.norm(line), 90 - angle(line, up), angle(pos, line)}
+    q = Quaternion.new!(sample["quaternion_wxyz"])
+    payload = Quaternion.multiply(q, body)
+    z = Quaternion.rotate(payload, {0, 0, 1})
+    x = Quaternion.rotate(payload, {1, 0, 0})
+    roll = List.to_tuple(mount["roll_reference_inertial"])
+
+    check!(
+      "link_pointing",
+      angle(z, Vector3.scale(xyz, -1)) < 1.0e-7 and
+        Vector3.norm(Vector3.cross(z, roll)) > 1.0e-12 and
+        angle(Vector3.cross(z, roll), Vector3.cross(z, x)) < 1.0e-7
+    )
+
+    boresight = Quaternion.rotate(q, axis)
+    fixed = {Vector3.dot(i, boresight), Vector3.dot(j, boresight), Vector3.dot(k, boresight)}
+    {Vector3.norm(line), 90 - angle(line, up), angle(fixed, Vector3.scale(line, -1))}
   end
 
   defp angle(a, b), do: :math.atan2(Vector3.norm(Vector3.cross(a, b)), Vector3.dot(a, b)) / @rad

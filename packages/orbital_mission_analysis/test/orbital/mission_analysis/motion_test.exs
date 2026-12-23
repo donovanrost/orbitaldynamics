@@ -3,7 +3,6 @@ defmodule Orbital.Attitude.MotionTest do
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Quaternion
-  alias Orbital.Foundation.Pointing
   alias Orbital.Foundation.Frame
   defp limits, do: %{max_rate_deg_s: 10, max_accel_deg_s2: 5, settling_s: 0}
 

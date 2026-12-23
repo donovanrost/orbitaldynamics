@@ -5,6 +5,8 @@ The plugin registers `Orbital.Transceiver.Models.Transceiver` as
 `mission_analysis.model.transceiver` (short name `transceiver`) through
 `:mission_models`. It depends on `orbital_link` and `orbital_mission_analysis`.
 
+The optional hardware vector `antenna_boresight_body` declares a tilted antenna. The default follows payload +Z. Physical admission and credited contact samples use the profile rotation before applying the steering cone.
+
 Use a surface site as the request subject and a spherical scene as the
 context. The [example design](../orbital_mission_reference/priv/transceiver/design.json)
 binds the [radio facts](../orbital_mission_reference/priv/transceiver/catalog/documents/spec.md)

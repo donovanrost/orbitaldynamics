@@ -17,7 +17,6 @@ defmodule Orbital.MissionAnalysis.RepeatedServiceQualityCases do
   }
 
   alias Orbital.MissionAnalysis.{Asset, Evaluation, Request, WindowRefinement}
-  alias Orbital.Foundation.Pointing
   alias Orbital.Foundation.Quaternion
   alias Orbital.MissionAnalysis.Path.Result
 
@@ -33,8 +32,8 @@ defmodule Orbital.MissionAnalysis.RepeatedServiceQualityCases do
     def evaluate(_, _, s),
       do: {:ok, Evaluation.new!([%{"id" => "allowed", "passed" => s.allowed}], %{})}
 
-    def pointing(state, s, _),
-      do: {:ok, Pointing.new!(state.frame, Quaternion.increment({0, 0, s.angle}))}
+    def pointing_law(s, _),
+      do: Orbital.Attitude.Law.inertial(Quaternion.increment({0, 0, s.angle}))
 
     def activity_mode(_, _),
       do: {:ok, Result.build([%CheckResult{id: "service_mode", status: :supported}], %{})}

@@ -20,10 +20,9 @@ defmodule Orbital.MissionAnalysis.Model do
   @callback id() :: String.t()
   @callback capabilities() :: map()
   @callback prepare(Request.t(), map(), term()) :: {:ok, term(), map()} | {:error, term()}
-  @callback pointing(StateVector.t(), term(), map()) ::
-              {:ok, Orbital.Foundation.Pointing.t()}
-              | {:unknown, term()}
-              | {:error, term()}
+  @callback pointing_law(term(), map()) :: Orbital.Attitude.Law.t()
+  @callback evaluate_attitude(StateVector.t(), StateVector.t() | nil, term(), map()) ::
+              {:ok, Evaluation.t()} | {:error, term()}
   @doc """
   Opt in to independent pointing replay on a local worker. The prepared session
   must be portable between processes. Pointing must be pure, deterministic,
@@ -82,9 +81,9 @@ defmodule Orbital.MissionAnalysis.Model do
               {:ok, [{number(), list()}]} | {:error, term()}
   @doc "Fixed information rate and evidence for a schedulable RF operating point."
   @callback contact_rate(term()) :: number()
-  @callback contact_sample(StateVector.t(), term()) :: map() | :ineligible
+  @callback contact_sample(StateVector.t(), term(), map()) :: map() | :ineligible
   @optional_callbacks contact_rate: 1,
-                      contact_sample: 2,
+                      contact_sample: 3,
                       site_service: 1,
                       contributions: 2,
                       discovery: 0,
@@ -97,7 +96,8 @@ defmodule Orbital.MissionAnalysis.Model do
                       compact_opportunity: 4,
                       evaluate_raw: 3,
                       evaluate_batch: 2,
-                      pointing: 3,
+                      pointing_law: 2,
+                      evaluate_attitude: 4,
                       replay_safe_pointing?: 1,
                       activity_mode: 2,
                       opportunity_functions: 3,

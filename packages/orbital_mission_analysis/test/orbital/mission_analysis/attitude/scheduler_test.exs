@@ -27,7 +27,9 @@ defmodule Orbital.MissionAnalysis.Attitude.SchedulerTest do
     def evaluate(_, _, _),
       do: {:ok, Evaluation.new!([%{"id" => "physical", "passed" => true}], %{})}
 
-    def pointing(state, p, _) do
+    def pointing_law(_, _), do: Orbital.Attitude.Law.supplied(__MODULE__)
+
+    def at(state, p) do
       case p["pointing_status"] do
         "unknown" ->
           {:unknown, :profile_undefined}

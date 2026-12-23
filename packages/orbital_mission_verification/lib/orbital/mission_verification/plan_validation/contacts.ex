@@ -294,7 +294,10 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
           row["setup_from_s"] >= h["starts_at_s"] and row["teardown_to_s"] <= h["ends_at_s"]
       )
 
-      bits = Radio.check!(row, q, assets[id]["payloads"]["transceiver"], plan["sample_step_s"])
+      mount = study["attitude"]["assets"][id]["pointing_configurations"]["transceiver"]
+
+      bits =
+        Radio.check!(row, q, assets[id]["payloads"]["transceiver"], plan["sample_step_s"], mount)
 
       check!(
         "volume",

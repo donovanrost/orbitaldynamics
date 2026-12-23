@@ -234,7 +234,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
   defp radio?(r),
     do:
       Code.ensure_loaded?(r.model) and function_exported?(r.model, :contact_rate, 1) and
-        function_exported?(r.model, :contact_sample, 2)
+        function_exported?(r.model, :contact_sample, 3)
 
   defp seconds!(x) when is_integer(x) and x >= 0, do: x
   defp seconds!(_), do: raise(ArgumentError, "expected nonnegative integer seconds")

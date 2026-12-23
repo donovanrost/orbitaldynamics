@@ -17,7 +17,9 @@ defmodule Orbital.MissionAnalysis.ActivitySegmentTest do
     def evaluate(_, _, _),
       do: {:ok, Evaluation.new!([%{"id" => "physical", "passed" => true}], %{})}
 
-    def pointing(state, s, _),
+    def pointing_law(_, _), do: Orbital.Attitude.Law.supplied(__MODULE__)
+
+    def at(state, s),
       do:
         {:ok,
          Pointing.new!(

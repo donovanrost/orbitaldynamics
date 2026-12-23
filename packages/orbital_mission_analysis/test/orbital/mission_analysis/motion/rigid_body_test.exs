@@ -1,7 +1,8 @@
 defmodule Orbital.Attitude.Motion.RigidBodyTest do
   use ExUnit.Case, async: true
 
-  alias Orbital.MissionAnalysis.Attitude.{Policy, Profile}
+  alias Orbital.MissionAnalysis.Attitude.Policy
+  alias Orbital.MissionAnalysis.Attitude.Tracking, as: Profile
   alias Orbital.Attitude.Motion
   alias Orbital.Attitude.Motion.RigidBody
   alias Orbital.Foundation.Quaternion
@@ -158,7 +159,9 @@ defmodule Orbital.Attitude.Motion.RigidBodyTest do
   end
 
   defmodule Tracking do
-    def pointing(s, _, _),
+    def pointing_law(_, _), do: Orbital.Attitude.Law.supplied(__MODULE__)
+
+    def at(s, _),
       do:
         {:ok,
          Pointing.new!(

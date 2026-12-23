@@ -3,7 +3,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.MissionAnalysis.Resource.{Battery, BatteryCache, NativeBattery, Policy, Replay}
   alias Orbital.Foundation.Arguments
-  alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
+  alias Orbital.MissionAnalysis.Attitude.{Horizon, Tracking}
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Pointing
@@ -254,45 +254,33 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
             request = runtime.requests[a["request_id"]]
             config = policy.assets[asset.id].pointing_configurations[request.model]
 
-            at = fn t, cache ->
-              Profile.orientation(
-                asset,
-                request,
-                runtime.sessions[{asset.id, request.id}],
-                t,
-                config,
-                policy,
-                cache.resource_state_at,
-                cache
+            session = runtime.sessions[{asset.id, request.id}]
+            law = request.model.pointing_law(session, config)
+
+            profile =
+              Orbital.Attitude.Profile.law(
+                a["starts_at_s"],
+                a["ends_at_s"],
+                law,
+                request.id,
+                policy.derivative_step_s
               )
-            end
 
             segment = %{
               start: a["starts_at_s"],
               stop: a["ends_at_s"],
               phase: "activity",
               scope: "activity:#{request.id}",
-              replay_identity: {:activity, request.id},
+              replay_identity: {:activity, request.id, law},
               mode:
                 mode(
                   policy,
                   asset.id,
                   get_in(policy.path_constraints.assets, [asset.id, :activity_modes, request.id])
                 ),
-              at: at,
               activity_type: request.activity_type,
-              kinematics_at: fn t, cache ->
-                Profile.sample(
-                  asset,
-                  request,
-                  runtime.sessions[{asset.id, request.id}],
-                  t,
-                  config,
-                  policy,
-                  cache.resource_state_at,
-                  cache
-                )
-              end
+              profile: profile,
+              binding: {request, session, config, policy}
             }
 
             {:cont,
@@ -353,7 +341,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp motion_segments(asset, plan, policy, scope, default_mode) do
     origin = plan["source_epoch_s"]
-    at = fn t, cache -> {:ok, Motion.at_epoch(plan, t).quaternion, cache} end
+    profile = Orbital.Attitude.Profile.motion(plan)
 
     segments =
       for p <- plan["phases"], p["ends_after_s"] > p["starts_after_s"] do
@@ -366,19 +354,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           mode:
             if(p["mode_name"], do: mode(policy, asset.id, p["mode_name"]), else: default_mode),
           activity_type: nil,
-          kinematics_at: fn t, cache ->
-            k = Motion.kinematics_at_phase(p, origin, t)
-
-            {:ok,
-             %{
-               "epoch_s" => t,
-               "quaternion_wxyz" => Tuple.to_list(k.quaternion),
-               "angular_velocity_inertial_deg_s" => Tuple.to_list(k.angular_velocity_deg_s),
-               "angular_acceleration_inertial_deg_s2" =>
-                 Tuple.to_list(k.angular_acceleration_deg_s2)
-             }, cache}
-          end,
-          at: at
+          profile: profile
         }
       end
 
@@ -1020,7 +996,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     {acc, cache, _} =
       Enum.reduce_while(segments, {initial, cache, root}, fn segment, {acc, cache, parent} ->
-        key = ReplayCache.digest({parent, Map.drop(segment, [:at, :kinematics_at])})
+        key = ReplayCache.digest({parent, Map.drop(segment, [:binding, :profile])})
 
         case ReplayCache.fetch("resource_prefix", key) do
           {:ok, saved} ->
@@ -1330,12 +1306,65 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
      }, cache}
   end
 
+  defp orientation(
+         asset,
+         %{profile: %{law: law}, binding: {request, session, config, policy}},
+         t,
+         cache
+       ) do
+    Tracking.orientation_law(
+      law,
+      asset,
+      request,
+      session,
+      t,
+      config,
+      policy,
+      cache.resource_state_at,
+      cache
+    )
+  end
+
+  defp orientation(_, %{profile: profile}, t, cache),
+    do: {:ok, Orbital.Attitude.Profile.at(profile, t).quaternion, cache}
+
+  defp kinematics(
+         asset,
+         %{profile: %{law: law}, binding: {request, session, config, policy}},
+         t,
+         cache
+       ) do
+    Tracking.sample_law(
+      law,
+      asset,
+      request,
+      session,
+      t,
+      config,
+      policy,
+      cache.resource_state_at,
+      cache
+    )
+  end
+
+  defp kinematics(_, %{replay_identity: {:motion, origin, p, _}}, t, cache) do
+    k = Motion.kinematics_at_phase(p, origin, t)
+
+    {:ok,
+     %{
+       "epoch_s" => t,
+       "quaternion_wxyz" => Tuple.to_list(k.quaternion),
+       "angular_velocity_inertial_deg_s" => Tuple.to_list(k.angular_velocity_deg_s),
+       "angular_acceleration_inertial_deg_s2" => Tuple.to_list(k.angular_acceleration_deg_s2)
+     }, cache}
+  end
+
   defp model_input(model, asset, segment, a, b, t, state_at, cache) do
     with {:ok, input, cache} <- input(asset, segment, t, state_at, cache) do
       if model.module == Orbital.MissionAnalysis.Resource.ReactionWheels do
-        with {:ok, first, cache} <- segment.kinematics_at.(a, cache),
-             {:ok, mid, cache} <- segment.kinematics_at.(t, cache),
-             {:ok, last, cache} <- segment.kinematics_at.(b, cache) do
+        with {:ok, first, cache} <- kinematics(asset, segment, a, cache),
+             {:ok, mid, cache} <- kinematics(asset, segment, t, cache),
+             {:ok, last, cache} <- kinematics(asset, segment, b, cache) do
           {:ok,
            Map.merge(input, %{
              kinematics_start: first,
@@ -1356,7 +1385,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     else
       case state_at.(asset, t) do
         {:ok, state} ->
-          case segment.at.(t, cache) do
+          case orientation(asset, segment, t, cache) do
             {:ok, q, cache} ->
               {:ok,
                %{

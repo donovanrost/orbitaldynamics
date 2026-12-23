@@ -35,6 +35,56 @@ defmodule Orbital.Bench.PlanRevision.ThermalTest do
     refute Enum.any?(without["activities"], &(&1["request_id"] == "service"))
   end
 
+  test "the independent history checks absorbed power against midpoint attitude", c do
+    solar = %{
+      "irradiance_w_m2" => 1000,
+      "shadow_model" => "point_sun",
+      "surfaces" =>
+        for(
+          axis <- [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],
+          do: %{"normal_body" => axis, "area_m2" => 0.001, "absorptivity" => 0.1}
+        )
+    }
+
+    study =
+      put_in(
+        c.study,
+        [
+          "resources",
+          "assets",
+          "demo-3",
+          Access.filter(&(&1["model"] == "thermal")),
+          "configuration",
+          "solar_absorption"
+        ],
+        solar
+      )
+
+    snapshot = Reference.create!(c.mission, study)
+    checked = Checker.snapshot(snapshot)
+    assert checked["status"] == "passed", inspect(checked["issues"])
+
+    path = [
+      "payload",
+      "report",
+      "attitude_planning",
+      "resource_feasibility",
+      "assets",
+      "demo-3",
+      "models",
+      Access.filter(&(&1["id"] == "node")),
+      "levels",
+      Access.at(0),
+      "samples",
+      Access.at(1),
+      "metrics",
+      "absorbed_solar_w"
+    ]
+
+    bad = update_in(snapshot, path, &(&1 + 1))
+    assert Enum.any?(Checker.snapshot(bad)["issues"], &(&1["code"] == "thermal_schema"))
+  end
+
   test "independent replay follows terminal cooling after the final service", c do
     study = put_in(c.study, ["horizon", "terminals", "demo-3", "mode"], "cool")
     snapshot = Reference.create!(c.mission, study)

@@ -235,6 +235,27 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
 
       issues =
         issues ++
+          Enum.flat_map(acts, fn a ->
+            q = rm[a["request_id"]]
+
+            if is_list(a["attitude_profile"]) and
+                 q["model"] in ~w(imaging illumination transceiver) do
+              limits = i["study"]["attitude"]["assets"][a["asset_id"]]
+
+              check(
+                Orbital.MissionVerification.PlanValidation.JointAttitude.consistent?(
+                  a,
+                  q,
+                  limits
+                ),
+                "pointing_law",
+                label,
+                "stored attitude disagrees with pointing directions or mount"
+              )
+            else
+              []
+            end
+          end) ++
           ledger(i, acts, label) ++
           static(assets, requests, acts, r["remaining_resource_budgets"], label) ++
           availability(i, acts, label) ++

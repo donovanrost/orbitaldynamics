@@ -28,7 +28,9 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
 
     def replay_safe_pointing?(session), do: session["unsafe"] != true
 
-    def pointing(state, c, _),
+    def pointing_law(_, _), do: Orbital.Attitude.Law.supplied(__MODULE__)
+
+    def at(state, c),
       do:
         {:ok,
          Orbital.Foundation.Pointing.new!(
@@ -345,7 +347,7 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
           scope: "test",
           phase: phase,
           mode: %{"parameters" => %{"data_rate_bit_s" => rate}},
-          at: fn _, cache -> {:ok, {1.0, 0.0, 0.0, 0.0}, cache} end
+          profile: Orbital.Attitude.Profile.hold(a, b, {1, 0, 0, 0})
         }
       end
 
@@ -394,7 +396,14 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
     sessions = Map.new(ids, &{{&1, r.id}, r.parameters})
     resource = Runner.prepare(p.resources, assets, %{r.id => r}, sessions, nil)
     activities = Enum.map(ids, &Map.put(activity, "asset_id", &1))
-    values = Map.new(ids, &{{:orientation, &1, r.id, 20.5}, {:ok, {1.0, 0.0, 0.0, 0.0}}})
+
+    values =
+      Map.new(
+        ids,
+        &{{:orientation, &1, r.id, {r.model.pointing_law(r.parameters, %{}), 20.5}},
+         {:ok, %{quaternion: {1.0, 0.0, 0.0, 0.0}}}}
+      )
+
     {assets, activities, p, %{values: values, evaluations: 0, resource: resource}}
   end
 

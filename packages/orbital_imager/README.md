@@ -6,6 +6,8 @@ The model checks daylight, elevation, tracking, off-nadir angle, cloud inputs,
 nominal disk fit and ground sampling distance (GSD). It predicts required
 pointing and sampling geometry. It cannot establish image quality.
 
+The pointing law tracks the prepared site. Physical admission checks the mounted camera axis against that line of sight using the shared spacecraft pose.
+
 ## Using the model
 
 Register a capability with the module as the key and a camera configuration

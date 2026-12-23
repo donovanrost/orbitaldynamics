@@ -2,8 +2,8 @@ defmodule Orbital.Transceiver.Models.Transceiver do
   @moduledoc "Nadir-pointing spacecraft with an ideal cone-limited dual-band transceiver."
   @behaviour Orbital.MissionAnalysis.Model
   alias Orbital.Astro.SphericalScene
-  alias Orbital.Foundation.Vector3
   alias Orbital.Link.Antenna
+  alias Orbital.Attitude.{Alignment, Law}
   alias Orbital.MissionAnalysis.{Evaluation, Support, Path}
   alias Orbital.Transceiver.Budget
 
@@ -19,14 +19,22 @@ defmodule Orbital.Transceiver.Models.Transceiver do
 
   def contact_rate(session), do: session.rate
 
-  def contact_sample(state, session) do
+  def contact_sample(state, session, config) do
     {:ok, env} = SphericalScene.environment_at(session.scene, state)
-    {:ok, e} = evaluate_raw(state, nil, session)
+    law = pointing_law(session, config)
+    {:ok, k} = Law.resolve(law, state, session, false)
+
+    {:ok, e} =
+      evaluate_attitude(state, nil, session, %{
+        "quaternion_wxyz" => k.quaternion,
+        "body_to_payload_quaternion" => law.mount
+      })
 
     if Evaluation.feasible?(e) do
       %{
         "position_km" => Tuple.to_list(state.position_km),
         "to_fixed" => Enum.map(Tuple.to_list(env.to_fixed), &Tuple.to_list/1),
+        "quaternion_wxyz" => Tuple.to_list(k.quaternion),
         "margin_db" => e.metrics["link_margin_db"]
       }
     else
@@ -77,7 +85,11 @@ defmodule Orbital.Transceiver.Models.Transceiver do
   end
 
   def payload!(h) do
-    Support.fields!(h, @facts ++ Map.keys(design_parameters()), "transceiver hardware")
+    Support.fields!(
+      h,
+      @facts ++ Map.keys(design_parameters()) ++ Map.keys(Map.take(h, ["antenna_boresight_body"])),
+      "transceiver hardware"
+    )
 
     for dir <- ~w(receive transmit) do
       f = Support.number!(h, dir <> "_frequency_hz", 1, 1.0e13)
@@ -96,6 +108,10 @@ defmodule Orbital.Transceiver.Models.Transceiver do
     floor = Support.number!(h, "floor_dbi", -300, peak)
 
     %{
+      boresight:
+        if(Map.has_key?(h, "antenna_boresight_body"),
+          do: Orbital.Foundation.Arguments.unit!(h["antenna_boresight_body"], "antenna boresight")
+        ),
       pattern: Antenna.cosine_hpbw(peak, width, floor),
       steering: Support.number!(h, "steering_limit_deg", 0, 90),
       cap: Support.number!(h, "maximum_residual_look_angle_deg", 0, 90)
@@ -165,9 +181,21 @@ defmodule Orbital.Transceiver.Models.Transceiver do
   end
 
   # Opportunity.Functions validates each observation at its own boundary.
-  def evaluate_raw(state, _, s) do
+  def evaluate_raw(state, _, s), do: evaluate_pose(state, s, nil)
+
+  def evaluate_attitude(state, _, s, point), do: evaluate_pose(state, s, point)
+
+  defp evaluate_pose(state, s, point) do
     with {:ok, g} <- SphericalScene.at_prepared(s.scene, state, s.prepared_site) do
-      angle = max(0.0, g.off_nadir_deg - s.steering)
+      look =
+        if point do
+          axis = s.boresight || Alignment.boresight(point["body_to_payload_quaternion"])
+          Alignment.error_deg(point["quaternion_wxyz"], axis, g.target_direction)
+        else
+          g.off_nadir_deg
+        end
+
+      angle = max(0.0, look - s.steering)
       {margin, metrics} = Budget.sample(s, g, angle)
 
       checks = [
@@ -191,6 +219,11 @@ defmodule Orbital.Transceiver.Models.Transceiver do
         Support.check("link_margin_db", is_number(margin) and margin >= 0, margin, 0, :min, "dB")
       ]
 
+      metrics =
+        if point,
+          do: Map.put(metrics, "target_inertial", Tuple.to_list(g.target_direction)),
+          else: metrics
+
       {:ok, %Evaluation{checks: checks, metrics: Map.merge(SphericalScene.metrics(g), metrics)}}
     end
   end
@@ -213,9 +246,8 @@ defmodule Orbital.Transceiver.Models.Transceiver do
      )}
   end
 
-  def pointing(state, _, config) do
-    p = state.position_km
-    Orbital.Attitude.Alignment.from_direction(Vector3.scale(p, -1), state.frame, config)
+  def pointing_law(session, config) do
+    Orbital.Attitude.Law.mounted(:nadir, config, session.scene)
   end
 
   def activity_mode(mode, s) do

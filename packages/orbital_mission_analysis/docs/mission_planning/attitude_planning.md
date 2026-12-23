@@ -355,13 +355,19 @@ axes through payload axes to inertial axes. If the roll reference becomes too
 nearly parallel to the pointing direction, orientation remains unknown rather
 than choosing a hidden replacement rule.
 
-These profiles assume a rigidly mounted payload and whole-body motion. Articulated
-mirrors, gimbals, multiple independently controlled pointing groups, free-roll
-optimization, and flexible structures are not modeled. Different missions can
-supply their own full orientation through the optional `Model.pointing/3`
-callback; the core has no illumination-versus-imaging scheduling branch. The
-callback uses the original captured model session and returns `Pointing`, an
-explicit unknown, or an error. The model owns its configuration and roll semantics.
+A model declares a rigidly mounted law with `Model.pointing_law/2`. The
+[attitude package](../../../orbital_attitude/README.md) resolves its primary
+direction, roll and mount at each epoch. Discovery evaluates the required
+geometry. Physical admission checks the achieved axis. During transitions,
+the same body pose drives panels, thermal surfaces and keep-out checks.
+
+A full report stores a `pointing_law` per activity and the acquisition and
+terminal phases per asset. Reconstruct the timeline with
+`Orbital.MissionAnalysis.Attitude.Plan.profile!(report, asset_id, frame, scale)`.
+Bind geometry batches by request id to evaluate it or export an AEM. Each batch
+returns the original state, scene and prepared site for the requested epochs.
+The `attitude_profile` arrays retain the sampled check evidence, including
+resolved directions. Intervening epochs use the law or analytic motion phase.
 
 Setting an example asset's `initial` value to JSON `null` preserves its geometric
 opportunities but leaves acquisition unknown and schedules no activities on that
@@ -371,11 +377,14 @@ Provider errors abort analysis; they are not relabeled as physical infeasibility
 
 ## Activity profile checks
 
-For each tested start, the planner samples the required full orientation through
-the activity, including its start and end. Central shortest-quaternion differences
-estimate inertial angular velocity; differences of adjacent rate estimates give
-angular acceleration. With derivative interval `h`, a point needs orientations at
-`t-2h`, `t-h`, `t`, `t+h`, and `t+2h`. Data outside the trajectory are not extrapolated.
+Each tested activity includes its start and end. The planner differentiates
+the two-vector frame when the geometry supplies rates. Position and velocity
+give radial nadir. A site uses the scene spin and a mirror also uses the Sun
+direction rate. On the cached scene the velocity model uses LOD-adjusted
+Earth spin and right-sided Sun chord derivatives at interior knots.
+The planner differences angular velocities at `t ± h` for angular acceleration.
+Value-only sources use shortest-quaternion differences, requiring the wider
+window from `t - 2h` to `t + 2h`. The law stays fixed across that stencil.
 Unresolvable floating-point epoch differences remain unknown rather than implying
 zero motion. Quaternion sign changes do not represent physical rotation.
 

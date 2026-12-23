@@ -462,6 +462,23 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
   # Evaluate both endpoints in this section's mode even with a continuous
   # interior proof. Neighbouring sections check their own modes separately.
   defp section(asset, phase, a, b, scope, mode, at, state_at, cache) do
+    # Compile a stationary section once. Both boundary queries still resolve
+    # the owner on the plan clock, including collapsed and saved phases.
+    at =
+      if phase["kind"] == "hold" and is_nil(phase["source_phase"]) and
+           phase["angular_velocity_inertial_deg_s"] == [0, 0, 0] and
+           phase["angular_acceleration_inertial_deg_s2"] == [0, 0, 0] do
+        q = Motion.phase_at(phase, 0.0).quaternion
+
+        fn
+          t, %{phase_checks: %{owner: ^phase}} = c when t > a and t < b -> {:ok, q, c}
+          t, c when t > a and t < b and not is_map_key(c, :phase_checks) -> {:ok, q, c}
+          t, c -> at.(t, c)
+        end
+      else
+        at
+      end
+
     result =
       check_section(
         asset,
@@ -959,7 +976,7 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
            }, cache}
         else
           visit = fn t, {samples, prior, tested, largest, cache} ->
-            {:ok, sample, cache} = visit_sample(asset, t, scope, mode, at, state_at, cache)
+            {:ok, sample, cache} = visit_sample(asset, t, scope, mode, at, state_at, cache, prior)
             cache = Map.delete(cache, :prepaid)
             largest = if prior, do: max(largest, t - prior["epoch_s"]), else: largest
             samples = if compact, do: [], else: [sample | samples]
@@ -1043,58 +1060,17 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     end
   end
 
-  defp visit_sample(asset, t, scope, mode, at, state_at, cache) do
+  defp visit_sample(asset, t, scope, mode, at, state_at, cache, prior) do
     with {:ok, q, cache} <- at.(t, cache), {:ok, state} <- state_at.(asset, t) do
       point = Pointing.new!(state.frame, q)
 
-      # All rule keys in this asset partition share the same sample term.
-      key = {Orbital.Foundation.Epoch.to_seconds(state.epoch) * 1.0, point.quaternion, mode}
-
-      sample = {state, point, mode, key}
-
-      {rules, cache} =
-        Enum.map_reduce(cache.path.policy.assets[asset.id].rules, cache, fn rule, cache ->
-          transition_sample_rule(asset, sample, rule, t, cache)
-        end)
-
-      statuses = Enum.map(rules, & &1["status"])
-
-      status =
-        cond do
-          "violated" in statuses -> "violated"
-          "unknown" in statuses -> "unknown"
-          true -> "supported"
-        end
-
-      {rules, cache} =
-        if status != "supported" and
-             (Map.has_key?(cache, :interval_proof_index) or
-                Map.has_key?(cache, :phase_checks)) do
-          Enum.zip(rules, cache.path.policy.assets[asset.id].rules)
-          |> Enum.map_reduce(cache, fn {row, rule}, c ->
-            if Map.has_key?(row, "phase_proof_index") or
-                 Enum.any?(Map.get(cache, :proof_fields, []), &Map.has_key?(row, &1)) or
-                 Map.has_key?(row, "moving_proof"),
-               do: evaluate_rule(asset, sample, rule, c),
-               else: {row, c}
-          end)
-        else
-          if is_map_key(cache, :moving_proofs) do
-            for %{"moving_proof" => true} <- rules,
-                do: Budget.count_stage(cache.path_stage <> "_certified_skips")
-          end
-
-          {rules, cache}
-        end
-
-      {:ok,
-       %{
-         "epoch_s" => t,
-         "scope" => scope,
-         "mode" => mode,
-         "status" => status,
-         "rules" => rules
-       }, cache}
+      # A supported continuous proof is invariant inside its owning section.
+      # Recheck admission at every epoch, retaining the exact proof witnesses.
+      if reusable_sample?(cache, prior, state, point, t) do
+        {:ok, %{prior | "epoch_s" => t}, cache}
+      else
+        check_sample(asset, t, scope, mode, state, point, cache)
+      end
     else
       {:unknown, reason, cache} ->
         {:ok,
@@ -1113,6 +1089,78 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
       {:error, reason} ->
         throw({:path_evaluation_failed, reason, cache})
     end
+  end
+
+  defp reusable_sample?(
+         %{
+           path_section: phase,
+           phase_checks: %{owner: phase, reusable: admissions, origin: origin}
+         },
+         %{"rules" => rows, "epoch_s" => previous},
+         state,
+         point,
+         t
+       )
+       when is_map(phase) do
+    previous >= origin + phase["starts_after_s"] and t < origin + phase["ends_after_s"] and
+      Orbital.Foundation.Epoch.to_seconds(state.epoch) == t and
+      Enum.all?(rows, fn
+        %{"phase_proof_index" => _, "rule_id" => id} -> admissions[id].(state, point) == :ok
+        _ -> false
+      end)
+  end
+
+  defp reusable_sample?(_, _, _, _, _), do: false
+
+  defp check_sample(asset, t, scope, mode, state, point, cache) do
+    # All rule keys in this asset partition share the same sample term.
+    key = {Orbital.Foundation.Epoch.to_seconds(state.epoch) * 1.0, point.quaternion, mode}
+
+    sample = {state, point, mode, key}
+
+    {rules, cache} =
+      Enum.map_reduce(cache.path.policy.assets[asset.id].rules, cache, fn rule, cache ->
+        transition_sample_rule(asset, sample, rule, t, cache)
+      end)
+
+    statuses = Enum.map(rules, & &1["status"])
+
+    status =
+      cond do
+        "violated" in statuses -> "violated"
+        "unknown" in statuses -> "unknown"
+        true -> "supported"
+      end
+
+    {rules, cache} =
+      if status != "supported" and
+           (Map.has_key?(cache, :interval_proof_index) or
+              Map.has_key?(cache, :phase_checks)) do
+        Enum.zip(rules, cache.path.policy.assets[asset.id].rules)
+        |> Enum.map_reduce(cache, fn {row, rule}, c ->
+          if Map.has_key?(row, "phase_proof_index") or
+               Enum.any?(Map.get(cache, :proof_fields, []), &Map.has_key?(row, &1)) or
+               Map.has_key?(row, "moving_proof"),
+             do: evaluate_rule(asset, sample, rule, c),
+             else: {row, c}
+        end)
+      else
+        if is_map_key(cache, :moving_proofs) do
+          for %{"moving_proof" => true} <- rules,
+              do: Budget.count_stage(cache.path_stage <> "_certified_skips")
+        end
+
+        {rules, cache}
+      end
+
+    {:ok,
+     %{
+       "epoch_s" => t,
+       "scope" => scope,
+       "mode" => mode,
+       "status" => status,
+       "rules" => rules
+     }, cache}
   end
 
   defp transition_sample_rule(

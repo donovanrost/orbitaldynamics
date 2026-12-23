@@ -8,7 +8,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Scheduling.Commitments
   alias Orbital.MissionAnalysis.Path.Runner, as: PathRunner
-  alias Orbital.MissionAnalysis.Attitude.{Profile, Horizon}
+  alias Orbital.MissionAnalysis.Attitude.{Tracking, Horizon}
   alias Orbital.MissionAnalysis.OpportunityPartitions.Frontier
   alias Orbital.MissionAnalysis.DiscoveryBatch
   alias Orbital.Attitude.Motion
@@ -20,6 +20,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     requests = Map.new(requests, &{&1.id, &1})
     validate_frames!(assets, policy)
     Horizon.validate!(assets, policy)
+
+    if policy.path_constraints do
+      for {id, path} <- policy.path_constraints.assets,
+          rule <- path.rules,
+          Code.ensure_loaded?(rule.module),
+          function_exported?(rule.module, :validate_mount!, 2) do
+        rule.module.validate_mount!(rule.configuration, policy.assets[id].pointing_configurations)
+      end
+    end
 
     if policy.resources do
       for {id, models} <- policy.resources.assets do
@@ -313,6 +322,13 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           "value" => request.value,
           "resource_costs" => request.resource_costs,
           "attitude_profile" => profile,
+          "pointing_law" =>
+            Tracking.specification(
+              request,
+              sessions[{asset.id, request.id}],
+              policy.assets[asset.id].pointing_configurations[request.model],
+              policy.derivative_step_s
+            ),
           "path_evidence" =>
             Map.get(assessment, "activity_path_evidence", %{"status" => "not_enabled"}),
           "attitude_frame" => %{
@@ -485,7 +501,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         Map.new(searches, fn {key, [{^state_at, result}]} -> {key, result} end)
       end)
 
-    # Physical evaluations are consulted only by Profile.tracking during
+    # Physical evaluations are consulted only by Tracking.tracking during
     # selection. Final resource replay calls sample/orientation exclusively
     # for booked request pairs. Keep those hits and every charge already made.
     booked = MapSet.new(activities, &{&1["asset_id"], &1["request_id"]})
@@ -843,7 +859,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           session = Map.fetch!(runtime.sessions, {asset.id, r.id})
 
           endpoint = fn t, side, cache ->
-            case Profile.sample(asset, r, session, t, config, runtime.policy, state_at, cache) do
+            case Tracking.sample(asset, r, session, t, config, runtime.policy, state_at, cache) do
               {:ok, p, c} -> {Motion.route_endpoint(p, limits, side), p, c}
               {:unknown, _, c} -> {nil, nil, c}
               {:error, why, _} -> throw({:route_pointing_failed, why})
@@ -992,7 +1008,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             not Map.has_key?(limits.pointing_configurations, request.model) ->
               :pointing_configuration_missing
 
-            not function_exported?(request.model, :pointing, 3) ->
+            not function_exported?(request.model, :pointing_law, 2) ->
               :pointing_model_unavailable
 
             true ->
@@ -1007,7 +1023,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
           {:halt, booking_error(runtime, p["opportunity"]["id"], kind, request.id, reason, %{})}
         else
-          case Profile.tracking(
+          case Tracking.tracking(
                  asset,
                  request,
                  runtime.sessions[{asset.id, request.id}],
@@ -1025,6 +1041,13 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                 |> Map.merge(%{
                   "attitude_profile" => profile,
                   "protected" => true,
+                  "pointing_law" =>
+                    Tracking.specification(
+                      request,
+                      runtime.sessions[{asset.id, request.id}],
+                      limits.pointing_configurations[request.model],
+                      runtime.policy.derivative_step_s
+                    ),
                   "attitude_frame" => %{
                     "name" => Atom.to_string(hd(asset.trajectory.states).frame.name),
                     "center" => Atom.to_string(hd(asset.trajectory.states).frame.center),
@@ -1271,7 +1294,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       not Map.has_key?(limits.pointing_configurations, request.model) ->
         unknown("pointing_configuration_missing", cache)
 
-      not function_exported?(request.model, :pointing, 3) ->
+      not function_exported?(request.model, :pointing_law, 2) ->
         unknown("pointing_model_unavailable", cache)
 
       true ->
@@ -1529,9 +1552,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       # Evaluate both endpoint callbacks before the gate so an unavailable
       # exit pose or provider error keeps its normal priority.
       with {:ok, first, cache} <-
-             Profile.sample(asset, request, session, start, config, policy, state_at, cache),
+             Tracking.sample(asset, request, session, start, config, policy, state_at, cache),
            {:ok, last, cache} <-
-             Profile.sample(asset, request, session, stop, config, policy, state_at, cache),
+             Tracking.sample(asset, request, session, stop, config, policy, state_at, cache),
            {:continue, incoming, cache} <-
              acquire(asset, request, source, first, policy, state_at, cache) do
         endpoint =
@@ -1679,7 +1702,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
     Budget.count_stage("tracking_trials")
 
-    case Profile.tracking(
+    case Tracking.tracking(
            asset,
            request,
            session,
@@ -1754,7 +1777,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
          cache
        ) do
     at = fn t, cache ->
-      Profile.orientation(asset, request, session, t, config, policy, state_at, cache)
+      Tracking.orientation(asset, request, session, t, config, policy, state_at, cache)
     end
 
     checks = [

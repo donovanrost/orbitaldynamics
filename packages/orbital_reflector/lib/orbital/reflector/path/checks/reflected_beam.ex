@@ -35,6 +35,19 @@ defmodule Orbital.Reflector.Path.Checks.ReflectedBeam do
        end)}
     ]
 
+  def validate_mount!(config, mounts) do
+    if mount = mounts[Orbital.Reflector.Models.Illumination] do
+      axis = Orbital.Attitude.Alignment.boresight(mount["body_to_payload_quaternion"])
+      normal = Arguments.unit!(config["mirror_normal_body"], "mirror normal")
+
+      if Orbital.Foundation.Vector3.norm(Orbital.Foundation.Vector3.subtract(axis, normal)) >
+           1.0e-10,
+         do: raise(ArgumentError, "mirror normal contradicts payload mount")
+    end
+
+    :ok
+  end
+
   @impl true
   def prepare(_asset, %SphericalScene{} = scene, config) do
     S.fields!(

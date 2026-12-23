@@ -322,7 +322,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
       {origin, phase} =
         case seg.replay_identity do
           {:motion, origin, phase, _} -> {origin, phase}
-          {:activity, _} -> {nil, nil}
+          {:activity, _, _} -> {nil, nil}
         end
 
       load =
@@ -366,7 +366,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
       if (((seg.scope == "terminal" or kind == :route) and original_phase?(seg.replay_identity)) or
             (kind == :route and seg.phase == "activity" and
-               match?({:activity, _}, seg.replay_identity))) and
+               match?({:activity, _, _}, seg.replay_identity))) and
            is_number(mode) and
            mode >= 0 and mode <= 1.0e12 and is_number(phase),
          do: {:cont, {:ok, max(prev, mode + phase)}},

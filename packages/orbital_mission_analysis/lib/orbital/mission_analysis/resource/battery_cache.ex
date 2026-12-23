@@ -5,7 +5,7 @@ defmodule Orbital.MissionAnalysis.Resource.BatteryCache do
   # terms shared on the process heap. Serializing a motion phase expands the
   # entire plan it references, once per phase and again at every cadence.
   def prefix(asset, model, segments, boundaries, step, n) do
-    rows = segments |> Enum.take(n) |> Enum.map(&Map.drop(&1, [:at, :kinematics_at]))
+    rows = segments |> Enum.take(n) |> Enum.map(&Map.drop(&1, [:binding, :profile]))
     {asset.id, model.id, model.initial, step, boundaries, rows}
   end
 

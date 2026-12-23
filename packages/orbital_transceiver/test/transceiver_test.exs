@@ -215,7 +215,7 @@ defmodule Orbital.TransceiverTest do
       "roll_reference_inertial" => [0, 0, 1]
     }
 
-    {:ok, pointing} = Transceiver.pointing(state, s, config)
+    {:ok, pointing} = Orbital.Attitude.Law.resolve(Transceiver.pointing_law(s, config), state, s)
     {x, y, z} = Orbital.Foundation.Quaternion.rotate(pointing.quaternion, {0, 0, 1})
     assert_in_delta x, -1, 1.0e-12
     assert_in_delta y, 0, 1.0e-12
@@ -330,5 +330,25 @@ defmodule Orbital.TransceiverTest do
              ),
              "delivery_rate_bit_s"
            )
+  end
+
+  test "antenna tilt changes achieved margin on the same nadir profile" do
+    base = prepare(@tx)
+    tilted = prepare(@tx, Map.put(@hardware, "antenna_boresight_body", [1, 0, 1]))
+    state = StateVector.new!({6978, 0, 0}, {0, 7, 0}, Epoch.new!(0, :tai), base.scene.frame)
+
+    config = %{
+      "body_to_payload_quaternion" => [1, 0, 0, 0],
+      "roll_reference_inertial" => [0, 0, 1]
+    }
+
+    {:ok, k} = Orbital.Attitude.Law.resolve(Transceiver.pointing_law(base, config), state, base)
+    point = Map.put(config, "quaternion_wxyz", Tuple.to_list(k.quaternion))
+    {:ok, ideal} = Transceiver.evaluate(state, nil, tilted)
+    {:ok, aligned} = Transceiver.evaluate_attitude(state, nil, base, point)
+    {:ok, actual} = Transceiver.evaluate_attitude(state, nil, tilted, point)
+    assert_in_delta ideal.metrics["link_margin_db"], aligned.metrics["link_margin_db"], 1.0e-10
+    assert_in_delta actual.metrics["residual_look_angle_deg"], 20.0, 1.0e-10
+    assert actual.metrics["link_margin_db"] < aligned.metrics["link_margin_db"]
   end
 end

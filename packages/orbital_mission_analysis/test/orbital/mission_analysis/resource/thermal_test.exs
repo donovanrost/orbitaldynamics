@@ -78,4 +78,55 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalTest do
     assert_raise ArgumentError, fn -> session(Map.put(config(), "heat_capacity_j_k", 0)) end
     assert_raise ArgumentError, fn -> session(Map.put(config(), "minimum_temperature_k", 400)) end
   end
+
+  test "a rotating surface sees projected sunlight and the central body's shadow" do
+    alias Orbital.Astro.{Environment.FixedEnvironment, SphericalScene}
+    alias Orbital.Foundation.{CentralBody, Epoch, Frame, Pointing, Quaternion, StateVector}
+    alias Orbital.Attitude.Profile
+    frame = Frame.earth_inertial_j2000()
+    epoch = Epoch.new!(0, :utc)
+
+    env =
+      FixedEnvironment.new!(frame, epoch,
+        sun_direction: {1, 0, 0},
+        rotation_rate_rad_s: 0,
+        rotation_angle_rad: 0,
+        starts_at_s: -1,
+        ends_at_s: 11
+      )
+
+    scene = SphericalScene.new!(CentralBody.earth(), frame, :utc, {FixedEnvironment, env})
+    surface = %{"area_m2" => 2, "normal_body" => [1, 0, 0], "absorptivity" => 0.25}
+    solar = %{"irradiance_w_m2" => 100, "shadow_model" => "point_sun", "surfaces" => [surface]}
+    c = Map.put(config(), "solar_absorption", solar)
+    {:ok, s, _} = Thermal.prepare(nil, scene, c)
+    w = {0, 0, 9}
+
+    p =
+      Profile.new!(frame, :utc, [
+        Profile.sampled([{0, {1, 0, 0, 0}, w}, {10, Quaternion.increment({0, 0, 90}), w}])
+      ])
+
+    for {t, x, expected} <- [
+          {0, 7000, 50},
+          {5, 7000, 50 / :math.sqrt(2)},
+          {10, 7000, 0},
+          {0, -7000, 0}
+        ] do
+      {:ok, k} = Profile.evaluate(p, %{}, t)
+      state = StateVector.new!({x, 0, 0}, {0, 7, 0}, Epoch.new!(t, :utc), frame)
+
+      i =
+        Map.merge(input(0), %{
+          spacecraft_state: state,
+          pointing: Pointing.new!(frame, k.quaternion)
+        })
+
+      {:ok, _, r} = Thermal.step(Thermal.initial(s), i, 1, s)
+      assert_in_delta r.metrics["absorbed_solar_w"], expected, 1.0e-10
+    end
+
+    {:ok, _, r} = Thermal.step(Thermal.initial(s), input(0), 1, s)
+    assert Result.status(r) == "unknown"
+  end
 end

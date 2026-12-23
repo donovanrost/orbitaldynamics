@@ -6,7 +6,6 @@ defmodule Orbital.MissionAnalysis.Models.FixedAttitude do
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Support, as: S
   alias Orbital.Foundation.Quaternion
-  alias Orbital.Foundation.Pointing
   alias Orbital.MissionAnalysis.Path.Result
 
   def id, do: "mission_analysis.model.fixed_attitude"
@@ -50,7 +49,7 @@ defmodule Orbital.MissionAnalysis.Models.FixedAttitude do
          %{}
        )}
 
-  def pointing(state, s, _), do: {:ok, Pointing.new!(state.frame, s.q)}
+  def pointing_law(s, _), do: Orbital.Attitude.Law.inertial(s.q)
 
   def activity_mode(mode, s),
     do:

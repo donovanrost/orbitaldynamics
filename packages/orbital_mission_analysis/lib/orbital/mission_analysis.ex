@@ -1142,7 +1142,8 @@ defmodule Orbital.MissionAnalysis do
               sample = fn w, t ->
                 {:ok, state} = state_at.(asset_map[w.asset], t)
                 r = w.row["request_id"]
-                w.model.contact_sample(state, sessions[{w.asset, r}])
+                config = attitude.assets[w.asset].pointing_configurations[w.model]
+                w.model.contact_sample(state, sessions[{w.asset, r}], config)
               end
 
               case physical.({:contacts, opportunities, Map.put(shared, :sample, sample)}, []) do
