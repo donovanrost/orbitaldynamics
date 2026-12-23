@@ -5,21 +5,21 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   The Elixir wrapper checks frame, epoch, radius and environment coverage before
   handing the kernel big-endian f64 positions, Sun directions in terrestrial coordinates.
   """
-  alias __MODULE__.KernelV8
+  alias __MODULE__.KernelV9
 
   def load!(path, options \\ []) do
     points = Keyword.get(options, :point_backend, :native)
     unless points in [:native, :elixir], do: raise(ArgumentError, "invalid point backend")
 
-    :ok = KernelV8.load(path)
-    8 = KernelV8.abi_version()
+    :ok = KernelV9.load(path)
+    9 = KernelV9.abi_version()
 
     if Keyword.get(options, :combine_workers, false),
       do: Orbital.Reflector.Models.Illumination.Batch.start()
 
     :persistent_term.put(
       {__MODULE__, :point_backend},
-      if(points == :elixir, do: :elixir, else: {:native, 8})
+      if(points == :elixir, do: :elixir, else: {:native, 9})
     )
 
     :persistent_term.put({__MODULE__, :loaded}, true)
@@ -27,7 +27,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
 
   def point_backend, do: :persistent_term.get({__MODULE__, :point_backend}, :elixir)
   def available, do: :persistent_term.get({__MODULE__, :loaded}, false)
-  defdelegate abi_version(), to: KernelV8
+  defdelegate abi_version(), to: KernelV9
 
   @doc """
   Classifies one fixed J2 anchor interval against packed geodetic sites.
@@ -48,7 +48,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
   3 certifies its interior. Code 1 certifies only the portion at or after the
   anchor start plus lookback. The final run includes the stored right endpoint.
   """
-  defdelegate classify_interval(block, sites), to: KernelV8
+  defdelegate classify_interval(block, sites), to: KernelV9
 
   # Limit dirty scheduler occupancy on fine grids. Each frame is 13 doubles
   # and each ranked member includes a class index, a delay and a planar rotation.
@@ -59,7 +59,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
     for i <- 0..(byte_size(frames) - 1)//bytes, reduce: [] do
       chunks ->
         block = binary_part(frames, i, min(bytes, byte_size(frames) - i))
-        [KernelV8.sizing(arc, members, block, site, sizes) | chunks]
+        [KernelV9.sizing(arc, members, block, site, sizes) | chunks]
     end
     |> Enum.reverse()
     |> Enum.concat()

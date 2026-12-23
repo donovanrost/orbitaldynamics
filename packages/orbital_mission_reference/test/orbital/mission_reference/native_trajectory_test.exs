@@ -68,7 +68,24 @@ defmodule Orbital.MissionReference.NativeTrajectoryTest do
     defp contact_inputs(scene, scenario, checkpoints) do
       TrajectoryBlocks.with_store(fn directory ->
         {trajectory, table} =
-          TrajectoryBlocks.propagate!(directory, scenario, 30, checkpoints, nil, nil)
+          if checkpoints == :cubic do
+            ctx = %{
+              scenario: scenario,
+              epoch: scenario.initial_state.epoch,
+              duration: scenario.duration_s,
+              step: 30
+            }
+
+            data =
+              Orbital.Astro.Trajectory.Provider.prepare!(
+                %{"kind" => "numerical", "gravity" => "j2"},
+                ctx
+              )
+
+            TrajectoryBlocks.store!(directory, scenario.id, data, nil)
+          else
+            TrajectoryBlocks.propagate!(directory, scenario, 30, checkpoints, nil, nil)
+          end
 
         asset = Asset.new!("probe", trajectory, %{}, %{})
         table = TrajectoryBlocks.portable(table)
@@ -127,6 +144,12 @@ defmodule Orbital.MissionReference.NativeTrajectoryTest do
         if beta == limb, do: assert([1, 0, 0] = same)
         if beta == 0.0, do: assert([1, 1, 0] = same)
       end
+    end
+
+    test "cubic contacts match scalar event evidence" do
+      scene = contact_scene()
+      inputs = contact_inputs(scene, orbit(scene, 0.0, 3000), :cubic)
+      assert [1, 1, 0] = compare_contacts(inputs, solar(scene))
     end
 
     test "an enlarged finite source switches inner contacts to annular containment" do
@@ -197,11 +220,59 @@ defmodule Orbital.MissionReference.NativeTrajectoryTest do
       assert :fallback = SolarArray.solar_contacts(refinement, asset, session, clipped)
     end
 
+    test "cubic positions match the scalar sampler bit for bit through a short last interval" do
+      alias Orbital.Astro.Trajectory
+      alias Orbital.Astro.Trajectory.{Hermite, Rows}
+      scene = contact_scene()
+      start = scene.environment_config.coverage["starts_at_s"]
+
+      anchors =
+        for t <- [0, 30, 41] do
+          StateVector.new!(
+            {6900.0 - t * 0.3, 200.0 + t * 6.75, -70.0 - t * 3.64},
+            {-0.2 - t * 0.005, 6.75 - t * 0.001, -3.64 + t * 0.0001},
+            Epoch.new!(start + t, :utc),
+            scene.frame
+          )
+        end
+
+      source = Trajectory.prepare(scene, anchors, 30, :cubic)
+      samples = [0.0, 0.000001, 7.5, 29.999999, 30.0, 30.000001, 35.5, 40.999999, 41.0]
+      rows = for s <- anchors, into: <<>>, do: Rows.pack(s, Epoch.to_seconds(s.epoch))
+      params = Native.parameters(scene.body, {0.0, 0.0, 1.0}, -180, 180, :cubic)
+
+      for t <- samples do
+        time = start + t
+        [a, b, c] = anchors
+        {left, right} = if time < start + 30, do: {a, b}, else: {b, c}
+
+        expected =
+          if time == start + 41,
+            do: c,
+            else:
+              Hermite.sample(
+                left,
+                right,
+                time - Epoch.to_seconds(left.epoch),
+                Epoch.diff(right.epoch, left.epoch),
+                Epoch.new!(time, :utc)
+              )
+
+        {x, y, z} = expected.position_km
+
+        assert <<^x::float, ^y::float, ^z::float, _::binary>> =
+                 Native.states(source, <<time::float-native>>)
+
+        assert {_, <<_::16, ^x::float-native, ^y::float-native, ^z::float-native, _::binary>>} =
+                 Native.diagnostics(rows, params, time, 1.0, 1, 0)
+      end
+    end
+
     test "native states preserve J2 and every fixed-frame packed field across anchor and day boundaries" do
       alias Orbital.Astro.SphericalScene
       alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
       alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector}
-      alias Orbital.MissionReference.J2Sampler
+      alias Orbital.MissionReference.AnchorSampler
       alias Orbital.Reflector.Models.Illumination.Indexed
       alias Orbital.Astro.Trajectory
 
@@ -229,7 +300,7 @@ defmodule Orbital.MissionReference.NativeTrajectoryTest do
         end
 
       asset = %{id: "probe", trajectory: %{states: anchors}}
-      sample = J2Sampler.new!([asset], scene.body, 30)
+      sample = AnchorSampler.new!([asset], scene.body, 30)
       source = Trajectory.prepare(scene, anchors, 30)
       assert %Trajectory{} = source
       refute Trajectory.prepare(scene, anchors, 29)

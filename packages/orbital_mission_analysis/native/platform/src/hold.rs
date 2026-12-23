@@ -21,7 +21,7 @@ fn dot(a: V, b: V) -> f64 {
 fn norm(a: V) -> f64 {
     dot(a, a).sqrt()
 }
-use orbital_j2::position;
+use orbital_trajectory::Reconstruction;
 fn angle(a: V, b: V) -> f64 {
     let cross = [
         a[1] * b[2] - a[2] * b[1],
@@ -86,8 +86,8 @@ fn scan(
         || !((stride == 0 && offset == 0) || ((2..=20).contains(&stride) && offset < stride))
         || anchors.is_empty()
         || !anchors.len().is_multiple_of(ANCHOR)
-        || anchors.len() > ANCHOR * (MAX_TICKS + 1)
-        || params.len() != 64
+        || anchors.len() > ANCHOR * (MAX_TICKS + 2)
+        || params.len() != 65
         || verdict > 2
         || !start.is_finite()
         || !(step > 0.0 && step.is_finite())
@@ -96,6 +96,7 @@ fn scan(
     }
     let mu = read(params, 0);
     let zonal = read(params, 1);
+    let model = Reconstruction::new((params[64], mu, zonal)).ok_or(Error::BadArg)?;
     let radius = read(params, 2);
     let axis = vector(params, 3);
     let low = read(params, 6);
@@ -113,7 +114,11 @@ fn scan(
             source = &source[ANCHOR..];
         }
         let h = t - read(source, 0);
-        let r = position(vector(source, 1), vector(source, 4), h, mu, zonal);
+        let r = model
+            .position(std::array::from_fn(|j| read(source, j)), t, || {
+                (source.len() > ANCHOR).then(|| std::array::from_fn(|j| read(source, j + 7)))
+            })
+            .ok_or(Error::BadArg)?;
         let d = norm(r);
         let (code, lo, hi) = if h < 0.0 || !d.is_finite() || d <= radius + KM_BAND {
             (2, 0.0, 0.0)

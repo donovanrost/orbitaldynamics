@@ -13,16 +13,16 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
   # Only uniform original anchors are admitted. These bounds ensure every
   # intermediate RK4 position is nonzero and all velocity and position
   # components are comfortably inside the scalar validation limits.
-  def pack(anchors, step) when step >= 5 and step <= 60 and step == trunc(step) do
+  def pack(anchors, step, model) when step >= 5 and step <= 60 and step == trunc(step) do
     with <<first::float-native, _::binary>> = rows when byte_size(rows) >= 112 <- rows(anchors),
          true <- valid?(rows, first, 0, step) do
-      {first, step, rows}
+      {first, step, rows, model}
     else
       _ -> nil
     end
   end
 
-  def pack(_, _), do: nil
+  def pack(_, _, _), do: nil
 
   defp rows(rows) when is_binary(rows), do: rows
 
@@ -32,7 +32,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
            Frame.compatible?(state.frame, Frame.earth_inertial_j2000()) do
         {:cont,
          <<rows::binary,
-           Orbital.Astro.Propagators.J2.Batch.pack(
+           Orbital.Astro.Trajectory.Rows.pack(
              state,
              Orbital.Foundation.Epoch.to_seconds(state.epoch)
            )::binary>>}
@@ -98,17 +98,19 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
          true <- Provider.covers_span?(scene, a, b),
          true <-
            is_function(lookup, 3) and Function.info(lookup, :module) == {:module, RefinedScreen},
-         {first, spacing, rows} <- lookup.(refinement.state_at, scene, {:path_anchors, asset.id}),
+         {first, spacing, rows, model} <-
+           lookup.(refinement.state_at, scene, {:path_anchors, asset.id}),
          true <- a >= first and b <= first + (div(byte_size(rows), @row) - 1) * spacing do
       point = Pointing.new!(scene.frame, Motion.phase_at(phase, 0.0).quaternion)
       axis = Quaternion.rotate(point.quaternion, limb.axis)
-      params = Native.parameters(scene.body, axis, limb.low, limb.high)
+      params = Native.parameters(scene.body, axis, limb.low, limb.high, model)
 
       prepared = %{
         first: first,
         spacing: spacing,
         rows: rows,
         params: params,
+        model: model,
         verdict: behavior,
         point: point,
         rules: rules,
@@ -155,6 +157,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
   def check(data, :native, start, step, count, skip) do
     i = floor((start - data.first) / data.spacing)
     j = floor((start + (count - 1) * step - data.first) / data.spacing)
+    j = if data.model == :cubic, do: min(j + 1, div(byte_size(data.rows), @row) - 1), else: j
     anchors = binary_part(data.rows, i * @row, (j - i + 1) * @row)
 
     case Native.check(anchors, data.params, start, step, count, data.verdict, skip) do

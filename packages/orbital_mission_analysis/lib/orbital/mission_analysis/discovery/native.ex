@@ -1,6 +1,6 @@
 defmodule Orbital.MissionAnalysis.Discovery.Native do
   @moduledoc """
-  Optional batched surface search over the reference J2 anchor grid.
+  Optional batched surface search over the reference anchor grid.
   The adapter consumes an astro trajectory and owns packed site identity and certificates.
   Unsupported screens return nil. A batch may omit any request, which then
   takes the ordinary evaluation path with the same budget and ordering.

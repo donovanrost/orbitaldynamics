@@ -3,7 +3,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.MissionAnalysis
   alias Orbital.MissionAnalysis.Admission
-  alias Orbital.MissionReference.{J2Sampler, ReferenceResolution}
+  alias Orbital.MissionReference.{AnchorSampler, ReferenceResolution}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.Policy
   alias Orbital.MissionAnalysis.Models.Registry
@@ -129,6 +129,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
       plan(mission, study, opts, nil, replay)
     end
   rescue
+    error in Orbital.Astro.Trajectory.Provider.Error -> {:error, error.reason}
     error in Admission.Rejection -> {:error, {:admission_rejected, error}}
   end
 
@@ -330,8 +331,24 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     opts = Keyword.put_new(opts, :certified_interiors, certify)
 
-    if replay,
-      do: check_replay!(replay.provenance, replay_inputs(source_mission, source_study, opts))
+    declared =
+      for %{"id" => id, "propagator" => %{"kind" => kind}} <- mission["assets"],
+          kind != "j2",
+          into: MapSet.new(),
+          do: id
+
+    if study["rolling_horizon"] && MapSet.size(declared) > 0,
+      do: Orbital.Astro.Trajectory.Provider.reject!(:unsupported_horizon_provider)
+
+    if replay do
+      check_replay!(replay.provenance, replay_inputs(source_mission, source_study, opts))
+      saved = Map.get(replay.provenance, "trajectory_providers", %{})
+
+      if MapSet.new(Map.keys(saved)) != declared or
+           replay.provenance["trajectory_identity_sha256"] !=
+             trajectory_identity(source_mission, source_study, saved),
+         do: raise(ArgumentError, "replay trajectory provider or row digest mismatch")
+    end
 
     if Map.has_key?(mission, "scheduling"),
       do:
@@ -340,7 +357,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           "attitude planning takes scheduling from its planning study, not the mission manifest"
         )
 
-    {:ok, p} =
+    prepared =
       ReferenceResolution.prepare(
         mission,
         study["resolution_level"],
@@ -370,6 +387,18 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         )
         |> Keyword.put(:discovery_workers, workers)
       )
+
+    p =
+      case prepared do
+        {:ok, p} ->
+          p
+
+        {:error, reason} when not is_binary(reason) ->
+          Orbital.Astro.Trajectory.Provider.reject!(reason)
+
+        other ->
+          raise MatchError, term: other
+      end
 
     if replay, do: check_replay!(replay.provenance, %{"environment" => environment(p.context)})
     mission = Map.merge(mission, p.resolved_orbits)
@@ -518,7 +547,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         :window_refinement,
         &%{
           &1
-          | route_worker: fn run -> J2Sampler.with_state_cache(run) end,
+          | route_worker: fn run -> AnchorSampler.with_state_cache(run) end,
             interval_checks: interval_checks,
             path_batch:
               if(kernel, do: {Orbital.MissionReference.ReferenceResolution.Hold, kernel}),
@@ -549,6 +578,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     finalize = fn
       %{"format" => "verified_fleet_summary.v1"} = report ->
+        metadata = trajectory_metadata(p.assets, declared, source_mission, source_study)
+        report = Map.merge(report, metadata)
+
         if mission["constellation"],
           do: Map.put(report, "constellation", mission["constellation"]),
           else: report
@@ -566,6 +598,8 @@ defmodule Orbital.MissionReference.Attitude.Reference do
             do: Map.put(report, "constellation", mission["constellation"]),
             else: report
 
+        metadata = trajectory_metadata(p.assets, declared, source_mission, source_study)
+        report = Map.merge(report, metadata)
         report = if designs, do: Map.put(report, "design_provenance", designs), else: report
 
         report =
@@ -580,7 +614,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                 "native_batch_results" => report["sparse_discovery"]["native_batch_results"]
               })
 
-            Map.put(report, "evidence_replay", provenance)
+            Map.put(report, "evidence_replay", Map.merge(provenance, metadata))
           else
             report
           end
@@ -609,7 +643,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     end
 
     with {:ok, report, times} <-
-           J2Sampler.with_state_cache(fn ->
+           AnchorSampler.with_state_cache(fn ->
              if replay do
                MissionAnalysis.replay_windows(
                  available_assets,
@@ -628,11 +662,58 @@ defmodule Orbital.MissionReference.Attitude.Reference do
                )
              end
            end) do
+      if replay do
+        actual = provider_evidence(p.assets, declared)
+
+        expected =
+          Map.take(
+            Map.get(replay.provenance, "trajectory_providers", %{}),
+            Enum.map(p.assets, & &1.id)
+          )
+
+        if actual !== expected,
+          do: raise(ArgumentError, "replay trajectory provider or row digest mismatch")
+      end
+
       times =
         if opts[:admission], do: Map.put(times, "spool_bytes", p.spool_bytes.()), else: times
 
       {:ok, report, Map.put(times, "preparation_ms", preparation_ms)}
     end
+  end
+
+  defp provider_evidence(assets, declared) do
+    if MapSet.size(declared) == 0 do
+      %{}
+    else
+      for asset <- assets, MapSet.member?(declared, asset.id), into: %{} do
+        prepared = Orbital.MissionAnalysis.Asset.Source.fetch!(asset)
+        {asset.id, Map.fetch!(prepared.trajectory.assumptions, "trajectory_provider")}
+      end
+    end
+  end
+
+  defp trajectory_metadata(assets, declared, mission, study) do
+    providers = provider_evidence(assets, declared)
+
+    if map_size(providers) == 0 do
+      %{}
+    else
+      %{
+        "trajectory_providers" => providers,
+        "trajectory_identity_sha256" => trajectory_identity(mission, study, providers)
+      }
+    end
+  end
+
+  defp trajectory_identity(_, _, providers) when map_size(providers) == 0, do: nil
+
+  defp trajectory_identity(mission, study, providers) do
+    Orbital.Artifact.Encoding.content_digest(%{
+      "mission_sha256" => Orbital.Artifact.Encoding.content_digest(mission),
+      "study_sha256" => Orbital.MissionAnalysis.ReportStream.InputDigest.study(study),
+      "trajectory_providers" => providers
+    })
   end
 
   defp scheduling_options(options, %{"scheduling" => config}),

@@ -6,7 +6,7 @@
    [
      paths: [
        "orbital/mission_reference/design",
-       "orbital/mission_reference/j2_sampler",
+       "orbital/mission_reference/anchor_sampler",
        "orbital/mission_reference/trajectory_blocks",
        "orbital/mission_reference/path",
        "orbital/mission_reference/reference_mission",

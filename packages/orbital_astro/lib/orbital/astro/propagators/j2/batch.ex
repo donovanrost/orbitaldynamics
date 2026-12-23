@@ -1,10 +1,9 @@
 defmodule Orbital.Astro.Propagators.J2.Batch do
   @moduledoc false
   alias Orbital.Astro.Propagators.Numerical.Gravity
-  alias Orbital.Astro.Scenario
+  alias Orbital.Astro.Trajectory.Rows
 
   @nifs [loaded: 0, integrate: 5]
-  @row 56
   def load(path), do: :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
   def loaded, do: :erlang.nif_error(:j2_batch_not_loaded)
   def integrate(_, _, _, _, _), do: :erlang.nif_error(:j2_batch_not_loaded)
@@ -15,32 +14,9 @@ defmodule Orbital.Astro.Propagators.J2.Batch do
     ErlangError -> false
   end
 
-  def row_bytes, do: @row
-  def count(duration, cadence), do: Scenario.last_sample_index(duration, cadence) + 1
-
   # A day at one-second output still fits in a single call.
   def capacity(duration, cadence),
-    do: min(16, div(8 * 1024 * 1024, count(duration, cadence) * @row))
-
-  def pack(state, time) do
-    {x, y, z} = state.position_km
-    {u, v, w} = state.velocity_km_s
-
-    <<time::float-native, x::float-native, y::float-native, z::float-native, u::float-native,
-      v::float-native, w::float-native>>
-  end
-
-  def at(rows, index, template) do
-    <<t::float-native, x::float-native, y::float-native, z::float-native, u::float-native,
-      v::float-native, w::float-native>> = binary_part(rows, index * @row, @row)
-
-    %{
-      template
-      | epoch: Orbital.Foundation.Epoch.add(template.epoch, t),
-        position_km: {x, y, z},
-        velocity_km_s: {u, v, w}
-    }
-  end
+    do: min(16, div(8 * 1024 * 1024, Rows.count(duration, cadence) * Rows.row_bytes()))
 
   def run(seeds, body, duration, cadence, step) do
     gravity = Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2)

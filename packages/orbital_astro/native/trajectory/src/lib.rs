@@ -13,7 +13,7 @@ fn sub(a: V, b: V) -> V {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 mod timeline;
-pub use timeline::{rotate, Source};
+pub use timeline::{rotate, Reconstruction, Source};
 pub mod contacts;
 pub mod reference_arc;
 pub struct Geometry {

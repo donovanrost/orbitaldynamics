@@ -1,7 +1,7 @@
-defmodule Orbital.MissionReference.J2SamplerTest do
+defmodule Orbital.MissionReference.AnchorSamplerTest do
   use ExUnit.Case, async: true
   alias Orbital.Foundation.{CentralBody, Epoch, Vector3}
-  alias Orbital.MissionReference.{J2Sampler, ReferenceMission, ReferenceResolution}
+  alias Orbital.MissionReference.{AnchorSampler, ReferenceMission, ReferenceResolution}
 
   defp prepare(step) do
     config = ReferenceMission.load!("priv/studies/reference_illumination.json")
@@ -15,7 +15,7 @@ defmodule Orbital.MissionReference.J2SamplerTest do
   end
 
   test "packed locate probes and scheduling rows match materialized anchors across blocks" do
-    alias Orbital.Astro.Propagators.J2.Batch
+    alias Orbital.Astro.Trajectory.Rows
     alias Orbital.MissionReference.TrajectoryBlocks
 
     [asset] = prepare(10).assets
@@ -24,7 +24,7 @@ defmodule Orbital.MissionReference.J2SamplerTest do
 
     for fs <- [0, 50_000_000] do
       first = %{state | epoch: Epoch.new!(820_540_800, fs, :utc)}
-      rows = for t <- times, into: <<>>, do: Batch.pack(first, t)
+      rows = for t <- times, into: <<>>, do: Rows.pack(first, t)
 
       table = %TrajectoryBlocks{
         first: first,
@@ -41,7 +41,7 @@ defmodule Orbital.MissionReference.J2SamplerTest do
         assert TrajectoryBlocks.scheduling_time(table, index) === expected
 
         assert <<^expected::float-native, _::binary>> =
-                 binary_part(projected, index * Batch.row_bytes(), Batch.row_bytes())
+                 binary_part(projected, index * Rows.row_bytes(), Rows.row_bytes())
       end
     end
   end
@@ -49,7 +49,7 @@ defmodule Orbital.MissionReference.J2SamplerTest do
   test "query cadence cannot advance anchors or silently reduce integration steps" do
     p = prepare(10)
     [a] = p.assets
-    sample = J2Sampler.new!(p.assets, CentralBody.earth(), 10)
+    sample = AnchorSampler.new!(p.assets, CentralBody.earth(), 10)
     start = Epoch.to_seconds(hd(a.trajectory.states).epoch)
     {:ok, expected} = sample.(a, start + 40)
     for t <- 0..40, do: assert({:ok, _} = sample.(a, start + t))
@@ -88,21 +88,21 @@ defmodule Orbital.MissionReference.J2SamplerTest do
   test "scoped state reuse isolates anchor sets and restores the outer cache after errors" do
     [asset] = prepare(10).assets
     [fine_asset] = prepare(1).assets
-    coarse = J2Sampler.new!([asset], CentralBody.earth(), 10)
-    fine = J2Sampler.new!([fine_asset], CentralBody.earth(), 1)
+    coarse = AnchorSampler.new!([asset], CentralBody.earth(), 10)
+    fine = AnchorSampler.new!([fine_asset], CentralBody.earth(), 1)
     t = Epoch.to_seconds(hd(asset.trajectory.states).epoch) + 16.75
     {:ok, expected} = coarse.(asset, t)
     {:ok, fine_expected} = fine.(fine_asset, t)
     refute expected === fine_expected
 
     result =
-      J2Sampler.with_state_cache(fn ->
+      AnchorSampler.with_state_cache(fn ->
         {:ok, first} = coarse.(asset, t)
         assert first === expected
         assert {:ok, ^fine_expected} = fine.(fine_asset, t)
 
         assert_raise RuntimeError, "stop", fn ->
-          J2Sampler.with_state_cache(fn ->
+          AnchorSampler.with_state_cache(fn ->
             {:ok, inner} = coarse.(asset, t)
             refute :erts_debug.same(first, inner)
             raise "stop"
@@ -120,10 +120,10 @@ defmodule Orbital.MissionReference.J2SamplerTest do
 
   test "evicting sampled states preserves exact off-grid propagation" do
     [asset] = prepare(10).assets
-    sample = J2Sampler.new!([asset], CentralBody.earth(), 10)
+    sample = AnchorSampler.new!([asset], CentralBody.earth(), 10)
     start = Epoch.to_seconds(hd(asset.trajectory.states).epoch)
 
-    J2Sampler.with_state_cache(fn ->
+    AnchorSampler.with_state_cache(fn ->
       {:ok, first} = sample.(asset, start + 0.5)
       for i <- 1..4096, do: assert({:ok, _} = sample.(asset, start + 1 + i / 1024))
       {:ok, revisited} = sample.(asset, start + 0.5)
@@ -140,7 +140,7 @@ defmodule Orbital.MissionReference.J2SamplerTest do
     for times <- [[], [0], [0, 10, 100], [0, 10, 5]] do
       states = Enum.map(times, &%{s | epoch: Epoch.new!(&1, :utc)})
       bad = %{a | trajectory: %{a.trajectory | states: states}}
-      assert_raise ArgumentError, fn -> J2Sampler.new!([bad], CentralBody.earth(), 10) end
+      assert_raise ArgumentError, fn -> AnchorSampler.new!([bad], CentralBody.earth(), 10) end
     end
   end
 

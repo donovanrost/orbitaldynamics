@@ -1,9 +1,8 @@
-defmodule Orbital.MissionReference.J2Sampler do
+defmodule Orbital.MissionReference.AnchorSampler do
   @moduledoc """
-  Evaluates times from fixed J2 integration anchors, without advancing the anchors.
+  Evaluates times from fixed Cartesian anchors, without advancing the anchors.
 
-  Queries between anchors use local RK4 repropagation from the preceding anchor,
-  never Cartesian linear interpolation. Changing query cadence therefore does not
+  Queries use local zonal RK4 or cubic Hermite interpolation. Changing query cadence therefore does not
   change the main integration mesh. This is an Earth reference-adapter utility;
   the generic refinement API accepts any caller-owned state sampler.
   """
@@ -38,6 +37,8 @@ defmodule Orbital.MissionReference.J2Sampler do
   def projectable!(assets, body, anchor_step_s, stored \\ %{}) do
     Orbital.Foundation.Arguments.positive!(anchor_step_s, "anchor_step_s")
 
+    stored = Orbital.MissionReference.TrajectoryBlocks.with_tables(assets, stored)
+
     tables =
       Map.new(assets, fn asset ->
         if table = Map.get(stored, asset.id) do
@@ -48,7 +49,7 @@ defmodule Orbital.MissionReference.J2Sampler do
           states = asset.trajectory.states
 
           unless is_list(states) and length(states) >= 2,
-            do: raise(ArgumentError, "at least two J2 anchors required")
+            do: raise(ArgumentError, "at least two anchors required")
 
           first = Epoch.to_seconds(hd(states).epoch)
           last = List.last(states)
@@ -67,7 +68,7 @@ defmodule Orbital.MissionReference.J2Sampler do
                  do:
                    raise(
                      ArgumentError,
-                     "J2 sampler requires ordered uniform anchors with at most a shorter final interval"
+                     "sampler requires ordered uniform anchors with at most a shorter final interval"
                    )
 
           {asset.id, {List.to_tuple(states), first, Epoch.to_seconds(List.last(states).epoch)}}
@@ -170,6 +171,19 @@ defmodule Orbital.MissionReference.J2Sampler do
 
         delta < 0 ->
           {:error, :state_sampler_anchor_mismatch}
+
+        match?(%Orbital.MissionReference.TrajectoryBlocks{reconstruction: {:cubic, _}}, states) ->
+          next = at(states, index + 1)
+          h = Epoch.to_seconds(next.epoch) - Epoch.to_seconds(anchor.epoch)
+
+          {:ok,
+           Orbital.Astro.Trajectory.Hermite.sample(
+             anchor,
+             next,
+             delta,
+             h,
+             Epoch.new!(t, anchor.epoch.scale)
+           )}
 
         true ->
           with {:ok, state} <- J2.coast(anchor, body, delta, anchor_step_s) do

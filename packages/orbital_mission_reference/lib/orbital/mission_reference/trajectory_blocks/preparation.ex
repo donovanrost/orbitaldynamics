@@ -1,8 +1,9 @@
 defmodule Orbital.MissionReference.TrajectoryBlocks.Preparation do
+  alias Orbital.Astro.Trajectory.Rows
   @moduledoc false
   alias Orbital.Astro.Propagators.J2.Batch
 
-  # ReferenceMission constructs a homogeneous, unforced Earth/UTC mesh.
+  # All zonal members share an unforced Earth/UTC mesh.
   def new(directory, backend, body, duration, cadence, step) do
     unless backend in [:native, :reference], do: raise(ArgumentError, "invalid prepare_backend")
 
@@ -14,7 +15,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks.Preparation do
         cadence: cadence,
         step: step,
         capacity: Batch.capacity(duration, cadence),
-        bytes: Batch.count(duration, cadence) * Batch.row_bytes()
+        bytes: Rows.count(duration, cadence) * Rows.row_bytes()
       }
     end
   end
@@ -28,19 +29,25 @@ defmodule Orbital.MissionReference.TrajectoryBlocks.Preparation do
       {:error, _} ->
         # Re-run each member in the scalar path at its turn. A bad later
         # seed must never suppress valid earlier results.
-        List.duplicate(nil, div(byte_size(seeds), Batch.row_bytes()))
+        List.duplicate(nil, div(byte_size(seeds), Rows.row_bytes()))
     end
   end
 
   defp seeds(jobs),
-    do: for(job <- jobs, into: <<>>, do: Batch.pack(job.scenario.initial_state, 0.0))
+    do: for(job <- jobs, into: <<>>, do: Rows.pack(job.scenario.initial_state, 0.0))
 
   def eager(jobs, mesh, workers, finish) do
     width = if mesh, do: mesh.capacity, else: 1
-    chunks = Enum.chunk_every(jobs, width)
+
+    chunks =
+      jobs
+      |> Enum.chunk_by(&(&1.provider == :j2))
+      |> Enum.flat_map(fn [job | _] = group ->
+        Enum.chunk_every(group, if(job.provider == :j2, do: width, else: 1))
+      end)
 
     run = fn chunk ->
-      rows = if mesh, do: compute(mesh, seeds(chunk)), else: [nil]
+      rows = if mesh && hd(chunk).provider == :j2, do: compute(mesh, seeds(chunk)), else: [nil]
       Enum.zip_with(chunk, rows, finish)
     end
 
@@ -72,9 +79,15 @@ defmodule Orbital.MissionReference.TrajectoryBlocks.Preparation do
   # producer holds one chunk and waits for each slot before moving on.
   def start(_, _, nil), do: nil
 
-  def start(supervisor, [first | rest], mesh) do
+  def start(supervisor, jobs, mesh) do
+    start_zonal(supervisor, Enum.filter(jobs, &(&1.provider == :j2)), mesh)
+  end
+
+  defp start_zonal(_, [], _), do: nil
+
+  defp start_zonal(supervisor, [first | rest], mesh) do
     chunks = [[first] | Enum.chunk_every(rest, min(4, mesh.capacity))]
-    inputs = Enum.map(chunks, fn jobs -> {Enum.map(jobs, & &1.scenario.id), seeds(jobs)} end)
+    inputs = Enum.map(chunks, fn jobs -> {Enum.map(jobs, & &1.id), seeds(jobs)} end)
 
     {:ok, pid} =
       Task.Supervisor.start_child(

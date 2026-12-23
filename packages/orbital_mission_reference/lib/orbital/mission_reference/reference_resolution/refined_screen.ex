@@ -1,8 +1,8 @@
 defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   @moduledoc """
-  The reference `Screening` for J2-sampled Earth missions over a source-bound environment.
+  The reference `Screening` for sampled Earth missions over a source-bound environment.
 
-  Builds one J2 sampler plus conservative block bounds from the original integration
+  Builds one anchor sampler plus conservative block bounds from the original integration
   anchors, then uses them to exclude surface requests whose horizon the spacecraft
   provably never clears, to prove path intervals, and to certify
   idle battery reserves. Set as `screening` on the `WindowRefinement` by
@@ -10,7 +10,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   """
   @behaviour Orbital.MissionAnalysis.Screening
   alias Orbital.Foundation.{CentralBody, Frame, Vector3}
-  alias Orbital.MissionReference.{J2Sampler, TrajectoryBlocks}
+  alias Orbital.MissionReference.{AnchorSampler, TrajectoryBlocks}
   alias Orbital.{MissionAnalysis.Path.Check, MissionReference.ReferenceResolution.LimbIntervals}
   alias Orbital.MissionReference.ReferenceResolution
   alias Orbital.MissionAnalysis.Discovery
@@ -47,7 +47,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       ) do
     body = CentralBody.earth()
     unless scene.body === body, do: raise(ArgumentError, "refined reference bounds require Earth")
-    {sampler, subset_sampler} = J2Sampler.projectable!(assets, body, step, tables)
+    tables = TrajectoryBlocks.with_tables(assets, tables)
+    {sampler, subset_sampler} = AnchorSampler.projectable!(assets, body, step, tables)
     radius = body.equatorial_radius_km
     acceleration = body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(body.j2))
     samples = scene.environment_config.samples
@@ -105,6 +106,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
         prepared_sites = payload_sites[asset.capabilities[model]]
 
         build = fn source ->
+          source = resolve_source(source)
+          acceleration = bound(source, acceleration)
           anchors = anchor_states(source)
 
           count =
@@ -130,7 +133,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               Orbital.Astro.Trajectory.prepare(
                 scene,
                 native_anchors(source),
-                step
+                step,
+                model(source)
               )
             end
 
@@ -198,7 +202,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
                 native.interiors(
                   anchors,
                   scene,
-                  {rotation_rate, sun_rate, interior_lookback},
+                  {rotation_rate, sun_rate, interior_lookback, acceleration},
                   sites,
                   prepared_sites
                 )
@@ -235,14 +239,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
                 TrajectoryBlocks.screen_bounds(
                   {:deferred, {ref, kind}, source,
                    fn table ->
-                     motion_balls(table, kind, step, radius, acceleration)
+                     motion_bounds(table, kind, step, radius, acceleration)
                    end}
                 )
 
               {_, {balls, source}, _, _, _} ->
                 if kind == :limb,
                   do: balls,
-                  else: motion_balls(source, kind, step, radius, acceleration)
+                  else: motion_bounds(source, kind, step, radius, acceleration)
 
               nil ->
                 []
@@ -337,6 +341,18 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     end)
   end
 
+  defp resolve_source(fetch) when is_function(fetch, 0), do: fetch.()
+  defp resolve_source(source), do: source
+  defp bound(%TrajectoryBlocks{reconstruction: {:cubic, a}}, _) when is_number(a), do: a
+  defp bound(_, a), do: a
+  defp model(%TrajectoryBlocks{reconstruction: {:cubic, a}}) when is_number(a), do: :cubic
+  defp model(_), do: :zonal
+
+  defp motion_bounds(source, kind, step, radius, acceleration) do
+    table = resolve_source(source)
+    motion_balls(table, kind, step, radius, bound(table, acceleration))
+  end
+
   defp motion_balls(source, :moving_cells, step, radius, acceleration) do
     # Keep the full day off the worker heap across resource replay. Unknown
     # cells leave gaps, which can never yield a certificate.
@@ -350,7 +366,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   defp motion_balls(source, :path_anchors, step, _, _) do
-    Orbital.MissionReference.ReferenceResolution.Hold.pack(native_anchors(source), step)
+    Orbital.MissionReference.ReferenceResolution.Hold.pack(
+      native_anchors(source),
+      step,
+      model(source)
+    )
   end
 
   defp motion_balls(source, :standby_cells, step, radius, acceleration) do
@@ -453,7 +473,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
             stop =
               min(Orbital.Foundation.Epoch.to_seconds(List.last(states).epoch), request.ends_at_s)
 
-            exclude(rotating, scene.body, request, start, stop)
+            exclude(
+              rotating,
+              scene.body,
+              request,
+              start,
+              stop,
+              asset.trajectory.assumptions["trajectory_provider"]
+            )
         end
       end
     end
@@ -685,8 +712,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   @impl true
   def trajectory(refinement, asset, scene, a, b) do
     if covered = covered_anchors(refinement, asset, scene, a, b) do
-      {rows, step} = covered
-      Orbital.Astro.Trajectory.prepare(scene, rows, step)
+      {rows, step, model} = covered
+      Orbital.Astro.Trajectory.prepare(scene, rows, step, model)
     end
   end
 
@@ -697,9 +724,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
            is_function(lookup, 3) and Function.info(lookup, :module) == {:module, __MODULE__},
          %SphericalScene{environment_provider: CachedEnvironment, time_scale: :utc} <- scene,
          true <- Provider.covers_span?(scene, a, b),
-         {first, step, rows} <- lookup.(refinement.state_at, scene, {:path_anchors, asset.id}),
+         {first, step, rows, model} <-
+           lookup.(refinement.state_at, scene, {:path_anchors, asset.id}),
          true <- a >= first and b <= first + (div(byte_size(rows), 56) - 1) * step do
-      {rows, step}
+      {rows, step, model}
     else
       _ -> nil
     end
@@ -964,7 +992,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
     first <= start and stop <= last
   end
 
-  defp exclude(balls, body, request, start, stop) do
+  defp exclude(balls, body, request, start, stop, provider) do
     {up, origin} = Orbital.Astro.AccessGeometry.site(request.subject, body)
     offset = Vector3.dot(up, origin)
     n = tuple_size(balls)
@@ -976,7 +1004,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
       |> case do
         {upper, count} when count > 0 ->
           %{
-            "method" => "j2_rk4_rotating_horizon_enclosure",
+            "method" =>
+              if(provider,
+                do: "cubic_hermite_rotating_horizon_enclosure",
+                else: "j2_rk4_rotating_horizon_enclosure"
+              ),
             "upper_horizon_numerator_km" => upper,
             "checked_blocks" => count
           }

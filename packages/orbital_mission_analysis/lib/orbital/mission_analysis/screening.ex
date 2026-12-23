@@ -140,7 +140,7 @@ defmodule Orbital.MissionAnalysis.Screening do
   def idle_horizon(refinement, asset, plan, terminal, state_at, cache),
     do: call(refinement, :idle_horizon, [refinement, asset, plan, terminal, state_at, cache], nil)
 
-  @doc "Return a covered J2 trajectory for native sampling and replay."
+  @doc "Return a covered trajectory for native sampling and replay."
   @callback trajectory(struct(), struct(), struct(), number(), number()) ::
               Orbital.Astro.Trajectory.t() | nil
   def trajectory(refinement, asset, scene, a, b),

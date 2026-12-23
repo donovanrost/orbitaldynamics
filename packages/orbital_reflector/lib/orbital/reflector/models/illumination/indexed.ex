@@ -2,7 +2,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
   @moduledoc false
 
   alias Orbital.Astro.SphericalScene
-  alias Orbital.Reflector.Models.Illumination.Native.KernelV8
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV9
 
   @none 0xFFFFFFFF
 
@@ -47,7 +47,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
 
     results =
       case backend do
-        {:native, 8} ->
+        {:native, 9} ->
           Enum.zip_with(evaluate(states, sessions, work), work, fn
             {:ok, _, _, known, passed, margins} = result, {_, c, _} ->
               {:ok, known, passed, margins, fn -> evidence.(result, elem(configs, c)) end}
@@ -67,7 +67,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
           end)
       end
 
-    producer = if backend == {:native, 8}, do: :rust, else: :elixir
+    producer = if backend == {:native, 9}, do: :rust, else: :elixir
 
     Enum.with_index(results, fn result, index ->
       case result do
@@ -208,7 +208,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
     {:ok, geometry, if(Bitwise.band(known, 128) != 0, do: rate), known, passed, margins}
   end
 
-  def dispatch(states, sites, <<_::96>> = work), do: KernelV8.evaluate_one(states, sites, work)
+  def dispatch(states, sites, <<_::96>> = work), do: KernelV9.evaluate_one(states, sites, work)
 
   def dispatch(states, sites, work),
     do: Orbital.Reflector.Models.Illumination.Batch.run_indexed(states, sites, work)

@@ -1,6 +1,6 @@
 defmodule Orbital.Astro.Trajectory do
   @moduledoc """
-  Immutable J2 trajectory shared by native discovery, sampling and replay.
+  Immutable Cartesian trajectory shared by native discovery, sampling and replay.
   The handle borrows native-endian binaries. UTC epochs are seconds since
   J2000 and inertial position and velocity use km and km/s. Keep the handle
   local to the VM. It is neither a portable artifact nor a NIF resource.
@@ -12,34 +12,45 @@ defmodule Orbital.Astro.Trajectory do
   alias Orbital.Astro.Propagators.Numerical.Gravity
   alias Orbital.Foundation.Frame
 
-  @enforce_keys [:environment, :anchors, :step, :gravity]
+  @enforce_keys [:environment, :anchors, :step, :reconstruction]
   defstruct @enforce_keys
   @opaque t :: %__MODULE__{}
 
   @doc "Return nil when the scene or one-step anchor grid is unsupported."
+  def prepare(scene, anchors, step, model \\ :zonal)
+
   def prepare(
         %{environment_provider: CachedEnvironment, time_scale: :utc, body: body} = scene,
         anchors,
-        step
+        step,
+        model
       )
-      when is_number(step) and step > 0 do
+      when is_number(step) and step > 0 and model in [:zonal, :cubic] do
     with {:ok, environment} <- environment(scene.environment_config),
          rows when byte_size(rows) >= 112 <- pack(anchors, step) do
       %__MODULE__{
         environment: environment,
         anchors: rows,
         step: step * 1.0,
-        gravity: Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2)
+        reconstruction: reconstruction(body, model)
       }
     else
       _ -> nil
     end
   end
 
-  def prepare(_, _, _), do: nil
+  def prepare(_, _, _, _), do: nil
 
   @doc false
-  def handle(%__MODULE__{} = t), do: {t.environment, t.anchors, t.step, t.gravity}
+  def reconstruction(_, :cubic), do: {1, 0.0, 0.0}
+
+  def reconstruction(body, :zonal) do
+    {mu, zonal} = Gravity.zonal_j2(body.mu_km3_s2, body.equatorial_radius_km, body.j2)
+    {0, mu, zonal}
+  end
+
+  @doc false
+  def handle(%__MODULE__{} = t), do: {t.environment, t.anchors, t.step, t.reconstruction}
 
   defp environment(dataset) do
     key = {__MODULE__, :environment}

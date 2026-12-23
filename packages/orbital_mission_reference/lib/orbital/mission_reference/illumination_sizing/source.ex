@@ -5,7 +5,7 @@ defmodule Orbital.MissionReference.IlluminationSizing.Source do
   alias Orbital.Astro.{Constellation, Propagators.J2}
   alias Orbital.Foundation.{Arguments, CentralBody, Epoch, Frame, Vector3}
   alias Orbital.MissionReference.ReferenceMission
-  alias Orbital.Reflector.Models.Illumination.Native.KernelV8
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV9
   @year 365.2422 * 86400
 
   def table,
@@ -104,5 +104,5 @@ defmodule Orbital.MissionReference.IlluminationSizing.Source do
   end
 
   def position(arc, member, t),
-    do: KernelV8.sizing_position(arc, member, t * 1.0) |> List.to_tuple()
+    do: KernelV9.sizing_position(arc, member, t * 1.0) |> List.to_tuple()
 end

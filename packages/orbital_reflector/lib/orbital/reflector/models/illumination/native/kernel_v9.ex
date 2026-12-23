@@ -1,4 +1,4 @@
-defmodule Orbital.Reflector.Models.Illumination.Native.KernelV8 do
+defmodule Orbital.Reflector.Models.Illumination.Native.KernelV9 do
   @moduledoc false
 
   # BEAM checks the module name before installing any NIF. An old library

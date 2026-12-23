@@ -4,7 +4,7 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
   alias Sizing.{Source, Statistics}
   alias Orbital.MissionReference.{ReferenceMission, ConstellationScaling}
   alias Orbital.Reflector.Models.Illumination
-  alias Illumination.Native.KernelV8
+  alias Illumination.Native.KernelV9
 
   defp named(shell), do: %{"id" => shell["id"], "design" => %{"shells" => [shell]}}
 
@@ -195,7 +195,7 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
         ])
 
       frame = Source.pack([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1])
-      eval = fn arcs, rows -> KernelV8.sizing(arcs, rows, frame, site, [54.0]) end
+      eval = fn arcs, rows -> KernelV9.sizing(arcs, rows, frame, site, [54.0]) end
 
       assert [[{1, 1, 1, value, 0, false}]] =
                eval.([List.last(fleet.arcs)], Source.pack([0, 0, 1, 0]))
@@ -253,7 +253,7 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
         frame = Source.pack([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1])
 
         [[{_, _, 1, value, 0, _}]] =
-          KernelV8.sizing([arc], Source.pack([0, 0, 1, 0]), frame, site, [54.0])
+          KernelV9.sizing([arc], Source.pack([0, 0, 1, 0]), frame, site, [54.0])
 
         assert_in_delta value * 98, lux, if(lux < 1, do: 0.01, else: 0.06)
       end
@@ -304,7 +304,7 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
 
       site = <<geometry::binary, inc::float, dark::float, radius::float, 0.0001::float>>
       sizes = [20.0, 54.0, 100.0, 500.0]
-      [results] = KernelV8.sizing([arc], members, frame, site, sizes)
+      [results] = KernelV9.sizing([arc], members, frame, site, sizes)
       assert elem(hd(results), 2) > 0
       assert elem(List.last(results), 4) > 0
 

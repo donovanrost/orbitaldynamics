@@ -47,10 +47,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV1.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV2.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV1.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV2.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -80,7 +80,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV1.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV2.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -129,7 +129,26 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         )
 
       TrajectoryBlocks.with_store(fn dir ->
-        {traj, table} = TrajectoryBlocks.propagate!(dir, scenario, 30, checkpoint, nil, nil)
+        {traj, table} =
+          if checkpoint == :cubic do
+            ctx = %{
+              scenario: scenario,
+              epoch: scenario.initial_state.epoch,
+              duration: scenario.duration_s,
+              step: 30
+            }
+
+            data =
+              Orbital.Astro.Trajectory.Provider.prepare!(
+                %{"kind" => "numerical", "gravity" => "j2"},
+                ctx
+              )
+
+            TrajectoryBlocks.store!(dir, scenario.id, data, nil)
+          else
+            TrajectoryBlocks.propagate!(dir, scenario, 30, checkpoint, nil, nil)
+          end
+
         asset = Asset.new!("probe", traj, %{}, %{})
 
         {sample, _, lookup, _} =
@@ -302,7 +321,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
     end
 
     test "a full eclipse exit, clipping and prefix evidence match every fold", %{scene: scene} do
-      for checkpoint <- [false, true] do
+      for checkpoint <- [false, true, :cubic] do
         f = fixture(scene, checkpoint, 2400)
 
         for fold <- [:plain, :append, :checkpoint] do
@@ -465,7 +484,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV1.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV2.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end

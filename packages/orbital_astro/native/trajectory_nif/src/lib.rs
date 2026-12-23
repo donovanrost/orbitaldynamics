@@ -5,17 +5,15 @@ pub type Handle<'a> = (
     (u32, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>),
     Binary<'a>,
     f64,
-    (f64, f64),
+    (u8, f64, f64),
 );
-pub fn decode(
-    ((version, h, c, s, d), anchors, step, gravity): Handle<'_>,
-) -> NifResult<Source<'_>> {
+pub fn decode(((version, h, c, s, d), anchors, step, model): Handle<'_>) -> NifResult<Source<'_>> {
     Source::new(
         version,
         [h.as_slice(), c.as_slice(), s.as_slice(), d.as_slice()],
         anchors.as_slice(),
         step,
-        gravity,
+        model,
     )
     .ok_or(Error::BadArg)
 }

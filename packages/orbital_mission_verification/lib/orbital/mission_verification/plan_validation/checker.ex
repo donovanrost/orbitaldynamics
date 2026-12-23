@@ -73,6 +73,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           Orbital.MissionVerification.PlanValidation.MotionHistory.check(i, r, label) ++
           Orbital.MissionVerification.PlanValidation.Commands.snapshot(i, r, label) ++
           Orbital.MissionVerification.PlanValidation.Coverage.snapshot(i, r, label) ++
+          Orbital.MissionVerification.PlanValidation.Trajectories.snapshot(i, r, label) ++
           identity(s, label) ++
           check(
             r["format"] == "mission_analysis.v1" and

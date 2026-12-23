@@ -93,7 +93,7 @@ mod indexed;
 
 #[rustler::nif]
 fn abi_version() -> u32 {
-    8
+    9
 }
 
-rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV8");
+rustler::init!("Elixir.Orbital.Reflector.Models.Illumination.Native.KernelV9");

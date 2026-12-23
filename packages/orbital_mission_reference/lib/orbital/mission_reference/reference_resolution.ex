@@ -1,10 +1,10 @@
 defmodule Orbital.MissionReference.ReferenceResolution do
-  @moduledoc "Earth/J2 reference adapter for independent sampling and integration resolution studies."
+  @moduledoc "Earth reference adapter for independent sampling and integration resolution studies."
   alias Orbital.Foundation.{Epoch, CentralBody}
   alias Orbital.MissionAnalysis
 
   alias Orbital.{
-    MissionReference.J2Sampler,
+    MissionReference.AnchorSampler,
     MissionReference.ReferenceMission,
     MissionAnalysis.WindowRefinement
   }
@@ -100,7 +100,13 @@ defmodule Orbital.MissionReference.ReferenceResolution do
             Keyword.get(controls, :search_backend, :native)
           )
         else
-          {sampler, slice} = J2Sampler.projectable!(p.assets, CentralBody.earth(), anchor_step)
+          {sampler, slice} =
+            AnchorSampler.projectable!(
+              p.assets,
+              CentralBody.earth(),
+              anchor_step,
+              Map.get(p, :anchor_tables, %{})
+            )
 
           {sampler, nil, nil,
            fn ids ->
@@ -144,7 +150,11 @@ defmodule Orbital.MissionReference.ReferenceResolution do
 
         assumptions =
           Map.merge(asset.trajectory.assumptions, %{
-            "state_sampling_model" => "local_RK4_from_fixed_J2_anchors",
+            "state_sampling_model" =>
+              if(asset.trajectory.assumptions["trajectory_provider"],
+                do: "cubic_hermite_pv",
+                else: "local_RK4_from_fixed_J2_anchors"
+              ),
             "integration_anchor_step_s" => anchor_step,
             "requested_sample_step_s" => step
           })
@@ -197,6 +207,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
          ]
        }}
     rescue
+      e in Orbital.Astro.Trajectory.Provider.Error -> {:error, e.reason}
       e in [ArgumentError, KeyError, MatchError] -> {:error, Exception.message(e)}
     end
   end

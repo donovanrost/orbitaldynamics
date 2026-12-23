@@ -7,7 +7,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Native
 
-  def available?, do: Native.point_backend() == {:native, 8}
+  def available?, do: Native.point_backend() == {:native, 9}
   defdelegate run(source, inputs, refinement, policy), to: Illumination.Search
 
   def sites(requests, payload, scene) do
@@ -77,7 +77,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
     do: interiors(anchors, scene, rates, tree, {:all, sites})
 
   def interiors(anchors, scene, rates, tree, index) do
-    {_, _, lookback} = rates
+    lookback = elem(rates, 2)
 
     Stream.concat([nil], anchors)
     |> Stream.chunk_every(3, 1, :discard)
@@ -123,7 +123,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
 
     chunks =
       Enum.reduce_while(0..(count - 2)//128, {[], %{}, %{}}, fn first, {levels, hits, certs} ->
-        case Native.KernelV8.screen(Orbital.Astro.Trajectory.handle(source), params, rows, first) do
+        case Native.KernelV9.screen(Orbital.Astro.Trajectory.handle(source), params, rows, first) do
           nil -> {:halt, nil}
           {data, h, c} -> {:cont, {[data | levels], collect(h, hits), collect(c, certs)}}
         end
@@ -173,11 +173,16 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   end
 
   def classify(prev, a, b, scene, {omega, rate, l}, tree, by_site) do
+    radius = scene.body.equatorial_radius_km
+    accel = scene.body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(scene.body.j2))
+    classify(prev, a, b, scene, {omega, rate, l, accel}, tree, by_site)
+  end
+
+  def classify(prev, a, b, scene, {omega, rate, l, accel}, tree, by_site) do
     t = Epoch.to_seconds(a.epoch)
     h = Epoch.to_seconds(b.epoch) - t
 
     radius = scene.body.equatorial_radius_km
-    accel = scene.body.mu_km3_s2 / (radius * radius) * (1 + 6 * abs(scene.body.j2))
 
     {:ok, env} =
       scene.environment_provider.at(Epoch.add(a.epoch, h / 2), scene.environment_config)

@@ -1,4 +1,4 @@
-// Position-only counterpart of PackedTimeline, EarthOrientation and J2Sampler.
+// Position-only counterpart of PackedTimeline, EarthOrientation and AnchorSampler.
 // Keep the grouping of floating point operations identical to the reference.
 use super::{dot, norm, scale, V};
 use std::f64::consts::{PI, TAU};
@@ -34,6 +34,57 @@ impl<'a, const N: usize> Rows<'a, N> {
         (end && self.time(i) <= t).then_some(i)
     }
 }
+#[derive(Clone, Copy)]
+pub enum Reconstruction {
+    Zonal(f64, f64),
+    Cubic,
+}
+impl Reconstruction {
+    pub fn new(spec: (u8, f64, f64)) -> Option<Self> {
+        match spec {
+            (0, mu, zonal) if mu.is_finite() && mu > 0. && zonal.is_finite() => {
+                Some(Self::Zonal(mu, zonal))
+            }
+            (1, 0., 0.) => Some(Self::Cubic),
+            _ => None,
+        }
+    }
+
+    #[inline]
+    pub fn position(
+        self,
+        a: [f64; 7],
+        t: f64,
+        next: impl FnOnce() -> Option<[f64; 7]>,
+    ) -> Option<V> {
+        let dt = t - a[0];
+        match self {
+            Self::Zonal(mu, zonal) => Some(orbital_j2::position(
+                [a[1], a[2], a[3]],
+                [a[4], a[5], a[6]],
+                dt,
+                mu,
+                zonal,
+            )),
+            Self::Cubic if dt == 0. => Some([a[1], a[2], a[3]]),
+            Self::Cubic => {
+                let b = next()?;
+                let h = b[0] - a[0];
+                if !(dt > 0. && dt <= h && h.is_finite()) {
+                    return None;
+                }
+                let u = dt / h;
+                let f = 1. - u;
+                Some(std::array::from_fn(|i| {
+                    let j = i + 1;
+                    a[j] + (b[j] - a[j]) * u * u * (3. - 2. * u)
+                        + h * u * f * (f * a[j + 3] - u * b[j + 3])
+                }))
+            }
+        }
+    }
+}
+
 pub struct Source<'a> {
     header: [f64; 12],
     cip: Rows<'a, 3>,
@@ -41,7 +92,7 @@ pub struct Source<'a> {
     days: Rows<'a, 10>,
     anchors: Rows<'a, 7>,
     step: f64,
-    gravity: (f64, f64),
+    model: Reconstruction,
 }
 impl<'a> Source<'a> {
     pub fn new(
@@ -49,15 +100,9 @@ impl<'a> Source<'a> {
         [h, c, s, d]: [&'a [u8]; 4],
         anchors: &'a [u8],
         step: f64,
-        gravity: (f64, f64),
+        model: (u8, f64, f64),
     ) -> Option<Self> {
-        if version != 1
-            || h.len() != 96
-            || !step.is_finite()
-            || step <= 0.
-            || !gravity.0.is_finite()
-            || !gravity.1.is_finite()
-        {
+        if version != 1 || h.len() != 96 || !step.is_finite() || step <= 0. {
             return None;
         }
         let header = Rows::new(h, 1)?.row(0)?;
@@ -71,7 +116,7 @@ impl<'a> Source<'a> {
             days: Rows::new(d, 1)?,
             anchors: Rows::new(anchors, 2)?,
             step,
-            gravity,
+            model: Reconstruction::new(model)?,
         })
     }
     pub fn anchor_count(&self) -> usize {
@@ -245,13 +290,7 @@ impl Source<'_> {
     pub fn position(&self, t: f64) -> Option<V> {
         let i = self.anchors.preceding(t)?;
         let a = self.anchor(i)?;
-        Some(orbital_j2::position(
-            [a[1], a[2], a[3]],
-            [a[4], a[5], a[6]],
-            t - a[0],
-            self.gravity.0,
-            self.gravity.1,
-        ))
+        self.model.position(a, t, || self.anchors.row(i + 1))
     }
     pub fn state(&self, t: f64) -> Option<(V, [u8; 128])> {
         let r = self.position(t)?;
@@ -289,7 +328,7 @@ mod tests {
         ]));
         let env: [&[u8]; 4] = [&[1; 96], &[0; 144], &[0; 64], &[0; 160]];
         let make = |version, range: std::ops::Range<usize>, step| {
-            Source::new(version, env, &storage[range], step, (398600., 0.))
+            Source::new(version, env, &storage[range], step, (0, 398600., 0.))
         };
         assert!(make(2, 1..113, 30.).is_none());
         assert!(make(1, 1..112, 30.).is_none());
@@ -318,7 +357,7 @@ mod tests {
             [&h, &[0; 144], &[0; 64], &data],
             &[0; 112],
             30.,
-            (398600., 0.),
+            (0, 398600., 0.),
         )
         .unwrap();
         assert!(source.orientation(1.5).is_none());

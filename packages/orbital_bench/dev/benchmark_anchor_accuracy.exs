@@ -2,7 +2,7 @@ defmodule AnchorAccuracy do
   @moduledoc false
   alias Orbital.Events.EventSearch.Source
   alias Orbital.Foundation.{CentralBody, Vector3}
-  alias Orbital.MissionReference.{BaselineCheck, J2Sampler, ReferenceMission, TrajectoryBlocks}
+  alias Orbital.MissionReference.{BaselineCheck, AnchorSampler, ReferenceMission, TrajectoryBlocks}
 
   def run(args) do
     {:ok, %{"status" => "pass", "baseline_configuration" => config}} = BaselineCheck.verify()
@@ -76,7 +76,7 @@ defmodule AnchorAccuracy do
     config = %{config | "duration_s" => horizon, "sample_step_s" => spacing, "max_step_s" => step}
     p = ReferenceMission.prepare_anchors!(config, directory)
     [asset] = p.assets
-    {sample, _} = J2Sampler.projectable!(p.assets, CentralBody.earth(), spacing, p.anchor_tables)
+    {sample, _} = AnchorSampler.projectable!(p.assets, CentralBody.earth(), spacing, p.anchor_tables)
 
     errors =
       residuals(reference, spacing, fn elapsed -> sample.(asset, config["epoch_s"] + elapsed) end)

@@ -4,7 +4,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV1, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV2, as: Kernel
   alias Orbital.Foundation.{Frame, Pointing, Quaternion}
   alias Orbital.MissionAnalysis.{Budget, Motion, Screening}
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}

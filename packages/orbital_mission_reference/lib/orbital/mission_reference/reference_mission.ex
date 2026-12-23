@@ -1,11 +1,14 @@
 defmodule Orbital.MissionReference.ReferenceMission do
   @moduledoc """
-  Runnable Earth circular-SSO examples built on the generic MissionAnalysis API.
+  Earth mission scenarios with per-spacecraft trajectory providers built on the generic MissionAnalysis API.
 
   This convenience adapter deliberately accepts named surface models and fixed-attitude tasks
-  and the checked-in finite Earth environment. Other bodies, trajectories, and
+  and the checked-in finite Earth environment. Other bodies and
   models use the core API directly. It is not a flight mission definition format.
   """
+  alias Orbital.Astro.Trajectory.Rows
+  alias Orbital.Astro.Trajectory.Provider, as: TrajectoryProvider
+
   alias Orbital.{
     Foundation.CentralBody,
     Foundation.Epoch,
@@ -173,14 +176,20 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
     # Dense blocks are cheaper to read. Reserve seed-only replay for fleets
     # whose full anchor stream would actually exceed the durable store budget.
-    count = J2.Batch.count(duration, step)
+    count = Rows.count(duration, step)
+
+    external_count =
+      Enum.count(config["assets"], fn asset ->
+        Map.get(asset, "propagator", %{"kind" => "j2"}) != %{"kind" => "j2"}
+      end)
+
     fleet_samples = length(config["assets"]) * count
 
     checkpoints? =
       case checkpoints? do
         :bounded when not is_nil(budget) ->
           trunc(step) == step and trunc(max_step) == max_step and
-            fleet_samples * J2.Batch.row_bytes() > budget.spool_bytes
+            fleet_samples * Rows.row_bytes() > budget.spool_bytes
 
         :bounded ->
           fleet_samples > 3_000_000
@@ -194,8 +203,9 @@ defmodule Orbital.MissionReference.ReferenceMission do
       do: raise(ArgumentError, "checkpoint replay requires integer-second anchor and RK4 steps")
 
     anchor_count =
-      length(config["assets"]) *
-        TrajectoryBlocks.stored_anchors(count, checkpoints?)
+      external_count * count +
+        (length(config["assets"]) - external_count) *
+          TrajectoryBlocks.stored_anchors(count, checkpoints?)
 
     if is_nil(budget) and directory != nil and anchor_count > 3_000_000,
       do:
@@ -222,6 +232,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
     solar_year = config["solar_year_s"]
 
     spool = if budget, do: {:atomics.new(1, []), budget.spool_bytes}
+
     mesh = Preparation.new(directory, backend, body, duration, step, max_step)
 
     # Resolve the entire constellation and choose checkpoint layout at the
@@ -238,18 +249,29 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
     jobs =
       Enum.map(specs, fn spec ->
-        {state, inclination, raan} =
-          initial_orbit!(spec, body, epoch, frame, solar_year, environment)
+        {recipe, spec} = Map.pop(spec, "propagator", %{"kind" => "j2"})
+        provider = TrajectoryProvider.resolve!(recipe)
 
         spacecraft =
           Spacecraft.new!(spec["id"], Arguments.positive!(spec["dry_mass_kg"], "dry_mass_kg"))
 
-        scenario =
-          Scenario.new!(spec["id"], spacecraft, state,
-            duration_s: duration,
-            output_step_s: step,
-            central_body: body
-          )
+        {scenario, inclination, raan} =
+          if provider == :j2 or provider.initial_state?() do
+            {state, inclination, raan} =
+              initial_orbit!(spec, body, epoch, frame, solar_year, environment)
+
+            scenario =
+              Scenario.new!(spec["id"], spacecraft, state,
+                duration_s: duration,
+                output_step_s: step,
+                central_body: body
+              )
+
+            {scenario, inclination, raan}
+          else
+            fields!(spec, ~w(id dry_mass_kg payloads resource_budgets))
+            {nil, nil, nil}
+          end
 
         unless is_map(spec["payloads"]) and map_size(spec["payloads"]) > 0,
           do: raise(ArgumentError, "payloads must be a nonempty object")
@@ -265,14 +287,29 @@ defmodule Orbital.MissionReference.ReferenceMission do
           do: raise(ArgumentError, "duplicate payload model on asset #{spec["id"]}")
 
         %{
+          id: spacecraft.id,
           scenario: scenario,
+          provider: provider,
+          source:
+            if(provider != :j2,
+              do:
+                {recipe,
+                 %{
+                   scenario: scenario,
+                   epoch: epoch,
+                   duration: duration,
+                   step: step,
+                   environment: dataset
+                 }}
+            ),
           capabilities: capabilities,
           budgets: spec["resource_budgets"],
-          orbit: %{
-            "asset_id" => scenario.id,
-            "inclination_deg" => inclination,
-            "raan_deg" => raan
-          }
+          orbit:
+            if scenario do
+              %{"asset_id" => spacecraft.id, "inclination_deg" => inclination, "raan_deg" => raan}
+            else
+              %{"asset_id" => spacecraft.id, "source" => recipe["kind"]}
+            end
         }
       end)
 
@@ -281,17 +318,30 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
     finish = fn job, rows ->
       {trajectory, table} =
-        if directory do
-          TrajectoryBlocks.propagate!(
-            spool_directory(directory),
-            job.scenario,
-            max_step,
-            checkpoints?,
-            spool,
-            rows
-          )
-        else
-          {propagate_reference!(job.scenario, max_step), nil}
+        cond do
+          job.provider != :j2 ->
+            {recipe, ctx} = job.source
+            source = TrajectoryProvider.prepare!(job.provider, recipe, ctx)
+
+            TrajectoryBlocks.store!(
+              spool_directory(directory),
+              job.id,
+              source,
+              spool
+            )
+
+          directory ->
+            TrajectoryBlocks.propagate!(
+              spool_directory(directory),
+              job.scenario,
+              max_step,
+              checkpoints?,
+              spool,
+              rows
+            )
+
+          true ->
+            {propagate_reference!(job.scenario, max_step), nil}
         end
 
       if shell do
@@ -301,7 +351,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
           do: raise(ArgumentError, "trajectory outside coverage shell")
       end
 
-      asset = Asset.new!(job.scenario.id, trajectory, job.capabilities, job.budgets)
+      asset = Asset.new!(job.id, trajectory, job.capabilities, job.budgets)
       {asset, job.orbit, table}
     end
 
@@ -311,7 +361,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
           producer = Preparation.start(supervisor, jobs, mesh)
 
           Enum.map(jobs, fn job ->
-            id = job.scenario.id
+            id = job.id
 
             source = %Orbital.MissionAnalysis.Asset.Source{
               id: id,
@@ -323,7 +373,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
                 # Keep allocations and file IO off the coordinator's fleet-sized heap.
                 {{asset, _, table}, rows} =
                   TrajectoryBlocks.prepare!(supervisor, fn ->
-                    rows = Preparation.take(producer, id)
+                    rows = if job.provider == :j2, do: Preparation.take(producer, id)
                     {finish.(job, rows), rows}
                   end)
 
@@ -372,19 +422,25 @@ defmodule Orbital.MissionReference.ReferenceMission do
         "configuration" => config,
         "orbit_estimates" => Enum.map(pairs, &elem(&1, 1)),
         "limits" =>
-          if(config["constellation"],
-            do: [
-              "Earth circular orbit reference adapter, not company spacecraft specifications",
-              "Calibrated J2 shell seeds resolved to osculating J2000 Cartesian states at the mission epoch",
-              "J2-only propagation about J2000 z; no drag, maneuvers, orbit determination uncertainty, or station keeping"
-            ],
-            else: [
-              "Earth circular orbit reference adapter, not company spacecraft specifications",
-              "first-order mean J2 sun-synchronous inclination initialized as osculating elements; no exact repeat guarantee",
-              "ascending-node local solar time estimated from initial Sun right ascension; not a mean-Sun ephemeris",
-              "J2-only propagation; no drag, maneuvers, orbit determination uncertainty, or station keeping"
+          if external_count > 0 do
+            [
+              "Earth J2000 UTC trajectories with per-asset propagation and sampled interpolation checks"
             ]
-          )
+          else
+            if(config["constellation"],
+              do: [
+                "Earth circular orbit reference adapter, not company spacecraft specifications",
+                "Calibrated J2 shell seeds resolved to osculating J2000 Cartesian states at the mission epoch",
+                "J2-only propagation about J2000 z; no drag, maneuvers, orbit determination uncertainty, or station keeping"
+              ],
+              else: [
+                "Earth circular orbit reference adapter, not company spacecraft specifications",
+                "first-order mean J2 sun-synchronous inclination initialized as osculating elements; no exact repeat guarantee",
+                "ascending-node local solar time estimated from initial Sun right ascension; not a mean-Sun ephemeris",
+                "J2-only propagation; no drag, maneuvers, orbit determination uncertainty, or station keeping"
+              ]
+            )
+          end
       }
     }
     |> then(fn p ->
@@ -400,8 +456,13 @@ defmodule Orbital.MissionReference.ReferenceMission do
       end
     end)
     |> then(fn p ->
-      if directory,
-        do: Map.put(p, :anchor_tables, Map.new(pairs, fn {a, _, table} -> {a.id, table} end)),
+      if directory || external_count > 0,
+        do:
+          Map.put(
+            p,
+            :anchor_tables,
+            for({a, _, table} <- pairs, table != nil, into: %{}, do: {a.id, table})
+          ),
         else: p
     end)
   end

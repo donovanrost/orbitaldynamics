@@ -1,7 +1,7 @@
 defmodule RefinedIntervalShadow do
   @moduledoc false
   alias Orbital.Foundation.CentralBody
-  alias Orbital.MissionReference.{J2Sampler, ReferenceMission, TrajectoryBlocks}
+  alias Orbital.MissionReference.{AnchorSampler, ReferenceMission, TrajectoryBlocks}
 
   alias Orbital.MissionReference.ReferenceResolution.{
     CoarseIllumination,
@@ -25,7 +25,7 @@ defmodule RefinedIntervalShadow do
     stats =
       TrajectoryBlocks.with_store(fn dir ->
         p = ReferenceMission.prepare_anchors!(cfg, dir, :bounded)
-        {sample, _} = J2Sampler.projectable!(p.assets, CentralBody.earth(), step, p.anchor_tables)
+        {sample, _} = AnchorSampler.projectable!(p.assets, CentralBody.earth(), step, p.anchor_tables)
         tree = SiteIndex.new(p.requests)
         eph = p.context.environment_config.samples
 

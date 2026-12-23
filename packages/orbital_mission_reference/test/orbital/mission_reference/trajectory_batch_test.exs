@@ -181,7 +181,7 @@ defmodule Orbital.MissionReference.TrajectoryBatchTest do
           velocity_km_s: {0.0, 7.5, 0.0}
         }
 
-        %{scenario: %{id: i, initial_state: state}}
+        %{id: i, provider: :j2, scenario: %{id: i, initial_state: state}}
       end
 
     {pid, dir} =

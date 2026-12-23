@@ -20,7 +20,7 @@ defmodule Orbital.MissionAnalysis do
   Pass `:discovery_nodes` to distribute bounded chunks round-robin over BEAM
   nodes running the same code. With default options discovery runs in the caller.
 
-  Reference J2 refinement also supports local discovery workers. Each worker
+  Reference trajectory refinement also supports local discovery workers. Each worker
   receives the integration anchors and visibility bounds for its spacecraft.
   Reports retain asset/request order, and physical scheduling reuses the model sessions.
 

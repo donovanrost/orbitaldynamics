@@ -43,11 +43,11 @@ defmodule Orbital.MissionReference.Path.ReferenceTest do
     alias Orbital.MissionAnalysis.Motion
     alias Orbital.MissionAnalysis.Path.Checks.Angular
     alias Orbital.Foundation.{CentralBody, Pointing}
-    alias Orbital.MissionReference.J2Sampler
+    alias Orbital.MissionReference.AnchorSampler
 
     step = study["resolution_level"]["sample_step_s"]
     prepared = ReferenceMission.prepare!(Map.merge(mission, study["resolution_level"]))
-    sampler = J2Sampler.new!(prepared.assets, CentralBody.earth(), step)
+    sampler = AnchorSampler.new!(prepared.assets, CentralBody.earth(), step)
 
     for plan <- report["attitude_planning"]["transitions"] do
       asset = Enum.find(prepared.assets, &(&1.id == plan["asset_id"]))

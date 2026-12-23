@@ -42,10 +42,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.LimbIntervals do
           "upper_clearance_deg" => hi,
           "quaternion_wxyz" => Tuple.to_list(q),
           "method" =>
-            if(kind == "moon_limb",
-              do: "fixed_attitude_j2_moon_enclosure",
-              else: "fixed_attitude_j2_limb_enclosure"
-            )
+            "fixed_attitude_#{if asset.trajectory.assumptions["trajectory_provider"], do: "cubic_hermite", else: "j2"}_#{if kind == "moon_limb", do: "moon", else: "limb"}_enclosure"
         }
       end
     else

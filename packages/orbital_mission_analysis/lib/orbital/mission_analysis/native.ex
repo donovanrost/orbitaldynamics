@@ -1,4 +1,4 @@
-defmodule Orbital.MissionAnalysis.Native.KernelV1 do
+defmodule Orbital.MissionAnalysis.Native.KernelV2 do
   @moduledoc false
   @nifs [
     solar_contacts: 4,
@@ -36,35 +36,40 @@ defmodule Orbital.MissionAnalysis.Native do
   three position components and two angular margins in degrees (zero placeholders
   outside the domain). Only scalar replay produces published evidence.
   """
-  alias __MODULE__.KernelV1
-  alias Orbital.Astro.Propagators.Numerical.Gravity
+  alias __MODULE__.KernelV2
 
   @doc "Sample packed UTC epochs, returning 152-byte big-endian inertial and terrestrial state rows."
   def states(trajectory, times),
-    do: KernelV1.states(Orbital.Astro.Trajectory.handle(trajectory), times)
+    do: KernelV2.states(Orbital.Astro.Trajectory.handle(trajectory), times)
 
   def load!(path) do
-    :ok = KernelV1.load(path)
-    1 = KernelV1.abi_version()
+    :ok = KernelV2.load(path)
+    2 = KernelV2.abi_version()
     :ok
   end
 
   def available? do
-    KernelV1.abi_version() == 1
+    KernelV2.abi_version() == 2
   rescue
     ErlangError -> false
   end
 
   @doc false
-  def parameters(body, {x, y, z}, low, high) do
+  def parameters(body, {x, y, z}, low, high, model \\ :zonal) do
     radius = body.equatorial_radius_km
-    {mu, zonal} = Gravity.zonal_j2(body.mu_km3_s2, radius, body.j2)
-    for value <- [mu, zonal, radius, x, y, z, low, high], into: <<>>, do: <<value::float-native>>
+    {tag, mu, zonal} = Orbital.Astro.Trajectory.reconstruction(body, model)
+
+    bytes =
+      for value <- [mu, zonal, radius, x, y, z, low, high],
+          into: <<>>,
+          do: <<value::float-native>>
+
+    <<bytes::binary, tag>>
   end
 
   @doc "Stop at the first flag, returning its index and code. Skip {offset, stride} or {0, 0}."
-  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV1
+  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV2
 
   @doc "Return the first zero-based tick needing scalar review (count if none), and the packed rows."
-  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV1
+  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV2
 end

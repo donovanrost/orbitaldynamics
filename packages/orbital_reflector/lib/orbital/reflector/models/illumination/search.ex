@@ -1,6 +1,6 @@
 defmodule Orbital.Reflector.Models.Illumination.Search do
   @moduledoc false
-  alias Orbital.Reflector.Models.Illumination.Native.KernelV8
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV9
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Indexed
   alias Orbital.MissionAnalysis.Opportunity.Windows
@@ -43,7 +43,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
     |> Enum.chunk_every(8)
     |> Enum.reduce(fallback, fn chunk, acc ->
       work = for input <- chunk, into: <<>>, do: pack_request(input)
-      results = KernelV8.search(Orbital.Astro.Trajectory.handle(source), controls, work)
+      results = KernelV9.search(Orbital.Astro.Trajectory.handle(source), controls, work)
 
       {rows, <<>>} =
         Enum.reduce(chunk, {acc, results}, fn {q, _, spans, _} = input,
@@ -101,7 +101,7 @@ defmodule Orbital.Reflector.Models.Illumination.Search do
       work = pack_request({q, session, group, inside})
 
       <<_::32, result::binary>> =
-        KernelV8.search(Orbital.Astro.Trajectory.handle(source), controls, work)
+        KernelV9.search(Orbital.Astro.Trajectory.handle(source), controls, work)
 
       case result do
         <<0, records::binary>> -> {:cont, <<acc::binary, records::binary>>}

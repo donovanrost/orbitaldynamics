@@ -1,17 +1,18 @@
 defmodule Orbital.MissionReference.TrajectoryBlocks do
   @moduledoc false
+  alias Orbital.Astro.Trajectory.{Provider, Rows}
   alias Orbital.Astro.Propagators.J2
   alias J2.Batch
   alias Orbital.Foundation.{Epoch, Trajectory}
 
-  @row 56
+  @row Rows.row_bytes()
 
   @block_size 64
   @cache_slots 4
   # 64 blocks cover a full day at 30-second spacing and bound reconstructed
   # anchors to 4096 per reader regardless of the number of spacecraft or sites.
   @checkpoint_slots 64
-  defstruct [:path, :first, :size, :replay]
+  defstruct [:path, :first, :size, :replay, reconstruction: :zonal]
 
   def stored_anchors(count, true), do: div(count + @block_size - 1, @block_size)
   def stored_anchors(count, false), do: count
@@ -74,37 +75,77 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   def screen_bounds(value), do: value
 
   def propagate!(directory, scenario, step, checkpoints?, spool, prepared) do
-    {rows, assumptions, native?} =
-      case prepared do
-        nil ->
-          {:ok, rows, assumptions} =
-            J2.propagate_into(scenario, [max_step_s: step], fn states ->
-              for state <- states,
-                  into: <<>>,
-                  do: Batch.pack(state, Epoch.diff(state.epoch, scenario.initial_state.epoch))
-            end)
+    source = Provider.zonal!(scenario, step, prepared)
+    replay = if checkpoints?, do: {scenario, step, is_binary(prepared)}
+    store!(directory, scenario.id, source, spool, replay)
+  end
 
-          {rows, assumptions, false}
+  def store!(directory, id, %Provider{} = source, spool),
+    do: store!(directory, id, source, spool, nil)
 
-        rows ->
-          {rows, J2.assumptions(scenario, step, nil), true}
-      end
-
+  defp store!(directory, id, %Provider{rows: rows, first: first} = source, spool, replay) do
     size = div(byte_size(rows), @row)
-    first = scenario.initial_state
-    last = Batch.at(rows, size - 1, first)
-    path = Path.join(directory, Integer.to_string(System.unique_integer([:positive])))
-    replay = if checkpoints?, do: {scenario, step, native?}
 
-    payload =
-      if checkpoints? do
-        for index <- 0..(size - 1)//@block_size,
-            into: <<>>,
-            do: binary_part(rows, index * @row, @row)
+    {path, states} =
+      if directory do
+        path = Path.join(directory, Integer.to_string(System.unique_integer([:positive])))
+
+        payload =
+          if replay do
+            for index <- 0..(size - 1)//@block_size,
+                into: <<>>,
+                do: binary_part(rows, index * @row, @row)
+          else
+            rows
+          end
+
+        write!(path, payload, spool)
+        {path, [first, Rows.at(rows, size - 1, first)]}
       else
-        rows
+        {{:packed, make_ref(), rows}, Provider.states(source)}
       end
 
+    table = %__MODULE__{
+      path: path,
+      first: first,
+      size: size,
+      replay: replay,
+      reconstruction: source.reconstruction
+    }
+
+    {%Trajectory{states: states, scenario_id: id, assumptions: source.assumptions}, table}
+  end
+
+  # Public sampler/screen constructors may receive in-memory assets without their
+  # prepared tables. Never interpret resampled output or a partial spool as knots.
+  def with_tables(assets, tables) do
+    Enum.reduce(assets, tables, fn
+      %{id: id}, acc when is_map_key(acc, id) ->
+        acc
+
+      %{id: id, trajectory: %{assumptions: %{"trajectory_provider" => e}, states: states}}, acc ->
+        first = hd(states)
+        rows = for s <- states, into: <<>>, do: Rows.pack(s, Epoch.diff(s.epoch, first.epoch))
+
+        unless e["reconstruction"] == "cubic_hermite_pv" and
+                 e["rows_sha256"] == Orbital.Artifact.Encoding.sha256_hex(rows),
+               do: raise(ArgumentError, "original provider anchors required")
+
+        table = %__MODULE__{
+          path: {:packed, make_ref(), rows},
+          first: first,
+          size: length(states),
+          reconstruction: {:cubic, Map.fetch!(e, "acceleration_bound_km_s2")}
+        }
+
+        Map.put(acc, id, table)
+
+      _, acc ->
+        acc
+    end)
+  end
+
+  defp write!(path, payload, spool) do
     if spool do
       {counter, limit} = spool
 
@@ -121,10 +162,6 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
     end
 
     File.write!(path, payload, [:exclusive, :raw])
-    table = %__MODULE__{path: path, first: first, size: size, replay: replay}
-
-    {%Trajectory{states: [first, last], scenario_id: scenario.id, assumptions: assumptions},
-     table}
   end
 
   def portable(%{path: {:packed, _, _}} = table), do: table
@@ -161,7 +198,7 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
   defp projected_time(origin, t), do: Epoch.to_seconds(Epoch.add(origin, t))
 
   def fetch(table, index) when index >= 0 and index < table.size do
-    Batch.at(block(table, div(index, @block_size)), rem(index, @block_size), table.first)
+    Rows.at(block(table, div(index, @block_size)), rem(index, @block_size), table.first)
   end
 
   defp block(table, block) do
@@ -217,14 +254,14 @@ defmodule Orbital.MissionReference.TrajectoryBlocks do
         rows
 
       _ ->
-        first = Batch.at(seed, 0, scenario.initial_state)
+        first = Rows.at(seed, 0, scenario.initial_state)
         local = %{scenario | initial_state: first, duration_s: duration}
         {:ok, trajectory} = J2.propagate(local, max_step_s: step)
         ^count = length(trajectory.states)
 
         for state <- trajectory.states,
             into: <<>>,
-            do: Batch.pack(state, Epoch.diff(state.epoch, scenario.initial_state.epoch))
+            do: Rows.pack(state, Epoch.diff(state.epoch, scenario.initial_state.epoch))
     end
   end
 
