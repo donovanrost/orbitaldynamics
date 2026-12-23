@@ -1,0 +1,224 @@
+defmodule Orbital.Conjunction.CloseApproach do
+  @moduledoc """
+  Geometric screening on a common grid. A primary track is a tuple of cubic
+  Bézier segments in km. Catalog binaries use object-major little-endian
+  Cartesian states (km, km/s) and one status byte per sample (zero is valid).
+  Only the interpolants are screened. The closest sphere hit per object is
+  retained, with coverage gaps reported independently.
+  """
+  alias Orbital.Foundation.Vector3, as: V
+
+  def segment({p, v}, {q, w}, h),
+    do: {p, V.add(p, V.scale(v, h / 3)), V.subtract(q, V.scale(w, h / 3)), q}
+
+  def prepare(
+        %{states: states, status: status, shape: {n, m, 6}, ids: ids, radius_km: radius} = catalog,
+        times
+      )
+      when is_integer(n) and n > 0 and m >= 2 and length(times) == m and length(ids) == n and
+             byte_size(states) == 48 * n * m and byte_size(status) == n * m and is_number(radius) and
+             radius > 0 do
+    axes = Map.get(catalog, :ellipsoid_km)
+    grid = Enum.zip(times, tl(times))
+
+    if Enum.all?(grid, fn {a, b} -> is_number(a) and is_number(b) and b > a end) and
+         Enum.all?(ids, &(is_binary(&1) and &1 != "")) and Enum.uniq(ids) == ids and
+         (is_nil(axes) or
+            (V.valid?(axes) and Enum.all?(Tuple.to_list(axes), &(&1 > 0 and &1 <= radius)))) do
+      {:ok,
+       %{
+         states: states,
+         status: status,
+         ids: ids,
+         m: m,
+         grid: List.to_tuple(grid),
+         radius: radius,
+         axes: axes
+       }}
+    else
+      {:error, :invalid_catalog}
+    end
+  end
+
+  def prepare(_, _), do: {:error, :invalid_catalog}
+
+  # The cubic displacement is a convex combination of differences of control
+  # points. Pad each nominal interval once for all actual candidate tracks.
+  def cull(c, nominal, tracks) do
+    bounds =
+      for i <- 0..(c.m - 2) do
+        p = elem(nominal, i)
+
+        pad =
+          Enum.reduce(tracks, 0.0, fn track, acc ->
+            Enum.reduce(0..3, acc, fn j, b ->
+              max(b, V.norm(V.subtract(elem(elem(track, i), j), elem(p, j))))
+            end)
+          end)
+
+        {a, b} = elem(c.grid, i)
+        {p, (b - a) / 3, c.radius + pad + 1.0e-8}
+      end
+      |> List.to_tuple()
+
+    {rows, gaps} =
+      Enum.reduce(c.ids |> Enum.with_index(), {[], []}, fn {id, i}, {acc, gaps} ->
+        s = binary_part(c.states, 48 * i * c.m, 48 * c.m)
+        flags = binary_part(c.status, i * c.m, c.m)
+        {hits, gap} = scan(s, flags, bounds, -1, id, acc, false, nil)
+        {hits, if(gap, do: [id | gaps], else: gaps)}
+      end)
+
+    %{intervals: Enum.reverse(rows), coverage_gaps: Enum.reverse(gaps)}
+  end
+
+  defp scan(<<>>, <<>>, _, _, _, acc, gap, _), do: {acc, gap}
+
+  defp scan(
+         <<a::little-float-64, b::little-float-64, c::little-float-64, d::little-float-64,
+           e::little-float-64, f::little-float-64, rest::binary>>,
+         <<0, flags::binary>>,
+         bounds,
+         i,
+         id,
+         acc,
+         gap,
+         previous
+       ) do
+    hits =
+      case previous do
+        nil ->
+          acc
+
+        {x, y, z, u, v, w} ->
+          {{p, q, r, s}, h, limit} = elem(bounds, i)
+
+          if near(x, u, a, d, h, elem(p, 0), elem(q, 0), elem(r, 0), elem(s, 0), limit) and
+               near(y, v, b, e, h, elem(p, 1), elem(q, 1), elem(r, 1), elem(s, 1), limit) and
+               near(z, w, c, f, h, elem(p, 2), elem(q, 2), elem(r, 2), elem(s, 2), limit) do
+            [{id, i, segment({{x, y, z}, {u, v, w}}, {{a, b, c}, {d, e, f}}, 3 * h)} | acc]
+          else
+            acc
+          end
+      end
+
+    scan(rest, flags, bounds, i + 1, id, hits, gap, {a, b, c, d, e, f})
+  end
+
+  defp scan(<<_::binary-size(48), rest::binary>>, <<_, flags::binary>>, bounds, i, id, acc, _, _) do
+    scan(rest, flags, bounds, i + 1, id, acc, true, nil)
+  end
+
+  defp near(x, u, a, d, h, p, q, r, s, l) do
+    not ((x - p > l and a - s > l and x + h * u - q > l and a - h * d - r > l) or
+           (p - x > l and s - a > l and q - x - h * u > l and r - a + h * d > l))
+  end
+
+  def screen(c, track, survivors) do
+    hits =
+      Enum.reduce(survivors.intervals, %{}, fn {id, i, obj}, acc ->
+        primary = elem(track, i)
+        [a, b, d, e] = for j <- 0..3, do: V.subtract(elem(obj, j), elem(primary, j))
+        curve = power(a, b, d, e)
+        {dist, u, dr} = minimum(curve)
+
+        if dist <= c.radius do
+          {t, stop} = elem(c.grid, i)
+          time = t + u * (stop - t)
+          hit = %{id: id, time_s: time, miss_km: dist, rtn_km: nil, inside_at_tca: nil}
+          hit = local(hit, primary, u, dr, c.axes)
+          Map.update(acc, id, hit, fn old -> if old.miss_km <= dist, do: old, else: hit end)
+        else
+          acc
+        end
+      end)
+      |> Map.values()
+      |> Enum.sort_by(& &1.id)
+
+    status =
+      cond do
+        hits != [] -> :conflict
+        survivors.coverage_gaps != [] -> :coverage_gap
+        true -> :clear
+      end
+
+    %{status: status, hits: hits}
+  end
+
+  defp local(hit, {a, b, c, d}, u, dr, axes) do
+    {p, q, r, s} = power(a, b, c, d)
+    x = value({p, q, r, s}, u)
+    v = V.add(q, V.scale(V.add(V.scale(r, 2), V.scale(s, 3 * u)), u))
+    h = V.cross(x, v)
+
+    if V.norm(h) > 0 do
+      radial = V.scale(x, 1 / V.norm(x))
+      normal = V.scale(h, 1 / V.norm(h))
+      rtn = [V.dot(dr, radial), V.dot(dr, V.cross(normal, radial)), V.dot(dr, normal)]
+
+      inside =
+        if axes, do: Enum.sum(Enum.zip_with(rtn, Tuple.to_list(axes), &((&1 / &2) ** 2))) <= 1
+
+      %{hit | rtn_km: rtn, inside_at_tca: inside}
+    else
+      hit
+    end
+  end
+
+  defp power(a, b, c, d) do
+    x = V.subtract(b, a)
+    y = V.subtract(V.subtract(c, b), x)
+    {a, V.scale(x, 3), V.scale(y, 3), V.subtract(V.subtract(d, c), V.add(x, V.scale(y, 2)))}
+  end
+
+  defp value({a, b, c, d}, u),
+    do: V.add(a, V.scale(V.add(b, V.scale(V.add(c, V.scale(d, u)), u)), u))
+
+  # r · r' has degree at most five. Each derivative partitions the polynomial
+  # into monotone pieces. Keep partition points too, including tangencies.
+  defp minimum({a, b, c, d} = curve) do
+    poly = [
+      5 * V.dot(d, d),
+      5 * V.dot(c, d),
+      4 * V.dot(b, d) + 2 * V.dot(c, c),
+      3 * (V.dot(a, d) + V.dot(b, c)),
+      2 * V.dot(a, c) + V.dot(b, b),
+      V.dot(a, b)
+    ]
+
+    for u <- [0.0, 1.0 | roots(poly)], reduce: {:infinity, 0, nil} do
+      best ->
+        dr = value(curve, u)
+        min(best, {V.norm(dr), u, dr})
+    end
+  end
+
+  defp roots([x | xs]) when x == 0, do: roots(xs)
+
+  defp roots([a, b]) do
+    if abs(b) < abs(a) and a * b < 0, do: [-b / a], else: []
+  end
+
+  defp roots([_, _, _ | _] = p) do
+    points = roots(Enum.zip_with(p, (length(p) - 1)..1//-1, &Kernel.*/2))
+    edges = [0.0 | points] ++ [1.0]
+
+    extra =
+      for {a, b} <- Enum.zip(edges, tl(edges)),
+          fa = eval(p, a),
+          fa * eval(p, b) < 0,
+          do: bisect(p, a, b, fa, 48)
+
+    Enum.sort(points ++ extra)
+  end
+
+  defp roots(_), do: []
+  defp eval(p, u), do: Enum.reduce(p, 0.0, &(&1 + &2 * u))
+  defp bisect(_, a, b, _, 0), do: (a + b) / 2
+
+  defp bisect(p, a, b, fa, n) do
+    m = (a + b) / 2
+    fm = eval(p, m)
+    if fa * fm <= 0, do: bisect(p, a, m, fa, n - 1), else: bisect(p, m, b, fm, n - 1)
+  end
+end

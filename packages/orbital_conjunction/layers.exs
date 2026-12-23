@@ -8,6 +8,7 @@
      ]
    ]},
   {:projection, [paths: ["orbital/conjunction/encounter"]]},
+  {:geometry, [paths: ["orbital/conjunction/close_approach"]]},
   {:assessment,
    [
      paths: [
