@@ -3,7 +3,7 @@ defmodule Orbital.MissionAnalysis.Path.ClearanceTest do
   alias Orbital.Astro.Environment.{Ephemeris, FixedEnvironment, Moon}
   alias Orbital.Astro.SphericalScene
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, Pointing, Quaternion, StateVector, Vector3}
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.MissionAnalysis.Path.{Checks.Angular, Clearance, Result}
 
   @t 820_500_000.0
@@ -66,7 +66,7 @@ defmodule Orbital.MissionAnalysis.Path.ClearanceTest do
             u
           end
 
-        {:ok, q} = Quaternion.from_direction(u, {0, 0, 1})
+        {:ok, q} = Orbital.Attitude.Alignment.from_direction(u, {0, 0, 1})
         phase = phase(Quaternion.multiply(q, Quaternion.increment({offset, 0, 0})), w, a)
         s = rule(scene, kind, if(kind == "body_limb", do: 0, else: 10), 150)
         {ranges, decision} = Clearance.sweep([{@t, @t + 5, centre, 20.0}], phase, @t, s, 0.25)
@@ -123,7 +123,13 @@ defmodule Orbital.MissionAnalysis.Path.ClearanceTest do
   } do
     c = {7000, 0, 0}
     alpha = :math.asin(scene.body.equatorial_radius_km / 7000)
-    {:ok, q} = Quaternion.from_direction({-:math.cos(alpha), :math.sin(alpha), 0}, {0, 0, 1})
+
+    {:ok, q} =
+      Orbital.Attitude.Alignment.from_direction(
+        {-:math.cos(alpha), :math.sin(alpha), 0},
+        {0, 0, 1}
+      )
+
     p = phase(q, 0, 0)
 
     for threshold <- [-1.0e-9, 0, 1.0e-9] do
@@ -251,7 +257,7 @@ defmodule Orbital.MissionAnalysis.Path.ClearanceTest do
 
   defp random_sweep(u, i) do
     spin = unit_vector()
-    {:ok, q} = Quaternion.from_direction(u, spin)
+    {:ok, q} = Orbital.Attitude.Alignment.from_direction(u, spin)
     offset = Enum.at([1.0e-9, 180 - 1.0e-9, :rand.uniform(), 180 * :rand.uniform()], rem(i, 4))
     q = Quaternion.multiply(q, Quaternion.increment({offset, 0, 0}))
     w = 500 * :rand.uniform()

@@ -40,7 +40,7 @@ defmodule Orbital.MissionReference.Path.ReferenceTest do
   end
 
   defp verify_phase_bounds(report, mission, study) do
-    alias Orbital.MissionAnalysis.Motion
+    alias Orbital.Attitude.Motion
     alias Orbital.MissionAnalysis.Path.Checks.Angular
     alias Orbital.Foundation.{CentralBody, Pointing}
     alias Orbital.MissionReference.AnchorSampler

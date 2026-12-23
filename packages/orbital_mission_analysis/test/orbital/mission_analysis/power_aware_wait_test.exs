@@ -1,8 +1,9 @@
 defmodule Orbital.MissionAnalysis.PowerAwareWaitTest do
   use ExUnit.Case, async: true
   alias Orbital.Foundation.{Quaternion, Vector3}
-  alias Orbital.MissionAnalysis.{Attitude.IdlePose, Motion}
-  alias Orbital.MissionAnalysis.Motion.SavedMotion
+  alias Orbital.Attitude.IdlePose
+  alias Orbital.Attitude.Motion
+  alias Orbital.Attitude.Motion.SavedMotion
 
   @wait %{
     "entry_s" => 2,

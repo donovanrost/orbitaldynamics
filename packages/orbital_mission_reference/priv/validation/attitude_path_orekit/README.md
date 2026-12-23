@@ -69,7 +69,7 @@ Hipparchus builds the payload orientation from pairs of vectors and composes the
 mount using `RotationConvention.VECTOR_OPERATOR`. The conversion from library
 quaternion coordinates to the application's Hamilton active `[w,x,y,z]` convention
 negates the library vector part. The generator asserts a positive-Z 90° convention
-case. Production comparison exercises `Pointing.from_direction`, including the
+case. Production comparison exercises `Orbital.Attitude.Alignment.from_direction`, including the
 mount-composition boundary, and compares quaternion and rotated-vector results.
 
 Fixed-axis and two-axis profile laws are evaluated by library composition at the

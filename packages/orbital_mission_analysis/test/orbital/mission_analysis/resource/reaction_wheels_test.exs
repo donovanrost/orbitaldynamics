@@ -39,7 +39,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
   defp failed(r, id), do: Enum.any?(r.checks, &(&1.id == id and &1.status == :violated))
 
   test "nominal slew time follows wheel momentum and torque, with optional headroom" do
-    alias Orbital.MissionAnalysis.Motion
+    alias Orbital.Attitude.Motion
 
     config =
       Map.merge(config(), %{
@@ -75,7 +75,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
   end
 
   test "brake and tracking ramp resolve their own body axes and reject an excessive endpoint rate" do
-    alias Orbital.MissionAnalysis.Motion
+    alias Orbital.Attitude.Motion
 
     hardware =
       session(
@@ -107,7 +107,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
   end
 
   test "seeded off-axis slews on a tilted triad pass wheel momentum and torque checks throughout" do
-    alias Orbital.MissionAnalysis.Motion
+    alias Orbital.Attitude.Motion
     :rand.seed(:exsss, {13, 40, 71})
 
     for _ <- 1..8 do

@@ -132,7 +132,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
         normalized =
           if Map.has_key?(a, :wait_policy) do
             modes = (path && get_in(path.assets, [id, :modes])) || %{}
-            wait = Orbital.MissionAnalysis.Motion.Wait.new!(a.wait_policy, modes)
+            wait = Orbital.Attitude.Motion.Wait.new!(a.wait_policy, modes)
             Map.put(normalized, :wait_policy, wait)
           else
             normalized
@@ -144,7 +144,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
               Map.put(
                 normalized,
                 :rigid_body,
-                Orbital.MissionAnalysis.Motion.RigidBody.new!(a.rigid_body)
+                Orbital.Attitude.Motion.RigidBody.new!(a.rigid_body)
               ),
             else: normalized
 
@@ -164,7 +164,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
               Map.put(
                 normalized,
                 :saved_motion,
-                Orbital.MissionAnalysis.Motion.SavedMotion.validate!(a.saved_motion)
+                Orbital.Attitude.Motion.SavedMotion.validate!(a.saved_motion)
               ),
             else: normalized
 
@@ -185,7 +185,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
 
             Map.merge(normalized, %{
               wheel_timing_resource_id: model_id,
-              agility: Orbital.MissionAnalysis.Motion.Agility.new(hardware)
+              agility: Orbital.Attitude.Motion.Agility.new(hardware)
             })
           else
             normalized
@@ -294,7 +294,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
                 Map.put(
                   described,
                   "rigid_body",
-                  Orbital.MissionAnalysis.Motion.RigidBody.describe(a.rigid_body)
+                  Orbital.Attitude.Motion.RigidBody.describe(a.rigid_body)
                 ),
               else: described
 

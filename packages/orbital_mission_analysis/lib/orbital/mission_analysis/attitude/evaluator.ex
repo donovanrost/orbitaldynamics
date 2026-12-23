@@ -11,7 +11,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   alias Orbital.MissionAnalysis.Attitude.{Profile, Horizon}
   alias Orbital.MissionAnalysis.OpportunityPartitions.Frontier
   alias Orbital.MissionAnalysis.DiscoveryBatch
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.MissionAnalysis.{Budget, Screening}
 
@@ -37,9 +37,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
           if rigid &&
                rigid.inertia_tensor_kg_m2 !=
-                 Orbital.MissionAnalysis.Motion.Inertia.new!(
-                   m.configuration["inertia_tensor_kg_m2"]
-                 ),
+                 Orbital.Attitude.Motion.Inertia.new!(m.configuration["inertia_tensor_kg_m2"]),
              do: raise(ArgumentError, "wheel and rigid-body inertia tensors must match")
         end
       end
@@ -1507,7 +1505,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       source =
         if previous,
           do:
-            Orbital.MissionAnalysis.Motion.Wait.activity_end(
+            Orbital.Attitude.Motion.Wait.activity_end(
               List.last(previous["attitude_profile"]),
               policy,
               asset.id,
@@ -1537,7 +1535,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
            {:continue, incoming, cache} <-
              acquire(asset, request, source, first, policy, state_at, cache) do
         endpoint =
-          Orbital.MissionAnalysis.Motion.Wait.activity_end(last, policy, asset.id, request.id)
+          Orbital.Attitude.Motion.Wait.activity_end(last, policy, asset.id, request.id)
 
         outgoing =
           cond do
@@ -1895,7 +1893,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
                 {:cont,
                  {:ok, [plan | plans],
-                  Orbital.MissionAnalysis.Motion.Wait.activity_end(
+                  Orbital.Attitude.Motion.Wait.activity_end(
                     List.last(activity["attitude_profile"]),
                     policy,
                     id,

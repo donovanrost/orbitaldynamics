@@ -1,6 +1,7 @@
 defmodule Orbital.Bench.PhysicalPass do
   @moduledoc false
-  alias Orbital.Astro.{FrameTransform, PassGeometry, Topocentric}
+  alias Orbital.Attitude.PassGeometry
+  alias Orbital.Astro.{FrameTransform, Topocentric}
   alias Orbital.Astro.EarthOrientation.{Series, Timeline}
   alias Orbital.Astro.FrameTransform.Prepared
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, SurfaceSite}

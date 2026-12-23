@@ -1,7 +1,7 @@
-defmodule Orbital.MissionAnalysis.Motion.SavedMotion do
+defmodule Orbital.Attitude.Motion.SavedMotion do
   @moduledoc "Finite saved-motion intervals with original phase clocks and explicit endpoint joins."
-  alias Orbital.MissionAnalysis.Motion
-  alias Orbital.MissionAnalysis.Motion.RigidBody
+  alias Orbital.Attitude.Motion
+  alias Orbital.Attitude.Motion.RigidBody
   alias Orbital.Foundation.Quaternion
   alias Orbital.Foundation.Arguments
   alias Orbital.Foundation.Vector3, as: V

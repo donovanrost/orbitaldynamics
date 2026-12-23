@@ -1,9 +1,9 @@
-defmodule Orbital.MissionAnalysis.Motion.ConeTest do
+defmodule Orbital.Attitude.Motion.ConeTest do
   use ExUnit.Case, async: true
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector}
   alias Orbital.Foundation.Quaternion, as: Q
   alias Orbital.Foundation.Vector3, as: V
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.MissionAnalysis.Path.Checks.Angular
   alias Orbital.Astro.SphericalScene
 

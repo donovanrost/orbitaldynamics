@@ -1,6 +1,6 @@
-defmodule Orbital.MissionAnalysis.Motion.Agility do
+defmodule Orbital.Attitude.Motion.Agility do
   @moduledoc "Directional wheel limits for fixed-axis motion at zero total momentum and external torque."
-  alias Orbital.MissionAnalysis.Motion.Allocation
+  alias Orbital.Attitude.Motion.Allocation
   @deg 180 / :math.pi()
 
   def new(s) do

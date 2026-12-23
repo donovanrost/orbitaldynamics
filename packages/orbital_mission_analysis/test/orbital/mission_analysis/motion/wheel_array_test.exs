@@ -1,8 +1,8 @@
-defmodule Orbital.MissionAnalysis.Motion.WheelArrayTest do
+defmodule Orbital.Attitude.Motion.WheelArrayTest do
   use ExUnit.Case, async: true
   alias Orbital.Foundation.{Quaternion, Vector3}
   alias Vector3, as: V
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Motion.{Agility, Allocation, Inertia, RigidBody}
   alias Orbital.MissionAnalysis.Resource.ReactionWheels, as: Wheels
   @xyz [[1, 0, 0], [0, 1, 0], [0, 0, 1]]

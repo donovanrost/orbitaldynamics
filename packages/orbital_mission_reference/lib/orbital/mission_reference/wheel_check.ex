@@ -76,7 +76,7 @@ defmodule Orbital.MissionReference.WheelCheck do
   defp compare(c, ref, step) do
     config = %{
       "wheel_axes_body" => c["axes"],
-      "inertia_tensor_kg_m2" => Orbital.MissionAnalysis.Motion.Inertia.diagonal(c["inertia"]),
+      "inertia_tensor_kg_m2" => Orbital.Attitude.Motion.Inertia.diagonal(c["inertia"]),
       "initial_momentum_nms" => c["initial_momentum"],
       "momentum_capacity_nms" => c["momentum_capacity"],
       "max_motor_torque_nm" => c["motor_capacity"],

@@ -1,7 +1,7 @@
-defmodule Orbital.MissionAnalysis.Motion.Wait do
+defmodule Orbital.Attitude.Motion.Wait do
   @moduledoc "Declared operating modes for rest intervals and optional two-leg parking maneuvers."
   alias Orbital.Foundation.{Arguments, Quaternion}
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
 
   def new!(config, modes) when is_map(config) do
     required = ~w(hold_mode switch_mode initial_mode entry_s exit_s minimum_dwell_s)

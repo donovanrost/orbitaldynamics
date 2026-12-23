@@ -158,7 +158,7 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
 
     with {:ok, ref, drift, metadata} <- phase_reference(session, a, b, state_at),
          {low, high} <-
-           Orbital.MissionAnalysis.Motion.Cone.extrema(phase, origin, session.axis, ref) do
+           Orbital.Attitude.Motion.Cone.extrema(phase, origin, session.axis, ref) do
       # All angles are between 0 and 180. Only the frozen-reference extrema
       # have known attaining witnesses, hence opposite signs for violation tests.
       {outer_low, outer_high, at_min, at_max} =

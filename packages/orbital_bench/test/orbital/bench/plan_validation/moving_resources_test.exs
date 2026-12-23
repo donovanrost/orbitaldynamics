@@ -366,8 +366,7 @@ defmodule Orbital.Bench.PlanValidation.MovingResourcesTest do
 
       c = %{
         "wheel_axes_body" => input["axes"],
-        "inertia_tensor_kg_m2" =>
-          Orbital.MissionAnalysis.Motion.Inertia.diagonal(input["inertia"]),
+        "inertia_tensor_kg_m2" => Orbital.Attitude.Motion.Inertia.diagonal(input["inertia"]),
         "initial_momentum_nms" => input["initial_momentum"]
       }
 

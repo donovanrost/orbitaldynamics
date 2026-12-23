@@ -1,4 +1,4 @@
-defmodule Orbital.MissionAnalysis.Motion.Inertia do
+defmodule Orbital.Attitude.Motion.Inertia do
   @moduledoc "Signed symmetric inertia matrix in body coordinates, in kg m²."
   alias Orbital.Foundation.Arguments
   alias Orbital.Foundation.Vector3, as: V

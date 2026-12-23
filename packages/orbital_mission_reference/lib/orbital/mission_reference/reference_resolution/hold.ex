@@ -3,7 +3,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.Hold do
   @behaviour Orbital.MissionAnalysis.Path.Batch
   alias Orbital.Astro.Environment.Provider
   alias Orbital.Foundation.{Frame, Pointing, Quaternion, Vector3}
-  alias Orbital.MissionAnalysis.{Budget, Motion}
+  alias Orbital.Attitude.Motion
+  alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Path.{Checks.Angular, Clearance, Result}
   alias Orbital.MissionReference.ReferenceResolution.RefinedScreen
   alias Orbital.MissionAnalysis.Native

@@ -2,7 +2,8 @@
 Code.require_file("../../orbital_link/test/support/orbital/link/pass_example.ex", __DIR__)
 
 defmodule PassCapacityBench do
-  alias Orbital.Astro.{EarthOrientation, PassGeometry, Topocentric}
+  alias Orbital.Attitude.PassGeometry
+  alias Orbital.Astro.{EarthOrientation, Topocentric}
   alias Orbital.Astro.EarthOrientation.{Parameters, Matrix}
   alias Orbital.Astro.FrameTransform.Prepared
   alias Orbital.Foundation.{Epoch, Frame, StateVector}

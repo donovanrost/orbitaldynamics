@@ -10,7 +10,8 @@ defmodule Orbital.MissionAnalysis.Path.Runner do
     Result
   }
 
-  alias Orbital.MissionAnalysis.{Budget, Motion}
+  alias Orbital.Attitude.Motion
+  alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.Foundation.Pointing
   alias Orbital.Artifact.JsonSafety

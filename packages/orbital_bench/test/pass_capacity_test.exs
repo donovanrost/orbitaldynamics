@@ -1,6 +1,7 @@
 defmodule Orbital.Bench.PassCapacityTest do
   use ExUnit.Case, async: true
-  alias Orbital.Astro.{PassGeometry, Topocentric}
+  alias Orbital.Attitude.PassGeometry
+  alias Orbital.Astro.Topocentric
   alias Orbital.Astro.FrameTransform.Prepared
   alias Orbital.Foundation.{Epoch, Frame, StateVector}
   alias Orbital.Link.{PassCapacity, PassExample}

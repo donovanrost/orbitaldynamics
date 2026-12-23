@@ -9,7 +9,7 @@ The generic, mission-independent mission-analysis engine: runner, assets, reques
 - `Orbital.MissionAnalysis`, `Asset`, `Request`, `Evaluation`
 - `Orbital.MissionAnalysis.Model`, `Path.Check`, `PairScreen`, `Screening` behaviours
 - `Orbital.MissionAnalysis.Scheduling` (and `Scheduling.CommandDelivery`)
-- `Orbital.MissionAnalysis.Motion`, `Budget`, `ReportData`
+- `Orbital.Attitude.Motion`, `Budget`, `ReportData`
 
 ## Native replay
 

@@ -3,7 +3,7 @@ defmodule Orbital.MissionAnalysis.Path.RunnerTest do
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory}
   alias Orbital.MissionAnalysis
   alias Orbital.MissionAnalysis.{Asset, Request, Evaluation, WindowRefinement}
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Pointing
   alias Orbital.Foundation.Quaternion
   alias Orbital.MissionAnalysis.Attitude.Policy, as: AttitudePolicy

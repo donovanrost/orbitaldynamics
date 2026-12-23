@@ -15,7 +15,6 @@
        "orbital/mission_analysis/budget",
        "orbital/mission_analysis/command_limits",
        "orbital/mission_analysis/model",
-       "orbital/mission_analysis/motion",
        "orbital/mission_analysis/native",
        "orbital/mission_analysis/native_data",
        "orbital/mission_analysis/path/check",
@@ -33,7 +32,6 @@
    [
      paths: [
        "orbital/mission_analysis/attitude/horizon",
-       "orbital/mission_analysis/attitude/idle_pose",
        "orbital/mission_analysis/attitude/profile",
        "orbital/mission_analysis/attitude/report",
        "orbital/mission_analysis/discovery_batch",

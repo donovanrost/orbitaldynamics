@@ -1,6 +1,6 @@
 defmodule Orbital.MissionReference.PlanRevision.MotionHistory do
   @moduledoc "Source-bound execution intervals and reusable future motion; no observation or abort is inferred."
-  alias Orbital.MissionAnalysis.Motion.SavedMotion
+  alias Orbital.Attitude.Motion.SavedMotion
   alias Orbital.MissionReference.PlanRevision.SkipScope
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
 

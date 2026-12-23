@@ -1,9 +1,9 @@
-defmodule Orbital.MissionAnalysis.Motion.RigidBodyTest do
+defmodule Orbital.Attitude.Motion.RigidBodyTest do
   use ExUnit.Case, async: true
 
   alias Orbital.MissionAnalysis.Attitude.{Policy, Profile}
-  alias Orbital.MissionAnalysis.Motion
-  alias Orbital.MissionAnalysis.Motion.RigidBody
+  alias Orbital.Attitude.Motion
+  alias Orbital.Attitude.Motion.RigidBody
   alias Orbital.Foundation.Quaternion
   alias Orbital.Foundation.Pointing
 
@@ -14,7 +14,7 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBodyTest do
   defp body(moments \\ [2, 3, 4], capacities \\ [10, 10, 10]),
     do:
       RigidBody.new!(%{
-        inertia_tensor_kg_m2: Orbital.MissionAnalysis.Motion.Inertia.diagonal(moments),
+        inertia_tensor_kg_m2: Orbital.Attitude.Motion.Inertia.diagonal(moments),
         max_body_torque_nm: capacities
       })
 

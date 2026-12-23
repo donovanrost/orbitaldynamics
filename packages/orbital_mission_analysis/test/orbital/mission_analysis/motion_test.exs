@@ -1,7 +1,7 @@
-defmodule Orbital.MissionAnalysis.MotionTest do
+defmodule Orbital.Attitude.MotionTest do
   use ExUnit.Case, async: true
   alias Orbital.Foundation.Vector3, as: V
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Quaternion
   alias Orbital.Foundation.Pointing
   alias Orbital.Foundation.Frame
@@ -33,13 +33,15 @@ defmodule Orbital.MissionAnalysis.MotionTest do
       "roll_reference_inertial" => [0, 0, 1]
     }
 
-    assert {:ok, p} = Pointing.from_direction({1, 0, 0}, frame, config)
+    assert {:ok, p} = Orbital.Attitude.Alignment.from_direction({1, 0, 0}, frame, config)
     body_boresight = Quaternion.rotate(Quaternion.inverse(mount), {0, 0, 1})
 
     assert V.norm(V.subtract(Quaternion.rotate(p.quaternion, body_boresight), {1, 0, 0})) <
              1.0e-12
 
-    assert {:unknown, :roll_reference_singular} = Quaternion.from_direction({0, 0, 1}, {0, 0, 1})
+    assert {:unknown, :roll_reference_singular} =
+             Orbital.Attitude.Alignment.from_direction({0, 0, 1}, {0, 0, 1})
+
     assert_raise ArgumentError, fn -> Quaternion.new!([0, 0, 0, 0]) end
   end
 

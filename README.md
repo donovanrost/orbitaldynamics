@@ -54,6 +54,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | Package | Purpose |
 |---|---|
 | [`orbital_foundation`](packages/orbital_foundation/README.md) | Domain-neutral primitives: vectors, quaternions, epochs, frames, state vectors, orbit elements, units. |
+| [`orbital_attitude`](packages/orbital_attitude/README.md) | Pointing laws, slew and wheel kinematics, attitude profiles and AEM exchange. |
 | [`orbital_astro`](packages/orbital_astro/README.md) | Environment and frame providers, force models, propagator behaviours, scenarios and runner, access geometry. |
 | [`orbital_estimation_study`](packages/orbital_estimation_study/README.md) | Run orbit determination from pinned measurement inputs and publish evidence. |
 | [`orbital_estimation`](packages/orbital_estimation/README.md) | Batch orbit determination from onboard GNSS fixes, with covariance and residuals. |
@@ -181,8 +182,11 @@ graph TD
   orbital_assurance --> orbital_artifact
   orbital_astro --> orbital_assurance
   orbital_astro --> orbital_foundation
+  orbital_attitude --> orbital_astro
+  orbital_attitude --> orbital_ccsds
   orbital_bench --> orbital_artifact
   orbital_bench --> orbital_astro
+  orbital_bench --> orbital_attitude
   orbital_bench -.-> orbital_campaign
   orbital_bench --> orbital_ccsds
   orbital_bench --> orbital_components
@@ -231,6 +235,7 @@ graph TD
   orbital_dynamics --> orbital_artifact
   orbital_dynamics --> orbital_assurance
   orbital_dynamics --> orbital_astro
+  orbital_dynamics --> orbital_attitude
   orbital_dynamics -.-> orbital_bench
   orbital_dynamics --> orbital_cadence
   orbital_dynamics --> orbital_campaign
@@ -293,6 +298,7 @@ graph TD
   orbital_maneuver_design --> orbital_ccsds
   orbital_maneuver_design --> orbital_propulsion
   orbital_mission_analysis --> orbital_artifact
+  orbital_mission_analysis --> orbital_attitude
   orbital_mission_analysis --> orbital_data_storage
   orbital_mission_analysis --> orbital_events
   orbital_mission_reference --> orbital_components

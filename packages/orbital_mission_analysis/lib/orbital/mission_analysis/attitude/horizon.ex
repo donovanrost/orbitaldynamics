@@ -2,7 +2,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
   @moduledoc "Explicit finite planning horizon and fixed inertial terminal attitudes."
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Foundation.Arguments
-  alias Orbital.MissionAnalysis.{Budget, Motion, Screening, VerificationEvidence}
+  alias Orbital.Attitude.Motion
+  alias Orbital.MissionAnalysis.Budget
+  alias Orbital.MissionAnalysis.Screening
+  alias Orbital.MissionAnalysis.VerificationEvidence
   alias Orbital.MissionAnalysis.Support.Lookahead
   alias Orbital.Foundation.Quaternion
   alias Orbital.MissionAnalysis.Path.Runner
@@ -183,7 +186,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
         do: Map.put(destination, "terminal_mode", t.mode),
         else: destination
 
-    Orbital.MissionAnalysis.Motion.SavedMotion.terminal(
+    Orbital.Attitude.Motion.SavedMotion.terminal(
       source,
       destination,
       policy.assets[asset.id],
@@ -355,7 +358,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
           source =
             if last,
               do:
-                Orbital.MissionAnalysis.Motion.Wait.activity_end(
+                Orbital.Attitude.Motion.Wait.activity_end(
                   List.last(last["attitude_profile"]),
                   policy,
                   id,

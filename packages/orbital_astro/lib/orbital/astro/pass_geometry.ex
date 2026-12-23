@@ -7,7 +7,7 @@ defmodule Orbital.Astro.PassGeometry do
   horizontally with increasing azimuth (east at north). At the zenith keyhole
   +X is station east. Mount quaternions map parent coordinates into antenna coordinates.
   """
-  alias Orbital.Astro.{FrameTransform, LocalOrbitalFrame, Topocentric}
+  alias Orbital.Astro.{FrameTransform, Topocentric}
   alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
   alias Orbital.Astro.FrameTransform.Prepared
   alias Orbital.Foundation.{Frame, Quaternion, Vector3}
@@ -70,21 +70,8 @@ defmodule Orbital.Astro.PassGeometry do
     end
   end
 
-  defp body_axes(:nadir_fixed, state, transform, _los, _t) do
-    {:ok, frame} = LocalOrbitalFrame.prepare(state, :lvlh, :inertial)
-    Matrix.multiply(frame.matrix, Matrix.transpose(transform.matrix))
-  end
-
-  defp body_axes(:station_tracking, state, transform, los, _t) do
-    normal =
-      Vector3.cross(state.position_km, state.velocity_km_s)
-      |> then(&Matrix.rotate(transform.matrix, &1))
-
-    case Quaternion.from_direction(los, normal) do
-      {:ok, q} -> axes(q)
-      {:unknown, _} -> raise ArgumentError, "tracking roll reference singular"
-    end
-  end
+  defp body_axes(fun, state, transform, los, t) when is_function(fun, 4),
+    do: axes(fun.(state, transform, los, t))
 
   defp body_axes(fun, _state, transform, _los, t) when is_function(fun, 1),
     do: Matrix.multiply(axes(fun.(t)), Matrix.transpose(transform.matrix))

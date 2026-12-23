@@ -1,4 +1,4 @@
-defmodule Orbital.MissionAnalysis.Attitude.IdlePose do
+defmodule Orbital.Attitude.IdlePose do
   @moduledoc """
   Construct a fixed inertial pose for a body-mounted panel with a limb clearance
   requirement on the same axis. The sampled orbit envelope guides the design;
@@ -47,16 +47,16 @@ defmodule Orbital.MissionAnalysis.Attitude.IdlePose do
       end
 
     body =
-      case Quaternion.from_direction(panel_body, roll_body) do
+      case Orbital.Attitude.Alignment.from_direction(panel_body, roll_body) do
         {:ok, q} -> q
         _ -> raise ArgumentError, "idle roll axis must be independent of panel axis"
       end
 
     {inertial, reference} =
-      case Quaternion.from_direction(panel, roll_inertial) do
+      case Orbital.Attitude.Alignment.from_direction(panel, roll_inertial) do
         {:unknown, :roll_reference_singular} ->
           fallback = Enum.min_by([{1, 0, 0}, {0, 1, 0}, {0, 0, 1}], &abs(V.dot(panel, &1)))
-          {:ok, q} = Quaternion.from_direction(panel, fallback)
+          {:ok, q} = Orbital.Attitude.Alignment.from_direction(panel, fallback)
           {q, fallback}
 
         {:ok, q} ->

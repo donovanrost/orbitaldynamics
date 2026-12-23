@@ -6,7 +6,9 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   """
   alias Orbital.MissionAnalysis.Native.KernelV2, as: Kernel
   alias Orbital.Foundation.{Frame, Pointing, Quaternion}
-  alias Orbital.MissionAnalysis.{Budget, Motion, Screening}
+  alias Orbital.Attitude.Motion
+  alias Orbital.MissionAnalysis.Budget
+  alias Orbital.MissionAnalysis.Screening
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
   alias Orbital.MissionAnalysis.Support.SampleMesh
 

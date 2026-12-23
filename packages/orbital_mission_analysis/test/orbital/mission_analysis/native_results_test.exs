@@ -170,7 +170,7 @@ defmodule Orbital.MissionAnalysis.NativeResultsTest do
   test "actual path admission performs no recursive payload or JSON scans; forged results fail" do
     alias Orbital.Foundation.{Epoch, Frame, StateVector, Trajectory}
     alias Orbital.MissionAnalysis.Asset
-    alias Orbital.MissionAnalysis.Motion
+    alias Orbital.Attitude.Motion
     frame = Frame.new!(:toy, :toy, :inertial)
     state = fn t -> StateVector.new!({2000, 0, 0}, {0, 0, 0}, Epoch.new!(t, :tai), frame) end
 

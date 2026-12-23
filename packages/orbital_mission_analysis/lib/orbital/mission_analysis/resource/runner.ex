@@ -5,7 +5,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
   alias Orbital.MissionAnalysis.Budget
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Pointing
   alias Orbital.MissionAnalysis.Path.Result
   alias Orbital.Artifact.JsonSafety
@@ -309,7 +309,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                     get_in(policy.path_constraints.assets, [asset.id, :transition_mode])
                   )
                 ) ++ [segment],
-              Orbital.MissionAnalysis.Motion.Wait.activity_end(
+              Orbital.Attitude.Motion.Wait.activity_end(
                 List.last(a["attitude_profile"]),
                 policy,
                 asset.id,

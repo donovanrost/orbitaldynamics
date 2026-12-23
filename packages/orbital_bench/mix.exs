@@ -24,6 +24,7 @@ defmodule OrbitalBench.MixProject do
 
   defp deps do
     [
+      {:orbital_attitude, path: "../orbital_attitude"},
       {:exla, "~> 0.11", optional: true},
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_astro, path: "../orbital_astro"},

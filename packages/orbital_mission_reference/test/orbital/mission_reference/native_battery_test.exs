@@ -7,15 +7,13 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
     alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
     alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector, Vector3}
 
-    alias Orbital.MissionAnalysis.{
-      Asset,
-      Budget,
-      Motion,
-      Resource.Battery,
-      Resource.Runner,
-      Support.ReplayCache,
-      Support.SampleMesh
-    }
+    alias Orbital.Attitude.Motion
+    alias Orbital.MissionAnalysis.Asset
+    alias Orbital.MissionAnalysis.Budget
+    alias Orbital.MissionAnalysis.Resource.Battery
+    alias Orbital.MissionAnalysis.Resource.Runner
+    alias Orbital.MissionAnalysis.Support.ReplayCache
+    alias Orbital.MissionAnalysis.Support.SampleMesh
 
     alias Orbital.MissionReference.{ReferenceResolution.RefinedScreen, TrajectoryBlocks}
 

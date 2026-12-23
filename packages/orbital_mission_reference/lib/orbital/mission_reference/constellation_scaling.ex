@@ -83,7 +83,7 @@ defmodule Orbital.MissionReference.ConstellationScaling do
   defp idle_pose(asset, study, mission, sun, roll) do
     alias Orbital.Astro.Propagators.J2
     alias Orbital.Foundation.{Arguments, CentralBody, Epoch, Frame, StateVector, Vector3}
-    alias Orbital.MissionAnalysis.Attitude.IdlePose
+    alias Orbital.Attitude.IdlePose
     id = asset["id"]
     body = CentralBody.earth()
 

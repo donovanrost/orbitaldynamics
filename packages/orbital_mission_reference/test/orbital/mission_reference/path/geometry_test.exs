@@ -35,7 +35,7 @@ defmodule Orbital.MissionReference.Path.GeometryTest do
   defp state(s), do: StateVector.new!({1100, 0, 0}, {0, 0, 0}, Epoch.new!(0, :tai), s.frame)
 
   defp pose(s, normal) do
-    {:ok, q} = Quaternion.from_direction(normal, {0, 0, 1})
+    {:ok, q} = Orbital.Attitude.Alignment.from_direction(normal, {0, 0, 1})
     Pointing.new!(s.frame, q)
   end
 

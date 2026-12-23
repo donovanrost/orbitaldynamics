@@ -901,7 +901,7 @@ defmodule Orbital.Reflector.Models.Illumination do
       if direction == nil,
         do: {:unknown, :pointing_direction_undefined},
         else:
-          Orbital.Foundation.Pointing.from_direction(
+          Orbital.Attitude.Alignment.from_direction(
             direction,
             state.frame,
             configuration

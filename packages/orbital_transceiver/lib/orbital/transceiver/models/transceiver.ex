@@ -2,7 +2,7 @@ defmodule Orbital.Transceiver.Models.Transceiver do
   @moduledoc "Nadir-pointing spacecraft with an ideal cone-limited dual-band transceiver."
   @behaviour Orbital.MissionAnalysis.Model
   alias Orbital.Astro.SphericalScene
-  alias Orbital.Foundation.{Pointing, Vector3}
+  alias Orbital.Foundation.Vector3
   alias Orbital.Link.Antenna
   alias Orbital.MissionAnalysis.{Evaluation, Support, Path}
   alias Orbital.Transceiver.Budget
@@ -215,7 +215,7 @@ defmodule Orbital.Transceiver.Models.Transceiver do
 
   def pointing(state, _, config) do
     p = state.position_km
-    Pointing.from_direction(Vector3.scale(p, -1), state.frame, config)
+    Orbital.Attitude.Alignment.from_direction(Vector3.scale(p, -1), state.frame, config)
   end
 
   def activity_mode(mode, s) do

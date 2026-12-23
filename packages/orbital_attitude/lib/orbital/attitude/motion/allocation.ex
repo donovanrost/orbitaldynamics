@@ -1,11 +1,11 @@
-defmodule Orbital.MissionAnalysis.Motion.Allocation do
+defmodule Orbital.Attitude.Motion.Allocation do
   @moduledoc """
   Maps body momentum to wheel coordinates. Each minimax region stores a
   normalized facet normal and a linear allocation, or a smaller planar fan.
   The same rows map a body torque to the one-sided derivative in that region.
   """
   alias Orbital.Foundation.Vector3, as: V
-  alias Orbital.MissionAnalysis.Motion.Inertia, as: J
+  alias Orbital.Attitude.Motion.Inertia, as: J
   @eps 1.0e-12
   @basis [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}]
 

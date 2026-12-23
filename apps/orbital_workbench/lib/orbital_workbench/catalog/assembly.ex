@@ -251,7 +251,7 @@ defmodule OrbitalWorkbench.Catalog.Assembly do
           "configuration" => %{
             "wheel_axes_body" => axes,
             "inertia_tensor_kg_m2" =>
-              Orbital.MissionAnalysis.Motion.Inertia.diagonal(
+              Orbital.Attitude.Motion.Inertia.diagonal(
                 bus["principal_moments_kg_m2"] || [50, 50, 50]
               ),
             "momentum_capacity_nms" => Enum.map(units, &v(&1, "momentum_capacity_nms")),

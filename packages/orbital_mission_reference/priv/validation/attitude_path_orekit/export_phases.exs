@@ -1,5 +1,5 @@
 # Phase times/accelerations are production outputs, not an independent duration oracle.
-alias Orbital.MissionAnalysis.Motion
+alias Orbital.Attitude.Motion
 [directory] = System.argv()
 
 read = fn path ->

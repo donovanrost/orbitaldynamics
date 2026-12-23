@@ -1,11 +1,11 @@
-defmodule Orbital.MissionAnalysis.Motion.RigidBody do
+defmodule Orbital.Attitude.Motion.RigidBody do
   @moduledoc "Ideal rigid-body torque demand in declared body axes; no wheel allocation, stored wheel momentum or external disturbances."
   alias Orbital.Foundation.Arguments
   alias Orbital.Foundation.Quaternion, as: Q
   alias Orbital.Foundation.Vector3, as: V
   @rad :math.pi() / 180
 
-  alias Orbital.MissionAnalysis.Motion.Inertia
+  alias Orbital.Attitude.Motion.Inertia
 
   def new!(%{inertia_tensor_kg_m2: j, max_body_torque_nm: cap} = c) when map_size(c) == 2 do
     capacity = Arguments.vector!(cap, "body torque capacity Nm")
@@ -99,7 +99,7 @@ defmodule Orbital.MissionAnalysis.Motion.RigidBody do
           pose =
             if p["source_phase"] do
               k =
-                Orbital.MissionAnalysis.Motion.kinematics_at_phase(
+                Orbital.Attitude.Motion.kinematics_at_phase(
                   p,
                   plan["source_epoch_s"],
                   pose["epoch_s"]

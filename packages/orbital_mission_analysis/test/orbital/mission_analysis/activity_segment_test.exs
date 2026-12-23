@@ -4,7 +4,7 @@ defmodule Orbital.MissionAnalysis.ActivitySegmentTest do
   alias Orbital.MissionAnalysis
   alias Orbital.MissionAnalysis.{Asset, Request, Evaluation, WindowRefinement}
   alias Orbital.MissionAnalysis.Attitude.Policy
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Pointing
   alias Orbital.Foundation.Quaternion
   alias Orbital.MissionAnalysis.Scheduling

@@ -21,6 +21,7 @@ defmodule OrbitalMissionAnalysis.MixProject do
 
   defp deps do
     [
+      {:orbital_attitude, path: "../orbital_attitude"},
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_events, path: "../orbital_events"},
       {:orbital_data_storage, path: "../orbital_data_storage"},

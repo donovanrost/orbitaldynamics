@@ -6,7 +6,7 @@ defmodule Orbital.MissionAnalysis.Path.Clearance do
   `clearance_range/4` bounds the angle between a body-fixed axis and the apparent limb of a
   central body, given a ball that contains the body's centre.
   """
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Quaternion
   alias Orbital.Astro.Environment.{Moon, Shadow}
   alias Orbital.Astro.SphericalScene

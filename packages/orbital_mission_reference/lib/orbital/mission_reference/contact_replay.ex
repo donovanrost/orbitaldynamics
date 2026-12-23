@@ -6,7 +6,7 @@ defmodule Orbital.MissionReference.ContactReplay do
   alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
   alias Orbital.MissionAnalysis.Asset.Source
   alias Orbital.Astro.SphericalScene
-  alias Orbital.Foundation.{Pointing, Quaternion, Vector3}
+  alias Orbital.Foundation.{Quaternion, Vector3}
 
   def verify!(mission, study, report) do
     unless report["baseline_configuration"] === mission and
@@ -61,7 +61,7 @@ defmodule Orbital.MissionReference.ContactReplay do
             end
 
           config = study["attitude"]["assets"][id]["pointing_configurations"][key]
-          {:ok, pose} = Pointing.from_direction(direction, state.frame, config)
+          {:ok, pose} = Orbital.Attitude.Alignment.from_direction(direction, state.frame, config)
 
           unless Quaternion.distance_deg(
                    pose.quaternion,

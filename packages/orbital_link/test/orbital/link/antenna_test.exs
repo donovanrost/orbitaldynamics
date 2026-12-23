@@ -209,15 +209,13 @@ defmodule Orbital.Link.AntennaTest do
     # Antennas point along +X and -X in a common frame; both reference +Y.
     tx =
       Mount.prepare(
-        Quaternion.from_direction({1, 0, 0}, {0, 1, 0})
-        |> elem(1)
+        Quaternion.from_axes({0, 1, 0}, {0, 0, 1}, {1, 0, 0})
         |> Quaternion.inverse()
       )
 
     rx =
       Mount.prepare(
-        Quaternion.from_direction({-1, 0, 0}, {0, 1, 0})
-        |> elem(1)
+        Quaternion.from_axes({0, 1, 0}, {0, 0, -1}, {-1, 0, 0})
         |> Quaternion.inverse()
       )
 

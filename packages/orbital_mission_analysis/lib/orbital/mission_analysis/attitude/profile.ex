@@ -44,7 +44,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Profile do
               Map.put(
                 point,
                 "rigid_body_torque",
-                Orbital.MissionAnalysis.Motion.RigidBody.at(
+                Orbital.Attitude.Motion.RigidBody.at(
                   point,
                   policy.assets[asset.id].rigid_body
                 )

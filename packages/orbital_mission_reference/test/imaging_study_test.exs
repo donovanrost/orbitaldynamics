@@ -1,7 +1,9 @@
 defmodule Orbital.MissionReference.ImagingStudyTest do
   use ExUnit.Case, async: true
   alias Orbital.MissionReference.{Attitude.Reference, ImagingStudy}
-  alias Orbital.MissionAnalysis.{Models.Registry, Motion.Wait, Scheduling.SharedDemand}
+  alias Orbital.Attitude.Motion.Wait
+  alias Orbital.MissionAnalysis.Models.Registry
+  alias Orbital.MissionAnalysis.Scheduling.SharedDemand
   alias Orbital.Imager.Models.Imaging
   alias Orbital.Reflector.Models.Illumination
 

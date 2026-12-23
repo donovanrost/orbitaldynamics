@@ -359,7 +359,7 @@ defmodule Orbital.Imager.Models.Imaging do
   @impl true
   def pointing(state, session, configuration) do
     with {:ok, scene} <- SphericalScene.at_prepared(session.scene, state, session.prepared_site) do
-      Orbital.Foundation.Pointing.from_direction(
+      Orbital.Attitude.Alignment.from_direction(
         scene.target_direction,
         state.frame,
         configuration

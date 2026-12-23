@@ -11,7 +11,7 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
   alias Orbital.MissionAnalysis.{Asset, Request}
   alias Orbital.Astro.SphericalScene
   alias Orbital.MissionAnalysis.Attitude.{Profile, Policy}
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Quaternion
   alias Orbital.Foundation.Pointing
   alias Orbital.{MissionAnalysis.Path.Result, Reflector.Path.Checks.ReflectedBeam}
@@ -132,7 +132,7 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
         ref = refs[r["id"]]
 
         {:ok, pointing} =
-          Pointing.from_direction(
+          Orbital.Attitude.Alignment.from_direction(
             vector(r, "d_"),
             Frame.new!(:verification, :verification, :inertial),
             %{
@@ -489,7 +489,7 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
 
     {:ok, session, _} = ReflectedBeam.prepare(asset, scene, configuration)
     reference = if abs(elem(normal, 2)) > 0.95, do: {1, 0, 0}, else: {0, 0, 1}
-    {:ok, q} = Quaternion.from_direction(normal, reference)
+    {:ok, q} = Orbital.Attitude.Alignment.from_direction(normal, reference)
 
     behavior =
       case r["mode"] do

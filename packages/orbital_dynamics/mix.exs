@@ -37,6 +37,7 @@ defmodule OrbitalDynamics.MixProject do
 
   defp deps do
     [
+      {:orbital_attitude, path: "../orbital_attitude"},
       {:orbital_activity, path: "../orbital_activity"},
       {:orbital_artifact, path: "../orbital_artifact"},
       {:orbital_assurance, path: "../orbital_assurance"},

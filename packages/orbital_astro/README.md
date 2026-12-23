@@ -263,7 +263,7 @@ spacecraft and station when building pass capacities.
 ```elixir
 {:ok, timeline} = Timeline.prepare(eop_series, first_epoch, last_epoch)
 site = Topocentric.prepare(station, CentralBody.earth())
-geometry = PassGeometry.oriented_sampler(site, state_at, timeline, :nadir_fixed, :tracking)
+geometry = Orbital.Attitude.PassGeometry.oriented_sampler(site, state_at, timeline, :nadir_fixed, :tracking)
 ```
 
 Here `state_at.(t)` returns an inertial spacecraft state at contact time `t`.

@@ -1,8 +1,8 @@
-defmodule Orbital.MissionAnalysis.Motion.Cone do
+defmodule Orbital.Attitude.Motion.Cone do
   @moduledoc "Angular extrema along a generated fixed-axis phase, in degrees."
   alias Orbital.Foundation.Quaternion, as: Q
   alias Orbital.Foundation.Vector3, as: V
-  alias Orbital.MissionAnalysis.Motion
+  alias Orbital.Attitude.Motion
   @rad :math.pi() / 180
   @turn 2 * :math.pi()
 

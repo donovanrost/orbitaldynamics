@@ -3,7 +3,8 @@ defmodule Orbital.MissionReference.PathBatchTest do
   alias Orbital.Astro.{Propagators.J2, SphericalScene}
   alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, Pointing, StateVector}
-  alias Orbital.MissionAnalysis.{Budget, Motion}
+  alias Orbital.Attitude.Motion
+  alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Path.{Checks.Angular, Policy, Runner, Result}
   alias Orbital.MissionReference.ReferenceResolution.Hold
   alias Orbital.MissionAnalysis.Path.Clearance
@@ -396,7 +397,7 @@ defmodule Orbital.MissionReference.PathBatchTest do
     alias Orbital.Foundation.Quaternion, as: Q
     c = Orbital.MissionReference.LunarFixture.attach(c)
     {:ok, u, _} = Orbital.Astro.Environment.Moon.disc(c.scene.moon, @start + 2.5, {7000, 18.5, 0})
-    {:ok, q} = Q.from_direction(u, {0, 0, 1})
+    {:ok, q} = Orbital.Attitude.Alignment.from_direction(u, {0, 0, 1})
     start_q = Q.multiply(Q.increment({0, 0, -90}), q)
 
     for {id, orientation, limits} <- [

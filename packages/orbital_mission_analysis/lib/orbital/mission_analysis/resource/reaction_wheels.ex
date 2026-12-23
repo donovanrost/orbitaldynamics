@@ -4,7 +4,6 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
   alias Orbital.MissionAnalysis.Path.CheckResult
   alias Orbital.MissionAnalysis.Support
   alias Orbital.Foundation.Arguments
-  alias Orbital.Foundation.Quaternion, as: Q
   alias Orbital.MissionAnalysis.Path.Result
   alias Orbital.Foundation.Vector3, as: V
 
@@ -76,8 +75,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
       ]
     }
 
-  @rad :math.pi() / 180
-  alias Orbital.MissionAnalysis.Motion.{Allocation, Inertia}
+  alias Orbital.Attitude.Motion.{Allocation, Inertia}
 
   def prepare(_, _, c) do
     Support.fields!(
@@ -219,10 +217,6 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
     mid = input.kinematics_mid
     stop = input.kinematics_end
     h0 = vector(current, s.keys)
-    w0 = body_rate(start)
-    old = Allocation.body(s.axes, h0)
-    body_h0 = V.add(Inertia.mul(s.inertia, w0), old)
-    total0 = Q.rotate(Q.new!(start["quaternion_wxyz"]), body_h0)
     mode = input.mode["name"]
     unload = s.unload_modes[mode]
     requested = Map.get(input, :activity_type) == "momentum_unload"
@@ -242,34 +236,9 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
       )
 
     external = V.add(s.disturbance, if(active and stationary, do: unload, else: {0, 0, 0}))
-    torque_i = Q.rotate(Q.new!(mid["quaternion_wxyz"]), external)
-    total_mid = V.add(total0, V.scale(torque_i, dt / 2))
-    total_end = V.add(total0, V.scale(torque_i, dt))
-    wm = body_rate(mid)
-    w1 = body_rate(stop)
-    hm = rotor(s, mid, wm, total_mid, h0, old)
-    h1 = rotor(s, stop, w1, total_end, h0, old)
-    hs = [h0, hm, h1]
 
-    torques =
-      Enum.map(
-        [
-          {start, w0, old, 1},
-          {mid, wm, Allocation.body(s.axes, hm), 1},
-          {stop, w1, Allocation.body(s.axes, h1), -1}
-        ],
-        fn {p, w, rotor_body, side} ->
-          a = body_accel(p)
-
-          required =
-            V.add(
-              Inertia.mul(s.inertia, a),
-              V.cross(w, V.add(Inertia.mul(s.inertia, w), rotor_body))
-            )
-
-          Allocation.torque(s.allocator, rotor_body, V.subtract(external, required), side)
-        end
-      )
+    {[_, hm, h1] = hs, torques, total_end} =
+      Orbital.Attitude.Wheels.interval(s, start, mid, stop, h0, external, dt)
 
     checks =
       for axis <- 0..(tuple_size(h0) - 1),
@@ -326,32 +295,6 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
        "total_inertial_angular_momentum_nms" => Tuple.to_list(total_end)
      })}
   end
-
-  defp rotor(s, p, w, total, h0, old),
-    do:
-      Allocation.momentum(
-        s.allocator,
-        V.subtract(
-          Q.rotate(Q.inverse(Q.new!(p["quaternion_wxyz"])), total),
-          Inertia.mul(s.inertia, w)
-        ),
-        h0,
-        old
-      )
-
-  defp body_rate(p),
-    do:
-      p["angular_velocity_inertial_deg_s"]
-      |> Arguments.vector!("wheel body rate")
-      |> V.scale(@rad)
-      |> then(&Q.rotate(Q.inverse(Q.new!(p["quaternion_wxyz"])), &1))
-
-  defp body_accel(p),
-    do:
-      p["angular_acceleration_inertial_deg_s2"]
-      |> Arguments.vector!("wheel body acceleration")
-      |> V.scale(@rad)
-      |> then(&Q.rotate(Q.inverse(Q.new!(p["quaternion_wxyz"])), &1))
 
   defp values!(v, n, label, positive) do
     unless is_list(v) and length(v) == n and

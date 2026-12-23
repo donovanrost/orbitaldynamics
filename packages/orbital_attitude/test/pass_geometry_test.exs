@@ -1,6 +1,7 @@
-defmodule Orbital.Astro.PassGeometryTest do
+defmodule Orbital.Attitude.PassGeometryTest do
   use ExUnit.Case, async: true
-  alias Orbital.Astro.{PassGeometry, Topocentric}
+  alias Orbital.Attitude.PassGeometry
+  alias Orbital.Astro.Topocentric
   alias Orbital.Astro.FrameTransform.Prepared
   alias Orbital.Foundation.{Epoch, Frame, StateVector, Vector3}
 
@@ -107,7 +108,10 @@ defmodule Orbital.Astro.PassGeometryTest do
 
   test "physical sampler reports prediction, frame and epoch errors at the queried state" do
     alias Orbital.Astro.EarthOrientation.{Series, Timeline}
-    path = Path.expand("../../fixtures/earth_orientation/prediction.txt", __DIR__)
+
+    path =
+      Path.expand("../../orbital_astro/test/fixtures/earth_orientation/prediction.txt", __DIR__)
+
     {:ok, series} = Series.parse(File.read!(path))
     epoch = Epoch.new!((61377.5 - 51544.5) * 86400, :utc)
     {:ok, timeline} = Timeline.prepare(series, epoch, epoch, predicted: :reject)

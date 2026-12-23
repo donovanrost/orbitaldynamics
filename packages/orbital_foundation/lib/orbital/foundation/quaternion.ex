@@ -86,22 +86,7 @@ defmodule Orbital.Foundation.Quaternion do
     )
   end
 
-  @doc "Orientation with +Z along direction and +X along the projected inertial roll reference."
-  def from_direction(direction, reference) do
-    z = Arguments.unit!(direction, "pointing direction")
-    reference = Arguments.unit!(reference, "roll reference")
-    projection = Vector3.subtract(reference, Vector3.scale(z, Vector3.dot(reference, z)))
-
-    if Vector3.norm(projection) < 1.0e-8 do
-      {:unknown, :roll_reference_singular}
-    else
-      x = Arguments.unit!(projection, "roll projection")
-      y = Vector3.cross(z, x)
-      {:ok, from_axes(x, y, z)}
-    end
-  end
-
-  defp from_axes({m00, m10, m20}, {m01, m11, m21}, {m02, m12, m22}) do
+  def from_axes({m00, m10, m20}, {m01, m11, m21}, {m02, m12, m22}) do
     trace = m00 + m11 + m22
 
     cond do
