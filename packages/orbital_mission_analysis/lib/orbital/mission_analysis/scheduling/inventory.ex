@@ -53,7 +53,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.Inventory do
   end
 
   defp consume(inv, row, left, offset) when left > 0 do
-    {{:value, lot}, rest} = :queue.out(inv.lots)
+    {lot, rest} =
+      case :queue.out(inv.lots) do
+        {{:value, lot}, rest} -> {lot, rest}
+        {:empty, _} -> raise ArgumentError, "joint_inventory_underflow"
+      end
+
     bits = min(left, lot["remaining_bit"])
     rate = row["rate_bit_s"]
     start = row["starts_at_s"]

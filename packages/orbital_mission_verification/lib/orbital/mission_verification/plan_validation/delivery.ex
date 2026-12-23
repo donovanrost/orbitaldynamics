@@ -75,6 +75,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Delivery do
       events = Enum.sort_by(Map.get(by_asset, id, []), & &1["starts_at_s"])
       history = ledger["inventory"][id]
       frame = volume(asset["payloads"]["imaging"])
+      check!("joint_frame_bits", frame > 0 and frame == trunc(frame))
       inputs = %{"mission" => m, "study" => s}
       JointAttitude.check!(inputs, r, id, events, requests)
       initial = Map.get(cfg, "initial_bit", 0)
@@ -106,7 +107,12 @@ defmodule Orbital.MissionVerification.PlanValidation.Delivery do
         expected =
           Map.merge(summary, %{
             "kind" => "delivery",
-            "met" => summary["late_bit"] + summary["censored_pending_bit"] == 0,
+            "met" =>
+              case {summary["late_bit"], summary["censored_pending_bit"]} do
+                {late, _} when late > 0 -> false
+                {_, pending} when pending > 0 -> :null
+                _ -> true
+              end,
             "unmet" => summary["late_bit"]
           })
 
@@ -186,7 +192,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Delivery do
       Enum.map_reduce(sources, {service, history["slices"]}, fn {source, t, u, p, bits, due},
                                                                 {sessions, slices} ->
         {rem, timely, completion, sessions, slices} =
-          match_service(source, bits, due, sessions, slices, 0)
+          match_service({source, u}, bits, due, sessions, slices, 0)
 
         reason =
           cond do
@@ -251,7 +257,14 @@ defmodule Orbital.MissionVerification.PlanValidation.Delivery do
   # Walk sessions in order, carrying the bit offset of a partially consumed clock.
   defp match_service(_, bits, _, [], slices, timely), do: {bits, timely, :null, [], slices}
 
-  defp match_service(id, bits, due, [{a, rate, offset} | tail], slices, timely) do
+  defp match_service(
+         {id, captured} = source,
+         bits,
+         due,
+         [{a, rate, offset} | tail],
+         slices,
+         timely
+       ) do
     t = a["starts_at_s"]
     available = (a["ends_at_s"] - t) * rate - offset
     amount = min(bits, available)
@@ -265,7 +278,16 @@ defmodule Orbital.MissionVerification.PlanValidation.Delivery do
       "volume_bit" => amount
     }
 
-    check!("delivery_trace", slices != [] and hd(slices) == expected)
+    check!("delivery_trace", slices != [])
+
+    check!(
+      "delivery_before_capture",
+      captured == :null or
+        (is_number(hd(slices)["starts_at_s"]) and hd(slices)["starts_at_s"] >= captured and
+           expected["starts_at_s"] >= captured)
+    )
+
+    check!("delivery_trace", hd(slices) == expected)
 
     timely =
       if is_number(due), do: timely + max(0, min(amount, (due - t) * rate - offset)), else: timely
@@ -274,7 +296,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Delivery do
 
     if amount == bits,
       do: {0, timely, u, rest, tl(slices)},
-      else: match_service(id, bits - amount, due, rest, tl(slices), timely)
+      else: match_service(source, bits - amount, due, rest, tl(slices), timely)
   end
 
   defp totals(rows) do

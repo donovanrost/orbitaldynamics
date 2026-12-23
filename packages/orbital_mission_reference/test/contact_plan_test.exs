@@ -35,6 +35,13 @@ defmodule Orbital.MissionReference.ContactPlanTest do
       end
     end
 
+    fractional =
+      put_in(m, ["assets", Access.at(0), "payloads", "imaging", "compression_ratio"], 7)
+
+    assert_raise ArgumentError, ~r/joint_frame_bits/, fn ->
+      Reference.run!(fractional, s, opts)
+    end
+
     duplicate =
       update_in(s, ~w(resources assets demo-1), fn [_, r] = models ->
         [Map.put(r, "id", "extra") | models]

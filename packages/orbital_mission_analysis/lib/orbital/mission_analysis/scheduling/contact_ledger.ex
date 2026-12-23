@@ -36,7 +36,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactLedger do
            Map.merge(totals, %{
              "kind" => "delivery",
              "unmet" => totals["late_bit"],
-             "met" => totals["late_bit"] == 0 and totals["censored_pending_bit"] == 0
+             "met" =>
+               cond do
+                 totals["late_bit"] > 0 -> false
+                 totals["censored_pending_bit"] > 0 -> :null
+                 true -> true
+               end
            })}
         else
           first = trunc(d["starts_at_s"])

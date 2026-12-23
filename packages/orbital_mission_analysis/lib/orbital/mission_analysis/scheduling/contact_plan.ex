@@ -218,6 +218,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
       camera = hd(images).model
       hardware = Map.fetch!(asset.capabilities, camera)
       frame = camera.payload!(hardware).volume
+      unless trunc(frame) == frame, do: raise(ArgumentError, "joint_frame_bits")
       delay = Enum.find_value(ds, fn {_, d} -> d["deliver_within_s"] end)
 
       {id,

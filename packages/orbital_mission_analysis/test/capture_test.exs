@@ -104,6 +104,8 @@ defmodule Orbital.MissionAnalysis.CaptureTest do
     pending = plan(0, 1, 20, delay: 100)
     assert pending["demands"]["d"]["censored_pending_bit"] == 1
     assert pending["demands"]["d"]["unmet"] == 0
+    assert pending["demands"]["d"]["met"] == :null
+    assert l["demands"]["d"]["met"] == false
   end
 
   test "a higher priority live link protects its start only when it can use committed data" do

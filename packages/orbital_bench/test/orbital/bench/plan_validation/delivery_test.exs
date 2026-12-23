@@ -96,6 +96,26 @@ defmodule Orbital.Bench.PlanValidation.DeliveryTest do
 
     assert {:error, "delivery_before_capture"} = Contacts.verify(smaller, r)
 
+    [first | _] = r["contact_allocation"]["inventory"]["demo-1"]["products"]
+
+    early =
+      put_in(
+        r,
+        ["contact_allocation", "inventory", "demo-1", "slices", Access.at(0), "starts_at_s"],
+        first["capture_end_s"] - 1
+      )
+
+    assert {:error, "delivery_before_capture"} = Contacts.verify(i, early)
+
+    fractional =
+      put_in(
+        i,
+        ["mission", "assets", Access.at(0), "payloads", "imaging", "compression_ratio"],
+        7
+      )
+
+    assert {:error, "joint_frame_bits"} = Contacts.verify(fractional, r)
+
     forged =
       update_in(
         r,

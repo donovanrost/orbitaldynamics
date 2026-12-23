@@ -150,14 +150,17 @@ the demand's priority, window, direction, storage flag and minimum duration.
 A spacecraft can instead have fixed periodic time or volume demands.
 Do not combine the two target types on one spacecraft or supply a separate
 shared-demand policy. All joint transmit sessions draw from the same
-recorder on their spacecraft. The camera is the sole producer. A preload
+recorder on their spacecraft. The camera is the sole producer. A compressed
+frame must contain a whole number of bits. A preload
 (`initial_bit`) is allowed, with unknown age and no deadline. The planner
 rejects multiple recorders, background or phase flows, receives, external
 contacts and allocated passes. Imaging without a contact plan still supports
 external playback.
 
 The route planner proposes one-shot camera starts based on geometry and
-value. It cannot anticipate physical refusals. The allocator commits these
+value. Four workers can evaluate independent proposals. The order of
+commitment is independent of worker count. The proposal cannot anticipate
+physical refusals. The allocator commits these
 starts and RF sessions chronologically. Captures track the target. Playback
 holds nadir with ideal antenna steering inside a body-referenced cone.
 A zero steering limit gives a rigid nadir antenna. Each activity owns the
@@ -195,8 +198,8 @@ and a reason. The downlink model excludes propagation and ground processing
 delay. The delivery demand's `unmet` equals `late_bit`, including the fraction
 of a transmission after the deadline and any bits still queued when the
 deadline passes. Bits pending at the horizon with a later deadline are
-`censored_pending_bit`. They prevent a confirmed `met` verdict without
-increasing shortfall. `remaining_bit` includes both overdue and censored
+`censored_pending_bit`. The demand reports `met: null` when only censored data remains and no bits
+are late, `false` for any late bits and `true` otherwise. `remaining_bit` includes both overdue and censored
 inventory and any residual preload.
 
 ## Run the example
@@ -238,6 +241,9 @@ is +12 dB/K. Each station has one antenna, five seconds each of setup and
 teardown and a spacecraft handover of two seconds. Stations are at ±50°
 latitude at longitudes ±120° and ±32° latitude at longitude zero. The lower
 latitudes serve low-inclination orbits missed by a polar-only network.
+The pilot's three-hour target left most completed frames well inside
+their deadlines. A 90-minute target exposes deadline crossings during
+service and separates late delivery from pending data.
 
 The earlier study used four fixed five-minute allocations per spacecraft.
 It collected 232 frames and drained 29,192,355,840 bits. The other 24 targets
@@ -251,6 +257,33 @@ remained aboard with deadlines beyond the horizon. The other 181 finished
 in a median 2,293.24 s and a maximum 16,740.90 s. Of 23,026,728,960 bits
 captured, 22,775,070,720 were delivered. The 90-minute deadline shortfall
 was 2,298,478,592 bits. Minimum sampled excess link margin was 7.98 dB.
+
+The fleet template gives each spacecraft 48 observation tokens. Each
+accepted image costs one. RF sessions and rejected trials cost none.
+The earlier planner also reached this cap on two spacecraft, but could
+assign later routes after observing earlier refusals. The joint planner
+reserves each target in the geometric proposal before physical trials.
+All 26 token refusals occurred on demo-1, which had already taken 48
+images. Other spacecraft cannot reclaim those targets in this pass.
+
+| Spacecraft | Former images | Joint images (tokens used) | RF sessions |
+|---|---:|---:|---:|
+| demo-1 | 48 | 48 | 14 |
+| demo-2 | 0 | 0 | 0 |
+| demo-3 | 0 | 0 | 0 |
+| demo-4 | 0 | 0 | 0 |
+| demo-5 | 13 | 13 | 5 |
+| demo-6 | 18 | 15 | 11 |
+| demo-7 | 1 | 0 | 0 |
+| demo-8 | 1 | 1 | 1 |
+| demo-9 | 0 | 0 | 0 |
+| demo-10 | 48 | 47 | 16 |
+| demo-11 | 37 | 24 | 8 |
+| demo-12 | 28 | 4 | 4 |
+| demo-13 | 15 | 12 | 6 |
+| demo-14 | 7 | 4 | 4 |
+| demo-15 | 13 | 12 | 9 |
+| demo-16 | 3 | 3 | 2 |
 
 Two fresh-VM runs in each order with native preparation and solar contacts
 averaged 94.31 s for the joint day. The former imaging day averaged 53.85 s
