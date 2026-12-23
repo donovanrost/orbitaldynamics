@@ -58,6 +58,34 @@ defmodule Orbital.Astro.FrameTransformTest do
     end
   end
 
+  test "synodic origin shifts transport velocity in all three centres", %{c: c} do
+    centres =
+      Map.new(csv("centres"), fn [t, id, x, y, z, u, v, w] ->
+        {{t, trunc(id)}, {{x, y, z}, {u, v, w}}}
+      end)
+
+    for [t, a, b, d, e, f, g, h, i, j, x, y, z] <- csv("synodic"),
+        {id, centre} <- [{399, :earth}, {301, :moon}, {3, :earth_moon_barycenter}] do
+      {origin, speed} = Map.get(centres, {t, id}, {{0, 0, 0}, {0, 0, 0}})
+      m = {{a, b, d}, {e, f, g}, {h, i, j}}
+      r = {310_000, 25000, -35000}
+      v = {0, 0.7, 0.1}
+      p = Matrix.rotate(m, Vector3.subtract(r, origin))
+
+      q =
+        Vector3.subtract(
+          Matrix.rotate(m, Vector3.subtract(v, speed)),
+          Vector3.cross({x, y, z}, p)
+        )
+
+      {actual, rate} =
+        Prepared.apply(transform(c, @earth, Frame.earth_moon_rotating(centre), t), r, v)
+
+      assert error(actual, p) < 1.0e-6
+      assert error(rate, q) < 2.0e-11
+    end
+  end
+
   test "full PCK and shipped excerpt agree across coverage", %{c: c} do
     if path = System.get_env("LUNAR_PCK") do
       {:ok, l} = LunarOrientation.prepare(path, {Epoch.new!(-43200), Epoch.new!(1_609_761_600)})

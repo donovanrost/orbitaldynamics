@@ -183,3 +183,9 @@ Use `cdm_profile: :producer` with `Orbital.Ccsds.decode/2` or `decode_ndm/2`. In
 **Check vector direction before use.** In all 18 mislabeled CARA examples, both relative position and velocity match object 1 minus object 2 in object 1's RTN frame. [CCSDS 508.0-B-1, section 3](https://ccsds.org/Pubs/508x0b1e2c2.pdf#page=18) specifies object 2 relative to object 1. The reader preserves the supplied components. Agreement with relative speed cannot establish direction.
 
 Run `tools/test orbital_ccsds --jobs 1` and `tools/gate orbital_ccsds` from the workspace root.
+
+Moon-centred OEM and OPM preserve TDB epochs in both encodings.
+`Frame.resolve/3` recognizes MOON with ICRF, EME2000, MOON_ME or MOON_PA440.
+The [SANA registry](https://www.sanaregistry.org/r/celestial_body_reference_frames/?page=2&per_page=25)
+defines MOON_MEIAUE as a quasi-inertial node-of-epoch frame, so it remains
+unresolved. The codec preserves unrecognized names without transforming states.

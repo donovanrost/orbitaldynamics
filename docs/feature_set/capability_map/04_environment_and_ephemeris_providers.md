@@ -4,7 +4,12 @@
 
 ### Environment models and assumptions
 
-- Earth central-body constants.
+- Earth and Moon central-body constants.
+- [Bundled lunar orientation](../../../packages/orbital_astro/priv/lunar/README.md)
+  from DE440 for 2000–2050, with analytic angular rates, caller-supplied
+  binary PCK support and an explicitly selected IAU 2009 approximation.
+- Lunar site elevation and access in a declared fixed frame, including
+  trajectories translated from a different centre using a local SPK.
 - An analytic geocentric Sun for eclipse detection, with explicit vector and prepared SPK options.
 - An Earth-fixed geometry approximation in access calculations and body-fixed ground-track crossings.
 - `Orbital.Astro.Environment` capability records for analytic solar positions, explicit solar directions and constant Earth rotation, archived under result artifact `environment_models`.
@@ -68,11 +73,6 @@ Additional request-fit facades:
 
 - A network-free `TabularEarthOrientationProvider` can interpolate declared Earth-rotation angle samples for body-fixed ground-track analysis through the same provider contract.
 - Ground-track requests can pass provider configuration as `{ProviderModule, opts}` or manifest JSON `earth_rotation_provider` specs, while preserving provider ID, model, angle, rate, interpolation metadata, and the configured sample-table coverage on event rows and result artifacts.
-- The opt-in `FrameTransform` foundation can capture the same configured
-  offline provider as an explicit policy with caller-declared source revision,
-  then use its angle, rate, and finite coverage for Earth J2000
-  inertial/provider-defined Earth-fixed state transforms. This does not make the
-  declared samples authoritative Earth-orientation data.
 - Configured tabular provider capabilities derive finite coverage and sample-count parameters from declared samples.
 - The public tabular adapter preserves its legacy compatibility rule by sorting
   unordered unique samples before deriving coverage or interpolating; duplicate

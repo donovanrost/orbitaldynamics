@@ -238,6 +238,24 @@ defmodule OrbitalDynamics.TrajectoryProviderTest do
     {inputs, r}
   end
 
+  test "a lunar numerical source is verified on the shared Earth grid" do
+    m = load("reference_horizon")
+
+    recipe = %{
+      "kind" => "numerical",
+      "origin" => "moon",
+      "gravity" => "point_mass",
+      "third_body" => %{"spk_base64" => Base.encode64(File.read!(@spk))}
+    }
+
+    cart = %{"position_km" => [1900, 0, 0], "velocity_km_s" => [0, 0.1, 1.6]}
+    asset = hd(m["assets"]) |> external(recipe) |> Map.put("initial_state", cart)
+    {_, report} = verified(%{m | "assets" => [asset]})
+    evidence = report["trajectory_providers"][asset["id"]]
+    assert evidence["origin"] == "earth"
+    assert evidence["parameters"]["source_frame"] == "moon_eme2000"
+  end
+
   test "GEO visibility is clipped to the horizon with zonal or Sun and Moon dynamics" do
     m = load("reference_horizon")
     angle = 21 * :math.pi() / 180
@@ -351,7 +369,7 @@ defmodule OrbitalDynamics.TrajectoryProviderTest do
     ctx = %{epoch: Epoch.new!(820_497_600, :utc), step: 1, duration: 250}
 
     for {key, value, reason} <- [
-          {"origin", "moon", :unsupported_origin},
+          {"origin", "moon", :missing_translation_spk},
           {"time_scale", "tdb", :unsupported_time_scale},
           {"maneuvers", [%{}], :unsupported_maneuvers},
           {"position_tolerance_m", 0, {:invalid_tolerance, "position_tolerance_m"}}

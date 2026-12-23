@@ -363,7 +363,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
              :cubic_hermite_state_interpolation_between_samples,
              :not_dense_propagator_output,
              :single_bracketed_crossing_selected,
-             :constant_earth_rotation_access_geometry,
+             orientation_limit(elem(geometry, 1)),
              :not_externally_validated,
              :not_flight_fidelity
            ]
@@ -371,6 +371,9 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
        }}
     end
   end
+
+  defp orientation_limit({%Frame{}, _}), do: :geometric_frame_graph
+  defp orientation_limit(_), do: :constant_earth_rotation_access_geometry
 
   defp boundary_refinement_options(opts) do
     case Keyword.get(opts, :boundary_refinement, :bracketed_root) do
@@ -677,7 +680,8 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   defp preflight_option_value(
          :site_orientation,
          {%Frame{}, %Orbital.Astro.FrameTransform.Context{}}
-       ), do: :ok
+       ),
+       do: :ok
 
   defp preflight_option_value(:site_orientation, _),
     do: {:error, {:invalid_option, :site_orientation}}
@@ -1073,7 +1077,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
       root_refinement_model_limits: [
         :not_dense_propagator_output,
         :single_bracketed_crossing_selected,
-        :constant_earth_rotation_access_geometry,
+        orientation_limit(refinement.timeline),
         :not_externally_validated,
         :not_flight_fidelity
       ]

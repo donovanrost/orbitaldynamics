@@ -646,6 +646,29 @@ load the corresponding provider application.
   allowed. Subdivision preserves the supplied cubic. Both samples and
   USEABLE limits must cover the horizon. See [CCSDS 502.0-B-3, section 5](https://ccsds.org/Pubs/502x0b3e1.pdf#page=44).
 
+### Lunar sources
+
+For lunar numerical propagation set `"origin": "moon"`, `"gravity": "point_mass"`
+and supply the local SPK in `third_body.spk_base64`. Use Cartesian
+`initial_state` in lunar EME2000. Earth and Sun positions are relative to
+the Moon. The Moon model has no drag, radiation pressure or gravity harmonics.
+For the lower-level numerical API use `CentralBody.moon()`, `Frame.moon_eme2000()`
+and Earth and Sun handles prepared with Moon observer and `:eci_j2000` axes.
+
+For a single Moon-centred UTC OEM use the same grid restrictions as the
+Earth provider, with ICRF or EME2000 axes and a local translation kernel.
+
+```elixir
+%{"kind" => "ephemeris", "origin" => "moon", "source" => File.read!("lunar.oem"),
+  "spk_base64" => Base.encode64(File.read!("de440s.bsp"))}
+```
+
+Both providers transform every anchor and residual-check sample into Earth
+EME2000 before packing. The parameters record the input centre, frame and
+kernel SHA-256. Mission sites, illumination and scheduling retain their
+Earth models. Use the [frame graph](../README.md#lunar-and-barycentric-frames)
+for lunar surface access.
+
 ### Reconstruction and accuracy
 
 `Orbital.Astro.Trajectory.Provider.prepare!/2` resolves the kind, evaluates

@@ -56,7 +56,6 @@ resource created by another native module.
 IAU 2000A nutation adjusted for IAU 2006, observed celestial pole offsets, Earth rotation
 angle and polar motion. A fixed parameter set supplies all six values at the state epoch.
 `eci_j2000` denotes EME2000 and includes the fixed frame bias when transformed to ITRF.
-The provider-defined body-fixed frame retains its own rotation policy.
 
 ```elixir
 alias Orbital.Astro.{EarthOrientation, FrameTransform}
@@ -116,6 +115,64 @@ The extractor checks the source hashes. The ERFA notice accompanies the rows. Ru
 `mix run dev/earth_orientation_bench.exs` in this package to repeat the accuracy sweep and timings.
 [ERFA v2.0.1](https://github.com/liberfa/erfa/tree/v2.0.1), [SOFA Earth attitude cookbook](https://www.iausofa.org/cookbooks).
 
+## Lunar and barycentric frames
+
+Use `FrameTransform.transform/3` with a context for geometric states. Prepare
+the data once for a span and reuse it across epochs. For example, this
+converts a Moon-centred spacecraft to mean Earth axes, then to the
+Earth–Moon barycentric rotating frame.
+
+```elixir
+alias Orbital.Foundation.{Epoch, Frame, StateVector}
+alias Orbital.Astro.FrameTransform
+alias Orbital.Astro.FrameTransform.Context
+alias Orbital.Astro.Environment.{Ephemeris, LunarOrientation, CR3BP}
+
+epoch = Epoch.new!(820_500_000, :tdb)
+span = {epoch, Epoch.add(epoch, 86_400)}
+s = StateVector.new!({1900, 0, 0}, {0, 0, 1.6}, epoch, Frame.moon_icrf())
+{:ok, lunar} = LunarOrientation.prepare(:bundled, span)
+{:ok, fixed} = FrameTransform.transform(s, Frame.moon_me(), %Context{lunar: lunar})
+
+{:ok, kernel} = Ephemeris.load("de440s.bsp")
+pairs = [moon: :earth, moon: :earth_moon_barycenter]
+{:ok, ctx} = Context.prepare(kernel, pairs, span, lunar: lunar)
+{:ok, rotating} = FrameTransform.transform(fixed.state, Frame.earth_moon_rotating(), ctx)
+{r, v} = CR3BP.to_normalized(%CR3BP{}, rotating.state)
+```
+
+Each centre pair works in either direction. Declare the direct pairs needed
+between Earth, Moon, Earth–Moon barycentre, Sun and solar-system barycentre.
+The SPK reader cancels common ancestors. ICRF axes at these centres are
+geometric translations of GCRF axes, without light time, aberration or
+relativistic coordinate scaling. EME2000 axes at Earth, Moon and the
+Earth–Moon barycentre include the fixed bias. Pass `earth: timeline` for
+ITRF or TEME. SPK and lunar angles use TDB. The geocentric TT conversion
+has about 9.3 µs maximum measured error, about 1 cm at lunar orbital speed.
+Use TDB input to avoid that conversion.
+
+Select `Frame.moon_pa()` for DE440 principal axes, `Frame.moon_me()` for
+mean Earth, or `Frame.iau_moon()` for the explicit lower-accuracy model
+that needs no kernel. See [orientation data and accuracy](priv/lunar/README.md).
+Use a path and `expect_sha256:` instead of `:bundled` for a longer PCK span.
+For a lunar station, pass `central_body: CentralBody.moon()` and
+`site_orientation: {Frame.moon_me(), ctx}` to `AccessWindows.detect/2`
+or `Products.access/2`. The site longitude is east-positive in the selected
+axes on a sphere of radius 1737.4 km. Lunar terrain and refraction are omitted.
+
+The synodic x axis points from Earth to Moon and z follows their relative
+angular momentum. The velocity transform includes the orbital plane's
+motion from differentiated SPK velocity. Include the Moon–Earth pair for
+these axes even if the origin stays fixed. Pass `:earth` or `:moon` to
+`Frame.earth_moon_rotating/1` to move the origin. Only barycentric states
+can be converted to dimensionless coordinates. Length and time units are
+constant, independent of instantaneous separation. To study the circular
+limit, pass a `%CR3BP{}` system in place of the kernel. A real ephemeris
+does not conserve the circular model's Jacobi constant.
+
+[Independent verification](test/fixtures/cislunar/README.md) covers
+orientation, centre shifts, rotating axes, propagation and site geometry.
+
 ## Equinox, orbit-relative and station frames
 
 Use `FrameTransform.prepare(source, target, epoch, policy)` to reuse a rotation across
@@ -133,8 +190,8 @@ at the chief epoch. `LocalOrbitalFrame.relative(frame, deputy)` returns displace
 and relative velocity in those axes. [CCSDS orbit-relative frames](https://sanaregistry.org/r/orbit_relative_reference_frames/)
 
 `Topocentric.prepare(site, body)` constructs an east-north-up station frame using the body’s reference ellipsoid. Earth sites use WGS-84 geodetic latitude and ellipsoidal height in kilometers. Convert catalogue heights measured above mean sea level before use. Custom bodies without a reference ellipsoid use their declared radius as a sphere.
-`Topocentric.enu/2` and `sez/2` project an ITRF position relative to the station.
-`look_angles/3` takes ITRF position and velocity and returns geometric range in km,
+`Topocentric.enu/2` and `sez/2` project a body-fixed position relative to the station.
+`look_angles/3` takes body-fixed position and velocity and returns geometric range in km,
 azimuth east of north, elevation in degrees, and their rates per second. Azimuth and
 both angular rates are undefined at zenith and nadir.
 
