@@ -71,7 +71,8 @@ defmodule Orbital.Lifetime.Reference do
        [
          weather: c.w,
          backend: c.backend,
-         body_frame: {:uniform_rotation, Epoch.new!(@epoch, :utc), 0, Drag.omega()}
+         body_frame:
+           Map.get(c, :frame, {:uniform_rotation, Epoch.new!(@epoch, :utc), 0, Drag.omega()})
        ]}
 
     forces = [
@@ -80,7 +81,12 @@ defmodule Orbital.Lifetime.Reference do
     ]
 
     {:ok, tr} =
-      Numerical.propagate_at(sc, forces, {Numerical.DOP853, [max_step_s: 180]}, [duration])
+      Numerical.propagate_at(
+        sc,
+        forces,
+        {Numerical.DOP853, [max_step_s: Map.get(c, :max_step, 180)]},
+        [duration]
+      )
 
     List.last(tr.states)
   end
@@ -96,31 +102,10 @@ defmodule Orbital.Lifetime.Reference do
      Orbit.perigee(initial) - Orbit.perigee(r.state)}
   end
 
-  # Reconstruct an osculating apogee state by iterating out the short-period
-  # terms. This allows the numerical test to start at the requested mean orbit.
   def osculating(target) do
-    {s, _} =
-      Enum.reduce(1..5, {nil, target}, fn _, {_, guess} ->
-        state =
-          OrbitElements.to_state!(
-            %{
-              semi_major_axis_km: guess.a,
-              eccentricity: Orbit.eccentricity(guess),
-              inclination_deg: guess.i * 180 / :math.pi(),
-              raan_deg: guess.node * 180 / :math.pi(),
-              argument_of_periapsis_deg: :math.atan2(guess.y, guess.x) * 180 / :math.pi(),
-              true_anomaly_deg: 180.0
-            },
-            CentralBody.earth(),
-            epoch: Epoch.new!(@epoch, :utc),
-            frame: Frame.earth_inertial_j2000()
-          )
-
-        mean = Orbit.mean(state)
-        {state, Map.new(guess, fn {k, v} -> {k, v + target[k] - mean[k]} end)}
-      end)
-
-    s
+    u = :math.atan2(target.y, target.x) + :math.pi()
+    {state, _} = Orbit.osculating(Map.put(target, :u, u), Epoch.new!(@epoch, :utc))
+    state
   end
 
   def terminal(c, s, b, t \\ 0.0) do

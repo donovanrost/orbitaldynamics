@@ -88,29 +88,35 @@ defmodule Orbital.Lifetime.Decay do
         n = Drag.nodes(s) * c.resolution
         rates = Drag.rates(s, b, c.p.driver, stage(c.p, now), n)
         loss = -elem(rates, 0)
-        flag = flag || if(loss * Orbit.period(s.a) > 1, do: Orbit.sample(s, t))
-        {node, w} = secular = Orbit.secular(s)
-        speed = max(abs(node - 2 * :math.pi() / @year), abs(w))
-        cap = min(@max_step, @angle / speed)
-        dt = min(cap, min(@loss, max(0.2, (hp - c.floor) * 0.6)) / loss) * c.step
-        knots = Enum.drop_while(knots, &(&1 <= t))
+        per_rev = loss * Orbit.period(s.a)
 
-        edge =
-          cond do
-            c.slots -> (floor(now / 10800) + 1) * 10800 - c.epoch
-            knots != [] -> hd(knots)
-            true -> c.limit
-          end
+        if is_map_key(c, :handoff) and per_rev > c.handoff do
+          %{hit: true, t: t, state: s, steps: k, calls: calls + n, flag: nil, samples: nil}
+        else
+          flag = flag || if(per_rev > 1, do: Orbit.sample(s, t))
+          {node, w} = secular = Orbit.secular(s)
+          speed = max(abs(node - 2 * :math.pi() / @year), abs(w))
+          cap = min(@max_step, @angle / speed)
+          dt = min(cap, min(@loss, max(0.2, (hp - c.floor) * 0.6)) / loss) * c.step
+          knots = Enum.drop_while(knots, &(&1 <= t))
 
-        stop = min(min(edge, c.limit), t + dt)
-        {next, stop, probes} = midpoint(c, s, b, t, stop, n, rates, secular, 0)
+          edge =
+            cond do
+              c.slots -> (floor(now / 10800) + 1) * 10800 - c.epoch
+              knots != [] -> hd(knots)
+              true -> c.limit
+            end
 
-        samples =
-          if samples && stop - hd(samples)["elapsed_s"] >= c.limit / 100,
-            do: [Orbit.sample(next, stop) | samples],
-            else: samples
+          stop = min(min(edge, c.limit), t + dt)
+          {next, stop, probes} = midpoint(c, s, b, t, stop, n, rates, secular, 0)
 
-        loop(c, next, b, stop, k + 1, calls + (1 + probes) * n, flag, samples, knots)
+          samples =
+            if samples && stop - hd(samples)["elapsed_s"] >= c.limit / 100,
+              do: [Orbit.sample(next, stop) | samples],
+              else: samples
+
+          loop(c, next, b, stop, k + 1, calls + (1 + probes) * n, flag, samples, knots)
+        end
     end
   end
 
@@ -126,6 +132,7 @@ defmodule Orbital.Lifetime.Decay do
       midpoint(c, s, b, t, t + dt / 2, n, rates, secular, retries + 1)
     else
       rotation = Orbit.secular(mid)
+      rotation = if is_map_key(s, :u), do: {rotation, Orbit.phase_rate(mid)}, else: rotation
       next = advance(s, slope, rotation, dt)
 
       if Orbit.perigee(next) < c.floor do
@@ -155,6 +162,10 @@ defmodule Orbital.Lifetime.Decay do
       i: s.i + i * dt,
       node: s.node + n * dt
     }
+
+  defp advance(%{u: u} = s, slope, {{_, _} = rotation, rate}, dt) do
+    advance(Map.delete(s, :u), slope, rotation, dt) |> Map.put(:u, Orbit.wrap(u + rate * dt))
+  end
 
   defp advance(s, slope, rotation, dt) do
     s |> Orbit.rotate(rotation, dt / 2) |> add(slope, dt) |> Orbit.rotate(rotation, dt / 2)

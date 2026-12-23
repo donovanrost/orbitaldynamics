@@ -50,7 +50,7 @@ defmodule Orbital.Lifetime.Orbit do
 
   # Reversing the velocity reverses a gravity-only trajectory. Use midpoint
   # samples on either side of the epoch so secular drift cancels to first order.
-  def mean(state) do
+  def mean(state, phase \\ false) do
     el = OrbitElements.from_state!(state, @earth)
 
     unless el.orbit_class == :elliptic and el.perigee_radius_km > @radius and
@@ -61,28 +61,116 @@ defmodule Orbital.Lifetime.Orbit do
     dt = period(el.semi_major_axis_km) / 128
     zero = %{a: 0.0, x: 0.0, y: 0.0, i: 0.0, node: 0.0}
 
-    Enum.reduce([1, -1], zero, fn sign, acc ->
-      start = reverse(state, sign)
+    zero = if phase, do: Map.merge(zero, %{cu: 0.0, su: 0.0}), else: zero
 
-      {_, sum} =
-        Enum.reduce(1..64, {start, acc}, fn k, {s, m} ->
-          {:ok, b} = J2.coast(s, @earth, if(k == 1, do: dt / 2, else: dt), 12.0)
-          o = OrbitElements.from_state!(reverse(b, sign), @earth)
-          w = (o.argument_of_periapsis_deg || 0) * @rad
-          d = o.raan_deg * @rad - node
+    rate =
+      if phase,
+        do:
+          phase_rate(%{
+            a: el.semi_major_axis_km,
+            i: el.inclination_deg * @rad,
+            x: el.eccentricity,
+            y: 0.0
+          })
 
-          {b,
-           %{
-             a: m.a + o.semi_major_axis_km / 128,
-             x: m.x + o.eccentricity * cos(w) / 128,
-             y: m.y + o.eccentricity * sin(w) / 128,
-             i: m.i + o.inclination_deg * @rad / 128,
-             node: m.node + (node + atan2(sin(d), cos(d))) / 128
-           }}
-        end)
+    sum =
+      Enum.reduce([1, -1], zero, fn sign, acc ->
+        start = reverse(state, sign)
 
-      sum
-    end)
+        {_, sum} =
+          Enum.reduce(1..64, {start, acc}, fn k, {s, m} ->
+            {:ok, b} = J2.coast(s, @earth, if(k == 1, do: dt / 2, else: dt), 12.0)
+            o = OrbitElements.from_state!(reverse(b, sign), @earth)
+            w = (o.argument_of_periapsis_deg || 0) * @rad
+            d = o.raan_deg * @rad - node
+
+            m =
+              if phase do
+                u = phase_angle(o, w) - sign * (k - 0.5) * dt * rate
+                %{m | cu: m.cu + cos(u), su: m.su + sin(u)}
+              else
+                m
+              end
+
+            {b,
+             %{
+               m
+               | a: m.a + o.semi_major_axis_km / 128,
+                 x: m.x + o.eccentricity * cos(w) / 128,
+                 y: m.y + o.eccentricity * sin(w) / 128,
+                 i: m.i + o.inclination_deg * @rad / 128,
+                 node: m.node + (node + atan2(sin(d), cos(d))) / 128
+             }}
+          end)
+
+        sum
+      end)
+
+    if phase, do: Map.put(Map.drop(sum, [:cu, :su]), :u, atan2(sum.su, sum.cu)), else: sum
+  end
+
+  defp phase_angle(%{true_anomaly_deg: nil} = o, _), do: o.argument_of_latitude_deg * @rad
+
+  defp phase_angle(o, w) do
+    f = o.true_anomaly_deg * @rad
+    e = o.eccentricity
+    eccentric = atan2(sqrt(1 - e * e) * sin(f), e + cos(f))
+    w + eccentric - e * sin(eccentric)
+  end
+
+  def wrap(x), do: atan2(sin(x), cos(x))
+
+  def phase_rate(s) do
+    beta2 = 1 - s.x * s.x - s.y * s.y
+    p = s.a * beta2
+    n = 2 * pi() / period(s.a)
+    c2 = cos(s.i) * cos(s.i)
+
+    n +
+      0.75 * @earth.j2 * n * @radius * @radius / (p * p) *
+        (5 * c2 - 1 + sqrt(beta2) * (3 * c2 - 1))
+  end
+
+  def osculating(target, epoch), do: invert(target, target, epoch, 8)
+  defp invert(_, _, _, 0), do: raise(ArgumentError, "mean element inversion did not converge")
+
+  defp invert(target, g, epoch, k) do
+    e = eccentricity(g)
+    w = atan2(g.y, g.x)
+    m = wrap(g.u - w)
+    eccentric = Enum.reduce(1..5, m, fn _, x -> x - (x - e * sin(x) - m) / (1 - e * cos(x)) end)
+    f = atan2(sqrt(1 - e * e) * sin(eccentric), cos(eccentric) - e)
+
+    state =
+      OrbitElements.to_state!(
+        %{
+          semi_major_axis_km: g.a,
+          eccentricity: e,
+          inclination_deg: g.i / @rad,
+          raan_deg: g.node / @rad,
+          argument_of_periapsis_deg: w / @rad,
+          true_anomaly_deg: f / @rad,
+          argument_of_latitude_deg: (w + f) / @rad
+        },
+        @earth,
+        epoch: epoch,
+        frame: Frame.earth_inertial_j2000()
+      )
+
+    actual = mean(state, true)
+
+    d =
+      Map.new(target, fn {key, v} ->
+        diff = v - actual[key]
+        {key, if(key in [:node, :u], do: wrap(diff), else: diff)}
+      end)
+
+    if abs(d.a) <= 0.001 and max(abs(d.x), abs(d.y)) <= 1.0e-7 and
+         max(abs(d.i), max(abs(d.node), abs(d.u))) <= 1.0e-6 do
+      {state, Map.new(d, fn {key, v} -> {Atom.to_string(key), abs(v)} end)}
+    else
+      invert(target, Map.merge(g, d, fn _, x, y -> x + y end), epoch, k - 1)
+    end
   end
 
   defp reverse(s, 1), do: s
