@@ -6030,3 +6030,14 @@ and physics digests, proposal counts and native batch counts also matched.
 | Illumination | 64 | 32,657 | 2,560 | `76873fae8af27de878a31e05a28168713b9bae101d5012f3ccfaf7eecd3f526a` |
 | Mixed | 16 | 4,221 | 681 | `3da3eb94ee3cfa25bad0c536842537a17a3c5794574cf776e3cb34b8652aaa14` |
 | Mixed | 64 | 13,097 | 2,327 | `1990482dd502892ec8b3e21c00c49a8dabe5a52126e758a7f5a0fb28302d754c` |
+
+For each 64-member design the run order was baseline, tagged, tagged,
+baseline with one day running at a time. Wall times include VM startup.
+The repeat reports were byte-identical. Neither design showed a wall-time
+regression in these pairs. With only two runs per build, treat the small
+differences as host-specific.
+
+| Design | Baseline (s) | Tagged (s) | Baseline mean (s) | Tagged mean (s) | Change |
+| --- | --- | --- | ---: | ---: | ---: |
+| Illumination | 268.946, 269.301 | 263.751, 265.596 | 269.124 | 264.674 | −1.65% |
+| Mixed | 249.065, 240.782 | 237.273, 240.146 | 244.924 | 238.710 | −2.54% |
