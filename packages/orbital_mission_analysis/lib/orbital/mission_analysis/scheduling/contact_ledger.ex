@@ -2,31 +2,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactLedger do
   @moduledoc "Link allocations and sampled inertial evidence for independent RF replay."
   alias Orbital.MissionAnalysis.Scheduling.{ContactPlan, Intervals}
 
-  def build(%{plan: plan, start: a, stop: b}, bookings, requests, assets, sessions, state_at) do
+  def build(%{plan: plan, start: a, stop: b}, {rows, counts}, requests) do
     members = Map.new(requests, &{&1.id, &1})
 
     rows =
-      Enum.map(bookings, fn row ->
-        id = row["asset_id"]
-        r = members[row["request_id"]]
-        session = sessions[{id, r.id}]
-        last = row["ends_at_s"]
-        times = Enum.to_list(row["starts_at_s"]..(last - 1)//plan["sample_step_s"]) ++ [last]
+      Enum.map(rows, fn row ->
+        playback =
+          if members[row["request_id"]].parameters["from_storage"], do: row["volume_bit"], else: 0
 
-        samples =
-          for t <- times do
-            {:ok, state} = state_at.(assets[id], t)
-            Map.put(r.model.contact_sample(state, session), "epoch_s", t)
-          end
-
-        Map.merge(row, %{
-          "samples" => samples,
-          "min_margin_db" => Enum.min(Enum.map(samples, & &1["margin_db"])),
-          "playback_bit" => if(r.parameters["from_storage"], do: row["volume_bit"], else: 0)
-        })
+        Map.put(row, "playback_bit", playback)
       end)
 
-    summarize(plan, rows, members, b - a)
+    summarize(plan, rows, members, b - a) |> Map.put("attempts", counts)
   end
 
   def summarize(plan, rows, members, horizon) do

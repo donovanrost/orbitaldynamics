@@ -8,6 +8,8 @@ defmodule Orbital.MissionReference.ContactPlanTest do
     opts = TransceiverStudy.options(m)
 
     for {path, value, reason} <- [
+          {["retry_step_s"], 0, ~r/positive integer/},
+          {["max_retries"], -1, ~r/nonnegative/},
           {~w(assets demo-1 links), 2, ~r/only one simultaneous/},
           {~w(terminals site-0 antennas), 0, ~r/positive integer/},
           {~w(demands request-1 members), ["request-2"], ~r/exactly one/},

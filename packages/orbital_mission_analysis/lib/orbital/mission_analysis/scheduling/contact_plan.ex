@@ -26,8 +26,15 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
     unless attitude && attitude.horizon,
       do: raise(ArgumentError, "contact_plan requires an attitude horizon")
 
-    Support.fields!(plan, ~w(assets terminals demands sample_step_s), "contact_plan")
+    Support.fields!(
+      plan,
+      ~w(assets terminals demands sample_step_s retry_step_s max_retries),
+      "contact_plan"
+    )
+
     positive!(plan["sample_step_s"])
+    positive!(plan["retry_step_s"])
+    seconds!(plan["max_retries"])
     a = Epoch.to_seconds(attitude.horizon.start)
     b = Epoch.to_seconds(attitude.horizon.stop)
     ids = Enum.map(assets, & &1.id)

@@ -174,7 +174,14 @@ defmodule Orbital.MissionReference.TransceiverStudy do
          }}
       end)
 
-    %{"assets" => assets, "terminals" => terminals, "demands" => demands, "sample_step_s" => 5}
+    %{
+      "assets" => assets,
+      "terminals" => terminals,
+      "demands" => demands,
+      "sample_step_s" => 5,
+      "retry_step_s" => 300,
+      "max_retries" => 3
+    }
   end
 
   def options(mission),

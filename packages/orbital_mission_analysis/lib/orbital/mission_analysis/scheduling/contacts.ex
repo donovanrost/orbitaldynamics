@@ -21,6 +21,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
 
             %{
               row: row,
+              model: requests[member].model,
               asset: asset,
               station: station,
               rate: requests[member].model.contact_rate(Map.fetch!(sessions, {asset, member})),
@@ -37,7 +38,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
            periods: ContactPlan.periods(d),
            last: nil,
            used: 0,
-           blocked: %{}
+           blocked: %{},
+           retries: %{},
+           pending: MapSet.new()
          }}
       end
 
@@ -63,6 +66,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
           {station, Enum.sort_by(entries, fn {_, w} -> w.start end)}
         end),
       booked: [],
+      sample: policy.sample,
+      counts: %{"refusals" => 0, "retries" => 0},
       evaluate: evaluate
     }
 
@@ -77,7 +82,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
   defp loop(q, ctx, state) do
     if :gb_sets.is_empty(q) do
       {:ok, a, d, b, c} = state
-      {:ok, a, d, b, Map.put(c, :site_search, Enum.reverse(ctx.booked))}
+      {:ok, a, d, b, Map.put(c, :site_search, {Enum.reverse(ctx.booked), ctx.counts})}
     else
       {t, _} = :gb_sets.smallest(q)
       {ready, q, ctx} = refresh(q, t, ctx, [])
@@ -105,7 +110,14 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
 
       case candidate(item, t, ctx) do
         nil ->
-          next = %{item | periods: tl(item.periods), used: 0, blocked: %{}}
+          next = %{
+            item
+            | periods: tl(item.periods),
+              used: 0,
+              blocked: %{},
+              retries: %{},
+              pending: MapSet.new()
+          }
 
           q =
             case next.periods do
@@ -221,19 +233,24 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
     if cap < p.start + minimum do
       defer(p, cap + terminal["setup_s"] + terminal["teardown_s"], q, ctx, state)
     else
-      case Intervals.attempt(
-             %{p | stop: cap},
-             state,
-             ctx.evaluate,
-             minimum,
-             "contact_physical_trials"
-           ) do
-        {:accepted, {:ok, [act | _], _, _, _} = next, chosen} ->
+      id = p.w.row["id"]
+
+      ctx =
+        if MapSet.member?(item.pending, id) do
+          update_in(ctx, [:counts, "retries"], &(&1 + 1))
+        else
+          ctx
+        end
+
+      case attempt(%{p | stop: cap}, ctx, state, minimum) do
+        {:accepted, {:ok, [act | _], _, _, _} = next, chosen, samples} ->
           u = chosen.stop
           len = u - p.start
 
           entry = %{
             "activity_id" => act["id"],
+            "samples" => samples,
+            "min_margin_db" => Enum.min(Enum.map(samples, & &1["margin_db"])),
             "demand_id" => p.id,
             "request_id" => p.row["request_id"],
             "asset_id" => p.w.asset,
@@ -260,12 +277,74 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
                 else: lanes
             end)
             |> put_in([:assets, p.w.asset], {u, p.w.station})
-            |> put_in([:items, p.id], %{item | last: u, used: item.used + len * p.unit})
+            |> put_in([:items, p.id], %{
+              item
+              | last: u,
+                used: item.used + len * p.unit,
+                blocked: Map.delete(item.blocked, id),
+                pending: MapSet.delete(item.pending, id)
+            })
 
           loop(q, %{ctx | booked: [entry | ctx.booked]}, next)
 
+        {:refused, next, earliest} ->
+          n = Map.get(item.retries, id, 0) + 1
+
+          ctx =
+            ctx
+            |> update_in([:counts, "refusals"], &(&1 + 1))
+            |> put_in([:items, p.id, :retries, id], n)
+            |> update_in([:items, p.id, :pending], &MapSet.put(&1, id))
+
+          retry_at =
+            if n > ctx.plan["max_retries"],
+              do: p.w.stop,
+              else: max(earliest, p.start + ctx.plan["retry_step_s"])
+
+          defer(p, retry_at, q, ctx, next)
+
+        error ->
+          error
+      end
+    end
+  end
+
+  # Probe the minimum endpoint too, so a shorter physical fallback always
+  # has evidence even when it falls between two regular RF samples.
+  defp attempt(p, ctx, state, minimum) do
+    step = ctx.plan["sample_step_s"]
+    times = Enum.to_list(p.start..(p.stop - 1)//step) ++ [p.stop]
+
+    times =
+      if rem(minimum, step) == 0 or p.start + minimum == p.stop,
+        do: times,
+        else: Enum.sort([p.start + minimum | times])
+
+    {samples, failed} =
+      Enum.reduce_while(times, {[], nil}, fn t, {acc, _} ->
+        case ctx.sample.(p.w, t) do
+          :ineligible -> {:halt, {acc, t}}
+          sample -> {:cont, {[Map.put(sample, "epoch_s", t) | acc], nil}}
+        end
+      end)
+
+    if samples == [] or hd(samples)["epoch_s"] < p.start + minimum do
+      {:refused, state, failed + 1}
+    else
+      capped = %{p | stop: hd(samples)["epoch_s"]}
+
+      case Intervals.attempt(capped, state, ctx.evaluate, minimum, "contact_physical_trials") do
+        {:accepted, next, chosen} ->
+          trace =
+            for s <- Enum.reverse(samples),
+                t = s["epoch_s"],
+                t == chosen.stop or (t < chosen.stop and rem(t - p.start, step) == 0),
+                do: s
+
+          {:accepted, next, chosen, trace}
+
         {:refused, next} ->
-          defer(p, p.w.stop, q, ctx, next)
+          {:refused, next, if(failed, do: failed + 1, else: p.start)}
 
         error ->
           error

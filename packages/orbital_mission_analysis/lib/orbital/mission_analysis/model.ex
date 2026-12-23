@@ -82,7 +82,7 @@ defmodule Orbital.MissionAnalysis.Model do
               {:ok, [{number(), list()}]} | {:error, term()}
   @doc "Fixed information rate and evidence for a schedulable RF operating point."
   @callback contact_rate(term()) :: number()
-  @callback contact_sample(StateVector.t(), term()) :: map()
+  @callback contact_sample(StateVector.t(), term()) :: map() | :ineligible
   @optional_callbacks contact_rate: 1,
                       contact_sample: 2,
                       site_service: 1,

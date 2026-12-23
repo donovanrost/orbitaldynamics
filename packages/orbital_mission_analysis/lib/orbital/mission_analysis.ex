@@ -1139,17 +1139,15 @@ defmodule Orbital.MissionAnalysis do
         fn ->
           cond do
             shared && shared[:plan] ->
-              case physical.({:contacts, opportunities, shared}, []) do
+              sample = fn w, t ->
+                {:ok, state} = state_at.(asset_map[w.asset], t)
+                r = w.row["request_id"]
+                w.model.contact_sample(state, sessions[{w.asset, r}])
+              end
+
+              case physical.({:contacts, opportunities, Map.put(shared, :sample, sample)}, []) do
                 {:ok, a, d, b, {:sets, att, bookings}} ->
-                  ledger =
-                    Scheduling.ContactLedger.build(
-                      shared,
-                      bookings,
-                      requests,
-                      asset_map,
-                      sessions,
-                      state_at
-                    )
+                  ledger = Scheduling.ContactLedger.build(shared, bookings, requests)
 
                   {:ok, a, d, b, att,
                    %{

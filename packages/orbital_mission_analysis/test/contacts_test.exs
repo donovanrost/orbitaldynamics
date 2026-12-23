@@ -53,11 +53,20 @@ defmodule Orbital.MissionAnalysis.ContactsTest do
         }
       end)
 
-    plan = %{"assets" => assets, "terminals" => terminals, "demands" => ds}
+    plan = %{
+      "sample_step_s" => 5,
+      "retry_step_s" => 10,
+      "max_retries" => Keyword.get(opts, :max_retries, 3),
+      "assets" => assets,
+      "terminals" => terminals,
+      "demands" => ds
+    }
+
     stop = Enum.max(Enum.map(ds, fn {_, d} -> d["ends_at_s"] end))
 
     trial = fn row, {:ok, a, d, b, c} ->
-      if row["ends_at_s"] - row["starts_at_s"] > Keyword.get(opts, :physical_limit, stop) do
+      if row["starts_at_s"] < Keyword.get(opts, :ready_at, 0) or
+           row["ends_at_s"] - row["starts_at_s"] > Keyword.get(opts, :physical_limit, stop) do
         {:cont, {:ok, a, [%{"reason" => "refused"} | d], b, c}}
       else
         {:cont, {:ok, [%{"id" => row.session_id} | a], [%{"reason" => "selected"} | d], b, c}}
@@ -69,18 +78,53 @@ defmodule Orbital.MissionAnalysis.ContactsTest do
         rows,
         requests,
         sessions,
-        %{plan: plan, start: 0, stop: stop},
+        %{
+          plan: plan,
+          start: 0,
+          stop: stop,
+          sample: fn _, t ->
+            if t == opts[:dip], do: :ineligible, else: %{"margin_db" => 2}
+          end
+        },
         0,
         {:ok, [], [], %{}, %{}},
         trial
       )
 
+    {rows, counts} = cache.site_search
+
     ContactLedger.summarize(
       plan,
-      Enum.map(cache.site_search, &Map.put(&1, "playback_bit", 0)),
+      Enum.map(rows, &Map.put(&1, "playback_bit", 0)),
       requests,
       stop
     )
+    |> Map.put("attempts", counts)
+  end
+
+  test "transient refusals retry inside the same pass up to the declared limit" do
+    ds = %{"d" => demand("a", ["m"], %{"amount" => 20})}
+    windows = [{"m", "a", "t", 0, 100, 1}]
+    late = run(ds, windows, ready_at: 19)
+    assert [%{"starts_at_s" => 20}] = late["sessions"]
+    assert late["attempts"] == %{"refusals" => 2, "retries" => 2}
+    exhausted = run(ds, windows, ready_at: 19, max_retries: 1)
+    assert exhausted["sessions"] == []
+    assert exhausted["demands"]["d"]["unmet"] == 20
+    assert exhausted["attempts"] == %{"refusals" => 2, "retries" => 1}
+  end
+
+  test "an interior margin dip caps the trial or defers it past the failure" do
+    ds = %{"d" => demand("a", ["m"], %{"amount" => 40})}
+    windows = [{"m", "a", "t", 0, 100, 1}]
+    capped = run(ds, windows, dip: 20)
+
+    assert [%{"ends_at_s" => 15, "samples" => samples}, %{"starts_at_s" => 25}] =
+             capped["sessions"]
+
+    assert Enum.map(samples, & &1["epoch_s"]) == [0, 5, 10, 15]
+    assert capped["demands"]["d"]["met"]
+    assert [%{"starts_at_s" => 11}] = run(ds, windows, dip: 10)["sessions"]
   end
 
   test "one spacecraft can use a second lane during the first lane's teardown" do

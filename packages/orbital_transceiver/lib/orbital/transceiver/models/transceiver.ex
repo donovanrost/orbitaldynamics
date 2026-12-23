@@ -22,13 +22,16 @@ defmodule Orbital.Transceiver.Models.Transceiver do
   def contact_sample(state, session) do
     {:ok, env} = SphericalScene.environment_at(session.scene, state)
     {:ok, e} = evaluate_raw(state, nil, session)
-    unless Evaluation.feasible?(e), do: raise(ArgumentError, "RF sample outside link window")
 
-    %{
-      "position_km" => Tuple.to_list(state.position_km),
-      "to_fixed" => Enum.map(Tuple.to_list(env.to_fixed), &Tuple.to_list/1),
-      "margin_db" => e.metrics["link_margin_db"]
-    }
+    if Evaluation.feasible?(e) do
+      %{
+        "position_km" => Tuple.to_list(state.position_km),
+        "to_fixed" => Enum.map(Tuple.to_list(env.to_fixed), &Tuple.to_list/1),
+        "margin_db" => e.metrics["link_margin_db"]
+      }
+    else
+      :ineligible
+    end
   end
 
   def discovery, do: Orbital.Transceiver.Discovery
