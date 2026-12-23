@@ -81,36 +81,47 @@ defmodule Orbital.Attitude.Profile do
     do: {:ok, List.duplicate(stationary(q), length(ts))}
 
   defp batch(%{kind: :law} = s, ts, p, source, accel) do
-    epochs =
-      ts
-      |> Enum.flat_map(&Derivatives.epochs(s.law, &1, s.h, accel))
-      |> Enum.uniq()
-      |> Enum.sort()
+    stencil = Enum.flat_map(ts, &Derivatives.epochs(s.law, &1, s.h, accel))
+    ordered = increasing?(stencil)
+    epochs = if ordered, do: stencil, else: Enum.sort(Enum.uniq(stencil))
 
     with {:ok, inputs} <- Map.fetch!(source, s.key).(epochs),
          true <- length(inputs) == length(epochs) do
-      values =
-        Map.new(Enum.zip(epochs, inputs), fn {t, %{state: state} = input} ->
-          if not Frame.compatible?(p.frame, state.frame) or state.epoch.scale != p.time_scale or
-               Epoch.to_seconds(state.epoch) != t,
-             do: raise(ArgumentError, "source frame or epoch mismatch")
+      resolve = fn t, %{state: state} = input ->
+        if not Frame.compatible?(p.frame, state.frame) or state.epoch.scale != p.time_scale or
+             Epoch.to_seconds(state.epoch) != t,
+           do: raise(ArgumentError, "source frame or epoch mismatch")
 
-          {t, Law.resolve(s.law, state, input)}
-        end)
-
-      fetch = fn t, c ->
-        {status, value} = Map.fetch!(values, t)
-        {status, value, c}
+        Law.resolve(s.law, state, input)
       end
 
-      Enum.reduce_while(ts, {:ok, []}, fn t, {:ok, rows} ->
-        case Derivatives.sample(s.law, t, s.h, accel, nil, fetch) do
-          {:ok, row, _} -> {:cont, {:ok, [row | rows]}}
+      # Separated stencils consume the source once in order. Only overlapping
+      # stencils need an epoch index to share evaluations.
+      {cache, fetch} =
+        if ordered do
+          {inputs,
+           fn t, [input | rest] ->
+             {status, value} = resolve.(t, input)
+             {status, value, rest}
+           end}
+        else
+          values = Map.new(Enum.zip(epochs, inputs), fn {t, input} -> {t, resolve.(t, input)} end)
+
+          {values,
+           fn t, cache ->
+             {status, value} = Map.fetch!(cache, t)
+             {status, value, cache}
+           end}
+        end
+
+      Enum.reduce_while(ts, {:ok, [], cache}, fn t, {:ok, rows, c} ->
+        case Derivatives.sample(s.law, t, s.h, accel, c, fetch) do
+          {:ok, row, next} -> {:cont, {:ok, [row | rows], next}}
           {status, reason, _} -> {:halt, {status, reason}}
         end
       end)
       |> case do
-        {:ok, rows} -> {:ok, Enum.reverse(rows)}
+        {:ok, rows, _} -> {:ok, Enum.reverse(rows)}
         error -> error
       end
     else
@@ -120,6 +131,9 @@ defmodule Orbital.Attitude.Profile do
   end
 
   defp batch(s, ts, _, _, _), do: {:ok, Enum.map(ts, &at(s, &1))}
+  defp increasing?([a, b | ts]), do: a < b and increasing?([b | ts])
+  defp increasing?(_), do: true
+
   def at(%{kind: :motion, plan: plan}, t), do: Motion.at_epoch(plan, t)
   def at(%{kind: :hold, quaternion: q}, _), do: stationary(q)
   def at(%{kind: :sampled, spans: spans}, t), do: Hermite.at(spans, t)

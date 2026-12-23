@@ -17,6 +17,26 @@ defmodule Orbital.Attitude.ProfileTest do
   defp source(ts), do: {:ok, Enum.map(ts, &circular/1)}
   defp close(x, y, tol \\ 1.0e-10), do: assert(V.norm(V.subtract(x, y)) < tol)
 
+  test "ordered and overlapping derivative stencils agree with independent queries" do
+    for opts <- [[], [acceleration: true]], times <- [[1, 2, 3], [1.0, 1.125, 1.125, 1.25]] do
+      law = Law.nadir(:none, opts)
+      p = Profile.new!(@frame, :utc, [Profile.law(0, 4, law, :orbit, 0.125)])
+
+      expected =
+        Enum.map(times, fn t ->
+          {:ok, row} = Profile.reference(p, %{orbit: &source/1}, t)
+          row
+        end)
+
+      batch = fn ts ->
+        assert ts == Enum.sort(Enum.uniq(ts))
+        source(ts)
+      end
+
+      assert {:ok, ^expected} = Profile.reference_many(p, %{orbit: batch}, times)
+    end
+  end
+
   test "LVLH spatial rate, finite differences, coverage and batched source" do
     for opts <- [[], [acceleration: true]] do
       p = Profile.new!(@frame, :utc, [Profile.law(0, 100, Law.nadir(:none, opts), :orbit, 0.1)])
