@@ -373,6 +373,18 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
         %{
           "status" => "converged",
           "nc" => x,
+          "reason" => "below_numerical_range",
+          "peaks" => 0,
+          "edge?" => false,
+          "review?" => false,
+          "pop_failures" => 0
+        }
+        when x == 0 ->
+          n > 0 and trigger != []
+
+        %{
+          "status" => "converged",
+          "nc" => x,
           "peaks" => k,
           "edge?" => edge,
           "extended" => e,

@@ -178,9 +178,18 @@ trials =
 {us, value, reclaimed} = trials |> Enum.sort() |> Enum.at(div(samples, 2))
 
 value =
-  if stage == "build",
-    do: {byte_size(JSON.encode!(value)), value["counts"]["diagnostics"]},
-    else: value
+  if stage == "build" do
+    flags =
+      for e <- value["events"],
+          u <- e["updates"],
+          f <- u["flags"],
+          String.starts_with?(f, "pc3d"),
+          do: f
+
+    {byte_size(JSON.encode!(value)), value["counts"]["diagnostics"], Enum.frequencies(flags)}
+  else
+    value
+  end
 
 IO.inspect(%{
   stage: stage,

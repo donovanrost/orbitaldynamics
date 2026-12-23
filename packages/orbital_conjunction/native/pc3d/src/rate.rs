@@ -3,9 +3,18 @@ use crate::{orbit::*, rules::*, Stats};
 use std::sync::OnceLock;
 use std::time::Instant;
 
-type Node = (V, f64);
-pub fn rule(order: usize) -> &'static [Node] {
-    static RULES: [OnceLock<Vec<Node>>; 3] = [const { OnceLock::new() }; 3];
+pub const SURFACE_CUTOFF: f64 = 1491.;
+// Antipodal nodes share all quadratic terms. Store one hemisphere.
+#[derive(Default)]
+pub struct Nodes {
+    x: Vec<f64>,
+    y: Vec<f64>,
+    z: Vec<f64>,
+    weight: Vec<f64>,
+}
+
+pub fn rule(order: usize) -> &'static Nodes {
+    static RULES: [OnceLock<Nodes>; 3] = [const { OnceLock::new() }; 3];
     let (slot, rows) = match order {
         1202 => (0, RULE_1202),
         2702 => (1, RULE_2702),
@@ -36,8 +45,31 @@ pub fn rule(order: usize) -> &'static [Node] {
             }
         }
         assert_eq!(out.len(), order);
-        out
+        let mut nodes = Nodes::default();
+        for (v, w) in out {
+            if v.x > 0. || (v.x == 0. && (v.y > 0. || (v.y == 0. && v.z > 0.))) {
+                nodes.x.push(v.x);
+                nodes.y.push(v.y);
+                nodes.z.push(v.z);
+                nodes.weight.push(w);
+            }
+        }
+        assert_eq!(nodes.x.len() * 2, order);
+        nodes
     })
+}
+
+// Signed shortest arc, preserving the precision of small offsets.
+fn wrap(angle: f64) -> f64 {
+    use std::f64::consts::{PI, TAU};
+    let d = angle % TAU;
+    if d > PI {
+        d - TAU
+    } else if d <= -PI {
+        d + TAU
+    } else {
+        d
+    }
 }
 
 struct Local {
@@ -54,7 +86,7 @@ impl Local {
         }
         let (x, j) = at(&e, t)?;
         let mut de = o.mean - e;
-        de[5] = de[5].sin().asin();
+        de[5] = wrap(de[5]);
         let l = j * o.root;
         Some(Self {
             mean: x + j * de,
@@ -121,6 +153,7 @@ pub struct Sample {
     pub rate: f64,
     pub active: usize,
     pub md2: f64,
+    pub ms2: f64,
     pub failed: bool,
 }
 
@@ -128,7 +161,7 @@ pub fn sample(
     pair: &[Orbit; 2],
     time: f64,
     radius: f64,
-    nodes: &[Node],
+    nodes: &Nodes,
     stats: &mut Stats,
 ) -> Sample {
     let mut s = Sample {
@@ -136,6 +169,7 @@ pub fn sample(
         rate: 0.,
         active: 0,
         md2: f64::INFINITY,
+        ms2: f64::NAN,
         failed: false,
     };
     let start = stats.profile.then(Instant::now);
@@ -161,7 +195,8 @@ pub fn sample(
     let v = vel(&x);
     let ir = inv * r;
     s.md2 = r.dot(&ir);
-    if s.md2 - 2. * radius * ir.norm() > 1491. {
+    s.ms2 = s.md2 - 2. * radius * ir.norm();
+    if s.ms2 > SURFACE_CUTOFF {
         return s;
     }
     let start = stats.profile.then(Instant::now);
@@ -170,31 +205,63 @@ pub fn sample(
     let normalization =
         radius.powi(2) / ((std::f64::consts::TAU).powi(3) * chol.determinant()).sqrt();
     let mut peak: f64 = 0.;
-    let mut flux = [0.; 5810];
-    for (i, (n, w)) in nodes.iter().enumerate() {
-        let d = radius * n - r;
-        let mean = n.dot(&(v + beta * d));
-        let sigma = n.dot(&(conditional * n)).max(0.).sqrt();
-        // Beyond eight sigmas the correction to inward speed is below roundoff.
-        let inward = if mean <= -8. * sigma {
-            -mean
-        } else if mean >= 38. * sigma {
+    let flux = &mut stats.flux;
+    flux.clear();
+    let linear_v = v - beta * r;
+
+    let quad = |a: M| {
+        let (xx, yy, zz) = (a[(0, 0)], a[(1, 1)], a[(2, 2)]);
+        let (xy, yz, xz) = (
+            a[(0, 1)] + a[(1, 0)],
+            a[(1, 2)] + a[(2, 1)],
+            a[(0, 2)] + a[(2, 0)],
+        );
+        move |x: f64, y: f64, z: f64| {
+            x * (xx * x + xy * y + xz * z) + y * (yy * y + yz * z) + zz * z * z
+        }
+    };
+
+    let radial = quad(beta * radius);
+    let variance = quad(conditional);
+    // The Frobenius norm bounds the standard deviation squared in every
+    // direction. Far from the grazing band only one antipode contributes.
+    let band = 38. * conditional.norm().sqrt() + radius * beta.norm();
+    flux.reserve(nodes.x.len());
+    for i in 0..nodes.x.len() {
+        let (x, y, z) = (nodes.x[i], nodes.y[i], nodes.z[i]);
+        let n = V::new(x, y, z);
+        let speed = radial(x, y, z);
+        let projection = n.dot(&linear_v);
+        if projection.abs() > band {
+            let d = (-radius.copysign(projection)) * n - r;
+            let f = (projection.abs() - speed) * (-0.5 * d.dot(&(inv * d))).exp();
+            peak = peak.max(f);
+            flux.push(f);
+            s.rate += nodes.weight[i] * f;
             continue;
-        } else {
-            let z = mean / sigma;
-            sigma * 0.3989422804014327 * (-0.5 * z * z).exp()
-                - 0.5 * mean * libm::erfc(z * std::f64::consts::FRAC_1_SQRT_2)
-        };
-        let f = inward.max(0.) * (-0.5 * d.dot(&(inv * d))).exp();
-        peak = peak.max(f);
-        flux[i] = f;
-        s.rate += w * f;
+        }
+        let sigma = variance(x, y, z).max(0.).sqrt();
+        for (mean, sign) in [(speed + projection, radius), (speed - projection, -radius)] {
+            let inward = if mean <= -8. * sigma {
+                -mean
+            } else if mean >= 38. * sigma {
+                continue;
+            } else {
+                let z = mean / sigma;
+                sigma * 0.3989422804014327 * (-0.5 * z * z).exp()
+                    - 0.5 * mean * libm::erfc(z * std::f64::consts::FRAC_1_SQRT_2)
+            };
+            // Keep the displacement intact in the density quadratic. Expanding
+            // it loses digits for highly elongated position covariances.
+            let d = sign * n - r;
+            let f = inward.max(0.) * (-0.5 * d.dot(&(inv * d))).exp();
+            peak = peak.max(f);
+            flux.push(f);
+            s.rate += nodes.weight[i] * f;
+        }
     }
     s.rate *= normalization;
-    s.active = flux[..nodes.len()]
-        .iter()
-        .filter(|&&f| f > peak * 1e-3)
-        .count();
+    s.active = flux.iter().filter(|&&f| f > peak * 1e-3).count();
     if let Some(t) = start {
         stats.sphere_ns += t.elapsed().as_nanos() as u64
     }
@@ -205,11 +272,25 @@ pub fn sample(
 mod tests {
     use super::*;
     #[test]
+    fn shortest_arc() {
+        use std::f64::consts::{PI, TAU};
+        assert_eq!(wrap(-PI), PI);
+        assert_eq!(wrap(2.5), 2.5);
+        assert_eq!(wrap(TAU - 2.5), -2.5);
+        assert_eq!(wrap(-TAU + 2.5), 2.5);
+        assert_eq!(wrap(-1e-16), -1e-16);
+    }
+    #[test]
     fn sphere_moments() {
         for order in [1202, 2702, 5810] {
             let nodes = rule(order);
             for power in [0, 2, 4, 10] {
-                let actual: f64 = nodes.iter().map(|(v, w)| w * v.x.powi(power)).sum();
+                let actual: f64 = nodes
+                    .x
+                    .iter()
+                    .zip(&nodes.weight)
+                    .map(|(x, w)| 2. * w * x.powi(power))
+                    .sum();
                 let expected = 4. * std::f64::consts::PI / (power + 1) as f64;
                 assert!((actual - expected).abs() < 1e-12);
             }

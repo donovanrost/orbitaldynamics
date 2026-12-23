@@ -47,6 +47,29 @@ fn peaks(s: &[Sample], cut: f64) -> Vec<usize> {
         })
         .collect()
 }
+// Merge ripples with less than 1% prominence. Retain the higher summit
+// and compare it with the next one across the entire intervening valley.
+// This affects the review evidence only, never the time grid or count.
+fn distinct_peaks(s: &[Sample], maxima: &[usize]) -> usize {
+    let Some((&first, others)) = maxima.split_first() else {
+        return 0;
+    };
+    let mut top = first;
+    let mut count = 1;
+    for &next in others {
+        let valley = s[top..=next]
+            .iter()
+            .map(|x| x.rate)
+            .fold(f64::INFINITY, f64::min);
+        if valley <= 0.99 * s[top].rate.min(s[next].rate) {
+            count += 1;
+            top = next;
+        } else if s[next].rate > s[top].rate {
+            top = next;
+        }
+    }
+    count
+}
 fn span(s: &[Sample], cut: f64) -> (usize, usize) {
     let first = s.iter().position(|x| x.rate > cut).unwrap_or(0);
     let last = s.iter().rposition(|x| x.rate > cut).unwrap_or(s.len() - 1);
@@ -78,15 +101,23 @@ fn refine(s: &[Sample], limits: Window, step: f64, resolution: f64) -> Vec<f64> 
     let time = |i: usize| s[i].time;
     let midpoint = |i, j| 0.5 * (time(i) + time(j));
     if cut == 0. {
-        if peak > 0 && peak < n && s[peak].md2.is_finite() {
-            let other = if s[peak - 1].md2 < s[peak + 1].md2 {
-                peak - 1
-            } else {
-                peak + 1
-            };
-            if s[other].md2 - s[peak].md2 > 0.01 * s[peak].md2.max(1.) {
-                add.push(midpoint(other, peak))
-            }
+        // Resolve the minimum Mahalanobis distance even if the initial
+        // exponential underflows. Bisect the steeper flank first.
+        if !s[peak].md2.is_finite() {
+            return add;
+        }
+        let mid = peak.clamp(1, n - 1);
+        let (mut steep, mut other) = (mid - 1, mid + 1);
+        if s[steep].md2 < s[other].md2 {
+            std::mem::swap(&mut steep, &mut other)
+        }
+        let width = (time(mid) - time(steep)).abs();
+        if (time(mid) - time(other)).abs() > 3. * width {
+            add.push(midpoint(mid, other));
+        } else if (s[steep].md2 - s[mid].md2).abs() >= 0.01 * s[peak].md2.max(1.)
+            || width >= 0.1 * (time(n) - time(0))
+        {
+            add.push(midpoint(mid, steep));
         }
         return add;
     }
@@ -162,7 +193,7 @@ pub fn run(
     };
     let (mut a, mut b) = (initial.0.max(limits.0), initial.1.min(limits.1));
     // A short local grid can miss distant peaks for co-orbital pairs.
-    // This affects sampling only after the caller has selected an encounter.
+    // This choice changes only the initial grid. Triggers and flux are unchanged.
     if a >= b
         || (b - a) > 0.05 * (limits.1 - limits.0)
         || (vel(&at(&pair[0].mean, 0.)?.0) - vel(&at(&pair[1].mean, 0.)?.0)).norm() < 0.05
@@ -235,6 +266,12 @@ pub fn run(
         {
             out.reason = "pop_failed"
         } else if nc == 0. {
+            if s.iter()
+                .all(|p| p.ms2.is_finite() && p.ms2 > SURFACE_CUTOFF)
+            {
+                out.reason = "below_numerical_range";
+                return Some(out);
+            }
             out.reason = "no_resolved_flux"
         }
     }
@@ -252,7 +289,21 @@ pub fn run(
     out.nc = nc;
     out.duration_s = (s[l].time, s[h].time);
     out.t_peak_s = peak.time;
-    out.peaks = peaks(&s, cut).len();
+    let maxima = peaks(&s, cut);
+    out.peaks = distinct_peaks(&s, &maxima);
+    if profile {
+        out.valleys = maxima
+            .windows(2)
+            .map(|indices| {
+                let (i, j) = (indices[0], indices[1]);
+                s[i..=j]
+                    .iter()
+                    .map(|p| p.rate)
+                    .fold(f64::INFINITY, f64::min)
+                    / s[i].rate.min(s[j].rate)
+            })
+            .collect();
+    }
     out.edge = s[0].rate > cut || s[n].rate > cut;
     out.average_nodes = if nc > 0. { weighted / nc } else { 0. };
     Some(out)

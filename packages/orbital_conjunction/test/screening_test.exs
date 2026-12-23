@@ -431,6 +431,33 @@ defmodule Orbital.Conjunction.ScreeningTest do
     assert ReportSpec.issues(bad, "$") != []
   end
 
+  test "a resolved distant encounter gives zero without a spurious 3D review", c do
+    {id, bytes} = Enum.find(c.files, fn {id, _} -> String.starts_with?(id, "000025994") end)
+    [a, b] = String.split(bytes, ~r/(?=^OBJECT\s*=\s*OBJECT2)/m, parts: 2)
+
+    shifted =
+      Regex.replace(~r/^(X\s*=\s*)([-+0-9.Ee]+)/m, b, fn _, key, value ->
+        {x, ""} = Float.parse(value)
+        key <> Float.to_string(x + 1000.0)
+      end)
+
+    r = run([{id, a <> shifted}], c.fields, cdm_profile: :producer)
+    assert {:ok, _} = ReportSpec.validate(r.report)
+    u = row(r)
+
+    assert %{
+             "nc" => 0.0,
+             "status" => "converged",
+             "trigger" => ["offset"],
+             "peaks" => 0,
+             "edge?" => false,
+             "review?" => false,
+             "reason" => "below_numerical_range"
+           } = u["recomputed"]["pc3d"]
+
+    refute "pc3d_review" in u["flags"]
+  end
+
   test "variation floor leaves the slow co-orbital trigger incomplete", c do
     files =
       Enum.filter(c.files, fn {id, _} ->

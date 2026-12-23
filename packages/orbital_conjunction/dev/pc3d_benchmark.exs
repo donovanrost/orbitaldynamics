@@ -80,6 +80,7 @@ for row <- rows do
         pop: pop / 1000,
         sphere: sphere / 1000,
         peaks: out.peaks,
+        valleys: out.valleys,
         edge: out.edge,
         segment: Tuple.to_list(out.segment_s),
         duration: Tuple.to_list(out.duration_s),

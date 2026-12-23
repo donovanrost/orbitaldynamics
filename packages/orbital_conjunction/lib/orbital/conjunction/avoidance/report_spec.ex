@@ -71,6 +71,18 @@ defmodule Orbital.Conjunction.Avoidance.ReportSpec do
 
     evidence["review_reasons"] == [] and
       case evidence["pc3d"] do
+        %{
+          "status" => "converged",
+          "review?" => false,
+          "nc" => x,
+          "reason" => "below_numerical_range",
+          "peaks" => 0,
+          "edge?" => false,
+          "pop_failures" => 0
+        }
+        when x == 0 ->
+          true
+
         %{"status" => "converged", "review?" => false, "nc" => nc} when is_number(nc) ->
           nc > 0 and nc <= limit
 

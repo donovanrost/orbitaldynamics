@@ -65,6 +65,7 @@ defmodule Orbital.Conjunction.AvoidanceTest do
 
   test "optional 3D review gates the baseline and the verified nominal crossing" do
     input = AvoidanceFixture.input() |> Map.put(:pc3d, true) |> Map.put(:max_half_width_s, 1.0e-5)
+    assert {:error, :invalid_pc3d} = Avoidance.run(%{input | threshold: {:miss_km, 0.1}})
     blocked = row(input)
     assert blocked["status"] == "review"
     assert "pc3d_exceeded" in blocked["evidence"]["review_reasons"]

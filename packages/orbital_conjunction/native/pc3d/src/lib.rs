@@ -7,6 +7,7 @@ use orbit::*;
 
 #[derive(Default)]
 struct Stats {
+    flux: Vec<f64>,
     iterations: usize,
     failures: usize,
     profile: bool,
@@ -27,6 +28,7 @@ struct ResultMap {
     pop_iterations: usize,
     pop_failures: usize,
     peaks: usize,
+    valleys: Vec<f64>,
     edge: bool,
     average_nodes: f64,
     reoriented: bool,

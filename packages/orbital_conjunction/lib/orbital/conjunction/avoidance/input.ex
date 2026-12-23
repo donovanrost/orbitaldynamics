@@ -63,7 +63,12 @@ defmodule Orbital.Conjunction.Avoidance.Input do
       :invalid_encounter_window
     )
 
-    ensure(Orbital.Conjunction.Pc3D.valid?(c.pc3d) and not is_nil(c.pc3d), :invalid_pc3d)
+    ensure(
+      c.pc3d == false or
+        (match?({:pc, _}, c.threshold) and not is_nil(c.pc3d) and
+           Orbital.Conjunction.Pc3D.valid?(c.pc3d)),
+      :invalid_pc3d
+    )
 
     ensure(
       valid_threshold?(c.threshold) and positive(c.radius_km) and positive(c.max_half_width_s),
@@ -107,7 +112,7 @@ defmodule Orbital.Conjunction.Avoidance.Input do
     )
 
     pc3d =
-      if c.pc3d && elem(c.threshold, 0) == :pc do
+      if c.pc3d do
         options = if c.pc3d == true, do: [], else: c.pc3d
 
         options

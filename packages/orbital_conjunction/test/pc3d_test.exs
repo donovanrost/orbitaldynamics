@@ -58,6 +58,7 @@ defmodule Orbital.Conjunction.Pc3DTest do
           end
 
         assert d.status == :converged, id
+        if id == "Spreadsheet12", do: assert(d.peaks == 3 and d.review?)
         assert d.evaluations in 1..8192 and d.pop_iterations <= 100 * d.evaluations
         assert_in_delta d.nc, ref["nc"], ref["nc"] * 0.001, id
         [l, h] = ref["interval_6"]

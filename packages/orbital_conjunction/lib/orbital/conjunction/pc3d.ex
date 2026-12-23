@@ -157,6 +157,17 @@ defmodule Orbital.Conjunction.Pc3D do
       |> Map.merge(%{lebedev_points: 5810, retrograde_reoriented?: res.reoriented})
 
     case res.reason do
+      "below_numerical_range" ->
+        Map.merge(details, %{
+          status: :converged,
+          reason: :below_numerical_range,
+          nc: 0.0,
+          segment_s: res.segment_s,
+          peaks: 0,
+          edge?: false,
+          review?: false
+        })
+
       "converged" ->
         {l, h} = res.duration_s
         {a, b} = res.segment_s
