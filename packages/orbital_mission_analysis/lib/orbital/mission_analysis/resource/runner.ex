@@ -1,7 +1,7 @@
 defmodule Orbital.MissionAnalysis.Resource.Runner do
   @moduledoc false
   alias Orbital.MissionAnalysis.Support.ReplayCache
-  alias Orbital.MissionAnalysis.Resource.{Battery, NativeBattery, Policy, Replay}
+  alias Orbital.MissionAnalysis.Resource.{Battery, BatteryCache, NativeBattery, Policy, Replay}
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Profile}
   alias Orbital.MissionAnalysis.Budget
@@ -622,23 +622,15 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       source = {asset, model.session, state_at, boundaries}
 
       {transfers, {next, cache}} =
-        Enum.map_reduce(segments, {%{}, cache}, fn s, {next, ctx} ->
-          if s.stop - s.start <= @local_replay_limit_s do
-            key = ReplayCache.digest({s.replay_identity, s.mode, s.start, s.stop, steps})
-
-            {values, ctx} =
-              case Map.fetch(known, key) do
-                {:ok, values} -> {values, ctx}
-                :error -> Enum.map_reduce(steps, ctx, &sample_transfer(s, &1, source, &2))
-              end
-
-            if Enum.any?(values, &is_nil/1),
-              do: {nil, {next, ctx}},
-              else: {values, {Map.put(next, key, values), ctx}}
-          else
-            {nil, {next, ctx}}
-          end
-        end)
+        BatteryCache.transfers(
+          segments,
+          steps,
+          boundaries,
+          @local_replay_limit_s,
+          known,
+          cache,
+          &sample_transfer(&1, &2, source, &3)
+        )
 
       tables = Map.put(Map.get(cache, :phase_transfers, %{}), asset.id, next)
       {finish.(transfers), Map.put(cache, :phase_transfers, tables)}
@@ -981,15 +973,13 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   defp append_level(asset, model, segments, boundaries, step, initial, cache, fold) do
     last = length(segments) - Enum.find_index(Enum.reverse(segments), &(&1.phase == "activity"))
 
-    fingerprint = fn n ->
-      prefix = segments |> Enum.take(n) |> Enum.map(&Map.drop(&1, [:at, :kinematics_at]))
-      ReplayCache.digest({asset.id, model.id, model.initial, step, boundaries, prefix})
-    end
+    prefix = &BatteryCache.prefix(asset, model, segments, boundaries, step, &1)
 
     {n, acc} =
       case get_in(cache, [:battery_prefix, step]) do
-        {n, digest, saved} when n <= last ->
-          if fingerprint.(n) == digest do
+        {n, identity, saved} when n <= last ->
+          # Exact equality distinguishes integer epochs, floats and signed zero.
+          if prefix.(n) === identity do
             Budget.count_stage("battery_prefix_hits")
             Budget.count_stage("battery_intervals_reused", saved.propagated)
             {n, saved}
@@ -1013,7 +1003,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
         index == last and next.first_issue == :null ->
           labels =
-            Map.put(Map.get(ctx, :battery_prefix, %{}), step, {index, fingerprint.(index), next})
+            Map.put(Map.get(ctx, :battery_prefix, %{}), step, {index, prefix.(index), next})
 
           {:cont, {next, Map.put(ctx, :battery_prefix, labels)}}
 

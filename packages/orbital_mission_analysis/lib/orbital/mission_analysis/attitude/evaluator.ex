@@ -567,7 +567,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       state_at,
       initial,
       fn row, {:ok, a, d, b, cache} ->
-        # The battery fold checks the prefix digest at each cadence. Keep
+        # The battery fold checks the exact prefix at each cadence. Keep
         # separate labels across interleaved assets, publishing only on commit.
         id = row["asset_id"]
         prefixes = Map.get(cache, :site_prefixes, %{})

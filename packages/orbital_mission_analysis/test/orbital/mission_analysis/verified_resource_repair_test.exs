@@ -185,7 +185,7 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
   test "sampled battery prefixes end before the replaced return and preserve every level" do
     modes = Map.put(@modes, "bad", @modes["good"])
 
-    for load <- [180, 3600] do
+    for load <- [180, 719.999999, 3600] do
       modes = put_in(modes, ["good", "power_load_w"], load)
 
       run = fn checkpoints ->
@@ -201,6 +201,12 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
       assert counts["battery_intervals_reused"] > 0
       assert {{:ok, ^activities, ^decisions, ^balances, _}, _} = run.(false)
       last = List.last(decisions)["attitude_assessment"]["attempts"] |> hd()
+
+      if load == 719.999999 do
+        assert length(activities) == 2
+        assert last["status"] == "supported"
+      end
+
       assert length(hd(last["resource_checks"]["models"])["levels"]) == 2
       assert last["incoming"]["hold_placement"] == "parked"
     end
