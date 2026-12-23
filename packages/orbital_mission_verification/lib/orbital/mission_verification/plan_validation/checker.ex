@@ -547,7 +547,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
       end)
   end
 
-  defp static(assets, requests, acts, balances, path) do
+  @doc false
+  def static(assets, requests, acts, balances, path) do
     ensure(is_map(balances), path, "remaining resource balances required")
     rm = Map.new(requests, &{&1["id"], &1})
 

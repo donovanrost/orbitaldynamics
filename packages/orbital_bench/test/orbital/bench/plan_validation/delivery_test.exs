@@ -83,6 +83,15 @@ defmodule Orbital.Bench.PlanValidation.DeliveryTest do
     end
   end
 
+  test "joint audit rejects overspending and changed token balances", %{inputs: i, report: r} do
+    exhausted =
+      put_in(i, ["mission", "assets", Access.at(0), "resource_budgets", "observation_tokens"], 1)
+
+    assert {:error, "capture_budget"} = Contacts.verify(exhausted, r)
+    changed = put_in(r, ["remaining_resource_budgets", "demo-1", "observation_tokens"], 0)
+    assert {:error, "capture_budget"} = Contacts.verify(i, changed)
+  end
+
   test "capacity and capture volume are independent of the stored ledger", %{inputs: i, report: r} do
     overflow = put_in(i, recorder() ++ ["capacity_bit"], @frame - 1)
     assert {:error, "recorder_overflow"} = Contacts.verify(overflow, r)

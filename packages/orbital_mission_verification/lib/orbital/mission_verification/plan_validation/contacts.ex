@@ -116,6 +116,15 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
     requests = Map.new(m["requests"], &{&1["id"], &1})
 
     if plan["captures"] do
+      balances = report["remaining_resource_budgets"]
+
+      check!(
+        "capture_budget",
+        is_map(balances) and
+          Checker.static(m["assets"], m["requests"], report["activities"], balances, "contacts") ==
+            []
+      )
+
       Delivery.check!(m, study, report, requests)
     else
       check!(
