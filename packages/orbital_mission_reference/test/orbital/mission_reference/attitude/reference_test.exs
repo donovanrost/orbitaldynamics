@@ -70,7 +70,7 @@ defmodule Orbital.MissionReference.Attitude.ReferenceTest do
 
     assert {:ok, copy} = Aem.decode(bytes)
 
-    for s <- copy.segments, span <- Tuple.to_list(s.spans), t <- [elem(span, 0), elem(span, 1)] do
+    for s <- copy.segments, t <- Profile.sample_epochs(s) do
       {:ok, x} = Profile.evaluate(p, sources, t)
       {:ok, y} = Profile.evaluate(copy, %{}, t)
       assert Quaternion.distance_deg(x.quaternion, y.quaternion) < 1.0e-9

@@ -17,34 +17,57 @@ defmodule Orbital.Attitude.Hermite do
   defp ambiguous?(h, d, w, v),
     do: h <= 0 or abs(d) < 1.0e-12 or h * max(Vector3.norm(w), Vector3.norm(v)) >= 180
 
+  @bytes 64
   def prepare(rows) do
-    unless length(rows) >= 2, do: raise(ArgumentError, "two attitude samples required")
+    if length(rows) < 2, do: raise(ArgumentError, "two attitude samples required")
+    unless spacing(rows) == :ok, do: raise(ArgumentError, "ambiguous attitude sampling interval")
 
-    rows
-    |> Enum.chunk_every(2, 1, :discard)
-    |> Enum.map(fn [{t, q, w}, {u, p, v}] ->
-      h = u - t
-      q = Quaternion.new!(q)
-      p = Quaternion.new!(p)
-      d = dot(q, p)
+    for row <- rows, into: <<>> do
+      {t, q, {x, y, z}} = row
+      {a, b, c, d} = Quaternion.new!(q)
 
-      if ambiguous?(h, d, w, v),
-        do: raise(ArgumentError, "ambiguous attitude sampling interval")
-
-      p = if d < 0, do: scale(p, -1), else: p
-      m = tangent(q, w, h)
-      n = tangent(p, v, h)
-      delta = add(p, scale(q, -1))
-      c = add(scale(delta, 3), add(scale(m, -2), scale(n, -1)))
-      b = add(scale(delta, -2), add(m, n))
-      {t, u, q, m, c, b}
-    end)
-    |> List.to_tuple()
+      <<t::float-native, a::float-native, b::float-native, c::float-native, d::float-native,
+        x::float-native, y::float-native, z::float-native>>
+    end
   end
 
-  def at(spans, t) do
-    {l, r, q, m, c, b} = search(spans, t, 0, tuple_size(spans) - 1)
+  def epochs(rows), do: for(<<t::float-native, _::binary-size(56) <- rows>>, do: t)
+
+  defp time(rows, i) do
+    <<_::binary-size(^i * @bytes), t::float-native, _::binary>> = rows
+    t
+  end
+
+  defp node(rows, i) do
+    <<_::binary-size(^i * @bytes), t::float-native, a::float-native, b::float-native,
+      c::float-native, d::float-native, x::float-native, y::float-native, z::float-native,
+      _::binary>> = rows
+
+    {t, {a, b, c, d}, {x, y, z}}
+  end
+
+  def at(rows, t) do
+    # Most histories are uniform except for a short last interval.
+    last = div(byte_size(rows), @bytes) - 2
+    start = time(rows, 0)
+    guess = min(last, max(0, floor((t - start) / (time(rows, 1) - start))))
+
+    i =
+      cond do
+        t < time(rows, guess) -> search(rows, t, 0, max(0, guess - 1))
+        guess < last and t >= time(rows, guess + 1) -> search(rows, t, guess + 1, last)
+        true -> guess
+      end
+
+    {l, q, w} = node(rows, i)
+    {r, p, v} = node(rows, i + 1)
     h = r - l
+    p = if dot(q, p) < 0, do: scale(p, -1), else: p
+    m = tangent(q, w, h)
+    n = tangent(p, v, h)
+    delta = add(p, scale(q, -1))
+    c = add(scale(delta, 3), add(scale(m, -2), scale(n, -1)))
+    b = add(scale(delta, -2), add(m, n))
     f = (t - l) / h
     p = add(q, scale(add(m, scale(add(c, scale(b, f)), f)), f))
     dp = add(m, scale(add(scale(c, 2), scale(b, 3 * f)), f))
@@ -62,11 +85,11 @@ defmodule Orbital.Attitude.Hermite do
     %{quaternion: Quaternion.new!(p), angular_velocity_deg_s: w, angular_acceleration_deg_s2: a}
   end
 
-  defp search(s, _, i, i), do: elem(s, i)
+  defp search(_, _, i, i), do: i
 
   defp search(s, t, i, j) do
     k = div(i + j, 2)
-    if t < elem(elem(s, k), 1), do: search(s, t, i, k), else: search(s, t, k + 1, j)
+    if t < time(s, k + 1), do: search(s, t, i, k), else: search(s, t, k + 1, j)
   end
 
   defp tangent({w, x, y, z}, v, h) do

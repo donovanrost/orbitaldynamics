@@ -41,6 +41,9 @@ defmodule Orbital.Attitude.Profile do
       spans: Hermite.prepare(rows)
     }
 
+  @doc "Ordered node epochs of a sampled segment."
+  def sample_epochs(%{kind: :sampled, spans: rows}), do: Hermite.epochs(rows)
+
   def body_rate(%{quaternion: q, angular_velocity_deg_s: w}),
     do: Quaternion.rotate(Quaternion.inverse(q), w)
 
