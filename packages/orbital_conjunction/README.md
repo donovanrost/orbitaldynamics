@@ -108,3 +108,106 @@ The following medians summarize three diagnostic benchmark processes on the 53 d
 | Variation p99, µs | 7,132 | 4,495 |
 
 Tracing attributed more time to encounter projection after extracting the shared plane-basis helper. A separate untraced comparison of 100,000 identical projections in alternating order took 115.3 ms before and 113.7 ms after (nine-trial medians). The measured projection change depends on workload and measurement method.
+
+## Avoidance maneuver trade
+
+For one short Earth encounter, compare the cost of a single impulse at different times and directions. Start with the [runnable LEO example](dev/avoidance_fixture.exs). From this package run `mix run -r dev/avoidance_fixture.exs -e 'IO.inspect Orbital.Conjunction.Avoidance.run(AvoidanceFixture.input())'`.
+
+```elixir
+alias Orbital.Conjunction.Avoidance
+alias Orbital.Astro.Propagators.Numerical.{Gravity, DOP853}
+
+input = %{
+  scenario: scenario, primary_covariance: {:inertial, primary_matrix},
+  forces: [{Gravity, [degree: 2]}], integrator: {DOP853, [max_step_s: 120]},
+  secondary: secondary_at_tca, secondary_covariance: {:rtn, secondary_matrix},
+  reference_s: 6000, window_s: {5980, 6020}, radius_km: 0.010,
+  threshold: {:pc, 1.0e-5}, burns_s: [300, 3100],
+  directions: [{0, 1, 0}, {0, -1, 0}], grid_m_s: [0.001, 0.01, 0.1, 0.5],
+  gates: {0.00001, 0.02, 0.00001, 0.01}, isp_s: 300, thrust_n: 1,
+  earliest_s: 60, blackouts_s: [{1200, 1300}], impact_s: [7000]
+}
+{:ok, report} = Avoidance.run(input)
+{:ok, _} = Avoidance.ReportSpec.validate(report)
+report["epochs"]
+```
+
+Use a maneuver-free primary Scenario covering the study with positive dry mass and available propellant in kg. Supply the numerical force list and optional DOP853 settings (default maximum step 120 s, retained step limit 65,536). Both states use one inertial frame and time scale. Times ending in `_s` here are elapsed seconds from the primary start. The secondary epoch gives the reference time. Choose a short window containing a single minimum, with separation decreasing at the left and increasing at the right. The window must follow every burn and end by the first impact epoch. Both the unburned and maneuvered closest approaches are refined inside it. The secondary follows two-body dynamics across this window. Independent symmetric positive semidefinite 6×6 covariances use km and km/s, tagged `:inertial` or quasi-inertial `:rtn`. Alternatively supply `{:factor, g}` with a square inertial factor such that P = ggᵀ. No process noise is added.
+
+Replace the secondary and its covariance with `cdm: decoded` to take OBJECT2 and the radius from a decoded message. Supply `frame_provider:` for ITRF and optionally override `radius_km`. For a CDM alone, replace the scenario, primary covariance and forces with `spacecraft:` and `duration_s:`. The primary state goes back by two-body Kepler propagation, then forward with a variational integration. The covariance factor is pulled back through the transition matrix. Round-trip tolerances are 0.1 m, 0.1 mm/s and 10⁻⁶ relative per factor row with a 10⁻¹² row-norm floor. The report marks this deterministic assumption as `two_body`. It cannot reconstruct past drag, maneuvers or estimation noise.
+
+### Interpreting the trade
+
+Use increasing burn times and strictly increasing positive magnitudes in m/s. RTN unit directions default to both signs of all three axes. Oblique rays are allowed. Command cutoff and closed blackout intervals apply to the burn. The optional Gates tuple gives fixed longitudinal error (m/s), fractional magnitude error, fixed transverse error per axis (m/s) and pointing error (rad), all one sigma, default zero. No maneuver has zero execution error. Set either an inclusive Pc ceiling or `{:miss_km, distance}` for an inclusive miss floor. Thresholds are mission choices.
+
+One dense nominal arc supplies the position response Φᵣᵥ from each burn to closest approach by a pivoted right solve. The linear surface holds relative velocity fixed and projects the displaced miss and combined covariance, including the fixed and squared-magnitude execution terms, into the encounter plane. See [Gonzalo, Colombo and Di Lizia](https://arxiv.org/abs/2012.12651) for the linear geometry. The surface includes magnitudes above the propellant limit for comparison. The first sampled feasible crossing within the fuel budget seeds a numerical bracket. When the linear grid misses, the highest affordable sample is checked directly. The numerical trials restart at the nominal burn state and propagate the actual RTN impulse with mass loss, state derivatives and three burn partials. Both covariances are evaluated at the shifted minimum. Brackets expand and bisect until the fail/pass spacing is at most 0.1% or 10⁻⁸ m/s. The default limits are 100,000 grid points overall (`max_samples`) and 32 direct trials per ray (`max_trials`). Nonmonotone Pc can hide narrower feasible intervals between samples. The reported cost applies to the verified crossing among the supplied rays.
+
+| Frontier status | Meaning |
+|---|---|
+| already_clear | The unburned case meets the threshold. |
+| lower_bound_feasible | The first positive grid magnitude passes directly. |
+| feasible | Direct propagation verifies the failing and passing endpoints. |
+| excluded | A command cutoff or blackout blocks the impulse. |
+| infeasible | No grid magnitude fits the propellant budget. |
+| unresolved | No crossing was verified within the range, numerical window or trial budget. |
+| review | The threshold comparison passes, but Pc validity evidence requires review. |
+
+Each epoch reports the least verified cost and a separate `clear_minimum` among candidates screened without hits or gaps. With no catalog the latter is null. A passing endpoint retains Pc, maximum Pc, dilution, Coppola bounds and [Hall variation](https://ntrs.nasa.gov/citations/20190028900). Review applies to non-positive-definite or remediated covariances, unavailable variation including underflow, V above 0.8, or half-width beyond `max_half_width_s` (default 10 s, near the upper end of Hall's central calibration range). This guard cannot prove short-encounter accuracy. Miss-based selection retains these reasons without gating on Pc. Report digests bind the serialized seeds, choices, catalog and result. Force descriptions identify the dynamics. Keep the original inputs for reproduction.
+
+Impact rows compare numerical trajectories at the same instant. Signed in-plane phase is atan2 of transverse and radial position in the unburned frame. The local timing equivalent −Δu/n approximates along-track timing near a circular orbit. It does not predict the next pass. The rows also give Cartesian RTN offsets in km and osculating semimajor-axis change. Propellant follows the rocket equation. Optional thrust in N enables an equal-Δv, constant-thrust rotating-RTN replay centred on the impulse. Compare its Pc to `impulsive_clean_pc` with the same initial uncertainty and no execution noise. Duration, period fraction and window conflicts are diagnostic only. A burn extending outside the usable coast is unavailable. Selection and screening always use the impulse.
+
+### Screening a supplied catalog
+
+Use independent objects, excluding the original pair. For example, a caller using the SGP4 package can supply a UTC scenario and a matching grid of absolute UTC Epoch values.
+
+```elixir
+frame = scenario.initial_state.frame
+{:ok, tile} = Orbital.Sgp4.Batch.propagate(models, epochs, frame: frame, policy: eop)
+catalog = Map.merge(tile, %{ids: ids, epochs: epochs, frame: frame, radius_km: 2.0})
+{:ok, screened} = Avoidance.run(Map.put(input, :catalog, catalog))
+```
+
+The first and last knots define the horizon. It must start by the earliest burn, include every burn as an exact knot and cover the encounter window within scenario coverage. Supply unique string ids and object-major little-endian float64 states (x,y,z,vx,vy,vz in km and km/s), shape {objects, epochs, 6}, one status byte per sample. Nonzero status or unreadable samples produce coverage gaps. No gap counts as clear. Use a sufficiently fine grid and check convergence by reducing the step. Cubic Hermite interpolation uses one-sided velocities at impulses. Within that model a nominal cull uses the coordinate bounds of the Bézier controls, padded by the maximum norm of the candidate displacement controls per interval plus roundoff slack. Refinement checks endpoints and stationary distances. The closest sphere hit per object is retained separately for nominal and post-burn trajectories, with secondary-minus-primary RTN components where defined. A hit is a candidate for [subsequent risk assessment](https://www.nasa.gov/cara/training-materials-and-documentation/). Optional `ellipsoid_km: {r,t,n}` semiaxes must fit the sphere. Membership is evaluated only at Euclidean closest approach. It cannot establish continuous ellipsoid clearance.
+
+### Planning a later phase correction
+
+In a caller that also uses maneuver design, take an accepted nonzero frontier row and a later impact row, then use its phase as a first correction estimate.
+
+```elixir
+alias Orbital.Foundation.{Epoch, Vector3, Maneuver.ImpulsiveBurn}
+alias Orbital.ManeuverDesign.{Designs, Problem}
+dv = Vector3.scale(List.to_tuple(row["direction"]), row["pass"]["dv_m_s"] / 1000)
+epoch = Epoch.add(scenario.initial_state.epoch, row["burn_s"])
+burn = ImpulsiveBurn.new!(:avoid, epoch, dv, :rtn, isp_s: input.isp_s)
+base = Problem.new(%{scenario | maneuvers: [burn]}, input.forces, input.integrator)
+{:ok, problem} = Designs.phase_return(base, -impact["phase_rad"], deadline_s,
+                                      departure: impact["time_s"])
+Orbital.ManeuverDesign.solve(problem)
+```
+
+Allow enough scenario time after departure. This near-circular design restores the departure orbit, which can differ from the pre-avoidance orbit. Reassess phase drift, feasibility and conjunctions for the complete schedule.
+
+### Measurements
+
+Run the three scripts below from this package with `ERL_FLAGS='+S 1:1' mix run dev/<script>.exs`. These are single runs on a shared host.
+
+- `avoidance_benchmark` uses an equatorial 500 km J2 and drag case with a crossing secondary, ten integer-revolution lead times, six signed axes and five grid samples. Nominal preparation took 94 ms. A prepared prograde ray ran at 146,388 linear evaluations/s over 100,000 points. The 20 bracketed rays averaged 2.5 numerical propagations and 129 ms each. The 40 unresolved rays averaged one propagation and 52 ms each. Larger independent trades can use up to four ordered workers.
+- `avoidance_mc` propagates 2,048 seeded execution draws at 0.05 m/s over one revolution. Predicted versus sampled encounter-plane variances were 1.456×10⁻⁴ versus 1.378×10⁻⁴ km² and 9.008×10⁻⁷ versus 8.489×10⁻⁷ km². Gaussian variance sampling errors σ²√(2/(N−1)) were 4.55×10⁻⁶ and 2.82×10⁻⁸ km², giving residuals of −1.71 and −1.84 standard errors.
+- `close_benchmark` uses a 60 s grid over one day, one continuously nearby object and repeated distant circular tracks. Preparation includes packing the synthetic tile. Refinement covers one candidate and 1,440 surviving intervals. The final column measures total VM memory after screening.
+
+| Objects | Preparation ms | Cull ms | Refinement ms | VM MiB |
+|---:|---:|---:|---:|---:|
+| 100 | 2.4 | 44 | 57 | 70 |
+| 1,000 | 18 | 421 | 107 | 129 |
+| 10,000 | 180 | 3,381 | 89 | 737 |
+
+Decoding both endpoints on every interval previously cost 5,434 ms for 10,000 objects. Carrying the previous sample reduced this to 3,381 ms, above the 2 s target. Dense catalogs increase survivor cost.
+
+Relative prograde miss errors against numerical propagation with a ±200 s window follow. At 0.5 m/s and ten revolutions the prediction was 60.529 km versus 60.542 km. At 10 m/s the absolute error grew to 2.32 km. These measurements depend on geometry and force model.
+
+| Δv m/s | 1 revolution | 5 revolutions | 10 revolutions |
+|---:|---:|---:|---:|
+| 0.5 | 0.023% | 0.022% | 0.021% |
+| 2 | 0.091% | 0.088% | 0.079% |
+| 5 | 0.228% | 0.211% | 0.160% |
+| 10 | 0.454% | 0.389% | 0.191% |

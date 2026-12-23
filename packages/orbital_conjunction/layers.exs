@@ -19,5 +19,18 @@
    ]},
   {:adapter, [paths: ["orbital/conjunction/cdm", "orbital/conjunction/validation_records"]]},
   {:screening, [paths: ["orbital/conjunction/screening"]]},
+  {:arcs, [paths: ["orbital/conjunction/avoidance/arc"]]},
+  {:sensitivity,
+   [
+     paths: [
+       "orbital/conjunction/avoidance/input",
+       "orbital/conjunction/avoidance/sensitivity",
+       "orbital/conjunction/avoidance/rescreen"
+     ]
+   ]},
+  {:verification, [paths: ["orbital/conjunction/avoidance/verify"]]},
+  {:search, [paths: ["orbital/conjunction/avoidance/search"]]},
+  {:trade_report, [paths: ["orbital/conjunction/avoidance/report_spec"]]},
+  {:avoidance, [paths: ["orbital/conjunction/avoidance.ex"]]},
   {:catalog, [paths: ["orbital/conjunction/artifact_catalog"]]}
 ]
