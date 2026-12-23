@@ -35,12 +35,7 @@ defmodule Orbital.Attitude.Dynamics do
 
     state = Tuple.to_list(q) ++ Tuple.to_list(Quaternion.rotate(Quaternion.inverse(q), w))
     h = Map.get(initial, :wheel_momentum_nms, List.duplicate(0.0, length(m.wheels)))
-    if length(h) != length(m.wheels), do: raise(ArgumentError, "one momentum per wheel required")
-
-    h =
-      Enum.zip_with(h, m.wheels, fn x, wheel ->
-        Arguments.number!(x, "wheel momentum", -wheel.cap, wheel.cap)
-      end)
+    h = Model.momenta!(m, h)
 
     with :ok <-
            Orbital.Astro.Environment.EphemerisTime.continuous_span(

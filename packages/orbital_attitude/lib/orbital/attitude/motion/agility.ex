@@ -1,6 +1,7 @@
 defmodule Orbital.Attitude.Motion.Agility do
-  @moduledoc "Directional wheel limits for fixed-axis motion at zero total momentum and external torque."
+  @moduledoc "Prepared wheel geometry and directional limits at zero total momentum."
   alias Orbital.Attitude.Motion.Allocation
+  alias Orbital.Foundation.Vector3, as: V
   @deg 180 / :math.pi()
 
   def new(s) do
@@ -39,13 +40,51 @@ defmodule Orbital.Attitude.Motion.Agility do
         {_, rows} -> Allocation.transform({:rows, rows}, s.inertia)
       end
 
+    rows = motor_rows(s.allocator)
+    # The same facet row may drive several wheels. Project it once and
+    # use the tightest motor cap, retaining the index for each wheel.
+    projections =
+      for {rs, i} <- Enum.with_index(rows), r <- rs, reduce: %{} do
+        acc ->
+          u = elem(s.motor, i) * (1 - s.torque_headroom_fraction) - abs(V.dot(r, s.disturbance))
+          Map.update(acc, r, {u, i}, &min(&1, {u, i}))
+      end
+
+    projections = Map.to_list(projections)
+    ids = Enum.with_index(projections) |> Map.new(fn {{r, _}, i} -> {r, i} end)
+
+    motors =
+      for {r, {u, i}} <- projections do
+        {r, V.norm(r), u, elem(Enum.at(caps, i), 4)}
+      end
+
+    by_wheel =
+      for {rs, i} <- Enum.with_index(rows) do
+        for r <- rs do
+          u = elem(s.motor, i) * (1 - s.torque_headroom_fraction) - abs(V.dot(r, s.disturbance))
+          {Map.fetch!(ids, r), u}
+        end
+      end
+
     %{
+      hardware: s,
+      motors: motors,
+      by_wheel: by_wheel,
+      null: bias,
       regions: regions,
       caps: caps,
       momentum_headroom_fraction: s.momentum_headroom_fraction,
       torque_headroom_fraction: s.torque_headroom_fraction
     }
   end
+
+  defp motor_rows({:minimax, fan}) do
+    fan |> leaves() |> Enum.zip_with(&Enum.uniq/1)
+  end
+
+  defp motor_rows({_, rows}), do: Enum.map(rows, &[&1])
+  defp leaves({:rows, rows}), do: [rows]
+  defp leaves(fan), do: Enum.flat_map(fan, fn {_, region} -> leaves(region) end)
 
   def limits_for_axis(model, axis, rate, accel) do
     limits(

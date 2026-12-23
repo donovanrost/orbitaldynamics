@@ -1,5 +1,6 @@
 defmodule Orbital.Attitude.Motion do
   @moduledoc "Constructive rate/acceleration-bounded SO(3) transitions with explicit endpoint angular velocities."
+  alias __MODULE__.{Envelope, Momentum}
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Foundation.Quaternion, as: Q
 
@@ -49,6 +50,31 @@ defmodule Orbital.Attitude.Motion do
   end
 
   def transition(source, destination, limits, hold_position \\ :before_slew) do
+    transition_plan(source, destination, limits, hold_position)
+  end
+
+  defp transition_plan(source, destination, %{agility: model} = limits, position) do
+    m = Envelope.bind(model, source, destination)
+    plan = construct(source, destination, %{limits | agility: m}, position)
+    Momentum.report(plan, source, destination, %{limits | agility: m})
+  catch
+    {:wheel_limit, reason} -> refusal(source, destination, reason)
+  end
+
+  defp transition_plan(source, destination, limits, position),
+    do: construct(source, destination, limits, position)
+
+  defp refusal(source, destination, reason),
+    do:
+      {:infeasible,
+       %{
+         "reason" => reason,
+         "status" => "violated",
+         "source_epoch_s" => source["epoch_s"],
+         "destination_epoch_s" => destination["epoch_s"]
+       }}
+
+  defp construct(source, destination, limits, hold_position) do
     case limits[:wait_policy] do
       nil -> direct_transition(source, destination, limits, hold_position)
       policy -> __MODULE__.Wait.plan(source, destination, limits, hold_position, policy)
@@ -56,7 +82,18 @@ defmodule Orbital.Attitude.Motion do
   end
 
   @doc false
+  def direct_transition(source, destination, %{agility: m} = limits, position)
+      when not is_map_key(m, :l) do
+    transition(source, destination, Map.delete(limits, :wait_policy), position)
+  end
+
   def direct_transition(source, destination, limits, hold_position) do
+    build(source, destination, limits, hold_position)
+  catch
+    {:wheel_limit, reason} -> refusal(source, destination, reason)
+  end
+
+  defp build(source, destination, limits, hold_position) do
     q0 = Q.new!(source["quaternion_wxyz"])
     q1 = Q.new!(destination["quaternion_wxyz"])
 
@@ -83,15 +120,18 @@ defmodule Orbital.Attitude.Motion do
     vmax = limits.max_rate_deg_s
     accel = limits.max_accel_deg_s2
     agility = limits[:agility]
-    {v0, a0, brake_limits} = phase_limits(agility, q0, w0, speed0, vmax, accel)
-    {v1, a1, ramp_limits} = phase_limits(agility, q1, w1, speed1, vmax, accel)
+    {v0, a0, brake_limits} = phase_limits(agility, q0, w0, speed0, vmax, accel, :brake)
+    {v1, a1, ramp_limits} = phase_limits(agility, q1, w1, speed1, vmax, accel, :ramp)
     brake = speed0 / a0
     ramp = speed1 / a1
     stopped = Q.multiply(Q.increment(V.scale(w0, brake / 2)), q0)
     preramp = Q.multiply(Q.increment(V.scale(w1, -ramp / 2)), q1)
     rotation = Q.delta(stopped, preramp)
     angle = V.norm(rotation)
-    {vmax, accel, slew_limits} = phase_limits(agility, stopped, rotation, angle, vmax, accel)
+
+    {vmax, accel, slew_limits} =
+      phase_limits(agility, stopped, rotation, angle, vmax, accel, :slew)
+
     {peak, accelerate, cruise} = slew_times(angle, vmax, accel)
     duration = brake + 2 * accelerate + cruise + limits.settling_s + ramp
     gap = destination["epoch_s"] - source["epoch_s"]
@@ -113,13 +153,25 @@ defmodule Orbital.Attitude.Motion do
 
     evidence =
       if agility do
-        Map.put(evidence, "nominal_wheel_timing", %{
-          "brake" => brake_limits,
-          "slew" => slew_limits,
-          "ramp_to_tracking" => ramp_limits,
-          "momentum_headroom_fraction" => agility.momentum_headroom_fraction,
-          "torque_headroom_fraction" => agility.torque_headroom_fraction
-        })
+        phases = [brake_limits, slew_limits, ramp_limits]
+
+        nominal =
+          if Map.has_key?(agility, :l) and (agility.l != {0, 0, 0} or agility.radius != 0) do
+            {p, t} = nominal_endpoint(q0, w0, speed0, limits, 1)
+            {r, u} = nominal_endpoint(q1, w1, speed1, limits, -1)
+            d = Q.delta(p, r)
+            n = V.norm(d)
+
+            {v, a, _} =
+              phase_limits(agility, p, d, n, limits.max_rate_deg_s, limits.max_accel_deg_s2)
+
+            {_, ta, tc} = slew_times(n, v, a)
+            t + 2 * ta + tc + limits.settling_s + u
+          else
+            duration
+          end
+
+        Map.put(evidence, "wheel_timing", Envelope.evidence(agility, phases, nominal, stopped))
       else
         evidence
       end
@@ -213,6 +265,19 @@ defmodule Orbital.Attitude.Motion do
 
   def check_torque(plan, _limits), do: {:ok, plan}
 
+  defp nominal_endpoint(q, w, speed, limits, sign) do
+    {_, a, _} =
+      phase_limits(limits.agility, q, w, speed, limits.max_rate_deg_s, limits.max_accel_deg_s2)
+
+    t = speed / a
+    {Q.multiply(Q.increment(V.scale(w, sign * t / 2)), q), t}
+  end
+
+  defp phase_limits(%{l: _} = m, q, r, s, v, a, kind) when s > 0,
+    do: Envelope.phase(m, q, r, s, v, a, kind)
+
+  defp phase_limits(m, q, r, s, v, a, _), do: phase_limits(m, q, r, s, v, a)
+
   defp phase_limits(nil, _, _, _, v, a), do: {v, a, nil}
   defp phase_limits(_, _, _, speed, v, a) when speed == 0, do: {v, a, :null}
 
@@ -248,6 +313,10 @@ defmodule Orbital.Attitude.Motion do
 
   @doc "Explicit zero-duration state continuity; no braking, slew, settling or future hold."
   def continuity(source, destination, limits) do
+    Momentum.report(join(source, destination, limits), source, destination, limits)
+  end
+
+  defp join(source, destination, limits) do
     q = Q.distance_deg(source["quaternion_wxyz"], destination["quaternion_wxyz"])
 
     rate =

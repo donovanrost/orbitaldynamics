@@ -168,6 +168,17 @@ the requested final rate. The complete manoeuvre is constructive. Wheel
 allocation and rigid-body torque checks can further constrain it.
 `Wheels.interval/7` computes rotor momentum and motor demand.
 
+With `agility: Dynamics.Model.agility!(model, run.final_state.wheel_momentum_nms)`
+in the limits, timing uses the prepared wheel
+array's signed initial momenta, inertia, torque and capacity limits, and
+constant body disturbance. For a subsequent transition, pass the previous
+`wheel_timing.final_total_inertial_nms` as a three-tuple under the source
+key `:momentum`, updated for any intervening external impulse. Alternatively
+supply a fresh hardware state at the new source. The planner handles this
+through [wheel timing](../orbital_mission_analysis/docs/mission_planning/reaction_wheels.md#allocation-and-slew-timing).
+The envelope can conservatively reject a feasible path. Zero total momentum
+and zero disturbance recover the directional timing exactly.
+
 Insert the resulting plan with `Profile.motion/1`. Use `Profile.hold/3` for
 a stationary interval. Segments must be contiguous and ordered. The next
 segment owns a shared boundary and the last endpoint is included. For one-sided

@@ -64,7 +64,17 @@ defmodule Orbital.Attitude.Motion.Wait do
             park_or_hold(direct, source, dest, kinematic, config, already?)
         end
 
-      with {:ok, selected} <- result, do: Motion.check_torque(selected, limits)
+      with {:ok, selected} <- result do
+        selected =
+          if limits[:agility] && selected["hold_placement"] != "parked" do
+            extra = selected["required_s"] - direct["required_s"]
+            update_in(selected, ["wheel_timing", "zero_momentum_required_s"], &(&1 + extra))
+          else
+            selected
+          end
+
+        Motion.check_torque(selected, limits)
+      end
     end
   end
 
@@ -217,9 +227,19 @@ defmodule Orbital.Attitude.Motion.Wait do
 
       plan =
         if limits[:agility] do
-          Map.put(plan, "nominal_wheel_timing", %{
-            "to_park" => incoming["nominal_wheel_timing"],
-            "from_park" => outgoing["nominal_wheel_timing"]
+          left = incoming["wheel_timing"]
+          right = outgoing["wheel_timing"]
+
+          Map.put(plan, "wheel_timing", %{
+            "to_park" => left,
+            "from_park" => right,
+            "zero_momentum_required_s" =>
+              left["zero_momentum_required_s"] + right["zero_momentum_required_s"] + switch_time,
+            "gap_impulse_bound_nms" => left["gap_impulse_bound_nms"],
+            "momentum_margin_nms" =>
+              Enum.zip_with(left["momentum_margin_nms"], right["momentum_margin_nms"], &min/2),
+            "torque_margin_nm" =>
+              Enum.zip_with(left["torque_margin_nm"], right["torque_margin_nm"], &min/2)
           })
         else
           plan

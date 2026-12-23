@@ -38,12 +38,13 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
 
   defp failed(r, id), do: Enum.any?(r.checks, &(&1.id == id and &1.status == :violated))
 
-  test "nominal slew time follows wheel momentum and torque, with optional headroom" do
+  test "zero momentum slew time follows wheel momentum and torque, with optional headroom" do
     alias Orbital.Attitude.Motion
 
     config =
       Map.merge(config(), %{
         "momentum_capacity_nms" => [0.2, 0.2, 0.2],
+        "disturbance_torque_body_nm" => [0, 0, 0],
         "torque_headroom_fraction" => 0.5
       })
 
@@ -67,7 +68,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
         if radians <= v * v / a, do: 2 * :math.sqrt(radians / a), else: radians / v + v / a
 
       assert_in_delta plan["required_s"], expected, 1.0e-11
-      evidence = plan["nominal_wheel_timing"]["slew"]
+      evidence = plan["wheel_timing"]["slew"]
       wheel = if inertia == 2, do: 1, else: 3
       assert evidence["rate_binding"] == "wheel_momentum:#{wheel}"
       assert evidence["acceleration_binding"] == "motor_torque:#{wheel}"
@@ -81,6 +82,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
       session(
         Map.merge(config(), %{
           "momentum_capacity_nms" => [0.2, 0.2, 0.2],
+          "disturbance_torque_body_nm" => [0, 0, 0],
           "max_motor_torque_nm" => [0.01, 0.02, 0.04]
         })
       )
@@ -96,13 +98,13 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
     # A 90 degree turn about Z makes inertial X equal to destination body -Y.
     d = %{pose(Q.increment({0, 0, 90}), [1, 0, 0]) | "epoch_s" => 300}
     {:ok, plan} = Motion.transition(s, d, limits)
-    evidence = plan["nominal_wheel_timing"]
+    evidence = plan["wheel_timing"]
     assert evidence["brake"]["acceleration_binding"] == "motor_torque:1"
     assert evidence["ramp_to_tracking"]["acceleration_binding"] == "motor_torque:2"
     assert plan["terminal_orientation_residual_deg"] < 1.0e-9
     assert plan["terminal_rate_residual_deg_s"] < 1.0e-9
 
-    assert {:infeasible, %{"reason" => "endpoint_rate_exceeds_limit"}} =
+    assert {:infeasible, %{"reason" => "endpoint_momentum_exceeds_capacity"}} =
              Motion.transition(s, %{d | "angular_velocity_inertial_deg_s" => [10, 0, 0]}, limits)
   end
 

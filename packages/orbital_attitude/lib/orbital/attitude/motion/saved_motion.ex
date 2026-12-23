@@ -74,7 +74,7 @@ defmodule Orbital.Attitude.Motion.SavedMotion do
 
     if matches?(source, pose(plan, plan["source_epoch_s"])) and
          matches?(destination, pose(plan, plan["destination_epoch_s"])) do
-      validate_plan!(plan, limits)
+      Motion.Momentum.report(validate_plan!(plan, limits), source, destination, limits)
     else
       if r["strict"],
         do:
@@ -220,6 +220,14 @@ defmodule Orbital.Attitude.Motion.SavedMotion do
       last = pose(plan, plan["destination_epoch_s"])
 
       last =
+        if m = limits[:agility] do
+          l = Motion.Momentum.source(m, source)
+          Map.put(last, :momentum, Motion.Momentum.advance(l, plan, m.hardware.disturbance))
+        else
+          last
+        end
+
+      last =
         if limits[:wait_policy],
           do: Map.put(last, "source_mode", List.last(plan["phases"])["mode_name"]),
           else: last
@@ -248,15 +256,38 @@ defmodule Orbital.Attitude.Motion.SavedMotion do
 
         phases = plan["phases"] ++ suffix
 
-        validate_plan!(
-          %{
-            plan
-            | "destination_epoch_s" => dest["epoch_s"],
-              "available_s" => dest["epoch_s"] - source["epoch_s"],
-              "phases" => phases
-          },
-          limits
-        )
+        result =
+          validate_plan!(
+            %{
+              plan
+              | "destination_epoch_s" => dest["epoch_s"],
+                "available_s" => dest["epoch_s"] - source["epoch_s"],
+                "phases" => phases
+            },
+            limits
+          )
+
+        case {limits, result} do
+          {%{agility: m}, {:ok, combined}} ->
+            nominal = shift + tail["wheel_timing"]["zero_momentum_required_s"]
+
+            timing =
+              Motion.Envelope.fixed(m, combined, Motion.Momentum.source(m, source))
+              |> Map.put("zero_momentum_required_s", nominal)
+              |> Map.put("resized_tail", tail["wheel_timing"])
+
+            combined =
+              Map.merge(combined, %{
+                "wheel_timing" => timing,
+                "required_s" => shift + tail["required_s"],
+                "time_margin_s" => tail["time_margin_s"]
+              })
+
+            Motion.Momentum.report({:ok, combined}, source, dest, limits)
+
+          _ ->
+            result
+        end
       else
         _ ->
           {:infeasible, %{"reason" => "committed_motion_conflict", "request_id" => id || :null}}

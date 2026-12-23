@@ -58,6 +58,47 @@ defmodule Orbital.Attitude.Dynamics.Model do
     }
   end
 
+  @doc """
+  Prepare constant-torque slew timing from a supplied rotor state in N m s.
+  Use the propagated state's attitude and inertial rate as the transition source.
+  Only constant body bias is supported. Environmental and speed-dependent
+  torques require a separate planning model.
+  """
+  def agility!(%__MODULE__{} = m, h) do
+    if length(m.wheels) < 3 or m.drag or m.srp or m.gravity_gradient or
+         Enum.any?(m.wheels, &(&1.curve != [])),
+       do:
+         raise(
+           ArgumentError,
+           "slew timing requires at least three flat-rated wheels and constant bias only"
+         )
+
+    axes = Enum.map(m.wheels, & &1.axis)
+    capacity = List.to_tuple(Enum.map(m.wheels, & &1.cap))
+
+    Orbital.Attitude.Motion.Agility.new(%{
+      axes: axes,
+      inertia: m.j,
+      capacity: capacity,
+      motor: List.to_tuple(Enum.map(m.wheels, & &1.rated)),
+      allocator: Allocation.prepare(axes, capacity, "pseudoinverse"),
+      initial: List.to_tuple(momenta!(m, h)),
+      disturbance: m.bias_nm,
+      unload_modes: %{},
+      momentum_headroom_fraction: 0.0,
+      torque_headroom_fraction: 0.0
+    })
+  end
+
+  @doc false
+  def momenta!(m, h) do
+    if length(h) != length(m.wheels), do: raise(ArgumentError, "one momentum per wheel required")
+
+    Enum.zip_with(h, m.wheels, fn x, wheel ->
+      Arguments.number!(x, "wheel momentum", -wheel.cap, wheel.cap)
+    end)
+  end
+
   defp plate(p) do
     Arguments.fields!(p, [:area_m2, :normal_b, :cop_b_m, :cd, :rho_spec, :rho_diff], "plate")
     n = Arguments.vector!(p.normal_b, "plate normal")
