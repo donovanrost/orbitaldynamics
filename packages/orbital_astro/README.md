@@ -37,13 +37,14 @@ the bytes leaves the table identity and captured environment assumptions unchang
 
 ## Native trajectories
 
-`Orbital.Astro.Trajectory.prepare/3` accepts a cached UTC Earth scene, J2000
-states or packed anchor rows, and the maximum J2 step in seconds. It returns
+`Orbital.Astro.Trajectory.prepare/4` accepts a cached UTC Earth scene, J2000
+states or packed anchor rows, maximum spacing in seconds and a reconstruction
+(`:zonal` by default or `:cubic`). See [trajectory providers](docs/numerical_propagation.md#trajectory-providers). It returns
 `nil` for unsupported coverage or grids. The worker keeps one validated
 environment and the last validated binary grid. The handle shares immutable
 binaries across calls and is local to the VM.
 
-The Rust library in `native/trajectory` implements the J2 timeline, terrestrial
+The Rust library in `native/trajectory` implements the zonal and cubic timelines, terrestrial
 transform, Sun interpolation, finite-disk geometry and contact search.
 `native/trajectory_nif` decodes the [borrowed trajectory format](../orbital_mission_analysis/docs/mission_planning/numerical_batch_interface.md#trajectory-handle).
 The platform and payload libraries link the same reader. Neither needs a

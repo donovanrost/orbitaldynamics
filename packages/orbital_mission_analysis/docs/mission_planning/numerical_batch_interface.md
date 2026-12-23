@@ -83,14 +83,16 @@ the double scalar type. No GPU timings were collected. [Metal Shading Language S
 ## Trajectory handle
 
 `Orbital.Astro.Trajectory.handle/1` supplies
-`{{1, header, cip, sun, days}, anchors, step, {mu, zonal}}` to the private NIFs.
+`{{1, header, cip, sun, days}, anchors, step, {tag, mu, zonal}}` to the private NIFs.
 All five immutable binaries contain native-endian float64 rows. The header
 contains first and last TT seconds, knot spacing and nine frame-bias entries.
 CIP knots contain X, Y and s. Sun rows contain UTC seconds and geocentric
 position in km. Earth-orientation rows contain UTC seconds, TAI offset, UT1
 relative to TAI, pole coordinates, celestial pole offsets and three stencil
 flags. Anchor rows contain UTC seconds, inertial km and km/s. Epochs are
-relative to J2000. Gravity coefficients come from `Gravity.zonal_j2/3`.
+relative to J2000. Tag 0 uses a local RK4 step with coefficients from `Gravity.zonal_j2/3`.
+Tag 1 sets both coefficients to zero and evaluates a Cartesian cubic from
+the two bracketing rows. Limb holds include the following row for that bracket.
 
 Construction checks finite fields, chronological tables and the maximum
 anchor gap. A worker reuses the packed environment while the dataset is
@@ -99,10 +101,10 @@ reads only the brackets and stencils it needs. Unaligned binaries are
 supported. Never construct handles from untrusted tuples or persist them.
 A locally valid bracket cannot detect a disorder elsewhere in a forged grid.
 
-Platform ABI 1 supplies `Native.states/2`. Each native-endian UTC input
+Platform ABI 2 supplies `Native.states/2`. Each native-endian UTC input
 produces 19 big-endian doubles in this order — inertial position, terrestrial
 position, terrestrial unit Sun direction, UTC epoch and the row-major
-inertial-to-terrestrial rotation. Illumination ABI 8 uses the same reader
+inertial-to-terrestrial rotation. Illumination ABI 9 uses the same reader
 directly in its search and interval screen.
 
 ## Reproducing the comparison

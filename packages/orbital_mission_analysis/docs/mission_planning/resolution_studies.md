@@ -23,7 +23,7 @@ not a registered campaign artifact or executable plan.
 
 The CLI resolves `baseline_manifest` relative to the study file. It writes errors
 to the report and returns a failure if any level fails. Evaluation errors are
-never converted into zero service or a stable result. Only the narrow Earth/J2
+never converted into zero service or a stable result. Only the Earth trajectory
 reference adapter is selected by this CLI; other missions can use the generic
 `ResolutionStudy.run!/3` evaluator contract directly.
 
@@ -32,7 +32,7 @@ reference adapter is selected by this CLI; other missions can use the generic
 The existing propagator advances to every requested output epoch. Merely
 reducing its output cadence would also reduce its integration steps. The new
 reference adapter instead propagates fixed integration anchors, then uses
-`J2Sampler` to evaluate requested epochs from the preceding anchor with local
+`AnchorSampler` to evaluate requested epochs from the preceding anchor with local
 RK4 propagation. Queries do not advance or change the anchors; there is no
 Cartesian linear interpolation. This is a piecewise numerical approximation,
 with its own error, not an analytic ephemeris or independently validated dense

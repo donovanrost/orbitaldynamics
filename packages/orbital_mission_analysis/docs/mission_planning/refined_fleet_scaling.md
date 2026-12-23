@@ -3646,7 +3646,7 @@ Separate 32-spacecraft runs with `--profile-path` and `--profile-memory` reprodu
 
 A separate diagnostic on the 32-spacecraft case counted candidate lookups before the final horizon. For each of the three path rules, 328,504 lookups produced 198,612 callbacks and 129,892 existing cache hits (39.5%). Each callback had a distinct combination of asset, spacecraft state, pointing and mode within its rule. Dropping mode left 198,365 combinations. Dropping pointing as well left just 18,978 distinct asset/state pairs at 8,455 distinct epochs. The diagnostic compared exact BEAM terms and excluded the 44 service-mode calls. Its instrumentation was disabled for time and RSS measurements.
 
-The reference attitude planner can reuse the J2 state for the same sampler, asset and exact epoch across candidate attitudes. Its coordinator cache holds at most 4,096 successful samples and clears on reaching capacity before inserting another entry. Each sampler identity binds its anchors, body and integration step. Exiting the planning call releases the cache. Off-grid misses still use local RK4 propagation from the preceding anchor, and path rules still evaluate each distinct pointing and mode.
+The reference attitude planner can reuse the trajectory state for the same sampler, asset and exact epoch across candidate attitudes. Its coordinator cache holds at most 4,096 successful samples and clears on reaching capacity before inserting another entry. Each sampler identity binds its anchors, body and integration step. Exiting the planning call releases the cache. Off-grid misses use the selected zonal step or cubic interpolation, and path rules still evaluate each distinct pointing and mode.
 
 A coordinator diagnostic recorded 369,995 state-cache hits in 437,442 requests (84.6%). Three fresh VMs per version on the same Apple M1, with the same 2,000 sites, 250-second horizon and four workers, reduced median scheduling time from 13.07 s to 9.62 s and end-to-end time from 35.76 s to 31.44 s. Median peak RSS increased from 1,322 MiB to 1,489 MiB. All runs matched on the decision, window/schedule and physics digests, with 597,797 charged path checks.
 
@@ -5476,12 +5476,12 @@ screening. Times below are single runs on the development host.
 | Mixed | 1.431 s | 15.302 s | 9,546 | 0 |
 
 Compact, coarse indexed summary discovery can run a batch of illumination
-searches after admission. The optional illumination library uses ABI 8.
+searches after admission. The optional illumination library uses ABI 9.
 The reference adapter builds one [astro trajectory](numerical_batch_interface.md#trajectory-handle) per spacecraft on the
 discovery worker. The anchor stream has 56-byte rows of seven native-endian
 doubles, UTC seconds since J2000 followed by inertial position in km and
 velocity in km/s. Sampling uses the latest anchor at or before the query
-and the same single J2 RK4 step as path verification. The source also holds
+and the same zonal step or cubic as path verification. The source also holds
 prepared Sun positions, observed Bulletin B interpolation data, a constant
 UTC offset, the
 celestial pole table and the frame bias. Only position transformations are
@@ -5967,7 +5967,55 @@ ticks with RK4. Median and p99 were 66.46 and 86.58 µs before, 67.58
 and 81.13 µs after, and 50.67 and 58.00 µs with every fourth tick reused.
 The production call now returns two integers instead of 21,504 bytes of
 row data. The diagnostic call still exposes positions and margins using
-the same math. The current platform library exposes this scan through ABI 1. In a separate local
+the same math. The current platform library exposes this scan through ABI 2. In a separate local
 worker loop, seven runs of one million scalar path charges with both
 limits enabled took a median 305 ms before and 118 ms after replacing
 local ETS increments with bounded atomic compare-and-exchange.
+
+## Per-asset trajectory measurements
+
+See [trajectory providers](../../../orbital_astro/docs/numerical_propagation.md#trajectory-providers)
+for the asset fields, input limits and interpretation of the residuals.
+From `packages/orbital_dynamics` run
+`mix run ../orbital_bench/dev/benchmark_trajectory_providers.exs`.
+These local measurements use 30 s anchors. Preparation includes source
+evaluation, quarter-interval checks, packing and hashing. Times are medians
+of five warm calls on an eight-core ARM laptop under concurrent load.
+
+| Source | Span | ms | Max position residual (m) | Max velocity residual (m/s) |
+| --- | ---: | ---: | ---: | ---: |
+| DOP853 J2 and exponential drag | 1 day | 77.2 | 0.02685 | 0.002685 |
+| DOP853 J2, Sun and Moon | 1 day | 110.3 | 0.00000253 | 0.000000252 |
+| SGP4 with terrestrial reduction | 1 day | 129.3 | 0.06440 | 0.03333 |
+| OEM at its supplied spacing | 300 s | 0.157 | 0 | 0 |
+
+At day end the 250 km, 250 kg drag case (2 m², coefficient 2.2) was
+317.092 km from the J2-only solution. The sight lines differed by
+52.3613° at the ground site directly beneath the J2 endpoint. The circular
+42,164 km equatorial case, starting at 21° inertial longitude, changed
+by 7.35766 km and 0.011760° with the pinned solar and lunar ephemeris.
+The control used 5 s J2 RK4 steps. Both endpoints were above the site
+horizon in each comparison. These differences include the integrator
+change. The original J2 planner already booked both low-threshold GEO
+requests on a 250 s horizon. Both models clip continuous visibility to
+seconds 1 through 250 after the tracking lookback.
+
+The six-asset, two-site integration test mixes three J2 assets with
+SGP4, drag and OEM. With release platform and illumination libraries all
+12 pairs returned native results, with zero fallbacks. Scalar search
+produced identical opportunities and activities. The native position
+microbenchmark measured 84.77 ns for direct J2, 85.86 ns for tagged J2
+and 5.47 ns for tagged cubic (median of five 2-million-call loops with
+resident rows, excluding bracket lookup).
+
+The four-worker verified day used the admission and flags in “Reproducing
+a complete day” with partitioned publication. Every file in each native
+report directory matched its J2-only baseline. Schedule, decision, verdict
+and physics digests, proposal counts and native batch counts also matched.
+
+| Design | Assets | Opportunities | Bookings | Complete report SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| Illumination | 16 | 8,525 | 768 | `21e7b9c48490c5247ab5c0bbc7041ffb1a8bd7964890db43481631ee9b100a4b` |
+| Illumination | 64 | 32,657 | 2,560 | `76873fae8af27de878a31e05a28168713b9bae101d5012f3ccfaf7eecd3f526a` |
+| Mixed | 16 | 4,221 | 681 | `3da3eb94ee3cfa25bad0c536842537a17a3c5794574cf776e3cb34b8652aaa14` |
+| Mixed | 64 | 13,097 | 2,327 | `1990482dd502892ec8b3e21c00c49a8dabe5a52126e758a7f5a0fb28302d754c` |

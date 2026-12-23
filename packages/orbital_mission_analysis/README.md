@@ -17,7 +17,7 @@ Build `packages/orbital_mission_analysis/native/platform/build` from the
 repository root with Rust 1.91 or later. On each planning VM call
 `Orbital.MissionAnalysis.Native.load!/1` with the absolute path to
 `native/platform/target/release/liborbital_platform` under this package,
-without an extension. ABI 1 provides terrestrial trajectory sampling,
+without an extension. ABI 2 provides terrestrial trajectory sampling,
 finite-Sun contacts, compact battery replay and fixed-attitude limb checks.
 The optional J2 batch propagator has its own loader.
 

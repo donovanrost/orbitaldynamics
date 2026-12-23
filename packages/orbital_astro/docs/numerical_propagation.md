@@ -597,3 +597,87 @@ subtraction of two 1 s RK4 reference trajectories. The local Richardson
 check combines central differences at two spacings to cancel leading
 truncation error. Its bound is 3e-8 relative plus 3e-9 km or 5e-12 km/s
 per parameter unit to allow for subtractive roundoff.
+
+## Trajectory providers
+
+Set `propagator` on each reference mission asset. Omission and
+`{"kind":"j2"}` both select the existing Earth J2 integrator, including
+native preparation, checkpoint storage and a local RK4 step between anchors.
+Numerical assets take the same initial orbit fields or Cartesian
+`initial_state` as J2. For example, add this member to a low-orbit asset.
+
+```json
+{
+  "propagator": {
+    "kind": "numerical",
+    "gravity": "j2",
+    "drag": {"area_m2": 2, "coefficient": 2.2},
+    "position_tolerance_m": 1,
+    "velocity_tolerance_m_s": 0.1
+  }
+}
+```
+
+The numerical source integrates once with DOP853 (120 s maximum step).
+Choose `point_mass` or `j2` gravity. Optional exponential drag uses the
+asset's dry mass in kg. Optional `third_body` accepts `"analytic_sun"`
+or an object with `spk_base64` containing local SPK bytes for both Sun
+and Moon relative to Earth. Supply coverage for the horizon plus one
+second on each side.
+
+For external sources omit the initial orbit fields. Keep the asset ID,
+mass and payloads. The following Elixir expressions build complete provider
+values from local files. The application loading the mission must also
+load the corresponding provider application.
+
+```elixir
+%{"kind" => "sgp4", "format" => "tle", "source" => File.read!("fleet.tle")}
+%{"kind" => "sgp4", "format" => "omm", "source" => File.read!("vehicle.omm")}
+%{"kind" => "ephemeris", "source" => File.read!("vehicle.oem")}
+```
+
+* `orbital_sgp4` uses one GP element set with WGS72 and improved mode.
+  The batch transforms TEME at each epoch through the mission Earth
+  orientation and celestial pole timeline. See [Vallado et al., Appendix C](https://celestrak.org/publications/aiaa/2006-6753/AIAA-2006-6753-Rev2.pdf).
+* `orbital_orbit_data` accepts one Earth UTC OEM segment in EME2000 or
+  J2000. Supply uniform position and velocity knots with Hermite degree 3
+  or omit both interpolation fields. The mission grid must divide the
+  source spacing and align with the knots. A shorter last interval is
+  allowed. Subdivision preserves the supplied cubic. Both samples and
+  USEABLE limits must cover the horizon. See [CCSDS 502.0-B-3, section 5](https://ccsds.org/Pubs/502x0b3e1.pdf#page=44).
+
+### Reconstruction and accuracy
+
+`Orbital.Astro.Trajectory.Provider.prepare!/2` resolves the kind, evaluates
+ordered offsets from the split UTC epoch and packs seven doubles per anchor
+(elapsed seconds, J2000 position in km and velocity in km/s). Applications
+register kind/module pairs under `:trajectory_providers`. A provider declares
+whether it needs an initial state and returns states plus a JSON-safe source
+description. Unknown or ambiguous kinds fail. No provider fetches data.
+
+For every non-J2 source the engine stores full rows in the bounded spool
+and reuses the block cache. At 30 s spacing a day takes 2,881 rows or
+161,336 bytes per asset before metadata. The three interior samples per
+interval are temporary. More than 65,536 total source epochs, a UTC leap
+second crossing, burns and rolling-horizon extension are refused.
+
+Position follows the two-endpoint cubic Hermite polynomial. Velocity is its
+analytic derivative. At one quarter, half and three quarters of every
+interval the planner measures both Euclidean residuals against the source.
+Exceeding either tolerance (defaults 1 m and 0.1 m/s) raises a provider
+error. Reduce the anchor spacing and rerun. These sampled maxima measure
+reconstruction fidelity only. Errors can peak between samples, and GP
+predictions can differ from the physical orbit by kilometres even when
+interpolation agrees closely with SGP4.
+
+Screening uses a separate acceleration bound for the reconstructed curve.
+On each interval acceleration is affine, so its norm is bounded by the
+larger endpoint norm. The engine takes the maximum over all intervals,
+multiplies by 1 + 10⁻¹² and adds 10⁻¹² km/s² for roundoff. Native and
+scalar search, limb checks and replay use the same reconstruction.
+
+Reports with non-J2 assets record `trajectory_providers` by asset ID,
+including source parameters, digests, grid and measured maxima.
+`trajectory_identity_sha256` binds that evidence to the mission and study.
+Snapshot validation checks the declaration and evidence. Window replay
+also regenerates the selected trajectories and compares packed row digests.

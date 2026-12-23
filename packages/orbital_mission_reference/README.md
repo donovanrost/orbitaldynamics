@@ -1,7 +1,7 @@
 # orbital_mission_reference
 
 The reference application over `orbital_mission_analysis`: `ReferenceMission` manifests and
-decoders, the J2 sampler and refined screening, plan revision, operations scenarios, the Orekit
+decoders, the [trajectory provider](../orbital_astro/docs/numerical_propagation.md#trajectory-providers) sampler and refined screening, plan revision, operations scenarios, the Orekit
 verification baselines, the `orbital.mission.*` mix tasks and all study manifests in
 `priv/studies/` (plus `priv/validation/`). **It is not the official mission format** and may change
 freely. Namespace: `Orbital.MissionReference`.
@@ -9,7 +9,7 @@ freely. Namespace: `Orbital.MissionReference`.
 Library code reads data with `Application.app_dir/2`; the commands below run from
 `packages/orbital_mission_reference`.
 
-Main modules: `Orbital.MissionReference.ReferenceMission` (manifests and decoders), `J2Sampler`,
+Main modules: `Orbital.MissionReference.ReferenceMission` (manifests and decoders), `AnchorSampler`,
 `PlanRevision`, `ReferenceResolution`, `VerificationBaseline`, and the `orbital.mission.*` tasks
 in `lib/mix/tasks/`. Extension points: it registers none; add a study by dropping a manifest in
 `priv/studies/` and a decoder under `Orbital.MissionReference`. Uses `orbital_mission_analysis` with `orbital_imager`, `orbital_reflector` and `orbital_transceiver` (the allowed set is in `packages.exs`).
