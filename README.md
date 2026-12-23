@@ -59,6 +59,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_estimation`](packages/orbital_estimation/README.md) | Batch orbit determination from onboard GNSS fixes, with covariance and residuals. |
 | [`orbital_coverage`](packages/orbital_coverage/README.md) | Equal-area grid coverage, revisit gaps and response times for nadir sensors. |
 | [`orbital_deployment`](packages/orbital_deployment/README.md) | Plan propulsive and differential-drag phasing into constellation slots and replay schedules numerically. |
+| [`orbital_lifetime`](packages/orbital_lifetime/README.md) | Predict LEO decay and assess post-mission disposal under solar activity scenarios. |
 | [`orbital_conjunction`](packages/orbital_conjunction/README.md) | Short-encounter collision probability at closest approach. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking, conjunction and attitude data messages in KVN and XML. |
@@ -155,6 +156,7 @@ graph TD
   orbital_governance[orbital_governance]
   orbital_imager[orbital_imager]
   orbital_lineage[orbital_lineage]
+  orbital_lifetime[orbital_lifetime]
   orbital_link[orbital_link]
   orbital_maneuver_design[orbital_maneuver_design]
   orbital_mission_analysis[orbital_mission_analysis]
@@ -238,6 +240,7 @@ graph TD
   orbital_dynamics --> orbital_contacts
   orbital_dynamics --> orbital_coverage
   orbital_dynamics --> orbital_deployment
+  orbital_dynamics --> orbital_lifetime
   orbital_dynamics --> orbital_estimation
   orbital_dynamics --> orbital_estimation_study
   orbital_dynamics --> orbital_events
@@ -283,6 +286,7 @@ graph TD
   orbital_governance -.-> orbital_evidence
   orbital_imager --> orbital_mission_analysis
   orbital_lineage --> orbital_artifact
+  orbital_lifetime --> orbital_astro
   orbital_link --> orbital_artifact
   orbital_link --> orbital_foundation
   orbital_maneuver_design --> orbital_astro
