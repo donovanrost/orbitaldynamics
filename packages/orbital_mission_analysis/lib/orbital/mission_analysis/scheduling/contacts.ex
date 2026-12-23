@@ -1,10 +1,16 @@
 defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
   @moduledoc """
-  Chronological, non-preemptive allocation. A queued epoch is a lower bound:
-  reserving a resource can only move another candidate later. Refresh every
-  tie against the committed prefix before comparing scarcity.
+  Chronological, non-preemptive allocation. A queued epoch is a lower bound.
+  Refresh ties against the committed prefix. A delivery without enough
+  data sleeps until a capture on its spacecraft makes a new trial useful.
   """
-  alias Orbital.MissionAnalysis.Scheduling.{ContactPlan, Intervals}
+  alias Orbital.MissionAnalysis.Scheduling.{
+    Captures,
+    ContactPlan,
+    Intervals,
+    Inventory,
+    SharedDemand
+  }
 
   def run(rows, requests, sessions, policy, separation, initial, evaluate) do
     windows = Enum.group_by(rows, & &1["request_id"])
@@ -54,7 +60,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
         acc -> Map.update(acc, w.station, [{id, w}], &[{id, w} | &1])
       end
 
+    captures = Captures.prepare(policy, rows, requests, separation)
+
     ctx = %{
+      captures: captures,
       plan: policy.plan,
       items: items,
       lanes: lanes,
@@ -76,13 +85,30 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
         :gb_sets.add({trunc(item.d["starts_at_s"]), id}, q)
       end)
 
-    loop(q, ctx, initial)
+    if captures do
+      q = Enum.reduce(captures.proposals, q, fn {id, p}, q -> :gb_sets.add({p.start, id}, q) end)
+
+      counts =
+        Map.merge(ctx.counts, %{
+          "capture_caps" => 0,
+          "capture_guard_refusals" => 0,
+          "capture_trials" => 0,
+          "capture_refusals" => 0,
+          "proposed" => map_size(captures.proposals),
+          "skipped" => length(captures.skipped)
+        })
+
+      loop(q, %{ctx | counts: counts}, initial)
+    else
+      loop(q, ctx, initial)
+    end
   end
 
   defp loop(q, ctx, state) do
     if :gb_sets.is_empty(q) do
       {:ok, a, d, b, c} = state
-      {:ok, a, d, b, Map.put(c, :site_search, {Enum.reverse(ctx.booked), ctx.counts})}
+      {result, d} = Captures.finish(ctx.captures, Enum.reverse(ctx.booked), ctx.counts, d)
+      {:ok, a, d, b, Map.put(c, :site_search, result)}
     else
       {t, _} = :gb_sets.smallest(q)
       {ready, q, ctx} = refresh(q, t, ctx, [])
@@ -92,7 +118,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
           loop(q, ctx, state)
 
         [p | rest] ->
-          q = Enum.reduce(rest, q, fn x, q -> :gb_sets.add({t, x.id}, q) end)
+          q = Enum.reduce(rest, q, fn x, q -> :gb_sets.add({x.start, x.id}, q) end)
           reserve(p, q, ctx, state)
       end
     end
@@ -102,30 +128,38 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
     if :gb_sets.is_empty(q) or elem(:gb_sets.smallest(q), 0) > t do
       {ready, q, ctx}
     else
-      {{_, id}, q} = :gb_sets.take_smallest(q)
-      item = ctx.items[id]
+      {{epoch, id}, q} = :gb_sets.take_smallest(q)
+      refresh_item(id, q, epoch, ctx, ready)
+    end
+  end
 
-      item = %{item | windows: Enum.drop_while(item.windows, &(&1.stop <= t))}
-      ctx = put_in(ctx, [:items, id], item)
+  defp refresh_item({:capture, _} = id, q, t, ctx, ready),
+    do: refresh(q, t, ctx, [ctx.captures.proposals[id] | ready])
 
+  defp refresh_item(id, q, t, ctx, ready) do
+    item = ctx.items[id]
+
+    item = %{item | windows: Enum.drop_while(item.windows, &(&1.stop <= t))}
+    ctx = put_in(ctx, [:items, id], item)
+
+    if elem(hd(item.periods), 1) <= t do
+      advance(item, id, q, t, ctx, ready)
+    else
       case candidate(item, t, ctx) do
+        nil when ctx.captures != nil and item.windows != [] and item.periods != [] ->
+          {_, period_end, target} = hd(item.periods)
+
+          if (target == :inventory or item.used < target or item.d["max_gap_s"] != nil) and
+               Enum.any?(item.windows, fn w ->
+                 not stocked?(ctx, w, item.d) and w.start < period_end
+               end) do
+            refresh(q, t, update_in(ctx.captures.sleeping, &MapSet.put(&1, id)), ready)
+          else
+            advance(item, id, q, t, ctx, ready)
+          end
+
         nil ->
-          next = %{
-            item
-            | periods: tl(item.periods),
-              used: 0,
-              blocked: %{},
-              retries: %{},
-              pending: MapSet.new()
-          }
-
-          q =
-            case next.periods do
-              [] -> q
-              [{a, _, _} | _] -> :gb_sets.add({a, id}, q)
-            end
-
-          refresh(q, t, put_in(ctx, [:items, id], next), ready)
+          advance(item, id, q, t, ctx, ready)
 
         %{start: ^t} = p ->
           refresh(q, t, ctx, [p | ready])
@@ -136,15 +170,40 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
     end
   end
 
+  defp advance(item, id, q, t, ctx, ready) do
+    next = %{
+      item
+      | periods: tl(item.periods),
+        used: 0,
+        blocked: %{},
+        retries: %{},
+        pending: MapSet.new()
+    }
+
+    q =
+      case next.periods do
+        [] -> q
+        [{a, _, _} | _] -> :gb_sets.add({max(t, a), id}, q)
+      end
+
+    refresh(q, t, put_in(ctx, [:items, id], next), ready)
+  end
+
+  defp stocked?(%{captures: nil}, _, _), do: true
+
+  defp stocked?(ctx, w, d),
+    do: ctx.captures.inventory[w.asset].bits >= w.rate * d["min_session_s"]
+
   defp candidate(item, t, ctx) do
     d = item.d
     {a, b, target} = hd(item.periods)
-    extra = item.used >= target
+    extra = target != :inventory and item.used >= target
     deadline = (item.last || a) + (d["max_gap_s"] || 0)
 
     if not extra or (d["max_gap_s"] != nil and deadline < b) do
       choices =
         for w <- item.windows,
+            stocked?(ctx, w, d),
             {start, stop, lane} = bounds(w, item, ctx, max(a, t), b),
             start + d["min_session_s"] <= stop do
           start = if extra, do: max(start, min(deadline, stop - d["min_session_s"])), else: start
@@ -155,7 +214,19 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
         {start, _, _, _, _, stop, lane, w} = Enum.min(choices)
         count = MapSet.size(MapSet.new(choices, &{elem(&1, 2), elem(&1, 3)}))
         unit = if d["kind"] == "link_s", do: 1, else: w.rate
-        length = max(d["min_session_s"], ceil((target - item.used) / unit))
+
+        length =
+          if target == :inventory,
+            do: d["max_session_s"],
+            else: max(d["min_session_s"], ceil((target - item.used) / unit))
+
+        {length, deadline} =
+          if ctx.captures do
+            inv = ctx.captures.inventory[w.asset]
+            {min(length, floor(inv.bits / w.rate)), Inventory.deadline(inv)}
+          else
+            {length, :null}
+          end
 
         %{
           id: item.id,
@@ -166,7 +237,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
           w: w,
           scarcity: count,
           unit: unit,
-          key: {-d["priority"], extra, count, stop, item.id}
+          key: {-d["priority"], deadline, extra, count, stop, item.id}
         }
       end
     end
@@ -195,6 +266,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
           )
       end
 
+    asset = if ctx.captures, do: max(asset, Map.get(ctx.captures.busy, w.asset, a)), else: asset
     demand = if item.last, do: item.last + item.d["min_gap_s"], else: a
 
     start =
@@ -217,6 +289,64 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
     {start, min(w.stop, b), lane}
   end
 
+  defp reserve(%{id: {:capture, _}} = p, q, ctx, {:ok, a, d, b, cache} = state) do
+    ctx = update_in(ctx.captures.pending[p.asset], &List.delete(&1, p))
+    inv = ctx.captures.inventory[p.asset]
+
+    protected =
+      Enum.any?(inv.spec.demands, fn id ->
+        item = ctx.items[id]
+
+        item.d["kind"] == "delivery" and item.d["priority"] > p.priority and item.periods != [] and
+          Enum.any?(item.windows, fn w ->
+            {start, stop, _} = bounds(w, item, ctx, ceil(p.start), elem(hd(item.periods), 1))
+
+            w.asset == p.asset and stocked?(ctx, w, item.d) and
+              start < p.stop + ctx.captures.guard and
+              start + item.d["min_session_s"] <= stop
+          end)
+      end)
+
+    if protected do
+      decision = %{
+        SharedDemand.skipped_decision(p.row)
+        | "reason" => "protected_playback"
+      }
+
+      loop(
+        q,
+        update_in(ctx.counts["capture_guard_refusals"], &(&1 + 1)),
+        {:ok, a, [decision | d], b, cache}
+      )
+    else
+      ctx = update_in(ctx.counts["capture_trials"], &(&1 + 1))
+
+      case Intervals.attempt(p, state, ctx.evaluate, p.stop - p.start, "capture_physical_trials") do
+        {:accepted, {:ok, [act | _], _, _, _} = next, _} ->
+          ctx = put_in(ctx.captures.inventory[p.asset], Inventory.capture(inv, act, p.priority))
+          ctx = put_in(ctx.captures.busy[p.asset], ceil(p.stop + ctx.separation))
+
+          {q, ctx} =
+            Enum.reduce(inv.spec.demands, {q, ctx}, fn id, {q, ctx} ->
+              if MapSet.member?(ctx.captures.sleeping, id) do
+                {:gb_sets.add({ceil(p.start), id}, q),
+                 update_in(ctx.captures.sleeping, &MapSet.delete(&1, id))}
+              else
+                {q, ctx}
+              end
+            end)
+
+          loop(q, ctx, next)
+
+        {:refused, next} ->
+          loop(q, update_in(ctx.counts["capture_refusals"], &(&1 + 1)), next)
+
+        error ->
+          error
+      end
+    end
+  end
+
   defp reserve(p, q, ctx, state) do
     item = ctx.items[p.id]
     terminal = ctx.plan["terminals"][p.w.station]
@@ -227,11 +357,18 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
         Enum.drop_while(entries, fn {_, w} -> w.stop <= p.start end)
       end)
 
-    cap = protect(p, ctx, item, terminal)
+    lane_cap = protect(p, ctx, item, terminal)
+    cap = Captures.cap(ctx.captures, p, item.d["priority"], lane_cap)
+    ctx = if cap < lane_cap, do: update_in(ctx.counts["capture_caps"], &(&1 + 1)), else: ctx
     q = :gb_sets.add({p.start, p.id}, q)
 
     if cap < p.start + minimum do
-      defer(p, cap + terminal["setup_s"] + terminal["teardown_s"], q, ctx, state)
+      retry =
+        if cap < lane_cap,
+          do: max(p.start + 1, cap + ctx.captures.guard + 1),
+          else: cap + terminal["setup_s"] + terminal["teardown_s"]
+
+      defer(p, retry, q, ctx, state)
     else
       id = p.w.row["id"]
 
@@ -284,6 +421,11 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
                 blocked: Map.delete(item.blocked, id),
                 pending: MapSet.delete(item.pending, id)
             })
+
+          ctx =
+            if ctx.captures,
+              do: update_in(ctx.captures.inventory[p.w.asset], &Inventory.playback(&1, entry)),
+              else: ctx
 
           loop(q, %{ctx | booked: [entry | ctx.booked]}, next)
 
@@ -371,9 +513,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
         w.stop > p.start,
         other = ctx.items[id],
         other.d["priority"] > item.d["priority"],
+        stocked?(ctx, w, other.d),
         {a, b, target} <-
           Enum.take_while(other.periods, fn {a, _, _} -> a < p.stop + setup + teardown end),
-        a != elem(hd(other.periods), 0) or other.used < target,
+        target == :inventory or a != elem(hd(other.periods), 0) or other.used < target,
         {start, stop, _} = bounds(w, other, ctx, max(a, p.start), b),
         start > p.start and start + other.d["min_session_s"] <= stop,
         Intervals.overlap?(p.start - setup, p.stop + teardown, start - setup, stop + teardown),

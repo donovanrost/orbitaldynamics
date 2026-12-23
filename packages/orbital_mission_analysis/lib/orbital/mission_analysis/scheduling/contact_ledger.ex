@@ -2,7 +2,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactLedger do
   @moduledoc "Link allocations and sampled inertial evidence for independent RF replay."
   alias Orbital.MissionAnalysis.Scheduling.{ContactPlan, Intervals}
 
-  def build(%{plan: plan, start: a, stop: b}, {rows, counts}, requests) do
+  def build(policy, {rows, counts}, requests), do: build(policy, {rows, counts, nil}, requests)
+
+  def build(%{plan: plan, start: a, stop: b}, {rows, counts, inventory}, requests) do
     members = Map.new(requests, &{&1.id, &1})
 
     rows =
@@ -13,48 +15,63 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactLedger do
         Map.put(row, "playback_bit", playback)
       end)
 
-    summarize(plan, rows, members, b - a) |> Map.put("attempts", counts)
+    ledger = summarize(plan, rows, members, b - a, inventory) |> Map.put("attempts", counts)
+    if inventory, do: Map.put(ledger, "inventory", inventory), else: ledger
   end
 
-  def summarize(plan, rows, members, horizon) do
+  def summarize(plan, rows, members, horizon), do: summarize(plan, rows, members, horizon, nil)
+
+  defp summarize(plan, rows, members, horizon, inventory) do
     by_demand = Enum.group_by(rows, & &1["demand_id"])
 
     demands =
       Map.new(plan["demands"], fn {id, d} ->
         booked = Map.get(by_demand, id, [])
 
-        first = trunc(d["starts_at_s"])
-        step = d["period_s"]
+        if d["kind"] == "delivery" do
+          [asset] = d["assets"]
+          totals = inventory[asset]["totals"]
 
-        partitions =
-          Enum.group_by(booked, fn r -> first + div(r["starts_at_s"] - first, step) * step end)
+          {id,
+           Map.merge(totals, %{
+             "kind" => "delivery",
+             "unmet" => totals["late_bit"],
+             "met" => totals["late_bit"] == 0 and totals["censored_pending_bit"] == 0
+           })}
+        else
+          first = trunc(d["starts_at_s"])
+          step = d["period_s"]
 
-        periods =
-          for {a, b, target} <- ContactPlan.periods(d) do
-            sums = totals(Map.get(partitions, a, []))
-            actual = if d["kind"] == "link_s", do: sums["allocated_s"], else: sums["volume_bit"]
+          partitions =
+            Enum.group_by(booked, fn r -> first + div(r["starts_at_s"] - first, step) * step end)
 
-            Map.merge(sums, %{
-              "starts_at_s" => a,
-              "ends_at_s" => b,
-              "target" => target,
-              "unmet" => max(0, target - actual)
-            })
-          end
+          periods =
+            for {a, b, target} <- ContactPlan.periods(d) do
+              sums = totals(Map.get(partitions, a, []))
+              actual = if d["kind"] == "link_s", do: sums["allocated_s"], else: sums["volume_bit"]
 
-        gaps = gaps(d, booked)
-        longest = Enum.max(Enum.map(gaps, & &1["length_s"]), fn -> 0 end)
-        unmet = Enum.sum_by(periods, & &1["unmet"])
+              Map.merge(sums, %{
+                "starts_at_s" => a,
+                "ends_at_s" => b,
+                "target" => target,
+                "unmet" => max(0, target - actual)
+              })
+            end
 
-        {id,
-         %{
-           "kind" => d["kind"],
-           "periods" => periods,
-           "unmet" => unmet,
-           "gaps" => gaps,
-           "longest_gap_s" => longest,
-           "met" => unmet == 0 and (is_nil(d["max_gap_s"]) or longest <= d["max_gap_s"])
-         }}
+          gaps = gaps(d, booked)
+          longest = Enum.max(Enum.map(gaps, & &1["length_s"]), fn -> 0 end)
+          unmet = Enum.sum_by(periods, & &1["unmet"])
+
+          {id,
+           %{
+             "kind" => d["kind"],
+             "periods" => periods,
+             "unmet" => unmet,
+             "gaps" => gaps,
+             "longest_gap_s" => longest,
+             "met" => unmet == 0 and (is_nil(d["max_gap_s"]) or longest <= d["max_gap_s"])
+           }}
+        end
       end)
 
     assets =

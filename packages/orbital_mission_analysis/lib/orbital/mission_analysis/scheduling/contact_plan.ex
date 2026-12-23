@@ -9,12 +9,17 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
   end
 
   def validate!(plan, assets, requests, attitude, scheduling) do
-    unless Enum.all?(requests, &radio?/1),
-      do:
-        raise(
-          ArgumentError,
-          "contact_plan cannot mix RF with ordinary or coverage requests on one attitude timeline"
-        )
+    {radios, images} = Enum.split_with(requests, &radio?/1)
+    joint = images != []
+
+    unless not joint or
+             (is_map(plan["captures"]) and
+                Enum.all?(images, &(&1.model.id() == "mission_analysis.model.imaging"))),
+           do:
+             raise(
+               ArgumentError,
+               "contact_plan cannot mix RF with ordinary or coverage requests on one attitude timeline"
+             )
 
     if scheduling,
       do:
@@ -28,7 +33,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
 
     Support.fields!(
       plan,
-      ~w(assets terminals demands sample_step_s retry_step_s max_retries),
+      ~w(assets terminals demands sample_step_s retry_step_s max_retries) ++
+        if(joint, do: ["captures"], else: []),
       "contact_plan"
     )
 
@@ -39,12 +45,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
     b = Epoch.to_seconds(attitude.horizon.stop)
     ids = Enum.map(assets, & &1.id)
     stations = plan["terminals"]
-    radios = plan["assets"]
+    radios_by_asset = plan["assets"]
 
-    unless is_map(radios) and Enum.sort(Map.keys(radios)) == Enum.sort(ids) and is_map(stations),
-      do: raise(ArgumentError, "contact assets or terminals missing")
+    unless is_map(radios_by_asset) and Enum.sort(Map.keys(radios_by_asset)) == Enum.sort(ids) and
+             is_map(stations),
+           do: raise(ArgumentError, "contact assets or terminals missing")
 
-    for {_, r} <- radios do
+    for {_, r} <- radios_by_asset do
       Support.fields!(r, ~w(links handover_s), "contact asset")
 
       unless r["links"] == 1,
@@ -62,12 +69,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
       seconds!(t["teardown_s"])
     end
 
-    for {id, rs} <- Enum.group_by(requests, & &1.subject.id) do
+    for {id, rs} <- Enum.group_by(radios, & &1.subject.id) do
       unless Map.has_key?(stations, id) and length(Enum.uniq_by(rs, & &1.subject)) == 1,
         do: raise(ArgumentError, "missing or inconsistent contact terminal #{id}")
     end
 
-    by_id = Map.new(requests, &{&1.id, &1})
+    by_id = Map.new(radios, &{&1.id, &1})
     ds = plan["demands"]
 
     unless is_map(ds) and map_size(ds) > 0 and
@@ -79,21 +86,39 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
     for {id, d} <- ds do
       Arguments.id!(id)
 
+      if joint and (d["direction"] != "transmit" or d["from_storage"] != true),
+        do: raise(ArgumentError, "joint_playback_requires_storage_transmit")
+
+      target_fields =
+        if d["kind"] == "delivery" do
+          unless joint and match?([_], d["assets"]) and d["starts_at_s"] == a and
+                   d["ends_at_s"] == b,
+                 do: raise(ArgumentError, "delivery_requires_one_asset_and_full_horizon")
+
+          positive!(d["deliver_within_s"])
+          ["deliver_within_s"]
+        else
+          positive!(d["period_s"])
+          Arguments.positive!(d["amount"], "period target")
+          ~w(period_s amount) ++ if(Map.has_key?(d, "max_gap_s"), do: ["max_gap_s"], else: [])
+        end
+
       Support.fields!(
         d,
-        ~w(members assets starts_at_s ends_at_s direction from_storage priority min_session_s max_session_s min_gap_s period_s kind amount) ++
-          if(Map.has_key?(d, "max_gap_s"), do: ["max_gap_s"], else: []),
+        ~w(members assets starts_at_s ends_at_s direction from_storage priority min_session_s max_session_s min_gap_s kind) ++
+          target_fields,
         "contact demand"
       )
 
-      for k <- ~w(min_session_s max_session_s period_s), do: positive!(d[k])
+      for k <- ~w(min_session_s max_session_s), do: positive!(d[k])
       seconds!(d["min_gap_s"])
       if Map.has_key?(d, "max_gap_s"), do: seconds!(d["max_gap_s"])
-      Arguments.positive!(d["amount"], "period target")
 
-      unless d["kind"] in ~w(link_s volume_bit) and is_list(d["assets"]) and d["assets"] != [] and
+      unless d["kind"] in ~w(link_s volume_bit delivery) and is_list(d["assets"]) and
+               d["assets"] != [] and
                d["assets"] -- ids == [] and d["members"] != [] and
-               d["min_session_s"] <= d["max_session_s"] and d["min_session_s"] <= d["period_s"] and
+               d["min_session_s"] <= d["max_session_s"] and
+               d["min_session_s"] <= (d["period_s"] || b - a) and
                is_number(d["starts_at_s"]) and is_number(d["ends_at_s"]) and
                trunc(d["starts_at_s"]) == d["starts_at_s"] and
                trunc(d["ends_at_s"]) == d["ends_at_s"] and d["starts_at_s"] >= a and
@@ -133,11 +158,76 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
       end
     end
 
-    if Enum.sum_by(ds, fn {_, d} -> ceil((d["ends_at_s"] - d["starts_at_s"]) / d["period_s"]) end) >
+    if Enum.sum_by(ds, fn {_, d} ->
+         ceil((d["ends_at_s"] - d["starts_at_s"]) / (d["period_s"] || b - a))
+       end) >
          100_000,
        do: raise(ArgumentError, "contact period limit exceeded")
 
-    %{plan: plan, start: ceil(a), stop: floor(b)}
+    policy = %{plan: plan, start: ceil(a), stop: floor(b)}
+
+    if joint,
+      do: Map.put(policy, :inventory, inventory!(plan, assets, images, attitude)),
+      else: policy
+  end
+
+  defp inventory!(plan, assets, images, attitude) do
+    c = plan["captures"]
+    Support.fields!(c, ~w(priorities site_change_s capture_guard_s), "captures")
+    seconds!(c["site_change_s"])
+    seconds!(c["capture_guard_s"])
+
+    unless is_map(c["priorities"]) and
+             Enum.sort(Map.keys(c["priorities"])) == Enum.sort(Enum.map(images, & &1.id)) and
+             length(Enum.uniq_by(images, & &1.subject.id)) == length(images),
+           do: raise(ArgumentError, "joint_capture_identity")
+
+    Enum.each(Map.values(c["priorities"]), &seconds!/1)
+
+    Map.new(assets, fn asset ->
+      id = asset.id
+      ds = for {key, d} <- plan["demands"], id in d["assets"], do: {key, d}
+
+      if ds == [] or (length(ds) > 1 and Enum.any?(ds, fn {_, d} -> d["kind"] == "delivery" end)),
+        do: raise(ArgumentError, "joint_delivery_ownership")
+
+      recorders =
+        Enum.filter(
+          attitude.resources.assets[id],
+          &(&1.module == Orbital.MissionAnalysis.Resource.DataStorage)
+        )
+
+      unless length(recorders) == 1, do: raise(ArgumentError, "joint_one_recorder_required")
+      config = hd(recorders).configuration
+
+      unless Map.get(config, "downlink_contacts", []) == [],
+        do: raise(ArgumentError, "joint_external_contacts")
+
+      path = attitude.path_constraints.assets[id]
+
+      unless Enum.all?(Map.get(config, "phase_data_rate_bit_s", %{}), fn {_, v} -> v == 0 end) and
+               Enum.all?(path.modes, fn {_, m} ->
+                 Map.get(m, "data_rate_bit_s", 0) == 0 and
+                   Map.get(m, "delivery_rate_bit_s", 0) == 0
+               end),
+             do: raise(ArgumentError, "joint_background_flow")
+
+      unless Enum.all?(images, &Map.has_key?(path.activity_modes, &1.id)),
+        do: raise(ArgumentError, "joint_capture_mode")
+
+      camera = hd(images).model
+      hardware = Map.fetch!(asset.capabilities, camera)
+      frame = camera.payload!(hardware).volume
+      delay = Enum.find_value(ds, fn {_, d} -> d["deliver_within_s"] end)
+
+      {id,
+       %{
+         initial: Map.get(config, "initial_bit", 0),
+         frame: frame,
+         delay: delay,
+         demands: Enum.map(ds, &elem(&1, 0))
+       }}
+    end)
   end
 
   defp radio?(r),
@@ -149,6 +239,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.ContactPlan do
   defp seconds!(_), do: raise(ArgumentError, "expected nonnegative integer seconds")
   defp positive!(x) when is_integer(x) and x > 0, do: x
   defp positive!(_), do: raise(ArgumentError, "expected positive integer count or duration")
+
+  def periods(%{"kind" => "delivery"} = d),
+    do: [{trunc(d["starts_at_s"]), trunc(d["ends_at_s"]), :inventory}]
 
   def periods(d) do
     step = d["period_s"]
