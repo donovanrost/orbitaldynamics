@@ -85,20 +85,22 @@ Sharing terms between antipodal nodes and reusing scratch storage reduced median
 
 Six of 65 references have multiple maxima above the flux cutoff, all Alfano cases. The benchmark reports the minimum between each pair divided by the lower summit in `valleys`. In time order these ratios were 4.46 × 10⁻¹⁵⁹ (case 1), 0 (2), 0.69293 (9), 0.64900 (10), 0.28664 and 0.95248 (11), and 0.18220, 0.99992375 and 0.99999995 (12). A 1% dip separates the two tiny ripples from the other dips of at least 4.75%. For review we merge shallower maxima, retaining the taller summit and checking the full valley to the next maximum. Only case 12 changes, from four peaks to three. All six still require review. Integration uses the original maxima.
 
-The following screening timings precede the sphere optimization and zero-flux classification change.
+The before column uses the original implementation. The off and triggered columns use the optimized sphere calculation and the refined zero-flux classification.
 
 Run `ERL_FLAGS='+S 1:1' /usr/bin/time -l mix run dev/screening_benchmark.exs build 10000 mixed`. Replace `mixed` with `single` to repeat one geometry. Append `off` to omit Pc3D or `floor0` to retain variation on every message. These are single-process measurements. Peak RSS includes encoding the complete report to measure its size after the timed build. Old build-only RSS measurements below exclude that extra allocation. Byte counts are rounded to 0.1 MB.
 
 | Messages | Before µs/CDM | Off µs/CDM | Triggered µs/CDM | Off / triggered RSS MiB | Off / triggered MB | Evaluated |
 |---|---:|---:|---:|---:|---:|---:|
-| 1,000 single | 1,257 | 1,280 | 9,647 | 310 / 371 | 7.0 / 7.7 | 1,000 |
-| 1,000 mixed | 922 | 1,306 | 4,098 | 351 / 349 | 6.8 / 7.2 | 667 |
-| 10,000 single | 1,378 | 1,382 | 11,049 | 2,692 / 2,876 | 70.1 / 77.5 | 10,000 |
-| 10,000 mixed | 1,029 | 1,029 | 4,054 | 1,731 / 2,641 | 67.8 / 72.4 | 6,696 |
+| 1,000 single | 1,257 | 1,272 | 6,293 | 299 / 328 | 7.0 / 7.7 | 1,000 |
+| 1,000 mixed | 922 | 919 | 3,436 | 297 / 334 | 6.8 / 7.3 | 667 |
+| 10,000 single | 1,378 | 2,217 | 7,568 | 2,177 / 2,872 | 70.1 / 77.5 | 10,000 |
+| 10,000 mixed | 1,029 | 1,038 | 3,395 | 1,732 / 2,241 | 67.8 / 72.9 | 6,696 |
 
-With the incomplete-trigger fields present, the mixed 10,000-message run before and after the kernel and classification changes took 5,147 and 4,486 µs/CDM respectively. Both evaluated 6,696 counts. The number of `pc3d_review` flags fell from 4,623 to 1,226, while `pc3d_tier_differs` stayed at 1,129. The final report was 72.9 MB and peak RSS was 2,670 MiB.
+The 10,000 single off entry is the median of three fresh processes (2,216–2,243 µs/CDM). A fresh baseline repeat took 1,368 µs/CDM. At 9,999 and 10,001 messages the off build took 1,361 and 1,350 µs/CDM. Garbage collection is sensitive to the workload and measurement setup. Tracing collection in both builds reversed the timing difference at 10,000 messages. The baseline took 22.68 s including 12.55 s of collection and the off build took 13.66 s including 3.60 s of collection. Both spent about 10.1 s outside collection. The full report stays resident throughout the build.
 
-The initial timing run preceded adding the incomplete-trigger reason and counter. With those fields and a zero variation floor, the 10,000 mixed build took 5,044 µs/CDM, evaluated 7,449 counts and produced 75.2 MB at 2,302 MiB peak RSS. The short mixed run was slower with Pc3D off. The larger runs differed by less than 0.4% with the diagnostic off. The avoidance benchmark averaged 128.6 ms per bracketed ray before the change and 128.9 ms with triggered review enabled. The short encounter does not trigger integration. Append `pc3d` to `mix run dev/avoidance_benchmark.exs` for this comparison.
+In the mixed 10,000-message run the number of `pc3d_review` flags fell from 4,623 to 1,226 after the zero-flux change, while `pc3d_tier_differs` stayed at 1,129. All remaining review flags came from displaced pairs with 6–130 failed peak overlap solves per update (`unconverged`, `pop_failed`). Those samples lack a valid distance bound, so clipping tiny rates cannot establish a converged zero. No original geometry raised `pc3d_review`.
+
+With a zero variation floor the same mixed build took 4,133 µs/CDM, evaluated 7,449 counts and produced 75.6 MB at 2,448 MiB peak RSS. The avoidance benchmark averaged 128.6 ms per bracketed ray before the change and 128.9 ms with triggered review enabled. The short encounter does not trigger integration. Append `pc3d` to `mix run dev/avoidance_benchmark.exs` for this comparison.
 
 ## Triage received CDMs
 
