@@ -75,17 +75,49 @@ struct Fit {
     q: f64,
 }
 impl Fit {
-    fn value(&self, t: f64) -> f64 {
-        self.q + ((t - self.t) / self.sigma).powi(2)
-    }
     fn needs(&self, t: f64, q: f64, sigma: f64) -> bool {
         (self.t - t).abs() >= 2.5 * sigma || (self.q - q).abs() >= 1.
     }
 }
 
+struct Quadratic {
+    mid: f64,
+    scale: f64,
+    a: f64,
+    b: f64,
+    c: f64,
+}
+
+impl Quadratic {
+    fn value(&self, t: f64) -> f64 {
+        let z = (t - self.mid) / self.scale;
+        self.c + z * (self.b + z * self.a)
+    }
+}
+
+fn fit(points: &[(f64, f64)]) -> Result<Fit, Failure> {
+    let Quadratic {
+        mid,
+        scale,
+        a,
+        b,
+        c,
+    } = quadratic(points)?;
+    if a <= 0. {
+        return Err("nonpositive_curvature");
+    }
+    let t = mid - scale * b / (2. * a);
+    let sigma = scale / a.sqrt();
+    let q = c - b * b / (4. * a);
+    if t.is_finite() && sigma.is_finite() && sigma > 0. && q.is_finite() {
+        return Ok(Fit { t, sigma, q });
+    }
+    Err("invalid_metric")
+}
+
 // Lowest three distinct epochs first. Solve the normalized three-point
 // interpolation directly, expanding to least squares only for deficient rank.
-fn fit(points: &[(f64, f64)]) -> Result<Fit, Failure> {
+fn quadratic(points: &[(f64, f64)]) -> Result<Quadratic, Failure> {
     let mut sorted = points.to_vec();
     sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
     sorted.dedup_by(|a, b| a.0 == b.0);
@@ -119,16 +151,13 @@ fn fit(points: &[(f64, f64)]) -> Result<Fit, Failure> {
                 .map_err(|_| "singular_fit")?;
             (x[0], x[1], base + x[2])
         };
-        if a <= 0. {
-            return Err("nonpositive_curvature");
-        }
-        let t = mid - scale * b / (2. * a);
-        let sigma = scale / a.sqrt();
-        let q = c - b * b / (4. * a);
-        if t.is_finite() && sigma.is_finite() && sigma > 0. && q.is_finite() {
-            return Ok(Fit { t, sigma, q });
-        }
-        return Err("invalid_metric");
+        return Ok(Quadratic {
+            mid,
+            scale,
+            a,
+            b,
+            c,
+        });
     }
     Err("singular_fit")
 }
@@ -185,8 +214,8 @@ fn refine(
             peak = fit(&points)?;
         } else if outside {
             peak.t = (t + t.clamp(lo, hi)) * 0.5;
-            // Evaluate a*t²+b*t+c in vertex form, including on bisection.
-            peak.q = fit(&points)?.value(peak.t);
+            // Bisection needs only a value. Retain the prior width even for a concave fit.
+            peak.q = quadratic(&points)?.value(peak.t);
         } else {
             peak.t = best;
             peak.q = q;
@@ -262,6 +291,14 @@ mod tests {
             fit(&[(-1., 0.), (0., 1.), (1., 0.)]).unwrap_err(),
             "nonpositive_curvature"
         );
+    }
+
+    #[test]
+    fn bisection_can_evaluate_without_a_minimum() {
+        let curve = quadratic(&[(2., 3.), (3., 4.), (4., 3.)]).unwrap();
+        assert_eq!(curve.value(3.5), 3.75);
+        let flat = quadratic(&[(2., 3.), (3., 3.), (4., 3.)]).unwrap();
+        assert_eq!(flat.value(3.5), 3.);
     }
 
     fn sample(q: f64) -> Result<Sample, Failure> {

@@ -74,7 +74,7 @@ For the shorter orbital period P and d = 8.304785425194114 σc (tail 10⁻¹⁶)
 
 The proxy is CARA's small-body high estimate (`Nc2DHiLimit`). It uses a lower bound on Q over the sphere and neglects velocity uncertainty and position–velocity correlation. It only gates the inaccuracy reason. The report marks `below_proxy?` if that gate suppresses an inaccuracy warning. This follows the pinned implementation's proxy cutoff in place of the paper's earlier scaled-Pc cutoff. The proxy never sets a tier or replaces nominal Pc. Alfano 2 triggers through Extended ≈ 0.026 and Offset ≈ 0.014 despite small variation. Over ±21,600 s its nominal 0.006222 becomes an expected count of 0.015568.
 
-The fit evaluates the quadratic in vertex form on bisection, correcting the reversed coefficients in the pinned routine's lines 708 and 718. Outstanding refinement at level 20 gives `refinement_limit`. At most 23 overlap solves of 100 iterations each are possible. The shared Rust solver uses step halving to limit energy changes and damped iteration with a relaxed tolerance after iteration 35. CARA also detects oscillations, ramps tolerance and optimizes the energy adjustment. The [offline comparisons](test/fixtures/cara/README.md#curvilinear-usage-indicators) cover 84 inputs and all 53 published aggregate flags. The workbook digit interpretation is inferred.
+The fit evaluates the quadratic in normalized time on bisection while retaining the previous width, correcting the reversed coefficients in the pinned routine's lines 708 and 718. Outstanding refinement at level 20 gives `refinement_limit`. At most 23 overlap solves of 100 iterations each are possible. The shared Rust solver uses step halving to limit energy changes and damped iteration with a relaxed tolerance after iteration 35. CARA also detects oscillations, ramps tolerance and optimizes the energy adjustment. The [offline comparisons](test/fixtures/cara/README.md#curvilinear-usage-indicators) cover 84 inputs and all 53 published aggregate flags. The workbook digit interpretation is inferred.
 
 ### Computing the count
 
@@ -116,6 +116,8 @@ Run `ERL_FLAGS='+S 1:1' /usr/bin/time -l mix run dev/screening_benchmark.exs bui
 | 1,000 mixed | 3,436 → 3,873 | 667 → 740 | 370 | 7.6 |
 | 10,000 single | 7,568 → 6,277 | 10,000 → 10,000 | 2,078 | 80.8 |
 | 10,000 mixed | 3,395 → 4,785 | 6,696 → 7,448 | 2,920 | 76.0 |
+
+At the measured median, the usage call alone would take about 0.21 s per 10,000 messages, under 1% of the mixed build time. The rest of the increase includes extra integrations and report processing. These timings do not isolate garbage collection.
 
 Single runs trigger through variation and inaccuracy on every update. For 1,000 / 10,000 mixed updates, inaccuracy alone added 46 / 470 evaluations, curvilinear duration and offset together added 18 / 188, and offset alone added 9 / 94 displaced evaluations. No previous trigger was lost. The 175 / 1,790 failed checks already triggered through rectilinear offset. Trigger counts can overlap. The 10,000 mixed repeat took 4,674 µs/CDM. These wall times include the additional integrations and allocation of the resident report. Heap and garbage collection differences can dominate run-to-run changes, especially at 10,000 messages. The previous zero-floor mixed run took 4,133 µs/CDM for 7,449 evaluations. The new check improves coverage at the example floor without establishing a throughput advantage over zero-floor variation.
 

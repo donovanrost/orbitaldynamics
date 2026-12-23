@@ -105,7 +105,7 @@ def overlap(pair, t, radius):
     raise ValueError("pop_failed")
 
 
-def parabola(samples):
+def quadratic(samples):
     times = sorted(sorted(samples), key=lambda t: samples[t][0])
     for count in range(3, len(times)+1):
         t = np.array(times[:count])
@@ -114,11 +114,15 @@ def parabola(samples):
         design = np.vander((t-mid)/scale, 3)
         coef, _, rank, _ = np.linalg.lstsq(design, q, rcond=1000*count*np.finfo(float).eps)
         if rank == 3:
-            a, b, _ = coef
-            if a <= 0:
-                raise ValueError("nonpositive_curvature")
-            return mid-scale*b/(2*a), scale/np.sqrt(a), lambda x: np.polyval(coef, (x-mid)/scale)
+            return mid, scale, coef, lambda x: np.polyval(coef, (x-mid)/scale)
     raise ValueError("singular_fit")
+
+
+def parabola(samples):
+    mid, scale, (a, b, _), curve = quadratic(samples)
+    if a <= 0:
+        raise ValueError("nonpositive_curvature")
+    return mid-scale*b/(2*a), scale/np.sqrt(a), curve
 
 
 def reference(objects, radius, stats):
@@ -179,7 +183,7 @@ def reference(objects, radius, stats):
         elif edge != t:
             stats["bisected"] += 1
             t = (t+edge)/2
-            q = parabola(samples)[2](t)
+            q = quadratic(samples)[3](t)
         else:
             t, q = best, samples[best][0]
         refine = abs(t-best) >= 2.5*sigma or abs(q-samples[best][0]) >= 1
