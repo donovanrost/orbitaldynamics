@@ -187,6 +187,7 @@ defmodule Orbital.MissionReference.ReferenceResolution do
 
       {:ok,
        %{
+         anchor_step_s: anchor_step,
          resolved_orbits: Map.take(p.metadata["configuration"], ~w(constellation assets)),
          spool_bytes: Map.get(p, :spool_bytes),
          assets: assets,

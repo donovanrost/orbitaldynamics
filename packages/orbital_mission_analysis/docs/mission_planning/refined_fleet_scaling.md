@@ -5984,10 +5984,21 @@ of five warm calls on an eight-core ARM laptop under concurrent load.
 
 | Source | Span | ms | Max position residual (m) | Max velocity residual (m/s) |
 | --- | ---: | ---: | ---: | ---: |
-| DOP853 J2 and exponential drag | 1 day | 77.2 | 0.02685 | 0.002685 |
-| DOP853 J2, Sun and Moon | 1 day | 110.3 | 0.00000253 | 0.000000252 |
-| SGP4 with terrestrial reduction | 1 day | 129.3 | 0.06440 | 0.03333 |
-| OEM at its supplied spacing | 300 s | 0.157 | 0 | 0 |
+| DOP853 J2 and exponential drag | 1 day | 77.0 | 0.02685 | 0.002685 |
+| DOP853 J2, Sun and Moon | 1 day | 61.2 | 0.00000253 | 0.000000252 |
+| SGP4 with terrestrial reduction | 1 day | 168.0 | 0.06440 | 0.03333 |
+| OEM at its supplied spacing | 300 s | 0.155 | 0 | 0 |
+
+A separate DOP853 integration used a 5 s maximum step, relative tolerance
+10⁻¹⁴ and absolute tolerances of 10⁻¹⁰ km and 10⁻¹³ km/s. Each comparison
+sampled the stored cubic 11 s into every 30 s interval, away from the
+certificate epochs. The third-body case uses the DE440 gravitational
+parameters for the Sun and Moon.
+
+| Day-long comparison | Samples | Max position difference (m) | Max velocity difference (m/s) |
+| --- | ---: | ---: | ---: |
+| J2 and exponential drag | 2,880 | 0.02317 | 0.001773 |
+| J2, Sun and Moon | 2,880 | 0.00000236 | 0.000000167 |
 
 At day end the 250 km, 250 kg drag case (2 m², coefficient 2.2) was
 317.092 km from the J2-only solution. The sight lines differed by

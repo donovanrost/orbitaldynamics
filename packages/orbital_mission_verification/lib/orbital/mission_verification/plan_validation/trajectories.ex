@@ -27,6 +27,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Trajectories do
       report["trajectory_identity_sha256"] === identity and
         Enum.sort(Map.keys(expected)) == Enum.sort(Map.keys(saved)) and
         (map_size(saved) == 0 or is_nil(inputs["study"]["rolling_horizon"])) and
+        grid_matches?(saved, report) and
         Enum.all?(expected, fn {id, asset} -> matches?(asset, saved[id], m) end) and
         Enum.all?(report["analyses"] || [], fn row ->
           get_in(row, ~w(trajectory_assumptions trajectory_provider)) === saved[row["asset_id"]]
@@ -40,6 +41,19 @@ defmodule Orbital.MissionVerification.PlanValidation.Trajectories do
     )
   rescue
     _ -> [C.issue("trajectory_provider", label, "invalid trajectory evidence")]
+  end
+
+  defp grid_matches?(saved, _) when map_size(saved) == 0, do: true
+
+  defp grid_matches?(saved, report) do
+    step = report["integration_anchor_step_s"]
+    replay = report["evidence_replay"]
+
+    (is_nil(replay) or get_in(replay, ~w(options anchor_step_s)) == step) and
+      Enum.all?(report["analyses"] || [], fn row ->
+        get_in(row, ~w(trajectory_assumptions integration_anchor_step_s)) == step
+      end) and
+      Enum.all?(saved, fn {_, e} -> e["anchor_step_s"] == step end)
   end
 
   defp matches?(asset, e, m) do
@@ -61,6 +75,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Trajectories do
           p["integrator"] == "dop853" and p["gravity"] == spec["gravity"] and
             p["drag"] == spec["drag"] and
             p["mass_kg"] == asset["dry_mass_kg"] and
+            p["gm_source"] == if(spec["third_body"], do: "gm_de440.tpc") and
             p["third_body"] == third_body(spec["third_body"])
 
         "sgp4" ->

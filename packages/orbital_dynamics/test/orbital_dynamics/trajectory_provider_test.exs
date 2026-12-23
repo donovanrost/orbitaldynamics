@@ -161,6 +161,18 @@ defmodule OrbitalDynamics.TrajectoryProviderTest do
     end
   end
 
+  test "mixed and element-initialized assets retain the applicable model limits" do
+    {m, _, _} = fleet()
+    limits = ReferenceMission.prepare!(Map.put(m, "sample_step_s", 30)).metadata["limits"]
+    assert Enum.any?(limits, &String.contains?(&1, "J2-only"))
+    assert Enum.any?(limits, &String.contains?(&1, "SGP4 residuals"))
+    m = load("reference_horizon")
+    asset = Map.put(hd(m["assets"]), "propagator", @drag)
+    limits = ReferenceMission.prepare!(%{m | "assets" => [asset]}).metadata["limits"]
+    assert Enum.any?(limits, &String.contains?(&1, "first-order mean J2"))
+    refute Enum.any?(limits, &String.contains?(&1, "J2-only"))
+  end
+
   test "an OEM asset can win a verified booking" do
     m = load("reference_horizon")
     {_, report} = verified(%{m | "assets" => [external(hd(m["assets"]), @ephemeris)]})
@@ -185,6 +197,33 @@ defmodule OrbitalDynamics.TrajectoryProviderTest do
       check = Checker.snapshot(Snapshot.new!(inputs, changed))
       assert Enum.any?(check["issues"], &(&1["code"] == "trajectory_provider"))
     end
+
+    # Forge a self-consistent replacement grid, including the aggregate digest.
+    altered =
+      Map.merge(r["trajectory_providers"]["demo-1"], %{
+        "anchor_step_s" => 25,
+        "anchor_count" => 11
+      })
+
+    providers = %{"demo-1" => altered}
+
+    digest =
+      Orbital.Artifact.Encoding.content_digest(%{
+        "mission_sha256" => Orbital.Artifact.Encoding.content_digest(mission),
+        "study_sha256" => Orbital.Artifact.Encoding.content_digest(inputs["study"]),
+        "trajectory_providers" => providers
+      })
+
+    changed =
+      r
+      |> Map.put("trajectory_providers", providers)
+      |> Map.put("trajectory_identity_sha256", digest)
+      |> update_in(["analyses"], fn rows ->
+        Enum.map(rows, &put_in(&1, ~w(trajectory_assumptions trajectory_provider), altered))
+      end)
+
+    check = Checker.snapshot(Snapshot.new!(inputs, changed))
+    assert Enum.any?(check["issues"], &(&1["code"] == "trajectory_provider"))
 
     assert {:error, :unsupported_horizon_provider} =
              Reference.run_profiled(mission, Map.put(inputs["study"], "rolling_horizon", %{}))

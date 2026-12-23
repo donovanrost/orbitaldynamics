@@ -8,6 +8,11 @@ defmodule Orbital.Astro.Trajectory.Numerical do
   alias Orbital.Foundation.{Epoch, Arguments}
   @behaviour Provider
 
+  # NAIF gm_de440.tpc, BODY10_GM and BODY301_GM in km³/s².
+  @gm [sun: 132_712_440_041.27942, moon: 4902.8001184575496]
+  @doc "Gravitational parameters used for the trajectory third bodies, in km³/s²."
+  def third_body_gm, do: @gm
+
   @impl true
   def initial_state?, do: true
 
@@ -45,7 +50,7 @@ defmodule Orbital.Astro.Trajectory.Numerical do
           {[], spec}
 
         {:ok, "analytic_sun"} ->
-          {[{ThirdBody, [{%AnalyticSun{}, 132_712_440_041.9394, "analytic_sun"}]}], spec}
+          {[{ThirdBody, [{%AnalyticSun{}, @gm[:sun], "analytic_sun"}]}], spec}
 
         {:ok, %{"spk_base64" => bytes} = source}
         when map_size(source) == 1 and is_binary(bytes) ->
@@ -60,7 +65,7 @@ defmodule Orbital.Astro.Trajectory.Numerical do
           span = {Epoch.add(start, -1), Epoch.add(start, scenario.duration_s + 1)}
 
           models =
-            for {target, gm} <- [sun: 132_712_440_041.9394, moon: 4902.800118] do
+            for {target, gm} <- @gm do
               pos =
                 Provider.require_ok!(
                   Ephemeris.prepare(kernel, target, :earth, span,
@@ -77,6 +82,9 @@ defmodule Orbital.Astro.Trajectory.Numerical do
         _ ->
           Provider.reject!(:invalid_third_body)
       end
+
+    descriptor =
+      if bodies == [], do: descriptor, else: Map.put(descriptor, "gm_source", "gm_de440.tpc")
 
     forces = [{Gravity, [degree: degree]}] ++ drag ++ bodies
 

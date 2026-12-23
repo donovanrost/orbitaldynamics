@@ -578,7 +578,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
 
     finalize = fn
       %{"format" => "verified_fleet_summary.v1"} = report ->
-        metadata = trajectory_metadata(p.assets, declared, source_mission, source_study)
+        metadata = trajectory_metadata(p, declared, source_mission, source_study)
         report = Map.merge(report, metadata)
 
         if mission["constellation"],
@@ -598,7 +598,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
             do: Map.put(report, "constellation", mission["constellation"]),
             else: report
 
-        metadata = trajectory_metadata(p.assets, declared, source_mission, source_study)
+        metadata = trajectory_metadata(p, declared, source_mission, source_study)
         report = Map.merge(report, metadata)
         report = if designs, do: Map.put(report, "design_provenance", designs), else: report
 
@@ -693,13 +693,14 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     end
   end
 
-  defp trajectory_metadata(assets, declared, mission, study) do
-    providers = provider_evidence(assets, declared)
+  defp trajectory_metadata(prepared, declared, mission, study) do
+    providers = provider_evidence(prepared.assets, declared)
 
     if map_size(providers) == 0 do
       %{}
     else
       %{
+        "integration_anchor_step_s" => prepared.anchor_step_s,
         "trajectory_providers" => providers,
         "trajectory_identity_sha256" => trajectory_identity(mission, study, providers)
       }

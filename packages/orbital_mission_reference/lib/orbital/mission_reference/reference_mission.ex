@@ -421,26 +421,7 @@ defmodule Orbital.MissionReference.ReferenceMission do
         "mission_id" => id,
         "configuration" => config,
         "orbit_estimates" => Enum.map(pairs, &elem(&1, 1)),
-        "limits" =>
-          if external_count > 0 do
-            [
-              "Earth J2000 UTC trajectories with per-asset propagation and sampled interpolation checks"
-            ]
-          else
-            if(config["constellation"],
-              do: [
-                "Earth circular orbit reference adapter, not company spacecraft specifications",
-                "Calibrated J2 shell seeds resolved to osculating J2000 Cartesian states at the mission epoch",
-                "J2-only propagation about J2000 z; no drag, maneuvers, orbit determination uncertainty, or station keeping"
-              ],
-              else: [
-                "Earth circular orbit reference adapter, not company spacecraft specifications",
-                "first-order mean J2 sun-synchronous inclination initialized as osculating elements; no exact repeat guarantee",
-                "ascending-node local solar time estimated from initial Sun right ascension; not a mean-Sun ephemeris",
-                "J2-only propagation; no drag, maneuvers, orbit determination uncertainty, or station keeping"
-              ]
-            )
-          end
+        "limits" => trajectory_limits(config, external_count)
       }
     }
     |> then(fn p ->
@@ -524,6 +505,50 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
   defp legacy_request_limit(:anchors, directory) when is_binary(directory), do: 2000
   defp legacy_request_limit(_, _), do: 100
+
+  defp trajectory_limits(config, external_count) do
+    assets = config["assets"]
+    zonal? = external_count < length(assets)
+    elements? = Enum.any?(assets, &Map.has_key?(&1, "altitude_km"))
+
+    limits =
+      if(config["constellation"],
+        do: [
+          "Earth circular orbit reference adapter, not company spacecraft specifications",
+          "Calibrated J2 shell seeds resolved to osculating J2000 Cartesian states at the mission epoch",
+          "J2-only propagation about J2000 z; no drag, maneuvers, orbit determination uncertainty, or station keeping"
+        ],
+        else: [
+          "Earth circular orbit reference adapter, not company spacecraft specifications",
+          "first-order mean J2 sun-synchronous inclination initialized as osculating elements; no exact repeat guarantee",
+          "ascending-node local solar time estimated from initial Sun right ascension; not a mean-Sun ephemeris",
+          "J2-only propagation; no drag, maneuvers, orbit determination uncertainty, or station keeping"
+        ]
+      )
+
+    if external_count == 0 do
+      limits
+    else
+      orbit_limits =
+        cond do
+          zonal? -> limits
+          elements? -> Enum.drop(limits, -1)
+          true -> []
+        end
+
+      gp_limits =
+        if Enum.any?(assets, &(get_in(&1, ~w(propagator kind)) == "sgp4")),
+          do: [
+            "SGP4 residuals measure agreement with the model. GP prediction errors against the physical orbit can reach kilometres."
+          ],
+          else: []
+
+      orbit_limits ++
+        [
+          "Earth J2000 UTC trajectories with per-asset propagation and sampled interpolation checks"
+        ] ++ gp_limits
+    end
+  end
 
   defp propagate_reference!(scenario, max_step) do
     {:ok, trajectory} = J2.propagate(scenario, max_step_s: max_step)

@@ -99,7 +99,7 @@ defmodule Orbital.Astro.Trajectory.ProviderTest do
     {:ok, kernel} = Ephemeris.load({:binary, bytes})
 
     bodies =
-      for {target, gm} <- [sun: 132_712_440_041.9394, moon: 4902.800118] do
+      for {target, gm} <- Orbital.Astro.Trajectory.Numerical.third_body_gm() do
         {:ok, position} =
           Ephemeris.prepare(kernel, target, :earth, {ctx.epoch, Epoch.add(ctx.epoch, 250)},
             axes: :eci_j2000,

@@ -91,6 +91,59 @@ for {label, seed, spec, duration} <- cases do
   )
 
   if spec["kind"] == "numerical" do
+    alias Orbital.Astro.Environment.Ephemeris
+    alias Orbital.Astro.ForceModels.{AtmosphericDrag, ThirdBody}
+    alias Orbital.Astro.Propagators.Numerical
+    alias Orbital.Astro.Trajectory.Hermite
+    alias Orbital.Foundation.Epoch
+
+    # Integrate separately at tighter tolerances. Check 11 s after each knot,
+    # away from both knots and the three certificate samples.
+    {direct, extra} =
+      if label == "VLEO" do
+        craft = %{scenario.spacecraft | area_m2: 2.0, drag_coefficient: 2.2}
+        {%{scenario | spacecraft: craft}, {AtmosphericDrag, []}}
+      else
+        {:ok, kernel} = Ephemeris.load({:binary, spk})
+        span = {initial.epoch, Epoch.add(initial.epoch, duration)}
+
+        bodies =
+          for {target, gm} <- Orbital.Astro.Trajectory.Numerical.third_body_gm() do
+            {:ok, pos} =
+              Ephemeris.prepare(kernel, target, :earth, span,
+                axes: :eci_j2000,
+                outputs: :position
+              )
+
+            {pos, gm, kernel.sha256}
+          end
+
+        {scenario, {ThirdBody, bodies}}
+      end
+
+    times = Enum.to_list(11..(duration - 1)//30)
+    forces = [{Numerical.Gravity, [degree: 2]}, extra]
+
+    solver =
+      {Numerical.DOP853,
+       [abs_position_km: 1.0e-10, abs_velocity_km_s: 1.0e-13, rel: 1.0e-14, max_step_s: 5.0]}
+
+    {:ok, truth} = Numerical.propagate_at(direct, forces, solver, times)
+
+    {pmax, vmax} =
+      Enum.zip_reduce([states, tl(states), truth.states], {0.0, 0.0}, fn [a, b, t], {p, v} ->
+        sample = Hermite.sample(a, b, 11.0, 30.0, t.epoch)
+
+        {max(p, 1000 * Vector3.norm(Vector3.subtract(sample.position_km, t.position_km))),
+         max(v, 1000 * Vector3.norm(Vector3.subtract(sample.velocity_km_s, t.velocity_km_s)))}
+      end)
+
+    IO.inspect(%{
+      independent_position_m: pmax,
+      independent_velocity_m_s: vmax,
+      checks: length(times)
+    })
+
     base = List.last(a.trajectory.states)
     target = List.last(states)
     {:ok, env} = SphericalScene.environment_at(p.context, target)

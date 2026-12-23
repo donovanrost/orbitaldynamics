@@ -118,7 +118,9 @@ fn scan(
             .position(std::array::from_fn(|j| read(source, j)), t, || {
                 (source.len() > ANCHOR).then(|| std::array::from_fn(|j| read(source, j + 7)))
             })
-            .ok_or(Error::BadArg)?;
+            // A rounded slice may miss a cubic bracket. A zero radius
+            // requests scalar review and leaves zero diagnostic coordinates.
+            .unwrap_or([0.0; 3]);
         let d = norm(r);
         let (code, lo, hi) = if h < 0.0 || !d.is_finite() || d <= radius + KM_BAND {
             (2, 0.0, 0.0)
@@ -162,4 +164,27 @@ fn scan(
         }
     }
     Ok(first)
+}
+
+#[test]
+fn missing_cubic_bracket_requests_scalar_review() {
+    let anchors: Vec<_> = [1.0_f64, 2.0]
+        .into_iter()
+        .flat_map(|t| [t, 7000., 0., 0., 0., 7., 0.])
+        .flat_map(f64::to_ne_bytes)
+        .collect();
+    let mut params: Vec<_> = [0., 0., 6378., 0., 1., 0., -180., 180.]
+        .into_iter()
+        .flat_map(f64::to_ne_bytes)
+        .collect();
+    params.push(1);
+    for t in [1.0_f64.next_down(), 2.0_f64.next_up()] {
+        let mut row = [255; ROW];
+        assert!(matches!(
+            scan(&anchors, &params, t, 1., 1, 0, (0, 0), Some(&mut row)),
+            Ok((0, 2))
+        ));
+        assert_eq!(row[0], 2);
+        assert!(row[1..].iter().all(|x| *x == 0));
+    }
 }
