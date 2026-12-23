@@ -9,7 +9,7 @@ workspace of about 30 small packages under `packages/`, bundled for consumers by
 
 ## Quick start
 
-Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for SGP4. The optional gravity and illumination kernels require Rust 1.91 or later. With
+Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for SGP4. The optional gravity, coverage and illumination kernels require Rust 1.91 or later. With
 [mise](https://mise.jdx.dev/), run `mise install`, and prefix commands with `mise exec --` if your
 shell has another Erlang on its PATH. Artifact identities depend on Erlang's term encoding, so check
 `elixir --version` first.
@@ -57,6 +57,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_astro`](packages/orbital_astro/README.md) | Environment and frame providers, force models, propagator behaviours, scenarios and runner, access geometry. |
 | [`orbital_estimation_study`](packages/orbital_estimation_study/README.md) | Run orbit determination from pinned measurement inputs and publish evidence. |
 | [`orbital_estimation`](packages/orbital_estimation/README.md) | Batch orbit determination from onboard GNSS fixes, with covariance and residuals. |
+| [`orbital_coverage`](packages/orbital_coverage/README.md) | Equal-area grid coverage, revisit gaps and response times for nadir sensors. |
 | [`orbital_conjunction`](packages/orbital_conjunction/README.md) | Short-encounter collision probability at closest approach. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking, conjunction and attitude data messages in KVN and XML. |
@@ -140,6 +141,7 @@ graph TD
   orbital_components[orbital_components]
   orbital_conjunction[orbital_conjunction]
   orbital_contacts[orbital_contacts]
+  orbital_coverage[orbital_coverage]
   orbital_data_storage[orbital_data_storage]
   orbital_dynamics[orbital_dynamics]
   orbital_estimation[orbital_estimation]
@@ -212,6 +214,9 @@ graph TD
   orbital_conjunction --> orbital_foundation
   orbital_contacts -.-> orbital_evidence
   orbital_contacts --> orbital_resources
+  orbital_coverage --> orbital_artifact
+  orbital_coverage --> orbital_astro
+  orbital_coverage --> orbital_foundation
   orbital_data_storage --> orbital_artifact
   orbital_data_storage --> orbital_foundation
   orbital_dynamics --> orbital_activity
@@ -225,6 +230,7 @@ graph TD
   orbital_dynamics --> orbital_components
   orbital_dynamics --> orbital_conjunction
   orbital_dynamics --> orbital_contacts
+  orbital_dynamics --> orbital_coverage
   orbital_dynamics --> orbital_estimation
   orbital_dynamics --> orbital_estimation_study
   orbital_dynamics --> orbital_events

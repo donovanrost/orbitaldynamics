@@ -29,6 +29,7 @@
   {:orbital_components, deps: [:orbital_artifact]},
   {:orbital_conjunction, deps: [:orbital_astro, :orbital_ccsds]},
   {:orbital_contacts, deps: [:orbital_resources]},
+  {:orbital_coverage, deps: [:orbital_astro]},
   {:orbital_data_storage, deps: [:orbital_artifact, :orbital_foundation]},
   {:orbital_dynamics,
    deps: [
@@ -43,6 +44,7 @@
      :orbital_components,
      :orbital_conjunction,
      :orbital_contacts,
+     :orbital_coverage,
      :orbital_estimation,
      :orbital_estimation_study,
      :orbital_events,
