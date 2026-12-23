@@ -653,17 +653,18 @@ limits with declared inertia and net body torque capacity.
 
 ## Wheel-derived transition timing
 
-Set an attitude asset's `wheel_timing_resource_id` to the ID of its reaction-wheel
-resource, for example `"wheels"`. The planner applies the body inertia tensor and the selected
-wheel allocation separately for braking, the central slew and
-the ramp to tracking. Each phase uses the lower of its wheel-derived limit and
-the declared controller limit. An endpoint that already exceeds its directional
-rate limit is infeasible. Settling uses the declared dwell.
+Set an attitude asset's `wheel_timing_resource_id` to its reaction-wheel
+resource ID, for example `"wheels"`. The planner predicts inertial angular
+momentum from the initial wheel state, tracking, slews, the body disturbance
+and scheduled unloading. It bounds rotor momentum and motor torque separately
+for braking, the eigenaxis slew and the ramp to tracking. The controller caps
+and settling time still apply. Omit the field to disable wheel-derived timing.
 
-The timing model assumes zero total angular momentum and zero external torque.
-Pseudoinverse timing retains the constant null-space bias from the initial wheel state.
-The report records the body axis, effective limits and limiting wheel or controller
-cap. Tracking profiles still use the declared scalar rate and acceleration caps.
-The stateful wheel resource checks actual momentum and torque, including
-bias, disturbance and unloading. A configured rigid-body torque box adds its own
+When no disturbance or unloading can change momentum, the route screen
+can size each pair directly. Otherwise it checks endpoint rates and the
+minimum travel time at the declared rate. Full replay uses the ordered
+prefix. Greedy insertion rechecks downstream slews and the terminal return.
+The final `wheel_timing_changes` list gives signed duration changes relative
+to zero total momentum and zero bias. The resource checks sampled wheel
+demand independently. A configured rigid-body torque box adds its own
 independent check. See [wheel assumptions](reaction_wheels.md).

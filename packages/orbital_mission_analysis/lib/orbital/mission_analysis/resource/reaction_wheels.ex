@@ -21,14 +21,14 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
           "required" => true,
           "property" => "momentum_capacity",
           "description" =>
-            "Signed rotor momentum capacity and optional nominal eigenaxis slew rate limit."
+            "Signed rotor momentum capacity and optional state-dependent slew rate limit."
         },
         "max_motor_torque_nm" => %{
           "unit" => "N.m",
           "required" => true,
           "property" => "available_torque",
           "description" =>
-            "Constant motor torque capacity and optional nominal eigenaxis acceleration limit at zero total system momentum."
+            "Constant motor torque capacity for sampled checks and optional state-dependent slew timing."
         }
       },
       "not_represented" => [
@@ -60,7 +60,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
         %{
           "id" => "torque_speed",
           "description" =>
-            "The torque limit is constant throughout the speed range. Optional slew timing uses this limit and momentum capacity for a nominal zero-total-momentum eigenaxis maneuver. Its duration is an upper bound on the fastest unconstrained reorientation under those assumptions.",
+            "The torque limit is constant throughout the speed range. Optional slew timing bounds motor demand using the predicted angular momentum and declared body disturbance.",
           "properties" => ["available_torque"],
           "conditions" => ["speed"]
         }

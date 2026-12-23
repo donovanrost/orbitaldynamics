@@ -4,7 +4,7 @@ The optional `reaction_wheels` resource model screens prescribed attitude paths
 against rotor momentum and motor torque limits. It carries signed wheel state
 through acquisition, tracking, settling, idle time, terminal return, execution
 replay and replanning. It supports arbitrary configured missions; the checked-in
-example uses invented hardware, not Reflect Orbital specifications.
+example uses synthetic hardware.
 
 ## Run the examples
 
@@ -136,13 +136,74 @@ finite declared dynamics cases, separately from saved-plan accounting checks.
 
 ## Allocation and slew timing
 
-Set `wheel_timing_resource_id` on the attitude asset to use directional limits.
-With zero total momentum and no external torque, the gyroscopic term vanishes.
-A fixed body axis e therefore requires H = −Je s and Hdot = −Je ds/dt, where J
-is the body inertia tensor and s is angular speed in rad/s. This holds even
-when Je points away from e. Brake, central slew and ramp use their own axes.
-The fixed-axis profile gives a feasible nominal duration under these assumptions.
-Replay checks the actual sampled momentum, disturbance and motor demand.
+Set `wheel_timing_resource_id` on the attitude asset to the ID of its
+`reaction_wheels` resource. Without this field the planner sizes the same
+motion using the declared scalar caps. The resource independently checks
+the prescribed path on each configured grid in either case.
+
+### State and prediction
+
+Timing starts with the configured signed rotor momenta and the declared
+initial attitude and rate, including those supplied by an execution update.
+Only the total inertial momentum L needs to be carried. For a fixed body axis
+e and speed s, the body demand and its derivative are
+
+```
+H    = Rᵀ L − Je s
+Hdot = τ − Je ds/dt − s e × Rᵀ L
+```
+
+Here J is the locked inertia in kg m², s is in rad/s and τ is the constant
+body disturbance in Nm. The pseudoinverse also retains the initial null
+component. In the absence of external torque L is constant even for a
+nonprincipal turn. A new body orientation can redistribute momentum among
+the wheels without changing L.
+
+The predictor integrates Rτ with an eight-point Gauss–Legendre rule on each
+assembled moving phase, including both park legs, and exactly on stationary
+holds and switches. The fixed rule is intended for ordinary slews. Check
+convergence independently for long multi-revolution brakes or ramps.
+Tracking uses the trapezoidal rule on the saved attitude samples. Reduce
+`profile_step_s` for rapid tracking under disturbance. A stationary
+`momentum_unload` activity adds the declared mode torque over its duration.
+The resource still checks stationarity, torque and capacity on its own grid.
+The two predictions can differ by quadrature error.
+
+### Limits on each phase
+
+Use the signed wheel or facet row r, with c = r·Je. Over a fixed-axis arc
+the projection of RᵀL is a constant plus a cosine and a sine. Timing takes
+the extrema at the endpoints and any stationary points, and bounds speed
+independently in [0, v]. The additional projected disturbance allowance is
+δ = ‖r‖ ‖τ‖ times the **whole gap**, including any hold. This avoids a circular
+dependence on the still unknown slew duration. A longer gap can therefore
+give a more conservative bound. A purely stationary transition uses its
+exact signed impulse instead.
+
+For c positive, the lower wheel limit gives
+v ≤ (usable capacity + null bias + minimum projection − δ) / c.
+For negative c the opposite side binds. A positive stored axial momentum
+can thus permit a faster positive turn. Perpendicular momentum can instead
+consume torque. With g the maximum absolute projection of e × RᵀL plus δ,
+each motor imposes
+
+```
+|c| a + g v ≤ usable torque − |r·τ|
+```
+
+The minimum duration within this box follows from the lower envelope of
+the acceleration bounds and the controller caps. The solver checks active
+corners, stationary points of angle/v + v/a and the triangular boundary
+v² = angle × a. Braking and the final ramp have fixed endpoint speeds.
+They bound the gyroscopic term over a full circle before checking momentum
+on the actual arc. The ramp is evaluated backwards from the destination.
+These are sufficient bounds for the assumed state, not an optimal-control
+solution. A feasible trajectory can fall outside the box.
+
+At **zero total momentum and zero external torque**, the original directional
+arithmetic and phase clocks apply exactly. Zero wheel momentum alone is
+insufficient when the body starts rotating. The following directional
+limits describe this special case.
 
 The optional resource field `allocation` selects one of two policies.
 
@@ -178,6 +239,66 @@ Optional wheel configuration fields `momentum_headroom_fraction` and
 Both default to zero. In catalog designs, declare them as sourced parameters
 with unit `1`. The resource still verifies against the full bound wheel
 capacities. Headroom is a planning allowance for bias or other loads.
+
+### Interpreting the results
+
+With stored momentum or bias, minimax timing applies the momentum bound
+to each facet gauge. For torque it bounds every distinct linear allocation
+row, including regions the trajectory may never enter. This can cause a
+jump in duration near zero total momentum. Each reported minimax momentum
+margin uses the common upper bound on normalized peak demand.
+
+The `wheel_timing` object on an acquisition or terminal motion gives the
+predicted initial and final L and signed wheel lists in Nms. It includes
+effective limits and binding constraints by phase, minimum usable margins
+in wheel order, the impulse allowance, and the signed difference from
+`zero_momentum_required_s` for the same layout. The comparison retains
+mode-switch costs and can exceed the available gap. Saved commands keep
+their original clocks. The schedule lists changed transitions under
+`wheel_timing_changes`, with a null destination activity for a terminal.
+
+- `endpoint_momentum_exceeds_capacity` indicates an actual predicted
+  endpoint outside the usable capacity.
+- `wheel_envelope_exceeded` means the conservative bound failed. It does
+  not establish that an actual motor will clip.
+- `endpoint_rate_exceeds_limit` and `insufficient_transition_time` describe
+  rate and time constraints.
+
+### Numerical checks
+
+Run `MIX_ENV=prod mix run bench/wheel_envelope.exs` in `orbital_attitude`.
+Each array uses 54 cases, with normalized axes (±1, y, z) for y and z
+in {−1, 0, 1} and L in {(0.03, 0.02, 0.01), (−0.01, 0.04, −0.02),
+(0, 0, 0.1)} Nms. The 90° turns use the rotated tensor above, 0.2 Nms
+and 0.1 Nm per wheel. The pyramid uses (±1,0,0.7), (0,±1,0.7) and the
+six-wheel geometry is listed below. Each axis is normalized.
+
+The duration ratio compares planned duration to a bisection estimate of
+the fastest uniform scaling of the same profile. Each phase uses 257
+samples, including the one-sided limits at switches. This sampled comparison
+can miss region changes and does not establish a global optimum.
+
+| Array and allocation | Minimum | Median | Maximum |
+|---|---:|---:|---:|
+| Pyramid pseudoinverse | 1.000 | 1.00003 | 1.003 |
+| Pyramid minimax | 1.000 | 1.00090 | 1.017 |
+| Six-wheel pseudoinverse | 1.000 | 1.00063 | 1.036 |
+| Six-wheel minimax | 1.000 | 1.01943 | 1.278 |
+
+For a common 0.04 rad/s, 0.02 rad/s² command, the all-region torque
+bound divided by sampled peak one-sided minimax demand had median 1.021
+and maximum 1.982 on the pyramid. On six wheels the median was 1.144
+and maximum 3.448, for axis −(1,1,1)/√3 and L = (0.03,0.02,0.01) Nms.
+
+The controlled tracking test uses a triad and a redundant pseudoinverse
+array with a body bias of (1,−2,3) μNm, 5 ms ticks, 3 s settling and
+flat torque limits. Maximum inertial momentum residual against integrated
+impulse was 2.42e−14 Nms. Terminal L differed from prediction by at most
+1.30e−12 Nms and wheels by 6.18e−10 Nms. Test tolerances are 1e−11,
+1e−9 and 2e−6 Nms respectively. Neither sized command clipped. Forcing
+the zero-load axial profile with −0.1 Nms already stored reached the
+momentum limiter. These checks apply to the tested gains and trajectories.
+The timing model excludes feedback error and speed-dependent motor derating.
 
 ### Comparing feasible durations
 

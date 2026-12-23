@@ -11,6 +11,7 @@ size = String.to_integer(size_arg)
     strict: [
       screen: :boolean,
       design: :string,
+      wheels: :string,
       availability: :string,
       profile: :string,
       profile_mix: :string,
@@ -133,6 +134,38 @@ requests_per_site = Keyword.get(opts, :requests_per_site, 1)
   else
     ConstellationScaling.fleet_inputs!(design, size, sites, requests_per_site)
   end
+# Compare timing against an identical sampled resource workload. Every motion
+# phase remains a grid boundary even with a one-minute idle cadence.
+study =
+  case opts[:wheels] do
+    nil -> study
+    "battery" -> put_in(study, ["resources", "sample_steps_s"], [60])
+    mode when mode in ["resource", "timing"] ->
+      wheel = %{
+        "id" => "wheels",
+        "model" => "reaction_wheels",
+        "configuration" => %{
+          "wheel_axes_body" => [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+          "inertia_tensor_kg_m2" => [[50, 0, 0], [0, 50, 0], [0, 0, 50]],
+          "initial_momentum_nms" => [0.08, -0.12, 0.15],
+          "momentum_capacity_nms" => [1.95, 1.95, 1.95],
+          "max_motor_torque_nm" => [0.18, 0.18, 0.18],
+          "disturbance_torque_body_nm" => [0, 0, 1.0e-6],
+          "max_unload_torque_body_nm" => [0, 0, 0],
+          "unload_modes" => %{}
+        }
+      }
+
+      study = put_in(study, ["resources", "sample_steps_s"], [60])
+      Enum.reduce(mission["assets"], study, fn %{"id" => id}, acc ->
+        acc = update_in(acc, ["resources", "assets", id], &(&1 ++ [wheel]))
+        if mode == "timing",
+          do: put_in(acc, ["attitude", "assets", id, "wheel_timing_resource_id"], "wheels"),
+          else: acc
+      end)
+    _ -> raise ArgumentError, "expected --wheels battery, resource or timing"
+  end
+
 # Extend request close times and the terminal boundary with the ephemeris.
 duration = Keyword.get(opts, :duration_s, mission["duration_s"])
 unless duration in 250..86_400, do: raise(ArgumentError, "expected a 250..86400 second study")
@@ -648,6 +681,15 @@ defmodule RefinedFleetSummary do
   end
 end
 
+# Sample aggregate process time in the transition constructor for the
+# three matched resource experiments. Report it separately from wall time.
+motion_mfa = {Orbital.Attitude.Motion, :transition, 4}
+if opts[:wheels] do
+  Code.ensure_loaded!(Orbital.Attitude.Motion)
+  :erlang.trace(:all, true, [:call])
+  1 = :erlang.trace_pattern(motion_mfa, true, [:call_time])
+end
+
 result =
   try do
     if file = opts[:report_stream] do
@@ -713,6 +755,20 @@ result =
         "scope" => inspect(e.scope), "unit" => to_string(e.unit), "stage" => to_string(e.stage),
         "required" => e.required, "limit" => e.limit, "hint" => e.hint}
     e -> %{"status" => "failed", "reason" => Exception.message(e)}
+  end
+
+result =
+  if opts[:wheels] do
+    {:call_time, rows} = :erlang.trace_info(motion_mfa, :call_time)
+    :erlang.trace_pattern(motion_mfa, false, [:call_time])
+    :erlang.trace(:all, false, [:call])
+    Map.merge(result, %{
+      "wheel_experiment" => opts[:wheels],
+      "transition_calls" => Enum.sum(for {_, n, _, _} <- rows, do: n),
+      "transition_process_ms" => Enum.sum(for {_, _, s, us} <- rows, do: s * 1000 + us / 1000)
+    })
+  else
+    result
   end
 
 result =
