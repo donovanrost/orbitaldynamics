@@ -12,9 +12,7 @@ defmodule Orbital.Deployment.Weather do
   @omega 7.292115e-5
   @day 86400
   @step 20
-  def indices("low"), do: indices([65, 65, 0])
-  def indices("moderate"), do: indices([140, 140, 15])
-  def indices("high"), do: indices([250, 250, 45])
+  def indices(name) when is_binary(name), do: MsisWeather.band!(name)
 
   def indices([f, avg, ap]) do
     case MsisWeather.constant(f, avg, ap) do

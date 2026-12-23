@@ -12,6 +12,59 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
   @csv_version "cssi.utc_calendar.v1"
   defstruct [:origin, :slots, :nodes, :table, :cutover, :constant, :identity]
 
+  @doc "ECSS-E-ST-10-04C Rev.1 Table 6-3 constant activity levels."
+  def band!(name) do
+    {f, ap} =
+      case name do
+        "low" -> {65, 0}
+        "moderate" -> {140, 15}
+        "high" -> {250, 45}
+        _ -> raise ArgumentError, "unknown weather band"
+      end
+
+    {:ok, weather} = constant(f, f, ap)
+    weather
+  end
+
+  @doc """
+  Linearly interpolate prepared [UTC seconds past J2000, previous F10.7,
+  centered F10.7, daily Ap] rows. No extra lag or smoothing is applied.
+  """
+  def profile!(rows) when is_list(rows) do
+    nodes =
+      Enum.map(rows, fn
+        [t, f, c, ap] when is_number(t) and is_number(ap) ->
+          with true <- Arguments.finite_number?(t), {:ok, w} <- constant(f, c, ap) do
+            {t * 1.0, w.constant}
+          else
+            _ -> raise ArgumentError, "invalid weather profile node"
+          end
+
+        _ ->
+          raise ArgumentError, "invalid weather profile node"
+      end)
+
+    unless length(nodes) >= 2 and
+             Enum.all?(Enum.chunk_every(nodes, 2, 1, :discard), fn [{a, _}, {b, _}] -> a < b end),
+           do: raise(ArgumentError, "expected at least two strictly increasing weather epochs")
+
+    digest = :crypto.hash(:sha256, :erlang.term_to_binary(nodes)) |> Base.encode16(case: :lower)
+    first = elem(hd(nodes), 0)
+    last = elem(List.last(nodes), 0)
+
+    %__MODULE__{
+      table: :profile,
+      origin: first,
+      cutover: last,
+      nodes: List.to_tuple(nodes),
+      identity: %{
+        convention: "nrlmsise00.linear_profile.v1",
+        table_sha256: digest,
+        coverage: [first, last]
+      }
+    }
+  end
+
   def constant(previous, centered, ap) do
     indices = if is_tuple(ap), do: Tuple.to_list(ap), else: [ap]
 
@@ -74,6 +127,24 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
 
   defp utc(date), do: Date.diff(date, ~D[2000-01-01]) * @day - 43200
 
+  def lookup(%__MODULE__{table: :profile} = p, t) do
+    if t < p.origin or t > p.cutover do
+      {:error, {:outside_space_weather_coverage, t}}
+    else
+      i = lower_bound(p.nodes, t, 0, tuple_size(p.nodes))
+      {b, right} = elem(p.nodes, i)
+
+      if t == b do
+        {:ok, right}
+      else
+        {a, {f, c, d}} = elem(p.nodes, i - 1)
+        {g, h, j} = right
+        u = (t - a) / (b - a)
+        {:ok, {f + u * (g - f), c + u * (h - c), d + u * (j - d)}}
+      end
+    end
+  end
+
   def lookup(%__MODULE__{constant: value}, _) when not is_nil(value), do: {:ok, value}
 
   def lookup(%__MODULE__{} = p, t) when is_number(t) do
@@ -87,6 +158,7 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
   end
 
   @doc "Inputs used by the model, selecting daily Ap for predicted rows."
+  def model_inputs(%{table: :profile} = p, t), do: lookup(p, t)
   def model_inputs(%{constant: value}, _) when not is_nil(value), do: {:ok, value}
 
   def model_inputs(p, t) do
@@ -108,6 +180,14 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
   @doc "Input-quality exposure in seconds of requested model time. Categories can overlap across inputs."
   def exposure(%{constant: c}, a, b) when not is_nil(c), do: %{constant_indices: abs(b - a)}
   def exposure(p, a, b) when a > b, do: exposure(p, b, a)
+
+  def exposure(%{table: :profile} = p, a, b) do
+    covered = max(0, min(b, p.cutover) - max(a, p.origin))
+
+    if a >= p.origin and b <= p.cutover,
+      do: %{predicted_profile: covered},
+      else: %{predicted_profile: covered, missing: b - a - covered}
+  end
 
   def exposure(p, a, b) do
     first = Integer.floor_div(floor(a) - p.origin, @slot)
@@ -172,6 +252,10 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
 
   def validate_span(%__MODULE__{constant: c}, _, _) when not is_nil(c), do: :ok
   def validate_span(p, a, b) when a > b, do: validate_span(p, b, a)
+
+  def validate_span(%{table: :profile} = p, a, b) do
+    with {:ok, _} <- lookup(p, a), {:ok, _} <- lookup(p, b), do: :ok
+  end
 
   def validate_span(p, a, b) do
     with {:ok, _} <- model_inputs(p, a), {:ok, _} <- model_inputs(p, b) do
