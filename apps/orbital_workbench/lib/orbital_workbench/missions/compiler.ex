@@ -281,7 +281,10 @@ defmodule OrbitalWorkbench.Missions.Compiler do
   # from @roll_reference), so leaving standby costs only the turn toward the target.
   defp standby(a, sun) do
     {:ok, payload_to_inertial} =
-      Q.from_direction(List.to_tuple(sun), List.to_tuple(@roll_reference))
+      Orbital.Attitude.Alignment.from_direction(
+        List.to_tuple(sun),
+        List.to_tuple(@roll_reference)
+      )
 
     payload_to_inertial |> Q.multiply(Q.new!(List.to_tuple(mount(a)))) |> Tuple.to_list()
   end
