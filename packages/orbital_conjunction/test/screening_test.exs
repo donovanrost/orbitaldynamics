@@ -446,7 +446,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
     u = row(r)
 
     assert %{
-             "nc" => 0.0,
+             "nc" => +0.0,
              "status" => "converged",
              "trigger" => ["offset"],
              "peaks" => 0,
