@@ -156,6 +156,20 @@ defmodule Orbital.Deployment.Drift do
   defp commands(leg, _) when leg.dt == 0, do: []
   defp commands(leg, t), do: [{t, leg.d1}, {t + leg.dt, leg.d2}]
 
+  def plan(c, arcs, deadline) do
+    rows = matrix(c, arcs, deadline)
+
+    if c.objective == "time" do
+      if fastest = solve(rows, c) do
+        limit = Enum.max_by(fastest, & &1.t).t
+        # A slower option on a noncritical vehicle can save propellant.
+        plan(%{c | objective: "delta_v"}, arcs, limit)
+      end
+    else
+      solve(rows, c)
+    end
+  end
+
   def solve(rows, c) do
     costs = for row <- rows, do: for(plan <- row, do: plan && elem(plan.key, 0))
 

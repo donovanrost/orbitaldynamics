@@ -30,8 +30,8 @@
   {:orbital_conjunction, deps: [:orbital_astro, :orbital_ccsds]},
   {:orbital_contacts, deps: [:orbital_resources]},
   {:orbital_coverage, deps: [:orbital_astro]},
-  {:orbital_deployment, deps: [:orbital_astro, :orbital_propulsion]},
   {:orbital_data_storage, deps: [:orbital_artifact, :orbital_foundation]},
+  {:orbital_deployment, deps: [:orbital_astro, :orbital_propulsion]},
   {:orbital_dynamics,
    deps: [
      :orbital_activity,

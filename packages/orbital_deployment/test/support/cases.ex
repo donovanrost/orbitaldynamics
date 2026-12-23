@@ -36,6 +36,10 @@ defmodule DeploymentCases do
 
   def sensitivity do
     input("drag", [0, 2, 4, 6])
-    |> Map.merge(%{"actual_bands" => ["low", "high"], "replan_epochs_s" => [216_000, 518_400]})
+    |> Map.merge(%{
+      "refine_s" => 0,
+      "actual_bands" => ["low", "high"],
+      "replan_epochs_s" => [216_000, 518_400]
+    })
   end
 end

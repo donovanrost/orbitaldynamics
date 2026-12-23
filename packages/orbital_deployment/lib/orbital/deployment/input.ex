@@ -19,7 +19,7 @@ defmodule Orbital.Deployment.Input do
 
     specific =
       if mode == "drag",
-        do: ~w(replan_epochs_s fraction phase_offset_deg),
+        do: ~w(replan_epochs_s fraction phase_offset_deg refine_s),
         else: ~w(drift_altitudes_km node_tolerance_deg)
 
     allowed!(input, common ++ specific)
@@ -113,6 +113,7 @@ defmodule Orbital.Deployment.Input do
       mode: mode,
       grid: grid,
       times: times,
+      refine: num(Map.get(input, "refine_s", 3600), 0, 365 * 86400),
       objective: objective,
       floor: Orbit.radius() + num(Map.get(input, "floor_km", 200), 150, 2000),
       node_tol: num(Map.get(input, "node_tolerance_deg", 0.2), 0, 180),

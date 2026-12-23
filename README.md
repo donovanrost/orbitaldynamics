@@ -143,8 +143,8 @@ graph TD
   orbital_conjunction[orbital_conjunction]
   orbital_contacts[orbital_contacts]
   orbital_coverage[orbital_coverage]
-  orbital_deployment[orbital_deployment]
   orbital_data_storage[orbital_data_storage]
+  orbital_deployment[orbital_deployment]
   orbital_dynamics[orbital_dynamics]
   orbital_estimation[orbital_estimation]
   orbital_estimation_study[orbital_estimation_study]
@@ -217,14 +217,14 @@ graph TD
   orbital_contacts -.-> orbital_evidence
   orbital_contacts --> orbital_resources
   orbital_coverage --> orbital_artifact
-  orbital_deployment --> orbital_artifact
   orbital_coverage --> orbital_astro
-  orbital_deployment --> orbital_astro
   orbital_coverage --> orbital_foundation
-  orbital_deployment --> orbital_foundation
-  orbital_deployment --> orbital_propulsion
   orbital_data_storage --> orbital_artifact
   orbital_data_storage --> orbital_foundation
+  orbital_deployment --> orbital_artifact
+  orbital_deployment --> orbital_astro
+  orbital_deployment --> orbital_foundation
+  orbital_deployment --> orbital_propulsion
   orbital_dynamics --> orbital_activity
   orbital_dynamics --> orbital_artifact
   orbital_dynamics --> orbital_assurance

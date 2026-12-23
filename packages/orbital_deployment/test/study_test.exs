@@ -80,6 +80,7 @@ defmodule Orbital.Deployment.StudyTest do
   test "impulsive replay with drag captures secular phase advance" do
     r = Deployment.study!(input("propulsive", [45]))
     [plan] = r["craft"]
+    assert plan["drift_decay_km"] > 0
     assert plan["drag_phase_deg"] > 0.5
     assert hd(r["replays"])["max_phase_error_deg"] < 0.1 * plan["drag_phase_deg"]
   end
@@ -174,6 +175,48 @@ defmodule Orbital.Deployment.StudyTest do
 
       assert r["status"] == "planned"
       assert Enum.all?(r["craft"], &(abs(&1["predicted"]["phase_error_deg"]) < 1.0e-6))
+    end
+  end
+
+  test "horizon probes reduce time and retain the declared trade rows" do
+    input =
+      input("drag", [0, 2, 4, 6])
+      |> Map.merge(%{"deadlines_s" => [@day, 10 * @day], "refine_s" => 1800})
+
+    r = Deployment.study!(input, replay: false)
+    [miss, hit, original] = r["trade"]
+    assert miss["status"] == "infeasible"
+    assert hit["refined"] and hit == r["fleet"]
+    assert hit["makespan_s"] < original["makespan_s"]
+    fixed = Deployment.study!(Map.put(input, "refine_s", 0), replay: false)
+    assert fixed["fleet"] == original
+  end
+
+  test "two planes require the correct signs of nodal drift" do
+    p =
+      input("propulsive", [5, 355])
+      |> Map.merge(%{
+        "drag" => false,
+        "node_tolerance_deg" => 0.001,
+        "drift_altitudes_km" => [449, 451]
+      })
+
+    planes = [
+      %{"raan_deg" => 359.99006, "phases_deg" => [5]},
+      %{"raan_deg" => 0.00994, "phases_deg" => [355]}
+    ]
+
+    r = Deployment.study!(put_in(p, ["design", "shells", Access.at(0), "planes"], planes))
+    assert r["status"] == "complete"
+
+    assert Map.new(r["craft"], &{&1["slot"]["plane"], &1["drift_altitude_km"]}) == %{
+             0 => 449.0,
+             1 => 451.0
+           }
+
+    for row <- hd(r["replays"])["craft"] do
+      assert abs(row["raan_error_deg"]) < 0.001
+      assert abs(row["phase_error_deg"]) < 0.01
     end
   end
 

@@ -17,11 +17,13 @@ defmodule Orbital.Deployment do
       for deadline <- c.times do
         plans =
           if arcs,
-            do: Drift.solve(Drift.matrix(c, arcs, deadline), c),
+            do: Drift.plan(c, arcs, deadline),
             else: Windows.solve(Windows.prepare(c, 0.0, deadline, 1.0), c, false)
 
         {summary(deadline, plans), plans}
       end
+
+    results = refine(c, results)
 
     selected =
       results
@@ -69,6 +71,7 @@ defmodule Orbital.Deployment do
                 %{
                   "impulses" => Replay.impulses(p.burns),
                   "drift_altitude_km" => p.drift - Orbit.radius(),
+                  "drift_decay_km" => p.loss,
                   "drag_phase_deg" => p.drag_phase
                 }
             end
@@ -133,6 +136,47 @@ defmodule Orbital.Deployment do
       })
     else
       Map.put(report, "status", "infeasible")
+    end
+  end
+
+  defp refine(%{mode: "drag", refine: tol} = c, results) when tol > 0 do
+    case Enum.split_while(results, fn {_, plans} -> is_nil(plans) end) do
+      {_, []} ->
+        results
+
+      {misses, [{row, plans} | _] = hits} ->
+        lo =
+          case List.last(misses) do
+            nil -> 0.0
+            {prev, _} -> prev["deadline_s"]
+          end
+
+        hi = row["deadline_s"]
+        {t, refined} = bisect(c, lo, hi, plans)
+
+        if t < hi do
+          misses ++ [{Map.put(summary(t, refined), "refined", true), refined} | hits]
+        else
+          results
+        end
+    end
+  end
+
+  defp refine(_, results), do: results
+
+  defp bisect(c, lo, hi, plans) when hi - lo <= c.refine or hi <= 1, do: {hi, plans}
+
+  defp bisect(c, lo, hi, plans) do
+    mid = max(1.0, (lo + hi) / 2)
+
+    if mid == hi or mid == lo do
+      {hi, plans}
+    else
+      if feasible = Windows.solve(Windows.prepare(c, 0.0, mid, 1.0), c, false) do
+        bisect(c, lo, mid, feasible)
+      else
+        bisect(c, mid, hi, plans)
+      end
     end
   end
 

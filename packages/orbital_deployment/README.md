@@ -24,7 +24,7 @@ study = %{
   "strategy" => "drag", "epoch_s" => 631108800,
   "design" => %{"shells" => [shell]}, "craft" => craft,
   "release" => %{"altitude_km" => 450, "phase_deg" => 0, "raan_deg" => 0},
-  "deadlines_s" => [864000], "forecast" => "moderate",
+  "deadlines_s" => [864000], "refine_s" => 0, "forecast" => "moderate",
   "actual_bands" => ["low", "high"], "replan_epochs_s" => [216000, 518400]
 }
 
@@ -74,7 +74,8 @@ Orbital.Deployment.study!(powered)["trade"]
 - `trade` lists grid feasibility and totals per deadline. `fleet` and `craft` describe the selected
   solution. Replay metrics are keyed by craft ID in each run. Times are elapsed seconds from the
   reported epoch. Phase and node errors wrap into [−180°,180°). Relative quantities use the first
-  craft as reference. Altitude loss is initial minus final mean radius and may be negative.
+  craft as reference. Altitude loss is initial minus final mean radius and may be negative. For propulsive plans,
+  `drift_decay_km` isolates the predicted coast loss before the return transfer.
   `infeasible` means no matching on this grid. Refine the drift heights, windows or deadlines.
 - Separation uses numerical positions every `sample_s` (600 by default) from `grace_s` (default 0)
   through last arrival, including interval ends. Keep at most 65,000 sample intervals.
@@ -118,7 +119,8 @@ Small altitude changes in the two-body long-coast limit give Δv T ≈ 2 a |Δu|
 This scaling omits transfer time. Burn execution at different latitudes and accumulated decay can
 produce measurable misses, particularly over long coasts.
 
-Hungarian assignment minimizes total Δv. Threshold perfect matching minimizes the maximum time.
+Hungarian assignment minimizes total Δv. Threshold perfect matching minimizes the maximum time. A second Hungarian solve at that
+minimum makespan breaks ties by total Δv.
 Optimality holds for the declared candidate grid and separable constraints. A sampled separation
 failure does not trigger a search for a different assignment.
 
@@ -133,7 +135,12 @@ increases the final phase. Inverting the prefix integrals and bisecting the puls
 phase. The rates are linearized at the time-mean reference radius. The midpoint of the minimum
 covering slot arc aligns with the fleet's mean reachable midpoint. An explicit `phase_offset_deg`
 instead shifts the slots relative to the advancing reference phase. The earliest declared horizon
-with a perfect matching wins. Dispersions and altitude limits can make feasibility nonmonotone.
+with a perfect matching bounds the search. By default the solver bisects from the preceding
+infeasible deadline (or zero) to that horizon until the bracket is at most `refine_s` (3600 s).
+An improved feasible result appears as a separate `refined` trade row. Dispersions and altitude
+limits can make feasibility nonmonotone, so this is the earliest horizon found in the bracket.
+Set `refine_s` to zero for fixed horizons. The ten-day example does this to leave recovery time.
+Its 6° spread uses about 26% of the 23.06° predicted reachable span.
 
 For identical cophasal craft under constant forcing, let ε be the difference in angular acceleration
 between modes. Each craft spends H seconds in high drag to reach the same terminal rate. Sliding

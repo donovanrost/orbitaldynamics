@@ -80,7 +80,9 @@ defmodule Orbital.Deployment.Replay do
           "burn-#{k}",
           Epoch.add(v.state.epoch, min(t, stop)),
           {0.0, dv / 1000, 0.0},
-          :rtn, isp_s: v.isp)
+          :rtn,
+          isp_s: v.isp
+        )
       end
 
     times = Enum.sort(Enum.uniq([plan.t, stop | samples]))
