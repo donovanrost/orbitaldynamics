@@ -61,10 +61,33 @@ defmodule Orbital.Conjunction.CloseApproach do
       end
       |> List.to_tuple()
 
+    workers = min(4, System.schedulers_online())
+    indexed = Enum.with_index(c.ids)
+
+    if workers > 1 and length(c.ids) * c.m >= 500_000 do
+      indexed
+      |> Enum.chunk_every(ceil(length(c.ids) / workers))
+      |> Task.async_stream(&chunk(&1, c.states, c.status, c.m, bounds),
+        max_concurrency: workers,
+        ordered: true,
+        timeout: :infinity
+      )
+      |> Enum.reduce(%{intervals: [], coverage_gaps: []}, fn {:ok, part}, acc ->
+        %{
+          intervals: acc.intervals ++ part.intervals,
+          coverage_gaps: acc.coverage_gaps ++ part.coverage_gaps
+        }
+      end)
+    else
+      chunk(indexed, c.states, c.status, c.m, bounds)
+    end
+  end
+
+  defp chunk(indexed, states, status, m, bounds) do
     {rows, gaps} =
-      Enum.reduce(c.ids |> Enum.with_index(), {[], []}, fn {id, i}, {acc, gaps} ->
-        s = binary_part(c.states, 48 * i * c.m, 48 * c.m)
-        flags = binary_part(c.status, i * c.m, c.m)
+      Enum.reduce(indexed, {[], []}, fn {id, i}, {acc, gaps} ->
+        s = binary_part(states, 48 * i * m, 48 * m)
+        flags = binary_part(status, i * m, m)
         {hits, gap} = scan(s, flags, bounds, -1, id, acc, false, nil)
         {hits, if(gap, do: [id | gaps], else: gaps)}
       end)
@@ -178,7 +201,7 @@ defmodule Orbital.Conjunction.CloseApproach do
   # into monotone pieces. Keep partition points too, including tangencies.
   defp minimum({a, b, c, d} = curve) do
     poly = [
-      5 * V.dot(d, d),
+      3 * V.dot(d, d),
       5 * V.dot(c, d),
       4 * V.dot(b, d) + 2 * V.dot(c, c),
       3 * (V.dot(a, d) + V.dot(b, c)),
