@@ -63,6 +63,24 @@ defmodule Orbital.Conjunction.AvoidanceTest do
     end
   end
 
+  test "optional 3D review gates the baseline and the verified nominal crossing" do
+    input = AvoidanceFixture.input() |> Map.put(:pc3d, true) |> Map.put(:max_half_width_s, 1.0e-5)
+    blocked = row(input)
+    assert blocked["status"] == "review"
+    assert "pc3d_exceeded" in blocked["evidence"]["review_reasons"]
+    assert blocked["pass"]["pc"] <= 1.0e-5 and blocked["evidence"]["pc3d"]["nc"] > 1.0e-5
+
+    clear = row(%{input | threshold: {:pc, 0.05}})
+    assert clear["status"] == "already_clear"
+    assert clear["evidence"]["pc3d"]["trigger"] == ["long_encounter"]
+    assert clear["evidence"]["review_reasons"] == []
+
+    limited = row(%{input | threshold: {:pc, 0.05}, pc3d: [max_evaluations: 1]})
+    assert limited["status"] == "review"
+    assert limited["evidence"]["pc3d"]["status"] == "unconverged"
+    assert "long_encounter" in limited["evidence"]["review_reasons"]
+  end
+
   test "integer-revolution leads, local transition and first-order miss" do
     opts = AvoidanceFixture.input(10)
     opts = %{opts | burns_s: Enum.map([0, 5, 9], &Enum.at(opts.burns_s, &1))}

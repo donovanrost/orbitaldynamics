@@ -377,6 +377,87 @@ defmodule Orbital.Conjunction.ScreeningTest do
     end
   end
 
+  test "optional 3D review preserves nominal selection and validates flags and counts", c do
+    assert {:error, :invalid_screening_policy} =
+             Policy.parse(put_in(c.fields, ["diagnostics", "pc3d"], "sometimes"))
+
+    off = update_in(c.fields, ["diagnostics"], &Map.delete(&1, "pc3d"))
+    baseline = run(c.files, off, cdm_profile: :producer)
+    refute Map.has_key?(baseline.report["counts"]["diagnostics"], "pc3d")
+
+    full =
+      run(c.files, put_in(c.fields, ["diagnostics", "pc3d"], "always"), cdm_profile: :producer)
+
+    assert {:ok, _} = ReportSpec.validate(full.report)
+
+    assert full.report["counts"]["diagnostics"]["pc3d"] == %{
+             "incomplete" => 0,
+             "evaluated" => 53,
+             "triggered" => 0,
+             "skipped" => 0
+           }
+
+    assert full.report["counts"]["tiers"] == baseline.report["counts"]["tiers"]
+
+    for {event, old} <- Enum.zip(full.report["events"], baseline.report["events"]) do
+      [u] = event["updates"]
+      [b] = old["updates"]
+      assert Map.drop(u, ["flags", "recomputed"]) == Map.drop(b, ["flags", "recomputed"])
+      assert Map.delete(u["recomputed"], "pc3d") == b["recomputed"]
+
+      if u["recomputed"]["probability"] < 1.0e-160 do
+        assert u["recomputed"]["pc3d"]["nc"] > 1.0e-6
+        assert u["recomputed"]["pc3d"]["variation_skipped?"]
+        assert "pc3d_tier_differs" in u["flags"] and event["review_required"]
+      end
+    end
+
+    for {nominal, nc} <- [{"high", 1.0e-8}, {"low", 0.001}] do
+      assert ["pc3d_tier_differs"] ==
+               Screening.Assessment.pc3d_flags(
+                 %{"status" => "converged", "nc" => nc, "review?" => false},
+                 %{"tier" => nominal},
+                 c.fields
+               )
+    end
+
+    bad =
+      put_in(
+        full.report,
+        ["events", Access.at(0), "updates", Access.at(0), "recomputed", "pc3d", "nc"],
+        -1
+      )
+
+    assert ReportSpec.issues(bad, "$") != []
+  end
+
+  test "variation floor leaves the slow co-orbital trigger incomplete", c do
+    files =
+      Enum.filter(c.files, fn {id, _} ->
+        String.contains?(id, "48901_conj_000048903") and not String.contains?(id, "182317")
+      end)
+
+    assert length(files) == 2
+    gated = run(files, c.fields, cdm_profile: :producer)
+    assert gated.report["counts"]["diagnostics"]["pc3d"]["incomplete"] == 2
+
+    for event <- gated.report["events"] do
+      d = hd(event["updates"])["recomputed"]["pc3d"]
+      assert d["status"] == "skipped" and d["incomplete_trigger"] == "variation_pc_floor"
+    end
+
+    open =
+      run(files, put_in(c.fields, ["diagnostics", "variation_pc_floor"], 0),
+        cdm_profile: :producer
+      )
+
+    for event <- open.report["events"] do
+      d = hd(event["updates"])["recomputed"]["pc3d"]
+      assert d["trigger"] == ["variation_exceeded"] and d["nc"] > 1.0e-6
+      assert event["review_required"]
+    end
+  end
+
   test "decision thresholds use nominal Pc and report every skipped diagnostic", c do
     base = run(c.files, Map.delete(c.fields, "diagnostics"), cdm_profile: :producer)
     gated = run(c.files, c.fields, cdm_profile: :producer)

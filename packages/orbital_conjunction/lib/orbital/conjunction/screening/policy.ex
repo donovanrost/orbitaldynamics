@@ -52,7 +52,8 @@ defmodule Orbital.Conjunction.Screening.Policy do
   defp valid_diagnostics?(m) when is_map(m) do
     floor = Map.get(m, "variation_pc_floor", 0)
 
-    Map.keys(m) -- ~w(max_probability variation_pc_floor) == [] and
+    Map.keys(m) -- ~w(max_probability variation_pc_floor pc3d) == [] and
+      Map.get(m, "pc3d", "triggered") in ~w(triggered always) and
       Map.get(m, "max_probability", "always") in ~w(always decision_relevant) and
       is_number(floor) and floor >= 0 and floor <= 1
   end

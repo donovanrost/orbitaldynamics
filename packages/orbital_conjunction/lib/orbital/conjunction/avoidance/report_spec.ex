@@ -52,6 +52,7 @@ defmodule Orbital.Conjunction.Avoidance.ReportSpec do
 
   def semantic_checks(r, path) do
     if Encoding.content_digest(Map.delete(r, "report_sha256")) == r["report_sha256"] and
+         Enum.all?(r["frontiers"], &review_gate?(&1, r["inputs"])) and
          Enum.all?(r["frontiers"], &valid?(&1, r["inputs"]["threshold"])) and
          summaries(r["frontiers"]) == Encoding.encode_value(r["epochs"]) do
       []
@@ -59,6 +60,30 @@ defmodule Orbital.Conjunction.Avoidance.ReportSpec do
       [error(path, "invalid trade digest, verification bracket or epoch selection")]
     end
   end
+
+  defp review_gate?(%{"status" => status} = row, %{
+         "pc3d" => options,
+         "threshold" => ["pc", limit],
+         "crossing" => "nominal_2d"
+       })
+       when status in ~w(already_clear feasible lower_bound_feasible) do
+    evidence = row["evidence"]
+
+    evidence["review_reasons"] == [] and
+      case evidence["pc3d"] do
+        %{"status" => "converged", "review?" => false, "nc" => nc} when is_number(nc) ->
+          nc > 0 and nc <= limit
+
+        %{"status" => "skipped", "reason" => "not_triggered", "trigger" => []} ->
+          options["mode"] == "triggered"
+
+        _ ->
+          false
+      end
+  end
+
+  defp review_gate?(_, %{"pc3d" => _} = inputs), do: inputs["crossing"] == "nominal_2d"
+  defp review_gate?(_, _), do: true
 
   defp valid?(
          %{

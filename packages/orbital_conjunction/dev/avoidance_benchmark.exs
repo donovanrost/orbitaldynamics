@@ -4,6 +4,7 @@ alias Orbital.Conjunction.Avoidance
 alias Avoidance.{Sensitivity, Verify, Search}
 input = Map.delete(AvoidanceFixture.input(10), :directions)
 input = %{input | window_s: {input.reference_s - 200, input.reference_s + 200}}
+input = if "pc3d" in System.argv(), do: Map.put(input, :pc3d, true), else: input
 {prep, c} = :timer.tc(fn -> Avoidance.prepare(input) end)
 IO.inspect(prep, label: "nominal preparation us")
 epochs = Enum.map(c.burns_s, &Sensitivity.epoch(c, &1))

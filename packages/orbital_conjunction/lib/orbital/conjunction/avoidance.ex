@@ -132,6 +132,15 @@ defmodule Orbital.Conjunction.Avoidance do
         ~w(earliest_s blackouts_s window_s reference_s burns_s directions grid_m_s threshold gates isp_s thrust_n impact_s max_trials max_samples max_half_width_s reconstruction radius_km radius_source)a
       )
 
+    fields =
+      if c.pc3d,
+        do:
+          Map.merge(fields, %{
+            pc3d: Map.new(c.pc3d),
+            crossing: :nominal_2d
+          }),
+        else: fields
+
     seeds = {scenario.initial_state, c.primary_covariance, c.secondary, c.secondary_covariance}
 
     Map.merge(fields, %{

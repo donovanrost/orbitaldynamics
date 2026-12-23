@@ -117,6 +117,20 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
         {key, %{"skipped" => skipped, "evaluated" => length(present) - skipped}}
       end)
 
+    extra = for u <- updates, d = u["recomputed"]["pc3d"], is_map(d), do: d
+
+    diagnostics =
+      if extra == [] do
+        diagnostics
+      else
+        Map.put(diagnostics, "pc3d", %{
+          "skipped" => Enum.count(extra, &(&1["status"] == "skipped")),
+          "evaluated" => Enum.count(extra, &(&1["evaluations"] > 0)),
+          "incomplete" => Enum.count(extra, &(&1["incomplete_trigger"] == "variation_pc_floor")),
+          "triggered" => Enum.count(extra, &(&1["trigger"] not in [[], ["requested"]]))
+        })
+      end
+
     %{
       "diagnostics" => diagnostics,
       "assumed_updates" => Enum.count(updates, assumed?),
@@ -255,7 +269,9 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
              miss,
              radius
            ) do
-      Assessment.quality(u["objects"]) == u["quality"] and
+      Enum.sort(Enum.filter(u["flags"], &(&1 in ~w(pc3d_review pc3d_tier_differs)))) ==
+        Enum.sort(Assessment.pc3d_flags(u["recomputed"]["pc3d"], selection, p)) and
+        Assessment.quality(u["objects"]) == u["quality"] and
         Encoding.stringify_keys(Map.take(u, Map.keys(selection))) == selection
     else
       _ -> false
@@ -331,8 +347,90 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
           var["status"] in ["converged", "unavailable"]
       end
 
-    valid_max and valid_var and valid_bound?(r, assumed)
+    valid_max and valid_var and valid_bound?(r, assumed) and
+      valid_pc3d?(r["pc3d"], get_in(p, ["diagnostics", "pc3d"]), var)
   end
+
+  defp valid_pc3d?(nil, mode, _), do: is_nil(mode)
+
+  defp valid_pc3d?(
+         %{
+           "method" => "hall_3d_nc",
+           "model" => "two_body_equinoctial_gaussian_at_tca",
+           "trigger" => trigger,
+           "evaluations" => n
+         } = d,
+         mode,
+         v
+       )
+       when is_list(trigger) and n in 0..8192 and not is_nil(mode) do
+    valid =
+      case d do
+        %{"status" => "skipped", "reason" => "not_triggered"} ->
+          mode == "triggered" and n == 0 and trigger == [] and v["exceeds_boundary?"] != true and
+            v["status"] != "unavailable"
+
+        %{
+          "status" => "converged",
+          "nc" => x,
+          "peaks" => k,
+          "edge?" => edge,
+          "extended" => e,
+          "offset" => o,
+          "sharp_integrand?" => sharp,
+          "review?" => review
+        }
+        when is_number(x) and x > 0 and is_integer(k) and is_boolean(edge) and is_boolean(sharp) and
+               is_number(e) and is_number(o) ->
+          n > 0 and trigger != [] and
+            review == (edge or k != 1 or e > 0.5 or o > 0.75 or sharp or x > 1)
+
+        %{"status" => status, "reason" => reason} when status in ["unavailable", "unconverged"] ->
+          is_binary(reason) and not Map.has_key?(d, "nc")
+
+        _ ->
+          false
+      end
+
+    incomplete =
+      if mode == "triggered" and v["reason"] == "below_pc_floor", do: "variation_pc_floor"
+
+    valid and d["incomplete_trigger"] == incomplete and
+      valid_trigger?(mode, d, v) and
+      d["variation_skipped?"] == (v["status"] == "skipped")
+  end
+
+  defp valid_pc3d?(_, _, _), do: false
+
+  defp valid_trigger?("always", d, _), do: d["trigger"] == ["requested"]
+  defp valid_trigger?(_, %{"status" => "unavailable", "trigger" => ["requested"]}, _), do: true
+
+  defp valid_trigger?(
+         _,
+         %{
+           "initial_rectilinear" => %{
+             "extended" => e,
+             "offset" => o,
+             "extended_cutoff" => 0.02,
+             "offset_cutoff" => 0.01
+           }
+         } = d,
+         v
+       )
+       when is_number(e) and is_number(o) and e >= 0 and e <= 1 and o >= 0 and o <= 1 do
+    indicators = %{extended: e, offset: o, extended_cutoff: 0.02, offset_cutoff: 0.01}
+
+    variation = %{
+      status: if(v["status"] == "unavailable", do: :unavailable),
+      exceeds_boundary?: v["exceeds_boundary?"]
+    }
+
+    d["trigger"] ==
+      Encoding.encode_value(Orbital.Conjunction.Pc3D.triggers(indicators, variation, nil))
+  end
+
+  defp valid_trigger?(_, d, _),
+    do: d["initial_rectilinear"] in [nil, :null] and "indicators_unavailable" in d["trigger"]
 
   defp upper_bound(%{"miss_km" => [x, z], "sigma_km" => [sx, sz]}, r) when is_number(r) do
     Orbital.Conjunction.MaxProbability.upper_bound(%{

@@ -16,6 +16,16 @@ template = elem(templates, 0)
 
 fields = JSON.decode!(File.read!("test/fixtures/example_screening_policy.json"))
 
+fields =
+  if "off" in options,
+    do: update_in(fields, ["diagnostics"], &Map.delete(&1, "pc3d")),
+    else: fields
+
+fields =
+  if "floor0" in options,
+    do: put_in(fields, ["diagnostics", "variation_pc_floor"], 0),
+    else: fields
+
 {:ok, p} =
   Screening.Policy.parse(
     if("always" in options, do: Map.delete(fields, "diagnostics"), else: fields)
@@ -128,7 +138,7 @@ task =
 
       fn ->
         {:ok, run} = Screening.run(input, p, opts)
-        run.report["counts"]
+        run.report
       end
 
     other ->
@@ -166,6 +176,11 @@ trials =
   end
 
 {us, value, reclaimed} = trials |> Enum.sort() |> Enum.at(div(samples, 2))
+
+value =
+  if stage == "build",
+    do: {byte_size(JSON.encode!(value)), value["counts"]["diagnostics"]},
+    else: value
 
 IO.inspect(%{
   stage: stage,

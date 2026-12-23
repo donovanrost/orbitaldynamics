@@ -13,6 +13,7 @@ defmodule Orbital.Conjunction.Avoidance.Input do
     earliest_s: 0,
     blackouts_s: [],
     impact_s: [],
+    pc3d: false,
     max_half_width_s: 10,
     max_trials: 32,
     max_samples: 100_000,
@@ -62,6 +63,8 @@ defmodule Orbital.Conjunction.Avoidance.Input do
       :invalid_encounter_window
     )
 
+    ensure(Orbital.Conjunction.Pc3D.valid?(c.pc3d) and not is_nil(c.pc3d), :invalid_pc3d)
+
     ensure(
       valid_threshold?(c.threshold) and positive(c.radius_km) and positive(c.max_half_width_s),
       :invalid_threshold
@@ -103,7 +106,16 @@ defmodule Orbital.Conjunction.Avoidance.Input do
       :invalid_dynamics
     )
 
-    %{c | integrator: {DOP853, settings}, catalog: catalog(c.catalog, c, p)}
+    pc3d =
+      if c.pc3d && elem(c.threshold, 0) == :pc do
+        options = if c.pc3d == true, do: [], else: c.pc3d
+
+        options
+        |> Keyword.put_new(:mode, :triggered)
+        |> Keyword.put(:long_encounter_s, c.max_half_width_s)
+      end
+
+    %{c | pc3d: pc3d, integrator: {DOP853, settings}, catalog: catalog(c.catalog, c, p)}
   end
 
   defp source(%{cdm: msg} = c) do

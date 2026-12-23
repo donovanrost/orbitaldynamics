@@ -66,18 +66,36 @@ defmodule Orbital.Conjunction.Avoidance.Verify do
 
   def evidence(c, e) do
     p =
-      Arc.assess(e, c.radius_km, max_probability: true, offset_variation: [centre: :declared_tca])
+      Arc.assess(e, c.radius_km,
+        pc3d: c.pc3d,
+        max_probability: true,
+        offset_variation: [centre: :declared_tca]
+      )
 
     %{
       pc: p.probability,
       coppola_bounds_s: p.coppola_bounds_s,
       max_probability: p.max_probability,
       variation: p.offset_variation,
-      review_reasons: reasons(p, c.max_half_width_s),
+      review_reasons: refine(reasons(p, c.max_half_width_s), p.pc3d, c.threshold),
       npd: p.npd,
       remediated: p.remediated?
     }
+    |> Map.merge(if p.pc3d, do: %{pc3d: p.pc3d}, else: %{})
   end
+
+  defp refine(reasons, nil, _), do: reasons
+  defp refine(reasons, %{status: :skipped}, _), do: reasons
+
+  defp refine(reasons, %{status: :converged, review?: false, nc: nc}, {:pc, limit})
+       when nc <= limit,
+       do:
+         reasons -- [:variation_exceeded, :variation_unavailable, :all_underflow, :long_encounter]
+
+  defp refine(reasons, %{status: :converged, nc: nc}, {:pc, limit}) when nc > limit,
+    do: [:pc3d_exceeded | reasons]
+
+  defp refine(reasons, _, _), do: [:pc3d_review | reasons]
 
   def reasons(p, limit) do
     v = p.offset_variation

@@ -59,6 +59,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
         af ++
         bf ++
         List.wrap(result["error"]) ++
+        pc3d_flags(result["pc3d"], selection, p) ++
         for {f, true} <- [
               {"producer_deviation", msg.deviations != []},
               {"covariance_assumed", map_size(injected) > 0},
@@ -118,9 +119,30 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       is_binary(update["recomputed"]["error"]) or
       Enum.any?(
         update["flags"],
-        &(&1 in ~w(assumed_covariance pc2d_variation_boundary_exceeded pc_disagreement malformed_comment conflicting_comment))
+        &(&1 in ~w(pc3d_review pc3d_tier_differs assumed_covariance pc2d_variation_boundary_exceeded pc_disagreement malformed_comment conflicting_comment))
       )
   end
+
+  def pc3d_flags(nil, _, _), do: []
+  def pc3d_flags(%{"status" => "skipped"}, _, _), do: []
+
+  def pc3d_flags(%{"status" => "converged", "nc" => nc, "review?" => review}, selection, p)
+      when is_number(nc) do
+    tier =
+      cond do
+        nc >= p["pc_thresholds"]["high"] -> "high"
+        nc >= p["pc_thresholds"]["elevated"] -> "elevated"
+        true -> "low"
+      end
+
+    for {flag, true} <- [
+          {"pc3d_review", review},
+          {"pc3d_tier_differs", tier != selection["tier"]}
+        ],
+        do: flag
+  end
+
+  def pc3d_flags(_, _, _), do: ["pc3d_review"]
 
   defp disagree?(candidates) do
     values = Map.values(candidates)
@@ -274,7 +296,15 @@ defmodule Orbital.Conjunction.Screening.Assessment do
     else
       opts = if eop, do: [frame_provider: eop], else: []
 
+      mode =
+        case get_in(p, ["diagnostics", "pc3d"]) do
+          "always" -> true
+          "triggered" -> [mode: :triggered]
+          nil -> nil
+        end
+
       diagnostics = [
+        pc3d: mode,
         max_probability: [tolerance: Map.get(p, "dilution_tolerance", 0.001)],
         offset_variation: [boundary: Map.get(p, "variation_boundary", 0.8)],
         variation_pc_floor: get_in(p, ["diagnostics", "variation_pc_floor"]) || 0,
@@ -302,6 +332,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
             :offset_variation,
             :max_probability
           ])
+          |> Map.merge(if res.pc3d, do: %{pc3d: res.pc3d}, else: %{})
           |> Map.merge(
             if res.known_covariance_bound,
               do: %{known_covariance_bound: res.known_covariance_bound},
