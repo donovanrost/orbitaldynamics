@@ -28,7 +28,7 @@ defmodule Orbital.Astro.MsisProfileTest do
     assert MsisWeather.exposure(p, 8, 0) == %{predicted_profile: 6.0, missing: 2.0}
     assert p.identity != MsisWeather.profile!(tl(rows)).identity
 
-    for bad <- [[], tl(tl(rows)), Enum.reverse(rows), rows ++ rows, rows ++ [[10, 0, 10, 0]]] do
+    for bad <- [[], [List.last(rows)], Enum.reverse(rows), rows ++ rows, rows ++ [[10, 0, 10, 0]]] do
       assert_raise ArgumentError, fn -> MsisWeather.profile!(bad) end
     end
   end
