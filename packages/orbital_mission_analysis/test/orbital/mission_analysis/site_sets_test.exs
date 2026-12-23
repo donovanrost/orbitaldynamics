@@ -1,12 +1,60 @@
 defmodule Orbital.MissionAnalysis.SiteSetsTest do
   use ExUnit.Case, async: true
 
-  alias Orbital.MissionAnalysis.Scheduling.{SiteService, StaticEvaluator}
+  alias Orbital.MissionAnalysis.Scheduling.{SiteService, SiteSets, StaticEvaluator}
 
   def site_service(_), do: %{"target" => %{"value" => 3.0}}
 
   def contributions(times, sign) do
     {:ok, Enum.map(times, fn t -> {1.5 + sign * (t - 1.25), [t]} end)}
+  end
+
+  test "a failed site trial restores the caller's binary collection threshold" do
+    threshold = fn -> elem(Process.info(self(), :garbage_collection), 1)[:min_bin_vheap_size] end
+
+    request = %{
+      id: "r",
+      subject: %{id: "site"},
+      model: __MODULE__,
+      starts_at_s: 0,
+      duration_s: 1,
+      resource_costs: %{}
+    }
+
+    row = %{
+      "id" => "o",
+      "request_id" => "r",
+      "asset_id" => "a",
+      "starts_at_s" => 0,
+      "ends_at_s" => 1
+    }
+
+    options = %{sites: %{"site" => %{"priority" => 1, "service" => %{"seconds" => 1}}}}
+    initial = {:ok, [], [], %{"a" => %{}}, %{route_screens: true}}
+
+    for words <- [46_422, 8_000_000] do
+      Process.flag(:min_bin_vheap_size, words)
+      before = threshold.()
+      at = fn _, _ -> throw({:sample, threshold.()}) end
+
+      assert {:sample, during} =
+               catch_throw(
+                 SiteSets.run(
+                   [row],
+                   %{"r" => request},
+                   %{"a" => %{}},
+                   %{},
+                   options,
+                   0,
+                   at,
+                   initial,
+                   nil
+                 )
+               )
+
+      if words == 46_422, do: assert(during > before), else: assert(during == before)
+      assert threshold.() == before
+    end
   end
 
   test "an empty queue keeps protected commitments outside the physical trial counters" do

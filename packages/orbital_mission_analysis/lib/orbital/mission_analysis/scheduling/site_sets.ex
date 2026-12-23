@@ -42,16 +42,42 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
       }
     }
 
-    if Enum.any?(options.sites, fn {_, s} -> s["service"]["kind"] == "coverage" end) do
-      Orbital.MissionAnalysis.Scheduling.Relay.run(
-        rows,
-        Map.put(context, :record, &record/4),
-        initial
-      )
+    with_trial_binaries(initial, fn ->
+      if Enum.any?(options.sites, fn {_, s} -> s["service"]["kind"] == "coverage" end) do
+        Orbital.MissionAnalysis.Scheduling.Relay.run(
+          rows,
+          Map.put(context, :record, &record/4),
+          initial
+        )
+      else
+        quota(rows, origins, remaining, initial, context)
+      end
+    end)
+  end
+
+  # Packed trajectories and path batches can keep several MiB of binaries
+  # live across trials. A smaller binary threshold repeatedly forces full
+  # sweeps of the growing planner heap. This sets a GC floor, not a reservation.
+  # https://www.erlang.org/doc/apps/erts/garbagecollection.html#virtual-binary-heap
+  defp with_trial_binaries({:ok, _, _, _, %{route_screens: true}}, run) do
+    {:garbage_collection, settings} = Process.info(self(), :garbage_collection)
+    previous = settings[:min_bin_vheap_size]
+    floor = div(16 * 1024 * 1024, :erlang.system_info(:wordsize))
+
+    if previous < floor do
+      Process.flag(:min_bin_vheap_size, floor)
+
+      try do
+        run.()
+      after
+        Process.flag(:min_bin_vheap_size, previous)
+      end
     else
-      quota(rows, origins, remaining, initial, context)
+      run.()
     end
   end
+
+  defp with_trial_binaries(_, run), do: run.()
 
   defp quota(rows, origins, remaining, initial, %{requests: requests, options: options} = context) do
     queue =
