@@ -283,12 +283,7 @@ defmodule Orbital.MissionReference.Attitude.ReferenceTest do
       {:ok, s, _} = model.prepare(r, asset.capabilities[model], p.context)
       {:ok, k} = Orbital.Attitude.Law.resolve(model.pointing_law(s, config), state, s)
 
-      pose =
-        Map.merge(config, %{
-          "quaternion_wxyz" => [1, 0, 0, 0],
-          "target_inertial" => Tuple.to_list(k.target),
-          "sun_inertial" => Tuple.to_list(k.sun)
-        })
+      pose = Map.put(config, "quaternion_wxyz", [1, 0, 0, 0])
 
       {:ok, row} = model.evaluate_attitude(state, prior, s, pose)
       refute hd(row.checks)["passed"]
