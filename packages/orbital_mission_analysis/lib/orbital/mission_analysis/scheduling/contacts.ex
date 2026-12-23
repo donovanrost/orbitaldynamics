@@ -33,7 +33,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
          %{
            id: id,
            d: d,
-           windows: options,
+           windows: Enum.sort_by(options, & &1.stop),
            periods: ContactPlan.periods(d),
            last: nil,
            used: 0,
@@ -58,7 +58,10 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
       horizon_start: policy.start,
       assets: %{},
       separation: separation,
-      index: index,
+      index:
+        Map.new(index, fn {station, entries} ->
+          {station, Enum.sort_by(entries, fn {_, w} -> w.start end)}
+        end),
       booked: [],
       evaluate: evaluate
     }
@@ -96,6 +99,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
     else
       {{_, id}, q} = :gb_sets.take_smallest(q)
       item = ctx.items[id]
+
+      item = %{item | windows: Enum.drop_while(item.windows, &(&1.stop <= t))}
+      ctx = put_in(ctx, [:items, id], item)
 
       case candidate(item, t, ctx) do
         nil ->
@@ -203,6 +209,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
     item = ctx.items[p.id]
     terminal = ctx.plan["terminals"][p.w.station]
     minimum = item.d["min_session_s"]
+
+    ctx =
+      update_in(ctx, [:index, p.w.station], fn entries ->
+        Enum.drop_while(entries, fn {_, w} -> w.stop <= p.start end)
+      end)
+
     cap = protect(p, ctx, item, terminal)
     q = :gb_sets.add({p.start, p.id}, q)
 
@@ -271,7 +283,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.Contacts do
     teardown = terminal["teardown_s"]
     lanes = ctx.lanes[p.w.station]
 
-    for {id, w} <- ctx.index[p.w.station],
+    nearby =
+      Stream.take_while(ctx.index[p.w.station], fn {_, w} ->
+        w.start < p.stop + setup + teardown
+      end)
+
+    for {id, w} <- nearby,
+        w.stop > p.start,
         other = ctx.items[id],
         other.d["priority"] > item.d["priority"],
         {a, b, target} <-
