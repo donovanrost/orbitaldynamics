@@ -15,6 +15,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.LimbIntervals do
          %{rules: rules} <- policy.assets[asset.id],
          true <- is_function(lookup, 3),
          {:module, RefinedScreen} <- Function.info(lookup, :module) do
+      model =
+        if Map.get(asset.trajectory, :assumptions)["trajectory_provider"],
+          do: "cubic_hermite",
+          else: "j2"
+
       for rule <- rules,
           %{module: Angular, session: %{kind: kind} = s} <- [sessions[{asset.id, rule.id}]],
           kind in ["body_limb", "moon_limb"],
@@ -42,7 +47,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.LimbIntervals do
           "upper_clearance_deg" => hi,
           "quaternion_wxyz" => Tuple.to_list(q),
           "method" =>
-            "fixed_attitude_#{if asset.trajectory.assumptions["trajectory_provider"], do: "cubic_hermite", else: "j2"}_#{if kind == "moon_limb", do: "moon", else: "limb"}_enclosure"
+            "fixed_attitude_#{model}_#{if kind == "moon_limb", do: "moon", else: "limb"}_enclosure"
         }
       end
     else

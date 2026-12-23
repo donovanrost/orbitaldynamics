@@ -479,7 +479,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
               request,
               start,
               stop,
-              asset.trajectory.assumptions["trajectory_provider"]
+              Map.get(asset.trajectory, :assumptions)["trajectory_provider"]
             )
         end
       end
