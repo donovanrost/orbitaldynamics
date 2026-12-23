@@ -7,12 +7,14 @@ defmodule Orbital.MissionReference.Design.Constellation do
     {:ok, dataset} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
     {:ok, env} = CachedEnvironment.at(Orbital.Foundation.Epoch.new!(m["epoch_s"], :utc), dataset)
 
-    {members, calibration} =
-      Orbital.Astro.Constellation.expand!(design, size, env.sun_direction, m["solar_year_s"])
+    alias Orbital.Astro.Constellation
+    expansion = Constellation.expand!(design, env.sun_direction, m["solar_year_s"])
+    slots = Constellation.prefix!(expansion, size)
+    {states, digest} = Constellation.states(expansion, slots)
+    members = Enum.zip_with(slots, states, &Map.put(&1, "initial_state", &2))
 
     {members,
-     %{
-       "generator" => "circular-j2-v1",
+     Map.merge(expansion.evidence, %{
        "design" => design,
        "design_sha256" => Encoding.content_digest(design),
        "epoch_s" => m["epoch_s"],
@@ -22,12 +24,10 @@ defmodule Orbital.MissionReference.Design.Constellation do
        "solar_year_s" => m["solar_year_s"],
        "sun_direction" => env.sun_direction,
        "ltan_rule" => "apparent Sun right ascension at epoch",
-       "calibration" => calibration,
-       "subset_size" => size,
-       "subset_order" => "proportional shell and plane midpoint, spread slots v1",
-       "members" => Enum.map(members, &Map.delete(&1, "initial_state")),
-       "state_sha256" => Encoding.content_digest(Enum.map(members, & &1["initial_state"]))
-     }}
+       "subset_size" => length(slots),
+       "members" => slots,
+       "state_sha256" => digest
+     })}
   end
 
   def resolve!(%{"constellation" => %{"shells" => _} = design} = mission) do

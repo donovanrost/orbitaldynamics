@@ -13,8 +13,8 @@ for name <- ["illumination", "mixed"] do
       Application.app_dir(:orbital_mission_reference, "priv/constellations/#{name}.json")
     )
 
-  {us, {_, calibrations}} =
-    :timer.tc(fn -> Constellation.expand!(design, 6000, [1, 0, 0], year) end)
+  {us, expansion} =
+    :timer.tc(fn -> Constellation.expand!(design, [1, 0, 0], year) end)
 
   IO.inspect({name, :expansion_ms, us / 1000})
 
@@ -23,11 +23,13 @@ for name <- ["illumination", "mixed"] do
       # A separate single-plane design fixes the phase offset at 45 degrees on each shell.
       test_shell =
         case shell["type"] do
-          "sso" -> %{shell | "planes" => [%{"count" => 8, "phase_deg" => 0, "ltan_h" => 12}]}
+          "planes" -> %{shell | "planes" => [%{"count" => 8, "phase_deg" => 0, "ltan_h" => 12}]}
           _ -> %{shell | "planes" => 1, "total" => 8, "phasing" => 0}
         end
 
-      {members, _} = Constellation.expand!(%{"shells" => [test_shell]}, 8, [1, 0, 0], year)
+      e = Constellation.expand!(%{"shells" => [test_shell]}, [1, 0, 0], year)
+      {states, _} = Constellation.states(e, e.slots)
+      members = Enum.zip_with(e.slots, states, &Map.put(&1, "initial_state", &2))
       [base, shifted | _] = Enum.sort_by(members, & &1["slot"])
 
       state = fn member ->
@@ -43,7 +45,8 @@ for name <- ["illumination", "mixed"] do
 
       seed = state.(base)
       member = state.(shifted)
-      cal = calibrations[shell["id"]]
+      index = Enum.find(expansion.slots, &(&1["shell"] == shell["id"]))["class"]
+      cal = Enum.at(expansion.evidence["classes"], index)["calibration"]
       period = cal["period_s"]
       tau = period / 8
       angle = -cal["node_rate_deg_s"] * tau * :math.pi() / 180
@@ -93,7 +96,7 @@ for name <- ["illumination", "mixed"] do
       unless abs(drift) <= 0.005 and Enum.max(errors) <= 1.0,
         do: raise("phase preservation failed for #{shell["id"]}")
 
-      if shell["type"] == "sso" and abs(cal["node_rate_deg_s"] * year / 360 - 1) > 1.0e-6,
+      if shell["type"] == "planes" and abs(cal["node_rate_deg_s"] * year / 360 - 1) > 1.0e-6,
         do: raise("SSO rate outside tolerance for #{shell["id"]}")
 
       IO.puts(

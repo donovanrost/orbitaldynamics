@@ -39,7 +39,7 @@ defmodule Orbital.CoverageTest do
 
   test "polar repeat is the measured nodal period" do
     d = Truth.design(1, 90)
-    {_, %{"a" => {_, data}}} = Orbital.Astro.Constellation.ranked!(d, {1, 0, 0}, 365.2422 * 86400)
+    %{orbits: {{_, data}}} = Orbital.Astro.Constellation.expand!(d, {1, 0, 0}, 365.2422 * 86400)
     r = Coverage.run!(d, Keyword.merge(@base, grid: %{"points" => [[90, 0]]}, duration_s: 14000))
     [[[a, b], [c, _]]] = r["intervals"]
     assert_in_delta c - b, data["period_s"] - (b - a), 0.005
@@ -145,7 +145,8 @@ defmodule Orbital.CoverageTest do
 
     sso = %{
       "id" => "b",
-      "type" => "sso",
+      "type" => "planes",
+      "inclination_deg" => "sso",
       "altitude_km" => 700,
       "planes" => [%{"ltan_h" => 6, "count" => 3, "phase_deg" => 90}]
     }
@@ -203,7 +204,24 @@ defmodule Orbital.CoverageTest do
   test "independent per-member dense access and gap statistics" do
     points = for i <- 0..49, do: [-60 + i * 2.4, rem(i * 137, 360) - 180]
 
+    custom = %{
+      "shells" => [
+        %{
+          "id" => "a",
+          "type" => "planes",
+          "altitude_km" => 600,
+          "inclination_deg" => 53,
+          "missing" => [[0, 1]],
+          "planes" => [
+            %{"raan_deg" => 20, "phases_deg" => [320, 15, 90]},
+            %{"ltan_h" => 6, "inclination_deg" => "sso", "count" => 3, "phase_deg" => 10}
+          ]
+        }
+      ]
+    }
+
     for {n, d, sensor} <- [
+          {custom, 7200, %{"half_angle_deg" => 45}},
           {1, 86400, %{"half_angle_deg" => 45}},
           {24, 21600, %{"half_angle_deg" => 35}},
           {3, 10800,
@@ -217,7 +235,7 @@ defmodule Orbital.CoverageTest do
           sensor: sensor
         )
 
-      r = Coverage.run!(Truth.design(n), opts)
+      r = Coverage.run!(if(is_map(n), do: n, else: Truth.design(n)), opts)
       truth = Truth.intervals(n, points, sensor, d)
 
       assert Enum.any?(truth, &(&1 != []))

@@ -18,7 +18,14 @@ defmodule Orbital.Astro.ConstellationTest do
     }
   end
 
-  defp expand(shell, n), do: Constellation.expand!(%{"shells" => [shell]}, n, [1, 0, 0], @year)
+  defp expand(shell, n) do
+    e = Constellation.expand!(%{"shells" => [shell]}, [1, 0, 0], @year)
+    slots = Constellation.prefix!(e, n)
+    {states, _} = Constellation.states(e, slots)
+
+    {Enum.zip_with(slots, states, &Map.put(&1, "initial_state", &2)),
+     hd(e.evidence["classes"])["calibration"]}
+  end
 
   test "Walker delta and star spans, slot spacing, and adjacent-plane phasing" do
     for {type, i, t, p, f, span} <- [
@@ -26,7 +33,7 @@ defmodule Orbital.Astro.ConstellationTest do
           {"walker_delta", 52, 48, 8, 1, 360},
           {"walker_star", 86.4, 66, 6, 2, 180}
         ] do
-      {members, %{"example" => cal}} = expand(walker(type, i, t, p, f), t)
+      {members, cal} = expand(walker(type, i, t, p, f), t)
       assert_in_delta cal["mean_inclination_deg"], i, 1.0e-6
       assert length(Enum.uniq_by(members, &{&1["plane"], &1["slot"]})) == t
 
@@ -73,13 +80,14 @@ defmodule Orbital.Astro.ConstellationTest do
 
     sso = %{
       "id" => "example",
-      "type" => "sso",
+      "type" => "planes",
+      "inclination_deg" => "sso",
       "altitude_km" => 600,
       "planes" => [%{"count" => 8, "ltan_h" => 12, "phase_deg" => 0}]
     }
 
     for shell <- [sso, walker("walker_delta", 33, 8, 1, 0)] do
-      {members, %{"example" => cal}} = expand(shell, 8)
+      {members, cal} = expand(shell, 8)
 
       assert_in_delta cal["mean_radius_km"] - body.equatorial_radius_km,
                       shell["altitude_km"],
@@ -141,5 +149,124 @@ defmodule Orbital.Astro.ConstellationTest do
     for {i, t, p, f} <- [{0, 16, 4, 1}, {180, 16, 4, 1}, {53, 15, 4, 1}, {53, 16, 4, 4}] do
       assert_raise ArgumentError, fn -> expand(walker("walker_delta", i, t, p, f), 1) end
     end
+  end
+
+  defp resolve(shells, year \\ @year),
+    do: Constellation.expand!(%{"shells" => shells}, [1, 0, 0], year)
+
+  test "Walker planes round trip including large offsets and nominal gaps" do
+    for {type, span} <- [{"walker_delta", 360}, {"walker_star", 180}] do
+      shell =
+        Map.merge(walker(type, 53, 35, 5, 4), %{
+          "phase_deg" => 345,
+          "raan_deg" => 327,
+          "missing" => [[2, 4]]
+        })
+
+      e = resolve([shell])
+      explicit = e.evidence["resolved_design"]["shells"]
+      assert resolve(explicit) === e
+
+      for {p, j} <- Enum.with_index(hd(explicit)["planes"]),
+          {phase, s} <- Enum.with_index(p["phases_deg"]) do
+        assert_in_delta p["raan_deg"], rem(327 + j * div(span, 5), 360), 1.0e-10
+        assert_in_delta phase, :math.fmod(345 + (4 * j + 5 * s) * 360 / 35, 360), 1.0e-10
+      end
+    end
+  end
+
+  @plane %{"raan_deg" => 0, "phases_deg" => [300, 10, 95]}
+  @custom %{
+    "type" => "planes",
+    "id" => "b",
+    "altitude_km" => 590,
+    "inclination_deg" => 53,
+    "planes" => [
+      @plane,
+      %{"ltan_h" => 6, "inclination_deg" => "sso", "count" => 4, "phase_deg" => 1}
+    ]
+  }
+  test "gaps filter the global order without changing slot labels or class allocation" do
+    a = walker("walker_delta", 53, 12, 3, 1)
+    intact = resolve([a, @custom])
+    gaps = resolve([Map.put(a, "missing", [[0, 0]]), Map.put(@custom, "missing", [[1, 2]])])
+    assert tuple_size(gaps.orbits) == 2
+
+    assert gaps.slots ==
+             Enum.reject(intact.slots, fn s ->
+               {s["shell"], s["plane"], s["slot"]} in [{"example", 0, 0}, {"b", 1, 2}]
+             end)
+
+    assert Constellation.prefix!(gaps, 5) == Enum.take(gaps.slots, 5)
+    assert_raise ArgumentError, fn -> Constellation.prefix!(gaps, 18) end
+  end
+
+  test "reject invalid targets, layout fields and gaps" do
+    for shell <- [
+          Map.put(@custom, "extra", 1),
+          %{@custom | "type" => "bad"},
+          Map.delete(@custom, "altitude_km"),
+          Map.delete(@custom, "inclination_deg"),
+          %{@custom | "altitude_km" => 149},
+          %{@custom | "altitude_km" => 2001},
+          %{@custom | "inclination_deg" => 180},
+          %{@custom | "inclination_deg" => -1},
+          %{@custom | "planes" => []},
+          %{
+            @custom
+            | "inclination_deg" => 0,
+              "planes" => [Map.put(@plane, "inclination_deg", 50)]
+          }
+        ] do
+      assert_raise ArgumentError, fn -> resolve([shell]) end
+    end
+
+    for plane <-
+          [
+            Map.delete(@plane, "raan_deg"),
+            Map.put(@plane, "ltan_h", 2),
+            Map.put(@plane, "extra", 1),
+            Map.put(@plane, "count", 3),
+            %{@plane | "raan_deg" => 360},
+            %{"ltan_h" => 24, "count" => 1, "phase_deg" => 0},
+            %{"raan_deg" => 2, "count" => 6001, "phase_deg" => 0},
+            %{"raan_deg" => 2, "count" => 0, "phase_deg" => 0}
+          ] ++
+            Enum.map(
+              [[], [10, 10], [300, 95, 10], [360], List.duplicate(1, 6001)],
+              &%{@plane | "phases_deg" => &1}
+            ) do
+      assert_raise ArgumentError, fn -> resolve([%{@custom | "planes" => [plane]}]) end
+    end
+
+    for missing <- [
+          nil,
+          [1],
+          [[0, 1], [0, 1]],
+          [[2, 0]],
+          [[0, 3]],
+          [[-1, 0]],
+          [[0, 0], [0, 1], [0, 2]]
+        ] do
+      assert_raise ArgumentError, fn ->
+        resolve([Map.put(%{@custom | "planes" => [@plane]}, "missing", missing)])
+      end
+    end
+
+    assert_raise ArgumentError, ~r/duplicate shell/, fn -> resolve([@custom, @custom]) end
+    assert_raise ArgumentError, ~r/no circular/, fn -> resolve([@custom], 1) end
+  end
+
+  test "coincidence across shells checks both circular coordinates on active slots" do
+    a = walker("walker_delta", 53, 1, 1, 0)
+
+    b = %{
+      @custom
+      | "planes" => [%{"raan_deg" => 359.9999999995, "phases_deg" => [359.9999999995, 10]}]
+    }
+
+    assert_raise ArgumentError, ~r/coincident/, fn -> resolve([a, b]) end
+    assert length(resolve([a, Map.put(b, "missing", [[0, 0]])]).slots) == 2
+    assert length(resolve([a, %{b | "inclination_deg" => 54}]).slots) == 3
   end
 end

@@ -47,16 +47,16 @@ defmodule Orbital.Coverage do
     {rows, grid} = Grid.build!(o.grid)
     points = grid["scheme"] == "points"
     frames = Source.frames(o.epoch_s, duration)
-    {fleet, states} = Source.fleet(design, o)
+    {fleet, size, digest, evidence} = Source.fleet(design, o)
     inputs = Map.drop(o, [:workers]) |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end)
 
     inputs =
-      Map.merge(inputs, %{
+      Map.merge(Map.merge(inputs, evidence), %{
         "grid" => Map.merge(o.grid, grid) |> Map.put("count", length(rows)),
         "design" => design,
         "design_sha256" => Encoding.content_digest(design),
-        "member_state_sha256" => Encoding.content_digest(states),
-        "size" => length(states),
+        "member_state_sha256" => digest,
+        "size" => size,
         "orientation" => "IAU 2006/2000A nominal EOP",
         "sun" => %Orbital.Astro.Environment.AnalyticSun{}.identity,
         "kernel" => "j2_hermite_10s.v1"

@@ -3,7 +3,8 @@
     {
       "id": "twilight-560",
       "altitude_km": 560,
-      "type": "sso",
+      "type": "planes",
+      "inclination_deg": "sso",
       "planes": [
         {
           "ltan_h": 4.8125,
@@ -60,7 +61,8 @@
     {
       "id": "twilight-600",
       "altitude_km": 600,
-      "type": "sso",
+      "type": "planes",
+      "inclination_deg": "sso",
       "planes": [
         {
           "ltan_h": 4.9375,
@@ -117,7 +119,8 @@
     {
       "id": "twilight-640",
       "altitude_km": 640,
-      "type": "sso",
+      "type": "planes",
+      "inclination_deg": "sso",
       "planes": [
         {
           "ltan_h": 5.0625,
@@ -174,7 +177,8 @@
     {
       "id": "twilight-680",
       "altitude_km": 680,
-      "type": "sso",
+      "type": "planes",
+      "inclination_deg": "sso",
       "planes": [
         {
           "ltan_h": 5.1875,

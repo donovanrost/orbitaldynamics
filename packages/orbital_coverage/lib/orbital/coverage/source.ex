@@ -1,7 +1,7 @@
 defmodule Orbital.Coverage.Source do
   @moduledoc false
   alias Orbital.Astro.Constellation
-  alias Orbital.Astro.Constellation.{ReferenceArc, ShellOrbit}
+  alias Orbital.Astro.Constellation.ReferenceArc
   alias Orbital.Astro.Environment.{AnalyticSun, EphemerisTime}
   alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
   alias Orbital.Foundation.{Epoch, Frame, StateVector, CentralBody, OrbitElements, Arguments}
@@ -35,29 +35,17 @@ defmodule Orbital.Coverage.Source do
   end
 
   def fleet(%{"shells" => [_ | _]} = design, o) do
-    {slots, orbits} = Constellation.ranked!(design, sun(o.epoch_s), 365.2422 * 86400)
-    size = if is_nil(o.size), do: length(slots), else: o.size
-    unless is_integer(size) and size in 1..length(slots), do: raise(ArgumentError, "invalid size")
-    slots = Enum.take(slots, size)
-
-    states =
-      for {_, id, _, _, node, phase} <- slots,
-          do: ShellOrbit.member(Map.fetch!(orbits, id), node, phase)
+    expansion = Constellation.expand!(design, sun(o.epoch_s), 365.2422 * 86400)
+    slots = Constellation.prefix!(expansion, o.size)
+    {states, digest} = Constellation.states(expansion, slots)
 
     fleet =
-      for {id, group} <- Enum.group_by(slots, &elem(&1, 1)) do
-        {grid, data} = Map.fetch!(orbits, id)
-        arc = ReferenceArc.arc(elem(grid, 0), o.duration_s + data["period_s"])
-
-        members =
-          for {_, _, _, _, node, phase} <- group,
-              into: <<>>,
-              do: ReferenceArc.member(data, node, phase)
-
-        {arc, members}
+      for {i, group} <- Enum.group_by(slots, & &1["class"]) do
+        {Constellation.arc(elem(expansion.orbits, i), o.duration_s),
+         Constellation.pack(expansion, group, :single)}
       end
 
-    {fleet, states}
+    {fleet, length(states), digest, expansion.evidence}
   end
 
   def fleet([_ | _] = states, %{size: nil} = o) do
@@ -92,7 +80,7 @@ defmodule Orbital.Coverage.Source do
         {ReferenceArc.arc(s, o.duration_s), pack([0, 1, 0])}
       end
 
-    {fleet, states}
+    {fleet, length(states), Orbital.Artifact.Encoding.content_digest(states), %{}}
   end
 
   def fleet(_, _),

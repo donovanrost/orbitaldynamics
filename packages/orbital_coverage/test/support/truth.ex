@@ -38,12 +38,18 @@ defmodule Orbital.Coverage.Truth do
   def intervals(n, points, sensor, duration) do
     epoch = Epoch.new!(0, :utc)
     {:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.new!(duration, :utc))
-    {members, _} = Constellation.expand!(design(n), n, {1, 0, 0}, 365.2422 * 86400)
+
+    e =
+      Constellation.expand!(
+        if(is_map(n), do: n, else: design(n)),
+        Orbital.Coverage.Source.sun(0),
+        365.2422 * 86400
+      )
+
+    {members, _} = Constellation.states(e, e.slots)
 
     states =
-      for m <- members do
-        s = m["initial_state"]
-
+      for s <- members do
         StateVector.new!(
           List.to_tuple(s["position_km"]),
           List.to_tuple(s["velocity_km_s"]),
