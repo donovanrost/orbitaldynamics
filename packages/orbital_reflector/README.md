@@ -18,7 +18,7 @@ Build `packages/orbital_reflector/native/illumination/build` from the repository
 root with Rust 1.91 or later. Load the absolute path to
 `native/illumination/target/release/liborbital_illumination` with
 `Orbital.Reflector.Models.Illumination.Native.load!/1` on each discovery worker.
-ABI 7 reads the astro trajectory directly for screening and search.
+ABI 8 reads the astro trajectory directly for screening and search.
 [Native replay](../orbital_mission_analysis/README.md#native-replay) provides
 Earth-limb checks and contacts independently. The reflected-beam rule supplies
 its fixed-mode verdict through `hold_verdict/3`.

@@ -36,17 +36,21 @@ Orbital.Reflector.Models.Illumination.Native.load!(
   "../orbital_reflector/native/illumination/target/release/liborbital_illumination"
 )
 shell = Sizing.terminator("dawn", 888.3, 21, 128, 5)
-report = Sizing.run!([shell],
+named = %{"id" => "dawn", "design" => %{"shells" => [shell]}}
+report = Sizing.run!([named],
   sites: [[0, 0], [50, 2.37]], trace: [[0, 0]],
   profiles: ["lighting-10"], mirrors_m: [54], prefixes: [1024, 2048]
 )
 report["seasons"]
 ```
 
-Pass one complete single-shell map per alternative, each with a distinct
-ID. The [fleet design syntax](fleet_day_designs.md) supports explicit SSO
-planes and Walker delta and star phasing. The generator limits Walker
-shells to 6,000 members and SSO planes to 6,000 each. The terminator helper
+Pass a list of named designs with distinct IDs. Each
+[fleet design](fleet_day_designs.md#explicit-planes-and-missing-slots)
+can mix shells, inclinations, local times, uneven phases and missing slots.
+All planes of a design must use one altitude because that altitude sets
+the enclosing shell, default spot radius and comparison group. Alternatives
+may use different altitudes. The generator limits Walker shells to 6,000
+members and explicit planes to 6,000 slots each. The terminator helper
 takes altitude in km, plane count, slots per plane and node spacing in degrees.
 It centres the planes at 06:00 ascending local solar time and uses a ground
 track delay of 240 s per degree. The phase increment in degrees is
@@ -65,11 +69,16 @@ separately. The timed cases use 98 lm/W. Mirror sizes are square side lengths.
 
 ## How to read the report
 
-The deterministic JSON study report has schema `illumination_sizing.v1`.
+The deterministic JSON study report has schema `illumination_sizing.v2`.
 Its `sha256` covers the canonical report before that field is added.
 `inputs` records the design list and digest, selected catalog definitions
 with digests, epochs in UTC seconds from J2000, source hashes, optical and
 sampling parameters and kernel version. Worker count does not affect identity.
+Each row in `expansions` identifies a design and date, the expansion
+digest, generator and order versions, and calibrated orbit classes.
+The kernel reads members in global rank order with an index into the
+class arcs. The reported `state_error_m` takes the maximum over classes
+at each check time.
 
 * Each `points` row groups one design, date, profile, mirror and latitude.
   `curve` contains [prefix size, fraction of effective site-seconds covered].
@@ -111,7 +120,7 @@ reapplies the dimension gate for every size.
 At one instant, aim every eligible reflector at one site. Their nonnegative
 sum dominates any booked subset on **identical states and instants** with
 these same gates. The brightest k beams maximize the sum for k members,
-so the first passing k is minimal. Separately, accumulate in deployment
+so the first passing k is minimal. Separately, accumulate in ranked prefix
 order to find the first passing prefix N. Both endpoints must pass, so
 a step needs the larger endpoint N. Either endpoint may choose its own
 contributors. Weight the step by its actual duration, including fractional

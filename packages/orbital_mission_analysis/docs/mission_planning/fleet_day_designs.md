@@ -8,7 +8,7 @@ From `orbital_mission_reference`, build a mission and planning study with
 `ConstellationScaling.fleet_day_inputs!("illumination", 64, 2000)` or replace the name with `"mixed"`.
 The first argument also accepts a decoded design map. To author a mission manifest directly, set its `constellation` field to the contents of a design file. Supply one asset per requested member with its ID, dry mass, payloads and resource budgets. The adapter assigns orbits in asset order. Each resolved asset has an `initial_state` containing J2000 `position_km` and `velocity_km_s` at the mission's UTC epoch.
 
-The run records the original design and its digest, generator version, subset order, shell calibration, epoch Sun vector, each member's shell/plane/slot and the digest of the ordered Cartesian states. A resolved manifest can be saved and read back. The flat altitude, local-time and argument-of-latitude fields on independently authored SSO assets retain their first-order circular initialization.
+The run records the original design and its digest, generator version, subset order, resolved design and digest, class calibrations, epoch Sun vector, each member's shell/plane/slot and the digest of the ordered Cartesian states. A resolved manifest can be saved and read back. The flat altitude, local-time and argument-of-latitude fields on independently authored SSO assets retain their first-order circular initialization.
 
 ## Twilight demand
 
@@ -72,13 +72,83 @@ All six shells use Walker delta phasing. The 53°, 70° and 97.6° shells use la
 | 42° | 610 | 36 × 36 | 1,296 |
 | 51.9° | 630 | 34 × 34 | 1,156 |
 
+## Explicit planes and missing slots
+
+Use a nonempty `shells` list with distinct string IDs. The following design
+has five active members. Slot 1 in plane 0 is absent. Slot 2 keeps its
+original phase of 95°. The second plane uses the shell altitude and
+overrides its inclination with a Sun-synchronous target.
+
+```json
+{
+  "shells": [{
+    "id": "example", "type": "planes",
+    "altitude_km": 600, "inclination_deg": 53,
+    "planes": [
+      {"raan_deg": 20, "phases_deg": [300, 10, 95]},
+      {"ltan_h": 6, "inclination_deg": "sso", "count": 3, "phase_deg": 12}
+    ],
+    "missing": [[0, 1]]
+  }]
+}
+```
+
+* Supply `altitude_km` (150–2,000) and `inclination_deg` (strictly between
+  0° and 180°, or `"sso"`) on each plane or as shell defaults. Both may
+  vary by plane. Sun-synchronous designs use `type: "planes"` and
+  `inclination_deg: "sso"` in place of the former SSO shell type.
+* Choose exactly one node coordinate, `raan_deg` in [0, 360) or `ltan_h`
+  in [0, 24). Local time sets RAAN at the epoch using the Sun direction.
+  Only the SSO target tunes the nodal rate to maintain that local time.
+* Give `count` and `phase_deg` for uniform slots, or a list `phases_deg`
+  for individual slots. Use 1–6,000 slots per plane. Phases are in [0, 360)
+  and must advance strictly within one revolution from the first phase.
+  Choose each plane's initial offset to set inter-plane phasing.
+* Walker shells use `type` of `walker_delta` or `walker_star`, `id`,
+  `altitude_km`, numeric `inclination_deg`, `total` T (1–6,000), `planes`
+  P dividing T, integer `phasing` F in [0, P), `raan_deg` and `phase_deg`.
+  The last two angles give the first node and first slot.
+* Every shell accepts optional `missing` pairs of zero-based plane and
+  slot indices. Each must identify a distinct nominal slot. At least one
+  active slot must remain in the design. Within an orbit class, active
+  slots cannot agree in both RAAN and phase to within 1e-9° modulo 360°.
+  This check does not assess conjunction risk.
+
+Plane and slot labels follow declaration order. List planes in node order
+for a spread prefix. The generator never reorders planes by epoch-dependent
+RAAN. For a list of length n, spread is the permutation of indices sorted
+by their bit reversals at a common width. Plane j rotates its spread slot
+indices by floor(count × j / number of planes) modulo count. A plane's
+kth member has rank (k + ½) / count, with ties broken by entry j of the
+plane spread permutation. Interleave shells by the same midpoint rule on
+their ordered members, breaking ties by shell ID. Delete missing slots
+after ranking so all surviving members retain their relative order.
+
+`Orbital.Astro.Constellation.expand!(design, sun_direction, solar_year_s)`
+returns ranked active `slots` and `evidence`. Pass
+`evidence["resolved_design"]` back as the design to replay the nominal
+planes with resolved nodes, explicit phases, effective targets and gaps.
+`expansion_sha256` covers this map together with `generator` and
+`subset_order`. The member's zero-based `class` indexes `classes` in
+first declaration order. Each distinct altitude and inclination target
+shares one calibration and one reference arc across shells.
+
+On the development host, median expansion over seven warm runs took
+31 ms for the illumination fleet and 30 ms for the mixed fleet, including
+22 and 19 ms respectively for calibration alone. A 72-plane example with
+one member per plane at 53° and altitudes from 501 to 572 km took 226 ms
+(about 3 ms per class). These times exclude Cartesian state generation.
+The seed model accepts neither eccentricity nor argument of perigee.
+Classical [frozen-orbit design](https://ntrs.nasa.gov/citations/19920060700)
+involves J3, which this J2 propagator omits.
+
 ## Geometry and propagation
 
 For Walker inclination and integers `t/p/f`, the plane spacing is 360°/p for delta or 180°/p for star, the slot spacing is 360°p/t, and the offset between adjacent planes is 360°f/t. The design phase denotes elapsed time since the ascending node in fractions of a draconitic period. Shell selection interleaves proportional midpoint ranks. Within each shell, midpoint ranks preserve the different plane occupancies. Spread plane ranks break ties, and a plane-dependent rotation of the slot order distributes nodal phases. [STK Walker conventions](https://help.agi.com/stk/Content/stk/tools-12.htm)
 
 The first-order secular J2 node rate gives the initial estimate of SSO inclination (Vallado, *Fundamentals of Astrodynamics and Applications*, secular perturbations). With the constants and sidereal-day conversion in Vallado’s Example 11-2, the circular formula gives 98.62682° at 800 km. The shipped designs instead use the reference mission’s specified solar year of 31,556,925.216 seconds. The 705 km result rounds to 98.2° in NASA’s worked example. [Vallado Example 11-2](https://github.com/CelesTrak/fundamentals-of-astrodynamics/blob/main/software/matlab/ex11_2.m) · [NASA worked example](https://ntrs.nasa.gov/api/citations/20205004141/downloads/Introduction%20to%20Orbitalaft%20Engineers%20CHARTS%20REV%20A.pdf#page=108)
 
-Each shell starts with one circular osculating seed at its ascending node. RK4 uses the production J2 acceleration and a 10 s maximum step. The generator locates the next ascending node by bisection and integrates radius and osculating inclination with time-weighted trapezoids. It adjusts seed radius and inclination until the mean radius matches the requested altitude plus Earth's equatorial radius. For Walker shells it targets mean inclination. For SSO it targets the **measured** nodal advance of 360° per specified solar year. At 600 km the first-order inclination is 97.7877°, the calibrated seed inclination is 97.7713°, and the mean inclination is 97.7765°.
+Each orbit class starts with one circular osculating seed at its ascending node. RK4 uses the production J2 acceleration and a 10 s maximum step. The generator locates the next ascending node by bisection and integrates radius and osculating inclination with time-weighted trapezoids. It adjusts seed radius and inclination until the mean radius matches the requested altitude plus Earth's equatorial radius. For Walker shells it targets mean inclination. For SSO it targets the **measured** nodal advance of 360° per specified solar year. At 600 km the first-order inclination is 97.7877°, the calibrated seed inclination is 97.7713°, and the mean inclination is 97.7765°.
 
 A member at phase time τ takes the seed state at τ. Both vectors rotate about J2000 z by the design RAAN less the seed's secular nodal advance over τ. An autonomous, axisymmetric J2 field admits this rotation and time translation. The seed has zero two-body eccentricity at the initial node, while the perturbed orbit's osculating elements vary over time. A frozen-eccentricity seed would change the radial excursion.
 

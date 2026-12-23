@@ -64,7 +64,15 @@ defmodule Orbital.MissionReference.ConstellationScalingTest do
   test "the published prefixes preserve plane, phase, state, and shell proportions" do
     for design <- ["illumination", "mixed"] do
       {full, _} = ConstellationScaling.fleet_inputs!(design, 6000, 1)
-      all = full["constellation"]["members"]
+      evidence = full["constellation"]
+      {explicit, _} = ConstellationScaling.fleet_inputs!(evidence["resolved_design"], 6000, 1)
+      assert explicit["assets"] === full["assets"]
+
+      for key <- ~w(expansion_sha256 state_sha256 members classes) do
+        assert explicit["constellation"][key] === evidence[key]
+      end
+
+      all = evidence["members"]
       target = Enum.frequencies_by(all, & &1["shell"])
       assert length(Enum.uniq_by(all, &{&1["shell"], &1["plane"], &1["slot"]})) == 6000
 

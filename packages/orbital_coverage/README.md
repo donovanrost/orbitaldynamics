@@ -31,8 +31,11 @@ The required epoch is UTC seconds from J2000. Use a continuous span of
 0.01 s to 31 days within the UTC and Sun tables, allowing one extra
 ten-second frame knot. Leap-second crossings are rejected. Supply a
 [constellation design](../orbital_mission_analysis/docs/mission_planning/fleet_day_designs.md)
-with one or more Walker delta, Walker star or Sun-synchronous shells.
-Optional `size` selects a ranked prefix. Alternatively supply a list of
+with Walker delta, Walker star or explicit planes. Each plane may use
+its own altitude, inclination or Sun-synchronous target, node and phase
+list. Optional `size` selects a ranked prefix after removing missing slots.
+Report inputs include the resolved nominal design, its expansion digest,
+class calibrations and the ordered state digest of the selected prefix. Alternatively supply a list of
 maps with `"position_km"` and `"velocity_km_s"` three-element arrays at
 the epoch in Earth-centred J2000 axes. Each gets its own arc. Use closed
 orbits with osculating perigee altitude at least 150 km above the equatorial

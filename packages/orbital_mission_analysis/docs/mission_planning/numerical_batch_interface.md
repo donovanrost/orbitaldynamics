@@ -102,7 +102,7 @@ A locally valid bracket cannot detect a disorder elsewhere in a forged grid.
 Platform ABI 1 supplies `Native.states/2`. Each native-endian UTC input
 produces 19 big-endian doubles in this order — inertial position, terrestrial
 position, terrestrial unit Sun direction, UTC epoch and the row-major
-inertial-to-terrestrial rotation. Illumination ABI 7 uses the same reader
+inertial-to-terrestrial rotation. Illumination ABI 8 uses the same reader
 directly in its search and interval screen.
 
 ## Reproducing the comparison

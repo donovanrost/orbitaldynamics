@@ -5476,7 +5476,7 @@ screening. Times below are single runs on the development host.
 | Mixed | 1.431 s | 15.302 s | 9,546 | 0 |
 
 Compact, coarse indexed summary discovery can run a batch of illumination
-searches after admission. The optional illumination library uses ABI 7.
+searches after admission. The optional illumination library uses ABI 8.
 The reference adapter builds one [astro trajectory](numerical_batch_interface.md#trajectory-handle) per spacecraft on the
 discovery worker. The anchor stream has 56-byte rows of seven native-endian
 doubles, UTC seconds since J2000 followed by inertial position in km and
