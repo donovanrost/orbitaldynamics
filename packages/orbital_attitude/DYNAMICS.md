@@ -70,6 +70,15 @@ J dω/dt = τexternal − A dh/dt − ω × (Jω + Ah)
 H = R(q)(Jω + Ah)
 ```
 
+Guidance samples the [profile laws](README.md#rates-and-transitions) at controller
+ticks in batches, including the terminal epoch. Declare the source derivatives
+on each law independently of the disturbance tape. For example,
+`Law.nadir(:none, source: [orbit: :jerk])` reads position, velocity,
+acceleration and jerk once per tick. Without jerk, an acceleration-capable
+LVLH source needs two additional epochs for the rate difference. A source
+with only position and velocity needs four additional epochs for LVLH.
+Provide the corresponding coverage beyond both ends of the run.
+
 At each tick the controller transforms reference rate and acceleration to current body axes as w and a. For the vector part e of the shortest quaternion q⁻¹ ⊗ qref, it requests
 
 ```text

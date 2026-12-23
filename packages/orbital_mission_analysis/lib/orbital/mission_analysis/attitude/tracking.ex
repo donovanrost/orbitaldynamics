@@ -95,7 +95,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
       "secondary" => direction(law.secondary),
       "body_to_payload_quaternion" => Tuple.to_list(law.mount),
       "fixed" => if(law.fixed, do: Tuple.to_list(law.fixed), else: :null),
-      "rate_method" => Atom.to_string(law.method),
+      "rate_method" => if(law.order == 0, do: "fd", else: "analytic"),
       "derivative_step_s" => h
     }
   end

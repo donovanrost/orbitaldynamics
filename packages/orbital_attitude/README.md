@@ -11,8 +11,8 @@ Mix builds the dynamics kernel with Rust 1.91 or later. See [rigid-body propagat
 ## A reference profile
 
 This example keeps payload +Z on radial nadir and +X along projected velocity.
-The circular source supplies its own acceleration, so the law can compute the
-roll rate directly. Source keys identify geometry independently of the segment
+The circular source supplies acceleration and jerk, so the law can compute
+rate and acceleration at one epoch. Source keys identify geometry independently of the segment
 interval. The same key can occur in multiple segments.
 
 ```elixir
@@ -20,8 +20,8 @@ alias Orbital.Attitude.{Law, Profile}
 alias Orbital.Foundation.{Epoch, Frame, StateVector, Vector3}
 
 frame = Frame.earth_inertial_j2000()
-law = Law.nadir(:none, acceleration: true)
-profile = Profile.new!(frame, :utc, [Profile.law(0, 60, law, :orbit, 0.1)])
+law = Law.nadir(:none, source: [orbit: :jerk])
+profile = Profile.new!(frame, :utc, [Profile.law(0, 60, law, :orbit)])
 
 source = %{
   orbit: fn epochs ->
@@ -30,7 +30,8 @@ source = %{
       s = :math.sin(0.001 * t)
       r = {7000 * c, 7000 * s, 0}
       state = StateVector.new!(r, {-7 * s, 7 * c, 0}, Epoch.new!(t, :utc), frame)
-      %{state: state, acceleration: Vector3.scale(r, -1.0e-6)}
+      %{state: state, acceleration: Vector3.scale(r, -1.0e-6),
+        jerk: Vector3.scale(state.velocity_km_s, -1.0e-6)}
     end
     {:ok, rows}
   end
@@ -44,7 +45,7 @@ omega_body = Profile.body_rate(reference)
 `evaluate/3` returns a quaternion and angular velocity. `reference/3` adds
 angular acceleration for a controller. Supply sorted epochs to `evaluate_many/3` or `reference_many/3` for batched guidance including acceleration.
 It walks the segments once, groups the required epochs per segment and asks
-for each distinct source epoch once. Return a geometry map per requested epoch
+for one row per tick, including repeated ticks. Overlapping stencils share rows. Return a geometry map per requested epoch
 in order, or an explicit error or unknown when coverage ends. Frame, centre
 and time scale must agree. The library does no network lookup.
 
@@ -74,19 +75,41 @@ distance target with parallax, provide the body's position and velocity.
 ## Rates and transitions
 
 The primary unit vector z fixes transverse angular velocity through z × ż.
-The projected secondary fixes the remaining spin around z. Velocity and
-orbit-normal directions require `acceleration: true` and a supplied acceleration
-in km/s² for analytic rates. The fixed scene supplies exact spin and constant
-Sun. The cached scene differentiates its normalized position chord, taking the
-right slope at a knot and the left slope at final coverage. Site velocity uses
-the LOD-adjusted TIRS spin approximation. Differentiating the complete
-orientation matrix also includes changes in pole orientation.
+The projected secondary fixes the remaining spin λ around z. Differentiating
+the spatial rate gives α = z × z̈ + λ̇z + λż. A constant mount changes only the pose.
 
-A binding without the required rates uses central quaternion-log differences.
-Allow source coverage of ±h for that rate and ±2h for acceleration. With
-analytic rates, acceleration needs only ±h. Keep h small enough to resolve the
-shortest rotation. Angular acceleration near a source knot is a stencil average.
-The source window can extend beyond a segment without switching laws.
+Declare available derivatives with `source:` when constructing the law. The
+lowest order among the directions used determines the whole law's order.
+A missing promised derivative returns an unknown result.
+
+| Source option | Geometry in addition to the state | Effect |
+|---|---|---|
+| `orbit: :velocity` (default) | None | Analytic nadir rate |
+| `orbit: :acceleration` | `acceleration` in km/s² | Nadir and site acceleration, velocity and orbit-normal rates |
+| `orbit: :jerk` | Also `jerk` in km/s³ | Velocity and orbit-normal acceleration, including LVLH |
+| `targets: :acceleration` | `target_accelerations[id]` in km/s² | Relative acceleration when own acceleration is also present. Default `:velocity` gives relative rate |
+| `environment: :rates` | `sun_direction_rate` or site spin | Analytic environment rates |
+| `environment: :accelerations` | Also `sun_direction_acceleration` or site rotation model | Analytic environment accelerations |
+
+For a time-independent position-only force, jerk is (∂a/∂r)v. A two-body
+substitute would miss changes in the orbital plane. Supply derivatives of the
+actual trajectory. Fixed and cached providers default to `:accelerations`,
+others to `:none`. An explicit environment setting takes precedence.
+The cached Sun uses the normalized linear position chord, outgoing at an
+interior knot and incoming at the final node. A site's acceleration includes
+centripetal acceleration and optionally `fixed_spin_rate` in rad/s². The
+cached model freezes the LOD-adjusted TIRS spin at each epoch, omitting
+precession, nutation, polar motion and LOD derivatives.
+
+Order 2 needs only the requested epoch, so omit the fifth argument to
+`Profile.law`. For lower orders supply a positive step h in seconds.
+Order 1 differences analytic rates at ±h for acceleration. This includes
+planner samplers without acceleration, velocity or orbit-normal laws without
+jerk, relative targets missing either acceleration, and Sun sources with
+only a first derivative. Order 0 (including supplied pointing) uses quaternion
+log differences over three epochs for rate and five for acceleration. Allow
+coverage through ±2h for those references. A stencil can cross a source knot
+or segment boundary and always uses the same law.
 
 ### Checking the derivative
 

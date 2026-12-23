@@ -106,7 +106,7 @@ defmodule Orbital.Attitude.DisturbancesTest do
 
     p =
       Profile.new!(@frame, :utc, [
-        Profile.law(0, 3600, Law.nadir(:none, acceleration: true), :orbit, 0.125)
+        Profile.law(0, 3600, Law.nadir(:none, source: [orbit: :acceleration]), :orbit, 0.125)
       ])
 
     {:ok, r} =

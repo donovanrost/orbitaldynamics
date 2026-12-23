@@ -2,9 +2,12 @@ defmodule Orbital.Attitude.Derivatives do
   @moduledoc "Cached epoch stencil shared by mission tracking and profile queries."
   alias Orbital.Foundation.{Quaternion, Vector3}
   def epochs(%{fixed: q}, t, _, _) when is_tuple(q), do: [t]
-  def epochs(%{method: :analytic}, t, _, false), do: [t]
-  def epochs(%{method: :fd}, t, h, true), do: [t - 2 * h, t - h, t, t + h, t + 2 * h]
+  def epochs(%{order: 2}, t, _, _), do: [t]
+  def epochs(%{order: 1}, t, _, false), do: [t]
+  def epochs(%{order: 0}, t, h, true), do: [t - 2 * h, t - h, t, t + h, t + 2 * h]
   def epochs(_, t, h, _), do: [t - h, t, t + h]
+
+  def sample(%{order: 2, fixed: nil}, t, _, _, cache, fetch), do: fetch.(t, cache)
 
   def sample(law, t, h, accel, cache, fetch) when is_number(h) and h > 0 do
     times = epochs(law, t, h, accel)

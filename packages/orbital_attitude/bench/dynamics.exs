@@ -48,6 +48,7 @@ job = fn k ->
         %{
           state: state,
           acceleration: Vector3.scale(r, -n * n),
+          jerk: Vector3.scale(state.velocity_km_s, -n * n),
           sun_position_km: {149_597_870.7, 0, 0},
           density_kg_m3: 1.0e-13
         }
@@ -58,7 +59,7 @@ job = fn k ->
 
   segment =
     case mode do
-      "moving" -> Profile.law(0, 86400, Law.nadir(:none, acceleration: true), :orbit, 0.125)
+      "moving" -> Profile.law(0, 86400, Law.nadir(:none, source: [orbit: :jerk]), :orbit)
       "hold" -> Profile.hold(0, 86400, {1, 0, 0, 0})
     end
 
@@ -77,6 +78,21 @@ run = fn ->
       |> Dynamics.propagate_many()
       |> Enum.map(fn {:ok, r} -> r end)
     end)
+
+  totals =
+    Enum.reduce(results, %{}, fn r, acc ->
+      Map.merge(acc, r.timings_us, fn _, x, y -> x + y end)
+    end)
+
+  IO.inspect(totals, label: "fleet stage totals (us)")
+
+  if path = System.get_env("TRACKING_RESULTS") do
+    rows =
+      for r <- results,
+          do: {r.summary.max_error_deg, r.final_state.wheel_momentum_nms, r.summary.integrator}
+
+    File.write!(path, :erlang.term_to_binary(rows))
+  end
 
   IO.inspect(
     {mode, count, us, hd(results).timings_us, hd(results).summary.integrator,

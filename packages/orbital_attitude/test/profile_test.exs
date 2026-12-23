@@ -18,7 +18,8 @@ defmodule Orbital.Attitude.ProfileTest do
   defp close(x, y, tol \\ 1.0e-10), do: assert(V.norm(V.subtract(x, y)) < tol)
 
   test "ordered and overlapping derivative stencils agree with independent queries" do
-    for opts <- [[], [acceleration: true]], times <- [[1, 2, 3], [1.0, 1.125, 1.125, 1.25]] do
+    for opts <- [[], [source: [orbit: :acceleration]]],
+        times <- [[1, 2, 3], [1.0, 1.125, 1.125, 1.25]] do
       law = Law.nadir(:none, opts)
       p = Profile.new!(@frame, :utc, [Profile.law(0, 4, law, :orbit, 0.125)])
 
@@ -38,7 +39,7 @@ defmodule Orbital.Attitude.ProfileTest do
   end
 
   test "LVLH spatial rate, finite differences, coverage and batched source" do
-    for opts <- [[], [acceleration: true]] do
+    for opts <- [[], [source: [orbit: :acceleration]]] do
       p = Profile.new!(@frame, :utc, [Profile.law(0, 100, Law.nadir(:none, opts), :orbit, 0.1)])
       s = %{orbit: &source/1}
       assert {:ok, [a, b]} = Profile.evaluate_many(p, s, [0, 100])
@@ -69,7 +70,7 @@ defmodule Orbital.Attitude.ProfileTest do
 
   test "Sun yaw preserves radial nadir and follows the projected Sun near noon" do
     %{state: state} = circular(0)
-    law = Law.nadir(:sun, environment_rates: true)
+    law = Law.nadir(:sun, source: [environment: :rates])
 
     resolve = fn beta ->
       Law.resolve(law, state, %{
@@ -189,7 +190,7 @@ defmodule Orbital.Attitude.ProfileTest do
   end
 
   test "nominal Sun yaw on both orbital arcs agrees with the circular orbit yaw angle" do
-    law = Law.nadir(:sun, environment_rates: true)
+    law = Law.nadir(:sun, source: [environment: :rates])
 
     for beta <- [-0.5, 0.25], mu <- [-2.7, -1.2, 0.3, 2.9] do
       sun = {-:math.cos(beta), 0, :math.sin(beta)}
@@ -284,9 +285,9 @@ defmodule Orbital.Attitude.ProfileTest do
 
     for law <- [
           Law.nadir(roll),
-          Law.nadir(:sun, environment_rates: true),
-          Law.sun_track(roll, environment_rates: true),
-          Law.target_track({:bisector, :sun, :site}, roll, environment_rates: true)
+          Law.nadir(:sun, source: [environment: :rates]),
+          Law.sun_track(roll, source: [environment: :rates]),
+          Law.target_track({:bisector, :sun, :site}, roll, source: [environment: :rates])
         ] do
       check_rate(law, geometry)
     end

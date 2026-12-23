@@ -66,10 +66,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Plan do
               Law.supplied()
 
             true ->
-              method =
+              order =
                 case spec["rate_method"] do
-                  "fd" -> :fd
-                  "analytic" -> :analytic
+                  "fd" -> 0
+                  "analytic" -> 1
                 end
 
               law =
@@ -77,7 +77,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Plan do
                   mount: spec["body_to_payload_quaternion"]
                 )
 
-              %{law | method: method}
+              %{law | order: order}
           end
 
         Profile.law(

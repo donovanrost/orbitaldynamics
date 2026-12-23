@@ -20,8 +20,11 @@ defmodule Orbital.Attitude.Profile do
     %__MODULE__{frame: frame, time_scale: scale, segments: segments}
   end
 
-  def law(a, b, %Law{} = law, key, h) when is_number(h) and h > 0,
-    do: %{start: a, stop: b, kind: :law, law: law, key: key, h: h}
+  def law(a, b, %Law{order: 2} = law, key), do: law(a, b, law, key, nil)
+
+  def law(a, b, %Law{} = law, key, h)
+      when (is_number(h) and h > 0) or (law.order == 2 and is_nil(h)),
+      do: %{start: a, stop: b, kind: :law, law: law, key: key, h: h}
 
   def hold(a, b, q), do: %{start: a, stop: b, kind: :hold, quaternion: Quaternion.new!(q)}
 
@@ -80,6 +83,12 @@ defmodule Orbital.Attitude.Profile do
   defp batch(%{kind: :law, law: %{fixed: q}}, ts, _, _, _) when is_tuple(q),
     do: {:ok, List.duplicate(stationary(q), length(ts))}
 
+  defp batch(%{kind: :law, law: %{order: 2}} = s, ts, p, source, _) do
+    with {:ok, inputs} <- Map.fetch!(source, s.key).(ts) do
+      direct(s.law, p, ts, inputs, [])
+    end
+  end
+
   defp batch(%{kind: :law} = s, ts, p, source, accel) do
     stencil = Enum.flat_map(ts, &Derivatives.epochs(s.law, &1, s.h, accel))
     ordered = increasing?(stencil)
@@ -88,9 +97,7 @@ defmodule Orbital.Attitude.Profile do
     with {:ok, inputs} <- Map.fetch!(source, s.key).(epochs),
          true <- length(inputs) == length(epochs) do
       resolve = fn t, %{state: state} = input ->
-        if not Frame.compatible?(p.frame, state.frame) or state.epoch.scale != p.time_scale or
-             Epoch.to_seconds(state.epoch) != t,
-           do: raise(ArgumentError, "source frame or epoch mismatch")
+        validate!(p, t, state)
 
         Law.resolve(s.law, state, input)
       end
@@ -131,6 +138,24 @@ defmodule Orbital.Attitude.Profile do
   end
 
   defp batch(s, ts, _, _, _), do: {:ok, Enum.map(ts, &at(s, &1))}
+
+  defp validate!(p, t, state) do
+    if not Frame.compatible?(p.frame, state.frame) or state.epoch.scale != p.time_scale or
+         Epoch.to_seconds(state.epoch) != t,
+       do: raise(ArgumentError, "source frame or epoch mismatch")
+  end
+
+  defp direct(_, _, [], [], rows), do: {:ok, Enum.reverse(rows)}
+
+  defp direct(law, p, [t | ts], [%{state: state} = input | inputs], rows) do
+    validate!(p, t, state)
+
+    with {:ok, row} <- Law.resolve(law, state, input),
+         do: direct(law, p, ts, inputs, [row | rows])
+  end
+
+  defp direct(_, _, _, _, _), do: {:unknown, :incomplete_geometry}
+
   defp increasing?([a, b | ts]), do: a < b and increasing?([b | ts])
   defp increasing?(_), do: true
 
