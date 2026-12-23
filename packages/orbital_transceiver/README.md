@@ -10,7 +10,8 @@ context. The [example design](../orbital_mission_reference/priv/transceiver/desi
 binds the [radio facts](../orbital_mission_reference/priv/transceiver/catalog/documents/spec.md)
 and sets the maximum residual look angle. For each request merge the
 `common` block of the [terminal file](../orbital_mission_reference/priv/transceiver/terminal.json)
-with either `receive` or `transmit`. Direction is relative to the spacecraft.
+with either `receive` or `transmit`. Direction is relative to the spacecraft. Group every request into a study
+[`contact_plan`](../orbital_mission_analysis/docs/mission_planning/transceiver.md#allocating-continuous-and-pass-based-links) for periodic volume or duration targets and antenna limits.
 
 - Receive writes the booked information rate to the recorder.
 - Transmit with `from_storage: true` reserves the recorder read port.

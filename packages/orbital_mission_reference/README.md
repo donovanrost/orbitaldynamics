@@ -26,6 +26,7 @@ with a catalog camera, a battery, a recorder and allocated contacts.
 
 `TransceiverStudy` builds a [two-way terminal service example](../orbital_mission_analysis/docs/mission_planning/transceiver.md)
 with separate receive and transmit bookings, a preloaded recorder and allocated playback.
+`ContactStudy` adds [shared GEO and LEO gateways](../orbital_mission_analysis/docs/mission_planning/transceiver.md#inspecting-and-verifying-a-shared-gateway) with independent link and trajectory checks.
 
 The [fleet-day designs](../orbital_mission_analysis/docs/mission_planning/fleet_day_designs.md) provide two 6,000-member constellations and reproducible nested subsets.
 

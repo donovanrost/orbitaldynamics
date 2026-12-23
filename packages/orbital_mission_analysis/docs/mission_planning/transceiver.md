@@ -2,9 +2,9 @@
 
 The [transceiver](../../../orbital_transceiver/README.md) uses the same
 surface-site, opportunity, attitude and resource interfaces as the
-[frame imager](imaging.md). Each request books one continuous interval
-for one ground terminal. The spacecraft either receives or transmits.
-The service budget counts seconds. The recorder counts information bits.
+[frame imager](imaging.md). A contact plan allocates sessions across
+visible spacecraft and ground terminals. A demand specifies seconds or
+information bits per period.
 
 ## Reproduce the example
 
@@ -17,8 +17,8 @@ MIX_ENV=prod mix run ../orbital_bench/dev/benchmark_transceiver.exs
 For platform trajectory preparation and native solar contacts append
 `--platform-nif PATH --prepare-nif PATH` with the extensionless libraries
 from the [fleet guide](refined_fleet_scaling.md). Run each configuration
-in a fresh VM. The payload and combined recorder and battery replay use
-scalar callbacks. No reflector library is needed for these kernels.
+in a fresh VM. The recorder uses scalar callbacks. Eligible compact solar battery
+checks can use the platform kernel on the same interval grid. No reflector library is needed for these kernels.
 
 To inspect the inputs and full planning result in IEx, use
 
@@ -48,6 +48,130 @@ bus, whose mass assumptions are unchanged. The
 supplies a synthetic modem threshold, channel losses and terminal ratings.
 These are engineering assumptions without a spectrum authorization or
 an availability prediction.
+
+## Allocating continuous and pass-based links
+
+A study's `contact_plan` groups requests into demands. A request describes
+one terminal and one transmission clock. A demand can name several requests
+and eligible spacecraft. Use one demand per spacecraft for independent
+downlink targets, or list several spacecraft if any one can provide service.
+Every request must belong to exactly one demand. Members agree on bounds,
+minimum duration, priority (`value`), direction and storage policy. Requests
+for the same terminal use the same site coordinates, height and mask.
+
+For example, this study fragment asks for 45 Mbit per half day from one
+spacecraft. The two members can be different terminals or different clocks
+at the same terminal. Their RF parameters remain on the mission requests.
+
+```json
+{
+  "contact_plan": {
+    "sample_step_s": 5,
+    "assets": {"vehicle": {"links": 1, "handover_s": 15}},
+    "terminals": {"gateway": {"antennas": 2, "setup_s": 10, "teardown_s": 20}},
+    "demands": {
+      "playback": {
+        "members": ["slow", "fast"], "assets": ["vehicle"],
+        "starts_at_s": 820497600, "ends_at_s": 820584000,
+        "direction": "transmit", "from_storage": true, "priority": 3,
+        "kind": "volume_bit", "amount": 45000000, "period_s": 43200,
+        "min_session_s": 20, "max_session_s": 300,
+        "min_gap_s": 30, "max_gap_s": 21600
+      }
+    }
+  }
+}
+```
+
+Use `link_s` for a service-time quota. Periods begin at the demand start,
+and a partial final period receives a proportional target. Supply a nominal
+orbital period in integer seconds if appropriate. The engine does not infer
+one from an orbit. A session stays in one period, and surplus never carries
+over. The minimum session and whole-second rounding can deliver more than
+the quota. The maximum gap is optional. It applies to the entire demand,
+including the leading and trailing gaps and gaps across period boundaries.
+A violation makes `met` false even if all volume targets were reached.
+
+The planner visits feasible starts in chronological order on a one-second
+grid. At a tie it prefers higher priority, then quota over extra cadence
+service, fewer available spacecraft–terminal pairs in the current period,
+earlier expiry and stable identifiers. It counts each pair once across
+clocks. Within a demand it selects the fastest available operating point
+with sufficient dwell. Each session uses constant coding and modulation.
+A clock change requires another reservation. Frame-by-frame adaptive
+coding and modulation is outside the model.
+
+Each terminal has identical antenna lanes. A session occupies one lane
+over the half-open interval from setup start through teardown, excluding
+the teardown endpoint. The entire reservation fits within the horizon.
+Each spacecraft and each demand can serve only one session at once.
+Changing stations requires the asset's handover gap in addition to satisfying
+the usual motion constraints. Each reservation pays the terminal overhead,
+including when successive sessions use the same clock.
+
+A session ends when the quota is filled or the first applicable limit
+is reached. Limits include visibility, maximum session duration, period
+end and a higher-priority arrival that would lose the last free lane.
+For the latter, the cut precedes the arrival by setup plus teardown.
+This lookahead is local to a terminal. A session at a different terminal
+can still occupy the preferred spacecraft. A failed physical trial is
+retried at minimum length when shorter. A second refusal drops that
+window for the period. A successful booking leaves its remainder
+available. Extra minimum sessions can maintain cadence near the gap
+deadline. This heuristic offers no guarantee of optimality.
+
+A contact plan requires an attitude horizon. RF cannot share a plan with
+imaging, summed illumination or the command-delivery gate. A storage-backed
+transmission needs an activity mode and a recorder. Inventory comes from
+initial fill, idle production and earlier receive sessions. External recorder
+contacts remain fixed inputs. The separate campaign contact allocation
+report still uses its own contention clusters.
+
+## Inspecting and verifying a shared gateway
+
+From `packages/orbital_bench` run `MIX_ENV=prod mix run dev/benchmark_contact_study.exs`.
+The example uses the local ephemeris excerpt. To inspect the mixed day in
+IEx from the same directory, run
+
+```elixir
+alias Orbital.MissionReference.{Attitude.Reference, ContactReplay, ContactStudy,
+  PlanRevision.Snapshot, TransceiverStudy}
+alias Orbital.MissionVerification.PlanValidation.Checker
+spk = File.read!("../orbital_astro/test/fixtures/ephemeris/de440s-excerpt.bsp")
+{mission, study} = ContactStudy.inputs!(spk, :mixed)
+opts = Keyword.delete(TransceiverStudy.options(mission), :verification_sink)
+report = Reference.run!(mission, study, opts)
+:ok = ContactReplay.verify!(mission, study, report)
+inputs = %{"mission" => mission, "study" => study, "service_unavailable_asset_ids" => []}
+Checker.snapshot(Snapshot.new!(inputs, report))["status"]
+report["contact_allocation"]
+```
+
+`ContactReplay` regenerates inertial positions and Earth rotations from the
+study inputs. The independent checker uses those saved samples and the
+declared site and hardware to recompute elevation, pointing and link
+margin. It checks both endpoints and the declared cadence. A dip between
+samples can go undetected. Full snapshots retain resource samples for
+independent battery and FIFO accounting. Use the separate
+`PlanValidation.Contacts.verify/2` audit for compact reports. Contact
+snapshots cannot be revised as single-request commitments.
+
+In `contact_allocation`, each session names its activity, demand, member,
+asset, terminal and lane. The session also records the sample trace, minimum
+margin, rate, volume and scarcity count. Demand rows list periods, gaps and
+unmet amounts in the requested units. Asset and terminal totals distinguish
+offered information bits (`volume_bit`) from required recorder reads
+(`playback_bit`). Only uniquely owned demands contribute to an owner's
+unmet amounts. Shared demands appear by ID. Terminal busy time includes
+overhead, and utilisation divides by the horizon times the antenna count.
+
+In the numerical Sun/Moon example four co-located GEO vehicles share two
+lanes. They deliver 225 Mbit over five sessions. In the mixed case a GEO
+session stops at second 688, freeing the lane after 20 seconds of teardown
+and 10 seconds of setup for a LEO pass at second 718. The GEO vehicle
+resumes at second 808. In the saturated case a 630-second usable window
+fits two 300-second sessions with one 30-second turnaround, leaving
+150 Mbit of the requested 300 Mbit unmet.
 
 ## Geometry and budget
 
@@ -150,15 +274,29 @@ combined radio bounds excluded another 770, leaving 3,215 for search.
 Of 621,428 horizon-visible 30-second blocks, 92,873 survived the first
 radio screen. Finer bounds run before scalar opportunity search.
 
-| Stage | Wall time |
+| Stage | Mean wall time for two runs |
 |---|---:|
-| Opportunity generation | 32.01 s |
-| Endpoint verification | 0.058 s |
-| Scheduling, including final resource replay | 77.26 s |
-| Final resource replay alone | 10.77 s |
-| Total planner call | 110.52 s |
+| Opportunity generation | 30.61 s |
+| Endpoint verification | 0.079 s |
+| Scheduling including resource replay | 54.06 s |
+| Final resource replay alone | 1.98 s |
+| Total planner call | 85.12 s |
 
-This single run used native trajectory preparation and solar contacts for
-all 16 spacecraft. Input construction and reconstruction of the screening
-counts are outside the timed call. The fleet report counted 24,236,375
-opportunity evaluations and 4,843,308 resource evaluations.
+Both runs used native trajectory preparation and finite-Sun contacts.
+Input construction and reconstruction of screening counts are outside
+the timed call. Each report counted 24,236,375 opportunity evaluations
+and 4,803,844 resource evaluations. The two reports matched exactly.
+The native battery fold shares the recorder's mandatory interval edges.
+Keeping both models scalar took 129.18 s in a separate run with the
+same report. The independent RF audit over the compact report took
+about 26 ms after warmup and is outside the timed call.
+
+The former study committed routes in spacecraft order. Chronological
+selection changed the serving spacecraft for 195 requests. Of the 61
+that stayed on the same spacecraft, 58 moved up to the next integer
+second and three used another slot. Three old placements conflicted
+with a lower-priority booking at another station under the new schedule
+when allowing for the two-second handover. All quotas were still met.
+The FIFO totals were unchanged. Earlier receives waited longer for the
+fixed end-of-day playback, increasing mean known-bit latency from
+65,237 to 79,936 seconds. The objective does not minimise latency.
