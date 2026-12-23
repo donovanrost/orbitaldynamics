@@ -7,7 +7,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
   alias Orbital.Reflector.Models.Illumination
   alias Illumination.Native
 
-  def available?, do: Native.point_backend() == {:native, 7}
+  def available?, do: Native.point_backend() == {:native, 8}
   defdelegate run(source, inputs, refinement, policy), to: Illumination.Search
 
   def sites(requests, payload, scene) do

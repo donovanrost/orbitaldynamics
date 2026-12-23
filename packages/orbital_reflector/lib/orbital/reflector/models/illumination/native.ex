@@ -19,7 +19,7 @@ defmodule Orbital.Reflector.Models.Illumination.Native do
 
     :persistent_term.put(
       {__MODULE__, :point_backend},
-      if(points == :elixir, do: :elixir, else: {:native, 7})
+      if(points == :elixir, do: :elixir, else: {:native, 8})
     )
 
     :persistent_term.put({__MODULE__, :loaded}, true)

@@ -47,7 +47,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
 
     results =
       case backend do
-        {:native, 7} ->
+        {:native, 8} ->
           Enum.zip_with(evaluate(states, sessions, work), work, fn
             {:ok, _, _, known, passed, margins} = result, {_, c, _} ->
               {:ok, known, passed, margins, fn -> evidence.(result, elem(configs, c)) end}
@@ -67,7 +67,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
           end)
       end
 
-    producer = if backend == {:native, 7}, do: :rust, else: :elixir
+    producer = if backend == {:native, 8}, do: :rust, else: :elixir
 
     Enum.with_index(results, fn result, index ->
       case result do
