@@ -6041,3 +6041,18 @@ differences as host-specific.
 | --- | --- | --- | ---: | ---: | ---: |
 | Illumination | 268.946, 269.301 | 263.751, 265.596 | 269.124 | 264.674 | −1.65% |
 | Mixed | 249.065, 240.782 | 237.273, 240.146 | 244.924 | 238.710 | −2.54% |
+
+For scalar path and resource replay, omit `--platform-nif` and retain
+native illumination discovery and J2 preparation. Compare each backend
+to its own baseline. The controls agree on schedules, opportunities,
+decisions and asset verdicts. The single differing report value between
+backends is `attitude_planning.path_constraints.rule_evaluation_count`.
+The native moving-limb checks avoid some scalar evaluations, changing
+the corresponding digests, including the complete report hash.
+
+| Design | Assets | Native rule evaluations | Scalar rule evaluations | Scalar baseline report SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| Illumination | 16 | 15,641,466 | 16,212,249 | `20f47cf793b00af2cec8cecc269a0c3f4bcf7b8603cc0f75191b9073481b1231` |
+| Illumination | 64 | 57,561,948 | 59,907,323 | `c29dd2130103a52cd6dc92993034eb427c2061f2a2c76afa6ad707d422947a56` |
+| Mixed | 16 | 15,064,518 | 15,819,681 | `b53af7b8709fea8333f3d41dbaaef2375859a08b41edba969bb39ebc2d172182` |
+| Mixed | 64 | 54,982,476 | 57,157,257 | `77d13d220bcf75e376bf537d9fe4115f4414d95b5454a1a9c42ec880291e6b04` |
