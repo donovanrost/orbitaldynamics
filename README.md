@@ -58,6 +58,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_estimation_study`](packages/orbital_estimation_study/README.md) | Run orbit determination from pinned measurement inputs and publish evidence. |
 | [`orbital_estimation`](packages/orbital_estimation/README.md) | Batch orbit determination from onboard GNSS fixes, with covariance and residuals. |
 | [`orbital_coverage`](packages/orbital_coverage/README.md) | Equal-area grid coverage, revisit gaps and response times for nadir sensors. |
+| [`orbital_deployment`](packages/orbital_deployment/README.md) | Plan propulsive and differential-drag phasing into constellation slots and replay schedules numerically. |
 | [`orbital_conjunction`](packages/orbital_conjunction/README.md) | Short-encounter collision probability at closest approach. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking, conjunction and attitude data messages in KVN and XML. |
@@ -142,6 +143,7 @@ graph TD
   orbital_conjunction[orbital_conjunction]
   orbital_contacts[orbital_contacts]
   orbital_coverage[orbital_coverage]
+  orbital_deployment[orbital_deployment]
   orbital_data_storage[orbital_data_storage]
   orbital_dynamics[orbital_dynamics]
   orbital_estimation[orbital_estimation]
@@ -215,8 +217,12 @@ graph TD
   orbital_contacts -.-> orbital_evidence
   orbital_contacts --> orbital_resources
   orbital_coverage --> orbital_artifact
+  orbital_deployment --> orbital_artifact
   orbital_coverage --> orbital_astro
+  orbital_deployment --> orbital_astro
   orbital_coverage --> orbital_foundation
+  orbital_deployment --> orbital_foundation
+  orbital_deployment --> orbital_propulsion
   orbital_data_storage --> orbital_artifact
   orbital_data_storage --> orbital_foundation
   orbital_dynamics --> orbital_activity
@@ -231,6 +237,7 @@ graph TD
   orbital_dynamics --> orbital_conjunction
   orbital_dynamics --> orbital_contacts
   orbital_dynamics --> orbital_coverage
+  orbital_dynamics --> orbital_deployment
   orbital_dynamics --> orbital_estimation
   orbital_dynamics --> orbital_estimation_study
   orbital_dynamics --> orbital_events
