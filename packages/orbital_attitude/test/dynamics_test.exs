@@ -206,6 +206,41 @@ defmodule Orbital.Attitude.DynamicsTest do
     assert_in_delta hd(Result.at(c, 1).wheel_speed_rad_s), 100 * :math.pi(), 1.0e-10
   end
 
+  test "bias impulse, passive stored momentum and final partial control interval" do
+    wheel = [axis: {1, 0, 0}, max_torque_nm: 1, capacity_nms: 1]
+    m = model([2, 3, 4], wheels: [wheel], bias_nm: {0.01, 0, 0})
+    i = Map.put(initial(@zero), :wheel_momentum_nms, [0.3])
+    {:ok, r} = Dynamics.propagate(m, i, duration_s: 2.25, step_s: 2, wheel_command: [0.1])
+    assert Profile.sample_epochs(hd(r.profile.segments)) == [0, 2, 2.25]
+    assert_in_delta hd(r.final_state.wheel_momentum_nms), 0.525, 1.0e-15
+    close(Result.at(r, 2).impulse_inertial_nms, {0.0225, 0, 0}, 1.0e-14)
+    assert r.summary.max_momentum_residual_nms < 1.0e-14
+    i = %{i | angular_velocity_deg_s: {0, 1, 0}}
+    {:ok, r} = Dynamics.propagate(model([2, 3, 4], wheels: [wheel]), i, duration_s: 10)
+    assert r.final_state.wheel_momentum_nms == [0.3]
+    assert elem(Result.at(r, 1).body_rate_rad_s, 2) > 0
+    assert r.summary.max_momentum_residual_nms < 1.0e-10
+  end
+
+  test "half-turn tie is sign independent and the final reference is sampled with diagnostics off" do
+    wheels =
+      for a <- [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}], do: [axis: a, capacity_nms: 1, max_torque_nm: 1]
+
+    m = model([2, 3, 4], wheels: wheels)
+
+    jobs =
+      for sign <- [-1, 1] do
+        p = Profile.new!(@frame, :utc, [Profile.hold(0, 2.5, {0, sign, 0, 0})])
+        {m, initial(@zero), [duration_s: 2.5, step_s: 2, settle_s: 2, tracking: [profile: p]]}
+      end
+
+    [{:ok, a}, {:ok, b}] = Enum.to_list(Dynamics.propagate_many(jobs))
+    assert a.history == <<>> and a.count == 3
+    assert a.final_state == b.final_state
+    assert a.summary.error_samples == 2
+    assert a.summary.max_error_deg < 180
+  end
+
   test "reject unphysical inertia, unresolved spin, unstable gains and exhausted step budget" do
     assert_raise ArgumentError, fn -> model([1, 1, 3]) end
     m = model([2, 3, 4])

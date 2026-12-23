@@ -9,7 +9,7 @@ workspace of about 30 small packages under `packages/`, bundled for consumers by
 
 ## Quick start
 
-Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for SGP4 and the conjunction kernel. The optional gravity, coverage and illumination kernels require Rust 1.91 or later. With
+Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for SGP4 and the conjunction kernel. Attitude propagation and the optional gravity, coverage and illumination kernels require Rust 1.91 or later. With
 [mise](https://mise.jdx.dev/), run `mise install`, and prefix commands with `mise exec --` if your
 shell has another Erlang on its PATH. Artifact identities depend on Erlang's term encoding, so check
 `elixir --version` first.
@@ -54,7 +54,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | Package | Purpose |
 |---|---|
 | [`orbital_foundation`](packages/orbital_foundation/README.md) | Domain-neutral primitives: vectors, quaternions, epochs, frames, state vectors, orbit elements, units. |
-| [`orbital_attitude`](packages/orbital_attitude/README.md) | Pointing laws, slew and wheel kinematics, attitude profiles and AEM exchange. |
+| [`orbital_attitude`](packages/orbital_attitude/README.md) | Pointing laws, slew and wheel kinematics, rigid-body propagation, profiles and AEM exchange. |
 | [`orbital_astro`](packages/orbital_astro/README.md) | Environment and frame providers, force models, propagator behaviours, scenarios and runner, access geometry. |
 | [`orbital_estimation_study`](packages/orbital_estimation_study/README.md) | Run orbit determination from pinned measurement inputs and publish evidence. |
 | [`orbital_estimation`](packages/orbital_estimation/README.md) | Batch orbit determination from onboard GNSS fixes, with covariance and residuals. |

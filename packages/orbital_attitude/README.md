@@ -6,6 +6,8 @@ what a body-mounted instrument sees. Quaternions are active Hamilton
 acceleration are inertial vectors in degrees/s and degrees/s². Epochs are
 seconds since J2000 in the specified time scale.
 
+Mix builds the dynamics kernel with Rust 1.91 or later. See [rigid-body propagation](DYNAMICS.md) for passive drift, controlled tracking and wheel diagnostics.
+
 ## A reference profile
 
 This example keeps payload +Z on radial nadir and +X along projected velocity.
