@@ -85,6 +85,96 @@ The physical trial count is bounded by twice the number of eligible
 pass components. Each trial can replay a growing spacecraft history.
 There is no backtracking or global optimum guarantee.
 
+### Physical trial reuse and collection cost
+
+On the 64-spacecraft days the same search now schedules continuous service
+in **17.4 minutes for illumination and 10.1 minutes for mixed**. These
+measurements supersede the historical timing tables below. Use the
+[continuous service command](#continuous-service) with the admission file
+above and a fresh report directory for each run. For quota replace the
+coverage, shell and overlap options with `--site-target 0.002 --demand-seconds 40`.
+Use `mixed` for the second design and replace 64 with 16 for the pilots.
+
+On an eight-core ARM64 host with OTP 29.0.5 and Elixir 1.20.4, one production
+job ran at a time with four workers. Each cell shows before → after.
+The 64-spacecraft coverage days ran in baseline, revised, revised, baseline
+order for each design. Their times are means and RSS is the higher peak
+of each pair. One revised illumination run also traced collections. Quota
+reversed design order between versions at 64. The other figures are single
+runs. The physical timer is inside scheduling. Wall includes publication
+and excludes the independent audit.
+
+| Demand | Design | Assets | Wall s | Scheduling s | Physical s | Peak child RSS MiB |
+|---|---|---:|---:|---:|---:|---:|
+| Coverage | Illumination | 16 | 399.4 → 217.3 | 388.0 → 203.8 | 335.7 → 173.3 | 2,654 → 2,091 |
+| Coverage | Mixed | 16 | 260.7 → 156.9 | 251.4 → 148.5 | 201.1 → 113.5 | 1,330 → 1,852 |
+| Coverage | Illumination | 64 | 3,203.3 → 1,076.7 | 3,163.7 → 1,043.8 | 2,841.5 → 874.4 | 5,844 → 6,524 |
+| Coverage | Mixed | 64 | 1,513.0 → 628.0 | 1,488.9 → 603.4 | 1,239.6 → 448.9 | 4,776 → 4,399 |
+| Quota | Illumination | 16 | 79.1 → 40.2 | 74.9 → 35.9 | 62.5 → 26.4 | 525 → 636 |
+| Quota | Mixed | 16 | 83.1 → 46.2 | 79.5 → 42.6 | 67.0 → 33.4 | 516 → 679 |
+| Quota | Illumination | 64 | 508.4 → 238.9 | 495.7 → 226.4 | 404.9 → 169.5 | 1,351 → 1,696 |
+| Quota | Mixed | 64 | 269.8 → 159.1 | 261.3 → 150.5 | 213.6 → 106.2 | 1,261 → 1,106 |
+
+**Where the time went.** In separate traced 16-spacecraft illumination
+coverage runs, scheduling took 375.1 s initially, 234.0 s with only a
+16 MiB minimum virtual binary heap, and 207.5 s with local battery reuse
+also enabled. All three published identical streams. The collection setting
+accounted for most of the gain. Off-heap binaries had triggered repeated
+full sweeps of the growing search process. Major collections fell from
+1,487 to 83 with the higher threshold. It controls collection frequency,
+reserves no memory up front and is restored when the search exits.
+The tradeoff is higher peak RSS in some runs.
+
+The screened search uses a 16 MiB floor for relay and 4 MiB for quota.
+In the 64-spacecraft illumination relay trace the median old binary heap
+at major collections was 7.1 MiB. At 16 spacecraft, a 4 MiB relay control
+took 216.2 s and 2,051 MiB, against 203.8 s and 2,091 MiB at 16 MiB.
+In contrast, the 64-spacecraft illumination quota comparison at 4 and
+16 MiB took 227.5 and 211.5 s with peaks of 1,370 and 2,571 MiB.
+The smaller quota setting kept most of the gain with much less memory.
+The table reports fresh quota runs with the selected setting.
+
+Battery labels already hit on 2,475 of 2,541 lookups in the original
+illumination pilot. Three hits reused a shorter prefix. The 66 misses
+had no saved label, including 15 with no predecessor. Serializing the
+prefix for comparison took 42.6 s alone. A motion segment references
+its complete phase list, so serialization duplicates shared data. The
+planner now compares the exact local terms, excluding callbacks. A phase
+clock locates a transfer, then the full motion identity, mode, cadences
+and boundary grid must match. Each spacecraft keeps its committed
+checkpoint through the last sampled activity. Inserting a different
+prefix forces replay and rolling back a group restores the old labels.
+The independent replay receives none of these tables.
+
+| Coverage | Assets | Attempts / refused | Acquisition checks before → after | Incoming paths reused | Transfer refinement s | Sampled replay s |
+|---|---:|---:|---:|---:|---:|---:|
+| Illumination | 16 | 4,870 / 3,881 | 4,870 → 2,536 | 1,018 | 54.8 → 12.5 | 78.3 → 34.4 |
+| Mixed | 16 | 6,537 / 5,787 | 6,537 → 3,316 | 857 | 27.4 → 8.7 | 37.9 → 15.3 |
+| Illumination | 64 | 24,512 / 19,446 | 24,512 → 12,744 | 5,019 | 744.7 → 63.3 | 712.6 → 144.8 |
+| Mixed | 64 | 21,350 / 18,372 | 21,333 → 10,973 | 2,943 | 285.6 → 35.1 | 287.9 → 58.0 |
+
+The search still counts each attempted booking and refusal. Quota has
+no immediate retry and kept 5,272 / 7,306 attempts at 16 and 30,088 /
+15,704 at 64 for illumination / mixed. A shorter relay retry samples
+both endpoints again and checks the new conflicts and return. It reuses
+acquisition only for the same source and entry sample, and incoming path
+evidence only for the same motion plan after tracking succeeds. The
+existing timing and probe gate took just 8.5 s across the earlier
+64-spacecraft illumination day. A separate slew approximation would
+duplicate that cheap check. Seventeen mixed attempts at 64 never reached
+acquisition.
+
+**Identity checks.** All schedules, complete decisions, site records,
+credits and independently checked verdicts matched. Quota stream hashes
+matched. In the decompressed coverage streams the only changed data field
+was `attitude_planning.path_constraints.rule_evaluation_count`, which
+also changes the physical and stream hashes. Skipping repeated checks
+reduces callbacks and can shift later cache evictions. At 64 this count
+fell from 77,086,370 to 76,874,969 for illumination and from 59,831,593
+to 59,716,918 for mixed. The two runs of each version matched exactly.
+One and four workers produced identical streams on 80-site, 16-spacecraft
+illumination coverage and mixed quota controls.
+
 ### Matched memory pilot
 
 Two 16-spacecraft illumination runs used all 2,000 sites, the same 0.002 W/m²
@@ -181,8 +271,8 @@ first attempt. That leaves at most 4,834 opportunities where choosing a
 retry end from a failure epoch could help, even assuming every remaining
 first refusal supplied a useful epoch. This upper bound is 24.9% of
 all 19,446 refused trials. The planner keeps the single minimum-length
-retry. Avoiding repeated checks of the same incoming motion would address
-a larger measured cost in trial count.
+retry. The [retry measurements](#physical-trial-reuse-and-collection-cost) above
+separate repeated incoming checks from end-dependent work.
 
 The denominator for requested time includes all 2,000 hours, even at the
 131 sites without an anchor. The 1,869 resolved sites retained 6,570,961.47 s
