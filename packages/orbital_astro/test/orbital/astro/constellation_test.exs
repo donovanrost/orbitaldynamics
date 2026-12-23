@@ -186,6 +186,15 @@ defmodule Orbital.Astro.ConstellationTest do
       %{"ltan_h" => 6, "inclination_deg" => "sso", "count" => 4, "phase_deg" => 1}
     ]
   }
+  test "local noon just west of zero resolves to a replayable node" do
+    sun = {1, -1.0e-17, 0}
+    plane = %{"ltan_h" => 12, "count" => 1, "phase_deg" => 0}
+    design = %{"shells" => [%{@custom | "planes" => [plane]}]}
+    e = Constellation.expand!(design, sun, @year)
+    assert [%{"raan_deg" => 0.0}] = e.slots
+    assert Constellation.expand!(e.evidence["resolved_design"], sun, @year) === e
+  end
+
   test "gaps filter the global order without changing slot labels or class allocation" do
     a = walker("walker_delta", 53, 12, 3, 1)
     intact = resolve([a, @custom])

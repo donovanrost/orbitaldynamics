@@ -158,7 +158,7 @@ defmodule Orbital.Astro.Constellation do
         close?(x, u) and close?(y, v),
         do: raise(ArgumentError, "coincident active constellation slots")
 
-    Map.update(seen, {c, a, b}, [{x, y}], &[{x, y} | &1])
+    Map.update(seen, {c, Integer.mod(a, @bins), Integer.mod(b, @bins)}, [{x, y}], &[{x, y} | &1])
   end
 
   defp close?(a, b), do: abs(a - b) <= @tol or 360 - abs(a - b) <= @tol

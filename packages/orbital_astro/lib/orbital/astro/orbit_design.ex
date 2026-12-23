@@ -23,6 +23,12 @@ defmodule Orbital.Astro.OrbitDesign do
     {x, y, _} = Arguments.unit!(sun_direction, "sun_direction")
     hour = Arguments.number!(local_time_ascending_node_h, "local_time_ascending_node_h", 0, 24)
     angle = :math.atan2(y, x) * 180 / :math.pi() + 15 * (hour - 12)
-    angle - 360 * :math.floor(angle / 360)
+    wrap_deg(angle)
+  end
+
+  @doc "Reduce an angle to [0, 360), including roundoff at the zero meridian."
+  def wrap_deg(angle) do
+    wrapped = angle - 360 * :math.floor(angle / 360)
+    if wrapped >= 360 or wrapped < 0, do: 0.0, else: wrapped
   end
 end

@@ -84,7 +84,12 @@ defmodule Orbital.Astro.Constellation.Design do
     phase = angle!(shell["phase_deg"])
 
     for j <- 0..(p - 1) do
-      explicit(h, i, wrap(node + j * span / p), uniform(div(t, p), wrap(phase + j * f * 360 / t)))
+      explicit(
+        h,
+        i,
+        OrbitDesign.wrap_deg(node + j * span / p),
+        uniform(div(t, p), OrbitDesign.wrap_deg(phase + j * f * 360 / t))
+      )
     end
   end
 
@@ -117,8 +122,8 @@ defmodule Orbital.Astro.Constellation.Design do
     value
   end
 
-  defp wrap(deg), do: deg - 360 * :math.floor(deg / 360)
-  defp uniform(count, phase), do: for(s <- 0..(count - 1), do: wrap(phase + s * 360 / count))
+  defp uniform(count, phase),
+    do: for(s <- 0..(count - 1), do: OrbitDesign.wrap_deg(phase + s * 360 / count))
 
   defp phases!(%{"count" => n, "phase_deg" => a} = m)
        when map_size(m) == 2 and is_integer(n) and n in 1..6000, do: uniform(n, angle!(a))
@@ -130,7 +135,7 @@ defmodule Orbital.Astro.Constellation.Design do
     {angles, _} =
       Enum.map_reduce(xs, -1.0, fn x, last ->
         a = angle!(x)
-        offset = wrap(a - start)
+        offset = OrbitDesign.wrap_deg(a - start)
         if offset <= last, do: raise(ArgumentError, "phases_deg must be in strict cyclic order")
         {a, offset}
       end)
