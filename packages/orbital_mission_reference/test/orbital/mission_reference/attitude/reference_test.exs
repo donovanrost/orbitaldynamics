@@ -17,6 +17,97 @@ defmodule Orbital.MissionReference.Attitude.ReferenceTest do
     {mission, study}
   end
 
+  test "closed-loop reference mission tracks slew and law segments and balances inertial momentum" do
+    alias Orbital.Attitude.{Dynamics, Profile}
+    alias Orbital.Attitude.Dynamics.{Model, Result}
+    alias Orbital.Foundation.Epoch
+    alias Orbital.Astro.Environment.{AnalyticSun, EphemerisTime}
+    {mission, study} = inputs()
+    {profile, sources} = Reference.profile!(Reference.run!(mission, study), "demo-1")
+    start = hd(profile.segments).start
+    stop = List.last(profile.segments).stop
+    {:ok, pose} = Profile.evaluate(profile, sources, start)
+    initial = Map.merge(pose, %{frame: profile.frame, epoch: Epoch.new!(start, :utc)})
+    axes = [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}]
+
+    wheels =
+      for axis <- [{1, 1, 1}, {1, -1, -1}, {-1, 1, -1}, {-1, -1, 1}],
+          do: [axis: axis, max_torque_nm: 0.2, capacity_nms: 2]
+
+    plates =
+      for axis <- axes,
+          sign <- [-1, 1],
+          do: %{
+            area_m2: 1,
+            normal_b: Vector3.scale(axis, sign),
+            cop_b_m: {0.1, 0.05, 0.02},
+            cd: 2.2,
+            rho_spec: 0.3,
+            rho_diff: 0.2
+          }
+
+    model =
+      Model.new!(
+        inertia_tensor_kg_m2: [[3, 0, 0], [0, 4, 0], [0, 0, 2]],
+        wheels: wheels,
+        plates: plates,
+        gravity_gradient: true,
+        srp: true,
+        drag: true
+      )
+
+    source = hd(Map.values(sources))
+
+    orbit = fn times ->
+      {:ok, rows} = source.(times)
+
+      {:ok,
+       Enum.zip_with(times, rows, fn t, row ->
+         %{
+           state: row.state,
+           density_kg_m3: 1.0e-12,
+           sun_position_km: AnalyticSun.position(%AnalyticSun{}, EphemerisTime.tdb(t, :utc))
+         }
+       end)}
+    end
+
+    {:ok, r} =
+      Dynamics.propagate(model, initial,
+        duration_s: stop - start,
+        step_s: 0.05,
+        tick_s: 0.05,
+        orbit: orbit,
+        tracking: [profile: profile, sources: sources, omega_n: 2.0]
+      )
+
+    rows =
+      for i <- 0..(r.count - 1) do
+        d = Result.at(r, i)
+        {:ok, pose} = Profile.evaluate(r.profile, %{}, d.epoch_s)
+        external = Vector3.add(d.gravity_gradient_nm, Vector3.add(d.drag_nm, d.srp_nm))
+        {d, Quaternion.rotate(pose.quaternion, external)}
+      end
+
+    for s <- profile.segments do
+      errors =
+        for {d, _} <- rows, d.epoch_s >= s.start and d.epoch_s < s.stop, do: d.tracking_error_deg
+
+      assert Enum.max(errors) < if(s.kind == :law, do: 0.01, else: 0.02)
+    end
+
+    impulse =
+      Enum.reduce(Enum.chunk_every(rows, 2, 1, :discard), {0, 0, 0}, fn [{a, x}, {b, y}], sum ->
+        Vector3.add(sum, Vector3.scale(Vector3.add(x, y), (b.epoch_s - a.epoch_s) / 2))
+      end)
+
+    {first, _} = hd(rows)
+    {last, _} = List.last(rows)
+    change = Vector3.subtract(last.momentum_inertial_nms, first.momentum_inertial_nms)
+    assert Vector3.norm(Vector3.subtract(impulse, change)) < 1.0e-9
+    assert r.summary.max_momentum_residual_nms < 1.0e-11
+    assert Enum.all?(r.summary.wheels, &(&1.margin_nms > 0))
+  end
+
   test "diagnostic retention option rejects non-boolean values before preparing a mission" do
     for value <- [nil, "false", 0] do
       assert_raise ArgumentError, ~r/include_samples must be boolean/, fn ->
