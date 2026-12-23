@@ -2,8 +2,8 @@
 
 `Orbital.Lifetime` predicts mean perigee crossing times for Earth LEO and tests a disposal
 deadline. Runs are offline and deterministic for a given model, backend and weather series.
-This is a mission-design screen. It does not establish regulatory compliance or predict a
-ground impact, uncontrolled reentry window or survival probability.
+For a phase-resolved interface crossing and uncertainty window, see [Reentry](#reentry).
+These design screens do not establish compliance or predict impact or survival.
 
 ## Example
 
@@ -183,3 +183,215 @@ Elixir horizon two years. Costs use total simulated case-years including early s
 
 The 25-year example including all three cases and both nominal-case searches took 6.65 s
 with native density. The benchmark prints the brackets and timings.
+
+## Reentry
+
+Use `Orbital.Lifetime.reentry!/2` for a prediction of the **first descending WGS-84
+geodetic interface crossing**. The default is 80 km, an altitude used in
+[reentry assessments](https://openportal.isti.cnr.it/data/2018/443316/2018_443316.pdf#page=24).
+The object may break up earlier. The model holds mass, attitude and effective drag
+area constant through the crossing.
+
+```elixir
+entry = %{
+  "epoch_s" => 852033600,
+  "orbit" => %{"perigee_km" => 195, "apogee_km" => 195, "inclination_deg" => 51.6,
+               "raan_deg" => 23, "argument_of_perigee_deg" => 40,
+               "mean_argument_of_latitude_deg" => 40},
+  "mass_kg" => 100, "area_m2" => 1, "drag_coefficient" => 2.2,
+  "cases" => %{"nominal" => "moderate"},
+  "uncertainty" => %{"drag_log_sigma" => 0.1, "seed" => 1, "samples" => 200}
+}
+
+report = Orbital.Lifetime.reentry!(entry, max_concurrency: 4)
+report["nominal"]["reentry_epoch_s"]
+report["sampled"]["percentiles"]
+report["footprint"]["basis"]
+```
+
+The two orbit formats and physical limits above apply, with these changes.
+
+- Mean elements require `mean_argument_of_latitude_deg` (M + ω, −360 to 360).
+  Cartesian J2000 vectors already carry phase. Start above the interface. A low
+  perigee can trigger immediate numerical propagation. Use `interface_km` from 60
+  to 150 and `horizon_years` (default 1, maximum 100, end by 3155716700 UTC seconds).
+  A short forecast with daily weather is preferable near reentry.
+- Supply a `nominal` case. Other cases are deterministic weather sensitivities.
+  The same prepared weather drives both phases. The terminal propagator respects
+  weather knots and three-hour slot boundaries. Pass `eop:` an EarthOrientation.Timeline
+  covering all queries, including the reference track. Nominal IERS rotation assumes
+  zero UT1−UTC, pole offsets, polar motion and excess length of day. Four-hour celestial
+  pole tables are prepared in blocks of up to seven days for the default timeline.
+- The mean conversion also averages the sine and cosine of M + ω after subtracting
+  centred secular drift. At each midpoint the phase rate is n + ω̇ + ¾ J₂ n (R/p)²
+  √(1−e²)(3 cos² i−1), with p = a(1−e²). The existing averaged density probes retain
+  the uniform rotation convention. A loss exceeding `handoff_loss_km` (default 1 km
+  per revolution), or mean perigee reaching max(120, interface + 20) km, ends averaging.
+  The latter uses the mean radius convention above.
+- Fixed-point inversion removes short-period terms by re-averaging trial Cartesian
+  states. The handoff reports absolute closure errors in km for a (≤0.001),
+  dimensionless x and y (≤1e-7), and radians for i, node and u (≤1e-6).
+  Direct entry from Cartesian input preserves that state and has null inversion error.
+  DOP853 integrates J2 gravity and co-rotating NRLMSISE-00 drag, with an adaptive
+  search for the altitude crossing and dense-output bisection to a 1 ms bracket.
+  This tolerance describes event location along the computed orbit only.
+
+### Reading the windows
+
+The JSON-safe `reentry_prediction.v1` report gives UTC seconds since J2000 noon for
+epochs, seconds for durations and epoch shifts, and degrees for geographic points.
+A censored nominal run has no crossing by the horizon and no heuristic or footprint.
+A sensitivity shift is null if either epoch is unavailable.
+
+- `heuristic` gives ±`heuristic_fraction` (0–1, default 0.20) of nominal remaining
+  time. [ESA describes this convention and its limits](https://blogs.esa.int/rocketscience/2018/03/28/why-its-tough-to-predict-reentries/).
+  It already reflects multiple sources of error. It carries no guaranteed coverage
+  and is never added to the sampled spread.
+- `sampled` is null by default. Under `uncertainty`, set `drag_log_sigma` for the
+  effective Cd A/m multiplier. Constant density bias is exactly degenerate with
+  that multiplier. Set `time_log_sigma` only for additional residual error on
+  remaining time. Both use independent exp(σ Z) factors for standard normal Z
+  (median 1, σ from 0 to 1, default 0). Time scaling changes only adjusted epochs.
+  Each draw retains its physical epoch and point.
+- Optional `state_covariance` is a symmetric positive semidefinite 6×6 matrix in
+  J2000 [x,y,z,vx,vy,vz] order, in km and km/s, at the initial epoch. The factor
+  multiplies six independent standard normals before mean conversion. Invalid
+  realizations fail the run. No covariance or attitude uncertainty is inferred.
+  `weather_weights` maps case names to nonnegative relative weights with positive
+  sum. A draw selects one whole profile, independently of the other inputs.
+  Without weights every draw uses nominal weather. The monthly forecast percentiles
+  do not define a joint distribution or resolve storms.
+- `samples` defaults to 200 (2–10000), `seed` to 1 (0–2147483647). Draws use
+  explicit exsss state before parallel dispatch (default up to four workers).
+  The p05, p50 and p95 adjusted epochs use nearest ranks. Each includes the shift
+  from the first half of the ensemble and a central 95% binomial order-statistic
+  interval for sampling uncertainty in that quantile. Null endpoints are unbounded.
+  If any draw is censored, percentiles and the footprint are withheld. Time scaling
+  can change rank order even for a censored draw.
+- `sensitivities` varies one log multiplier by ±σ or one covariance factor column
+  by ±1 at a time, and compares each named weather case to nominal. These shifts
+  can be asymmetric. They are not additive shares of variance.
+
+The footprint is **context, not an impact corridor**. Its basis is sampled p05–p95
+when available, otherwise the heuristic when sampling is off. For spans up to one
+day, the reference circle uses the nominal interface radius and angular momentum
+direction, circular mean motion and secular J2 node drift. It passes through the
+nominal point and is projected to WGS-84 at intervals up to 30 seconds. Longer
+windows use only a latitude envelope. The largest nominal or sampled plane latitude
+plus 1° allows for ellipsoid and pole tilt through 2100 under ordinary Earth orientation.
+Longitude coverage is not guaranteed. Phase errors accumulate over long leads.
+Use physical sample points to inspect the spread away from the reference circle.
+
+### Fitting drag and using GP records
+
+Use the distribution package for [TLE or OMM input](../orbital_sgp4/README.md).
+Given chronological decoded SGP4 elements from one object, convert each at its own
+epoch. The transformation to J2000 is essential. B* is not a physical drag coefficient.
+
+```elixir
+alias Orbital.{Lifetime, Sgp4}
+alias Orbital.Foundation.{Epoch, Frame}
+policy = Orbital.Astro.EarthOrientation.Timeline.nominal()
+history = for elements <- records do
+  {:ok, model} = Sgp4.init(elements)
+  {:ok, state} = Sgp4.state_at(model, elements.epoch,
+    frame: Frame.earth_inertial_j2000(), policy: policy)
+  {Epoch.to_seconds(state.epoch), %{"position_km" => Tuple.to_list(state.position_km),
+                                  "velocity_km_s" => Tuple.to_list(state.velocity_km_s)}}
+end
+weather = %{"nominal" => prepared_weather}
+fit = Lifetime.fit_drag!(history, weather: weather)
+{epoch, orbit} = List.last(history)
+b = fit["effective_cd_area_mass_m2_kg"]
+Lifetime.reentry!(%{"epoch_s" => epoch, "orbit" => orbit, "mass_kg" => 1,
+                    "area_m2" => b / 5, "drag_coefficient" => 5,
+                    "horizon_years" => 16 / 365.25}, weather: weather)
+```
+
+The last call represents the fitted ratio with unit mass. Supply weather spanning
+the history and prediction. The fit needs at least three strictly increasing
+epochs, mean perigee above 120 km and positive net semimajor-axis loss exceeding
+√2 × `noise_km` (default zero). Use a short arc without maneuvers. Each segment
+restarts at its observed mean state. Golden-section search in log Cd A/m minimizes
+the sum of squared final mean-a residuals in km, assuming a single minimum over
+`bounds:` (default {1e-6, 0.25} m²/kg). Check `at_bound`, residuals and scatter.
+Adjacent segments share observations. The scatter supplies no formal uncertainty
+on the fitted ratio or its future value.
+
+### Reentry verification
+
+From 2027-01-01 UTC with moderate constant activity, Cd A/m = 0.022 m²/kg,
+Ω = 23°, ω = u = 40°. The direct run starts at the same inverted state and uses
+numerical forces throughout. The loss columns compare integrated mean-a change
+over the first revolution from handoff, with numerical endpoints re-averaged.
+The final column is the larger absolute time change for 0.5 and 2 km/rev.
+
+| Mean altitudes km | i ° | Direct s | Hybrid s | Direct loss km | Averaged loss km | Max shift s |
+|---|---:|---:|---:|---:|---:|---:|
+|220 / 220|51.6|222231|222359|1.0740|1.0789|128|
+|320 / 320|97.6|3572183|3570239|1.0547|1.0551|448|
+|210 / 480|51.6|1897679|1896568|1.0045|1.0044|325|
+|345 / 345|51.6|5175684|5184148|1.0373|1.0595|127|
+
+These cases meet max(300 s, 0.5% of remaining time), 3% loss agreement and
+600 s threshold sensitivity. They do not bound other orbits. At 150 km a
+separate 10 s maximum-step replay agrees to 10 m at the predicted time.
+Independent rotation and geodetic checks use PyERFA 2.0.1.5. From 170 km,
+200 drag-only draws with σ = 0.1 and seed 1 gave median and 95th percentile
+distances of 64 and 709 km to the nearest sampled track point, including draws
+outside the central window (6371 km great-circle convention).
+
+Starting at 160 km, then restarting from the same trajectory after 9000 and 15000 s,
+16 draws gave p05–p95 widths of 10282, 5473 and 1979 s for drag σ = 0.1.
+For residual time σ = 0.1 alone the widths were 8513, 4766 and 2268 s.
+The heuristic width stays at 40% of predicted remaining time. A separate four-day
+fit to daily numerical states from 300 km recovered 0.02213 m²/kg (0.59% high).
+
+The [historical replay](../orbital_dynamics/test/orbital_dynamics/reentry_test.exs)
+uses catalog object 59681. The [Space Reentry Catalog](https://planet4589.org/space/reentry/reentry2.html)
+lists 2026-01-22 22:31 UTC. Treat that as a catalog estimate, without assuming an
+independently measured 80 km crossing. Each fit uses the last five distinct sets
+at or before a cutoff 7, 3 or 1 days ahead of that epoch. Observed weather and
+centred flux include future information, so this tests retrospective reconstruction.
+Positive error means late relative to actual remaining time.
+
+| Lead days | Fitted Cd A/m m²/kg | Relative error | Catalog time inside ±20% of prediction |
+|---:|---:|---:|---|
+|7.084|0.010828|+15.0%|yes|
+|3.372|0.011215|+21.6%|yes|
+|1.709|0.014135|−11.8%|yes|
+
+- [Element pairs](../orbital_dynamics/test/fixtures/reentry/59681.tle) are USSPACECOM
+  [basic GP data](https://www.space-track.org/documentation) via CelesTrak.
+  Extract the two numbered lines for 59681 from each `raw-data/tle-data.txt` snapshot
+  in the [archive](https://github.com/jtmiclat/celestrak-historical/tree/2d51526a9a4d4b49931d6627874c8fa0d1344ca6),
+  from 5638e18471e65d02d72375dd2fe3d4bfe5843aaa through that revision inclusive.
+  Sort by element epoch, deduplicate identical records and use LF endings.
+- [Daily profile](../orbital_dynamics/test/fixtures/reentry/weather.json) derived from
+  [GFZ Helmholtz Centre for Geosciences](https://kp.gfz.de/app/files/Kp_ap_Ap_SN_F107_since_1932.txt),
+  [Matzka et al. 2021](https://doi.org/10.1029/2020SW002641),
+  [Kp data](https://doi.org/10.5880/Kp.0001), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Observed flux from the Dominion Radio Astrophysical Observatory and Natural Resources Canada.
+  At each UTC noon from January 9 through February 9, 2026 use previous-day F10.7obs,
+  centred 81-day arithmetic mean F10.7obs rounded to five decimals and current Ap.
+  Interpolate linearly. Sunspot numbers are excluded.
+
+Run from the repository root after building the native kernel as above.
+
+```sh
+REENTRY_METRICS=1 LIFETIME_NATIVE=1 tools/test --jobs 1 --only-changed orbital_lifetime -- --include integration
+REENTRY_METRICS=1 tools/test --jobs 1 --only-changed orbital_dynamics -- --include integration test/orbital_dynamics/reentry_test.exs
+(cd packages/orbital_lifetime && mix run dev/reentry.exs)
+```
+
+Warm median seconds over three native runs on the same machine as above,
+including sensitivities and report construction, using the example at two heights.
+
+| Lead days | 50 serial | 50, four workers | 200, four | 800, four |
+|---:|---:|---:|---:|---:|
+|1.08|4.12|1.42|4.82|17.63|
+|31.99|7.18|2.20|7.35|28.12|
+
+The short nominal run took 545 numerical steps and 8173 density evaluations,
+about 78 ms per simulated day. Mean conversion took 0.71 ms. Building a 1008-point
+track took 5.1 ms. Fitting four daily intervals took 23 ms total.
