@@ -157,10 +157,13 @@ rejects multiple recorders, background or phase flows, receives, external
 contacts and allocated passes. Imaging without a contact plan still supports
 external playback.
 
-The route planner proposes one-shot camera starts based on geometry and
-value. Four workers can evaluate independent proposals. The order of
-commitment is independent of worker count. The proposal cannot anticipate
-physical refusals. The allocator commits these
+The route planner screens fixed camera starts against each spacecraft's
+available static budgets. Up to twelve affordable windows are searched
+jointly. Larger sets are routed in spacecraft ID order. Independent routes
+can run on four workers. Each route keeps affordable visits in descending
+order of value times duration. Ties favour targets with fewer affordable
+spacecraft later in the order, then the lowest opportunity ID. Only retained
+visits consume shared demand. The allocator commits these
 starts and RF sessions chronologically. Captures track the target. Playback
 holds nadir with ideal antenna steering inside a body-referenced cone.
 A zero steering limit gives a rigid nadir antenna. Each activity owns the
@@ -174,8 +177,15 @@ from the capture start up to, but excluding, its end plus the guard. This
 test uses the current lanes, timing and already recorded bits. It cannot
 count the proposed frame. The guard is a heuristic. Physical feasibility
 is tested on the actual transition. Equal-priority RF starts favour the
-earliest queued deadline. Refused captures get no second proposal. The
-algorithm is greedy and offers no guarantee of optimality or deadlines.
+earliest queued deadline.
+
+After a refusal, the target gets at most one more proposal. The allocator
+chooses the earliest strictly later pass on any spacecraft, breaking ties by
+spacecraft and opportunity ID. It checks gaps to committed and pending work
+and reserves enough budget for every pending capture on that spacecraft.
+The new pass enters the same queue and gets the same live playback guard
+and physical checks. The gap test cannot predict every slew. This greedy
+procedure guarantees neither optimality nor delivery by the deadline.
 
 ### Reading the ledger
 
@@ -247,61 +257,67 @@ service and separates late delivery from pending data.
 
 The earlier study used four fixed five-minute allocations per spacecraft.
 It collected 232 frames and drained 29,192,355,840 bits. The other 24 targets
-lacked daylight. With one geometric proposal per eligible target and no
-reassignment after refusal, 156 kept the same opportunity and 27 moved.
-Of 49 refusals, 26 hit the 48-observation spacecraft budget, 14 failed
-the incoming transition, five failed the outgoing transition, two protected
-playback, one conflicted with another activity and one exceeded tracking
-acceleration. The schedule had 183 captures and 82 sessions. Two frames
-remained aboard with deadlines beyond the horizon. The other 181 finished
-in a median 2,293.24 s and a maximum 16,740.90 s. Of 23,026,728,960 bits
-captured, 22,775,070,720 were delivered. The 90-minute deadline shortfall
-was 2,298,478,592 bits. Minimum sampled excess link margin was 7.98 dB.
+lacked daylight. The first joint schedule selected 183 images and completed
+181 deliveries. It lost 26 targets to exhausted observation budgets.
+Budget-aware routing recovered all 26. Before retries it captured 217
+images. Eight initial proposals failed incoming transitions, three failed
+outgoing transitions, two conflicted with other activities, one protected
+playback and one exceeded the tracking acceleration limit. Fourteen received
+a later proposal and all fourteen succeeded. Only one target remained
+unscheduled after an outgoing transition failure.
 
-The fleet template gives each spacecraft 48 observation tokens. Each
-accepted image costs one. RF sessions and rejected trials cost none.
-The earlier planner also reached this cap on two spacecraft, but could
-assign later routes after observing earlier refusals. The joint planner
-reserves each target in the geometric proposal before physical trials.
-All 26 token refusals occurred on demo-1, which had already taken 48
-images. Other spacecraft cannot reclaim those targets in this pass.
+The 231 captures cover all 183 targets from the first joint schedule.
+Across 115 sessions, 28,445,769,728 of 29,066,526,720 bits reached the ground.
+Of the 226 completed frames, median latency was 1,920.08 s, the 95th percentile
+was 10,683.46 s and the maximum was 16,743.45 s. The 90-minute deadline
+shortfall rose from 2,298,478,592 to 2,801,795,072 bits. Five unfinished
+frames had 620,756,992 bits pending inside their deadlines. Minimum sampled
+excess link margin was 7.95 dB.
 
-| Spacecraft | Former images | Joint images (tokens used) | RF sessions |
-|---|---:|---:|---:|
-| demo-1 | 48 | 48 | 14 |
-| demo-2 | 0 | 0 | 0 |
-| demo-3 | 0 | 0 | 0 |
-| demo-4 | 0 | 0 | 0 |
-| demo-5 | 13 | 13 | 5 |
-| demo-6 | 18 | 15 | 11 |
-| demo-7 | 1 | 0 | 0 |
-| demo-8 | 1 | 1 | 1 |
-| demo-9 | 0 | 0 | 0 |
-| demo-10 | 48 | 47 | 16 |
-| demo-11 | 37 | 24 | 8 |
-| demo-12 | 28 | 4 | 4 |
-| demo-13 | 15 | 12 | 6 |
-| demo-14 | 7 | 4 | 4 |
-| demo-15 | 13 | 12 | 9 |
-| demo-16 | 3 | 3 | 2 |
+Each spacecraft starts with 48 tokens. Only accepted images spend a token.
+The planner trimmed 75 visits across successive routes before reserving
+targets. A target can be trimmed on several spacecraft. The initial column
+excludes retries, which can use tokens released by refusals.
 
-Two fresh-VM runs in each order with native preparation and solar contacts
-averaged 94.31 s for the joint day. The former imaging day averaged 53.85 s
-and the standalone 256-request RF day 84.05 s. The latter has a different
-workload from the 96 RF alternatives in the joint day. These times compare
-study costs, not equivalent schedules. The unchanged standalone RF schedule
-averaged 84.94 s on the joint planner.
+| Spacecraft | Initial proposals | Retries | Images (tokens used) | RF sessions |
+|---|---:|---:|---:|---:|
+| demo-1 | 48 | 1 | 45 | 18 |
+| demo-2 | 0 | 2 | 2 | 2 |
+| demo-3 | 0 | 2 | 2 | 2 |
+| demo-4 | 0 | 0 | 0 | 0 |
+| demo-5 | 13 | 0 | 13 | 5 |
+| demo-6 | 17 | 0 | 15 | 11 |
+| demo-7 | 0 | 3 | 3 | 3 |
+| demo-8 | 1 | 3 | 4 | 4 |
+| demo-9 | 0 | 0 | 0 | 0 |
+| demo-10 | 48 | 0 | 46 | 19 |
+| demo-11 | 36 | 0 | 33 | 9 |
+| demo-12 | 29 | 1 | 29 | 15 |
+| demo-13 | 16 | 0 | 15 | 8 |
+| demo-14 | 7 | 2 | 9 | 8 |
+| demo-15 | 14 | 0 | 12 | 9 |
+| demo-16 | 3 | 0 | 3 | 2 |
 
-| Joint stage | Mean wall time |
-|---|---:|
-| Opportunity generation | 43.889 s |
-| Scheduling including proposal, trials and replay | 49.890 s |
-| Geometric proposal | 34.1 ms |
-| 230 capture trials | 31.574 s |
-| 98 RF trials including shorter retries | 13.116 s |
-| Final resource replay | 2.864 s |
-| Compact inventory report | 0.352 ms |
-| Endpoint verification | 71.4 ms |
+On the same day, two fresh runs of each planner in opposite orders
+averaged 94.16 s before budget-aware assignment and 82.77 s after it.
+Both used native preparation and solar contacts. The new plan required
+more trials. Compact recorder replay now reuses checks when the state is
+unchanged and the same mode, phase and step duration recur without an
+allocated contact schedule. During stationary holds with native trajectory
+coverage, pointing also stays fixed. Every interval still counts against
+the evaluation budget.
+
+| Joint stage | Earlier mean | Current mean |
+|---|---:|---:|
+| Opportunity generation | 44.150 s | 44.122 s |
+| Scheduling including proposal, trials and replay | 49.499 s | 38.087 s |
+| Capture proposal | 34.294 ms | 70.892 ms |
+| Capture trials (230 → 245) | 31.376 s | 23.588 s |
+| RF trials including shorter retries (98 → 153) | 12.977 s | 10.863 s |
+| Sampled resource replay | 29.888 s | 7.510 s |
+| Final resource replay | 2.838 s | 1.199 s |
+| Compact inventory report | 0.355 ms | 0.436 ms |
+| Endpoint verification | 67.087 ms | 81.418 ms |
 
 The stage timers overlap. The compact report omits sampled resource histories.
 The [one-frame fixture](../../../orbital_bench/test/orbital/bench/plan_validation/delivery_test.exs)
