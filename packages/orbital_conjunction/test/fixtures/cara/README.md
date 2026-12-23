@@ -46,3 +46,19 @@ The 53 workbook and 12 Alfano counts all meet that tolerance. The two workbook d
 | Alfano 12 | 0.0024415474 | 0.0024131039–0.0024323849 | 0.000135 |
 
 Only case 12 fails at 1e−3. It has identical nominal velocities and several flux peaks. The integrated count agrees with the published 3D calculation to better than 1e−7 relative. A count of entries can include repeated contacts and the peak-overlap model uses local linearizations. This comparison cannot isolate which effect explains the Monte Carlo difference. The result requires review.
+
+## Curvilinear usage indicators
+
+Run `python dev/usage_reference.py /path/to/pinned/checkout` after generating `pc3d.json`, using the Python 3.11 environment and exact package versions listed under offset variation. The generator reads the same source messages, workbook and spreadsheets, with the lower covariance triangles from the count fixture. The `sources` map in `usage.json` records SHA-256 hashes of upstream inputs. The data agreements above apply.
+
+The [workbook](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DataFiles/PcTestCaseCDMs/CARA_PcMethod_Test_Conjunctions.xlsx) publishes `ViolationsPc2D`. The [upstream test](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DistributedMatlab/ProbabilityOfCollision/UnitTests/PcMultiStep_UnitTest.m#L160) checks only whether it is positive. All 53 flags agree, including 24 zeros, 26 codes of 100 and three of 111. Reading the digits as Inaccurate, Offset and Extended also matches every case. This encoding is inferred. The data cannot distinguish the order of the last two digits.
+
+The numerical values come from an independent implementation of [UsageViolationPc2D](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DistributedMatlab/ProbabilityOfCollision/Utils/UsageViolationPc2D.m). Python uses complex-step derivatives of the two-body equinoctial solution, a product of Gaussian precisions for peak overlap and a normalized least-squares fit. The Rust implementation uses analytic derivatives and a covariance-sum gain. The two agree on all 84 outcomes and all successful refinement levels. Seven pairs lack positive definite covariances, two have nonpositive curvature and one has zero relative speed. No input takes the non-decreasing extrapolation branch or exhausts refinement.
+
+| Quantity over 74 converged cases | Largest difference | Test tolerance |
+|---|---:|---:|
+| Extended, absolute | 1.69e−7 | 1e−5 |
+| Offset, absolute | 9.42e−8 | 1e−5 |
+| Inaccurate, absolute | 3.42e−6 | 1e−5 |
+| Log factor, absolute | 4.43e−5 | 1e−4 |
+| High proxy, relative | 4.37e−5 | 1e−4 |

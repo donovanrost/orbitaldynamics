@@ -41,7 +41,7 @@ defmodule Orbital.Conjunction do
   reject projected covariance needing CARA's radius-dependent floor.
 
   At TCA, pass `pc3d: true` for Hall's expected collision count or
-  `pc3d: [mode: :triggered]` to check the initial rectilinear indicators
+  `pc3d: [mode: :triggered]` to check curvilinear usage indicators
   and offset variation first. Supply full positive definite state covariances.
   Optional `:window_s` bounds straddle zero and `:max_evaluations` caps the time samples.
 

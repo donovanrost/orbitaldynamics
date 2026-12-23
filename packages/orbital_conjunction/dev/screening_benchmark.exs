@@ -186,7 +186,14 @@ value =
           String.starts_with?(f, "pc3d"),
           do: f
 
-    {byte_size(JSON.encode!(value)), value["counts"]["diagnostics"], Enum.frequencies(flags)}
+    reasons =
+      for e <- value["events"],
+          u <- e["updates"],
+          reason <- u["recomputed"]["pc3d"]["trigger"] || [],
+          do: reason
+
+    {byte_size(JSON.encode!(value)), value["counts"]["diagnostics"], Enum.frequencies(flags),
+     Enum.frequencies(reasons)}
   else
     value
   end

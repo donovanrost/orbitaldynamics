@@ -1,13 +1,15 @@
 defmodule Orbital.Conjunction.Pc3DTest do
   use ExUnit.Case, async: true
   alias Orbital.Conjunction
-  alias Orbital.Conjunction.{Pc3D, Cdm}
+  alias Orbital.Conjunction.{Pc3D, Cdm, Covariance, Pc3DNative}
   alias Orbital.Foundation.{StateVector, Frame, Epoch}
   @dir Path.join(__DIR__, "fixtures/cara")
   defp read(name), do: JSON.decode!(File.read!(Path.join(@dir, name)))["cases"]
 
   defp objects(row, ref) do
-    Enum.zip_with(row["objects"], ref["covariances"], fn obj, c ->
+    covariances = ref["covariances"] || Enum.map(row["objects"], & &1["covariance"])
+
+    Enum.zip_with(row["objects"], covariances, fn obj, c ->
       [x, y, z, u, v, w] = obj["state"]
       {StateVector.new!({x, y, z}, {u, v, w}, Epoch.new!(0), Frame.gcrf()), {:inertial, c}}
     end)
@@ -39,6 +41,8 @@ defmodule Orbital.Conjunction.Pc3DTest do
 
               if id == "Spreadsheet2" do
                 refute n.offset_variation.exceeds_boundary?
+                assert n.pc3d.usage.basis == :curvilinear
+                assert n.pc3d.trigger == [:extended, :offset]
                 assert n.pc3d.nc > 2.5 * n.probability
                 assert n.pc3d.peaks > 1 and n.pc3d.review?
               end
@@ -94,5 +98,96 @@ defmodule Orbital.Conjunction.Pc3DTest do
       assert n.pc3d.status == :unavailable
       assert n.probability == original.probability
     end
+  end
+
+  test "independent usage values and published workbook violations" do
+    refs = read("usage.json")
+    counts = read("pc3d.json")
+    messages = File.read!(Path.join(@dir, "messages.json.gz")) |> :zlib.gunzip() |> JSON.decode!()
+    assert map_size(refs) == 84
+    assert Enum.count(refs, fn {_, row} -> Map.has_key?(row, "violations") end) == 53
+
+    for row <- read("offset_variation.json") do
+      id = row["id"]
+      ref = Map.fetch!(refs, id)
+      r = row["radius_km"]
+
+      [{p, a}, {s, b}] =
+        if row["objects"] do
+          objects(row, counts[id])
+        else
+          {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[id], profile: :producer)
+          {:ok, {p, a, s, b, _, _}} = Cdm.inputs(msg, radius_km: r, offset_variation: true)
+          [{p, a}, {s, b}]
+        end
+
+      u = Pc3DNative.usage(pack(p, a), pack(s, b), r)
+      assert u.reason == ref["reason"], id
+      assert u.solves <= 23 and u.iterations <= 100 * u.solves
+
+      if u.reason == "converged" do
+        assert u.level == ref["level"], id
+
+        for field <- [:extended, :offset, :inaccurate] do
+          assert_in_delta u[field], ref[Atom.to_string(field)], 1.0e-5, id
+        end
+
+        assert_in_delta u.log_factor, ref["log_factor"], 1.0e-4, id
+        assert_in_delta u.proxy, ref["proxy"], 1.0e-4 * ref["proxy"], id
+
+        if code = ref["violations"] do
+          flags = [u.inaccurate > 0.02, u.offset > 0.01, u.extended > 0.02]
+          assert Enum.any?(flags) == code > 0, id
+
+          assert flags == [div(code, 100) == 1, rem(div(code, 10), 10) == 1, rem(code, 10) == 1],
+                 id
+        end
+      end
+    end
+  end
+
+  defp pack(x, c) do
+    {:ok, matrix} = Covariance.full(c, x)
+
+    Enum.map(
+      Tuple.to_list(x.position_km) ++ Tuple.to_list(x.velocity_km_s) ++ List.flatten(matrix),
+      &(&1 * 1.0)
+    )
+  end
+
+  test "strict indicator cutoffs, inclusive proxy gate and independent failure escalation" do
+    base =
+      Map.merge(Pc3D.usage_parameters(), %{
+        status: :converged,
+        extended: 0.02,
+        offset: 0.01,
+        inaccurate: 0.02,
+        below_proxy?: false
+      })
+
+    assert Pc3D.triggers(base, nil, nil) == []
+    assert Pc3D.triggers(%{base | extended: 0.021}, nil, nil) == [:extended]
+    assert Pc3D.triggers(%{base | offset: 0.011}, nil, nil) == [:offset]
+
+    for {nominal, proxy, expected} <- [
+          {0.0, 9.0e-11, []},
+          {0.0, 1.0e-10, [:inaccurate]},
+          {1.0e-10, 0.0, [:inaccurate]}
+        ] do
+      u = %{base | inaccurate: 0.03, below_proxy?: Pc3D.below_proxy?(0.03, proxy, nominal)}
+      assert Pc3D.triggers(u, nil, nil) == expected
+    end
+
+    assert Pc3D.triggers(%{base | status: :unconverged}, %{status: :skipped}, nil) == [
+             :usage_unconverged
+           ]
+
+    assert Pc3D.triggers(%{status: :unavailable}, nil, nil) == [:usage_unconverged]
+    assert Pc3D.triggers(base, %{status: :unavailable}, nil) == [:variation_unavailable]
+
+    assert Pc3D.triggers(base, %{exceeds_boundary?: true, half_width_s: 2}, 1) == [
+             :variation_exceeded,
+             :long_encounter
+           ]
   end
 end

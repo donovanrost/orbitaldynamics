@@ -1,0 +1,841 @@
+{
+  "cases": {
+    "000020580_conj_000002017_20230613_001923_20230608_063715": {
+      "extended": 0.0014407593415271995,
+      "inaccurate": 0.6253077782826136,
+      "level": 2,
+      "log_factor": 0.9816503320918848,
+      "offset": 0.000748579194694591,
+      "proxy": 8.537196513343107e-05,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000020580_conj_000022015_20210315_212955_20210313_065123": {
+      "extended": 0.00011292169356981876,
+      "inaccurate": 0.002422876805727764,
+      "level": 1,
+      "log_factor": 0.0024258167213979907,
+      "offset": 6.536409164570393e-05,
+      "proxy": 0.012002175178280838,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000025994_conj_000026132_20220224_100307_20220221_225515": {
+      "extended": 7.148126324519276e-05,
+      "inaccurate": 7.2224953770614e-07,
+      "level": 1,
+      "log_factor": -7.22249798528463e-07,
+      "offset": 3.617328529964937e-05,
+      "proxy": 0.00960239785749125,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000025994_conj_000026980_20220928_223445_20220924_220647": {
+      "extended": 0.0002843894157375954,
+      "inaccurate": 0.0024949338176506685,
+      "level": 1,
+      "log_factor": -0.0024980513514677935,
+      "offset": 0.000628816285759512,
+      "proxy": 0.00014478320422277687,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000025994_conj_000037558_20210324_151047_20210323_154356": {
+      "extended": 1.0041552299928484e-05,
+      "inaccurate": 7.263946569966799e-07,
+      "level": 1,
+      "log_factor": -7.263949208214065e-07,
+      "offset": 6.769489202446791e-06,
+      "proxy": 0.027165950338706096,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000027424_conj_000031201_20230823_165542_20230819_215513": {
+      "extended": 0.0004918527023814429,
+      "inaccurate": 5.612540061229951e-07,
+      "level": 1,
+      "log_factor": -5.612541636260836e-07,
+      "offset": 0.0002514825954860163,
+      "proxy": 0.00027735311096948245,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000027424_conj_000041740_20220530_042037_20220525_221911": {
+      "extended": 0.0006356093682662725,
+      "inaccurate": 0.0038448536532790845,
+      "level": 1,
+      "log_factor": -0.0038522641039172986,
+      "offset": 0.0010407822966422447,
+      "proxy": 0.0002770124951805062,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000027424_conj_000048164_20210803_232939_20210801_222613": {
+      "extended": 6.611994887935895e-05,
+      "inaccurate": 1.2019245427778672e-05,
+      "level": 1,
+      "log_factor": 1.201931765948778e-05,
+      "offset": 5.176893701374903e-05,
+      "proxy": 1.0803005793996018e-05,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000028485_conj_000044777_20220407_231108_20220406_140506": {
+      "extended": 0.0002623453223398209,
+      "inaccurate": 1.4856419340904862e-05,
+      "level": 1,
+      "log_factor": -1.4856529698595694e-05,
+      "offset": 0.00013118033072645607,
+      "proxy": 0.002547116046088633,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000028654_conj_000041835_20220106_193032_20220105_161142": {
+      "extended": 0.00010268140126757767,
+      "inaccurate": 1.922176624095401e-05,
+      "level": 1,
+      "log_factor": -1.9221950981470083e-05,
+      "offset": 5.649394434707378e-05,
+      "proxy": 0.007083181372799469,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000028654_conj_000042397_20230830_144301_20230828_004035": {
+      "extended": 0.000307062676405714,
+      "inaccurate": 0.0181154529866619,
+      "level": 1,
+      "log_factor": 0.018281546772328426,
+      "offset": 0.00017636558105511328,
+      "proxy": 3.369678976990818e-05,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000029108_conj_000034995_20220706_165058_20220705_143113": {
+      "extended": 2.3731529463532005e-05,
+      "inaccurate": 6.0697895269391285e-06,
+      "level": 1,
+      "log_factor": -6.0698079481861214e-06,
+      "offset": 1.481652318527413e-05,
+      "proxy": 0.002238678080829792,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000029108_conj_000040337_20230403_231644_20230328_215738": {
+      "extended": 0.0032109054706194727,
+      "inaccurate": 0.7299551137210397,
+      "level": 2,
+      "log_factor": 1.3091670883233797,
+      "offset": 0.001925170592504654,
+      "proxy": 2.3247355667155978e-05,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000029479_conj_000042794_20220623_035251_20220619_055818": {
+      "extended": 0.0003375953885271881,
+      "inaccurate": 0.9744303103480633,
+      "level": 2,
+      "log_factor": 3.6663476269471946,
+      "offset": 0.0002596341093073549,
+      "proxy": 9.253245373406605e-05,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000029479_conj_000054630_20230725_134006_20230718_222924": {
+      "extended": 0.0018681012205645107,
+      "inaccurate": 0.9459615916543919,
+      "level": 2,
+      "log_factor": 2.9180602195879923,
+      "offset": 0.002098716382697064,
+      "proxy": 5.763233600897779e-07,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000030580_conj_000019175_20230302_224136_20230224_154111": {
+      "extended": 3.301068318955126e-05,
+      "inaccurate": 0.6703805275094114,
+      "level": 2,
+      "log_factor": 1.1098164035335858,
+      "offset": 0.0006551259333891024,
+      "proxy": 1.8859978159963105e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000032060_conj_000035644_20220303_131758_20220227_152710": {
+      "extended": 0.0028079173778162527,
+      "inaccurate": 0.005514427098089636,
+      "level": 1,
+      "log_factor": 0.00552968767929848,
+      "offset": 0.0023663725523372383,
+      "proxy": 0.00020449232147029146,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000032060_conj_000044396_20221004_061656_20221003_054027": {
+      "extended": 0.0006348436163003701,
+      "inaccurate": 7.503249075798224e-05,
+      "level": 1,
+      "log_factor": -7.503530583613267e-05,
+      "offset": 0.00032695069500345995,
+      "proxy": 0.015461556235441846,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000032060_conj_000049574_20220227_152525_20220222_065043": {
+      "extended": 0.002904380469906977,
+      "inaccurate": 0.4763122085606836,
+      "level": 2,
+      "log_factor": 0.6468595900949948,
+      "offset": 0.003683394783042862,
+      "proxy": 0.001153125405667862,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000032060_conj_000050346_20220311_070404_20220305_230151": {
+      "extended": 0.007054747900640992,
+      "inaccurate": 0.6955610821197223,
+      "level": 2,
+      "log_factor": -1.1892848100490003,
+      "offset": 0.008642929348267547,
+      "proxy": 0.00033872584967647496,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000032060_conj_000053480_20220918_094157_20220916_064125": {
+      "extended": 0.0011110653233212665,
+      "inaccurate": 0.008277864556897416,
+      "level": 1,
+      "log_factor": 0.008312316334207183,
+      "offset": 0.0006246092167127844,
+      "proxy": 2.4206594399038556e-05,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000033331_conj_000049571_20221005_095022_20221002_220322": {
+      "extended": 0.0003908052421965977,
+      "inaccurate": 0.951333204394573,
+      "level": 2,
+      "log_factor": 3.022758296518838,
+      "offset": 0.004956726976380779,
+      "proxy": 5.884289822546643e-07,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000033591_conj_000042216_20211203_183431_20211202_153618": {
+      "extended": 0.0001045814576121985,
+      "inaccurate": 2.5729639357861735e-06,
+      "level": 1,
+      "log_factor": -2.572967245863559e-06,
+      "offset": 5.275251045621815e-05,
+      "proxy": 0.0054275271467736285,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000035946_conj_000030648_20221210_140311_20221206_003234": {
+      "extended": 0.0016488383976511487,
+      "inaccurate": 1.0,
+      "level": 2,
+      "log_factor": 45.67570576209655,
+      "offset": 0.008637645810340122,
+      "proxy": 0.00038218406072543156,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000037849_conj_000013512_20210612_084905_20210611_062043": {
+      "extended": 9.634188919446846e-06,
+      "inaccurate": 7.191582685675765e-06,
+      "level": 1,
+      "log_factor": -7.191608545230508e-06,
+      "offset": 7.761962208725976e-06,
+      "proxy": 0.02918977976138358,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000038771_conj_000030802_20201216_182131_20201215_171306": {
+      "extended": 2.7940354702232785e-05,
+      "inaccurate": 2.8066032667121146e-05,
+      "level": 1,
+      "log_factor": 2.8066426525585364e-05,
+      "offset": 1.511805003939936e-05,
+      "proxy": 0.003943108550213936,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000039574_conj_000039477_20220711_110033_20220705_220442": {
+      "extended": 0.0007659012650713335,
+      "inaccurate": 0.9876484999784946,
+      "level": 2,
+      "log_factor": -4.3939777640525195,
+      "offset": 0.0008065116730329989,
+      "proxy": 1.4770848245458914e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000039574_conj_000045957_20210115_194737_20210112_152605": {
+      "extended": 0.0008034580690524588,
+      "inaccurate": 0.9941677217894194,
+      "level": 3,
+      "log_factor": 5.1443475812673904,
+      "offset": 0.000958492590893682,
+      "proxy": 4.5276962454419356e-05,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000040059_conj_000035921_20220326_194122_20220325_215435": {
+      "extended": 1.5946178138459946e-05,
+      "inaccurate": 4.658546002584756e-05,
+      "level": 1,
+      "log_factor": 4.658654516209165e-05,
+      "offset": 1.318814869512909e-05,
+      "proxy": 0.0010902459701674322,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000040115_conj_000030660_20230721_100115_20230720_061903": {
+      "extended": 0.0005982998206806061,
+      "inaccurate": 0.004637506385950856,
+      "level": 1,
+      "log_factor": -0.004648292980210398,
+      "offset": 0.0004393177829595279,
+      "proxy": 0.00029362698302754924,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000040376_conj_000054517_20230606_101715_20230531_221558": {
+      "extended": 0.0006676051145448487,
+      "inaccurate": 0.6987056989973771,
+      "level": 2,
+      "log_factor": -1.1996677477190152,
+      "offset": 0.0007307458666441622,
+      "proxy": 2.733520759438837e-05,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000041848_conj_000044431_20210708_055146_20210707_060703": {
+      "extended": 0.0007979682164713074,
+      "inaccurate": 0.00014572881326918553,
+      "level": 1,
+      "log_factor": 0.0001457394327444155,
+      "offset": 0.0004137542699255974,
+      "proxy": 0.009333127691428985,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000043477_conj_000046952_20220130_183651_20220129_070200": {
+      "extended": 9.68981279654785e-05,
+      "inaccurate": 0.00011873870747821197,
+      "level": 1,
+      "log_factor": -0.00011874575747661609,
+      "offset": 8.113668127605412e-05,
+      "proxy": 0.0001499428236178643,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000043613_conj_000043712_20221015_083008_20221009_220335": {
+      "extended": 0.004198750603922723,
+      "inaccurate": 0.9146130948812273,
+      "level": 2,
+      "log_factor": 2.4605625257905093,
+      "offset": 0.0023942448070809765,
+      "proxy": 1.5292412335058718e-05,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000048526_20220521_201359_20220517_152316": {
+      "extended": 0.007465545569617438,
+      "inaccurate": 0.6713375271322838,
+      "level": 2,
+      "log_factor": 1.1127239731663958,
+      "offset": 0.007508211856871117,
+      "proxy": 5.6837945150756276e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000049557_20221119_064308_20221115_150510": {
+      "extended": 0.001455853830776015,
+      "inaccurate": 0.8051494108349995,
+      "level": 2,
+      "log_factor": 1.6355222235171014,
+      "offset": 0.004336279273583703,
+      "proxy": 1.751960744940815e-07,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000050564_20220203_012436_20220127_232009": {
+      "extended": 0.010531277120577293,
+      "inaccurate": 0.7133491826584695,
+      "level": 2,
+      "log_factor": 1.2494904682746482,
+      "offset": 0.008737034688782857,
+      "proxy": 5.041148224257433e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000050666_20220205_042713_20220131_225404": {
+      "extended": 0.0021566184589103424,
+      "inaccurate": 0.8027659895061596,
+      "level": 2,
+      "log_factor": 1.6233643846770223,
+      "offset": 0.004646443772780387,
+      "proxy": 2.7735057848088267e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000050710_20220204_133038_20220130_150419": {
+      "extended": 0.0014834609128258505,
+      "inaccurate": 0.8158454626344648,
+      "level": 2,
+      "log_factor": 1.6919799968858666,
+      "offset": 0.0035164053296568563,
+      "proxy": 7.464048569760997e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000050929_20220128_234921_20220123_065918": {
+      "extended": 0.0015816536457408667,
+      "inaccurate": 0.8539939680125711,
+      "level": 2,
+      "log_factor": 1.9241073431448512,
+      "offset": 0.0030547127466987135,
+      "proxy": 5.519780528277013e-07,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000051228_20220215_122556_20220209_225622": {
+      "extended": 0.0017948431202097122,
+      "inaccurate": 0.9120540227107724,
+      "level": 2,
+      "log_factor": 2.4310325474548726,
+      "offset": 0.005060254614706311,
+      "proxy": 2.184434286481412e-07,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000051418_20220204_181230_20220129_152147": {
+      "extended": 0.0019548752762454393,
+      "inaccurate": 0.8244411291535703,
+      "level": 2,
+      "log_factor": 1.7397808459073842,
+      "offset": 0.005075528547001613,
+      "proxy": 5.127667542336577e-07,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000052010_20230626_045217_20230620_061741": {
+      "extended": 0.004382492777636822,
+      "inaccurate": 0.9495863128030548,
+      "level": 2,
+      "log_factor": 2.9874925694056844,
+      "offset": 0.006228717298354449,
+      "proxy": 3.875431161376466e-07,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000052010_20230626_062628_20230619_143324": {
+      "extended": 0.005061173404596645,
+      "inaccurate": 0.9632267555982864,
+      "level": 2,
+      "log_factor": 3.302984752540669,
+      "offset": 0.006839703538988008,
+      "proxy": 1.6233395247856427e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000043613_conj_000053131_20221020_115338_20221014_064753": {
+      "extended": 0.0074945835780880965,
+      "inaccurate": 0.8724258100872697,
+      "level": 2,
+      "log_factor": 2.059057201942678,
+      "offset": 0.004372225332319805,
+      "proxy": 1.2939775191698236e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000044628_conj_000027127_20220313_181420_20220311_225243": {
+      "extended": 0.0003233594852265946,
+      "inaccurate": 0.0002817759333254123,
+      "level": 1,
+      "log_factor": -0.0002818156396227408,
+      "offset": 0.00020098568288479134,
+      "proxy": 0.00019628846303537632,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000045121_conj_000014729_20210123_024852_20210116_154409": {
+      "extended": 0.0008468180312338478,
+      "inaccurate": 0.8146285098271502,
+      "level": 2,
+      "log_factor": 1.6853934123628946,
+      "offset": 0.0006867696249005772,
+      "proxy": 2.9693563473468266e-06,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000045121_conj_000045957_20220912_081610_20220908_142756": {
+      "extended": 0.0069085892858938335,
+      "inaccurate": 0.9999834954418266,
+      "level": 3,
+      "log_factor": 11.011873962274219,
+      "offset": 0.008823530591693718,
+      "proxy": 3.1093636645083186e-07,
+      "reason": "converged",
+      "violations": 100
+    },
+    "000048901_conj_000048903_20211219_182317_20211217_232706": {
+      "extended": 0.639848645756116,
+      "inaccurate": 1.0,
+      "level": 7,
+      "log_factor": 74.60712778210441,
+      "offset": 1,
+      "proxy": 9.475597193377796e-48,
+      "reason": "converged",
+      "violations": 111
+    },
+    "000048901_conj_000048903_20211219_235030_20211215_225057": {
+      "extended": 0.10597971486396966,
+      "inaccurate": 0.9999927407861412,
+      "level": 5,
+      "log_factor": 11.833239018898594,
+      "offset": 0.07674486412944943,
+      "proxy": 1.7146622314672732e-161,
+      "reason": "converged",
+      "violations": 111
+    },
+    "000048901_conj_000048903_20211220_012535_20211215_145954": {
+      "extended": 0.07281286717234263,
+      "inaccurate": 0.9997692823561205,
+      "level": 4,
+      "log_factor": 8.374315915953886,
+      "offset": 0.04994982028236663,
+      "proxy": 3.5107471092062343e-163,
+      "reason": "converged",
+      "violations": 111
+    },
+    "000048901_conj_000048954_20220529_223144_20220528_141942": {
+      "extended": 0.0005321116925205405,
+      "inaccurate": 0.0013780295746740041,
+      "level": 1,
+      "log_factor": 0.0013789799306077322,
+      "offset": 0.0002937807155090385,
+      "proxy": 1.3787028116923952e-05,
+      "reason": "converged",
+      "violations": 0
+    },
+    "000054234_conj_000028343_20221130_142342_20221127_152412": {
+      "extended": 3.0239211857778174e-05,
+      "inaccurate": 1.0654493723943524e-05,
+      "level": 1,
+      "log_factor": 1.0654550483464944e-05,
+      "offset": 1.634205064762195e-05,
+      "proxy": 0.0002746149617988606,
+      "reason": "converged",
+      "violations": 0
+    },
+    "AlfanoTestCase01": {
+      "extended": 0.025935199827996434,
+      "inaccurate": 0.014108928686828075,
+      "level": 1,
+      "log_factor": 0.014209405823962292,
+      "offset": 0.013711518014286191,
+      "proxy": 0.9385252142576478,
+      "reason": "converged"
+    },
+    "AlfanoTestCase02": {
+      "extended": 0.025932497377623074,
+      "inaccurate": 0.014108325988725294,
+      "level": 1,
+      "log_factor": 0.014208794500930674,
+      "offset": 0.013710082379337376,
+      "proxy": 0.06673601328748366,
+      "reason": "converged"
+    },
+    "AlfanoTestCase03": {
+      "extended": 1.72982366214669e-05,
+      "inaccurate": 1.666299561718734e-05,
+      "level": 1,
+      "log_factor": 1.666313444644102e-05,
+      "offset": 9.281330893575645e-06,
+      "proxy": 0.7029288620334859,
+      "reason": "converged"
+    },
+    "AlfanoTestCase04": {
+      "extended": 0.0753525701558903,
+      "inaccurate": 1.0,
+      "level": 15,
+      "log_factor": 46.04403037058845,
+      "offset": 0.13080736650797276,
+      "proxy": 1,
+      "reason": "converged"
+    },
+    "AlfanoTestCase05": {
+      "extended": 0.0015451874582692393,
+      "inaccurate": 0.041053030764528514,
+      "level": 1,
+      "log_factor": 0.04191950360947015,
+      "offset": 0.001076482919313109,
+      "proxy": 1,
+      "reason": "converged"
+    },
+    "AlfanoTestCase06": {
+      "reason": "non_positive_definite"
+    },
+    "AlfanoTestCase07": {
+      "extended": 0.10682411685826941,
+      "inaccurate": 0.015713202180832858,
+      "level": 1,
+      "log_factor": 0.015837963198106736,
+      "offset": 0.05397350961033654,
+      "proxy": 0.00016641029885808853,
+      "reason": "converged"
+    },
+    "AlfanoTestCase08": {
+      "extended": 0.2643269288027954,
+      "inaccurate": 0.5492113176174195,
+      "level": 1,
+      "log_factor": -0.7967566027603709,
+      "offset": 0.1364019289377849,
+      "proxy": 0.07813421600127315,
+      "reason": "converged"
+    },
+    "AlfanoTestCase09": {
+      "extended": 0.12346922129390966,
+      "inaccurate": 0.13558510154318673,
+      "level": 3,
+      "log_factor": -0.14570241889310953,
+      "offset": 0.1151303384584504,
+      "proxy": 1,
+      "reason": "converged"
+    },
+    "AlfanoTestCase10": {
+      "extended": 0.12346922129390966,
+      "inaccurate": 0.13558510154318673,
+      "level": 3,
+      "log_factor": -0.14570241889310953,
+      "offset": 0.1151303384584504,
+      "proxy": 1,
+      "reason": "converged"
+    },
+    "AlfanoTestCase11": {
+      "reason": "nonpositive_curvature"
+    },
+    "OmitronTestCase_Test01_HighPc": {
+      "reason": "non_positive_definite"
+    },
+    "OmitronTestCase_Test02_MaxRadialSigma": {
+      "reason": "non_positive_definite"
+    },
+    "OmitronTestCase_Test03_MaxIntrackSigma": {
+      "reason": "non_positive_definite"
+    },
+    "OmitronTestCase_Test04_MaxCrossTrackSigma": {
+      "reason": "non_positive_definite"
+    },
+    "OmitronTestCase_Test05_MinMiss": {
+      "reason": "non_positive_definite"
+    },
+    "OmitronTestCase_Test06_MinRelVel": {
+      "extended": 1,
+      "inaccurate": 0.4042661207494378,
+      "level": 1,
+      "log_factor": 0.5179612229572128,
+      "offset": 1,
+      "proxy": 0.29156242883243033,
+      "reason": "converged"
+    },
+    "OmitronTestCase_Test07_NonPDCovariance": {
+      "reason": "non_positive_definite"
+    },
+    "OmitronTestCase_Test08_3DNc": {
+      "extended": 0.0005876534048215011,
+      "inaccurate": 0.9999999999999999,
+      "level": 3,
+      "log_factor": 36.49685332358596,
+      "offset": 0.004980604336537571,
+      "proxy": 6.81602223427336e-05,
+      "reason": "converged"
+    },
+    "Spreadsheet1": {
+      "extended": 0.02593467338449991,
+      "inaccurate": 0.014112124722730842,
+      "level": 1,
+      "log_factor": 0.014212647603075813,
+      "offset": 0.013711555216386237,
+      "proxy": 0.9385191834827447,
+      "reason": "converged"
+    },
+    "Spreadsheet10": {
+      "extended": 0.12347288546752644,
+      "inaccurate": 0.13595321595322304,
+      "level": 3,
+      "log_factor": -0.14612836344175428,
+      "offset": 0.1151428605768456,
+      "proxy": 1,
+      "reason": "converged"
+    },
+    "Spreadsheet11": {
+      "reason": "nonpositive_curvature"
+    },
+    "Spreadsheet12": {
+      "reason": "zero_relative_speed"
+    },
+    "Spreadsheet2": {
+      "extended": 0.025934672591497423,
+      "inaccurate": 0.014112160495508841,
+      "level": 1,
+      "log_factor": 0.014212683887910575,
+      "offset": 0.013711552564616576,
+      "proxy": 0.06673914545558346,
+      "reason": "converged"
+    },
+    "Spreadsheet3": {
+      "extended": 1.7298236731315543e-05,
+      "inaccurate": 1.6700338358362985e-05,
+      "level": 1,
+      "log_factor": 1.6700477810566228e-05,
+      "offset": 9.28121964698954e-06,
+      "proxy": 0.702928873576711,
+      "reason": "converged"
+    },
+    "Spreadsheet4": {
+      "extended": 0.07535533383437565,
+      "inaccurate": 1.0,
+      "level": 15,
+      "log_factor": 46.02929117588206,
+      "offset": 0.13080334218478734,
+      "proxy": 1,
+      "reason": "converged"
+    },
+    "Spreadsheet5": {
+      "extended": 0.0015451911902259244,
+      "inaccurate": 0.04106189012032953,
+      "level": 1,
+      "log_factor": 0.041928742281690454,
+      "offset": 0.001076579164895981,
+      "proxy": 1,
+      "reason": "converged"
+    },
+    "Spreadsheet6": {
+      "extended": 0.03841391594945362,
+      "inaccurate": 0.027353558997383873,
+      "level": 1,
+      "log_factor": -0.027734632818036724,
+      "offset": 0.01963699597167822,
+      "proxy": 0.01240525731311442,
+      "reason": "converged"
+    },
+    "Spreadsheet7": {
+      "extended": 0.10682455940916043,
+      "inaccurate": 0.01571625914470095,
+      "level": 1,
+      "log_factor": 0.015841068968317187,
+      "offset": 0.05397391131467172,
+      "proxy": 0.00016641055519667333,
+      "reason": "converged"
+    },
+    "Spreadsheet8": {
+      "extended": 0.26427799086552217,
+      "inaccurate": 0.5498824209621104,
+      "level": 1,
+      "log_factor": -0.7982464435963439,
+      "offset": 0.13638868419910508,
+      "proxy": 0.07809236608438147,
+      "reason": "converged"
+    },
+    "Spreadsheet9": {
+      "extended": 0.12347288546752644,
+      "inaccurate": 0.13595321595322304,
+      "level": 3,
+      "log_factor": -0.14612836344175428,
+      "offset": 0.1151428605768456,
+      "proxy": 1,
+      "reason": "converged"
+    }
+  },
+  "sources": {
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case1 data at TCA.xls": "ada05407fe729cc5766840f0565cdec7972c9c6e21bc09cebc379c498d1d5f85",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case10 data at TCA.xls": "47b75745f9a679acf120ba13c408e9c5e0d85e26a802762c7f0321380de117ef",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case11 data at TCA.xls": "2c8c4aec2b091ca22bea81bb221abdf86bed652f7910644fcd8139f488ce191e",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case12 data at TCA.xls": "c85af92e1dbad8830b059089a9d29bb0d902b1f44c2de4647993e239034ffdce",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case2 data at TCA.xls": "37c315bf90fa999c90e54f19df93c37eeac0996331e0335b43daee9b2ec0f024",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case3 data at TCA.xls": "655c0182eb945142fd99d729044f7fca8d14ad5d49fb229317020496bb57264a",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case4 data at TCA.xls": "323c48cbd9b3034a1f328b8de0106924c0cdf9948504124498fd81c7126e2f91",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case5 data at TCA.xls": "876ff1396108b660ba1c769db4390e01d0f1e84058a8ae8743ec9ab1be52b0a8",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case6 data at TCA.xls": "d4a037ed819ba19ca38b00b4a7d82a92a243c1315549fe9a00b4f6263c78ae3c",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case7 data at TCA.xls": "817de09c9bf04e70eacc9069832ebd0d532595aa5dee0b377b2b65fc45ee2c2c",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case8 data at TCA.xls": "695e3b5a1c44b5885efaa90be46f8d851596c0646dd95623ba65de9c092616e3",
+    "DataFiles/AlfanoInputData/Alfano_2009_Test_Cases/Case9 data at TCA.xls": "f7a8f6429b1c1f24df1a7abd6d8841551a8b2f7b1407fdc860bd0edae0202633",
+    "DataFiles/PcTestCaseCDMs/000020580_conj_000002017_20230613_001923_20230608_063715.cdm": "3a5ed2f68b3d0b801ff7505dc7915cb71f92634ca8b958b06a35318b734ac0cb",
+    "DataFiles/PcTestCaseCDMs/000020580_conj_000022015_20210315_212955_20210313_065123.cdm": "9f9107e3233a4cea6d30e57c0e8b7dd4e9e0ac9849df0d168a8cbca0ccd15bca",
+    "DataFiles/PcTestCaseCDMs/000025994_conj_000026132_20220224_100307_20220221_225515.cdm": "4ee42996ad8f4b56239a819e1851761758f68f094b93394c246fae9d783e8d3e",
+    "DataFiles/PcTestCaseCDMs/000025994_conj_000026980_20220928_223445_20220924_220647.cdm": "fc43b4578c20e844407329e9e0c222d4971f6f575e159d320f79b84de03baa92",
+    "DataFiles/PcTestCaseCDMs/000025994_conj_000037558_20210324_151047_20210323_154356.cdm": "8b97cd36c195ebc869435d87dda19460285433872d4b242db43a448d6c213335",
+    "DataFiles/PcTestCaseCDMs/000027424_conj_000031201_20230823_165542_20230819_215513.cdm": "f742e7472c28f84af3c87cb9d68b206acfdb820eccb0ebf0afb50ebc3162ccdc",
+    "DataFiles/PcTestCaseCDMs/000027424_conj_000041740_20220530_042037_20220525_221911.cdm": "fa43c9767a833e57d4f0f97ad8678b3917b33d31a0afcb6f6679ac8f37eb78e7",
+    "DataFiles/PcTestCaseCDMs/000027424_conj_000048164_20210803_232939_20210801_222613.cdm": "e40d18d91f8f01281aacf64c8baa72c3532da04ac4f25561e246c54fa24d8ce6",
+    "DataFiles/PcTestCaseCDMs/000028485_conj_000044777_20220407_231108_20220406_140506.cdm": "382b872254b4d87c43bca00599bd207f215e94c35ed121c318c46fa315e149b2",
+    "DataFiles/PcTestCaseCDMs/000028654_conj_000041835_20220106_193032_20220105_161142.cdm": "216b873260fdf9f7ae4f37b66a6a0552584fe998116d6ddf178b1601edbc9cec",
+    "DataFiles/PcTestCaseCDMs/000028654_conj_000042397_20230830_144301_20230828_004035.cdm": "c779af5111c9b13e47869eb85efbc83780b262c65110806e8dc317539319f6e8",
+    "DataFiles/PcTestCaseCDMs/000029108_conj_000034995_20220706_165058_20220705_143113.cdm": "2eb4d533a28fc7b41cf499b53884d613680b7ada65193627ec41a93ef2947317",
+    "DataFiles/PcTestCaseCDMs/000029108_conj_000040337_20230403_231644_20230328_215738.cdm": "54d494773ff8d6b5d19d73c9c340bd66098d53c7b0f63903e2e55825a49d9fa5",
+    "DataFiles/PcTestCaseCDMs/000029479_conj_000042794_20220623_035251_20220619_055818.cdm": "b31c68dd529d950803abcc3f9901fa166831c3a30a4dc46a04bb6abf97922f10",
+    "DataFiles/PcTestCaseCDMs/000029479_conj_000054630_20230725_134006_20230718_222924.cdm": "1d319b75206dac2b5289d26d7e1082a010e5c59c6fece64bb7b02039c7c2253c",
+    "DataFiles/PcTestCaseCDMs/000030580_conj_000019175_20230302_224136_20230224_154111.cdm": "7fcf9d6a9ea28680715a41e5dd040cea0035b4cb0bb70aca5bba6eeacb6cc8b7",
+    "DataFiles/PcTestCaseCDMs/000032060_conj_000035644_20220303_131758_20220227_152710.cdm": "5e0d209489431009af8221d7d477f41a1cbcdbbe8bb19ebc7e68265fe14b236f",
+    "DataFiles/PcTestCaseCDMs/000032060_conj_000044396_20221004_061656_20221003_054027.cdm": "9e829fd976403c878ae34d719904d26c347054fa29413832c6b181b266a70a9f",
+    "DataFiles/PcTestCaseCDMs/000032060_conj_000049574_20220227_152525_20220222_065043.cdm": "6637a8d9b10eb4354816ceeadcc93ae49efb58986bb8bbe6145365528010476f",
+    "DataFiles/PcTestCaseCDMs/000032060_conj_000050346_20220311_070404_20220305_230151.cdm": "e2c22d120c8ff5994684483a690b4231b5a8e998992b13d1b078804ae09f1252",
+    "DataFiles/PcTestCaseCDMs/000032060_conj_000053480_20220918_094157_20220916_064125.cdm": "a9b19e1ca5a7360a947abcf2b9083c6b3ccee76240c05cd71e2b0ff19d71a20e",
+    "DataFiles/PcTestCaseCDMs/000033331_conj_000049571_20221005_095022_20221002_220322.cdm": "44767aa7977cf6109cbb8d048bf2d312e5ae3729a1c32bf8308e36c2bed3d096",
+    "DataFiles/PcTestCaseCDMs/000033591_conj_000042216_20211203_183431_20211202_153618.cdm": "7057e66d203d855284960f605841586c8dbb01e8f0f6556bcc3c8214be47c238",
+    "DataFiles/PcTestCaseCDMs/000035946_conj_000030648_20221210_140311_20221206_003234.cdm": "9d0892e05254b3878c6146a5291eebbca93509d45254330eea6d9d4423b42cfb",
+    "DataFiles/PcTestCaseCDMs/000037849_conj_000013512_20210612_084905_20210611_062043.cdm": "62e0195e826bebfb06be6d33a8cd030434c48981296bf8f5d21a2bd4ab2ce734",
+    "DataFiles/PcTestCaseCDMs/000038771_conj_000030802_20201216_182131_20201215_171306.cdm": "7f0bd32fe011a158281b071105d7800f0650b6a8ac4662bc9f9b2c31b5534895",
+    "DataFiles/PcTestCaseCDMs/000039574_conj_000039477_20220711_110033_20220705_220442.cdm": "6e7a00f440595021573f6eb4373f50f322f045b2f36bdbf5609053b6db343de0",
+    "DataFiles/PcTestCaseCDMs/000039574_conj_000045957_20210115_194737_20210112_152605.cdm": "77c20c63aa3928b4852629ccf6d3a236a3d11b363c73b6a9e65a2d71c2737ed2",
+    "DataFiles/PcTestCaseCDMs/000040059_conj_000035921_20220326_194122_20220325_215435.cdm": "55f80f9fb2cd079070a76f440aeb933a1f04e2a890b72ebe3c479f4814e03a69",
+    "DataFiles/PcTestCaseCDMs/000040115_conj_000030660_20230721_100115_20230720_061903.cdm": "0c25ebbee74df7d1138230ce9e83f9f830e106c4a74b0b67fa3a57164bfd04a3",
+    "DataFiles/PcTestCaseCDMs/000040376_conj_000054517_20230606_101715_20230531_221558.cdm": "3fb735aaf4f24dd25fddbe939f9572dfdcefecacb3794f74483e7af421dd8d16",
+    "DataFiles/PcTestCaseCDMs/000041848_conj_000044431_20210708_055146_20210707_060703.cdm": "2257446c61ba97de6756172c28d9714a93ca9d9581d4e76383d64f45316b027a",
+    "DataFiles/PcTestCaseCDMs/000043477_conj_000046952_20220130_183651_20220129_070200.cdm": "6fd529b5e2176a990da872b88fd1c79ecb418803b8d52d8d689eea946815e8c3",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000043712_20221015_083008_20221009_220335.cdm": "c3b09e306166d653e3e74939ca2549383c4b72ace4927ab37c19a25aeb670fd4",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000048526_20220521_201359_20220517_152316.cdm": "547a8635622d2b9429540ace1e4d2958f3e135f625fdeff63ceb0e7dadb4bf44",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000049557_20221119_064308_20221115_150510.cdm": "e5232b159e9ec80c1776f768f95fb73912688a844070b956fdff9a9222947a44",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000050564_20220203_012436_20220127_232009.cdm": "12c54482f5135ab65d4d1b909947fef86d2c0eeefc7606d92cde3a0aafe9a0ef",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000050666_20220205_042713_20220131_225404.cdm": "c5a468ac9f9b9e8b7c09cda665f287c4b554a4c5ade3824a5b0013dd9e149cbf",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000050710_20220204_133038_20220130_150419.cdm": "aef4e602e4c9bfc9804877adc3d9af507b2afb4978de6b0aff9a85eaebedd42c",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000050929_20220128_234921_20220123_065918.cdm": "0ce502ef5777812542dae98cc89d28cbde977aa97bcb075c833cae2296331917",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000051228_20220215_122556_20220209_225622.cdm": "f2b72724c42092c98037ec89662039549919b5fe95c3bff6ab81fe59b1c48dd8",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000051418_20220204_181230_20220129_152147.cdm": "a8d7967f97b1dbdb0f23a8d73d78a572f72b7bf34b3b3e02d3723b9ea297f3a7",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000052010_20230626_045217_20230620_061741.cdm": "b7aa0e7265906a39dfe9766956c8635b01983a18ad318a9ddd6b0cb828095a42",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000052010_20230626_062628_20230619_143324.cdm": "646a2d8a3e203e5a5ddab10fda50cf5815a8e71eb9ff574a54151690d5e0bc07",
+    "DataFiles/PcTestCaseCDMs/000043613_conj_000053131_20221020_115338_20221014_064753.cdm": "943cc18d7d8e512baa7cc71f78bf03462af5441fe59a9437b52ec26f966ff70b",
+    "DataFiles/PcTestCaseCDMs/000044628_conj_000027127_20220313_181420_20220311_225243.cdm": "cbca53fbd3158ad24ce33579e99442a5bc5fae451237d0a7d19c34e7a5d340ef",
+    "DataFiles/PcTestCaseCDMs/000045121_conj_000014729_20210123_024852_20210116_154409.cdm": "685d3452b6c5155e1a11af8a06a9ea41d4c601d69b3b88fe14ba3484accc06f9",
+    "DataFiles/PcTestCaseCDMs/000045121_conj_000045957_20220912_081610_20220908_142756.cdm": "438cd46efa9a008289488133d49a92b1133195b415559ac0351b15bb85a92acc",
+    "DataFiles/PcTestCaseCDMs/000048901_conj_000048903_20211219_182317_20211217_232706.cdm": "1519999933363f7b0755a6fbbcb3b7b662b308fcd9145ae79a70e4a0adf40b1e",
+    "DataFiles/PcTestCaseCDMs/000048901_conj_000048903_20211219_235030_20211215_225057.cdm": "2a402ed35650a51c9aa52dc7f7fbb8e36d6f3abd8564adf5e61314305f98a47d",
+    "DataFiles/PcTestCaseCDMs/000048901_conj_000048903_20211220_012535_20211215_145954.cdm": "4b0ebc514fd9d15ab6cefaa960fdc5088b0bd381cd628bbfca864318cee08704",
+    "DataFiles/PcTestCaseCDMs/000048901_conj_000048954_20220529_223144_20220528_141942.cdm": "563aef22166b024a0a100b76a38ec17a955b0c4e53ac686322f6cc75444524e9",
+    "DataFiles/PcTestCaseCDMs/000054234_conj_000028343_20221130_142342_20221127_152412.cdm": "5c3718c4702ddbdc68d8a95d624f09a87fe5ec00f789f0bbf67fcaf598c49686",
+    "DataFiles/PcTestCaseCDMs/CARA_PcMethod_Test_Conjunctions.xlsx": "dcb1f5bf51703ee793582d21b1f669dc388d9eb0b9f4b3871f13055cc885eb85",
+    "DataFiles/SampleCDMs/AlfanoTestCase01.cdm": "1dab2db35266a7c91e4b67165c09ba45d2d4c1b54f3601be5dd1d040e2c3ab19",
+    "DataFiles/SampleCDMs/AlfanoTestCase02.cdm": "c534f65d4b0f4fc6566232366b2b990f13350266111336cc87a981b12a0339e3",
+    "DataFiles/SampleCDMs/AlfanoTestCase03.cdm": "549a87adb6b64130e07d9b6b50b66e24155bdc036470f4218e98170d7081e199",
+    "DataFiles/SampleCDMs/AlfanoTestCase04.cdm": "4d0b36b968d645c908b229f0efa01f4f77aabc98b875facb31fedddf9eccc12c",
+    "DataFiles/SampleCDMs/AlfanoTestCase05.cdm": "cdf3a4c7544341fc50a554638aa552e17d5a2b724b6fe57be256cf36a5d0b3c6",
+    "DataFiles/SampleCDMs/AlfanoTestCase06.cdm": "803eea780282fda98e3efa64cd298b801c7e7761497573e0ac71386c43c7d69f",
+    "DataFiles/SampleCDMs/AlfanoTestCase07.cdm": "9e8a6935ad2239c8d420d2e973b43b52d8f780847e0717d08636032b92eeaf64",
+    "DataFiles/SampleCDMs/AlfanoTestCase08.cdm": "ace6889402eafdfcbd52c5435a221d6c5c5ca0dda3b2e048d8e140f2d7f69dd1",
+    "DataFiles/SampleCDMs/AlfanoTestCase09.cdm": "0f2a92cc504e5ba4ff3f8422c43ccddbf0ba0c968a68d395a3e5df4385b73345",
+    "DataFiles/SampleCDMs/AlfanoTestCase10.cdm": "ab71e5ebca1ee32bc58e18a863e67c8fe23ae812d7eaff09f6cb832662f70dde",
+    "DataFiles/SampleCDMs/AlfanoTestCase11.cdm": "da0d48f1558e5dc22ccaa2e7bfe8b903c47e6b43124665ef7de536356aae5e56",
+    "DataFiles/SampleCDMs/OmitronTestCase_Test01_HighPc.cdm": "91708841cc4bb59f8a2fcffeb56dec2f54a17cd596476fd02781ab1b5c36ecf9",
+    "DataFiles/SampleCDMs/OmitronTestCase_Test02_MaxRadialSigma.cdm": "af0cca65a9b8a21a53d9134f80c82403cd821a1ba42181235082246db7090649",
+    "DataFiles/SampleCDMs/OmitronTestCase_Test03_MaxIntrackSigma.cdm": "5318e20264ecb91dfe4fcadd5046ff9edc5e715144b17615a8e9c54d16fc9096",
+    "DataFiles/SampleCDMs/OmitronTestCase_Test04_MaxCrossTrackSigma.cdm": "4fb9083d0fe20ca64c42da1b7ddfe879d17d3578f6307b1b2519e2403d37deb4",
+    "DataFiles/SampleCDMs/OmitronTestCase_Test05_MinMiss.cdm": "b0b5f17a523a9c67e0467eaf30b149b8f44cb007da761500bdaee9cb58290c75",
+    "DataFiles/SampleCDMs/OmitronTestCase_Test06_MinRelVel.cdm": "bcfa3b0037cd68584b815173dbc055ea935a96dc7776af14152271ee4ca8721c",
+    "DataFiles/SampleCDMs/OmitronTestCase_Test07_NonPDCovariance.cdm": "ddb62be74ceaa06f385f1e36b0704ac9b6d3c69ddf7b2acbaf489e2d9b77a4bf",
+    "DataFiles/SampleCDMs/OmitronTestCase_Test08_3DNc.cdm": "693ecb59e4b9439382d79bfda1adc852a38d09e4c673ffc25c303b06ed945afc",
+    "DistributedMatlab/ProbabilityOfCollision/Pc3D_Hall_Utils/Output_AlfanoTestCases_Pc3D/A09TestCases_01_12_Distributed.csv": "b7680d2f8463ec267b3577cb80895ee2d935e016a1b5def652bb3807f19185a9"
+  }
+}

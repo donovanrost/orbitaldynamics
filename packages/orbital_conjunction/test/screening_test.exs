@@ -391,7 +391,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
     assert {:ok, _} = ReportSpec.validate(full.report)
 
     assert full.report["counts"]["diagnostics"]["pc3d"] == %{
-             "incomplete" => 0,
+             "usage_failures" => 0,
              "evaluated" => 53,
              "triggered" => 0,
              "skipped" => 0
@@ -458,19 +458,37 @@ defmodule Orbital.Conjunction.ScreeningTest do
     refute "pc3d_review" in u["flags"]
   end
 
-  test "variation floor leaves the slow co-orbital trigger incomplete", c do
-    files =
-      Enum.filter(c.files, fn {id, _} ->
-        String.contains?(id, "48901_conj_000048903") and not String.contains?(id, "182317")
-      end)
-
-    assert length(files) == 2
+  test "curvilinear duration catches all three slow updates below the variation floor", c do
+    files = Enum.filter(c.files, fn {id, _} -> String.contains?(id, "48901_conj_000048903") end)
+    assert length(files) == 3
     gated = run(files, c.fields, cdm_profile: :producer)
-    assert gated.report["counts"]["diagnostics"]["pc3d"]["incomplete"] == 2
+    assert {:ok, _} = ReportSpec.validate(gated.report)
+
+    assert %{"triggered" => 3, "evaluated" => 3, "usage_failures" => 0} =
+             gated.report["counts"]["diagnostics"]["pc3d"]
 
     for event <- gated.report["events"] do
       d = hd(event["updates"])["recomputed"]["pc3d"]
-      assert d["status"] == "skipped" and d["incomplete_trigger"] == "variation_pc_floor"
+      assert d["variation_skipped?"]
+      assert d["usage"]["basis"] == "curvilinear" and d["usage"]["below_proxy?"]
+      assert d["trigger"] == ["extended", "offset"]
+      assert d["nc"] > 1.0e-6 and event["review_required"]
+    end
+
+    for {key, value} <- [
+          {"log_factor", 0.0},
+          {"below_proxy?", false},
+          {"offset", 0.0},
+          {"proxy_cutoff", 0.1}
+        ] do
+      bad =
+        put_in(
+          gated.report,
+          ["events", Access.at(0), "updates", Access.at(0), "recomputed", "pc3d", "usage", key],
+          value
+        )
+
+      assert ReportSpec.issues(Map.put(bad, "report_sha256", ReportSpec.digest(bad)), "$") != []
     end
 
     open =
@@ -480,8 +498,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
 
     for event <- open.report["events"] do
       d = hd(event["updates"])["recomputed"]["pc3d"]
-      assert d["trigger"] == ["variation_exceeded"] and d["nc"] > 1.0e-6
-      assert event["review_required"]
+      assert d["trigger"] == ["variation_exceeded", "extended", "offset"]
     end
   end
 

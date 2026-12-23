@@ -6,6 +6,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     version: 4,
     nested_contracts: []
 
+  alias Orbital.Conjunction.Pc3D
   alias Orbital.Conjunction.Screening.{Assessment, Events, Policy}
   alias Orbital.Artifact.{Dataset, Encoding}
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
@@ -126,7 +127,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
         Map.put(diagnostics, "pc3d", %{
           "skipped" => Enum.count(extra, &(&1["status"] == "skipped")),
           "evaluated" => Enum.count(extra, &(&1["evaluations"] > 0)),
-          "incomplete" => Enum.count(extra, &(&1["incomplete_trigger"] == "variation_pc_floor")),
+          "usage_failures" => Enum.count(extra, &(&1["usage"]["status"] != "converged")),
           "triggered" => Enum.count(extra, &(&1["trigger"] not in [[], ["requested"]]))
         })
       end
@@ -348,10 +349,10 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
       end
 
     valid_max and valid_var and valid_bound?(r, assumed) and
-      valid_pc3d?(r["pc3d"], get_in(p, ["diagnostics", "pc3d"]), var)
+      valid_pc3d?(r["pc3d"], get_in(p, ["diagnostics", "pc3d"]), var, r["probability"])
   end
 
-  defp valid_pc3d?(nil, mode, _), do: is_nil(mode)
+  defp valid_pc3d?(nil, mode, _, _), do: is_nil(mode)
 
   defp valid_pc3d?(
          %{
@@ -361,7 +362,8 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
            "evaluations" => n
          } = d,
          mode,
-         v
+         v,
+         nominal
        )
        when is_list(trigger) and n in 0..8192 and not is_nil(mode) do
     valid =
@@ -404,45 +406,87 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
           false
       end
 
-    incomplete =
-      if mode == "triggered" and v["reason"] == "below_pc_floor", do: "variation_pc_floor"
-
-    valid and d["incomplete_trigger"] == incomplete and
-      valid_trigger?(mode, d, v) and
-      d["variation_skipped?"] == (v["status"] == "skipped")
+    valid and d["variation_skipped?"] == (v["status"] == "skipped") and
+      valid_trigger?(mode, d, v, nominal)
   end
 
-  defp valid_pc3d?(_, _, _), do: false
+  defp valid_pc3d?(_, _, _, _), do: false
 
-  defp valid_trigger?("always", d, _), do: d["trigger"] == ["requested"]
-  defp valid_trigger?(_, %{"status" => "unavailable", "trigger" => ["requested"]}, _), do: true
+  @usage_parameters Encoding.encode_value(Pc3D.usage_parameters())
+  defp valid_trigger?(mode, %{"usage" => %{"level" => level} = u} = d, v, nominal)
+       when level in 0..20 and is_number(nominal) do
+    with true <- Map.take(u, Map.keys(@usage_parameters)) == @usage_parameters,
+         %{} = usage <- decode_usage(u, nominal) do
+      variation = %{
+        status: if(v["status"] == "unavailable", do: :unavailable),
+        exceeds_boundary?: v["exceeds_boundary?"]
+      }
 
-  defp valid_trigger?(
-         _,
+      expected = if mode == "always", do: [:requested], else: Pc3D.triggers(usage, variation, nil)
+      d["trigger"] == Encoding.encode_value(expected)
+    else
+      _ -> false
+    end
+  end
+
+  defp valid_trigger?(_, _, _, _), do: false
+
+  defp decode_usage(
          %{
-           "initial_rectilinear" => %{
-             "extended" => e,
-             "offset" => o,
-             "extended_cutoff" => 0.02,
-             "offset_cutoff" => 0.01
-           }
-         } = d,
-         v
+           "basis" => "curvilinear",
+           "status" => "converged",
+           "extended" => e,
+           "offset" => o,
+           "inaccurate" => i,
+           "proxy" => p,
+           "log_factor" => f,
+           "below_proxy?" => below,
+           "level" => level
+         } = u,
+         nominal
        )
-       when is_number(e) and is_number(o) and e >= 0 and e <= 1 and o >= 0 and o <= 1 do
-    indicators = %{extended: e, offset: o, extended_cutoff: 0.02, offset_cutoff: 0.01}
-
-    variation = %{
-      status: if(v["status"] == "unavailable", do: :unavailable),
-      exceeds_boundary?: v["exceeds_boundary?"]
-    }
-
-    d["trigger"] ==
-      Encoding.encode_value(Orbital.Conjunction.Pc3D.triggers(indicators, variation, nil))
+       when level > 0 and is_number(f) and is_number(i) and is_number(p) and is_number(e) and
+              is_number(o) do
+    if map_size(u) == map_size(@usage_parameters) + 9 and
+         Enum.all?([e, o, i, p], &(&1 >= 0 and &1 <= 1)) and
+         abs(i - (1.0 - :math.exp(-abs(f)))) <= 1.0e-14 and
+         below == Pc3D.below_proxy?(i, p, nominal) do
+      Map.merge(Pc3D.usage_parameters(), %{
+        status: :converged,
+        extended: e,
+        offset: o,
+        inaccurate: i,
+        below_proxy?: below
+      })
+    end
   end
 
-  defp valid_trigger?(_, d, _),
-    do: d["initial_rectilinear"] in [nil, :null] and "indicators_unavailable" in d["trigger"]
+  defp decode_usage(
+         %{
+           "basis" => "rectilinear",
+           "status" => "unconverged",
+           "reason" => reason,
+           "extended" => e,
+           "offset" => o
+         } = u,
+         _
+       )
+       when is_number(e) and is_number(o) and e >= 0 and e <= 1 and o >= 0 and o <= 1 and
+              reason in ~w(pop_failed invalid_metric singular_fit nonpositive_curvature refinement_limit) do
+    if map_size(u) == map_size(@usage_parameters) + 6,
+      do: Map.merge(Pc3D.usage_parameters(), %{status: :unconverged, extended: e, offset: o})
+  end
+
+  defp decode_usage(
+         %{"basis" => "rectilinear", "status" => "unavailable", "reason" => reason, "level" => 0} =
+           u,
+         _
+       )
+       when is_binary(reason) and byte_size(reason) > 0 do
+    if map_size(u) == map_size(@usage_parameters) + 4, do: %{status: :unavailable}
+  end
+
+  defp decode_usage(_, _), do: nil
 
   defp upper_bound(%{"miss_km" => [x, z], "sigma_km" => [sx, sz]}, r) when is_number(r) do
     Orbital.Conjunction.MaxProbability.upper_bound(%{

@@ -4,8 +4,8 @@ defmodule Orbital.Conjunction.Pc3D do
   equinoctial elements at the supplied epoch. Supply states at nominal TCA.
   A count approximates probability only for an isolated encounter.
   """
-  alias Orbital.Conjunction.{Covariance, OffsetVariation, Pc3DNative}
-  alias Orbital.Foundation.{Matrix, Vector3}
+  alias Orbital.Conjunction.{Covariance, Pc3DNative}
+  alias Orbital.Foundation.Matrix
   @max 8192
   @model :two_body_equinoctial_gaussian_at_tca
 
@@ -35,70 +35,75 @@ defmodule Orbital.Conjunction.Pc3D do
 
   @doc false
   def assess(p, cp, s, cs, r, nominal, v, opts) do
-    base = metadata(v, opts)
-
     with {:ok, a} <- Covariance.full(cp, p),
          {:ok, b} <- Covariance.full(cs, s),
          {:ok, _} <- Matrix.cholesky(a, 6),
          {:ok, _} <- Matrix.cholesky(b, 6) do
-      indicators = indicators(p, a, s, b)
-
-      trigger =
-        if opts[:mode] == :triggered,
-          do: triggers(indicators, v, opts[:long_encounter_s]),
-          else: [:requested]
-
-      evidence = Map.merge(base, %{initial_rectilinear: indicators, trigger: trigger})
+      pa = pack(p, a)
+      sb = pack(s, b)
+      usage = usage(Pc3DNative.usage(pa, sb, r * 1.0), nominal && nominal.probability)
+      evidence = metadata(usage, v, opts)
+      window = opts[:window_s] || initial(nominal)
 
       cond do
-        trigger == [] ->
+        evidence.trigger == [] ->
           Map.merge(evidence, %{status: :skipped, reason: :not_triggered})
 
         r == 0 ->
           unavailable(evidence, :zero_radius)
 
+        is_nil(window) ->
+          unavailable(evidence, :coppola_bounds_unavailable)
+
         true ->
-          window = opts[:window_s] || initial(nominal)
+          {l, h} = window
 
-          case window do
-            {l, h} ->
-              result =
-                Pc3DNative.calculate(
-                  pack(p, a),
-                  pack(s, b),
-                  r * 1.0,
-                  {l * 1.0, h * 1.0},
-                  opts[:window_s] != nil,
-                  Keyword.get(opts, :max_evaluations, @max),
-                  nil
-                )
+          result =
+            Pc3DNative.calculate(
+              pa,
+              sb,
+              r * 1.0,
+              {l * 1.0, h * 1.0},
+              opts[:window_s] != nil,
+              Keyword.get(opts, :max_evaluations, @max),
+              nil
+            )
 
-              report(evidence, result)
-
-            _ ->
-              unavailable(evidence, :coppola_bounds_unavailable)
-          end
+          report(evidence, result)
       end
     else
-      {:error, reason} -> unavailable(base, reason)
+      {:error, reason} -> failed_setup(v, opts, reason)
     end
   rescue
-    ArithmeticError ->
-      unavailable(metadata(v, opts), :numerical_range)
+    ArithmeticError -> failed_setup(v, opts, :numerical_range)
   end
 
-  defp metadata(v, opts) do
-    base = %{
+  defp failed_setup(v, opts, reason) do
+    usage =
+      Map.merge(usage_parameters(), %{
+        basis: :rectilinear,
+        status: :unavailable,
+        reason: reason,
+        level: 0
+      })
+
+    unavailable(metadata(usage, v, opts), reason)
+  end
+
+  defp metadata(usage, v, opts) do
+    trigger =
+      if opts[:mode] == :triggered,
+        do: triggers(usage, v, opts[:long_encounter_s]),
+        else: [:requested]
+
+    %{
       method: :hall_3d_nc,
       model: @model,
       evaluations: 0,
-      trigger: [:requested],
+      trigger: trigger,
+      usage: usage,
       variation_skipped?: v[:status] == :skipped
     }
-
-    if opts[:mode] == :triggered and v[:reason] == :below_pc_floor,
-      do: Map.put(base, :incomplete_trigger, :variation_pc_floor),
-      else: base
   end
 
   defp initial(%{coppola_bounds_s: {l, h}, linear_tca_offset_s: t}), do: {l + t, h + t}
@@ -112,28 +117,49 @@ defmodule Orbital.Conjunction.Pc3D do
         &(&1 * 1.0)
       )
 
-  # CARA UsageViolationPc2D, initial rectilinear indicators, gamma = 1e-16.
-  defp indicators(p, a, s, b) do
-    pos = fn c -> Enum.map(Enum.take(c, 3), &Enum.take(&1, 3)) end
+  @doc false
+  def usage_parameters do
+    %{
+      extended_cutoff: 0.02,
+      offset_cutoff: 0.01,
+      inaccurate_cutoff: 0.02,
+      proxy_cutoff: 1.0e-10,
+      time_sigma_spacing: 1,
+      initial_offset_factor: 10,
+      time_sigma_diff_limit: 2.5,
+      q_diff_limit: 1,
+      max_refinements: 20
+    }
+  end
 
-    with {:ok, l} <- Matrix.cholesky(Enum.zip_with(pos.(a), pos.(b), &Matrix.plus/2), 3),
-         t1 when is_number(t1) <- OffsetVariation.period(p),
-         t2 when is_number(t2) <- OffsetVariation.period(s),
-         v = Matrix.forward(l, Tuple.to_list(Vector3.subtract(p.velocity_km_s, s.velocity_km_s))),
-         q when q > 0 <- Matrix.dot(v, v) do
-      r = Matrix.forward(l, Tuple.to_list(Vector3.subtract(p.position_km, s.position_km)))
-      t = -Matrix.dot(r, v) / q
-      half = 8.304785425194114 / :math.sqrt(q)
-      period = min(t1, t2)
+  @doc false
+  def below_proxy?(inaccurate, proxy, nominal) do
+    p = usage_parameters()
+    inaccurate > p.inaccurate_cutoff and max(proxy, nominal || 0) < p.proxy_cutoff
+  end
 
-      %{
-        extended: min(1.0, 2 * half / period),
-        offset: min(1.0, (abs(t) + half) / period),
-        extended_cutoff: 0.02,
-        offset_cutoff: 0.01
-      }
+  defp usage(%{reason: "converged"} = result, nominal) do
+    usage_parameters()
+    |> Map.merge(Map.take(result, [:level, :extended, :offset, :inaccurate, :log_factor, :proxy]))
+    |> Map.merge(%{
+      status: :converged,
+      basis: :curvilinear,
+      below_proxy?: below_proxy?(result.inaccurate, result.proxy, nominal)
+    })
+  end
+
+  defp usage(result, _) do
+    base =
+      Map.merge(usage_parameters(), %{
+        level: result.level,
+        basis: :rectilinear,
+        reason: String.to_atom(result.reason)
+      })
+
+    if is_number(result.extended) do
+      Map.merge(base, %{status: :unconverged, extended: result.extended, offset: result.offset})
     else
-      _ -> nil
+      Map.put(base, :status, :unavailable)
     end
   end
 
@@ -142,9 +168,11 @@ defmodule Orbital.Conjunction.Pc3D do
     for {name, true} <- [
           variation_exceeded: v[:exceeds_boundary?],
           variation_unavailable: v[:status] == :unavailable,
-          indicators_unavailable: is_nil(i),
-          extended: i && i.extended > i.extended_cutoff,
-          offset: i && i.offset > i.offset_cutoff,
+          usage_unconverged: i.status != :converged,
+          extended: is_number(i[:extended]) and i.extended > i.extended_cutoff,
+          offset: is_number(i[:offset]) and i.offset > i.offset_cutoff,
+          inaccurate:
+            i.status == :converged and i.inaccurate > i.inaccurate_cutoff and not i.below_proxy?,
           long_encounter:
             is_number(limit) and is_number(v[:half_width_s]) and v.half_width_s > limit
         ],
