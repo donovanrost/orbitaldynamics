@@ -31,7 +31,8 @@ defmodule Orbital.Attitude.Dynamics.Inputs do
 
   defp orbit_row(m, i, t, dt, %{state: %StateVector{} = state} = row) do
     unless state.frame == i.frame and state.epoch.scale == i.epoch.scale and
-             Epoch.to_seconds(state.epoch) == t, do: throw({:error, :orbit_frame_or_epoch})
+             Epoch.to_seconds(state.epoch) == t,
+           do: throw({:error, :orbit_frame_or_epoch})
 
     {x, y, z} = state.position_km
     {u, v, w} = state.velocity_km_s
