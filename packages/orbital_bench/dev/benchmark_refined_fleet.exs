@@ -110,7 +110,7 @@ native_mfas = if path = opts[:illumination_nif] do
   Code.ensure_loaded!(Orbital.Reflector.Models.Illumination.Batch)
   1 = :erlang.trace_pattern(fused_mfa, true, [:call_count])
   alias Orbital.Reflector.Models.Illumination.Native
-  calls = [{Native.KernelV7,:evaluate_one,3},{Native.KernelV7,:evaluate_indexed,3}]
+  calls = [{Native.KernelV8,:evaluate_one,3},{Native.KernelV8,:evaluate_indexed,3}]
   for mfa <- calls, do: 1 = :erlang.trace_pattern(mfa, true, [:call_count])
   calls
 else

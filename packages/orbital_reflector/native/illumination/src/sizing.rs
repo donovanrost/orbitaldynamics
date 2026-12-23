@@ -1,4 +1,4 @@
-// A single shell. Arc knots are J2000 km and km/s on a ten-second mesh.
+// Globally ranked members of one or more orbit classes. Arc knots are J2000 km and km/s on a ten-second mesh.
 // All binary inputs use big-endian doubles, as in the indexed evaluator.
 use super::{dot, geometry, overlap, read, sub, V};
 use rustler::{Binary, Error, NifResult};
@@ -36,14 +36,26 @@ type Sample = (usize, usize, usize, f64, usize, bool);
 // darkness gate, disk radius, target. Frame = offset, fixed Sun, rotation rows.
 #[rustler::nif(schedule = "DirtyCpu")]
 fn sizing(
-    arc: Binary,
+    arcs: Vec<Binary>,
     members: Binary,
     frames: Binary,
     site: Binary,
     sizes: Vec<f64>,
 ) -> NifResult<Vec<Vec<Sample>>> {
-    let arc = rows::<6>(&arc)?;
-    let members = rows::<3>(&members)?;
+    let arcs = arcs
+        .iter()
+        .map(|a| rows::<6>(a))
+        .collect::<NifResult<Vec<_>>>()?;
+    let members = rows::<4>(&members)?
+        .into_iter()
+        .map(|[index, delay, cos, sin]| {
+            if index < 0. || index.fract() != 0. {
+                return Err(Error::BadArg);
+            }
+            let arc = arcs.get(index as usize).ok_or(Error::BadArg)?;
+            Ok((arc.as_slice(), [delay, cos, sin]))
+        })
+        .collect::<NifResult<Vec<_>>>()?;
     let frames = rows::<13>(&frames)?;
     let site = rows::<19>(&site)?[0];
     let c = std::array::from_fn(|i| site[i]);
@@ -62,8 +74,8 @@ fn sizing(
         for j in 0..3 {
             state[24 + 8 * j..32 + 8 * j].copy_from_slice(&f[1 + j].to_be_bytes());
         }
-        for (i, m) in members.iter().enumerate() {
-            let p = position(&arc, *m, f[0])?;
+        for (i, &(arc, m)) in members.iter().enumerate() {
+            let p = position(arc, m, f[0])?;
             let fixed = std::array::from_fn(|j| dot([f[4 + 3 * j], f[5 + 3 * j], f[6 + 3 * j]], p));
             let d = sub(fixed, origin);
             let h = dot(d, up);

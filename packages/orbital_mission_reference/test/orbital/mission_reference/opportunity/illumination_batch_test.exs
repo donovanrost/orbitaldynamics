@@ -299,7 +299,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
     end
 
     test "indexed wire bounds and fused callers preserve isolated table indices" do
-      alias Illumination.{Batch, Indexed, Native.KernelV7}
+      alias Illumination.{Batch, Indexed, Native.KernelV8}
 
       mission =
         ReferenceMission.load!("priv/studies/reference_illumination.json")
@@ -317,16 +317,16 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
       site = Indexed.pack_site(session)
       work = <<1::32, 0::32, 0::32>>
 
-      assert KernelV7.evaluate_one(a <> b, site, work) ===
-               KernelV7.evaluate_indexed(a <> b, site, work)
+      assert KernelV8.evaluate_one(a <> b, site, work) ===
+               KernelV8.evaluate_indexed(a <> b, site, work)
 
       first = {self(), a <> b, site, work, 1}
       second_site = Indexed.pack_site(%{session | min_elevation: 12.0})
       second = {self(), b, second_site, <<0::32, 0::32, 0xFFFFFFFF::32>>, 1}
 
       assert Batch.fused([first, second]) ===
-               KernelV7.evaluate_one(a <> b, site, work) <>
-                 KernelV7.evaluate_one(b, second_site, elem(second, 3))
+               KernelV8.evaluate_one(a <> b, site, work) <>
+                 KernelV8.evaluate_one(b, second_site, elem(second, 3))
 
       assert {:error, :invalid_native_geometry} ==
                Batch.fused([put_elem(first, 3, <<2::32, 0::32, 0::32>>), second])
@@ -338,7 +338,7 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
             {a, site, work},
             {a, site, :binary.copy(<<0::32, 0::32, 0xFFFFFFFF::32>>, 4097)}
           ] do
-        assert_raise ArgumentError, fn -> KernelV7.evaluate_indexed(states, sites, items) end
+        assert_raise ArgumentError, fn -> KernelV8.evaluate_indexed(states, sites, items) end
       end
     end
   end

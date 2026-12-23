@@ -4,7 +4,9 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
   alias Sizing.{Source, Statistics}
   alias Orbital.MissionReference.{ReferenceMission, ConstellationScaling}
   alias Orbital.Reflector.Models.Illumination
-  alias Illumination.Native.KernelV7
+  alias Illumination.Native.KernelV8
+
+  defp named(shell), do: %{"id" => shell["id"], "design" => %{"shells" => [shell]}}
 
   test "credit needs both endpoints, weights the tail and never bridges a gap" do
     sample = fn t, n -> {t, {n, n, 3, 1.0, 0, false}} end
@@ -93,7 +95,7 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
     shell = Sizing.terminator("dawn", 561, 3, 12, 5)
 
     for opts <- [[step_s: 0], [mirrors_m: [-1]], [sites: []], [elevation_deg: 90], [workers: 0]] do
-      assert_raise ArgumentError, fn -> Sizing.run!([shell], opts) end
+      assert_raise ArgumentError, fn -> Sizing.run!([named(shell)], opts) end
     end
   end
 
@@ -120,8 +122,8 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
         trace: [[0, 0]]
       ]
 
-      report = Sizing.run!([shell], opts)
-      assert report == Sizing.run!([shell], [workers: 1] ++ opts)
+      report = Sizing.run!([named(shell)], opts)
+      assert report == Sizing.run!([named(shell)], [workers: 1] ++ opts)
 
       assert Orbital.Artifact.Encoding.content_digest(Map.delete(report, "sha256")) ==
                report["sha256"]
@@ -134,6 +136,81 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
       assert Enum.sort(fractions) == fractions
       assert List.last(fractions) == 1
       assert Enum.all?(hd(point["sites"])["components"], &(length(&1["series"]) == 361))
+    end
+
+    test "gapped mixed inclinations use the global rank and the matching arc" do
+      a = %{"raan_deg" => 180, "count" => 3, "phase_deg" => 0}
+      b = %{"raan_deg" => 0, "inclination_deg" => "sso", "phases_deg" => [300, 0, 95]}
+
+      shell = %{
+        "type" => "planes",
+        "id" => "mixed",
+        "altitude_km" => 561,
+        "inclination_deg" => 53,
+        "planes" => [a, b],
+        "missing" => [[0, 2]]
+      }
+
+      opts = [
+        dates: ["2026-06-21"],
+        sites: [[0, 0], [20, 0]],
+        mirrors_m: [54],
+        profiles: ["lighting-10"]
+      ]
+
+      report = Sizing.run!([named(shell)], opts)
+      assert report == Sizing.run!([named(shell)], [workers: 1] ++ opts)
+      assert [%{"classes" => [_, _], "expansion_sha256" => digest}] = report["expansions"]
+      day = Source.day(Source.table(), hd(opts[:dates]))
+      {fleet, _} = Source.fleet(named(shell)["design"], day, {%{}, %{}})
+      assert fleet.evidence["expansion_sha256"] == digest
+      assert fleet.count == 5
+      assert Enum.all?(fleet.errors, fn {_, v} -> v < 0.001 end)
+
+      # At the node only the second ranked member is overhead. Compare a
+      # direct single-member evaluation to the interleaved two-arc result.
+      r = 6378.137
+
+      site =
+        Source.pack([
+          1,
+          0,
+          0,
+          r,
+          0,
+          0,
+          r,
+          0.00465,
+          1361,
+          1,
+          0.9,
+          0.64,
+          45,
+          0.2665,
+          0,
+          89.9,
+          0,
+          2,
+          0.001
+        ])
+
+      frame = Source.pack([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1])
+      eval = fn arcs, rows -> KernelV8.sizing(arcs, rows, frame, site, [54.0]) end
+
+      assert [[{1, 1, 1, value, 0, false}]] =
+               eval.([List.last(fleet.arcs)], Source.pack([0, 0, 1, 0]))
+
+      assert [[{2, 1, 1, ^value, 0, false}]] = eval.(fleet.arcs, fleet.members)
+
+      for bad <- [-1, 0.5, 2] do
+        assert_raise ArgumentError, fn -> eval.(fleet.arcs, Source.pack([bad, 0, 1, 0])) end
+      end
+
+      invalid = %{shell | "planes" => [a, Map.put(b, "altitude_km", 600)]}
+
+      assert_raise ArgumentError, ~r/single altitude/, fn ->
+        Sizing.run!([named(invalid)], opts)
+      end
     end
 
     test "single-beam zenith spot averages reproduce the six published levels" do
@@ -176,7 +253,7 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
         frame = Source.pack([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1])
 
         [[{_, _, 1, value, 0, _}]] =
-          KernelV7.sizing(arc, Source.pack([0, 1, 0]), frame, site, [54.0])
+          KernelV8.sizing([arc], Source.pack([0, 0, 1, 0]), frame, site, [54.0])
 
         assert_in_delta value * 98, lux, if(lux < 1, do: 0.01, else: 0.06)
       end
@@ -218,7 +295,7 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
           Source.pack(Tuple.to_list(state.position_km) ++ [0, 0, 0])
         end)
 
-      members = for i <- 0..95, into: <<>>, do: Source.pack([10 * i, 1, 0])
+      members = for i <- 0..95, into: <<>>, do: Source.pack([0, 10 * i, 1, 0])
       payload = hd(p.assets).capabilities[Illumination]
       {:ok, session, _} = Illumination.prepare(request, payload, p.context)
 
@@ -227,7 +304,7 @@ defmodule Orbital.MissionReference.IlluminationSizingTest do
 
       site = <<geometry::binary, inc::float, dark::float, radius::float, 0.0001::float>>
       sizes = [20.0, 54.0, 100.0, 500.0]
-      [results] = KernelV7.sizing(arc, members, frame, site, sizes)
+      [results] = KernelV8.sizing([arc], members, frame, site, sizes)
       assert elem(hd(results), 2) > 0
       assert elem(List.last(results), 4) > 0
 

@@ -123,7 +123,7 @@ defmodule Orbital.Reflector.Models.Illumination.Discovery.NativeIntervals do
 
     chunks =
       Enum.reduce_while(0..(count - 2)//128, {[], %{}, %{}}, fn first, {levels, hits, certs} ->
-        case Native.KernelV7.screen(Orbital.Astro.Trajectory.handle(source), params, rows, first) do
+        case Native.KernelV8.screen(Orbital.Astro.Trajectory.handle(source), params, rows, first) do
           nil -> {:halt, nil}
           {data, h, c} -> {:cont, {[data | levels], collect(h, hits), collect(c, certs)}}
         end

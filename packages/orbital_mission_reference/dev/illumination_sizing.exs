@@ -12,7 +12,8 @@ Native.load!(
 File.mkdir_p!(out)
 
 run = fn label, shells, opts ->
-  {us, report} = :timer.tc(fn -> Sizing.run!(shells, opts) end)
+  designs = Enum.map(shells, &%{"id" => &1["id"], "design" => %{"shells" => [&1]}})
+  {us, report} = :timer.tc(fn -> Sizing.run!(designs, opts) end)
 
   visits =
     for p <- report["points"],

@@ -2,7 +2,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
   @moduledoc false
 
   alias Orbital.Astro.SphericalScene
-  alias Orbital.Reflector.Models.Illumination.Native.KernelV7
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV8
 
   @none 0xFFFFFFFF
 
@@ -208,7 +208,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
     {:ok, geometry, if(Bitwise.band(known, 128) != 0, do: rate), known, passed, margins}
   end
 
-  def dispatch(states, sites, <<_::96>> = work), do: KernelV7.evaluate_one(states, sites, work)
+  def dispatch(states, sites, <<_::96>> = work), do: KernelV8.evaluate_one(states, sites, work)
 
   def dispatch(states, sites, work),
     do: Orbital.Reflector.Models.Illumination.Batch.run_indexed(states, sites, work)

@@ -1,7 +1,7 @@
 defmodule Orbital.MissionReference.IlluminationSizing do
   @moduledoc """
   Estimate simultaneous illumination and first passing fleet prefixes.
-  Each shell is a separate complete design. Sites are independent, with
+  Each named design must use a single altitude. Sites are independent, with
   no allocation, slew or resource limits. Requires the illumination NIF.
   """
   alias Orbital.Artifact.Encoding
@@ -55,16 +55,22 @@ defmodule Orbital.MissionReference.IlluminationSizing do
         }
       end
 
-    %{"id" => id, "type" => "sso", "altitude_km" => altitude, "planes" => rows}
+    %{
+      "id" => id,
+      "type" => "planes",
+      "inclination_deg" => "sso",
+      "altitude_km" => altitude,
+      "planes" => rows
+    }
   end
 
   @doc """
-  Sweep a list of single-shell designs. See the illumination sizing guide for
+  Sweep a list of named designs. See the illumination sizing guide for
   options, supported dates and the interpretation of censored thresholds.
   """
-  def run!(shells, opts \\ []) do
+  def run!(designs, opts \\ []) do
     o = Keyword.validate!(opts, @defaults)
-    validate!(shells, o)
+    validate!(designs, o)
 
     unless Native.available(),
       do: raise(ArgumentError, "load the illumination kernel before sizing")
@@ -78,13 +84,13 @@ defmodule Orbital.MissionReference.IlluminationSizing do
 
     inputs =
       Map.merge(inputs, %{
-        "designs" => shells,
-        "design_sha256" => Encoding.content_digest(shells),
+        "designs" => designs,
+        "design_sha256" => Encoding.content_digest(designs),
         "sun" =>
           Map.take(table, ~w(source excerpt_sha256 step_s))
           |> Map.put("sha256", Encoding.content_digest(table)),
         "orientation" => "IAU 2006/2000A nominal EOP",
-        "kernel" => "illumination-7/sizing-1",
+        "kernel" => "illumination-8/sizing-2",
         "solar_flux_w_m2" => 1361,
         "solar_diameter_deg" => @solar,
         "reflectivity" => 0.9,
@@ -92,63 +98,54 @@ defmodule Orbital.MissionReference.IlluminationSizing do
         "epochs_s" => Map.new(o[:dates], &{&1, table["days"][&1]["epoch_s"]})
       })
 
-    layouts = Enum.group_by(shells, & &1["altitude_km"]) |> Enum.sort()
     days = Enum.map(o[:dates], &{&1, Source.day(table, &1)})
 
-    {points, _} =
-      for {alt, designs} <- layouts, {date, day} <- days, reduce: {[], %{}} do
-        {acc, cache} ->
-          requests = Enum.flat_map(o[:profiles], &resolve(day, alt, &1, o))
+    {results, _} =
+      Enum.map_reduce(days, {%{}, %{}}, fn {date, day}, cache ->
+        {rows, {cache, _}} =
+          Enum.map_reduce(designs, {cache, %{}}, fn named, {cache, requests_by_alt} ->
+            {fleet, cache} = Source.fleet(named["design"], day, cache)
+            %{altitude: alt, arcs: arcs, members: members, count: n} = fleet
 
-          {rows, cache} =
-            Enum.map_reduce(designs, cache, fn shell, cache ->
-              {members, grid, calibration} = Source.fleet(shell, day)
+            requests =
+              Map.get_lazy(requests_by_alt, alt, fn ->
+                Enum.flat_map(o[:profiles], &resolve(day, alt, &1, o))
+              end)
 
-              {arc, errors} =
-                Map.get_lazy(cache, calibration, fn ->
-                  arc =
-                    Orbital.Astro.Constellation.ReferenceArc.arc(
-                      elem(grid, 0),
-                      86400 + calibration["period_s"]
-                    )
+            checkpoints =
+              if o[:prefixes] == [], do: Enum.map(1..20, &ceil(&1 * n / 20)), else: o[:prefixes]
 
-                  {arc, Source.errors(arc, grid, calibration)}
-                end)
+            bands =
+              requests
+              |> Task.async_stream(&evaluate(&1, arcs, members, o),
+                max_concurrency: o[:workers],
+                timeout: :infinity
+              )
+              |> Enum.flat_map(fn {:ok, rows} -> rows end)
+              |> Enum.group_by(& &1.key)
+              |> Enum.sort()
+              |> Enum.map(fn {{profile, lat, mirror}, sites} ->
+                Statistics.band(sites, n, checkpoints)
+                |> Map.merge(%{
+                  "design" => named["id"],
+                  "state_error_m" => fleet.errors,
+                  "altitude_km" => alt,
+                  "date" => date,
+                  "profile" => profile,
+                  "latitude_deg" => lat,
+                  "mirror_m" => mirror
+                })
+              end)
 
-              n = div(byte_size(members), 24)
+            evidence = Map.merge(fleet.evidence, %{"design" => named["id"], "date" => date})
+            {{bands, evidence}, {cache, Map.put(requests_by_alt, alt, requests)}}
+          end)
 
-              checkpoints =
-                if o[:prefixes] == [], do: Enum.map(1..20, &ceil(&1 * n / 20)), else: o[:prefixes]
+        {rows, cache}
+      end)
 
-              bands =
-                requests
-                |> Task.async_stream(&evaluate(&1, arc, members, o),
-                  max_concurrency: o[:workers],
-                  timeout: :infinity
-                )
-                |> Enum.flat_map(fn {:ok, rows} -> rows end)
-                |> Enum.group_by(& &1.key)
-                |> Enum.sort()
-                |> Enum.map(fn {{profile, lat, mirror}, sites} ->
-                  Statistics.band(sites, n, checkpoints)
-                  |> Map.merge(%{
-                    "design" => shell["id"],
-                    "state_error_m" => errors,
-                    "altitude_km" => alt,
-                    "date" => date,
-                    "profile" => profile,
-                    "latitude_deg" => lat,
-                    "mirror_m" => mirror
-                  })
-                end)
-
-              {bands, Map.put(cache, calibration, {arc, errors})}
-            end)
-
-          {[rows | acc], cache}
-      end
-
-    points = points |> Enum.reverse() |> List.flatten()
+    {bands, expansions} = results |> Enum.concat() |> Enum.unzip()
+    points = bands |> Enum.concat() |> Enum.sort_by(& &1["altitude_km"])
 
     definitions =
       for id <- o[:profiles],
@@ -158,7 +155,8 @@ defmodule Orbital.MissionReference.IlluminationSizing do
             )
 
     report = %{
-      "schema" => "illumination_sizing.v1",
+      "schema" => "illumination_sizing.v2",
+      "expansions" => expansions,
       "inputs" => Map.put(inputs, "definitions", definitions),
       "points" => points,
       "seasons" => seasons(points)
@@ -195,13 +193,18 @@ defmodule Orbital.MissionReference.IlluminationSizing do
     end)
   end
 
-  defp validate!(shells, o) do
-    for xs <- [shells, o[:sites], o[:dates], o[:profiles], o[:mirrors_m]] do
+  defp validate!(designs, o) do
+    for xs <- [designs, o[:sites], o[:dates], o[:profiles], o[:mirrors_m]] do
       unless is_list(xs) and xs != [] and Enum.uniq(xs) == xs,
         do: raise(ArgumentError, "expected distinct nonempty inputs")
     end
 
-    unless length(Enum.uniq_by(shells, & &1["id"])) == length(shells) and is_integer(o[:step_s]) and
+    for named <- designs do
+      Arguments.fields!(named, ~w(id design), "named sizing design")
+      Arguments.id!(named["id"])
+    end
+
+    unless length(Enum.uniq_by(designs, & &1["id"])) == length(designs) and is_integer(o[:step_s]) and
              o[:step_s] in 1..3600 and
              is_integer(o[:workers]) and o[:workers] > 0 and
              Enum.all?(o[:prefixes], &(is_integer(&1) and &1 > 0)),
@@ -317,14 +320,14 @@ defmodule Orbital.MissionReference.IlluminationSizing do
     accepted ++ rejected
   end
 
-  defp evaluate(r, arc, members, o) do
+  defp evaluate(r, arcs, members, o) do
     lat = r.site["latitude_deg"]
     lon = r.site["longitude_deg"]
     sizes = Enum.map(o[:mirrors_m], &(&1 * 1.0))
 
     parts =
       for {ts, frames} <- Map.get(r, :frames, []) do
-        samples = Native.sizing(arc, members, frames, r.constants, sizes)
+        samples = Native.sizing(arcs, members, frames, r.constants, sizes)
 
         Enum.zip_with(samples, fn values ->
           Statistics.component(Enum.zip(ts, values), [lat, lon] in o[:trace])

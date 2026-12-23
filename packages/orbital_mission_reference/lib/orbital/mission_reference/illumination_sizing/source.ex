@@ -5,7 +5,7 @@ defmodule Orbital.MissionReference.IlluminationSizing.Source do
   alias Orbital.Astro.{Constellation, Propagators.J2}
   alias Orbital.Foundation.{Arguments, CentralBody, Epoch, Frame, Vector3}
   alias Orbital.MissionReference.ReferenceMission
-  alias Orbital.Reflector.Models.Illumination.Native.KernelV7
+  alias Orbital.Reflector.Models.Illumination.Native.KernelV8
   @year 365.2422 * 86400
 
   def table,
@@ -46,16 +46,40 @@ defmodule Orbital.MissionReference.IlluminationSizing.Source do
     pack([t - day.epoch | Enum.flat_map([sun, a, b, c], &Tuple.to_list/1)])
   end
 
-  def fleet(shell, day) do
-    {slots, orbits} = Constellation.ranked!(%{"shells" => [shell]}, sun(day, day.epoch), @year)
-    {grid, data} = Map.fetch!(orbits, shell["id"])
+  def fleet(design, day, {calibrations, arcs}) do
+    {e, calibrations} =
+      Constellation.expand_cached!(design, sun(day, day.epoch), @year, calibrations)
 
-    members =
-      for {_, _, _, _, node, phase} <- slots, into: <<>> do
-        ReferenceArc.member(data, node, phase)
-      end
+    classes = e.evidence["classes"]
+    alt = hd(classes)["altitude_km"]
 
-    {members, grid, data}
+    unless Enum.all?(classes, &(&1["altitude_km"] == alt)),
+      do: raise(ArgumentError, "sizing requires a single altitude per design")
+
+    {rows, arcs} =
+      Enum.map_reduce(Tuple.to_list(e.orbits), arcs, fn {grid, data} = orbit, cache ->
+        row =
+          Map.get_lazy(cache, data, fn ->
+            arc = Constellation.arc(orbit, 86400)
+            {arc, errors(arc, grid, data)}
+          end)
+
+        {row, Map.put(cache, data, row)}
+      end)
+
+    {binaries, checks} = Enum.unzip(rows)
+    errors = Enum.reduce(checks, fn a, b -> Map.merge(a, b, fn _, x, y -> max(x, y) end) end)
+    members = Constellation.pack(e, e.slots, :indexed)
+    evidence = Map.delete(e.evidence, "resolved_design")
+
+    {%{
+       altitude: alt,
+       arcs: binaries,
+       members: members,
+       count: length(e.slots),
+       errors: errors,
+       evidence: evidence
+     }, {calibrations, arcs}}
   end
 
   # Compare against separately initialized members, including fractional mesh phases.
@@ -80,5 +104,5 @@ defmodule Orbital.MissionReference.IlluminationSizing.Source do
   end
 
   def position(arc, member, t),
-    do: KernelV7.sizing_position(arc, member, t * 1.0) |> List.to_tuple()
+    do: KernelV8.sizing_position(arc, member, t * 1.0) |> List.to_tuple()
 end
