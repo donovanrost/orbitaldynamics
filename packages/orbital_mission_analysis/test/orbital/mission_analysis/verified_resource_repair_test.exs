@@ -231,6 +231,49 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     assert full["resource_checks"]["status"] == "violated"
   end
 
+  defmodule ReturnGuard do
+    def id, do: "mission_analysis.path_check.return_guard"
+    def prepare(_, _, _), do: {:ok, nil, %{}}
+
+    def evaluate(state, _, mode, _) do
+      forbidden = mode["name"] == "recovery" and Epoch.to_seconds(state.epoch) == 36
+      status = if forbidden, do: :violated, else: :supported
+      {:ok, Path.Result.build([%Path.CheckResult{id: "return", status: status}], %{})}
+    end
+  end
+
+  test "short retries reuse entry checks but still check the changed return and reserve" do
+    modes = put_in(@modes, ["bad", "power_load_w"], 1439.999999)
+
+    for guard <- [Guard, ReturnGuard] do
+      trial = fn reuse ->
+        options = %{global: true, checkpoints: true, screens: true, retry: reuse, guard: guard}
+
+        Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+          run("battery", Resource.Battery, @battery, modes, options)
+        end)
+      end
+
+      {{:ok, activities, decisions, balances, _}, counts} = trial.(true)
+      assert counts["relay_acquisition_reused"] == 1
+      assert counts["relay_incoming_path_reused"] == 1
+      assert counts["incoming_path_checks"] == 1
+      assert {{:ok, ^activities, ^decisions, ^balances, _}, control} = trial.(false)
+      assert control["incoming_path_checks"] == 2
+      assert [long, short] = decisions
+
+      assert hd(long["attitude_assessment"]["attempts"])["reason_code"] ==
+               "resource_feasibility_violated"
+
+      if guard == Guard do
+        assert short["reason"] == "selected"
+      else
+        assert hd(short["attitude_assessment"]["attempts"])["path_checks"]["terminal"]["status"] ==
+                 "violated"
+      end
+    end
+  end
+
   defp run(name, module, config, modes, options \\ %{}) do
     frame = Frame.new!(:quality_inertial, :synthetic, :synthetic)
     state = fn t -> StateVector.new!({2000, 0, 0}, {0, 0, 0}, Epoch.new!(t, :tai), frame) end
@@ -269,7 +312,7 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
             activity_modes: %{"bad" => "bad", "good" => "good"},
             transition_mode: "recovery",
             modes: modes,
-            rules: [%{id: "clear", module: Guard, configuration: %{}}]
+            rules: [%{id: "clear", module: options[:guard] || Guard, configuration: %{}}]
           }
         },
         compact_replay: true,
@@ -380,6 +423,19 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
         |> put_in([:initial_cache, :route_screens], options.screens)
         |> put_in([:initial_cache, :energy_screen], options.screens)
         |> put_in([:initial_cache, :battery_checkpoints], options.checkpoints)
+
+      runtime =
+        if options[:retry],
+          do: put_in(runtime, [:initial_cache, :relay_retry], %{}),
+          else: runtime
+
+      windows =
+        if Map.has_key?(options, :retry) do
+          first = Map.put(hd(windows), :relay, true)
+          [Map.update!(first, "ends_at_s", &(&1 + 10)), first]
+        else
+          windows
+        end
 
       Attitude.Evaluator.evaluate(runtime, windows, ref, 0, state_at, [], true)
     else

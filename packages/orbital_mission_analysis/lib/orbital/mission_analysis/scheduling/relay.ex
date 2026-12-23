@@ -316,7 +316,22 @@ defmodule Orbital.MissionAnalysis.Scheduling.Relay do
 
   # The fallback is a second physical trial against the same committed
   # prefix. It cannot change the start or consume a second opportunity.
-  defp trial(p, state, ctx, minimum) do
+  defp trial(p, {:ok, a, d, b, cache}, ctx, minimum) do
+    cache =
+      if cache[:route_screens] && p.stop > p.start + minimum,
+        do: Map.put(cache, :relay_retry, %{}),
+        else: cache
+
+    case attempt(p, {:ok, a, d, b, cache}, ctx, minimum) do
+      {:accepted, next, pass} -> {:accepted, clear_retry(next), pass}
+      {:refused, next} -> {:refused, clear_retry(next)}
+      error -> error
+    end
+  end
+
+  defp clear_retry({:ok, a, d, b, cache}), do: {:ok, a, d, b, Map.delete(cache, :relay_retry)}
+
+  defp attempt(p, state, ctx, minimum) do
     row = Map.merge(p.row, %{"starts_at_s" => p.start, "ends_at_s" => p.stop, :relay => true})
 
     case Budget.time_stage("site_physical_trials", fn -> elem(ctx.evaluate, 0).(row, state) end) do
@@ -324,7 +339,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.Relay do
         {:accepted, next, p}
 
       {:cont, next} when p.stop > p.start + minimum ->
-        trial(%{p | stop: p.start + minimum}, next, ctx, minimum)
+        attempt(%{p | stop: p.start + minimum}, next, ctx, minimum)
 
       {:cont, next} ->
         {:refused, next}

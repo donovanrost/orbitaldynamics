@@ -196,6 +196,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         {:ok, activities, decisions, balances, cache} ->
           activities = Enum.sort_by(activities, &{&1["starts_at_s"], &1["id"]})
 
+          measure_site_labels(cache)
+
           finish_paths(
             assets,
             policy,
@@ -210,6 +212,21 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       end
     end
   end
+
+  # Measure the final per-asset tables before dropping them for independent
+  # replay. Flat serialization would count each shared motion plan many times.
+  defp measure_site_labels(%{site_prefixes: prefixes} = cache) do
+    if Budget.timing?() do
+      for {id, prefix} <- prefixes do
+        labels = {prefix, get_in(cache, [:phase_transfers, id])}
+        bytes = :erts_debug.size_shared(labels) * :erlang.system_info(:wordsize)
+        Budget.count_stage("site_label_bytes", bytes)
+        Budget.peak_stage("largest_asset_label_bytes", bytes)
+      end
+    end
+  end
+
+  defp measure_site_labels(_), do: :ok
 
   defp with_site_stats(result, nil), do: result
   defp with_site_stats({:ok, a, d, b, att}, stats), do: {:ok, a, d, b, {:sets, att, stats}}
@@ -567,6 +584,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       state_at,
       initial,
       fn row, {:ok, a, d, b, cache} ->
+        Budget.count_stage("site_evaluator_calls")
+
         # The battery fold checks the exact prefix at each cadence. Keep
         # separate labels across interleaved assets, publishing only on commit.
         id = row["asset_id"]
@@ -1563,6 +1582,32 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   end
 
   defp acquire(asset, request, source, first, policy, state_at, cache) do
+    retry_check(cache, :acquisition, {asset.id, request.id, source, first}, fn ->
+      acquire_uncached(asset, request, source, first, policy, state_at, cache)
+    end)
+  end
+
+  # Only the immediate shorter retry shares this table. The source and entry
+  # sample fix the acquisition. The path still runs after tracking, and its
+  # key includes the complete plan. Never restore a previous trial's cache.
+  defp retry_check(%{relay_retry: entries} = cache, kind, key, check) do
+    case entries[kind] do
+      {^key, outcome} ->
+        Budget.count_stage("relay_#{kind}_reused")
+        Tuple.insert_at(outcome, tuple_size(outcome), cache)
+
+      _ ->
+        result = check.()
+        index = tuple_size(result) - 1
+        next = elem(result, index)
+        entry = {key, Tuple.delete_at(result, index)}
+        put_elem(result, index, put_in(next, [:relay_retry, kind], entry))
+    end
+  end
+
+  defp retry_check(_, _, _, check), do: check.()
+
+  defp acquire_uncached(asset, request, source, first, policy, state_at, cache) do
     started = if cache[:route_screens], do: System.monotonic_time(:microsecond)
     incoming = Motion.acquire(source, first, policy.assets[asset.id], request.id)
 
@@ -1608,6 +1653,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
        ) do
     start = first["epoch_s"]
     stop = last["epoch_s"]
+
+    Budget.count_stage("tracking_trials")
 
     case Profile.tracking(
            asset,
@@ -1690,7 +1737,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     checks = [
       {"incoming",
        fn cache ->
-         PathRunner.transition(asset, incoming, "incoming_transition", state_at, cache)
+         retry_check(cache, :incoming_path, {asset.id, incoming}, fn ->
+           Budget.count_stage("incoming_path_checks")
+           PathRunner.transition(asset, incoming, "incoming_transition", state_at, cache)
+         end)
        end},
       {"activity",
        fn cache ->
