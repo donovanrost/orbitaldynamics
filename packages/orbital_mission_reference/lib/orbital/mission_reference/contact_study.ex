@@ -5,14 +5,17 @@ defmodule Orbital.MissionReference.ContactStudy do
   def inputs!(spk, kind) when kind in [:geo, :mixed, :saturated] do
     {m, s} = TransceiverStudy.inputs!(4, 4)
     epoch = m["epoch_s"]
-    angle = 15 * :math.pi() / 180
     r = 42164
     v = :math.sqrt(398_600.4418 / r)
 
-    geo = %{
-      "position_km" => [r * :math.cos(angle), r * :math.sin(angle), 0],
-      "velocity_km_s" => [-v * :math.sin(angle), v * :math.cos(angle), 0]
-    }
+    geo = fn longitude ->
+      angle = longitude * :math.pi() / 180
+
+      %{
+        "position_km" => [r * :math.cos(angle), r * :math.sin(angle), 0],
+        "velocity_km_s" => [-v * :math.sin(angle), v * :math.cos(angle), 0]
+      }
+    end
 
     source = %{
       "kind" => "numerical",
@@ -22,9 +25,11 @@ defmodule Orbital.MissionReference.ContactStudy do
 
     assets =
       for a <- m["assets"] do
+        longitude = if kind == :geo and a["id"] in ["demo-3", "demo-4"], do: 20, else: 15
+
         if kind == :mixed and a["id"] == "demo-1",
           do: a,
-          else: Map.merge(a, %{"initial_state" => geo, "propagator" => source})
+          else: Map.merge(a, %{"initial_state" => geo.(longitude), "propagator" => source})
       end
 
     tx = Enum.at(m["requests"], 1)
@@ -43,6 +48,21 @@ defmodule Orbital.MissionReference.ContactStudy do
             "ends_at_s" => epoch + if(kind == :saturated, do: 932, else: 86400)
         }
         |> put_in(["parameters", "terminal_g_over_t_db_k"], 35)
+      end
+
+    # The higher clock closes early in the day and loses margin as the
+    # range increases. Both clocks use the same receiver and link budget.
+    requests =
+      if kind == :geo do
+        [first | others] = requests
+        fast = put_in(first, ~w(parameters terminal_g_over_t_db_k), 12.771)
+
+        slow =
+          put_in(%{fast | "id" => "slow"}, ~w(parameters transmission symbol_rates_sps), [200_000])
+
+        [fast | others] ++ [slow]
+      else
+        requests
       end
 
     m =
@@ -66,7 +86,8 @@ defmodule Orbital.MissionReference.ContactStudy do
           cond do
             leo -> 60
             kind == :saturated -> 300
-            kind == :geo -> 180
+            kind == :geo and id == "request-1" -> 14000
+            kind == :geo -> 26000
             true -> 1100
           end
 
@@ -82,6 +103,16 @@ defmodule Orbital.MissionReference.ContactStudy do
          }}
       end)
 
+    demands =
+      if kind == :geo do
+        demands
+        |> put_in(["request-1", "members"], ["request-1", "slow"])
+        |> put_in(["request-1", "max_session_s"], 17500)
+        |> put_in(["request-2", "max_gap_s"], 32000)
+      else
+        demands
+      end
+
     gateway = %{
       "antennas" => if(kind == :geo, do: 2, else: 1),
       "setup_s" => if(kind == :geo, do: 300, else: 10),
@@ -93,15 +124,40 @@ defmodule Orbital.MissionReference.ContactStudy do
     s =
       s
       |> Map.put("contact_plan", plan)
+      |> put_in(["attitude", "profile_step_s"], if(kind == :geo, do: 60, else: 1))
       |> put_in(["opportunity_search", "max_check_step_s"], 30)
       |> put_in(["opportunity_search", "max_evaluations"], 100_000)
       |> put_in(["resources", "sample_steps_s"], [60])
       |> put_in(["path_constraints", "sample_steps_s"], [30])
 
-    # Co-located vehicles use the same initial attitude and park command.
+    # Use a common initial attitude and park command for the GEO vehicles.
     s =
       Enum.reduce(assets, s, fn asset, study ->
         id = asset["id"]
+
+        study =
+          if kind == :geo do
+            study
+            |> put_in(
+              ["resources", "assets", id, Access.at(0), "configuration", "capacity_wh"],
+              10000
+            )
+            |> put_in(
+              ["resources", "assets", id, Access.at(0), "configuration", "initial_wh"],
+              9000
+            )
+            |> put_in(
+              ["resources", "assets", id, Access.at(1), "configuration", "capacity_bit"],
+              12_000_000_000
+            )
+            |> put_in(
+              ["resources", "assets", id, Access.at(1), "configuration", "initial_bit"],
+              10_000_000_000
+            )
+            |> put_in(["path_constraints", "assets", id, "activity_modes", "slow"], "service")
+          else
+            study
+          end
 
         if asset["propagator"] do
           study

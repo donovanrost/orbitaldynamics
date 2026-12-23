@@ -36,7 +36,27 @@ defmodule Orbital.Bench.PlanValidation.ContactsTest do
     ledger = r["contact_allocation"]
     assert map_size(r["trajectory_providers"]) == 4
     assert ledger["terminals"]["gateway"]["peak_occupancy"] == 2
-    assert ledger["terminals"]["gateway"]["playback_bit"] == 225_000_000
+    gateway = ledger["terminals"]["gateway"]
+    assert gateway["busy_s"] == 111_440
+    assert gateway["utilisation"] > 0.6
+    assert gateway["playback_bit"] == 26_505_000_000
+    assert ledger["demands"]["request-2"]["longest_gap_s"] == 32_000
+
+    assert Enum.map(ledger["sessions"], & &1["rate_bit_s"]) == [
+             250_000,
+             250_000,
+             250_000,
+             250_000,
+             200_000,
+             250_000
+           ]
+
+    assert Enum.count(ledger["sessions"], &(&1["demand_id"] == "request-2")) == 2
+
+    assert Enum.map(r["baseline_configuration"]["assets"], & &1["initial_state"])
+           |> Enum.uniq()
+           |> length() == 2
+
     assert length(ledger["demands"]["request-1"]["periods"]) == 2
     assert Enum.all?(ledger["demands"], fn {_, d} -> d["met"] end)
     assert Enum.all?(ledger["sessions"], &(&1["min_margin_db"] > 0))
@@ -66,48 +86,59 @@ defmodule Orbital.Bench.PlanValidation.ContactsTest do
        %{inputs: i, report: r} do
     session = ["contact_allocation", "sessions", Access.at(0)]
 
-    for {path, value} <- [
-          {["lane"], 2},
-          {["lane"], 3},
-          {["setup_from_s"], i["mission"]["epoch_s"] + 1},
-          {["teardown_to_s"], i["mission"]["epoch_s"] + 499},
-          {["volume_bit"], 1.0e12},
-          {["rate_bit_s"], 500_000},
-          {["samples", Access.at(1), "position_km"], [-42164, 0, 0]},
-          {["samples", Access.at(1), "margin_db"], -1},
-          {["samples", Access.at(1), "epoch_s"], 0},
-          {["min_margin_db"], 999}
+    for {path, value, reason} <- [
+          {["lane"], 2, "lane_assignment"},
+          {["lane"], 3, "lane_assignment"},
+          {["setup_from_s"], i["mission"]["epoch_s"] + 1, "lane_occupancy"},
+          {["teardown_to_s"], i["mission"]["epoch_s"] + 499, "lane_occupancy"},
+          {["volume_bit"], 1.0e12, "volume"},
+          {["playback_bit"], 0, "recorder_playback"},
+          {["rate_bit_s"], 500_000, "rate"},
+          {["samples", Access.at(1), "position_km"], [-42164, 0, 0], "link_geometry"},
+          {["samples", Access.at(1), "margin_db"], -1, "link_margin"},
+          {["samples", Access.at(1), "epoch_s"], 0, "sample_epochs"},
+          {["min_margin_db"], 999, "link_margin"}
         ] do
-      assert {:error, _} = Contacts.verify(i, put_in(r, session ++ path, value))
+      assert {:error, ^reason} = Contacts.verify(i, put_in(r, session ++ path, value))
     end
 
-    assert {:error, _} =
+    assert {:error, "lane_occupancy"} =
+             Contacts.verify(put_in(i, ~w(study contact_plan terminals gateway antennas), 1), r)
+
+    assert {:error, "cadence"} =
              Contacts.verify(i, put_in(r, ~w(contact_allocation demands request-1 met), false))
 
-    assert {:error, _} =
+    assert {:error, "period_ledger"} =
+             Contacts.verify(i, put_in(r, ~w(contact_allocation demands request-1 unmet), 10))
+
+    assert {:error, "owner_totals"} =
              Contacts.verify(
                i,
                put_in(r, ~w(contact_allocation terminals gateway peak_occupancy), 1)
              )
 
-    assert {:error, _} = Contacts.verify(i, put_in(r, ~w(contact_allocation sessions), []))
+    assert {:error, "session_binding"} =
+             Contacts.verify(i, put_in(r, ~w(contact_allocation sessions), []))
 
-    for {key, value} <- [
-          {"min_session_s", 181},
-          {"max_session_s", 179},
-          {"min_gap_s", 43000},
-          {"max_gap_s", 10}
+    for {key, value, reason} <- [
+          {"min_session_s", 18000, "session_bounds"},
+          {"max_session_s", 13999, "session_bounds"},
+          {"min_gap_s", 43000, "session_bounds"},
+          {"max_gap_s", 10, "cadence"}
         ] do
-      assert {:error, _} =
+      assert {:error, ^reason} =
                Contacts.verify(
                  put_in(i, ~w(study contact_plan demands request-1) ++ [key], value),
                  r
                )
     end
 
-    for {key, value} <- [{"terminal_g_over_t_db_k", -100}, {"minimum_elevation_deg", 89}] do
+    for {key, value, reason} <- [
+          {"terminal_g_over_t_db_k", -100, "link_margin"},
+          {"minimum_elevation_deg", 89, "link_geometry"}
+        ] do
       changed = put_in(i, ["mission", "requests", Access.at(0), "parameters", key], value)
-      assert {:error, _} = Contacts.verify(changed, r)
+      assert {:error, ^reason} = Contacts.verify(changed, r)
     end
 
     # The envelope digest is recomputed, so only the independent audit can catch this.

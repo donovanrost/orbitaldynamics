@@ -67,6 +67,8 @@ at the same terminal. Their RF parameters remain on the mission requests.
 {
   "contact_plan": {
     "sample_step_s": 5,
+    "retry_step_s": 300,
+    "max_retries": 3,
     "assets": {"vehicle": {"links": 1, "handover_s": 15}},
     "terminals": {"gateway": {"antennas": 2, "setup_s": 10, "teardown_s": 20}},
     "demands": {
@@ -87,7 +89,8 @@ Use `link_s` for a service-time quota. Periods begin at the demand start,
 and a partial final period receives a proportional target. Supply a nominal
 orbital period in integer seconds if appropriate. The engine does not infer
 one from an orbit. A session stays in one period, and surplus never carries
-over. The minimum session and whole-second rounding can deliver more than
+over. A continuous link split at a period boundary pays setup and teardown
+for each reservation. The minimum session and whole-second rounding can deliver more than
 the quota. The maximum gap is optional. It applies to the entire demand,
 including the leading and trailing gaps and gaps across period boundaries.
 A violation makes `met` false even if all volume targets were reached.
@@ -114,10 +117,17 @@ is reached. Limits include visibility, maximum session duration, period
 end and a higher-priority arrival that would lose the last free lane.
 For the latter, the cut precedes the arrival by setup plus teardown.
 This lookahead is local to a terminal. A session at a different terminal
-can still occupy the preferred spacecraft. A failed physical trial is
-retried at minimum length when shorter. A second refusal drops that
-window for the period. A successful booking leaves its remainder
-available. Extra minimum sessions can maintain cadence near the gap
+can still occupy the preferred spacecraft. Before committing, the planner
+checks the link at both endpoints, the RF cadence and the minimum-duration
+endpoint. A failed sample shortens the proposal to the last feasible sample.
+If that leaves too little time, the next attempt must start past the dip.
+A physical refusal gets a minimum-length trial if the proposal was longer.
+
+After refusal at a start, the planner advances by at least `retry_step_s`
+(positive integer seconds). Each window gets at most `max_retries` additional
+attempts per period. Zero disables retries. The ledger's `attempts` records
+refused starts and actual retries. This bounded search can miss feasible
+starts between retries. A successful booking leaves its remainder available. Extra minimum sessions can maintain cadence near the gap
 deadline. This heuristic offers no guarantee of optimality.
 
 A contact plan requires an attitude horizon. RF cannot share a plan with
@@ -165,8 +175,15 @@ offered information bits (`volume_bit`) from required recorder reads
 unmet amounts. Shared demands appear by ID. Terminal busy time includes
 overhead, and utilisation divides by the horizon times the antenna count.
 
-In the numerical Sun/Moon example four co-located GEO vehicles share two
-lanes. They deliver 225 Mbit over five sessions. In the mixed case a GEO
+In the numerical Sun/Moon example four GEO vehicles at two longitudes
+share two lanes. The six sessions deliver 26.505 Gbit and occupy 111,440
+antenna-seconds including overhead, or 64.49% of the two-lane day. One
+vehicle uses 250 kbit/s in the first half and 200 kbit/s in the second
+when the faster clock loses margin. Another vehicle adds 20 seconds of
+service at the 32,000-second gap deadline. Attitude profiles use 60-second
+spacing, path checks use 30 seconds and RF samples use five seconds.
+
+In the mixed case a GEO
 session stops at second 688, freeing the lane after 20 seconds of teardown
 and 10 seconds of setup for a LEO pass at second 718. The GEO vehicle
 resumes at second 808. In the saturated case a 630-second usable window

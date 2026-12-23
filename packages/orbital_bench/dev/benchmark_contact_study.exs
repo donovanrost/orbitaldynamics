@@ -65,7 +65,9 @@ for count <- [1, 4, 4, 1] do
   requests =
     Enum.take(mission["requests"], count)
     |> Enum.with_index(fn q, i ->
-      put_in(q, ~w(parameters transmission symbol_rates_sps), [250_000 - i * 50_000])
+      q
+      |> put_in(~w(parameters terminal_g_over_t_db_k), 35)
+      |> put_in(~w(parameters transmission symbol_rates_sps), [250_000 - i * 50_000])
     end)
 
   m = %{mission | "assets" => [asset], "requests" => requests}

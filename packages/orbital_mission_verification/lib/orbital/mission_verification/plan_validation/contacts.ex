@@ -1,6 +1,7 @@
 defmodule Orbital.MissionVerification.PlanValidation.Contacts do
   @moduledoc "Audit RF reservations, link samples, period credits and resource occupancy without running the scheduler."
   alias Orbital.MissionVerification.PlanValidation.{Checker, Radio}
+  import Orbital.MissionVerification.PlanValidation.Radio, only: [check!: 2]
 
   # Reconstruct the effective bus loads from hardware and the declared clock.
   # The replay must not infer them from the saved resource samples.
@@ -81,80 +82,130 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
 
     :ok
   rescue
-    _ ->
-      {:error,
-       "RF reservation, link evidence or service accounting differs from declared contact plan"}
+    _ -> {:error, "malformed_contact_evidence"}
+  catch
+    {:contact_check, name} -> {:error, name}
   end
 
   defp audit!(m, study, plan, ledger, report) do
     rows = ledger["sessions"]
+    counts = ledger["attempts"]
+
+    check!(
+      "retry_policy",
+      is_integer(plan["retry_step_s"]) and plan["retry_step_s"] > 0 and
+        is_integer(plan["max_retries"]) and plan["max_retries"] >= 0 and
+        is_integer(counts["refusals"]) and is_integer(counts["retries"]) and
+        counts["refusals"] >= counts["retries"] and counts["retries"] >= 0
+    )
+
     stations = plan["terminals"]
     ds = plan["demands"]
     assets = Map.new(m["assets"], &{&1["id"], &1})
     requests = Map.new(m["requests"], &{&1["id"], &1})
     acts = Map.new(report["activities"], &{&1["id"], &1})
 
-    true =
+    check!(
+      "session_binding",
       length(rows) == length(report["activities"]) and
         Enum.sort(Enum.map(rows, & &1["activity_id"])) == Enum.sort(Map.keys(acts))
+    )
 
-    true =
+    check!(
+      "session_binding",
       Enum.sort(Enum.flat_map(ds, fn {_, d} -> d["members"] end)) == Enum.sort(Map.keys(requests))
+    )
 
-    true = Enum.sort(Map.keys(assets)) == Enum.sort(Map.keys(plan["assets"]))
-    true = is_nil(study["scheduling"])
-    true = Enum.all?(pairs(rows), fn [a, b] -> a["starts_at_s"] <= b["starts_at_s"] end)
+    check!("session_binding", Enum.sort(Map.keys(assets)) == Enum.sort(Map.keys(plan["assets"])))
+    check!("session_binding", is_nil(study["scheduling"]))
+
+    check!(
+      "session_binding",
+      Enum.all?(pairs(rows), fn [a, b] -> a["starts_at_s"] <= b["starts_at_s"] end)
+    )
+
     h = study["horizon"]
 
-    true = is_integer(plan["sample_step_s"]) and plan["sample_step_s"] > 0 and map_size(ds) > 0
-    true = length(m["requests"]) == map_size(requests) and length(m["assets"]) == map_size(assets)
+    check!(
+      "session_binding",
+      is_integer(plan["sample_step_s"]) and plan["sample_step_s"] > 0 and map_size(ds) > 0
+    )
+
+    check!(
+      "session_binding",
+      length(m["requests"]) == map_size(requests) and length(m["assets"]) == map_size(assets)
+    )
 
     for {_, d} <- ds do
-      true = Enum.all?(~w(period_s min_gap_s min_session_s max_session_s), &is_integer(d[&1]))
-      true = is_number(d["amount"]) and d["min_session_s"] <= d["period_s"]
-      true = is_boolean(d["from_storage"]) and d["direction"] in ~w(receive transmit)
-      true = is_number(d["priority"]) and d["priority"] >= 0
+      check!(
+        "session_bounds",
+        Enum.all?(~w(period_s min_gap_s min_session_s max_session_s), &is_integer(d[&1]))
+      )
 
-      true =
+      check!("session_bounds", is_number(d["amount"]) and d["min_session_s"] <= d["period_s"])
+
+      check!(
+        "session_binding",
+        is_boolean(d["from_storage"]) and d["direction"] in ~w(receive transmit)
+      )
+
+      check!("session_binding", is_number(d["priority"]) and d["priority"] >= 0)
+
+      check!(
+        "session_bounds",
         is_number(d["starts_at_s"]) and is_number(d["ends_at_s"]) and
           trunc(d["starts_at_s"]) == d["starts_at_s"] and trunc(d["ends_at_s"]) == d["ends_at_s"]
+      )
 
-      true =
+      check!(
+        "session_bounds",
         d["starts_at_s"] >= h["starts_at_s"] and d["ends_at_s"] <= h["ends_at_s"] and
           d["ends_at_s"] - d["starts_at_s"] >= d["min_session_s"]
+      )
 
-      true =
+      check!(
+        "cadence",
         not Map.has_key?(d, "max_gap_s") or (is_integer(d["max_gap_s"]) and d["max_gap_s"] >= 0)
+      )
 
-      true =
+      check!(
+        "session_bounds",
         d["kind"] in ~w(link_s volume_bit) and d["amount"] > 0 and is_integer(d["period_s"]) and
           d["period_s"] > 0 and d["min_gap_s"] >= 0 and d["min_session_s"] > 0 and
           d["max_session_s"] >= d["min_session_s"]
+      )
 
-      true = d["assets"] != [] and d["assets"] -- Map.keys(assets) == [] and d["members"] != []
+      check!(
+        "session_binding",
+        d["assets"] != [] and d["assets"] -- Map.keys(assets) == [] and d["members"] != []
+      )
 
       for member <- d["members"] do
         q = requests[member]
 
-        true =
+        check!(
+          "session_binding",
           q["model"] == "transceiver" and q["value"] == d["priority"] and
             q["duration_s"] == d["min_session_s"] and q["starts_at_s"] == d["starts_at_s"] and
             q["ends_at_s"] == d["ends_at_s"] and q["parameters"]["direction"] == d["direction"] and
             Map.get(q["parameters"], "from_storage", false) == d["from_storage"]
+        )
 
-        true = Map.has_key?(stations, q["target"]["id"])
+        check!("session_binding", Map.has_key?(stations, q["target"]["id"]))
       end
     end
 
-    true =
+    check!(
+      "period_ledger",
       Enum.sum_by(ds, fn {_, d} -> ceil((d["ends_at_s"] - d["starts_at_s"]) / d["period_s"]) end) <=
         100_000
+    )
 
     for {_, qs} <- Enum.group_by(m["requests"], & &1["target"]["id"]),
-        do: true = length(Enum.uniq_by(qs, & &1["target"])) == 1
+        do: check!("session_binding", length(Enum.uniq_by(qs, & &1["target"])) == 1)
 
     for row <- rows do
-      true = is_integer(row["scarcity"]) and row["scarcity"] >= 1
+      check!("session_binding", is_integer(row["scarcity"]) and row["scarcity"] >= 1)
       act = acts[row["activity_id"]]
       d = ds[row["demand_id"]]
       q = requests[row["request_id"]]
@@ -162,29 +213,46 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
       t = stations[row["terminal_id"]]
       a = row["starts_at_s"]
       b = row["ends_at_s"]
-      true = Enum.all?(~w(asset_id request_id starts_at_s ends_at_s), &(act[&1] == row[&1]))
 
-      true =
+      check!(
+        "session_binding",
+        Enum.all?(~w(asset_id request_id starts_at_s ends_at_s), &(act[&1] == row[&1]))
+      )
+
+      check!(
+        "session_binding",
         row["terminal_id"] == q["target"]["id"] and id in d["assets"] and q["id"] in d["members"]
+      )
 
-      true =
+      check!(
+        "session_bounds",
         is_integer(a) and is_integer(b) and a >= d["starts_at_s"] and b <= d["ends_at_s"] and
           b - a >= d["min_session_s"] and b - a <= d["max_session_s"]
+      )
 
-      true =
+      check!(
+        "session_bounds",
         div(a - trunc(d["starts_at_s"]), d["period_s"]) ==
           div(b - 1 - trunc(d["starts_at_s"]), d["period_s"])
+      )
 
-      true =
+      check!(
+        "lane_occupancy",
         row["setup_from_s"] == a - t["setup_s"] and row["teardown_to_s"] == b + t["teardown_s"] and
           row["setup_from_s"] >= h["starts_at_s"] and row["teardown_to_s"] <= h["ends_at_s"]
+      )
 
-      true = is_integer(row["lane"]) and row["lane"] in 1..t["antennas"]
       bits = Radio.check!(row, q, assets[id]["payloads"]["transceiver"], plan["sample_step_s"])
 
-      true =
-        row["volume_bit"] == bits and
-          row["playback_bit"] == if(d["from_storage"], do: bits, else: 0)
+      check!(
+        "volume",
+        row["volume_bit"] == bits
+      )
+
+      check!(
+        "recorder_playback",
+        row["playback_bit"] == if(d["from_storage"], do: bits, else: 0)
+      )
     end
 
     for {asset, stats} <- ledger["assets"], stats["playback_bit"] > 0 do
@@ -194,16 +262,18 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
       models = report["attitude_planning"]["resource_feasibility"]["assets"][asset]["models"]
       [saved] = Enum.filter(models, &(&1["id"] == recorder["id"]))
 
-      true =
+      check!(
+        "recorder_playback",
         saved["levels"] != [] and
           Enum.all?(saved["levels"], fn level ->
             abs(level["final_state"]["delivered_bit"] - stats["playback_bit"]) <=
               max(1.0e-5, stats["playback_bit"] * 1.0e-10)
           end)
+      )
     end
 
     grouped = Enum.group_by(rows, & &1["demand_id"])
-    true = MapSet.new(Map.keys(ds)) == MapSet.new(Map.keys(ledger["demands"]))
+    check!("period_ledger", MapSet.new(Map.keys(ds)) == MapSet.new(Map.keys(ledger["demands"])))
     for {id, d} <- ds, do: demand!(d, Map.get(grouped, id, []), ledger["demands"][id])
     owners!(plan, ledger, requests, rows, "assets", "asset_id", m["asset_separation_s"])
 
@@ -222,7 +292,10 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
     first = trunc(d["starts_at_s"])
     last = trunc(d["ends_at_s"])
     step = d["period_s"]
-    for [x, y] <- pairs(rows), do: true = y["starts_at_s"] - x["ends_at_s"] >= d["min_gap_s"]
+
+    for [x, y] <- pairs(rows),
+        do: check!("session_bounds", y["starts_at_s"] - x["ends_at_s"] >= d["min_gap_s"])
+
     starts = Enum.map(rows, & &1["starts_at_s"]) ++ [last]
     stops = [first | Enum.map(rows, & &1["ends_at_s"])]
 
@@ -260,19 +333,19 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
     missing = Enum.sum_by(periods, & &1["unmet"])
     met = missing == 0 and (is_nil(d["max_gap_s"]) or longest <= d["max_gap_s"])
 
-    true =
-      saved == %{
-        "periods" => periods,
-        "gaps" => gaps,
-        "kind" => d["kind"],
-        "longest_gap_s" => longest,
-        "unmet" => missing,
-        "met" => met
-      }
+    check!(
+      "cadence",
+      saved["gaps"] == gaps and saved["longest_gap_s"] == longest and saved["met"] == met
+    )
+
+    check!(
+      "period_ledger",
+      saved["periods"] == periods and saved["kind"] == d["kind"] and saved["unmet"] == missing
+    )
   end
 
   defp owners!(plan, ledger, requests, rows, key, field, limit) do
-    true = Enum.sort(Map.keys(plan[key])) == Enum.sort(Map.keys(ledger[key]))
+    check!("owner_totals", Enum.sort(Map.keys(plan[key])) == Enum.sort(Map.keys(ledger[key])))
     grouped = Enum.group_by(rows, & &1[field])
 
     for {id, config} <- plan[key] do
@@ -300,21 +373,26 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
 
       shared = for {name, n} <- ownership, n > 1, do: name
 
-      true =
+      check!(
+        "owner_totals",
         ledger[key][id] ==
           Map.merge(Map.merge(stats, totals(booked)), %{
             "exclusive_demand" => exclusive,
             "shared_demands" => Enum.sort(shared)
           })
+      )
     end
   end
 
   defp asset!(c, rows, separation) do
-    true = c["links"] == 1 and is_integer(c["handover_s"]) and c["handover_s"] >= 0
+    check!(
+      "asset_exclusivity",
+      c["links"] == 1 and is_integer(c["handover_s"]) and c["handover_s"] >= 0
+    )
 
     for [a, b] <- pairs(rows) do
       gap = if a["terminal_id"] == b["terminal_id"], do: 0, else: c["handover_s"]
-      true = b["starts_at_s"] >= a["ends_at_s"] + max(gap, separation)
+      check!("asset_exclusivity", b["starts_at_s"] >= a["ends_at_s"] + max(gap, separation))
     end
 
     %{
@@ -325,14 +403,18 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
 
   defp terminal!(c, rows, horizon) do
     n = c["antennas"]
-    true = is_integer(c["setup_s"]) and is_integer(c["teardown_s"])
-    true = is_integer(n) and n >= 1 and c["setup_s"] >= 0 and c["teardown_s"] >= 0
+    check!("lane_occupancy", is_integer(c["setup_s"]) and is_integer(c["teardown_s"]))
+
+    check!(
+      "lane_occupancy",
+      is_integer(n) and n >= 1 and c["setup_s"] >= 0 and c["teardown_s"] >= 0
+    )
 
     {_, peak} =
       Enum.reduce(rows, {%{}, 0}, fn r, {ends, peak} ->
         active = Map.reject(ends, fn {_, t} -> t <= r["setup_from_s"] end)
-        true = r["lane"] == Enum.find(1..n, &(not Map.has_key?(active, &1)))
-        true = map_size(active) < n
+        check!("lane_occupancy", map_size(active) < n)
+        check!("lane_assignment", r["lane"] === Enum.find(1..n, &(not Map.has_key?(active, &1))))
         {Map.put(active, r["lane"], r["teardown_to_s"]), max(peak, map_size(active) + 1)}
       end)
 

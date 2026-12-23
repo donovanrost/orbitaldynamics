@@ -3,14 +3,18 @@ defmodule Orbital.MissionVerification.PlanValidation.Radio do
   alias Orbital.Foundation.{Ellipsoid, Vector3}
   @rad :math.pi() / 180
 
+  @doc false
+  def check!(_, true), do: :ok
+  def check!(name, false), do: throw({:contact_check, name})
+
   def check!(row, q, h, step) do
     p = q["parameters"]
     mode = p["transmission"]
     [clock] = mode["symbol_rates_sps"]
     dir = p["direction"]
-    true = clock > 0 and clock * (1 + mode["roll_off"]) <= h[dir <> "_bandwidth_hz"]
+    check!("rate", clock > 0 and clock * (1 + mode["roll_off"]) <= h[dir <> "_bandwidth_hz"])
     rate = clock * mode["net_bits_per_symbol"]
-    true = rate > 0 and row["rate_bit_s"] == rate
+    check!("rate", rate > 0 and row["rate_bit_s"] == rate)
     site = q["target"]
 
     point =
@@ -50,19 +54,21 @@ defmodule Orbital.MissionVerification.PlanValidation.Radio do
     budget = peak + db(coupling) - p["terminal_pointing_loss_db"] - db(1.380649e-23) - required
     start = row["starts_at_s"]
     stop = row["ends_at_s"]
-    true = is_integer(step) and step > 0
+    check!("sample_epochs", is_integer(step) and step > 0)
     epochs = Enum.to_list(start..(stop - 1)//step) ++ [stop]
-    true = epochs == Enum.map(row["samples"], & &1["epoch_s"])
+    check!("sample_epochs", epochs == Enum.map(row["samples"], & &1["epoch_s"]))
 
     margins =
       for s <- row["samples"] do
         {km, elevation, look} = geometry(s, point)
 
-        true =
+        check!(
+          "link_geometry",
           elevation >= max(site["minimum_elevation_deg"], p["minimum_elevation_deg"]) - 1.0e-9
+        )
 
         angle = max(0, look - h["steering_limit_deg"])
-        true = angle <= h["maximum_residual_look_angle_deg"] + 1.0e-9
+        check!("link_geometry", angle <= h["maximum_residual_look_angle_deg"] + 1.0e-9)
         floor = h["peak_gain_dbi"] - h["floor_dbi"]
 
         loss =
@@ -81,11 +87,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Radio do
 
         attenuation = (left * (u - elevation) + right * (elevation - l)) / (u - l)
         margin = budget - loss - path - attenuation
-        true = margin >= -1.0e-8 and abs(s["margin_db"] - margin) < 1.0e-7
+        check!("link_margin", margin >= -1.0e-8 and abs(s["margin_db"] - margin) < 1.0e-7)
         margin
       end
 
-    true = abs(row["min_margin_db"] - Enum.min(margins)) < 1.0e-7
+    check!("link_margin", abs(row["min_margin_db"] - Enum.min(margins)) < 1.0e-7)
     rate * (stop - start)
   end
 
@@ -96,13 +102,15 @@ defmodule Orbital.MissionVerification.PlanValidation.Radio do
     xyz = List.to_tuple(sample["position_km"])
     [i, j, k] = Enum.map(sample["to_fixed"], &List.to_tuple/1)
 
-    true =
+    check!(
+      "link_geometry",
       abs(Vector3.norm(i) - 1) < 1.0e-8 and abs(Vector3.norm(j) - 1) < 1.0e-8 and
         Vector3.norm(Vector3.subtract(Vector3.cross(i, j), k)) < 1.0e-8 and
         abs(Vector3.dot(i, j)) < 1.0e-8
+    )
 
     pos = {Vector3.dot(i, xyz), Vector3.dot(j, xyz), Vector3.dot(k, xyz)}
-    true = Vector3.norm(pos) > 6378.1363
+    check!("link_geometry", Vector3.norm(pos) > 6378.1363)
     line = Vector3.subtract(pos, ground)
     {Vector3.norm(line), 90 - angle(line, up), angle(pos, line)}
   end
