@@ -350,10 +350,10 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
       {:ok,
        fn
          %Epoch{scale: :utc, seconds: seconds} = epoch when is_integer(seconds) ->
-           with {:ok, direction, position, rate} <-
+           with {:ok, direction, position, rate, acceleration} <-
                   sampled_sun(samples, Epoch.to_seconds(epoch)),
                 {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, frame) do
-             {:ok, Tuple.to_list(direction), position, rate, rotation}
+             {:ok, Tuple.to_list(direction), position, rate, acceleration, rotation}
            end
 
          %Epoch{scale: :utc} ->
@@ -373,7 +373,15 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
           1 / Vector3.norm(p)
         )
 
-      {:ok, u, p, rate}
+      # The chord has zero Cartesian acceleration. Differentiating its unit
+      # direction still gives both a radial and a transverse term.
+      acceleration =
+        Vector3.add(
+          Vector3.scale(u, -Vector3.dot(rate, rate)),
+          Vector3.scale(rate, -2 * Vector3.dot(u, v) / Vector3.norm(p))
+        )
+
+      {:ok, u, p, rate, acceleration}
     end
   end
 

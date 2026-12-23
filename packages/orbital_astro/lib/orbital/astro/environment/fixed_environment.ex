@@ -79,6 +79,7 @@ defmodule Orbital.Astro.Environment.FixedEnvironment do
            epoch: epoch,
            sun_direction: config.sun_direction,
            sun_direction_rate: {0.0, 0.0, 0.0},
+           sun_direction_acceleration: {0.0, 0.0, 0.0},
            fixed_spin: {0.0, 0.0, config.rotation_rate_rad_s},
            rotation_angle_rad:
              ConstantEarthRotationProvider.rotation_angle_rad(

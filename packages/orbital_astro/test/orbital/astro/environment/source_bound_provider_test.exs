@@ -16,8 +16,18 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
 
     for {sample, h} <- [{second, 0.5}, {final, -0.5}] do
       t = sample.seconds_since_j2000
-      assert {:ok, u, _, rate, _} = at.(Epoch.new!(t, :utc))
-      assert {:ok, v, _, _, _} = at.(Epoch.new!(t + h, :utc))
+      assert {:ok, u, _, rate, acceleration, _} = at.(Epoch.new!(t, :utc))
+      assert {:ok, v, _, next_rate, _, _} = at.(Epoch.new!(t + h, :utc))
+      assert {:ok, _, _, half_rate, _, _} = at.(Epoch.new!(t + h / 2, :utc))
+      diff = fn r -> Vector3.subtract(r, rate) end
+
+      extrapolated =
+        Vector3.scale(
+          Vector3.subtract(Vector3.scale(diff.(half_rate), 4), diff.(next_rate)),
+          1 / h
+        )
+
+      assert Vector3.norm(Vector3.subtract(acceleration, extrapolated)) < 2.0e-21
       fd = Vector3.scale(Vector3.subtract(List.to_tuple(v), List.to_tuple(u)), 1 / h)
       assert Vector3.norm(Vector3.subtract(rate, fd)) < 5.0e-14
     end
@@ -163,7 +173,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
 
         {:ok, %{sun_direction_rate: rate} = sample} = CachedEnvironment.at(epoch, copy)
         assert abs(V.dot(rate, List.to_tuple(sample.sun_direction))) < 1.0e-20
-        assert Map.delete(sample, :sun_direction_rate) === expected
+        assert Map.drop(sample, [:sun_direction_rate, :sun_direction_acceleration]) === expected
         assert CachedEnvironment.at(epoch, dataset) === {:ok, sample}
         assert {:error, _} = CachedEnvironment.at(epoch, changed)
       end
