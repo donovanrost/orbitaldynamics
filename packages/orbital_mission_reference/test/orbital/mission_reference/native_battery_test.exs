@@ -36,6 +36,24 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       %{scene: scene}
     end
 
+    test "compact battery and recorder preserve independent replay when the grid is shared" do
+      alias Orbital.MissionReference.{Attitude.Reference, TransceiverStudy}
+      {mission, study} = TransceiverStudy.inputs!(1, 12)
+      opts = TransceiverStudy.options(mission)
+      baseline = Reference.run!(mission, study, opts)
+
+      {result, stages} =
+        Budget.with_stage_times(fn ->
+          Reference.run!(mission, study, Keyword.put(opts, :path_kernel, :native))
+        end)
+
+      assert Map.get(stages, "battery_native_hold", 0) > 0
+      assert result["contact_allocation"] === baseline["contact_allocation"]
+
+      assert result["attitude_planning"]["resource_feasibility"] ===
+               baseline["attitude_planning"]["resource_feasibility"]
+    end
+
     test "mandatory edges, integer ties and adjacent floats follow the resource grid" do
       for a <- [0.0, 820_497_600.0], step <- [0.5, 1.0, 1.1, 7.0] do
         b = a + 30

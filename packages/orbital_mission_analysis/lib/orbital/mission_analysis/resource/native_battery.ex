@@ -11,6 +11,19 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   alias Orbital.MissionAnalysis.Support.SampleMesh
 
   @doc false
+  # The recorder introduces additional mandatory grid edges but does not
+  # alter the battery equations. Both models use the union of boundaries.
+  def prepare(asset, [a, b], policy, state_at, cache) do
+    case Enum.split_with([a, b], &(&1.module == Battery)) do
+      {[battery], [%{module: Orbital.MissionAnalysis.Resource.DataStorage}]} ->
+        source = cache[:contact_source] || cache[:idle_battery_source] || cache[:path_source]
+        prepare(asset, [battery], policy, state_at, Map.put(cache, :contact_source, source))
+
+      _ ->
+        nil
+    end
+  end
+
   def prepare(
         asset,
         [

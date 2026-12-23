@@ -1219,9 +1219,14 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       end
 
       cond do
-        elem(pair, 0).uncovered != [] -> pair
-        match?(%{native: _}, intervals) -> NativeBattery.advance(intervals, segment, pair, scalar)
-        true -> scalar.(0, pair)
+        elem(pair, 0).uncovered != [] ->
+          pair
+
+        model.module == Battery and match?(%{native: _}, intervals) ->
+          NativeBattery.advance(intervals, segment, pair, scalar)
+
+        true ->
+          scalar.(0, pair)
       end
     end
 
