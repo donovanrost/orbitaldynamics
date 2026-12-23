@@ -16,7 +16,7 @@ defmodule Orbital.Conjunction.Avoidance do
     Verify
   }
 
-  alias Orbital.Foundation.Epoch
+  alias Orbital.Foundation.{Epoch, Vector3}
 
   def run(opts) do
     c = prepare(opts)
@@ -112,6 +112,17 @@ defmodule Orbital.Conjunction.Avoidance do
       throw({:trade, :invalid_input})
   end
 
+  defp cdm_difference(%{primary_reference: reference, reconstruction: :none} = c) do
+    state = Arc.state(c.primary, c.reference_s)
+
+    %{
+      position_km: Vector3.subtract(state.position_km, reference.position_km),
+      velocity_km_s: Vector3.subtract(state.velocity_km_s, reference.velocity_km_s)
+    }
+  end
+
+  defp cdm_difference(_), do: nil
+
   defp inputs(c) do
     scenario = c.scenario
 
@@ -129,6 +140,7 @@ defmodule Orbital.Conjunction.Avoidance do
       scenario: scenario.id,
       spacecraft: scenario.spacecraft,
       duration_s: scenario.duration_s,
+      scenario_minus_cdm: cdm_difference(c),
       cdm_id: if(c[:cdm], do: c.cdm.header.message_id),
       forces: c.primary.descriptions,
       cdm_deviations: if(c[:cdm], do: c.cdm.deviations, else: []),

@@ -24,7 +24,7 @@ end
 
 base = propagate.(burn)
 :rand.seed(:exsss, {17, 42, 28})
-n = 2048
+n = 8192
 
 samples =
   for _ <- 1..n do

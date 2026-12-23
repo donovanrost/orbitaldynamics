@@ -34,6 +34,36 @@ defmodule Orbital.Conjunction.Avoidance.Verify do
     {point, e, arc}
   end
 
+  # Only the selected endpoint needs a post-encounter trajectory. Restart
+  # without variational columns and keep the mass after the impulse.
+  def extend(c, arc, s) do
+    start = elem(c.window_s, 1)
+    stop = if c.catalog, do: elem(elem(c.catalog.grid, c.catalog.m - 2), 1), else: start
+    stop = Enum.reduce(c.impact_s, stop, &max/2)
+
+    if stop > start do
+      sc = c.scenario.spacecraft
+      craft = %{sc | propellant_mass_kg: sc.propellant_mass_kg - fuel(c, s)}
+
+      coast = %{
+        c.scenario
+        | spacecraft: craft,
+          initial_state: Arc.state(arc, start),
+          duration_s: stop - start
+      }
+
+      result =
+        Orbital.Astro.Propagators.Numerical.propagate_at(coast, c.forces, c.integrator, [
+          coast.duration_s
+        ])
+        |> Arc.take()
+
+      Map.put(arc, :tail, %{dense: result.assumptions.dense_ephemeris, offset: start})
+    else
+      arc
+    end
+  end
+
   def evidence(c, e) do
     p =
       Arc.assess(e, c.radius_km, max_probability: true, offset_variation: [centre: :declared_tca])

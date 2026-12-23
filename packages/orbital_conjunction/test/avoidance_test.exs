@@ -103,9 +103,15 @@ defmodule Orbital.Conjunction.AvoidanceTest do
     assert row(%{opts | grid_m_s: [0.02, 0.1]})["status"] == "lower_bound_feasible"
     assert row(Map.put(opts, :blackouts_s, [{100, 101}]))["reason"] == "blackout"
     assert row(Map.put(opts, :earliest_s, 101))["status"] == "excluded"
-    assert row(Map.put(opts, :max_trials, 1))["reason"] == "budget"
     assert row(%{opts | grid_m_s: [1000]})["status"] == "infeasible"
-    assert row(%{opts | grid_m_s: [0.001]})["status"] == "unresolved"
+
+    assert %{"status" => "infeasible", "reason" => "domain_exhausted"} =
+             row(%{opts | grid_m_s: [0.001]})
+
+    assert %{"status" => "infeasible", "reason" => "propellant_limit"} =
+             row(%{opts | grid_m_s: [0.001, 1000]})
+
+    assert %{"status" => "unresolved", "reason" => "budget"} = row(Map.put(opts, :max_trials, 1))
     assert row(Map.put(opts, :thrust_n, 0.0001))["finite"]["status"] == "unavailable"
     short = Map.put(opts, :max_half_width_s, 0.001)
     assert row(short)["status"] == "review"
@@ -163,13 +169,39 @@ defmodule Orbital.Conjunction.AvoidanceTest do
     assert r["inputs"]["reconstruction"] == "two_body"
     assert r["inputs"]["cdm_id"] == msg.header.message_id
     assert_in_delta r["baseline"]["time_s"], 1200, 0.1
+    reconstructed = Avoidance.prepare(opts)
+
+    owner =
+      opts
+      |> Map.drop([:spacecraft, :duration_s])
+      |> Map.merge(%{
+        scenario: reconstructed.scenario,
+        primary_covariance: {:factor, reconstructed.pseed},
+        forces: reconstructed.forces
+      })
+
+    assert {:ok, comparison} = Avoidance.run(owner)
+    diff = comparison["inputs"]["scenario_minus_cdm"]
+    assert Vector3.norm(List.to_tuple(diff["position_km"])) < 0.0001
+    assert Vector3.norm(List.to_tuple(diff["velocity_km_s"])) < 1.0e-7
     assert {:error, :ambiguous_reconstruction} = Avoidance.run(Map.put(opts, :forces, []))
   end
 
   test "actual post-burn trajectory creates a catalog conflict without changing threshold feasibility" do
     opts = AvoidanceFixture.input()
     c = Avoidance.prepare(opts)
-    {_, post} = Avoidance.Search.run(c, Sensitivity.epoch(c, 100), @dir)
+    {selected, post} = Avoidance.Search.run(c, Sensitivity.epoch(c, 100), @dir)
+    assert post.tail.offset == elem(c.window_s, 1)
+    stop = hd(c.impact_s)
+    {_, _, full} = Verify.trial(c, Sensitivity.epoch(c, 100), @dir, selected.pass.dv_m_s, stop)
+
+    assert Vector3.norm(
+             Vector3.subtract(
+               Arc.state(post, stop).position_km,
+               Arc.state(full, stop).position_km
+             )
+           ) < 1.0e-5
+
     times = [100 | Enum.to_list(120..5700//30)] ++ [c.reference_s, c.reference_s + 30]
 
     states =

@@ -43,3 +43,19 @@ for s <- [0.5, 2, 5, 10] do
     )
   end
 end
+
+stop = input.reference_s + 86400
+
+long =
+  Avoidance.prepare(%{input | scenario: %{input.scenario | duration_s: stop}, impact_s: [stop]})
+
+times =
+  for t <- long.burns_s, dir <- [{0, 1, 0}, {0, -1, 0}] do
+    epoch = Sensitivity.epoch(long, t)
+    {us, {%{status: :feasible}, _}} = :timer.tc(fn -> Search.run(long, epoch, dir) end)
+    us
+  end
+
+IO.inspect(Enum.sum(times) / length(times) / 1000,
+  label: "mean ms per bracketed ray with one-day impact horizon"
+)

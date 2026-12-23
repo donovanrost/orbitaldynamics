@@ -123,7 +123,8 @@ defmodule Orbital.Conjunction.Avoidance.Input do
       Map.merge(c, %{secondary: s, secondary_covariance: cs, radius_km: r, radius_source: source})
 
     if Map.has_key?(c, :scenario) do
-      Map.put(c, :reconstruction, :none)
+      ensure(p.frame == c.scenario.initial_state.frame, :cdm_primary_frame)
+      Map.merge(c, %{reconstruction: :none, primary_reference: p})
     else
       ensure(
         not Map.has_key?(c, :forces) and not Map.has_key?(c, :primary_covariance) and

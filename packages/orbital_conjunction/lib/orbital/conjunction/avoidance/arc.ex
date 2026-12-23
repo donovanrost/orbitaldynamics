@@ -81,7 +81,10 @@ defmodule Orbital.Conjunction.Avoidance.Arc do
 
   defp epoch(arc, t), do: Epoch.add(arc.dense.reference_epoch, t - arc.offset)
 
-  def state(arc, t, side \\ :right),
+  def state(arc, t, side \\ :right)
+  def state(%{tail: %{offset: start} = tail}, t, side) when t > start, do: state(tail, t, side)
+
+  def state(arc, t, side),
     do: DenseEphemeris.at(arc.dense, epoch(arc, t), side) |> take()
 
   def stm(arc, t),

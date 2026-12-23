@@ -36,7 +36,7 @@ defmodule Orbital.Conjunction.Avoidance.Search do
   end
 
   defp search(_, _, _, _, row, []),
-    do: {Map.merge(row, %{status: :infeasible, reason: :insufficient_propellant}), nil}
+    do: {Map.merge(row, %{status: :infeasible, reason: :propellant_limit}), nil}
 
   defp search(c, epoch, dir, ray, row, grid) do
     low = hd(grid).dv_m_s
@@ -56,7 +56,7 @@ defmodule Orbital.Conjunction.Avoidance.Search do
       if n >= c.max_trials, do: throw({:stop, :budget, n})
 
       try do
-        Verify.trial(c, epoch, dir, s, c.scenario.duration_s)
+        Verify.trial(c, epoch, dir, s, elem(c.window_s, 1))
       catch
         {:trade, reason} -> throw({:stop, inspect(reason), n + 1})
       end
@@ -77,6 +77,8 @@ defmodule Orbital.Conjunction.Avoidance.Search do
 
       s = point.dv_m_s
 
+      arc = Verify.extend(c, arc, s)
+
       result =
         Map.merge(row, %{
           status: status,
@@ -92,6 +94,10 @@ defmodule Orbital.Conjunction.Avoidance.Search do
 
       {result, arc}
     catch
+      {:stop, :no_verified_crossing, count} ->
+        reason = if high < List.last(c.grid_m_s), do: :propellant_limit, else: :domain_exhausted
+        {Map.merge(row, %{status: :infeasible, reason: reason, evaluations: count}), nil}
+
       {:stop, reason, count} ->
         {Map.merge(row, %{status: :unresolved, reason: reason, evaluations: count}), nil}
     end
