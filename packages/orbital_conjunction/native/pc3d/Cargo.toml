@@ -1,0 +1,18 @@
+[package]
+name = "orbital_pc3d"
+version = "0.1.0"
+rust-version = "1.86"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
+nalgebra = {version = "0.33", default-features = false, features = ["std"]}
+libm = "0.2"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

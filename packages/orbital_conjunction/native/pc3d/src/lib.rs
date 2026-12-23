@@ -1,0 +1,95 @@
+mod integrate;
+mod orbit;
+mod rate;
+#[allow(clippy::approx_constant)] // Preserve the tabulated quadrature coordinates.
+mod rules;
+use orbit::*;
+
+#[derive(Default)]
+struct Stats {
+    iterations: usize,
+    failures: usize,
+    profile: bool,
+    pop_ns: u64,
+    sphere_ns: u64,
+}
+
+#[derive(Default, rustler::NifMap)]
+#[rustler(encode)]
+struct ResultMap {
+    reason: &'static str,
+    nc: f64,
+    segment_s: (f64, f64),
+    duration_s: (f64, f64),
+    t_peak_s: f64,
+    evaluations: usize,
+    refinements: usize,
+    pop_iterations: usize,
+    pop_failures: usize,
+    peaks: usize,
+    edge: bool,
+    average_nodes: f64,
+    reoriented: bool,
+    profile_ns: (u64, u64),
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn calculate(
+    a: Vec<f64>,
+    b: Vec<f64>,
+    radius: f64,
+    window: (f64, f64),
+    explicit: bool,
+    cap: usize,
+    bench: Option<usize>,
+) -> ResultMap {
+    let fail = |reason| ResultMap {
+        reason,
+        ..ResultMap::default()
+    };
+    let order = bench.unwrap_or(5810);
+    if a.len() != 42 || b.len() != 42 || cap > 8192 || !matches!(order, 1202 | 2702 | 5810) {
+        return fail("invalid_input");
+    }
+    let mut x = X::from_row_slice(&a[..6]);
+    let mut y = X::from_row_slice(&b[..6]);
+    let mut c = P::from_row_slice(&a[6..]);
+    let mut d = P::from_row_slice(&b[6..]);
+    let mut rotated = false;
+    for _ in 0..2 {
+        if !retro(&x) && !retro(&y) {
+            break;
+        }
+        rotated = true;
+        let perm = P::from_fn(|i, j| {
+            if j == 3 * (i / 3) + (i + 1) % 3 {
+                1.
+            } else {
+                0.
+            }
+        });
+        x = perm * x;
+        y = perm * y;
+        c = perm * c * perm.transpose();
+        d = perm * d * perm.transpose();
+    }
+    let (Some(l), Some(m)) = (c.cholesky(), d.cholesky()) else {
+        return fail("non_positive_definite");
+    };
+    let (Some(p), Some(q)) = (Orbit::new(x, l.l()), Orbit::new(y, m.l())) else {
+        return fail("unsupported_orbit");
+    };
+    let mut result = integrate::run(
+        [p, q],
+        radius,
+        window,
+        explicit,
+        cap,
+        order,
+        bench.is_some(),
+    )
+    .unwrap_or_else(|| fail("numerical_range"));
+    result.reoriented = rotated;
+    result
+}
+rustler::init!("Elixir.Orbital.Conjunction.Pc3DNative");

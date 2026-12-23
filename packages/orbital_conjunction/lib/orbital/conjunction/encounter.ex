@@ -4,6 +4,34 @@ defmodule Orbital.Conjunction.Encounter do
   alias Orbital.Astro.EarthOrientation.Matrix
   alias Orbital.Foundation.Vector3, as: V
 
+  alias Orbital.Foundation.{Epoch, Frame, StateVector}
+  @frames [Frame.gcrf(), Frame.earth_inertial_j2000(), Frame.teme(), Frame.tod(), Frame.mod()]
+
+  @doc false
+  def validate_pair(%StateVector{} = p, %StateVector{} = s, r) do
+    cond do
+      not is_number(r) or r < 0 ->
+        {:error, :invalid_radius}
+
+      p.frame.center != :earth or s.frame.center != :earth ->
+        {:error, :unsupported_center}
+
+      p.frame != s.frame ->
+        {:error, :frame_mismatch}
+
+      p.frame not in @frames ->
+        {:error, :unsupported_reference_frame}
+
+      not same_epoch?(p.epoch, s.epoch) ->
+        {:error, :epoch_mismatch}
+
+      true ->
+        :ok
+    end
+  end
+
+  def validate_pair(_, _, _), do: {:error, :invalid_state}
+
   def project(dr, dv, c, r, policy) do
     speed = V.norm(dv)
 
@@ -138,4 +166,13 @@ defmodule Orbital.Conjunction.Encounter do
   end
 
   defp bounds(_, _, _, _, _, false), do: :unavailable
+  defp same_epoch?(%Epoch{} = a, %Epoch{} = b) when a == b, do: true
+
+  defp same_epoch?(a, b) do
+    with {:ok, t} <- Epoch.convert(a, :tai), {:ok, u} <- Epoch.convert(b, :tai) do
+      t == u
+    else
+      _ -> false
+    end
+  end
 end

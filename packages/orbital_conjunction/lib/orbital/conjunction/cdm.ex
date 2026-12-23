@@ -15,6 +15,11 @@ defmodule Orbital.Conjunction.Cdm do
   def assess(%Cdm{} = msg, opts, assumed) do
     opts =
       case Keyword.fetch(opts, :offset_variation) do
+        value when value in [:error, {:ok, false}, {:ok, nil}] ->
+          if Keyword.keyword?(opts[:pc3d]) and opts[:pc3d][:mode] == :triggered,
+            do: Keyword.put(opts, :offset_variation, centre: :declared_tca),
+            else: opts
+
         {:ok, true} ->
           Keyword.put(opts, :offset_variation, centre: :declared_tca)
 
@@ -100,7 +105,7 @@ defmodule Orbital.Conjunction.Cdm do
   end
 
   defp cov(%{covariance: %{frame: "RTN", values: v}}, opts) do
-    if opts[:offset_variation] && tuple_size(v) >= 21 do
+    if (opts[:offset_variation] || opts[:pc3d]) && tuple_size(v) >= 21 do
       {:rtn, for(i <- 0..5, do: for(j <- 0..5, do: entry(v, max(i, j), min(i, j))))}
     else
       position(v)

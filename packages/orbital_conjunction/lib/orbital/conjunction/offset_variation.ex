@@ -168,7 +168,8 @@ defmodule Orbital.Conjunction.OffsetVariation do
   defp budget(n, nmax) when n <= nmax, do: :ok
   defp budget(_, _), do: {:error, :evaluation_budget_exhausted}
 
-  defp period(s) do
+  @doc false
+  def period(s) do
     mu = CentralBody.earth().mu_km3_s2
     inv = 2 / Vector3.norm(s.position_km) - Vector3.dot(s.velocity_km_s, s.velocity_km_s) / mu
     if inv > 0, do: 2 * :math.pi() / :math.sqrt(mu * inv ** 3)

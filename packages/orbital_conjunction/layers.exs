@@ -3,6 +3,7 @@
    [
      paths: [
        "orbital/conjunction/disc",
+       "orbital/conjunction/pc3d_native",
        "orbital/conjunction/kepler",
        "orbital/conjunction/covariance"
      ]
@@ -13,6 +14,7 @@
    [
      paths: [
        "orbital/conjunction.ex",
+       "orbital/conjunction/pc3d.ex",
        "orbital/conjunction/max_probability",
        "orbital/conjunction/offset_variation"
      ]

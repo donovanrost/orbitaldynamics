@@ -10,7 +10,7 @@ defmodule Orbital.Conjunction do
   five-sigma truncation. Use `offset_variation: true` with full state covariances for Hall’s two-body validity diagnostic.
   """
   alias Orbital.Conjunction.{Covariance, Encounter}
-  alias Orbital.Foundation.{Epoch, Frame, StateVector}
+  alias Orbital.Foundation.StateVector
   alias Orbital.Foundation.Vector3, as: V
 
   defstruct [
@@ -30,16 +30,20 @@ defmodule Orbital.Conjunction do
     source_deviations: [],
     method: :foster_alfano_circle,
     max_probability: nil,
+    pc3d: nil,
     offset_variation: nil
   ]
-
-  @frames [Frame.gcrf(), Frame.earth_inertial_j2000(), Frame.teme(), Frame.tod(), Frame.mod()]
 
   @doc """
   Assess two Earth-centered states at one physical epoch. Each covariance is
   tagged `{:inertial, rows}` or `{:rtn, rows}`; the top-left symmetric 3×3
   block is in km². The combined radius is in km. Set `npd: :reject` to
   reject projected covariance needing CARA's radius-dependent floor.
+
+  At TCA, pass `pc3d: true` for Hall's expected collision count or
+  `pc3d: [mode: :triggered]` to check the initial rectilinear indicators
+  and offset variation first. Supply full positive definite state covariances.
+  Optional `:window_s` bounds straddle zero and `:max_evaluations` caps the time samples.
 
   Pass `max_probability: true` for the common-scale maximum, optionally
   `[scale_bounds: {lo, hi}, tolerance: 0.001]`.
@@ -57,26 +61,14 @@ defmodule Orbital.Conjunction do
     policy = Keyword.get(opts, :npd, :remediate)
 
     cond do
-      not is_number(r) or r < 0 ->
-        {:error, :invalid_radius}
-
       policy not in [:remediate, :reject] ->
         {:error, :invalid_npd_policy}
 
       not valid_diagnostics?(opts) ->
         {:error, :invalid_diagnostic_options}
 
-      p.frame.center != :earth or s.frame.center != :earth ->
-        {:error, :unsupported_center}
-
-      p.frame != s.frame ->
-        {:error, :frame_mismatch}
-
-      p.frame not in @frames ->
-        {:error, :unsupported_reference_frame}
-
-      not same_epoch?(p.epoch, s.epoch) ->
-        {:error, :epoch_mismatch}
+      (error = Encounter.validate_pair(p, s, r)) != :ok ->
+        error
 
       true ->
         with {:ok, a, an} <- Covariance.inertial(cp, p),
@@ -152,7 +144,7 @@ defmodule Orbital.Conjunction do
     assumed = opts[:assumed]
 
     variation =
-      case opts[:offset_variation] do
+      case opts[:offset_variation] || (is_list(opts[:pc3d]) and opts[:pc3d][:mode] == :triggered) do
         value when value in [false, nil] ->
           nil
 
@@ -173,7 +165,21 @@ defmodule Orbital.Conjunction do
           )
       end
 
-    %{nominal | max_probability: maximum, offset_variation: variation}
+    extra =
+      if opts[:pc3d],
+        do:
+          Orbital.Conjunction.Pc3D.assess(
+            p,
+            cp,
+            s,
+            cs,
+            nominal.radius_km,
+            nominal,
+            variation,
+            options(opts[:pc3d])
+          )
+
+    %{nominal | max_probability: maximum, offset_variation: variation, pc3d: extra}
   end
 
   defp valid_diagnostics?([]), do: true
@@ -182,7 +188,8 @@ defmodule Orbital.Conjunction do
     floor = Keyword.get(opts, :variation_pc_floor, 0)
     threshold = opts[:max_decision_threshold]
 
-    probability?(floor) and (is_nil(threshold) or probability?(threshold)) and
+    Orbital.Conjunction.Pc3D.valid?(opts[:pc3d]) and probability?(floor) and
+      (is_nil(threshold) or probability?(threshold)) and
       opts[:assumed] in [nil, :primary, :secondary, :both] and
       Enum.all?([:max_probability, :offset_variation], fn key ->
         value = opts[key]
@@ -194,14 +201,4 @@ defmodule Orbital.Conjunction do
 
   defp options(true), do: []
   defp options(opts), do: opts
-
-  defp same_epoch?(%Epoch{} = a, %Epoch{} = b) when a == b, do: true
-
-  defp same_epoch?(a, b) do
-    with {:ok, t} <- Epoch.convert(a, :tai), {:ok, u} <- Epoch.convert(b, :tai) do
-      t == u
-    else
-      _ -> false
-    end
-  end
 end
