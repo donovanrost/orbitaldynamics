@@ -1,12 +1,12 @@
 defmodule Orbital.MissionReference.ContactReplay do
   @moduledoc """
-  Regenerate Earth-centred RF sample positions and orientations from a reference
-  study. Pair this source check with the independent link and allocation audit.
+  Regenerate RF sample positions, Earth orientations and joint activity pointing
+  from the reference trajectory. Pair this source check with the independent link and allocation audit.
   """
   alias Orbital.MissionReference.{ReferenceResolution, TrajectoryBlocks}
   alias Orbital.MissionAnalysis.Asset.Source
   alias Orbital.Astro.SphericalScene
-  alias Orbital.Foundation.Vector3
+  alias Orbital.Foundation.{Pointing, Quaternion, Vector3}
 
   def verify!(mission, study, report) do
     unless report["baseline_configuration"] === mission and
@@ -22,7 +22,7 @@ defmodule Orbital.MissionReference.ContactReplay do
     ]
 
     rows = report["contact_allocation"]["sessions"]
-    ids = MapSet.new(rows, & &1["asset_id"])
+    ids = MapSet.new(report["activities"], & &1["asset_id"])
 
     TrajectoryBlocks.with_store(fn dir ->
       {:ok, p} =
@@ -43,6 +43,33 @@ defmodule Orbital.MissionReference.ContactReplay do
         for a <- p.assets, MapSet.member?(ids, a.id), into: %{}, do: {a.id, Source.prepare!(a)}
 
       state_at = p.options[:window_refinement].state_at
+
+      if study["contact_plan"]["captures"] do
+        requests = Map.new(p.requests, &{&1.id, &1})
+
+        for act <- report["activities"], point <- act["attitude_profile"] do
+          id = act["asset_id"]
+          q = requests[act["request_id"]]
+          {:ok, state} = state_at.(assets[id], point["epoch_s"])
+
+          {key, direction} =
+            if q.parameters["direction"] == "transmit" do
+              {"transceiver", Vector3.scale(state.position_km, -1)}
+            else
+              {:ok, scene} = SphericalScene.at(p.context, state, q.subject)
+              {"imaging", scene.target_direction}
+            end
+
+          config = study["attitude"]["assets"][id]["pointing_configurations"][key]
+          {:ok, pose} = Pointing.from_direction(direction, state.frame, config)
+
+          unless Quaternion.distance_deg(
+                   pose.quaternion,
+                   Quaternion.new!(point["quaternion_wxyz"])
+                 ) < 1.0e-7,
+                 do: raise(ArgumentError, "activity pointing differs from trajectory")
+        end
+      end
 
       for row <- rows, sample <- row["samples"] do
         {:ok, state} = state_at.(Map.fetch!(assets, row["asset_id"]), sample["epoch_s"])

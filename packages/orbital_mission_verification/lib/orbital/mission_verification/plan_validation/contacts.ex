@@ -1,6 +1,6 @@
 defmodule Orbital.MissionVerification.PlanValidation.Contacts do
   @moduledoc "Audit RF reservations, link samples, period credits and resource occupancy without running the scheduler."
-  alias Orbital.MissionVerification.PlanValidation.{Checker, Radio}
+  alias Orbital.MissionVerification.PlanValidation.{Checker, Radio, Delivery}
   import Orbital.MissionVerification.PlanValidation.Radio, only: [check!: 2]
 
   # Reconstruct the effective bus loads from hardware and the declared clock.
@@ -13,35 +13,20 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
       ) do
     Enum.reduce(Enum.filter(m["assets"], &Map.has_key?(paths, &1["id"])), inputs, fn asset, acc ->
       h = asset["payloads"]["transceiver"]
+      camera = asset["payloads"]["imaging"]
+      idle = h["idle_power_w"] + (camera["idle_power_w"] || 0)
 
       update_in(acc, ["study", "path_constraints", "assets", asset["id"]], fn path ->
         modes =
-          Map.new(path["modes"], fn {key, bus} -> {key, load(bus, h["idle_power_w"], 0)} end)
+          Map.new(path["modes"], fn {key, bus} -> {key, load(bus, idle, 0)} end)
 
-        requests = Map.new(m["requests"], &{&1["id"], &1["parameters"]})
+        requests = Map.new(m["requests"], &{&1["id"], &1})
 
         {modes, bindings, _} =
           Enum.reduce(Enum.sort(path["activity_modes"]), {modes, %{}, %{}}, fn {id, base},
                                                                                {modes, bindings,
                                                                                 seen} ->
-            p = requests[id]
-            dir = p["direction"]
-            tx = p["transmission"]
-            rate = hd(tx["symbol_rates_sps"]) * tx["net_bits_per_symbol"]
-
-            params =
-              load(
-                modes[base],
-                h[dir <> "_power_w"] - h["idle_power_w"],
-                if(dir == "receive", do: rate, else: 0)
-              )
-              |> Map.put("transceiver_direction", dir)
-
-            params =
-              if p["from_storage"],
-                do: Map.update(params, "delivery_rate_bit_s", rate, &(&1 + rate)),
-                else: params
-
+            params = activity_load(modes[base], requests[id], camera, h)
             key = {base, params}
             name = Map.get(seen, key, "activity_load_#{map_size(seen)}")
             {Map.put(modes, name, params), Map.put(bindings, id, name), Map.put(seen, key, name)}
@@ -53,6 +38,32 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
   end
 
   def resource_inputs(inputs), do: inputs
+
+  defp activity_load(mode, %{"model" => "imaging"} = request, camera, _) do
+    rate = Delivery.volume(camera) / request["duration_s"]
+
+    load(mode, camera["imaging_power_w"] - camera["idle_power_w"], rate)
+    |> Map.put("imaging_behavior", "enabled")
+  end
+
+  defp activity_load(mode, request, _, h) do
+    p = request["parameters"]
+    dir = p["direction"]
+    tx = p["transmission"]
+    rate = hd(tx["symbol_rates_sps"]) * tx["net_bits_per_symbol"]
+
+    params =
+      load(
+        mode,
+        h[dir <> "_power_w"] - h["idle_power_w"],
+        if(dir == "receive", do: rate, else: 0)
+      )
+      |> Map.put("transceiver_direction", dir)
+
+    if p["from_storage"],
+      do: Map.update(params, "delivery_rate_bit_s", rate, &(&1 + rate)),
+      else: params
+  end
 
   defp load(bus, power, rate) do
     result =
@@ -103,17 +114,29 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
     ds = plan["demands"]
     assets = Map.new(m["assets"], &{&1["id"], &1})
     requests = Map.new(m["requests"], &{&1["id"], &1})
-    acts = Map.new(report["activities"], &{&1["id"], &1})
+
+    if plan["captures"] do
+      Delivery.check!(m, study, report, requests)
+    else
+      check!(
+        "session_binding",
+        Enum.all?(m["requests"], &(&1["model"] == "transceiver")) and is_nil(ledger["inventory"])
+      )
+    end
+
+    radios = Map.filter(requests, fn {_, q} -> q["model"] == "transceiver" end)
+    radio_acts = Enum.filter(report["activities"], &Map.has_key?(radios, &1["request_id"]))
+    acts = Map.new(radio_acts, &{&1["id"], &1})
 
     check!(
       "session_binding",
-      length(rows) == length(report["activities"]) and
+      length(rows) == length(radio_acts) and
         Enum.sort(Enum.map(rows, & &1["activity_id"])) == Enum.sort(Map.keys(acts))
     )
 
     check!(
       "session_binding",
-      Enum.sort(Enum.flat_map(ds, fn {_, d} -> d["members"] end)) == Enum.sort(Map.keys(requests))
+      Enum.sort(Enum.flat_map(ds, fn {_, d} -> d["members"] end)) == Enum.sort(Map.keys(radios))
     )
 
     check!("session_binding", Enum.sort(Map.keys(assets)) == Enum.sort(Map.keys(plan["assets"])))
@@ -137,12 +160,23 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
     )
 
     for {_, d} <- ds do
-      check!(
-        "session_bounds",
-        Enum.all?(~w(period_s min_gap_s min_session_s max_session_s), &is_integer(d[&1]))
-      )
+      if d["kind"] == "delivery" do
+        check!(
+          "delivery_contract",
+          is_map(plan["captures"]) and match?([_], d["assets"]) and
+            is_integer(d["deliver_within_s"]) and
+            d["deliver_within_s"] > 0 and d["starts_at_s"] == h["starts_at_s"] and
+            d["ends_at_s"] == h["ends_at_s"] and
+            Enum.all?(~w(period_s amount max_gap_s), &(not Map.has_key?(d, &1)))
+        )
+      else
+        check!(
+          "session_bounds",
+          Enum.all?(~w(period_s min_gap_s min_session_s max_session_s), &is_integer(d[&1]))
+        )
 
-      check!("session_bounds", is_number(d["amount"]) and d["min_session_s"] <= d["period_s"])
+        check!("session_bounds", is_number(d["amount"]) and d["min_session_s"] <= d["period_s"])
+      end
 
       check!(
         "session_binding",
@@ -170,8 +204,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
 
       check!(
         "session_bounds",
-        d["kind"] in ~w(link_s volume_bit) and d["amount"] > 0 and is_integer(d["period_s"]) and
-          d["period_s"] > 0 and d["min_gap_s"] >= 0 and d["min_session_s"] > 0 and
+        (d["kind"] == "delivery" or
+           (d["kind"] in ~w(link_s volume_bit) and d["amount"] > 0 and is_integer(d["period_s"]) and
+              d["period_s"] > 0)) and
+          Enum.all?(~w(min_session_s max_session_s min_gap_s), &is_integer(d[&1])) and
+          d["min_gap_s"] >= 0 and d["min_session_s"] > 0 and
           d["max_session_s"] >= d["min_session_s"]
       )
 
@@ -197,7 +234,12 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
 
     check!(
       "period_ledger",
-      Enum.sum_by(ds, fn {_, d} -> ceil((d["ends_at_s"] - d["starts_at_s"]) / d["period_s"]) end) <=
+      Enum.sum_by(ds, fn {_, d} ->
+        ceil(
+          (d["ends_at_s"] - d["starts_at_s"]) /
+            (d["period_s"] || d["ends_at_s"] - d["starts_at_s"])
+        )
+      end) <=
         100_000
     )
 
@@ -232,8 +274,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
 
       check!(
         "session_bounds",
-        div(a - trunc(d["starts_at_s"]), d["period_s"]) ==
-          div(b - 1 - trunc(d["starts_at_s"]), d["period_s"])
+        d["kind"] == "delivery" or
+          div(a - trunc(d["starts_at_s"]), d["period_s"]) ==
+            div(b - 1 - trunc(d["starts_at_s"]), d["period_s"])
       )
 
       check!(
@@ -286,6 +329,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Contacts do
       "terminal_id",
       floor(h["ends_at_s"]) - ceil(h["starts_at_s"])
     )
+  end
+
+  defp demand!(%{"kind" => "delivery"} = d, rows, _) do
+    for [x, y] <- pairs(rows),
+        do: check!("session_bounds", y["starts_at_s"] - x["ends_at_s"] >= d["min_gap_s"])
   end
 
   defp demand!(d, rows, saved) do

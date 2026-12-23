@@ -139,11 +139,26 @@ defmodule Orbital.MissionReference.PlanRevision.Snapshot do
            do: raise(ArgumentError, "duplicate scheduled request identity")
 
     if ledger = r["contact_allocation"] do
-      ids = Enum.map(r["activities"], & &1["id"])
+      radios =
+        for q <- r["baseline_configuration"]["requests"],
+            q["model"] == "transceiver",
+            into: MapSet.new(),
+            do: q["id"]
 
-      unless is_list(ledger["sessions"]) and length(Enum.uniq(ids)) == length(ids) and
+      {sessions, captures} =
+        Enum.split_with(r["activities"], &MapSet.member?(radios, &1["request_id"]))
+
+      ids = Enum.map(sessions, & &1["id"])
+
+      unless is_list(ledger["sessions"]) and
+               length(Enum.uniq_by(r["activities"], & &1["id"])) == length(r["activities"]) and
+               length(Enum.uniq_by(captures, & &1["request_id"])) == length(captures) and
                Enum.sort(ids) == Enum.sort(Enum.map(ledger["sessions"], & &1["activity_id"])),
-             do: raise(ArgumentError, "contact snapshot requires one reservation per activity")
+             do:
+               raise(
+                 ArgumentError,
+                 "contact snapshot requires one reservation per RF activity and unique captures"
+               )
     end
 
     for request <- r["requests"] do
