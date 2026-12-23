@@ -10,7 +10,7 @@ defmodule OrbitalDynamics.ReentryTest do
   }
 
   alias Orbital.Foundation.{Frame, Epoch}
-  @decay Date.diff(~D[2026-01-22], ~D[2000-01-01]) * 86400 + 10 * 3600 + 31 * 60
+  @decay Date.diff(~D[2026-01-22], ~D[2000-01-01]) * 86400 - 43200 + 22 * 3600 + 31 * 60
 
   @tag :integration
   @tag timeout: 300_000

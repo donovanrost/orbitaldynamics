@@ -31,11 +31,18 @@ defmodule Orbital.Lifetime.ReentryTest do
   }
 
   test "direct entry, phase wrap, aligned endpoints and JSON round trip" do
-    {s, state, closure} =
-      Flight.initial(%{@orbit | "mean_argument_of_latitude_deg" => -179.999}, @t)
+    for i <- [0.5, 51.6] do
+      {s, state, closure} =
+        Flight.initial(
+          %{@orbit | "mean_argument_of_latitude_deg" => -179.999, "inclination_deg" => i},
+          @t
+        )
 
-    assert abs(Orbit.wrap(Orbit.mean(state, true).u - s.u)) < 1.0e-6
-    assert closure["a"] < 0.001
+      assert abs(Orbit.wrap(Orbit.mean(state, true).u - s.u)) < 1.0e-6
+      assert closure["a"] < 0.001
+      assert closure["node"] <= 1.0e-6
+    end
+
     report = Lifetime.reentry!(@input)
     assert JSON.decode!(JSON.encode!(report)) == report
     assert report["sampled"] == nil

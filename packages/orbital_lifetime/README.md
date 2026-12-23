@@ -341,9 +341,34 @@ Independent rotation and geodetic checks use PyERFA 2.0.1.5. From 170 km,
 distances of 64 and 709 km to the nearest sampled track point, including draws
 outside the central window (6371 km great-circle convention).
 
-Starting at 160 km, then restarting from the same trajectory after 9000 and 15000 s,
-16 draws gave p05–p95 widths of 10282, 5473 and 1979 s for drag σ = 0.1.
-For residual time σ = 0.1 alone the widths were 8513, 4766 and 2268 s.
+At the same handoff epoch, project hybrid minus direct position onto the direct
+radial, transverse and orbit-normal axes. Along-track seconds divide the transverse
+projection by transverse speed. The radial projection includes curvature when
+phase separation is large. The final column compares the two crossing locations
+at their respective epochs on the short case only.
+
+| Mean altitudes km | Radial km | Along-track km | Normal km | Along-track s | Interface separation km |
+|---|---:|---:|---:|---:|---:|
+|220 / 220|+0.04|+2.82|−0.29|+0.36|925|
+|320 / 320|−0.61|+53.04|+0.29|+6.83|—|
+|210 / 480|−2.21|+192.58|+6.24|+24.60|—|
+|345 / 345|−174.80|−1517.68|−18.92|−194.95|—|
+
+Even the 220 km case accumulates 128 seconds of timing error by the interface,
+so a small phase discrepancy at handoff does not guarantee a precise location.
+
+From 160 km and two later states of the same trajectory, 200 draws per start
+(seed 1) give these p05–p95 widths in seconds. Brackets propagate the marginal
+95% order-statistic intervals by subtracting opposite endpoints. These ranges
+do not overlap across starts for each source. They are not joint 95% intervals.
+
+| Elapsed s | Drag σ = 0.1 alone | Residual time σ = 0.1 alone |
+|---:|---:|---:|
+|0|5705 [4577, 8582]|5959 [5462, 8813]|
+|9000|2902 [2141, 4427]|3336 [3058, 4934]|
+|15000|989 [767, 1480]|1588 [1455, 2348]|
+
+
 The heuristic width stays at 40% of predicted remaining time. A separate four-day
 fit to daily numerical states from 300 km recovered 0.02213 m²/kg (0.59% high).
 

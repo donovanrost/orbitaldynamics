@@ -3,7 +3,7 @@ defmodule Orbital.Lifetime.ReentryNumericalTest do
   alias Orbital.Lifetime
   alias Orbital.Lifetime.{Orbit, Decay, Reference, Reentry.Flight, Reentry.Terminal}
   alias Orbital.Astro.{EarthOrientation.Timeline, ReferenceData.MsisWeather}
-  alias Orbital.Foundation.{Epoch, Vector3}
+  alias Orbital.Foundation.{Ellipsoid, Epoch, Vector3}
   @moduletag :integration
   @moduletag timeout: 600_000
   @t 852_033_600
@@ -54,6 +54,21 @@ defmodule Orbital.Lifetime.ReentryNumericalTest do
      }}
   end
 
+  defp unit(v), do: Vector3.scale(v, 1 / Vector3.norm(v))
+
+  defp separation(hybrid, direct) do
+    r = unit(direct.position_km)
+    n = unit(Vector3.cross(r, direct.velocity_km_s))
+    t = Vector3.cross(n, r)
+    delta = Vector3.subtract(hybrid.position_km, direct.position_km)
+    along = Vector3.dot(delta, t)
+
+    {Vector3.dot(delta, r), along, Vector3.dot(delta, n),
+     along / Vector3.dot(direct.velocity_km_s, t)}
+  end
+
+  defp surface(point), do: Ellipsoid.normal(point["latitude_deg"], point["longitude_deg"])
+
   test "handoff closure, one-revolution losses, threshold shifts and full numerical epochs" do
     c = context()
 
@@ -69,18 +84,38 @@ defmodule Orbital.Lifetime.ReentryNumericalTest do
       short = Decay.prepare(%{c | epoch: @t + avg.t, limit: period, handoff: 1.0e8}, c.w)
       estimated = avg.state.a - Decay.run(short, avg.state, @b, false).state.a
 
-      [early, nom, late] =
+      [{early, _}, {nom, point}, {late, _}] =
         for h <- [0.5, 1, 2] do
           {r, _} = Flight.run(%{c | handoff: h}, a, @b)
-          r["remaining_s"]
+          {r["remaining_s"], r["point"]}
         end
 
       {direct, _} = Terminal.fly(c, state, @b, c.limit)
       full = Epoch.to_seconds(direct.epoch) - @t
 
-      if System.get_env("REENTRY_METRICS"),
-        do: IO.inspect({p, q, actual, estimated, early, nom, late, full})
+      delta = separation(start, Reference.fly(c, state, @b, avg.t))
 
+      distance =
+        if p == 220 do
+          other = Terminal.point(c.eop, @t + full, direct.position_km)
+          6371 * :math.acos(min(1, Vector3.dot(surface(point), surface(other))))
+        end
+
+      if System.get_env("REENTRY_METRICS"),
+        do: IO.inspect({p, q, actual, estimated, early, nom, late, full, delta, distance})
+
+      # Fixture-specific limits on absolute RTN projections in km and
+      # transverse time in seconds. Long arcs lose phase fidelity.
+      limits =
+        case {p, q} do
+          {220, 220} -> [0.1, 4, 0.5, 0.5]
+          {320, 320} -> [1, 70, 0.5, 9]
+          {210, 480} -> [3, 250, 8, 32]
+          {345, 345} -> [220, 1900, 25, 245]
+        end
+
+      for {value, limit} <- Enum.zip(Tuple.to_list(delta), limits), do: assert(abs(value) < limit)
+      if p == 220, do: assert(distance < 1150)
       assert_in_delta estimated, actual, 0.03 * actual
       assert_in_delta nom, full, max(300, 0.005 * full)
       assert_in_delta early, nom, 600
@@ -136,7 +171,7 @@ defmodule Orbital.Lifetime.ReentryNumericalTest do
                 "area_m2" => 1,
                 "mass_kg" => 100,
                 "drag_coefficient" => 2.2,
-                "uncertainty" => %{source => 0.1, "samples" => 16}
+                "uncertainty" => %{source => 0.1, "samples" => 200}
               },
               weather: %{"nominal" => c.w},
               eop: c.eop
@@ -152,12 +187,15 @@ defmodule Orbital.Lifetime.ReentryNumericalTest do
             do: assert(Enum.all?(r["sampled"]["draws"], &(&1["point"] == r["nominal"]["point"])))
 
           p = r["sampled"]["percentiles"]
-          p["p95"]["epoch_s"] - p["p05"]["epoch_s"]
+          [a, b] = p["p05"]["interval_95_epoch_s"]
+          [d, e] = p["p95"]["interval_95_epoch_s"]
+          {d - b, p["p95"]["epoch_s"] - p["p05"]["epoch_s"], e - a}
         end
 
       if System.get_env("REENTRY_METRICS"), do: IO.inspect({source, widths})
-      assert [x, y, z] = widths
+      assert [{lo1, x, _}, {lo2, y, hi2}, {_, z, hi3}] = widths
       assert x > y and y > z
+      assert lo1 > hi2 and lo2 > hi3
     end
   end
 end
