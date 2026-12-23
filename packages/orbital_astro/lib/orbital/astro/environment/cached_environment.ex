@@ -124,12 +124,13 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
   defp prepared_sampler(sampler, _dataset), do: {:ok, sampler}
 
   defp environment_at(epoch, sampler) do
-    with {:ok, direction, position, r} <- sampler.(epoch) do
+    with {:ok, direction, position, rate, r} <- sampler.(epoch) do
       {:ok,
        %{
          frame: Frame.earth_inertial_j2000(),
          epoch: epoch,
          sun_direction: direction,
+         sun_direction_rate: rate,
          sun_position_km: position,
          fixed_spin: Orbital.Astro.EarthOrientation.Matrix.rotate(r.from_tirs, {0, 0, r.rate}),
          to_fixed: Orbital.Astro.EarthOrientation.Matrix.multiply(r.from_tirs, r.to_tirs)

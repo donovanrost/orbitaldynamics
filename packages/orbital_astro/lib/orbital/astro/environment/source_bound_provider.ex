@@ -333,16 +333,27 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   @doc false
   def prepare_epoch_sampler(%Dataset{} = dataset) do
     with {:ok, timeline} <- timeline(dataset) do
-      samples = dataset.samples
+      samples =
+        Enum.chunk_every(dataset.samples, 2, 1, :discard)
+        |> Enum.map(fn [a, b] ->
+          velocity =
+            Vector3.scale(
+              Vector3.subtract(b.sun_position_km, a.sun_position_km),
+              1 / (b.seconds_since_j2000 - a.seconds_since_j2000)
+            )
+
+          {a, b, velocity}
+        end)
+
       frame = Frame.earth_inertial_j2000()
 
       {:ok,
        fn
          %Epoch{scale: :utc, seconds: seconds} = epoch when is_integer(seconds) ->
-           with {:ok, direction, position, _interpolation} <-
-                  sun_at(samples, Epoch.to_seconds(epoch)),
+           with {:ok, direction, position, rate} <-
+                  sampled_sun(samples, Epoch.to_seconds(epoch)),
                 {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, frame) do
-             {:ok, Tuple.to_list(direction), position, rotation}
+             {:ok, Tuple.to_list(direction), position, rate, rotation}
            end
 
          %Epoch{scale: :utc} ->
@@ -350,6 +361,24 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
        end}
     end
   end
+
+  # Right derivative at interior knots and left derivative at the last node.
+  defp sampled_sun([{a, b, v} | rest], t)
+       when t >= a.seconds_since_j2000 and
+              (t < b.seconds_since_j2000 or (rest == [] and t == b.seconds_since_j2000)) do
+    with {:ok, u, p, _} <- interpolated_sun(a, b, t) do
+      rate =
+        Vector3.scale(
+          Vector3.subtract(v, Vector3.scale(u, Vector3.dot(u, v))),
+          1 / Vector3.norm(p)
+        )
+
+      {:ok, u, p, rate}
+    end
+  end
+
+  defp sampled_sun([_ | tail], t), do: sampled_sun(tail, t)
+  defp sampled_sun([], _), do: {:error, {:outside_coverage, :campaign_environment}}
 
   @doc "Read the archived EOP records without building a CIP table."
   def orientation_series(%Dataset{} = dataset) do

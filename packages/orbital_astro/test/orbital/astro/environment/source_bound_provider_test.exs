@@ -7,6 +7,22 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
   @coverage_start_s 820_497_600.0
   @coverage_end_s 820_756_800.0
 
+  test "prepared Sun rates differentiate the right chord and the final left chord" do
+    alias Orbital.Foundation.{Epoch, Vector3}
+    {:ok, data} = Provider.load(Provider.checked_in_options())
+    {:ok, at} = Provider.prepare_epoch_sampler(data)
+    [_, second | _] = data.samples
+    final = List.last(data.samples)
+
+    for {sample, h} <- [{second, 0.5}, {final, -0.5}] do
+      t = sample.seconds_since_j2000
+      assert {:ok, u, _, rate, _} = at.(Epoch.new!(t, :utc))
+      assert {:ok, v, _, _, _} = at.(Epoch.new!(t + h, :utc))
+      fd = Vector3.scale(Vector3.subtract(List.to_tuple(v), List.to_tuple(u)), 1 / h)
+      assert Vector3.norm(Vector3.subtract(rate, fd)) < 5.0e-14
+    end
+  end
+
   test "only the validated Earth UTC table guarantees closed-span environment admission" do
     alias Orbital.Astro.Environment.CachedEnvironment
     assert {:ok, data} = Provider.load(Provider.checked_in_options())
@@ -145,8 +161,10 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
           fixed_spin: Matrix.rotate(rotation.from_tirs, {0, 0, rotation.rate})
         }
 
-        assert CachedEnvironment.at(epoch, copy) === {:ok, expected}
-        assert CachedEnvironment.at(epoch, dataset) === {:ok, expected}
+        {:ok, %{sun_direction_rate: rate} = sample} = CachedEnvironment.at(epoch, copy)
+        assert abs(V.dot(rate, List.to_tuple(sample.sun_direction))) < 1.0e-20
+        assert Map.delete(sample, :sun_direction_rate) === expected
+        assert CachedEnvironment.at(epoch, dataset) === {:ok, sample}
         assert {:error, _} = CachedEnvironment.at(epoch, changed)
       end
 
