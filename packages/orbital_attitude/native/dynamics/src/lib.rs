@@ -1,6 +1,7 @@
 mod control;
 mod forces;
 mod math;
+mod pointing;
 mod step;
 
 use control::{Control, Limits, Wheel};
@@ -333,4 +334,4 @@ fn integrate<'a>(
         summary,
     ))
 }
-rustler::init!("Elixir.Orbital.Attitude.Dynamics.Native");
+rustler::init!("Elixir.Orbital.Attitude.Native");

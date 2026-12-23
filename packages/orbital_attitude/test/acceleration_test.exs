@@ -31,8 +31,8 @@ defmodule Orbital.Attitude.AccelerationTest do
 
     target = %{
       state
-      | position_km: V.add(r, {20, 10 + dt, 5}),
-        velocity_km_s: V.add(v, {0, 1, 0})
+      | position_km: V.add(r, {20, 10 + dt, 5 + 0.001 * dt * dt}),
+        velocity_km_s: V.add(v, {0, 1, 0.002 * dt})
     }
 
     %{
@@ -41,7 +41,7 @@ defmodule Orbital.Attitude.AccelerationTest do
       jerk: second.(v),
       environment: env,
       targets: %{other: target},
-      target_accelerations: %{other: second.(r)}
+      target_accelerations: %{other: V.add(second.(r), {0, 0, 0.002})}
     }
   end
 
@@ -54,14 +54,14 @@ defmodule Orbital.Attitude.AccelerationTest do
   defp richardson(coarse, fine), do: V.scale(V.subtract(V.scale(fine, 4), coarse), 1 / 3)
   defp error(x, y), do: V.norm(V.subtract(x, y))
 
-  defp check(law, source, t, floor \\ 1.0e-11) do
+  defp check(law, source, t, floor \\ 1.0e-13) do
     assert law.order == 2
     k = pose(law, t, source)
     a = k.angular_acceleration_deg_s2
     w = fn dt -> pose(law, t + dt, source).angular_velocity_deg_s end
     fd = for h <- [2, 1, 0.5, 0.25, 0.125], do: V.scale(V.subtract(w.(h), w.(-h)), 0.5 / h)
     estimate = richardson(Enum.at(fd, -2), List.last(fd))
-    tol = max(floor, 1.0e-7 * max(V.norm(a), V.norm(k.angular_velocity_deg_s) ** 2 / @deg))
+    tol = max(floor, 3.0e-9 * max(V.norm(a), V.norm(k.angular_velocity_deg_s) ** 2 / @deg))
     assert error(a, estimate) < tol
     k
   end
@@ -100,13 +100,34 @@ defmodule Orbital.Attitude.AccelerationTest do
 
   test "inclined eccentric Kepler frame has fixed normal and conserved angular momentum" do
     mu = 398_600.4418
-    r = {7000, 0, 0}
-    v = {1, 6, 4}
-    a = V.scale(r, -mu / 7000 ** 3)
-    j = V.scale(V.subtract(v, V.scale(r, 3 / 7000)), -mu / 7000 ** 3)
-    state = StateVector.new!(r, v, Epoch.new!(0, :utc), @frame)
-    {:ok, k} = Law.resolve(Law.nadir(:none, source: @caps), state, %{acceleration: a, jerk: j})
-    expected = V.scale(V.cross(r, v), -2 * @deg / 7000 ** 3)
+    semi_major = 7800
+    eccentricity = 0.1
+    n = :math.sqrt(mu / semi_major ** 3)
+    tilt = fn x, y -> {x, 0.8 * y, 0.6 * y} end
+    b = semi_major * :math.sqrt(1 - eccentricity ** 2)
+
+    source = fn t ->
+      mean = n * t
+
+      anomaly =
+        Enum.reduce(1..5, mean, fn _, u ->
+          u - (u - eccentricity * :math.sin(u) - mean) / (1 - eccentricity * :math.cos(u))
+        end)
+
+      c = :math.cos(anomaly)
+      s = :math.sin(anomaly)
+      speed = n / (1 - eccentricity * c)
+      r = tilt.(semi_major * (c - eccentricity), b * s)
+      v = tilt.(-semi_major * s * speed, b * c * speed)
+      radius = V.norm(r)
+      a = V.scale(r, -mu / radius ** 3)
+      j = V.scale(V.subtract(v, V.scale(r, 3 * V.dot(r, v) / radius ** 2)), -mu / radius ** 3)
+      %{state: StateVector.new!(r, v, Epoch.new!(t, :utc), @frame), acceleration: a, jerk: j}
+    end
+
+    k = check(Law.nadir(:none, source: @caps), source, 1000)
+    %{state: %{position_km: r, velocity_km_s: v}} = source.(1000)
+    expected = V.scale(V.cross(r, v), -2 * @deg * V.dot(r, v) / V.norm(r) ** 4)
     assert error(k.angular_acceleration_deg_s2, expected) < 1.0e-18
   end
 
@@ -130,8 +151,8 @@ defmodule Orbital.Attitude.AccelerationTest do
     {:ok, data} = SourceBoundProvider.load(SourceBoundProvider.checked_in_options())
 
     for {provider, config, t, floor} <- [
-          {FixedEnvironment, fixed, 100, 1.0e-11},
-          {CachedEnvironment, data, 820_497_700, 1.0e-10}
+          {FixedEnvironment, fixed, 100, 1.0e-13},
+          {CachedEnvironment, data, 820_497_700, 3.0e-11}
         ],
         primary <- [:site, {:bisector, :sun, :site}] do
       law = Law.track(primary, @roll, provider: provider, source: [orbit: :acceleration])
@@ -244,5 +265,46 @@ defmodule Orbital.Attitude.AccelerationTest do
       assert k.angular_acceleration_deg_s2 ===
                V.scale(V.subtract(rate.(100.125), rate.(99.875)), 4.0)
     end
+  end
+
+  test "native chunks preserve ordering, frames and unknown derivatives" do
+    law = Law.nadir(:none, source: @caps)
+    p = Profile.new!(@frame, :utc, [Profile.law(0, 300, law, :orbit)])
+    ts = Enum.to_list(0..256)
+    source = fn times -> {:ok, Enum.map(times, &row/1)} end
+    assert {:ok, rows} = Profile.reference_many(p, %{orbit: source}, ts)
+    assert rows === Enum.map(ts, &pose(law, &1, fn t -> row(t) end))
+    missing = fn _ -> {:ok, [Map.delete(row(0), :jerk)]} end
+
+    assert {:unknown, :missing_direction_acceleration} =
+             Profile.reference(p, %{orbit: missing}, 0)
+
+    mismatch = fn _ ->
+      {:ok, [put_in(row(0), [:state, Access.key(:frame)], Frame.moon_icrf())]}
+    end
+
+    assert_raise ArgumentError, fn -> Profile.reference(p, %{orbit: mismatch}, 0) end
+  end
+
+  test "supplied pointing retains its five-epoch acceleration stencil" do
+    p = Profile.new!(@frame, :utc, [Profile.law(0, 10, Law.supplied(), :pose, 0.5)])
+
+    source = fn ts ->
+      assert ts == [4.0, 4.5, 5, 5.5, 6.0]
+
+      {:ok,
+       for(
+         t <- ts,
+         do:
+           Map.put(
+             row(t),
+             :pointing,
+             Orbital.Foundation.Pointing.new!(@frame, Quaternion.increment({0, 0, t * t}))
+           )
+       )}
+    end
+
+    assert {:ok, k} = Profile.reference(p, %{pose: source}, 5)
+    assert error(k.angular_acceleration_deg_s2, {0, 0, 2}) < 1.0e-12
   end
 end

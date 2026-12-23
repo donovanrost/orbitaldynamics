@@ -134,6 +134,31 @@ LVLH shows roundoff as the interval shrinks. At internal Sun-table nodes
 Its difference from the right derivative stays near 2.20e-10 and 8.09e-11
 deg/s respectively for half-steps from 1 to 0.125 s.
 
+### Checking angular acceleration
+
+The [acceleration tests](test/acceleration_test.exs) compare spatial acceleration
+with central differences of spatial rate. The synthetic orbit has a 7000 km
+horizontal circle at 0.001 rad/s and a 500 km vertical sinusoid at 0.003 rad/s.
+The close target passes at about 23 km. The cached site uses 10° N, 25° E at
+820497700 UTC seconds since J2000. Entries are vector error norms in deg/s².
+The last row extrapolates the two finest differences.
+
+| Half-step (s) | LVLH | Sun yaw | Close target | Fixed site | Cached site | Cached mirror |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 5.27e-10 | 1.83e-9 | 1.14e-3 | 7.40e-9 | 1.62e-9 | 1.00e-9 |
+| 1 | 1.32e-10 | 4.57e-10 | 2.87e-4 | 1.85e-9 | 4.02e-10 | 2.50e-10 |
+| 0.5 | 3.30e-11 | 1.14e-10 | 7.17e-5 | 4.63e-10 | 1.08e-10 | 6.60e-11 |
+| 0.25 | 8.24e-12 | 2.85e-11 | 1.79e-5 | 1.16e-10 | 9.43e-12 | 7.12e-12 |
+| 0.125 | 2.06e-12 | 7.14e-12 | 4.48e-6 | 2.89e-11 | 1.18e-11 | 5.65e-12 |
+| Richardson | 6.96e-17 | 1.07e-16 | 2.22e-10 | 3.22e-16 | 1.71e-11 | 7.85e-12 |
+
+The close target's acceleration is 0.138 deg/s². Its larger truncation error
+still decreases by about four per halving. The cached site and mirror level
+off near 1e-11 deg/s² in this geometry. This includes frozen-spin error and
+roundoff in differencing Earth orientations. It is not a global error bound.
+
+### Transitions
+
 `Motion.transition/3` accepts endpoint maps with `epoch_s`, `quaternion_wxyz`
 and `angular_velocity_inertial_deg_s` string keys and rate, acceleration and
 settling limits. It brakes the incoming rate, traverses a triangular or

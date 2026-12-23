@@ -84,9 +84,9 @@ defmodule Orbital.Attitude.Profile do
     do: {:ok, List.duplicate(stationary(q), length(ts))}
 
   defp batch(%{kind: :law, law: %{order: 2}} = s, ts, p, source, _) do
-    with {:ok, inputs} <- Map.fetch!(source, s.key).(ts) do
-      direct(s.law, p, ts, inputs, [])
-    end
+    with {:ok, inputs} <- Map.fetch!(source, s.key).(ts),
+         :ok <- validate_inputs(p, ts, inputs),
+         do: Law.resolve_many(s.law, inputs)
   end
 
   defp batch(%{kind: :law} = s, ts, p, source, accel) do
@@ -145,16 +145,14 @@ defmodule Orbital.Attitude.Profile do
        do: raise(ArgumentError, "source frame or epoch mismatch")
   end
 
-  defp direct(_, _, [], [], rows), do: {:ok, Enum.reverse(rows)}
+  defp validate_inputs(_, [], []), do: :ok
 
-  defp direct(law, p, [t | ts], [%{state: state} = input | inputs], rows) do
+  defp validate_inputs(p, [t | ts], [%{state: state} | inputs]) do
     validate!(p, t, state)
-
-    with {:ok, row} <- Law.resolve(law, state, input),
-         do: direct(law, p, ts, inputs, [row | rows])
+    validate_inputs(p, ts, inputs)
   end
 
-  defp direct(_, _, _, _, _), do: {:unknown, :incomplete_geometry}
+  defp validate_inputs(_, _, _), do: {:unknown, :incomplete_geometry}
 
   defp increasing?([a, b | ts]), do: a < b and increasing?([b | ts])
   defp increasing?(_), do: true

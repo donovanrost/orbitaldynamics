@@ -19,6 +19,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Tracking do
   end
 
   def sample_law(law, asset, request, session, t, configuration, policy, state_at, cache) do
+    # Replay and the planner cache bind moving laws through rate only, even
+    # for a Sun-only law that could resolve acceleration independently.
+    law = if law.order == 2 and is_nil(law.fixed), do: %{law | order: 1}, else: law
     h = policy.derivative_step_s
 
     fetch = fn epoch, c ->

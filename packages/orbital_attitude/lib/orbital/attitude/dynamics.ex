@@ -4,8 +4,8 @@ defmodule Orbital.Attitude.Dynamics do
   use active body-to-inertial quaternions and spatial rates in degrees/s.
   See the package guide for the environment and discrete controller conventions.
   """
-  alias Orbital.Attitude.Profile
-  alias Orbital.Attitude.Dynamics.{Inputs, Model, Native, Result}
+  alias Orbital.Attitude.{Native, Profile}
+  alias Orbital.Attitude.Dynamics.{Inputs, Model, Result}
   alias Orbital.Foundation.{Arguments, Epoch, Frame, Quaternion, Vector3}
 
   @defaults [

@@ -16,9 +16,9 @@ defmodule Orbital.Attitude.Law do
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Astro.SphericalScene
   alias Orbital.Astro.Environment.{CachedEnvironment, FixedEnvironment}
+  alias Orbital.Attitude.Native
   @zero {0.0, 0.0, 0.0}
   @identity {1.0, 0.0, 0.0, 0.0}
-  @deg 180 / :math.pi()
   defstruct [:provider, :primary, :secondary, :fixed, mount: @identity, order: 2]
   @type t :: %__MODULE__{}
 
@@ -78,19 +78,19 @@ defmodule Orbital.Attitude.Law do
     )
   end
 
-  defp order(d, c) when d in [:velocity, :orbit_normal], do: case_order(c[:orbit])
-  defp order(:nadir, c), do: min(2, 1 + case_order(c[:orbit]))
-  defp order(:sun, c), do: case_order(c[:environment])
+  defp order(d, c) when d in [:velocity, :orbit_normal], do: capability_order(c[:orbit])
+  defp order(:nadir, c), do: min(2, 1 + capability_order(c[:orbit]))
+  defp order(:sun, c), do: capability_order(c[:environment])
   defp order(:site, c), do: min(order(:nadir, c), order(:sun, c))
   defp order({:bisector, a, b}, c), do: min(order(a, c), order(b, c))
   defp order({:inertial, _}, _), do: 2
 
   defp order({kind, _}, c) when kind in [:body, :spacecraft],
-    do: min(order(:nadir, c), 1 + case_order(c[:targets]))
+    do: min(order(:nadir, c), 1 + capability_order(c[:targets]))
 
-  defp case_order(k) when k in [:velocity, :none], do: 0
-  defp case_order(k) when k in [:acceleration, :rates], do: 1
-  defp case_order(k) when k in [:jerk, :accelerations], do: 2
+  defp capability_order(k) when k in [:velocity, :none], do: 0
+  defp capability_order(k) when k in [:acceleration, :rates], do: 1
+  defp capability_order(k) when k in [:jerk, :accelerations], do: 2
 
   def resolve(law, state, source, rates \\ true)
 
@@ -109,60 +109,49 @@ defmodule Orbital.Attitude.Law do
   end
 
   def resolve(law, state, source, rates) do
-    geometry =
+    order = if rates, do: law.order, else: 0
+
+    with {:ok, pair} <- geometry(law, state, source, order),
+         {:ok, pose} <- result(Native.pointing(pair, law.mount, order)),
+         do: {:ok, row(pose)}
+  end
+
+  @doc false
+  def resolve_many(%{order: 2} = law, inputs), do: gather(law, inputs, [], 0, [])
+
+  # Bound work on a regular scheduler and resolve each batch in epoch order.
+  defp gather(_, [], [], _, acc), do: {:ok, Enum.reverse(acc)}
+
+  defp gather(law, inputs, pairs, count, acc) when count == 128 or inputs == [] do
+    with {:ok, poses} <- result(Native.pointing_many(Enum.reverse(pairs), law.mount)) do
+      gather(law, inputs, [], 0, Enum.reduce(poses, acc, &[row(&1) | &2]))
+    end
+  end
+
+  defp gather(law, [input | inputs], pairs, count, acc) do
+    with {:ok, pair} <- geometry(law, input.state, input, 2),
+         do: gather(law, inputs, [pair | pairs], count + 1, acc)
+  end
+
+  defp row({q, w, nil}), do: %{quaternion: q, angular_velocity_deg_s: w}
+
+  defp row({q, w, a}),
+    do: %{quaternion: q, angular_velocity_deg_s: w, angular_acceleration_deg_s2: a}
+
+  defp result({:error, reason}), do: {:unknown, reason}
+  defp result(ok), do: ok
+
+  defp geometry(law, state, source, order) do
+    env =
       case law do
         %{primary: :nadir, secondary: {:inertial, _}} -> {:ok, %{}}
         _ -> environment(source, state)
       end
 
-    order = if rates, do: law.order, else: 0
-
-    with {:ok, env} <- geometry,
-         {:ok, z, dz, ddz} <- direction(law.primary, state, source, env),
-         {:ok, r, dr, ddr} <- direction(law.secondary, state, source, env),
-         {:ok, x, y, c, s} <- Orbital.Attitude.Alignment.axes(z, r) do
-      cond do
-        order > 0 and (is_nil(dz) or is_nil(dr)) ->
-          {:unknown, :missing_direction_rate}
-
-        order == 2 and (is_nil(ddz) or is_nil(ddr)) ->
-          {:unknown, :missing_direction_acceleration}
-
-        true ->
-          q = Quaternion.multiply(Quaternion.from_axes(x, y, z), law.mount)
-
-          row = %{
-            quaternion: q,
-            angular_velocity_deg_s: nil,
-            primary: z,
-            secondary: r,
-            sun: env[:sun_direction],
-            target: env[:target]
-          }
-
-          if order == 0 do
-            {:ok, row}
-          else
-            roll = (V.dot(y, dr) - c * V.dot(y, dz)) / s
-            w = V.add(V.cross(z, dz), V.scale(z, roll))
-            row = %{row | angular_velocity_deg_s: V.scale(w, @deg)}
-
-            if order == 1 do
-              {:ok, row}
-            else
-              dc = V.dot(dz, r) + V.dot(z, dr)
-              ds = V.dot(x, dr) - c * V.dot(x, dz)
-
-              droll =
-                (V.dot(y, ddr) - c * V.dot(y, ddz) - 2 * dc * V.dot(y, dz) - 2 * ds * roll) / s -
-                  V.dot(w, x) * V.dot(w, y)
-
-              alpha = V.add(V.cross(z, ddz), V.add(V.scale(z, droll), V.scale(dz, roll)))
-              {:ok, Map.put(row, :angular_acceleration_deg_s2, V.scale(alpha, @deg))}
-            end
-          end
-      end
-    end
+    with {:ok, e} <- env,
+         {:ok, z} <- direction(law.primary, state, source, e, order),
+         {:ok, r} <- direction(law.secondary, state, source, e, order),
+         do: {:ok, {z, r}}
   end
 
   defp environment(%{scene: scene} = s, state) do
@@ -188,58 +177,54 @@ defmodule Orbital.Attitude.Law do
               )
             end
 
-          with {:ok, d, dd, ddd} <-
-                 unit(
-                   V.subtract(ground, state.position_km),
-                   subtract(v, state.velocity_km_s),
-                   subtract(a, s[:acceleration])
-                 ) do
-            {:ok, Map.merge(e, %{target: d, target_rate: dd, target_acceleration: ddd})}
-          end
+          {:ok,
+           Map.merge(e, %{
+             target: V.subtract(ground, state.position_km),
+             target_rate: subtract(v, state.velocity_km_s),
+             target_acceleration: subtract(a, s[:acceleration])
+           })}
       end
     end
   end
 
   defp environment(s, _), do: {:ok, Map.get(s, :environment, %{})}
 
-  defp direction(:nadir, s, b, _),
+  # The native evaluator normalizes each Cartesian vector and its derivatives.
+  defp direction(:nadir, s, b, _, _),
     do:
-      unit(
-        V.scale(s.position_km, -1),
-        V.scale(s.velocity_km_s, -1),
-        if(b[:acceleration], do: V.scale(b.acceleration, -1))
-      )
+      {:ok,
+       {V.scale(s.position_km, -1), V.scale(s.velocity_km_s, -1),
+        if(b[:acceleration], do: V.scale(b.acceleration, -1))}}
 
-  defp direction(:velocity, s, b, _), do: unit(s.velocity_km_s, b[:acceleration], b[:jerk])
+  defp direction(:velocity, s, b, _, _), do: {:ok, {s.velocity_km_s, b[:acceleration], b[:jerk]}}
 
-  defp direction(:orbit_normal, s, b, _) do
+  defp direction(:orbit_normal, s, b, _, _) do
     r = s.position_km
     v = s.velocity_km_s
+    dh = if b[:acceleration], do: V.cross(r, b.acceleration)
 
-    unit(
-      V.cross(r, v),
-      if(b[:acceleration], do: V.cross(r, b.acceleration)),
-      if(b[:jerk] && b[:acceleration], do: V.add(V.cross(v, b.acceleration), V.cross(r, b.jerk)))
-    )
+    ddh =
+      if b[:jerk] && b[:acceleration], do: V.add(V.cross(v, b.acceleration), V.cross(r, b.jerk))
+
+    {:ok, {V.cross(r, v), dh, ddh}}
   end
 
-  defp direction(:sun, _, _, %{sun_direction: u} = e),
-    do: unit(u, e[:sun_direction_rate], e[:sun_direction_acceleration])
+  defp direction(:sun, _, _, %{sun_direction: u} = e, _),
+    do: {:ok, {u, e[:sun_direction_rate], e[:sun_direction_acceleration]}}
 
-  defp direction(:site, _, _, %{target: u} = e),
-    do: {:ok, u, e[:target_rate], e[:target_acceleration]}
+  defp direction(:site, _, _, %{target: u} = e, _),
+    do: {:ok, {u, e[:target_rate], e[:target_acceleration]}}
 
-  defp direction({:inertial, v}, _, _, _), do: unit(v, @zero, @zero)
+  defp direction({:inertial, v}, _, _, _, _), do: {:ok, {v, @zero, @zero}}
 
-  defp direction({kind, id}, s, b, _) when kind in [:body, :spacecraft] do
+  defp direction({kind, id}, s, b, _, _) when kind in [:body, :spacecraft] do
     case get_in(b, [:targets, id]) do
       %StateVector{} = t ->
         if Frame.compatible?(s.frame, t.frame) and s.epoch == t.epoch do
-          unit(
-            V.subtract(t.position_km, s.position_km),
+          {:ok,
+           {V.subtract(t.position_km, s.position_km),
             V.subtract(t.velocity_km_s, s.velocity_km_s),
-            subtract(get_in(b, [:target_accelerations, id]), b[:acceleration])
-          )
+            subtract(get_in(b, [:target_accelerations, id]), b[:acceleration])}}
         else
           {:unknown, :incompatible_target}
         end
@@ -249,42 +234,14 @@ defmodule Orbital.Attitude.Law do
     end
   end
 
-  defp direction({:bisector, a, b}, s, ctx, e) do
-    with {:ok, x, dx, ddx} <- direction(a, s, ctx, e),
-         {:ok, y, dy, ddy} <- direction(b, s, ctx, e) do
-      unit(V.add(x, y), if(dx && dy, do: V.add(dx, dy)), if(ddx && ddy, do: V.add(ddx, ddy)))
-    end
+  defp direction({:bisector, a, b}, s, ctx, e, order) do
+    with {:ok, x} <- direction(a, s, ctx, e, order),
+         {:ok, y} <- direction(b, s, ctx, e, order),
+         do: result(Native.bisector(x, y, order))
   end
 
-  defp direction(_, _, _, _), do: {:unknown, :missing_direction}
+  defp direction(_, _, _, _, _), do: {:unknown, :missing_direction}
   defp subtract(_, nil), do: nil
   defp subtract(nil, _), do: nil
   defp subtract(a, b), do: V.subtract(a, b)
-
-  defp unit(v, dv, ddv) do
-    n = V.norm(v)
-
-    if n < 1.0e-12 do
-      {:unknown, :pointing_direction_undefined}
-    else
-      u = V.scale(v, 1 / n)
-      du = if dv, do: V.scale(V.subtract(dv, V.scale(u, V.dot(dv, u))), 1 / n)
-
-      ddu =
-        if du && ddv do
-          V.subtract(
-            V.scale(
-              V.subtract(
-                V.subtract(ddv, V.scale(u, V.dot(ddv, u))),
-                V.scale(du, 2 * V.dot(dv, u))
-              ),
-              1 / n
-            ),
-            V.scale(u, V.dot(du, du))
-          )
-        end
-
-      {:ok, u, du, ddu}
-    end
-  end
 end

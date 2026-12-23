@@ -1,13 +1,17 @@
 defmodule Orbital.Attitude.Derivatives do
   @moduledoc "Cached epoch stencil shared by mission tracking and profile queries."
   alias Orbital.Foundation.{Quaternion, Vector3}
-  def epochs(%{fixed: q}, t, _, _) when is_tuple(q), do: [t]
   def epochs(%{order: 2}, t, _, _), do: [t]
   def epochs(%{order: 1}, t, _, false), do: [t]
   def epochs(%{order: 0}, t, h, true), do: [t - 2 * h, t - h, t, t + h, t + 2 * h]
   def epochs(_, t, h, _), do: [t - h, t, t + h]
 
-  def sample(%{order: 2, fixed: nil}, t, _, _, cache, fetch), do: fetch.(t, cache)
+  def sample(%{order: 2, fixed: q}, t, _, true, cache, fetch) when is_tuple(q) do
+    with {:ok, p, cache} <- fetch.(t, cache),
+         do: {:ok, Map.put(p, :angular_acceleration_deg_s2, {0.0, 0.0, 0.0}), cache}
+  end
+
+  def sample(%{order: 2}, t, _, _, cache, fetch), do: fetch.(t, cache)
 
   def sample(law, t, h, accel, cache, fetch) when is_number(h) and h > 0 do
     times = epochs(law, t, h, accel)
@@ -29,7 +33,6 @@ defmodule Orbital.Attitude.Derivatives do
     with {:ok, row, cache} <- fetch.(t, cache), do: collect(ts, cache, fetch, [row | rows])
   end
 
-  defp derive([p], _, true), do: Map.put(p, :angular_acceleration_deg_s2, {0.0, 0.0, 0.0})
   defp derive([p], _, false), do: p
   defp derive([a, p, b], [l, _, r], false), do: %{p | angular_velocity_deg_s: rate(a, b, r - l)}
 
