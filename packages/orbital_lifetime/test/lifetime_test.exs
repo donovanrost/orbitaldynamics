@@ -106,7 +106,7 @@ defmodule Orbital.LifetimeTest do
     d = Lifetime.disposal!(args)
     refute d["compliant"]
     assert is_nil(d["cases"]["quiet"]["margin_s"])
-    assert d["remedies"]["effective_area_m2"]["status"] == "infeasible"
+    assert d["remedies"]["area_m2"]["status"] == "infeasible"
     bracket = d["remedies"]["delta_v_m_s"]
     assert bracket["passing"] > bracket["failing"]
     assert bracket["passing"] - bracket["failing"] <= bracket["tolerance"]

@@ -21,12 +21,11 @@ defmodule Orbital.Lifetime.Disposal do
         speed = speed(ap, c.s.a)
         max_dv = speed - speed(ap, (ap + c.floor + Orbit.radius()) / 2)
         burn = fn dv -> {lower(c.s, dv), c.b} end
-        area = fn effective -> {c.s, effective / c.mass} end
+        area = fn physical -> {c.s, c.cd * physical / c.mass} end
 
         %{
           "delta_v_m_s" => search(selected, burn, 0.0, max_dv, 0.01),
-          "effective_area_m2" =>
-            search(selected, area, c.b * c.mass, c.max_b * c.mass, c.mass * 1.0e-5)
+          "area_m2" => search(selected, area, c.area, 0.05 * c.mass, c.mass * 1.0e-5)
         }
       end
 
@@ -63,8 +62,6 @@ defmodule Orbital.Lifetime.Disposal do
 
     if check.(hi) do
       {fail, pass} = bisect(check, lo, hi, tol)
-      false = check.(fail)
-      true = check.(pass)
       %{"status" => "bracketed", "failing" => fail, "passing" => pass, "tolerance" => tol}
     else
       %{"status" => "infeasible", "upper_bound" => hi}

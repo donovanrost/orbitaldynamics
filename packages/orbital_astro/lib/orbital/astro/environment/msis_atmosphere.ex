@@ -40,6 +40,8 @@ defmodule Orbital.Astro.Environment.MsisAtmosphere do
   @impl true
   def next_change({%{constant: c}, _}, _, _) when not is_nil(c), do: nil
 
+  def next_change({%{table: :profile} = p, _}, t, limit), do: MsisWeather.next_knot(p, t, limit)
+
   def next_change(_, t, limit) do
     slot = Integer.floor_div(floor(t) + 43200, 10800)
     edge = slot * 10800 - 43200

@@ -236,6 +236,15 @@ defmodule Orbital.Astro.Environment.Atmosphere do
     end
   end
 
+  @doc """
+  Stage an unbound atmosphere with a supplied geocentric J2000 Sun position
+  in km. The orientation and model inputs still use the requested epoch.
+  """
+  def stage_with_sun(%__MODULE__{sun: sun} = p, t, {x, y, z} = position)
+      when not is_nil(sun) and is_number(x) and is_number(y) and is_number(z) do
+    stage(%{p | sun_slot: 0}, t, {position})
+  end
+
   def stage(p, t, shared) do
     with {:ok, seconds} <- utc(p, t),
          {:ok, inputs} <- p.driver.stage_inputs(p.state, seconds),

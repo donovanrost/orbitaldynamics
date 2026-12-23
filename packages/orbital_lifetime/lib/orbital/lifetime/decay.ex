@@ -7,6 +7,8 @@ defmodule Orbital.Lifetime.Decay do
   @year 365.25 * 86400
   @sun %AnalyticSun{}
   @angle 0.36
+  # The fractional day approximates the golden ratio conjugate to spread UT samples.
+  @max_step 3.618 * 86400
   @loss 2.0
   def year, do: @year
 
@@ -15,7 +17,7 @@ defmodule Orbital.Lifetime.Decay do
       "max_angle_rad" => @angle,
       "target_loss_km" => @loss,
       "quadrature" => "eccentric_anomaly_trapezoid.v1",
-      "max_step_s" => 6.37 * 86400,
+      "max_step_s" => @max_step,
       "rotation_rad_s" => Drag.omega(),
       "sun_repeat_years" => 100,
       "sun_repeat_after_s" => @sun.hi - 100
@@ -49,7 +51,7 @@ defmodule Orbital.Lifetime.Decay do
     if t > @sun.hi - 100 do
       tdb = EphemerisTime.tdb(t, :utc)
       sun = AnalyticSun.position(@sun, tdb - 100 * @year)
-      {:ok, s} = Atmosphere.stage(%{p | sun_slot: 0}, t, {sun})
+      {:ok, s} = Atmosphere.stage_with_sun(p, t, sun)
       s
     else
       {:ok, s} = Atmosphere.stage(p, t, nil)
@@ -89,7 +91,7 @@ defmodule Orbital.Lifetime.Decay do
         flag = flag || if(loss * Orbit.period(s.a) > 1, do: Orbit.sample(s, t))
         {node, w} = secular = Orbit.secular(s)
         speed = max(abs(node - 2 * :math.pi() / @year), abs(w))
-        cap = min(6.37 * 86400, @angle / speed)
+        cap = min(@max_step, @angle / speed)
         dt = min(cap, min(@loss, max(0.2, (hp - c.floor) * 0.6)) / loss) * c.step
         knots = Enum.drop_while(knots, &(&1 <= t))
 

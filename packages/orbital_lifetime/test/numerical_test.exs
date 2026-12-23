@@ -22,7 +22,7 @@ defmodule Orbital.Lifetime.NumericalTest do
       for refined <- [%{c | step: 0.5}, %{c | resolution: 2}] do
         r = Decay.run(refined, start, b)
         refute r.hit
-        assert_in_delta start.a - r.state.a, estimate, abs(estimate) * 0.03
+        assert_in_delta start.a - r.state.a, estimate, abs(estimate) * 0.01
       end
 
       if p == 300 do
@@ -60,13 +60,13 @@ defmodule Orbital.Lifetime.NumericalTest do
 
     d = Orbital.Lifetime.disposal!(input, weather: %{"nominal" => c.w})
     burns = d["remedies"]["delta_v_m_s"]
-    areas = d["remedies"]["effective_area_m2"]
+    areas = d["remedies"]["area_m2"]
 
     for {key, offset, pass} <- [{"failing", -1, false}, {"passing", 1, true}] do
       mean = Orbit.mean(s)
       limit = %{c | limit: 60 * 86400}
       assert Decay.run(limit, Disposal.lower(mean, burns[key]), 0.01).hit == pass
-      assert Decay.run(limit, mean, areas[key] / 220).hit == pass
+      assert Decay.run(limit, mean, 2.2 * areas[key] / 220).hit == pass
       target = Disposal.lower(mean, burns[key] + offset)
       start = Reference.osculating(target)
       assert_in_delta Orbit.perigee(Orbit.mean(start)), Orbit.perigee(target), 0.01

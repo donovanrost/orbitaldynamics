@@ -351,6 +351,24 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
     end
   end
 
+  @doc "First profile knot after t in the propagation direction, including the limit."
+  def next_knot(%__MODULE__{table: :profile, nodes: nodes}, t, limit) do
+    size = tuple_size(nodes)
+    i = lower_bound(nodes, t, 0, size)
+
+    index =
+      cond do
+        limit < t -> i - 1
+        i < size and elem(elem(nodes, i), 0) == t -> i + 1
+        true -> i
+      end
+
+    if index >= 0 and index < size do
+      {k, _} = elem(nodes, index)
+      if (t < k and k <= limit) or (t > k and k >= limit), do: k
+    end
+  end
+
   defp lower_bound(_, _, i, i), do: i
 
   defp lower_bound(nodes, t, lo, hi) do
