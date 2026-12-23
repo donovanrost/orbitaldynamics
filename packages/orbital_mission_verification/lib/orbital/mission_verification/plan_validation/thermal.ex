@@ -278,24 +278,48 @@ defmodule Orbital.MissionVerification.PlanValidation.Thermal do
   end
 
   defp solar_power(solar, m, q) do
-    unless solar["shadow_model"] == "point_sun" and is_number(m["radius_km"]) and
-             m["radius_km"] > 0,
-           do: raise(ArgumentError, "invalid thermal shadow")
-
     u = Arguments.unit!(m["sun_inertial"], "Sun")
     r = List.to_tuple(m["position_km"])
     d = V.dot(r, u)
+    radius = m["radius_km"]
+    unless is_number(radius) and radius > 0, do: raise(ArgumentError, "invalid thermal radius")
 
-    if d < 0 and V.norm(V.subtract(r, V.scale(u, d))) < m["radius_km"] do
-      0.0
-    else
+    fraction =
+      case solar["shadow_model"] do
+        "cylindrical_point_sun" ->
+          if d < 0 and V.norm(V.subtract(r, V.scale(u, d))) < radius, do: 0.0, else: 1.0
+
+        "finite_sun" ->
+          a = :math.asin(solar["solar_radius_km"] / m["solar_range_km"])
+          b = :math.asin(radius / V.norm(r))
+          visible(a, b, :math.atan2(V.norm(V.cross(r, u)), -d))
+
+        _ ->
+          raise ArgumentError, "invalid thermal shadow model"
+      end
+
+    unless abs(fraction - m["visible_fraction"]) < 1.0e-8,
+      do: raise(ArgumentError, "thermal eclipse fraction")
+
+    fraction *
       Enum.sum_by(solar["surfaces"], fn surface ->
         normal = Quaternion.rotate(q, Arguments.unit!(surface["normal_body"], "normal"))
 
         max(0, V.dot(normal, u)) * solar["irradiance_w_m2"] * surface["area_m2"] *
           surface["absorptivity"]
       end)
-    end
+  end
+
+  # Independent angular-disc area from the common chord and two sectors.
+  defp visible(a, b, d) when d >= a + b, do: 1.0
+  defp visible(a, b, d) when d <= b - a, do: 0.0
+  defp visible(a, b, d) when d <= a - b, do: 1 - b * b / (a * a)
+
+  defp visible(a, b, d) do
+    x = (d * d + a * a - b * b) / (2 * d)
+    h = :math.sqrt(max(0.0, a * a - x * x))
+    overlap = a * a * :math.atan2(h, x) + b * b * :math.atan2(h, d - x) - d * h
+    1 - overlap / (:math.pi() * a * a)
   end
 
   # Independent Duhamel-form solution. A convergent series retains tiny heat inputs.

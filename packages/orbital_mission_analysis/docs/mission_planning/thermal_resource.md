@@ -41,7 +41,11 @@ Add the following field to the thermal configuration to include direct sunlight.
 ```json
 {
   "solar_absorption": {
-    "shadow_model": "point_sun",
+    "shadow_model": "cylindrical_point_sun",
+    "event_search": {
+      "max_check_step_s": 10, "time_tolerance_s": 0.001,
+      "max_iterations": 48, "max_evaluations": 10000
+    },
     "irradiance_w_m2": 1361,
     "surfaces": [
       {"normal_body": [1, 0, 0], "area_m2": 0.2, "absorptivity": 0.4}
@@ -53,7 +57,12 @@ Add the following field to the thermal configuration to include direct sunlight.
 At the interval midpoint the profile rotates each fixed normal into the scene
 frame. Multiply irradiance by area, absorptivity and the positive part of the
 dot product with the unit Sun direction. A cylindrical point-Sun shadow sets
-this input to zero. A missing scene or unknown pointing leaves the interval
+this input to zero. For `finite_sun`, also supply `solar_radius_km` and
+a provider range or explicit `solar_distance_km`. The ray and visible fraction
+use the same apparent-disc overlap as the solar array. Both thermal shadow
+models add contact brackets to the resource grid even without an array.
+Search step and evaluation limits govern which events can be found.
+A missing scene or unknown pointing leaves the interval
 unknown. Flux is explicit and independent of panel efficiency. Choose a cadence
 that resolves slews and shadow crossings. The saved midpoint geometry supports
 independent replay. Omitting the field preserves the declared heat model.
@@ -75,7 +84,7 @@ bounds. This screens point-state input quality, not worst-case temperature under
 uncertain parameters.
 
 The independent checker implements its own analytic heat balance, sample history,
-extrema, margins and state-handoff checks. Its current supported envelope requires
+extrema, margins and state-handoff checks. For heat-only histories its supported envelope requires
 complete, equal phase heat across all motion kinds and matching idle/terminal
 thermal inputs (or a zero-duration activity checkpoint). Moving attitudes are allowed when
 those declared thermal inputs are independent of attitude; varying phase heat

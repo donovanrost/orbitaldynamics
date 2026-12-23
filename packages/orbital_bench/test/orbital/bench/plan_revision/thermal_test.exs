@@ -38,7 +38,13 @@ defmodule Orbital.Bench.PlanRevision.ThermalTest do
   test "the independent history checks absorbed power against midpoint attitude", c do
     solar = %{
       "irradiance_w_m2" => 1000,
-      "shadow_model" => "point_sun",
+      "shadow_model" => "cylindrical_point_sun",
+      "event_search" => %{
+        "max_check_step_s" => 10,
+        "time_tolerance_s" => 0.001,
+        "max_iterations" => 48,
+        "max_evaluations" => 10000
+      },
       "surfaces" =>
         for(
           axis <- [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],

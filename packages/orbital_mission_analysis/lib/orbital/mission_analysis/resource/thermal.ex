@@ -6,13 +6,14 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
   alias Orbital.Foundation.{Arguments, Quaternion}
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Astro.SphericalScene
+  alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
   alias Orbital.MissionAnalysis.Path.Result
 
   def id, do: "mission_analysis.resource.thermal"
 
   @phases Orbital.MissionAnalysis.Resource.Model.phases()
 
-  def prepare(_asset, context, c) do
+  def prepare(asset, context, c) do
     Support.fields!(
       c,
       ~w(initial_temperature_k heat_capacity_j_k sink_temperature_k conductance_w_k minimum_temperature_k maximum_temperature_k phase_heat_w) ++
@@ -40,12 +41,23 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
     session =
       if Map.has_key?(c, "solar_absorption") do
         solar = c["solar_absorption"]
-        Support.fields!(solar, ~w(irradiance_w_m2 surfaces shadow_model), "solar absorption")
 
-        unless solar["shadow_model"] == "point_sun" and is_list(solar["surfaces"]) and
+        fields =
+          if solar["shadow_model"] == "finite_sun",
+            do: ["solar_radius_km"] ++ Map.keys(Map.take(solar, ["solar_distance_km"])),
+            else: []
+
+        Support.fields!(
+          solar,
+          ~w(irradiance_w_m2 surfaces shadow_model event_search) ++ fields,
+          "solar absorption"
+        )
+
+        unless is_map(solar["event_search"]) and is_list(solar["surfaces"]) and
                  length(solar["surfaces"]) in 1..32,
-               do: raise(ArgumentError, "point_sun and 1..32 surfaces required")
+               do: raise(ArgumentError, "solar contact search and 1..32 surfaces required")
 
+        {light, _} = SolarArray.prepare_illumination(asset, context, solar, nil)
         flux = Arguments.positive!(solar["irradiance_w_m2"], "thermal irradiance")
 
         surfaces =
@@ -57,7 +69,7 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
             {normal, area * alpha * flux}
           end
 
-        Map.merge(c, %{scene: context, surfaces: surfaces})
+        Map.merge(c, %{scene: light.scene, illumination: light, surfaces: surfaces})
       else
         c
       end
@@ -82,7 +94,16 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
   def replay_deterministic?(_session), do: true
 
   def initial(c), do: %{"temperature_k" => c["initial_temperature_k"]}
+  def boundaries(%{illumination: light}), do: SolarArray.boundaries(light)
   def boundaries(_), do: []
+
+  def search_boundaries(%{illumination: %{scene: nil}}, _),
+    do: {:unknown, "solar_environment_missing"}
+
+  def search_boundaries(%{illumination: light}, source),
+    do: SolarArray.search_boundaries(light, source)
+
+  def search_boundaries(_, _), do: {:ok, [], :null}
 
   def step(state, input, dt, c) do
     case absorption(c, input, dt) do
@@ -94,26 +115,26 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
   defp absorption(_, _, dt) when dt == 0, do: {:ok, 0, %{}}
 
   defp absorption(
-         %{scene: %SphericalScene{} = scene, surfaces: surfaces},
+         %{scene: %SphericalScene{} = scene, illumination: light, surfaces: surfaces},
          %{spacecraft_state: state, pointing: pointing},
          _
        ) do
-    with {:ok, env} <- SphericalScene.environment_at(scene, state) do
-      sun = env.sun_direction
+    with {:ok, env} <- SphericalScene.environment_at(scene, state),
+         {:ok, sun, range, fraction, regime, _} <- SolarArray.illumination(state, env, light) do
       r = state.position_km
       radius = scene.body.equatorial_radius_km
-      dark = V.dot(sun, r) < 0 and V.norm(V.cross(sun, r)) < radius
       q = pointing.quaternion
       body_sun = Quaternion.rotate(Quaternion.inverse(q), sun)
 
       watts =
-        if dark,
-          do: 0.0,
-          else: Enum.sum_by(surfaces, fn {axis, w} -> w * max(0.0, V.dot(axis, body_sun)) end)
+        fraction * Enum.sum_by(surfaces, fn {axis, w} -> w * max(0.0, V.dot(axis, body_sun)) end)
 
       {:ok, watts,
        %{
          "absorbed_solar_w" => watts,
+         "visible_fraction" => fraction,
+         "occultation_regime" => regime,
+         "solar_range_km" => range || :null,
          "sun_inertial" => Tuple.to_list(sun),
          "position_km" => Tuple.to_list(r),
          "radius_km" => radius,

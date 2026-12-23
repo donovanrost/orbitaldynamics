@@ -97,7 +97,19 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalTest do
 
     scene = SphericalScene.new!(CentralBody.earth(), frame, :utc, {FixedEnvironment, env})
     surface = %{"area_m2" => 2, "normal_body" => [1, 0, 0], "absorptivity" => 0.25}
-    solar = %{"irradiance_w_m2" => 100, "shadow_model" => "point_sun", "surfaces" => [surface]}
+
+    solar = %{
+      "irradiance_w_m2" => 100,
+      "shadow_model" => "cylindrical_point_sun",
+      "event_search" => %{
+        "max_check_step_s" => 10,
+        "time_tolerance_s" => 0.001,
+        "max_iterations" => 48,
+        "max_evaluations" => 10000
+      },
+      "surfaces" => [surface]
+    }
+
     c = Map.put(config(), "solar_absorption", solar)
     {:ok, s, _} = Thermal.prepare(nil, scene, c)
     w = {0, 0, 9}

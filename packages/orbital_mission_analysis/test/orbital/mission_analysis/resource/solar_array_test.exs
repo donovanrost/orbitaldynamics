@@ -635,6 +635,45 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     end
   end
 
+  test "thermal and electrical models share the finite solar disc including partial eclipse" do
+    alias Orbital.MissionAnalysis.Resource.Thermal
+
+    solar =
+      Map.take(finite_config(), ~w(shadow_model solar_radius_km solar_distance_km event_search))
+      |> Map.merge(%{
+        "irradiance_w_m2" => 1000,
+        "surfaces" => [%{"normal_body" => [1, 0, 0], "area_m2" => 2, "absorptivity" => 0.2}]
+      })
+
+    cfg = %{
+      "initial_temperature_k" => 300,
+      "heat_capacity_j_k" => 100,
+      "sink_temperature_k" => 300,
+      "conductance_w_k" => 0,
+      "minimum_temperature_k" => 200,
+      "maximum_temperature_k" => 400,
+      "phase_heat_w" => %{"hold" => 0},
+      "solar_absorption" => solar
+    }
+
+    {:ok, node, _} = Thermal.prepare(nil, scene(), cfg)
+    array = session(finite_config())
+
+    for position <- [{2, 0, 0}, {-2, 0, 0}, {-2, 1.02, 0}] do
+      sample =
+        put_in(input(position), [:mode, "parameters"], %{
+          "thermal_heat_w" => 0,
+          "thermal_rejection_w_k" => 0
+        })
+
+      {:ok, power, e} = SolarArray.evaluate(sample, array)
+      {:ok, _, result} = Thermal.step(Thermal.initial(node), sample, 1, node)
+      assert result.metrics["visible_fraction"] == e["visible_fraction"]
+      assert result.metrics["occultation_regime"] == e["occultation_regime"]
+      assert_in_delta result.metrics["absorbed_solar_w"], power, 1.0e-10
+    end
+  end
+
   test "finite-Sun power distinguishes full sunlight, penumbra and umbra" do
     s = session(finite_config())
     assert {:ok, lit, m} = SolarArray.evaluate(input(), s)
@@ -670,7 +709,19 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
       )
 
     s = session(finite_config())
+    alias Orbital.MissionAnalysis.Resource.Thermal
     assert {:ok, boundaries, report} = SolarArray.search_boundaries(s, source)
+    assert {:ok, ^boundaries, _} = Thermal.search_boundaries(%{illumination: s}, source)
+    point = %{s | shadow_model: "cylindrical_point_sun"}
+    assert {:ok, edges, crossings} = Thermal.search_boundaries(%{illumination: point}, source)
+    events = Enum.flat_map(crossings["results"], & &1["events"])
+    assert length(events) == 2
+    assert Enum.all?(events, &(&1["epoch_s"] in edges))
+
+    for {event, angle} <- Enum.zip(events, [5 * :math.pi() / 6, 7 * :math.pi() / 6]) do
+      assert_in_delta event["epoch_s"], angle, 1.0e-5
+    end
+
     contacts = Enum.flat_map(report["results"], & &1["events"])
     assert length(contacts) == 4
     assert Enum.all?(contacts, &(&1["bracket_width_s"] <= 0.00001))

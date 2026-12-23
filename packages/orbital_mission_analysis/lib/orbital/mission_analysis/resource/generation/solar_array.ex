@@ -168,24 +168,6 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
              c["shadow_model"] in ["cylindrical_point_sun", "finite_sun"],
            do: raise(ArgumentError, "explicit solar_array and supported shadow model required")
 
-    if c["shadow_model"] == "finite_sun" do
-      Arguments.positive!(c["solar_radius_km"], "solar radius")
-
-      Support.fields!(
-        c["event_search"],
-        ~w(max_check_step_s time_tolerance_s max_iterations max_evaluations),
-        "solar contact search"
-      )
-
-      Arguments.positive!(c["event_search"]["max_check_step_s"], "solar search step")
-      Arguments.positive!(c["event_search"]["time_tolerance_s"], "solar search tolerance")
-      integer!(c["event_search"]["max_iterations"], "solar search iterations", 1, 128)
-      integer!(c["event_search"]["max_evaluations"], "solar search evaluations", 1, 100_000)
-
-      unless c["event_search"]["time_tolerance_s"] < c["event_search"]["max_check_step_s"],
-        do: raise(ArgumentError, "solar tolerance must be below search step")
-    end
-
     {flux, ref_distance} = irradiance!(c)
     nullable!(c["bus_efficiency"], "solar bus efficiency", 0, 1)
 
@@ -219,6 +201,79 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     if length(Enum.uniq_by(panels, & &1.id)) != length(panels),
       do: raise(ArgumentError, "duplicate solar panel IDs")
+
+    {light, environment} = prepare_illumination(asset, context, c, ref_distance)
+    scene = light.scene
+
+    {:ok,
+     Map.merge(light, %{
+       panels: panels,
+       input_limit: c["max_array_input_w"],
+       irradiance: flux,
+       unknown_panels: Enum.any?(panels, &(&1.effective_area == :null or &1.normal == :unknown)),
+       bus_efficiency: c["bus_efficiency"]
+     }),
+     %{
+       "model" =>
+         if(Map.has_key?(c, "max_array_input_w"),
+           do: "conditioned_solar_array_v2",
+           else: "body_fixed_solar_array_v1"
+         ),
+       "configuration" => c,
+       "panel_ratings" => ratings,
+       "body" => if(scene, do: Atom.to_string(scene.body.name), else: :null),
+       "radius_km" => if(scene, do: scene.body.equatorial_radius_km, else: :null),
+       "frame" =>
+         if(scene,
+           do: %{
+             "name" => Atom.to_string(scene.frame.name),
+             "center" => Atom.to_string(scene.frame.center),
+             "orientation" => Atom.to_string(scene.frame.orientation)
+           },
+           else: :null
+         ),
+       "time_scale" => if(scene, do: Atom.to_string(scene.time_scale), else: :null),
+       "environment" => environment,
+       "power_units" => "bus-side W before battery charge efficiency",
+       "limits" => [
+         if(c["shadow_model"] == "finite_sun",
+           do:
+             "simultaneous spherical Sun/body; uniform angular-disk overlap; provider or declared Sun range; no limb darkening, atmosphere or light-time",
+           else:
+             "spherical opaque body, parallel point-Sun rays, binary cylindrical shadow; no penumbra"
+         ),
+         "visible disk area fraction times center-ray panel cosine is a separable approximation, not a finite-disk projected irradiance integral near panel edges",
+         "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing",
+         "rated linear power versus irradiance; constant study temperature and life factors; no IV curve or regulator dynamics",
+         "midpoint power integration; finite-Sun contact search uses the runtime state source with explicit discovery limits; contact brackets do not bound integrated energy error"
+       ]
+     }}
+  end
+
+  @doc false
+  def prepare_illumination(asset, context, c, ref_distance) do
+    unless c["shadow_model"] in ["finite_sun", "cylindrical_point_sun"],
+      do: raise(ArgumentError, "unsupported shadow model")
+
+    if c["shadow_model"] == "finite_sun" do
+      Arguments.positive!(c["solar_radius_km"], "solar radius")
+    end
+
+    if c["shadow_model"] == "finite_sun" or c["event_search"] do
+      Support.fields!(
+        c["event_search"],
+        ~w(max_check_step_s time_tolerance_s max_iterations max_evaluations),
+        "solar contact search"
+      )
+
+      Arguments.positive!(c["event_search"]["max_check_step_s"], "solar search step")
+      Arguments.positive!(c["event_search"]["time_tolerance_s"], "solar search tolerance")
+      integer!(c["event_search"]["max_iterations"], "solar search iterations", 1, 128)
+      integer!(c["event_search"]["max_evaluations"], "solar search evaluations", 1, 100_000)
+
+      unless c["event_search"]["time_tolerance_s"] < c["event_search"]["max_check_step_s"],
+        do: raise(ArgumentError, "solar tolerance must be below search step")
+    end
 
     scene = if match?(%SphericalScene{}, context), do: context, else: nil
 
@@ -264,8 +319,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
           nil
       end
 
-    {:ok,
-     %{
+    {%{
        shadow_model: c["shadow_model"],
        solar_radius: c["solar_radius_km"],
        solar_distance: c["solar_distance_km"],
@@ -273,48 +327,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
        search: c["event_search"],
        scene: scene,
        coverage: coverage,
-       panels: panels,
-       input_limit: c["max_array_input_w"],
-       irradiance: flux,
-       reference_distance: ref_distance,
-       unknown_panels: Enum.any?(panels, &(&1.effective_area == :null or &1.normal == :unknown)),
-       bus_efficiency: c["bus_efficiency"]
-     },
-     %{
-       "model" =>
-         if(Map.has_key?(c, "max_array_input_w"),
-           do: "conditioned_solar_array_v2",
-           else: "body_fixed_solar_array_v1"
-         ),
-       "configuration" => c,
-       "panel_ratings" => ratings,
-       "body" => if(scene, do: Atom.to_string(scene.body.name), else: :null),
-       "radius_km" => if(scene, do: scene.body.equatorial_radius_km, else: :null),
-       "frame" =>
-         if(scene,
-           do: %{
-             "name" => Atom.to_string(scene.frame.name),
-             "center" => Atom.to_string(scene.frame.center),
-             "orientation" => Atom.to_string(scene.frame.orientation)
-           },
-           else: :null
-         ),
-       "time_scale" => if(scene, do: Atom.to_string(scene.time_scale), else: :null),
-       "environment" => environment,
-       "power_units" => "bus-side W before battery charge efficiency",
-       "limits" => [
-         if(c["shadow_model"] == "finite_sun",
-           do:
-             "simultaneous spherical Sun/body; uniform angular-disk overlap; provider or declared Sun range; no limb darkening, atmosphere or light-time",
-           else:
-             "spherical opaque body, parallel point-Sun rays, binary cylindrical shadow; no penumbra"
-         ),
-         "visible disk area fraction times center-ray panel cosine is a separable approximation, not a finite-disk projected irradiance integral near panel edges",
-         "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing",
-         "rated linear power versus irradiance; constant study temperature and life factors; no IV curve or regulator dynamics",
-         "midpoint power integration; finite-Sun contact search uses the runtime state source with explicit discovery limits; contact brackets do not bound integrated energy error"
-       ]
-     }}
+       reference_distance: ref_distance
+     }, environment}
   end
 
   # Geometric eclipse crossings depend on the checked runtime state source; they
@@ -361,46 +375,37 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   end
 
   defp generation(input, environment, s) do
-    r = input.spacecraft_state.position_km
-    sun = environment.sun_direction
-    axial = V.dot(r, sun)
-    perpendicular = V.norm(V.subtract(r, V.scale(sun, axial)))
-    radius = s.scene.body.equatorial_radius_km
+    with {:ok, ray, range, fraction, regime, margin} <-
+           illumination(input.spacecraft_state, environment, s) do
+      panel_power(input, s, ray, flux(s, range), fraction, regime, margin)
+    end
+  end
 
-    margin = max(axial, perpendicular - radius)
+  @doc "Solar incidence ray, range, visible fraction, regime and point-Sun margin."
+  def illumination(state, environment, s) do
+    r = state.position_km
+    sun = environment.sun_direction
+
+    {_, _, margin} =
+      Orbital.Astro.Environment.Shadow.point_sun_cylinder(
+        r,
+        sun,
+        s.scene.body.equatorial_radius_km
+      )
 
     if s.shadow_model == "finite_sun" do
-      with {:ok, g, ray, range} <- finite_geometry(input.spacecraft_state, environment, s) do
-        panel_power(
-          input,
-          s,
-          ray,
-          flux(s, range),
-          g.metadata["visible_fraction"],
-          g.metadata["regime"],
-          margin
-        )
-      end
+      with {:ok, g, ray, range} <- finite_geometry(state, environment, s),
+           do: {:ok, ray, range, g.metadata["visible_fraction"], g.metadata["regime"], margin}
     else
-      lit = not (axial < 0 and perpendicular < radius)
-
       ray =
-        if s.reference_distance do
-          ray_to_sun(r, sun_position(environment, s))
-        else
-          {:ok, sun, nil}
-        end
+        if s.reference_distance,
+          do: ray_to_sun(r, sun_position(environment, s)),
+          else: {:ok, sun, nil}
 
       with {:ok, direction, range} <- ray do
-        panel_power(
-          input,
-          s,
-          direction,
-          flux(s, range),
-          if(lit, do: 1.0, else: 0.0),
-          if(lit, do: "none", else: "umbra"),
-          margin
-        )
+        if margin >= 0,
+          do: {:ok, direction, range, 1.0, "none", margin},
+          else: {:ok, direction, range, 0.0, "umbra", margin}
       end
     end
   end
@@ -585,6 +590,23 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   def search_boundaries(%{shadow_model: "finite_sun"}, _),
     do: {:unknown, "solar_environment_missing"}
 
+  def search_boundaries(%{shadow_model: "cylindrical_point_sun", search: search} = s, source)
+      when is_map(search) do
+    f =
+      Orbital.Events.EventSearch.Function.new!(
+        "solar.cylinder",
+        fn state ->
+          with {:ok, env} <- contact_environment(s.scene, state),
+               {:ok, _, _, _, _, margin} <- illumination(state, env, s),
+               do: {:ok, margin, nil, %{}}
+        end,
+        units: "km",
+        value_tolerance: 1.0e-9
+      )
+
+    run_search(s, source, nil, [f])
+  end
+
   def search_boundaries(_, _), do: {:ok, [], :null}
 
   @doc false
@@ -608,6 +630,10 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         )
       end
 
+    run_search(session, source, scan, functions)
+  end
+
+  defp run_search(session, source, scan, functions) do
     c = session.search
 
     controls = [
