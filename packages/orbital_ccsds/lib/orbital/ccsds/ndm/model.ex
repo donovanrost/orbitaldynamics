@@ -26,9 +26,14 @@ defmodule Orbital.Ccsds.Segment do
 end
 
 defmodule Orbital.Ccsds.Frame do
-  @moduledoc "Explicit geocentric frame resolution. Realization-specific ITRF names and local frames retain their labels."
+  @moduledoc "Explicit centre and frame resolution. Realization-specific ITRF names and local frames retain their labels."
   alias Orbital.Foundation.Frame
   def resolve(frame, center, opts \\ [])
+  def resolve("ICRF", "MOON", _), do: {:ok, Frame.moon_icrf()}
+  def resolve("EME2000", "MOON", _), do: {:ok, Frame.moon_eme2000()}
+  def resolve("MOON_PA440", "MOON", _), do: {:ok, Frame.moon_pa()}
+  def resolve("MOON_ME", "MOON", _), do: {:ok, Frame.moon_me()}
+  def resolve("ICRF", "SUN", _), do: {:ok, Frame.sun_icrf()}
   def resolve("EME2000", "EARTH", _), do: {:ok, Frame.earth_inertial_j2000()}
   def resolve("GCRF", "EARTH", _), do: {:ok, Frame.gcrf()}
   def resolve("TEME", "EARTH", _), do: {:ok, Frame.teme()}

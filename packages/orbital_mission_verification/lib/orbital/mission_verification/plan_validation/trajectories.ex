@@ -70,6 +70,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Trajectories do
       is_number(e["acceleration_bound_km_s2"]) and e["acceleration_bound_km_s2"] > 0 and
       Regex.match?(~r/\A[0-9a-f]{64}\z/, e["rows_sha256"]) and
       residual?(spec, e, "position", "m", 1.0) and residual?(spec, e, "velocity", "m_s", 0.1) and
+      source_matches?(spec, p) and
       case spec["kind"] do
         "numerical" ->
           p["integrator"] == "dop853" and p["gravity"] == spec["gravity"] and
@@ -88,6 +89,26 @@ defmodule Orbital.MissionVerification.PlanValidation.Trajectories do
           false
       end
   end
+
+  defp source_matches?(%{"origin" => "moon"} = spec, p) do
+    {bytes, frame} =
+      case spec["kind"] do
+        "numerical" ->
+          {spec["third_body"]["spk_base64"], "moon_eme2000"}
+
+        "ephemeris" ->
+          {spec["spk_base64"],
+           Map.fetch!(%{"ICRF" => "moon_icrf", "EME2000" => "moon_eme2000"}, p["frame"])}
+      end
+
+    p["source_center"] == "moon" and p["source_frame"] == frame and
+      p["translation_spk_sha256"] == digest(Base.decode64!(bytes))
+  end
+
+  defp source_matches?(spec, p),
+    do:
+      Map.get(spec, "origin", "earth") == "earth" and
+        not Enum.any?(~w(source_center source_frame translation_spk_sha256), &Map.has_key?(p, &1))
 
   defp count(duration, step) do
     n = floor(duration / step)

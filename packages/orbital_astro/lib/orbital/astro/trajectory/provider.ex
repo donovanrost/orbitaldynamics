@@ -3,12 +3,13 @@ defmodule Orbital.Astro.Trajectory.Provider do
   Ordered source evaluation for a mission grid. External applications register
   `{kind, module}` pairs under `:trajectory_providers`. The caller supplies the
   exact UTC origin, duration, spacing, optional initial scenario and environment.
-  Implementations return Earth J2000 states in km and km/s at the requested offsets.
+  Implementations return source-frame states in km and km/s at the requested offsets.
   """
   alias Orbital.Astro.{Scenario, Environment.EphemerisTime}
   alias Orbital.Astro.Trajectory.{Rows, Hermite}
   alias Orbital.Foundation.{Epoch, Frame, Vector3, Arguments}
   alias Orbital.Artifact.Encoding
+  alias Orbital.Astro.{FrameTransform, Environment.Ephemeris}
 
   @enforce_keys [:first, :rows, :reconstruction, :assumptions]
   defstruct @enforce_keys
@@ -36,7 +37,12 @@ defmodule Orbital.Astro.Trajectory.Provider do
     if Map.has_key?(spec, "maneuvers") or Map.has_key?(spec, "burns"),
       do: reject!(:unsupported_maneuvers)
 
-    if Map.get(spec, "origin", "earth") != "earth", do: reject!(:unsupported_origin)
+    case Map.get(spec, "origin", "earth") do
+      "earth" -> :ok
+      "moon" when kind in ["numerical", "ephemeris"] -> :ok
+      _ -> reject!(:unsupported_origin)
+    end
+
     if Map.get(spec, "time_scale", "utc") != "utc", do: reject!(:unsupported_time_scale)
 
     entries =
@@ -120,12 +126,15 @@ defmodule Orbital.Astro.Trajectory.Provider do
     params =
       Map.drop(spec, ~w(kind origin time_scale position_tolerance_m velocity_tolerance_m_s))
 
+    {params, ctx} = source_context(spec, params, ctx)
+
     {states, descriptor} =
       case module.evaluate(params, ctx, times) do
         {:ok, states, descriptor} -> {states, descriptor}
         {:error, reason} -> reject!(reason)
       end
 
+    {states, descriptor} = grid_states(states, descriptor, ctx)
     frame = Frame.earth_inertial_j2000()
 
     if length(states) != length(times) or
@@ -169,6 +178,59 @@ defmodule Orbital.Astro.Trajectory.Provider do
       assumptions: %{"trajectory_provider" => evidence}
     }
   end
+
+  # Read the kernel once. Numerical perturbations and the translation to
+  # the shared grid must use exactly the same ephemeris.
+  defp source_context(%{"origin" => "moon", "kind" => kind}, params, ctx) do
+    {bytes, params} =
+      case {kind, params} do
+        {"numerical", %{"third_body" => %{"spk_base64" => bytes}}} -> {bytes, params}
+        {"ephemeris", %{"spk_base64" => _}} -> Map.pop(params, "spk_base64")
+        _ -> reject!(:missing_translation_spk)
+      end
+
+    kernel = load_spk!(bytes)
+    {params, Map.merge(ctx, %{source_center: :moon, source_kernel: kernel})}
+  end
+
+  defp source_context(_, params, ctx), do: {params, Map.put(ctx, :source_center, :earth)}
+
+  @doc false
+  def load_spk!(bytes) when is_binary(bytes) do
+    case Base.decode64(bytes) do
+      {:ok, data} -> require_ok!(Ephemeris.load({:binary, data}))
+      _ -> reject!(:invalid_spk)
+    end
+  end
+
+  def load_spk!(_), do: reject!(:invalid_spk)
+
+  defp grid_states(states, d, %{source_center: :earth}), do: {states, d}
+
+  defp grid_states([first | _] = states, d, %{source_kernel: k} = ctx) do
+    span = {ctx.epoch, Epoch.add(ctx.epoch, ctx.duration)}
+    context = require_ok!(FrameTransform.Context.prepare(k, [moon: :earth], span))
+    source = first.frame
+    unless source in [Frame.moon_icrf(), Frame.moon_eme2000()], do: reject!(:unsupported_origin)
+    dst = Frame.earth_inertial_j2000()
+
+    converted =
+      for s <- states do
+        unless s.frame == source, do: reject!(:invalid_source_grid)
+        transform = require_ok!(FrameTransform.prepare(source, dst, s.epoch, context))
+        {r, v} = FrameTransform.apply(transform, s.position_km, s.velocity_km_s)
+        %{s | frame: dst, position_km: r, velocity_km_s: v}
+      end
+
+    {converted,
+     Map.merge(d, %{
+       "source_center" => "moon",
+       "source_frame" => Atom.to_string(source.name),
+       "translation_spk_sha256" => k.sha256
+     })}
+  end
+
+  defp grid_states(_, _, _), do: reject!(:invalid_source_grid)
 
   defp tolerance!(spec, key, default) do
     x = Map.get(spec, key, default)

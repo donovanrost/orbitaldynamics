@@ -222,4 +222,31 @@ defmodule Orbital.Ccsds.CodecTest do
 
     assert tod == Orbital.Foundation.Frame.tod()
   end
+
+  test "Moon ICRF TDB messages preserve the declared centre and scale" do
+    for {file, codec} <- [{"g13.kvn", Oem}, {"g01.kvn", Opm}] do
+      {:ok, msg} = codec.decode(fixture(file))
+      [s] = msg.segments
+      m = %{s.metadata | "CENTER_NAME" => "MOON", "REF_FRAME" => "ICRF", "TIME_SYSTEM" => "TDB"}
+      lunar = %{msg | segments: [%{s | metadata: m}]}
+
+      for format <- [:kvn, :xml] do
+        assert {:ok, bytes} = codec.encode(lunar, format: format)
+        assert {:ok, ^lunar} = codec.decode(bytes)
+      end
+    end
+
+    for {label, f} <- [
+          {"ICRF", :moon_icrf},
+          {"EME2000", :moon_eme2000},
+          {"MOON_ME", :moon_me},
+          {"MOON_PA440", :moon_pa}
+        ] do
+      assert Frame.resolve(label, "MOON") == {:ok, apply(Orbital.Foundation.Frame, f, [])}
+    end
+
+    # The IAU-node-of-epoch frame is quasi-inertial.
+    assert {:error, :unresolved_frame} = Frame.resolve("MOON_MEIAUE", "MOON")
+    assert {:error, :unresolved_frame} = Frame.resolve("MOON_PA421", "MOON")
+  end
 end

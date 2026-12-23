@@ -257,6 +257,16 @@ defmodule Orbital.MissionReference.ReferenceMission do
 
         {scenario, inclination, raan} =
           if provider == :j2 or provider.initial_state?() do
+            {body, frame} =
+              if recipe["origin"] == "moon" do
+                unless Map.has_key?(spec, "initial_state"),
+                  do: TrajectoryProvider.reject!(:missing_lunar_initial_state)
+
+                {CentralBody.moon(), Frame.moon_eme2000()}
+              else
+                {body, frame}
+              end
+
             {state, inclination, raan} =
               initial_orbit!(spec, body, epoch, frame, solar_year, environment)
 

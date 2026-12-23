@@ -10,6 +10,7 @@ defmodule Orbital.Astro.Trajectory.Numerical do
 
   # NAIF gm_de440.tpc, BODY10_GM and BODY301_GM in km³/s².
   @gm [sun: 132_712_440_041.27942, moon: 4902.8001184575496]
+  @lunar_gm [sun: @gm[:sun], earth: 398_600.43550702266]
   @doc "Gravitational parameters used for the trajectory third bodies, in km³/s²."
   def third_body_gm, do: @gm
 
@@ -17,9 +18,14 @@ defmodule Orbital.Astro.Trajectory.Numerical do
   def initial_state?, do: true
 
   @impl true
-  def evaluate(spec, %{scenario: scenario}, times) do
+  def evaluate(spec, %{scenario: scenario} = ctx, times) do
     Provider.fields!(spec, ~w(gravity drag third_body))
-    if scenario.central_body.name != :earth, do: Provider.reject!(:unsupported_origin)
+    center = scenario.central_body.name
+
+    unless center == Map.get(ctx, :source_center, :earth),
+      do: Provider.reject!(:unsupported_origin)
+
+    if center == :moon and Map.has_key?(spec, "drag"), do: Provider.reject!(:invalid_drag)
     if scenario.maneuvers != [], do: Provider.reject!(:unsupported_maneuvers)
 
     degree =
@@ -49,26 +55,20 @@ defmodule Orbital.Astro.Trajectory.Numerical do
         :error ->
           {[], spec}
 
-        {:ok, "analytic_sun"} ->
+        {:ok, "analytic_sun"} when center == :earth ->
           {[{ThirdBody, [{%AnalyticSun{}, @gm[:sun], "analytic_sun"}]}], spec}
 
         {:ok, %{"spk_base64" => bytes} = source}
         when map_size(source) == 1 and is_binary(bytes) ->
-          data =
-            case Base.decode64(bytes) do
-              {:ok, data} -> data
-              _ -> Provider.reject!(:invalid_spk)
-            end
-
-          kernel = Provider.require_ok!(Ephemeris.load({:binary, data}))
+          kernel = Map.get_lazy(ctx, :source_kernel, fn -> Provider.load_spk!(bytes) end)
           start = scenario.initial_state.epoch
           span = {Epoch.add(start, -1), Epoch.add(start, scenario.duration_s + 1)}
 
           models =
-            for {target, gm} <- @gm do
+            for {target, gm} <- if(center == :moon, do: @lunar_gm, else: @gm) do
               pos =
                 Provider.require_ok!(
-                  Ephemeris.prepare(kernel, target, :earth, span,
+                  Ephemeris.prepare(kernel, target, center, span,
                     axes: :eci_j2000,
                     outputs: :position
                   )

@@ -23,14 +23,28 @@ defmodule Orbital.OrbitData.TrajectoryProvider do
   defp epoch(text), do: Provider.require_ok!(Orbital.Ccsds.Epoch.to_epoch(text, "UTC"))
 
   defp sample(%{metadata: m, samples: samples}, ctx, times, text) do
-    if m["CENTER_NAME"] != "EARTH", do: Provider.reject!(:unsupported_origin)
+    frame =
+      case {Map.get(ctx, :source_center, :earth), m["CENTER_NAME"], m["REF_FRAME"]} do
+        {:earth, "EARTH", label} when label in ["EME2000", "J2000"] ->
+          Frame.earth_inertial_j2000()
+
+        {:moon, "MOON", label} when label in ["ICRF", "EME2000"] ->
+          Provider.require_ok!(Orbital.Ccsds.Frame.resolve(label, "MOON"))
+
+        {:earth, "EARTH", _} ->
+          Provider.reject!(:unsupported_oem_frame)
+
+        {:moon, "MOON", _} ->
+          Provider.reject!(:unsupported_oem_frame)
+
+        _ ->
+          Provider.reject!(:unsupported_origin)
+      end
+
     if m["TIME_SYSTEM"] != "UTC", do: Provider.reject!(:unsupported_time_scale)
-    unless m["REF_FRAME"] in ["EME2000", "J2000"], do: Provider.reject!(:unsupported_oem_frame)
 
     unless {m["INTERPOLATION"], m["INTERPOLATION_DEGREE"]} in [{nil, nil}, {"HERMITE", 3}],
       do: Provider.reject!(:unsupported_oem_interpolation)
-
-    frame = Frame.earth_inertial_j2000()
 
     states =
       Enum.map(samples, fn row ->

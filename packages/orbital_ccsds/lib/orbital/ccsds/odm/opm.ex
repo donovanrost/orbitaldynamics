@@ -59,7 +59,7 @@ defmodule Orbital.Ccsds.Opm do
 
     with {:ok, scale} <- Orbital.Ccsds.Epoch.resolve_scale(metadata["TIME_SYSTEM"]),
          true <- scale == b.epoch.scale,
-         {:ok, frame} <- frame_label(b.axes, metadata["REF_FRAME"]),
+         {:ok, frame} <- frame_label(b.axes, metadata["REF_FRAME"], metadata["CENTER_NAME"]),
          {:ok, dm} <- mass_change(b, opts) do
       {:ok,
        %{
@@ -80,17 +80,17 @@ defmodule Orbital.Ccsds.Opm do
     end
   end
 
-  defp frame_label(%Orbital.Foundation.Frame{} = axes, label) do
-    case Orbital.Ccsds.Frame.resolve(label, "EARTH") do
+  defp frame_label(%Orbital.Foundation.Frame{} = axes, label, center) do
+    case Orbital.Ccsds.Frame.resolve(label, center) do
       {:ok, ^axes} -> {:ok, label}
       _ -> {:error, :unsupported_maneuver_frame}
     end
   end
 
-  defp frame_label(:inertial, frame), do: {:ok, frame}
-  defp frame_label(axes, _) when axes in [:ric, :rtn], do: {:ok, "RTN"}
-  defp frame_label(:tnw, _), do: {:ok, "TNW"}
-  defp frame_label(_, _), do: {:error, :unsupported_maneuver_frame}
+  defp frame_label(:inertial, frame, _), do: {:ok, frame}
+  defp frame_label(axes, _, _) when axes in [:ric, :rtn], do: {:ok, "RTN"}
+  defp frame_label(:tnw, _, _), do: {:ok, "TNW"}
+  defp frame_label(_, _, _), do: {:error, :unsupported_maneuver_frame}
 
   defp mass_change(%{isp_s: nil}, opts) do
     case opts[:delta_mass_kg] do
