@@ -21,11 +21,14 @@
     "offset_variation.json": "c4b2437efdb29a59e11aeb1c695d92b4949c29d5521ac2d68bff4613330e1578",
     "samples.json.gz": "43c0c3ca44a99ab7de6f17c85589d6f964f203aa8b0c0766ad85610e6d58b9a0",
     "sha256.json": "d0a683a925eaeb9de2f465aefe7c985a4ab700d22600bed23e2ca205f5280ea3",
-    "variation_reference.py": "abaaac003c23f7ddc46069c930d3597293725e44357214b0d124b46e07f7584d"
+    "variation_reference.py": "abaaac003c23f7ddc46069c930d3597293725e44357214b0d124b46e07f7584d",
+    "pc3d.json": "12fa1cc1f2bc2dac4bdcc6abc54250fd2ba826f91b98f04097793b0fbdbf1d5f",
+    "pc3d_reference.py": "1a7007493217430bda82ccb902a36f032ec84b0b236debab1904332d4e991023"
   },
   "generators": [
     "cara.py",
-    "variation_reference.py"
+    "variation_reference.py",
+    "pc3d_reference.py"
   ],
   "environment": {
     "python": "3.11",
@@ -35,6 +38,6 @@
     "scipy": "1.17.1",
     "mpmath": "1.4.1"
   },
-  "tolerance_rationale": "Relative error of 1e-6 across finite nonzero probabilities; the equal-velocity case requires the exact error.",
+  "tolerance_rationale": "Relative error of 1e-6 on nonzero 2D probabilities and an exact equal-velocity error. The 3D collision counts use the upstream regression tolerance of 1e-3 relative.",
   "commit": "4d1d54e69f8c425084c6b9dba0ff76ed9201badd"
 }

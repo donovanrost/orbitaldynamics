@@ -21,6 +21,19 @@ defmodule Orbital.Conjunction.ValidationRecords do
         ]
       },
       %{
+        "id" => "conjunction.pc3d",
+        "model" => "expected_collision_count",
+        "implementation" => "hall_3d_nc",
+        "validation_level" => "validated",
+        "covered_regime" =>
+          "Two-body motion with independent equinoctial Gaussian errors at TCA and a spherical hard body.",
+        "tolerances" => %{"relative_count" => 0.001},
+        "evidence" => ["CARA workbook Nc3D and Alfano 2009 Pc3D with published encounter windows"],
+        "known_limits" => [
+          "Expected entries approximate probability for an isolated encounter. Blended encounters, edge peaks and unresolved quadrature require review."
+        ]
+      },
+      %{
         "id" => "conjunction.max_probability_scaling",
         "model" => "common_covariance_scale",
         "implementation" => "finite_disc_maximum",

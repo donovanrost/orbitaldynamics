@@ -7,6 +7,7 @@ Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_res
 | `conjunction.collision_probability_2d` | validated | pass | 2 | 0 | 0 |
 | `conjunction.max_probability_scaling` | validated | pass | 1 | 0 | 0 |
 | `conjunction.pc2d_offset_variation` | validated | pass | 1 | 0 | 0 |
+| `conjunction.pc3d` | validated | pass | 2 | 0 | 0 |
 | `environment.earth_rotation.cio` | validated | pass | 3 | 5 | 0 |
 | `environment.earth_rotation.teme` | validated | pass | 2 | 6 | 0 |
 | `environment.frames.equinox` | validated | pass | 2 | 0 | 0 |

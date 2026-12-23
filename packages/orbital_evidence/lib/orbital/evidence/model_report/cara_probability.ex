@@ -16,19 +16,53 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
     messages = JSON.decode!(:zlib.gunzip(suite.members["messages.json.gz"]))
     workbook = Enum.filter(rows, &Map.has_key?(messages, &1["id"]))
 
-    variation =
+    refs = JSON.decode!(suite.members["pc3d.json"])["cases"]
+
+    {variation, counts} =
       for {row, i} <- Enum.with_index(workbook) do
         {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[row["id"]], profile: :producer)
 
         {:ok, result} =
-          Orbital.Conjunction.Cdm.assess(msg, radius_km: row["radius_km"], offset_variation: true)
+          Orbital.Conjunction.Cdm.assess(msg,
+            radius_km: row["radius_km"],
+            offset_variation: true,
+            pc3d: true
+          )
 
-        SuiteSource.check(
-          "cdm.#{i}.variation",
-          result.offset_variation.metric,
-          row["metric"],
-          0.001
-        )
+        {SuiteSource.check(
+           "cdm.#{i}.variation",
+           result.offset_variation.metric,
+           row["metric"],
+           0.001
+         ), check_count(row["id"], result.pc3d, refs[row["id"]])}
+      end
+      |> Enum.unzip()
+
+    alfano =
+      for row <- rows, String.starts_with?(row["id"], "Spreadsheet") do
+        id = row["id"]
+        ref = refs[id]
+        half = ref["half_s"]
+
+        [p, s] =
+          Enum.map(row["objects"], fn o ->
+            [x, y, z, u, v, w] = o["state"]
+            StateVector.new!({x, y, z}, {u, v, w}, Epoch.new!(0), Frame.gcrf())
+          end)
+
+        [a, b] = ref["covariances"]
+
+        result =
+          Orbital.Conjunction.Pc3D.evaluate(
+            p,
+            {:inertial, a},
+            s,
+            {:inertial, b},
+            row["radius_km"],
+            {-half, half}
+          )
+
+        check_count(id, result, ref)
       end
 
     expected = [0.999, 0.999, 0.091, 0.00573, 0.999]
@@ -57,6 +91,28 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
 
     [
       SuiteSource.source(
+        "cara.nc3d_workbook",
+        "conjunction.pc3d",
+        "Expected collision counts on 53 published CDMs.",
+        counts,
+        suite,
+        messages,
+        refs,
+        %{"relative_count" => 0.001},
+        "validated"
+      ),
+      SuiteSource.source(
+        "cara.nc3d_alfano",
+        "conjunction.pc3d",
+        "Twelve Alfano encounters with published time limits, including identical velocities.",
+        alfano,
+        suite,
+        Enum.filter(rows, &String.starts_with?(&1["id"], "Spreadsheet")),
+        refs,
+        %{"relative_count" => 0.001},
+        "validated"
+      ),
+      SuiteSource.source(
         "cara.dilution_maximum",
         "conjunction.max_probability_scaling",
         "Five published Omitron common-scale dilution maxima.",
@@ -80,6 +136,9 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
       )
     ]
   end
+
+  defp check_count(id, %{status: :converged, nc: nc}, ref),
+    do: SuiteSource.check(id <> ".relative_count", nc / ref["nc"], 1.0, 0.001)
 
   defp cdms(suite) do
     messages =
