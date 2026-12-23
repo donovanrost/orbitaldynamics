@@ -29,6 +29,7 @@
        "orbital/astro/propagator",
        "orbital/astro/propagators",
        "orbital/astro/state_covariance",
+       "orbital/astro/trajectory_rows",
        "orbital/astro/scenario",
        "orbital/astro/scenario_runner"
      ]

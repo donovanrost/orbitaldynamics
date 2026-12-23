@@ -54,6 +54,7 @@ defmodule OrbitalSgp4.MixProject do
     [
       extra_applications: [:logger],
       env: [
+        trajectory_providers: [{"sgp4", Orbital.Sgp4.TrajectoryProvider}],
         model_validation_providers: [Orbital.Sgp4.ValidationRecords],
         propagator_backends: [
           [name: "sgp4", module: Orbital.Sgp4.Propagator, validation_id: "propagator.sgp4"]

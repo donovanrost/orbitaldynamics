@@ -19,6 +19,7 @@ defmodule OrbitalOrbitData.MixProject do
     [
       extra_applications: [:logger],
       env: [
+        trajectory_providers: [{"ephemeris", Orbital.OrbitData.TrajectoryProvider}],
         model_validation_providers: [Orbital.OrbitData.ValidationRecords],
         artifact_catalogs: [Orbital.OrbitData.ArtifactCatalog]
       ]
