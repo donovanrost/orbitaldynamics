@@ -17,7 +17,11 @@ defmodule Orbital.Events.Events.Products do
     if kind == :finite_sun_spherical_occultation do
       Orbital.Events.EventDetectors.Eclipses.capabilities()
     else
-      search_capabilities(kind, surface_model)
+      caps = search_capabilities(kind, surface_model)
+
+      if kind in [:ground_station_access, :target_visibility],
+        do: Map.put(caps, :site_frames, [:itrf, :moon_me, :moon_pa, :iau_moon]),
+        else: caps
     end
   end
 
@@ -74,21 +78,9 @@ defmodule Orbital.Events.Events.Products do
   defp ground(trajectory, opts, type, key) do
     object = Keyword.fetch!(opts, key)
     body = Keyword.get(opts, :central_body, CentralBody.earth())
-    validate_frame!(trajectory, body)
+    unless Keyword.has_key?(opts, :site_orientation), do: validate_frame!(trajectory, body)
 
-    unless body.name == :earth,
-      do:
-        raise(
-          ArgumentError,
-          "surface products require terrestrial rotation; use explicit scene for other bodies"
-        )
-
-    with {:ok, timeline} <-
-           AccessGeometry.for_states(
-             Keyword.get(opts, :earth_orientation, :nominal),
-             trajectory.states,
-             opts
-           ) do
+    with {:ok, timeline} <- AccessGeometry.for_site(body, trajectory.states, opts) do
       ground_product(trajectory, opts, type, key, object, body, timeline)
     end
   rescue
@@ -298,10 +290,7 @@ defmodule Orbital.Events.Events.Products do
               Map.merge(evidence, %{"function" => result["function"], "product" => item}),
             known_limits:
               Enum.reject(
-                physics_limits(
-                  type,
-                  shape
-                ) ++ Map.get(detail, :known_limits, []),
+                site_limits(type, shape, detail) ++ Map.get(detail, :known_limits, []),
                 &(&1 in [
                     "sample_cadence_limited",
                     "refinement_not_root_solved",
@@ -417,6 +406,15 @@ defmodule Orbital.Events.Events.Products do
     end)
     |> Enum.max()
   end
+
+  defp site_limits(type, shape, %{site_frame: _}),
+    do:
+      Enum.map(physics_limits(type, shape), fn
+        :earth_orientation_source -> :body_orientation_source
+        other -> other
+      end)
+
+  defp site_limits(type, shape, _), do: physics_limits(type, shape)
 
   defp validate_frame!(trajectory, body) do
     frame = hd(trajectory.states).frame

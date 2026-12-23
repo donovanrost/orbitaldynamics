@@ -44,6 +44,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   @allowed_options [
     :window_margins,
     :earth_orientation,
+    :site_orientation,
     :ground_station,
     :central_body,
     :boundary_refinement,
@@ -119,10 +120,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          :ok <- validate_inputs(station, central_body),
          {:ok, refinement} <- boundary_refinement_options(opts),
          {:ok, timeline} <-
-           AccessGeometry.for_states(
-             Keyword.get(opts, :earth_orientation, :nominal),
-             trajectory.states
-           ),
+           AccessGeometry.for_site(central_body, trajectory.states, opts),
          {:ok, samples} <-
            access_samples(
              trajectory.states,
@@ -186,10 +184,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          :ok <- validate_inputs(station, central_body),
          {:ok, refinement} <- boundary_refinement_options(opts),
          {:ok, timeline} <-
-           AccessGeometry.for_states(Keyword.get(opts, :earth_orientation, :nominal), [
-             before_state,
-             after_state
-           ]),
+           AccessGeometry.for_site(central_body, [before_state, after_state], opts),
          site = AccessGeometry.site(station, central_body),
          {:ok, before_elevation_deg} <- AccessGeometry.elevation(before_state, site, timeline),
          {:ok, after_elevation_deg} <- AccessGeometry.elevation(after_state, site, timeline) do
@@ -678,6 +673,14 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          {%Orbital.Astro.Propagators.Numerical.Covariance{}, k}
        )
        when is_number(k) and k > 0, do: :ok
+
+  defp preflight_option_value(
+         :site_orientation,
+         {%Frame{}, %Orbital.Astro.FrameTransform.Context{}}
+       ), do: :ok
+
+  defp preflight_option_value(:site_orientation, _),
+    do: {:error, {:invalid_option, :site_orientation}}
 
   defp preflight_option_value(:earth_orientation, %AccessGeometry.Samples{}), do: :ok
   defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok

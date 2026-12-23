@@ -1,6 +1,10 @@
 defmodule Orbital.Astro.AccessGeometry do
-  @moduledoc "Geodetic surface-site elevation in terrestrial coordinates."
+  @moduledoc "Geodetic surface-site elevation in body-fixed coordinates."
   alias Orbital.Astro.{EarthOrientation, Topocentric}
+  alias Orbital.Astro.FrameTransform
+  alias FrameTransform.Context
+  alias Orbital.Foundation.Frame
+  @fixed [Frame.moon_me(), Frame.moon_pa(), Frame.iau_moon(), Frame.itrf()]
   alias EarthOrientation.{Timeline, Matrix}
   alias Orbital.Foundation.{CentralBody, Ellipsoid, SurfaceSite, StateVector}
 
@@ -12,7 +16,7 @@ defmodule Orbital.Astro.AccessGeometry do
 
   @doc "Rotate trajectory anchors once for use by any number of surface sites."
   def prepare_samples(orientation, states) do
-    with {:ok, source} <- Timeline.for_states(orientation, states) do
+    with {:ok, source} <- for_states(orientation, states) do
       positions =
         Map.new(states, fn state -> {position_key(state), fixed_position(state, source)} end)
 
@@ -22,7 +26,23 @@ defmodule Orbital.Astro.AccessGeometry do
 
   def for_states(source, states, opts \\ [])
   def for_states(%Samples{} = samples, _, _), do: {:ok, samples}
+  def for_states({frame, %Context{}} = source, _, _) when frame in @fixed, do: {:ok, source}
   def for_states(source, states, opts), do: Timeline.for_states(source, states, opts)
+
+  @doc "Select an explicit fixed frame and context or an Earth orientation timeline."
+  def for_site(body, states, opts) do
+    case {Keyword.fetch(opts, :site_orientation), Keyword.fetch(opts, :earth_orientation)} do
+      {{:ok, {%Frame{center: center} = f, %Context{}} = source}, :error}
+      when center == body.name and f in @fixed ->
+        {:ok, source}
+
+      {:error, _} when body.name == :earth ->
+        for_states(Keyword.get(opts, :earth_orientation, :nominal), states, opts)
+
+      _ ->
+        {:error, {:invalid_option, :site_orientation}}
+    end
+  end
 
   # Include the inertial position: a different trajectory may visit the same epoch.
   defp position_key(state), do: {state.epoch, state.frame, state.position_km}
@@ -37,6 +57,13 @@ defmodule Orbital.Astro.AccessGeometry do
   end
 
   defp orientation_assumptions(%Samples{orientation: source}), do: orientation_assumptions(source)
+
+  defp orientation_assumptions({frame, %Context{} = context}),
+    do: %{
+      geometry_model: :geometric_frame_graph,
+      site_frame: frame.name,
+      frame_sources: Context.describe(context)
+    }
 
   defp orientation_assumptions(:synthetic),
     do: %{
@@ -69,6 +96,11 @@ defmodule Orbital.Astro.AccessGeometry do
       {:ok, result} -> result
       :error -> fixed_position(state, samples.orientation)
     end
+  end
+
+  defp fixed_position(state, {frame, %Context{} = context}) do
+    with {:ok, t} <- FrameTransform.prepare(state.frame, frame, state.epoch, context),
+         do: {:ok, FrameTransform.position(t, state.position_km)}
   end
 
   defp fixed_position(state, :synthetic) do
