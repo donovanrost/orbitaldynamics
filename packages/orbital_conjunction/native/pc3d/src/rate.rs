@@ -116,7 +116,7 @@ impl Local {
 
 // Use the sum-covariance form of the Gaussian product, avoiding subtraction
 // of two Earth-centred positions after multiplication by large precisions.
-fn overlap(pair: &[Orbit; 2], t: f64, radius: f64, stats: &mut Stats) -> Option<(X, P)> {
+pub fn overlap(pair: &[Orbit; 2], t: f64, radius: f64, stats: &mut Stats) -> Option<(X, P)> {
     let mut points = [None, None];
     let mut last = V::zeros();
     for i in 0..100 {

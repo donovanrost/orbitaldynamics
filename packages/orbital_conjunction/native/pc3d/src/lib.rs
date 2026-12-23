@@ -3,6 +3,7 @@ mod orbit;
 mod rate;
 #[allow(clippy::approx_constant)] // Preserve the tabulated quadrature coordinates.
 mod rules;
+mod usage;
 use orbit::*;
 
 #[derive(Default)]
@@ -53,6 +54,35 @@ fn calculate(
     if a.len() != 42 || b.len() != 42 || cap > 8192 || !matches!(order, 1202 | 2702 | 5810) {
         return fail("invalid_input");
     }
+    let pair = match prepare(&a, &b) {
+        Ok(pair) => pair,
+        Err(reason) => return fail(reason),
+    };
+    let mut result = integrate::run(
+        pair.orbits,
+        radius,
+        window,
+        explicit,
+        cap,
+        order,
+        bench.is_some(),
+    )
+    .unwrap_or_else(|| fail("numerical_range"));
+    result.reoriented = pair.rotated;
+    result
+}
+
+struct Pair {
+    orbits: [Orbit; 2],
+    relative: X,
+    covariance: M,
+    rotated: bool,
+}
+
+fn prepare(a: &[f64], b: &[f64]) -> Result<Pair, &'static str> {
+    if a.len() != 42 || b.len() != 42 {
+        return Err("invalid_input");
+    }
     let mut x = X::from_row_slice(&a[..6]);
     let mut y = X::from_row_slice(&b[..6]);
     let mut c = P::from_row_slice(&a[6..]);
@@ -76,22 +106,28 @@ fn calculate(
         d = perm * d * perm.transpose();
     }
     let (Some(l), Some(m)) = (c.cholesky(), d.cholesky()) else {
-        return fail("non_positive_definite");
+        return Err("non_positive_definite");
     };
     let (Some(p), Some(q)) = (Orbit::new(x, l.l()), Orbit::new(y, m.l())) else {
-        return fail("unsupported_orbit");
+        return Err("unsupported_orbit");
     };
-    let mut result = integrate::run(
-        [p, q],
-        radius,
-        window,
-        explicit,
-        cap,
-        order,
-        bench.is_some(),
-    )
-    .unwrap_or_else(|| fail("numerical_range"));
-    result.reoriented = rotated;
-    result
+
+    Ok(Pair {
+        orbits: [p, q],
+        relative: y - x,
+        covariance: (c + d).fixed_view::<3, 3>(0, 0).into_owned(),
+        rotated,
+    })
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn usage(a: Vec<f64>, b: Vec<f64>, radius: f64) -> usage::Evidence {
+    match prepare(&a, &b) {
+        Ok(pair) => usage::run(pair, radius),
+        Err(reason) => usage::Evidence {
+            reason,
+            ..Default::default()
+        },
+    }
 }
 rustler::init!("Elixir.Orbital.Conjunction.Pc3DNative");

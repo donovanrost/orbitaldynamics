@@ -35,57 +35,72 @@ for row <- rows do
 
   pa = pack.(p, a)
   sb = pack.(s, b)
-  half = ref["half_s"]
 
-  window =
-    if half do
-      {-half * 1.0, half * 1.0}
-    else
-      {:ok, n} = Orbital.Conjunction.assess(p, a, s, b, r)
+  if "usage" in System.argv() do
+    # Median repeated dirty-CPU call time per input, including NIF dispatch.
+    call = fn -> Pc3DNative.usage(pa, sb, r) end
+    result = call.()
 
-      case n.coppola_bounds_s do
-        {l, h} -> {l + n.linear_tca_offset_s, h + n.linear_tca_offset_s}
-        _ -> {-1.0, 1.0}
+    times =
+      for _ <- 1..31 do
+        {ns, ^result} = :timer.tc(call, :nanosecond)
+        ns
       end
+
+    IO.puts(JSON.encode!(Map.merge(result, %{id: id, us: Enum.at(Enum.sort(times), 15) / 1000})))
+  else
+    half = ref["half_s"]
+
+    window =
+      if half do
+        {-half * 1.0, half * 1.0}
+      else
+        {:ok, n} = Orbital.Conjunction.assess(p, a, s, b, r)
+
+        case n.coppola_bounds_s do
+          {l, h} -> {l + n.linear_tca_offset_s, h + n.linear_tca_offset_s}
+          _ -> {-1.0, 1.0}
+        end
+      end
+
+    for order <- [5810, 2702, 1202] do
+      {us, out} =
+        :timer.tc(fn ->
+          Pc3DNative.calculate(
+            pa,
+            sb,
+            r,
+            window,
+            half != nil,
+            8192,
+            order
+          )
+        end)
+
+      {pop, sphere} = out.profile_ns
+
+      IO.puts(
+        JSON.encode!(%{
+          id: id,
+          us: us,
+          order: order,
+          nc: out.nc,
+          error: if(ref, do: out.nc / ref["nc"] - 1),
+          reason: out.reason,
+          eval: out.evaluations,
+          iter: out.pop_iterations,
+          fail: out.pop_failures,
+          refine: out.refinements,
+          pop: pop / 1000,
+          sphere: sphere / 1000,
+          peaks: out.peaks,
+          valleys: out.valleys,
+          edge: out.edge,
+          segment: Tuple.to_list(out.segment_s),
+          duration: Tuple.to_list(out.duration_s),
+          nodes: out.average_nodes
+        })
+      )
     end
-
-  for order <- [5810, 2702, 1202] do
-    {us, out} =
-      :timer.tc(fn ->
-        Pc3DNative.calculate(
-          pa,
-          sb,
-          r,
-          window,
-          half != nil,
-          8192,
-          order
-        )
-      end)
-
-    {pop, sphere} = out.profile_ns
-
-    IO.puts(
-      JSON.encode!(%{
-        id: id,
-        us: us,
-        order: order,
-        nc: out.nc,
-        error: if(ref, do: out.nc / ref["nc"] - 1),
-        reason: out.reason,
-        eval: out.evaluations,
-        iter: out.pop_iterations,
-        fail: out.pop_failures,
-        refine: out.refinements,
-        pop: pop / 1000,
-        sphere: sphere / 1000,
-        peaks: out.peaks,
-        valleys: out.valleys,
-        edge: out.edge,
-        segment: Tuple.to_list(out.segment_s),
-        duration: Tuple.to_list(out.duration_s),
-        nodes: out.average_nodes
-      })
-    )
   end
 end
