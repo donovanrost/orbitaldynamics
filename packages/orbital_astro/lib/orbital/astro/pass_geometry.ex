@@ -78,7 +78,7 @@ defmodule Orbital.Astro.PassGeometry do
   defp body_axes(:station_tracking, state, transform, los, _t) do
     normal =
       Vector3.cross(state.position_km, state.velocity_km_s)
-      |> then(&Prepared.position(transform, &1))
+      |> then(&Matrix.rotate(transform.matrix, &1))
 
     case Quaternion.from_direction(los, normal) do
       {:ok, q} -> axes(q)

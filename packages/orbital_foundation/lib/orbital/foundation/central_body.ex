@@ -68,6 +68,9 @@ defmodule Orbital.Foundation.CentralBody do
     )
   end
 
+  @doc "DE440 Moon GM with the IAU spherical mean radius in km."
+  def moon, do: new!(:moon, 4902.8001184575496, equatorial_radius_km: 1737.4)
+
   def surface(%__MODULE__{reference_ellipsoid: %Ellipsoid{} = shape}), do: shape
   def surface(%__MODULE__{equatorial_radius_km: r}), do: Ellipsoid.sphere(r)
 

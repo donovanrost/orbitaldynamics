@@ -5,7 +5,13 @@ defmodule Orbital.Astro.Environment.Ephemeris.DAF do
 
   defstruct [:source, :size, :sha256, :chunks, :order, :name, :segments, :directory, :label]
 
-  def load(source, opts) do
+  def load(source, opts, format \\ :spk) do
+    {word, dimensions} =
+      case format do
+        :spk -> {"DAF/SPK ", 6}
+        :pck -> {"DAF/PCK ", 5}
+      end
+
     opened(source, fn reader, _size ->
       {size, sha, chunks} = digest(reader, 0, :crypto.hash_init(:sha256), [])
       expected = Keyword.get(opts, :expect_sha256)
@@ -22,7 +28,7 @@ defmodule Orbital.Astro.Environment.Ephemeris.DAF do
       verified(kernel, reader, fn read ->
         check(size >= 3072 and rem(size, 8) == 0, :size)
         header = read.(0, 1024)
-        check(binary_part(header, 0, 8) == "DAF/SPK ", :id_word)
+        check(binary_part(header, 0, 8) == word, :id_word)
         ftp = binary_part(header, 699, byte_size(@ftp))
         check(ftp in [@ftp, <<0::size(byte_size(@ftp) * 8)>>], :ftp)
 
@@ -34,10 +40,10 @@ defmodule Orbital.Astro.Environment.Ephemeris.DAF do
           end
 
         [nd, ni] = ints(binary_part(header, 8, 8), order)
-        check({nd, ni} == {2, 6}, :dimensions)
+        check({nd, ni} == {2, dimensions}, :dimensions)
         [first, last, free] = ints(binary_part(header, 76, 12), order)
         check(free >= 1 and free <= div(size, 8) + 1, :free_address)
-        {segments, directory} = summaries(read, first, last, 0, order, free, [], [])
+        {segments, directory} = summaries(read, first, last, 0, order, format, free, [], [])
         # A summary and its following name record cannot overlap array data.
         for s <- segments do
           check(s.first > (first - 1) * 128, :reserved_address)
@@ -70,7 +76,7 @@ defmodule Orbital.Astro.Environment.Ephemeris.DAF do
     end)
   end
 
-  defp summaries(read, rec, last, prev, order, free, acc, offsets) do
+  defp summaries(read, rec, last, prev, order, format, free, acc, offsets) do
     offset = (rec - 1) * 1024
     check(rec >= 2 and offset not in offsets, :summary_link)
     block = read.(offset, 1024)
@@ -86,7 +92,16 @@ defmodule Orbital.Astro.Environment.Ephemeris.DAF do
       for <<descriptor::binary-size(40) <- binary_part(block, 24, trunc(count) * 40)>> do
         <<times::binary-size(16), ids::binary>> = descriptor
         [lo, hi] = floats(times, order)
-        [target, center, frame, type, first, final] = ints(ids, order)
+
+        [target, center, frame, type, first, final] =
+          case {format, ints(ids, order)} do
+            {:spk, fields} ->
+              fields
+
+            {:pck, [class, base, type, start, stop, _padding]} ->
+              [class, nil, base, type, start, stop]
+          end
+
         check(lo <= hi and first >= 1 and final >= first and final < free, :descriptor)
 
         %{
@@ -108,7 +123,7 @@ defmodule Orbital.Astro.Environment.Ephemeris.DAF do
       check(rec == last, :last_summary)
       {acc, offsets}
     else
-      summaries(read, trunc(next), last, rec, order, free, acc, offsets)
+      summaries(read, trunc(next), last, rec, order, format, free, acc, offsets)
     end
   end
 

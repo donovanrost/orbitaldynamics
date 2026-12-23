@@ -217,21 +217,19 @@ defmodule Orbital.Astro.EarthOrientationTest do
   test "facade capabilities distinguish path limits and cover each supported pair once" do
     caps = FrameTransform.capabilities()
 
-    %{provider_defined_rotation: provider, iers_cio: cio, iers: iers, model_only: nominal} =
+    %{graph: graph, iers_cio: cio, iers: iers, model_only: nominal} =
       caps.paths
 
     assert caps.supported_time_scales == Epoch.scales()
-    assert length(Enum.uniq(caps.supported_frame_pairs)) == 32
 
-    assert caps.supported_frame_pairs ==
-             provider.supported_frame_pairs ++
-               iers.supported_frame_pairs
+    assert length(Enum.uniq(caps.supported_frame_pairs)) ==
+             length(graph.frames) * (length(graph.frames) - 1)
 
+    assert iers.supported_frame_pairs -- caps.supported_frame_pairs == []
     assert length(nominal.supported_frame_pairs) == 12
 
     assert length(cio.supported_frame_pairs) == 4
     assert Enum.all?(cio.supported_frame_pairs, fn p -> :itrf in [p.source, p.target] end)
-    assert :no_precession_nutation_or_polar_motion in provider.known_limits
     refute :no_precession_nutation_or_polar_motion in caps.known_limits
   end
 

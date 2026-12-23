@@ -67,6 +67,26 @@ defmodule Orbital.Foundation.Frame do
     new!(:earth_body_fixed, :earth, :body_fixed)
   end
 
+  @doc "Geometric lunar centre with ICRF axes."
+  def moon_icrf, do: new!(:moon_icrf, :moon, :icrf)
+  def moon_eme2000, do: new!(:moon_eme2000, :moon, :j2000)
+  def moon_pa, do: new!(:moon_pa, :moon, :moon_pa)
+  def moon_me, do: new!(:moon_me, :moon, :moon_me)
+  def iau_moon, do: new!(:iau_moon, :moon, :iau_moon)
+  def emb_icrf, do: new!(:emb_icrf, :earth_moon_barycenter, :icrf)
+  def emb_eme2000, do: new!(:emb_eme2000, :earth_moon_barycenter, :j2000)
+  def sun_icrf, do: new!(:sun_icrf, :sun, :icrf)
+  def ssb_icrf, do: new!(:ssb_icrf, :ssb, :icrf)
+
+  @doc "Dimensional synodic frame, x from Earth to Moon and z along orbital angular momentum."
+  def earth_moon_rotating(center \\ :earth_moon_barycenter)
+
+  def earth_moon_rotating(:earth_moon_barycenter),
+    do: new!(:emb_rotating, :earth_moon_barycenter, :earth_moon_rotating)
+
+  def earth_moon_rotating(:earth), do: new!(:earth_rotating, :earth, :earth_moon_rotating)
+  def earth_moon_rotating(:moon), do: new!(:moon_rotating, :moon, :earth_moon_rotating)
+
   @doc """
   Returns true when two frames are the same explicit frame label.
   """

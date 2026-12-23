@@ -108,6 +108,18 @@ defmodule Orbital.Astro.Environment.Ephemeris do
     end
   end
 
+  @doc "Prepare the derivative of the velocity series for a rotating frame."
+  def acceleration_grid(%__MODULE__{outputs: :state} = p) do
+    for {lo, hi, l, r, chain} <- p.pieces do
+      {lo, hi, l, r, Enum.map(chain, &Segment.acceleration/1)}
+    end
+  end
+
+  def acceleration(grid, t), do: sum(select(grid, t), t, :position)
+
+  @doc false
+  def angles(p, t), do: query(p, t, :angles)
+
   def position(p, t), do: query(p, t, :position)
   def state(p, t), do: query(p, t, :state)
 
@@ -130,7 +142,7 @@ defmodule Orbital.Astro.Environment.Ephemeris do
   defp query(%{lo: lo, hi: hi, pieces: pieces}, t, kind)
        when is_number(t) and t >= lo and t <= hi do
     chain = select(pieces, t)
-    pos = sum(chain, t, :position)
+    pos = sum(chain, t, if(kind == :angles, do: :angles, else: :position))
     if kind == :position, do: pos, else: {pos, sum(chain, t, :velocity)}
   end
 

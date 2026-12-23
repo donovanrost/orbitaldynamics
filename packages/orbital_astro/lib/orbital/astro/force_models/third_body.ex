@@ -39,7 +39,8 @@ defmodule Orbital.Astro.ForceModels.ThirdBody do
          {%module{axes: :eci_j2000, observer: observer, target: target}, gm, source},
          center
        )
-       when module in [Ephemeris, AnalyticSun] and is_integer(observer) and is_integer(target) and
+       when module in [Ephemeris, AnalyticSun, Orbital.Astro.Environment.CR3BP.Source] and
+              is_integer(observer) and is_integer(target) and
               is_binary(source) do
     observer != target and Ephemeris.body_name(observer) == Atom.to_string(center) and
       Arguments.finite_number?(gm) and gm > 0 and String.trim(source) != ""

@@ -93,7 +93,12 @@ defmodule Orbital.Astro.StateCovariance do
        %{
          apply_transform(cov, transform)
          | frame: target,
-           kinematics: if(target == Frame.itrf(), do: :rotating, else: :inertial)
+           kinematics:
+             if(
+               target.orientation in [:itrs, :moon_pa, :moon_me, :iau_moon, :earth_moon_rotating],
+               do: :rotating,
+               else: :inertial
+             )
        }}
     end
   end
@@ -105,7 +110,7 @@ defmodule Orbital.Astro.StateCovariance do
 
     rows =
       Enum.zip_with([rx, ry, rz, vx, vy, vz], fn [x, y, z, u, v, w] ->
-        {{a, b, c}, {d, e, f}} = Prepared.apply(transform, {x, y, z}, {u, v, w})
+        {{a, b, c}, {d, e, f}} = Prepared.rotate(transform, {x, y, z}, {u, v, w})
         [a, b, c, d, e, f]
       end)
 

@@ -70,7 +70,7 @@ defmodule Orbital.Astro.LocalOrbitalFrame do
   end
 
   @doc "Map chief-relative displacement and velocity (km, km/s) into local coordinates."
-  def to_local(frame, dr, dv), do: Prepared.apply(frame, dr, dv)
+  def to_local(frame, dr, dv), do: Prepared.rotate(frame, dr, dv)
   def from_local(frame, r, v), do: Prepared.unapply(frame, r, v)
 
   @doc "Subtract the chief at its epoch and transform the deputy's relative state."

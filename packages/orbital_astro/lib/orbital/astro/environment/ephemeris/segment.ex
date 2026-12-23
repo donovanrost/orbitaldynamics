@@ -123,27 +123,65 @@ defmodule Orbital.Astro.Environment.Ephemeris.Segment do
   defp sum_words(<<x::little-float, xs::binary>>, <<y::little-float, ys::binary>>, acc),
     do: sum_words(xs, ys, <<acc::binary, x + y::little-float>>)
 
+  # Differentiate the actual velocity series, including independent type 3
+  # coefficients. Build this grid only for callers requesting acceleration.
+  def acceleration({init, step, first, records}) do
+    rows =
+      for {mid, radius, _, v} <- Tuple.to_list(records) do
+        triples = for <<a::little-float, b::little-float, c::little-float <- v>>, do: {a, b, c}
+
+        [x, y, z] =
+          for i <- 0..2, do: derivative(Enum.map(Enum.reverse(triples), &elem(&1, i)), radius)
+
+        {mid, radius, pack(x, y, z, :icrf, 1), <<>>}
+      end
+
+    {init, step, first, List.to_tuple(rows)}
+  end
+
   def evaluate({init, step, first, records}, t, output) do
     index = min(floor((t - init) / step) - first, tuple_size(records) - 1)
     {mid, radius, p, v} = elem(records, index)
     x = (t - mid) / radius
-    data = if output == :position, do: p, else: v
-    clenshaw(data, x, 2 * x, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+
+    case output do
+      :angles -> angles(p, x, 2 * x, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+      :position -> clenshaw(p, x, 2 * x, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+      :velocity -> clenshaw(v, x, 2 * x, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    end
   end
 
   defp clenshaw(<<a::little-float, b::little-float, c::little-float>>, x, _, u, v, w, i, j, k),
     do: {a + x * u - i, b + x * v - j, c + x * w - k}
 
-  defp clenshaw(
-         <<a::little-float, b::little-float, c::little-float, rest::binary>>,
-         x,
-         xx,
-         u,
-         v,
-         w,
-         i,
-         j,
-         k
-       ),
-       do: clenshaw(rest, x, xx, a + xx * u - i, b + xx * v - j, c + xx * w - k, u, v, w)
+  # The unwrapped prime meridian can exceed ten thousand radians. Add
+  # the large constant last to round it only once, as in the PCK evaluator.
+  defp angles(<<a::little-float, b::little-float, c::little-float>>, x, _, u, v, w, i, j, k),
+    do: {a + (x * u - i), b + (x * v - j), c + (x * w - k)}
+
+  for evaluator <- [:angles, :clenshaw] do
+    defp unquote(evaluator)(
+           <<a::little-float, b::little-float, c::little-float, rest::binary>>,
+           x,
+           xx,
+           u,
+           v,
+           w,
+           i,
+           j,
+           k
+         ),
+         do:
+           unquote(evaluator)(
+             rest,
+             x,
+             xx,
+             a + xx * u - i,
+             b + xx * v - j,
+             c + xx * w - k,
+             u,
+             v,
+             w
+           )
+  end
 end
