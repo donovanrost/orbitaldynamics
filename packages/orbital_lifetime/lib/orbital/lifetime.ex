@@ -3,10 +3,15 @@ defmodule Orbital.Lifetime do
   Orbit-averaged Earth LEO decay and post-mission disposal screening.
   See the package guide for inputs, uncertainty and validity limits.
   """
-  alias Orbital.Lifetime.{Decay, Orbit, Forecast, Disposal}
+  alias Orbital.Lifetime.{Decay, Orbit, Weather, Disposal}
   alias Orbital.Foundation.{Arguments, Epoch}
   alias Orbital.Astro.Environment.NRLMSISE00.Native
-  alias Orbital.Astro.ReferenceData.MsisWeather
+
+  @doc "Predict a geodetic interface crossing and report scenario and sampled uncertainty."
+  def reentry!(input, opts \\ []), do: Orbital.Lifetime.Reentry.predict(input, opts)
+
+  @doc "Estimate effective Cd A/m from a chronological list of {epoch_s, orbit} pairs."
+  def fit_drag!(history, opts \\ []), do: Orbital.Lifetime.Reentry.Fit.run(history, opts)
 
   @doc "Run solar scenarios to reentry or horizon_years (default 100)."
   def predict!(input, opts \\ []) do
@@ -65,7 +70,7 @@ defmodule Orbital.Lifetime do
       resolution: 1
     }
 
-    sources = sources(input, opts, c)
+    sources = Weather.sources(input, opts, c)
 
     if version == "disposal_assessment.v1" do
       governing = Map.get(input, "governing", "nominal")
@@ -99,43 +104,6 @@ defmodule Orbital.Lifetime do
      }, c, contexts}
   end
 
-  defp sources(input, opts, c) do
-    cases =
-      cond do
-        opts[:weather] && (Map.has_key?(input, "cases") or opts[:forecast] != nil) ->
-          raise ArgumentError, "conflicting weather sources"
-
-        opts[:weather] ->
-          opts[:weather]
-
-        Map.has_key?(input, "cases") ->
-          if opts[:forecast], do: raise(ArgumentError, "conflicting forecast")
-
-          unless is_map(input["cases"]), do: raise(ArgumentError, "cases must be a map")
-
-          Map.new(input["cases"], fn
-            {name, rows} when is_list(rows) -> {name, MsisWeather.profile!(rows)}
-            {name, band} -> {name, MsisWeather.band!(band)}
-          end)
-
-        true ->
-          forecast = opts[:forecast] || Forecast.shipped()
-
-          Map.new(~w(low nominal high), fn name ->
-            {name, Forecast.weather!(forecast, name, c.epoch + c.limit)}
-          end)
-      end
-
-    unless is_map(cases) and map_size(cases) > 0 and
-             Enum.all?(cases, fn {name, w} ->
-               is_binary(name) and String.valid?(name) and name not in ["", "all"] and
-                 is_struct(w, MsisWeather)
-             end),
-           do: raise(ArgumentError, "expected named weather cases")
-
-    cases
-  end
-
   defp row(r, c, w) do
     %{
       "status" => if(r.hit, do: "reentered", else: "censored"),
@@ -147,12 +115,7 @@ defmodule Orbital.Lifetime do
       "samples" => r.samples,
       "steps" => r.steps,
       "density_evaluations" => r.calls,
-      "weather" => json(w.identity)
+      "weather" => Weather.json(w.identity)
     }
   end
-
-  defp json(v) when is_map(v), do: Map.new(v, fn {k, x} -> {to_string(k), json(x)} end)
-  defp json(v) when is_list(v), do: Enum.map(v, &json/1)
-  defp json(v) when is_atom(v) and v not in [true, false, nil], do: Atom.to_string(v)
-  defp json(v), do: v
 end
