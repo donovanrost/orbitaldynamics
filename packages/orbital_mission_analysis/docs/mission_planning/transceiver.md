@@ -190,6 +190,20 @@ resumes at second 808. In the saturated case a 630-second usable window
 fits two 300-second sessions with one 30-second turnaround, leaving
 150 Mbit of the requested 300 Mbit unmet.
 
+On an M1 Pro the full reference runs took the following wall times in
+seconds. Scheduling includes physical trials. Snapshot verification includes
+the RF audit. Source replay regenerates the sampled states separately.
+
+| Study | Discovery | Scheduling | Physical trials | Source replay | RF audit | Snapshot |
+|---|---:|---:|---:|---:|---:|---:|
+| GEO | 2.364 | 3.878 | 2.981 | 0.535 | 0.109 | 0.606 |
+| Mixed | 1.923 | 1.344 | 1.020 | 0.322 | 0.0013 | 0.287 |
+| Saturated | 0.605 | 1.093 | 0.458 | 0.123 | 0.0003 | 0.267 |
+
+For one GEO vehicle and one gateway, going from one to four independent
+clocks increased discovery from 0.520 to 1.413 seconds and from 63,375
+to 253,500 evaluations. The script runs the clock counts in both orders.
+
 ## Geometry and budget
 
 The bus points the payload reference axis at geocentric nadir, with roll
@@ -293,20 +307,25 @@ radio screen. Finer bounds run before scalar opportunity search.
 
 | Stage | Mean wall time for two runs |
 |---|---:|
-| Opportunity generation | 30.61 s |
-| Endpoint verification | 0.079 s |
+| Opportunity generation | 31.18 s |
+| Endpoint verification | 0.054 s |
 | Scheduling including resource replay | 54.06 s |
-| Final resource replay alone | 1.98 s |
-| Total planner call | 85.12 s |
+| Final resource replay alone | 1.94 s |
+| Total planner call | 85.66 s |
 
 Both runs used native trajectory preparation and finite-Sun contacts.
 Input construction and reconstruction of screening counts are outside
 the timed call. Each report counted 24,236,375 opportunity evaluations
 and 4,803,844 resource evaluations. The two reports matched exactly.
 The native battery fold shares the recorder's mandatory interval edges.
-Keeping both models scalar took 129.18 s in a separate run with the
-same report. The independent RF audit over the compact report took
-about 26 ms after warmup and is outside the timed call.
+Keeping both models scalar took 128.23 s in a separate run with the
+same report. The former planner took 106.31 s with scalar resource
+callbacks, overlapping 23.12 s of route selection with discovery.
+Chronological selection waits for all spacecraft. It screened 296 arcs
+and refused 40 starts, compared with 266 arcs and 10 refused starts.
+No retry was needed before another candidate served each demand.
+The independent RF audit over the compact report took a median of
+24 ms after warmup and is outside the timed call.
 
 The former study committed routes in spacecraft order. Chronological
 selection changed the serving spacecraft for 195 requests. Of the 61
