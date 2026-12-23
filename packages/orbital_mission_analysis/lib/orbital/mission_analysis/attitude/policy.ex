@@ -183,9 +183,21 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
 
             {:ok, hardware, _} = wheels.prepare(nil, nil, model.configuration)
 
+            momentum = Orbital.Attitude.Motion.Momentum
+
+            total =
+              if initial != :unknown,
+                do: momentum.initial(hardware, initial.quaternion, initial.angular_velocity_deg_s)
+
+            agility = Orbital.Attitude.Motion.Agility.new(hardware)
+
             Map.merge(normalized, %{
               wheel_timing_resource_id: model_id,
-              agility: Orbital.Attitude.Motion.Agility.new(hardware)
+              agility:
+                Map.merge(agility, %{
+                  initial_total: total,
+                  dependent: momentum.path_dependent?(agility)
+                })
             })
           else
             normalized
@@ -307,7 +319,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
             if a[:agility] do
               Map.put(described, "wheel_timing", %{
                 "resource_id" => a.wheel_timing_resource_id,
-                "model" => "nominal_zero_total_momentum_zero_external_torque",
+                "model" => "inertial_momentum_fixed_axis_envelope",
                 "verification" => "stateful_reaction_wheel_resource",
                 "momentum_headroom_fraction" => a.agility.momentum_headroom_fraction,
                 "torque_headroom_fraction" => a.agility.torque_headroom_fraction

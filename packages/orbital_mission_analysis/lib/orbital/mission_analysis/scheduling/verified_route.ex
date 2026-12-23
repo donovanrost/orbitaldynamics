@@ -271,6 +271,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
       replayed: 0
     }
 
+    initial =
+      case runtime.policy.assets[asset.id] do
+        %{agility: %{dependent: true}} -> Map.put(initial, :path_dependent, true)
+        _ -> initial
+      end
+
     with {:ok, activities, decisions, balances, attitude, stats} <-
            extend(
              {repairs, trials},
@@ -841,7 +847,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
           "round" => stats.rounds
         })
 
-      {MapSet.put(excluded, constraint), [row | history]}
+      # A different prefix changes the wheel impulse at both endpoints.
+      excluded = if stats[:path_dependent], do: excluded, else: MapSet.put(excluded, constraint)
+      {excluded, [row | history]}
     end)
   end
 end

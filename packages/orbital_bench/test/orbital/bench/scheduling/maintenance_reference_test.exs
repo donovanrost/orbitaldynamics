@@ -54,6 +54,27 @@ defmodule Orbital.Bench.Scheduling.MaintenanceReferenceTest do
     assert_in_delta Enum.at(u["assets"]["demo-3"]["wheel_momentum_nms"]["wheels"], 2), 0.7, 1.0e-8
   end
 
+  test "timing uses the chosen unload impulse and the revised initial state" do
+    {m, s} = inputs()
+    s = put_in(s, ["attitude", "assets", "demo-3", "wheel_timing_resource_id"], "wheels")
+    snap = Reference.create!(m, s)
+    r = snap["payload"]["report"]
+    assert supported?(r)
+    assert [unload, service] = r["activities"]
+    assert unload["automatic_maintenance"] and service["request_id"] == "service"
+    [_, plan] = r["attitude_planning"]["transitions"]
+    assert_in_delta List.last(plan["wheel_timing"]["initial_wheel_momentum_nms"]), -0.3, 1.0e-12
+    update = Prediction.update!(snap, m["epoch_s"] + 60)
+
+    assert_in_delta List.last(update["assets"]["demo-3"]["wheel_momentum_nms"]["wheels"]),
+                    0.1,
+                    1.0e-9
+
+    next = Advance.run!(snap, update)
+    [plan] = next.candidate_report["attitude_planning"]["transitions"]
+    assert_in_delta List.last(plan["wheel_timing"]["initial_wheel_momentum_nms"]), 0.1, 1.0e-9
+  end
+
   test "declared duration alternatives are evaluated, not treated as interchangeable" do
     {m, s} = inputs()
     short = hd(m["requests"]) |> Map.put("id", "a_short") |> Map.put("duration_s", 10)

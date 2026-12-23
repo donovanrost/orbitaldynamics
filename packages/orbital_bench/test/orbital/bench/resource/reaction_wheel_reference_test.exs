@@ -24,7 +24,7 @@ defmodule Orbital.Bench.Resource.ReactionWheelReferenceTest do
     key = ["attitude", "assets", "demo-3", "wheel_timing_resource_id"]
     scalar = Planner.run!(mission, study)
     [baseline] = scalar["attitude_planning"]["transitions"]
-    refute Map.has_key?(baseline, "nominal_wheel_timing")
+    refute Map.has_key?(baseline, "wheel_timing")
 
     wheel_study =
       study
@@ -40,7 +40,7 @@ defmodule Orbital.Bench.Resource.ReactionWheelReferenceTest do
              "wheels"
 
     [transition] = report["attitude_planning"]["transitions"]
-    slew = transition["nominal_wheel_timing"]["slew"]
+    slew = transition["wheel_timing"]["slew"]
     assert slew["rate_binding"] == "wheel_momentum:3"
     assert slew["rate_limit_deg_s"] < 2
     assert transition["required_s"] > baseline["required_s"]
@@ -57,6 +57,123 @@ defmodule Orbital.Bench.Resource.ReactionWheelReferenceTest do
       assert_raise ArgumentError, ~r/wheel timing requires/, fn ->
         Planner.run!(mission, put_in(study, key, id))
       end
+    end
+  end
+
+  test "scheduled unloading changes the predicted state before service and restores feasibility" do
+    run = fn id ->
+      {mission, study} = ReactionWheelQualityCases.inputs(id)
+
+      Planner.run!(
+        mission,
+        put_in(study, ["attitude", "assets", "demo-3", "wheel_timing_resource_id"], "wheels")
+      )
+    end
+
+    report = run.("unloaded")
+    assert Enum.map(report["activities"], & &1["request_id"]) == ["unload", "service"]
+    [unload, service] = report["attitude_planning"]["transitions"]
+    assert_in_delta List.last(unload["wheel_timing"]["final_wheel_momentum_nms"]), 0.4, 1.0e-12
+
+    assert_in_delta List.last(service["wheel_timing"]["initial_wheel_momentum_nms"]),
+                    -0.3,
+                    1.0e-12
+
+    terminal =
+      get_in(report, [
+        "attitude_planning",
+        "horizon_coverage",
+        "assets",
+        "demo-3",
+        "terminal_motion"
+      ])
+
+    assert_in_delta List.last(terminal["wheel_timing"]["final_wheel_momentum_nms"]), 0.9, 1.0e-12
+    assert run.("saturated")["activities"] == []
+  end
+
+  test "an early unload is refused when a later acquisition no longer fits" do
+    {m, s} = ReactionWheelQualityCases.inputs("unloaded")
+    [unload, first] = m["requests"]
+    t = m["epoch_s"]
+
+    last =
+      first
+      |> Map.merge(%{"id" => "last", "starts_at_s" => t + 130, "ends_at_s" => t + 140})
+      |> put_in(
+        ["parameters", "quaternion_wxyz"],
+        Tuple.to_list(Orbital.Foundation.Quaternion.increment({0, 0, 60}))
+      )
+
+    m =
+      m
+      |> Map.put("duration_s", 200)
+      |> Map.put("requests", [Map.put(unload, "value", 1), first, last])
+      |> put_in(["assets", Access.at(0), "resource_budgets", "service_tokens"], 2)
+
+    protected =
+      for r <- [first, last] do
+        %{
+          "request_id" => r["id"],
+          "asset_id" => "demo-3",
+          "starts_at_s" => r["starts_at_s"],
+          "ends_at_s" => r["ends_at_s"]
+        }
+      end
+
+    s =
+      s
+      |> put_in(["horizon", "ends_at_s"], t + 200)
+      |> put_in(["path_constraints", "assets", "demo-3", "activity_modes", "last"], "work")
+      |> put_in(["scheduling", "protected_activities"], protected)
+      |> put_in(["attitude", "assets", "demo-3", "wheel_timing_resource_id"], "wheels")
+      |> update_in(["resources", "assets", "demo-3", Access.at(1), "configuration"], fn c ->
+        Map.merge(c, %{
+          "disturbance_torque_body_nm" => [0, 0, 0],
+          "momentum_capacity_nms" => [1.4, 1.4, 1.4]
+        })
+      end)
+
+    report = Planner.run!(m, s)
+    assert Enum.map(report["activities"], & &1["request_id"]) == ["service", "last"]
+    decision = Enum.find(report["selection_decisions"], &(&1["request_id"] == "unload"))
+    [attempt | _] = decision["attitude_assessment"]["attempts"]
+    assert attempt["outgoing"]["destination_epoch_s"] == t + 130
+    assert attempt["outgoing"]["reason"] == "insufficient_transition_time"
+    assert attempt["outgoing"]["wheel_timing"]["zero_momentum_required_s"] < 50
+  end
+
+  test "wheel timing reports both signed changes, including the return to the terminal" do
+    {m, s} = ReactionWheelQualityCases.inputs("feasible_slew")
+
+    s =
+      s
+      |> put_in(["attitude", "assets", "demo-3", "wheel_timing_resource_id"], "wheels")
+      |> update_in(["resources", "assets", "demo-3", Access.at(1), "configuration"], fn c ->
+        Map.merge(c, %{
+          "unload_modes" => %{},
+          "initial_momentum_nms" => [0, 0, 0.3],
+          "momentum_capacity_nms" => [1.4, 1.4, 1.4]
+        })
+      end)
+
+    r = Planner.run!(m, s)
+    assert r["attitude_planning"]["planning_status"] == "supported"
+    assert [outbound, inbound] = r["attitude_planning"]["wheel_timing_changes"]
+    assert outbound["duration_change_s"] < 0
+    assert inbound["duration_change_s"] > 0
+    assert inbound["to_activity_id"] == :null
+
+    terminal =
+      get_in(r, ["attitude_planning", "horizon_coverage", "assets", "demo-3", "terminal_motion"])
+
+    assert inbound["duration_change_s"] == terminal["wheel_timing"]["duration_change_s"]
+
+    for level <- wheel_levels(r) do
+      actual = level["final_state"] |> Wheels.vector() |> Tuple.to_list()
+
+      for {x, y} <- Enum.zip(actual, terminal["wheel_timing"]["final_wheel_momentum_nms"]),
+          do: assert_in_delta(x, y, 1.0e-10)
     end
   end
 

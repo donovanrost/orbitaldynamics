@@ -8,7 +8,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Scheduling.Commitments
   alias Orbital.MissionAnalysis.Path.Runner, as: PathRunner
-  alias Orbital.MissionAnalysis.Attitude.{Tracking, Horizon}
+  alias Orbital.MissionAnalysis.Attitude.{Tracking, Horizon, Timeline}
   alias Orbital.MissionAnalysis.OpportunityPartitions.Frontier
   alias Orbital.MissionAnalysis.DiscoveryBatch
   alias Orbital.Attitude.Motion
@@ -790,6 +790,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         ]
       }
 
+      report = Timeline.summarize(report, policy)
       reports = cache[:standby_reports] || standby_reports(cache[:proposal_bounds] || %{})
 
       report =
@@ -834,7 +835,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     if Horizon.readiness(asset, runtime.policy) || is_nil(limits) || limits.initial == :unknown do
       {[], fn _, _ -> false end, fn _ -> false end, nil}
     else
-      initial = Motion.route_endpoint(initial_pose(limits.initial), limits, :brake)
+      screen_limits = if limits[:agility], do: Map.delete(limits, :agility), else: limits
+      initial = Motion.route_endpoint(Timeline.initial(limits.initial), screen_limits, :brake)
       terminal = runtime.policy.horizon.terminals[asset.id]
 
       destination =
@@ -844,7 +846,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             "angular_velocity_inertial_deg_s" =>
               Tuple.to_list(Map.get(terminal, :angular_velocity_deg_s, {0, 0, 0}))
           },
-          limits,
+          screen_limits,
           :ramp
         )
 
@@ -860,7 +862,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
           endpoint = fn t, side, cache ->
             case Tracking.sample(asset, r, session, t, config, runtime.policy, state_at, cache) do
-              {:ok, p, c} -> {Motion.route_endpoint(p, limits, side), p, c}
+              {:ok, p, c} -> {Motion.route_endpoint(p, screen_limits, side), p, c}
               {:unknown, _, c} -> {nil, nil, c}
               {:error, why, _} -> throw({:route_pointing_failed, why})
             end
@@ -896,7 +898,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         source =
           if prior,
             do: Motion.Wait.activity_end(prior.exit, runtime.policy, asset.id, prior.request.id),
-            else: initial_pose(limits.initial)
+            else: Timeline.initial(limits.initial)
 
         case Motion.acquire(source, slot.entry, limits, slot.request.id) do
           {:infeasible, reason} -> {timing_witness("incoming", slot.start, reason), cache}
@@ -904,7 +906,40 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         end
       end
 
-      {slots, fits, finish, probe}
+      case limits do
+        %{agility: %{dependent: true}} ->
+          relaxed = fn p, q, gap ->
+            Orbital.Foundation.Quaternion.distance_deg(p["quaternion_wxyz"], q["quaternion_wxyz"]) <=
+              limits.max_rate_deg_s * gap + 1.0e-9
+          end
+
+          start = Timeline.initial(limits.initial)
+          dest = %{"quaternion_wxyz" => Tuple.to_list(terminal.quaternion)}
+
+          {slots,
+           fn prior, s ->
+             p = if prior, do: prior.exit, else: start
+             not is_nil(initial) and relaxed.(p, s.entry, s.start - p["epoch_s"])
+           end, fn s -> not is_nil(destination) and relaxed.(s.exit, dest, stop - s.stop) end,
+           nil}
+
+        %{agility: _} ->
+          source = fn s ->
+            if s,
+              do: Motion.Wait.activity_end(s.exit, runtime.policy, asset.id, s.request.id),
+              else: Timeline.initial(limits.initial)
+          end
+
+          {slots,
+           fn prior, s ->
+             match?({:ok, _}, Motion.acquire(source.(prior), s.entry, limits, s.request.id))
+           end,
+           fn s -> match?({:ok, _}, Horizon.transition(asset, source.(s), runtime.policy)) end,
+           probe}
+
+        _ ->
+          {slots, fits, finish, probe}
+      end
     end
   end
 
@@ -1513,75 +1548,54 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
     if conflicts != [] do
       {:infeasible, :asset_conflict,
-       %{
-         "conflicting_activities" =>
-           Enum.map(
-             conflicts,
-             &Orbital.MissionAnalysis.Scheduling.Explanation.placement/1
-           )
-       }, cache}
+       %{"conflicting_activities" => Enum.map(conflicts, &placement/1)}, cache}
     else
       cache = prepare_bounds(asset, policy, refinement, state_at, cache)
-      previous = timeline |> Enum.filter(&(&1["ends_at_s"] <= start)) |> List.last()
-      following = Enum.find(timeline, &(&1["starts_at_s"] >= stop))
+      {prefix, suffix} = Enum.split_while(timeline, &(&1["ends_at_s"] <= start))
+      prior = List.last(prefix)
+      following = List.first(suffix)
+      neighbors = %{"previous" => placement(prior), "following" => placement(following)}
+      limits = policy.assets[asset.id]
+      dependent = match?(%{agility: %{dependent: true}}, limits)
 
+      # A trial can change an arbitrary earlier activity. Only a fixed
+      # booking replay can reuse its immediately preceding endpoint.
       source =
-        if previous,
-          do:
-            Orbital.Attitude.Motion.Wait.activity_end(
-              List.last(previous["attitude_profile"]),
-              policy,
-              asset.id,
-              previous["request_id"]
-            ),
-          else: initial_pose(policy.assets[asset.id].initial)
+        cond do
+          prior == nil ->
+            {:ok, Timeline.initial(limits.initial)}
 
-      neighbors = %{
-        "previous" =>
-          if(previous,
-            do: Orbital.MissionAnalysis.Scheduling.Explanation.placement(previous),
-            else: :null
-          ),
-        "following" =>
-          if(following,
-            do: Orbital.MissionAnalysis.Scheduling.Explanation.placement(following),
-            else: :null
-          )
-      }
+          not dependent ->
+            {:ok, Timeline.finish(nil, prior, policy, asset.id)}
 
-      # Evaluate both endpoint callbacks before the gate so an unavailable
-      # exit pose or provider error keeps its normal priority.
-      with {:ok, first, cache} <-
+          true ->
+            key = {asset.id, prior["request_id"], prior["starts_at_s"]}
+
+            case cache[:wheel_predecessor] do
+              {^key, endpoint} -> {:ok, endpoint}
+              _ -> Timeline.prefix(prefix, policy, asset.id)
+            end
+        end
+
+      with {:ok, source} <- source,
+           {:ok, first, cache} <-
              Tracking.sample(asset, request, session, start, config, policy, state_at, cache),
            {:ok, last, cache} <-
              Tracking.sample(asset, request, session, stop, config, policy, state_at, cache),
            {:continue, incoming, cache} <-
              acquire(asset, request, source, first, policy, state_at, cache) do
-        endpoint =
-          Orbital.Attitude.Motion.Wait.activity_end(last, policy, asset.id, request.id)
-
+        # With external impulse the exit momentum needs the tracking
+        # samples. Otherwise preserve the cheap gate before tracking.
         outgoing =
-          cond do
-            following ->
-              Motion.acquire(
-                endpoint,
-                hd(following["attitude_profile"]),
-                policy.assets[asset.id],
-                following["request_id"]
-              )
-
-            policy.horizon ->
-              Horizon.transition(asset, endpoint, policy)
-
-            true ->
-              {:ok, %{"status" => "no_successor"}}
+          if dependent do
+            {:pending, suffix}
+          else
+            endpoint = Motion.Wait.activity_end(last, policy, asset.id, request.id)
+            successor(endpoint, following, asset, policy)
           end
 
-        details = %{
-          "incoming" => brief(incoming),
-          "outgoing" => brief(outgoing),
-          "timeline_neighbors" => neighbors
-        }
+        details = %{"incoming" => brief(incoming), "timeline_neighbors" => neighbors}
+        details = if dependent, do: details, else: Map.put(details, "outgoing", brief(outgoing))
 
         case {incoming, outgoing} do
           {{:infeasible, _}, _} ->
@@ -1590,7 +1604,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           {_, {:infeasible, _}} ->
             {:infeasible, :outgoing_transition, details, cache}
 
-          {{:ok, _}, {:ok, _}} ->
+          _ ->
             fit(
               asset,
               request,
@@ -1608,6 +1622,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             )
         end
       else
+        {:infeasible, _} = failure ->
+          {:infeasible, :incoming_transition,
+           %{"incoming" => brief(failure), "timeline_neighbors" => neighbors}, cache}
+
         {:screened, reason, incoming, witness, cache} ->
           {:infeasible, reason,
            %{
@@ -1622,6 +1640,48 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         error ->
           error
       end
+    end
+  end
+
+  defp successor(endpoint, following, asset, policy) do
+    cond do
+      following -> Timeline.acquire(endpoint, following, policy.assets[asset.id])
+      policy.horizon -> Horizon.transition(asset, endpoint, policy)
+      true -> {:ok, %{"status" => "no_successor"}}
+    end
+  end
+
+  defp placement(nil), do: :null
+  defp placement(a), do: Orbital.MissionAnalysis.Scheduling.Explanation.placement(a)
+
+  defp check_suffix(asset, [a | rest], plan, policy, state_at, points, details, cache) do
+    source = Timeline.finish(plan, a, policy, asset.id)
+
+    next = successor(source, List.first(rest), asset, policy)
+
+    case next do
+      {:infeasible, _} ->
+        {:infeasible, :outgoing_transition, Map.put(details, "outgoing", brief(next)), cache}
+
+      {:ok, p} ->
+        result =
+          if rest == [],
+            do: Horizon.check(asset, p, policy, state_at, cache),
+            else: PathRunner.transition(asset, p, "outgoing_transition", state_at, cache)
+
+        case result do
+          {:ok, _, cache} when rest == [] ->
+            {:ok, points, details, cache}
+
+          {:ok, _, cache} ->
+            check_suffix(asset, rest, p, policy, state_at, points, details, cache)
+
+          {status, reason, evidence, cache} when status in [:infeasible, :unknown] ->
+            {status, reason, put_in(details, ["path_checks", "outgoing"], evidence), cache}
+
+          error ->
+            error
+        end
     end
   end
 
@@ -1716,22 +1776,57 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
            endpoints
          ) do
       {:ok, points, cache} ->
-        check_paths(
-          asset,
-          request,
-          session,
-          start,
-          stop,
-          points,
-          incoming,
-          outgoing,
-          following,
-          config,
-          policy,
-          state_at,
-          details,
-          cache
-        )
+        {outgoing, details, cache, suffix} =
+          case outgoing do
+            {:pending, suffix} ->
+              a = %{
+                "type" => request.activity_type,
+                "request_id" => request.id,
+                "attitude_profile" => points
+              }
+
+              endpoint = Timeline.finish(elem(incoming, 1), a, policy, asset.id)
+              next = successor(endpoint, following, asset, policy)
+
+              cache =
+                if cache[:route_replay],
+                  do:
+                    Map.put(cache, :wheel_predecessor, {{asset.id, request.id, start}, endpoint}),
+                  else: cache
+
+              {next, Map.put(details, "outgoing", brief(next)), cache, suffix}
+
+            _ ->
+              {outgoing, details, cache, []}
+          end
+
+        with {:ok, next} <- outgoing,
+             {:ok, _, checked, cache} <-
+               check_paths(
+                 asset,
+                 request,
+                 session,
+                 start,
+                 stop,
+                 points,
+                 incoming,
+                 outgoing,
+                 following,
+                 config,
+                 policy,
+                 state_at,
+                 details,
+                 cache
+               ) do
+          if suffix != [] && !cache[:route_replay] do
+            check_suffix(asset, suffix, next, policy, state_at, points, checked, cache)
+          else
+            {:ok, points, checked, cache}
+          end
+        else
+          {:infeasible, _} -> {:infeasible, :outgoing_transition, details, cache}
+          other -> other
+        end
 
       {status, reason, cache} when status in [:infeasible, :unknown] ->
         details =
@@ -1873,13 +1968,6 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   defp brief({status, details}),
     do: Map.put(Map.drop(details, ["phases"]), "status", Atom.to_string(status))
 
-  defp initial_pose(initial),
-    do: %{
-      "epoch_s" => Orbital.Foundation.Epoch.to_seconds(initial.epoch),
-      "quaternion_wxyz" => Tuple.to_list(initial.quaternion),
-      "angular_velocity_inertial_deg_s" => Tuple.to_list(initial.angular_velocity_deg_s)
-    }
-
   defp final_transitions(activities, policy, assets, state_at, cache) do
     activities
     |> Enum.group_by(& &1["asset_id"])
@@ -1888,15 +1976,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       result =
         Enum.reduce_while(
           timeline,
-          {:ok, [], initial_pose(policy.assets[id].initial), :null, cache},
+          {:ok, [], Timeline.initial(policy.assets[id].initial), :null, cache},
           fn activity, {:ok, plans, source, source_id, cache} ->
             {:ok, transition} =
-              Motion.acquire(
-                source,
-                hd(activity["attitude_profile"]),
-                policy.assets[id],
-                activity["request_id"]
-              )
+              Timeline.acquire(source, activity, policy.assets[id])
 
             case PathRunner.transition(
                    assets[id],
@@ -1915,13 +1998,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                   })
 
                 {:cont,
-                 {:ok, [plan | plans],
-                  Orbital.Attitude.Motion.Wait.activity_end(
-                    List.last(activity["attitude_profile"]),
-                    policy,
-                    id,
-                    activity["request_id"]
-                  ), activity["id"], cache}}
+                 {:ok, [plan | plans], Timeline.finish(transition, activity, policy, id),
+                  activity["id"], cache}}
 
               {_, reason, _, _} ->
                 {:halt, {:error, {:final_path_verification_failed, reason}}}

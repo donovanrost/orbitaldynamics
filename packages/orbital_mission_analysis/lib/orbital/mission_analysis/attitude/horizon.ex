@@ -3,6 +3,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Foundation.Arguments
   alias Orbital.Attitude.Motion
+  alias Orbital.MissionAnalysis.Attitude.Timeline
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Screening
   alias Orbital.MissionAnalysis.VerificationEvidence
@@ -307,7 +308,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
   # Construct the plan only as a slot opens. Neither the worker closure nor
   # its result should retain fleet-wide policies, sessions or trajectory tables.
   defp project_idle(%{id: id} = asset, policy, sessions, project) do
-    motion = transition(asset, pose(policy.assets[id].initial), policy)
+    motion = transition(asset, Timeline.initial(policy.assets[id].initial), policy)
 
     with {:ok, plan} <- motion, true <- unnamed?(plan) do
       shard = project.(id)
@@ -356,15 +357,17 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
       case readiness(asset, policy) do
         nil ->
           source =
-            if last,
-              do:
-                Orbital.Attitude.Motion.Wait.activity_end(
-                  List.last(last["attitude_profile"]),
-                  policy,
-                  id,
-                  last["request_id"]
-                ),
-              else: pose(policy.assets[id].initial)
+            cond do
+              last && match?(%{agility: %{dependent: true}}, policy.assets[id]) ->
+                {:ok, source} = Timeline.prefix(timeline, policy, id)
+                source
+
+              last ->
+                Timeline.finish(nil, last, policy, id)
+
+              true ->
+                Timeline.initial(policy.assets[id].initial)
+            end
 
           {motion, result} = prepared || {transition(asset, source, policy), nil}
 
@@ -500,11 +503,4 @@ defmodule Orbital.MissionAnalysis.Attitude.Horizon do
       end
     end
   end
-
-  defp pose(i),
-    do: %{
-      "epoch_s" => Epoch.to_seconds(i.epoch),
-      "quaternion_wxyz" => Tuple.to_list(i.quaternion),
-      "angular_velocity_inertial_deg_s" => Tuple.to_list(i.angular_velocity_deg_s)
-    }
 end

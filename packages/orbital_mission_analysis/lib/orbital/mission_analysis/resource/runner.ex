@@ -3,7 +3,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   alias Orbital.MissionAnalysis.Support.ReplayCache
   alias Orbital.MissionAnalysis.Resource.{Battery, BatteryCache, NativeBattery, Policy, Replay}
   alias Orbital.Foundation.Arguments
-  alias Orbital.MissionAnalysis.Attitude.{Horizon, Tracking}
+  alias Orbital.MissionAnalysis.Attitude.{Horizon, Tracking, Timeline}
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.Attitude.Motion
   alias Orbital.Foundation.Pointing
@@ -231,83 +231,66 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       ]
     }
 
-  defp pose(i),
-    do: %{
-      "epoch_s" => Orbital.Foundation.Epoch.to_seconds(i.epoch),
-      "quaternion_wxyz" => Tuple.to_list(i.quaternion),
-      "angular_velocity_inertial_deg_s" => Tuple.to_list(i.angular_velocity_deg_s)
-    }
-
   defp segments(asset, timeline, policy, runtime) do
     result =
-      Enum.reduce_while(timeline, {:ok, [], pose(policy.assets[asset.id].initial)}, fn a,
-                                                                                       {:ok,
-                                                                                        segments,
-                                                                                        source} ->
-        case Motion.acquire(
-               source,
-               hd(a["attitude_profile"]),
-               policy.assets[asset.id],
-               a["request_id"]
-             ) do
-          {:ok, plan} ->
-            request = runtime.requests[a["request_id"]]
-            config = policy.assets[asset.id].pointing_configurations[request.model]
+      Enum.reduce_while(
+        timeline,
+        {:ok, [], Timeline.initial(policy.assets[asset.id].initial)},
+        fn a, {:ok, segments, source} ->
+          case Timeline.acquire(source, a, policy.assets[asset.id]) do
+            {:ok, plan} ->
+              request = runtime.requests[a["request_id"]]
+              config = policy.assets[asset.id].pointing_configurations[request.model]
 
-            session = runtime.sessions[{asset.id, request.id}]
-            law = request.model.pointing_law(session, config)
+              session = runtime.sessions[{asset.id, request.id}]
+              law = request.model.pointing_law(session, config)
 
-            profile =
-              Orbital.Attitude.Profile.law(
-                a["starts_at_s"],
-                a["ends_at_s"],
-                law,
-                request.id,
-                policy.derivative_step_s
-              )
+              profile =
+                Orbital.Attitude.Profile.law(
+                  a["starts_at_s"],
+                  a["ends_at_s"],
+                  law,
+                  request.id,
+                  policy.derivative_step_s
+                )
 
-            segment = %{
-              start: a["starts_at_s"],
-              stop: a["ends_at_s"],
-              phase: "activity",
-              scope: "activity:#{request.id}",
-              replay_identity: {:activity, request.id, law},
-              mode:
-                mode(
-                  policy,
-                  asset.id,
-                  get_in(policy.path_constraints.assets, [asset.id, :activity_modes, request.id])
-                ),
-              activity_type: request.activity_type,
-              profile: profile,
-              binding: {request, session, config, policy}
-            }
-
-            {:cont,
-             {:ok,
-              segments ++
-                motion_segments(
-                  asset,
-                  plan,
-                  policy,
-                  "transition",
+              segment = %{
+                start: a["starts_at_s"],
+                stop: a["ends_at_s"],
+                phase: "activity",
+                scope: "activity:#{request.id}",
+                replay_identity: {:activity, request.id, law},
+                mode:
                   mode(
                     policy,
                     asset.id,
-                    get_in(policy.path_constraints.assets, [asset.id, :transition_mode])
-                  )
-                ) ++ [segment],
-              Orbital.Attitude.Motion.Wait.activity_end(
-                List.last(a["attitude_profile"]),
-                policy,
-                asset.id,
-                a["request_id"]
-              )}}
+                    get_in(policy.path_constraints.assets, [asset.id, :activity_modes, request.id])
+                  ),
+                activity_type: request.activity_type,
+                profile: profile,
+                binding: {request, session, config, policy}
+              }
 
-          {:infeasible, _} ->
-            {:halt, {:infeasible, "resource_timeline_transition_infeasible"}}
+              {:cont,
+               {:ok,
+                segments ++
+                  motion_segments(
+                    asset,
+                    plan,
+                    policy,
+                    "transition",
+                    mode(
+                      policy,
+                      asset.id,
+                      get_in(policy.path_constraints.assets, [asset.id, :transition_mode])
+                    )
+                  ) ++ [segment], Timeline.finish(plan, a, policy, asset.id)}}
+
+            {:infeasible, _} ->
+              {:halt, {:infeasible, "resource_timeline_transition_infeasible"}}
+          end
         end
-      end)
+      )
 
     case result do
       {:ok, segments, source} ->
