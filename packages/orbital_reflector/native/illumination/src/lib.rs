@@ -1,6 +1,7 @@
 mod interval;
 mod overlap;
 mod search;
+mod sizing;
 use std::f64::consts::PI;
 
 type V = [f64; 3];

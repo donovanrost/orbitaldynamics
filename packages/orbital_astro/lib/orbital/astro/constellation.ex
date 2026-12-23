@@ -9,6 +9,30 @@ defmodule Orbital.Astro.Constellation do
 
   def expand!(%{"shells" => shells} = design, size, sun, year)
       when is_list(shells) and shells != [] do
+    {slots, orbits} = ranked!(design, sun, year, size)
+
+    members =
+      slots
+      |> Enum.take(size)
+      |> Enum.map(fn {_, shell, plane, slot, node, phase} ->
+        %{
+          "shell" => shell,
+          "plane" => plane,
+          "slot" => slot,
+          "raan_deg" => node,
+          "nodal_phase_deg" => phase,
+          "initial_state" => ShellOrbit.member(Map.fetch!(orbits, shell), node, phase)
+        }
+      end)
+
+    {members, Map.new(orbits, fn {id, {_, data}} -> {id, data} end)}
+  end
+
+  @doc "Return ranked slots and calibrated shell orbits without materializing member states."
+  def ranked!(design, sun, year), do: ranked!(design, sun, year, :all)
+
+  defp ranked!(%{"shells" => shells} = design, sun, year, size)
+       when is_list(shells) and shells != [] do
     Arguments.fields!(design, ~w(shells), "constellation design")
     year = Arguments.positive!(year, "solar_year_s")
 
@@ -22,7 +46,7 @@ defmodule Orbital.Astro.Constellation do
 
     total = Enum.sum(for {_, _, _, planes} <- shells, {_, count, _} <- planes, do: count)
 
-    unless is_integer(size) and size in 1..total,
+    unless size == :all or (is_integer(size) and size in 1..total),
       do: raise(ArgumentError, "invalid constellation subset size")
 
     if length(Enum.uniq_by(shells, &elem(&1, 0))) != length(shells),
@@ -35,29 +59,18 @@ defmodule Orbital.Astro.Constellation do
 
     members =
       rows
-      |> Enum.flat_map(fn {shell, orbit, slots} ->
+      |> Enum.flat_map(fn {shell, _, slots} ->
         count = length(slots)
 
         slots
         |> Enum.with_index()
         |> Enum.map(fn {{plane, slot, node, phase}, index} ->
-          {(index + 0.5) / count, shell, plane, slot, node, phase, orbit}
+          {(index + 0.5) / count, shell, plane, slot, node, phase}
         end)
       end)
-      |> Enum.sort_by(fn {rank, shell, _, _, _, _, _} -> {rank, shell} end)
-      |> Enum.take(size)
-      |> Enum.map(fn {_, shell, plane, slot, node, phase, orbit} ->
-        %{
-          "shell" => shell,
-          "plane" => plane,
-          "slot" => slot,
-          "raan_deg" => node,
-          "nodal_phase_deg" => phase,
-          "initial_state" => ShellOrbit.member(orbit, node, phase)
-        }
-      end)
+      |> Enum.sort_by(fn {rank, shell, _, _, _, _} -> {rank, shell} end)
 
-    {members, Map.new(rows, fn {id, {_, data}, _} -> {id, data} end)}
+    {members, Map.new(rows, fn {id, orbit, _} -> {id, orbit} end)}
   end
 
   defp planes(%{"type" => "sso", "planes" => planes} = shell, sun)

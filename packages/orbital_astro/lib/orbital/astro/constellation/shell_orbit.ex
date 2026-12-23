@@ -103,11 +103,15 @@ defmodule Orbital.Astro.Constellation.ShellOrbit do
     next
   end
 
-  def member({grid, data}, node_deg, phase_deg) do
+  def offset(data, node_deg, phase_deg) do
     dt = data["period_s"] * phase_deg / 360
+    {dt, (node_deg - data["node_rate_deg_s"] * dt) / @deg}
+  end
+
+  def member({grid, data}, node_deg, phase_deg) do
+    {dt, angle} = offset(data, node_deg, phase_deg)
     index = min(floor(dt / @step), tuple_size(grid) - 1)
     state = coast(elem(grid, index), CentralBody.earth(), dt - index * @step)
-    angle = (node_deg - data["node_rate_deg_s"] * dt) / @deg
 
     rotate = fn {x, y, z} ->
       [
