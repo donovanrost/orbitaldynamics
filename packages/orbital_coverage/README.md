@@ -158,10 +158,13 @@ Run `tools/test orbital_coverage --only-changed --jobs 1 -- --include integratio
 from the repository root. Independent one-second J2 propagation, full
 rotations and scalar geometry on 50 points check one day, a 24-member
 Walker over six hours and a daylight rectangle over three hours.
-Against midpoint edges, the fixtures allow 0.501 s per edge, 1.002 s
-per duration or gap, and 1.002 × (accesses + 1) / T in coverage fraction.
-For time-average gap the difference of squares gives at most 2.004 s
-since each set of gaps sums to at most T. Mean response allows 1.002 s.
+Independent bisection from the preceding state recomputes the orbit,
+rotation and Sun at each probe to a 10 µs bracket. Maximum differences
+over 1,404 endpoints were 0.464, 0.505 and 0.435 ms respectively, with
+no exclusions. The fixtures allow 0.002 s per edge, 0.004 s per duration
+or gap, and 0.004 × (accesses + 1) / T in coverage fraction.
+For time-average gap the difference of squares gives at most 0.008 s
+since each set of gaps sums to at most T. Mean response allows 0.004 s.
 Counts agree exactly. At the J2000 equator a 7,000 km circular orbit
 with J2 angular speed ω gives duration 2λ/(ω − ωEarth) for footprint
 central half-angle λ, and gap 2π/(ω − ωEarth) minus duration. Both

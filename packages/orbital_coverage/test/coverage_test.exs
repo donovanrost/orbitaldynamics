@@ -68,6 +68,25 @@ defmodule Orbital.CoverageTest do
     assert r["coverage_vs_time"]["cumulative"] == List.duplicate(0.25, 4)
   end
 
+  test "a solar limit clips an otherwise continuous rectangular access" do
+    t = 4.321
+    {:ok, timeline} = Timeline.prepare(:nominal, Epoch.new!(0, :utc), Epoch.new!(10, :utc))
+
+    {:ok, sun, _} =
+      Orbital.Astro.Environment.AnalyticSun.geometry(Epoch.new!(t, :utc), :earth, :eci_j2000)
+
+    up = Orbital.Foundation.Ellipsoid.normal(0, 79.54)
+
+    elevation =
+      :math.asin(Vector3.dot(up, Matrix.rotate(Truth.matrix(timeline, t), sun))) * 180 /
+        :math.pi()
+
+    sensor = %{"along_deg" => 30, "across_deg" => 20, "min_sun_deg" => elevation}
+    opts = Keyword.merge(@base, duration_s: 10, grid: %{"points" => [[0, 79.54]]}, sensor: sensor)
+    assert [[[+0.0, stop]]] = Coverage.run!(@equator, opts)["intervals"]
+    assert_in_delta stop, t, 0.002
+  end
+
   test "a sub-step pass is missed and recovered" do
     opts =
       Keyword.merge(@base,
@@ -200,6 +219,7 @@ defmodule Orbital.CoverageTest do
 
       r = Coverage.run!(Truth.design(n), opts)
       truth = Truth.intervals(n, points, sensor, d)
+
       assert Enum.any?(truth, &(&1 != []))
 
       for {spans, i} <- Enum.with_index(truth) do
@@ -207,7 +227,7 @@ defmodule Orbital.CoverageTest do
         assert length(spans) == length(actual)
 
         for {a, b} <- Enum.zip(List.flatten(spans), List.flatten(actual)),
-            do: assert_in_delta(a, b, 0.501)
+            do: assert_in_delta(a, b, 0.002)
 
         check_metrics(r["cells"], i, spans, d)
       end
@@ -226,7 +246,7 @@ defmodule Orbital.CoverageTest do
 
     assert_in_delta value.("coverage_fraction"),
                     Enum.sum(durations) / t,
-                    (1 + length(spans)) * 1.002 / t
+                    (1 + length(spans)) * 0.004 / t
 
     for {key, x} <- [
           {"max_gap_s", Enum.max(gaps)},
@@ -234,18 +254,18 @@ defmodule Orbital.CoverageTest do
           {"leading_gap_s", first},
           {"trailing_gap_s", last}
         ],
-        do: assert_in_delta(value.(key), x, 1.002)
+        do: assert_in_delta(value.(key), x, 0.004)
 
-    assert_in_delta value.("time_average_gap_s"), tag, 2.004
-    assert_in_delta value.("response_mean_s"), tag / 2, 1.002
+    assert_in_delta value.("time_average_gap_s"), tag, 0.008
+    assert_in_delta value.("response_mean_s"), tag / 2, 0.004
 
     for {prefix, list} <- [{"revisit", interior}, {"access", durations}] do
       if list == [] do
         assert value.(prefix <> "_mean_s") == :null
         assert value.(prefix <> "_max_s") == :null
       else
-        assert_in_delta value.(prefix <> "_mean_s"), Enum.sum(list) / length(list), 1.002
-        assert_in_delta value.(prefix <> "_max_s"), Enum.max(list), 1.002
+        assert_in_delta value.(prefix <> "_mean_s"), Enum.sum(list) / length(list), 0.004
+        assert_in_delta value.(prefix <> "_max_s"), Enum.max(list), 0.004
       end
     end
   end

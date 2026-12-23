@@ -179,13 +179,14 @@ impl Pose {
     ) {
         // A ray intersecting the inscribed sphere enters the ellipsoid
         // first. Outside its tangent use the horizon plus the maximum
-        // geodetic/geocentric latitude difference on WGS 84.
+        // geodetic/geocentric latitude difference on WGS 84, rounded
+        // outward (the surface support distance is at least the polar radius).
         let ratio = 6356.752314245 / self.radius;
         let k = s.bound.sin() / ratio;
         let cap = if k < 1. {
             k.asin() - s.bound
         } else {
-            ratio.acos() + 0.00336
+            ratio.acos() + 0.0034
         } + 1e-9;
         let sin = -self.z[2];
         let cos = self.z[0].hypot(self.z[1]);
