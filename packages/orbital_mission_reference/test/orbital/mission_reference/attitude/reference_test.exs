@@ -56,7 +56,8 @@ defmodule Orbital.MissionReference.Attitude.ReferenceTest do
         drag: true
       )
 
-    source = hd(Map.values(sources))
+    law = Enum.find(profile.segments, &(&1.kind == :law))
+    source = Map.fetch!(sources, law.key)
 
     orbit = fn times ->
       {:ok, rows} = source.(times)

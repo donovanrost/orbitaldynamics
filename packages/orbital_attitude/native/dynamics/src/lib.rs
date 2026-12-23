@@ -9,7 +9,19 @@ use math::*;
 use rustler::{Binary, Env, OwnedBinary};
 use step::{State, Stats};
 
-type Failure = &'static str;
+#[derive(rustler::NifUnitEnum)]
+enum Failure {
+    Allocation,
+    AmbiguousAttitudeInterval,
+    HistoryLimit,
+    InvalidGrid,
+    InvalidInput,
+    InvalidOrbit,
+    InvalidSolarGeometry,
+    NumericalRange,
+    StepLimit,
+    StepUnderflow,
+}
 type Matrix = (Triple, Triple, Triple);
 fn matrix(m: Matrix) -> M {
     [v(m.0), v(m.1), v(m.2)]
@@ -79,7 +91,7 @@ fn read<const N: usize>(bytes: &[u8], index: usize) -> [f64; N] {
 fn write(buf: &mut [u8], offset: &mut usize, values: &[f64]) -> Result<(), Failure> {
     for &x in values {
         if !x.is_finite() {
-            return Err("numerical_range");
+            return Err(Failure::NumericalRange);
         }
         buf[*offset..*offset + 8].copy_from_slice(&x.to_ne_bytes());
         *offset += 8;
@@ -117,7 +129,7 @@ impl Output {
                 || dot < 1e-12
                 || (epoch - last) * rate.max(speed) >= std::f64::consts::PI
             {
-                return Err("ambiguous_attitude_interval");
+                return Err(Failure::AmbiguousAttitudeInterval);
             }
         }
         self.previous = Some((epoch, q, speed));
@@ -136,7 +148,7 @@ impl Output {
         }
         let residual = norm(sub(sub(momentum, self.initial_h), impulse));
         if !residual.is_finite() {
-            return Err("numerical_range");
+            return Err(Failure::NumericalRange);
         }
         self.summary.max_momentum_residual_nms =
             self.summary.max_momentum_residual_nms.max(residual);
@@ -196,7 +208,7 @@ fn integrate<'a>(
         || s.max_step_s <= 0.
         || s.max_steps > 10_000_000
     {
-        return Err("invalid_input");
+        return Err(Failure::InvalidInput);
     }
     let orbit = Orbit {
         tape: &tape,
@@ -208,11 +220,11 @@ fn integrate<'a>(
         0
     };
     if bytes > 512_000_000 {
-        return Err("history_limit");
+        return Err(Failure::HistoryLimit);
     }
     let mut output = Output {
-        profile: OwnedBinary::new(s.outputs * 64).ok_or("allocation")?,
-        history: OwnedBinary::new(bytes).ok_or("allocation")?,
+        profile: OwnedBinary::new(s.outputs * 64).ok_or(Failure::Allocation)?,
+        history: OwnedBinary::new(bytes).ok_or(Failure::Allocation)?,
         count: 0,
         offset: 0,
         previous: None,
@@ -306,7 +318,7 @@ fn integrate<'a>(
         last = t;
     }
     if output.count != s.outputs || output.offset != bytes {
-        return Err("invalid_grid");
+        return Err(Failure::InvalidGrid);
     }
     let mut summary = output.summary;
     summary.integrator = stats;

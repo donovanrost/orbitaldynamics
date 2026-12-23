@@ -46,7 +46,7 @@ impl Orbit<'_> {
         let inv = conj(q);
         let distance = norm(r);
         if !distance.is_finite() || distance <= m.radius_km {
-            return Err("invalid_orbit");
+            return Err(Failure::InvalidOrbit);
         }
         if m.gravity_gradient {
             let n = rotate(inv, mul(r, 1. / distance));
@@ -64,7 +64,7 @@ impl Orbit<'_> {
         let density = if m.drag { log_rho.exp() } else { 0. };
         let (ray, pressure) = if m.srp {
             let g = orbital_trajectory::geometry(r, sun, (695700., m.radius_km))
-                .ok_or("invalid_solar_geometry")?;
+                .ok_or(Failure::InvalidSolarGeometry)?;
             (
                 rotate(inv, g.ray),
                 1361. / 299792458. * (149597870.7 / g.range).powi(2) * g.visible(),

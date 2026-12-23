@@ -89,15 +89,27 @@ defmodule Orbital.Attitude.DynamicsTest do
         duration_s: 300
       )
 
-    q = r.final_state.quaternion
+    {:ok, first} = Profile.evaluate(r.profile, %{}, 0)
+    published_pose(first.quaternion, [0.3812, 0.0805, 0.0334, 0.9204], [0.1736, 0, 0.9848])
+    h = Result.at(r, 0).momentum_inertial_nms
+    published_components(Vector3.scale(h, 1 / Vector3.norm(h)), [0.3420, 0, 0.9397])
+
+    published_pose(r.final_state.quaternion, [0.7747, 0.0584, 0.0650, 0.6263], [
+      0.1739,
+      -0.0091,
+      0.9847
+    ])
+  end
+
+  defp published_pose(q, expected, axis) do
     sign = if elem(q, 0) < 0, do: -1, else: 1
+    published_components(q, Enum.map(expected, &(&1 * sign)))
+    published_components(Quaternion.rotate(q, {0, 0, 1}), axis)
+  end
 
-    for {actual, expected} <- Enum.zip(Tuple.to_list(q), [0.7747, 0.0584, 0.0650, 0.6263]),
-        do: assert_in_delta(sign * actual, expected, 5.0e-5)
-
-    for {actual, expected} <-
-          Enum.zip(Tuple.to_list(Quaternion.rotate(q, {0, 0, 1})), [0.1739, -0.0091, 0.9847]),
-        do: assert_in_delta(actual, expected, 5.0e-5)
+  defp published_components(values, expected) do
+    for {actual, want} <- Enum.zip(Tuple.to_list(values), expected),
+        do: assert_in_delta(actual, want, 5.0e-5)
   end
 
   # For J=(2,3,4), initial (a,0,c), use m=a²/(2c²), u=ct/√3.
@@ -245,10 +257,10 @@ defmodule Orbital.Attitude.DynamicsTest do
     assert_raise ArgumentError, fn -> model([1, 1, 3]) end
     m = model([2, 3, 4])
 
-    assert {:error, "ambiguous_attitude_interval"} =
+    assert {:error, :ambiguous_attitude_interval} =
              Dynamics.propagate(m, initial({4, 0, 0}), duration_s: 1)
 
-    assert {:error, "step_limit"} =
+    assert {:error, :step_limit} =
              Dynamics.propagate(m, initial({1, 0, 0}), duration_s: 10, max_steps: 1)
 
     wheels =

@@ -71,12 +71,12 @@ pub fn advance(
     let mut defect = 0.;
     while t < stop {
         if stats.accepted + stats.rejected >= s.max_steps {
-            return Err("step_limit");
+            return Err(Failure::StepLimit);
         }
         let end = if h >= stop - t { stop } else { t + h };
         h = end - t;
         if h <= 0. || (h < s.min_step_s && end < stop) {
-            return Err("step_underflow");
+            return Err(Failure::StepUnderflow);
         }
         let b = rhs(t + h / 5., combine(y, h, [(1. / 5., &a)]))?;
         let c = rhs(t + h * 0.3, combine(y, h, [(3. / 40., &a), (9. / 40., &b)]))?;
@@ -148,7 +148,7 @@ pub fn advance(
         }
         err = (err / 10.).sqrt();
         if !err.is_finite() {
-            return Err("numerical_range");
+            return Err(Failure::NumericalRange);
         }
         if err <= 1. {
             stats.accepted += 1;
