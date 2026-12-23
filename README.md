@@ -9,7 +9,7 @@ workspace of about 30 small packages under `packages/`, bundled for consumers by
 
 ## Quick start
 
-Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for SGP4. The optional gravity, coverage and illumination kernels require Rust 1.91 or later. With
+Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for SGP4 and the conjunction kernel. The optional gravity, coverage and illumination kernels require Rust 1.91 or later. With
 [mise](https://mise.jdx.dev/), run `mise install`, and prefix commands with `mise exec --` if your
 shell has another Erlang on its PATH. Artifact identities depend on Erlang's term encoding, so check
 `elixir --version` first.
@@ -60,7 +60,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_coverage`](packages/orbital_coverage/README.md) | Equal-area grid coverage, revisit gaps and response times for nadir sensors. |
 | [`orbital_deployment`](packages/orbital_deployment/README.md) | Plan propulsive and differential-drag phasing into constellation slots and replay schedules numerically. |
 | [`orbital_lifetime`](packages/orbital_lifetime/README.md) | Predict LEO decay and assess post-mission disposal under solar activity scenarios. |
-| [`orbital_conjunction`](packages/orbital_conjunction/README.md) | Short-encounter collision probability at closest approach. |
+| [`orbital_conjunction`](packages/orbital_conjunction/README.md) | Collision probability, curved-encounter diagnostics, screening and avoidance trades. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking, conjunction and attitude data messages in KVN and XML. |
 | [`orbital_sgp4`](packages/orbital_sgp4/README.md) | Vallado SGP4/SDP4 for TLE and OMM, including packed catalog propagation. Mix builds its Rust NIF by default. |

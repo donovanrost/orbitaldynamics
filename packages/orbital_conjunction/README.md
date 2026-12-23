@@ -9,7 +9,7 @@ alias Orbital.Conjunction
 result.probability
 ```
 
-Both states are Earth-centered `Orbital.Foundation.StateVector` values in a common inertial frame. Positions and velocities use km and km/s. Covariances are symmetric matrices in km², as lists or tuples of rows. Only the leading 3×3 position block enters the calculation. RTN axes belong to the individual object. A catalog caller supplies the resolved position covariance and its declared frame.
+Both states are Earth-centered `Orbital.Foundation.StateVector` values in a common inertial frame. Positions and velocities use km and km/s. Covariances are symmetric matrices in km², as lists or tuples of rows. Only the leading 3×3 position block enters the nominal calculation. RTN axes belong to the individual object. A catalog caller supplies the resolved position covariance and its declared frame.
 
 `Orbital.Conjunction.Cdm.assess(decoded, radius_km: 0.010)` accepts a decoded CCSDS CDM. It reads each primary RTN triangle in m² and converts it to km². Without a radius override it requires both objects’ wire HBR fields in metres. The result records the radius and its source. For ITRF states, supply `frame_provider:` with Earth orientation at TCA for the position and velocity transformation. Following CARA, the adapter constructs each RTN basis from the transformed inertial position and velocity. Mixed inertial frames require prior alignment. Provider-specific covariance factors, cross correlation and radius comments belong to the caller.
 
@@ -42,6 +42,55 @@ Hall calibrated the boundary on 43,595 conjunctions with median half-width 1.2 s
 Screening records both diagnostics under `recomputed`. Set `variation_boundary` or `dilution_tolerance` in the screening policy to override the defaults. A variation boundary crossing requires review. Dilution and unavailable variation are informational.
 
 Run `tools/test --jobs 1 orbital_conjunction` from the repository root. Measured CARA comparisons appear in the [model validation report](../../docs/model_validation_report.md). The [fixture provenance](test/fixtures/cara/README.md) describes reproduction and reference differences.
+
+### Curved encounters and expected collision count
+
+At nominal TCA, supply two positive definite 6×6 state covariances and a positive combined radius. The optional diagnostic returns a separate `pc3d` map. The original `probability` remains the 2D result. The Rust kernel builds through Cargo with the package and runs on a dirty CPU scheduler. It uses no randomness or network data.
+
+```elixir
+{:ok, result} = Orbital.Conjunction.Cdm.assess(message,
+  radius_km: 0.010, pc3d: [mode: :triggered])
+
+# A specified interval also supports identical nominal velocities.
+count = Orbital.Conjunction.Pc3D.evaluate(p, cp, s, cs, 0.010, {-1420, 1420})
+```
+
+Use `pc3d: true` to request evaluation unconditionally, or `pc3d: [mode: :triggered]` to request variation and run on a boundary crossing, unavailable variation or a rectilinear warning. The initial rectilinear indicators follow [CARA UsageViolationPc2D](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DistributedMatlab/ProbabilityOfCollision/Utils/UsageViolationPc2D.m#L352-L370). Let T be the time of minimum rectilinear Mahalanobis distance, P the shorter period and d = 8.304785425194114 / √(vᵀA⁻¹v) for relative velocity v and combined position covariance A. The 1e−16 tail setting gives Extended = min(1, 2d/P) and Offset = min(1, (|T|+d)/P). The [cutoffs](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DistributedMatlab/ProbabilityOfCollision/PcMultiStep.m#L624-L625) are 0.02 and 0.01. The full curvilinear inaccuracy test is outside this diagnostic. Alfano 2 triggers at Extended ≈ 0.026 despite its small variation. Over the published ±21,600 s interval its nominal 0.006222 becomes an expected count of 0.015568.
+
+[Hall (2021)](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/References/Hall_2021_Expected_Collision_Rates_For_Tracked_Satellites.pdf) models independent Gaussian errors in equinoctial elements. Each time sample propagates both orbits under two-body gravity, iterates the peak overlap position and integrates the conditional inward velocity times the position density on the sphere. The 5,810-point Lebedev rule includes position–velocity correlations within each object. There is no cross-object correction or covariance repair. The method assumes bound Earth orbits. It reorients the axes for singular retrograde geometry.
+
+The search brackets TCA and the Coppola midpoint with separation maxima, falling back to half the shorter period on either side. The trapezoid grid starts with 101 samples over the Coppola interval, expanding toward the segment limits. For an interval exceeding 5% of the segment or relative speed below 50 m/s the grid starts across the segment to look for distant peaks. This grid heuristic only affects requested integrations. Explicit `window_s: {lo, hi}` replaces the segment with an interval straddling zero and starts with 1,000 points. Refinement bisects peak flanks, large trapezoid contributions and gaps in the active interval. Limits are 100 overlap iterations per sample, 250 refinement rounds and `max_evaluations` of 8,192 time samples, which callers can reduce. A finite grid can miss a narrow peak. Failed overlap iterations adjacent to significant flux, unresolved flux and exhausted budgets return `unconverged`. Invalid inputs to the diagnostic give `unavailable`. Neither supplies a count.
+
+A converged `nc` counts expected inward crossings. For a single isolated encounter Pc ≈ Nc. Multiple entries can make Nc an upper bound on the probability of at least one entry. An overlap already present at the start is separate. Inspect `segment_s`, `duration_s`, `t_peak_s`, `peaks`, `edge?`, `pop_failures`, `pop_iterations`, `refinements` and `evaluations`. Times are seconds from the supplied epoch. Review covers multiple or edge peaks, counts above one, appreciable flux spanning over half the segment or reaching beyond 75% of either limit, and too few contributing sphere nodes. The [multistep procedure](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/References/Hall_etal_2023_A_Multistep_Probability_of_Collision_Computational_Algorithm.pdf) can substitute a 2D count for a sharply peaked integrand. This library keeps the warning.
+
+**Screening** leaves this diagnostic off unless `diagnostics.pc3d` is `"triggered"` or `"always"`. The example opts into triggered assessment. The report counts evaluations, triggers, skips and incomplete checks. A tier difference in either direction, uncertain count or usage warning requests review. The nominal selection continues to determine `tier`, `tier_floor` and `selected_pc_lower_bound`. The variation review remains visible.
+
+**The example variation floor can hide a serious underestimate.** Two 48901/48903 messages have nominal probabilities around 1e−168 and Monte Carlo estimates around 1e−5. Their Extended indicators are 0.0029 and 0.0023 and Offset indicators 0.0016 and 0.0012. Only variation triggers refinement. With the example 1e−9 floor the report marks `incomplete_trigger: variation_pc_floor` and skips both. This is informational. Set the floor to zero to evaluate variation throughout, or request `"always"` to run 3D independently.
+
+**Avoidance** accepts `pc3d: true` for triggered review, including encounters over `max_half_width_s`, or `pc3d: [mode: :always]`. The baseline and verified passing endpoint use this additional gate for Pc ceilings. The bracket and reported crossing stay on nominal 2D Pc. Only a converged, isolated count within the ceiling can clear curvature-related review reasons. Covariance defects and remediation still require review. A larger count or uncertain result excludes the candidate from feasible minima.
+
+### 3D timing and verification
+
+Run `mix run dev/pc3d_benchmark.exs` for per-case JSON measurements. The benchmark alone enables kernel timers and alternative Lebedev orders. The lower orders missed the 0.1% relative CARA tolerance in three cases at 1,202 nodes and one at 2,702. Maximum relative differences were 0.86%, 0.31% and 0.0334% at 1,202, 2,702 and 5,810 nodes respectively. Production always uses 5,810.
+
+Pairs below are median / p99 on one local run, in microseconds for timing columns. The 84 inputs include seven rejected covariance pairs and the twelve full-precision spreadsheets with lower triangles and published time windows. POP includes Kepler propagation during overlap iteration. Total includes native dispatch and refinement.
+
+| Cases | Total µs | POP µs | Sphere µs | Time samples | Refinements | POP iterations |
+|---|---:|---:|---:|---:|---:|---:|
+| 53 workbook | 7,840 / 26,332 | 384 / 852 | 7,376 / 25,658 | 146 / 246 | 2 / 19 | 584 / 1,269 |
+| 12 Alfano | 99,406 / 338,613 | 2,255 / 15,651 | 95,563 / 333,310 | 1,170 / 1,674 | 3 / 24 | 3,510 / 22,862 |
+| 84 combined | 7,886 / 338,613 | 389 / 15,651 | 7,427 / 333,310 | 146 / 1,674 | 2 / 25 | 584 / 22,862 |
+
+Run `ERL_FLAGS='+S 1:1' /usr/bin/time -l mix run dev/screening_benchmark.exs build 10000 mixed`. Replace `mixed` with `single` to repeat one geometry. Append `off` to omit Pc3D or `floor0` to retain variation on every message. These are single-process measurements. Peak RSS includes encoding the complete report to measure its size after the timed build. Old build-only RSS measurements below exclude that extra allocation. Byte counts are rounded to 0.1 MB.
+
+| Messages | Before µs/CDM | Off µs/CDM | Triggered µs/CDM | Off / triggered RSS MiB | Off / triggered MB | Evaluated |
+|---|---:|---:|---:|---:|---:|---:|
+| 1,000 single | 1,257 | 1,280 | 9,647 | 310 / 371 | 7.0 / 7.7 | 1,000 |
+| 1,000 mixed | 922 | 1,306 | 4,098 | 351 / 349 | 6.8 / 7.2 | 667 |
+| 10,000 single | 1,378 | 1,382 | 11,049 | 2,692 / 2,876 | 70.1 / 77.5 | 10,000 |
+| 10,000 mixed | 1,029 | 1,029 | 4,054 | 1,731 / 2,641 | 67.8 / 72.4 | 6,696 |
+
+The initial timing run preceded adding the incomplete-trigger reason and counter. With those fields and a zero variation floor, the 10,000 mixed build took 5,044 µs/CDM, evaluated 7,449 counts and produced 75.2 MB at 2,302 MiB peak RSS. The short mixed run was slower with Pc3D off. The larger runs differed by less than 0.4% with the diagnostic off. The avoidance benchmark averaged 128.6 ms per bracketed ray before the change and 128.9 ms with triggered review enabled. The short encounter does not trigger integration. Append `pc3d` to `mix run dev/avoidance_benchmark.exs` for this comparison.
 
 ## Triage received CDMs
 
