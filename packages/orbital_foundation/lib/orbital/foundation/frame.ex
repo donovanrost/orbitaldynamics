@@ -82,10 +82,12 @@ defmodule Orbital.Foundation.Frame do
   def earth_moon_rotating(center \\ :earth_moon_barycenter)
 
   def earth_moon_rotating(:earth_moon_barycenter),
-    do: new!(:emb_rotating, :earth_moon_barycenter, :earth_moon_rotating)
+    do: new!(:earth_moon_rotating_emb, :earth_moon_barycenter, :earth_moon_rotating)
 
-  def earth_moon_rotating(:earth), do: new!(:earth_rotating, :earth, :earth_moon_rotating)
-  def earth_moon_rotating(:moon), do: new!(:moon_rotating, :moon, :earth_moon_rotating)
+  def earth_moon_rotating(:earth),
+    do: new!(:earth_moon_rotating_earth, :earth, :earth_moon_rotating)
+
+  def earth_moon_rotating(:moon), do: new!(:earth_moon_rotating_moon, :moon, :earth_moon_rotating)
 
   @doc """
   Returns true when two frames are the same explicit frame label.
