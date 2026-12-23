@@ -431,7 +431,7 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
 
       windows =
         if Map.has_key?(options, :retry) do
-          first = Map.put(hd(windows), :relay, true)
+          first = Map.put(hd(windows), :fixed_session, true)
           [Map.update!(first, "ends_at_s", &(&1 + 10)), first]
         else
           windows
