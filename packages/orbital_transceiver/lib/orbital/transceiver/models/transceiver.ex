@@ -17,6 +17,20 @@ defmodule Orbital.Transceiver.Models.Transceiver do
       "pointing_model" => "nadir"
     }
 
+  def contact_rate(session), do: session.rate
+
+  def contact_sample(state, session) do
+    {:ok, env} = SphericalScene.environment_at(session.scene, state)
+    {:ok, e} = evaluate_raw(state, nil, session)
+    unless Evaluation.feasible?(e), do: raise(ArgumentError, "RF sample outside link window")
+
+    %{
+      "position_km" => Tuple.to_list(state.position_km),
+      "to_fixed" => Enum.map(Tuple.to_list(env.to_fixed), &Tuple.to_list/1),
+      "margin_db" => e.metrics["link_margin_db"]
+    }
+  end
+
   def discovery, do: Orbital.Transceiver.Discovery
   def pair_screen, do: Orbital.MissionAnalysis.SampledScreen
   def shared_search_key(request), do: Support.search_key(request)

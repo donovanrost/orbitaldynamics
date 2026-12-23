@@ -8,6 +8,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Budget do
   alias Orbital.MissionVerification.PlanValidation.DataStorage
 
   def verify(inputs, report, budget) do
+    inputs = Orbital.MissionVerification.PlanValidation.Contacts.resource_inputs(inputs)
     study = DataStorage.with_operations!(inputs["study"])
     {issues, assets} = DataStorage.check(inputs, report, "data_budget")
     require!(issues == [], "independent recorder replay failed")

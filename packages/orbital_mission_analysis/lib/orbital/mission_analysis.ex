@@ -221,6 +221,17 @@ defmodule Orbital.MissionAnalysis do
         do: raise(ArgumentError, "spacecraft sources require typed admission")
 
       validate_inputs!(assets, requests, attitude)
+
+      contact =
+        Scheduling.ContactPlan.validate!(
+          opts[:contact_plan],
+          assets,
+          requests,
+          attitude,
+          scheduling
+        )
+
+      if contact && shared, do: raise(ArgumentError, "contact_plan cannot mix with shared demand")
       if shared, do: Scheduling.SharedDemand.request_map!(requests, shared.sites)
       attitude = Orbital.MissionAnalysis.Models.Loads.bind(attitude, assets, requests)
       samples = if is_nil(typed), do: Enum.sum(Enum.map(assets, &sample_count(&1, refinement)))
@@ -510,7 +521,7 @@ defmodule Orbital.MissionAnalysis do
                        refinement,
                        separation,
                        context,
-                       {scheduling, capture, shared}
+                       {scheduling, capture, contact || shared}
                      )
                    end)
 
@@ -887,6 +898,21 @@ defmodule Orbital.MissionAnalysis do
         if(refinement, do: refinement.minimum_sample_count, else: 0)
       )
 
+  defp scheduling_evidence(report, %{"contact_allocation" => ledger}) do
+    report
+    |> Map.put("contact_allocation", ledger)
+    |> Map.update!("model_limits", fn limits ->
+      [
+        "chronological RF allocation with sampled link checks; no global optimality claim"
+        | limits --
+            [
+              "one asset and one continuous activity per fulfilled request",
+              "deterministic value-first greedy scheduling; no global optimality claim"
+            ]
+      ]
+    end)
+  end
+
   defp scheduling_evidence(report, nil), do: report
 
   defp scheduling_evidence(report, %{"strategy" => "shared_site_demand"} = search) do
@@ -1030,7 +1056,9 @@ defmodule Orbital.MissionAnalysis do
           refinement,
           state_at,
           capture,
-          feedback? || (attitude != nil and shared != nil and shared[:additive] == true),
+          feedback? ||
+            (attitude != nil and shared != nil and
+               (shared[:additive] == true or is_map(shared[:plan]))),
           shared
         )
 
@@ -1110,6 +1138,30 @@ defmodule Orbital.MissionAnalysis do
         if(scheduling, do: scheduling.work_budget, else: nil),
         fn ->
           cond do
+            shared && shared[:plan] ->
+              case physical.({:contacts, opportunities, shared}, []) do
+                {:ok, a, d, b, {:sets, att, bookings}} ->
+                  ledger =
+                    Scheduling.ContactLedger.build(
+                      shared,
+                      bookings,
+                      requests,
+                      asset_map,
+                      sessions,
+                      state_at
+                    )
+
+                  {:ok, a, d, b, att,
+                   %{
+                     "contact_allocation" => ledger,
+                     "trials" => [],
+                     "status" => "chronological_contacts"
+                   }}
+
+                other ->
+                  other
+              end
+
             shared && shared[:mode] == :verified ->
               [asset] = assets
 
@@ -1386,6 +1438,7 @@ defmodule Orbital.MissionAnalysis do
                  :sparse_grid_budget,
                  :admission,
                  :shared_demand,
+                 :contact_plan,
                  :verification_sink,
                  :report_sink,
                  :discovery_nodes,

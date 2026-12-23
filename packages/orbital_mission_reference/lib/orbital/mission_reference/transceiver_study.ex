@@ -141,8 +141,42 @@ defmodule Orbital.MissionReference.TransceiverStudy do
         |> put_in(["resources", "assets", id], [battery, recorder])
       end)
 
-    {mission, study}
+    {mission, Map.put(study, "contact_plan", plan(mission))}
   end
 
-  def options(mission), do: Orbital.MissionReference.ImagingStudy.options(mission)
+  def plan(mission) do
+    assets = Map.new(mission["assets"], &{&1["id"], %{"links" => 1, "handover_s" => 2}})
+    requests = mission["requests"]
+
+    terminals =
+      Map.new(
+        requests,
+        &{&1["target"]["id"], %{"antennas" => 1, "setup_s" => 0, "teardown_s" => 0}}
+      )
+
+    demands =
+      Map.new(requests, fn r ->
+        {r["id"],
+         %{
+           "members" => [r["id"]],
+           "assets" => Enum.sort(Map.keys(assets)),
+           "starts_at_s" => r["starts_at_s"],
+           "ends_at_s" => r["ends_at_s"],
+           "priority" => r["value"],
+           "direction" => r["parameters"]["direction"],
+           "from_storage" => Map.get(r["parameters"], "from_storage", false),
+           "min_session_s" => r["duration_s"],
+           "max_session_s" => r["duration_s"],
+           "min_gap_s" => 0,
+           "kind" => "link_s",
+           "amount" => r["duration_s"],
+           "period_s" => trunc(r["ends_at_s"] - r["starts_at_s"])
+         }}
+      end)
+
+    %{"assets" => assets, "terminals" => terminals, "demands" => demands, "sample_step_s" => 5}
+  end
+
+  def options(mission),
+    do: Orbital.MissionReference.ImagingStudy.options(mission) |> Keyword.delete(:shared_demand)
 end

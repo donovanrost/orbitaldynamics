@@ -80,7 +80,12 @@ defmodule Orbital.MissionAnalysis.Model do
   @callback site_service(Request.t()) :: map()
   @callback contributions([StateVector.t()], term()) ::
               {:ok, [{number(), list()}]} | {:error, term()}
-  @optional_callbacks site_service: 1,
+  @doc "Fixed information rate and evidence for a schedulable RF operating point."
+  @callback contact_rate(term()) :: number()
+  @callback contact_sample(StateVector.t(), term()) :: map()
+  @optional_callbacks contact_rate: 1,
+                      contact_sample: 2,
+                      site_service: 1,
                       contributions: 2,
                       discovery: 0,
                       fidelity_declaration: 0,

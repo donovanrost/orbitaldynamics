@@ -52,6 +52,8 @@
        "orbital/mission_reference/illumination_sizing",
        "orbital/mission_reference/imaging_study",
        "orbital/mission_reference/transceiver_study",
+       "orbital/mission_reference/contact_study",
+       "orbital/mission_reference/contact_replay",
        "orbital/mission_reference/reaction_wheel_quality_cases",
        "orbital/mission_reference/verification_baseline",
        "orbital/mission_reference/wheel_check"

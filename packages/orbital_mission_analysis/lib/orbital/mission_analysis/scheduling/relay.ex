@@ -322,7 +322,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.Relay do
         do: Map.put(cache, :relay_retry, %{}),
         else: cache
 
-    case attempt(p, {:ok, a, d, b, cache}, ctx, minimum) do
+    case Orbital.MissionAnalysis.Scheduling.Intervals.attempt(
+           p,
+           {:ok, a, d, b, cache},
+           elem(ctx.evaluate, 0),
+           minimum,
+           "site_physical_trials"
+         ) do
       {:accepted, next, pass} -> {:accepted, clear_retry(next), pass}
       {:refused, next} -> {:refused, clear_retry(next)}
       error -> error
@@ -330,22 +336,4 @@ defmodule Orbital.MissionAnalysis.Scheduling.Relay do
   end
 
   defp clear_retry({:ok, a, d, b, cache}), do: {:ok, a, d, b, Map.delete(cache, :relay_retry)}
-
-  defp attempt(p, state, ctx, minimum) do
-    row = Map.merge(p.row, %{"starts_at_s" => p.start, "ends_at_s" => p.stop, :relay => true})
-
-    case Budget.time_stage("site_physical_trials", fn -> elem(ctx.evaluate, 0).(row, state) end) do
-      {:cont, {:ok, _, [%{"reason" => "selected"} | _], _, _} = next} ->
-        {:accepted, next, p}
-
-      {:cont, next} when p.stop > p.start + minimum ->
-        attempt(%{p | stop: p.start + minimum}, next, ctx, minimum)
-
-      {:cont, next} ->
-        {:refused, next}
-
-      {:halt, error} ->
-        error
-    end
-  end
 end

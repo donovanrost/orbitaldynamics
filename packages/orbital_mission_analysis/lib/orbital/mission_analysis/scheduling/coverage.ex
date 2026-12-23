@@ -1,4 +1,6 @@
 defmodule Orbital.MissionAnalysis.Scheduling.Coverage do
+  alias Orbital.MissionAnalysis.Scheduling.Intervals
+
   @moduledoc "Sampled coverage from piecewise bookings. No interpolation across a membership change."
 
   def fields,
@@ -100,11 +102,11 @@ defmodule Orbital.MissionAnalysis.Scheduling.Coverage do
           {last, gaps} =
             Enum.reduce(lit, {a, acc}, fn {t, u, _, _}, {last, gaps} ->
               if t >= a and u <= b,
-                do: {u, gap(last, t, a, b, departures, gaps)},
+                do: {u, Intervals.gap(last, t, a, b, departures, gaps)},
                 else: {last, gaps}
             end)
 
-          gap(last, b, a, b, departures, gaps)
+          Intervals.gap(last, b, a, b, departures, gaps)
       end
       |> Enum.reverse()
 
@@ -139,19 +141,5 @@ defmodule Orbital.MissionAnalysis.Scheduling.Coverage do
       "min_ratio" => if(low, do: low / target, else: :null),
       "surplus_beam_s" => Enum.sum_by(lit, &elem(&1, 3))
     }
-  end
-
-  defp gap(t, u, _, _, _, acc) when t >= u, do: acc
-
-  defp gap(t, u, a, b, ends, acc) do
-    kind =
-      cond do
-        t == a -> "start"
-        u == b -> "end"
-        MapSet.member?(ends, t) -> "handover"
-        true -> "interior"
-      end
-
-    [%{"from" => t, "to" => u, "length_s" => u - t, "kind" => kind} | acc]
   end
 end

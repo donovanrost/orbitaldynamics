@@ -213,7 +213,14 @@ defmodule Orbital.MissionAnalysis.Scheduling.CommandDelivery do
       overlap?(a, b) and
         (a["ground_station_id"] == b["ground_station_id"] or a["scenario_id"] == b["scenario_id"])
 
-  defp overlap?(a, b), do: a["starts_at_s"] < b["ends_at_s"] and b["starts_at_s"] < a["ends_at_s"]
+  defp overlap?(a, b),
+    do:
+      Orbital.MissionAnalysis.Scheduling.Intervals.overlap?(
+        a["starts_at_s"],
+        a["ends_at_s"],
+        b["starts_at_s"],
+        b["ends_at_s"]
+      )
 
   @doc "Spacecraft whose allocated contacts block service: all of them unless the config names some."
   def service_blocking?(c, asset_id),

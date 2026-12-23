@@ -134,8 +134,17 @@ defmodule Orbital.MissionReference.PlanRevision.Snapshot do
         a["request_id"]
       end)
 
-    unless length(Enum.uniq(activity_ids)) == length(activity_ids),
-      do: raise(ArgumentError, "duplicate scheduled request identity")
+    unless is_map(r["contact_allocation"]) or
+             length(Enum.uniq(activity_ids)) == length(activity_ids),
+           do: raise(ArgumentError, "duplicate scheduled request identity")
+
+    if ledger = r["contact_allocation"] do
+      ids = Enum.map(r["activities"], & &1["id"])
+
+      unless is_list(ledger["sessions"]) and length(Enum.uniq(ids)) == length(ids) and
+               Enum.sort(ids) == Enum.sort(Enum.map(ledger["sessions"], & &1["activity_id"])),
+             do: raise(ArgumentError, "contact snapshot requires one reservation per activity")
+    end
 
     for request <- r["requests"] do
       unless request["request_id"] in activity_ids == (request["status"] == "scheduled"),

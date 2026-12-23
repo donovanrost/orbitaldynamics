@@ -248,7 +248,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     request = requests[opportunity["request_id"]]
 
     request =
-      if opportunity[:relay],
+      if opportunity[:fixed_session],
         do: %{request | duration_s: opportunity["ends_at_s"] - opportunity["starts_at_s"]},
         else: request
 
@@ -305,7 +305,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     case result do
       {:selected, start, profile, assessment, cache} ->
         activity = %{
-          "id" => "activity:#{opportunity["id"]}",
+          "id" => opportunity[:session_id] || "activity:#{opportunity["id"]}",
           "opportunity_id" => opportunity["id"],
           "request_id" => request.id,
           "asset_id" => asset.id,
@@ -567,6 +567,25 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   end
 
   defp reduce_candidates(
+         {:contacts, rows, policy},
+         requests,
+         separation,
+         initial,
+         sessions,
+         evaluate
+       ) do
+    Orbital.MissionAnalysis.Scheduling.Contacts.run(
+      rows,
+      requests,
+      sessions,
+      policy,
+      separation,
+      initial,
+      prefix_evaluator(sessions, evaluate)
+    )
+  end
+
+  defp reduce_candidates(
          {:sets, rows, options, sessions, state_at, assets},
          requests,
          separation,
@@ -583,33 +602,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       separation,
       state_at,
       initial,
-      fn row, {:ok, a, d, b, cache} ->
-        Budget.count_stage("site_evaluator_calls")
-
-        # The battery fold checks the exact prefix at each cadence. Keep
-        # separate labels across interleaved assets, publishing only on commit.
-        id = row["asset_id"]
-        prefixes = Map.get(cache, :site_prefixes, %{})
-        cache = Map.put(cache, :battery_prefix, Map.get(prefixes, id, %{}))
-
-        case evaluate.(row, sessions, {:ok, a, d, b, cache}) do
-          {:cont, {:ok, acts, [decision | _] = decisions, balances, next}} ->
-            prefixes =
-              if decision["reason"] == "selected",
-                do: Map.put(prefixes, id, next.battery_prefix),
-                else: prefixes
-
-            next =
-              next
-              |> Map.drop([:battery_prefix, :resource_mesh])
-              |> Map.put(:site_prefixes, prefixes)
-
-            {:cont, {:ok, acts, decisions, balances, next}}
-
-          other ->
-            other
-        end
-      end,
+      prefix_evaluator(sessions, evaluate),
       &rollback_set/2
     )
   end
@@ -635,6 +628,36 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
   defp reduce_candidates(rows, _, _, initial, sessions, evaluate),
     do: Enum.reduce_while(rows, initial, &evaluate.(&1, sessions, &2))
+
+  defp prefix_evaluator(sessions, evaluate) do
+    fn row, {:ok, a, d, b, cache} ->
+      Budget.count_stage("site_evaluator_calls")
+
+      # The battery fold checks the exact prefix at each cadence. Keep
+      # separate labels across interleaved assets, publishing only on commit.
+      id = row["asset_id"]
+      prefixes = Map.get(cache, :site_prefixes, %{})
+      cache = Map.put(cache, :battery_prefix, Map.get(prefixes, id, %{}))
+
+      case evaluate.(row, sessions, {:ok, a, d, b, cache}) do
+        {:cont, {:ok, acts, [decision | _] = decisions, balances, next}} ->
+          prefixes =
+            if decision["reason"] == "selected",
+              do: Map.put(prefixes, id, next.battery_prefix),
+              else: prefixes
+
+          next =
+            next
+            |> Map.drop([:battery_prefix, :resource_mesh])
+            |> Map.put(:site_prefixes, prefixes)
+
+          {:cont, {:ok, acts, decisions, balances, next}}
+
+        other ->
+          other
+      end
+    end
+  end
 
   defp evaluate_group(rows, sessions, {:ok, prior, decisions, balances, cache}, evaluate) do
     all = Map.merge(Map.get(cache, :route_sessions, %{}), sessions)

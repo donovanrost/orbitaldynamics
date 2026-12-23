@@ -5,6 +5,7 @@ defmodule Orbital.MissionReference.TransceiverStudyTest do
   test "both directions survive planning, verification and recorder replay" do
     {mission, study} = TransceiverStudy.inputs!(1, 12)
     report = Reference.run!(mission, study, TransceiverStudy.options(mission))
+    assert :ok = Orbital.MissionReference.ContactReplay.verify!(mission, study, report)
     PortableArtifact.assert_portable({mission, study, report})
     resources = report["attitude_planning"]["resource_feasibility"]
     assert resources["status"] == "supported"
@@ -40,7 +41,14 @@ defmodule Orbital.MissionReference.TransceiverStudyTest do
 
     for stored <- [true, false] do
       one = %{mission | "requests" => [put_in(tx, ["parameters", "from_storage"], stored)]}
-      result = Reference.run!(one, empty, TransceiverStudy.options(one))
+
+      result =
+        Reference.run!(
+          one,
+          Map.put(empty, "contact_plan", TransceiverStudy.plan(one)),
+          TransceiverStudy.options(one)
+        )
+
       assert length(result["activities"]) == if(stored, do: 0, else: 1)
     end
   end

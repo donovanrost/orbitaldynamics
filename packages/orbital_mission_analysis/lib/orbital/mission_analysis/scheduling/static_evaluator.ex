@@ -22,7 +22,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.StaticEvaluator do
       r = request_map[opportunity["request_id"]]
 
       r =
-        if opportunity[:relay],
+        if opportunity[:fixed_session],
           do: %{r | duration_s: opportunity["ends_at_s"] - opportunity["starts_at_s"]},
           else: r
 

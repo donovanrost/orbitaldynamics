@@ -8,6 +8,9 @@ defmodule Orbital.MissionReference.PlanRevision.Diff do
     Snapshot.validate_report!(before)
     Snapshot.validate_report!(after_plan)
 
+    if before["contact_allocation"] || after_plan["contact_allocation"],
+      do: raise(ArgumentError, "request-identity diff cannot represent repeated contact sessions")
+
     unless before["time_system"] == after_plan["time_system"],
       do: raise(ArgumentError, "cannot diff different time systems")
 

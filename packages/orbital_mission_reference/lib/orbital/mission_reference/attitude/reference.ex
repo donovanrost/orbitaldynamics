@@ -295,7 +295,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
       study,
       ~w(study_id mission_manifest resolution_level refinement attitude) ++
         Enum.filter(
-          ~w(path_constraints horizon resources opportunity_search scheduling state_quality_policy continuations rolling_horizon saved_motion),
+          ~w(path_constraints horizon resources opportunity_search scheduling contact_plan state_quality_policy continuations rolling_horizon saved_motion),
           &Map.has_key?(study, &1)
         ),
       "attitude study"
@@ -564,6 +564,7 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         }
       )
       |> Keyword.put(:shared_demand, opts[:shared_demand])
+      |> Keyword.put(:contact_plan, study["contact_plan"])
       |> Keyword.put(:report_sink, opts[:report_sink])
       |> Keyword.put(:verification_sink, opts[:verification_sink])
       |> Keyword.put(:admission, opts[:admission])
@@ -697,7 +698,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
     providers = provider_evidence(prepared.assets, declared)
 
     if map_size(providers) == 0 do
-      %{}
+      if study["contact_plan"],
+        do: %{"integration_anchor_step_s" => prepared.anchor_step_s},
+        else: %{}
     else
       %{
         "integration_anchor_step_s" => prepared.anchor_step_s,

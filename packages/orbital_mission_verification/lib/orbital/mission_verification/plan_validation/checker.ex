@@ -1,6 +1,6 @@
 defmodule Orbital.MissionVerification.PlanValidation.Checker do
   @moduledoc "Independent structural and bus power accounting checks over JSON artifacts. No planning helpers or physical evaluators are called."
-  alias Orbital.MissionVerification.PlanValidation.{Battery, Hardware}
+  alias Orbital.MissionVerification.PlanValidation.{Battery, Contacts, Hardware}
   @tol 1.0e-8
   @placement ~w(request_id asset_id starts_at_s ends_at_s)
 
@@ -74,6 +74,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           Orbital.MissionVerification.PlanValidation.Commands.snapshot(i, r, label) ++
           Orbital.MissionVerification.PlanValidation.Coverage.snapshot(i, r, label) ++
           Orbital.MissionVerification.PlanValidation.Trajectories.snapshot(i, r, label) ++
+          Contacts.snapshot(i, r, label) ++
           identity(s, label) ++
           check(
             r["format"] == "mission_analysis.v1" and
@@ -95,7 +96,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           unique(
             Enum.reject(
               acts,
-              &coverage?(rm[&1["request_id"]])
+              &variable?(rm[&1["request_id"]])
             ),
             "request_id",
             label
@@ -240,6 +241,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
           Orbital.MissionVerification.PlanValidation.StateQuality.check(i, label) ++
           Orbital.MissionVerification.PlanValidation.Continuations.check(i, r, label)
 
+      i = Contacts.resource_inputs(i)
+
       {battery_issues, expected} =
         resource_check(fn -> batteries(i, r, label) end, "battery_timeline", label)
 
@@ -274,6 +277,17 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
               result,
               "trusted_by_digest",
               ~w(mass_budget dry_mass fidelity curation document_references)
+            ),
+          else: result
+
+      result =
+        if study["contact_plan"],
+          do:
+            Map.update!(
+              result,
+              "scope",
+              &(&1 ++
+                  ["RF geometry and margin on saved states, lane occupancy and service ledgers"])
             ),
           else: result
 
@@ -935,15 +949,16 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
     costs(a["resource_budgets"], path)
   end
 
-  defp coverage?(%{"model" => "illumination"} = q),
+  defp variable?(%{"model" => "illumination"} = q),
     do: is_map(get_in(q, ~w(parameters site_service coverage)))
 
-  defp coverage?(_), do: false
+  defp variable?(%{"model" => "transceiver"}), do: true
+  defp variable?(_), do: false
 
   defp duration_ok?(a, q) do
     minimum = a["starts_at_s"] + q["duration_s"]
 
-    if coverage?(q),
+    if variable?(q),
       do: a["ends_at_s"] >= minimum,
       else: a["ends_at_s"] == minimum
   end

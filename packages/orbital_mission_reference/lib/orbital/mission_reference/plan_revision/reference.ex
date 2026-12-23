@@ -25,6 +25,10 @@ defmodule Orbital.MissionReference.PlanRevision.Reference do
     source = source!(snapshot)
     change = validate_change!(change, source, snapshot["snapshot_id"])
     baseline = snapshot["payload"]["report"]
+
+    if baseline["contact_allocation"],
+      do: raise(ArgumentError, "contact sessions cannot be revised as single-request commitments")
+
     selected = Map.new(baseline["activities"], &{&1["request_id"], &1})
 
     unless Enum.all?(change["protect_request_ids"], &Map.has_key?(selected, &1)),
