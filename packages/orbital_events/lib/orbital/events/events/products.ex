@@ -25,6 +25,10 @@ defmodule Orbital.Events.Events.Products do
     end
   end
 
+  @doc "The terrestrial ellipsoid and Earth orientation path used by Earth-only execution policies."
+  def earth_access_capability,
+    do: search_capabilities(:ground_station_access, :reference_ellipsoid)
+
   defp search_capabilities(kind, surface_model) do
     %{
       detector: :shared_event_search,

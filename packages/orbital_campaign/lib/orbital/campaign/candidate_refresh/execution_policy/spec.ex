@@ -70,7 +70,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @propagator_capability J2Drag.capabilities()
 
-  @access_capability Orbital.Events.Events.Products.capabilities(:ground_station_access)
+  @access_capability Orbital.Events.Events.Products.earth_access_capability()
 
   @eclipse_capability Orbital.Events.Events.Products.capabilities(
                         :finite_sun_spherical_occultation
