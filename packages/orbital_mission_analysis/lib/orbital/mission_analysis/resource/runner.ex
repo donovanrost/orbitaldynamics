@@ -92,6 +92,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   end
 
   defp validate_commands!(modes, entries) do
+    for %{module: ThermalNetwork, session: s} <- entries, {_, parameters} <- modes do
+      ThermalNetwork.Config.validate_mode!(s, parameters)
+    end
+
     for {_, %{"array_commands" => commands}} <- modes do
       unless is_map(commands),
         do: raise(ArgumentError, "expected array commands keyed by panel ID")
@@ -1522,7 +1526,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         else: cache
 
     if model.module == ThermalNetwork do
-      Budget.count_stage("thermal_scalar")
+      Budget.count_stage(if(dt == 0, do: "thermal_initial", else: "thermal_scalar"))
       if is_map_key(model.session, :drives), do: Budget.count_stage("thermal_linked_scalar")
     end
 

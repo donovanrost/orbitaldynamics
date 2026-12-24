@@ -118,6 +118,6 @@ MIX_ENV=test mix orbital.mission.validate \
 The synthetic example uses C = 100 J/K, initial 304 K, sink 290 K, base rejection
 0.1 W/K, a 310 K hot limit, 100 W service heat and 5 W/K additional cooldown
 rejection. These intentionally small illustrative values are not estimates of
-Reflect Orbital hardware. Without cooldown the service is withheld; a declared
+any real hardware. Without cooldown the service is withheld. A declared
 20-second cooldown makes it possible. Four cycles continue and complete cooldown
 and service without resetting temperature or charging static costs twice.

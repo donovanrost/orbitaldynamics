@@ -748,6 +748,53 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       })
     end
 
+    test "roundoff beyond the exact reach still resolves a crossing", %{scene: scene} do
+      alias Orbital.MissionAnalysis.Resource.ThermalNetwork
+      f = {asset, _, a, b} = fixture(scene, false, 1)
+      # Exact rise 4.5 ulps, threshold 5 ulps, two numerical half steps
+      # each round the two stage increments to 2 and 1 ulps.
+      ulp = :math.pow(2, -44)
+
+      node = %{
+        "id" => "bus",
+        "initial_temperature_k" => 300.0,
+        "heat_capacity_j_k" => 1.0,
+        "survival" => [150, 500],
+        "operating" => [200, 300 + 5 * ulp]
+      }
+
+      c = %{
+        "nodes" => [node, Map.put(node, "id", "passive")],
+        "surfaces" => [],
+        "heaters" => [],
+        "couplings" => [],
+        "absolute_tolerance_k" => 0.5,
+        "max_substeps_per_interval" => 8,
+        "phase_heat_w" => %{"hold" => %{}}
+      }
+
+      net = prepared("net", ThermalNetwork, c, asset, scene)
+
+      segment =
+        update_in(
+          mixed_segment(a, b, "hold", 0, false),
+          [:mode, "parameters"],
+          &Map.merge(&1, %{
+            "network_heat_w" => %{"bus" => 4.5 * ulp},
+            "network_operating" => ["bus"],
+            "network_rejection_w_k" => %{}
+          })
+        )
+
+      opts = [models: fn _ -> [net] end, segments: [segment], steps: [1.0]]
+      assert {{%{"status" => "violated"}, _, _}, _} = compare(f, scene, opts)
+      input = Map.put(segment, :interval_start_s, 0.0)
+      {:ok, x, _} = ThermalNetwork.step(net.initial, input, 1.0, net.session)
+      hot = x["thermal_history"]["bus"]["limits"]["thermal_bus_operating_hot"]
+      assert hot["method"] == "resolved"
+      assert hot["outside_s"] > 0 and hot["first_crossing_s"] > 0
+    end
+
     test "native replay returns a reachable interior limit to the dense search", %{scene: scene} do
       alias Orbital.MissionAnalysis.Resource.ThermalNetwork
       f = {asset, _, a, b} = fixture(scene, false, 1000)

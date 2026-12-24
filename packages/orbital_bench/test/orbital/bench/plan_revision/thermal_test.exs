@@ -46,7 +46,23 @@ defmodule Orbital.Bench.PlanRevision.ThermalTest do
              "strip" => false
            }
 
-    assert is_map(Advance.accept!(root, u).execution_checkpoint)
+    advanced = Advance.run!(root, u)
+    assert is_map(advanced.execution_checkpoint)
+    child = advanced.revised_snapshot
+    assert Checker.snapshot(child)["status"] == "passed"
+    [battery, network] = child["payload"]["inputs"]["study"]["resources"]["assets"]["demo-3"]
+    saved = u["assets"]["demo-3"]
+    assert battery["configuration"]["initial_wh"] == saved["battery_energy_wh"]["battery"]
+
+    for n <- network["configuration"]["nodes"] do
+      assert n["initial_temperature_k"] ==
+               saved["thermal_network_state"]["network"]["temperature_k"][n["id"]]
+    end
+
+    for h <- network["configuration"]["heaters"] do
+      assert h["initially_on"] == saved["thermal_network_state"]["network"]["heaters"][h["id"]]
+    end
+
     bad = put_in(u, ["assets", "demo-3", "thermal_network_state", "network", "heaters"], %{})
     assert_raise ArgumentError, fn -> Advance.accept!(root, bad) end
 

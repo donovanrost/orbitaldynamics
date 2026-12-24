@@ -117,7 +117,19 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
           {acc, cache, 0}
       end
 
-    if k == n, do: {%{acc | last: seg.stop}, cache}, else: scalar.(k, {acc, cache})
+    if k == n do
+      {%{acc | last: seg.stop}, cache}
+    else
+      reason =
+        case result do
+          {%{count: _}, _} -> "solver_or_limit"
+          {nil, _} -> "geometry"
+          _ -> "eligibility"
+        end
+
+      Budget.count_stage("thermal_fallback_" <> reason <> "_" <> seg.phase)
+      scalar.(k, {acc, cache})
+    end
   end
 
   defp electrical(nil, _, _), do: {:ok, nil}

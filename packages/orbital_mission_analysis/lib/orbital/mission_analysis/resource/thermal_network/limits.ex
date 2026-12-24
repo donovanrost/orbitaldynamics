@@ -8,12 +8,40 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Limits do
     speed = Solver.rates({nodes, session.edges, nil}, temps)
     total = Enum.zip_with(nodes, speed, fn {c, _, _, _, _}, v -> c * abs(v) end) |> Enum.sum()
 
-    rows =
+    # The reach bound applies to the exact flow. Check every numerical
+    # endpoint too, including the midpoint of each doubled step.
+    screens =
       Enum.with_index(session.nodes, fn n, i ->
         t = Enum.at(temps, i)
         bounds = bounds(n, n.id in active)
         reach = dt * total / n.c
-        dense = Enum.any?(bounds, fn {_, sign, limit} -> sign * (t - limit) <= reach end)
+        [lo, hi] = n.limits[if(n.id in active, do: "operating", else: "survival")]
+
+        dense =
+          t - lo <= reach or hi - t <= reach or
+            Enum.any?(steps, fn {_, _, _, y, _, _} ->
+              v = Enum.at(y, i)
+              v < lo or v > hi
+            end)
+
+        {n.id, i, t, bounds, dense}
+      end)
+
+    steps =
+      if not session.analytic and Enum.any?(screens, &elem(&1, 4)) do
+        {dense_steps, _} =
+          Enum.map_reduce(steps, speed, fn {a, h, x, y, _, _}, f ->
+            g = Solver.rates({nodes, session.edges, nil}, y)
+            {{a, h, x, y, f, g}, g}
+          end)
+
+        dense_steps
+      else
+        steps
+      end
+
+    rows =
+      Enum.map(screens, fn {id, i, t, bounds, dense} ->
         pieces = Enum.flat_map(steps, &pieces(&1, i, dense))
 
         {lo, hi} =
@@ -21,7 +49,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Limits do
             {min(l, min(x, y)), max(h, max(x, y))}
           end)
 
-        {n.id, lo, hi, dense, bounds, pieces}
+        {id, lo, hi, dense, bounds, pieces}
       end)
 
     summarize(rows, start, history)

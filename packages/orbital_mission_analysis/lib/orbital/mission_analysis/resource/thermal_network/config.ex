@@ -176,6 +176,20 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
     }
   end
 
+  # Check declared mode inputs before scheduling. Missing inputs retain
+  # the regular unknown-result semantics of sampled resource replay.
+  def validate_mode!(s, parameters) do
+    mode_terms(
+      s,
+      Map.get(parameters, "network_heat_w", %{}),
+      Map.get(parameters, "network_rejection_w_k", %{}),
+      Map.get(parameters, "network_operating", []),
+      %{}
+    )
+
+    :ok
+  end
+
   def inputs(s, mode, phase) do
     with %{
            "parameters" => %{
@@ -185,21 +199,23 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
            }
          } <- mode,
          {:ok, extra} <- Map.fetch(s.phases, phase) do
-      heat = loads(heat, s.index)
-      reject = loads(reject, s.index)
-      Enum.each(list(active, 0, 32), &lookup(s.index, &1))
-
-      nodes =
-        for n <- s.nodes do
-          q = Map.get(heat, n.id, 0.0) + Map.get(extra, n.id, 0.0)
-          k = n.k + Map.get(reject, n.id, 0.0)
-          if k > 0 and is_nil(n.sink), do: raise(ArgumentError, "rejection requires a sink")
-          {n.c, q, k, n.sink || 0.0, 0.0}
-        end
-
+      nodes = mode_terms(s, heat, reject, active, extra)
       {:ok, nodes, active}
     else
       _ -> :unknown
+    end
+  end
+
+  defp mode_terms(s, heat, reject, active, extra) do
+    heat = loads(heat, s.index)
+    reject = loads(reject, s.index)
+    Enum.each(list(active, 0, 32), &lookup(s.index, &1))
+
+    for n <- s.nodes do
+      q = Map.get(heat, n.id, 0.0) + Map.get(extra, n.id, 0.0)
+      k = n.k + Map.get(reject, n.id, 0.0)
+      if k > 0 and is_nil(n.sink), do: raise(ArgumentError, "rejection requires a sink")
+      {n.c, q, k, n.sink || 0.0, 0.0}
     end
   end
 

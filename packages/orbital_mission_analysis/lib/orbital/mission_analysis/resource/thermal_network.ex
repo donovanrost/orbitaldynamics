@@ -55,7 +55,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
        "integration" => "SDIRK2 step doubling or analytic linear singleton",
        "limits" => [
          "Left-edge sampled thermostat, held until the next grid boundary.",
-         "Extrema use accepted endpoints unless a limit is reachable. Crossings and interior extrema are numerically resolved to tolerance, not certified.",
+         "Extrema use accepted endpoints unless a limit is reachable. Cubic Hermite extrema and crossings are not certified. Step doubling controls local endpoint error estimates, with no separate interpolation error control.",
          "Diffuse spherical Earth with uniform outgoing IR and sub-satellite cosine albedo."
        ]
      })}
@@ -74,6 +74,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
       "temperature_k" => Map.new(s.nodes, &{&1.id, &1.t}),
       "heaters" => Map.new(s.heaters, &{&1.id, &1.initial}),
       "thermal_history" => %{},
+      "limiting_node" => :null,
       "heater_energy_j" => 0.0,
       "solver_retries" => 0
     }
@@ -154,6 +155,11 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   end
 
   def step(state, input, dt, s) do
+    stage = if dt == 0, do: "thermal_initial_ms", else: "thermal_scalar_ms"
+    Orbital.MissionAnalysis.Budget.time_stage(stage, fn -> advance(state, input, dt, s) end)
+  end
+
+  defp advance(state, input, dt, s) do
     temps = Enum.map(s.ids, &Map.fetch!(state["temperature_k"], &1))
 
     with true <- s.heaters == [] or is_map(s[:battery]),

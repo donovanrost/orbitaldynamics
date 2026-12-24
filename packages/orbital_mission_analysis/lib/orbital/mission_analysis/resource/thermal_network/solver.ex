@@ -26,11 +26,8 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Solver do
 
     case trial(sys, t, h, tol) do
       {mid, y, l1, l2, error} when error <= tol ->
-        f0 = rates(sys, t)
-        fm = rates(sys, mid)
-        f1 = rates(sys, y)
         next = if h == stop - a, do: stop, else: a + h
-        steps = [{a + half, half, mid, y, fm, f1}, {a, half, t, mid, f0, fm} | steps]
+        steps = [{a + half, half, mid, y, nil, nil}, {a, half, t, mid, nil, nil} | steps]
 
         advance(
           sys,

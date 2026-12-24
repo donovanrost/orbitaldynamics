@@ -138,7 +138,10 @@ If a limit is reachable, cubic Hermite interpolation searches stationary
 points and crossings, including excursions with safe interval endpoints.
 Otherwise the reported extrema use accepted step endpoints.
 
-**Extrema and crossings are numerically resolved to tolerance, not certified.**
+**Interior extrema and crossings are numerical estimates and are not certified.**
+Step doubling controls the local endpoint error estimate. Cubic Hermite
+interpolation has no separate error control. A numerical endpoint outside
+a limit always triggers the crossing search, even beyond the predicted reach.
 Inspect `thermal_history` for each node's extrema and each limit's
 `margin_k`, `method` (`endpoints` or `resolved`), `first_crossing_s` and
 `outside_s`. The smallest applicable margin identifies the limiting node.
