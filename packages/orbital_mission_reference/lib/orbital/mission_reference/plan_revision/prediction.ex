@@ -78,6 +78,7 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
         pose = pose!(report, source["study"], id, t)
 
         models = get_in(source, ["study", "resources", "assets", id]) || []
+        Enum.each(models, &Orbital.MissionReference.Design.Replay.require_energy_state!/1)
 
         batteries =
           Map.new(Enum.filter(models, &(&1["model"] == "battery")), fn model ->

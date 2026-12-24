@@ -1,14 +1,15 @@
 defmodule Orbital.MissionAnalysis.Resource.Battery do
   @moduledoc """
-  Ideal battery energy with explicit mode/phase loads and a replaceable generation provider.
+  Battery storage with explicit mode/phase loads and a replaceable generation provider.
   Power is watts, stored energy watt-hours, time seconds. Surplus is charged with
   declared efficiency; deficits are supplied with declared discharge efficiency.
   Capacity clips excess generation; unmet demand and curtailed surplus are bus-side watt-hours. Stored energy is battery-side, never negative
   storage. Source geometry is owned by the configured generation provider;
-  battery thermal, voltage and degradation dynamics are not modeled.
+  choose equivalent_circuit storage for voltage, heat and study-level ageing.
   """
   @behaviour Orbital.MissionAnalysis.Resource.Model
   alias Orbital.MissionAnalysis.Path.CheckResult
+  alias __MODULE__.Circuit
   alias Orbital.MissionAnalysis.Support
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Path.Result
@@ -144,7 +145,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   defmodule Session do
     @moduledoc false
     @enforce_keys [:configuration, :generation_module, :generation_session]
-    defstruct @enforce_keys ++ [:known_parameters, :charge_limit, :discharge_limit]
+    defstruct @enforce_keys ++
+                [:known_parameters, :charge_limit, :discharge_limit, :circuit, storage: :energy]
   end
 
   def prepare(asset, context, c) do
@@ -168,6 +170,93 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
   @doc "Prepare a battery with an explicitly trusted Generation provider; no module is loaded from JSON."
   def prepare_with_generation(asset, context, c, {provider, provider_config}) do
+    {known, limits, circuit} =
+      case c["storage"] do
+        "equivalent_circuit" -> {true, %{}, Circuit.prepare(c)}
+        _ -> energy_parameters(c)
+      end
+
+    unless is_map(c["phase_load_w"]) and Enum.all?(Map.keys(c["phase_load_w"]), &(&1 in @phases)),
+      do: raise(ArgumentError, "invalid battery motion phase loads")
+
+    Enum.each(c["phase_load_w"], fn {_, w} -> power!(w) end)
+
+    unless Code.ensure_loaded?(provider) and
+             Enum.all?([prepare: 3, boundaries: 1, evaluate: 2], fn {f, a} ->
+               function_exported?(provider, f, a)
+             end),
+           do: raise(ArgumentError, "generation provider must implement Resource.Generation")
+
+    with {:ok, generation_session, assumptions} when is_map(assumptions) <-
+           provider.prepare(asset, context, provider_config) do
+      assumptions =
+        Orbital.Artifact.JsonSafety.normalize_input!(
+          assumptions,
+          "generation assumptions"
+        )
+
+      {:ok,
+       %Session{
+         configuration: c,
+         storage: if(circuit, do: :equivalent_circuit, else: :energy),
+         circuit: circuit,
+         known_parameters: known,
+         charge_limit: c["max_charge_bus_w"],
+         discharge_limit: c["max_discharge_bus_w"],
+         generation_module: provider,
+         generation_session: generation_session
+       },
+       assumptions(
+         c,
+         circuit,
+         Map.merge(c, %{
+           "model" =>
+             if(map_size(limits) == 0,
+               do: "ideal_energy_balance_v1",
+               else: "rate_limited_energy_balance_v2"
+             ),
+           "mode_load_field" => "power_load_w",
+           "state_units" => %{
+             "energy_wh" => "battery-side Wh",
+             "unserved_wh" => "bus-side Wh",
+             "curtailed_wh" => "bus-side Wh"
+           },
+           "generation_provider" => Orbital.Artifact.Identifier.of(provider),
+           "generation_assumptions" => assumptions,
+           "generation_scope" => "bus-side source power from the captured generation provider",
+           "integration" =>
+             "frozen midpoint source power per interval, with declared source boundaries; geometric crossings may remain between samples"
+         })
+       )}
+    else
+      {:error, reason} ->
+        {:error, reason}
+
+      _ ->
+        raise ArgumentError,
+              "invalid generation preparation result; JSON-safe assumptions map required"
+    end
+  end
+
+  defp assumptions(_, nil, base), do: base
+
+  defp assumptions(_, _, base),
+    do: %{
+      base
+      | "model" => "equivalent_circuit_v1",
+        "state_units" => %{
+          "soc" => "1",
+          "polarization_v" => "cell V",
+          "throughput_ah" => "pack Ah",
+          "heat_j" => "J",
+          "unserved_wh" => "bus Wh",
+          "curtailed_wh" => "bus Wh"
+        },
+        "integration" =>
+          "midpoint generation, interval-start temperature, exponential polarization and bounded limit splitting"
+    }
+
+  defp energy_parameters(c) do
     Support.fields!(
       c,
       ~w(initial_wh capacity_wh reserve_wh charge_efficiency discharge_efficiency phase_load_w generation) ++
@@ -200,60 +289,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
       ) and
         Enum.all?(limits, fn {_, value} -> value != :null end)
 
-    unless is_map(c["phase_load_w"]) and Enum.all?(Map.keys(c["phase_load_w"]), &(&1 in @phases)),
-      do: raise(ArgumentError, "invalid battery motion phase loads")
-
-    Enum.each(c["phase_load_w"], fn {_, w} -> power!(w) end)
-
-    unless Code.ensure_loaded?(provider) and
-             Enum.all?([prepare: 3, boundaries: 1, evaluate: 2], fn {f, a} ->
-               function_exported?(provider, f, a)
-             end),
-           do: raise(ArgumentError, "generation provider must implement Resource.Generation")
-
-    with {:ok, generation_session, assumptions} when is_map(assumptions) <-
-           provider.prepare(asset, context, provider_config) do
-      assumptions =
-        Orbital.Artifact.JsonSafety.normalize_input!(
-          assumptions,
-          "generation assumptions"
-        )
-
-      {:ok,
-       %Session{
-         configuration: c,
-         known_parameters: known,
-         charge_limit: c["max_charge_bus_w"],
-         discharge_limit: c["max_discharge_bus_w"],
-         generation_module: provider,
-         generation_session: generation_session
-       },
-       Map.merge(c, %{
-         "model" =>
-           if(map_size(limits) == 0,
-             do: "ideal_energy_balance_v1",
-             else: "rate_limited_energy_balance_v2"
-           ),
-         "mode_load_field" => "power_load_w",
-         "state_units" => %{
-           "energy_wh" => "battery-side Wh",
-           "unserved_wh" => "bus-side Wh",
-           "curtailed_wh" => "bus-side Wh"
-         },
-         "generation_provider" => Orbital.Artifact.Identifier.of(provider),
-         "generation_assumptions" => assumptions,
-         "generation_scope" => "bus-side source power from the captured generation provider",
-         "integration" =>
-           "frozen midpoint source power per interval, with declared source boundaries; geometric crossings may remain between samples"
-       })}
-    else
-      {:error, reason} ->
-        {:error, reason}
-
-      _ ->
-        raise ArgumentError,
-              "invalid generation preparation result; JSON-safe assumptions map required"
-    end
+    {known, limits, nil}
   end
 
   def replay_deterministic?(%Session{
@@ -282,7 +318,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     )
   end
 
-  def initial(%Session{configuration: c}),
+  def initial(%Session{storage: :equivalent_circuit, configuration: c}), do: Circuit.initial(c)
+
+  def initial(%Session{storage: :energy, configuration: c}),
     do: %{"energy_wh" => c["initial_wh"], "unserved_wh" => 0.0, "curtailed_wh" => 0.0}
 
   def search_boundaries(%Session{} = s, source) do
@@ -314,6 +352,15 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
            ],
            %{}
          )}
+
+      dt == 0 and session.storage == :equivalent_circuit ->
+        Circuit.step(
+          state,
+          session.circuit,
+          Map.get(input, :battery_temperature_k, session.circuit.temperature),
+          0.0,
+          0.0
+        )
 
       dt == 0 ->
         result(state, state["energy_wh"], state["energy_wh"], %{}, c)
@@ -353,7 +400,32 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         case generation do
           {:ok, generation, metrics} when is_map(metrics) ->
             Arguments.number!(generation, "generation bus power", 0, 1.0e12)
-            balance(state, load, phase, generation, metrics, dt, session)
+
+            case session.storage do
+              :energy ->
+                balance(state, load, phase, generation, metrics, dt, session)
+
+              :equivalent_circuit ->
+                temp = Map.get(input, :battery_temperature_k, session.circuit.temperature)
+
+                {:ok, next, result} =
+                  Circuit.step(state, session.circuit, temp, generation - load - phase, dt)
+
+                {arrays, metrics} = Map.pop(metrics, "arrays")
+
+                next =
+                  if is_map(arrays) and Result.outcome(result) != :unknown,
+                    do: Map.put(next, "arrays", arrays),
+                    else: next
+
+                evidence = %{
+                  "load_w" => load + phase,
+                  "generation_w" => generation,
+                  "generation_evidence" => metrics
+                }
+
+                {:ok, next, %{result | metrics: Map.merge(evidence, result.metrics)}}
+            end
 
           {:unknown, reason} ->
             {:ok, state,

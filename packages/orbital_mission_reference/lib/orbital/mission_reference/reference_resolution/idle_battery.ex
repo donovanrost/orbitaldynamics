@@ -22,7 +22,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
         %{
           module: Battery,
           boundary_status: :complete,
-          session: %Battery.Session{generation_module: SolarArray} = session
+          session: %Battery.Session{storage: :energy, generation_module: SolarArray} = session
         },
         asset,
         segments,
@@ -176,7 +176,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
            %{
              module: Battery,
              session:
-               %Battery.Session{known_parameters: true, generation_module: SolarArray} = session
+               %Battery.Session{
+                 storage: :energy,
+                 known_parameters: true,
+                 generation_module: SolarArray
+               } = session
            }
          ] <- prepared[asset.id],
          solar = session.generation_session,

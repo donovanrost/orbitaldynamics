@@ -8,7 +8,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
     fields(
       c,
       ~w(nodes couplings phase_heat_w heaters surfaces absolute_tolerance_k max_substeps_per_interval),
-      ~w(battery_resource_id environment)
+      ~w(battery_resource_id battery_node environment)
     )
 
     nodes = Enum.map(list(c["nodes"], 1, 32), &node!/1)
@@ -56,10 +56,12 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
     if length(Enum.uniq_by(heaters, & &1.id)) != length(heaters),
       do: raise(ArgumentError, "duplicate heater")
 
-    if Enum.empty?(heaters) == Map.has_key?(c, "battery_resource_id"),
-      do: raise(ArgumentError, "only heaters require a battery resource")
+    node = if Map.has_key?(c, "battery_node"), do: lookup(index, c["battery_node"])
 
-    battery_id = if heaters != [], do: A.id!(c["battery_resource_id"])
+    if (Enum.empty?(heaters) and is_nil(node)) == Map.has_key?(c, "battery_resource_id"),
+      do: raise(ArgumentError, "heaters or cell heat require a battery resource")
+
+    battery_id = if heaters != [] or not is_nil(node), do: A.id!(c["battery_resource_id"])
     unless is_map(c["phase_heat_w"]), do: raise(ArgumentError, "missing phase heat")
 
     phases =
@@ -80,6 +82,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
       edges: edges,
       heaters: heaters,
       battery_id: battery_id,
+      battery_node: node,
       phases: phases,
       tolerance: A.number!(c["absolute_tolerance_k"], "thermal tolerance", 1.0e-12, 1.0),
       budget: budget

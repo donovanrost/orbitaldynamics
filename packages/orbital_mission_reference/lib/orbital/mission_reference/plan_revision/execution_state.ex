@@ -83,6 +83,8 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
         for m <- get_in(study, ["resources", "assets", id]) || [] do
           case m["model"] do
             "battery" ->
+              Orbital.MissionReference.Design.Replay.require_energy_state!(m)
+
               unless m["configuration"]["initial_wh"] == a["battery_energy_wh"][m["id"]],
                 do: raise(ArgumentError, "execution ledger battery does not match current inputs")
 
@@ -283,6 +285,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
       a = u["assets"][id]
 
       models = get_in(source, ["study", "resources", "assets", id]) || []
+      Enum.each(models, &Orbital.MissionReference.Design.Replay.require_energy_state!/1)
       wheels = Enum.filter(models, &(&1["model"] == "reaction_wheels"))
       batteries = Enum.filter(models, &(&1["model"] == "battery"))
       recorders = Enum.filter(models, &(&1["model"] == "data_storage"))
@@ -334,6 +337,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
                )
 
       models = get_in(source, ["study", "resources", "assets", id]) || []
+      Enum.each(models, &Orbital.MissionReference.Design.Replay.require_energy_state!/1)
 
       unless is_map(a["battery_energy_wh"]) and
                Enum.sort(Map.keys(a["battery_energy_wh"])) ==
@@ -543,6 +547,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
             Enum.map(models, fn m ->
               case m["model"] do
                 "battery" ->
+                  Orbital.MissionReference.Design.Replay.require_energy_state!(m)
                   put_in(m, ["configuration", "initial_wh"], a["battery_energy_wh"][m["id"]])
 
                 "data_storage" ->

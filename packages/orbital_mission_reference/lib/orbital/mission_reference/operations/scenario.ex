@@ -460,6 +460,8 @@ defmodule Orbital.MissionReference.Operations.Scenario do
           models =
             if is_map(resources), do: get_in(resources, ["assets", id, "models"]) || [], else: []
 
+          Enum.each(models, &Orbital.MissionReference.Design.Replay.require_energy_state!/1)
+
           Enum.sort(
             Enum.flat_map(
               models,

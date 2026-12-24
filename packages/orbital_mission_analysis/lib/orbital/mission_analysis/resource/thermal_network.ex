@@ -94,6 +94,28 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   def validate_pairs!(models) do
     ids = for %{module: __MODULE__, session: %{battery_id: id}} <- models, id != nil, do: id
 
+    for %{module: Battery, session: %{storage: :equivalent_circuit, circuit: c}, id: id} <- models do
+      linked =
+        Enum.any?(
+          models,
+          &(&1.module == __MODULE__ and &1.session.battery_id == id and
+              is_integer(&1.session.battery_node))
+        )
+
+      if linked == is_number(c.temperature),
+        do: raise(ArgumentError, "choose one battery temperature source")
+    end
+
+    for %{module: __MODULE__, session: %{battery_node: n, battery_id: id}} <- models,
+        is_integer(n) do
+      unless Enum.any?(
+               models,
+               &(&1.id == id and &1.module == Battery and
+                   &1.session.storage == :equivalent_circuit)
+             ),
+             do: raise(ArgumentError, "battery heat requires a circuit")
+    end
+
     unless Enum.uniq(ids) == ids and
              Enum.all?(ids, fn id ->
                Enum.any?(models, &(&1.id == id and &1.module == Battery))
@@ -166,13 +188,18 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
 
   defp share_light?(_, _), do: false
 
-  @doc "Sample a heat provider at a named node's interval-start temperature in K. Returns additional dissipation in W."
+  @doc "Sample a heat provider at a named node's interval-start temperature in K. Returns signed heat in W."
   def exchange(state, node, provider) when is_function(provider, 1) do
     temperature = Map.fetch!(state["temperature_k"], node)
 
     %{
       node =>
-        Orbital.Foundation.Arguments.number!(provider.(temperature), "dissipated heat", 0, 1.0e12)
+        Orbital.Foundation.Arguments.number!(
+          provider.(temperature),
+          "signed heat",
+          -1.0e12,
+          1.0e12
+        )
     }
   end
 
@@ -194,6 +221,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
          {:ok, base, active} <- Config.inputs(s, input.mode, input.phase),
          {:ok, nodes, evidence, sample} <- environment(s, base, state, input, dt),
          {nodes, latches, load} <- thermostats(s, nodes, state, temps, input.mode["name"], dt),
+         {:ok, nodes, electric} <- exchange_step(s, nodes, state, input, dt, load, sample),
          {:ok, next, loss, retries, steps} <-
            Solver.solve(nodes, s.edges, temps, dt, s.tolerance, s.budget) do
       {dense, {checks, history, limiting}} =
@@ -244,7 +272,15 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
       if load > 0 and evidence["visible_fraction"] == 0,
         do: Budget.count_stage("thermal_eclipse_heating")
 
-      {dense, electrical(s, updated, input, dt, load, checks, metrics, sample)}
+      case electric do
+        nil ->
+          {dense, electrical(s, updated, input, dt, load, checks, metrics, sample)}
+
+        {battery, result} ->
+          {dense,
+           {:ok, Map.merge(updated, battery),
+            Result.build(checks ++ result.checks, Map.put(metrics, "battery", result.metrics))}}
+      end
     else
       _ -> {false, unknown(state)}
     end
@@ -262,20 +298,40 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
          %{}
        )}
 
-  defp electrical(%{battery: b} = s, state, input, dt, load, checks, metrics, sample) do
+  defp electric(b, s, state, input, dt, load, sample) do
     input =
       update_in(input, [:mode, "parameters", "power_load_w"], fn x ->
         if is_number(x), do: x + load, else: x
       end)
 
-    with {:ok, battery, result} <-
-           Battery.step(
-             Map.take(state, Map.keys(b.initial)),
-             input,
-             dt,
-             b.session,
-             if(s[:shared_light], do: sample)
-           ) do
+    Battery.step(
+      Map.take(state, Map.keys(b.initial)),
+      input,
+      dt,
+      b.session,
+      if(s[:shared_light], do: sample)
+    )
+  end
+
+  defp exchange_step(%{battery_node: n, battery: b} = s, nodes, state, input, dt, load, sample)
+       when is_integer(n) do
+    id = Enum.at(s.ids, n)
+    input = Map.put(input, :battery_temperature_k, state["temperature_k"][id])
+
+    with {:ok, next, result} <-
+           electric(b, s, state, input, dt, load, sample),
+         false <- Result.outcome(result) == :unknown do
+      heat =
+        exchange(state, id, fn _ -> if dt > 0, do: result.metrics["heat_j"] / dt, else: 0.0 end)
+
+      {:ok, List.update_at(nodes, n, &put_elem(&1, 1, elem(&1, 1) + heat[id])), {next, result}}
+    end
+  end
+
+  defp exchange_step(_, nodes, _, _, _, _, _), do: {:ok, nodes, nil}
+
+  defp electrical(%{battery: b} = s, state, input, dt, load, checks, metrics, sample) do
+    with {:ok, battery, result} <- electric(b, s, state, input, dt, load, sample) do
       {:ok, Map.merge(state, battery),
        Result.build(checks ++ result.checks, Map.put(metrics, "battery", result.metrics))}
     end

@@ -10,6 +10,14 @@ defmodule Orbital.MissionReference.Design.Replay do
     "reaction_wheels" => {"initial_momentum_nms", "wheel_momentum_nms"}
   }
 
+  @doc "Reject lossy cell-state handoffs through the reduced energy ledger."
+  def require_energy_state!(row) do
+    if row["configuration"]["storage"] == "equivalent_circuit" or
+         row["assumptions"]["storage"] == "equivalent_circuit" or
+         row["assumptions"]["battery"]["storage"] == "equivalent_circuit",
+       do: raise(ArgumentError, "Wh-only handoff cannot carry circuit SOC and polarization")
+  end
+
   def baseline(mission, study, opts) do
     inputs = %{"mission" => mission, "study" => study, "service_unavailable_asset_ids" => []}
 
@@ -145,6 +153,7 @@ defmodule Orbital.MissionReference.Design.Replay do
                 Orbital.MissionReference.Design.NetworkState.reset(row, ledger)
 
               row ->
+                require_energy_state!(row)
                 {field, key} = Map.fetch!(@states, row["model"])
                 put_in(row, ["configuration", field], Map.fetch!(ledger[key], row["id"]))
             end)

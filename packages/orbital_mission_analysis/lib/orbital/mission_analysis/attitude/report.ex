@@ -300,6 +300,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
                       margin =
                         get_in(level, ["minimum_margins", "battery_reserve", "margin"]) || "—"
 
+                      {minimum, final, margin} =
+                        if is_map(level["initial_state"]) and
+                             Map.has_key?(level["initial_state"], "soc") do
+                          {get_in(level, ["state_extrema", "soc", "min"]) || "—",
+                           get_in(level, ["final_state", "soc"]) || "—", margin}
+                        else
+                          {minimum, final, margin}
+                        end
+
                       issue =
                         if is_map(level["first_issue"]),
                           do:
@@ -315,7 +324,18 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
         "\n\n## Resource feasibility\n\nStatus: #{resources["status"]}. Combined planning status: #{report["attitude_planning"]["planning_status"]}.\n\n" <>
           Enum.join(
             [
-              "| Asset | Resource | Step s | Status | Min battery Wh | Final battery Wh | Min reserve margin Wh | First issue interval s |",
+              if(
+                Enum.any?(resources["assets"], fn {_, r} ->
+                  Enum.any?(r["models"] || [], fn m ->
+                    m["assumptions"]["storage"] == "equivalent_circuit" or
+                      m["assumptions"]["battery"]["storage"] == "equivalent_circuit"
+                  end)
+                end),
+                do:
+                  "| Asset | Resource | Step s | Status | Min SOC or energy (Wh) | Final SOC or energy (Wh) | Reserve margin (SOC or Wh) | First issue interval s |",
+                else:
+                  "| Asset | Resource | Step s | Status | Min battery Wh | Final battery Wh | Min reserve margin Wh | First issue interval s |"
+              ),
               "| --- | --- | --- | --- | --- | --- | --- | --- |"
             ] ++ rows,
             "\n"

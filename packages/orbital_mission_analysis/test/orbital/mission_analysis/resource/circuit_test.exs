@@ -1,0 +1,146 @@
+defmodule Orbital.MissionAnalysis.Resource.CircuitTest do
+  use ExUnit.Case, async: true
+  alias Orbital.MissionAnalysis.Resource.{Battery, ThermalNetwork}
+  alias Battery.Circuit
+  alias Orbital.MissionAnalysis.Path.Result
+
+  defp config do
+    %{
+      "storage" => "equivalent_circuit",
+      "series" => 1,
+      "parallel" => 1,
+      "temperature_k" => 298,
+      "initial_soc" => 0.6,
+      "max_depth_of_discharge" => 1,
+      "charge_converter_efficiency" => 1,
+      "discharge_converter_efficiency" => 1,
+      "phase_load_w" => %{"activity" => 0},
+      "generation" => %{"kind" => "constant", "power_w" => 0},
+      "cell" => %{
+        "soc" => [0, 1],
+        "ocv_v" => [3, 4],
+        "entropy_v_k" => [0, 0],
+        "capacity_ah" => 1,
+        "temperature_k" => [263, 298, 320],
+        "reference_k" => 298,
+        "min_v" => 3,
+        "max_v" => 4,
+        "charge_ohm" => [[0.3, 0.3], [0.1, 0.1], [0.1, 0.1]],
+        "discharge_ohm" => [[0.3, 0.3], [0.1, 0.1], [0.1, 0.1]],
+        "charge_window_k" => [273, 320],
+        "discharge_window_k" => [263, 320],
+        "charge_a" => 1,
+        "discharge_a" => 1
+      }
+    }
+  end
+
+  defp rc(c),
+    do:
+      put_in(c, ["cell", "rc"], %{"capacitance_f" => 600, "resistance_ohm" => [0.1, 0.05, 0.05]})
+
+  defp run(c, p, dt),
+    do: Circuit.step(Circuit.initial(c), Circuit.prepare(c), c["temperature_k"], p, dt)
+
+  test "CC to cutoff and usable Ah depend on rate and temperature" do
+    for {amps, temp, r} <- [{0.2, 298, 0.1}, {1, 298, 0.1}, {1, 263, 0.3}] do
+      c = config() |> put_in(["cell", "discharge_a"], amps) |> Map.put("temperature_k", temp)
+      time = (0.6 - amps * r) * 3600 / amps
+      {:ok, s, result} = run(c, -10, time)
+      assert_in_delta s["throughput_ah"], 0.6 - amps * r, 1.0e-10
+      assert_in_delta result.metrics["terminal_v"], 3, 1.0e-10
+      assert Result.status(result) == "violated"
+      assert s["unserved_wh"] > 0
+    end
+  end
+
+  test "CC then exponential CV, full bus surplus accounting" do
+    {:ok, s, r} = run(config(), 10, 1080 + 360)
+    assert_in_delta s["soc"], 1 - 0.1 / :math.exp(1), 1.0e-10
+    assert_in_delta r.metrics["current_a"], -1 / :math.exp(1), 1.0e-10
+    assert_in_delta r.metrics["terminal_v"], 4, 1.0e-10
+    assert_in_delta s["curtailed_wh"], 4 - 0.3 * 3.85 - 0.4 * (1 - 1 / :math.exp(1)), 1.0e-9
+    assert Result.status(r) == "supported"
+  end
+
+  test "polarization step and capacitor energy close against terminal work" do
+    {:ok, s, _} = run(rc(config()), -10, 30)
+    v = 0.05 * (1 - 1 / :math.exp(1))
+    assert_in_delta s["polarization_v"], v, 1.0e-12
+    chemical = 30 * (3.6 - 15 / 3600)
+    terminal = chemical - 3 - 0.05 * (30 - 30 * (1 - 1 / :math.exp(1)))
+    assert_in_delta chemical, terminal + s["heat_j"] + 300 * v * v, 1.0e-11
+  end
+
+  test "inhibited charge, domain, and cold discharge" do
+    c = Map.put(config(), "temperature_k", 263)
+    {:ok, s, r} = run(c, 10, 360)
+    assert s["curtailed_wh"] == 1
+    assert Result.status(r) == "supported"
+    assert Result.status(elem(run(Map.put(c, "temperature_k", 262), 10, 1), 2)) == "unknown"
+
+    for {k, status} <- [{298, "supported"}, {263, "violated"}] do
+      c = Map.merge(c, %{"temperature_k" => k, "initial_soc" => 0.2})
+      assert Result.status(elem(run(c, -2.5, 10), 2)) == status
+    end
+  end
+
+  test "heat enters an insulated node once and uses its initial temperature" do
+    c = Map.delete(rc(config()), "temperature_k")
+    {:ok, b, _} = Battery.prepare(nil, nil, c)
+
+    cfg = %{
+      "nodes" => [
+        %{
+          "id" => "pack",
+          "initial_temperature_k" => 298,
+          "heat_capacity_j_k" => 100,
+          "survival" => [200, 400],
+          "operating" => [250, 350]
+        }
+      ],
+      "heaters" => [],
+      "couplings" => [],
+      "surfaces" => [],
+      "phase_heat_w" => %{"activity" => %{}},
+      "battery_node" => "pack",
+      "battery_resource_id" => "b",
+      "absolute_tolerance_k" => 0.001,
+      "max_substeps_per_interval" => 100
+    }
+
+    {:ok, t, _} = ThermalNetwork.prepare(nil, nil, cfg)
+
+    models =
+      for {id, module, s} <- [{"b", Battery, b}, {"t", ThermalNetwork, t}],
+          do: %{
+            id: id,
+            module: module,
+            session: s,
+            initial: module.initial(s),
+            assumptions: %{},
+            boundary_status: :complete
+          }
+
+    ThermalNetwork.validate_pairs!(models)
+    [m] = ThermalNetwork.pair(models)
+
+    input = %{
+      phase: "activity",
+      mode: %{
+        "name" => "work",
+        "parameters" => %{
+          "power_load_w" => 10,
+          "network_heat_w" => %{},
+          "network_rejection_w_k" => %{},
+          "network_operating" => []
+        }
+      }
+    }
+
+    {:ok, x, r} = ThermalNetwork.step(m.initial, input, 30, m.session)
+    assert r.metrics["battery"]["cell_temperature_k"] == 298
+    assert_in_delta (x["temperature_k"]["pack"] - 298) * 100, x["heat_j"], 1.0e-9
+    assert x["heat_j"] > 3
+  end
+end

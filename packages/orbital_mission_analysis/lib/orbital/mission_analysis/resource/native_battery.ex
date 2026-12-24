@@ -19,6 +19,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
           module: Battery,
           session:
             %Battery.Session{
+              storage: :energy,
               known_parameters: true,
               generation_module: SolarArray,
               generation_session: %{shadow_model: "finite_sun", unknown_panels: false} = solar

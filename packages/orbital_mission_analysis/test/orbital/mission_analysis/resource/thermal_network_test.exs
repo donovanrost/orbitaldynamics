@@ -116,9 +116,9 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetworkTest do
     assert Result.status(result) == "unknown"
     assert_raise ArgumentError, fn -> run(s, input(["uninstalled"], %{}), 10) end
 
-    assert_raise ArgumentError, fn ->
-      ThermalNetwork.exchange(ThermalNetwork.initial(s), "bus", fn _ -> -1 end)
-    end
+    assert ThermalNetwork.exchange(ThermalNetwork.initial(s), "bus", fn _ -> -1 end) == %{
+             "bus" => -1.0
+           }
   end
 
   test "two-node conduction step conserves heat and follows the difference mode" do

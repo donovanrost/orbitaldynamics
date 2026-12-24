@@ -536,7 +536,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp energy_screen(
          asset,
-         [%{module: Battery, boundary_status: :complete} = model],
+         [%{module: Battery, session: %{storage: :energy}, boundary_status: :complete} = model],
          segments,
          boundaries,
          policy,
@@ -606,7 +606,11 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   defp route_proof(
          asset,
          [
-           %{module: Orbital.MissionAnalysis.Resource.Battery, boundary_status: :complete} = model
+           %{
+             module: Orbital.MissionAnalysis.Resource.Battery,
+             session: %{storage: :energy},
+             boundary_status: :complete
+           } = model
          ],
          segments,
          boundaries,

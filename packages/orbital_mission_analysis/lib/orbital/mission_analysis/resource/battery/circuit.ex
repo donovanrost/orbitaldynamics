@@ -1,0 +1,396 @@
+defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
+  @moduledoc """
+  A regulated, balanced series/parallel pack. Positive cell current discharges.
+  Tables are row-major in temperature, then state of charge.
+  """
+  alias Orbital.Foundation.Arguments, as: A
+  alias Orbital.MissionAnalysis.Support
+  alias Orbital.MissionAnalysis.Path.{CheckResult, Result}
+  alias Orbital.MissionAnalysis.Resource.Battery.Ageing
+
+  def prepare(c) do
+    Support.fields!(
+      c,
+      ~w(storage cell series parallel initial_soc max_depth_of_discharge
+      charge_converter_efficiency discharge_converter_efficiency phase_load_w generation) ++
+        Map.keys(Map.take(c, ~w(temperature_k usage initial_polarization_v))),
+      "circuit battery"
+    )
+
+    p = c["cell"]
+
+    Support.fields!(
+      p,
+      ~w(capacity_ah reference_k soc ocv_v entropy_v_k temperature_k charge_ohm discharge_ohm
+      min_v max_v charge_a discharge_a charge_window_k discharge_window_k) ++
+        Map.keys(Map.take(p, ~w(rc ageing))),
+      "cell"
+    )
+
+    {capacity, growth} =
+      case {p["ageing"], c["usage"]} do
+        {_, nil} -> {1.0, 1.0}
+        {params, usage} when is_map(params) -> Ageing.factors(params, usage)
+        _ -> raise ArgumentError, "usage requires ageing data"
+      end
+
+    z = axis(p["soc"], 0, 1)
+    unless hd(z) == 0 and List.last(z) == 1, do: raise(ArgumentError, "SOC table must span [0,1]")
+    t = axis(p["temperature_k"], 1, 1000)
+    n = length(z)
+    m = length(t)
+    ref = A.number!(p["reference_k"], "reference K", hd(t), List.last(t))
+    u = vector(p["ocv_v"], n, 0.01, 100)
+    entropy = vector(p["entropy_v_k"], n, -0.1, 0.1)
+
+    for temp <- [hd(t), List.last(t)] do
+      volts = Enum.zip_with(u, entropy, &(&1 + (temp - ref) * &2))
+
+      unless hd(volts) > 0 and Enum.sort(volts) == volts,
+        do: raise(ArgumentError, "expected positive nondecreasing OCV")
+    end
+
+    {cap, r1} =
+      case p["rc"] do
+        nil ->
+          {0.0, List.duplicate(0.0, m)}
+
+        rc ->
+          Support.fields!(rc, ~w(capacitance_f resistance_ohm), "polarization")
+
+          {A.positive!(rc["capacitance_f"], "capacitance"),
+           vector(rc["resistance_ohm"], m, 1.0e-9, 1.0e6) |> Enum.map(&(&1 * growth))}
+      end
+
+    for k <- ~w(series parallel),
+        do:
+          unless(is_integer(c[k]) and c[k] in 1..100_000,
+            do: raise(ArgumentError, "invalid pack count")
+          )
+
+    A.number!(c["initial_soc"], "initial SOC", 0, 1)
+    limit = if cap == 0, do: 0, else: 100
+    A.number!(Map.get(c, "initial_polarization_v", 0), "polarization", -limit, limit)
+    temp = if Map.has_key?(c, "temperature_k"), do: A.positive!(c["temperature_k"], "cell K")
+    lo = A.positive!(p["min_v"], "cut-off")
+    hi = A.positive!(p["max_v"], "charge ceiling")
+    unless lo < hi, do: raise(ArgumentError, "invalid cell voltage range")
+
+    %{
+      z: z,
+      t: t,
+      u: u,
+      entropy: entropy,
+      reference: ref,
+      rc: cap,
+      r1: r1,
+      charge: matrix(p["charge_ohm"], m, n, growth),
+      discharge: matrix(p["discharge_ohm"], m, n, growth),
+      q: 3600.0 * A.positive!(p["capacity_ah"], "cell capacity") * capacity,
+      ns: c["series"] * 1.0,
+      np: c["parallel"] * 1.0,
+      min_v: lo,
+      max_v: hi,
+      charge_a: A.positive!(p["charge_a"], "charge current"),
+      discharge_a: A.positive!(p["discharge_a"], "discharge current"),
+      cw: window(p["charge_window_k"], t),
+      dw: window(p["discharge_window_k"], t),
+      ec: A.number!(c["charge_converter_efficiency"], "charge efficiency", 1.0e-12, 1),
+      ed: A.number!(c["discharge_converter_efficiency"], "discharge efficiency", 1.0e-12, 1),
+      reserve: 1.0 - A.number!(c["max_depth_of_discharge"], "depth", 0, 1),
+      temperature: temp
+    }
+  end
+
+  defp vector(xs, n, a, b) do
+    unless is_list(xs) and length(xs) == n, do: raise(ArgumentError, "inconsistent cell grid")
+    Enum.map(xs, &A.number!(&1, "cell table", a, b))
+  end
+
+  defp axis(xs, a, b) do
+    unless is_list(xs) and length(xs) in 2..128 and
+             Enum.all?(Enum.chunk_every(xs, 2, 1, :discard), fn [x, y] -> x < y end),
+           do: raise(ArgumentError, "invalid cell axis")
+
+    vector(xs, length(xs), a, b)
+  end
+
+  defp window(xs, t) do
+    [a, b] = vector(xs, 2, hd(t), List.last(t))
+    if a > b, do: raise(ArgumentError, "invalid temperature window")
+    {a, b}
+  end
+
+  defp matrix(rows, m, n, growth) do
+    unless is_list(rows) and length(rows) == m,
+      do: raise(ArgumentError, "inconsistent temperature grid")
+
+    for row <- rows, x <- vector(row, n, 1.0e-9, 1.0e6), do: x * growth
+  end
+
+  def initial(c),
+    do: %{
+      "soc" => c["initial_soc"] * 1.0,
+      "polarization_v" => Map.get(c, "initial_polarization_v", 0) * 1.0,
+      "throughput_ah" => 0.0,
+      "heat_j" => 0.0,
+      "unserved_wh" => 0.0,
+      "curtailed_wh" => 0.0
+    }
+
+  defp bracket([a, b | rest], x, i \\ 0) do
+    if x <= b or rest == [], do: {i, (x - a) / (b - a)}, else: bracket([b | rest], x, i + 1)
+  end
+
+  defp lerp(a, b, f), do: a + (b - a) * f
+  defp at(xs, i, f), do: lerp(Enum.at(xs, i), Enum.at(xs, i + 1), f)
+
+  defp properties(m, z) do
+    {i, f} = bracket(m.z, z)
+    k = m.row * length(m.z) + i
+    r = lerp(at(m.rs, k, f), at(m.rs, k + length(m.z), f), m.fraction)
+    e = at(m.entropy, i, f)
+    u = at(m.u, i, f) + m.delta * e
+    {u, r, e, i}
+  end
+
+  defp smaller({x, _} = a, {y, _} = b), do: if(x <= y, do: a, else: b)
+
+  defp current(m, z, v) do
+    {u, r, e, j} = properties(m, z)
+    x = u - v
+
+    {a, reason} =
+      cond do
+        m.blocked ->
+          {0.0, :temperature}
+
+        m.p > 0 and z <= 0 ->
+          {0.0, :empty}
+
+        m.p < 0 and z >= 1 ->
+          {0.0, :full}
+
+        m.p > 0 ->
+          smaller(
+            {m.discharge_a, :current},
+            smaller({max(0.0, x / (2 * r)), :peak}, {max(0.0, (x - m.min_v) / r), :cutoff})
+          )
+
+        true ->
+          smaller({m.charge_a, :current}, {max(0.0, (m.max_v - x) / r), :cv})
+      end
+
+    limit = if m.p > 0, do: a, else: -a
+    available = limit * (x - limit * r)
+    limited = if m.p > 0, do: available < m.p, else: available > m.p
+
+    i =
+      cond do
+        m.p == 0 -> 0.0
+        limited -> limit
+        true -> 2 * m.p / (x + :math.sqrt(max(0.0, x * x - 4 * r * m.p)))
+      end
+
+    {i, if(limited, do: reason, else: :power), u, r, e, j, available}
+  end
+
+  defp relax(%{rp: r}, _, _, _) when r == 0, do: {0.0, 0.0, 0.0}
+
+  defp relax(m, v, i, h) do
+    a = i * m.rp
+    b = v - a
+    d = decay(h / m.tau)
+    mean = a + b * d * m.tau / h
+    heat = (a * a * h + 2 * a * b * m.tau * d + b * b * m.tau * d * (2 - d) / 2) / m.rp
+    {v + (a - v) * d, mean, max(0.0, heat)}
+  end
+
+  defp decay(x) when x < 1.0e-5, do: x * (1 - x * (0.5 - x / 6))
+  defp decay(x), do: 1 - :math.exp(-x)
+  defp clamp(z), do: max(0.0, min(1.0, z))
+
+  def step(state, m, temp, net, dt) do
+    unless is_number(temp) and temp >= hd(m.t) and temp <= List.last(m.t), do: throw(:domain)
+    {row, f} = bracket(m.t, temp)
+    rp = at(m.r1, row, f)
+    {lo, hi} = if net < 0, do: m.dw, else: m.cw
+    margin = min(temp - lo, hi - temp)
+    scale = m.ns * m.np
+    p = if net < 0, do: -net / m.ed / scale, else: -net * m.ec / scale
+
+    m =
+      Map.merge(m, %{
+        row: row,
+        fraction: f,
+        delta: temp - m.reference,
+        rp: rp,
+        tau: rp * m.rc,
+        rs: if(net < 0, do: m.discharge, else: m.charge),
+        blocked: margin < 0,
+        p: p,
+        temp: temp,
+        scale: scale
+      })
+
+    s = %{
+      z: state["soc"],
+      v: state["polarization_v"],
+      heat: 0.0,
+      ah: 0.0,
+      miss: 0.0,
+      spill: 0.0,
+      count: 0,
+      time: 0.0,
+      crossing: :null,
+      reason: :null,
+      margin: nil,
+      amps: 0.0,
+      volts: 0.0,
+      cv: 0
+    }
+
+    a = advance(m, s, dt)
+
+    next = %{
+      state
+      | "soc" => a.z,
+        "polarization_v" => a.v,
+        "throughput_ah" => state["throughput_ah"] + a.ah,
+        "heat_j" => state["heat_j"] + a.heat,
+        "unserved_wh" => state["unserved_wh"] + a.miss,
+        "curtailed_wh" => state["curtailed_wh"] + a.spill
+    }
+
+    checks = [
+      check("battery_reserve", min(s.z, a.z) - m.reserve, "1"),
+      check("battery_energy_supply", -a.miss, "Wh")
+    ]
+
+    checks =
+      if net < 0 and dt > 0 do
+        checks ++
+          [
+            check("battery_discharge_temperature", margin, "K"),
+            %{
+              check("battery_discharge_capability", a.margin, "W")
+              | details: %{"reason" => a.reason, "crossing_offset_s" => a.crossing}
+            }
+          ]
+      else
+        checks
+      end
+
+    metrics = %{
+      "cell_temperature_k" => temp,
+      "terminal_v" => a.volts,
+      "current_a" => a.amps,
+      "heat_j" => a.heat,
+      "substeps" => a.count,
+      "cv_substeps" => a.cv,
+      "capability_crossing_offset_s" => a.crossing
+    }
+
+    {:ok, next, Result.build(checks, if(dt > 0, do: metrics, else: %{}))}
+  rescue
+    ArithmeticError -> unknown(state)
+  catch
+    :domain -> unknown(state)
+  end
+
+  defp unknown(state),
+    do:
+      {:ok, state,
+       Result.build(
+         [%CheckResult{id: "battery_circuit_inputs_or_integration", status: :unknown}],
+         %{}
+       )}
+
+  defp check(id, x, unit),
+    do: %CheckResult{
+      id: id,
+      status: if(x < 0, do: :violated, else: :supported),
+      margin: x,
+      margin_unit: unit
+    }
+
+  defp advance(_, s, dt) when s.time >= dt, do: s
+  defp advance(_, s, _) when s.count >= 4096, do: throw(:domain)
+
+  defp advance(m, s, dt) do
+    start = current(m, s.z, s.v)
+    {_, mode, _, r, _, _, _} = start
+    h = dt - s.time
+
+    h =
+      cond do
+        mode in [:cv, :cutoff] and m.rp > 0 -> min(h, 0.1 * m.tau * r / (r + m.rp))
+        mode == :cutoff -> min(h, 1.0)
+        true -> h
+      end
+
+    next = piece(m, s, start, h)
+    if next.time <= s.time, do: throw(:domain)
+    advance(m, next, dt)
+  end
+
+  # Bisect changes of regime. Within a smooth piece use the predicted
+  # midpoint SOC and the exact mean RC voltage under the starting current.
+  defp piece(m, s, {i, mode, _, r, _, j, available} = start, h) do
+    {_, mean, _} = relax(m, s.v, i, h)
+    mid = clamp(s.z - i * h / (2 * m.q))
+    {a, kind, _, res, e, _, _} = current(m, mid, mean)
+
+    {a, square} =
+      if mode == :cv and m.rp == 0 and i < 0 do
+        za = Enum.at(m.z, j)
+        zb = Enum.at(m.z, j + 1)
+        slope = (elem(properties(m, zb), 0) - elem(properties(m, za), 0)) / (zb - za)
+        x = slope * h / (r * m.q)
+        if x > 0, do: {i * decay(x) / x, i * i * decay(2 * x) / (2 * x)}, else: {i, i * i}
+      else
+        {a, a * a}
+      end
+
+    raw = s.z - a * h / m.q
+    z = clamp(raw)
+    {v, avg, loss} = relax(m, s.v, a, h)
+    {last, finish, u, _, _, k, cap} = current(m, z, v)
+
+    if h > 1.0e-9 and (mode != kind or mode != finish or j != k or raw != z) do
+      piece(m, s, start, h / 2)
+    else
+      limited = mode != :power
+
+      delivered =
+        cond do
+          not limited -> m.p
+          mode == :cv and m.rp == 0 -> a * m.max_v
+          true -> a * (elem(properties(m, clamp((s.z + z) / 2)), 0) - avg) - square * res
+        end
+
+      gap = (m.p - delivered) * m.scale * h / 3600
+      margin = (min(available, cap) - m.p) * m.scale * m.ed
+      first = m.p > 0 and limited and s.crossing == :null
+      heat = (square * res * h + loss - a * m.temp * e * h) * m.scale
+
+      %{
+        s
+        | z: z,
+          v: v,
+          heat: s.heat + heat,
+          ah: s.ah + abs(a) * m.np * h / 3600,
+          miss: s.miss + if(m.p > 0, do: max(0.0, gap * m.ed), else: 0.0),
+          spill: s.spill + if(m.p < 0, do: max(0.0, -gap / m.ec), else: 0.0),
+          margin: min(s.margin, margin),
+          time: s.time + h,
+          count: s.count + 1,
+          crossing: if(first, do: s.time, else: s.crossing),
+          reason: if(first, do: Atom.to_string(mode), else: s.reason),
+          amps: last * m.np,
+          volts: (u - v - last * elem(properties(m, z), 1)) * m.ns,
+          cv: s.cv + if(mode == :cv, do: 1, else: 0)
+      }
+    end
+  end
+end
