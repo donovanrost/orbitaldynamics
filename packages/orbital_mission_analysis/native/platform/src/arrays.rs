@@ -331,7 +331,7 @@ fn articulated(
     let mut acc = Summary::new(state, *times.get(skip)?);
     let mut reason = Reason::Exact;
     let mut enclosed = None;
-    let probe = if let Some(cone) = cone {
+    let mut probe = if let Some(cone) = cone {
         if cmd.is_some() || skip != 0 || audit.is_some() {
             return None;
         }
@@ -413,8 +413,8 @@ fn articulated(
                     break;
                 }
                 reason = Reason::Unresolved;
-                // Resume exactly; the first unresolvable edge stops the batch.
-                break;
+                // Stay native until the first unresolvable edge.
+                probe = None;
             }
         }
     }

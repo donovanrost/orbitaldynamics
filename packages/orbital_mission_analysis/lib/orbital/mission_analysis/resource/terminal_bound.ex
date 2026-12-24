@@ -102,6 +102,7 @@ defmodule Orbital.MissionAnalysis.Resource.TerminalBound do
       %{
         "method" => "terminal_hold_lower_bound",
         "enclosed_at_s" => acc.last,
+        "transient_s" => acc.last - s.start,
         "ends_at_s" => s.stop,
         "energy_at_enclosure_wh" => initial,
         "minimum_lit_generation_w" => watts,
@@ -137,6 +138,9 @@ defmodule Orbital.MissionAnalysis.Resource.TerminalBound do
     gap = min(low - proof["tail_lower_energy_wh"], last - proof["end_lower_energy_wh"])
     if gap < 0, do: raise("terminal reserve bound exceeded exact replay by #{-gap} Wh")
     Budget.count_stage("array_tail_audited")
+    seconds = proof["transient_s"]
+    Budget.count_stage("array_tail_audit_seconds_#{round(seconds)}")
+    Budget.peak_stage("array_tail_audit_max_s", seconds)
     Budget.peak_stage("array_tail_negative_gap_wh", -gap)
   end
 

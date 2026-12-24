@@ -222,6 +222,53 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end)
     end
 
+    test "final sweep publishes a bounded idle verdict without inventing a final state", %{
+      scene: scene
+    } do
+      {asset, refinement, a, b} = fixture(scene, false, 7200)
+      id = asset.id
+      q = Orbital.Foundation.Quaternion.new!({0.34, -0.52, 0.72, 0.21})
+      initial = %{epoch: Epoch.new!(a, :utc), quaternion: q, angular_velocity_deg_s: {0, 0, 0}}
+      limits = %{initial: initial, max_rate_deg_s: 1, max_accel_deg_s2: 1, settling_s: 0}
+      terminal = %{frame: scene.frame, quaternion: q, mode: "idle"}
+      modes = %{"idle" => %{"power_load_w" => 12}}
+
+      resources = %{
+        compact_replay: true,
+        max_evaluations: 100_000,
+        sample_steps_s: [10.0, 2.0],
+        max_intervals_per_asset: 10_000
+      }
+
+      policy = %{
+        assets: %{id => limits},
+        resources: resources,
+        horizon: %{start: initial.epoch, stop: Epoch.new!(b, :utc), terminals: %{id => terminal}},
+        path_constraints: %{assets: %{id => %{modes: modes}}}
+      }
+
+      model = prepared("store", Battery, tracked([[0, 1, 0]]), asset, scene)
+      model = Map.put(model, :boundaries, Battery.boundaries(model.session))
+
+      cache = %{
+        idle_battery_source: {refinement.state_at, refinement},
+        audit_terminal_bounds: true,
+        resource: %{policy: resources, prepared: %{id => [model]}, evaluations: 0}
+      }
+
+      assert {:ok, report, _} =
+               Runner.finish(%{id => asset}, [], policy, refinement.state_at, cache)
+
+      assert report["status"] == "supported"
+      [row] = Orbital.MissionAnalysis.ReportData.encode(report["assets"][id]["models"])
+      assert row["resolution_status"] == "certified_by_terminal_bound"
+
+      for level <- row["levels"] do
+        assert level["final_state"] == :null
+        assert level["reserve_certificate"]["ends_at_s"] == b
+      end
+    end
+
     test "terminal bounds start at an exact grid point and never publish a predicted state", %{
       scene: scene
     } do

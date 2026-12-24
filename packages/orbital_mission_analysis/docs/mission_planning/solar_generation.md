@@ -276,7 +276,9 @@ as it winds back, explaining much of the loss.
 
 A compact proposal with a single battery may finish its last inertially
 stationary hold with a lower bound. The same check applies to an idle
-timeline consisting of one such hold. Each cadence starts from its own
+timeline consisting of one such hold. An unbooked spacecraft can therefore
+publish a bounded level with a null final state in the final resource report.
+Each cadence starts from its own
 exact state. Activities, maneuvers and the initial part of the hold still
 run on their original grids. Booked spacecraft receive a separate exact
 final replay. Full traces, multiple resources, cylindrical shadow and
@@ -316,7 +318,7 @@ at the next original tick, without moving the phase clock.
 
 A supported model with at least one bounded level reports
 `certified_by_terminal_bound`. Its bounded levels carry a
-`terminal_hold_lower_bound` reserve certificate with the enclosure epoch,
+`terminal_hold_lower_bound` reserve certificate with the enclosure epoch, transient duration,
 exact energy there, panel boxes and cosine floors, credited sunlight,
 midpoint erosion, roundoff allowance and lower minimum and ending Wh.
 The exact prefix ends at `evaluated_through_s`. The level has no sampled
