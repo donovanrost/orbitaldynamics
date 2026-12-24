@@ -187,8 +187,21 @@ defmodule Orbital.Attitude.KeepOutTest do
       l = Map.merge(limits(), %{agility: Agility.new(hardware), rigid_body: rigid})
       {:ok, p} = Motion.transition(pose(-45, 0), pose(45, 150), l)
       assert p["rigid_body_torque"]["status"] == "supported"
-      assert length(p["wheel_timing"]["slew"]) >= 2
-      for e <- p["wheel_timing"]["slew"], do: assert(Enum.min(e["torque_margin_nm"]) >= -1.0e-10)
+      refute Map.has_key?(p["wheel_timing"], "slew")
+      assert length(p["wheel_timing"]["slew_legs"]) >= 2
+
+      assert_in_delta p["max_accel_deg_s2"],
+                      Enum.max(
+                        Enum.map(
+                          p["wheel_timing"]["slew_legs"],
+                          & &1["acceleration_limit_deg_s2"]
+                        )
+                      ),
+                      1.0e-12
+
+      for e <- p["wheel_timing"]["slew_legs"],
+          do: assert(Enum.min(e["torque_margin_nm"]) >= -1.0e-10)
+
       KeepOutTruth.verify(p, [@cone])
     end
   end

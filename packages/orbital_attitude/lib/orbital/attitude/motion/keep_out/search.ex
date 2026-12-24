@@ -15,7 +15,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
     {constraint, _, _, _, _} = obstruction
     cones = [constraint | List.delete(limits.keep_out.cones, constraint)]
     cones = instrument(cones, limits.keep_out.instrument)
-    initial = %{best: nil, tried: 0, fastest: nil, margin: nil, fits: false}
+    initial = %{best: nil, tried: 0, fastest: nil, margin: nil, blocker: nil, fits: false}
 
     Enum.reduce(singles ++ pairs, initial, fn vias, state ->
       try_route(
@@ -76,8 +76,10 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
               state
             end
 
-          {:blocked, {_, _, _, _, m}} ->
-            %{state | margin: max(state.margin || -360.0, m)}
+          {:blocked, {rule, _, _, _, m}} ->
+            if is_nil(state.margin) or m > state.margin,
+              do: %{state | margin: m, blocker: rule.id},
+              else: state
 
           _ ->
             state

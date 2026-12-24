@@ -152,7 +152,18 @@ defmodule DetourExperiment do
              if(oracle, do: p["required_s"] / oracle), us, oracle}
 
           {:infeasible, e} ->
-            {e["reason"], nil, nil, nil, us, oracle}
+            why = e["keep_out"]
+            blocker = why["best_failed_rule_id"]
+
+            other =
+              cond do
+                not is_binary(blocker) -> :untested
+                blocker == why["rule_id"] -> :seed
+                true -> :different
+              end
+
+            dims = {length(rules), length(Enum.uniq_by(rules, & &1.axis)), other}
+            {e["reason"], dims, nil, nil, us, oracle}
         end
       end)
       |> Stream.reject(fn {outcome, _, _, _, _, _} ->
@@ -161,6 +172,12 @@ defmodule DetourExperiment do
       |> Enum.take(10_000)
 
     IO.inspect(Enum.frequencies_by(rows, &elem(&1, 0)), label: "outcomes")
+    failures = for {outcome, dims, _, _, _, _} <- rows, is_binary(outcome), do: {outcome, dims}
+
+    IO.inspect(Enum.frequencies(failures),
+      label: "refusals by cones, boresights and blocking rule"
+    )
+
     IO.inspect(Enum.count(rows, &is_number(elem(&1, 5))), label: "oracle feasible")
     IO.inspect(Enum.count(rows, &is_number(elem(&1, 3))), label: "both feasible")
 

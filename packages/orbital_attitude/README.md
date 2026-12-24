@@ -228,7 +228,10 @@ A clear plan is unchanged. A repaired plan has a `keep_out` block with via
 quaternions, required times and per-rule clearance lower bounds. Its
 `slew_angle_deg` sums the legs and `eigenaxis_angle_deg` retains the original
 angle. The repeated slew phases carry a one-based `slew_leg` within each route.
-Wheel sizing uses each axis and the full gap impulse bound.
+Wheel sizing uses each axis and the full gap impulse bound. Single-leg
+wheel evidence uses `slew`. Multi-leg evidence uses `slew_legs` with
+per-axis limits and margins. The reported maximum slew acceleration
+excludes braking and ramping.
 
 The default returns `{:infeasible, evidence}` for an excluded endpoint
 (`endpoint_in_cone`), an immutable arc violation (`brake_or_ramp_violates`),

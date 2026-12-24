@@ -44,7 +44,9 @@ required. The Moon also needs an attached ephemeris covering the interval.
 Preparation fails if a selected limb has no bound source. A coverage gap
 or an inconclusive direct arc is recorded as deferred for ordinary path
 checking. A proven violation requires a certified repair or the transition
-is refused. The search tests angular constraints on moving arcs. The full
+is refused. If a plan needed a repair and any bound remains unresolved,
+the planner refuses it with `keep_out_inconclusive` or `cone_provider_unknown`.
+The search tests angular constraints on moving arcs. The full
 path checks still gate waits, operating modes, activities, and rules such
 as reflected-beam avoidance. A clearance bound on the moving arcs alone
 cannot establish that a schedule is safe throughout a hold.

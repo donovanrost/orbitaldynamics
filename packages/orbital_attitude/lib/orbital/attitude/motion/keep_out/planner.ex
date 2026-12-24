@@ -201,7 +201,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
              if(search.fits or is_nil(search.fastest),
                do: "search_exhausted",
                else: "no_detour_within_window"
-             ), stats}
+             ), Map.put(stats, "best_failed_rule_id", search.blocker || :null)}
           )
         end
 
@@ -252,6 +252,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
             "max_accel_deg_s2" =>
               Enum.max(
                 for p <- phases,
+                    p["kind"] == "slew_accelerate",
                     do: V.norm(List.to_tuple(p["angular_acceleration_inertial_deg_s2"]))
               )
         }
