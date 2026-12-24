@@ -281,13 +281,12 @@ type Output = (Summary, Vec<(Vec<Pair>, Totals)>, Reason, Option<Proof>);
 #[rustler::nif(schedule = "DirtyCpu")]
 fn articulated(
     source: Handle,
-    span: grid::Span,
-    boundaries: Binary,
+    (span, boundaries, skip): (grid::Span, Binary, usize),
     m: Model,
     pose: (Vec<Panel>, Option<motion::Command>),
     loads: Pair,
     state: (f64, f64, f64),
-    (skip, cone, audit): (usize, Option<Cone>, Option<Proof>),
+    (cone, audit): (Option<Cone>, Option<Proof>),
 ) -> Option<Output> {
     let source = decode(source).ok()?;
     let (panels, cmd) = pose;

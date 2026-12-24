@@ -4,7 +4,7 @@ defmodule Orbital.MissionAnalysis.Native.KernelV5 do
     solar_contacts: 4,
     states: 2,
     replay: 7,
-    articulated: 8,
+    articulated: 7,
     wheel_hold: 6,
     stats: 2,
     diagnostic_epochs: 2,
@@ -19,7 +19,7 @@ defmodule Orbital.MissionAnalysis.Native.KernelV5 do
   def states(_, _), do: :erlang.nif_error(:nif_not_loaded)
   def wheel_hold(_, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def replay(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
-  def articulated(_, _, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
+  def articulated(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def stats(_, _), do: :erlang.nif_error(:nif_not_loaded)
   def diagnostic_epochs(_, _), do: :erlang.nif_error(:nif_not_loaded)
 

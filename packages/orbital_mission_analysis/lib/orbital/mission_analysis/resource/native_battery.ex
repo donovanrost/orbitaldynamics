@@ -172,17 +172,16 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     batch(ctx, grid, span, result.loads, pose, initial, {result.count, nil, audit})
   end
 
-  defp batch(ctx, grid, span, loads, pose, initial, {_, cone, _} = options) do
+  defp batch(ctx, grid, span, loads, pose, initial, {skip, cone, audit}) do
     Budget.time_stage("battery_kernel", fn ->
       case Kernel.articulated(
              ctx.source,
-             span,
-             grid.edges,
+             {span, grid.edges, skip},
              ctx.model,
              pose,
              loads,
              initial,
-             options
+             {cone, audit}
            ) do
         {summary, outputs, reason, floors} ->
           if cone do
