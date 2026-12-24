@@ -31,6 +31,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.Checks do
         charged = %{charged | evaluations: trial.evaluations}
 
         with {:ok, points, checked, next} <- paths.(charged) do
+          # Keep this list in sync with the persistent keys written by path checks.
           committed =
             Map.merge(trial, Map.take(next, [:path, :relay_retry, :values, :evaluations]))
 
