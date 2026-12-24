@@ -61,17 +61,53 @@ defmodule Orbital.Bench.PlanValidation.ArticulatedArraysTest do
       assert drive["peak_rate_deg_s"] <= 5 * (1 + 1.0e-12)
       assert drive["peak_accel_deg_s2"] <= 1
       assert drive["joint_limited_s"] > 130
-      assert drive["cosine_loss"] < 0.37
+      assert drive["cosine_loss"] < 0.43
       assert Enum.any?(l["samples"], &(&1["phase"] == "activity"))
       assert Enum.any?(l["samples"], &(&1["phase"] == "slew_accelerate"))
     end
 
     [fine, previous | _] = Enum.reverse(model["levels"])
-    assert_in_delta fine["final_state"]["energy_wh"], previous["final_state"]["energy_wh"], 0.02
+    assert_in_delta fine["final_state"]["energy_wh"], previous["final_state"]["energy_wh"], 0.022
 
     assert_in_delta fine["final_state"]["arrays"][@id]["cosine_loss"],
                     previous["final_state"]["arrays"][@id]["cosine_loss"],
-                    0.001
+                    0.0013
+  end
+
+  test "a full winding changes no normal but violates intersample kinematics", c do
+    study =
+      c.track
+      |> put_in(panel() ++ ["drive", "joints", Access.at(0), "max_deg"], 540)
+      |> put_in(["resources", "sample_steps_s"], [1])
+
+    snapshot = PlanRevision.Reference.create!(c.mission, study)
+    assert Checker.snapshot(snapshot)["status"] == "passed"
+
+    path =
+      ["payload", "report"] ++
+        @report ++
+        [
+          Access.at(0),
+          "levels",
+          Access.at(0),
+          "samples",
+          Access.at(3),
+          "metrics",
+          "generation_evidence",
+          "panels",
+          Access.at(0),
+          "drive",
+          "angles_deg",
+          Access.at(0)
+        ]
+
+    changed =
+      update_in(snapshot, path, &(&1 + 360))
+      |> Orbital.MissionReference.IndependentPlanFixture.rehash()
+
+    issues = Checker.snapshot(changed)["issues"]
+    assert Enum.any?(issues, &(&1["code"] == "array_kinematics"))
+    refute Enum.any?(issues, &(&1["code"] == "battery_metrics"))
   end
 
   test "linked front and back surfaces share every power sample and independent geometry check",

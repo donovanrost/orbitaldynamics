@@ -40,7 +40,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive do
     angles = Enum.map(step.mid, &elem(&1, 0))
     normal = A.normal(drive, angles)
     cosine = min(1.0, max(-1.0, V.dot(normal, sun)))
-    lag = Enum.any?(step.mid, &(elem(&1, 3) != :rest))
+    lag = step.target - max(0.0, cosine) > 1.0e-6
 
     {speed, accel} =
       Enum.reduce(step.moves, {old["peak_rate_deg_s"], old["peak_accel_deg_s2"]}, fn m, {v, a} ->
@@ -72,6 +72,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive do
       "rates_deg_s" => Enum.map(step.mid, &elem(&1, 1)),
       "accelerations_deg_s2" => Enum.map(step.mid, &elem(&1, 2)),
       "ideal_cosine" => step.ideal,
+      "setpoint_cosine" => step.target,
       "travel_limited" => step.travel,
       "lag" => lag,
       "singular" => step.singular,

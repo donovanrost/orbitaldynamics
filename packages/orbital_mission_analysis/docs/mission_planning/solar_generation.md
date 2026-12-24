@@ -164,7 +164,9 @@ angle. The outer axis points along +Y and positive rotation turns +X toward −Z
 
 The drive starts at rest at the horizon start. Travel is finite and may span
 multiple revolutions. Each joint has strictly positive speed and acceleration
-limits. The initial and park angles must lie within travel. For a second
+limits. The initial and park angles must lie within travel. A single hinge
+requires a perpendicular component of the unit normal of at least 1e-9.
+For a second
 joint, append another object to `joints`. Its zero-angle axis is perpendicular
 to both the outer axis and the zero-angle normal (absolute unit-vector dot
 product at most 1e-9). The inner axis moves with the outer joint. Forward
@@ -179,7 +181,7 @@ precedence over that default. Angles are ordered from the bus outwards.
 
 | Command | Behavior |
 | --- | --- |
-| `{"kind":"track"}` | Maximize center-ray cosine within travel. Optional `offset_deg` adds one feather angle per joint before clamping. |
+| `{"kind":"track"}` | Track the center ray within travel. Optional `offset_deg` adds one feather angle per joint before clamping. |
 | `{"kind":"hold"}` | Brake to rest, then stay at the stopping angle. |
 | `{"kind":"park"}` | Move to each joint's park angle. |
 | `{"kind":"fixed","angles_deg":[20]}` | Move to an explicit in-range setpoint per joint. |
@@ -196,6 +198,13 @@ elevation bias. Choose the reachable branch with the smallest sum of absolute
 joint moves. If neither branch fits, solve the one-axis problem on each of
 the four edges, including their ends. At the pole (equatorial ray norm below
 1e-12), brake the outer joint and solve the inner joint alone.
+
+The mathematical solve maximizes cosine. When no optimal winding or branch
+fits, the executed command favors the smallest move among stops or edge
+solutions within 0.01 cosine of the best. This applies at every travel width.
+For example, jitter between +179° and −179° on a ±170° hinge need not
+trigger repeated 340° reversals. Once the optimum re-enters travel on the
+opposite side, the drive must wind back.
 
 ### Guidance and energy
 
@@ -227,8 +236,12 @@ and per-panel totals under `final_state.arrays`. The following quantities apply 
   times the positive part of the respective cosine. The ideal retains the
   mounting geometry and ignores commands, stops and actuator limits.
   `cosine_loss` is one minus achieved divided by ideal, or null for zero ideal.
-- `travel_s` counts stop constraints including clipped offsets. `lag_s`
-  counts intervals still moving at the midpoint. `joint_limited_s` counts
+- `travel_s` counts intervals when a stop or clipped offset leaves the target
+  more than 1e-6 below ideal in positive cosine, including any loss from
+  choosing a nearer stop. `lag_s` counts intervals when the achieved positive
+  cosine falls more than 1e-6 below the commanded target's positive cosine
+  on the same midpoint ray. Motion alone costs no time in either category.
+  `joint_limited_s` counts
   their union. `singular_s` and `commanded_s` identify singular tracking and
   explicit hold, park, fixed or nonzero feather commands. These durations
   overlap and include eclipse. They assign the full interval to the sampled
@@ -244,14 +257,18 @@ one booking. Results for that booking illustrate the cadence sensitivity.
 | Maximum step (s) | Final Wh | Minimum Wh | Minimum charge (%) | Cosine loss | Joint-limited s |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 60 | 34.013 | 25.995 | 51.99 | 0.3565 | 146.13 |
-| 20 | 35.176 | 27.126 | 54.25 | 0.3159 | 136.13 |
+| 20 | 32.960 | 25.909 | 51.82 | 0.4263 | 166.13 |
 | 5 | 34.336 | 26.575 | 53.15 | 0.3615 | 156.13 |
-| 1 | 34.469 | 26.693 | 53.39 | 0.3555 | 155.13 |
-| 0.25 | 34.450 | 26.689 | 53.38 | 0.3565 | 155.38 |
+| 1 | 34.275 | 26.616 | 53.23 | 0.3652 | 158.13 |
+| 0.25 | 34.296 | 26.609 | 53.22 | 0.3640 | 157.63 |
 
 The [replay test](../../../orbital_bench/test/orbital/bench/plan_validation/articulated_arrays_test.exs)
 constructs this case from the short study above. The last two levels differ
-by 0.0192 Wh in final energy. The spread is non-monotone.
+by 0.0211 Wh in final energy. The spread is non-monotone. The slews into
+and out of service take the ideal angle through the travel gap twice.
+At the start of service in the 5 s run the panel is still near +69° while
+the optimum is near −146°. The panel faces away from the Sun during service
+as it winds back, explaining much of the loss.
 
 ### Installation and replay
 

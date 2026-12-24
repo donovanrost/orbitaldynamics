@@ -168,11 +168,29 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
     first = hd(segments).a
     stop = List.last(segments).b
 
+    panels = c["generation"]["panels"] || []
+
+    checks =
+      if Enum.any?(panels, &Map.has_key?(&1, "drive")) do
+        C.check(
+          Orbital.MissionVerification.PlanValidation.ArrayGeometry.continuous?(
+            panels,
+            Enum.drop(level["samples"], 1)
+          ),
+          "array_kinematics",
+          path,
+          "joint motion between adjacent midpoints exceeds rate or acceleration"
+        )
+      else
+        []
+      end
+
     {state, last, _, minima, errors} =
-      Enum.reduce(level["samples"], {initial(c), first, segments, %{}, []}, fn sample,
-                                                                               {state, last,
-                                                                                remaining, minima,
-                                                                                errors} ->
+      Enum.reduce(level["samples"], {initial(c), first, segments, %{}, checks}, fn sample,
+                                                                                   {state, last,
+                                                                                    remaining,
+                                                                                    minima,
+                                                                                    errors} ->
         a = sample["starts_at_s"]
         b = sample["ends_at_s"]
         zero = minima == %{}

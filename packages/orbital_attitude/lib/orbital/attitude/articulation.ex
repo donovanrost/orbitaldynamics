@@ -9,6 +9,7 @@ defmodule Orbital.Attitude.Articulation do
   alias Orbital.Attitude.Profile
   @rad :math.pi() / 180
   @eps 1.0e-12
+  @rewind_band 0.01
   @fields ~w(axis_body min_deg max_deg max_rate_deg_s max_accel_deg_s2 initial_deg park_deg)
 
   def new!(normal, %{"joints" => js} = config) when is_list(js) and length(js) in 1..2 do
@@ -19,12 +20,13 @@ defmodule Orbital.Attitude.Articulation do
     joints = Enum.map(js, &joint!/1)
 
     case joints do
+      [%{axis: a}] ->
+        if V.norm(V.cross(a, n)) < 1.0e-9,
+          do: raise(ArgumentError, "joint axis parallel to panel normal")
+
       [%{axis: a}, %{axis: b}] ->
         if abs(V.dot(a, b)) > 1.0e-9 or abs(V.dot(n, b)) > 1.0e-9,
           do: raise(ArgumentError, "inner axis must be perpendicular to outer axis and normal")
-
-      _ ->
-        :ok
     end
 
     %{
@@ -139,12 +141,27 @@ defmodule Orbital.Attitude.Articulation do
   @doc "Travel-limited angles and smooth-branch rates for a unit body ray and optional derivative. Returns {angles,rates,unlimited cosine,travel limited?,singular?}."
   def solve(d, s, state, ds \\ nil)
 
-  def solve(%{joints: [j], normal: n}, s, [{p, _}], ds) do
+  def solve(d, s, state, ds), do: optimum(d, s, state, ds, 0.0)
+
+  defp optimum(%{joints: [j], normal: n}, s, [{p, _}], ds, band) do
     {x, v, c, l, g} = hinge(j, n, s, ds, p)
+    # Only the executed reference has a deadband. The mathematical solve
+    # always returns the highest cosine, including on the travel boundary.
+    x =
+      if l and band > 0 do
+        near = if abs(j.lo - p) <= abs(j.hi - p), do: j.lo, else: j.hi
+
+        if V.dot(rotate(j.axis, n, x), s) - V.dot(rotate(j.axis, n, near), s) <= band,
+          do: near,
+          else: x
+      else
+        x
+      end
+
     {[x], [v], min(1.0, c), l, g}
   end
 
-  def solve(%{joints: [j, k], normal: n} = d, s, [{p, _}, {q, _}], ds) do
+  defp optimum(%{joints: [j, k], normal: n} = d, s, [{p, _}, {q, _}], ds, band) do
     a = j.axis
     b = k.axis
     u = V.cross(b, a)
@@ -169,7 +186,7 @@ defmodule Orbital.Attitude.Articulation do
 
       case branches do
         [] ->
-          edges(d, s, ds, p, q)
+          edges(d, s, ds, p, q, band)
 
         _ ->
           {_, t, w, sign} = Enum.min(branches)
@@ -192,7 +209,7 @@ defmodule Orbital.Attitude.Articulation do
     end
   end
 
-  defp edges(%{joints: [j, k], normal: n} = d, s, ds, p, q) do
+  defp edges(%{joints: [j, k], normal: n} = d, s, ds, p, q, band) do
     outer =
       for t <- [j.lo, j.hi] do
         {w, v, _, _, _} = hinge(k, n, rotate(j.axis, s, -t), ds && rotate(j.axis, ds, -t), q)
@@ -205,10 +222,16 @@ defmodule Orbital.Attitude.Articulation do
         {[t, w], [v, 0.0]}
       end
 
-    {angles, rates} =
-      Enum.max_by(outer ++ inner, fn {[t, w] = xs, _} ->
-        {V.dot(normal(d, xs), s), -abs(t - p) - abs(w - q)}
-      end)
+    edges =
+      for {[t, w] = xs, vs} <- outer ++ inner,
+          do: {V.dot(normal(d, xs), s), abs(t - p) + abs(w - q), xs, vs}
+
+    best = Enum.max(Enum.map(edges, &elem(&1, 0)))
+
+    {_, _, angles, rates} =
+      edges
+      |> Enum.filter(&(best - elem(&1, 0) <= band))
+      |> Enum.min_by(fn {c, distance, _, _} -> {distance, -c} end)
 
     {angles, rates, 1.0, true, false}
   end
@@ -258,7 +281,7 @@ defmodule Orbital.Attitude.Articulation do
 
   def advance(d, state, s, dt, override \\ nil) when dt > 0 do
     {kind, values} = if override, do: command!(d.joints, override), else: d.command
-    {xs, _, ideal, limited, singular} = solve(d, s, state)
+    {xs, _, ideal, limited, singular} = optimum(d, s, state, nil, @rewind_band)
 
     {goals, travel} =
       if kind == :track do
@@ -272,6 +295,15 @@ defmodule Orbital.Attitude.Articulation do
 
     moves = Enum.zip_with([d.joints, state, goals], fn [j, p, g] -> move(j, p, g) end)
 
+    commanded = kind != :track or Enum.any?(values, &(&1 != 0))
+
+    target =
+      if travel or commanded or singular do
+        V.dot(normal(d, Enum.map(moves, &elem(&1, 2))), s)
+      else
+        ideal
+      end
+
     final =
       for m <- moves do
         {x, v, _, _} = at(m, dt)
@@ -282,9 +314,10 @@ defmodule Orbital.Attitude.Articulation do
       moves: moves,
       final: final,
       ideal: ideal,
-      travel: travel,
+      target: target,
+      travel: travel and ideal - max(0.0, target) > 1.0e-6,
       singular: singular and kind == :track,
-      commanded: kind != :track or Enum.any?(values, &(&1 != 0)),
+      commanded: commanded,
       mid: Enum.map(moves, &at(&1, dt / 2))
     }
   end

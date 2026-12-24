@@ -4,6 +4,7 @@ use super::{decode, dot, geometry, grid, motion, Handle, Model, Stop, Summary};
 use orbital_trajectory::V;
 use rustler::Binary;
 use std::f64::consts::PI;
+const REWIND_BAND: f64 = 0.01;
 const RAD: f64 = PI / 180.;
 type Triple = (f64, f64, f64);
 type Joint = (Triple, f64, f64, f64, f64, Option<f64>);
@@ -82,7 +83,7 @@ impl JointState {
         };
         (goal, ideal, true, false)
     }
-    fn execute(&mut self, goal: Option<f64>, dt: f64) -> (f64, bool, f64, f64) {
+    fn execute(&mut self, goal: Option<f64>, dt: f64) -> (f64, f64, f64, f64) {
         let (x, v, a) = (self.x, self.v, self.accel);
         let stop = x + v * v.abs() / (2. * a);
         let target = goal.unwrap_or(stop).max(self.lo).min(self.hi);
@@ -102,7 +103,7 @@ impl JointState {
             (self.x, self.v) = at(dt);
             return (
                 at(dt / 2.).0,
-                dt / 2. < end,
+                target,
                 v.abs(),
                 if end > 0. { a } else { 0. },
             );
@@ -140,7 +141,7 @@ impl JointState {
         };
         (
             at(dt / 2.).0,
-            dt / 2. < t3,
+            target,
             v.abs().max(speed),
             if t1 > 0. || (dt > t2 && t3 > t2) {
                 a
@@ -152,7 +153,17 @@ impl JointState {
 }
 fn solve(n: V, s: V, [j, k]: [JointState; 2], count: usize) -> ([f64; 2], f64, bool, bool) {
     if count == 1 {
-        let (x, c, l, g) = j.hinge(n, s);
+        let (mut x, c, l, g) = j.hinge(n, s);
+        if l {
+            let near = if (j.lo - j.x).abs() <= (j.hi - j.x).abs() {
+                j.lo
+            } else {
+                j.hi
+            };
+            if dot(rotate(j.axis, n, x), s) - dot(rotate(j.axis, n, near), s) <= REWIND_BAND {
+                x = near
+            }
+        }
         return ([x, 0.], c.min(1.), l, g);
     }
     let (a, b) = (j.axis, k.axis);
@@ -178,23 +189,23 @@ fn solve(n: V, s: V, [j, k]: [JointState; 2], count: usize) -> ([f64; 2], f64, b
     if best.0.is_finite() {
         return ([best.1, best.2], 1., false, false);
     }
-    let mut score = (f64::NEG_INFINITY, 0.);
-    let mut answer = [0.; 2];
-    let mut consider = |t: f64, w: f64| {
-        let pair = (
+    let points = [j.lo, j.hi].map(|t| [t, k.hinge(n, rotate(a, s, -t)).0]);
+    let second = [k.lo, k.hi].map(|w| [j.hinge(rotate(b, n, w), s).0, w]);
+    let edges = [points[0], points[1], second[0], second[1]].map(|[t, w]| {
+        (
             dot(rotate(a, rotate(b, n, w), t), s),
-            -(t - j.x).abs() - (w - k.x).abs(),
-        );
-        if pair > score {
-            score = pair;
-            answer = [t, w]
+            (t - j.x).abs() + (w - k.x).abs(),
+            [t, w],
+        )
+    });
+    let best = edges.iter().fold(f64::NEG_INFINITY, |x, e| x.max(e.0));
+    let mut score = (f64::INFINITY, 0.);
+    let mut answer = [0.; 2];
+    for (c, distance, angles) in edges {
+        if best - c <= REWIND_BAND && (distance, -c) < score {
+            score = (distance, -c);
+            answer = angles
         }
-    };
-    for t in [j.lo, j.hi] {
-        consider(t, k.hinge(n, rotate(a, s, -t)).0)
-    }
-    for w in [k.lo, k.hi] {
-        consider(j.hinge(rotate(b, n, w), s).0, w)
     }
     (answer, 1., true, false)
 }
@@ -211,7 +222,8 @@ impl Array {
         }
         let (targets, ideal, mut limited, singular) = solve(normal, sun, js, self.count);
         let t = &mut self.totals;
-        let mut lag = false;
+        let zero = normal;
+        let mut goals = [0.; 2];
         let mut commanded = !self.track;
         for i in (0..self.count).rev() {
             let j = &mut self.joints[i];
@@ -225,13 +237,24 @@ impl Array {
                 Some(requested)
             };
             commanded |= j.value.unwrap_or(0.) != 0.;
-            let (x, moving, v, a) = j.execute(goal, dt);
+            let (x, setpoint, v, a) = j.execute(goal, dt);
             normal = rotate(js[i].axis, normal, x);
-            lag |= moving;
+            goals[i] = setpoint;
             t.peak_rate = t.peak_rate.max(v);
             t.peak_accel = t.peak_accel.max(a);
         }
         let c = dot(normal, sun).clamp(0., 1.);
+        let target = if limited || commanded || singular {
+            let mut n = zero;
+            for i in (0..self.count).rev() {
+                n = rotate(js[i].axis, n, goals[i])
+            }
+            dot(n, sun)
+        } else {
+            ideal
+        };
+        let lag = target - c > 1e-6;
+        limited &= ideal - target.max(0.) > 1e-6;
         t.ideal += flux * ideal.max(0.) * dt;
         t.actual += flux * c * dt;
         if limited && self.track {

@@ -133,6 +133,32 @@ defmodule Orbital.Attitude.ArticulationTest do
     end
   end
 
+  test "drive execution resists midpoint chatter without changing the optimal solve" do
+    for sign <- [-1, 1] do
+      assert_raise ArgumentError, ~r/parallel/, fn ->
+        A.new!([0, 0, sign], %{"joints" => [joint([0, 0, 1], -170, 170)]})
+      end
+    end
+
+    d = drive([joint([0, 0, 1], -170, 170, 170)])
+    assert {[-170.0], _, _, true, false} = A.solve(d, {-1, -0.017, 0}, A.initial(d))
+
+    state =
+      Enum.reduce(1..20, A.initial(d), fn i, state ->
+        s = unit({-1, if(rem(i, 2) == 0, do: 0.017, else: -0.017), 0})
+        step = A.advance(d, state, s, 30)
+        assert step.final == [{170.0, 0.0}]
+        step.final
+      end)
+
+    assert A.advance(d, state, unit({-1, -1, 0}), 60).final == [{-135.0, 0.0}]
+
+    polar =
+      A.new!([0, 0, 1], %{"joints" => [joint([0, 0, 1], -170, 170), joint([0, 1, 0], -180, 180)]})
+
+    assert {[_, _], _, _, false, false} = A.solve(polar, {1, 0, 0}, A.initial(polar))
+  end
+
   test "reversals and brake-to-hold preserve rate, travel and continuous joins" do
     d = drive([joint([0, 0, 1], -70, 70)])
 

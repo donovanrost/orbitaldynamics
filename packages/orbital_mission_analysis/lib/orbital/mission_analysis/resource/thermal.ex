@@ -120,10 +120,12 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
 
         case matches do
           [solar] ->
-            keys = [:shadow_model, :solar_distance, :solar_radius]
+            keys = [:scene, :shadow_model, :solar_distance, :solar_radius]
 
-            unless Map.take(solar, keys) == Map.take(s.illumination, keys) and
-                     (solar.shadow_model == "finite_sun" or is_nil(solar.reference_distance)) and
+            unless Map.take(solar, keys) === Map.take(s.illumination, keys) and
+                     (solar.shadow_model == "finite_sun" or
+                        is_nil(solar.reference_distance) ==
+                          is_nil(s.illumination.reference_distance)) and
                      replay_deterministic?(s),
                    do:
                      raise(

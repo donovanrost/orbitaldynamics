@@ -726,6 +726,34 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     end
   end
 
+  test "thermal linking compares both ray definitions and the complete scene" do
+    alias Orbital.MissionAnalysis.Resource.Thermal
+    source = session()
+
+    light =
+      Map.take(source, ~w(scene shadow_model solar_distance solar_radius reference_distance)a)
+
+    solar = Map.put(source, :drives, %{"panel" => %{joints: []}})
+    models = [%{module: Battery, session: %{generation_session: solar}}]
+
+    for mismatch <- [
+          %{light | reference_distance: 123.0},
+          %{light | scene: %{light.scene | environment_config: %{}}}
+        ] do
+      model = %{
+        session: %{
+          scene: light.scene,
+          illumination: mismatch,
+          surfaces: [{{:array, "panel", 1}, 1.0}]
+        }
+      }
+
+      assert_raise ArgumentError, ~r/identical deterministic solar rays/, fn ->
+        Thermal.link(model, models)
+      end
+    end
+  end
+
   test "finite-Sun power distinguishes full sunlight, penumbra and umbra" do
     s = session(finite_config())
     assert {:ok, lit, m} = SolarArray.evaluate(input(), s)

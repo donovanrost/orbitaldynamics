@@ -30,6 +30,32 @@ defmodule Orbital.MissionVerification.PlanValidation.ArrayGeometry do
     Quaternion.rotate(q, n)
   end
 
+  # Midpoints may be rounded at large absolute epochs. Half of each
+  # adjacent interval width gives the elapsed local execution time.
+  def continuous?(panels, samples) do
+    samples
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.all?(fn [a, b] ->
+      dt = (a["ends_at_s"] - a["starts_at_s"] + (b["ends_at_s"] - b["starts_at_s"])) / 2
+      before = get_in(a, ~w(metrics generation_evidence panels))
+      after_samples = get_in(b, ~w(metrics generation_evidence panels))
+
+      Enum.zip([panels, before, after_samples])
+      |> Enum.all?(fn
+        {%{"drive" => %{"joints" => js}}, p, q} -> reachable?(js, p["drive"], q["drive"], dt)
+        _ -> true
+      end)
+    end)
+  end
+
+  defp reachable?(js, p, q, dt) do
+    Enum.zip([js, p["angles_deg"], q["angles_deg"], p["rates_deg_s"], q["rates_deg_s"]])
+    |> Enum.all?(fn {j, x, y, v, w} ->
+      abs(y - x) <= j["max_rate_deg_s"] * dt * (1 + 1.0e-12) + 1.0e-9 and
+        abs(w - v) <= j["max_accel_deg_s2"] * dt * (1 + 1.0e-12) + 1.0e-9
+    end)
+  end
+
   def check(panel, obs, e, pose) do
     q = Quaternion.new!(e["quaternion_wxyz"])
     n = normal(panel, obs["drive"], q)
