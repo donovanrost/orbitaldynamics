@@ -473,7 +473,9 @@ defmodule Orbital.MissionReference.Attitude.Reference do
         Support.fields!(
           a,
           ~w(max_rate_deg_s max_accel_deg_s2 settling_s initial pointing_configurations) ++
-            Map.keys(Map.take(a, ~w(rigid_body wheel_timing_resource_id wait_policy))),
+            Map.keys(
+              Map.take(a, ~w(rigid_body wheel_timing_resource_id wait_policy keep_out_detours))
+            ),
           "asset attitude"
         )
 
@@ -516,6 +518,11 @@ defmodule Orbital.MissionReference.Attitude.Reference do
           initial: initial,
           pointing_configurations: configs
         }
+
+        value =
+          if Map.has_key?(a, "keep_out_detours"),
+            do: Map.put(value, :keep_out_detours, a["keep_out_detours"]),
+            else: value
 
         value =
           if Map.has_key?(a, "wait_policy"),

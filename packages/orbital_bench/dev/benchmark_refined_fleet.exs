@@ -12,6 +12,7 @@ size = String.to_integer(size_arg)
       screen: :boolean,
       design: :string,
       wheels: :string,
+      keep_out_detours: :boolean,
       availability: :string,
       profile: :string,
       profile_mix: :string,
@@ -134,6 +135,15 @@ requests_per_site = Keyword.get(opts, :requests_per_site, 1)
   else
     ConstellationScaling.fleet_inputs!(design, size, sites, requests_per_site)
   end
+study =
+  if opts[:keep_out_detours] do
+    update_in(study, ["attitude", "assets"], fn assets ->
+      Map.new(assets, fn {id, config} -> {id, Map.put(config, "keep_out_detours", true)} end)
+    end)
+  else
+    study
+  end
+
 # Compare timing against an identical sampled resource workload. Every motion
 # phase remains a grid boundary even with a one-minute idle cadence.
 study =
@@ -202,7 +212,7 @@ study =
 
 beam? = Keyword.get(opts, :beam_intervals, false)
 idle? = Keyword.get(opts, :idle_battery_bounds, false)
-limb? = idle? or beam? or Keyword.get(opts, :limb_intervals, false) or Keyword.get(opts, :idle_horizon_bounds, false)
+limb? = Keyword.get(opts, :keep_out_detours, false) or idle? or beam? or Keyword.get(opts, :limb_intervals, false) or Keyword.get(opts, :idle_horizon_bounds, false)
 screen = opts[:sparse] == true || limb? || Keyword.get(opts, :screen, false)
 shared_sun = Keyword.get(opts, :shared_sun, false)
 

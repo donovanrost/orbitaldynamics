@@ -429,6 +429,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
             balances = Map.put(balances, id, asset.resource_budgets)
             cache = bind_models(cache, path, resource)
 
+            policy =
+              Orbital.MissionAnalysis.Attitude.Detours.bind_asset(
+                policy,
+                asset,
+                path,
+                refinement,
+                state_at
+              )
+
             evaluate_group(rows, sessions, {:ok, prior, decisions, balances, cache}, fn row,
                                                                                         sessions,
                                                                                         state ->
@@ -791,7 +800,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
         ]
       }
 
-      report = Timeline.summarize(report, policy)
+      report =
+        Timeline.summarize(report, policy)
+        |> Orbital.MissionAnalysis.Attitude.Detours.summarize(policy, result.decisions)
+
       reports = cache[:standby_reports] || standby_reports(cache[:proposal_bounds] || %{})
 
       report =

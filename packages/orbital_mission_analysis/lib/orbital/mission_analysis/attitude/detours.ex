@@ -1,0 +1,129 @@
+defmodule Orbital.MissionAnalysis.Attitude.Detours do
+  @moduledoc false
+  alias Orbital.Attitude.Motion.KeepOut
+  alias Orbital.MissionAnalysis.{Budget, Screening}
+  alias Orbital.MissionAnalysis.Path.Checks.Angular
+
+  def declare(a, path, id, value) do
+    available =
+      for %{module: Angular, id: name} <- (path && get_in(path.assets, [id, :rules])) || [],
+          do: name
+
+    ids = if value == true, do: available, else: value
+
+    unless is_list(ids) and ids != [] and Enum.uniq(ids) == ids and ids -- available == [],
+      do:
+        raise(
+          ArgumentError,
+          "keep_out_detours requires true or unique angular rule ids on this asset"
+        )
+
+    Map.put(a, :keep_out_detours, value)
+  end
+
+  def bind(runtime, refinement, state_at) do
+    policy =
+      Enum.reduce(runtime.policy.assets, runtime.policy, fn
+        {id, %{keep_out_detours: _}}, p ->
+          bind_asset(p, runtime.assets[id], runtime.initial_cache.path, refinement, state_at)
+
+        _, p ->
+          p
+      end)
+
+    %{runtime | policy: policy}
+  end
+
+  def bind_asset(policy, asset, path, refinement, state_at) do
+    id = asset.id
+
+    if selection = policy.assets[id][:keep_out_detours] do
+      rules =
+        for %{module: Angular, id: name} <- path.policy.assets[id].rules,
+            selection == true or name in selection,
+            do: {name, path.sessions[{id, name}].session}
+
+      set =
+        Budget.time_stage("keep_out_prepare", fn ->
+          cells =
+            if Enum.any?(rules, fn {_, s} -> s.kind in ["body_limb", "moon_limb"] end) do
+              scene = Enum.find_value(rules, fn {_, s} -> s.scene end)
+              data = refinement && Screening.position_cells(refinement, asset, scene)
+
+              unless is_binary(data) and byte_size(data) > 0,
+                do:
+                  raise(
+                    ArgumentError,
+                    "limb detours require a trusted position-cell source with limb_intervals"
+                  )
+
+              Budget.count_stage("keep_out_provider_bytes", byte_size(data))
+              data
+            end
+
+          cones =
+            for {name, s} <- rules do
+              ref = Angular.cone_reference(s, cells, fn epoch -> state_at.(asset, epoch) end)
+              %{id: name, axis: s.axis, low: s.low, high: s.high, reference: ref}
+            end
+
+          KeepOut.new!(cones, inconclusive: :defer, instrument: &__MODULE__.measure/2)
+        end)
+
+      put_in(policy.assets[id][:keep_out], set)
+    else
+      policy
+    end
+  end
+
+  def measure(:search, work) do
+    Budget.count_stage("keep_out_search_count")
+    Budget.time_stage("keep_out_search", work)
+  end
+
+  def measure(:plan, work) do
+    {status, p} = result = Budget.time_stage("keep_out_plan", work)
+
+    outcome =
+      if status == :infeasible,
+        do: "refused_" <> p["reason"],
+        else: get_in(p, ["keep_out", "status"]) || "clear"
+
+    Budget.count_stage("keep_out_" <> outcome <> "_count")
+    result
+  end
+
+  def summarize(report, policy, decisions) do
+    if Enum.any?(policy.assets, fn {_, a} -> Map.has_key?(a, :keep_out_detours) end) do
+      terminal =
+        case report["horizon_coverage"] do
+          %{"assets" => assets} -> for {_, a} <- assets, m = a["terminal_motion"], do: m
+          _ -> []
+        end
+
+      rows = for plan <- report["transitions"] ++ terminal, e = plan["keep_out"], do: e
+      changed = Enum.filter(rows, &(&1["status"] == "detoured"))
+      margins = Enum.flat_map(changed, &Map.values(&1["clearance_deg"]))
+
+      refused =
+        for decision <- decisions,
+            %{"attempts" => attempts} <- [decision["attitude_assessment"]],
+            attempt <- attempts,
+            side <- ["incoming", "outgoing"],
+            %{"keep_out" => %{"status" => "refused", "reason" => reason}} <- [attempt[side]],
+            do: reason
+
+      Map.put(report, "keep_out_summary", %{
+        "retained_refusals_by_reason" => Enum.frequencies(refused),
+        "detoured" => length(changed),
+        "deferred" => Enum.count(rows, &(&1["status"] == "deferred")),
+        "park_fallbacks" => Enum.count(rows, &Map.has_key?(&1, "park_fallback")),
+        "duration_changes_s" =>
+          Enum.sort(Enum.map(changed, &(&1["required_s"] - &1["fixed_required_s"]))),
+        "minimum_clearance_deg" => Enum.min(margins, fn -> :null end)
+      })
+    else
+      report
+    end
+  end
+end

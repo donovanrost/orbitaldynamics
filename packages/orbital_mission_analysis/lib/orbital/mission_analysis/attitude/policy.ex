@@ -61,6 +61,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
         unless Enum.sort(
                  Map.keys(a) --
                    [
+                     :keep_out_detours,
                      :wheel_timing_resource_id,
                      :rigid_body,
                      :continuation_request_id,
@@ -203,6 +204,17 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
             normalized
           end
 
+        normalized =
+          if Map.has_key?(a, :keep_out_detours),
+            do:
+              Orbital.MissionAnalysis.Attitude.Detours.declare(
+                normalized,
+                path,
+                id,
+                a.keep_out_detours
+              ),
+            else: normalized
+
         {id, normalized}
       end)
 
@@ -294,6 +306,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Policy do
                 {Orbital.Artifact.Identifier.of(m), c}
               end)
           }
+
+          described =
+            if a[:keep_out_detours],
+              do: Map.put(described, "keep_out_detours", a.keep_out_detours),
+              else: described
 
           described =
             if a[:wait_policy],

@@ -1,3 +1,5 @@
+Code.require_file("../../../../../orbital_attitude/dev/keep_out_truth.exs", __DIR__)
+
 defmodule Orbital.MissionAnalysis.Path.ClearanceTest do
   use ExUnit.Case, async: true
   alias Orbital.Astro.Environment.{Ephemeris, FixedEnvironment, Moon}
@@ -32,6 +34,77 @@ defmodule Orbital.MissionAnalysis.Path.ClearanceTest do
       Ephemeris.prepare(kernel, :moon, :earth, {first, Epoch.add(first, 5)}, axes: :eci_j2000)
 
     %{scene: SphericalScene.with_moon!(scene, moon)}
+  end
+
+  test "detour clears an equatorial circular J2 limb, Sun and lunar disc", %{scene: scene} do
+    body = scene.body
+    radius = 6978.0
+    # On the equator the J2 acceleration is radial and constant in magnitude.
+    n =
+      :math.sqrt(
+        body.mu_km3_s2 / :math.pow(radius, 3) *
+          (1 + 1.5 * body.j2 * :math.pow(body.equatorial_radius_km / radius, 2))
+      )
+
+    state_at = fn t ->
+      theta = (t - @t) * n
+      r = {-radius * :math.cos(theta), -radius * :math.sin(theta), 0}
+      v = {radius * n * :math.sin(theta), -radius * n * :math.cos(theta), 0}
+      {:ok, StateVector.new!(r, v, Epoch.new!(t, :tdb), scene.frame)}
+    end
+
+    cells =
+      for i <- 0..4, into: <<>> do
+        {:ok, s} = state_at.(@t + i + 0.5)
+        {x, y, z} = s.position_km
+
+        <<@t + i::float-native, @t + i + 1::float-native, x::float-native, y::float-native,
+          z::float-native, radius * n / 2 + 1.0e-6::float-native>>
+      end
+
+    rules =
+      for {kind, axis, lo} <- [
+            {"body_limb", {1, 0, 0}, 0},
+            {"sun", {0, 0, 1}, 5},
+            {"moon_limb", {0, 1, 0}, 2}
+          ] do
+        session = rule(scene, kind, lo, 180)
+
+        %{
+          id: kind,
+          axis: axis,
+          low: lo,
+          high: 180,
+          reference: Angular.cone_reference(session, cells, state_at)
+        }
+      end
+
+    pose = fn angle, t ->
+      %{
+        "epoch_s" => t,
+        "quaternion_wxyz" => Tuple.to_list(Quaternion.increment({0, 0, angle})),
+        "angular_velocity_inertial_deg_s" => [0, 0, 0]
+      }
+    end
+
+    limits = %{
+      max_rate_deg_s: 120,
+      max_accel_deg_s2: 500,
+      settling_s: 0,
+      keep_out: Motion.KeepOut.new!(rules)
+    }
+
+    assert {:ok, p} = Motion.transition(pose.(-75, @t), pose.(75, @t + 5), limits)
+    assert p["keep_out"]["status"] == "detoured"
+    assert KeepOutTruth.verify(p, rules) > 0
+
+    assert :unknown ==
+             Clearance.cone_bound(
+               binary_part(cells, 48, 192),
+               rule(scene, "body_limb", 0, 180),
+               @t,
+               @t + 3
+             )
   end
 
   defp phase(q, w, a) do

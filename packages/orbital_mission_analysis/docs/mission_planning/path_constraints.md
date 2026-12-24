@@ -29,6 +29,26 @@ is scheduled approximately 61–81 seconds after the initial epoch. These are
 invented requirements and reference hardware assumptions, not Reflect Orbital
 specifications or real exclusion policy.
 
+## Angular detours
+
+The [attitude planner](attitude_planning.md#planning-around-angular-exclusions)
+can use both limits of each selected angular rule. Multiple sensors may have
+different body axes. A fixed inertial direction requires no trajectory
+bounds. The Sun uses the environment provider's angular-rate bound. Central
+body and lunar limbs require a trusted spacecraft position enclosure for the
+same sampler and scene. For the reference adapter enable compact refined
+screening with `include_samples: false`, `refined_screen: true` and
+`limb_intervals: true`. Neither the native path kernel nor `moving_limb` is
+required. The Moon also needs an attached ephemeris covering the interval.
+
+Preparation fails if a selected limb has no bound source. A coverage gap
+or an inconclusive direct arc is recorded as deferred for ordinary path
+checking. A proven violation requires a certified repair or the transition
+is refused. The search tests angular constraints on moving arcs. The full
+path checks still gate waits, operating modes, activities, and rules such
+as reflected-beam avoidance. A clearance bound on the moving arcs alone
+cannot establish that a schedule is safe throughout a hold.
+
 ## Rules and modes
 
 `path_constraints` is an optional study field. It declares:

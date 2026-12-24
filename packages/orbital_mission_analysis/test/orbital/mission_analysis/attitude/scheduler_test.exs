@@ -102,6 +102,8 @@ defmodule Orbital.MissionAnalysis.Attitude.SchedulerTest do
       pointing_configurations: %{Model => %{}, NoPointing => %{}}
     }
 
+    a = if opts[:detours], do: Map.put(a, :keep_out_detours, opts[:detours]), else: a
+
     Policy.new!(%{"a" => a},
       profile_step_s: 1,
       derivative_step_s: 0.1,
@@ -291,6 +293,42 @@ defmodule Orbital.MissionAnalysis.Attitude.SchedulerTest do
       max_evaluations: 50000,
       max_samples_per_segment: 1000
     )
+  end
+
+  test "angular repair survives selection, final timeline, terminal replay and policy validation" do
+    rule = %{
+      id: "sensor",
+      module: Orbital.MissionAnalysis.Path.Checks.Angular,
+      configuration: %{
+        "body_axis" => [1, 0, 0],
+        "reference" => %{"kind" => "inertial", "direction" => [1, 1, 0]},
+        "minimum_angle_deg" => 12,
+        "maximum_angle_deg" => 180
+      }
+    }
+
+    constraints = put_in(path(["r"]), [Access.key!(:assets), "a", :rules], [rule])
+    opts = [path: constraints, horizon: horizon(100)]
+    r = request("r", start: 40, stop: 50, angle: 90)
+    assert {:ok, %{"activities" => []}} = run([r], opts)
+    assert_raise ArgumentError, fn -> policy([detours: ["missing"]] ++ opts) end
+
+    for selection <- [true, ["sensor"]] do
+      options = [detours: selection] ++ opts
+      assert policy(options) == Policy.validate!(policy(options))
+      assert Policy.describe(policy(options))["assets"]["a"]["keep_out_detours"] == selection
+      assert {:ok, report} = run([r], options)
+      assert [_] = report["activities"]
+      att = report["attitude_planning"]
+      assert att["keep_out_summary"]["detoured"] == 2
+      assert att["keep_out_summary"]["minimum_clearance_deg"] > 0
+      assert hd(att["transitions"])["keep_out"]["status"] == "detoured"
+
+      assert att["horizon_coverage"]["assets"]["a"]["terminal_motion"]["keep_out"]["status"] ==
+               "detoured"
+
+      assert {:ok, ^report} = run([r], options)
+    end
   end
 
   test "horizon reserves terminal acquisition and checks the hold through the end" do

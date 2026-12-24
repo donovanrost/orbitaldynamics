@@ -120,6 +120,7 @@ def main():
     parser.add_argument("--site-target", type=float)
     parser.add_argument("--journal", type=Path, help="append global fleet progress to a JSONL file")
     parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"])
+    parser.add_argument("--keep-out-detours", action="store_true")
     parser.add_argument("--wheels", choices=["battery", "resource", "timing"])
     parser.add_argument("--design", choices=["illumination", "mixed"], default="illumination")
     parser.add_argument("assets", type=int)
@@ -185,6 +186,8 @@ def main():
         "--beam-intervals", "--path-budget", "100000000",
         "--pair-budget", "100000", "--path-cache-entries", "65536",
     ]
+    if options.keep_out_detours:
+        command.append("--keep-out-detours")
     if options.wheels:
         command.extend(["--wheels", options.wheels])
     if options.availability is not None:

@@ -75,6 +75,34 @@ defmodule Orbital.MissionAnalysis.Path.Clearance do
     end
   end
 
+  @doc "Enclose a moving apparent disc over contiguous trajectory cells."
+  def cone_bound(cells, s, a, b) do
+    rows = intersecting(cells, a, b)
+    # Enclose the union about the first direction using the spherical triangle inequality.
+    result =
+      Enum.reduce_while(rows, {a, nil, 180.0, 0.0, 0.0}, fn {left, right, _, _} = cell,
+                                                            {until, u, lo, hi, drift} ->
+        case reference(s, cell) do
+          {v, d, {small, large}} when left <= until ->
+            center = u || v
+            angle = :math.atan2(V.norm(V.cross(center, v)), V.dot(center, v))
+            {:cont, {right, center, min(lo, small), max(hi, large), max(drift, d + angle)}}
+
+          _ ->
+            {:halt, :unknown}
+        end
+      end)
+
+    case result do
+      {last, u, lo, hi, d} when last >= b and not is_nil(u) ->
+        k = 180 / :math.pi()
+        {:ok, u, lo * k, hi * k, d * k}
+
+      _ ->
+        :unknown
+    end
+  end
+
   def clearance_range(axis, center, d, radius),
     do: fixed(axis, disc(V.scale(center, -1), d, radius))
 

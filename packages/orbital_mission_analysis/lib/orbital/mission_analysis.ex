@@ -1055,6 +1055,10 @@ defmodule Orbital.MissionAnalysis do
     with {:ok, runtime} <- prepared do
       state_at = fn asset, t -> sampled_state(asset, t, refinement) end
 
+      runtime =
+        if runtime,
+          do: Orbital.MissionAnalysis.Attitude.Detours.bind(runtime, refinement, state_at)
+
       asset_map = Map.new(assets, &{&1.id, &1})
 
       singleton =

@@ -27,6 +27,30 @@ are not Reflect spacecraft specifications. Existing mission and trade/resolution
 commands retain their original policies unless attitude planning is explicitly
 enabled.
 
+## Planning around angular exclusions
+
+Set `"keep_out_detours": true` on an asset in `attitude.assets` to plan around
+all its [angular path rules](path_constraints.md#angular-detours). A nonempty
+list of distinct angular rule IDs selects a subset. Omit the field to keep
+the ordinary eigenaxis construction. The fleet-day benchmark accepts
+`--keep-out-detours` and prepares the position bounds for all assets.
+
+The planner tries a detour only after the direct kinematics fit and a cone
+violation is established. A departure stays anchored to its destination.
+A terminal return or an arrival at park stays anchored to the start of the
+maneuver. Extra slew time shortens the adjacent dwell. Mode switches and
+minimum dwell times are preserved. The planner repairs park legs in order,
+then retries once in place if a blocked park route cannot be repaired.
+Saved commands keep their original clocks. Wheel prediction and resource
+replay use the assembled phases.
+
+Read `attitude_planning.keep_out_summary` for detoured and deferred counts,
+park fallbacks, sorted changes in required seconds and the minimum certified
+clearance in degrees. Retained refusal counts cover the incoming and outgoing
+attempts present in the report. Compact runs may discard attempts. Budget
+stage counters include retries and replay, so their totals can be larger.
+Timing observations stay outside deterministic plan data.
+
 ## Standby between bookings
 
 A study can declare a fixed parking quaternion and a wait policy. When both

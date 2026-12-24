@@ -250,6 +250,29 @@ defmodule Orbital.MissionAnalysis.Path.Checks.Angular do
 
   def shared_result_key(_session, _id, _state, _point), do: nil
 
+  @doc false
+  def cone_reference(%{kind: "inertial", direction: u}, _, _), do: u
+
+  def cone_reference(s, cells, state_at) do
+    fn
+      {t, t} ->
+        with {:ok, state} <- state_at.(t), {:ok, u, r} <- reference(state, s) do
+          {:ok, u, r, r, 0}
+        else
+          _ -> :unknown
+        end
+
+      {a, b} when s.kind == "sun" ->
+        case phase_reference(s, a, b, state_at) do
+          {:ok, u, d, _} -> {:ok, u, 0, 0, d}
+          _ -> :unknown
+        end
+
+      {a, b} ->
+        Clearance.cone_bound(cells, s, a, b)
+    end
+  end
+
   defp reference(_state, %{kind: "inertial"} = s), do: {:ok, s.direction, 0.0}
 
   defp reference(state, %{kind: "sun"} = s) do
