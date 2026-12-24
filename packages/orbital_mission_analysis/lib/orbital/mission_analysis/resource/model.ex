@@ -27,7 +27,16 @@ defmodule Orbital.MissionAnalysis.Resource.Model do
               {:ok, [number()], term()} | {:unknown, term()} | {:error, term()}
   @doc "Whether initial state and step results depend only on their inputs within this prepared session."
   @callback replay_deterministic?(term()) :: boolean()
-  @optional_callbacks search_boundaries: 2, replay_deterministic?: 1
+  @doc """
+  Static check order for the first booking in compact fleet proposals.
+  A model may request early assessment of the complete resource timeline.
+  Only a violation can bypass sampled paths. Defaults to checking paths first.
+  """
+  @callback screen_order() :: :before_paths | :after_paths
+  @optional_callbacks search_boundaries: 2, replay_deterministic?: 1, screen_order: 0
+
+  def before_paths?(%{module: module}),
+    do: function_exported?(module, :screen_order, 0) and module.screen_order() == :before_paths
 
   def reusable?(%{module: module, session: session}),
     do:

@@ -4,6 +4,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
   attitude, path, horizon and resource checks. It does not choose priority order.
   Every call starts from the declared initial state and replays the full fleet.
   """
+  alias Orbital.MissionAnalysis.Attitude.Evaluator.Checks
   alias Orbital.MissionAnalysis.Resource.Runner, as: ResourceRunner
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Scheduling.Commitments
@@ -1164,7 +1165,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                  refinement,
                  separation,
                  state_at,
-                 cache
+                 cache,
+                 :paths_only
                ) do
             {:ok, profile, details, cache} ->
               a =
@@ -1408,6 +1410,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           |> Enum.filter(&(&1["asset_id"] == asset.id))
           |> Enum.sort_by(& &1["starts_at_s"])
 
+        order = Checks.order(timeline, asset.id, cache)
         times = if stop < start, do: [], else: times
 
         Enum.reduce_while(times, {:search, [], cache}, fn t, {:search, attempts, cache} ->
@@ -1426,44 +1429,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                 refinement,
                 separation,
                 state_at,
-                cache
+                cache,
+                order
               )
-            end
-
-          result =
-            case result do
-              {:ok, profile, details, cache} ->
-                candidate = %{
-                  "asset_id" => asset.id,
-                  "request_id" => request.id,
-                  "starts_at_s" => t,
-                  "ends_at_s" => t + request.duration_s,
-                  "attitude_profile" => profile
-                }
-
-                timeline = Enum.sort_by([candidate | timeline], & &1["starts_at_s"])
-
-                case ResourceRunner.assess(asset, timeline, policy, state_at, cache) do
-                  {:screened, witness, cache} ->
-                    {:infeasible, :resource_feasibility_violated,
-                     Map.put(details, "route_screen", witness), cache}
-
-                  {:ok, evidence, cache} ->
-                    details = Map.put(details, "resource_checks", ResourceRunner.brief(evidence))
-
-                    case evidence["status"] do
-                      "supported" -> {:ok, profile, details, cache}
-                      "not_enabled" -> {:ok, profile, details, cache}
-                      "violated" -> {:infeasible, :resource_feasibility_violated, details, cache}
-                      "unknown" -> {:unknown, :resource_feasibility_unknown, details, cache}
-                    end
-
-                  error ->
-                    error
-                end
-
-              other ->
-                other
             end
 
           if policy.assets[asset.id][:keep_out] && Budget.timing?(),
@@ -1571,7 +1539,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
          refinement,
          separation,
          state_at,
-         cache
+         cache,
+         order
        ) do
     stop = start + request.duration_s
 
@@ -1645,7 +1614,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               incoming,
               outgoing,
               following,
-              details
+              details,
+              timeline,
+              order
             )
         end
       else
@@ -1782,7 +1753,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
          incoming,
          outgoing,
          following,
-         details
+         details,
+         timeline,
+         order
        ) do
     start = first["epoch_s"]
     stop = last["epoch_s"]
@@ -1821,32 +1794,47 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               {outgoing, details, []}
           end
 
-        with {:ok, next} <- outgoing,
-             {:ok, _, checked, cache} <-
-               check_paths(
-                 asset,
-                 request,
-                 session,
-                 start,
-                 stop,
-                 points,
-                 incoming,
-                 outgoing,
-                 following,
-                 config,
-                 policy,
-                 state_at,
-                 details,
-                 cache
-               ) do
-          if suffix != [] && !cache[:route_replay] do
-            check_suffix(asset, suffix, next, policy, state_at, points, checked, cache)
-          else
-            {:ok, points, checked, cache}
+        with {:ok, next} <- outgoing do
+          paths = fn ctx ->
+            with {:ok, _, checked, ctx} <-
+                   check_paths(
+                     asset,
+                     request,
+                     session,
+                     start,
+                     stop,
+                     points,
+                     incoming,
+                     outgoing,
+                     following,
+                     config,
+                     policy,
+                     state_at,
+                     details,
+                     ctx
+                   ) do
+              if suffix != [] && !ctx[:route_replay] do
+                check_suffix(asset, suffix, next, policy, state_at, points, checked, ctx)
+              else
+                {:ok, points, checked, ctx}
+              end
+            end
           end
+
+          Checks.run(order, cache, details, paths, fn ctx ->
+            candidate = %{
+              "asset_id" => asset.id,
+              "request_id" => request.id,
+              "starts_at_s" => start,
+              "ends_at_s" => stop,
+              "attitude_profile" => points
+            }
+
+            proposed = Enum.sort_by([candidate | timeline], & &1["starts_at_s"])
+            ResourceRunner.assess(asset, proposed, policy, state_at, ctx)
+          end)
         else
           {:infeasible, _} -> {:infeasible, :outgoing_transition, details, cache}
-          other -> other
         end
 
       {status, reason, cache} when status in [:infeasible, :unknown] ->

@@ -11,6 +11,8 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   alias Orbital.Foundation.Vector3, as: V
   alias __MODULE__.{Config, Limits, Solver}
 
+  def screen_order, do: :before_paths
+
   def id, do: "mission_analysis.resource.thermal_network"
 
   @doc "Catalog slots for the thermal properties of one installed component."
