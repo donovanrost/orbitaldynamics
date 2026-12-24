@@ -133,6 +133,25 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
     end
   end
 
+  # Cache a single set of brackets for identical deterministic searches.
+  # The runtime sampler, asset and horizon are still checked by Runner.
+  @doc false
+  def contact_model(
+        %{session: %{illumination: %{shadow_model: "finite_sun"} = light} = s} = model,
+        models
+      )
+      when not is_nil(s.battery_id) do
+    battery = Enum.find(models, &(&1.id == s.battery_id))
+
+    if share_light?(s, battery.session) and
+         light.search === battery.session.generation_session.search and
+         replay_deterministic?(s) and Battery.replay_deterministic?(battery.session),
+       do: battery,
+       else: model
+  end
+
+  def contact_model(model, _), do: model
+
   defp share_light?(%{illumination: light}, %Battery.Session{
          generation_module: SolarArray,
          generation_session: generation

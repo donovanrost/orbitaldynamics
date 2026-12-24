@@ -1001,6 +1001,17 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           compare(f, scene, Keyword.put(opts, :prefix, prefix))
 
           if paired do
+            battery = prepared("store", Battery, config(), asset, scene)
+            assert ThermalNetwork.contact_model(net, [net, battery]) == battery
+            assert ThermalNetwork.contact_model(net, [battery, net]) == battery
+
+            other =
+              update_in(net, [:session, :illumination, :search, "time_tolerance_s"], &(&1 / 2))
+
+            assert ThermalNetwork.contact_model(other, [battery, other]) == other
+          end
+
+          if paired do
             # In umbra the 12 W baseline draws 0.375 Wh. A single 15 s heater
             # interval adds 0.078125 Wh after discharge losses.
             near_reserve = Keyword.put(opts, :config, Map.put(config(), "initial_wh", 8.41))

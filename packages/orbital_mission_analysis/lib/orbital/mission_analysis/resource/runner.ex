@@ -949,10 +949,17 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         %{"evaluation" => "planning_runtime_state_sampler", "asset_id" => asset.id}
       )
 
-    Enum.map_reduce(cache.resource.prepared[asset.id], cache, fn model, cache ->
+    models = cache.resource.prepared[asset.id]
+
+    Enum.map_reduce(models, cache, fn model, cache ->
+      owner =
+        if model.module == ThermalNetwork,
+          do: ThermalNetwork.contact_model(model, models),
+          else: model
+
       # Hashing the sampler function also hashes its captured fleet trajectories.
       # Compare sampler identity only among entries for this asset/model/horizon.
-      key = {asset.id, model.id, source.start, source.stop}
+      key = {asset.id, owner.id, source.start, source.stop}
       searches = Map.get(cache, :resource_boundary_searches, %{})
       entries = Map.get(searches, key, [])
 
@@ -963,11 +970,11 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
           nil ->
             result =
-              if function_exported?(model.module, :search_boundaries, 2) do
-                search = fn -> model_search(model, asset, source, refinement) end
+              if function_exported?(owner.module, :search_boundaries, 2) do
+                search = fn -> model_search(owner, asset, source, refinement) end
 
-                if model.module == Orbital.MissionAnalysis.Resource.Battery and
-                     Orbital.MissionAnalysis.Resource.Model.reusable?(model),
+                if owner.module == Orbital.MissionAnalysis.Resource.Battery and
+                     Orbital.MissionAnalysis.Resource.Model.reusable?(owner),
                    do: ReplayCache.prepare({:boundaries, key}, search),
                    else: search.()
               else
