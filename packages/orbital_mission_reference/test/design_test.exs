@@ -18,6 +18,28 @@ defmodule Orbital.MissionReference.DesignTest do
 
   defp read(app, path), do: Application.app_dir(app, path) |> File.read!() |> Catalog.decode!()
 
+  test "installed units independently bind thermal capacities, limits, heaters and surfaces",
+       ctx do
+    design = read(:orbital_components, "priv/examples/network_design.json")
+    conditions = read(:orbital_components, "priv/examples/network_conditions.json")
+    assert {:ok, compiled} = Design.compile(design, ctx.snapshot)
+    assert {:ok, result} = Design.instantiate(compiled, conditions)
+    row = Enum.find(result.hardware["resources"], &(&1["model"] == "thermal_network"))
+    assert [a, b, m] = row["configuration"]["nodes"]
+    assert [a["id"], b["id"], m["id"]] == ~w(packs_1 packs_2 mirror)
+
+    assert a["heat_capacity_j_k"] == 850 and b["operating"] == [273, 313] and
+             m["survival"] == [190, 360]
+
+    assert a["initial_temperature_k"] == 275
+
+    assert {:error, _} =
+             Design.instantiate(
+               compiled,
+               put_in(conditions, ["initial_state", "network_state", "value", "heaters"], %{})
+             )
+  end
+
   test "pinned drive limits, mounting, and unique panel association", ctx do
     drive = read(:orbital_components, "priv/examples/drive_instance.json")
     panel = ["instances", Access.at(1), "mounting", Access.at(0)]

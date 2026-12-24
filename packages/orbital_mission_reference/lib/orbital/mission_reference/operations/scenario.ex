@@ -460,11 +460,19 @@ defmodule Orbital.MissionReference.Operations.Scenario do
           models =
             if is_map(resources), do: get_in(resources, ["assets", id, "models"]) || [], else: []
 
-          Enum.sort(Enum.map(models, & &1["id"])) ==
+          Enum.sort(
+            Enum.flat_map(
+              models,
+              &Enum.reject([&1["id"], &1["assumptions"]["battery_resource_id"]], fn v ->
+                is_nil(v)
+              end)
+            )
+          ) ==
             Enum.sort(
               Map.keys(a["battery_energy_wh"]) ++
                 Map.keys(a["data_storage_bit"] || %{}) ++
                 Map.keys(a["wheel_momentum_nms"] || %{}) ++
+                Map.keys(a["thermal_network_state"] || %{}) ++
                 Map.keys(a["thermal_temperature_k"] || %{})
             ) and
             Enum.all?(models, fn m ->
@@ -478,6 +486,14 @@ defmodule Orbital.MissionReference.Operations.Scenario do
 
                     Map.has_key?(a["data_storage_bit"] || %{}, m["id"]) ->
                       level["initial_state"]["stored_bit"] == a["data_storage_bit"][m["id"]]
+
+                    Map.has_key?(a["thermal_network_state"] || %{}, m["id"]) ->
+                      battery = m["assumptions"]["battery_resource_id"]
+
+                      Map.take(level["initial_state"], ~w(temperature_k heaters)) ==
+                        a["thermal_network_state"][m["id"]] and
+                        (is_nil(battery) or
+                           level["initial_state"]["energy_wh"] == a["battery_energy_wh"][battery])
 
                     Map.has_key?(a["thermal_temperature_k"] || %{}, m["id"]) ->
                       abs(

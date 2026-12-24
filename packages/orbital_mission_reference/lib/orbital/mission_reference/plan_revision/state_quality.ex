@@ -205,6 +205,18 @@ defmodule Orbital.MissionReference.PlanRevision.StateQuality do
               else: []
             ) do
       ids = Enum.filter(models, &(&1["model"] == kind)) |> Enum.map(& &1["id"])
+
+      ids =
+        if kind == "thermal" do
+          ids ++
+            for m <- models,
+                m["model"] == "thermal_network",
+                n <- m["configuration"]["nodes"],
+                do: m["id"] <> "/" <> n["id"]
+        else
+          ids
+        end
+
       values = bounds[key]
 
       unless is_map(values) and Enum.sort(Map.keys(values)) == Enum.sort(ids),
@@ -228,7 +240,7 @@ defmodule Orbital.MissionReference.PlanRevision.StateQuality do
         if(
           Enum.any?(
             get_in(study, ["resources", "assets", id]) || [],
-            &(&1["model"] == "thermal")
+            &(&1["model"] in ["thermal", "thermal_network"])
           ),
           do: ["thermal_error_k"],
           else: []

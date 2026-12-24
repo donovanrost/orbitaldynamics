@@ -8,26 +8,32 @@ defmodule Orbital.MissionVerification.PlanValidation.Thermal do
     Enum.reduce(get_in(inputs, ["study", "resources", "assets"]) || %{}, {[], %{}}, fn {asset,
                                                                                         models},
                                                                                        acc ->
-      Enum.reduce(Enum.filter(models, &(&1["model"] == "thermal")), acc, fn model,
-                                                                            {issues, expected} ->
-        {more, prediction} =
-          model(inputs, report, asset, model, label <> "/" <> asset <> "/" <> model["id"])
+      Enum.reduce(
+        Enum.filter(models, &(&1["model"] in ["thermal", "thermal_network"])),
+        acc,
+        fn model, {issues, expected} ->
+          {more, prediction} =
+            model(inputs, report, asset, model, label <> "/" <> asset <> "/" <> model["id"])
 
-        expected =
-          if prediction,
-            do:
-              Map.update(
-                expected,
-                asset,
-                %{model["id"] => prediction},
-                &Map.put(&1, model["id"], prediction)
-              ),
-            else: expected
+          expected =
+            if prediction,
+              do:
+                Map.update(
+                  expected,
+                  asset,
+                  %{model["id"] => prediction},
+                  &Map.put(&1, model["id"], prediction)
+                ),
+              else: expected
 
-        {issues ++ more, expected}
-      end)
+          {issues ++ more, expected}
+        end
+      )
     end)
   end
+
+  defp model(i, r, asset, %{"model" => "thermal_network"} = m, path),
+    do: Orbital.MissionVerification.PlanValidation.Network.verify(i, r, asset, m, path)
 
   defp model(i, r, asset, m, path) do
     try do
@@ -292,7 +298,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Thermal do
     {Enum.flat_map(results, &elem(&1, 0)), elem(List.last(results), 1)}
   end
 
-  defp solar_power(solar, m, q) do
+  def solar_power(solar, m, q) do
     u = Arguments.unit!(m["sun_inertial"], "Sun")
     r = List.to_tuple(m["position_km"])
     d = V.dot(r, u)

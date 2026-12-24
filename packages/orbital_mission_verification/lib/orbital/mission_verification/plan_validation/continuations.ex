@@ -358,6 +358,16 @@ defmodule Orbital.MissionVerification.PlanValidation.Continuations do
                   "data_storage" ->
                     put_in(m, ["configuration", "initial_bit"], a["data_storage_bit"][m["id"]])
 
+                  "thermal_network" ->
+                    update_in(
+                      m,
+                      ["configuration"],
+                      &Orbital.MissionVerification.PlanValidation.Network.reset(
+                        &1,
+                        a["thermal_network_state"][m["id"]]
+                      )
+                    )
+
                   "thermal" ->
                     put_in(
                       m,

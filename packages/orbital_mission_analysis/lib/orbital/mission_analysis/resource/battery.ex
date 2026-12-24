@@ -43,6 +43,14 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
       },
       "not_represented" => [
         %{
+          "id" => "thermal",
+          "description" =>
+            "Heat storage and temperature limits belong to a separate thermal resource.",
+          "properties" =>
+            ~w(heat_capacity_j_k operating_min_k operating_max_k survival_min_k survival_max_k),
+          "conditions" => []
+        },
+        %{
           "id" => "temperature",
           "description" => "Capacity and efficiencies are constant with temperature.",
           "properties" => ["temperature_coefficient"],
@@ -285,7 +293,10 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
   def boundaries(%Session{} = s), do: s.generation_module.boundaries(s.generation_session)
 
-  def step(state, input, dt, %Session{} = session) do
+  def step(state, input, dt, session), do: step(state, input, dt, session, nil)
+
+  @doc false
+  def step(state, input, dt, %Session{} = session, light_sample) do
     c = session.configuration
     load = get_in(input, [:mode, "parameters", "power_load_w"])
     phase = c["phase_load_w"][input.phase]
@@ -328,7 +339,18 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
             do: Map.merge(input, %{arrays: state["arrays"], duration_s: dt}),
             else: input
 
-        case session.generation_module.evaluate(input, session.generation_session) do
+        generation =
+          if light_sample do
+            Orbital.MissionAnalysis.Resource.Generation.SolarArray.evaluate(
+              input,
+              session.generation_session,
+              light_sample
+            )
+          else
+            session.generation_module.evaluate(input, session.generation_session)
+          end
+
+        case generation do
           {:ok, generation, metrics} when is_map(metrics) ->
             Arguments.number!(generation, "generation bus power", 0, 1.0e12)
             balance(state, load, phase, generation, metrics, dt, session)

@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "733f65c8ca2a536ccf23af0dc01cc164ac03ca5d581f5b43fd5cb22304280f1b"
+        "sha256": "097ddaf8bdc350fc4122469e862f6467ca24e9086618afdb761692afbcd7293d"
       }
     ],
     "provenance": {},
-    "sha256": "547dfeb9e958f5cec68e511140f3c1b6396628cbd0395e7b2059316f09782ff2",
+    "sha256": "4b0d51d693127d046251238a45d234413ed0210e8f4500573de5698f3ba4eae7",
     "source": "composed"
   },
   "entries": [
@@ -105,6 +105,11 @@
             "variant": "ideal_energy_balance_v1"
           },
           "not_represented": [
+            {
+              "description": "Heat storage and temperature limits belong to a separate thermal resource.",
+              "facts": [],
+              "id": "thermal"
+            },
             {
               "description": "Capacity and efficiencies are constant with temperature.",
               "facts": [],
@@ -538,6 +543,11 @@
           },
           "not_represented": [
             {
+              "description": "Heat storage and temperature limits belong to a separate thermal resource.",
+              "facts": [],
+              "id": "thermal"
+            },
+            {
               "description": "Capacity and efficiencies are constant with temperature.",
               "facts": [
                 "charge_current",
@@ -911,6 +921,759 @@
         "documents": {
           "battery_sheet": "verified",
           "battery_terminal_sheet": "verified"
+        },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "3",
+            "id": "example.battery_binding",
+            "sha256": "1a94cf2f820e95b97653d23991450fc2f6287e433f4f9024fc866ce92fc5fb32"
+          },
+          "facts": {
+            "heat_capacity_j_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "heat_capacity_j_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "heat_capacity_j_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Pack mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "nominal_energy": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "energy",
+              "selected_by": [
+                "capacity_wh"
+              ],
+              "source": {
+                "inputs": [
+                  "rated_charge",
+                  "nominal_voltage"
+                ],
+                "method": "Multiply rated charge in A.h by nominal pack voltage in V.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "nominal_voltage": {
+              "alternatives": {},
+              "ancestor_of": [
+                "capacity_wh"
+              ],
+              "effects": [],
+              "property": "nominal_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Nominal voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            },
+            "operating_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "operating_max_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "operating_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "operating_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "operating_min_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "operating_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "rated_charge": {
+              "alternatives": {},
+              "ancestor_of": [
+                "capacity_wh"
+              ],
+              "effects": [],
+              "property": "rated_charge",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Rated charge",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "ancestor"
+            },
+            "survival_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "survival_max_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "survival_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "survival_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "survival_min_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "survival_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource.battery",
+            "variant": "ideal_energy_balance_v1"
+          },
+          "not_represented": [
+            {
+              "description": "Heat storage and temperature limits belong to a separate thermal resource.",
+              "facts": [
+                "heat_capacity_j_k",
+                "operating_max_k",
+                "operating_min_k",
+                "survival_max_k",
+                "survival_min_k"
+              ],
+              "id": "thermal"
+            },
+            {
+              "description": "Capacity and efficiencies are constant with temperature.",
+              "facts": [],
+              "id": "temperature"
+            },
+            {
+              "description": "Capacity does not fade with age or cycles.",
+              "facts": [],
+              "id": "ageing"
+            },
+            {
+              "description": "The energy balance has no terminal voltage state.",
+              "facts": [],
+              "id": "voltage"
+            },
+            {
+              "description": "Capacity does not vary with discharge rate.",
+              "facts": [],
+              "id": "rate"
+            },
+            {
+              "description": "Stored energy has no passive self-discharge term.",
+              "facts": [],
+              "id": "self_discharge"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "capacity_wh": {
+              "ancestors": [
+                "nominal_voltage",
+                "rated_charge"
+              ],
+              "selection": {
+                "fact": "nominal_energy",
+                "statistic": "value",
+                "unit": "Wh"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 48
+            },
+            "charge_efficiency": { "source": "not_bound" },
+            "discharge_efficiency": { "source": "not_bound" }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "3",
+            "id": "example.battery_mass",
+            "sha256": "61ee7a7b5ea7204e635dc9cc6cd088cd7186fe66e6aff98adbad51ddb17381a4"
+          },
+          "facts": {
+            "heat_capacity_j_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "heat_capacity_j_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "heat_capacity_j_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Pack mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "nominal_energy": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "energy",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "rated_charge",
+                  "nominal_voltage"
+                ],
+                "method": "Multiply rated charge in A.h by nominal pack voltage in V.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "nominal_voltage": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "nominal_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Nominal voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "operating_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "operating_max_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "operating_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "operating_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "operating_min_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "operating_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "rated_charge": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "rated_charge",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Rated charge",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "survival_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "survival_max_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "survival_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "survival_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "survival_min_k",
+              "selected_by": [],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "survival_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "heat_capacity_j_k",
+                "nominal_energy",
+                "nominal_voltage",
+                "operating_max_k",
+                "operating_min_k",
+                "rated_charge",
+                "survival_max_k",
+                "survival_min_k"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": true,
+              "value": 0.95
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "3",
+            "id": "example.battery_thermal",
+            "sha256": "29d41d3f8a3db110c00103b6065feb5cc6cdb56f2784b612fbf4746e11560796"
+          },
+          "facts": {
+            "heat_capacity_j_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "heat_capacity_j_k",
+              "selected_by": [
+                "heat_capacity_j_k"
+              ],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "heat_capacity_j_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Pack mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "nominal_energy": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "energy",
+              "selected_by": [],
+              "source": {
+                "inputs": [
+                  "rated_charge",
+                  "nominal_voltage"
+                ],
+                "method": "Multiply rated charge in A.h by nominal pack voltage in V.",
+                "transcription": "derived"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "nominal_voltage": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "nominal_voltage",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Nominal voltage",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "operating_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "operating_max_k",
+              "selected_by": [
+                "operating_max_k"
+              ],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "operating_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "operating_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "operating_min_k",
+              "selected_by": [
+                "operating_min_k"
+              ],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "operating_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "rated_charge": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "rated_charge",
+              "selected_by": [],
+              "source": {
+                "document": "battery_sheet",
+                "locator": {
+                  "row": "Rated charge",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "survival_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "survival_max_k",
+              "selected_by": [
+                "survival_max_k"
+              ],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "survival_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "survival_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "survival_min_k",
+              "selected_by": [
+                "survival_min_k"
+              ],
+              "source": {
+                "document": "battery_thermal",
+                "locator": {
+                  "row": "survival_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource.thermal_network",
+            "variant": "thermal_network_v1"
+          },
+          "not_represented": [],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the declared capacity and temperature limits enter the node binding.",
+              "facts": [
+                "mass",
+                "nominal_energy",
+                "nominal_voltage",
+                "rated_charge"
+              ],
+              "id": "other_properties"
+            }
+          ],
+          "parameters": {
+            "heat_capacity_j_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "heat_capacity_j_k",
+                "statistic": "value",
+                "unit": "J/K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 850
+            },
+            "operating_max_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "operating_max_k",
+                "statistic": "value",
+                "unit": "K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 313
+            },
+            "operating_min_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "operating_min_k",
+                "statistic": "value",
+                "unit": "K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 273
+            },
+            "survival_max_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "survival_max_k",
+                "statistic": "value",
+                "unit": "K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 323
+            },
+            "survival_min_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "survival_min_k",
+                "statistic": "value",
+                "unit": "K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 253
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.battery",
+        "record_revision": "3",
+        "sha256": "f6362e9c4453558bdba04573e0696abf63b5cf8290fbe0d327bc9c4bc8818965"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": {
+          "battery_sheet": "verified",
+          "battery_thermal": "verified"
         },
         "id": "builtin"
       }
@@ -2108,6 +2871,11 @@
           },
           "not_represented": [
             {
+              "description": "Heat storage and temperature limits belong to a separate thermal resource.",
+              "facts": [],
+              "id": "thermal"
+            },
+            {
               "description": "Ideal flat specular reflection omits surface figure and scatter.",
               "facts": [],
               "id": "surface"
@@ -2308,6 +3076,762 @@
         "curation": "unreviewed",
         "distribution": "public",
         "documents": { "mirror_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "2",
+            "id": "example.mirror_binding",
+            "sha256": "bbb7bee0de5b9f1f5bdcbc19e7e0c11d3ead0a268af5df6f6f7866e7fa58818e"
+          },
+          "facts": {
+            "heat_capacity_j_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "heat_capacity_j_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "heat_capacity_j_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mirror_area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mirror_area_m2",
+              "selected_by": [
+                "mirror_area_m2"
+              ],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "mirror_max_dimension_m": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mirror_max_dimension_m",
+              "selected_by": [
+                "mirror_max_dimension_m"
+              ],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_max_dimension_m",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "operating_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "operating_max_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "operating_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "operating_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "operating_min_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "operating_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "reflectivity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "reflectivity",
+              "selected_by": [
+                "reflectivity"
+              ],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "reflectivity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "survival_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "survival_max_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "survival_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "survival_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "thermal"
+              ],
+              "property": "survival_min_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "survival_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.model.illumination",
+            "variant": "flat_mirror_illumination.v1"
+          },
+          "not_represented": [
+            {
+              "description": "Heat storage and temperature limits belong to a separate thermal resource.",
+              "facts": [
+                "heat_capacity_j_k",
+                "operating_max_k",
+                "operating_min_k",
+                "survival_max_k",
+                "survival_min_k"
+              ],
+              "id": "thermal"
+            },
+            {
+              "description": "Ideal flat specular reflection omits surface figure and scatter.",
+              "facts": [],
+              "id": "surface"
+            },
+            {
+              "description": "Reflectivity is independent of wavelength and incidence angle.",
+              "facts": [],
+              "id": "reflectance"
+            },
+            {
+              "description": "Reflectivity is constant over time.",
+              "facts": [],
+              "id": "degradation"
+            },
+            {
+              "description": "The geometric footprint omits aperture diffraction.",
+              "facts": [],
+              "id": "diffraction"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Part mass does not enter this model.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "mirror_area_m2": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mirror_area_m2",
+                "statistic": "value",
+                "unit": "m2"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 400
+            },
+            "mirror_max_dimension_m": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mirror_max_dimension_m",
+                "statistic": "value",
+                "unit": "m"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 20
+            },
+            "reflectivity": {
+              "ancestors": [],
+              "selection": {
+                "fact": "reflectivity",
+                "statistic": "value",
+                "unit": "1"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.9
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "2",
+            "id": "example.mirror_mass",
+            "sha256": "6ec7d464566cb13b3cd2c0dc1149eeca3c9ffbc06a46c3f26db450a8b964323e"
+          },
+          "facts": {
+            "heat_capacity_j_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "heat_capacity_j_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "heat_capacity_j_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "mirror_area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "mirror_area_m2",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mirror_max_dimension_m": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "mirror_max_dimension_m",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_max_dimension_m",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "operating_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "operating_max_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "operating_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "operating_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "operating_min_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "operating_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "reflectivity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "reflectivity",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "reflectivity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "survival_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "survival_max_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "survival_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "survival_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "survival_min_k",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "survival_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "heat_capacity_j_k",
+                "mirror_area_m2",
+                "mirror_max_dimension_m",
+                "operating_max_k",
+                "operating_min_k",
+                "reflectivity",
+                "survival_max_k",
+                "survival_min_k"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 65
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "2",
+            "id": "example.mirror_thermal",
+            "sha256": "d89ae19fdb8085eef4541a7694f7bdca17e31689742cf2df09e786e80bf952f3"
+          },
+          "facts": {
+            "heat_capacity_j_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "heat_capacity_j_k",
+              "selected_by": [
+                "heat_capacity_j_k"
+              ],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "heat_capacity_j_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": { "row": "Per-unit dry mass" },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mirror_area_m2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "mirror_area_m2",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_area_m2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mirror_max_dimension_m": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "mirror_max_dimension_m",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "mirror_max_dimension_m",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "operating_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "operating_max_k",
+              "selected_by": [
+                "operating_max_k"
+              ],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "operating_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "operating_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "operating_min_k",
+              "selected_by": [
+                "operating_min_k"
+              ],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "operating_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "reflectivity": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "other_properties"
+              ],
+              "property": "reflectivity",
+              "selected_by": [],
+              "source": {
+                "document": "mirror_sheet",
+                "locator": {
+                  "row": "reflectivity",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "survival_max_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "survival_max_k",
+              "selected_by": [
+                "survival_max_k"
+              ],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "survival_max_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "survival_min_k": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "survival_min_k",
+              "selected_by": [
+                "survival_min_k"
+              ],
+              "source": {
+                "document": "mirror_thermal",
+                "locator": {
+                  "row": "survival_min_k",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.resource.thermal_network",
+            "variant": "thermal_network_v1"
+          },
+          "not_represented": [],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the declared capacity and temperature limits enter the node binding.",
+              "facts": [
+                "mass",
+                "mirror_area_m2",
+                "mirror_max_dimension_m",
+                "reflectivity"
+              ],
+              "id": "other_properties"
+            }
+          ],
+          "parameters": {
+            "heat_capacity_j_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "heat_capacity_j_k",
+                "statistic": "value",
+                "unit": "J/K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 2800
+            },
+            "operating_max_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "operating_max_k",
+                "statistic": "value",
+                "unit": "K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 325
+            },
+            "operating_min_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "operating_min_k",
+                "statistic": "value",
+                "unit": "K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 240
+            },
+            "survival_max_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "survival_max_k",
+                "statistic": "value",
+                "unit": "K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 360
+            },
+            "survival_min_k": {
+              "ancestors": [],
+              "selection": {
+                "fact": "survival_min_k",
+                "statistic": "value",
+                "unit": "K"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 190
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.mirror",
+        "record_revision": "2",
+        "sha256": "7622504a87cea69a155707036f29f81cbf5bd72e116c2c4782eb6c3977d55d46"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": {
+          "mirror_sheet": "verified",
+          "mirror_thermal": "verified"
+        },
         "id": "builtin"
       }
     },

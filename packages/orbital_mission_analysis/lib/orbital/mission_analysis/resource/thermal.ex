@@ -206,7 +206,7 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
   defp absorption(c, _, _) when not is_map_key(c, :surfaces), do: {:ok, 0, %{}}
 
   defp absorption(c, input, dt) do
-    with {:ok, values, evidence} <- incident(c, input, dt) do
+    with {:ok, values, evidence, _} <- incident(c, input, dt) do
       watts = evidence["visible_fraction"] * Enum.sum(values)
       {:ok, watts, Map.put(evidence, "absorbed_solar_w", watts)}
     end
@@ -219,7 +219,8 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
         dt
       ) do
     with {:ok, env} <- SphericalScene.environment_at(scene, state),
-         {:ok, sun, range, fraction, regime, _} <- SolarArray.illumination(state, env, light) do
+         {:ok, sun, range, fraction, regime, _} = light_sample <-
+           SolarArray.illumination(state, env, light) do
       r = state.position_km
       radius = scene.body.equatorial_radius_km
       q = pointing.quaternion
@@ -271,7 +272,7 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
          "position_km" => Tuple.to_list(r),
          "radius_km" => radius,
          "quaternion_wxyz" => Tuple.to_list(q)
-       })}
+       }), light_sample}
     else
       _ -> :unknown
     end

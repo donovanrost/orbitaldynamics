@@ -59,6 +59,14 @@ defmodule Orbital.Reflector.Models.Illumination do
       },
       "not_represented" => [
         %{
+          "id" => "thermal",
+          "description" =>
+            "Heat storage and temperature limits belong to a separate thermal resource.",
+          "properties" =>
+            ~w(heat_capacity_j_k operating_min_k operating_max_k survival_min_k survival_max_k),
+          "conditions" => []
+        },
+        %{
           "id" => "surface",
           "description" => "Ideal flat specular reflection omits surface figure and scatter.",
           "properties" => ["surface_figure", "specularity"],

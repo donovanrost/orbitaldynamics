@@ -27,6 +27,7 @@ Binding layer `builtin` (public).
 
 #### Effects outside the model
 
+- Heat storage and temperature limits belong to a separate thermal resource. No matching fact in this record.
 - Capacity and efficiencies are constant with temperature. No matching fact in this record.
 - Capacity does not fade with age or cycles. No matching fact in this record.
 - The energy balance has no terminal voltage state. No matching fact in this record.
@@ -94,6 +95,7 @@ Binding layer `builtin` (public).
 
 #### Effects outside the model
 
+- Heat storage and temperature limits belong to a separate thermal resource. No matching fact in this record.
 - Capacity and efficiencies are constant with temperature. Matching facts: charge_current, discharge_current, max_charge_terminal_w, max_discharge_terminal_w, rating_voltage.
 - Capacity does not fade with age or cycles. No matching fact in this record.
 - The energy balance has no terminal voltage state. No matching fact in this record.
@@ -134,6 +136,107 @@ Binding layer `builtin` (public).
 #### Other out-of-scope properties
 
 - Only the selected dry mass contributes to the roll-up. Matching facts: charge_current, discharge_current, max_charge_terminal_w, max_discharge_terminal_w, nominal_energy, nominal_voltage, rated_charge, rating_voltage.
+
+## example.battery · revision 3
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `battery_sheet` matches its cited SHA-256, `battery_thermal` matches its cited SHA-256.
+
+### ideal_energy_balance_v1
+
+Binding `example.battery_binding`, revision 3. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `capacity_wh` — 48 Wh from `nominal_energy` (value).
+- `charge_efficiency` — No fact selected.
+- `discharge_efficiency` — No fact selected.
+
+#### Recorded facts
+
+- `heat_capacity_j_k` (quantity) — unused, matches thermal. Transcribed from `battery_thermal`. No conditions recorded.
+- `mass` (quantity) — unused, matches mass. Transcribed from `battery_sheet`. No conditions recorded.
+- `nominal_energy` (quantity) — selected, selected by capacity_wh. Derived. Multiply rated charge in A.h by nominal pack voltage in V. No conditions recorded.
+- `nominal_voltage` (quantity) — ancestor, input to capacity_wh. Transcribed from `battery_sheet`. No conditions recorded.
+- `operating_max_k` (quantity) — unused, matches thermal. Transcribed from `battery_thermal`. No conditions recorded.
+- `operating_min_k` (quantity) — unused, matches thermal. Transcribed from `battery_thermal`. No conditions recorded.
+- `rated_charge` (quantity) — ancestor, input to capacity_wh. Transcribed from `battery_sheet`. No conditions recorded.
+- `survival_max_k` (quantity) — unused, matches thermal. Transcribed from `battery_thermal`. No conditions recorded.
+- `survival_min_k` (quantity) — unused, matches thermal. Transcribed from `battery_thermal`. No conditions recorded.
+
+#### Effects outside the model
+
+- Heat storage and temperature limits belong to a separate thermal resource. Matching facts: heat_capacity_j_k, operating_max_k, operating_min_k, survival_max_k, survival_min_k.
+- Capacity and efficiencies are constant with temperature. No matching fact in this record.
+- Capacity does not fade with age or cycles. No matching fact in this record.
+- The energy balance has no terminal voltage state. No matching fact in this record.
+- Capacity does not vary with discharge rate. No matching fact in this record.
+- Stored energy has no passive self-discharge term. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Part mass does not enter this model. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.battery_mass`, revision 3. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 0.95 kg from `mass` (value). Range or tolerance is unused.
+
+#### Recorded facts
+
+- `heat_capacity_j_k` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_thermal`. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `battery_sheet`. No conditions recorded.
+- `nominal_energy` (quantity) — unused, matches non_mass_properties. Derived. Multiply rated charge in A.h by nominal pack voltage in V. No conditions recorded.
+- `nominal_voltage` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_sheet`. No conditions recorded.
+- `operating_max_k` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_thermal`. No conditions recorded.
+- `operating_min_k` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_thermal`. No conditions recorded.
+- `rated_charge` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_sheet`. No conditions recorded.
+- `survival_max_k` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_thermal`. No conditions recorded.
+- `survival_min_k` (quantity) — unused, matches non_mass_properties. Transcribed from `battery_thermal`. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: heat_capacity_j_k, nominal_energy, nominal_voltage, operating_max_k, operating_min_k, rated_charge, survival_max_k, survival_min_k.
+
+### thermal_network_v1
+
+Binding `example.battery_thermal`, revision 3. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `heat_capacity_j_k` — 850 J/K from `heat_capacity_j_k` (value).
+- `operating_max_k` — 313 K from `operating_max_k` (value).
+- `operating_min_k` — 273 K from `operating_min_k` (value).
+- `survival_max_k` — 323 K from `survival_max_k` (value).
+- `survival_min_k` — 253 K from `survival_min_k` (value).
+
+#### Recorded facts
+
+- `heat_capacity_j_k` (quantity) — selected, selected by heat_capacity_j_k. Transcribed from `battery_thermal`. No conditions recorded.
+- `mass` (quantity) — unused, matches other_properties. Transcribed from `battery_sheet`. No conditions recorded.
+- `nominal_energy` (quantity) — unused, matches other_properties. Derived. Multiply rated charge in A.h by nominal pack voltage in V. No conditions recorded.
+- `nominal_voltage` (quantity) — unused, matches other_properties. Transcribed from `battery_sheet`. No conditions recorded.
+- `operating_max_k` (quantity) — selected, selected by operating_max_k. Transcribed from `battery_thermal`. No conditions recorded.
+- `operating_min_k` (quantity) — selected, selected by operating_min_k. Transcribed from `battery_thermal`. No conditions recorded.
+- `rated_charge` (quantity) — unused, matches other_properties. Transcribed from `battery_sheet`. No conditions recorded.
+- `survival_max_k` (quantity) — selected, selected by survival_max_k. Transcribed from `battery_thermal`. No conditions recorded.
+- `survival_min_k` (quantity) — selected, selected by survival_min_k. Transcribed from `battery_thermal`. No conditions recorded.
+
+#### Other out-of-scope properties
+
+- Only the declared capacity and temperature limits enter the node binding. Matching facts: mass, nominal_energy, nominal_voltage, rated_charge.
 
 ## example.conditioner · revision 1
 
@@ -346,6 +449,7 @@ Binding layer `builtin` (public).
 
 #### Effects outside the model
 
+- Heat storage and temperature limits belong to a separate thermal resource. No matching fact in this record.
 - Ideal flat specular reflection omits surface figure and scatter. No matching fact in this record.
 - Reflectivity is independent of wavelength and incidence angle. No matching fact in this record.
 - Reflectivity is constant over time. No matching fact in this record.
@@ -379,6 +483,106 @@ Binding layer `builtin` (public).
 #### Other out-of-scope properties
 
 - Only the selected dry mass contributes to the roll-up. Matching facts: mirror_area_m2, mirror_max_dimension_m, reflectivity.
+
+## example.mirror · revision 2
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `mirror_sheet` matches its cited SHA-256, `mirror_thermal` matches its cited SHA-256.
+
+### flat_mirror_illumination.v1
+
+Binding `example.mirror_binding`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `mirror_area_m2` — 400 m2 from `mirror_area_m2` (value).
+- `mirror_max_dimension_m` — 20 m from `mirror_max_dimension_m` (value).
+- `reflectivity` — 0.9 (dimensionless) from `reflectivity` (value).
+
+#### Recorded facts
+
+- `heat_capacity_j_k` (quantity) — unused, matches thermal. Transcribed from `mirror_thermal`. No conditions recorded.
+- `mass` (quantity) — unused, matches mass. Transcribed from `mirror_sheet`. No conditions recorded.
+- `mirror_area_m2` (quantity) — selected, selected by mirror_area_m2. Transcribed from `mirror_sheet`. No conditions recorded.
+- `mirror_max_dimension_m` (quantity) — selected, selected by mirror_max_dimension_m. Transcribed from `mirror_sheet`. No conditions recorded.
+- `operating_max_k` (quantity) — unused, matches thermal. Transcribed from `mirror_thermal`. No conditions recorded.
+- `operating_min_k` (quantity) — unused, matches thermal. Transcribed from `mirror_thermal`. No conditions recorded.
+- `reflectivity` (quantity) — selected, selected by reflectivity. Transcribed from `mirror_sheet`. No conditions recorded.
+- `survival_max_k` (quantity) — unused, matches thermal. Transcribed from `mirror_thermal`. No conditions recorded.
+- `survival_min_k` (quantity) — unused, matches thermal. Transcribed from `mirror_thermal`. No conditions recorded.
+
+#### Effects outside the model
+
+- Heat storage and temperature limits belong to a separate thermal resource. Matching facts: heat_capacity_j_k, operating_max_k, operating_min_k, survival_max_k, survival_min_k.
+- Ideal flat specular reflection omits surface figure and scatter. No matching fact in this record.
+- Reflectivity is independent of wavelength and incidence angle. No matching fact in this record.
+- Reflectivity is constant over time. No matching fact in this record.
+- The geometric footprint omits aperture diffraction. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Part mass does not enter this model. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.mirror_mass`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 65 kg from `mass` (value).
+
+#### Recorded facts
+
+- `heat_capacity_j_k` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_thermal`. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `mirror_sheet`. No conditions recorded.
+- `mirror_area_m2` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `mirror_max_dimension_m` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `operating_max_k` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_thermal`. No conditions recorded.
+- `operating_min_k` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_thermal`. No conditions recorded.
+- `reflectivity` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `survival_max_k` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_thermal`. No conditions recorded.
+- `survival_min_k` (quantity) — unused, matches non_mass_properties. Transcribed from `mirror_thermal`. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: heat_capacity_j_k, mirror_area_m2, mirror_max_dimension_m, operating_max_k, operating_min_k, reflectivity, survival_max_k, survival_min_k.
+
+### thermal_network_v1
+
+Binding `example.mirror_thermal`, revision 2. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `heat_capacity_j_k` — 2800 J/K from `heat_capacity_j_k` (value).
+- `operating_max_k` — 325 K from `operating_max_k` (value).
+- `operating_min_k` — 240 K from `operating_min_k` (value).
+- `survival_max_k` — 360 K from `survival_max_k` (value).
+- `survival_min_k` — 190 K from `survival_min_k` (value).
+
+#### Recorded facts
+
+- `heat_capacity_j_k` (quantity) — selected, selected by heat_capacity_j_k. Transcribed from `mirror_thermal`. No conditions recorded.
+- `mass` (quantity) — unused, matches other_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `mirror_area_m2` (quantity) — unused, matches other_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `mirror_max_dimension_m` (quantity) — unused, matches other_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `operating_max_k` (quantity) — selected, selected by operating_max_k. Transcribed from `mirror_thermal`. No conditions recorded.
+- `operating_min_k` (quantity) — selected, selected by operating_min_k. Transcribed from `mirror_thermal`. No conditions recorded.
+- `reflectivity` (quantity) — unused, matches other_properties. Transcribed from `mirror_sheet`. No conditions recorded.
+- `survival_max_k` (quantity) — selected, selected by survival_max_k. Transcribed from `mirror_thermal`. No conditions recorded.
+- `survival_min_k` (quantity) — selected, selected by survival_min_k. Transcribed from `mirror_thermal`. No conditions recorded.
+
+#### Other out-of-scope properties
+
+- Only the declared capacity and temperature limits enter the node binding. Matching facts: mass, mirror_area_m2, mirror_max_dimension_m, reflectivity.
 
 ## example.monoprop · revision 1
 

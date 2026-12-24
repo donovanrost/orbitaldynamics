@@ -1,0 +1,21 @@
+{
+  "binding_revision": "3",
+  "component": {
+    "id": "example.battery",
+    "record_revision": "3",
+    "sha256": "f6362e9c4453558bdba04573e0696abf63b5cf8290fbe0d327bc9c4bc8818965"
+  },
+  "id": "example.battery_binding",
+  "model": {
+    "id": "mission_analysis.resource.battery",
+    "variant": "ideal_energy_balance_v1"
+  },
+  "parameters": {
+    "capacity_wh": {
+      "fact": "nominal_energy",
+      "statistic": "value",
+      "unit": "Wh"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

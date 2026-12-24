@@ -748,6 +748,62 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       })
     end
 
+    test "native replay returns a reachable interior limit to the dense search", %{scene: scene} do
+      alias Orbital.MissionAnalysis.Resource.ThermalNetwork
+      f = {asset, _, a, b} = fixture(scene, false, 1000)
+
+      bus = %{
+        "id" => "bus",
+        "initial_temperature_k" => 400,
+        "heat_capacity_j_k" => 100,
+        "survival" => [150, 500],
+        "operating" => [200, 450],
+        "sink" => %{"temperature_k" => 280, "conductance_w_k" => 1}
+      }
+
+      payload = %{
+        "id" => "payload",
+        "initial_temperature_k" => 280,
+        "heat_capacity_j_k" => 100,
+        "survival" => [150, 500],
+        "operating" => [200, 310]
+      }
+
+      c = %{
+        "nodes" => [bus, payload],
+        "surfaces" => [],
+        "heaters" => [],
+        "couplings" => [
+          %{"from" => "bus", "to" => "payload", "conductance_w_k" => 2, "exchange_area_m2" => 0}
+        ],
+        "absolute_tolerance_k" => 0.00001,
+        "max_substeps_per_interval" => 1024,
+        "phase_heat_w" => %{"hold" => %{}}
+      }
+
+      net = prepared("net", ThermalNetwork, c, asset, scene)
+
+      for {active, expected} <- [{["payload"], "violated"}, {[], "supported"}] do
+        segment = mixed_segment(a, b, "hold", 0, false)
+
+        segment =
+          update_in(
+            segment,
+            [:mode, "parameters"],
+            &Map.merge(&1, %{
+              "network_heat_w" => %{},
+              "network_operating" => active,
+              "network_rejection_w_k" => %{}
+            })
+          )
+
+        opts = [models: fn _ -> [net] end, segments: [segment], steps: [1000.0]]
+        {actual, times} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
+        assert {{%{"status" => ^expected}, _, _}, _} = actual
+        assert Map.get(times, "thermal_native", 0) == 0
+      end
+    end
+
     test "network replay matches the scalar controller, implicit solve, budgets and prefix", %{
       scene: scene
     } do
@@ -848,6 +904,37 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         if i == 1 do
           {{%{"status" => "supported"}, _, prefix}, _} = result
           compare(f, scene, Keyword.put(opts, :prefix, prefix))
+
+          if paired do
+            # In umbra the 12 W baseline draws 0.375 Wh. A single 15 s heater
+            # interval adds 0.078125 Wh after discharge losses.
+            near_reserve = Keyword.put(opts, :config, Map.put(config(), "initial_wh", 8.41))
+
+            cold =
+              prepared(
+                "net",
+                ThermalNetwork,
+                put_in(c, ["heaters", Access.at(0), "on_k"], 200),
+                asset,
+                scene
+              )
+
+            control = Keyword.put(near_reserve, :models, fn battery -> [battery, cold] end)
+
+            assert {{%{"status" => "supported", "models" => [model]}, _, _}, _} =
+                     compare(f, scene, control)
+
+            assert_in_delta hd(model["levels"])["state_extrema"]["energy_wh"]["min"],
+                            8.035,
+                            1.0e-10
+
+            assert {{%{"status" => "violated", "models" => [heated]}, _, _}, _} =
+                     compare(f, scene, near_reserve)
+
+            extrema = hd(heated["levels"])["state_extrema"]
+            assert extrema["heater_energy_j"]["max"] >= 225
+            assert extrema["energy_wh"]["min"] < 8
+          end
         end
       end
     end

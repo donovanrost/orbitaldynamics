@@ -92,6 +92,11 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
                      do:
                        raise(ArgumentError, "ledger recorder volume differs from planning input")
 
+            "thermal_network" ->
+              unless Orbital.MissionReference.Design.NetworkState.initial(m["configuration"]) ==
+                       a["thermal_network_state"][m["id"]],
+                     do: raise(ArgumentError, "network ledger mismatch")
+
             "thermal" ->
               unless m["configuration"]["initial_temperature_k"] ==
                        a["thermal_temperature_k"][m["id"]],
@@ -281,6 +286,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
       wheels = Enum.filter(models, &(&1["model"] == "reaction_wheels"))
       batteries = Enum.filter(models, &(&1["model"] == "battery"))
       recorders = Enum.filter(models, &(&1["model"] == "data_storage"))
+      networks = Enum.filter(models, &(&1["model"] == "thermal_network"))
       thermals = Enum.filter(models, &(&1["model"] == "thermal"))
 
       wait = get_in(source, ["study", "attitude", "assets", id, "wait_policy"])
@@ -291,6 +297,7 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
           if(wait, do: ["mode"], else: []) ++
           if(wheels != [], do: ["wheel_momentum_nms"], else: []) ++
           if(recorders != [], do: ["data_storage_bit"], else: []) ++
+          if(networks != [], do: ["thermal_network_state"], else: []) ++
           if(thermals != [], do: ["thermal_temperature_k"], else: []) ++
           if(Map.has_key?(a, "quality"), do: ["quality"], else: []),
         "asset state"
@@ -342,7 +349,8 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
                )
 
       unless length(models) ==
-               length(batteries) + length(wheels) + length(thermals) + length(recorders),
+               length(batteries) + length(wheels) + length(thermals) + length(networks) +
+                 length(recorders),
              do: raise(ArgumentError, "unsupported state resource model")
 
       if recorders != [] do
@@ -361,6 +369,13 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
           )
         end)
       end
+
+      if networks != [],
+        do:
+          Orbital.MissionReference.Design.NetworkState.validate!(
+            networks,
+            a["thermal_network_state"]
+          )
 
       if thermals != [] do
         values = a["thermal_temperature_k"]
@@ -532,6 +547,9 @@ defmodule Orbital.MissionReference.PlanRevision.ExecutionState do
 
                 "data_storage" ->
                   put_in(m, ["configuration", "initial_bit"], a["data_storage_bit"][m["id"]])
+
+                "thermal_network" ->
+                  Orbital.MissionReference.Design.NetworkState.reset(m, a)
 
                 "thermal" ->
                   put_in(

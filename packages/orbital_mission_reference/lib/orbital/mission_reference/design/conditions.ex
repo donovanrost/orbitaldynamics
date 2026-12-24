@@ -7,12 +7,14 @@ defmodule Orbital.MissionReference.Design.Conditions do
   @units %{
     "initial_state" => %{
       "initial_wh" => "Wh",
+      "network_state" => nil,
       "initial_temperature_k" => "K",
       "initial_momentum_nms" => "N.m.s",
       "initial_bit" => "bit"
     },
     "environment" => %{
       "generation" => nil,
+      "network_environment" => nil,
       "solar_irradiance_w_m2" => "W/m2",
       "shadow_model" => nil,
       "irradiance" => nil,
@@ -31,6 +33,7 @@ defmodule Orbital.MissionReference.Design.Conditions do
       "phase_load_w" => "W",
       "mode_equipment_states" => nil,
       "phase_heat_w" => "W",
+      "network_phase_heat_w" => "W",
       "phase_data_rate_bit_s" => "bit/s",
       "downlink_contacts" => nil,
       "allocated_passes" => nil
@@ -221,6 +224,38 @@ defmodule Orbital.MissionReference.Design.Conditions do
         ~w(initial_momentum_nms disturbance_torque_body_nm unload_modes),
         ~w(allocation momentum_headroom_fraction torque_headroom_fraction)
       )
+
+  defp row_inputs("thermal_network", config, inputs, _) do
+    {values, fields} =
+      add({%{}, %{}}, inputs, ~w(network_state network_phase_heat_w), ~w(network_environment))
+
+    state = values["network_state"]
+    row = %{"id" => "network", "configuration" => config}
+    packet = %{"network" => state}
+
+    try do
+      Orbital.MissionReference.Design.NetworkState.validate!([row], packet)
+
+      row =
+        Orbital.MissionReference.Design.NetworkState.reset(row, %{
+          "thermal_network_state" => packet
+        })
+
+      result = Map.put(row["configuration"], "phase_heat_w", values["network_phase_heat_w"])
+
+      result =
+        if values["network_environment"],
+          do: Map.put(result, "environment", values["network_environment"]),
+          else: result
+
+      {result, fields}
+    rescue
+      _ in [ArgumentError, KeyError] ->
+        throw(
+          {:invalid, Spec.issue("$.initial_state.network_state", "invalid thermal network state")}
+        )
+    end
+  end
 
   defp row_inputs("thermal", config, inputs, _),
     do: add({config, %{}}, inputs, ~w(initial_temperature_k sink_temperature_k phase_heat_w))

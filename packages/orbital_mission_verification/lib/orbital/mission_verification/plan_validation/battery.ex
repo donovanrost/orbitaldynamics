@@ -47,9 +47,36 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
     end)
   end
 
+  # The network checker independently reconstructs and checks every heater
+  # watt. Project the electrical evidence onto the ordinary battery checker.
+  def paired(model) do
+    levels =
+      for l <- model["levels"] do
+        samples =
+          for row <- l["samples"] do
+            %{
+              row
+              | "metrics" => row["metrics"]["battery"],
+                "checks" => Enum.filter(row["checks"], &String.starts_with?(&1["id"], "battery_"))
+            }
+            |> Map.put(:heater, row["metrics"]["heater_load_w"])
+          end
+
+        %{
+          l
+          | "samples" => samples,
+            "minimum_margins" =>
+              Map.filter(l["minimum_margins"], fn {k, _} -> String.starts_with?(k, "battery_") end)
+        }
+      end
+
+    %{model | "assumptions" => model["assumptions"]["battery"], "levels" => levels}
+    |> Map.put(:paired, true)
+  end
+
   def verify(c, segments, model, steps, path) do
     solar = c["generation"]["kind"] == "solar_array"
-    analytic = unless solar, do: integrate(c, segments)
+    analytic = unless solar or is_map_key(model, :paired), do: integrate(c, segments)
     levels = model["levels"]
     ratings = get_in(model, ["assumptions", "generation_assumptions", "panel_ratings"])
 
@@ -205,6 +232,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
 
         if valid do
           metrics = sample["metrics"]
+          s = if is_map_key(sample, :heater), do: %{s | load: s.load + sample.heater}, else: s
 
           {generation, ok} =
             cond do

@@ -362,13 +362,15 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   def boundaries(%{coverage: {a, b}}), do: [a, b]
   def boundaries(_), do: []
 
-  def evaluate(_input, %{scene: nil}), do: {:unknown, :solar_environment_missing}
+  def evaluate(input, session), do: evaluate(input, session, nil)
+  @doc false
+  def evaluate(_input, %{scene: nil}, _), do: {:unknown, :solar_environment_missing}
 
-  def evaluate(input, %{drives: _})
+  def evaluate(input, %{drives: _}, _)
       when not is_map_key(input, :arrays) or not is_map_key(input, :duration_s),
       do: {:unknown, :missing_array_history}
 
-  def evaluate(input, session) do
+  def evaluate(input, session, light_sample) do
     cond do
       session.coverage == nil ->
         {:unknown, :solar_environment_coverage_unknown}
@@ -385,6 +387,10 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
       not Frame.compatible?(input.pointing.frame, input.spacecraft_state.frame) ->
         {:error, :solar_pointing_frame_mismatch}
+
+      light_sample != nil ->
+        {:ok, ray, range, fraction, regime, margin} = light_sample
+        panel_power(input, session, ray, flux(session, range), fraction, regime, margin, range)
 
       true ->
         case SphericalScene.environment_at(session.scene, input.spacecraft_state) do

@@ -149,6 +149,18 @@ defmodule Orbital.MissionVerification.PlanValidation.StateQuality do
           [{"battery_error_wh", "battery"}, {"wheel_error_nms", "reaction_wheels"}] ++
             if("thermal_error_k" in fields(i, id), do: [{"thermal_error_k", "thermal"}], else: []) do
       ids = Enum.filter(models, &(&1["model"] == kind)) |> Enum.map(& &1["id"])
+
+      ids =
+        if kind == "thermal" do
+          ids ++
+            for m <- models,
+                m["model"] == "thermal_network",
+                n <- m["configuration"]["nodes"],
+                do: m["id"] <> "/" <> n["id"]
+        else
+          ids
+        end
+
       values = bounds[field]
 
       require!(
@@ -173,7 +185,7 @@ defmodule Orbital.MissionVerification.PlanValidation.StateQuality do
         if(
           Enum.any?(
             get_in(i, ["study", "resources", "assets", id]) || [],
-            &(&1["model"] == "thermal")
+            &(&1["model"] in ["thermal", "thermal_network"])
           ),
           do: ["thermal_error_k"],
           else: []

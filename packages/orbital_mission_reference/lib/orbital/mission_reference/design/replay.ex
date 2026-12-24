@@ -140,9 +140,13 @@ defmodule Orbital.MissionReference.Design.Replay do
           ledger = source["execution"]["last_update"]["assets"][id]
 
           update_in(s, ["resources", "assets", id], fn rows ->
-            Enum.map(rows, fn row ->
-              {field, key} = Map.fetch!(@states, row["model"])
-              put_in(row, ["configuration", field], Map.fetch!(ledger[key], row["id"]))
+            Enum.map(rows, fn
+              %{"model" => "thermal_network"} = row ->
+                Orbital.MissionReference.Design.NetworkState.reset(row, ledger)
+
+              row ->
+                {field, key} = Map.fetch!(@states, row["model"])
+                put_in(row, ["configuration", field], Map.fetch!(ledger[key], row["id"]))
             end)
           end)
         else

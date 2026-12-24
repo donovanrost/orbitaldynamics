@@ -11,7 +11,14 @@ defmodule Orbital.MissionReference.Design do
     OperatingConditions
   }
 
-  alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, ReactionWheels, Thermal}
+  alias Orbital.MissionAnalysis.Resource.{
+    Battery,
+    DataStorage,
+    ReactionWheels,
+    Thermal,
+    ThermalNetwork
+  }
+
   alias Orbital.MissionReference.Design.{ArrayDrive, Inputs, Power}
   alias Orbital.MissionAnalysis.Models.Registry
 
@@ -32,6 +39,7 @@ defmodule Orbital.MissionReference.Design do
       [
         Battery,
         DataStorage,
+        ThermalNetwork,
         Orbital.MissionAnalysis.Resource.Generation.SolarArray,
         ReactionWheels
       ] ++ payload_models(),
@@ -215,6 +223,7 @@ defmodule Orbital.MissionReference.Design do
           battery_row(batteries, panels, List.first(conditioners), params),
           wheel_row(wheels, params),
           thermal_row(params),
+          network_row(Map.get(grouped, ThermalNetwork.id(), []), params),
           recorder_row(recorders, params)
         ]
         |> Enum.reject(&is_nil/1)
@@ -241,6 +250,47 @@ defmodule Orbital.MissionReference.Design do
 
   defp wheel_row([first | _] = entries, params),
     do: row("wheels", "reaction_wheels", wheels(entries, params), first.path)
+
+  defp network_row([], _), do: nil
+
+  defp network_row(entries, params) do
+    nodes =
+      for e <- entries, i <- 1..e.instance["quantity"] do
+        id = e.instance["id"]
+        name = if e.instance["quantity"] == 1, do: id, else: "#{id}_#{i}"
+
+        %{
+          "id" =>
+            Inputs.derived(name, "thermal_instance", [
+              "$.instances[#{e.index}].id",
+              "$.instances[#{e.index}].quantity"
+            ]),
+          "heat_capacity_j_k" => Inputs.fact(e, "heat_capacity_j_k", i),
+          "survival" => [Inputs.fact(e, "survival_min_k", i), Inputs.fact(e, "survival_max_k", i)],
+          "operating" => [
+            Inputs.fact(e, "operating_min_k", i),
+            Inputs.fact(e, "operating_max_k", i)
+          ]
+        }
+      end
+
+    config =
+      for key <-
+            ~w(couplings surfaces heaters absolute_tolerance_k max_substeps_per_interval battery_resource_id),
+          key != "battery_resource_id" or Map.has_key?(params, "thermal_battery_resource_id"),
+          into: %{} do
+        unit =
+          case key do
+            "absolute_tolerance_k" -> "K"
+            "max_substeps_per_interval" -> "1"
+            _ -> nil
+          end
+
+        {key, Inputs.parameter(params, "thermal_" <> key, unit)}
+      end
+
+    row("network", "thermal_network", Map.put(config, "nodes", nodes), hd(entries).path)
+  end
 
   defp thermal_row(params) do
     if Enum.any?(Map.keys(@thermal), &Map.has_key?(params, &1)),
@@ -494,6 +544,7 @@ defmodule Orbital.MissionReference.Design do
             "battery" => Battery,
             "data_storage" => DataStorage,
             "thermal" => Thermal,
+            "thermal_network" => ThermalNetwork,
             "reaction_wheels" => ReactionWheels
           }[row["model"]]
 

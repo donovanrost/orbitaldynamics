@@ -1,0 +1,41 @@
+{
+  "binding_revision": "3",
+  "component": {
+    "id": "example.battery",
+    "record_revision": "3",
+    "sha256": "f6362e9c4453558bdba04573e0696abf63b5cf8290fbe0d327bc9c4bc8818965"
+  },
+  "id": "example.battery_thermal",
+  "model": {
+    "id": "mission_analysis.resource.thermal_network",
+    "variant": "thermal_network_v1"
+  },
+  "parameters": {
+    "heat_capacity_j_k": {
+      "fact": "heat_capacity_j_k",
+      "statistic": "value",
+      "unit": "J/K"
+    },
+    "operating_max_k": {
+      "fact": "operating_max_k",
+      "statistic": "value",
+      "unit": "K"
+    },
+    "operating_min_k": {
+      "fact": "operating_min_k",
+      "statistic": "value",
+      "unit": "K"
+    },
+    "survival_max_k": {
+      "fact": "survival_max_k",
+      "statistic": "value",
+      "unit": "K"
+    },
+    "survival_min_k": {
+      "fact": "survival_min_k",
+      "statistic": "value",
+      "unit": "K"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

@@ -1,0 +1,157 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.mirror",
+  "record_revision": "2",
+  "kind": "flat_mirror",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-M1"
+  },
+  "documents": {
+    "mirror_sheet": {
+      "title": "EX-M1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "a47aa5adedd2ad21894ff8e1049516cf58c6b8161465b0a9ebf72af4e105faa4"
+    },
+    "mirror_thermal": {
+      "title": "Thermal properties of the example mirror",
+      "publisher": "Synthetic study",
+      "origin": "synthetic_example",
+      "revision": "A",
+      "sha256": "574dafd8a127478106a2955f079e962172ecabf633383b4b4dd6031608b4df56"
+    }
+  },
+  "facts": {
+    "mirror_area_m2": {
+      "type": "quantity",
+      "property": "mirror_area_m2",
+      "unit": "m2",
+      "value": 400,
+      "source": {
+        "transcription": "transcribed",
+        "document": "mirror_sheet",
+        "locator": {
+          "table": "1",
+          "row": "mirror_area_m2"
+        }
+      }
+    },
+    "mirror_max_dimension_m": {
+      "type": "quantity",
+      "property": "mirror_max_dimension_m",
+      "unit": "m",
+      "value": 20,
+      "source": {
+        "transcription": "transcribed",
+        "document": "mirror_sheet",
+        "locator": {
+          "table": "1",
+          "row": "mirror_max_dimension_m"
+        }
+      }
+    },
+    "reflectivity": {
+      "type": "quantity",
+      "property": "reflectivity",
+      "unit": "1",
+      "value": 0.9,
+      "source": {
+        "transcription": "transcribed",
+        "document": "mirror_sheet",
+        "locator": {
+          "table": "1",
+          "row": "reflectivity"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "value": 65,
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "document": "mirror_sheet",
+        "locator": {
+          "row": "Per-unit dry mass"
+        }
+      }
+    },
+    "heat_capacity_j_k": {
+      "type": "quantity",
+      "property": "heat_capacity_j_k",
+      "unit": "J/K",
+      "value": 2800,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "heat_capacity_j_k"
+        },
+        "document": "mirror_thermal"
+      }
+    },
+    "survival_min_k": {
+      "type": "quantity",
+      "property": "survival_min_k",
+      "unit": "K",
+      "value": 190,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "survival_min_k"
+        },
+        "document": "mirror_thermal"
+      }
+    },
+    "survival_max_k": {
+      "type": "quantity",
+      "property": "survival_max_k",
+      "unit": "K",
+      "value": 360,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "survival_max_k"
+        },
+        "document": "mirror_thermal"
+      }
+    },
+    "operating_min_k": {
+      "type": "quantity",
+      "property": "operating_min_k",
+      "unit": "K",
+      "value": 240,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "operating_min_k"
+        },
+        "document": "mirror_thermal"
+      }
+    },
+    "operating_max_k": {
+      "type": "quantity",
+      "property": "operating_max_k",
+      "unit": "K",
+      "value": 325,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "operating_max_k"
+        },
+        "document": "mirror_thermal"
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

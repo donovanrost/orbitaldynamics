@@ -321,7 +321,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
             Map.put(result, "expected_thermal", thermal)
             |> Map.update!(
               "scope",
-              &(&1 ++ ["analytic single-node thermal accounting with equal declared phase heat"])
+              &(&1 ++ thermal_scope(thermal))
             )
 
       if wheels == %{},
@@ -537,6 +537,15 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
                   "recorder volume differs from configured initial state"
                 )
 
+              "thermal_network" ->
+                check(
+                  Orbital.MissionVerification.PlanValidation.Network.initial(m["configuration"]) ==
+                    a["thermal_network_state"][m["id"]],
+                  "ledger_network_binding",
+                  path,
+                  "node temperatures or heater latches differ"
+                )
+
               "thermal" ->
                 check(
                   m["configuration"]["initial_temperature_k"] ==
@@ -707,13 +716,28 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
     end
   end
 
+  defp thermal_scope(thermal) do
+    kinds = for {_, rows} <- thermal, {_, row} <- rows, do: is_map(row["temperature_k"])
+
+    if(false in kinds,
+      do: ["analytic single-node thermal accounting with equal declared phase heat"],
+      else: []
+    ) ++
+      if true in kinds,
+        do: ["independent thermal network RK4 replay on declared samples"],
+        else: []
+  end
+
   defp batteries(i, r, path) do
     configs = get_in(i, ["study", "resources", "assets"]) || %{}
     resource = get_in(r, ["attitude_planning", "resource_feasibility"])
 
     Enum.reduce(configs, {[], %{}}, fn {asset, models}, {issues, expected} ->
       Enum.reduce(
-        Enum.reject(models, &(&1["model"] in ["reaction_wheels", "thermal", "data_storage"])),
+        Enum.reject(
+          models,
+          &(&1["model"] in ["reaction_wheels", "thermal", "thermal_network", "data_storage"])
+        ),
         {issues, expected},
         fn model, {issues, expected} ->
           c = model["configuration"]
@@ -758,8 +782,19 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
             {:ok, segments} ->
               evidence = get_in(resource, ["assets", asset, "models"]) || []
 
-              case Enum.filter(evidence, &(&1["id"] == model["id"])) do
+              paired =
+                Enum.find(
+                  models,
+                  &(&1["model"] == "thermal_network" and
+                      &1["configuration"]["battery_resource_id"] == model["id"])
+                )
+
+              id = if paired, do: paired["id"], else: model["id"]
+
+              case Enum.filter(evidence, &(&1["id"] == id)) do
                 [saved] ->
+                  saved = if paired, do: Battery.paired(saved), else: saved
+
                   {es, predicted} =
                     Battery.verify(
                       c,

@@ -2,6 +2,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
   @moduledoc "Independent reconstruction from revision-pinned JSON records and operating conditions."
   alias Orbital.MissionVerification.PlanValidation.Checker, as: C
 
+  alias Orbital.MissionVerification.PlanValidation.Network
+  @network "mission_analysis.resource.thermal_network"
   @battery "mission_analysis.resource.battery"
   @array "mission_analysis.resource_generation.solar_array"
   @wheels "mission_analysis.resource.reaction_wheels"
@@ -186,19 +188,25 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
                 {id, i["study"]["horizon"]["time_scale"]}
               )
 
-            {field, key} = @states[row["model"]]
-
             config =
-              if i["execution"],
-                do: Map.put(config, field, Map.fetch!(ledger[key], row["id"])),
-                else: config
+              if row["model"] == "thermal_network" do
+                if i["execution"],
+                  do: Network.reset(config, ledger["thermal_network_state"][row["id"]]),
+                  else: config
+              else
+                {field, key} = @states[row["model"]]
+
+                if i["execution"],
+                  do: Map.put(config, field, Map.fetch!(ledger[key], row["id"])),
+                  else: config
+              end
 
             Map.put(row, "configuration", config)
           end)
 
         check(equal?(actual, expected), "effective resources")
 
-        for {row, want} <- Enum.zip(actual, expected) do
+        for {row, want} <- Enum.zip(actual, expected), row["model"] != "thermal_network" do
           {field, _} = @states[row["model"]]
           check(row["configuration"][field] === want["configuration"][field], "initial state")
         end
@@ -208,7 +216,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
         battery =
           Enum.find(
             r["attitude_planning"]["resource_feasibility"]["assets"][id]["models"],
-            &(&1["id"] == "battery")
+            &(&1["id"] == "battery" or &1["assumptions"]["battery_resource_id"] == "battery")
           )
 
         generation =
@@ -220,7 +228,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
 
         check(
           equal?(binding["panel_ratings"], expected) and
-            battery["assumptions"]["generation_assumptions"]["panel_ratings"] ===
+            (battery["assumptions"]["battery"] || battery["assumptions"])[
+              "generation_assumptions"
+            ]["panel_ratings"] ===
               binding["panel_ratings"],
           "solar ratings"
         )
@@ -311,12 +321,33 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
       {"battery", "battery", if(packs != [], do: battery(g, p, packs))},
       {"wheels", "reaction_wheels", if(wheels != [], do: wheels(wheels, p))},
       {"node", "thermal", if(thermal != %{}, do: thermal)},
+      {"network", "thermal_network", if(g[@network], do: network(g[@network], p))},
       {"recorder", "data_storage", if(g["data_storage"], do: recorder(g["data_storage"]))}
     ]
 
     for {id, model, config} <- rows,
         config != nil,
         do: %{"id" => id, "model" => model, "configuration" => config}
+  end
+
+  defp network(entries, p) do
+    nodes =
+      for e <- entries, i <- 1..e.n do
+        id = e.instance["id"]
+
+        %{
+          "id" => if(e.n == 1, do: id, else: id <> "_" <> Integer.to_string(i)),
+          "heat_capacity_j_k" => e.facts["heat_capacity_j_k"],
+          "survival" => [e.facts["survival_min_k"], e.facts["survival_max_k"]],
+          "operating" => [e.facts["operating_min_k"], e.facts["operating_max_k"]]
+        }
+      end
+
+    for k <-
+          ~w(couplings surfaces heaters absolute_tolerance_k max_substeps_per_interval battery_resource_id),
+        Map.has_key?(p, "thermal_" <> k),
+        into: %{"nodes" => nodes},
+        do: {k, p["thermal_" <> k]}
   end
 
   defp recorder([e]) do
@@ -478,6 +509,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
       "reserve_wh" => reserve,
       "generation" => gen
     })
+  end
+
+  defp operate("thermal_network", c, o, _) do
+    c = Network.reset(c, o["network_state"]) |> Map.put("phase_heat_w", o["network_phase_heat_w"])
+    if o["network_environment"], do: Map.put(c, "environment", o["network_environment"]), else: c
   end
 
   defp operate("thermal", c, o, _),

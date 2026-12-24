@@ -151,6 +151,10 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
                   do: ["data_storage_bit"],
                   else: []
                 ) ++
+                if(Enum.any?(models, &(&1["model"] == "thermal_network")),
+                  do: ["thermal_network_state"],
+                  else: []
+                ) ++
                 if(Enum.any?(models, &(&1["model"] == "thermal")),
                   do: ["thermal_temperature_k"],
                   else: []
@@ -184,6 +188,12 @@ defmodule Orbital.MissionVerification.PlanValidation.ExecutionCheckpoint do
                   is_number(x) and is_number(c["capacity_bit"]) and x >= 0 and
                     x <= c["capacity_bit"]
                 end) and
+                resource_map?(
+                  Map.get(a, "thermal_network_state", %{}),
+                  models,
+                  "thermal_network",
+                  &Orbital.MissionVerification.PlanValidation.Network.valid?/2
+                ) and
                 resource_map?(Map.get(a, "thermal_temperature_k", %{}), models, "thermal", fn x,
                                                                                               _ ->
                   is_number(x) and x >= 0.000001 and x <= 1.0e12

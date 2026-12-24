@@ -1,0 +1,164 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.battery",
+  "record_revision": "3",
+  "kind": "battery",
+  "part": {
+    "manufacturer": "Example Space Instruments",
+    "part_number": "EX-B1"
+  },
+  "documents": {
+    "battery_sheet": {
+      "title": "EX-B1 specification",
+      "publisher": "Example Space Instruments",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "843a558f70d05f10aef2d193ccff1ebef6b1556b1f332f48d8b7e5dcdf2bbddd"
+    },
+    "battery_thermal": {
+      "title": "Thermal properties of the example battery",
+      "publisher": "Synthetic study",
+      "origin": "synthetic_example",
+      "revision": "A",
+      "sha256": "b943ec53b3d91ea0acb458afd3f5dbfbd62409a5362b818a012d458fd6889e2f"
+    }
+  },
+  "facts": {
+    "rated_charge": {
+      "type": "quantity",
+      "property": "rated_charge",
+      "unit": "A.h",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Rated charge"
+        },
+        "document": "battery_sheet"
+      },
+      "printed_unit": "A·h",
+      "value": 4
+    },
+    "nominal_voltage": {
+      "type": "quantity",
+      "property": "nominal_voltage",
+      "unit": "V",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Nominal voltage"
+        },
+        "document": "battery_sheet"
+      },
+      "value": 12
+    },
+    "nominal_energy": {
+      "type": "quantity",
+      "property": "energy",
+      "unit": "Wh",
+      "source": {
+        "transcription": "derived",
+        "inputs": [
+          "rated_charge",
+          "nominal_voltage"
+        ],
+        "method": "Multiply rated charge in A.h by nominal pack voltage in V."
+      },
+      "value": 48
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "unit": "kg",
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "Pack mass"
+        },
+        "document": "battery_sheet"
+      },
+      "value": 0.95,
+      "tolerance": {
+        "kind": "absolute",
+        "plus": 0.05,
+        "minus": 0.05
+      }
+    },
+    "heat_capacity_j_k": {
+      "type": "quantity",
+      "property": "heat_capacity_j_k",
+      "unit": "J/K",
+      "value": 850,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "heat_capacity_j_k"
+        },
+        "document": "battery_thermal"
+      }
+    },
+    "survival_min_k": {
+      "type": "quantity",
+      "property": "survival_min_k",
+      "unit": "K",
+      "value": 253,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "survival_min_k"
+        },
+        "document": "battery_thermal"
+      }
+    },
+    "survival_max_k": {
+      "type": "quantity",
+      "property": "survival_max_k",
+      "unit": "K",
+      "value": 323,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "survival_max_k"
+        },
+        "document": "battery_thermal"
+      }
+    },
+    "operating_min_k": {
+      "type": "quantity",
+      "property": "operating_min_k",
+      "unit": "K",
+      "value": 273,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "operating_min_k"
+        },
+        "document": "battery_thermal"
+      }
+    },
+    "operating_max_k": {
+      "type": "quantity",
+      "property": "operating_max_k",
+      "unit": "K",
+      "value": 313,
+      "source": {
+        "transcription": "transcribed",
+        "locator": {
+          "table": "1",
+          "row": "operating_max_k"
+        },
+        "document": "battery_thermal"
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

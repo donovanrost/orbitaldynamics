@@ -1,0 +1,359 @@
+{
+  "study_id": "thermal_network",
+  "mission_manifest": "thermal_cooldown_reference.json",
+  "resolution_level": {
+    "sample_step_s": 1,
+    "max_step_s": 1
+  },
+  "refinement": {
+    "tracking_lookback_s": 1,
+    "time_tolerance_s": 0.01,
+    "max_extra_evaluations": 512
+  },
+  "attitude": {
+    "profile_step_s": 1,
+    "derivative_step_s": 0.1,
+    "search_step_s": 1,
+    "max_candidate_starts": 16,
+    "max_evaluations": 100000,
+    "assets": {
+      "demo-3": {
+        "max_rate_deg_s": 2,
+        "max_accel_deg_s2": 0.2,
+        "settling_s": 2,
+        "initial": {
+          "epoch_s": 820497600,
+          "time_scale": "utc",
+          "frame": "eci_j2000",
+          "quaternion_wxyz": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "angular_velocity_inertial_deg_s": [
+            0,
+            0,
+            0
+          ]
+        },
+        "pointing_configurations": {
+          "fixed_attitude": {}
+        },
+        "rigid_body": {
+          "inertia_tensor_kg_m2": [
+            [
+              50,
+              0,
+              0
+            ],
+            [
+              0,
+              50,
+              0
+            ],
+            [
+              0,
+              0,
+              50
+            ]
+          ],
+          "max_body_torque_nm": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "path_constraints": {
+    "sample_steps_s": [
+      1,
+      0.25
+    ],
+    "max_evaluations": 100000,
+    "max_samples_per_segment": 5000,
+    "assets": {
+      "demo-3": {
+        "activity_modes": {
+          "service": "work",
+          "cooldown": "cool"
+        },
+        "transition_mode": "idle",
+        "modes": {
+          "idle": {
+            "power_load_w": 0,
+            "optical_behavior": "stowed",
+            "network_heat_w": {
+              "payload": 0
+            },
+            "network_rejection_w_k": {},
+            "network_operating": []
+          },
+          "work": {
+            "power_load_w": 2,
+            "optical_behavior": "stowed",
+            "network_heat_w": {
+              "payload": 100
+            },
+            "network_rejection_w_k": {},
+            "network_operating": [
+              "payload"
+            ]
+          },
+          "cool": {
+            "power_load_w": 12,
+            "optical_behavior": "stowed",
+            "network_heat_w": {
+              "payload": 0
+            },
+            "network_rejection_w_k": {},
+            "network_operating": []
+          }
+        },
+        "rules": [
+          {
+            "id": "declared_angular_envelope",
+            "model": "angular",
+            "configuration": {
+              "reference": {
+                "kind": "sun"
+              },
+              "minimum_angle_deg": 0,
+              "maximum_angle_deg": 180,
+              "body_axis": [
+                0,
+                0,
+                1
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "horizon": {
+    "starts_at_s": 820497600,
+    "ends_at_s": 820497700,
+    "time_scale": "utc",
+    "terminals": {
+      "demo-3": {
+        "strategy": "fixed_inertial",
+        "frame": "eci_j2000",
+        "quaternion_wxyz": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "mode": "idle"
+      }
+    }
+  },
+  "resources": {
+    "sample_steps_s": [
+      10,
+      1
+    ],
+    "max_intervals_per_asset": 10000,
+    "max_evaluations": 100000,
+    "assets": {
+      "demo-3": [
+        {
+          "id": "battery",
+          "model": "battery",
+          "configuration": {
+            "initial_wh": 10,
+            "capacity_wh": 10,
+            "reserve_wh": 2,
+            "charge_efficiency": 1,
+            "discharge_efficiency": 1,
+            "phase_load_w": {
+              "activity": 0,
+              "brake": 0,
+              "hold": 0,
+              "slew_accelerate": 0,
+              "slew_cruise": 0,
+              "slew_decelerate": 0,
+              "settle": 0,
+              "ramp_to_tracking": 0
+            },
+            "generation": {
+              "kind": "constant",
+              "power_w": 0
+            }
+          }
+        },
+        {
+          "id": "network",
+          "model": "thermal_network",
+          "configuration": {
+            "nodes": [
+              {
+                "id": "pack",
+                "heat_capacity_j_k": 100,
+                "initial_temperature_k": 280,
+                "survival": [
+                  170,
+                  420
+                ],
+                "operating": [
+                  200,
+                   307
+                ]
+              },
+              {
+                "id": "bus",
+                "heat_capacity_j_k": 100,
+                "initial_temperature_k": 300,
+                "survival": [
+                  170,
+                  420
+                ],
+                "operating": [
+                  200,
+                   307
+                ]
+              },
+              {
+                "id": "payload",
+                "heat_capacity_j_k": 100,
+                "initial_temperature_k": 300,
+                "survival": [
+                  170,
+                  420
+                ],
+                "operating": [
+                  200,
+                   307
+                ]
+              },
+              {
+                "id": "radiator",
+                "heat_capacity_j_k": 100,
+                "initial_temperature_k": 300,
+                "survival": [
+                  170,
+                  420
+                ],
+                "operating": [
+                  200,
+                   307
+                ]
+              }
+            ],
+            "couplings": [
+              {
+                "to": "pack",
+                "conductance_w_k": 0.2,
+                "exchange_area_m2": 0.01,
+                "from": "bus"
+              },
+              {
+                "to": "payload",
+                "conductance_w_k": 0.2,
+                "exchange_area_m2": 0.01,
+                "from": "bus"
+              },
+              {
+                "to": "radiator",
+                "conductance_w_k": 0.2,
+                "exchange_area_m2": 0.01,
+                "from": "bus"
+              }
+            ],
+            "heaters": [
+              {
+                "id": "strip",
+                "node": "pack",
+                "initially_on": false,
+                "on_k": 280,
+                "off_k": 285,
+                "power_w": 12
+              }
+            ],
+            "battery_resource_id": "battery",
+            "phase_heat_w": {
+              "activity": {},
+              "brake": {},
+              "hold": {},
+              "continuation": {},
+              "slew_accelerate": {},
+              "slew_cruise": {},
+              "slew_decelerate": {},
+              "settle": {},
+              "ramp_to_tracking": {}
+            },
+            "absolute_tolerance_k": 1e-05,
+            "max_substeps_per_interval": 128,
+            "surfaces": [
+              {
+                "node": "radiator",
+                "normal_body": [
+                  1,
+                  0,
+                  0
+                ],
+                "area_m2": 0.05,
+                "absorptivity": 0.2,
+                "emissivity": 0.9
+              }
+            ],
+            "environment": {
+              "irradiance_w_m2": 1361,
+              "olr_w_m2": 237,
+              "albedo": 0.3,
+              "space_temperature_k": 3,
+              "shadow_model": "cylindrical_point_sun",
+              "event_search": {
+                "max_check_step_s": 10,
+                "time_tolerance_s": 0.001,
+                "max_iterations": 48,
+                "max_evaluations": 10000
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "scheduling": {
+    "strategy": "greedy",
+    "max_trials": 1,
+    "maintenance": {
+      "request_ids": [
+        "cooldown"
+      ],
+      "candidate_step_s": 5,
+      "max_candidates": 16,
+      "max_trials": 16,
+      "max_insertions": 1
+    }
+  },
+  "state_quality_policy": {
+    "allowed_kinds": [
+      "observed",
+      "synthetic_prediction",
+      "synthetic_execution"
+    ],
+    "maximum_measurement_age_s": 5,
+    "minimum_validity_s": 0,
+    "assets": {
+      "demo-3": {
+        "attitude_error_deg": 0.1,
+        "rate_error_deg_s": 0.01,
+        "battery_error_wh": {
+          "battery": 0.1
+        },
+        "wheel_error_nms": {},
+        "thermal_error_k": {
+          "network/pack": 0.5,
+          "network/bus": 0.5,
+          "network/payload": 0.5,
+          "network/radiator": 0.5
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,340 @@
+{
+  "schema_contract": "spacecraft_design.v2",
+  "id": "example.network_design",
+  "design_revision": "1",
+  "instances": [
+    {
+      "id": "packs",
+      "component": {
+        "id": "example.battery",
+        "record_revision": "3"
+      },
+      "bindings": [
+        {
+          "id": "example.battery_binding",
+          "binding_revision": "3",
+          "sha256": "1a94cf2f820e95b97653d23991450fc2f6287e433f4f9024fc866ce92fc5fb32"
+        },
+        {
+          "id": "example.battery_mass",
+          "binding_revision": "3",
+          "sha256": "61ee7a7b5ea7204e635dc9cc6cd088cd7186fe66e6aff98adbad51ddb17381a4"
+        },
+        {
+          "id": "example.battery_thermal",
+          "binding_revision": "3",
+          "sha256": "29d41d3f8a3db110c00103b6065feb5cc6cdb56f2784b612fbf4746e11560796"
+        }
+      ],
+      "quantity": 2,
+      "maturity": "off_the_shelf"
+    },
+    {
+      "id": "panel",
+      "component": {
+        "id": "example.panel",
+        "record_revision": "1"
+      },
+      "bindings": [
+        {
+          "id": "example.panel_binding",
+          "binding_revision": "1",
+          "sha256": "f3c778e8c10bb4ee62a4bd69f15b16ad2794d6e8a4d90add7673966f12c1a838"
+        },
+        {
+          "id": "example.panel_mass",
+          "binding_revision": "1",
+          "sha256": "7f03dd34c2a045f79cd329ab90b1393c44417fe4cb11b1c7dea42567912f3b37"
+        }
+      ],
+      "quantity": 1,
+      "mounting": [
+        {
+          "normal_body": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "maturity": "off_the_shelf"
+    },
+    {
+      "id": "wheels",
+      "component": {
+        "id": "example.reaction_wheel",
+        "record_revision": "2"
+      },
+      "bindings": [
+        {
+          "id": "example.wheel_binding",
+          "binding_revision": "1",
+          "sha256": "db4ab4ff4ef4b59aa1f4112993df95d36e217bff2d05ae446c497cedfb045f6a"
+        },
+        {
+          "id": "example.reaction_wheel_mass",
+          "binding_revision": "1",
+          "sha256": "f3ef032377888fb11a5a8f054ea4b9e7d5998d7d65ffe581e77a24b313ac6043"
+        }
+      ],
+      "quantity": 3,
+      "mounting": [
+        {
+          "axis_body": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "axis_body": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "axis_body": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "maturity": "off_the_shelf"
+    },
+    {
+      "id": "mirror",
+      "component": {
+        "id": "example.mirror",
+        "record_revision": "2"
+      },
+      "bindings": [
+        {
+          "id": "example.mirror_binding",
+          "binding_revision": "2",
+          "sha256": "bbb7bee0de5b9f1f5bdcbc19e7e0c11d3ead0a268af5df6f6f7866e7fa58818e"
+        },
+        {
+          "id": "example.mirror_mass",
+          "binding_revision": "2",
+          "sha256": "6ec7d464566cb13b3cd2c0dc1149eeca3c9ffbc06a46c3f26db450a8b964323e"
+        },
+        {
+          "id": "example.mirror_thermal",
+          "binding_revision": "2",
+          "sha256": "d89ae19fdb8085eef4541a7694f7bdca17e31689742cf2df09e786e80bf952f3"
+        }
+      ],
+      "quantity": 1,
+      "maturity": "off_the_shelf"
+    }
+  ],
+  "parameters": {
+    "charge_efficiency": {
+      "value": 1,
+      "unit": "1",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "discharge_efficiency": {
+      "value": 1,
+      "unit": "1",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "inertia_tensor_kg_m2": {
+      "value": [
+        [
+          50,
+          0,
+          0
+        ],
+        [
+          0,
+          50,
+          0
+        ],
+        [
+          0,
+          0,
+          50
+        ]
+      ],
+      "unit": "kg.m2",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "max_unload_torque_body_nm": {
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "unit": "N.m",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "max_mirror_incidence_deg": {
+      "value": 80,
+      "unit": "deg",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "max_tracking_rate_deg_s": {
+      "value": 2,
+      "unit": "deg/s",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "bus_efficiency": {
+      "value": 0.9,
+      "unit": "1",
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic reference planning scenario."
+      }
+    },
+    "thermal_couplings": {
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic network demonstration."
+      },
+      "value": [
+        {
+          "from": "packs_1",
+          "to": "mirror",
+          "conductance_w_k": 1,
+          "exchange_area_m2": 0.025
+        },
+        {
+          "from": "packs_2",
+          "to": "mirror",
+          "conductance_w_k": 1,
+          "exchange_area_m2": 0.025
+        }
+      ]
+    },
+    "thermal_heaters": {
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic network demonstration."
+      },
+      "value": [
+        {
+          "id": "strip",
+          "node": "packs_1",
+          "power_w": 10,
+          "on_k": 275,
+          "off_k": 280
+        }
+      ]
+    },
+    "thermal_battery_resource_id": {
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic network demonstration."
+      },
+      "value": "battery"
+    },
+    "thermal_surfaces": {
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic network demonstration."
+      },
+      "value": [
+        {
+          "node": "mirror",
+          "normal_body": [
+            1,
+            0,
+            0
+          ],
+          "area_m2": 0.1,
+          "absorptivity": 0.3,
+          "emissivity": 0.8
+        }
+      ]
+    },
+    "thermal_absolute_tolerance_k": {
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic network demonstration."
+      },
+      "value": 0.0001,
+      "unit": "K"
+    },
+    "thermal_max_substeps_per_interval": {
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic network demonstration."
+      },
+      "value": 128,
+      "unit": "1"
+    }
+  },
+  "mass": {
+    "growth_policy": {
+      "fractions": {
+        "off_the_shelf": 0.05,
+        "minor_modification": 0.1,
+        "new_design": 0.2
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, R-M1-4 equipment maturity minima (R-M1-41, R-M2-42 as printed, R-M1-43)."
+      }
+    },
+    "system_margin": {
+      "fraction": 0.2,
+      "source": {
+        "transcription": "assumed",
+        "basis": "Example design uses ESA SRE-PA/2011.097 Issue 1 Rev 3, R-M1-1 and R-M1-2: system margin on nominal dry mass including equipment maturity margins."
+      }
+    },
+    "allowances": [
+      {
+        "name": "structure",
+        "basis": "kg",
+        "value": 15,
+        "category": "new_design",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      },
+      {
+        "name": "harness",
+        "basis": "fraction_of_basic_equipment",
+        "value": 0.05,
+        "category": "minor_modification",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      },
+      {
+        "name": "installation",
+        "basis": "kg",
+        "value": 1,
+        "category": "off_the_shelf",
+        "source": {
+          "transcription": "assumed",
+          "basis": "Synthetic assembly allowance. Fractional allowances use basic equipment mass."
+        }
+      }
+    ]
+  }
+}

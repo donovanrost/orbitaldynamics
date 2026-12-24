@@ -75,6 +75,49 @@ defmodule Orbital.Bench.PlanValidation.HardwareTest do
     {:ok, Map.put(ctx, :baseline, ctx.snapshots["baseline_snapshot.json"])}
   end
 
+  test "catalog network replays against the independent hardware and thermal checks" do
+    {mission, study, _, opts} = scenario("", 40)
+
+    load = fn name ->
+      Application.app_dir(:orbital_components, "priv/examples/network_" <> name <> ".json")
+      |> File.read!()
+      |> Orbital.Components.Catalog.decode!()
+    end
+
+    design =
+      load.("design")
+      |> update_in(["instances"], &Enum.reject(&1, fn unit -> unit["id"] == "wheels" end))
+      |> update_in(
+        ["parameters"],
+        &Map.drop(&1, ~w(inertia_tensor_kg_m2 max_unload_torque_body_nm))
+      )
+
+    conditions =
+      load.("conditions")
+      |> update_in(["initial_state"], &Map.delete(&1, "initial_momentum_nms"))
+      |> update_in(["environment"], &Map.delete(&1, "disturbance_torque_body_nm"))
+      |> update_in(["policy"], &Map.delete(&1, "unload_modes"))
+
+    study =
+      study
+      |> put_in(~w(spacecraft_designs demo-3), design)
+      |> put_in(~w(operating_conditions demo-3), conditions)
+      |> update_in(~w(path_constraints assets demo-3 modes), fn modes ->
+        Map.new(modes, fn {name, params} ->
+          {name,
+           Map.merge(params, %{
+             "network_heat_w" => %{},
+             "network_rejection_w_k" => %{},
+             "network_operating" => ["mirror"]
+           })}
+        end)
+      end)
+
+    snapshot = Reference.create!(mission, study, opts)
+    checked = Checker.snapshot(snapshot)
+    assert checked["status"] == "passed", inspect(checked["issues"])
+  end
+
   test "independent reconstruction of pinned drive power rejects changed articulation" do
     {mission, study, _, opts} = scenario("", 40)
 

@@ -760,7 +760,14 @@ defmodule Orbital.MissionVerification.PlanValidation.Operations do
         Enum.flat_map(get_in(replay_result, ["expected_thermal", asset["id"]]) || %{}, fn {id,
                                                                                            prediction} ->
           C.check(
-            C.near?(get_in(a, ["thermal_temperature_k", id]), prediction["temperature_k"]),
+            if(is_map(prediction["temperature_k"]),
+              do:
+                Orbital.MissionVerification.PlanValidation.Network.matches?(
+                  a["thermal_network_state"][id],
+                  prediction
+                ),
+              else: C.near?(get_in(a, ["thermal_temperature_k", id]), prediction["temperature_k"])
+            ),
             "execution_thermal_handoff",
             "step-#{n}/#{asset["id"]}/#{id}",
             "temperature differs from independent executed-only heat balance"

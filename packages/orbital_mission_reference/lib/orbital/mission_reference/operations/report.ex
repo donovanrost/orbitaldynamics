@@ -90,6 +90,16 @@ defmodule Orbital.MissionReference.Operations.Report do
     ]
   end
 
+  defp thermal_state(%{"thermal_network_state" => networks} = a) do
+    thermal_state(Map.delete(a, "thermal_network_state")) <>
+      Enum.map_join(Enum.sort(networks), "", fn {id, x} ->
+        ", #{id} temperatures K " <>
+          pairs(x["temperature_k"]) <>
+          ", heaters " <>
+          Enum.map_join(Enum.sort(x["heaters"]), ", ", fn {name, on} -> "#{name}=#{on}" end)
+      end)
+  end
+
   defp thermal_state(%{"thermal_temperature_k" => nodes}), do: "; temperature K " <> pairs(nodes)
   defp thermal_state(_), do: ""
 

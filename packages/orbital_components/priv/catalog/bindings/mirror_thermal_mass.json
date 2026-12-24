@@ -1,0 +1,21 @@
+{
+  "binding_revision": "2",
+  "component": {
+    "id": "example.mirror",
+    "record_revision": "2",
+    "sha256": "7622504a87cea69a155707036f29f81cbf5bd72e116c2c4782eb6c3977d55d46"
+  },
+  "id": "example.mirror_mass",
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass",
+      "statistic": "value",
+      "unit": "kg"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

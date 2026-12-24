@@ -33,7 +33,16 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
       "binding_parameters" => params,
       "component_kinds" => "any",
       "not_represented" => [],
-      "out_of_scope" => []
+      "out_of_scope" => [
+        %{
+          "id" => "other_properties",
+          "description" =>
+            "Only the declared capacity and temperature limits enter the node binding.",
+          "properties" => [],
+          "properties_except" => Enum.sort(Map.keys(params)),
+          "conditions" => []
+        }
+      ]
     }
   end
 
@@ -101,7 +110,10 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
         if m.module == __MODULE__ and m.session.battery_id != nil do
           Orbital.MissionAnalysis.Budget.count_stage("thermal_pair_trials")
           b = Enum.find(models, &(&1.id == m.session.battery_id))
-          s = Map.put(m.session, :battery, b)
+
+          s =
+            Map.merge(m.session, %{battery: b, shared_light: share_light?(m.session, b.session)})
+
           assumptions = Map.put(m.assumptions, "battery", b.assumptions)
 
           %{
@@ -119,6 +131,18 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
     end
   end
 
+  defp share_light?(%{illumination: light}, %Battery.Session{
+         generation_module: SolarArray,
+         generation_session: generation
+       }) do
+    keys = [:scene, :shadow_model, :solar_distance, :solar_radius]
+
+    Map.take(light, keys) === Map.take(generation, keys) and
+      (light.shadow_model == "finite_sun" or is_nil(generation.reference_distance))
+  end
+
+  defp share_light?(_, _), do: false
+
   @doc "Sample a heat provider at a named node's interval-start temperature in K. Returns additional dissipation in W."
   def exchange(state, node, provider) when is_function(provider, 1) do
     temperature = Map.fetch!(state["temperature_k"], node)
@@ -134,7 +158,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
 
     with true <- s.heaters == [] or is_map(s[:battery]),
          {:ok, base, active} <- Config.inputs(s, input.mode, input.phase),
-         {:ok, nodes, evidence} <- environment(s, base, state, input, dt),
+         {:ok, nodes, evidence, sample} <- environment(s, base, state, input, dt),
          {nodes, latches, load} <- thermostats(s, nodes, state, temps, input.mode["name"], dt),
          {:ok, next, loss, retries, steps} <-
            Solver.solve(nodes, s.edges, temps, dt, s.tolerance, s.budget) do
@@ -183,7 +207,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
           "accepted_steps" => length(steps)
         })
 
-      electrical(s, updated, input, dt, load, checks, metrics)
+      electrical(s, updated, input, dt, load, checks, metrics, sample)
     else
       _ -> unknown(state)
     end
@@ -201,20 +225,26 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
          %{}
        )}
 
-  defp electrical(%{battery: b}, state, input, dt, load, checks, metrics) do
+  defp electrical(%{battery: b} = s, state, input, dt, load, checks, metrics, sample) do
     input =
       update_in(input, [:mode, "parameters", "power_load_w"], fn x ->
         if is_number(x), do: x + load, else: x
       end)
 
     with {:ok, battery, result} <-
-           Battery.step(Map.take(state, Map.keys(b.initial)), input, dt, b.session) do
+           Battery.step(
+             Map.take(state, Map.keys(b.initial)),
+             input,
+             dt,
+             b.session,
+             if(s[:shared_light], do: sample)
+           ) do
       {:ok, Map.merge(state, battery),
        Result.build(checks ++ result.checks, Map.put(metrics, "battery", result.metrics))}
     end
   end
 
-  defp electrical(_, state, _, _, _, checks, metrics),
+  defp electrical(_, state, _, _, _, checks, metrics, _),
     do: {:ok, state, Result.build(checks, metrics)}
 
   defp thermostats(s, nodes, state, temps, mode, dt) do
@@ -239,12 +269,12 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
     do: List.update_at(nodes, i, fn {c, q, k, t, a} -> {c, q + w, k, t, a + r} end)
 
   defp environment(s, nodes, _, _, dt) when dt == 0 or not is_map_key(s, :surfaces),
-    do: {:ok, nodes, %{}}
+    do: {:ok, nodes, %{}, nil}
 
   defp environment(s, base, state, input, dt) do
     nodes = base
 
-    with {:ok, values, e} <-
+    with {:ok, values, e, sample} <-
            Thermal.incident(s, Map.put(input, :arrays, state["linked_arrays"]), dt) do
       r = List.to_tuple(e["position_km"])
       d = V.norm(r)
@@ -297,7 +327,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
           nodes
         end
 
-      {:ok, nodes, Map.put(e, "surface_loads", loads)}
+      {:ok, nodes, Map.put(e, "surface_loads", loads), sample}
     end
   end
 

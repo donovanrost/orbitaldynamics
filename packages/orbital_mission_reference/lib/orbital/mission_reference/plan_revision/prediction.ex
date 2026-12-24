@@ -97,6 +97,16 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
             {model["id"], Map.fetch!(sample_state!(report, id, model, t), "stored_bit")}
           end)
 
+        networks =
+          for m <- models, m["model"] == "thermal_network", into: %{} do
+            state = sample_state!(report, id, m, t)
+
+            if Map.has_key?(state, "linked_arrays"),
+              do: raise(ArgumentError, "network handoff requires fixed surfaces")
+
+            {m["id"], Map.take(state, ~w(temperature_k heaters))}
+          end
+
         thermals =
           Map.new(Enum.filter(models, &(&1["model"] == "thermal")), fn model ->
             {model["id"], sample_state!(report, id, model, t)["temperature_k"]}
@@ -125,6 +135,9 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
         value =
           if recorders == %{}, do: value, else: Map.put(value, "data_storage_bit", recorders)
 
+        value =
+          if networks == %{}, do: value, else: Map.put(value, "thermal_network_state", networks)
+
         quality =
           Orbital.MissionReference.PlanRevision.StateQuality.stamp(
             source,
@@ -142,7 +155,13 @@ defmodule Orbital.MissionReference.PlanRevision.Prediction do
 
   defp sample_state!(report, id, model, t) do
     evidence = get_in(report, ["attitude_planning", "resource_feasibility", "assets", id])
-    m = Enum.find(evidence["models"], &(&1["id"] == model["id"]))
+
+    m =
+      Enum.find(
+        evidence["models"],
+        &(&1["id"] == model["id"] or &1["assumptions"]["battery_resource_id"] == model["id"])
+      )
+
     level = Enum.min_by(m["levels"] || [], & &1["sample_step_s"], fn -> nil end)
     sample = Enum.find(level["samples"] || [], &(&1["epoch_s"] == t))
 
