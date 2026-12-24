@@ -256,6 +256,8 @@ in wheel order, the impulse allowance, and the signed difference from
 mode-switch costs and can exceed the available gap. Saved commands keep
 their original clocks. The schedule lists changed transitions under
 `wheel_timing_changes`, with a null destination activity for a terminal.
+The summary omits absolute differences of at most 1e−12 s to suppress
+roundoff. Each transition retains the unrounded difference.
 
 - `endpoint_momentum_exceeds_capacity` indicates an actual predicted
   endpoint outside the usable capacity.

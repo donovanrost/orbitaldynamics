@@ -38,6 +38,21 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
 
   defp failed(r, id), do: Enum.any?(r.checks, &(&1.id == id and &1.status == :violated))
 
+  test "the schedule summary omits roundoff and preserves raw timing differences" do
+    alias Orbital.MissionAnalysis.Attitude.Timeline
+    policy = %{assets: %{"sat" => %{agility: %{}}}}
+
+    plans =
+      for delta <- [-7.105427357601002e-15, 3.552713678800501e-15, -0.112] do
+        %{"asset_id" => "sat", "wheel_timing" => %{"duration_change_s" => delta}}
+      end
+
+    report = %{"horizon_coverage" => %{"assets" => %{}}, "transitions" => plans}
+    summary = Timeline.summarize(report, policy)
+    assert [%{"duration_change_s" => -0.112}] = summary["wheel_timing_changes"]
+    assert summary["transitions"] === plans
+  end
+
   test "prefix reuse accounts for an earlier unload even with the same predecessor" do
     alias Orbital.Attitude.Motion.Agility
     alias Orbital.MissionAnalysis.Attitude.Timeline

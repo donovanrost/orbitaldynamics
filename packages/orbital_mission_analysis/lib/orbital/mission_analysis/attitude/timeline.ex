@@ -97,7 +97,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Timeline do
       changes =
         for p <- report["transitions"] ++ Enum.sort_by(terminals, & &1["asset_id"]),
             t = p["wheel_timing"],
-            t["duration_change_s"] != 0 do
+            abs(t["duration_change_s"]) > 1.0e-12 do
           %{
             "asset_id" => p["asset_id"],
             "to_activity_id" => p["to_activity_id"] || :null,
