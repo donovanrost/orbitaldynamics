@@ -182,6 +182,37 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     assert Map.delete(screened, "route_screen") == Map.delete(run.(false), "outgoing")
   end
 
+  test "loose wheels preserve the schedule and battery verdicts through accepted and rejected insertions" do
+    wheel = %{
+      id: "array",
+      module: Resource.ReactionWheels,
+      exclusive_cost_keys: [],
+      configuration: Map.put(@wheels, "momentum_capacity_nms", [100, 100, 100])
+    }
+
+    for modes <- [@modes, Map.put(@modes, "bad", @modes["good"])] do
+      run_case = fn extra ->
+        opts = %{
+          global: true,
+          sequential: true,
+          checkpoints: true,
+          screens: true,
+          rigid: true,
+          extra: extra
+        }
+
+        {:ok, acts, decisions, balances, _} =
+          run("battery", Resource.Battery, @battery, modes, opts)
+
+        {acts, Enum.map(decisions, & &1["reason"]), balances}
+      end
+
+      expected = run_case.([])
+      assert length(elem(expected, 0)) == if(modes == @modes, do: 1, else: 2)
+      assert run_case.([wheel]) === expected
+    end
+  end
+
   test "sampled battery prefixes end before the replaced return and preserve every level" do
     modes = Map.put(@modes, "bad", @modes["good"])
 
@@ -321,10 +352,14 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
         max_samples_per_segment: 1000
       )
 
+    models =
+      [%{id: name, module: module, configuration: config, exclusive_cost_keys: []}] ++
+        Map.get(options, :extra, [])
+
     resources =
       Resource.Policy.new!(
         %{
-          "asset" => [%{id: name, module: module, configuration: config, exclusive_cost_keys: []}]
+          "asset" => models
         },
         compact_replay: true,
         sample_steps_s: [2, 1],
@@ -346,7 +381,7 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     }
 
     limits =
-      if module == Resource.ReactionWheels,
+      if Enum.any?(models, &(&1.module == Resource.ReactionWheels)) or options[:rigid] == true,
         do:
           Map.put(limits, :rigid_body, %{
             inertia_tensor_kg_m2: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],

@@ -10,36 +10,20 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Screening
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
-  alias Orbital.MissionAnalysis.Support.SampleMesh
 
   @doc false
-  # The recorder introduces additional mandatory grid edges but does not
-  # alter the battery equations. Both models use the union of boundaries.
-  def prepare(asset, [a, b], policy, state_at, cache) do
-    case Enum.split_with([a, b], &(&1.module == Battery)) do
-      {[battery], [%{module: Orbital.MissionAnalysis.Resource.DataStorage}]} ->
-        source = cache[:contact_source] || cache[:idle_battery_source] || cache[:path_source]
-        prepare(asset, [battery], policy, state_at, Map.put(cache, :contact_source, source))
-
-      _ ->
-        nil
-    end
-  end
-
   def prepare(
         asset,
-        [
-          %{
-            module: Battery,
-            session:
-              %Battery.Session{
-                known_parameters: true,
-                generation_module: SolarArray,
-                generation_session: %{shadow_model: "finite_sun", unknown_panels: false} = solar
-              } = session,
-            boundary_status: :complete
-          }
-        ],
+        %{
+          module: Battery,
+          session:
+            %Battery.Session{
+              known_parameters: true,
+              generation_module: SolarArray,
+              generation_session: %{shadow_model: "finite_sun", unknown_panels: false} = solar
+            } = session,
+          boundary_status: :complete
+        },
         %{resources: %{compact_replay: true}} = policy,
         state_at,
         cache
@@ -49,7 +33,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
 
     with true <- Orbital.MissionAnalysis.Native.available?(),
          {^state_at, refinement} <-
-           cache[:contact_source] || cache[:idle_battery_source],
+           cache[:contact_source] || cache[:idle_battery_source] || cache[:path_source],
          true <- Battery.replay_deterministic?(session),
          {first, last} when first <= a and b <= last <- solar.coverage,
          true <-
@@ -96,77 +80,8 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   defp optional(n), do: n * 1.0
 
   @doc false
-  def grid(nil, _, _, _, _), do: nil
-
-  def grid(ctx, segments, boundaries, step, limit) do
-    integer_edges = Enum.filter(boundaries, &is_integer/1)
-    edges = for t <- boundaries, into: <<>>, do: <<t::float-native>>
-
-    result =
-      Enum.reduce_while(segments, {%{}, 0, 0}, fn s, {counts, n, width} ->
-        span = {s.start * 1.0, s.stop * 1.0, step * 1.0}
-
-        # The interval cap also applies before rounded ticks are suppressed.
-        stats =
-          if ceil((s.stop - s.start) / step) > limit, do: :limit, else: Kernel.stats(span, edges)
-
-        case stats do
-          :limit ->
-            {:halt, :limit}
-
-          nil ->
-            {:halt, nil}
-
-          {k, _} when k + n > limit ->
-            {:halt, :limit}
-
-          {k, w} ->
-            w =
-              if w > width and integer_width?(s, integer_edges, step) do
-                SampleMesh.epochs(s.start, s.stop, step, boundaries, :resource)
-                |> Stream.chunk_every(2, 1, :discard)
-                |> Enum.reduce(0, fn [a, b], old -> max(old, b - a) end)
-              else
-                w
-              end
-
-            {:cont, {Map.put(counts, {s.start, s.stop}, {span, k}), n + k, max(width, w)}}
-        end
-      end)
-
-    case result do
-      nil ->
-        nil
-
-      :limit ->
-        {:unknown, "resource_interval_limit_exceeded"}
-
-      {counts, n, width} ->
-        {:ok,
-         %{
-           native: ctx,
-           segments: segments,
-           edges: edges,
-           boundaries: boundaries,
-           counts: counts,
-           requested: n,
-           width: width
-         }}
-    end
-  end
-
-  # A float-only grid cannot distinguish the term type of a tied maximum.
-  # Recheck only segments with integer ticks or two mandatory integer edges.
-  defp integer_width?(s, edges, step) do
-    (is_integer(s.start) and is_integer(step)) or
-      Enum.count([s.start, s.stop | edges], &(is_integer(&1) and &1 >= s.start and &1 <= s.stop)) >=
-        2
-  end
-
-  @doc false
-  def advance(grid, s, {acc, cache}, scalar) do
+  def advance(ctx, grid, s, {acc, cache}, scalar) do
     {span, n} = Map.fetch!(grid.counts, {s.start, s.stop})
-    ctx = grid.native
     c = ctx.session.configuration
 
     result =
@@ -224,8 +139,8 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   end
 
   @doc false
-  def stationary?(grid, segment) do
-    match?({:ok, {_, nil}}, panel_pose(segment, grid.native.session.generation_session))
+  def stationary?(ctx, segment) do
+    match?({:ok, {_, nil}}, panel_pose(segment, ctx.session.generation_session))
   end
 
   # A phase owns a half-open translated interval. Clipped source clocks

@@ -473,7 +473,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     :activity_inputs,
     :route_screens,
     :wheel_prefixes,
-    :battery_prefix,
+    :resource_prefix,
     :battery_checkpoints,
     :energy_screen,
     :resource_mesh
@@ -648,22 +648,22 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     fn row, {:ok, a, d, b, cache} ->
       Budget.count_stage("site_evaluator_calls")
 
-      # The battery fold checks the exact prefix at each cadence. Keep
+      # Each resource fold checks the exact prefix at each cadence. Keep
       # separate labels across interleaved assets, publishing only on commit.
       id = row["asset_id"]
       prefixes = Map.get(cache, :site_prefixes, %{})
-      cache = Map.put(cache, :battery_prefix, Map.get(prefixes, id, %{}))
+      cache = Map.put(cache, :resource_prefix, Map.get(prefixes, id, %{}))
 
       case evaluate.(row, sessions, {:ok, a, d, b, cache}) do
         {:cont, {:ok, acts, [decision | _] = decisions, balances, next}} ->
           prefixes =
             if decision["reason"] == "selected",
-              do: Map.put(prefixes, id, next.battery_prefix),
+              do: Map.put(prefixes, id, next.resource_prefix),
               else: prefixes
 
           next =
             next
-            |> Map.drop([:battery_prefix, :resource_mesh])
+            |> Map.drop([:resource_prefix, :resource_mesh])
             |> Map.put(:site_prefixes, prefixes)
 
           {:cont, {:ok, acts, decisions, balances, next}}
@@ -678,7 +678,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     all = Map.merge(Map.get(cache, :route_sessions, %{}), sessions)
 
     cache =
-      cache |> Map.put(:route_sessions, all) |> Map.drop([:battery_prefix, :resource_mesh])
+      cache |> Map.put(:route_sessions, all) |> Map.drop([:resource_prefix, :resource_mesh])
 
     cache = if cache.resource, do: put_in(cache.resource.sessions, all), else: cache
     state = {:ok, prior, decisions, balances, cache}

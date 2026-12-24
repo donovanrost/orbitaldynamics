@@ -1,7 +1,16 @@
 defmodule Orbital.MissionAnalysis.Resource.Runner do
   @moduledoc false
   alias Orbital.MissionAnalysis.Support.ReplayCache
-  alias Orbital.MissionAnalysis.Resource.{Battery, BatteryCache, NativeBattery, Policy, Replay}
+
+  alias Orbital.MissionAnalysis.Resource.{
+    Battery,
+    BatteryCache,
+    NativeGrid,
+    Policy,
+    Strategy,
+    Replay
+  }
+
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Tracking, Timeline}
   alias Orbital.MissionAnalysis.Budget
@@ -368,9 +377,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         policy.resources.compact_replay and ReplayCache.active?() ->
           Map.put(cache, :resource_mesh, {segments, boundaries})
 
-        not idle? && policy.resources.compact_replay && cache[:battery_checkpoints] &&
-          match?([%{module: Battery, boundary_status: :complete}], models) &&
-            Battery.replay_deterministic?(hd(models).session) ->
+        not idle? && policy.resources.compact_replay && cache[:battery_checkpoints] ->
           Map.put(cache, :resource_mesh, {:append, segments, boundaries})
 
         true ->
@@ -670,13 +677,13 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       Enum.map(policy.resources.sample_steps_s, fn step ->
         grid =
           if policy.resources.compact_replay do
-            NativeBattery.grid(
-              native,
-              segments,
-              boundaries,
-              step,
-              policy.resources.max_intervals_per_asset
-            ) ||
+            (native &&
+               NativeGrid.build(
+                 segments,
+                 boundaries,
+                 step,
+                 policy.resources.max_intervals_per_asset
+               )) ||
               compact_intervals(
                 segments,
                 boundaries,
@@ -694,7 +701,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   @doc false
   def sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
-    native = unless idle?, do: NativeBattery.prepare(asset, models, policy, state_at, cache)
+    {models, native} = Strategy.prepare(models, asset, policy, state_at, cache, idle?)
     grids = sample_grids(segments, boundaries, policy, native)
 
     proofs =
@@ -739,7 +746,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           {certified_model(model, proof), charge(cache)}
         else
           Budget.time_stage("resource_sampled_replay", fn ->
-            replay_model(model, asset, grids, policy, state_at, cache)
+            Budget.time_stage("resource_" <> model.strategy.name, fn ->
+              replay_model(model, asset, grids, policy, state_at, cache)
+            end)
           end)
         end
       end)
@@ -935,12 +944,12 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     prefix = &BatteryCache.prefix(asset, model, segments, boundaries, step, &1)
 
     {n, acc} =
-      case get_in(cache, [:battery_prefix, step]) do
+      case get_in(cache, [:resource_prefix, {model.id, step}]) do
         {n, identity, saved} when n <= last ->
           # Exact equality distinguishes integer epochs, floats and signed zero.
           if prefix.(n) === identity do
-            Budget.count_stage("battery_prefix_hits")
-            Budget.count_stage("battery_intervals_reused", saved.propagated)
+            Budget.count_stage(model.strategy.name <> "_prefix_hits")
+            Budget.count_stage(model.strategy.name <> "_intervals_reused", saved.propagated)
             {n, saved}
           else
             {0, initial}
@@ -962,9 +971,13 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
         index == last and next.first_issue == :null ->
           labels =
-            Map.put(Map.get(ctx, :battery_prefix, %{}), step, {index, prefix.(index), next})
+            Map.put(
+              Map.get(ctx, :resource_prefix, %{}),
+              {model.id, step},
+              {index, prefix.(index), next}
+            )
 
-          {:cont, {next, Map.put(ctx, :battery_prefix, labels)}}
+          {:cont, {next, Map.put(ctx, :resource_prefix, labels)}}
 
         true ->
           {:cont, {next, ctx}}
@@ -1064,9 +1077,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     compact = policy.resources.compact_replay
 
-    reuse_recorder =
-      compact and model.module == Orbital.MissionAnalysis.Resource.DataStorage and
-        model.session.contacts == {}
+    reuse_recorder = model.strategy.steady
 
     advance = fn {segment, a, b}, {acc, cache} ->
       midpoint = a + (b - a) / 2
@@ -1206,17 +1217,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         elem(pair, 0).uncovered != [] ->
           pair
 
-        model.module == Battery and match?(%{native: _}, intervals) ->
-          NativeBattery.advance(intervals, segment, pair, scalar)
-
-        reuse_recorder and match?(%{native: _}, intervals) ->
-          # The native grid certifies trajectory coverage. For a constant
-          # motion phase the validated pointing applies to every midpoint.
-          {acc, ctx} = pair
-
-          stationary = segment.phase == "hold" and NativeBattery.stationary?(intervals, segment)
-
-          scalar.(0, {%{acc | stationary: stationary, steady: nil}, ctx})
+        match?(%{counts: _}, intervals) ->
+          Strategy.advance(model.strategy, intervals, segment, pair, scalar)
 
         true ->
           scalar.(0, pair)
@@ -1225,7 +1227,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     plain = fn ->
       case intervals do
-        %{native: _, segments: segments} ->
+        %{segments: segments} ->
           segments
           |> Enum.with_index()
           |> Enum.reduce_while({initial, cache}, fn {segment, index}, pair ->
@@ -1243,17 +1245,17 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     {acc, cache} =
       case cache[:resource_mesh] do
-        {:append, segments, boundaries} ->
+        {:append, segments, boundaries} when model.strategy.reusable ->
           append_level(asset, model, segments, boundaries, step, initial, cache, fold)
 
         {segments, boundaries} ->
-          if Orbital.MissionAnalysis.Resource.Model.reusable?(model) do
+          if model.strategy.reusable do
             checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, fold)
           else
             plain.()
           end
 
-        nil ->
+        _ ->
           plain.()
       end
 
@@ -1264,7 +1266,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     {requested, width} =
       case intervals do
-        %{native: _, requested: count, width: width} ->
+        %{requested: count, width: width} ->
           {count, width}
 
         _ ->
@@ -1344,7 +1346,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp model_input(model, asset, segment, a, b, t, state_at, cache) do
     with {:ok, input, cache} <- input(asset, segment, t, state_at, cache) do
-      if model.module == Orbital.MissionAnalysis.Resource.ReactionWheels do
+      if model.strategy.kinematics do
         with {:ok, first, cache} <- kinematics(asset, segment, a, cache),
              {:ok, mid, cache} <- kinematics(asset, segment, t, cache),
              {:ok, last, cache} <- kinematics(asset, segment, b, cache) do

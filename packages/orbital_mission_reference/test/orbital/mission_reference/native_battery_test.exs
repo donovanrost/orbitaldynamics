@@ -2,14 +2,14 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   use ExUnit.Case, async: true
 
   if System.get_env("ORBITAL_TEST_PLATFORM_NIF") do
-    alias Orbital.MissionAnalysis.Resource.NativeBattery
+    alias Orbital.MissionAnalysis.Resource.{NativeBattery, NativeGrid}
     alias Orbital.Astro.{Scenario, SphericalScene}
     alias Orbital.Astro.Environment.{CachedEnvironment, SourceBoundProvider}
     alias Orbital.Foundation.{CentralBody, Epoch, Frame, Spacecraft, StateVector, Vector3}
 
     alias Orbital.MissionAnalysis.Asset
     alias Orbital.MissionAnalysis.Budget
-    alias Orbital.MissionAnalysis.Resource.Battery
+    alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, ReactionWheels, Thermal}
     alias Orbital.MissionAnalysis.Resource.Runner
     alias Orbital.MissionAnalysis.Support.ReplayCache
     alias Orbital.MissionAnalysis.Support.SampleMesh
@@ -78,12 +78,12 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       segments = [%{start: 0, stop: 2}, %{start: 2.0, stop: 4.0}]
 
       assert {:ok, %{requested: 2, width: width}} =
-               NativeBattery.grid(%{}, segments, [0, 2, 4], 2.0, 2)
+               NativeGrid.build(segments, [0, 2, 4], 2.0, 2)
 
       assert width === 2
 
       assert {:ok, %{requested: 4, width: width}} =
-               NativeBattery.grid(%{}, segments, [0, 2, 4], 1.0, 4)
+               NativeGrid.build(segments, [0, 2, 4], 1.0, 4)
 
       assert width === 1.0
     end
@@ -264,6 +264,8 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         boundary_status: :complete
       }
 
+      models = if opts[:models], do: opts[:models].(model), else: [model]
+
       resources = %{
         compact_replay: true,
         max_evaluations: opts[:max] || 100_000,
@@ -289,7 +291,8 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       cache = %{
         resource: %{policy: resources, evaluations: 0},
         resource_state_at: sample,
-        resource_mesh: nil
+        resource_mesh: nil,
+        resource_prefix: opts[:prefix] || %{}
       }
 
       cache = if native, do: Map.put(cache, :contact_source, {sample, refinement}), else: cache
@@ -306,9 +309,9 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           outcome =
             try do
               {:ok, report, next} =
-                Runner.sampled(asset, segments, boundaries, [model], policy, sample, cache, false)
+                Runner.sampled(asset, segments, boundaries, models, policy, sample, cache, false)
 
-              {report, next.resource.evaluations, next[:battery_prefix]}
+              {report, next.resource.evaluations, next[:resource_prefix]}
             rescue
               e in Orbital.MissionAnalysis.Admission.Rejection -> {:rejected, e}
             catch
@@ -333,6 +336,173 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
                :erlang.term_to_binary(expected, [:deterministic])
 
       actual
+    end
+
+    defp prepared(id, module, config, asset, scene) do
+      {:ok, session, _} = module.prepare(asset, scene, config)
+
+      %{
+        id: id,
+        module: module,
+        session: session,
+        initial: module.initial(session),
+        assumptions: %{},
+        boundary_status: :complete
+      }
+    end
+
+    defp wheels(n, limit) do
+      axes = Enum.take([[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.6, 0.8, 0]], n)
+
+      %{
+        "wheel_axes_body" => axes,
+        "inertia_tensor_kg_m2" => [[50, 0, 0], [0, 50, 0], [0, 0, 50]],
+        "initial_momentum_nms" => Enum.take([0.08, -0.12, 0.15, 0.04], n),
+        "momentum_capacity_nms" => List.duplicate(limit, n),
+        "max_motor_torque_nm" => List.duplicate(0.18, n),
+        "disturbance_torque_body_nm" => [0, 0, 0.001],
+        "max_unload_torque_body_nm" => [0, 0, 0.01],
+        "unload_modes" => %{"dump" => %{"external_torque_body_nm" => [0, 0, -0.01]}}
+      }
+    end
+
+    defp mixed_segment(a, b, phase, load, unload) do
+      s = segment(a, b, load, "hold")
+
+      params = %{
+        "power_load_w" => load,
+        "thermal_heat_w" => 2,
+        "thermal_rejection_w_k" => 0,
+        "data_rate_bit_s" => 1,
+        "momentum_unloading" => unload
+      }
+
+      Map.merge(s, %{
+        phase: phase,
+        activity_type: if(unload, do: "momentum_unload"),
+        mode: %{"name" => if(unload, do: "dump", else: "normal"), "parameters" => params}
+      })
+    end
+
+    test "mixed replay preserves each session, evidence and charges across orders and limits", %{
+      scene: scene
+    } do
+      :rand.seed(:exsss, {31, 57, 87})
+      f = {asset, _, a, b} = fixture(scene, false, 90)
+      second = prepared("reserve", Battery, Map.put(config(), "initial_wh", 17), asset, scene)
+
+      recorder =
+        prepared(
+          "data",
+          DataStorage,
+          %{"capacity_bit" => 100, "max_write_bit_s" => 4, "max_read_bit_s" => 4},
+          asset,
+          scene
+        )
+
+      thermal =
+        prepared(
+          "heat",
+          Thermal,
+          %{
+            "initial_temperature_k" => 300,
+            "heat_capacity_j_k" => 100,
+            "sink_temperature_k" => 280,
+            "conductance_w_k" => 1,
+            "minimum_temperature_k" => 200,
+            "maximum_temperature_k" => 330,
+            "phase_heat_w" => %{"hold" => 1}
+          },
+          asset,
+          scene
+        )
+
+      for i <- 1..36 do
+        w =
+          prepared(
+            "wheels",
+            ReactionWheels,
+            wheels(3 + rem(i, 2), Enum.random([0.1, 0.18, 10])),
+            asset,
+            scene
+          )
+
+        extra = Enum.take_random([second, recorder, thermal], rem(i, 4))
+        extra = if rem(i, 7) == 0, do: [%{second | boundary_status: :unknown}], else: extra
+        models = Enum.shuffle([w, :battery | extra])
+        t = a + :rand.uniform(45)
+
+        segments = [
+          mixed_segment(a, t, "hold", Enum.random([12, 9000]), false),
+          mixed_segment(t, t + 5, "activity", 20, rem(i, 2) == 0),
+          mixed_segment(t + 5, b, "hold", 12, false)
+        ]
+
+        edge = a + :rand.uniform() * 80
+        <<bits::64>> = <<edge::float>>
+        <<adjacent::float>> = <<bits + 1::64>>
+
+        opts = [
+          models: fn battery -> Enum.map(models, &if(&1 == :battery, do: battery, else: &1)) end,
+          segments: segments,
+          steps: Enum.random([[1.0], [7, 2.5]]),
+          edges: if(rem(i, 8) == 0, do: [edge, adjacent], else: [edge, trunc(t)]),
+          limit: if(rem(i, 9) == 0, do: 3),
+          max: if(rem(i, 5) == 0, do: :rand.uniform(100))
+        ]
+
+        compare(f, scene, opts)
+      end
+    end
+
+    test "append prefixes are independent of sibling reuse, rejection and changed boundaries", %{
+      scene: scene
+    } do
+      f = {asset, _, a, b} = fixture(scene, false, 90)
+      wheel = prepared("array", ReactionWheels, wheels(3, 10), asset, scene)
+
+      recorder =
+        prepared(
+          "data",
+          DataStorage,
+          %{"capacity_bit" => 500, "max_write_bit_s" => 4, "max_read_bit_s" => 4},
+          asset,
+          scene
+        )
+
+      prefix = [
+        mixed_segment(a, a + 30, "hold", 12, false),
+        mixed_segment(a + 30, a + 40, "activity", 12, false)
+      ]
+
+      opts = [
+        models: fn battery -> [wheel, recorder, battery] end,
+        steps: [5, 1],
+        segments: prefix ++ [mixed_segment(a + 40, b, "hold", 12, false)]
+      ]
+
+      {{cold, count, _}, _} = replay(f, scene, false, opts)
+      {{^cold, ^count, labels}, _} = replay(f, scene, true, [fold: :append] ++ opts)
+      assert map_size(labels) == 4
+
+      for load <- [12000, 12], edges <- [[], [a + 2.25]] do
+        segments = prefix ++ [mixed_segment(a + 40, b, "hold", load, false)]
+        args = [segments: segments, edges: edges] ++ opts
+        {{expected, n, _}, _} = replay(f, scene, false, args)
+
+        {{{^expected, m, _}, _}, times} =
+          Budget.with_stage_times(fn ->
+            replay(f, scene, true, [prefix: labels, fold: :append] ++ args)
+          end)
+
+        if edges == [] do
+          assert times["battery_intervals_reused"] == 48
+          assert times["wheels_intervals_reused"] == 48
+          assert n - m == 100
+        else
+          assert n == m
+        end
+      end
     end
 
     test "a full eclipse exit, clipping and prefix evidence match every fold", %{scene: scene} do
@@ -410,7 +580,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         {result, times} =
           Budget.with_stage_times(fn -> compare(f, scene, config: config, load: 360) end)
 
-        assert times["battery_prefix_stop"] > 0
+        assert times["resource_prefix_stop"] > 0
         assert {{%{"status" => "violated"}, 91, _}, _} = result
       end
     end
@@ -462,18 +632,17 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       }
 
       m = %{module: Battery, session: session, boundary_status: :complete}
-      assert NativeBattery.prepare(asset, [m], policy, sample, cache)
-      refute NativeBattery.prepare(asset, [m, m], policy, sample, cache)
+      assert NativeBattery.prepare(asset, m, policy, sample, cache)
 
       refute NativeBattery.prepare(
                asset,
-               [m],
+               m,
                put_in(policy.resources.compact_replay, false),
                sample,
                cache
              )
 
-      refute NativeBattery.prepare(asset, [m], policy, fn _, _ -> :unknown end, cache)
+      refute NativeBattery.prepare(asset, m, policy, fn _, _ -> :unknown end, cache)
 
       for other <- [
             %{session | generation_module: __MODULE__},
@@ -482,7 +651,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
             put_in(session.generation_session.shadow_model, "cylindrical_point_sun"),
             put_in(session.generation_session.coverage, {a, b - 1})
           ] do
-        refute NativeBattery.prepare(asset, [%{m | session: other}], policy, sample, cache)
+        refute NativeBattery.prepare(asset, %{m | session: other}, policy, sample, cache)
       end
     end
 
