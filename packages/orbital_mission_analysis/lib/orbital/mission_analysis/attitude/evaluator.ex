@@ -1457,6 +1457,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                 other
             end
 
+          if policy.assets[asset.id][:keep_out] && Budget.timing?(),
+            do: Orbital.MissionAnalysis.Attitude.Detours.count_attempt(result)
+
           case result do
             {:ok, profile, details, cache} ->
               attempt =

@@ -70,15 +70,32 @@ defmodule Orbital.MissionAnalysis.Attitude.Detours do
           KeepOut.new!(cones, inconclusive: :defer, instrument: &__MODULE__.measure/2)
         end)
 
-      put_in(policy.assets[id][:keep_out], set)
+      reusable =
+        Enum.all?(rules, fn {_, s} ->
+          s.kind == "inertial" or Orbital.Astro.Environment.Provider.deterministic?(s.scene)
+        end)
+
+      update_in(policy.assets[id], &Map.merge(&1, %{keep_out: set, detour_reuse: reusable}))
     else
       policy
     end
   end
 
+  def measure(:search_reference, work), do: Budget.time_stage("keep_out_search_reference", work)
+
   def measure(:search, work) do
     Budget.count_stage("keep_out_search_count")
-    Budget.time_stage("keep_out_search", work)
+    result = Budget.time_stage("keep_out_search", work)
+
+    outcome =
+      cond do
+        result.best -> "found"
+        result.fits or is_nil(result.fastest) -> "exhausted"
+        true -> "no_fit"
+      end
+
+    Budget.count_stage("keep_out_search_" <> outcome)
+    result
   end
 
   def measure(:plan, work) do
@@ -92,6 +109,23 @@ defmodule Orbital.MissionAnalysis.Attitude.Detours do
     Budget.count_stage("keep_out_" <> outcome <> "_count")
     result
   end
+
+  def count_attempt({status, reason, details, _}) when is_map(details) do
+    if Enum.any?(["incoming", "outgoing"], fn side ->
+         match?(%{"keep_out" => %{"status" => "detoured"}}, details[side])
+       end) do
+      outcome =
+        cond do
+          status == :ok -> "selected"
+          is_atom(reason) -> Atom.to_string(reason)
+          true -> "tracking"
+        end
+
+      Budget.count_stage("keep_out_attempt_" <> outcome)
+    end
+  end
+
+  def count_attempt(_), do: :ok
 
   def summarize(report, policy, decisions) do
     if Enum.any?(policy.assets, fn {_, a} -> Map.has_key?(a, :keep_out_detours) end) do

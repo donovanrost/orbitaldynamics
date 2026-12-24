@@ -470,6 +470,37 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
     {{outcome, Enum.reverse(Process.delete(ref) || [])}, stages}
   end
 
+  test "only identical bound detour edges can reuse resource timeline commands" do
+    alias Orbital.MissionAnalysis.{Budget, Resource.Runner}
+    {assets, [activity | _], policy, cache} = booked_fixture()
+    sample = fn _, t -> {:ok, state(t)} end
+    rule = %{id: "sensor", axis: {1, 0, 0}, reference: {0, 0, 1}, low: 1, high: 180}
+    set = Orbital.Attitude.Motion.KeepOut.new!([rule])
+    p = update_in(policy.assets["a"], &Map.merge(&1, %{keep_out: set, detour_reuse: true}))
+
+    replay = fn cfg, row, prior ->
+      {{:ok, _, next}, stages} =
+        Budget.with_stage_times(fn ->
+          Runner.assess(assets["a"], [row], cfg, sample, prior)
+        end)
+
+      {next, Map.get(stages, "keep_out_reused_edges", 0)}
+    end
+
+    {first, 0} = replay.(p, activity, cache)
+    assert {_, 1} = replay.(p, activity, first)
+
+    moved =
+      activity
+      |> update_in(["attitude_profile", Access.at(0), "epoch_s"], &(&1 + 1.0e-10))
+      |> update_in(["starts_at_s"], &(&1 + 1.0e-10))
+
+    assert {_, 0} = replay.(p, moved, first)
+    changed = update_in(p.assets["a"].max_rate_deg_s, &(&1 + 1.0e-10))
+    assert {_, 0} = replay.(changed, activity, first)
+    assert {_, 0} = replay.(policy, activity, first)
+  end
+
   test "booked workers reuse the same orientation hits and settle reports and charges in order" do
     fixture = booked_fixture()
     {serial, _} = sweep(fixture, 1)

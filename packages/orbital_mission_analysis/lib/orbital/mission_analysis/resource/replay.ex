@@ -1,6 +1,6 @@
 defmodule Orbital.MissionAnalysis.Resource.Replay do
   @moduledoc false
-  alias Orbital.MissionAnalysis.Attitude.Horizon
+  alias Orbital.MissionAnalysis.Attitude.{Detours, Horizon}
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Resource.Battery
   alias Orbital.MissionAnalysis.Support.{Lookahead, ReplayCache}
@@ -32,6 +32,17 @@ defmodule Orbital.MissionAnalysis.Resource.Replay do
 
     Lookahead.stream(jobs, workers, fn kind, {id, asset, timeline} ->
       local = slice(policy, id)
+      # A bound direction callback can close over the full fleet sampler.
+      # Project only the angular sessions, then bind the worker's own shard.
+      {local, rules} =
+        if local.assets[id][:keep_out] do
+          names = for cone <- local.assets[id].keep_out.cones, do: {id, cone.id}
+          path = %{policy: local.path_constraints, sessions: Map.take(cache.path.sessions, names)}
+          {update_in(local.assets[id], &Map.delete(&1, :keep_out)), path}
+        else
+          {local, nil}
+        end
+
       shard = project.(id)
       prepared = Map.take(cache.resource.prepared, [id])
 
@@ -39,6 +50,11 @@ defmodule Orbital.MissionAnalysis.Resource.Replay do
         :idle ->
           fn ->
             shard.(fn sample, refinement ->
+              local =
+                if rules,
+                  do: Detours.bind_asset(local, asset, rules, refinement, sample),
+                  else: local
+
               local_cache = %{
                 resource: %{prepared: prepared},
                 idle_battery_source: {sample, refinement}
@@ -53,6 +69,11 @@ defmodule Orbital.MissionAnalysis.Resource.Replay do
 
           job = fn ->
             shard.(fn sample, refinement ->
+              local =
+                if rules,
+                  do: Detours.bind_asset(local, asset, rules, refinement, sample),
+                  else: local
+
               {memo, boundaries} = input
               searches = Map.new(boundaries, fn {key, value} -> {key, [{sample, value}]} end)
 

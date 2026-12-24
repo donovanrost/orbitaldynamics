@@ -98,8 +98,28 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
       true ->
         case segments(asset, timeline, policy, cache.resource) do
-          {:ok, segments} -> evaluate(asset, segments, policy, state_at, cache, timeline == [])
-          {:infeasible, reason} -> {:ok, unknown(policy, reason), cache}
+          {:ok, segments, entries} ->
+            cache =
+              if entries do
+                entries = {policy.assets[asset.id], entries}
+
+                resource =
+                  Map.update(
+                    cache.resource,
+                    :planned_edges,
+                    %{asset.id => entries},
+                    &Map.put(&1, asset.id, entries)
+                  )
+
+                %{cache | resource: resource}
+              else
+                cache
+              end
+
+            evaluate(asset, segments, policy, state_at, cache, timeline == [])
+
+          {:infeasible, reason} ->
+            {:ok, unknown(policy, reason), cache}
         end
     end
   catch
@@ -183,7 +203,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # Only a successful single-model certificate may bypass serial replay.
   # Preparation executes no model steps and cannot debit an unconsumed asset.
   defp idle_report(asset, policy, sample, cache) do
-    with {:ok, segments} <- segments(asset, [], policy, cache.resource) do
+    with {:ok, segments, _} <- segments(asset, [], policy, cache.resource) do
       {[model], cache} =
         Budget.time_stage("resource_boundary_search", fn ->
           search_boundaries(asset, policy, sample, cache)
@@ -240,13 +260,47 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       ]
     }
 
+  # Keep one timeline per asset. An insertion may change the carried
+  # momentum even on an edge whose neighbouring requests did not change.
+  defp acquisition(source, activity, limits, nil, nil) do
+    {Timeline.acquire(source, activity, limits), nil}
+  end
+
+  defp acquisition(source, activity, limits, previous, entries) do
+    key = {source, activity["request_id"], hd(activity["attitude_profile"])}
+
+    case previous do
+      %{^key => plan} ->
+        Budget.count_stage("keep_out_reused_edges")
+        {{:ok, plan}, Map.put(entries, key, plan)}
+
+      _ ->
+        case Timeline.acquire(source, activity, limits) do
+          {:ok, plan} = result -> {result, Map.put(entries, key, plan)}
+          other -> {other, entries}
+        end
+    end
+  end
+
   defp segments(asset, timeline, policy, runtime) do
+    limits = policy.assets[asset.id]
+
+    previous =
+      if limits[:detour_reuse] do
+        case get_in(runtime, [:planned_edges, asset.id]) do
+          {^limits, entries} -> entries
+          _ -> %{}
+        end
+      end
+
     result =
       Enum.reduce_while(
         timeline,
-        {:ok, [], Timeline.initial(policy.assets[asset.id].initial)},
-        fn a, {:ok, segments, source} ->
-          case Timeline.acquire(source, a, policy.assets[asset.id]) do
+        {:ok, [], Timeline.initial(limits.initial), if(previous, do: %{})},
+        fn a, {:ok, segments, source, entries} ->
+          {acquired, entries} = acquisition(source, a, limits, previous, entries)
+
+          case acquired do
             {:ok, plan} ->
               request = runtime.requests[a["request_id"]]
               config = policy.assets[asset.id].pointing_configurations[request.model]
@@ -293,7 +347,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                       asset.id,
                       get_in(policy.path_constraints.assets, [asset.id, :transition_mode])
                     )
-                  ) ++ [segment], Timeline.finish(plan, a, policy, asset.id)}}
+                  ) ++ [segment], Timeline.finish(plan, a, policy, asset.id), entries}}
 
             {:infeasible, _} ->
               {:halt, {:infeasible, "resource_timeline_transition_infeasible"}}
@@ -302,7 +356,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       )
 
     case result do
-      {:ok, segments, source} ->
+      {:ok, segments, source, entries} ->
         case Horizon.transition(asset, source, policy) do
           {:ok, plan} ->
             {:ok,
@@ -313,7 +367,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                  policy,
                  "terminal",
                  mode(policy, asset.id, policy.horizon.terminals[asset.id].mode)
-               )}
+               ), entries}
 
           {:infeasible, _} ->
             {:infeasible, "resource_terminal_path_unavailable"}
