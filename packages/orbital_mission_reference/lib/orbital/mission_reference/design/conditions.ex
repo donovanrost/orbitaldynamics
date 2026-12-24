@@ -36,6 +36,7 @@ defmodule Orbital.MissionReference.Design.Conditions do
       "allocated_passes" => nil
     },
     "policy" => %{
+      "array_commands" => nil,
       "reserve_wh" => "Wh",
       "max_depth_of_discharge" => "1",
       "reserve_bit" => "bit",
@@ -183,7 +184,7 @@ defmodule Orbital.MissionReference.Design.Conditions do
           {generation, %{}},
           inputs,
           ["shadow_model", flux],
-          ~w(solar_array_temperature_k life_losses array_age_years solar_distance_km)
+          ~w(solar_array_temperature_k life_losses array_age_years solar_distance_km array_commands)
         )
 
       {generation, gen_fields} =

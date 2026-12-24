@@ -1,0 +1,36 @@
+{
+  "id": "motor",
+  "component": {
+    "id": "example.drive",
+    "record_revision": "1"
+  },
+  "bindings": [
+    {
+      "id": "example.drive_binding",
+      "binding_revision": "1",
+      "sha256": "4018cb04043a461a7b05a8683c2c44b5cfc3357fa7d97be3bcb984cea51352e3"
+    },
+    {
+      "id": "example.drive_mass",
+      "binding_revision": "1",
+      "sha256": "71c759d246f93ccad6633730511d4c06d006448aacec69029050ffeb5a6ce9dd"
+    }
+  ],
+  "quantity": 1,
+  "maturity": "off_the_shelf",
+  "mounting": [
+    {
+      "joints": [
+        {
+          "axis_body": [
+            0,
+            1,
+            0
+          ],
+          "initial_deg": 0,
+          "park_deg": 0
+        }
+      ]
+    }
+  ]
+}

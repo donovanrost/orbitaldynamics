@@ -381,6 +381,30 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
               "normal_body" => mount["normal_body"]
             })
 
+          base =
+            if id = mount["drive"] do
+              [drive] =
+                Enum.filter(g["mission_analysis.solar_array_drive"], &(&1.instance["id"] == id))
+
+              [%{"joints" => geometry}] = drive.instance["mounting"]
+
+              check(
+                drive.n == 1 and length(geometry) == drive.facts["joint_count"],
+                "drive mounting"
+              )
+
+              joints =
+                for {j, i} <- Enum.with_index(geometry, 1) do
+                  for key <- ~w(min_deg max_deg max_rate_deg_s max_accel_deg_s2),
+                      into: j,
+                      do: {key, Map.fetch!(drive.facts, "j#{i}_#{key}")}
+                end
+
+              Map.put(base, "drive", %{"joints" => joints})
+            else
+              base
+            end
+
           if e.variant == "body_fixed_solar_array_v1",
             do: base,
             else: Map.put(base, "rating", rating(e, p))
@@ -437,7 +461,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Hardware do
         env =
           Map.take(
             o,
-            ~w(shadow_model irradiance solar_irradiance_w_m2 solar_array_temperature_k life_losses array_age_years solar_distance_km solar_radius_km event_search)
+            ~w(array_commands shadow_model irradiance solar_irradiance_w_m2 solar_array_temperature_k life_losses array_age_years solar_distance_km solar_radius_km event_search)
           )
 
         Map.merge(

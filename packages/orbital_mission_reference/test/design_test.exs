@@ -18,6 +18,49 @@ defmodule Orbital.MissionReference.DesignTest do
 
   defp read(app, path), do: Application.app_dir(app, path) |> File.read!() |> Catalog.decode!()
 
+  test "pinned drive limits, mounting, and unique panel association", ctx do
+    drive = read(:orbital_components, "priv/examples/drive_instance.json")
+    panel = ["instances", Access.at(1), "mounting", Access.at(0)]
+
+    design =
+      ctx.design
+      |> update_in(["instances"], &(&1 ++ [drive]))
+      |> put_in(panel ++ ["drive"], "motor")
+
+    assert {:ok, result} = Design.compile(design, ctx.snapshot)
+    [battery | _] = result.hardware["resources"]
+    [p] = battery["configuration"]["generation"]["panels"]
+    assert [%{"max_accel_deg_s2" => 0.2, "axis_body" => [0, 1, 0]}] = p["drive"]["joints"]
+
+    assert {:error, _} =
+             Design.compile(put_in(design, panel ++ ["drive"], "missing"), ctx.snapshot)
+
+    assert {:error, _} =
+             Design.compile(
+               put_in(
+                 design,
+                 [
+                   "instances",
+                   Access.at(-1),
+                   "mounting",
+                   Access.at(0),
+                   "joints",
+                   Access.at(0),
+                   "initial_deg"
+                 ],
+                 180
+               ),
+               ctx.snapshot
+             )
+
+    duplicate =
+      design
+      |> put_in(["instances", Access.at(1), "quantity"], 2)
+      |> update_in(["instances", Access.at(1), "mounting"], &(&1 ++ &1))
+
+    assert {:error, _} = Design.compile(duplicate, ctx.snapshot)
+  end
+
   defp expected_hardware(ctx) do
     [battery, wheels, node] = ctx.study["resources"]["assets"]["demo-1"]
 

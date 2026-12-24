@@ -1,8 +1,18 @@
+defmodule Orbital.Components.Design.Joint do
+  @moduledoc false
+  use Orbital.Artifact.Spec, fragment: true, closed: true
+  field :axis_body, vector(3), required: true
+  field :initial_deg, :number, required: true
+  field :park_deg, :number, required: true
+end
+
 defmodule Orbital.Components.Design.Mount do
   @moduledoc false
   use Orbital.Artifact.Spec, fragment: true, closed: true
   field :axis_body, vector(3)
   field :normal_body, vector(3)
+  field :drive, Orbital.Components.Fields.stem()
+  field :joints, list_of(nested(Orbital.Components.Design.Joint), min: 1, max: 2)
 end
 
 defmodule Orbital.Components.Design.Instance do

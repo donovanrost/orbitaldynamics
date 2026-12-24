@@ -1,0 +1,41 @@
+{
+  "schema_contract": "component_binding.v1",
+  "id": "example.drive_binding",
+  "binding_revision": "1",
+  "component": {
+    "id": "example.drive",
+    "record_revision": "1",
+    "sha256": "09705f8f1c2644327d9dbefd4e94c1693184759a8ffd0a7be0abc088f519cea3"
+  },
+  "model": {
+    "id": "mission_analysis.solar_array_drive",
+    "variant": "solar_array_drive_v1"
+  },
+  "parameters": {
+    "joint_count": {
+      "fact": "joint_count",
+      "unit": "{count}",
+      "statistic": "value"
+    },
+    "j1_min_deg": {
+      "fact": "j1_min_deg",
+      "unit": "deg",
+      "statistic": "value"
+    },
+    "j1_max_deg": {
+      "fact": "j1_max_deg",
+      "unit": "deg",
+      "statistic": "value"
+    },
+    "j1_max_rate_deg_s": {
+      "fact": "j1_max_rate_deg_s",
+      "unit": "deg/s",
+      "statistic": "value"
+    },
+    "j1_max_accel_deg_s2": {
+      "fact": "j1_max_accel_deg_s2",
+      "unit": "deg/s2",
+      "statistic": "value"
+    }
+  }
+}

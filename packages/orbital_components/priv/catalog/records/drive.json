@@ -1,0 +1,109 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.drive",
+  "record_revision": "1",
+  "kind": "solar_array_drive",
+  "part": {
+    "manufacturer": "Example",
+    "part_number": "DR-1"
+  },
+  "documents": {
+    "drive_sheet": {
+      "title": "Single-axis drive",
+      "publisher": "Example",
+      "revision": "A",
+      "origin": "synthetic_example",
+      "sha256": "2f4af4ff023acb34ced5a5aea9e7c2490e13690a2d816a5dd666a57abd6a1b77"
+    }
+  },
+  "facts": {
+    "joint_count": {
+      "type": "quantity",
+      "property": "joint_count",
+      "unit": "{count}",
+      "value": 1,
+      "source": {
+        "transcription": "transcribed",
+        "document": "drive_sheet",
+        "locator": {
+          "table": "1",
+          "row": "joint_count"
+        }
+      }
+    },
+    "j1_min_deg": {
+      "type": "quantity",
+      "property": "j1_min_deg",
+      "unit": "deg",
+      "value": -170,
+      "source": {
+        "transcription": "transcribed",
+        "document": "drive_sheet",
+        "locator": {
+          "table": "1",
+          "row": "j1_min_deg"
+        }
+      }
+    },
+    "j1_max_deg": {
+      "type": "quantity",
+      "property": "j1_max_deg",
+      "unit": "deg",
+      "value": 170,
+      "source": {
+        "transcription": "transcribed",
+        "document": "drive_sheet",
+        "locator": {
+          "table": "1",
+          "row": "j1_max_deg"
+        }
+      }
+    },
+    "j1_max_rate_deg_s": {
+      "type": "quantity",
+      "property": "j1_max_rate_deg_s",
+      "unit": "deg/s",
+      "value": 1,
+      "source": {
+        "transcription": "transcribed",
+        "document": "drive_sheet",
+        "locator": {
+          "table": "1",
+          "row": "j1_max_rate_deg_s"
+        }
+      }
+    },
+    "j1_max_accel_deg_s2": {
+      "type": "quantity",
+      "property": "j1_max_accel_deg_s2",
+      "unit": "deg/s2",
+      "value": 0.2,
+      "source": {
+        "transcription": "transcribed",
+        "document": "drive_sheet",
+        "locator": {
+          "table": "1",
+          "row": "j1_max_accel_deg_s2"
+        }
+      }
+    },
+    "mass": {
+      "type": "quantity",
+      "property": "mass",
+      "unit": "kg",
+      "value": 1,
+      "source": {
+        "transcription": "transcribed",
+        "document": "drive_sheet",
+        "locator": {
+          "table": "1",
+          "row": "mass"
+        }
+      }
+    }
+  },
+  "curation": {
+    "transcribed_by": "Orbital Dynamics example authors",
+    "transcribed_on": "2026-12-09"
+  }
+}

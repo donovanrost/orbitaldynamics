@@ -154,7 +154,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         Map.keys(
           Map.take(
             c,
-            ~w(max_array_input_w solar_irradiance_w_m2 irradiance solar_distance_km solar_array_temperature_k life_losses array_age_years)
+            ~w(array_commands max_array_input_w solar_irradiance_w_m2 irradiance solar_distance_km solar_array_temperature_k life_losses array_age_years)
           )
         ) ++
         if(c["shadow_model"] == "finite_sun",
@@ -206,6 +206,18 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       for {p, panel} <- Enum.zip(c["panels"], panels), Map.has_key?(p, "drive"), into: %{} do
         {panel.id, Orbital.Attitude.Articulation.new!(panel.normal, p["drive"])}
       end
+
+    commands = Map.get(c, "array_commands", %{})
+
+    unless is_map(commands) and Map.keys(commands) -- Map.keys(drives) == [],
+      do: raise(ArgumentError, "commands require installed array IDs")
+
+    drives =
+      Enum.reduce(commands, drives, fn {id, command}, acc ->
+        Map.update!(acc, id, fn d ->
+          %{d | command: Orbital.Attitude.Articulation.command!(d.joints, command)}
+        end)
+      end)
 
     articulated = map_size(drives) > 0
     {light, environment} = prepare_illumination(asset, context, c, ref_distance)

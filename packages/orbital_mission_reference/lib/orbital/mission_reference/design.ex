@@ -12,7 +12,7 @@ defmodule Orbital.MissionReference.Design do
   }
 
   alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, ReactionWheels, Thermal}
-  alias Orbital.MissionReference.Design.{Inputs, Power}
+  alias Orbital.MissionReference.Design.{ArrayDrive, Inputs, Power}
   alias Orbital.MissionAnalysis.Models.Registry
 
   @battery "mission_analysis.resource.battery"
@@ -41,6 +41,7 @@ defmodule Orbital.MissionReference.Design do
       [
         Battery.rated_fidelity_declaration(),
         Power.fidelity_declaration(),
+        ArrayDrive.fidelity_declaration(),
         Orbital.Components.ElectricalLoad.fidelity_declaration(),
         Mass.fidelity_declaration()
       ]
@@ -117,14 +118,24 @@ defmodule Orbital.MissionReference.Design do
         mounting = instance["mounting"]
 
         valid =
-          if keys == [],
-            do: not Map.has_key?(instance, "mounting"),
-            else:
+          cond do
+            ArrayDrive.id() in models ->
+              keys == [] and instance["quantity"] == 1 and match?([%{"joints" => _}], mounting) and
+                map_size(hd(mounting)) == 1 and
+                Enum.all?(hd(mounting)["joints"], &unit_vector?(&1["axis_body"]))
+
+            keys == [] ->
+              not Map.has_key?(instance, "mounting")
+
+            true ->
               is_list(mounting) and length(mounting) == instance["quantity"] and
                 Enum.all?(mounting, fn m ->
-                  Enum.sort(Map.keys(m)) == Enum.sort(keys) and
-                    Enum.all?(Map.values(m), &unit_vector?/1)
+                  vectors = if @panel in models, do: Map.delete(m, "drive"), else: m
+
+                  Enum.sort(Map.keys(vectors)) == Enum.sort(keys) and
+                    Enum.all?(Map.values(vectors), &unit_vector?/1)
                 end)
+          end
 
         duplicates =
           if Enum.uniq(models) == models,
@@ -175,6 +186,7 @@ defmodule Orbital.MissionReference.Design do
               ]
             )
 
+    panels = ArrayDrive.attach(panels, Map.get(grouped, ArrayDrive.id(), []))
     wheels = Map.get(grouped, @wheel, [])
     payloads = for model <- payload_models(), entries = grouped[model.id()], do: {model, entries}
     recorders = Map.get(grouped, DataStorage.id(), [])
@@ -335,6 +347,7 @@ defmodule Orbital.MissionReference.Design do
           "efficiency" => Inputs.fact(e, "efficiency", n)
         }
         |> Map.merge(panel_rating(e, n, params))
+        |> Map.merge(ArrayDrive.panel(e, n))
       end
 
     Power.array(conditioner, params)
