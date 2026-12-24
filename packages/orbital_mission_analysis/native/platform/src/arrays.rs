@@ -9,7 +9,17 @@ type Triple = (f64, f64, f64);
 type Joint = (Triple, f64, f64, f64, f64, Option<f64>);
 type Pair = (f64, f64);
 #[derive(Clone, Copy, rustler::NifTuple)]
-struct Totals(f64, f64, f64, f64, f64, f64, f64, f64, f64);
+struct Totals {
+    ideal: f64,
+    actual: f64,
+    travel: f64,
+    lag: f64,
+    singular: f64,
+    commanded: f64,
+    limited: f64,
+    peak_rate: f64,
+    peak_accel: f64,
+}
 type Panel = (Triple, f64, bool, Vec<Joint>, Vec<Pair>, Totals);
 #[derive(Clone, Copy, Default)]
 struct JointState {
@@ -76,6 +86,27 @@ impl JointState {
         let (x, v, a) = (self.x, self.v, self.accel);
         let stop = x + v * v.abs() / (2. * a);
         let target = goal.unwrap_or(stop).max(self.lo).min(self.hi);
+        if goal.is_none() || target == stop {
+            let end = v.abs() / a;
+            let decel = if v < 0. { -a } else { a };
+            let at = |t: f64| {
+                if t < end {
+                    (
+                        target - 0.5 * decel * (end - t) * (end - t),
+                        decel * (end - t),
+                    )
+                } else {
+                    (target, 0.)
+                }
+            };
+            (self.x, self.v) = at(dt);
+            return (
+                at(dt / 2.).0,
+                dt / 2. < end,
+                v.abs(),
+                if end > 0. { a } else { 0. },
+            );
+        }
         let sign = if target >= stop { 1. } else { -1. };
         let u = sign * v;
         let d = sign * (target - x);
@@ -178,7 +209,7 @@ impl Array {
         for j in &mut js[..self.count] {
             j.axis = transform(j.axis)
         }
-        let (targets, ideal, limited, singular) = solve(normal, sun, js, self.count);
+        let (targets, ideal, mut limited, singular) = solve(normal, sun, js, self.count);
         let t = &mut self.totals;
         let mut lag = false;
         let mut commanded = !self.track;
@@ -189,32 +220,34 @@ impl Array {
             } else if singular && i == 0 {
                 None
             } else {
-                Some(targets[i] + j.value.unwrap_or(0.))
+                let requested = targets[i] + j.value.unwrap_or(0.);
+                limited |= requested < j.lo || requested > j.hi;
+                Some(requested)
             };
             commanded |= j.value.unwrap_or(0.) != 0.;
             let (x, moving, v, a) = j.execute(goal, dt);
             normal = rotate(js[i].axis, normal, x);
             lag |= moving;
-            t.7 = t.7.max(v);
-            t.8 = t.8.max(a);
+            t.peak_rate = t.peak_rate.max(v);
+            t.peak_accel = t.peak_accel.max(a);
         }
         let c = dot(normal, sun).clamp(0., 1.);
-        t.0 += flux * ideal.max(0.) * dt;
-        t.1 += flux * c * dt;
+        t.ideal += flux * ideal.max(0.) * dt;
+        t.actual += flux * c * dt;
         if limited && self.track {
-            t.2 += dt
+            t.travel += dt
         }
         if lag {
-            t.3 += dt
+            t.lag += dt
         }
         if singular && self.track {
-            t.4 += dt
+            t.singular += dt
         }
         if commanded {
-            t.5 += dt
+            t.commanded += dt
         }
         if lag || (limited && self.track) {
-            t.6 += dt
+            t.limited += dt
         }
         c
     }

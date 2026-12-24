@@ -111,7 +111,10 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
     drives =
       for {{:array, id, _}, _} <- surfaces, into: %{} do
         matches =
-          for %{session: %{generation_session: %{drives: ds} = solar}} <- models,
+          for %{
+                module: Orbital.MissionAnalysis.Resource.Battery,
+                session: %{generation_session: %{drives: ds} = solar}
+              } <- models,
               Map.has_key?(ds, id),
               do: solar
 

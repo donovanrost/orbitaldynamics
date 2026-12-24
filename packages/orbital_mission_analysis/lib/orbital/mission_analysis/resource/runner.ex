@@ -22,9 +22,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # On the paired fleet days, 180 s covered short maneuvers while avoiding long idle grids.
   @local_replay_limit_s 180
 
-  def prepare(nil, _, _, _, _), do: nil
+  def prepare(policy, assets, requests, sessions, context, path \\ nil)
+  def prepare(nil, _, _, _, _, _), do: nil
 
-  def prepare(%Policy{} = p, assets, requests, sessions, context) do
+  def prepare(%Policy{} = p, assets, requests, sessions, context, path) do
     prepared =
       Map.new(p.assets, fn {id, models} ->
         unless Map.has_key?(assets, id),
@@ -79,10 +80,30 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
               m
           end)
 
+        if path && path.assets[id], do: validate_commands!(path.assets[id].modes, entries)
         {id, entries}
       end)
 
     %{policy: p, prepared: prepared, requests: requests, sessions: sessions, evaluations: 0}
+  end
+
+  defp validate_commands!(modes, entries) do
+    for {_, %{"array_commands" => commands}} <- modes do
+      unless is_map(commands),
+        do: raise(ArgumentError, "expected array commands keyed by panel ID")
+
+      for {id, command} <- commands do
+        matches =
+          for %{module: Battery, session: %{generation_session: %{drives: drives}}} <- entries,
+              d = drives[id],
+              do: d
+
+        case matches do
+          [d] -> Orbital.Attitude.Articulation.command!(d.joints, command)
+          _ -> raise ArgumentError, "missing or ambiguous commanded array #{id}"
+        end
+      end
+    end
   end
 
   def assess(_asset, _timeline, %{resources: nil}, _state_at, cache),

@@ -674,6 +674,58 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     end
   end
 
+  test "offsets, hard stops, eclipse tracking and bus projection use the achieved angle" do
+    joint = %{
+      "axis_body" => [0, 0, 1],
+      "min_deg" => -60,
+      "max_deg" => 60,
+      "max_rate_deg_s" => 10,
+      "max_accel_deg_s2" => 5,
+      "initial_deg" => 0,
+      "park_deg" => -10
+    }
+
+    panel = ["panels", Access.at(0)]
+    config = put_in(finite_config(), panel ++ ["drive"], %{"joints" => [joint]})
+
+    s =
+      session(
+        Map.put(config, "array_commands", %{"panel" => %{"kind" => "track", "offset_deg" => [90]}})
+      )
+
+    assert {:unknown, :missing_array_history} = SolarArray.evaluate(input(), s)
+    assert_raise ArgumentError, fn -> SolarArray.fixed_pose_bound(s, nil, nil, nil, nil) end
+    state = SolarArray.Drive.initial(s.drives)
+    sample = fn pos, arrays -> Map.merge(input(pos), %{arrays: arrays, duration_s: 30.0}) end
+    assert {:ok, +0.0, e} = SolarArray.evaluate(sample.({-2, 0, 0}, state), s)
+    assert e["arrays"]["panel"]["cosine_loss"] == :null
+    assert e["arrays"]["panel"]["angles_deg"] == [60]
+    assert e["arrays"]["panel"]["travel_s"] == 30
+    assert e["arrays"]["panel"]["commanded_s"] == 30
+    assert {:ok, lit, _} = SolarArray.evaluate(sample.({2, 0, 0}, e["arrays"]), s)
+    assert_in_delta lit, 200, 1.0e-10
+
+    x =
+      sample.({-2, 1.02, 0}, e["arrays"])
+      |> put_in([:mode, "parameters", "array_commands"], %{
+        "panel" => %{"kind" => "fixed", "angles_deg" => [20]}
+      })
+
+    assert {:ok, partial, obs} = SolarArray.evaluate(x, s)
+    [p] = obs["panels"]
+    assert p["drive"]["angles_deg"] == [20]
+    assert obs["occultation_regime"] == "penumbra"
+    [u, v, _] = obs["sun_direction_inertial"]
+    c = u * :math.cos(:math.pi() / 9) + v * :math.sin(:math.pi() / 9)
+    assert_in_delta partial, 400 * c * obs["visible_fraction"], 1.0e-10
+
+    assert_raise ArgumentError, fn ->
+      session(
+        Map.put(config, "array_commands", %{"panel" => %{"kind" => "fixed", "angles_deg" => [61]}})
+      )
+    end
+  end
+
   test "finite-Sun power distinguishes full sunlight, penumbra and umbra" do
     s = session(finite_config())
     assert {:ok, lit, m} = SolarArray.evaluate(input(), s)

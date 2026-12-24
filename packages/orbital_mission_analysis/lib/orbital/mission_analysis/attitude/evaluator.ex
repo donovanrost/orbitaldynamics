@@ -55,7 +55,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     cache = %{
       values: %{},
       evaluations: 0,
-      resource: ResourceRunner.prepare(policy.resources, assets, requests, sessions, context),
+      resource:
+        ResourceRunner.prepare(
+          policy.resources,
+          assets,
+          requests,
+          sessions,
+          context,
+          policy.path_constraints
+        ),
       path: PathRunner.prepare(policy.path_constraints, assets, Map.values(requests), context)
     }
 
@@ -423,7 +431,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
                 %{id => asset},
                 requests,
                 %{},
-                scene
+                scene,
+                policy.path_constraints
               )
 
             balances = Map.put(balances, id, asset.resource_budgets)

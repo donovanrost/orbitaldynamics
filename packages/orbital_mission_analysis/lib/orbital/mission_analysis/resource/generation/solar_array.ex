@@ -364,6 +364,10 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
   def evaluate(_input, %{scene: nil}), do: {:unknown, :solar_environment_missing}
 
+  def evaluate(input, %{drives: _})
+      when not is_map_key(input, :arrays) or not is_map_key(input, :duration_s),
+      do: {:unknown, :missing_array_history}
+
   def evaluate(input, session) do
     cond do
       session.coverage == nil ->
@@ -522,6 +526,9 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   end
 
   @doc "Lower bus generation in full sunlight for one fixed inertial pose."
+  def fixed_pose_bound(%{drives: _}, _, _, _, _),
+    do: raise(ArgumentError, "a fixed pose does not bound joint history")
+
   def fixed_pose_bound(s, q, first, last, far) do
     {_, maximum} = s.range_bounds
     distance = (maximum + far) * (1 + @bound_guard)

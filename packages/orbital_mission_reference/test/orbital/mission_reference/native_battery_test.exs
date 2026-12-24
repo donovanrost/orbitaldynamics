@@ -166,6 +166,21 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
 
         assert times["battery_native_hold"] > 500
         compare(f, scene, config: c, load: 200, fold: :checkpoint)
+
+        for command <- [
+              %{"kind" => "hold"},
+              %{"kind" => "fixed", "angles_deg" => List.duplicate(15, length(js))},
+              %{"kind" => "track", "offset_deg" => List.duplicate(180, length(js))}
+            ] do
+          partial = segment(a, a + 2, 12, "hold")
+
+          commanded =
+            segment(a + 2, b, 12, "hold")
+            |> put_in([:mode, "parameters", "array_commands"], %{"panel-0" => command})
+
+          compare(f, scene, config: c, segments: [partial, commanded], steps: [10.0])
+        end
+
         {{_, _, prefix}, _} = compare(f, scene, config: c, fold: :append)
 
         changed =

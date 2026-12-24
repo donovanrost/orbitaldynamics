@@ -261,7 +261,12 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
   def replay_deterministic?(_), do: false
 
-  def initial(%Session{generation_session: %{drives: drives}} = s) do
+  def initial(
+        %Session{
+          generation_module: Orbital.MissionAnalysis.Resource.Generation.SolarArray,
+          generation_session: %{drives: drives}
+        } = s
+      ) do
     Map.put(
       initial(%{s | generation_session: nil}),
       "arrays",

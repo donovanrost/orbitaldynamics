@@ -16,7 +16,8 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
   def prepare(models, asset, policy, state_at, cache, idle?) do
     contexts =
       Enum.map(models, fn model ->
-        unless idle?, do: NativeBattery.prepare(asset, model, policy, state_at, cache)
+        if not idle? or is_map_key(model.initial, "arrays"),
+          do: NativeBattery.prepare(asset, model, policy, state_at, cache)
       end)
 
     frame =

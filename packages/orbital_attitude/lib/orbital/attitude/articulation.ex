@@ -83,11 +83,11 @@ defmodule Orbital.Attitude.Articulation do
     V.add(V.add(V.scale(n, c), V.scale(V.cross(a, n), s)), V.scale(a, V.dot(a, n) * (1 - c)))
   end
 
-  def normal(d, angles),
+  def normal(d, angles) when length(angles) == length(d.joints),
     do: List.foldr(Enum.zip(d.joints, angles), d.normal, fn {j, x}, n -> rotate(j.axis, n, x) end)
 
   @doc "Returns the body normal and its time derivative in body coordinates."
-  def forward(d, state) do
+  def forward(d, state) when length(state) == length(d.joints) do
     List.foldr(Enum.zip(d.joints, state), {d.normal, {0.0, 0.0, 0.0}}, fn {j, {x, v}}, {n, r} ->
       m = rotate(j.axis, n, x)
       {m, V.add(rotate(j.axis, r, x), V.scale(V.cross(j.axis, m), v * @rad))}
@@ -218,6 +218,17 @@ defmodule Orbital.Attitude.Articulation do
     a = j.accel
     stop = x + v * abs(v) / (2 * a)
     target = clamp(goal || stop, j)
+    # Direct braking avoids a spurious reversal when the stopping distance
+    # rounds to a fraction of an ulp at a large winding angle.
+    if is_nil(goal) or target == stop do
+      {x, v, target, if(v < 0, do: -a, else: a), v, 0.0, 0.0, abs(v) / a}
+    else
+      trapezoid(j, x, v, target, stop)
+    end
+  end
+
+  defp trapezoid(j, x, v, target, stop) do
+    a = j.accel
     sign = if target >= stop, do: 1.0, else: -1.0
     u = sign * v
     d = sign * (target - x)
@@ -230,7 +241,8 @@ defmodule Orbital.Attitude.Articulation do
     {x, v, target, sign * a, sign * peak, first, first + coast, first + coast + peak / a}
   end
 
-  def at({x, v, target, a, w, t1, t2, t3}, t) do
+  @doc "Evaluate a move at local seconds, returning angle, rate, acceleration and phase."
+  def at({x, v, target, a, w, t1, t2, t3}, t) when t >= 0 do
     cond do
       t < t1 -> {x + t * (v + 0.5 * a * t), v + a * t, a, :accelerate}
       t < t2 -> {target - w * (t2 - t + 0.5 * (t3 - t2)), w, 0.0, :coast}
@@ -248,12 +260,14 @@ defmodule Orbital.Attitude.Articulation do
     {kind, values} = if override, do: command!(d.joints, override), else: d.command
     {xs, _, ideal, limited, singular} = solve(d, s, state)
 
-    goals =
+    {goals, travel} =
       if kind == :track do
-        Enum.zip_with([xs, values, d.joints], fn [x, o, j] -> clamp(x + o, j) end)
-        |> then(fn goals -> if singular, do: List.replace_at(goals, 0, nil), else: goals end)
+        requested = Enum.zip_with(xs, values, &+/2)
+        requested = if singular, do: List.replace_at(requested, 0, nil), else: requested
+        goals = Enum.zip_with(requested, d.joints, fn x, j -> if x, do: clamp(x, j) end)
+        {goals, limited or goals != requested}
       else
-        values
+        {values, false}
       end
 
     moves = Enum.zip_with([d.joints, state, goals], fn [j, p, g] -> move(j, p, g) end)
@@ -268,7 +282,7 @@ defmodule Orbital.Attitude.Articulation do
       moves: moves,
       final: final,
       ideal: ideal,
-      travel: limited and kind == :track,
+      travel: travel,
       singular: singular and kind == :track,
       commanded: kind != :track or Enum.any?(values, &(&1 != 0)),
       mid: Enum.map(moves, &at(&1, dt / 2))
