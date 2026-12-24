@@ -356,8 +356,21 @@ defmodule Orbital.Attitude.Motion.Envelope do
         active
       end
 
-    [brake, slew, ramp] =
+    [brake | rest] =
       Enum.map(phases, fn p -> if p == :null, do: p, else: Map.delete(p, "margins") end)
+
+    {ramp, legs} = List.pop_at(rest, -1)
+
+    slew =
+      case legs do
+        [leg] ->
+          leg
+
+        _ ->
+          Enum.zip_with(legs, Enum.slice(phases, 1, length(legs)), fn leg, raw ->
+            if leg == :null, do: leg, else: Map.merge(leg, minimum_margins([raw["margins"]]))
+          end)
+      end
 
     %{
       "brake" => brake,

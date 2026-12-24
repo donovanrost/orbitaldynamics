@@ -1,6 +1,7 @@
 defmodule Orbital.Attitude.Motion do
   @moduledoc "Constructive rate/acceleration-bounded SO(3) transitions with explicit endpoint angular velocities."
   alias __MODULE__.{Envelope, Momentum}
+  alias __MODULE__.KeepOut, as: MotionSet
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Foundation.Quaternion, as: Q
 
@@ -43,7 +44,8 @@ defmodule Orbital.Attitude.Motion do
     end
   end
 
-  defp slew_times(angle, vmax, accel) do
+  @doc false
+  def slew_times(angle, vmax, accel) do
     peak = min(vmax, :math.sqrt(angle * accel))
     cruise = if peak == 0, do: 0.0, else: max(0.0, (angle - peak * peak / accel) / peak)
     {peak, peak / accel, cruise}
@@ -73,6 +75,21 @@ defmodule Orbital.Attitude.Motion do
          "source_epoch_s" => source["epoch_s"],
          "destination_epoch_s" => destination["epoch_s"]
        }}
+
+  defp construct(source, destination, %{keep_out: set} = limits, position) do
+    plain = Map.delete(limits, :keep_out)
+
+    with {:ok, plan} <- construct(source, destination, plain, position) do
+      MotionSet.measure(set, :plan, fn ->
+        retry = fn ->
+          config = Map.drop(limits.wait_policy, ~w(park_quaternion_wxyz park_minimum_dwell_s))
+          construct(source, destination, %{plain | wait_policy: config}, position)
+        end
+
+        MotionSet.Planner.run(plan, source, destination, limits, position, retry)
+      end)
+    end
+  end
 
   defp construct(source, destination, limits, hold_position) do
     case limits[:wait_policy] do
@@ -264,6 +281,32 @@ defmodule Orbital.Attitude.Motion do
   end
 
   def check_torque(plan, _limits), do: {:ok, plan}
+
+  @doc false
+  def leg_limits(limits, q, r, n),
+    do:
+      phase_limits(
+        limits[:agility],
+        q,
+        r,
+        n,
+        limits.max_rate_deg_s,
+        limits.max_accel_deg_s2,
+        :slew
+      )
+
+  @doc false
+  def endpoint_limits(p, limits, kind) do
+    q = Q.new!(p["quaternion_wxyz"])
+    w = List.to_tuple(p["angular_velocity_inertial_deg_s"])
+    n = V.norm(w)
+
+    {_, _, e} =
+      phase_limits(limits.agility, q, w, n, limits.max_rate_deg_s, limits.max_accel_deg_s2, kind)
+
+    {pose, t} = nominal_endpoint(q, w, n, limits, if(kind == :brake, do: 1, else: -1))
+    {pose, t, e}
+  end
 
   defp nominal_endpoint(q, w, speed, limits, sign) do
     {_, a, _} =

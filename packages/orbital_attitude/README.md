@@ -184,6 +184,62 @@ a stationary interval. Segments must be contiguous and ordered. The next
 segment owns a shared boundary and the last endpoint is included. For one-sided
 torque checks use `Motion.kinematics_at_phase/3` with the original phase clock.
 
+### Detours around angular exclusions
+
+Pass a prepared set on the limits of `Motion.transition/4` or `Motion.acquire/4`.
+For example, a sensor on body +X must remain at least 10° from inertial +X.
+
+```elixir
+alias Orbital.Attitude.Motion
+alias Orbital.Foundation.Quaternion
+pose = fn angle, t ->
+  %{"epoch_s" => t, "quaternion_wxyz" => Tuple.to_list(Quaternion.increment({0, 0, angle})),
+    "angular_velocity_inertial_deg_s" => [0, 0, 0]}
+end
+set = Motion.KeepOut.new!([
+  %{id: "sensor", axis: {1, 0, 0}, reference: {1, 0, 0}, low: 10, high: 180}
+])
+limits = %{max_rate_deg_s: 4, max_accel_deg_s2: 1, settling_s: 1, keep_out: set}
+{:ok, plan} = Motion.transition(pose.(-45, 0), pose.(45, 150), limits)
+```
+
+Each rule bounds separation minus apparent radius in degrees. Use `high` for
+a keep-in constraint. A moving reference can be a function of the closed
+epoch interval `{a, b}` returning `{:ok, centre, radius_min, radius_max, drift}`
+or `:unknown`. Supply a unit direction and enclose the entire interval, including
+the angular drift of the centre. A point query should give the exact radius
+and zero drift. The caller owns these bounds.
+
+The constructor first fits the ordinary transition. For a demonstrated
+violation it tries up to 16 single waypoints and 24 pairs on opposing sides
+of the obstructing cap. Each leg ends at rest, so the next axis can change
+without a rate discontinuity. Only the final leg settles. Feasible routes
+are ordered by duration, decreasing minimum clearance and generation order.
+The planner checks the entire swept arc using the extrema of a sinusoidal
+dot product. It inflates the bounds for drift and radius variation, subdivides
+uncertain intervals up to four times and requires 1e-8° clearance on new legs.
+
+The certificate covers the original endpoints, braking, slews and ramping.
+**It excludes stationary intervals**, including settling and the wait at park.
+Check these separately against moving references. The mission path runner
+also checks operating modes, other hazards and the full waiting interval.
+
+A clear plan is unchanged. A repaired plan has a `keep_out` block with via
+quaternions, required times and per-rule clearance lower bounds. Its
+`slew_angle_deg` sums the legs and `eigenaxis_angle_deg` retains the original
+angle. The repeated slew phases carry a one-based `slew_leg` within each route.
+Wheel sizing uses each axis and the full gap impulse bound.
+
+The default returns `{:infeasible, evidence}` for an excluded endpoint
+(`endpoint_in_cone`), an immutable arc violation (`brake_or_ramp_violates`),
+missing coverage (`cone_provider_unknown`) or an unresolved bound
+(`keep_out_inconclusive`). `no_detour_within_window` and `search_exhausted`
+describe only the tested candidates. A longer route or a different wait
+strategy may succeed. The planner makes no global optimality claim.
+
+Run `MIX_ENV=prod mix run dev/keep_out_corpus.exs` in this package for the
+seeded comparison with an independent RK4 replay and a finite roadmap.
+
 ## Sampled dynamics and exchange
 
 `Profile.sampled/1` accepts ordered `{epoch_s, quaternion, angular_velocity_deg_s}`
