@@ -30,6 +30,9 @@ The cross-package feature map lives in the root [docs/](../../../../docs/README.
 - [thermal_resource.md](thermal_resource.md) — declared heat balance, temperature
   limits, cooldown activities and common-epoch temperature handoff.
 
+- [thermal_network.md](thermal_network.md) — coupled nodes, radiators, sampled heaters
+  and joint battery replay.
+
 - [command_delivery.md](command_delivery.md) — contact prerequisites, shared
   station/spacecraft reservations and explicit delivery receipt history.
 

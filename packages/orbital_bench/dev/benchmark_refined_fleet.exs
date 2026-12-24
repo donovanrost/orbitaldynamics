@@ -11,6 +11,7 @@ size = String.to_integer(size_arg)
     strict: [
       screen: :boolean,
       design: :string,
+      thermal: :string,
       wheels: :string,
       keep_out_detours: :boolean,
       tracking_arrays: :boolean,
@@ -162,6 +163,110 @@ study =
           row -> row
         end)
         {id, rows}
+      end)
+    end)
+  else
+    study
+  end
+
+study =
+  if arm = opts[:thermal] do
+    phases = Map.new(Orbital.MissionAnalysis.Resource.Model.phases(), &{&1, 0.0})
+
+    Enum.reduce(mission["assets"], study, fn %{"id" => id}, acc ->
+      [battery] = acc["resources"]["assets"][id]
+
+      {model, config, params} =
+        case arm do
+          "single" ->
+            {"thermal",
+             %{
+               "initial_temperature_k" => 290.0,
+               "heat_capacity_j_k" => 8000.0,
+               "sink_temperature_k" => 260.0,
+               "conductance_w_k" => 0.5,
+               "minimum_temperature_k" => 200.0,
+               "maximum_temperature_k" => 400.0,
+               "phase_heat_w" => phases
+             }, %{"thermal_heat_w" => 10.0, "thermal_rejection_w_k" => 0.0}}
+
+          "network" ->
+            generation = battery["configuration"]["generation"]
+
+            environment =
+              generation
+              |> Map.take(~w(shadow_model event_search solar_radius_km solar_distance_km))
+              |> Map.merge(%{
+                "irradiance_w_m2" => 1361.0,
+                "albedo" => 0.3,
+                "olr_w_m2" => 237.0,
+                "space_temperature_k" => 3.0
+              })
+
+            ids = ~w(pack bus payload radiator)
+
+            nodes =
+              for name <- ids,
+                  do: %{
+                    "id" => name,
+                    "heat_capacity_j_k" => 4000.0,
+                    "initial_temperature_k" => 280.0,
+                    "survival" => [100, 600],
+                    "operating" => [120, 550]
+                  }
+
+            edges =
+              for name <- ids -- ["bus"],
+                  do: %{
+                    "from" => "bus",
+                    "to" => name,
+                    "conductance_w_k" => 1.0,
+                    "exchange_area_m2" => 0.01
+                  }
+
+            {"thermal_network",
+             %{
+               "nodes" => nodes,
+               "couplings" => edges,
+               "environment" => environment,
+               "surfaces" => [
+                 %{
+                   "node" => "radiator",
+                   "normal_body" => [1, 0, 0],
+                   "area_m2" => 0.1,
+                   "absorptivity" => 0.2,
+                   "emissivity" => 0.85
+                 }
+               ],
+               "heaters" => [
+                 %{
+                   "node" => "pack",
+                   "id" => "heater",
+                   "on_k" => 280.0,
+                   "off_k" => 285.0,
+                   "initially_on" => false,
+                   "power_w" => 2.0
+                 }
+               ],
+               "battery_resource_id" => battery["id"],
+               "absolute_tolerance_k" => 0.001,
+               "max_substeps_per_interval" => 64,
+               "phase_heat_w" => Map.new(phases, fn {k, _} -> {k, %{}} end)
+             },
+             %{
+               "network_heat_w" => %{"bus" => 10.0},
+               "network_operating" => ids,
+               "network_rejection_w_k" => %{}
+             }}
+        end
+
+      acc
+      |> update_in(
+        ["resources", "assets", id],
+        &(&1 ++ [%{"id" => "thermal", "model" => model, "configuration" => config}])
+      )
+      |> update_in(["path_constraints", "assets", id, "modes"], fn modes ->
+        Map.new(modes, fn {key, mode} -> {key, Map.merge(mode, params)} end)
       end)
     end)
   else

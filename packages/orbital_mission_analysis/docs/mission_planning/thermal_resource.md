@@ -1,5 +1,8 @@
 # Declared single-node thermal resource
 
+For separate component limits, radiative exchange or thermostatic heaters,
+see [coupled thermal networks](thermal_network.md).
+
 The optional `thermal` resource carries `temperature_k` through the complete
 planning timeline, including idle time, activities, transitions and terminal
 holds. It screens cold/hot limits and can make an explicit cooldown request useful

@@ -122,6 +122,7 @@ def main():
     parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"])
     parser.add_argument("--keep-out-detours", action="store_true")
     parser.add_argument("--tracking-arrays", action="store_true")
+    parser.add_argument("--thermal", choices=["single", "network"])
     parser.add_argument("--wheels", choices=["battery", "resource", "timing"])
     parser.add_argument("--design", choices=["illumination", "mixed"], default="illumination")
     parser.add_argument("assets", type=int)
@@ -191,6 +192,8 @@ def main():
         command.append("--tracking-arrays")
     if options.keep_out_detours:
         command.append("--keep-out-detours")
+    if options.thermal:
+        command.extend(["--thermal", options.thermal])
     if options.wheels:
         command.extend(["--wheels", options.wheels])
     if options.availability is not None:
