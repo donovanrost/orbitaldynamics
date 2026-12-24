@@ -13,6 +13,7 @@ size = String.to_integer(size_arg)
       design: :string,
       wheels: :string,
       keep_out_detours: :boolean,
+      tracking_arrays: :boolean,
       availability: :string,
       profile: :string,
       profile_mix: :string,
@@ -139,6 +140,29 @@ study =
   if opts[:keep_out_detours] do
     update_in(study, ["attitude", "assets"], fn assets ->
       Map.new(assets, fn {id, config} -> {id, Map.put(config, "keep_out_detours", true)} end)
+    end)
+  else
+    study
+  end
+
+# Keep the nominal standby attitude and all body-axis path rules unchanged.
+study =
+  if opts[:tracking_arrays] do
+    drive = %{"joints" => [%{
+      "axis_body" => [0, 1, 0], "min_deg" => -170, "max_deg" => 170,
+      "max_rate_deg_s" => 1, "max_accel_deg_s2" => 0.2, "park_deg" => 0, "initial_deg" => 0
+    }]}
+    update_in(study, ["resources", "assets"], fn assets ->
+      Map.new(assets, fn {id, models} ->
+        rows = Enum.map(models, fn
+          %{"model" => "battery"} = row ->
+            update_in(row, ["configuration", "generation", "panels"], fn [panel] ->
+              [Map.put(panel, "drive", drive)]
+            end)
+          row -> row
+        end)
+        {id, rows}
+      end)
     end)
   else
     study

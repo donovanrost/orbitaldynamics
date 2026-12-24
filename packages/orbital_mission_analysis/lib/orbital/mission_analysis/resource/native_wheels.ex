@@ -2,7 +2,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeWheels do
   @moduledoc false
   alias Orbital.Foundation.{Quaternion, Vector3}
   alias Orbital.MissionAnalysis.Budget
-  alias Orbital.MissionAnalysis.Native.KernelV3
+  alias Orbital.MissionAnalysis.Native.KernelV4
   alias Orbital.MissionAnalysis.Resource.NativeGrid
 
   # With zero body rate and acceleration the motor demand is constant.
@@ -51,7 +51,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeWheels do
     torque = Quaternion.rotate(q, disturbance)
 
     Budget.time_stage("wheels_kernel", fn ->
-      KernelV3.wheel_hold(span, edges, Quaternion.new!(q), torque, differential, rotors)
+      KernelV4.wheel_hold(span, edges, Quaternion.new!(q), torque, differential, rotors)
     end)
   end
 

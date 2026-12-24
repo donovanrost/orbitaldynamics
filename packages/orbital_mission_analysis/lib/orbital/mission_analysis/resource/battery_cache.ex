@@ -5,7 +5,9 @@ defmodule Orbital.MissionAnalysis.Resource.BatteryCache do
   # terms shared on the process heap. Serializing a motion phase expands the
   # entire plan it references, once per phase and again at every cadence.
   def identity(%{initial: %{"arrays" => _}} = model),
-    do: {model.initial, model.assumptions, Map.get(model.session, :drives) || model.session.generation_session.drives}
+    do:
+      {model.initial, model.assumptions,
+       Map.get(model.session, :drives) || model.session.generation_session.drives}
 
   def identity(model), do: model.initial
 

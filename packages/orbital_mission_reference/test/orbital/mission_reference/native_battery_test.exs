@@ -62,10 +62,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV3.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV4.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV3.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV4.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -95,7 +95,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV3.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV4.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -126,6 +126,66 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
                    %{"levels" => [%{"evaluated_through_s" => ^edge, "status" => "unknown"}]}
                  ]
                }, 3, _}, _} = result
+    end
+
+    test "articulated and mixed panels commit only supported prefixes", %{scene: scene} do
+      f = {_, _, a, b} = fixture(scene, false, 1800)
+
+      joint = fn axis, limit ->
+        %{
+          "axis_body" => axis,
+          "min_deg" => -limit,
+          "max_deg" => limit,
+          "initial_deg" => -0.0,
+          "park_deg" => 0,
+          "max_rate_deg_s" => 1,
+          "max_accel_deg_s2" => 0.2
+        }
+      end
+
+      for js <- [[joint.([0, 1, 0], 170)], [joint.([0, 0, 1], 80), joint.([0, 1, 0], 35)]],
+          speed <- [0, 0.7] do
+        c =
+          update_in(config(), ["generation", "panels"], fn [p | ps] ->
+            [Map.put(p, "drive", %{"joints" => js}) | ps]
+          end)
+
+        segments = [
+          segment(a, b, 12, "hold", %{"angular_velocity_inertial_deg_s" => [0, speed, 0]})
+        ]
+
+        {_, times} =
+          Budget.with_stage_times(fn ->
+            compare(f, scene,
+              config: c,
+              segments: segments,
+              steps: [3.0, 10.0],
+              edges: [a + 33.125]
+            )
+          end)
+
+        assert times["battery_native_hold"] > 500
+        compare(f, scene, config: c, load: 200, fold: :checkpoint)
+        {{_, _, prefix}, _} = compare(f, scene, config: c, fold: :append)
+
+        changed =
+          put_in(
+            c,
+            [
+              "generation",
+              "panels",
+              Access.at(0),
+              "drive",
+              "joints",
+              Access.at(0),
+              "max_rate_deg_s"
+            ],
+            2
+          )
+
+        assert compare(f, scene, config: changed, fold: :append, prefix: prefix) ==
+                 compare(f, scene, config: changed, fold: :append)
+      end
     end
 
     defp fixture(scene, checkpoint, duration) do
@@ -783,7 +843,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV3.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV4.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end

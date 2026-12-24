@@ -1,5 +1,6 @@
 //! Compact finite-Sun battery replay. Only supported intervals commit.
 //! Keep operation order in sync with Battery.balance and SolarArray.panel_power.
+mod arrays;
 mod grid;
 mod hold;
 mod motion;
@@ -216,9 +217,9 @@ fn replay(
 }
 #[rustler::nif]
 fn abi_version() -> u32 {
-    3
+    4
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV3");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV4");
 
 #[cfg(test)]
 mod tests {

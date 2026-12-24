@@ -4,8 +4,9 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV3, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV4, as: Kernel
   alias Orbital.Foundation.Frame
+  alias Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive
   alias Orbital.MissionAnalysis.Resource.NativeGrid
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Screening
@@ -92,20 +93,38 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
            load when is_number(load) and load >= 0 and load <= 1.0e12 <-
              get_in(s.mode, ["parameters", "power_load_w"]),
            phase when is_number(phase) <- c["phase_load_w"][s.phase],
-           {:ok, pose} <- panel_pose(s, ctx.session.generation_session) do
+           {:ok, pose} <- panel_pose(s, ctx.session.generation_session, acc.state) do
         state = acc.state
         initial = {state["energy_wh"] * 1.0, state["unserved_wh"], state["curtailed_wh"]}
 
         Budget.time_stage("battery_kernel", fn ->
-          Kernel.replay(
-            ctx.source,
-            span,
-            grid.edges,
-            ctx.model,
-            pose,
-            {load * 1.0, phase * 1.0},
-            initial
-          )
+          if is_map_key(state, "arrays") do
+            case Kernel.articulated(
+                   ctx.source,
+                   span,
+                   grid.edges,
+                   ctx.model,
+                   pose,
+                   {load * 1.0, phase * 1.0},
+                   initial
+                 ) do
+              {summary, outputs} ->
+                Map.put(summary, :arrays, unpack(ctx.session.generation_session.panels, outputs))
+
+              nil ->
+                nil
+            end
+          else
+            Kernel.replay(
+              ctx.source,
+              span,
+              grid.edges,
+              ctx.model,
+              pose,
+              {load * 1.0, phase * 1.0},
+              initial
+            )
+          end
         end)
       end
 
@@ -138,7 +157,64 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     end
   end
 
-  defp panel_pose(segment, solar) do
+  @totals ~w(ideal_j_m2 achieved_j_m2 travel_s lag_s singular_s commanded_s joint_limited_s peak_rate_deg_s peak_accel_deg_s2)
+  defp unpack(panels, outputs) do
+    for {p, {positions, totals}} <- Enum.zip(panels, outputs), positions != [], into: %{} do
+      {angles, rates} = Enum.unzip(positions)
+      ideal = elem(totals, 0)
+      loss = if ideal > 0, do: 1 - elem(totals, 1) / ideal, else: :null
+      values = Map.new(Enum.zip(@totals, Tuple.to_list(totals)))
+
+      {p.id,
+       Map.merge(values, %{"angles_deg" => angles, "rates_deg_s" => rates, "cosine_loss" => loss})}
+    end
+  end
+
+  defp panel_pose(segment, %{drives: drives} = solar, state) do
+    case NativeGrid.pose(segment, solar.scene.frame) do
+      {kind, value} when kind in [:fixed, :moving] ->
+        r = if kind == :fixed, do: SolarArray.body_rotation(value)
+
+        panels =
+          for p <- solar.panels do
+            if d = drives[p.id] do
+              d = if r, do: Drive.inertial(d, r), else: d
+              old = state["arrays"][p.id]
+              override = get_in(segment.mode, ["parameters", "array_commands", p.id])
+
+              {action, settings} =
+                if override,
+                  do: Orbital.Attitude.Articulation.command!(d.joints, override),
+                  else: d.command
+
+              js =
+                Enum.zip_with(d.joints, settings, fn j, x ->
+                  {j.axis, j.lo, j.hi, j.speed, j.accel, x}
+                end)
+
+              totals = List.to_tuple(Enum.map(@totals, &Map.fetch!(old, &1)))
+
+              {d.normal, p.effective_area * 1.0, action == :track, js,
+               Enum.zip(old["angles_deg"], old["rates_deg_s"]), totals}
+            else
+              normal =
+                if r,
+                  do: Orbital.Astro.EarthOrientation.Matrix.rotate(r, p.normal),
+                  else: p.normal
+
+              {normal, p.effective_area * 1.0, false, [], [],
+               {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}}
+            end
+          end
+
+        {:ok, {panels, if(kind == :moving, do: value)}}
+
+      reason ->
+        reason
+    end
+  end
+
+  defp panel_pose(segment, solar, _) do
     case NativeGrid.pose(segment, solar.scene.frame) do
       {:fixed, q} ->
         {:ok, {SolarArray.inertial_panels(solar.panels, q), nil}}
@@ -168,6 +244,8 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
       "unserved_wh" => r.unserved,
       "curtailed_wh" => r.curtailed
     }
+
+    state = if is_map_key(r, :arrays), do: Map.put(state, "arrays", r.arrays), else: state
 
     extrema =
       acc.extrema
