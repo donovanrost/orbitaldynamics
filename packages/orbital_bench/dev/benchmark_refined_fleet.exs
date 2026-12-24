@@ -12,6 +12,7 @@ size = String.to_integer(size_arg)
       screen: :boolean,
       design: :string,
       thermal: :string,
+      circuit: :boolean,
       wheels: :string,
       keep_out_detours: :boolean,
       tracking_arrays: :boolean,
@@ -280,6 +281,36 @@ study =
 
           {key, Map.merge(mode, settings)}
         end)
+      end)
+    end)
+  else
+    study
+  end
+
+study =
+  if opts[:circuit] do
+    record = Application.app_dir(:orbital_components, "priv/examples/circuit_cell.json")
+             |> File.read!() |> :json.decode()
+    design = %{"series" => 7, "parallel" => 4, "charge_converter_efficiency" => 0.9,
+               "discharge_converter_efficiency" => 0.9}
+    linked = opts[:thermal] == "network"
+
+    update_in(study, ["resources", "assets"], fn assets ->
+      Map.new(assets, fn {id, rows} ->
+        models = Enum.map(rows, fn
+          %{"model" => "battery", "configuration" => c} = row ->
+            inputs = Map.take(c, ~w(generation phase_load_w))
+                     |> Map.put("initial_soc", c["initial_wh"] / c["capacity_wh"])
+                     |> Map.put("max_depth_of_discharge", 1 - c["reserve_wh"] / c["capacity_wh"])
+            inputs = if linked, do: inputs, else: Map.put(inputs, "temperature_k", 298)
+            %{row | "configuration" => Orbital.MissionReference.Design.Cell.configuration!(record, design, inputs)}
+
+          %{"model" => "thermal_network"} = row ->
+            put_in(row, ["configuration", "battery_node"], "pack")
+
+          row -> row
+        end)
+        {id, models}
       end)
     end)
   else

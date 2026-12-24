@@ -825,6 +825,7 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
   defp power_model(i, asset, model, report) do
     c = model["configuration"]
     path = get_in(i, ["study", "path_constraints", "assets", asset])
+    circuit = is_map(c) and c["storage"] == "equivalent_circuit"
 
     cond do
       model["model"] != "battery" or not is_map(c) ->
@@ -839,14 +840,16 @@ defmodule Orbital.MissionVerification.PlanValidation.Checker do
       not Battery.known?(c["generation"]) ->
         {:unsupported, "declared generation or saved solar inputs required"}
 
-      not Enum.all?(~w(initial_wh capacity_wh reserve_wh), &nonnegative?(c[&1])) or
-        c["capacity_wh"] <= 0 or c["initial_wh"] > c["capacity_wh"] ->
+      not circuit and
+          (not Enum.all?(~w(initial_wh capacity_wh reserve_wh), &nonnegative?(c[&1])) or
+             c["capacity_wh"] <= 0 or c["initial_wh"] > c["capacity_wh"]) ->
         {:unsupported, "finite known initial energy, capacity and reserve required"}
 
-      not Enum.all?(
-        ~w(charge_efficiency discharge_efficiency),
-        &(is_number(c[&1]) and c[&1] > 0 and c[&1] <= 1)
-      ) ->
+      not circuit and
+          not Enum.all?(
+            ~w(charge_efficiency discharge_efficiency),
+            &(is_number(c[&1]) and c[&1] > 0 and c[&1] <= 1)
+          ) ->
         {:unsupported, "known efficiencies in (0,1] required"}
 
       not is_map(c["phase_load_w"]) or

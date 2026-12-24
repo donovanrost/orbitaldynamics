@@ -74,6 +74,9 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
     |> Map.put(:paired, true)
   end
 
+  def verify(%{"storage" => "equivalent_circuit"} = c, segments, model, steps, path),
+    do: Orbital.MissionVerification.PlanValidation.Circuit.verify(c, segments, model, steps, path)
+
   def verify(c, segments, model, steps, path) do
     solar = c["generation"]["kind"] == "solar_array"
     analytic = unless solar or is_map_key(model, :paired), do: integrate(c, segments)
@@ -374,7 +377,8 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
     {next, power, checks}
   end
 
-  defp solar(g, ratings, e, segment, t) do
+  @doc false
+  def solar(g, ratings, e, segment, t) do
     driven = Enum.any?(g["panels"], &Map.has_key?(&1, "drive"))
 
     pose =

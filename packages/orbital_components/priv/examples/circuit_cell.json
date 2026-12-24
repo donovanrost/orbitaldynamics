@@ -1,0 +1,1356 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.circuit_cell",
+  "record_revision": "1",
+  "kind": "battery",
+  "part": {
+    "manufacturer": "Synthetic",
+    "part_number": "Cell-3"
+  },
+  "documents": {
+    "model": {
+      "title": "Synthetic balanced cell curves",
+      "publisher": "Example authors",
+      "revision": "1",
+      "origin": "synthetic_example"
+    }
+  },
+  "facts": {
+    "ocv_v": {
+      "property": "ocv_v",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "equilibrium"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "ocv_v",
+        "unit": "V"
+      },
+      "points": [
+        [
+          0,
+          3
+        ],
+        [
+          0.1,
+          3.42
+        ],
+        [
+          0.25,
+          3.59
+        ],
+        [
+          0.5,
+          3.72
+        ],
+        [
+          0.75,
+          3.91
+        ],
+        [
+          0.9,
+          4.06
+        ],
+        [
+          1,
+          4.2
+        ]
+      ]
+    },
+    "entropy_v_k": {
+      "property": "entropy_v_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "reversible equilibrium slope at fixed SOC"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "entropy_v_k",
+        "unit": "V/K"
+      },
+      "points": [
+        [
+          0,
+          -0.00025
+        ],
+        [
+          0.1,
+          -0.00015
+        ],
+        [
+          0.25,
+          0
+        ],
+        [
+          0.5,
+          8e-05
+        ],
+        [
+          0.75,
+          5e-05
+        ],
+        [
+          0.9,
+          -5e-05
+        ],
+        [
+          1,
+          -0.0001
+        ]
+      ]
+    },
+    "charge_ohm_250": {
+      "property": "charge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 250,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "charge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.3375
+        ],
+        [
+          0.1,
+          0.297
+        ],
+        [
+          0.25,
+          0.253125
+        ],
+        [
+          0.5,
+          0.225
+        ],
+        [
+          0.75,
+          0.253125
+        ],
+        [
+          0.9,
+          0.297
+        ],
+        [
+          1,
+          0.3375
+        ]
+      ]
+    },
+    "discharge_ohm_250": {
+      "property": "discharge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 250,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "discharge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.3
+        ],
+        [
+          0.1,
+          0.264
+        ],
+        [
+          0.25,
+          0.225
+        ],
+        [
+          0.5,
+          0.2
+        ],
+        [
+          0.75,
+          0.225
+        ],
+        [
+          0.9,
+          0.264
+        ],
+        [
+          1,
+          0.3
+        ]
+      ]
+    },
+    "resistance_ohm_250": {
+      "property": "resistance_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 250,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "single exponential fit after 1 A pulse"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "Ohm",
+      "value": 0.1
+    },
+    "charge_ohm_263": {
+      "property": "charge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 263,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "charge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.2025
+        ],
+        [
+          0.1,
+          0.1782
+        ],
+        [
+          0.25,
+          0.151875
+        ],
+        [
+          0.5,
+          0.135
+        ],
+        [
+          0.75,
+          0.151875
+        ],
+        [
+          0.9,
+          0.1782
+        ],
+        [
+          1,
+          0.2025
+        ]
+      ]
+    },
+    "discharge_ohm_263": {
+      "property": "discharge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 263,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "discharge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.18
+        ],
+        [
+          0.1,
+          0.1584
+        ],
+        [
+          0.25,
+          0.135
+        ],
+        [
+          0.5,
+          0.12
+        ],
+        [
+          0.75,
+          0.135
+        ],
+        [
+          0.9,
+          0.1584
+        ],
+        [
+          1,
+          0.18
+        ]
+      ]
+    },
+    "resistance_ohm_263": {
+      "property": "resistance_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 263,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "single exponential fit after 1 A pulse"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "Ohm",
+      "value": 0.06
+    },
+    "charge_ohm_298": {
+      "property": "charge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "charge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.0675
+        ],
+        [
+          0.1,
+          0.0594
+        ],
+        [
+          0.25,
+          0.050625
+        ],
+        [
+          0.5,
+          0.045
+        ],
+        [
+          0.75,
+          0.050625
+        ],
+        [
+          0.9,
+          0.0594
+        ],
+        [
+          1,
+          0.0675
+        ]
+      ]
+    },
+    "discharge_ohm_298": {
+      "property": "discharge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "discharge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.06
+        ],
+        [
+          0.1,
+          0.0528
+        ],
+        [
+          0.25,
+          0.045
+        ],
+        [
+          0.5,
+          0.04
+        ],
+        [
+          0.75,
+          0.045
+        ],
+        [
+          0.9,
+          0.0528
+        ],
+        [
+          1,
+          0.06
+        ]
+      ]
+    },
+    "resistance_ohm_298": {
+      "property": "resistance_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "single exponential fit after 1 A pulse"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "Ohm",
+      "value": 0.02
+    },
+    "charge_ohm_330": {
+      "property": "charge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 330,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "charge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.054
+        ],
+        [
+          0.1,
+          0.04752
+        ],
+        [
+          0.25,
+          0.0405
+        ],
+        [
+          0.5,
+          0.036
+        ],
+        [
+          0.75,
+          0.0405
+        ],
+        [
+          0.9,
+          0.04752
+        ],
+        [
+          1,
+          0.054
+        ]
+      ]
+    },
+    "discharge_ohm_330": {
+      "property": "discharge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 330,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "discharge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.048
+        ],
+        [
+          0.1,
+          0.04224
+        ],
+        [
+          0.25,
+          0.036
+        ],
+        [
+          0.5,
+          0.032
+        ],
+        [
+          0.75,
+          0.036
+        ],
+        [
+          0.9,
+          0.04224
+        ],
+        [
+          1,
+          0.048
+        ]
+      ]
+    },
+    "resistance_ohm_330": {
+      "property": "resistance_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 330,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "single exponential fit after 1 A pulse"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "Ohm",
+      "value": 0.016
+    },
+    "charge_ohm_360": {
+      "property": "charge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 360,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "charge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.050625
+        ],
+        [
+          0.1,
+          0.04455
+        ],
+        [
+          0.25,
+          0.03796875
+        ],
+        [
+          0.5,
+          0.03375
+        ],
+        [
+          0.75,
+          0.03796875
+        ],
+        [
+          0.9,
+          0.04455
+        ],
+        [
+          1,
+          0.050625
+        ]
+      ]
+    },
+    "discharge_ohm_360": {
+      "property": "discharge_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 360,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "instantaneous 1 A pulse from rest"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "soc",
+        "unit": "1"
+      },
+      "y": {
+        "quantity": "discharge_ohm",
+        "unit": "Ohm"
+      },
+      "points": [
+        [
+          0,
+          0.045
+        ],
+        [
+          0.1,
+          0.0396
+        ],
+        [
+          0.25,
+          0.03375
+        ],
+        [
+          0.5,
+          0.03
+        ],
+        [
+          0.75,
+          0.03375
+        ],
+        [
+          0.9,
+          0.0396
+        ],
+        [
+          1,
+          0.045
+        ]
+      ]
+    },
+    "resistance_ohm_360": {
+      "property": "resistance_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 360,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "single exponential fit after 1 A pulse"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "Ohm",
+      "value": 0.015
+    },
+    "capacity_ah": {
+      "property": "capacity_ah",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "A.h",
+      "value": 3
+    },
+    "capacitance_f": {
+      "property": "capacitance_f",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "F",
+      "value": 1500
+    },
+    "min_v": {
+      "property": "min_v",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "V",
+      "value": 3
+    },
+    "max_v": {
+      "property": "max_v",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "V",
+      "value": 4.2
+    },
+    "charge_a": {
+      "property": "charge_a",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "A",
+      "value": 3
+    },
+    "discharge_a": {
+      "property": "discharge_a",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "A",
+      "value": 6
+    },
+    "charge_min_k": {
+      "property": "charge_min_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "K",
+      "value": 273
+    },
+    "charge_max_k": {
+      "property": "charge_max_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "K",
+      "value": 323
+    },
+    "discharge_min_k": {
+      "property": "discharge_min_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "K",
+      "value": 253
+    },
+    "discharge_max_k": {
+      "property": "discharge_max_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "K",
+      "value": 343
+    },
+    "calendar_days": {
+      "property": "calendar_days",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "d",
+      "value": 365
+    },
+    "throughput_ah": {
+      "property": "throughput_ah",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "continuous limits, capacity at 0.6 A, reference doses at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "A.h",
+      "value": 6000
+    },
+    "capacity_calendar_coefficient": {
+      "property": "capacity_calendar_coefficient",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.025
+    },
+    "capacity_calendar_activation_k": {
+      "property": "capacity_calendar_activation_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "K",
+      "value": 2500
+    },
+    "capacity_calendar_exponent": {
+      "property": "capacity_calendar_exponent",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.75
+    },
+    "capacity_calendar_stress_exponent": {
+      "property": "capacity_calendar_stress_exponent",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.5
+    },
+    "capacity_cycle_coefficient": {
+      "property": "capacity_cycle_coefficient",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.1
+    },
+    "capacity_cycle_activation_k": {
+      "property": "capacity_cycle_activation_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "K",
+      "value": 2500
+    },
+    "capacity_cycle_exponent": {
+      "property": "capacity_cycle_exponent",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.55
+    },
+    "capacity_cycle_stress_exponent": {
+      "property": "capacity_cycle_stress_exponent",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.5
+    },
+    "resistance_calendar_coefficient": {
+      "property": "resistance_calendar_coefficient",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.05
+    },
+    "resistance_calendar_activation_k": {
+      "property": "resistance_calendar_activation_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "K",
+      "value": 2500
+    },
+    "resistance_calendar_exponent": {
+      "property": "resistance_calendar_exponent",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.75
+    },
+    "resistance_calendar_stress_exponent": {
+      "property": "resistance_calendar_stress_exponent",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.5
+    },
+    "resistance_cycle_coefficient": {
+      "property": "resistance_cycle_coefficient",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.25
+    },
+    "resistance_cycle_activation_k": {
+      "property": "resistance_cycle_activation_k",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "K",
+      "value": 2500
+    },
+    "resistance_cycle_exponent": {
+      "property": "resistance_cycle_exponent",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.55
+    },
+    "resistance_cycle_stress_exponent": {
+      "property": "resistance_cycle_stress_exponent",
+      "conditions": {
+        "temperature": {
+          "value": 298,
+          "unit": "K"
+        },
+        "protocol": {
+          "text": "365 days at full SOC or 6000 Ah at full depth"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic planning example, no laboratory observations",
+        "document": "model"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.5
+    }
+  },
+  "curation": {
+    "transcribed_by": "Example authors",
+    "transcribed_on": "2026-12-24"
+  }
+}

@@ -47,3 +47,7 @@ Pa
 1/K
 a
 deg/s2
+Ohm
+V/K
+F
+d
