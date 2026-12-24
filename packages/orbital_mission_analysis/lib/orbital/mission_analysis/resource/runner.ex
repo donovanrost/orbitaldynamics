@@ -9,6 +9,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     Policy,
     Strategy,
     TerminalBound,
+    ThermalNetwork,
     Replay
   }
 
@@ -74,13 +75,15 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
         entries =
           Enum.map(entries, fn
-            %{module: Orbital.MissionAnalysis.Resource.Thermal} = m ->
+            %{module: module} = m
+            when module in [Orbital.MissionAnalysis.Resource.Thermal, ThermalNetwork] ->
               Orbital.MissionAnalysis.Resource.Thermal.link(m, entries)
 
             m ->
               m
           end)
 
+        ThermalNetwork.validate_pairs!(entries)
         if path && path.assets[id], do: validate_commands!(path.assets[id].modes, entries)
         {id, entries}
       end)
@@ -799,6 +802,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   @doc false
   def sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
+    models = ThermalNetwork.pair(models)
     {models, native} = Strategy.prepare(models, asset, policy, state_at, cache, idle?)
     models = TerminalBound.prepare(models, asset, segments, policy, state_at, cache, idle?)
     grids = sample_grids(segments, boundaries, policy, native)
@@ -1511,6 +1515,11 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp call(model, state, input, dt, cache) do
     cache = charge(cache)
+
+    cache =
+      if model.module == ThermalNetwork and is_map_key(model.session, :battery),
+        do: charge(cache),
+        else: cache
 
     case model.module.step(state, input, dt, model.session) do
       {:ok, next, %Result{} = result} ->

@@ -134,7 +134,51 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalTest do
           pointing: Pointing.new!(frame, k.quaternion)
         })
 
-      {:ok, _, r} = Thermal.step(Thermal.initial(s), i, 1, s)
+      {:ok, scalar, r} = Thermal.step(Thermal.initial(s), i, 1, s)
+      alias Orbital.MissionAnalysis.Resource.ThermalNetwork
+
+      config = %{
+        "nodes" => [
+          %{
+            "id" => "bus",
+            "heat_capacity_j_k" => 100,
+            "initial_temperature_k" => 300,
+            "sink" => %{"temperature_k" => 290, "conductance_w_k" => 1},
+            "survival" => [280, 320],
+            "operating" => [280, 320]
+          }
+        ],
+        "couplings" => [],
+        "heaters" => [],
+        "phase_heat_w" => %{"hold" => %{}},
+        "absolute_tolerance_k" => 0.001,
+        "max_substeps_per_interval" => 8,
+        "environment" =>
+          Map.merge(Map.delete(solar, "surfaces"), %{
+            "albedo" => 0,
+            "olr_w_m2" => 0,
+            "space_temperature_k" => 3
+          }),
+        "surfaces" => [Map.merge(surface, %{"node" => "bus", "emissivity" => 0})]
+      }
+
+      {:ok, network, _} = ThermalNetwork.prepare(nil, scene, config)
+
+      input =
+        put_in(i, [:mode, "parameters"], %{
+          "network_heat_w" => %{},
+          "network_rejection_w_k" => %{},
+          "network_operating" => []
+        })
+
+      {:ok, y, result} = ThermalNetwork.step(ThermalNetwork.initial(network), input, 1, network)
+      assert y["temperature_k"]["bus"] === scalar["temperature_k"]
+
+      for key <- ~w(stored_heat_change_j integrated_heat_input_j integrated_rejected_heat_j),
+          do: assert(result.metrics[key] === r.metrics[key])
+
+      checks = fn row -> Enum.map(row.checks, &{&1.status, &1.margin}) end
+      assert checks.(r) === checks.(result)
       assert_in_delta r.metrics["absorbed_solar_w"], expected, 1.0e-10
     end
 

@@ -24,6 +24,9 @@ defmodule Orbital.MissionReference.Resource.Reference do
                "data_storage" ->
                  {Orbital.MissionAnalysis.Resource.DataStorage, ["stored_bit"]}
 
+               "thermal_network" ->
+                 {Orbital.MissionAnalysis.Resource.ThermalNetwork, ["temperature_k"]}
+
                "thermal" ->
                  {Orbital.MissionAnalysis.Resource.Thermal, ["temperature_k"]}
 

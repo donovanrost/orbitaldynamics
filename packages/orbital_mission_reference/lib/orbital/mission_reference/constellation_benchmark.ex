@@ -79,7 +79,7 @@ defmodule Orbital.MissionReference.ConstellationBenchmark do
   end
 
   defp battery_summary(asset) do
-    case Enum.find(Map.get(asset, "models", []), &(&1["id"] == "battery")) do
+    case Enum.find(Map.get(asset, "models", []), &(&1["id"] == "battery" or &1["assumptions"]["battery_resource_id"] == "battery")) do
       nil ->
         %{
           "status" => "unknown",
@@ -92,7 +92,7 @@ defmodule Orbital.MissionReference.ConstellationBenchmark do
 
       model ->
         comparison = model["state_comparison"]
-        reserve = model["assumptions"]["reserve_wh"]
+        reserve = model["assumptions"]["reserve_wh"] || model["assumptions"]["battery"]["reserve_wh"]
         minimum_range = energy_range(comparison, "minimum_state_range")
         minimum = if is_map(minimum_range), do: minimum_range["min"], else: :null
 

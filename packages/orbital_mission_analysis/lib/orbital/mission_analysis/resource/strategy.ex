@@ -53,6 +53,7 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
   defp name(Battery), do: "battery"
   defp name(ReactionWheels), do: "wheels"
   defp name(DataStorage), do: "recorder"
+  defp name(Orbital.MissionAnalysis.Resource.ThermalNetwork), do: "thermal_network"
   defp name(Thermal), do: "thermal"
   defp name(_), do: "other"
 

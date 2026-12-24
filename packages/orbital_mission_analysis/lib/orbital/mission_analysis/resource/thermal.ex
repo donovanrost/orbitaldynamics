@@ -43,45 +43,7 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
       if Map.has_key?(c, "solar_absorption") do
         solar = c["solar_absorption"]
 
-        fields =
-          if solar["shadow_model"] == "finite_sun",
-            do: ["solar_radius_km"] ++ Map.keys(Map.take(solar, ["solar_distance_km"])),
-            else: []
-
-        Support.fields!(
-          solar,
-          ~w(irradiance_w_m2 surfaces shadow_model event_search) ++ fields,
-          "solar absorption"
-        )
-
-        unless is_map(solar["event_search"]) and is_list(solar["surfaces"]) and
-                 length(solar["surfaces"]) in 1..32,
-               do: raise(ArgumentError, "solar contact search and 1..32 surfaces required")
-
-        {light, _} = SolarArray.prepare_illumination(asset, context, solar, nil)
-        flux = Arguments.positive!(solar["irradiance_w_m2"], "thermal irradiance")
-
-        surfaces =
-          for surface <- solar["surfaces"] do
-            normal =
-              if Map.has_key?(surface, "array") do
-                Support.fields!(surface, ~w(array side area_m2 absorptivity), "array surface")
-
-                unless surface["side"] in ["front", "back"],
-                  do: raise(ArgumentError, "array side must be front or back")
-
-                {:array, Arguments.id!(surface["array"]),
-                 if(surface["side"] == "front", do: 1, else: -1)}
-              else
-                Support.fields!(surface, ~w(normal_body area_m2 absorptivity), "thermal surface")
-                Arguments.unit!(surface["normal_body"], "thermal surface normal")
-              end
-
-            area = Arguments.positive!(surface["area_m2"], "thermal surface area")
-            alpha = Arguments.number!(surface["absorptivity"], "absorptivity", 0, 1)
-            {normal, area * alpha * flux}
-          end
-
+        {light, surfaces} = prepare_surfaces(asset, context, solar)
         Map.merge(c, %{scene: light.scene, illumination: light, surfaces: surfaces})
       else
         c
@@ -99,6 +61,50 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
          "heat is declared independently of electrical power; no automatic conversion"
        ]
      })}
+  end
+
+  @doc false
+  def prepare_surfaces(asset, context, solar) do
+    fields =
+      if solar["shadow_model"] == "finite_sun",
+        do: ["solar_radius_km"] ++ Map.keys(Map.take(solar, ["solar_distance_km"])),
+        else: []
+
+    Support.fields!(
+      solar,
+      ~w(irradiance_w_m2 surfaces shadow_model event_search) ++ fields,
+      "solar absorption"
+    )
+
+    unless is_map(solar["event_search"]) and is_list(solar["surfaces"]) and
+             length(solar["surfaces"]) in 1..32,
+           do: raise(ArgumentError, "solar contact search and 1..32 surfaces required")
+
+    {light, _} = SolarArray.prepare_illumination(asset, context, solar, nil)
+    flux = Arguments.positive!(solar["irradiance_w_m2"], "thermal irradiance")
+
+    surfaces =
+      for surface <- solar["surfaces"] do
+        normal =
+          if Map.has_key?(surface, "array") do
+            Support.fields!(surface, ~w(array side area_m2 absorptivity), "array surface")
+
+            unless surface["side"] in ["front", "back"],
+              do: raise(ArgumentError, "array side must be front or back")
+
+            {:array, Arguments.id!(surface["array"]),
+             if(surface["side"] == "front", do: 1, else: -1)}
+          else
+            Support.fields!(surface, ~w(normal_body area_m2 absorptivity), "thermal surface")
+            Arguments.unit!(surface["normal_body"], "thermal surface normal")
+          end
+
+        area = Arguments.positive!(surface["area_m2"], "thermal surface area")
+        alpha = Arguments.number!(surface["absorptivity"], "absorptivity", 0, 1)
+        {normal, area * alpha * flux}
+      end
+
+    {light, surfaces}
   end
 
   def replay_deterministic?(%{scene: %SphericalScene{} = scene}),
@@ -146,7 +152,7 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
       %{
         model
         | session: session,
-          initial: initial(session),
+          initial: model.module.initial(session),
           assumptions:
             Map.put(model.assumptions, "linked_arrays", Map.keys(drives) |> Enum.sort())
       }
@@ -197,11 +203,21 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
 
   defp absorption(_, _, dt) when dt == 0, do: {:ok, 0, %{}}
 
-  defp absorption(
-         %{scene: %SphericalScene{} = scene, illumination: light, surfaces: surfaces} = c,
-         %{spacecraft_state: state, pointing: pointing} = input,
-         dt
-       ) do
+  defp absorption(c, _, _) when not is_map_key(c, :surfaces), do: {:ok, 0, %{}}
+
+  defp absorption(c, input, dt) do
+    with {:ok, values, evidence} <- incident(c, input, dt) do
+      watts = evidence["visible_fraction"] * Enum.sum(values)
+      {:ok, watts, Map.put(evidence, "absorbed_solar_w", watts)}
+    end
+  end
+
+  @doc false
+  def incident(
+        %{scene: %SphericalScene{} = scene, illumination: light, surfaces: surfaces} = c,
+        %{spacecraft_state: state, pointing: pointing} = input,
+        dt
+      ) do
     with {:ok, env} <- SphericalScene.environment_at(scene, state),
          {:ok, sun, range, fraction, regime, _} <- SolarArray.illumination(state, env, light) do
       r = state.position_km
@@ -240,16 +256,14 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
           {%{}, %{}}
         end
 
-      watts =
-        fraction *
-          Enum.sum_by(surfaces, fn
-            {{:array, id, side}, w} -> w * max(0.0, side * V.dot(elem(linked[id], 0), sun))
-            {axis, w} -> w * max(0.0, V.dot(axis, body_sun))
-          end)
+      values =
+        Enum.map(surfaces, fn
+          {{:array, id, side}, w} -> w * max(0.0, side * V.dot(elem(linked[id], 0), sun))
+          {axis, w} -> w * max(0.0, V.dot(axis, body_sun))
+        end)
 
-      {:ok, watts,
+      {:ok, values,
        Map.merge(extra, %{
-         "absorbed_solar_w" => watts,
          "visible_fraction" => fraction,
          "occultation_regime" => regime,
          "solar_range_km" => range || :null,
@@ -263,8 +277,7 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
     end
   end
 
-  defp absorption(%{surfaces: _}, _, _), do: :unknown
-  defp absorption(_, _, _), do: {:ok, 0, %{}}
+  def incident(_, _, _), do: :unknown
 
   defp advance(state, input, dt, c, watts, evidence) do
     t = state["temperature_k"]
@@ -295,33 +308,7 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
         k = c["conductance_w_k"] + Arguments.number!(extra, "mode rejection", 0, 1.0e12)
         capacity = c["heat_capacity_j_k"]
         sink = c["sink_temperature_k"]
-        x = k * dt / capacity
-
-        next =
-          cond do
-            k == 0 ->
-              t + q * dt / capacity
-
-            x < 1.0e-4 ->
-              phi = 1 - x / 2 + x * x / 6 - x * x * x / 24 + x * x * x * x / 120
-              t + (q - k * (t - sink)) * dt / capacity * phi
-
-            true ->
-              decay = :math.exp(-x)
-              t * decay + (sink + q / k) * (1 - decay)
-          end
-
-        delta = next - t
-
-        metrics = %{
-          "heat_input_w" => q,
-          "conductance_w_k" => k,
-          "minimum_temperature_k" => min(t, next),
-          "maximum_temperature_k" => max(t, next),
-          "stored_heat_change_j" => capacity * delta,
-          "integrated_heat_input_j" => q * dt,
-          "integrated_rejected_heat_j" => q * dt - capacity * delta
-        }
+        {next, metrics} = evolve(t, q, k, capacity, sink, dt)
 
         result(
           %{state | "temperature_k" => next},
@@ -333,26 +320,58 @@ defmodule Orbital.MissionAnalysis.Resource.Thermal do
     end
   end
 
+  @doc false
+  def evolve(t, q, k, capacity, sink, dt) do
+    x = k * dt / capacity
+
+    next =
+      cond do
+        k == 0 ->
+          t + q * dt / capacity
+
+        x < 1.0e-4 ->
+          phi = 1 - x / 2 + x * x / 6 - x * x * x / 24 + x * x * x * x / 120
+          t + (q - k * (t - sink)) * dt / capacity * phi
+
+        true ->
+          decay = :math.exp(-x)
+          t * decay + (sink + q / k) * (1 - decay)
+      end
+
+    delta = next - t
+
+    metrics = %{
+      "heat_input_w" => q,
+      "conductance_w_k" => k,
+      "minimum_temperature_k" => min(t, next),
+      "maximum_temperature_k" => max(t, next),
+      "stored_heat_change_j" => capacity * delta,
+      "integrated_heat_input_j" => q * dt,
+      "integrated_rejected_heat_j" => q * dt - capacity * delta
+    }
+
+    {next, metrics}
+  end
+
   defp result(next, low, high, metrics, c) do
     checks =
       for {id, margin} <- [
             {"thermal_cold_limit", low - c["minimum_temperature_k"]},
             {"thermal_hot_limit", c["maximum_temperature_k"] - high}
           ],
-          do: %CheckResult{
-            id: id,
-            status:
-              if(margin >= 0) do
-                :supported
-              else
-                :violated
-              end,
-            margin: margin,
-            margin_unit: "K"
-          }
+          do: check(id, margin)
 
     {:ok, next, Result.build(checks, metrics)}
   end
+
+  @doc false
+  def check(id, margin),
+    do: %CheckResult{
+      id: id,
+      status: if(margin >= 0, do: :supported, else: :violated),
+      margin: margin,
+      margin_unit: "K"
+    }
 
   defp unknown(state, reason),
     do:
