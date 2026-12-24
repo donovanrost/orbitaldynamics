@@ -13,23 +13,6 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
 
     nodes = Enum.map(list(c["nodes"], 1, 32), &node!/1)
 
-    nodes =
-      case nodes do
-        [one] ->
-          [raw] = c["nodes"]
-
-          [
-            %{
-              one
-              | t: raw["initial_temperature_k"],
-                limits: Map.take(raw, ~w(survival operating))
-            }
-          ]
-
-        many ->
-          many
-      end
-
     ids = Enum.map(nodes, & &1.id)
     index = ids |> Enum.with_index() |> Map.new()
     unless length(ids) == map_size(index), do: raise(ArgumentError, "duplicate thermal node")
@@ -73,7 +56,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
     if length(Enum.uniq_by(heaters, & &1.id)) != length(heaters),
       do: raise(ArgumentError, "duplicate heater")
 
-    if heaters == [] == Map.has_key?(c, "battery_resource_id"),
+    if Enum.empty?(heaters) == Map.has_key?(c, "battery_resource_id"),
       do: raise(ArgumentError, "only heaters require a battery resource")
 
     battery_id = if heaters != [], do: A.id!(c["battery_resource_id"])
@@ -102,7 +85,17 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
       budget: budget
     }
 
-    environment(session, asset, scene, list(c["surfaces"], 0, 32), c["environment"])
+    session = environment(session, asset, scene, list(c["surfaces"], 0, 32), c["environment"])
+    analytic = length(nodes) == 1 and Enum.all?(Map.get(session, :props, []), &(elem(&1, 3) == 0))
+    # Preserve integer-valued extrema, including ties, in the analytic model.
+    if analytic do
+      [raw] = c["nodes"]
+      [n] = nodes
+      node = %{n | t: raw["initial_temperature_k"], limits: Map.take(raw, ~w(survival operating))}
+      Map.merge(session, %{nodes: [node], analytic: true})
+    else
+      Map.put(session, :analytic, false)
+    end
   end
 
   defp environment(s, _, _, [], nil), do: s
@@ -120,6 +113,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
 
     surfaces =
       Enum.map(faces, fn f ->
+        unless is_map(f), do: raise(ArgumentError, "thermal surface must be an object")
         fraction = A.number!(Map.get(f, "exposed_fraction", 1), "exposed fraction", 0, 1)
         {lookup(s.index, f["node"]), fraction, A.number!(f["emissivity"], "emissivity", 0, 1)}
       end)

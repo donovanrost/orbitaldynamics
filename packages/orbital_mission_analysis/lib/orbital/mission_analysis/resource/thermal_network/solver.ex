@@ -154,7 +154,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Solver do
     b = Enum.zip_with(nodes, rhs, fn {c, _, _, _, _}, v -> c * v end) |> List.to_tuple()
     b = Enum.reduce(indices, b, fn i, b -> reduce_row(a, b, i, 0..(i - 1)//1, 1.0) end)
 
-    Enum.reduce(indices.last..0, b, fn i, b ->
+    Enum.reduce(indices.last..0//-1, b, fn i, b ->
       reduce_row(a, b, i, (i + 1)..indices.last//1, elem(elem(a, i), i))
     end)
     |> Tuple.to_list()

@@ -12,6 +12,31 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
 
   def id, do: "mission_analysis.resource.thermal_network"
 
+  @doc "Catalog slots for the thermal properties of one installed component."
+  def fidelity_declaration do
+    params =
+      for name <-
+            ~w(heat_capacity_j_k survival_min_k survival_max_k operating_min_k operating_max_k),
+          into: %{} do
+        {name,
+         %{
+           "property" => name,
+           "unit" => if(name == "heat_capacity_j_k", do: "J/K", else: "K"),
+           "required" => true,
+           "description" => String.replace(name, "_", " ") <> " per installed unit"
+         }}
+      end
+
+    %{
+      "schema_contract" => "model_fidelity_declaration.v1",
+      "model" => %{"id" => id(), "variant" => "thermal_network_v1"},
+      "binding_parameters" => params,
+      "component_kinds" => "any",
+      "not_represented" => [],
+      "out_of_scope" => []
+    }
+  end
+
   def prepare(asset, context, c) do
     s = Config.prepare(asset, context, c)
 
@@ -164,6 +189,8 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
     end
   rescue
     ArithmeticError -> unknown(state)
+  catch
+    :invalid_thermal_geometry -> unknown(state)
   end
 
   defp unknown(state),
@@ -214,11 +241,14 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   defp environment(s, nodes, _, _, dt) when dt == 0 or not is_map_key(s, :surfaces),
     do: {:ok, nodes, %{}}
 
-  defp environment(s, nodes, state, input, dt) do
+  defp environment(s, base, state, input, dt) do
+    nodes = base
+
     with {:ok, values, e} <-
            Thermal.incident(s, Map.put(input, :arrays, state["linked_arrays"]), dt) do
       r = List.to_tuple(e["position_km"])
       d = V.norm(r)
+      if d <= e["radius_km"], do: throw(:invalid_thermal_geometry)
       nadir = V.scale(r, -1 / d)
       sun = List.to_tuple(e["sun_inertial"])
       zenith = max(0.0, -V.dot(nadir, sun))
@@ -226,7 +256,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
 
       {loads, nodes} =
         Enum.zip([s.surfaces, s.props, values])
-        |> Enum.map_reduce(nodes, fn {{axis, _}, {i, albedo, ir, emission, space}, w}, nodes ->
+        |> Enum.map_reduce(nodes, fn {{axis, gain}, {i, albedo, ir, emission, space}, w}, nodes ->
           normal =
             case axis do
               {:array, id, side} ->
@@ -237,6 +267,12 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
             end
 
           f = view_factor(e["radius_km"] / d, V.dot(nadir, normal))
+
+          w =
+            if not s.analytic and not match?({:array, _, _}, axis),
+              do: gain * max(0.0, V.dot(normal, sun)),
+              else: w
+
           direct = w * e["visible_fraction"]
           reflected = albedo * f * zenith
           terrestrial = ir * f
@@ -250,6 +286,16 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
              "background_w" => background
            }, add(nodes, i, direct + reflected + terrestrial + background, emission)}
         end)
+
+      # For a linear singleton, sum projections before applying the shadow
+      # fraction, exactly as in Thermal. All IR terms vanish in this case.
+      nodes =
+        if s.analytic do
+          reflected = Enum.sum_by(loads, & &1["albedo_w"])
+          add(base, 0, Enum.sum(values) * e["visible_fraction"] + reflected, 0.0)
+        else
+          nodes
+        end
 
       {:ok, nodes, Map.put(e, "surface_loads", loads)}
     end

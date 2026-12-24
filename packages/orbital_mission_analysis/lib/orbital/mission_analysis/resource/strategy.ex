@@ -6,6 +6,8 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
     Model,
     NativeBattery,
     NativeGrid,
+    NativeThermal,
+    ThermalNetwork,
     NativeWheels,
     ReactionWheels,
     Thermal
@@ -44,10 +46,21 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
               Model.reusable?(model)
         }
 
+        strategy =
+          if model.module == ThermalNetwork do
+            Map.put(
+              strategy,
+              :network,
+              NativeThermal.prepare(model, asset, policy, state_at, cache)
+            )
+          else
+            strategy
+          end
+
         Map.put(model, :strategy, strategy)
       end)
 
-    {models, frame != nil}
+    {models, frame != nil or Enum.any?(models, &is_map(&1.strategy[:network]))}
   end
 
   defp name(Battery), do: "battery"
@@ -59,6 +72,9 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
 
   def advance(%{battery: ctx}, grid, segment, pair, scalar) when not is_nil(ctx),
     do: NativeBattery.advance(ctx, grid, segment, pair, scalar)
+
+  def advance(%{network: ctx}, grid, segment, pair, scalar) when is_map(ctx),
+    do: NativeThermal.advance(ctx, grid, segment, pair, scalar)
 
   def advance(%{wheels: ctx, frame: frame}, grid, %{phase: "hold"} = segment, pair, scalar)
       when not is_nil(ctx),

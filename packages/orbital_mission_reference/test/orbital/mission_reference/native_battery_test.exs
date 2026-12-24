@@ -62,10 +62,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV5.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV6.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV5.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV6.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -95,7 +95,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV5.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV6.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -748,6 +748,110 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       })
     end
 
+    test "network replay matches the scalar controller, implicit solve, budgets and prefix", %{
+      scene: scene
+    } do
+      alias Orbital.MissionAnalysis.Resource.ThermalNetwork
+      :rand.seed(:exsss, {13, 18, 27})
+      f = {asset, _, a, b} = fixture(scene, false, 90)
+
+      env =
+        config()["generation"]
+        |> Map.take(~w(shadow_model solar_radius_km event_search))
+        |> Map.merge(%{
+          "irradiance_w_m2" => 1361,
+          "albedo" => 0.3,
+          "olr_w_m2" => 237,
+          "space_temperature_k" => 3
+        })
+
+      for paired <- [true, false], i <- 1..8 do
+        nodes =
+          for id <- ~w(pack bus),
+              do: %{
+                "id" => id,
+                "initial_temperature_k" => if(id == "pack", do: 280, else: 285),
+                "heat_capacity_j_k" => 100 + :rand.uniform(100),
+                "survival" => [150, 500],
+                "operating" => [200, if(i == 3, do: 281, else: 450)]
+              }
+
+        c = %{
+          "nodes" => nodes,
+          "couplings" => [
+            %{"from" => "pack", "to" => "bus", "conductance_w_k" => 2, "exchange_area_m2" => 0.02}
+          ],
+          "surfaces" => [
+            %{
+              "normal_body" => [1, 0, 0],
+              "node" => "bus",
+              "area_m2" => 0.12,
+              "absorptivity" => 0.3,
+              "emissivity" => 0.8
+            }
+          ],
+          "environment" => env,
+          "heaters" => [],
+          "absolute_tolerance_k" => 0.00001,
+          "max_substeps_per_interval" => if(i == 4, do: 1, else: 256),
+          "phase_heat_w" => %{"hold" => %{}, "activity" => %{}}
+        }
+
+        c =
+          if paired,
+            do:
+              Map.merge(c, %{
+                "battery_resource_id" => "store",
+                "heaters" => [
+                  %{
+                    "id" => "strip",
+                    "node" => "pack",
+                    "on_k" => 280,
+                    "off_k" => 281,
+                    "initially_on" => false,
+                    "power_w" => 15
+                  }
+                ]
+              }),
+            else: c
+
+        net = prepared("net", ThermalNetwork, c, asset, scene)
+
+        segments =
+          for {l, r, phase} <- [
+                {a, a + 50, "hold"},
+                {a + 50, a + 55, "activity"},
+                {a + 55, b, "hold"}
+              ] do
+            update_in(
+              mixed_segment(l, r, phase, 12, false),
+              [:mode, "parameters"],
+              &Map.merge(&1, %{
+                "network_heat_w" => %{"bus" => 10},
+                "network_rejection_w_k" => %{},
+                "network_operating" => ["pack"]
+              })
+            )
+          end
+
+        opts = [
+          models: fn battery -> if paired, do: [battery, net], else: [net] end,
+          segments: segments,
+          steps: [15.0, 4.0],
+          fold: :append,
+          max: if(i == 6, do: 16)
+        ]
+
+        {result, timing} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
+        if i == 1, do: assert(Map.get(timing, "thermal_native", 0) > 0)
+
+        if i == 1 do
+          {{%{"status" => "supported"}, _, prefix}, _} = result
+          compare(f, scene, Keyword.put(opts, :prefix, prefix))
+        end
+      end
+    end
+
     test "mixed replay preserves each session, evidence and charges across orders and limits", %{
       scene: scene
     } do
@@ -1147,7 +1251,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV5.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV6.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end

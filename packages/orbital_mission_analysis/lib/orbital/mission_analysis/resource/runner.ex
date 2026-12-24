@@ -1521,6 +1521,11 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         do: charge(cache),
         else: cache
 
+    if model.module == ThermalNetwork do
+      Budget.count_stage("thermal_scalar")
+      if is_map_key(model.session, :drives), do: Budget.count_stage("thermal_linked_scalar")
+    end
+
     case model.module.step(state, input, dt, model.session) do
       {:ok, next, %Result{} = result} ->
         {native_state!(next), Result.validate!(result), cache}

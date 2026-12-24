@@ -4,6 +4,7 @@ mod arrays;
 mod grid;
 mod hold;
 mod motion;
+mod thermal;
 mod wheels;
 use orbital_trajectory::{contacts, dot, geometry, Source};
 use orbital_trajectory_nif::{decode, Handle};
@@ -63,15 +64,24 @@ impl Model {
         let sun = source.sun_position(t)?;
         let g = geometry(r, sun, self.radii)?;
         let fraction = g.visible();
+        let rotation = match command {
+            Some(cmd) => Some(motion::rotation(cmd, t)?),
+            None => None,
+        };
+        self.panel_watts(&g, fraction, panels, rotation)
+    }
+    fn panel_watts(
+        &self,
+        g: &orbital_trajectory::Geometry,
+        fraction: f64,
+        panels: &[Panel],
+        rotation: Option<motion::Rotation>,
+    ) -> Option<f64> {
         let flux = if let Some(d) = self.distance {
             let ratio = d / g.range;
             self.irradiance * ratio * ratio
         } else {
             self.irradiance
-        };
-        let rotation = match command {
-            Some(cmd) => Some(motion::rotation(cmd, t)?),
-            None => None,
         };
         let mut total = 0.;
         for &((x, y, z), area) in panels {
@@ -217,9 +227,9 @@ fn replay(
 }
 #[rustler::nif]
 fn abi_version() -> u32 {
-    5
+    6
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV5");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV6");
 
 #[cfg(test)]
 mod tests {

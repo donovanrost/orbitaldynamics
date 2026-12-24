@@ -4,7 +4,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV5, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV6, as: Kernel
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive
   alias Orbital.MissionAnalysis.Resource.{NativeGrid, TerminalBound}
@@ -213,7 +213,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     end
   end
 
-  defp panel_pose(segment, %{drives: drives} = solar, state) do
+  def panel_pose(segment, %{drives: drives} = solar, state) do
     case NativeGrid.pose(segment, solar.scene.frame) do
       {kind, value} when kind in [:fixed, :moving] ->
         r = if kind == :fixed, do: SolarArray.body_rotation(value)
@@ -257,7 +257,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     end
   end
 
-  defp panel_pose(segment, solar, _) do
+  def panel_pose(segment, solar, _) do
     case NativeGrid.pose(segment, solar.scene.frame) do
       {:fixed, q} ->
         {:ok, {SolarArray.inertial_panels(solar.panels, q), nil}}
@@ -271,7 +271,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     end
   end
 
-  defp merge(acc, r, session) do
+  def merge(acc, r, session) do
     c = session.configuration
 
     energy = fn

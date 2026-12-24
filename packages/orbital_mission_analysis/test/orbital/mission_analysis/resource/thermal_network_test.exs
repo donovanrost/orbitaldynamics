@@ -47,6 +47,80 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetworkTest do
 
   defp run(s, i, h), do: ThermalNetwork.step(ThermalNetwork.initial(s), i, h, s)
 
+  test "linear singleton reproduces cooldown, weak rejection and insulated heat exactly" do
+    for {k, rejection, watts, h} <- [
+          {0.1, 5, 0, 20},
+          {0.1, 0, 100, 10},
+          {1.0e-14, 0, 5, 1},
+          {0, 0, 20, 90}
+        ] do
+      c = %{
+        "initial_temperature_k" => 304,
+        "heat_capacity_j_k" => 100,
+        "sink_temperature_k" => 290,
+        "conductance_w_k" => k,
+        "minimum_temperature_k" => 280,
+        "maximum_temperature_k" => 310,
+        "phase_heat_w" => %{"hold" => 0}
+      }
+
+      {:ok, s, _} = Thermal.prepare(nil, nil, c)
+
+      i = %{
+        phase: "hold",
+        mode: %{
+          "parameters" => %{"thermal_heat_w" => watts, "thermal_rejection_w_k" => rejection}
+        }
+      }
+
+      {:ok, x, scalar} = Thermal.step(Thermal.initial(s), i, h, s)
+
+      n =
+        Map.merge(node("bus", 304), %{
+          "survival" => [280, 310],
+          "operating" => [280, 310],
+          "sink" => %{"temperature_k" => 290, "conductance_w_k" => k}
+        })
+
+      i =
+        put_in(input([], %{"bus" => watts}), [:mode, "parameters", "network_rejection_w_k"], %{
+          "bus" => rejection
+        })
+
+      {:ok, y, network} = run(session(config([n], [])), i, h)
+      assert x["temperature_k"] === y["temperature_k"]["bus"]
+
+      for key <- ~w(stored_heat_change_j integrated_heat_input_j integrated_rejected_heat_j),
+          do: assert(scalar.metrics[key] === network.metrics[key])
+
+      values = fn r -> Enum.map(r.checks, &{&1.margin, &1.status}) end
+      assert values.(network) === values.(scalar)
+    end
+  end
+
+  test "invalid topology and missing mode inputs fail closed" do
+    [bus, payload] = nodes = [node("bus", 300), node("payload", 300)]
+
+    for bad <- [
+          config([bus, bus], []),
+          config([payload], [edge(1)]),
+          config(nodes, [edge(1), edge(2)]),
+          config(nodes, [edge(-1)]),
+          config([Map.put(bus, "operating", [100, 400])], [])
+        ] do
+      assert_raise ArgumentError, fn -> session(bad) end
+    end
+
+    s = session(config(nodes, [edge(1)]))
+    {:ok, _, result} = run(s, put_in(input([], %{}), [:mode, "parameters"], %{}), 10)
+    assert Result.status(result) == "unknown"
+    assert_raise ArgumentError, fn -> run(s, input(["uninstalled"], %{}), 10) end
+
+    assert_raise ArgumentError, fn ->
+      ThermalNetwork.exchange(ThermalNetwork.initial(s), "bus", fn _ -> -1 end)
+    end
+  end
+
   test "two-node conduction step conserves heat and follows the difference mode" do
     s = session(config([node("bus", 300), node("payload", 300)], [edge(2)]))
     {:ok, x, r} = run(s, input([], %{"bus" => 40}), 100)
