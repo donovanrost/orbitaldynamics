@@ -67,10 +67,13 @@ defmodule Orbital.MissionAnalysis.Scheduling.SiteSets do
   # sweeps of the growing planner heap. The floor reserves no memory.
   # Relay trials retain larger batches. The smaller quota floor limits peak RSS.
   # https://www.erlang.org/doc/apps/erts/garbagecollection.html#virtual-binary-heap
-  defp with_trial_binaries({:ok, _, _, _, %{route_screens: true}}, mib, run) do
+  defp with_trial_binaries({:ok, _, _, _, %{route_screens: true} = cache}, mib, run) do
     {:garbage_collection, settings} = Process.info(self(), :garbage_collection)
     previous = settings[:min_bin_vheap_size]
-    floor = div(mib * 1024 * 1024, :erlang.system_info(:wordsize))
+    # Bound position cells stay live across every trial. Leave the same
+    # headroom for transient binaries without repeatedly sweeping those inputs.
+    bytes = mib * 1024 * 1024 + Map.get(cache, :detour_provider_bytes, 0)
+    floor = div(bytes, :erlang.system_info(:wordsize))
 
     if previous < floor do
       Process.flag(:min_bin_vheap_size, floor)

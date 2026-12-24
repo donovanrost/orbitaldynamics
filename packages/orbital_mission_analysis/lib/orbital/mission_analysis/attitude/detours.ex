@@ -22,19 +22,37 @@ defmodule Orbital.MissionAnalysis.Attitude.Detours do
   end
 
   def bind(runtime, refinement, state_at) do
-    policy =
-      Enum.reduce(runtime.policy.assets, runtime.policy, fn
-        {id, %{keep_out_detours: _}}, p ->
-          bind_asset(p, runtime.assets[id], runtime.initial_cache.path, refinement, state_at)
+    {policy, bytes} =
+      Enum.reduce(runtime.policy.assets, {runtime.policy, 0}, fn
+        {id, %{keep_out_detours: _}}, {policy, bytes} ->
+          {bound, size} =
+            bind_provider(
+              policy,
+              runtime.assets[id],
+              runtime.initial_cache.path,
+              refinement,
+              state_at
+            )
 
-        _, p ->
-          p
+          {bound, bytes + size}
+
+        _, acc ->
+          acc
       end)
 
-    %{runtime | policy: policy}
+    runtime = %{runtime | policy: policy}
+
+    if bytes > 0,
+      do: put_in(runtime, [:initial_cache, :detour_provider_bytes], bytes),
+      else: runtime
   end
 
   def bind_asset(policy, asset, path, refinement, state_at) do
+    {policy, _} = bind_provider(policy, asset, path, refinement, state_at)
+    policy
+  end
+
+  defp bind_provider(policy, asset, path, refinement, state_at) do
     id = asset.id
 
     if selection = policy.assets[id][:keep_out_detours] do
@@ -43,7 +61,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Detours do
             selection == true or name in selection,
             do: {name, path.sessions[{id, name}].session}
 
-      set =
+      {set, bytes} =
         Budget.time_stage("keep_out_prepare", fn ->
           cells =
             if Enum.any?(rules, fn {_, s} -> s.kind in ["body_limb", "moon_limb"] end) do
@@ -67,7 +85,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Detours do
               %{id: name, axis: s.axis, low: s.low, high: s.high, reference: ref}
             end
 
-          KeepOut.new!(cones, inconclusive: :defer, instrument: &__MODULE__.measure/2)
+          set = KeepOut.new!(cones, inconclusive: :defer, instrument: &__MODULE__.measure/2)
+          {set, if(cells, do: byte_size(cells), else: 0)}
         end)
 
       reusable =
@@ -75,9 +94,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Detours do
           s.kind == "inertial" or Orbital.Astro.Environment.Provider.deterministic?(s.scene)
         end)
 
-      update_in(policy.assets[id], &Map.merge(&1, %{keep_out: set, detour_reuse: reusable}))
+      {update_in(policy.assets[id], &Map.merge(&1, %{keep_out: set, detour_reuse: reusable})),
+       bytes}
     else
-      policy
+      {policy, 0}
     end
   end
 

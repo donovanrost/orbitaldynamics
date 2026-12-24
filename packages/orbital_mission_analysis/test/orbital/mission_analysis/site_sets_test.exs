@@ -30,9 +30,10 @@ defmodule Orbital.MissionAnalysis.SiteSetsTest do
     }
 
     options = %{sites: %{"site" => %{"priority" => 1, "service" => %{"seconds" => 1}}}}
-    initial = {:ok, [], [], %{"a" => %{}}, %{route_screens: true}}
 
-    for words <- [46_422, 8_000_000] do
+    for {words, bytes} <- [{46_422, 0}, {46_422, 32 * 1024 * 1024}, {8_000_000, 0}] do
+      cache = %{route_screens: true, detour_provider_bytes: bytes}
+      initial = {:ok, [], [], %{"a" => %{}}, cache}
       Process.flag(:min_bin_vheap_size, words)
       before = threshold.()
       at = fn _, _ -> throw({:sample, threshold.()}) end
@@ -52,7 +53,8 @@ defmodule Orbital.MissionAnalysis.SiteSetsTest do
                  )
                )
 
-      if words == 46_422, do: assert(during > before), else: assert(during == before)
+      assert during >= div(bytes + 4 * 1024 * 1024, :erlang.system_info(:wordsize))
+      if words == 8_000_000, do: assert(during == before)
       assert threshold.() == before
     end
   end

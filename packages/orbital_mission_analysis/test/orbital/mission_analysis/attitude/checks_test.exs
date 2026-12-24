@@ -59,13 +59,9 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.ChecksTest do
   test "only a decisive violation skips paths, including a screened violation" do
     for check <- [assess("violated"), fn c -> {:screened, :witness, c} end] do
       assert {:infeasible, :resource_feasibility_violated, _, _} =
-               Checks.run(
-                 :before_paths,
-                 @cache,
-                 %{},
-                 fn _ -> flunk("unexpected path check") end,
-                 check
-               )
+               Checks.early(check.(@cache), @cache, %{}, fn _ ->
+                 flunk("unexpected path check")
+               end)
     end
   end
 
@@ -78,9 +74,13 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.ChecksTest do
           else: {path, :path_issue, %{"path_checks" => :failure}, %{cache | path: :failed}}
       end
 
-      old = Checks.run(:after_paths, @cache, %{}, paths, assess(status))
-      actual = Checks.run(:before_paths, @cache, %{}, paths, assess(status))
-      assert elem(old, 0) == :ok == (elem(actual, 0) == :ok)
+      old =
+        with {:ok, points, details, checked} <- paths.(@cache) do
+          Checks.finish(assess(status).(checked), points, details)
+        end
+
+      actual = Checks.early(assess(status).(@cache), @cache, %{}, paths)
+      assert match?({:ok, _, _, _}, old) == match?({:ok, _, _, _}, actual)
 
       cond do
         status == "violated" ->
@@ -103,15 +103,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.ChecksTest do
 
   test "hard errors and exhausted budgets propagate without further checks" do
     error = {:error, :resource_evaluation_budget_exhausted, @cache}
-    assert Checks.run(:before_paths, @cache, %{}, fn _ -> flunk() end, fn _ -> error end) == error
+    assert Checks.early(error, @cache, %{}, fn _ -> flunk() end) == error
 
     assert {:error, :path_evaluation_budget_exhausted, %{resource: %{evaluations: 7}}} =
-             Checks.run(
-               :before_paths,
-               @cache,
-               %{},
-               fn c -> {:error, :path_evaluation_budget_exhausted, c} end,
-               assess("unknown")
-             )
+             Checks.early(assess("unknown").(@cache), @cache, %{}, fn c ->
+               {:error, :path_evaluation_budget_exhausted, c}
+             end)
   end
 end

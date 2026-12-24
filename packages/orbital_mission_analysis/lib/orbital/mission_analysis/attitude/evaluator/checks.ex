@@ -17,19 +17,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.Checks do
 
   def order(_, _, _), do: :after_paths
 
-  # Route audits assess the assembled timeline separately.
-  def run(:paths_only, cache, _details, paths, _assess), do: paths.(cache)
-
-  def run(:after_paths, cache, _details, paths, assess) do
-    with {:ok, points, details, checked} <- paths.(cache) do
-      finish(assess.(checked), points, details)
-    end
-  end
-
-  def run(:before_paths, cache, details, paths, assess) do
+  def early(result, cache, details, paths) do
     Budget.count_stage("early_resource_assessments")
 
-    case assess.(cache) do
+    case result do
       {:error, _, _} = error ->
         error
 
@@ -52,12 +43,12 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.Checks do
     end
   end
 
-  defp finish({:screened, witness, cache}, _, details),
+  def finish({:screened, witness, cache}, _, details),
     do:
       {:infeasible, :resource_feasibility_violated, Map.put(details, "route_screen", witness),
        cache}
 
-  defp finish({:ok, evidence, cache}, points, details) do
+  def finish({:ok, evidence, cache}, points, details) do
     details = Map.put(details, "resource_checks", Runner.brief(evidence))
 
     case evidence["status"] do
@@ -68,5 +59,5 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.Checks do
     end
   end
 
-  defp finish({:error, _, _} = error, _, _), do: error
+  def finish({:error, _, _} = error, _, _), do: error
 end

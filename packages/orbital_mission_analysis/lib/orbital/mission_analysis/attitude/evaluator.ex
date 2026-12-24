@@ -1434,6 +1434,16 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               )
             end
 
+          result =
+            case result do
+              {:ok, profile, details, cache} when order == :after_paths ->
+                assess(asset, request, t, profile, timeline, policy, state_at, cache)
+                |> Checks.finish(profile, details)
+
+              other ->
+                other
+            end
+
           if policy.assets[asset.id][:keep_out] && Budget.timing?(),
             do: Orbital.MissionAnalysis.Attitude.Detours.count_attempt(result)
 
@@ -1615,7 +1625,6 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               outgoing,
               following,
               details,
-              timeline,
               order
             )
         end
@@ -1754,7 +1763,6 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
          outgoing,
          following,
          details,
-         timeline,
          order
        ) do
     start = first["epoch_s"]
@@ -1794,47 +1802,33 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               {outgoing, details, []}
           end
 
-        with {:ok, next} <- outgoing do
-          paths = fn ctx ->
-            with {:ok, _, checked, ctx} <-
-                   check_paths(
-                     asset,
-                     request,
-                     session,
-                     start,
-                     stop,
-                     points,
-                     incoming,
-                     outgoing,
-                     following,
-                     config,
-                     policy,
-                     state_at,
-                     details,
-                     ctx
-                   ) do
-              if suffix != [] && !ctx[:route_replay] do
-                check_suffix(asset, suffix, next, policy, state_at, points, checked, ctx)
-              else
-                {:ok, points, checked, ctx}
-              end
-            end
+        with {:ok, next} <- outgoing,
+             {:ok, _, checked, cache} <-
+               check_paths(
+                 asset,
+                 request,
+                 session,
+                 start,
+                 stop,
+                 points,
+                 incoming,
+                 outgoing,
+                 following,
+                 config,
+                 policy,
+                 state_at,
+                 details,
+                 order,
+                 cache
+               ) do
+          if suffix != [] && !cache[:route_replay] do
+            check_suffix(asset, suffix, next, policy, state_at, points, checked, cache)
+          else
+            {:ok, points, checked, cache}
           end
-
-          Checks.run(order, cache, details, paths, fn ctx ->
-            candidate = %{
-              "asset_id" => asset.id,
-              "request_id" => request.id,
-              "starts_at_s" => start,
-              "ends_at_s" => stop,
-              "attitude_profile" => points
-            }
-
-            proposed = Enum.sort_by([candidate | timeline], & &1["starts_at_s"])
-            ResourceRunner.assess(asset, proposed, policy, state_at, ctx)
-          end)
         else
           {:infeasible, _} -> {:infeasible, :outgoing_transition, details, cache}
+          other -> other
         end
 
       {status, reason, cache} when status in [:infeasible, :unknown] ->
@@ -1864,6 +1858,61 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     }
   end
 
+  defp assess(asset, request, start, points, timeline, policy, state_at, cache) do
+    candidate = %{
+      "asset_id" => asset.id,
+      "request_id" => request.id,
+      "starts_at_s" => start,
+      "ends_at_s" => start + request.duration_s,
+      "attitude_profile" => points
+    }
+
+    proposed = Enum.sort_by([candidate | timeline], & &1["starts_at_s"])
+    ResourceRunner.assess(asset, proposed, policy, state_at, cache)
+  end
+
+  # Only the first proposed booking has an empty timeline. Keep the
+  # path-first route free of speculative state and assessment closures.
+  defp check_paths(
+         asset,
+         request,
+         session,
+         start,
+         stop,
+         points,
+         incoming,
+         outgoing,
+         nil,
+         config,
+         policy,
+         state_at,
+         details,
+         :before_paths,
+         cache
+       ) do
+    trial = assess(asset, request, start, points, [], policy, state_at, cache)
+
+    Checks.early(trial, cache, details, fn ctx ->
+      check_paths(
+        asset,
+        request,
+        session,
+        start,
+        stop,
+        points,
+        incoming,
+        outgoing,
+        nil,
+        config,
+        policy,
+        state_at,
+        details,
+        :paths_only,
+        ctx
+      )
+    end)
+  end
+
   defp check_paths(
          asset,
          request,
@@ -1878,8 +1927,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
          policy,
          state_at,
          details,
+         order,
          cache
-       ) do
+       )
+       when order in [:paths_only, :after_paths] do
     at = fn t, cache ->
       Tracking.orientation(asset, request, session, t, config, policy, state_at, cache)
     end
