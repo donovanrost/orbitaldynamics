@@ -63,7 +63,22 @@ defmodule Orbital.MissionVerification.PlanValidation.Thermal do
       timeline = Orbital.MissionVerification.PlanValidation.ResourceTimeline.segments(i, r, asset)
 
       if c["solar_absorption"] do
-        solar_levels(r, asset, m, path, c, timeline, policy)
+        panels =
+          for row <- i["study"]["resources"]["assets"][asset],
+              row["model"] == "battery",
+              panel <- get_in(row, ["configuration", "generation", "panels"]) || [],
+              panel["drive"],
+              do: panel
+
+        solar_levels(
+          r,
+          asset,
+          m,
+          path,
+          put_in(c, ["solar_absorption", "panels"], panels),
+          timeline,
+          policy
+        )
       else
         times = [h["starts_at_s"] | Enum.map(timeline, & &1.b)]
 
@@ -303,7 +318,22 @@ defmodule Orbital.MissionVerification.PlanValidation.Thermal do
 
     fraction *
       Enum.sum_by(solar["surfaces"], fn surface ->
-        normal = Quaternion.rotate(q, Arguments.unit!(surface["normal_body"], "normal"))
+        normal =
+          if id = surface["array"] do
+            [panel] = Enum.filter(solar["panels"], &(&1["id"] == id))
+            sample = m["array_samples"][id]
+            n = Orbital.MissionVerification.PlanValidation.ArrayGeometry.normal(panel, sample, q)
+
+            if V.norm(V.subtract(n, List.to_tuple(sample["normal_inertial"]))) > 1.0e-9,
+              do: raise(ArgumentError, "thermal array normal")
+
+            case surface["side"] do
+              "front" -> n
+              "back" -> V.scale(n, -1)
+            end
+          else
+            Quaternion.rotate(q, Arguments.unit!(surface["normal_body"], "normal"))
+          end
 
         max(0, V.dot(normal, u)) * solar["irradiance_w_m2"] * surface["area_m2"] *
           surface["absorptivity"]

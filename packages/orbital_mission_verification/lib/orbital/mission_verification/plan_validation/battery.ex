@@ -194,7 +194,13 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
                 {s.load, metrics == %{}}
 
               c["generation"]["kind"] == "solar_array" ->
-                solar(c["generation"], ratings, metrics["generation_evidence"])
+                solar(
+                  c["generation"],
+                  ratings,
+                  metrics["generation_evidence"],
+                  s,
+                  sample["evaluated_at_s"]
+                )
 
               true ->
                 {Map.get(s, :generation, c["generation"]["power_w"]),
@@ -322,10 +328,23 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
     {next, power, checks}
   end
 
-  defp solar(g, ratings, e) do
+  defp solar(g, ratings, e, segment, t) do
+    driven = Enum.any?(g["panels"], &Map.has_key?(&1, "drive"))
+
+    pose =
+      if driven, do: Orbital.MissionVerification.PlanValidation.ResourceTimeline.pose(segment, t)
+
     f = e["visible_fraction"]
     limit = g["max_array_input_w"]
     flux = g["solar_irradiance_w_m2"] || get_in(g, ["irradiance", "solar_irradiance_w_m2"])
+
+    flux =
+      if driven and get_in(g, ["irradiance", "kind"]) == "inverse_square" do
+        ratio = g["irradiance"]["reference_distance_km"] / e["solar_range_km"]
+        g["irradiance"]["reference_irradiance_w_m2"] * ratio * ratio
+      else
+        flux
+      end
 
     ok =
       is_number(f) and f >= 0 and f <= 1 and e["spacecraft_sunlit"] == f > 0 and
@@ -359,7 +378,10 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
         expected = if limit, do: obs["array_terminal_w"], else: obs["generation_w"]
 
         ok =
-          ok and p["id"] == obs["id"] and p["id"] == r["id"] and cosine >= -1 and cosine <= 1 and
+          ok and
+            (is_nil(p["drive"]) or
+               Orbital.MissionVerification.PlanValidation.ArrayGeometry.check(p, obs, e, pose)) and
+            p["id"] == obs["id"] and p["id"] == r["id"] and cosine >= -1 and cosine <= 1 and
             is_number(incident) and incident >= 0 and
             ((cosine > 0 and p["area_m2"] > 0) or incident == 0) and
             (is_nil(flux) or C.near?(incident, flux * max(0, cosine) * p["area_m2"])) and
@@ -370,13 +392,22 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
 
     bus = min(total, limit || total) * g["bus_efficiency"]
 
+    variant =
+      cond do
+        driven -> "articulated_solar_array_v1"
+        limit -> "conditioned_solar_array_v2"
+        true -> "body_fixed_solar_array_v1"
+      end
+
+    ok = ok and e["model"] == variant
+
     ok =
       if limit do
-        ok and e["model"] == "conditioned_solar_array_v2" and
+        ok and
           C.near?(e["array_terminal_w"], total) and
           C.near?(e["array_clipped_w"], max(0, total - limit)) and C.near?(e["bus_w"], bus)
       else
-        ok and e["model"] == "body_fixed_solar_array_v1"
+        ok
       end
 
     {bus, ok}

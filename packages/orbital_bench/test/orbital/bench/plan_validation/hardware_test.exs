@@ -75,6 +75,47 @@ defmodule Orbital.Bench.PlanValidation.HardwareTest do
     {:ok, Map.put(ctx, :baseline, ctx.snapshots["baseline_snapshot.json"])}
   end
 
+  test "independent reconstruction of pinned drive power rejects changed articulation" do
+    {mission, study, _, opts} = scenario("", 40)
+
+    drive =
+      Application.app_dir(:orbital_components, "priv/examples/drive_instance.json")
+      |> File.read!()
+      |> Orbital.Components.Catalog.decode!()
+
+    study =
+      update_in(study, ~w(spacecraft_designs demo-3 instances), fn instances ->
+        Enum.map(instances, fn
+          %{"id" => "panel"} = p -> put_in(p, ["mounting", Access.at(0), "drive"], "motor")
+          p -> p
+        end) ++ [drive]
+      end)
+
+    snapshot = Reference.create!(mission, study, opts)
+    checked = Checker.snapshot(snapshot)
+    assert checked["status"] == "passed", inspect(checked["issues"])
+
+    path =
+      ~w(payload report attitude_planning resource_feasibility assets demo-3 models) ++
+        [
+          Access.at(0),
+          "levels",
+          Access.at(0),
+          "samples",
+          Access.at(1),
+          "metrics",
+          "generation_evidence",
+          "panels",
+          Access.at(0),
+          "drive",
+          "angles_deg",
+          Access.at(0)
+        ]
+
+    bad = update_in(snapshot, path, &(&1 + 1)) |> F.rehash()
+    assert Enum.any?(Checker.snapshot(bad)["issues"], &(&1["code"] == "battery_metrics"))
+  end
+
   test "unconditioned panel power is checked against the saved observations" do
     {mission, study, _, opts} = scenario("", 40)
     snapshot = Reference.create!(mission, study, opts)

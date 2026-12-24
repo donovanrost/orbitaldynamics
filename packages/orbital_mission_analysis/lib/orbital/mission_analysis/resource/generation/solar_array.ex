@@ -402,7 +402,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   defp generation(input, environment, s) do
     with {:ok, ray, range, fraction, regime, margin} <-
            illumination(input.spacecraft_state, environment, s) do
-      panel_power(input, s, ray, flux(s, range), fraction, regime, margin)
+      panel_power(input, s, ray, flux(s, range), fraction, regime, margin, range)
     end
   end
 
@@ -551,7 +551,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     }
   end
 
-  defp panel_power(input, s, sun, irradiance, fraction, regime, margin) do
+  defp panel_power(input, s, sun, irradiance, fraction, regime, margin, range) do
     rotation = body_rotation(input.pointing.quaternion)
     sunlit = fraction > 0
 
@@ -622,7 +622,13 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     electrical =
       if states,
-        do: Map.merge(electrical, %{"model" => "articulated_solar_array_v1", "arrays" => states}),
+        do:
+          Map.merge(electrical, %{
+            "model" => "articulated_solar_array_v1",
+            "arrays" => states,
+            "quaternion_wxyz" => Tuple.to_list(input.pointing.quaternion),
+            "solar_range_km" => range || :null
+          }),
         else: electrical
 
     {:ok, watts,
