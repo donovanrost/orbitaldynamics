@@ -8,6 +8,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     NativeGrid,
     Policy,
     Strategy,
+    TerminalBound,
     Replay
   }
 
@@ -495,8 +496,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
             # Keep only the last accepted ledger. A rejected insertion cannot
             # overwrite it, and a sampled success supersedes an earlier bound.
             if get_in(next, [:proposal_bounds, asset.id]) do
-              fallback = %{"method" => "sampled_full_timeline"}
-              {:ok, report, put_in(next, [:proposal_bounds, asset.id, :ledger], fallback)}
+              ledger = TerminalBound.ledger(report["models"])
+              {:ok, report, put_in(next, [:proposal_bounds, asset.id, :ledger], ledger)}
             else
               {:ok, report, next}
             end
@@ -799,6 +800,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   @doc false
   def sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
     {models, native} = Strategy.prepare(models, asset, policy, state_at, cache, idle?)
+    models = TerminalBound.prepare(models, asset, segments, policy, state_at, cache, idle?)
     grids = sample_grids(segments, boundaries, policy, native)
 
     proofs =
@@ -870,18 +872,26 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     statuses = Enum.map(levels, & &1["status"])
 
-    {%{
-       "id" => model.id,
-       "status" => status(statuses),
-       "assumptions" => model.assumptions,
-       "state_comparison" => Orbital.MissionAnalysis.Resource.Comparison.summarize(levels),
-       "resolution_status" =>
-         if(length(Enum.uniq(statuses)) == 1,
-           do: "agrees_across_tested_steps",
-           else: "changes_across_tested_steps"
-         ),
-       "levels" => report_levels(levels)
-     }, cache}
+    row = %{
+      "id" => model.id,
+      "status" => status(statuses),
+      "assumptions" => model.assumptions,
+      "state_comparison" => Orbital.MissionAnalysis.Resource.Comparison.summarize(levels),
+      "resolution_status" =>
+        if(length(Enum.uniq(statuses)) == 1,
+          do: "agrees_across_tested_steps",
+          else: "changes_across_tested_steps"
+        ),
+      "levels" => report_levels(levels)
+    }
+
+    row =
+      if row["status"] == "supported" and
+           Enum.any?(levels, &Map.has_key?(&1, "reserve_certificate")),
+         do: Map.put(row, "resolution_status", "certified_by_terminal_bound"),
+         else: row
+
+    {row, cache}
   end
 
   defp model_search(
@@ -1358,7 +1368,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       end
 
     acc =
-      if acc.last < stop and acc.uncovered == [],
+      if acc.last < stop and acc.uncovered == [] and not is_map_key(acc, :tail_proof),
         do: halt_unknown(acc, acc.last, stop, "resource_timeline_incomplete"),
         else: acc
 
@@ -1372,21 +1382,30 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
            Enum.reduce(intervals, 0, fn {_, a, b}, width -> max(width, b - a) end)}
       end
 
-    {%{
-       "sample_step_s" => step,
-       "status" => status(acc.statuses),
-       "initial_state" => model.initial,
-       "samples" => Enum.reverse(acc.samples),
-       "requested_interval_count" => requested,
-       "propagated_interval_count" => acc.propagated,
-       "maximum_requested_interval_s" => width,
-       "state_extrema" => acc.extrema,
-       "minimum_margins" => acc.margins,
-       "first_issue" => acc.first_issue,
-       "uncovered_intervals" => acc.uncovered,
-       "evaluated_through_s" => acc.last,
-       "final_state" => if(acc.uncovered == [], do: acc.state, else: :null)
-     }, cache}
+    row = %{
+      "sample_step_s" => step,
+      "status" => status(acc.statuses),
+      "initial_state" => model.initial,
+      "samples" => Enum.reverse(acc.samples),
+      "requested_interval_count" => requested,
+      "propagated_interval_count" => acc.propagated,
+      "maximum_requested_interval_s" => width,
+      "state_extrema" => acc.extrema,
+      "minimum_margins" => acc.margins,
+      "first_issue" => acc.first_issue,
+      "uncovered_intervals" => acc.uncovered,
+      "evaluated_through_s" => acc.last,
+      "final_state" => if(acc.uncovered == [], do: acc.state, else: :null)
+    }
+
+    if proof = acc[:tail_proof] do
+      {row
+       |> Map.drop(~w(state_extrema minimum_margins))
+       |> Map.put("final_state", :null)
+       |> Map.put("reserve_certificate", proof), cache}
+    else
+      {row, cache}
+    end
   end
 
   defp orientation(

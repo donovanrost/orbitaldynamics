@@ -1,6 +1,8 @@
 //! Held midpoint commands. Keep arithmetic and tie rules synchronized with
 //! Attitude.Articulation. The working buffer commits only with battery energy.
+mod enclosure;
 use super::{decode, dot, geometry, grid, motion, Handle, Model, Stop, Summary};
+use enclosure::{Cone, Probe, Proof, Reason};
 use orbital_trajectory::V;
 use rustler::Binary;
 use std::f64::consts::PI;
@@ -9,7 +11,7 @@ const RAD: f64 = PI / 180.;
 type Triple = (f64, f64, f64);
 type Joint = (Triple, f64, f64, f64, f64, Option<f64>);
 type Pair = (f64, f64);
-#[derive(Clone, Copy, rustler::NifTuple)]
+#[derive(Clone, Copy, Default, rustler::NifTuple)]
 struct Totals {
     ideal: f64,
     actual: f64,
@@ -275,7 +277,7 @@ impl Array {
         c
     }
 }
-type Output = (Summary, Vec<(Vec<Pair>, Totals)>);
+type Output = (Summary, Vec<(Vec<Pair>, Totals)>, Reason, Option<Proof>);
 #[rustler::nif(schedule = "DirtyCpu")]
 fn articulated(
     source: Handle,
@@ -285,6 +287,7 @@ fn articulated(
     pose: (Vec<Panel>, Option<motion::Command>),
     loads: Pair,
     state: (f64, f64, f64),
+    (skip, cone, audit): (usize, Option<Cone>, Option<Proof>),
 ) -> Option<Output> {
     let source = decode(source).ok()?;
     let (panels, cmd) = pose;
@@ -326,8 +329,33 @@ fn articulated(
     }
     let mut pending = arrays.clone();
     let times = grid::epochs(span, &boundaries)?;
-    let mut acc = Summary::new(state, span.0);
-    for &end in &times[1..] {
+    let mut acc = Summary::new(state, *times.get(skip)?);
+    let mut reason = Reason::Exact;
+    let mut enclosed = None;
+    let probe = if let Some(cone) = cone {
+        if cmd.is_some() || skip != 0 || audit.is_some() {
+            return None;
+        }
+        match Probe::new(&arrays, cone, times.len()) {
+            Ok(p) => {
+                reason = Reason::Transient;
+                Some(p)
+            }
+            Err(r) => {
+                reason = r;
+                None
+            }
+        }
+    } else {
+        None
+    };
+    if audit
+        .as_ref()
+        .is_some_and(|rows| rows.len() != arrays.len())
+    {
+        return None;
+    }
+    for &end in &times[skip + 1..] {
         let Some(t) = grid::midpoint(acc.last, end) else {
             acc.stop = Some(Stop::EpochResolution);
             break;
@@ -347,9 +375,15 @@ fn articulated(
                 None => None,
             };
             let mut total = 0.;
-            for (prev, panel) in arrays.iter().zip(&mut pending) {
+            for (i, (prev, panel)) in arrays.iter().zip(&mut pending).enumerate() {
                 *panel = *prev;
                 let c = panel.step(rotation, g.ray, dt, flux * fraction);
+                if audit
+                    .as_ref()
+                    .is_some_and(|rows| !enclosure::verify(panel, c, &rows[i]))
+                {
+                    return None;
+                }
                 total += fraction
                     * (flux * c)
                     * panel.area
@@ -367,6 +401,23 @@ fn articulated(
             break;
         }
         std::mem::swap(&mut arrays, &mut pending);
+        if let Some(p) = &probe {
+            if end < span.1 && p.entered(&arrays) {
+                // A mandatory contact edge can be one ulp from another.
+                // Never certify across a gap the scalar sampler cannot resolve.
+                if times[acc.count..]
+                    .windows(2)
+                    .all(|w| grid::midpoint(w[0], w[1]).is_some())
+                {
+                    enclosed = Some(p.proof.clone());
+                    reason = Reason::Enclosed;
+                    break;
+                }
+                reason = Reason::Unresolved;
+                // Resume exactly; the first unresolvable edge stops the batch.
+                break;
+            }
+        }
     }
     Some((
         acc,
@@ -379,5 +430,7 @@ fn articulated(
                 )
             })
             .collect(),
+        reason,
+        enclosed,
     ))
 }

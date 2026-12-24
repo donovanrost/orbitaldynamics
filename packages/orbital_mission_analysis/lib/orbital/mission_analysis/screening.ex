@@ -146,7 +146,13 @@ defmodule Orbital.MissionAnalysis.Screening do
   def trajectory(refinement, asset, scene, a, b),
     do: call(refinement, :trajectory, [refinement, asset, scene, a, b], nil)
 
-  @optional_callbacks trajectory: 5,
+  @doc "Prepare illuminated runs and a Sun chord for a stationary battery tail."
+  @callback terminal_energy(struct(), struct(), map(), map()) :: map() | nil
+  def terminal_energy(refinement, asset, policy, cache),
+    do: call(refinement, :terminal_energy, [refinement, asset, policy, cache], nil)
+
+  @optional_callbacks terminal_energy: 4,
+                      trajectory: 5,
                       search_batch: 5,
                       idle_horizon: 6,
                       position_cells: 3,

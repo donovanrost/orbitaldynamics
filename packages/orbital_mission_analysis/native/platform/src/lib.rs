@@ -217,9 +217,9 @@ fn replay(
 }
 #[rustler::nif]
 fn abi_version() -> u32 {
-    4
+    5
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV4");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV5");
 
 #[cfg(test)]
 mod tests {

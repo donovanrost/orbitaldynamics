@@ -62,10 +62,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV4.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV5.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV4.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV5.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -95,7 +95,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV4.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV5.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -200,6 +200,209 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
 
         assert compare(f, scene, config: changed, fold: :append, prefix: prefix) ==
                  compare(f, scene, config: changed, fold: :append)
+      end
+    end
+
+    defp tracked(axes, rate \\ 1) do
+      joints =
+        for axis <- axes do
+          %{
+            "axis_body" => axis,
+            "min_deg" => -170,
+            "max_deg" => 170,
+            "initial_deg" => 0,
+            "park_deg" => -20,
+            "max_rate_deg_s" => rate,
+            "max_accel_deg_s2" => 0.2
+          }
+        end
+
+      update_in(config(), ["generation", "panels"], fn [p | ps] ->
+        [Map.put(p, "drive", %{"joints" => joints}) | ps]
+      end)
+    end
+
+    test "terminal bounds start at an exact grid point and never publish a predicted state", %{
+      scene: scene
+    } do
+      f = {_, _, a, b} = fixture(scene, false, 7200)
+      hold = %{segment(a, b, 12, "hold") | scope: "terminal"}
+
+      opts = [
+        config: tracked([[0, 1, 0]]),
+        segments: [hold],
+        steps: [10.0, 2.0, 1.0],
+        edges: [a + 50.125, a + 3000.5]
+      ]
+
+      {{%{"models" => [exact]}, count, _}, _} = replay(f, scene, true, opts)
+
+      {{{%{"models" => [row]}, used, _}, _}, times} =
+        Budget.with_stage_times(fn ->
+          replay(f, scene, true, [tail: :idle] ++ opts)
+        end)
+
+      assert times["array_tail_certificates"] == 3, inspect(times)
+      assert row["resolution_status"] == "certified_by_terminal_bound"
+      assert count - used == times["array_tail_avoided"]
+
+      for {level, actual} <- Enum.zip(row["levels"], exact["levels"]) do
+        proof = level["reserve_certificate"]
+        assert level["final_state"] == :null
+        assert proof["enclosed_at_s"] == level["evaluated_through_s"]
+        assert proof["lower_energy_wh"] <= actual["state_extrema"]["energy_wh"]["min"]
+        assert proof["end_lower_energy_wh"] <= actual["final_state"].value["energy_wh"]
+      end
+    end
+
+    test "bounded proposals preserve exact prefixes across pointing laws, commands and eclipse",
+         %{scene: scene} do
+      alias Orbital.Attitude.{Law, Profile}
+      :rand.seed(:exsss, {120, 782, 91})
+      f = {_, _, a, b} = fixture(scene, false, 7200)
+      z = {:inertial, {0, 0, 1}}
+      source = %{scene: scene, prepared_site: {:site, {5000, 3000, 2200}, nil}}
+
+      laws = [
+        Law.inertial({1, 0, 0, 0}),
+        Law.nadir(),
+        Law.sun_track(z),
+        Law.target_track(:site, z)
+      ]
+
+      for law <- laws,
+          axes <- [[[0, 1, 0]], [[0, 0, 1], [0, 1, 0]]],
+          kind <- ["track", "park", "fixed", "hold", "offset"] do
+        split = a + 10 + :rand.uniform() * 90
+        act = segment(a, split, 14, "activity")
+
+        activity =
+          Map.merge(act, %{
+            profile: Profile.law(a, split, law, :orbit, 0.1),
+            binding: {%{id: "target"}, source, %{}, %{max_evaluations: 1000}},
+            replay_identity: {:activity, "target", law}
+          })
+
+        angles = for _ <- axes, do: :rand.uniform() * 150 - 75
+
+        command =
+          case kind do
+            "offset" -> %{"kind" => "track", "offset_deg" => angles}
+            "fixed" -> %{"kind" => kind, "angles_deg" => angles}
+            _ -> %{"kind" => kind}
+          end
+
+        hold = %{segment(split, b, 8 + :rand.uniform() * 5, "hold") | scope: "terminal"}
+        hold = put_in(hold, [:mode, "parameters", "array_commands"], %{"panel-0" => command})
+        cfg = tracked(axes, 0.5 + 2 * :rand.uniform())
+        # Restrict elevation so only the principal branch fits.
+        cfg =
+          if length(axes) == 2 do
+            update_in(
+              cfg,
+              ["generation", "panels", Access.at(0), "drive", "joints", Access.at(1)],
+              &Map.merge(&1, %{"min_deg" => -80, "max_deg" => 80})
+            )
+          else
+            cfg
+          end
+
+        opts = [
+          config: cfg,
+          segments: [activity, hold],
+          steps: [9.0, 3.0],
+          fold: :append,
+          edges: [split + 1.125, a + 1600.125, b - 0.25]
+        ]
+
+        {{%{"models" => [exact]}, _, prefix}, _} = replay(f, scene, true, opts)
+
+        {{{%{"models" => [row]}, _, saved}, _}, stages} =
+          Budget.with_stage_times(fn ->
+            replay(f, scene, true, [tail: :route] ++ opts)
+          end)
+
+        assert saved === prefix
+        assert row["status"] == exact["status"]
+        assert row["status"] == "supported"
+
+        assert stages["array_tail_audited"] == 2, inspect({kind, axes, stages})
+
+        for {level, actual} <- Enum.zip(row["levels"], exact["levels"]) do
+          if proof = level["reserve_certificate"] do
+            assert proof["lower_energy_wh"] <= actual["state_extrema"]["energy_wh"]["min"]
+            assert proof["end_lower_energy_wh"] <= actual["final_state"].value["energy_wh"]
+          else
+            assert level === actual
+          end
+        end
+      end
+    end
+
+    test "failed bounds continue on the original ticks and retain exact violation evidence", %{
+      scene: scene
+    } do
+      f = {_, _, a, b} = fixture(scene, false, 1800)
+      hold = %{segment(a, b, 140, "hold") | scope: "terminal"}
+
+      opts = [
+        config: tracked([[0, 1, 0]]),
+        segments: [hold],
+        steps: [3.1, 7.25],
+        edges: [a + 17.125, a + 36.2, a + 85.6]
+      ]
+
+      exact = replay(f, scene, true, opts)
+
+      {result, stages} =
+        Budget.with_stage_times(fn -> replay(f, scene, true, [tail: :idle] ++ opts) end)
+
+      assert stages["array_tail_declined_reserve"] == 2
+      assert result === exact
+      assert {{%{"status" => "violated"}, _, _}, _} = result
+
+      for cfg <- [
+            tracked([[0, 1, 0]], 0.0001),
+            Map.put(tracked([[0, 1, 0]]), "max_discharge_bus_w", 5)
+          ] do
+        opts = Keyword.put(opts, :config, cfg)
+        assert replay(f, scene, true, [tail: :idle] ++ opts) === replay(f, scene, true, opts)
+      end
+    end
+
+    test "point-Sun replay, unresolved edges and an unreached enclosure retain exact behavior", %{
+      scene: scene
+    } do
+      f = {_, _, a, b} = fixture(scene, false, 1800)
+      hold = %{segment(a, b, 12, "hold") | scope: "terminal"}
+      drive = tracked([[0, 1, 0]])
+
+      point =
+        update_in(drive, ["generation"], fn g ->
+          g
+          |> Map.drop(~w(solar_radius_km event_search))
+          |> Map.put("shadow_model", "cylindrical_point_sun")
+        end)
+
+      <<bits::64>> = <<a + 500.0::float>>
+      <<adjacent::float>> = <<bits + 1::64>>
+
+      for {cfg, edges, reason} <- [
+            {point, [], nil},
+            {tracked([[0, 1, 0]], 0.0001), [], "transient"},
+            {drive, [a + 500.0, adjacent], "unresolved"},
+            {Map.put(drive, "max_discharge_bus_w", 11), [], "discharge"}
+          ] do
+        opts = [config: cfg, segments: [hold], steps: [7.0], edges: edges]
+
+        {actual, stages} =
+          Budget.with_stage_times(fn ->
+            replay(f, scene, true, [tail: :idle] ++ opts)
+          end)
+
+        assert actual === replay(f, scene, true, opts)
+        if reason, do: assert(stages["array_tail_declined_" <> reason] == 1, inspect(stages))
+        refute stages["array_tail_certificates"]
       end
     end
 
@@ -364,6 +567,8 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       boundaries = opts[:edges] || []
 
       cache = %{
+        values: %{},
+        evaluations: 0,
         resource: %{policy: resources, evaluations: 0},
         resource_state_at: sample,
         resource_mesh: nil,
@@ -379,12 +584,49 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           _ -> cache
         end
 
+      cache =
+        if opts[:tail] do
+          cache =
+            cache
+            |> Map.put(:audit_terminal_bounds, true)
+            |> Map.put(:idle_battery_source, {sample, refinement})
+            |> put_in([:resource, :prepared], %{asset.id => models})
+
+          if opts[:tail] == :route do
+            energy =
+              Orbital.MissionReference.ReferenceResolution.IdleBattery.prepare_route(
+                asset,
+                policy,
+                refinement,
+                cache
+              )
+
+            Map.merge(cache, %{
+              battery_checkpoints: true,
+              proposal_bounds: %{asset.id => %{energy: energy}}
+            })
+          else
+            cache
+          end
+        else
+          cache
+        end
+
       ReplayCache.run(opts[:fold] == :checkpoint, fn ->
         Budget.with_admission(%{replay_evaluations: opts[:admission] || 100_000}, fn ->
           outcome =
             try do
               {:ok, report, next} =
-                Runner.sampled(asset, segments, boundaries, models, policy, sample, cache, false)
+                Runner.sampled(
+                  asset,
+                  segments,
+                  boundaries,
+                  models,
+                  policy,
+                  sample,
+                  cache,
+                  opts[:tail] == :idle
+                )
 
               {report, next.resource.evaluations, next[:resource_prefix]}
             rescue
@@ -858,7 +1100,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV4.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV5.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end

@@ -756,6 +756,10 @@ defmodule Orbital.MissionReference.ReferenceResolution.RefinedScreen do
   end
 
   @impl true
+  def terminal_energy(refinement, asset, policy, cache),
+    do: IdleBattery.prepare_route(asset, policy, refinement, cache)
+
+  @impl true
   def reserve_certificate(model, _asset, segments, {:route, prepared}, policy, _state_at, _cache) do
     IdleBattery.route(model.session, segments, prepared, policy)
   end

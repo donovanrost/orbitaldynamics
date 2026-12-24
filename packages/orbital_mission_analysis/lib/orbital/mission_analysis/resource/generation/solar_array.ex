@@ -35,7 +35,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
         grid = for t <- times, into: <<>>, do: <<t::float-native>>
 
-        Native.KernelV4.solar_contacts(
+        Native.KernelV5.solar_contacts(
           Orbital.Astro.Trajectory.handle(prepared),
           grid,
           radii,
@@ -523,6 +523,39 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   def fully_lit?({center, reach}, {axis, direction_error_km, radius}) do
     guard = reach + direction_error_km
     V.dot(center, axis) > guard or V.norm(V.cross(center, axis)) > radius + guard
+  end
+
+  @doc false
+  def terminal_cone({first, last, far}) do
+    # All topocentric rays originate in a ball around the chord midpoint.
+    # A tangent from the origin bounds their angular displacement.
+    center = V.scale(V.add(first, last), 0.5)
+    length = V.norm(center)
+    radius = (V.norm(V.subtract(first, last)) / 2 + far) / length + @bound_guard
+
+    if radius < 0.45 do
+      {V.scale(center, 1 / length), :math.asin(radius) + @bound_guard}
+    end
+  end
+
+  @doc false
+  def terminal_power(s, {_, _, far}, floors) do
+    {_, maximum} = s.range_bounds
+    irradiance = flux(s, (maximum + far) * (1 + @bound_guard)) * (1 - @bound_guard)
+
+    panels =
+      Enum.zip_with(s.panels, floors, fn panel, {box, cosine} ->
+        %{
+          "id" => panel.id,
+          "minimum_cosine" => cosine,
+          "joint_bounds_deg" => Enum.map(box, &Tuple.to_list/1),
+          "minimum_terminal_w" => irradiance * cosine * panel.effective_area
+        }
+      end)
+
+    watts = Enum.sum_by(panels, & &1["minimum_terminal_w"])
+    accepted = if is_number(s.input_limit), do: min(watts, s.input_limit), else: watts
+    {panels, accepted * s.bus_efficiency * (1 - @bound_guard)}
   end
 
   @doc "Lower bus generation in full sunlight for one fixed inertial pose."

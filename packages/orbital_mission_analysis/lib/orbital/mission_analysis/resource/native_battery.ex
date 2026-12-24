@@ -4,10 +4,10 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV4, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV5, as: Kernel
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive
-  alias Orbital.MissionAnalysis.Resource.NativeGrid
+  alias Orbital.MissionAnalysis.Resource.{NativeGrid, TerminalBound}
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Screening
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
@@ -97,64 +97,108 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
         state = acc.state
         initial = {state["energy_wh"] * 1.0, state["unserved_wh"], state["curtailed_wh"]}
 
-        Budget.time_stage("battery_kernel", fn ->
-          if is_map_key(state, "arrays") do
-            case Kernel.articulated(
-                   ctx.source,
-                   span,
-                   grid.edges,
-                   ctx.model,
-                   pose,
-                   {load * 1.0, phase * 1.0},
-                   initial
-                 ) do
-              {summary, outputs} ->
-                Map.put(summary, :arrays, unpack(ctx.session.generation_session.panels, outputs))
+        loads = {load * 1.0, phase * 1.0}
 
-              nil ->
-                nil
-            end
-          else
-            Kernel.replay(
-              ctx.source,
-              span,
-              grid.edges,
-              ctx.model,
-              pose,
-              {load * 1.0, phase * 1.0},
-              initial
-            )
-          end
-        end)
+        if is_map_key(state, "arrays") do
+          cone = TerminalBound.probe(ctx, s, pose, grid, acc, load + phase)
+          batch(ctx, grid, span, loads, pose, initial, {0, cone, nil})
+        else
+          Budget.time_stage("battery_kernel", fn ->
+            Kernel.replay(ctx.source, span, grid.edges, ctx.model, pose, loads, initial)
+          end)
+        end
       end
 
-    {acc, cache, done} =
+    {acc, cache, done} = commit(result, acc, cache, s, ctx.session)
+
+    {acc, cache, done, result} =
       case result do
-        %{count: k} = summary when k > 0 and k <= n ->
-          Budget.settle_replay!(k)
-          Budget.count_stage("battery_native_" <> s.phase, k)
-          {merge(acc, summary, ctx.session), update_in(cache.resource.evaluations, &(&1 + k)), k}
+        %{enclosure: floors, loads: {base, extra}} when is_list(floors) ->
+          proof = TerminalBound.certify(ctx, grid, acc, base + extra, floors)
+
+          if proof do
+            if ctx.tail.audit do
+              exact = resume(ctx, grid, s, span, result, acc, floors)
+              TerminalBound.audit!(exact, n - done, proof)
+            end
+
+            Budget.count_stage("array_tail_avoided", n - done)
+            {Map.put(acc, :tail_proof, proof), cache, done, result}
+          else
+            rest = resume(ctx, grid, s, span, result, acc, nil)
+            {next, cache, more} = commit(rest, acc, cache, s, ctx.session)
+            {next, cache, done + more, rest}
+          end
 
         _ ->
-          {acc, cache, 0}
+          {acc, cache, done, result}
       end
 
-    if done == n do
-      {%{acc | last: s.stop}, cache}
-    else
-      if is_map(result) do
-        Budget.count_stage("battery_prefix_stop")
-        Budget.count_stage("battery_stop_#{result.stop}")
-      end
+    cond do
+      done == n ->
+        {%{acc | last: s.stop}, cache}
 
-      if is_atom(result), do: Budget.count_stage("battery_gate_#{result}")
+      is_map_key(acc, :tail_proof) ->
+        {acc, cache}
 
-      Budget.time_stage("battery_scalar_" <> s.phase, fn ->
-        {next, cache} = scalar.(done, {acc, cache})
-        Budget.count_stage("battery_intervals_" <> s.phase, next.propagated - acc.propagated)
-        {next, cache}
-      end)
+      true ->
+        if is_map(result) do
+          Budget.count_stage("battery_prefix_stop")
+          Budget.count_stage("battery_stop_#{result.stop}")
+        end
+
+        if is_atom(result), do: Budget.count_stage("battery_gate_#{result}")
+
+        Budget.time_stage("battery_scalar_" <> s.phase, fn ->
+          {next, cache} = scalar.(done, {acc, cache})
+          Budget.count_stage("battery_intervals_" <> s.phase, next.propagated - acc.propagated)
+          {next, cache}
+        end)
     end
+  end
+
+  defp commit(%{count: k} = summary, acc, cache, s, session) when k > 0 do
+    Budget.settle_replay!(k)
+    Budget.count_stage("battery_native_" <> s.phase, k)
+    {merge(acc, summary, session), update_in(cache.resource.evaluations, &(&1 + k)), k}
+  end
+
+  defp commit(_, acc, cache, _, _), do: {acc, cache, 0}
+
+  # The original span owns the uniform tick origin, even on continuation.
+  defp resume(ctx, grid, s, span, result, acc, audit) do
+    {:ok, pose} = panel_pose(s, ctx.session.generation_session, acc.state)
+    initial = {elem(result.energy, 0), result.unserved, result.curtailed}
+    batch(ctx, grid, span, result.loads, pose, initial, {result.count, nil, audit})
+  end
+
+  defp batch(ctx, grid, span, loads, pose, initial, {_, cone, _} = options) do
+    Budget.time_stage("battery_kernel", fn ->
+      case Kernel.articulated(
+             ctx.source,
+             span,
+             grid.edges,
+             ctx.model,
+             pose,
+             loads,
+             initial,
+             options
+           ) do
+        {summary, outputs, reason, floors} ->
+          if cone do
+            if reason in [:transient, :enclosed],
+              do: Budget.count_stage("array_tail_transient", summary.count)
+
+            if is_nil(floors), do: TerminalBound.decline(reason)
+          end
+
+          arrays = unpack(ctx.session.generation_session.panels, outputs)
+          Map.merge(summary, %{arrays: arrays, enclosure: floors, loads: loads})
+
+        nil ->
+          nil
+      end
+    end)
   end
 
   @totals ~w(ideal_j_m2 achieved_j_m2 travel_s lag_s singular_s commanded_s joint_limited_s peak_rate_deg_s peak_accel_deg_s2)
