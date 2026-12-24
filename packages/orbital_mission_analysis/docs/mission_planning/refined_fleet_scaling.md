@@ -1282,6 +1282,25 @@ decisions, verdicts, physics digests and evaluation counts matched across
 both builds and all four runs per fleet. Byte parity was measured on this arm64
 host. Other platforms may use different math libraries.
 
+#### Battery and reaction-wheel replay
+
+On a 64-spacecraft mixed day with 2,000 sites, 40 s demand and a 60 s
+resource cadence, two production runs per build in opposite orders gave
+the following means. Both builds checked wheel momentum and torque.
+Sampled replay includes native kernel time.
+
+| State-dependent slew timing | Wall before → after (s) | Sampled replay before → after (s) | Bookings |
+|---|---:|---:|---:|
+| Off | 443.7 → 205.8 | 266.2 → 13.6 | 2,326 |
+| On | 456.6 → 234.3 | 257.3 → 13.5 | 2,325 |
+
+All schedules, states and rejection evidence matched within each pair.
+Prefix reuse saved 4,878,562 model evaluations with timing off and
+4,853,228 with timing on, including one initial evaluation per prefix
+hit. Only `model_evaluation_count` and the digests covering that count
+changed. Battery-only mixed and illumination days at their usual cadences
+retained all eight digests, with mean wall changes of +0.54% and −1.34%.
+
 #### Full fleet with native battery replay
 
 Each comparison uses the preceding fused-contact run as its control. Each
