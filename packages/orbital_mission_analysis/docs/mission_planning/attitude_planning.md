@@ -316,8 +316,10 @@ history under `attitude_planning.standby_certificates`, keyed by spacecraft.
 The bounded summary carries `standby_certificate` on its asset row. For
 `phase_energy_lower_bound`, each phase gives its span, scope, mode, load,
 generation floor and lower bounds on entering, minimum and ending energy.
-Activity scopes identify requests. A sampled fallback records
-`sampled_full_timeline`. Final transition, horizon and resource checks run
+Activity scopes identify requests. For articulated panels,
+[`terminal_hold_lower_bound`](solar_generation.md#terminal-hold-reserve-certificate)
+records the result separately for each cadence after exact prefix replay.
+A sampled fallback records `sampled_full_timeline`. Final transition, horizon and resource checks run
 without these certificates on booked spacecraft. A disagreement stops
 publication. The bounded planner starts a [fresh independent audit](refined_fleet_scaling.md#parallel-audits-for-bounded-verified-routes)
 after the winner's demand snapshot validates. Retries may reuse matching

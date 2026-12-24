@@ -224,8 +224,10 @@ Changing cadence changes the simulated drive and the energy quadrature.
 Each level replays from the declared initial state. All configured levels
 must support a booking. A coarse rejection can end a trial early. Reused
 prefixes carry full joint state and depend on the drive, cadence, modes,
-phase clocks and shared contact mesh. History-free fixed-pose certificates
-and truncated energy screens are unavailable for articulated panels.
+phase clocks and shared contact mesh. A proposal can certify the remaining
+[stationary hold](#terminal-hold-reserve-certificate) after replaying its
+actual joint history. The fixed-pose phase transfers and truncated energy
+screen still decline because they lack that history.
 
 Full reports give each interval's endpoints, midpoint panel normal, signed
 incidence cosine, joint angles, rates, accelerations and unrestricted ideal
@@ -270,6 +272,60 @@ At the start of service in the 5 s run the panel is still near +69° while
 the optimum is near −146°. The panel faces away from the Sun during service
 as it winds back, explaining much of the loss.
 
+### Terminal hold reserve certificate
+
+A compact proposal with a single battery may finish its last inertially
+stationary hold with a lower bound. The same check applies to an idle
+timeline consisting of one such hold. Each cadence starts from its own
+exact state. Activities, maneuvers and the initial part of the hold still
+run on their original grids. Booked spacecraft receive a separate exact
+final replay. Full traces, multiple resources, cylindrical shadow and
+unsupported inputs keep ordinary replay.
+
+The reference adapter encloses all spacecraft-to-Sun directions using the
+interpolated Sun chord and a bound on spacecraft distance from the origin.
+For a tracking hinge the native solver bounds the direction of the projected
+ray over this cone. A possible travel gap or multiple windings widens the
+range to include both stops before applying the commanded offset and
+clamping. Two-axis tracking needs a single interior solution throughout the
+cone. Ambiguous branches, singular tracking directions and poorly conditioned
+motion fall back to sampling. Park and fixed commands supply their own goals.
+A hold command brakes toward the natural stopping point.
+
+For a joint with angle `x`, signed rate `v` and acceleration limit `a`, let
+`p = x + v × |v| / (2a)`. During acceleration and coast, `p` moves toward
+the target. During braking it stays fixed. The angle stays between the
+extremes of the incoming angle, stopping point and target, including during
+a reversal. After each exact interval the solver checks that both `x` and
+`p` lie in the interval enclosing all possible goals. Once every joint
+passes, repeated retargeting preserves that enclosure at endpoints and
+midpoints. The reported box includes a roundoff allowance for the remaining
+updates.
+
+The normal at the box center can rotate by at most the sum of the joint
+half-widths. Adding that angle and the Sun cone radius to the center
+incidence angle gives a lower cosine after clipping at zero. The calculation
+uses maximum Sun distance, panel areas, array input clipping and bus
+efficiency. Only fully illuminated runs shortened at both ends by the
+midpoint allowance receive generation credit. Possible penumbra receives
+zero. Starting at the exact enclosure energy, the battery integrates loads,
+charge limits, efficiencies and capacity clipping in chronological order.
+The maximum load must fit the discharge rating. The lower minimum after
+roundoff must exceed reserve. An inconclusive result resumes exact replay
+at the next original tick, without moving the phase clock.
+
+A supported model with at least one bounded level reports
+`certified_by_terminal_bound`. Its bounded levels carry a
+`terminal_hold_lower_bound` reserve certificate with the enclosure epoch,
+exact energy there, panel boxes and cosine floors, credited sunlight,
+midpoint erosion, roundoff allowance and lower minimum and ending Wh.
+The exact prefix ends at `evaluated_through_s`. The level has no sampled
+extrema for the whole horizon and `final_state` is null. A bound never
+becomes a replay checkpoint. For verification, setting the
+`orbital_mission_analysis` application option `audit_terminal_bounds` to
+`true` runs every skipped interval and checks joint containment, positive
+midpoint cosine, minimum charge and ending charge against the certificate.
+
 ### Installation and replay
 
 For catalog-backed hardware, add the [drive instance](../../../orbital_components/priv/examples/drive_instance.json)
@@ -281,7 +337,7 @@ The drive mount supplies the ordered axes, initial and park angles. Use
 See [linked thermal surfaces](thermal_resource.md) for absorbed heat.
 
 Rebuild the optional platform library with
-`packages/orbital_mission_analysis/native/platform/build` and load ABI 4 on
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 5 on
 each worker. Compact finite-Sun replay batches supported stationary poses
 and constant-acceleration motion. Activity laws and unsupported intervals
 use scalar evaluation. The independent checker reconstructs normals from
