@@ -108,6 +108,9 @@ missions retain their existing packet format and behavior.
 
 When a native battery session certifies trajectory coverage for the same
 sampler, the platform kernel can also advance wheels on the shared grid.
+Wheel-only assets use scalar replay. The stage times for `resource_wheels`
+and `resource_battery` are included in `resource_sampled_replay`.
+
 For a fixed attitude with zero body rate and acceleration, motor demand
 is the projection of the disturbance torque. The kernel still rotates
 momentum into and out of the inertial frame at each interval and checks

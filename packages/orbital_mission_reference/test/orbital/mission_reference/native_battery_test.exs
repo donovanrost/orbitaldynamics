@@ -498,6 +498,78 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end
     end
 
+    test "identity holds preserve signed zeros and minimax stays scalar", %{scene: scene} do
+      f = {asset, _, a, b} = fixture(scene, false, 90)
+
+      hold =
+        segment(a, b, 12, "hold", %{"quaternion_wxyz" => [1, 0, 0, 0]})
+        |> Map.put(:activity_type, nil)
+
+      for {n, law} <- [{3, "pseudoinverse"}, {4, "pseudoinverse"}, {4, "minimax"}],
+          zero <- [0, -0.0] do
+        cfg =
+          Map.merge(wheels(n, 10), %{
+            "initial_momentum_nms" => List.duplicate(zero, n),
+            "disturbance_torque_body_nm" => [0, 0, 0],
+            "allocation" => law
+          })
+
+        wheel = prepared("array", ReactionWheels, cfg, asset, scene)
+
+        {_, times} =
+          Budget.with_stage_times(fn ->
+            compare(f, scene, models: fn battery -> [battery, wheel] end, segments: [hold])
+          end)
+
+        assert times["wheels_native_hold"] == if(law == "minimax", do: nil, else: 90)
+      end
+    end
+
+    test "a terminal hold keeps the slew endpoint's normalization order", %{scene: scene} do
+      alias Orbital.Attitude.Motion
+      alias Orbital.Foundation.Quaternion
+      f = {asset, _, a, b} = fixture(scene, false, 90)
+
+      start = %{
+        "epoch_s" => a,
+        "quaternion_wxyz" => [1, 0, 0, 0],
+        "angular_velocity_inertial_deg_s" => [0, 0, 0]
+      }
+
+      dest = %{start | "epoch_s" => b, "quaternion_wxyz" => [5, 15, 20, 8]}
+      limits = %{max_rate_deg_s: 10, max_accel_deg_s2: 5, settling_s: 0}
+      {:ok, plan} = Motion.transition(start, dest, limits, :terminal)
+      q = Motion.at_epoch(plan, b - 1).quaternion
+      refute Quaternion.new!(q) === Quaternion.new!(Quaternion.new!(q))
+
+      segments =
+        for phase <- plan["phases"], phase["ends_after_s"] > phase["starts_after_s"] do
+          first = a + phase["starts_after_s"]
+          last = a + phase["ends_after_s"]
+
+          %{
+            mixed_segment(first, last, phase["kind"], 12, false)
+            | profile: Orbital.Attitude.Profile.motion(plan),
+              replay_identity: {:motion, a, phase, plan["phases"]}
+          }
+        end
+
+      cfg = Map.put(wheels(3, 100), "max_motor_torque_nm", [100, 100, 100])
+      wheel = prepared("array", ReactionWheels, cfg, asset, scene)
+      battery_config = Map.put(config(), "phase_load_w", Map.new(segments, &{&1.phase, 0}))
+
+      {_, times} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene,
+            config: battery_config,
+            models: fn battery -> [wheel, battery] end,
+            segments: segments
+          )
+        end)
+
+      assert Map.fetch!(times, "wheels_native_hold") > 0
+    end
+
     test "append prefixes are independent of sibling reuse, rejection and changed boundaries", %{
       scene: scene
     } do
