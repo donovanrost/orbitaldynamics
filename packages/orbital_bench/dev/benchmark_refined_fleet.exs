@@ -13,6 +13,7 @@ size = String.to_integer(size_arg)
       design: :string,
       thermal: :string,
       circuit: :boolean,
+      circuit_parallel: :integer,
       wheels: :string,
       keep_out_detours: :boolean,
       tracking_arrays: :boolean,
@@ -291,7 +292,7 @@ study =
   if opts[:circuit] do
     record = Application.app_dir(:orbital_components, "priv/examples/circuit_cell.json")
              |> File.read!() |> :json.decode()
-    design = %{"series" => 7, "parallel" => 4, "charge_converter_efficiency" => 0.9,
+    design = %{"series" => 7, "parallel" => Keyword.get(opts, :circuit_parallel, 4), "charge_converter_efficiency" => 0.9,
                "discharge_converter_efficiency" => 0.9}
     linked = opts[:thermal] == "network"
 

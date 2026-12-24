@@ -123,6 +123,7 @@ def main():
     parser.add_argument("--keep-out-detours", action="store_true")
     parser.add_argument("--tracking-arrays", action="store_true")
     parser.add_argument("--circuit", action="store_true")
+    parser.add_argument("--circuit-parallel", type=int, default=4)
     parser.add_argument("--thermal", choices=["single", "network"])
     parser.add_argument("--wheels", choices=["battery", "resource", "timing"])
     parser.add_argument("--design", choices=["illumination", "mixed"], default="illumination")
@@ -194,7 +195,7 @@ def main():
     if options.keep_out_detours:
         command.append("--keep-out-detours")
     if options.circuit:
-        command.append("--circuit")
+        command.extend(["--circuit", "--circuit-parallel", str(options.circuit_parallel)])
     if options.thermal:
         command.extend(["--thermal", options.thermal])
     if options.wheels:

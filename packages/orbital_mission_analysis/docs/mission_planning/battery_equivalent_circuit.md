@@ -192,3 +192,10 @@ reserve violation returns the suffix to scalar replay, even during an
 already recorded reserve excursion in a paired thermal network. The fleet
 benchmark accepts `--circuit --wheels battery` for a 60 s cadence and
 `--thermal network` for the paired case.
+
+The default 7s4p benchmark pack has 312.9 Wh of reference energy. At 298 K
+and full charge with no polarization it can supply 580.6 W at the bus.
+Braking can retain the 500 W reflecting mode and add 200 W. Without enough
+solar input, that peak exceeds the 6 A per-cell rating even though the
+unrated 50 Wh control accepts it. Use `--circuit --circuit-parallel 6` for
+a 469.35 Wh pack that carries this peak at the initial 70% SOC.
