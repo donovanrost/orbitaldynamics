@@ -1283,6 +1283,16 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                   )
               }
 
+              if status == "violated" and acc.first_issue == :null and is_map_key(next, "soc") do
+                for check <- result.checks, check.status == :violated do
+                  reason = (check.details || %{})["reason"]
+
+                  Budget.count_stage(
+                    Enum.join(["circuit_violation", segment.mode["name"], check.id, reason], "_")
+                  )
+                end
+              end
+
               issue =
                 if status != "supported" and acc.first_issue == :null,
                   do: evidence,

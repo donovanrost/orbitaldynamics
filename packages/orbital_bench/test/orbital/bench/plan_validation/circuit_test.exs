@@ -192,5 +192,16 @@ defmodule Orbital.Bench.PlanValidation.CircuitTest do
     assert r.metrics["cv_substeps"] > 0
     assert_in_delta s["soc"], z, 1.0e-4
     assert_in_delta s["polarization_v"], w, 0.002
+
+    # Fixed resistance makes the whole taper a single linear system.
+    linear = put_in(c, ["cell", "charge_ohm"], List.duplicate([0.04, 0.04], 5))
+    start = %{Circuit.initial(linear) | "soc" => 0.96}
+    [z, w, _, _, heat] = Oracle.integrate(Oracle.prepare(linear), [0.96, 0, 0, 0, 0], 20, 120)
+    {:ok, s, r} = Circuit.step(start, Circuit.prepare(linear), 298, 20, 120)
+    assert r.metrics["cv_substeps"] == 1
+    assert r.metrics["substeps"] == 1
+    assert_in_delta s["soc"], z, 1.0e-10
+    assert_in_delta s["polarization_v"], w, 1.0e-10
+    assert_in_delta s["heat_j"], heat, 1.0e-7
   end
 end

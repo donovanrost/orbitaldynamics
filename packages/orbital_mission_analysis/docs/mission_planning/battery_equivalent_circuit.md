@@ -107,9 +107,13 @@ temperature without an additional capacity correction.
 The resource samples generation at the midpoint. The integrator predicts
 current at the start of each piece, then corrects it at predicted midpoint
 SOC and the exponential mean polarization. With current held constant,
-v₁ approaches iR₁ exponentially. The zero-RC constant-voltage phase uses
-the exact exponential for a linear OCV segment with frozen resistance.
-With RC the voltage-limited step is at most 0.1 C₁R₁R₀/(R₁ + R₀).
+v₁ approaches iR₁ exponentially. During constant-voltage charge,
+R₀i + v₁ = U − Vmax. On each linear OCV segment the solver integrates
+the two exponential modes of current and polarization exactly for frozen
+R₀ (one mode without RC). It predicts midpoint SOC from the integrated
+charge, then repeats the solve with R₀ at that midpoint. Resistor heat is
+the integral of i(U − Vmax) less the change in capacitor energy.
+During discharge at cutoff with RC the step is at most 0.1 C₁R₁R₀/(R₁ + R₀).
 A held-current estimate locates SOC knots and endpoints. The solver keeps
 one bracket per transition and refines it to a billionth of the proposed
 piece duration, bounded between 0.1 ns and 10 µs. Exceeding 4096 pieces yields unknown. These sampled checks have no

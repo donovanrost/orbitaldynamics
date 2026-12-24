@@ -98,7 +98,11 @@ impl Interval<'_> {
         let (u, r, e, j) = self.properties(z);
         let x = u - v;
         let p = self.p;
-        let (limit, kind) = if self.blocked || (p < 0. && z >= 1.) || (p > 0. && z <= 0.) {
+        let (limit, kind) = if self.blocked
+            || (p < 0. && x >= c.max_v)
+            || (p < 0. && z >= 1.)
+            || (p > 0. && z <= 0.)
+        {
             (0., Mode::Blocked)
         } else if p > 0. {
             (
@@ -137,6 +141,37 @@ impl Interval<'_> {
             j,
             available,
         })
+    }
+    // Solve the homogeneous CV system in (current, polarization).
+    // The slow root follows from the determinant to avoid cancellation.
+    fn taper(&self, v: f64, a: &Point, r: f64, h: f64) -> (f64, f64, f64) {
+        let c = self.cell;
+        let za = c.z[a.j];
+        let zb = c.z[a.j + 1];
+        let k = (self.properties(zb).0 - self.properties(za).0) / (zb - za) / c.q;
+        let i = if r == a.r { a.i } else { a.i * a.r / r };
+        let mean = |x: f64| if x == 0. { 1. } else { decay(x) / x };
+        let (avg, w) = if self.rp == 0. {
+            (i * mean(k * h / r), 0.)
+        } else {
+            let a = (k + self.rp / self.tau) / r;
+            let b = 1. / self.tau;
+            let gap = ((a - b) * (a - b) + 4. * self.rp * b * b / r).sqrt();
+            let fast = (a + b + gap) / 2.;
+            let slow = k * b / (r * fast);
+            let di = -a * i + b * v / r;
+            let dv = (self.rp * i - v) * b;
+            let fi = -(di + slow * i) / gap;
+            let fv = -(dv + slow * v) / gap;
+            let x = slow * h;
+            let y = fast * h;
+            (
+                (i - fi) * mean(x) + fi * mean(y),
+                v - (v - fv) * decay(x) - fv * decay(y),
+            )
+        };
+        let work = avg * h * (r * i + v - k * avg * h / 2.);
+        (avg, w, (work - c.rc * (w - v) * (w + v) / 2.).max(0.))
     }
     fn relax(&self, v: f64, i: f64, h: f64) -> (f64, f64, f64) {
         if self.rp == 0. {
@@ -216,9 +251,6 @@ impl Batch {
             }
             let a = m.current(z, v)?;
             let mut h = dt - time;
-            if a.mode == Mode::Cv && rp > 0. {
-                h = h.min(0.1 * m.tau * a.r / (a.r + rp))
-            }
             let tol = (h * 1e-9).clamp(1e-10, 1e-5);
             let mut left = 0.;
             let mut right = None;
@@ -229,22 +261,19 @@ impl Batch {
                 let (_, mean, _) = m.relax(v, a.i, h);
                 let mid = (z - a.i * h / (2. * c.q)).clamp(0., 1.);
                 let b = m.current(mid, mean)?;
-                let (i, square) = if a.mode == Mode::Cv && rp == 0. && a.i < 0. {
-                    let za = c.z[a.j];
-                    let zb = c.z[a.j + 1];
-                    let slope = (m.properties(zb).0 - m.properties(za).0) / (zb - za);
-                    let x = slope * h / (a.r * c.q);
-                    if x > 0. {
-                        (a.i * decay(x) / x, a.i * a.i * decay(2. * x) / (2. * x))
-                    } else {
-                        (a.i, a.i * a.i)
-                    }
+                let (i, w, avg, irreversible) = if a.mode == Mode::Cv {
+                    let (predicted, _, _) = m.taper(v, &a, a.r, h);
+                    let r = m
+                        .properties((z - predicted * h / (2. * c.q)).clamp(0., 1.))
+                        .1;
+                    let (amps, w, joules) = m.taper(v, &a, r, h);
+                    (amps, w, 0., joules)
                 } else {
-                    (b.i, b.i * b.i)
+                    let (w, avg, loss) = m.relax(v, b.i, h);
+                    (b.i, w, avg, b.i * b.i * b.r * h + loss)
                 };
                 let raw = z - i * h / c.q;
                 let next = raw.clamp(0., 1.);
-                let (w, avg, loss) = m.relax(v, i, h);
                 let last = m.current(next, w)?;
                 let event = a.mode != b.mode || a.mode != last.mode || a.j != last.j || raw != next;
                 if event && h - left > tol {
@@ -280,17 +309,22 @@ impl Batch {
                 }
                 let delivered = if a.mode == Mode::Power {
                     p
-                } else if a.mode == Mode::Cv && rp == 0. {
+                } else if a.mode == Mode::Cv {
                     i * c.max_v
                 } else {
-                    i * (m.properties((z + next) / 2.).0 - avg) - square * b.r
+                    i * (m.properties((z + next) / 2.).0 - avg) - i * i * b.r
                 };
                 let gap = (p - delivered) * scale * h / 3600.;
                 if p < 0. {
                     spill += (-gap / c.ec).max(0.)
                 }
                 capability = capability.min((a.available.min(last.available) - p) * scale * c.ed);
-                heat += (square * b.r * h + loss - i * temp * b.e * h) * scale;
+                let entropy = if a.mode == Mode::Cv {
+                    m.properties((z + next) / 2.).2
+                } else {
+                    b.e
+                };
+                heat += (irreversible - i * temp * entropy * h) * scale;
                 ah += i.abs() * c.np * h / 3600.;
                 z = next;
                 v = w;

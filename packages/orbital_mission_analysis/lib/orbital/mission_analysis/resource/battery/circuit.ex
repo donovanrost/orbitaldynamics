@@ -188,8 +188,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
         m.p > 0 and z <= 0 ->
           {0.0, :empty}
 
-        m.p < 0 and z >= 1 ->
-          {0.0, :full}
+        m.p < 0 and (x >= m.max_v or z >= 1) ->
+          {0.0, :ceiling}
 
         m.p > 0 ->
           smaller(
@@ -346,7 +346,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
 
     h =
       cond do
-        mode in [:cv, :cutoff] and m.rp > 0 -> min(h, 0.1 * m.tau * r / (r + m.rp))
+        mode == :cutoff and m.rp > 0 -> min(h, 0.1 * m.tau * r / (r + m.rp))
         mode == :cutoff -> min(h, 1.0)
         true -> h
       end
@@ -356,6 +356,39 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
     advance(m, next, dt)
   end
 
+  defp mean_decay(x) when x == 0, do: 1.0
+  defp mean_decay(x), do: decay(x) / x
+
+  # During CV, R i + v = U - Vmax. Differentiating gives a homogeneous
+  # two-state linear system in (i,v). Evaluate its two real decay modes
+  # and use terminal work minus capacitor storage to integrate both losses.
+  defp taper(m, v, i, r, j, h) do
+    za = elem(m.z, j)
+    zb = elem(m.z, j + 1)
+    k = (elem(properties(m, zb), 0) - elem(properties(m, za), 0)) / (zb - za) / m.q
+
+    {avg, w} =
+      if m.rp == 0 do
+        {i * mean_decay(k * h / r), 0.0}
+      else
+        a = (k + m.rp / m.tau) / r
+        b = 1 / m.tau
+        gap = :math.sqrt((a - b) * (a - b) + 4 * m.rp * b * b / r)
+        fast = (a + b + gap) / 2
+        slow = k * b / (r * fast)
+        di = -a * i + b * v / r
+        dv = (m.rp * i - v) * b
+        fi = -(di + slow * i) / gap
+        fv = -(dv + slow * v) / gap
+        x = slow * h
+        y = fast * h
+        {(i - fi) * mean_decay(x) + fi * mean_decay(y), v - (v - fv) * decay(x) - fv * decay(y)}
+      end
+
+    work = avg * h * (r * i + v - k * avg * h / 2)
+    {avg, w, max(0.0, work - m.rc * (w - v) * (w + v) / 2)}
+  end
+
   # Bisect changes of regime. Within a smooth piece use the predicted
   # midpoint SOC and the exact mean RC voltage under the starting current.
   defp piece(m, s, {i, mode, _, r, _, j, available} = start, h, lo, hi, tol) do
@@ -363,20 +396,22 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
     mid = clamp(s.z - i * h / (2 * m.q))
     {a, kind, _, res, e, _, _} = current(m, mid, mean)
 
-    {a, square} =
-      if mode == :cv and m.rp == 0 and i < 0 do
-        za = elem(m.z, j)
-        zb = elem(m.z, j + 1)
-        slope = (elem(properties(m, zb), 0) - elem(properties(m, za), 0)) / (zb - za)
-        x = slope * h / (r * m.q)
-        if x > 0, do: {i * decay(x) / x, i * i * decay(2 * x) / (2 * x)}, else: {i, i * i}
+    {a, v, avg, irreversible} =
+      if mode == :cv do
+        {predicted, _, _} = taper(m, s.v, i, r, j, h)
+        {_, resistance, _, _} = properties(m, clamp(s.z - predicted * h / (2 * m.q)))
+
+        {amps, w, joules} =
+          taper(m, s.v, if(r == resistance, do: i, else: i * r / resistance), resistance, j, h)
+
+        {amps, w, 0.0, joules}
       else
-        {a, a * a}
+        {w, avg, loss} = relax(m, s.v, a, h)
+        {a, w, avg, a * a * res * h + loss}
       end
 
     raw = s.z - a * h / m.q
     z = clamp(raw)
-    {v, avg, loss} = relax(m, s.v, a, h)
     {last, finish, u, _, _, k, cap} = current(m, z, v)
 
     # Keep one bracket for the whole event. A linear SOC prediction
@@ -407,14 +442,15 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
         delivered =
           cond do
             not limited -> m.p
-            mode == :cv and m.rp == 0 -> a * m.max_v
-            true -> a * (elem(properties(m, clamp((s.z + z) / 2)), 0) - avg) - square * res
+            mode == :cv -> a * m.max_v
+            true -> a * (elem(properties(m, clamp((s.z + z) / 2)), 0) - avg) - a * a * res
           end
 
         gap = (m.p - delivered) * m.scale * h / 3600
         margin = (min(available, cap) - m.p) * m.scale * m.ed
         first = m.p > 0 and limited and s.crossing == :null
-        heat = (square * res * h + loss - a * m.temp * e * h) * m.scale
+        entropy = if mode == :cv, do: elem(properties(m, (s.z + z) / 2), 2), else: e
+        heat = (irreversible - a * m.temp * entropy * h) * m.scale
 
         %{
           s

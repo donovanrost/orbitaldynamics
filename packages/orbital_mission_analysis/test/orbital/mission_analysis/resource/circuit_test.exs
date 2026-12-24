@@ -205,9 +205,9 @@ defmodule Orbital.MissionAnalysis.Resource.CircuitTest do
     assert_in_delta r.metrics["current_a"] * r.metrics["terminal_v"], 6, 1.0e-12
 
     stiff =
-      rc(c) |> Map.put("initial_soc", 0.99) |> put_in(["cell", "rc", "capacitance_f"], 0.001)
+      rc(c) |> Map.put("initial_soc", 0.05) |> put_in(["cell", "rc", "capacitance_f"], 0.001)
 
-    {:ok, x, result} = run(stiff, 10, 30)
+    {:ok, x, result} = run(stiff, -10, 30)
     assert Result.status(result) == "unknown"
     assert x == Circuit.initial(stiff)
   end
