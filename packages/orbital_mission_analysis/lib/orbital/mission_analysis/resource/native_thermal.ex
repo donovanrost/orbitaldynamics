@@ -103,6 +103,15 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
 
         net =
           Map.merge(net, %{
+            circuit:
+              if(ctx.battery && ctx.battery.session.circuit,
+                do:
+                  Tuple.insert_at(
+                    NativeBattery.initial(ctx.battery.session, acc.state),
+                    2,
+                    s.battery_node
+                  )
+              ),
             bounds: bounds,
             skip: skip,
             continuing_reserve: continuing_reserve?(ctx, acc)
@@ -114,7 +123,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
 
         summary =
           Budget.time_stage("thermal_kernel", fn ->
-            Native.KernelV6.thermal(
+            Native.KernelV7.thermal(
               ctx.source,
               span,
               grid.edges,
@@ -178,6 +187,8 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
 
   defp continuing_reserve?(%{battery: nil}, _), do: false
 
+  defp continuing_reserve?(%{battery: %{session: %{storage: :equivalent_circuit}}}, _), do: false
+
   defp continuing_reserve?(ctx, acc) do
     acc.first_issue != :null and "violated" in acc.statuses and
       acc.state["energy_wh"] < ctx.battery.model.reserve and
@@ -194,7 +205,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
          {:ok, {panels, _}} <- NativeBattery.panel_pose(seg, b.session.generation_session, state) do
       {:ok,
        {b.model, panels, {load * 1.0, phase * 1.0},
-        {state["energy_wh"] * 1.0, state["unserved_wh"], state["curtailed_wh"]}}}
+        if(b.session.circuit, do: {0.0, 0.0, 0.0}, else: NativeBattery.initial(b.session, state))}}
     end
   end
 
@@ -263,8 +274,8 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
       end
 
     acc =
-      if r.battery do
-        NativeBattery.merge(acc, r.battery, s.battery.session)
+      if battery = r.battery || r.circuit do
+        NativeBattery.merge(acc, battery, s.battery.session)
       else
         %{acc | last: r.last, propagated: acc.propagated + r.count}
       end

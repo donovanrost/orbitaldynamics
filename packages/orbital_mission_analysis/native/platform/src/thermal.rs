@@ -1,6 +1,7 @@
 //! Compact thermal replay. Stop at new violations for scalar evidence. A
 //! reachable limit uses dense output, with scalar evidence at new crossings.
 mod dense;
+use super::circuit;
 use super::{decode, dot, geometry, grid, motion, Binary, Handle, Model, Panel, Summary};
 
 const MAX: usize = 32;
@@ -26,6 +27,7 @@ struct Network {
     budget: usize,
     skip: usize,
     continuing_reserve: bool,
+    circuit: Option<(circuit::Cell, circuit::State, Option<usize>)>,
 }
 #[derive(rustler::NifUnitEnum)]
 enum Halt {
@@ -45,6 +47,7 @@ struct Report {
     count: usize,
     last: f64,
     battery: Option<Summary>,
+    circuit: Option<circuit::Batch>,
     stop: Option<Halt>,
     below_reserve: usize,
     last_violated: bool,
@@ -295,7 +298,14 @@ fn thermal(
             .map(|b| b.iter().map(|v| v.2).collect())
             .collect(),
         eclipse_heating: 0,
-        battery: battery.as_ref().map(|b| Summary::new(b.3, start)),
+        circuit: net
+            .circuit
+            .as_ref()
+            .map(|c| circuit::Batch::new(c.1, start)),
+        battery: battery
+            .as_ref()
+            .filter(|_| net.circuit.is_none())
+            .map(|b| Summary::new(b.3, start)),
     };
     let linear = net.edges.iter().all(|e| e.3 == 0.)
         && net.surfaces.iter().all(|s| s.5 == 0.)
@@ -359,6 +369,27 @@ fn thermal(
         } else if !net.surfaces.is_empty() || battery.is_some() {
             return None;
         }
+        // Only commit the electrical prefix after the thermal solver accepts.
+        let mut candidate = out.circuit;
+        if let Some((cell, _, node)) = &net.circuit {
+            let (_, _, (base, phase), _) = battery.as_ref()?;
+            let temp = match node {
+                Some(i) if *i < n => Some(t[*i]),
+                Some(_) => return None,
+                None => None,
+            };
+            let Some(heat) =
+                candidate
+                    .as_mut()?
+                    .advance(cell, watts - (*base + load) - *phase, end, temp)
+            else {
+                out.stop = Some(Halt::BatteryCheck);
+                break;
+            };
+            if let Some(i) = node {
+                nodes[*i].1 += heat;
+            }
+        }
         let sys = System {
             nodes: &nodes,
             edges: &net.edges,
@@ -371,7 +402,8 @@ fn thermal(
             }
         };
         let mut violated = scan.violated;
-        if let Some((m, _, (base, phase), _)) = &mut battery {
+        out.circuit = candidate;
+        if let Some((m, _, (base, phase), _)) = battery.as_mut().filter(|_| net.circuit.is_none()) {
             let summary = out.battery.as_mut()?;
             let reserve = m.reserve;
             // Scalar replay already recorded this excursion. Keep the

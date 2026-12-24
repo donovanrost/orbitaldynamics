@@ -523,6 +523,19 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # full therefore also occurs (or occurred earlier) on the real timeline.
   defp energy_screen(
          _,
+         [%{module: Battery, session: %{storage: :equivalent_circuit}}],
+         _,
+         _,
+         _,
+         _,
+         %{energy_screen: true} = cache
+       ) do
+    Budget.count_stage("circuit_energy_screen_declined")
+    {nil, cache}
+  end
+
+  defp energy_screen(
+         _,
          [%{initial: %{"arrays" => _}}],
          _,
          _,
@@ -602,6 +615,20 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   end
 
   defp energy_screen(_, _, _, _, _, _, cache), do: {nil, cache}
+
+  defp route_proof(
+         _,
+         [%{module: Battery, session: %{storage: :equivalent_circuit}}],
+         _,
+         _,
+         _,
+         _,
+         %{proposal_bounds: _} = cache,
+         false
+       ) do
+    Budget.count_stage("circuit_route_declined")
+    {nil, cache}
+  end
 
   defp route_proof(
          asset,

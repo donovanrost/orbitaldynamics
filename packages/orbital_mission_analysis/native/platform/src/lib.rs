@@ -1,6 +1,7 @@
 //! Compact finite-Sun battery replay. Only supported intervals commit.
 //! Keep operation order in sync with Battery.balance and SolarArray.panel_power.
 mod arrays;
+mod circuit;
 mod grid;
 mod hold;
 mod motion;
@@ -106,7 +107,7 @@ impl Model {
 // Preserve BEAM min/max ties and integer-valued inputs. Tags identify the
 // incoming energy (1) and configured capacity (2); computed values are floats.
 type Energy = (f64, u8);
-#[derive(rustler::NifUnitEnum)]
+#[derive(rustler::NifUnitEnum, Clone, Copy)]
 enum Stop {
     EpochResolution,
     SolarInput,
@@ -202,24 +203,93 @@ fn replay(
     loads: (f64, f64),
     state: (f64, f64, f64),
 ) -> Option<Summary> {
+    replay_store(
+        source,
+        span,
+        boundaries,
+        &model,
+        pose,
+        loads,
+        Summary::new(state, span.0),
+    )
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn circuit(
+    source: Handle,
+    span: grid::Span,
+    boundaries: Binary,
+    model: Model,
+    pose: (Vec<Panel>, Option<motion::Command>),
+    loads: (f64, f64),
+    state: (circuit::Cell, circuit::State),
+) -> Option<circuit::Batch> {
+    replay_store(
+        source,
+        span,
+        boundaries,
+        &model,
+        pose,
+        loads,
+        (&state.0, circuit::Batch::new(state.1, span.0)),
+    )
+    .map(|s| s.1)
+}
+
+trait Storage {
+    fn last(&self) -> f64;
+    fn stop(&mut self, reason: Stop);
+    fn step(&mut self, m: &Model, net: f64, end: f64) -> bool;
+}
+impl Storage for Summary {
+    fn last(&self) -> f64 {
+        self.last
+    }
+    fn stop(&mut self, reason: Stop) {
+        self.stop = Some(reason)
+    }
+    fn step(&mut self, m: &Model, net: f64, end: f64) -> bool {
+        self.advance(m, net, end)
+    }
+}
+impl Storage for (&circuit::Cell, circuit::Batch) {
+    fn last(&self) -> f64 {
+        self.1.last
+    }
+    fn stop(&mut self, reason: Stop) {
+        self.1.stop = Some(reason)
+    }
+    fn step(&mut self, _: &Model, net: f64, end: f64) -> bool {
+        self.1.advance(self.0, net, end, None).is_some()
+    }
+}
+fn replay_store<S: Storage>(
+    source: Handle,
+    span: grid::Span,
+    boundaries: Binary,
+    model: &Model,
+    pose: (Vec<Panel>, Option<motion::Command>),
+    loads: (f64, f64),
+    mut acc: S,
+) -> Option<S> {
     let source = decode(source).ok()?;
     let (panels, command) = pose;
     if !(1..=32).contains(&panels.len()) || span.0 < source.first() || span.1 > source.last() {
         return None;
     }
     let times = grid::epochs(span, &boundaries)?;
-    let mut acc = Summary::new(state, span.0);
+
     for &end in &times[1..] {
-        let Some(t) = grid::midpoint(acc.last, end) else {
-            acc.stop = Some(Stop::EpochResolution);
+        let Some(t) = grid::midpoint(acc.last(), end) else {
+            acc.stop(Stop::EpochResolution);
             break;
         };
         let Some(watts) = model.watts(&source, t, &panels, command) else {
-            acc.stop = Some(Stop::SolarInput);
+            acc.stop(Stop::SolarInput);
             break;
         };
-        if !acc.advance(&model, watts - loads.0 - loads.1, end) {
-            acc.stop = Some(Stop::BatteryCheck);
+        if !acc.step(model, watts - loads.0 - loads.1, end) {
+            acc.stop(Stop::BatteryCheck);
             break;
         }
     }
@@ -227,9 +297,9 @@ fn replay(
 }
 #[rustler::nif]
 fn abi_version() -> u32 {
-    6
+    7
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV6");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV7");
 
 #[cfg(test)]
 mod tests {

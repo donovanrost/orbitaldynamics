@@ -203,7 +203,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
     end
   end
 
-  def route(session, segments, prepared, policy) do
+  def route(%Battery.Session{storage: :equivalent_circuit}, _, _, _), do: nil
+
+  def route(%Battery.Session{storage: :energy} = session, segments, prepared, policy) do
     c = session.configuration
     start = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
     hours = (Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop) - start) / 3600

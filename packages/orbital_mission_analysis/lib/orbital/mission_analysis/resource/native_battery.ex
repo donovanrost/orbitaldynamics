@@ -4,7 +4,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV6, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV7, as: Kernel
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive
   alias Orbital.MissionAnalysis.Resource.{NativeGrid, TerminalBound}
@@ -19,7 +19,6 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
           module: Battery,
           session:
             %Battery.Session{
-              storage: :energy,
               known_parameters: true,
               generation_module: SolarArray,
               generation_session: %{shadow_model: "finite_sun", unknown_panels: false} = solar
@@ -36,6 +35,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     with true <- Orbital.MissionAnalysis.Native.available?(),
          {^state_at, refinement} <-
            cache[:contact_source] || cache[:idle_battery_source] || cache[:path_source],
+         false <- session.storage == :equivalent_circuit and is_map_key(solar, :drives),
          true <- Battery.replay_deterministic?(session),
          {first, last} when first <= a and b <= last <- solar.coverage,
          true <-
@@ -61,10 +61,10 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
         distance: optional(solar.reference_distance),
         input_limit: optional(solar.input_limit),
         bus: solar.bus_efficiency * 1.0,
-        capacity: c["capacity_wh"] * 1.0,
-        reserve: c["reserve_wh"] * 1.0,
-        charge: c["charge_efficiency"] * 1.0,
-        discharge: c["discharge_efficiency"] * 1.0,
+        capacity: Map.get(c, "capacity_wh", 0.0) * 1.0,
+        reserve: Map.get(c, "reserve_wh", 0.0) * 1.0,
+        charge: Map.get(c, "charge_efficiency", 0.0) * 1.0,
+        discharge: Map.get(c, "discharge_efficiency", 0.0) * 1.0,
         charge_limit: optional(session.charge_limit),
         discharge_limit: optional(session.discharge_limit)
       }
@@ -96,7 +96,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
            phase when is_number(phase) <- c["phase_load_w"][s.phase],
            {:ok, pose} <- panel_pose(s, ctx.session.generation_session, acc.state) do
         state = acc.state
-        initial = {state["energy_wh"] * 1.0, state["unserved_wh"], state["curtailed_wh"]}
+        initial = initial(ctx.session, state)
 
         loads = {load * 1.0, phase * 1.0}
 
@@ -105,7 +105,13 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
           batch(ctx, grid, span, loads, pose, initial, {0, cone, nil})
         else
           Budget.time_stage("battery_kernel", fn ->
-            Kernel.replay(ctx.source, span, grid.edges, ctx.model, pose, loads, initial)
+            case ctx.session.storage do
+              :energy ->
+                Kernel.replay(ctx.source, span, grid.edges, ctx.model, pose, loads, initial)
+
+              :equivalent_circuit ->
+                Kernel.circuit(ctx.source, span, grid.edges, ctx.model, pose, loads, initial)
+            end
           end)
         end
       end
@@ -272,7 +278,58 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     end
   end
 
-  def merge(acc, r, session) do
+  @keys ~w(soc polarization_v throughput_ah heat_j curtailed_wh)
+  def initial(%{storage: :energy}, s),
+    do: {s["energy_wh"] * 1.0, s["unserved_wh"], s["curtailed_wh"]}
+
+  def initial(%{storage: :equivalent_circuit, circuit: c}, s),
+    do: {c, List.to_tuple(Enum.map(@keys, &Map.fetch!(s, &1)))}
+
+  def merge(acc, r, %{storage: :equivalent_circuit, circuit: c}) do
+    for {bin, n} <- Enum.zip(~w(0 1 2_8 9_32 over_32), Tuple.to_list(r.histogram)),
+        n > 0,
+        do: Budget.count_stage("circuit_cv_" <> bin, n)
+
+    state = Map.merge(acc.state, Map.new(Enum.zip(@keys, Tuple.to_list(r.state))))
+
+    extrema =
+      Enum.reduce(Enum.with_index(@keys), acc.extrema, fn {key, i}, e ->
+        e
+        |> update_in([key, "min"], &min(&1, elem(r.low, i)))
+        |> update_in([key, "max"], &max(&1, elem(r.high, i)))
+      end)
+
+    margins =
+      Enum.reduce(
+        [
+          {"battery_reserve", elem(r.low, 0) - c.reserve, "1"},
+          {"battery_discharge_capability", r.capability, "W"},
+          {"battery_discharge_temperature", r.temperature_margin, "K"}
+        ],
+        acc.margins,
+        fn
+          {_, nil, _}, m ->
+            m
+
+          {id, x, unit}, m ->
+            Map.update(m, id, %{"margin" => x, "margin_unit" => unit}, fn old ->
+              %{old | "margin" => min(old["margin"], x)}
+            end)
+        end
+      )
+
+    %{
+      acc
+      | state: state,
+        extrema: extrema,
+        margins: margins,
+        propagated: acc.propagated + r.count,
+        last: r.last,
+        statuses: Enum.uniq(["supported" | acc.statuses])
+    }
+  end
+
+  def merge(acc, r, %{storage: :energy} = session) do
     c = session.configuration
 
     energy = fn

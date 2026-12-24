@@ -62,10 +62,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV6.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV7.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV6.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV7.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -95,7 +95,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV6.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV7.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -506,6 +506,55 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         refinement = %{screening: RefinedScreen, state_at: sample, path_state: lookup}
         {asset, refinement, a, a + duration}
       end)
+    end
+
+    defp circuit(base) do
+      Map.merge(Map.take(base, ~w(phase_load_w generation)), %{
+        "storage" => "equivalent_circuit",
+        "series" => 4,
+        "parallel" => 2,
+        "temperature_k" => 298,
+        "initial_soc" => 0.95,
+        "max_depth_of_discharge" => 0.9,
+        "charge_converter_efficiency" => 0.95,
+        "discharge_converter_efficiency" => 0.9,
+        "cell" => %{
+          "soc" => [0, 0.5, 1],
+          "ocv_v" => [3, 3.65, 4.2],
+          "entropy_v_k" => [-0.0001, 0, 0.0001],
+          "capacity_ah" => 3,
+          "temperature_k" => [250, 320],
+          "reference_k" => 298,
+          "min_v" => 3,
+          "max_v" => 4.2,
+          "charge_ohm" => [[0.3, 0.2, 0.3], [0.1, 0.05, 0.1]],
+          "discharge_ohm" => [[0.3, 0.3, 0.3], [0.1, 0.08, 0.1]],
+          "charge_window_k" => [273, 320],
+          "discharge_window_k" => [250, 320],
+          "charge_a" => 2,
+          "discharge_a" => 5,
+          "rc" => %{"capacitance_f" => 600, "resistance_ohm" => [0.1, 0.05]}
+        }
+      })
+    end
+
+    test "circuit prefixes preserve charge taper, discharge, stops and domain misses", %{
+      scene: scene
+    } do
+      f = fixture(scene, false, 240)
+
+      for load <- [0, 515, 1000], temp <- [240, 263, 298] do
+        {_, times} =
+          Budget.with_stage_times(fn ->
+            compare(f, scene,
+              config: Map.put(circuit(config()), "temperature_k", temp),
+              load: load,
+              steps: [1.0, 15.0]
+            )
+          end)
+
+        if temp == 298 and load == 0, do: assert(Map.get(times, "battery_native_hold", 0) > 0)
+      end
     end
 
     defp config do
@@ -993,6 +1042,20 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           max: if(i == 6, do: 16)
         ]
 
+        if paired do
+          linked =
+            prepared("net", ThermalNetwork, Map.put(c, "battery_node", "pack"), asset, scene)
+
+          circuit_opts =
+            Keyword.merge(opts,
+              models: fn battery -> [battery, linked] end,
+              config: Map.delete(circuit(config()), "temperature_k")
+            )
+
+          {_, stages} = Budget.with_stage_times(fn -> compare(f, scene, circuit_opts) end)
+          if i == 1, do: assert(Map.get(stages, "thermal_native", 0) > 0)
+        end
+
         {result, timing} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
         if i == 1, do: assert(Map.get(timing, "thermal_native", 0) > 0)
 
@@ -1346,6 +1409,13 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           })
         end
 
+      {_, circuit_times} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene, config: circuit(config), segments: phases, steps: [4.0])
+        end)
+
+      assert Map.get(circuit_times, "battery_native_slew_accelerate", 0) > 0
+
       {_, times} =
         Budget.with_stage_times(fn ->
           compare(f, scene,
@@ -1458,7 +1528,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV6.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV7.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end
