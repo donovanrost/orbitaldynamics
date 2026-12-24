@@ -174,3 +174,22 @@ It returns new violations to scalar replay for complete evidence, then
 can resume on the original grid. Linked drives and the analytic singleton
 use scalar replay. The fleet benchmark accepts `--thermal single` or `--thermal network`.
 Use `--wheels battery` for a matched 60 s resource cadence on all arms.
+
+## Scheduling cost and refusal evidence
+
+In compact fleet proposals with route screens enabled, the first booking
+on an empty spacecraft timeline gets a full resource assessment after
+timing, the arc probe, tracking and successor fit. A network requests this
+order for the complete model set, including any linked battery. A violation
+refuses the attempt before sampled paths, even if the path would also fail.
+The attempt then has resource evidence and no sampled path results.
+An unknown resource result still requires path checks, and a path failure
+takes priority over that unknown. Only supported or disabled resources and
+successful path checks allow a booking.
+
+This check uses the candidate's actual motion, service and return timeline.
+A violation in idle replay alone cannot rule out service. Once there is a
+booking, paths run first because replaying a longer timeline for every
+path failure can cost more than it saves. Final verification is unchanged.
+Evaluation budgets charge the work performed, so a tight budget can be
+exhausted at a different point. See the [fleet measurements](refined_fleet_scaling.md#first-booking-resource-checks).

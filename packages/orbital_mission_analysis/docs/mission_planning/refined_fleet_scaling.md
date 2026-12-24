@@ -6,6 +6,60 @@ See the [complete fleet days](#complete-fleet-days-at-6000-spacecraft) for measu
 
 [Illumination sizing](illumination_sizing.md) compares sampled fleet sizes and mirror areas across seasons before scheduling.
 
+## First booking resource checks
+
+The [thermal network](thermal_network.md#scheduling-cost-and-refusal-evidence)
+stress case starts the pack 0.05 K above its operating floor. These synthetic
+limits produce frequent refusals. Use the command and admission file under
+[continuous service](#continuous-service), replacing the coverage, shell and
+handover options with `--demand-seconds 40`. Run both designs. For the network
+add `--wheels battery --thermal network` (60 s resource grid). For the separate
+detour comparison add only `--keep-out-detours`.
+
+A profiling pass counted distinct transition inputs within each prepared job.
+All 26,113 mixed and 126,733 illumination network transitions were distinct,
+as were all 12,768 standard illumination transitions. A transition cache
+would have had no hits. On empty timelines the sampled path work on network
+violations was 152.1 and 1,316.2 s respectively. Extra resource assessments
+on path failures took 1.8 and 11.6 s. With existing bookings the comparison
+reversed to 13.1 versus 27.2 s and 5.2 versus 25.3 s. This is why only the
+first booking attempt on an empty timeline checks resources early.
+
+The table compares paths first with the new order on an eight-core development
+host with four workers. Battery and network rows average two fresh runs per build
+in baseline, changed, changed, baseline order. Detours use one pair per
+design, changed first on mixed and baseline first on illumination. Times are seconds. Moving and horizon are the
+sampled moving stages, replay is sampled resource replay, and memory is the
+mean of the child process peak RSS measurements in MiB.
+
+| Design and model | Wall | Moving | Horizon | Replay | Proposals | Assessments | Peak RSS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Mixed battery | 234.3 → 232.1 | 52.7 → 52.6 | 13.5 → 13.8 | 12.4 → 12.4 | 31,229 | 2,655 | 1,738 → 1,557 |
+| Illumination battery | 258.6 → 260.7 | 73.5 → 74.4 | 16.1 → 16.5 | 1.6 → 1.6 | 36,707 | 2,683 | 1,635 → 1,666 |
+| Mixed network | 431.3 → 267.7 | 144.5 → 48.3 | 45.2 → 14.8 | 50.0 → 50.8 | 45,856 | 9,970 → 10,231 | 1,332 → 1,338 |
+| Illumination network | 2,077.5 → 677.2 | 886.7 → 34.2 | 246.3 → 11.0 | 281.2 → 272.0 | 163,208 | 59,564 → 61,201 | 2,320 → 1,669 |
+| Mixed detours | 366.8 → 260.3 | 87.1 → 64.5 | 25.1 → 15.1 | 24.8 → 23.5 | 11,396 | 3,205 | 6,066 → 1,953 |
+| Illumination detours | 354.6 → 275.6 | 102.0 → 80.5 | 23.7 → 17.7 | 18.4 → 17.3 | 11,496 | 3,290 | 5,032 → 2,340 |
+
+The network refused 7,454 of 7,529 early assessments on the mixed day
+and 59,267 of 59,432 on the illumination day. Timing counters
+`early_resource_assessments` and `early_resource_refusals` count these calls
+and refusals. Proposal counts and bookings stayed fixed.
+
+All 209,064 network trials agreed on start, duration and acceptance.
+When both checks failed, the resource reason replaced the sampled path
+reason on 243 mixed and 1,505 illumination trials. The published decisions
+retained 30 and 35 of these changes. No unknown changed to infeasible.
+Final planning evidence matched apart from attitude, resource and path
+evaluation counts. All eight digests matched on battery and detour days.
+
+Detours keep 33.75 MiB of position cells live in these runs. The site
+scheduler adds the size of the bound cells to its temporary binary heap
+threshold so that those inputs leave room for transient batches. In a
+separate mixed detour trace, major collections fell from 1,590 to 259 and
+total collection time fell from 122.0 to 40.5 s. The worker restores the
+previous threshold on exit.
+
 ## Continuous service
 
 Both fleet drivers take `--coverage-target 0.002 --coverage-interval dusk:0:3600`
