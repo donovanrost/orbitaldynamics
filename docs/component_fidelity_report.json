@@ -6,11 +6,11 @@
       {
         "byte_count": 157,
         "name": "0000.json",
-        "sha256": "d8f12b3030e27570d1e54a97be9518802146be7c11d80605698bd1badbaf3fba"
+        "sha256": "733f65c8ca2a536ccf23af0dc01cc164ac03ca5d581f5b43fd5cb22304280f1b"
       }
     ],
     "provenance": {},
-    "sha256": "3ebff8ba43a669e021fffea377354d71692f588c426cc1fddd170e3581646835",
+    "sha256": "547dfeb9e958f5cec68e511140f3c1b6396628cbd0395e7b2059316f09782ff2",
     "source": "composed"
   },
   "entries": [
@@ -1308,6 +1308,387 @@
         "curation": "unreviewed",
         "distribution": "public",
         "documents": { "conditioner_sheet": "verified" },
+        "id": "builtin"
+      }
+    },
+    {
+      "bindings": [
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.drive_binding",
+            "sha256": "4018cb04043a461a7b05a8683c2c44b5cfc3357fa7d97be3bcb984cea51352e3"
+          },
+          "facts": {
+            "j1_max_accel_deg_s2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "j1_max_accel_deg_s2",
+              "selected_by": [
+                "j1_max_accel_deg_s2"
+              ],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "j1_max_accel_deg_s2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "j1_max_deg": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "j1_max_deg",
+              "selected_by": [
+                "j1_max_deg"
+              ],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "j1_max_deg",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "j1_max_rate_deg_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "j1_max_rate_deg_s",
+              "selected_by": [
+                "j1_max_rate_deg_s"
+              ],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "j1_max_rate_deg_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "j1_min_deg": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "j1_min_deg",
+              "selected_by": [
+                "j1_min_deg"
+              ],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "j1_min_deg",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "joint_count": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "joint_count",
+              "selected_by": [
+                "joint_count"
+              ],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "joint_count",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "mass"
+              ],
+              "property": "mass",
+              "selected_by": [],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            }
+          },
+          "model": {
+            "id": "mission_analysis.solar_array_drive",
+            "variant": "solar_array_drive_v1"
+          },
+          "not_represented": [],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Mass enters the dry mass budget.",
+              "facts": [
+                "mass"
+              ],
+              "id": "mass"
+            }
+          ],
+          "parameters": {
+            "j1_max_accel_deg_s2": {
+              "ancestors": [],
+              "selection": {
+                "fact": "j1_max_accel_deg_s2",
+                "statistic": "value",
+                "unit": "deg/s2"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 0.2
+            },
+            "j1_max_deg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "j1_max_deg",
+                "statistic": "value",
+                "unit": "deg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 170
+            },
+            "j1_max_rate_deg_s": {
+              "ancestors": [],
+              "selection": {
+                "fact": "j1_max_rate_deg_s",
+                "statistic": "value",
+                "unit": "deg/s"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            },
+            "j1_min_deg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "j1_min_deg",
+                "statistic": "value",
+                "unit": "deg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": -170
+            },
+            "j2_max_accel_deg_s2": { "source": "not_bound" },
+            "j2_max_deg": { "source": "not_bound" },
+            "j2_max_rate_deg_s": { "source": "not_bound" },
+            "j2_min_deg": { "source": "not_bound" },
+            "joint_count": {
+              "ancestors": [],
+              "selection": {
+                "fact": "joint_count",
+                "statistic": "value",
+                "unit": "{count}"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            }
+          }
+        },
+        {
+          "binding": {
+            "binding_revision": "1",
+            "id": "example.drive_mass",
+            "sha256": "71c759d246f93ccad6633730511d4c06d006448aacec69029050ffeb5a6ce9dd"
+          },
+          "facts": {
+            "j1_max_accel_deg_s2": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "j1_max_accel_deg_s2",
+              "selected_by": [],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "j1_max_accel_deg_s2",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "j1_max_deg": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "j1_max_deg",
+              "selected_by": [],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "j1_max_deg",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "j1_max_rate_deg_s": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "j1_max_rate_deg_s",
+              "selected_by": [],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "j1_max_rate_deg_s",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "j1_min_deg": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "j1_min_deg",
+              "selected_by": [],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "j1_min_deg",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "joint_count": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [
+                "non_mass_properties"
+              ],
+              "property": "joint_count",
+              "selected_by": [],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "joint_count",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "unused"
+            },
+            "mass": {
+              "alternatives": {},
+              "ancestor_of": [],
+              "effects": [],
+              "property": "mass",
+              "selected_by": [
+                "unit_mass_kg"
+              ],
+              "source": {
+                "document": "drive_sheet",
+                "locator": {
+                  "row": "mass",
+                  "table": "1"
+                },
+                "transcription": "transcribed"
+              },
+              "type": "quantity",
+              "usage": "selected"
+            }
+          },
+          "model": {
+            "id": "components.mass_properties",
+            "variant": "point_mass_v1"
+          },
+          "not_represented": [
+            {
+              "description": "No centre of mass, inertia, or dispersion beyond the selected mass statistic.",
+              "facts": [],
+              "id": "mass_distribution"
+            }
+          ],
+          "origin": {
+            "distribution": "public",
+            "id": "builtin"
+          },
+          "out_of_scope": [
+            {
+              "description": "Only the selected dry mass contributes to the roll-up.",
+              "facts": [
+                "j1_max_accel_deg_s2",
+                "j1_max_deg",
+                "j1_max_rate_deg_s",
+                "j1_min_deg",
+                "joint_count"
+              ],
+              "id": "non_mass_properties"
+            }
+          ],
+          "parameters": {
+            "unit_mass_kg": {
+              "ancestors": [],
+              "selection": {
+                "fact": "mass",
+                "statistic": "value",
+                "unit": "kg"
+              },
+              "source": "binding",
+              "spread_unused": false,
+              "value": 1
+            }
+          }
+        }
+      ],
+      "component": {
+        "id": "example.drive",
+        "record_revision": "1",
+        "sha256": "09705f8f1c2644327d9dbefd4e94c1693184759a8ffd0a7be0abc088f519cea3"
+      },
+      "origin": {
+        "curation": "unreviewed",
+        "distribution": "public",
+        "documents": { "drive_sheet": "verified" },
         "id": "builtin"
       }
     },

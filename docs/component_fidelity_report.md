@@ -194,6 +194,68 @@ Binding layer `builtin` (public).
 
 - Only the selected dry mass contributes to the roll-up. Matching facts: array_conversion_efficiency, charge_regulator_efficiency, discharge_regulator_efficiency, max_array_input_w.
 
+## example.drive · revision 1
+
+Record layer `builtin` (public). Curation is unreviewed. Document bytes: `drive_sheet` matches its cited SHA-256.
+
+### solar_array_drive_v1
+
+Binding `example.drive_binding`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `j1_max_accel_deg_s2` — 0.2 deg/s2 from `j1_max_accel_deg_s2` (value).
+- `j1_max_deg` — 170 deg from `j1_max_deg` (value).
+- `j1_max_rate_deg_s` — 1 deg/s from `j1_max_rate_deg_s` (value).
+- `j1_min_deg` — -170 deg from `j1_min_deg` (value).
+- `j2_max_accel_deg_s2` — No fact selected.
+- `j2_max_deg` — No fact selected.
+- `j2_max_rate_deg_s` — No fact selected.
+- `j2_min_deg` — No fact selected.
+- `joint_count` — 1 {count} from `joint_count` (value).
+
+#### Recorded facts
+
+- `j1_max_accel_deg_s2` (quantity) — selected, selected by j1_max_accel_deg_s2. Transcribed from `drive_sheet`. No conditions recorded.
+- `j1_max_deg` (quantity) — selected, selected by j1_max_deg. Transcribed from `drive_sheet`. No conditions recorded.
+- `j1_max_rate_deg_s` (quantity) — selected, selected by j1_max_rate_deg_s. Transcribed from `drive_sheet`. No conditions recorded.
+- `j1_min_deg` (quantity) — selected, selected by j1_min_deg. Transcribed from `drive_sheet`. No conditions recorded.
+- `joint_count` (quantity) — selected, selected by joint_count. Transcribed from `drive_sheet`. No conditions recorded.
+- `mass` (quantity) — unused, matches mass. Transcribed from `drive_sheet`. No conditions recorded.
+
+#### Other out-of-scope properties
+
+- Mass enters the dry mass budget. Matching facts: mass.
+
+### point_mass_v1
+
+Binding `example.drive_mass`, revision 1. Validation evidence: no linked validation record.
+
+Binding layer `builtin` (public).
+
+#### Binding parameters
+
+- `unit_mass_kg` — 1 kg from `mass` (value).
+
+#### Recorded facts
+
+- `j1_max_accel_deg_s2` (quantity) — unused, matches non_mass_properties. Transcribed from `drive_sheet`. No conditions recorded.
+- `j1_max_deg` (quantity) — unused, matches non_mass_properties. Transcribed from `drive_sheet`. No conditions recorded.
+- `j1_max_rate_deg_s` (quantity) — unused, matches non_mass_properties. Transcribed from `drive_sheet`. No conditions recorded.
+- `j1_min_deg` (quantity) — unused, matches non_mass_properties. Transcribed from `drive_sheet`. No conditions recorded.
+- `joint_count` (quantity) — unused, matches non_mass_properties. Transcribed from `drive_sheet`. No conditions recorded.
+- `mass` (quantity) — selected, selected by unit_mass_kg. Transcribed from `drive_sheet`. No conditions recorded.
+
+#### Effects outside the model
+
+- No centre of mass, inertia, or dispersion beyond the selected mass statistic. No matching fact in this record.
+
+#### Other out-of-scope properties
+
+- Only the selected dry mass contributes to the roll-up. Matching facts: j1_max_accel_deg_s2, j1_max_deg, j1_max_rate_deg_s, j1_min_deg, joint_count.
+
 ## example.electric · revision 1
 
 Record layer `builtin` (public). Curation is unreviewed. Document bytes: `electric_sheet` matches its cited SHA-256.
