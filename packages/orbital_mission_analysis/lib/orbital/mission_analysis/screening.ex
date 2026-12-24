@@ -194,6 +194,11 @@ defmodule Orbital.MissionAnalysis.Screening do
     do: call(Map.get(cache, :limb_refinement), :interval_proofs, [cache, asset, plan, mode], [])
 
   @doc "See `c:reserve_certificate/7`; the refinement is the cache's `:idle_battery_source`."
+  def reserve_certificate(%{initial: %{"arrays" => _}}, _, _, _, _, _, _) do
+    Orbital.MissionAnalysis.Budget.count_stage("array_certificate_declined")
+    nil
+  end
+
   def reserve_certificate(model, asset, segments, grids, policy, state_at, cache) do
     case cache do
       %{idle_battery_source: {^state_at, refinement}} ->

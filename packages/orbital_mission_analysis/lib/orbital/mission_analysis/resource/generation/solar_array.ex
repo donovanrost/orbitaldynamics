@@ -1,5 +1,5 @@
 defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
-  @moduledoc "Fixed body panels with cosine incidence and explicit point-Sun or finite-Sun illumination."
+  @moduledoc "Fixed and joint-driven panels with cosine incidence and explicit point-Sun or finite-Sun illumination."
   @behaviour Orbital.MissionAnalysis.Resource.Generation
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Foundation.Frame
@@ -9,7 +9,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   alias Orbital.Astro.EarthOrientation.Matrix
   alias Orbital.Foundation.Quaternion, as: Q
 
-  alias __MODULE__.Rating
+  alias __MODULE__.{Drive, Rating}
 
   @doc false
   def solar_contacts(refinement, asset, %{scene: scene} = solar, source) do
@@ -181,7 +181,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       Enum.map(c["panels"], fn p ->
         Support.fields!(
           p,
-          ~w(id area_m2 efficiency normal_body) ++ Map.keys(Map.take(p, ["rating"])),
+          ~w(id area_m2 efficiency normal_body) ++ Map.keys(Map.take(p, ["rating", "drive"])),
           "solar panel"
         )
 
@@ -202,7 +202,14 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     if length(Enum.uniq_by(panels, & &1.id)) != length(panels),
       do: raise(ArgumentError, "duplicate solar panel IDs")
 
+    drives =
+      for {p, panel} <- Enum.zip(c["panels"], panels), Map.has_key?(p, "drive"), into: %{} do
+        {panel.id, Orbital.Attitude.Articulation.new!(panel.normal, p["drive"])}
+      end
+
+    articulated = map_size(drives) > 0
     {light, environment} = prepare_illumination(asset, context, c, ref_distance)
+    light = if articulated, do: Map.put(light, :drives, drives), else: light
     scene = light.scene
 
     {:ok,
@@ -215,10 +222,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
      }),
      %{
        "model" =>
-         if(Map.has_key?(c, "max_array_input_w"),
-           do: "conditioned_solar_array_v2",
-           else: "body_fixed_solar_array_v1"
-         ),
+         cond do
+           articulated -> "articulated_solar_array_v1"
+           Map.has_key?(c, "max_array_input_w") -> "conditioned_solar_array_v2"
+           true -> "body_fixed_solar_array_v1"
+         end,
        "configuration" => c,
        "panel_ratings" => ratings,
        "body" => if(scene, do: Atom.to_string(scene.body.name), else: :null),
@@ -243,7 +251,12 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
              "spherical opaque body, parallel point-Sun rays, binary cylindrical shadow; no penumbra"
          ),
          "visible disk area fraction times center-ray panel cosine is a separable approximation, not a finite-disk projected irradiance integral near panel edges",
-         "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing",
+         if(articulated,
+           do:
+             "Predictive midpoint guidance each replay interval, including eclipse. Singular axes brake to rest. Acceleration and speed limited moves to held targets. No self-shadowing or drive loads.",
+           else:
+             "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing"
+         ),
          "rated linear power versus irradiance; constant study temperature and life factors; no IV curve or regulator dynamics",
          "midpoint power integration; finite-Sun contact search uses the runtime state source with explicit discovery limits; contact brackets do not bound integrated energy error"
        ]
@@ -465,7 +478,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     Enum.map(panels, fn p -> {Matrix.rotate(rotation, p.normal), p.effective_area * 1.0} end)
   end
 
-  defp body_rotation(q) do
+  @doc false
+  def body_rotation(q) do
     {w, x, y, z} = Q.new!(q)
 
     {{1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)},
@@ -534,21 +548,46 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         do: {"generation_w", s.bus_efficiency},
         else: {"array_terminal_w", 1}
 
+    {states, evidence} =
+      if is_map_key(s, :drives) do
+        values =
+          for {id, d} <- s.drives, into: %{} do
+            {id,
+             Drive.step(
+               d,
+               input.arrays[id],
+               input.mode,
+               id,
+               rotation,
+               sun,
+               input.duration_s,
+               irradiance * fraction
+             )}
+          end
+
+        {Map.new(values, fn {id, {_, next, _}} -> {id, next} end), values}
+      else
+        {nil, nil}
+      end
+
     {panels, total} =
       Enum.map_reduce(s.panels, 0, fn p, sum ->
-        normal = Matrix.rotate(rotation, p.normal)
+        driven = evidence && evidence[p.id]
+        normal = if driven, do: elem(driven, 0), else: Matrix.rotate(rotation, p.normal)
         cosine = max(-1.0, min(1.0, V.dot(normal, sun)))
         projected = irradiance * max(0.0, cosine)
         incident = projected * p.area
         power = fraction * projected * p.effective_area * panel_to_output
 
-        {%{
-           "id" => p.id,
-           "normal_inertial" => Tuple.to_list(normal),
-           "incidence_cosine" => cosine,
-           "unshadowed_incident_w" => incident,
-           power_key => power
-         }, sum + power}
+        row = %{
+          "id" => p.id,
+          "normal_inertial" => Tuple.to_list(normal),
+          "incidence_cosine" => cosine,
+          "unshadowed_incident_w" => incident,
+          power_key => power
+        }
+
+        {if(driven, do: Map.put(row, "drive", elem(driven, 2)), else: row), sum + power}
       end)
 
     {watts, electrical} =
@@ -568,6 +607,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       end
 
     Arguments.number!(watts, "solar bus generation", 0, 1.0e12)
+
+    electrical =
+      if states,
+        do: Map.merge(electrical, %{"model" => "articulated_solar_array_v1", "arrays" => states}),
+        else: electrical
 
     {:ok, watts,
      Map.merge(electrical, %{

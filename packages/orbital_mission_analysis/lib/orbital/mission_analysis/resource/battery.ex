@@ -261,6 +261,14 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
   def replay_deterministic?(_), do: false
 
+  def initial(%Session{generation_session: %{drives: drives}} = s) do
+    Map.put(
+      initial(%{s | generation_session: nil}),
+      "arrays",
+      Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive.initial(drives)
+    )
+  end
+
   def initial(%Session{configuration: c}),
     do: %{"energy_wh" => c["initial_wh"], "unserved_wh" => 0.0, "curtailed_wh" => 0.0}
 
@@ -309,6 +317,11 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
       true ->
         power!(load)
+
+        input =
+          if is_map_key(state, "arrays"),
+            do: Map.merge(input, %{arrays: state["arrays"], duration_s: dt}),
+            else: input
 
         case session.generation_module.evaluate(input, session.generation_session) do
           {:ok, generation, metrics} when is_map(metrics) ->
@@ -500,6 +513,14 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         state["curtailed_wh"] + max(0.0, net - available) * dt / 3600 +
           max(0.0, raw - c["capacity_wh"]) / c["charge_efficiency"]
     }
+
+    {next, generation_metrics} =
+      if is_map_key(state, "arrays") do
+        {arrays, metrics} = Map.pop!(generation_metrics, "arrays")
+        {Map.put(next, "arrays", arrays), metrics}
+      else
+        {next, generation_metrics}
+      end
 
     crossing =
       cond do

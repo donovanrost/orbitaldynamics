@@ -4,9 +4,14 @@ defmodule Orbital.MissionAnalysis.Resource.BatteryCache do
   # These labels live only inside one planning invocation. Keep the immutable
   # terms shared on the process heap. Serializing a motion phase expands the
   # entire plan it references, once per phase and again at every cadence.
+  def identity(%{initial: %{"arrays" => _}} = model),
+    do: {model.initial, model.assumptions, Map.get(model.session, :drives) || model.session.generation_session.drives}
+
+  def identity(model), do: model.initial
+
   def prefix(asset, model, segments, boundaries, step, n) do
     rows = segments |> Enum.take(n) |> Enum.map(&Map.drop(&1, [:binding, :profile]))
-    {asset.id, model.id, model.initial, step, boundaries, rows}
+    {asset.id, model.id, identity(model), step, boundaries, rows}
   end
 
   # A clock locates a candidate, never establishes identity. A changed pose,

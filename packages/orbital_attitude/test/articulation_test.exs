@@ -161,6 +161,6 @@ defmodule Orbital.Attitude.ArticulationTest do
       assert abs(x) <= 70 and abs(v) <= 10 and abs(a) <= 2
     end
 
-    assert {:ok, [{0.0, +0.0, +0.0, :rest}]} = A.evaluate(rows, 50)
+    assert {:ok, [{+0.0, +0.0, +0.0, :rest}]} = A.evaluate(rows, 50)
   end
 end

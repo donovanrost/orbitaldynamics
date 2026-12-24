@@ -70,6 +70,15 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
             end
           end)
 
+        entries =
+          Enum.map(entries, fn
+            %{module: Orbital.MissionAnalysis.Resource.Thermal} = m ->
+              Orbital.MissionAnalysis.Resource.Thermal.link(m, entries)
+
+            m ->
+              m
+          end)
+
         {id, entries}
       end)
 
@@ -483,6 +492,19 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # For fixed mode and generation inputs, adding the same increment and
   # clipping to [0, capacity] preserves order. A reserve breach starting
   # full therefore also occurs (or occurred earlier) on the real timeline.
+  defp energy_screen(
+         _,
+         [%{initial: %{"arrays" => _}}],
+         _,
+         _,
+         _,
+         _,
+         %{energy_screen: true} = cache
+       ) do
+    Budget.count_stage("array_energy_screen_declined")
+    {nil, cache}
+  end
+
   defp energy_screen(
          asset,
          [%{module: Battery, boundary_status: :complete} = model],
@@ -1042,7 +1064,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # A checkpoint includes all prefix evidence as well as the full model state.
   # Parent digests prevent using a checkpoint after any change to its prefix.
   defp checkpoint_levels(asset, model, segments, boundaries, step, initial, cache, fold) do
-    root = ReplayCache.digest({asset.id, model.id, model.initial, step, boundaries})
+    root =
+      ReplayCache.digest({asset.id, model.id, BatteryCache.identity(model), step, boundaries})
 
     {acc, cache, _} =
       Enum.reduce_while(segments, {initial, cache, root}, fn segment, {acc, cache, parent} ->
