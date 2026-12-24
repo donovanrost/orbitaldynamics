@@ -268,3 +268,34 @@ Moon EME2000/ICRF. Choose cadence by checking interpolation against the
 original profile at intermediate epochs.
 
 Run `tools/test orbital_attitude` from the repository root.
+
+## Solar array motion
+
+`Orbital.Attitude.Articulation` solves travel-limited pointing and advances
+a continuous angle and rate history. Supply ordered tuples of start, stop,
+midpoint ray and command. Use `timeline/2` for body rays or `from_profile/4`
+for inertial rays. The latter uses the same source as `Profile.evaluate_many/3`.
+A nil command selects the drive default. See the
+[drive configuration](../orbital_mission_analysis/docs/mission_planning/solar_generation.md#articulated-panels).
+
+```elixir
+alias Orbital.Attitude.Articulation
+drive = Articulation.new!([1, 0, 0], %{"joints" => [
+  %{"axis_body" => [0, 1, 0], "min_deg" => -170, "max_deg" => 170,
+    "max_rate_deg_s" => 1, "max_accel_deg_s2" => 0.2,
+    "initial_deg" => 0, "park_deg" => 0}
+]})
+rows = Articulation.timeline(drive, [
+  {0, 10, {0, 0, -1}, nil},
+  {10, 20, {0, 0, -1}, %{"kind" => "hold"}}
+])
+{:ok, [{angle_deg, rate_deg_s, acceleration_deg_s2, phase}]} =
+  Articulation.evaluate(rows, 12)
+```
+
+`solve/4` takes a unit body ray and its explicit body-frame derivative.
+It differentiates the selected smooth branch analytically. For a moving
+body, rotate the inertial ray derivative into the body frame and subtract
+the cross product of body angular velocity in radians/s with the body ray.
+Rates at branch switches and singularities are not predictions of actuator
+motion. Use `evaluate/2` for achieved rates across the entire timeline.

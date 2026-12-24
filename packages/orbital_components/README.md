@@ -214,3 +214,11 @@ names to per-unit DC input power facts in watts. For example, the radio draws
 8 W receiving and 28 W transmitting. Giving it 75% receive time and 25%
 transmit time adds 13 W to the reflecting mode. Its RF output rating is a
 separate physical quantity.
+
+## Solar drive installation
+
+The [drive record](priv/catalog/records/drive.json) and [binding](priv/catalog/bindings/drive.json)
+supply reusable joint limits. Add the [example instance](priv/examples/drive_instance.json)
+to the reference design, then set the panel mount's `drive` to `motor`.
+Each installation has one or two ordered joint axes. See the
+[installation and replay guide](../orbital_mission_analysis/docs/mission_planning/solar_generation.md#installation-and-replay).

@@ -1,6 +1,6 @@
 # Geometry-derived solar generation
 
-The battery model can use fixed, body-mounted solar panels instead of a supplied
+The battery model can use body-fixed or articulated solar panels instead of a supplied
 charging time profile. Panel incidence uses the complete body-to-inertial
 attitude at every resource midpoint, including activities, maneuvers and terminal
 holds. Spacecraft shadow uses an explicitly selected cylindrical point-Sun or
@@ -136,6 +136,141 @@ zero generation. Configuration fields are strict. Invalid frames, epochs,
 parameters or provider failures remain errors. Unknown propagation leaves a null
 final state and an explicit uncovered suffix, as with other resource models.
 
+## Articulated panels
+
+Omit `drive` for a fixed panel. To give a panel its own drive, add a block
+like this one to the panel object. The normal points along body +X at zero
+angle. The outer axis points along +Y and positive rotation turns +X toward −Z.
+
+```json
+{
+  "id": "wing",
+  "normal_body": [1, 0, 0],
+  "area_m2": 2,
+  "efficiency": 0.3,
+  "drive": {
+    "joints": [{
+      "axis_body": [0, 1, 0],
+      "min_deg": -170,
+      "max_deg": 170,
+      "max_rate_deg_s": 1,
+      "max_accel_deg_s2": 0.2,
+      "initial_deg": 0,
+      "park_deg": 0
+    }]
+  }
+}
+```
+
+The drive starts at rest at the horizon start. Travel is finite and may span
+multiple revolutions. Each joint has strictly positive speed and acceleration
+limits. The initial and park angles must lie within travel. For a second
+joint, append another object to `joints`. Its zero-angle axis is perpendicular
+to both the outer axis and the zero-angle normal (absolute unit-vector dot
+product at most 1e-9). The inner axis moves with the outer joint. Forward
+rotation applies the inner rotation to the normal first.
+
+The default is Sun tracking even in eclipse. Set `generation.array_commands`
+to a map keyed by panel ID, such as
+`{"wing":{"kind":"track","offset_deg":[5]}}`. A mode can override a panel's
+command with the same `array_commands` map alongside `power_load_w`. A
+hand-written drive can also set its own `command`. The generation map takes
+precedence over that default. Angles are ordered from the bus outwards.
+
+| Command | Behavior |
+| --- | --- |
+| `{"kind":"track"}` | Maximize center-ray cosine within travel. Optional `offset_deg` adds one feather angle per joint before clamping. |
+| `{"kind":"hold"}` | Brake to rest, then stay at the stopping angle. |
+| `{"kind":"park"}` | Move to each joint's park angle. |
+| `{"kind":"fixed","angles_deg":[20]}` | Move to an explicit in-range setpoint per joint. |
+
+For one axis `a`, subtract the axial component from the zero normal to get
+`u`. With unit Sun ray `s`, the free optimum is
+`atan2(s · (a × u), s · u)`. Choose the nearest reachable winding, or the
+stop with the greater cosine. An axial cant is retained. When the amplitude
+of this sinusoid is below 1e-12, the joint brakes to rest. This follows the
+[projected Sun geometry and parallel-axis hold convention](https://hanspeterschaub.info/bskOlderDocs/bsk_2_6_0/Documentation/fswAlgorithms/effectorInterfaces/solarArrayReference/solarArrayReference.html).
+
+For two axes, solve azimuth and elevation including the zero normal's
+elevation bias. Choose the reachable branch with the smallest sum of absolute
+joint moves. If neither branch fits, solve the one-axis problem on each of
+the four edges, including their ends. At the pole (equatorial ray norm below
+1e-12), brake the outer joint and solve the inner joint alone.
+
+### Guidance and energy
+
+**The resource cadence also controls guidance.** Each actual integration
+interval, shortened by phase and eclipse boundaries, uses its predicted
+midpoint ray and attitude to set a target for the interval. The joint starts
+from the preceding endpoint angle and velocity. It accelerates, coasts if
+needed, brakes and rests. The direction of acceleration depends on the
+target relative to the natural stopping position, so a reversal can first
+carry the joint away from its target. The [trapezoidal speed profile](https://modernrobotics.northwestern.edu/nu-gm-book-resource/9-1-and-9-2-point-to-point-trajectories-part-2-of-2/)
+has continuous position and velocity. Acceleration can jump at switches.
+Only the achieved midpoint normal enters the cosine calculation. No load,
+reaction torque, flexibility, self-shadowing or deployment model is inferred
+from the drive.
+
+Changing cadence changes the simulated drive and the energy quadrature.
+Each level replays from the declared initial state. All configured levels
+must support a booking. A coarse rejection can end a trial early. Reused
+prefixes carry full joint state and depend on the drive, cadence, modes,
+phase clocks and shared contact mesh. History-free fixed-pose certificates
+and truncated energy screens are unavailable for articulated panels.
+
+Full reports give each interval's endpoints, midpoint panel normal, signed
+incidence cosine, joint angles, rates, accelerations and unrestricted ideal
+cosine. Compact reports keep the nominal step, maximum requested interval
+and per-panel totals under `final_state.arrays`. The following quantities apply per panel.
+
+- `ideal_j_m2` and `achieved_j_m2` integrate irradiance times visible fraction
+  times the positive part of the respective cosine. The ideal retains the
+  mounting geometry and ignores commands, stops and actuator limits.
+  `cosine_loss` is one minus achieved divided by ideal, or null for zero ideal.
+- `travel_s` counts stop constraints including clipped offsets. `lag_s`
+  counts intervals still moving at the midpoint. `joint_limited_s` counts
+  their union. `singular_s` and `commanded_s` identify singular tracking and
+  explicit hold, park, fixed or nonzero feather commands. These durations
+  overlap and include eclipse. They assign the full interval to the sampled
+  condition.
+- `peak_rate_deg_s` and `peak_accel_deg_s2` include switches between samples
+  and take the largest absolute value across the drive's joints.
+
+In a 250 s example with a 50 Wh battery, 35 Wh initial charge, 24 Wh reserve
+and a 20 s target-following activity, the fixed and held panel miss the
+reserve during the proposed service. Tracking with a 5°/s, 1°/s² drive admits
+one booking. Results for that booking illustrate the cadence sensitivity.
+
+| Maximum step (s) | Final Wh | Minimum Wh | Minimum charge (%) | Cosine loss | Joint-limited s |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 60 | 34.013 | 25.995 | 51.99 | 0.3565 | 146.13 |
+| 20 | 35.176 | 27.126 | 54.25 | 0.3159 | 136.13 |
+| 5 | 34.336 | 26.575 | 53.15 | 0.3615 | 156.13 |
+| 1 | 34.469 | 26.693 | 53.39 | 0.3555 | 155.13 |
+| 0.25 | 34.450 | 26.689 | 53.38 | 0.3565 | 155.38 |
+
+The [replay test](../../../orbital_bench/test/orbital/bench/plan_validation/articulated_arrays_test.exs)
+constructs this case from the short study above. The last two levels differ
+by 0.0192 Wh in final energy. The spread is non-monotone.
+
+### Installation and replay
+
+For catalog-backed hardware, add the [drive instance](../../../orbital_components/priv/examples/drive_instance.json)
+to the design's `instances` and add `"drive":"motor"` beside the panel mount's
+`normal_body`. Each drive has quantity one and serves exactly one installed
+panel. The record supplies joint count, travel, speed and acceleration.
+The drive mount supplies the ordered axes, initial and park angles. Use
+`policy.array_commands` in the operating conditions for a command map.
+See [linked thermal surfaces](thermal_resource.md) for absorbed heat.
+
+Rebuild the optional platform library with
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 4 on
+each worker. Compact finite-Sun replay batches supported stationary poses
+and constant-acceleration motion. Activity laws and unsupported intervals
+use scalar evaluation. The independent checker reconstructs normals from
+saved angles and attitude and checks power and heat. It does not regenerate
+the ephemeris or prove optimal guidance.
+
 ## Rated panels
 
 Each panel can carry a `rating` object. Record the AM0 reference
@@ -232,8 +367,7 @@ or grazes may remain undiscovered; zero contacts does not prove continuous
 sunlight. Root bounds apply to the supplied numerical model only.
 
 The model omits body flattening, atmosphere, terrain, reflected/albedo power,
-array self-shadowing, deployment/hinges, mode-dependent inhibition, thermal transients, maximum-power tracking and regulator dynamics. Panels remain
-fixed to the body in every mode. Finite-Sun disk overlap does not provide an
+array self-shadowing, deployment, thermal transients, maximum-power tracking and regulator dynamics. Finite-Sun disk overlap does not provide an
 operations acceptance certificate or a conservative energy bound.
 
 ## Verification scope

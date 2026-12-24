@@ -67,6 +67,20 @@ unknown. Flux is explicit and independent of panel efficiency. Choose a cadence
 that resolves slews and shadow crossings. The saved midpoint geometry supports
 independent replay. Omitting the field preserves the declared heat model.
 
+### Linked panel surfaces
+
+Replace a surface's `normal_body` with `"array":"wing","side":"front"` to
+follow the achieved normal of the [driven panel](solar_generation.md#articulated-panels)
+named `wing`. Use `"side":"back"` for the opposite normal. Keep
+`area_m2` and `absorptivity` on each thermal surface. Both faces may reference
+the same panel. The resource runner resolves each link to exactly one
+installed drive and advances it once per interval in the thermal model.
+Power and heat share the grid, phase boundaries, command history and
+deterministic Sun ray. Mismatched shadow models or finite-disc geometry are
+rejected. A cylindrical model with distance-scaled power uses a different
+ray from cylindrical heating and cannot be linked. Thermal irradiance may
+differ from electrical irradiance.
+
 ## Node configuration
 
 Configuration fields are `initial_temperature_k`, `heat_capacity_j_k`,
