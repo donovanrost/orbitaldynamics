@@ -217,9 +217,12 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
 
         phases =
           if front do
+            tail = ensure_dwell(tail, extra, plan, limits, settle, :start)
             before ++ commands ++ [shift(settle, extra) | trim(tail, extra, :start)]
           else
-            trim(Enum.reverse(before), extra, :end)
+            Enum.reverse(before)
+            |> ensure_dwell(extra, plan, limits, acc, :end)
+            |> trim(extra, :end)
             |> Enum.reverse()
             |> Kernel.++(commands ++ [settle | tail])
           end
@@ -291,6 +294,37 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
       | "starts_after_s" => p["starts_after_s"] + d,
         "ends_after_s" => p["ends_after_s"] + d
     }
+
+  # Directional wheel limits can make a detour faster. Wait omits a
+  # zero-length dwell, so restore its boundary before expanding it.
+  defp ensure_dwell(phases, d, %{"hold_placement" => layout}, limits, rest, side)
+       when d < 0 and layout in ["parked", "in_place_standby"] do
+    {fixed, tail} =
+      Enum.split_while(phases, fn p ->
+        if side == :start, do: p["kind"] == "ramp_to_tracking", else: p["mode_window"] == "exit"
+      end)
+
+    if hd(tail)["mode_window"] == "dwell" do
+      phases
+    else
+      t = if side == :start, do: hd(tail)["starts_after_s"], else: hd(tail)["ends_after_s"]
+
+      dwell =
+        Map.merge(rest, %{
+          "kind" => "hold",
+          "mode_window" => "dwell",
+          "mode_name" => limits.wait_policy["hold_mode"],
+          "leg" => if(layout == "parked", do: "park", else: "in_place"),
+          "starts_after_s" => t,
+          "ends_after_s" => t,
+          "angular_acceleration_inertial_deg_s2" => [0, 0, 0]
+        })
+
+      fixed ++ [dwell | tail]
+    end
+  end
+
+  defp ensure_dwell(phases, _, _, _, _, _), do: phases
 
   defp trim(phases, d, _) when d == 0, do: phases
 

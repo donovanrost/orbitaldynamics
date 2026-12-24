@@ -165,6 +165,49 @@ defmodule Orbital.Attitude.KeepOutTest do
     KeepOutTruth.verify(p, [@cone])
   end
 
+  test "a faster wheel-limited detour opens a dwell between adjacent switches" do
+    axes = [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}]
+    caps = {1.0, 1.0, 0.001}
+
+    hardware = %{
+      axes: axes,
+      capacity: caps,
+      motor: {1, 1, 1},
+      inertia: Inertia.new!(Inertia.diagonal([1, 1, 1])),
+      initial: {0, 0, 0},
+      disturbance: {0, 0, 0},
+      allocator: Allocation.prepare(axes, caps, "pseudoinverse"),
+      momentum_headroom_fraction: 0.0,
+      torque_headroom_fraction: 0.0
+    }
+
+    l = Map.put(@base, :agility, Agility.new(hardware))
+
+    wait =
+      @wait
+      |> Map.drop(~w(park_quaternion_wxyz park_minimum_dwell_s))
+      |> Map.put("minimum_dwell_s", 0)
+
+    a = pose(-45, 0)
+    {:ok, fixed} = Motion.transition(a, pose(45, 5000), l)
+    b = pose(45, fixed["required_s"] + 5)
+    l = Map.put(l, :wait_policy, wait)
+    {:ok, baseline} = Motion.transition(a, b, l)
+    assert baseline["time_margin_s"] == 0
+    {:ok, p} = Motion.transition(a, b, Map.put(l, :keep_out, KeepOut.new!([@cone])))
+    assert p["time_margin_s"] > 0
+
+    assert [
+             _,
+             %{"mode_window" => "enter"},
+             %{"mode_window" => "dwell", "mode_name" => "idle"} = dwell,
+             %{"mode_window" => "exit"} | _
+           ] = p["phases"]
+
+    assert_in_delta dwell["ends_after_s"] - dwell["starts_after_s"], p["time_margin_s"], 1.0e-9
+    KeepOutTruth.verify(p, [@cone])
+  end
+
   test "stored momentum, disturbance, per-leg allocation and rigid-body torque" do
     axes = [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0.6, 0.8, 0}]
     caps = Tuple.duplicate(0.6, 4)
