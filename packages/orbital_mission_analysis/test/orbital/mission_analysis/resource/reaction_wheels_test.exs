@@ -38,6 +38,74 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheelsTest do
 
   defp failed(r, id), do: Enum.any?(r.checks, &(&1.id == id and &1.status == :violated))
 
+  test "prefix reuse accounts for an earlier unload even with the same predecessor" do
+    alias Orbital.Attitude.Motion.Agility
+    alias Orbital.MissionAnalysis.Attitude.Timeline
+
+    model =
+      Agility.new(session(config())) |> Map.merge(%{dependent: true, initial_total: {0, 0, 0}})
+
+    initial = %{
+      epoch: Orbital.Foundation.Epoch.new!(0, :utc),
+      quaternion: {1, 0, 0, 0},
+      angular_velocity_deg_s: {0, 0, 0}
+    }
+
+    limits = %{
+      agility: model,
+      initial: initial,
+      max_rate_deg_s: 2,
+      max_accel_deg_s2: 1,
+      settling_s: 0
+    }
+
+    path = %{
+      activity_modes: %{"a" => "dump"},
+      modes: %{"dump" => %{"momentum_unloading" => true}}
+    }
+
+    policy = %{assets: %{"sat" => limits}, path_constraints: %{assets: %{"sat" => path}}}
+
+    [first, last] =
+      for {id, t} <- [{"a", 10}, {"b", 30}] do
+        profile =
+          for time <- [t, t + 10],
+              do: Map.merge(pose(), %{"epoch_s" => time, "rate_deg_s" => 0, "accel_deg_s2" => 0})
+
+        %{"request_id" => id, "type" => "service", "attitude_profile" => profile}
+      end
+
+    {{:ok, _}, cache} = Timeline.cached_prefix([first], policy, "sat", %{})
+    {{:ok, before}, cache} = Timeline.cached_prefix([first, last], policy, "sat", cache)
+    assert {:ok, before} == Timeline.prefix([first, last], policy, "sat")
+    changed = [%{first | "type" => "momentum_unload"}, last]
+    {{:ok, after_dump}, _} = Timeline.cached_prefix(changed, policy, "sat", cache)
+    assert {:ok, after_dump} == Timeline.prefix(changed, policy, "sat")
+    assert_in_delta elem(before.momentum, 2) - elem(after_dump.momentum, 2), 0.55, 1.0e-12
+  end
+
+  test "a missing mode cannot add unloading impulse to the disturbance" do
+    hardware = session(config())
+
+    policy = %{
+      assets: %{"sat" => %{agility: %{hardware: hardware, dependent: true}}},
+      path_constraints: nil
+    }
+
+    plan = %{"wheel_timing" => %{"final_total_inertial_nms" => [0, 0, 0]}}
+
+    for type <- ["service", "momentum_unload"] do
+      a = %{
+        "request_id" => "request",
+        "type" => type,
+        "attitude_profile" => [pose(), %{pose() | "epoch_s" => 10}]
+      }
+
+      point = Orbital.MissionAnalysis.Attitude.Timeline.finish(plan, a, policy, "sat")
+      assert point.momentum == {0, 0, 0.2}
+    end
+  end
+
   test "zero momentum slew time follows wheel momentum and torque, with optional headroom" do
     alias Orbital.Attitude.Motion
 

@@ -472,6 +472,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     :phase_transfers,
     :activity_inputs,
     :route_screens,
+    :wheel_prefixes,
     :battery_prefix,
     :battery_checkpoints,
     :energy_screen,
@@ -909,6 +910,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       case limits do
         %{agility: %{dependent: true}} ->
           relaxed = fn p, q, gap ->
+            Budget.count_stage("wheel_relaxed_screens")
+
             Orbital.Foundation.Quaternion.distance_deg(p["quaternion_wxyz"], q["quaternion_wxyz"]) <=
               limits.max_rate_deg_s * gap + 1.0e-9
           end
@@ -932,10 +935,13 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
           {slots,
            fn prior, s ->
+             Budget.count_stage("wheel_exact_screens")
              match?({:ok, _}, Motion.acquire(source.(prior), s.entry, limits, s.request.id))
            end,
-           fn s -> match?({:ok, _}, Horizon.transition(asset, source.(s), runtime.policy)) end,
-           probe}
+           fn s ->
+             Budget.count_stage("wheel_exact_screens")
+             match?({:ok, _}, Horizon.transition(asset, source.(s), runtime.policy))
+           end, probe}
 
         _ ->
           {slots, fits, finish, probe}
@@ -995,7 +1001,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
 
   @doc false
   def replay_bookings(runtime, bookings, refinement, separation, state_at) do
-    runtime = put_in(runtime, [:initial_cache, :route_replay], true)
+    # The same booking can follow different prefixes in different drafts.
+    cache =
+      runtime.initial_cache |> Map.delete(:wheel_prefixes) |> Map.put(:route_replay, true)
+
+    runtime = %{runtime | initial_cache: cache}
 
     with {:ok, activities, decisions, balances, report} <-
            evaluate(
@@ -1558,23 +1568,16 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
       limits = policy.assets[asset.id]
       dependent = match?(%{agility: %{dependent: true}}, limits)
 
-      # A trial can change an arbitrary earlier activity. Only a fixed
-      # booking replay can reuse its immediately preceding endpoint.
-      source =
+      {source, cache} =
         cond do
           prior == nil ->
-            {:ok, Timeline.initial(limits.initial)}
+            {{:ok, Timeline.initial(limits.initial)}, cache}
 
           not dependent ->
-            {:ok, Timeline.finish(nil, prior, policy, asset.id)}
+            {{:ok, Timeline.finish(nil, prior, policy, asset.id)}, cache}
 
           true ->
-            key = {asset.id, prior["request_id"], prior["starts_at_s"]}
-
-            case cache[:wheel_predecessor] do
-              {^key, endpoint} -> {:ok, endpoint}
-              _ -> Timeline.prefix(prefix, policy, asset.id)
-            end
+            Timeline.cached_prefix(prefix, policy, asset.id, cache)
         end
 
       with {:ok, source} <- source,
@@ -1776,7 +1779,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
            endpoints
          ) do
       {:ok, points, cache} ->
-        {outgoing, details, cache, suffix} =
+        {outgoing, details, suffix} =
           case outgoing do
             {:pending, suffix} ->
               a = %{
@@ -1788,16 +1791,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               endpoint = Timeline.finish(elem(incoming, 1), a, policy, asset.id)
               next = successor(endpoint, following, asset, policy)
 
-              cache =
-                if cache[:route_replay],
-                  do:
-                    Map.put(cache, :wheel_predecessor, {{asset.id, request.id, start}, endpoint}),
-                  else: cache
-
-              {next, Map.put(details, "outgoing", brief(next)), cache, suffix}
+              {next, Map.put(details, "outgoing", brief(next)), suffix}
 
             _ ->
-              {outgoing, details, cache, []}
+              {outgoing, details, []}
           end
 
         with {:ok, next} <- outgoing,
