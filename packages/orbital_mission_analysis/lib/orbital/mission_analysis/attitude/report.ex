@@ -262,6 +262,14 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
   defp resource_markdown(report) do
     case get_in(report, ["attitude_planning", "resource_feasibility"]) do
       resources when is_map(resources) ->
+        circuit? =
+          Enum.any?(resources["assets"], fn {_, r} ->
+            Enum.any?(r["models"] || [], fn m ->
+              m["assumptions"]["storage"] == "equivalent_circuit" or
+                m["assumptions"]["battery"]["storage"] == "equivalent_circuit"
+            end)
+          end)
+
         rows =
           Enum.flat_map(Enum.sort(resources["assets"]), fn {asset, r} ->
             case Map.get(r, "models", []) do
@@ -325,12 +333,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
           Enum.join(
             [
               if(
-                Enum.any?(resources["assets"], fn {_, r} ->
-                  Enum.any?(r["models"] || [], fn m ->
-                    m["assumptions"]["storage"] == "equivalent_circuit" or
-                      m["assumptions"]["battery"]["storage"] == "equivalent_circuit"
-                  end)
-                end),
+                circuit?,
                 do:
                   "| Asset | Resource | Step s | Status | Min SOC or energy (Wh) | Final SOC or energy (Wh) | Reserve margin (SOC or Wh) | First issue interval s |",
                 else:
@@ -348,7 +351,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
               "\n\nIdle bound rows give conservative resource bounds over the horizon. Exact extrema and final states require sampled replay.",
             else: ""
           ) <>
-          "\n\nEach cadence replays the complete timeline from the declared initial state, including idle and terminal behavior. Battery columns apply to the ideal battery model; report.json contains all model states, margins and uncovered intervals. Charging and loads are declared assumptions."
+          "\n\nEach cadence replays the complete timeline from the declared initial state, including idle and terminal behavior. #{if circuit?, do: "Circuit rows report fractional state of charge and reserve. Other battery rows use Wh. See report.json for the complete state.", else: "Battery columns apply to the ideal battery model; report.json contains all model states, margins and uncovered intervals."} Charging and loads are declared assumptions."
 
       _ ->
         ""
@@ -388,10 +391,18 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
                     m["assumptions"]
                   ) do
                 c = m["state_comparison"]
-                final = energy_spread(c["final_state_range"])
-                minimum = energy_spread(c["minimum_state_range"])
 
-                "- #{id}/#{m["id"]}: cadence comparison #{c["status"]}; final battery spread #{if is_number(final), do: final, else: "unknown"} Wh; minimum battery spread #{if is_number(minimum), do: minimum, else: "unknown"} Wh."
+                if m["assumptions"]["storage"] == "equivalent_circuit" do
+                  final = get_in(c, ["final_state_range", "soc", "spread"]) || "unknown"
+                  minimum = get_in(c, ["minimum_state_range", "soc", "spread"]) || "unknown"
+
+                  "- #{id}/#{m["id"]} has #{c["status"]} cadence comparison. Final SOC spread is #{final} and minimum SOC spread is #{minimum}."
+                else
+                  final = energy_spread(c["final_state_range"])
+                  minimum = energy_spread(c["minimum_state_range"])
+
+                  "- #{id}/#{m["id"]}: cadence comparison #{c["status"]}; final battery spread #{if is_number(final), do: final, else: "unknown"} Wh; minimum battery spread #{if is_number(minimum), do: minimum, else: "unknown"} Wh."
+                end
               end
             end
           )

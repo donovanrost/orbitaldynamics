@@ -7,6 +7,9 @@ holds. Spacecraft shadow uses an explicitly selected cylindrical point-Sun or
 spherical finite-Sun model. Both runnable studies select finite Sun. Hardware parameters and irradiance remain declared
 assumptions; this is analysis support, not spacecraft validation.
 
+For SOC reserve, voltage cut-off, charge taper, heat and ageing, see the
+[equivalent-circuit battery](battery_equivalent_circuit.md).
+
 ## Runnable studies
 
 ```sh
@@ -339,7 +342,7 @@ The drive mount supplies the ordered axes, initial and park angles. Use
 See [linked thermal surfaces](thermal_resource.md) for absorbed heat.
 
 Rebuild the optional platform library with
-`packages/orbital_mission_analysis/native/platform/build` and load ABI 6 on
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 7 on
 each worker. Compact finite-Sun replay batches supported stationary poses
 and constant-acceleration motion. Activity laws and unsupported intervals
 use scalar evaluation. The independent checker reconstructs normals from

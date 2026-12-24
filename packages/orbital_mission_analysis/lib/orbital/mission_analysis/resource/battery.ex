@@ -207,7 +207,6 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
          generation_session: generation_session
        },
        assumptions(
-         c,
          circuit,
          Map.merge(c, %{
            "model" =>
@@ -238,9 +237,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     end
   end
 
-  defp assumptions(_, nil, base), do: base
+  defp assumptions(nil, base), do: base
 
-  defp assumptions(_, _, base),
+  defp assumptions(_, base),
     do: %{
       base
       | "model" => "equivalent_circuit_v1",
@@ -450,7 +449,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   end
 
   @doc "Minimum energy, its epoch, ending energy and credited seconds for chronological phase bounds."
-  def reserve_bound(session, phases, sunlit_runs, start) do
+  def reserve_bound(%Session{storage: :equivalent_circuit}, _, _, _), do: :unknown
+
+  def reserve_bound(%Session{storage: :energy} = session, phases, sunlit_runs, start) do
     {_, result} =
       phase_bounds(session, phases, sunlit_runs, start, session.configuration["initial_wh"])
 
@@ -463,7 +464,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   ending energy and credited sunlight duration. Each signed power interval clips
   at capacity before the next interval, including within a single phase.
   """
-  def phase_bounds(session, phases, runs, start, initial) do
+  def phase_bounds(%Session{storage: :equivalent_circuit}, _, _, _, _), do: :unknown
+
+  def phase_bounds(%Session{storage: :energy} = session, phases, runs, start, initial) do
     {rows, {_, result}} =
       Enum.map_reduce(phases, {runs, {initial, start, initial, 0.0}}, fn phase,
                                                                          {runs,
@@ -513,13 +516,23 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   # Omitting the zero floor is conservative. The reserve check requires
   # positive charge throughout before a transfer can support a booking.
   @doc false
-  def transfer(session, start) do
+  def transfer(%Session{storage: :equivalent_circuit}, _), do: :unknown
+
+  def transfer(%Session{storage: :energy} = session, start) do
     cap = session.configuration["capacity_wh"]
     {0.0, 0.0, start, cap, cap, start}
   end
 
   @doc false
-  def extend_transfer({delta, least, at, ceiling, low, epoch}, input, a, b, session) do
+  def extend_transfer(_, _, _, _, %Session{storage: :equivalent_circuit}), do: :unknown
+
+  def extend_transfer(
+        {delta, least, at, ceiling, low, epoch},
+        input,
+        a,
+        b,
+        %Session{storage: :energy} = session
+      ) do
     case session.generation_module.evaluate(input, session.generation_session) do
       {:ok, watts, _} when is_number(watts) and watts >= 0 and watts <= 1.0e12 ->
         load = input.mode["parameters"]["power_load_w"]

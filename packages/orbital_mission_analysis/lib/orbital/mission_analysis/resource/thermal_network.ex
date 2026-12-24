@@ -217,7 +217,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   defp advance(state, input, dt, s) do
     temps = Enum.map(s.ids, &Map.fetch!(state["temperature_k"], &1))
 
-    with true <- s.heaters == [] or is_map(s[:battery]),
+    with true <- is_nil(s.battery_id) or is_map(s[:battery]),
          {:ok, base, active} <- Config.inputs(s, input.mode, input.phase),
          {:ok, nodes, evidence, sample} <- environment(s, base, state, input, dt),
          {nodes, latches, load} <- thermostats(s, nodes, state, temps, input.mode["name"], dt),

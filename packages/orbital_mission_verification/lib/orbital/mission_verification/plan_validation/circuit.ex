@@ -36,10 +36,10 @@ defmodule Orbital.MissionVerification.PlanValidation.Circuit do
         initial = [c["initial_soc"], Map.get(c, "initial_polarization_v", 0), 0.0, 0.0, 0.0]
         check(close?(initial, level["initial_state"]))
 
-        {last, _, state, _} =
-          Enum.reduce(level["samples"], {start, segments, initial, 0}, fn sample,
-                                                                          {last, rest, state,
-                                                                           work} ->
+        {last, _, state, _, minima} =
+          Enum.reduce(level["samples"], {start, segments, initial, 0, %{}}, fn sample,
+                                                                               {last, rest, state,
+                                                                                work, minima} ->
             a = sample["starts_at_s"]
             b = sample["ends_at_s"]
             rest = Enum.drop_while(rest, &(&1.b <= a))
@@ -91,6 +91,24 @@ defmodule Orbital.MissionVerification.PlanValidation.Circuit do
                 hd(next) >= 1 - c["max_depth_of_discharge"] - 1.0e-4
             )
 
+            if dt > 0 do
+              check(Checker.near?(metrics["cell_temperature_k"], cell.t))
+              {amps, volts} = terminal(cell, next, g - s.load)
+
+              check(
+                is_number(metrics["current_a"]) and is_number(metrics["terminal_v"]) and
+                  abs(metrics["current_a"] - amps) <=
+                    0.01 * cell.c["parallel"] + 0.001 * abs(amps) and
+                  abs(metrics["terminal_v"] - volts) <= 0.003 * cell.c["series"]
+              )
+
+              check(
+                is_number(metrics["heat_j"]) and
+                  abs(metrics["heat_j"] - (List.last(next) - List.last(state))) <=
+                    1 + 0.002 * abs(metrics["heat_j"])
+              )
+            end
+
             checks = sample["checks"]
 
             ids =
@@ -108,11 +126,48 @@ defmodule Orbital.MissionVerification.PlanValidation.Circuit do
                 )
             )
 
-            {b, rest, next, work + 1 + n}
+            units = %{
+              "battery_energy_supply" => "Wh",
+              "battery_reserve" => "1",
+              "battery_discharge_temperature" => "K",
+              "battery_discharge_capability" => "W"
+            }
+
+            minima =
+              Enum.reduce(checks, minima, fn row, acc ->
+                id = row["id"]
+                value = row["margin"]
+                check(row["margin_unit"] == units[id])
+
+                case id do
+                  "battery_reserve" ->
+                    check(
+                      abs(value - (min(hd(state), hd(next)) - 1 + c["max_depth_of_discharge"])) <=
+                        1.0e-4
+                    )
+
+                  "battery_energy_supply" ->
+                    check(value == 0)
+
+                  "battery_discharge_temperature" ->
+                    [lo, hi] = cell.b["discharge_window_k"]
+                    check(Checker.near?(value, min(cell.t - lo, hi - cell.t)))
+
+                  _ ->
+                    :ok
+                end
+
+                Map.update(acc, id, %{"margin_unit" => units[id], "margin" => value}, fn old ->
+                  %{old | "margin" => min(old["margin"], value)}
+                end)
+              end)
+
+            {b, rest, next, work + 1 + n, minima}
           end)
 
         check(
-          last == List.last(segments).b and level["evaluated_through_s"] == last and
+          level["minimum_margins"] == minima and level["first_issue"] == :null and
+            last == List.last(segments).b and level["evaluated_through_s"] == last and
             level["uncovered_intervals"] == [] and close?(state, level["final_state"])
         )
 
@@ -195,6 +250,33 @@ defmodule Orbital.MissionVerification.PlanValidation.Circuit do
     unless is_number(t) and hd(axis) <= t and t <= List.last(axis),
       do: throw(:unsupported_circuit)
 
+    check(
+      is_integer(c["series"]) and is_integer(c["parallel"]) and
+        Enum.all?(~w(charge_converter_efficiency discharge_converter_efficiency), fn k ->
+          is_number(c[k]) and c[k] > 0 and c[k] <= 1
+        end)
+    )
+
+    check(
+      hd(b["soc"]) == 0 and List.last(b["soc"]) == 1 and
+        Enum.all?([axis, b["soc"]], fn xs ->
+          length(xs) in 2..128 and
+            Enum.all?(Enum.chunk_every(xs, 2, 1, :discard), fn [a, b] ->
+              is_number(a) and is_number(b) and a < b
+            end)
+        end)
+    )
+
+    check(
+      Enum.all?([b["charge_ohm"], b["discharge_ohm"]], fn rows ->
+        length(rows) == length(axis) and
+          Enum.all?(rows, fn row ->
+            length(row) == length(b["soc"]) and Enum.all?(row, &(is_number(&1) and &1 > 0))
+          end)
+      end)
+    )
+
+    check(length(b["ocv_v"]) == length(b["soc"]) and length(b["entropy_v_k"]) == length(b["soc"]))
     growth = factor(c, "resistance", 1)
     resistance = fn rows -> Enum.zip_with(rows, &(growth * interpolate(axis, &1, t))) end
     r = if b["rc"], do: interpolate(axis, b["rc"]["resistance_ohm"], t) * growth, else: 0.0
@@ -203,7 +285,11 @@ defmodule Orbital.MissionVerification.PlanValidation.Circuit do
     dis = resistance.(b["discharge_ohm"])
     min_r = Enum.min(ch ++ dis)
     step = if r > 0, do: min(0.5, 0.1 * cap * r * min_r / (r + min_r)), else: 0.5
-    check(step > 0 and min_r > 0 and c["series"] > 0 and c["parallel"] > 0)
+
+    check(
+      b["capacity_ah"] > 0 and factor(c, "capacity", -1) > 0 and step > 0 and min_r > 0 and
+        c["series"] > 0 and c["parallel"] > 0
+    )
 
     %{
       c: c,
@@ -244,7 +330,12 @@ defmodule Orbital.MissionVerification.PlanValidation.Circuit do
 
   defp add(y, k, h), do: Enum.zip_with(y, k, &(&1 + h * &2))
 
-  defp rhs(m, [z, v | _], net) do
+  defp terminal(m, state, net) do
+    {i, x, r, _} = operating_point(m, state, net)
+    {i * m.c["parallel"], (x - i * r) * m.c["series"]}
+  end
+
+  defp operating_point(m, [z, v | _], net) do
     b = m.b
     c = m.c
     scale = c["series"] * c["parallel"]
@@ -281,6 +372,14 @@ defmodule Orbital.MissionVerification.PlanValidation.Circuit do
           min(0, max(requested, max(-b["charge_a"], (x - b["max_v"]) / r)))
       end
 
+    {i, x, r, entropy}
+  end
+
+  defp rhs(m, [_, v | _] = state, net) do
+    {i, x, r, entropy} = operating_point(m, state, net)
+    c = m.c
+    scale = c["series"] * c["parallel"]
+    ec = c["charge_converter_efficiency"]
     {dv, loss} = if m.r > 0, do: {(i - v / m.r) / m.cap, v * v / m.r}, else: {0.0, 0.0}
 
     [

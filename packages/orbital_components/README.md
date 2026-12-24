@@ -18,6 +18,12 @@ record = Catalog.record(catalog, binding["component"]["id"], binding["component"
 {:ok, %{"capacity_wh" => 48}} = Components.resolve(binding, record)
 ```
 
+The [synthetic cell record](priv/examples/circuit_cell.json) includes SOC curves,
+pulse temperature conditions and calendar and cycle coefficients.
+`Orbital.MissionReference.Design.Cell.configuration!/3` assembles the record,
+pack design and study inputs. Its `fidelity_declaration/0` describes the
+`equivalent_circuit_v1` variant. See the [runnable comparison](../orbital_mission_analysis/docs/mission_planning/battery_equivalent_circuit.md).
+
 The [example battery](priv/catalog/records/battery.json) attributes rated charge and
 voltage to rows in its [source document](priv/catalog/documents/battery_sheet.md).
 Its energy fact lists those two inputs and the curator's calculation. The

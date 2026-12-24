@@ -65,8 +65,10 @@ assumptions identify the battery and its state includes the electrical
 balance. Battery-only shortcuts cannot establish support for the pair.
 For a separate heat provider, `ThermalNetwork.exchange(state, "pack", provider)`
 calls the unary function with the interval-start temperature in K and returns
-a node map of nonnegative watts for the caller to add to the heat input.
-There is no implicit feedback or temperature-dependent battery law.
+a node map of signed watts for the caller to add to the heat input.
+The [equivalent-circuit battery](battery_equivalent_circuit.md) uses
+`battery_node` and `battery_resource_id` to exchange cell heat and read the
+initial node temperature each interval, with or without heaters.
 
 Check `resolution_status` over several resource grids. A synthetic 5400 s
 cycle with 3600 s sunlight and 1800 s eclipse starts four 1000 J/K nodes
@@ -168,7 +170,7 @@ nodes and one day) with Richardson-extrapolated RK4 to 0.01 K. The orbit
 test allows relative loss error up to 1e-3.
 
 Rebuild `packages/orbital_mission_analysis/native/platform/build` from the
-repository root and load platform ABI 6 on every worker. The native batch
+repository root and load platform ABI 7 on every worker. The native batch
 handles fixed surfaces, supported holds and motion, and dense searches.
 It returns new violations to scalar replay for complete evidence, then
 can resume on the original grid. Linked drives and the analytic singleton

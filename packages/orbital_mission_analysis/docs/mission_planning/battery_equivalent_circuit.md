@@ -1,0 +1,183 @@
+# Voltage-limited battery planning
+
+Use the battery resource with `storage` set to `equivalent_circuit` to check
+whether a balanced pack can supply the requested power at the current state of
+charge (SOC) and temperature. Omit `storage` for the [energy balance with
+optional continuous ratings](solar_generation.md#power-conditioning-and-storage-limits).
+Both use the same loads, activity timeline and generation providers.
+
+## A runnable comparison
+
+From `packages/orbital_mission_reference`, start `iex -S mix` and run the
+following example. It uses the synthetic [cell record](../../../orbital_components/priv/examples/circuit_cell.json).
+The pack has seven cells in series in each of four parallel strings.
+
+```elixir
+alias Orbital.MissionReference.{ReferenceMission, Design.Cell, Attitude.Reference}
+load = fn name -> ReferenceMission.load!("priv/studies/" <> name <> ".json") end
+mission = load.("reference_energy")
+base = put_in(load.("illumination_solar"), ["resources", "sample_steps_s"], [2])
+path = ["resources", "assets", "demo-1", Access.at(0), "configuration"]
+record = File.read!("../orbital_components/priv/examples/circuit_cell.json") |> :json.decode()
+design = %{"series" => 7, "parallel" => 4, "charge_converter_efficiency" => 0.9,
+           "discharge_converter_efficiency" => 0.9}
+study = get_in(base, path) |> Map.take(~w(phase_load_w generation))
+        |> Map.merge(%{"initial_soc" => 0.7, "temperature_k" => 298,
+                       "max_depth_of_discharge" => 0.84})
+usage = %{"calendar_days" => 3650, "calendar_k" => 318, "mean_soc" => 0.9,
+          "throughput_ah" => 30000, "cycle_k" => 318, "depth" => 0.9}
+for inputs <- [study, Map.put(study, "temperature_k", 263), Map.put(study, "usage", usage)] do
+  config = Cell.configuration!(record, design, inputs)
+  Reference.run!(mission, put_in(base, path, config))["activities"] |> length()
+end
+```
+
+The counts are `[1, 0, 0]`. The original 50 Wh energy study also books one
+activity. The 500 W reflecting mode tests instantaneous supply. These packs
+have different nominal energy. The controlled comparisons are between the
+three circuit runs. The severe synthetic usage case leaves 38.4% capacity
+and multiplies resistance by 2.43. It illustrates sensitivity, without
+predicting service life.
+
+## Cell data and conventions
+
+The installation and study above supply the battery fields outside `cell`.
+Optional `initial_polarization_v` defaults to zero for a rested cell. The
+[assembler](../../../orbital_mission_reference/lib/orbital/mission_reference/design/cell.ex)
+reads the cell record directly. It checks units, SOC axes and temperature
+conditions across facts. The ordinary scalar components resolver continues
+to select quantity facts. Keep the source revision with the study when
+using your own data.
+
+The direct `cell` map has these inputs.
+
+| Fields | Meaning |
+| --- | --- |
+| `capacity_ah`, `reference_k` | Fresh cell Ah and OCV reference temperature |
+| `soc`, `temperature_k` | Strictly increasing axes with 2–128 entries each. SOC spans 0 through 1 |
+| `ocv_v`, `entropy_v_k` | Open-circuit voltage and its temperature derivative at each SOC |
+| `charge_ohm`, `discharge_ohm` | Positive series resistance matrices, one row per K knot and one column per SOC knot |
+| `min_v`, `max_v`, `charge_a`, `discharge_a` | Cell voltage limits and continuous current magnitudes |
+| `charge_window_k`, `discharge_window_k` | Inclusive lower and upper temperatures in the characterized domain |
+| Optional `rc` | Fixed `capacitance_f` and a `resistance_ohm` vector over temperature |
+| Optional `ageing` | Dose scales and four sets of loss or growth parameters |
+
+The example represents an invented 3 Ah layered-oxide/graphite cell. It uses
+hand-selected OCV and entropy knots, linear interpolation between them and a
+pulse resistance of 0.040 Ω on discharge or 0.045 Ω on charge multiplied by
+1 + 2(z − 0.5)² at each SOC knot z. At 250, 263, 298, 330 and 360 K the
+multipliers are 5, 3, 1, 0.8 and 0.75. The same multipliers apply to the
+0.020 Ω polarization resistor. The 1500 F capacitor gives a 30 s reference
+time constant. All curves, limits and ageing coefficients are synthetic.
+The recorded test protocols describe the intended interpretation of each
+fact. No hardware measurements are claimed.
+
+## Electrical step
+
+Use the [Thévenin convention](https://thevenin.readthedocs.io/stable/user_guide/model_description.html)
+with positive cell current i on discharge. For cell capacity Q in Ah,
+polarization voltage v₁ and time in seconds,
+
+```text
+U = Uref(z) + (T − Tref) dU/dT(z)
+x = U − v₁                 V = x − i R₀
+dz/dt = −i / (3600 Q)      dv₁/dt = (i − v₁/R₁) / C₁
+```
+
+The temperature is fixed for the resource interval. The solver interpolates
+R₀ bilinearly and R₁ linearly. Outside the temperature grid the outcome is
+unknown. Inside it a temperature outside the charge window inhibits charging,
+and one outside the discharge window violates a positive demand.
+Coulombic efficiency is one. Converter losses apply only between bus and pack.
+Divide a bus deficit by discharge efficiency or multiply a negative surplus
+by charge efficiency, then divide by the number of cells to obtain signed P.
+
+The low-current root is 2P / (x + √(x² − 4R₀P)). Before evaluating that root,
+limit discharge to the least of the current rating, x/(2R₀) and
+(x − Vmin)/R₀, floored at zero. A shortfall records unserved bus Wh and
+the first capability crossing offset in seconds. On charge, the signed
+current cannot fall below −Imax or (x − Vmax)/R₀. Full cells curtail
+surplus. The same cutoff reduces usable charge at high rate or low
+temperature without an additional capacity correction.
+
+The resource samples generation at the midpoint. The integrator predicts
+current at the start of each piece, then corrects it at predicted midpoint
+SOC and the exponential mean polarization. With current held constant,
+v₁ approaches iR₁ exponentially. The zero-RC constant-voltage phase uses
+the exact exponential for a linear OCV segment with frozen resistance.
+With RC the voltage-limited step is at most 0.1 C₁R₁R₀/(R₁ + R₀).
+Changes of regime, SOC knots and endpoints trigger bisection down to
+1 ns. Exceeding 4096 pieces yields unknown. These sampled checks have no
+certified interior bound. Compare several resource cadences.
+
+State includes `soc`, signed cell `polarization_v`, absolute pack
+`throughput_ah`, cumulative `heat_j` and bus `unserved_wh` and `curtailed_wh`.
+Each positive interval reports endpoint pack `terminal_v` and `current_a`,
+temperature, interval heat and substep counts. The reserve margin is the SOC
+fraction above 1 − maximum depth of discharge. Wh-only execution ledgers
+cannot represent polarization and reject circuit handoffs.
+
+## Thermal exchange and ageing
+
+For [explicit network coupling](thermal_network.md), omit the battery's
+top-level `temperature_k` and set the network's `battery_resource_id` and
+`battery_node` to the battery and node identifiers. Heaters are optional.
+The network reads the initial node temperature, latches heaters, adds their
+load to the bus and advances the cells. It then integrates with heater watts
+and interval-average pack heat before committing both states. The next
+interval sees the updated temperature. No implicit feedback occurs.
+
+Cell heat rate is i²R₀ + v₁²/R₁ − iT dU/dT. The resistor integral includes
+relaxation at rest. Capacitor energy is ½C₁v₁². Reversible heat can cool
+the node. See [Bernardi, Pawlikowski and Newman](https://doi.org/10.1149/1.2113792)
+for the energy balance. Converter dissipation belongs outside the cell.
+Constant-current tests close electrical work plus resistor heat and capacitor
+energy. The corrected constant-power step approximates current and has
+integration error.
+
+`Orbital.MissionAnalysis.Resource.Battery.Ageing.factors/2` takes the cell's
+`ageing` and the study's `usage`. It computes separate calendar and cycle
+terms for relative capacity loss and resistance growth. Each term is
+
+```text
+coefficient × exp(activation_k × (1/reference_k − 1/T))
+            × (dose/reference_dose)^exponent × stress^stress_exponent
+```
+
+Calendar dose is days at mean SOC. Cycle dose is absolute Ah per cell in
+both directions at the declared depth. Stress is the respective SOC or depth
+fraction. The two losses subtract from unity and the two growth terms add
+to unity. Both resistances scale together. The formula uses empirical
+[time and temperature dependence](https://publikationen.bibliothek.kit.edu/1000133836/117458694)
+with illustrative coefficients. Age is fixed throughout replay. No automatic
+cycle counting, cell imbalance, hysteresis or electrochemical degradation
+mechanism is modeled.
+
+## Checks and replay cost
+
+The [independent checker](../../../orbital_mission_verification/lib/orbital/mission_verification/plan_validation/circuit.ex)
+uses RK4 with step doubling and Richardson extrapolation. It checks supported
+standalone traces up to one day with fixed temperature, declared generation
+or saved fixed-panel observations. It limits each cadence to 500,000 coarse
+steps including sample overhead. Other cases report unsupported.
+
+The [orbit regression](../../../orbital_bench/test/orbital/bench/plan_validation/circuit_test.exs)
+charges one 3 Ah cell at 3 W for 3600 s and discharges at 6 W for 1800 s.
+Initial SOC is 0.6. The errors below are absolute final differences from
+independent integration on this smooth fixture.
+
+| Step (s) | SOC | Polarization (V) |
+| ---: | ---: | ---: |
+| 60 | 4.38e-6 | 2.76e-5 |
+| 10 | 1.74e-7 | 8.28e-7 |
+| 2 | 7.47e-9 | 3.33e-8 |
+| 0.5 | 4.73e-10 | 2.09e-9 |
+
+Energy screens, phase transfers and idle or articulated reserve certificates
+decline for circuit storage. Exact prefixes retain all cell state. Only a
+paired network requests early first-booking assessment. Rebuild
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 7 on
+each worker for compact finite-Sun batches with body-fixed panels on fixed
+or moving attitudes. Articulated circuit replay stays scalar. The fleet
+benchmark accepts `--circuit --wheels battery` for a 60 s cadence and
+`--thermal network` for the paired case.

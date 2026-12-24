@@ -132,6 +132,19 @@ defmodule Orbital.MissionReference.Design.Cell do
         "resistance_ohm" => "Ohm"
       })
 
+    units =
+      for output <- ~w(capacity resistance),
+          mode <- ~w(calendar cycle),
+          key <- ~w(coefficient activation_k exponent stress_exponent),
+          reduce: units do
+        acc ->
+          Map.put(
+            acc,
+            Enum.join([output, mode, key], "_"),
+            if(key == "activation_k", do: "K", else: "1")
+          )
+      end
+
     params =
       for {key, unit} <- units,
           into: %{},

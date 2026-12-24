@@ -143,4 +143,81 @@ defmodule Orbital.MissionAnalysis.Resource.CircuitTest do
     assert_in_delta (x["temperature_k"]["pack"] - 298) * 100, x["heat_j"], 1.0e-9
     assert x["heat_j"] > 3
   end
+
+  test "energy transfers and all reserve certificates decline" do
+    {:ok, s, _} = Battery.prepare(nil, nil, config())
+    assert Battery.transfer(s, 0) == :unknown
+    assert Battery.extend_transfer(nil, nil, 0, 1, s) == :unknown
+    assert Battery.phase_bounds(s, [], [], 0, 1) == :unknown
+    assert Battery.reserve_bound(s, [], [], 0) == :unknown
+
+    for initial <- [Battery.initial(s), Map.put(Battery.initial(s), "arrays", %{})] do
+      model = %{session: s, initial: initial, strategy: %{battery: %{}}}
+
+      assert Orbital.MissionAnalysis.Screening.reserve_certificate(
+               model,
+               nil,
+               [],
+               [],
+               nil,
+               nil,
+               %{}
+             ) == nil
+
+      assert [^model] =
+               Orbital.MissionAnalysis.Resource.TerminalBound.prepare(
+                 [model],
+                 nil,
+                 [],
+                 nil,
+                 nil,
+                 %{idle_battery_source: {nil, nil}},
+                 true
+               )
+    end
+  end
+
+  test "a power knee below the voltage ceiling limits supply, and temperature can inhibit it" do
+    c = config() |> put_in(["cell", "min_v"], 1) |> put_in(["cell", "discharge_a"], 100)
+    {:ok, _, r} = run(c, -40, 1)
+    check = List.last(r.checks)
+    assert check.details == %{"reason" => "peak", "crossing_offset_s" => 0.0}
+    assert check.margin < 0
+    c = put_in(c, ["cell", "discharge_window_k"], [300, 320])
+    {:ok, s, r} = run(c, -10, 36)
+    assert s["soc"] == 0.6
+    assert_in_delta s["unserved_wh"], 0.1, 1.0e-12
+
+    assert Enum.any?(
+             r.checks,
+             &(&1.id == "battery_discharge_temperature" and &1.status == :violated)
+           )
+  end
+
+  test "pack scaling, entropic cooling and work-limit refusal" do
+    c = config() |> put_in(["cell", "entropy_v_k"], [0.001, 0.001])
+    {:ok, a, _} = run(c, -1, 30)
+    {:ok, b, r} = run(Map.merge(c, %{"series" => 3, "parallel" => 2}), -6, 30)
+    assert a["heat_j"] < 0
+    assert_in_delta b["heat_j"], 6 * a["heat_j"], 1.0e-12
+    assert_in_delta b["throughput_ah"], 2 * a["throughput_ah"], 1.0e-12
+    assert a["soc"] == b["soc"]
+    assert_in_delta r.metrics["current_a"] * r.metrics["terminal_v"], 6, 1.0e-12
+
+    stiff =
+      rc(c) |> Map.put("initial_soc", 0.99) |> put_in(["cell", "rc", "capacitance_f"], 0.001)
+
+    {:ok, x, result} = run(stiff, 10, 30)
+    assert Result.status(result) == "unknown"
+    assert x == Circuit.initial(stiff)
+  end
+
+  test "first cut-off inside a previously supported interval" do
+    c = Map.put(config(), "initial_soc", 0.101)
+    {:ok, _, r} = run(c, -2.99, 12)
+    check = List.last(r.checks)
+    assert check.details["reason"] == "cutoff"
+    assert_in_delta check.details["crossing_offset_s"], 4.82, 0.05
+    assert Result.status(r) == "violated"
+  end
 end
