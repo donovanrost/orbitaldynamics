@@ -5,6 +5,8 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
     DataStorage,
     Model,
     NativeBattery,
+    NativeGrid,
+    NativeWheels,
     ReactionWheels,
     Thermal
   }
@@ -17,7 +19,8 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
         unless idle?, do: NativeBattery.prepare(asset, model, policy, state_at, cache)
       end)
 
-    source = Enum.find(contexts, & &1)
+    frame =
+      Enum.find_value(contexts, fn ctx -> ctx && ctx.session.generation_session.scene.frame end)
 
     models =
       Enum.zip_with(models, contexts, fn model, battery ->
@@ -29,7 +32,11 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
           name: name(model.module),
           battery: battery,
           steady: steady,
-          source: source,
+          frame: frame,
+          wheels:
+            if(model.module == ReactionWheels and not is_nil(frame),
+              do: NativeWheels.prepare(model.session)
+            ),
           kinematics: model.module == ReactionWheels,
           reusable:
             model.boundary_status == :complete and cache[:resource_mesh] != nil and
@@ -39,7 +46,7 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
         Map.put(model, :strategy, strategy)
       end)
 
-    {models, source != nil}
+    {models, frame != nil}
   end
 
   defp name(Battery), do: "battery"
@@ -51,8 +58,12 @@ defmodule Orbital.MissionAnalysis.Resource.Strategy do
   def advance(%{battery: ctx}, grid, segment, pair, scalar) when not is_nil(ctx),
     do: NativeBattery.advance(ctx, grid, segment, pair, scalar)
 
-  def advance(%{steady: true, source: source}, _, segment, {acc, cache}, scalar) do
-    stationary = segment.phase == "hold" and NativeBattery.stationary?(source, segment)
+  def advance(%{wheels: ctx, frame: frame}, grid, %{phase: "hold"} = segment, pair, scalar)
+      when not is_nil(ctx),
+      do: NativeWheels.advance(ctx, frame, grid, segment, pair, scalar)
+
+  def advance(%{steady: true, frame: frame}, _, segment, {acc, cache}, scalar) do
+    stationary = segment.phase == "hold" and match?({:fixed, _}, NativeGrid.pose(segment, frame))
     scalar.(0, {%{acc | stationary: stationary, steady: nil}, cache})
   end
 

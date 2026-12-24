@@ -157,7 +157,13 @@ retain compact evidence; full resource histories are emitted for the final plan.
 A known violation on any cadence vetoes the candidate. Unknown evidence is not a
 pass. Cadence-dependent classifications remain visible; the finest grid is not
 assumed to be truth. Each cadence and each candidate starts from the same
-captured initial state. No evolved state is reused from another candidate.
+captured initial state. In compact scheduling replay, a deterministic model can resume from a
+supported prefix through the last unchanged activity. Each model and cadence
+has its own saved state and evidence. The asset, initial state, phase clocks,
+pointing laws, modes and union of mandatory edges must still match. Changing
+any prefix input invalidates reuse. Replayed intervals incur the usual
+evaluation charge, while an exact prefix hit saves the previous callbacks.
+A sibling that cannot reuse its state still starts from its initial state.
 Earlier insertion replays already selected successors, so it cannot consume
 energy reserved by a later activity without being checked. There is no global
 optimality claim, and rejecting an activity can change both modes and generation

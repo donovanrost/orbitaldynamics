@@ -3,6 +3,7 @@
 mod grid;
 mod hold;
 mod motion;
+mod wheels;
 use orbital_trajectory::{contacts, dot, geometry, Source};
 use orbital_trajectory_nif::{decode, Handle};
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
@@ -215,9 +216,9 @@ fn replay(
 }
 #[rustler::nif]
 fn abi_version() -> u32 {
-    2
+    3
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV2");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV3");
 
 #[cfg(test)]
 mod tests {

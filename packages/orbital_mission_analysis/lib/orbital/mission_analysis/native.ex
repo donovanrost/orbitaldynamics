@@ -1,9 +1,10 @@
-defmodule Orbital.MissionAnalysis.Native.KernelV2 do
+defmodule Orbital.MissionAnalysis.Native.KernelV3 do
   @moduledoc false
   @nifs [
     solar_contacts: 4,
     states: 2,
     replay: 7,
+    wheel_hold: 6,
     stats: 2,
     diagnostic_epochs: 2,
     check: 7,
@@ -15,6 +16,7 @@ defmodule Orbital.MissionAnalysis.Native.KernelV2 do
 
   def solar_contacts(_, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def states(_, _), do: :erlang.nif_error(:nif_not_loaded)
+  def wheel_hold(_, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def replay(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def stats(_, _), do: :erlang.nif_error(:nif_not_loaded)
   def diagnostic_epochs(_, _), do: :erlang.nif_error(:nif_not_loaded)
@@ -28,7 +30,7 @@ end
 
 defmodule Orbital.MissionAnalysis.Native do
   @moduledoc """
-  Optional trajectory, finite-Sun contact, battery replay and Earth-limb kernels. Build with `native/platform/build` and
+  Optional trajectory, finite-Sun contact, battery and wheel replay and Earth-limb kernels. Build with `native/platform/build` and
   load the absolute library path without its platform extension on each worker.
   The input anchors are native-endian float64 rows of UTC seconds since J2000,
   inertial km and km/s. Each diagnostic row contains a limb status byte (0 supported,
@@ -36,20 +38,20 @@ defmodule Orbital.MissionAnalysis.Native do
   three position components and two angular margins in degrees (zero placeholders
   outside the domain). Only scalar replay produces published evidence.
   """
-  alias __MODULE__.KernelV2
+  alias __MODULE__.KernelV3
 
   @doc "Sample packed UTC epochs, returning 152-byte big-endian inertial and terrestrial state rows."
   def states(trajectory, times),
-    do: KernelV2.states(Orbital.Astro.Trajectory.handle(trajectory), times)
+    do: KernelV3.states(Orbital.Astro.Trajectory.handle(trajectory), times)
 
   def load!(path) do
-    :ok = KernelV2.load(path)
-    2 = KernelV2.abi_version()
+    :ok = KernelV3.load(path)
+    3 = KernelV3.abi_version()
     :ok
   end
 
   def available? do
-    KernelV2.abi_version() == 2
+    KernelV3.abi_version() == 3
   rescue
     ErlangError -> false
   end
@@ -68,8 +70,8 @@ defmodule Orbital.MissionAnalysis.Native do
   end
 
   @doc "Stop at the first flag, returning its index and code. Skip {offset, stride} or {0, 0}."
-  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV2
+  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV3
 
   @doc "Return the first zero-based tick needing scalar review (count if none), and the packed rows."
-  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV2
+  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV3
 end

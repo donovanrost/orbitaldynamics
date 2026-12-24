@@ -62,10 +62,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV2.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV3.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV2.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV3.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -95,7 +95,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV2.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV3.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -455,6 +455,49 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end
     end
 
+    test "wheel batches retain exact rotations, margins, first failures and budget limits", %{
+      scene: scene
+    } do
+      :rand.seed(:exsss, {400, 182, 79})
+      f = {asset, _, a, b} = fixture(scene, false, 90)
+
+      for n <- [3, 4], _ <- 1..8 do
+        q = for _ <- 1..4, do: :rand.uniform() - 0.5
+
+        hold =
+          segment(a, b, 12, "hold", %{"quaternion_wxyz" => q}) |> Map.put(:activity_type, nil)
+
+        wheel = prepared("array", ReactionWheels, wheels(n, 10), asset, scene)
+
+        opts = [
+          models: fn battery -> [wheel, battery] end,
+          segments: [hold],
+          steps: [1.0],
+          edges: [a + 1.25, a + 35.5]
+        ]
+
+        {_, times} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
+        assert times["wheels_native_hold"] == 92
+        assert times["battery_native_hold"] == 92
+      end
+
+      hold = mixed_segment(a, b, "hold", 12, false)
+      wheel = prepared("array", ReactionWheels, wheels(3, 0.18), asset, scene)
+      opts = [models: fn battery -> [battery, wheel] end, segments: [hold]]
+
+      {{{%{"models" => [_, array]}, _, _}, _}, times} =
+        Budget.with_stage_times(fn -> compare(f, scene, opts) end)
+
+      assert array["status"] == "violated"
+      assert hd(array["levels"])["first_issue"]["starts_at_s"] > a
+      assert Map.has_key?(times, "wheels_kernel")
+      refute Map.has_key?(times, "wheels_native_hold")
+
+      for budget <- [90, 91, 92, 100, 181, 182], key <- [:admission, :max] do
+        compare(f, scene, [{key, budget} | opts])
+      end
+    end
+
     test "append prefixes are independent of sibling reuse, rejection and changed boundaries", %{
       scene: scene
     } do
@@ -668,7 +711,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV2.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV3.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end

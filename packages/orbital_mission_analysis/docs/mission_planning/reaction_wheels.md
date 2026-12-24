@@ -104,6 +104,21 @@ to a signed vector in wheel order. Advance binds these values to the child
 configuration's `initial_momentum_nms`; later revisions preserve them. Battery-only
 missions retain their existing packet format and behavior.
 
+### Compact replay of stationary holds
+
+When a native battery session certifies trajectory coverage for the same
+sampler, the platform kernel can also advance wheels on the shared grid.
+For a fixed attitude with zero body rate and acceleration, motor demand
+is the projection of the disturbance torque. The kernel still rotates
+momentum into and out of the inertial frame at each interval and checks
+the midpoint as well as both endpoints. It uses the prepared unique or
+pseudoinverse allocation rows. Endpoint states determine state extrema.
+
+Moving phases, unloading, minimax allocation, unresolved midpoints and
+tight budgets use scalar replay. If a hold fails a check, scalar replay
+recomputes that hold from its incoming state to retain the first issue
+and all subsequent margins. This optimization leaves slew timing unchanged.
+
 ## Evidence boundary
 
 Known-answer tests cover constant disturbance, a costed external unload,

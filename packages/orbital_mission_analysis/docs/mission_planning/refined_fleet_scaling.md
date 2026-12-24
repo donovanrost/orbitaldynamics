@@ -1210,9 +1210,21 @@ Only the supported prefix is charged in bulk. Shared fleet counters, active
 work budgets and tight segments use scalar charging. Ordered worker
 settlement and prefix cache hits keep their original counts. The same fold
 serves scheduling and final checks. A missing library, unrecognized sampler,
-uncovered scene, custom model, multiple resources or retained sample traces
-use the existing callbacks. Acceleration requires a single deterministic
-battery with a finite-Sun solar array and a matching reference timeline.
+uncovered scene or retained sample traces use the existing callbacks.
+Each deterministic finite-Sun battery with a matching reference timeline
+has a separate native context. All models use the same phase grid and
+union of mandatory edges. Other models can run scalar callbacks alongside
+native battery and [stationary wheel replay](reaction_wheels.md#compact-replay-of-stationary-holds).
+The early energy screen and route certificate remain single-battery
+optimizations so multi-model rejections retain every model's evidence.
+
+With stage timing enabled, `resource_sampled_replay` includes
+`resource_battery`, `resource_wheels`, `resource_recorder`, `resource_thermal`
+and `resource_other`. The nested `battery_kernel` and `wheels_kernel`
+timings include attempted batches. `battery_native_hold` and
+`wheels_native_hold` count committed native intervals. Each model family
+reports `_prefix_hits` and `_intervals_reused` separately, for example
+`wheels_prefix_hits` and `battery_intervals_reused`.
 
 Build and load the library as in [Reproducing a complete day](#reproducing-a-complete-day).
 Omit `--platform-nif` and select `--path-kernel reference` for scalar replay. The dirty CPU calls accept at most
@@ -5967,7 +5979,7 @@ ticks with RK4. Median and p99 were 66.46 and 86.58 µs before, 67.58
 and 81.13 µs after, and 50.67 and 58.00 µs with every fourth tick reused.
 The production call now returns two integers instead of 21,504 bytes of
 row data. The diagnostic call still exposes positions and margins using
-the same math. The current platform library exposes this scan through ABI 2. In a separate local
+the same math. The current platform library exposes this scan through ABI 3. In a separate local
 worker loop, seven runs of one million scalar path charges with both
 limits enabled took a median 305 ms before and 118 ms after replacing
 local ETS increments with bounded atomic compare-and-exchange.

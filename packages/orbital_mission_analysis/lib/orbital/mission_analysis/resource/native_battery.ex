@@ -4,9 +4,9 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV2, as: Kernel
-  alias Orbital.Foundation.{Frame, Pointing, Quaternion}
-  alias Orbital.Attitude.Motion
+  alias Orbital.MissionAnalysis.Native.KernelV3, as: Kernel
+  alias Orbital.Foundation.Frame
+  alias Orbital.MissionAnalysis.Resource.NativeGrid
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Screening
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
@@ -138,43 +138,19 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     end
   end
 
-  @doc false
-  def stationary?(ctx, segment) do
-    match?({:ok, {_, nil}}, panel_pose(segment, ctx.session.generation_session))
-  end
+  defp panel_pose(segment, solar) do
+    case NativeGrid.pose(segment, solar.scene.frame) do
+      {:fixed, q} ->
+        {:ok, {SolarArray.inertial_panels(solar.panels, q), nil}}
 
-  # A phase owns a half-open translated interval. Clipped source clocks
-  # and segments extending into a neighbour stay on Motion.at_epoch.
-  defp panel_pose(%{replay_identity: {:motion, origin, p, phases}} = s, solar) do
-    plan = %{"source_epoch_s" => origin, "phases" => phases}
-    start = p["starts_after_s"]
-    stop = p["ends_after_s"]
-    velocity = p["angular_velocity_inertial_deg_s"]
-    acceleration = p["angular_acceleration_inertial_deg_s2"]
-
-    cond do
-      p["source_phase"] != nil or Motion.phase_at_epoch(plan, s.start) !== p or
-        s.start < origin + start or s.stop > origin + stop ->
-        :phase_clock
-
-      Enum.all?(velocity ++ acceleration, &(&1 == 0)) ->
-        q = Motion.at_epoch(plan, s.start).quaternion
-        pointing = Pointing.new!(solar.scene.frame, q)
-        {:ok, {SolarArray.inertial_panels(solar.panels, pointing.quaternion), nil}}
-
-      true ->
+      {:moving, command} ->
         panels = Enum.map(solar.panels, &{&1.normal, &1.effective_area * 1.0})
-
-        command =
-          {origin * 1.0, start * 1.0, stop * 1.0, Quaternion.new!(p["quaternion_wxyz"]),
-           vector(velocity), vector(acceleration)}
-
         {:ok, {panels, command}}
+
+      reason ->
+        reason
     end
   end
-
-  defp panel_pose(_, _), do: :activity
-  defp vector([x, y, z]), do: {x * 1.0, y * 1.0, z * 1.0}
 
   defp merge(acc, r, session) do
     c = session.configuration
