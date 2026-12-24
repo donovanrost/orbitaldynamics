@@ -22,22 +22,26 @@ record = File.read!("../orbital_components/priv/examples/circuit_cell.json") |> 
 design = %{"series" => 7, "parallel" => 4, "charge_converter_efficiency" => 0.9,
            "discharge_converter_efficiency" => 0.9}
 study = get_in(base, path) |> Map.take(~w(phase_load_w generation))
-        |> Map.merge(%{"initial_soc" => 0.7, "temperature_k" => 298,
+        |> Map.merge(%{"initial_soc" => 0.6, "temperature_k" => 298,
                        "max_depth_of_discharge" => 0.84})
-usage = %{"calendar_days" => 3650, "calendar_k" => 318, "mean_soc" => 0.9,
-          "throughput_ah" => 30000, "cycle_k" => 318, "depth" => 0.9}
+usage = %{"calendar_days" => 1825, "calendar_k" => 298, "mean_soc" => 0.8,
+          "throughput_ah" => 12000, "cycle_k" => 298, "depth" => 0.8}
 for inputs <- [study, Map.put(study, "temperature_k", 263), Map.put(study, "usage", usage)] do
   config = Cell.configuration!(record, design, inputs)
   Reference.run!(mission, put_in(base, path, config))["activities"] |> length()
 end
 ```
 
-The counts are `[1, 0, 0]`. The original 50 Wh energy study also books one
-activity. The 500 W reflecting mode tests instantaneous supply. These packs
-have different nominal energy. The controlled comparisons are between the
-three circuit runs. The severe synthetic usage case leaves 38.4% capacity
-and multiplies resistance by 2.43. It illustrates sensitivity, without
-predicting service life.
+The counts are `[1, 0, 0]`. The 500 W reflecting mode tests instantaneous
+supply. The [regression](../../../orbital_bench/test/orbital/bench/plan_validation/circuit_test.exs)
+integrates the same pack's reference OCV curve to convert SOC into Wh.
+Full capacity is 312.9 Wh, 60% SOC gives 179.4492 Wh and the 16% reserve
+gives 44.37216 Wh. With both converter efficiencies at 90% and unit cell
+efficiencies, the energy model books one activity. It cannot see the cold
+voltage limit. The warm circuit also books that activity, with about
+20.7 W discharge headroom. At 263 K it declines. The warm aged pack
+also declines with 79.4% remaining capacity and 1.477 times the original
+resistance. These synthetic factors illustrate sensitivity to usage.
 
 ## Cell data and conventions
 
@@ -106,8 +110,9 @@ SOC and the exponential mean polarization. With current held constant,
 v₁ approaches iR₁ exponentially. The zero-RC constant-voltage phase uses
 the exact exponential for a linear OCV segment with frozen resistance.
 With RC the voltage-limited step is at most 0.1 C₁R₁R₀/(R₁ + R₀).
-Changes of regime, SOC knots and endpoints trigger bisection down to
-1 ns. Exceeding 4096 pieces yields unknown. These sampled checks have no
+A held-current estimate locates SOC knots and endpoints. The solver keeps
+one bracket per transition and refines it to a billionth of the proposed
+piece duration, bounded between 0.1 ns and 10 µs. Exceeding 4096 pieces yields unknown. These sampled checks have no
 certified interior bound. Compare several resource cadences.
 
 State includes `soc`, signed cell `polarization_v`, absolute pack
@@ -178,6 +183,8 @@ decline for circuit storage. Exact prefixes retain all cell state. Only a
 paired network requests early first-booking assessment. Rebuild
 `packages/orbital_mission_analysis/native/platform/build` and load ABI 7 on
 each worker for compact finite-Sun batches with body-fixed panels on fixed
-or moving attitudes. Articulated circuit replay stays scalar. The fleet
+or moving attitudes. Articulated circuit replay stays scalar. A circuit
+reserve violation returns the suffix to scalar replay, even during an
+already recorded reserve excursion in a paired thermal network. The fleet
 benchmark accepts `--circuit --wheels battery` for a 60 s cadence and
 `--thermal network` for the paired case.

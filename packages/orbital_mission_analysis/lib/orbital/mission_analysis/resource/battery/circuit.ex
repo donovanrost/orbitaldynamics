@@ -100,7 +100,19 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
       reserve: 1.0 - A.number!(c["max_depth_of_discharge"], "depth", 0, 1),
       temperature: temp
     }
+    |> Map.new(fn
+      {k, v} when is_list(v) -> {k, List.to_tuple(v)}
+      pair -> pair
+    end)
   end
+
+  @doc false
+  def native(m),
+    do:
+      Map.new(m, fn
+        {k, v} when k in [:z, :u, :entropy, :charge, :discharge, :t, :r1] -> {k, Tuple.to_list(v)}
+        pair -> pair
+      end)
 
   defp vector(xs, n, a, b) do
     unless is_list(xs) and length(xs) == n, do: raise(ArgumentError, "inconsistent cell grid")
@@ -138,17 +150,25 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
       "curtailed_wh" => 0.0
     }
 
-  defp bracket([a, b | rest], x, i \\ 0) do
-    if x <= b or rest == [], do: {i, (x - a) / (b - a)}, else: bracket([b | rest], x, i + 1)
+  defp bracket(axis, x), do: bracket(axis, x, 0, tuple_size(axis) - 1)
+
+  defp bracket(axis, x, lo, hi) when hi == lo + 1 do
+    a = elem(axis, lo)
+    {lo, (x - a) / (elem(axis, hi) - a)}
+  end
+
+  defp bracket(axis, x, lo, hi) do
+    mid = div(lo + hi, 2)
+    if x <= elem(axis, mid), do: bracket(axis, x, lo, mid), else: bracket(axis, x, mid, hi)
   end
 
   defp lerp(a, b, f), do: a + (b - a) * f
-  defp at(xs, i, f), do: lerp(Enum.at(xs, i), Enum.at(xs, i + 1), f)
+  defp at(xs, i, f), do: lerp(elem(xs, i), elem(xs, i + 1), f)
 
   defp properties(m, z) do
     {i, f} = bracket(m.z, z)
-    k = m.row * length(m.z) + i
-    r = lerp(at(m.rs, k, f), at(m.rs, k + length(m.z), f), m.fraction)
+    k = m.row * tuple_size(m.z) + i
+    r = lerp(at(m.rs, k, f), at(m.rs, k + tuple_size(m.z), f), m.fraction)
     e = at(m.entropy, i, f)
     u = at(m.u, i, f) + m.delta * e
     {u, r, e, i}
@@ -211,7 +231,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
   defp clamp(z), do: max(0.0, min(1.0, z))
 
   def step(state, m, temp, net, dt) do
-    unless is_number(temp) and temp >= hd(m.t) and temp <= List.last(m.t), do: throw(:domain)
+    unless is_number(temp) and temp >= elem(m.t, 0) and temp <= elem(m.t, tuple_size(m.t) - 1),
+      do: throw(:domain)
+
     {row, f} = bracket(m.t, temp)
     rp = at(m.r1, row, f)
     {lo, hi} = if net < 0, do: m.dw, else: m.cw
@@ -244,7 +266,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
       time: 0.0,
       crossing: :null,
       reason: :null,
-      margin: nil,
+      margin: 1.0e308,
       amps: 0.0,
       volts: 0.0,
       cv: 0
@@ -329,22 +351,22 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
         true -> h
       end
 
-    next = piece(m, s, start, h)
+    next = piece(m, s, start, h, 0.0, nil, min(1.0e-5, max(1.0e-10, h * 1.0e-9)))
     if next.time <= s.time, do: throw(:domain)
     advance(m, next, dt)
   end
 
   # Bisect changes of regime. Within a smooth piece use the predicted
   # midpoint SOC and the exact mean RC voltage under the starting current.
-  defp piece(m, s, {i, mode, _, r, _, j, available} = start, h) do
+  defp piece(m, s, {i, mode, _, r, _, j, available} = start, h, lo, hi, tol) do
     {_, mean, _} = relax(m, s.v, i, h)
     mid = clamp(s.z - i * h / (2 * m.q))
     {a, kind, _, res, e, _, _} = current(m, mid, mean)
 
     {a, square} =
       if mode == :cv and m.rp == 0 and i < 0 do
-        za = Enum.at(m.z, j)
-        zb = Enum.at(m.z, j + 1)
+        za = elem(m.z, j)
+        zb = elem(m.z, j + 1)
         slope = (elem(properties(m, zb), 0) - elem(properties(m, za), 0)) / (zb - za)
         x = slope * h / (r * m.q)
         if x > 0, do: {i * decay(x) / x, i * i * decay(2 * x) / (2 * x)}, else: {i, i * i}
@@ -357,40 +379,60 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
     {v, avg, loss} = relax(m, s.v, a, h)
     {last, finish, u, _, _, k, cap} = current(m, z, v)
 
-    if h > 1.0e-9 and (mode != kind or mode != finish or j != k or raw != z) do
-      piece(m, s, start, h / 2)
-    else
-      limited = mode != :power
+    # Keep one bracket for the whole event. A linear SOC prediction
+    # locates a knot directly under CC. Recheck it with corrected current.
+    event = mode != kind or mode != finish or j != k or raw != z
 
-      delivered =
-        cond do
-          not limited -> m.p
-          mode == :cv and m.rp == 0 -> a * m.max_v
-          true -> a * (elem(properties(m, clamp((s.z + z) / 2)), 0) - avg) - square * res
-        end
+    cond do
+      event and h - lo > tol ->
+        knot = elem(m.z, if(a > 0, do: j, else: j + 1))
+        estimate = if is_nil(hi) and a != 0 and (j != k or raw != z), do: (s.z - knot) * m.q / a
 
-      gap = (m.p - delivered) * m.scale * h / 3600
-      margin = (min(available, cap) - m.p) * m.scale * m.ed
-      first = m.p > 0 and limited and s.crossing == :null
-      heat = (square * res * h + loss - a * m.temp * e * h) * m.scale
+        trial =
+          if is_number(estimate) and estimate > lo and estimate < h,
+            do: estimate,
+            else: (lo + h) / 2
 
-      %{
-        s
-        | z: z,
-          v: v,
-          heat: s.heat + heat,
-          ah: s.ah + abs(a) * m.np * h / 3600,
-          miss: s.miss + if(m.p > 0, do: max(0.0, gap * m.ed), else: 0.0),
-          spill: s.spill + if(m.p < 0, do: max(0.0, -gap / m.ec), else: 0.0),
-          margin: min(s.margin, margin),
-          time: s.time + h,
-          count: s.count + 1,
-          crossing: if(first, do: s.time, else: s.crossing),
-          reason: if(first, do: Atom.to_string(mode), else: s.reason),
-          amps: last * m.np,
-          volts: (u - v - last * elem(properties(m, z), 1)) * m.ns,
-          cv: s.cv + if(mode == :cv, do: 1, else: 0)
-      }
+        if trial <= lo or trial >= h, do: throw(:domain)
+        piece(m, s, start, trial, lo, h, tol)
+
+      not event and is_number(hi) ->
+        trial = if hi - h <= tol, do: hi, else: (h + hi) / 2
+        if trial <= h, do: throw(:domain)
+        piece(m, s, start, trial, h, hi, tol)
+
+      true ->
+        limited = mode != :power
+
+        delivered =
+          cond do
+            not limited -> m.p
+            mode == :cv and m.rp == 0 -> a * m.max_v
+            true -> a * (elem(properties(m, clamp((s.z + z) / 2)), 0) - avg) - square * res
+          end
+
+        gap = (m.p - delivered) * m.scale * h / 3600
+        margin = (min(available, cap) - m.p) * m.scale * m.ed
+        first = m.p > 0 and limited and s.crossing == :null
+        heat = (square * res * h + loss - a * m.temp * e * h) * m.scale
+
+        %{
+          s
+          | z: z,
+            v: v,
+            heat: s.heat + heat,
+            ah: s.ah + abs(a) * m.np * h / 3600,
+            miss: s.miss + if(m.p > 0, do: max(0.0, gap * m.ed), else: 0.0),
+            spill: s.spill + if(m.p < 0, do: max(0.0, -gap / m.ec), else: 0.0),
+            margin: min(s.margin, margin),
+            time: s.time + h,
+            count: s.count + 1,
+            crossing: if(first, do: s.time, else: s.crossing),
+            reason: if(first, do: Atom.to_string(mode), else: s.reason),
+            amps: last * m.np,
+            volts: (u - v - last * elem(properties(m, z), 1)) * m.ns,
+            cv: s.cv + if(mode == :cv, do: 1, else: 0)
+        }
     end
   end
 end

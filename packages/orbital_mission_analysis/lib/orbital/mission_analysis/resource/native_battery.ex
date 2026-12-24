@@ -69,6 +69,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
         discharge_limit: optional(session.discharge_limit)
       }
 
+      session =
+        if session.circuit,
+          do: %{session | circuit: Battery.Circuit.native(session.circuit)},
+          else: session
+
       %{source: source, model: model, session: session}
     else
       _ -> nil
@@ -289,6 +294,10 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     for {bin, n} <- Enum.zip(~w(0 1 2_8 9_32 over_32), Tuple.to_list(r.histogram)),
         n > 0,
         do: Budget.count_stage("circuit_cv_" <> bin, n)
+
+    for {bin, n} <- Enum.zip(~w(1 2_8 9_32 over_32), Tuple.to_list(r.pieces)),
+        n > 0,
+        do: Budget.count_stage("circuit_pieces_" <> bin, n)
 
     state = Map.merge(acc.state, Map.new(Enum.zip(@keys, Tuple.to_list(r.state))))
 

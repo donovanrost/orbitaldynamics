@@ -39,6 +39,7 @@ pub(super) struct Batch {
     pub count: usize,
     pub last: f64,
     pub stop: Option<Stop>,
+    pieces: (usize, usize, usize, usize),
     histogram: (usize, usize, usize, usize, usize),
 }
 
@@ -161,6 +162,7 @@ impl Batch {
             count: 0,
             last,
             stop: None,
+            pieces: (0, 0, 0, 0),
             histogram: (0, 0, 0, 0, 0),
         }
     }
@@ -217,6 +219,9 @@ impl Batch {
             if a.mode == Mode::Cv && rp > 0. {
                 h = h.min(0.1 * m.tau * a.r / (a.r + rp))
             }
+            let tol = (h * 1e-9).clamp(1e-10, 1e-5);
+            let mut left = 0.;
+            let mut right = None;
             loop {
                 if time + h <= time {
                     return None;
@@ -241,11 +246,34 @@ impl Batch {
                 let next = raw.clamp(0., 1.);
                 let (w, avg, loss) = m.relax(v, i, h);
                 let last = m.current(next, w)?;
-                if h > 1e-9
-                    && (a.mode != b.mode || a.mode != last.mode || a.j != last.j || raw != next)
-                {
-                    h /= 2.;
+                let event = a.mode != b.mode || a.mode != last.mode || a.j != last.j || raw != next;
+                if event && h - left > tol {
+                    let knot = c.z[if i > 0. { a.j } else { a.j + 1 }];
+                    let estimate = if right.is_none() && i != 0. && (a.j != last.j || raw != next) {
+                        (z - knot) * c.q / i
+                    } else {
+                        0.
+                    };
+                    right = Some(h);
+                    h = if estimate > left && estimate < h {
+                        estimate
+                    } else {
+                        (left + h) / 2.
+                    };
+                    if h <= left || Some(h) == right {
+                        return None;
+                    }
                     continue;
+                }
+                if !event {
+                    if let Some(hi) = right {
+                        left = h;
+                        h = if hi - h <= tol { hi } else { (h + hi) / 2. };
+                        if h <= left {
+                            return None;
+                        }
+                        continue;
+                    }
                 }
                 if next < c.reserve {
                     return None;
@@ -294,6 +322,12 @@ impl Batch {
         self.high.4 = next.4;
         self.count += 1;
         self.last = end;
+        match steps {
+            1 => self.pieces.0 += 1,
+            2..=8 => self.pieces.1 += 1,
+            9..=32 => self.pieces.2 += 1,
+            _ => self.pieces.3 += 1,
+        }
         match cv {
             0 => self.histogram.0 += 1,
             1 => self.histogram.1 += 1,

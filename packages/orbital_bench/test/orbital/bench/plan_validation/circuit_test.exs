@@ -27,7 +27,7 @@ defmodule Orbital.Bench.PlanValidation.CircuitTest do
 
   defp study,
     do: %{
-      "initial_soc" => 0.7,
+      "initial_soc" => 0.6,
       "temperature_k" => 298,
       "max_depth_of_discharge" => 0.84,
       "phase_load_w" => %{},
@@ -65,17 +65,51 @@ defmodule Orbital.Bench.PlanValidation.CircuitTest do
     cold = put_in(base, path, Map.put(config, "temperature_k", 263))
 
     usage = %{
-      "calendar_days" => 3650,
-      "calendar_k" => 318,
-      "mean_soc" => 0.9,
-      "throughput_ah" => 30000,
-      "cycle_k" => 318,
-      "depth" => 0.9
+      "calendar_days" => 1825,
+      "calendar_k" => 298,
+      "mean_soc" => 0.8,
+      "throughput_ah" => 12000,
+      "cycle_k" => 298,
+      "depth" => 0.8
     }
 
+    {capacity, resistance} =
+      Orbital.MissionAnalysis.Resource.Battery.Ageing.factors(config["cell"]["ageing"], usage)
+
+    assert_in_delta capacity, 0.79428, 1.0e-5
+    assert_in_delta resistance, 1.47691, 1.0e-5
     aged = put_in(base, path, Map.put(config, "usage", usage))
 
-    for {s, n} <- [{base, 1}, {warm, 1}, {cold, 0}, {aged, 0}] do
+    # Integrate the same cell's open-circuit curve at the three SOC limits.
+    cell = config["cell"]
+
+    wh = fn z ->
+      area =
+        Enum.zip(cell["soc"], cell["ocv_v"])
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.sum_by(fn [{a, x}, {b, y}] ->
+          width = max(0, min(z, b) - a)
+          width * (x + 0.5 * width * (y - x) / (b - a))
+        end)
+
+      area * cell["capacity_ah"] * config["series"] * config["parallel"]
+    end
+
+    assert_in_delta wh.(1), 312.9, 1.0e-10
+    assert_in_delta wh.(config["initial_soc"]), 179.4492, 1.0e-10
+    assert_in_delta wh.(1 - config["max_depth_of_discharge"]), 44.37216, 1.0e-10
+
+    energy =
+      put_in(base, path, %{
+        old
+        | "capacity_wh" => wh.(1),
+          "initial_wh" => wh.(config["initial_soc"]),
+          "reserve_wh" => wh.(1 - config["max_depth_of_discharge"]),
+          "charge_efficiency" => config["charge_converter_efficiency"],
+          "discharge_efficiency" => config["discharge_converter_efficiency"]
+      })
+
+    for {s, n} <- [{energy, 1}, {warm, 1}, {cold, 0}, {aged, 0}] do
       report = Reference.run!(mission, s)
       assert length(report["activities"]) == n
       assert report["attitude_planning"]["resource_feasibility"]["status"] == "supported"
