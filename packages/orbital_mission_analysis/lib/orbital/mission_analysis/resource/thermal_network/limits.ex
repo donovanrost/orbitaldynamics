@@ -27,8 +27,10 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Limits do
         {n.id, i, t, bounds, dense}
       end)
 
+    dense = Enum.any?(screens, &elem(&1, 4))
+
     steps =
-      if not session.analytic and Enum.any?(screens, &elem(&1, 4)) do
+      if not session.analytic and dense do
         {dense_steps, _} =
           Enum.map_reduce(steps, speed, fn {a, h, x, y, _, _}, f ->
             g = Solver.rates({nodes, session.edges, nil}, y)
@@ -49,10 +51,10 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Limits do
             {min(l, min(x, y)), max(h, max(x, y))}
           end)
 
-        {id, lo, hi, dense, bounds, pieces}
+        {id, lo, hi, {dense, dense}, bounds, pieces}
       end)
 
-    summarize(rows, start, history)
+    {dense, summarize(rows, start, history)}
   end
 
   def bounds(n, operating) do
@@ -64,7 +66,8 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Limits do
 
   def summarize(rows, start, history) do
     {checks, history} =
-      Enum.map_reduce(rows, history, fn {id, lo, hi, dense, bounds, pieces}, history ->
+      Enum.map_reduce(rows, history, fn {id, lo, hi, {low_dense, high_dense}, bounds, pieces},
+                                        history ->
         prev = Map.get(history, id, %{"min_k" => lo, "max_k" => hi, "limits" => %{}})
 
         {checks, limits} =
@@ -78,7 +81,14 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Limits do
                 "outside_s" => 0.0
               })
 
-            detail = if margin < 0, do: outside(pieces, start, sign, value, old), else: old
+            dense = if sign == 1, do: low_dense, else: high_dense
+
+            detail =
+              cond do
+                margin >= 0 -> old
+                is_map(pieces) -> %{old | "outside_s" => Map.fetch!(pieces, key)}
+                true -> outside(pieces, start, sign, value, old)
+              end
 
             detail =
               if margin < old["margin_k"] or not Map.has_key?(old, "method"),

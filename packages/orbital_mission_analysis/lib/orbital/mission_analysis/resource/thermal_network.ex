@@ -4,6 +4,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   Temperature extrema and crossings are numerical estimates, not certified bounds.
   """
   @behaviour Orbital.MissionAnalysis.Resource.Model
+  alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Resource.{Thermal, Battery}
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
   alias Orbital.MissionAnalysis.Path.{Result, CheckResult}
@@ -155,8 +156,14 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   end
 
   def step(state, input, dt, s) do
-    stage = if dt == 0, do: "thermal_initial_ms", else: "thermal_scalar_ms"
-    Orbital.MissionAnalysis.Budget.time_stage(stage, fn -> advance(state, input, dt, s) end)
+    {_, result} =
+      if dt == 0 do
+        Budget.time_stage("thermal_initial_ms", fn -> advance(state, input, dt, s) end)
+      else
+        Budget.time_screen("thermal_endpoint_screen", fn -> advance(state, input, dt, s) end)
+      end
+
+    result
   end
 
   defp advance(state, input, dt, s) do
@@ -168,7 +175,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
          {nodes, latches, load} <- thermostats(s, nodes, state, temps, input.mode["name"], dt),
          {:ok, next, loss, retries, steps} <-
            Solver.solve(nodes, s.edges, temps, dt, s.tolerance, s.budget) do
-      {checks, history, limiting} =
+      {dense, {checks, history, limiting}} =
         Limits.assess(
           s,
           nodes,
@@ -213,14 +220,17 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
           "accepted_steps" => length(steps)
         })
 
-      electrical(s, updated, input, dt, load, checks, metrics, sample)
+      if load > 0 and evidence["visible_fraction"] == 0,
+        do: Budget.count_stage("thermal_eclipse_heating")
+
+      {dense, electrical(s, updated, input, dt, load, checks, metrics, sample)}
     else
-      _ -> unknown(state)
+      _ -> {false, unknown(state)}
     end
   rescue
-    ArithmeticError -> unknown(state)
+    ArithmeticError -> {false, unknown(state)}
   catch
-    :invalid_thermal_geometry -> unknown(state)
+    :invalid_thermal_geometry -> {false, unknown(state)}
   end
 
   defp unknown(state),

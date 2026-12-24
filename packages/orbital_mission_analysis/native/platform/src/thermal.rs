@@ -1,5 +1,6 @@
-//! Compact thermal replay. Commit only complete supported intervals. A
-//! reachable limit returns to the scalar dense-output search before commit.
+//! Compact thermal replay. Stop at new violations for scalar evidence. A
+//! reachable limit uses dense output, with scalar evidence at new crossings.
+mod dense;
 use super::{decode, dot, geometry, grid, motion, Binary, Handle, Model, Panel, Summary};
 
 const MAX: usize = 32;
@@ -17,11 +18,21 @@ struct Network {
     nodes: Vec<Node>,
     edges: Vec<Edge>,
     limits: Vec<(f64, f64)>,
+    bounds: Vec<Vec<(f64, f64, f64, bool)>>,
     heaters: Vec<Heater>,
     surfaces: Vec<Surface>,
     radii: Option<(f64, f64)>,
     tolerance: f64,
     budget: usize,
+    skip: usize,
+    continuing_reserve: bool,
+}
+#[derive(rustler::NifUnitEnum)]
+enum Halt {
+    Epoch,
+    DenseLimit,
+    Integration,
+    BatteryCheck,
 }
 #[derive(rustler::NifMap)]
 struct Report {
@@ -34,6 +45,15 @@ struct Report {
     count: usize,
     last: f64,
     battery: Option<Summary>,
+    stop: Option<Halt>,
+    below_reserve: usize,
+    last_violated: bool,
+    violated: usize,
+    dense_count: usize,
+    low_dense: Vec<bool>,
+    high_dense: Vec<bool>,
+    outside: Vec<Vec<f64>>,
+    eclipse_heating: usize,
 }
 
 fn fourth(t: f64) -> f64 {
@@ -136,7 +156,8 @@ impl System<'_> {
         dt: f64,
         net: &Network,
         cache: &mut [Factor; 2],
-    ) -> Option<(Vector, Vector, Vector, usize)> {
+        outside: &mut [[f64; 4]],
+    ) -> Result<(Vector, dense::Scan, usize), Halt> {
         let n = self.nodes.len();
         let rate = self.rates(&t);
         let total: f64 = self
@@ -145,14 +166,8 @@ impl System<'_> {
             .zip(rate)
             .map(|(node, v)| node.0 * v.abs())
             .sum();
-        for (i, &(lo, hi)) in net.limits.iter().enumerate() {
-            let reach = dt * total / self.nodes[i].0;
-            if t[i] - lo <= reach || hi - t[i] <= reach {
-                return None;
-            }
-        }
-        let mut lo = t;
-        let mut hi = t;
+        let mut scan = dense::Scan::new(t, net, dt * total);
+        let mut f0 = rate;
         let mut retries = 0;
         let mut h = dt;
         let mut elapsed = 0.;
@@ -166,16 +181,23 @@ impl System<'_> {
                 (error <= net.tolerance).then_some((mid, y, error))
             };
             if let Some((mid, y, error)) = trial() {
-                for i in 0..n {
-                    lo[i] = lo[i].min(mid[i]).min(y[i]);
-                    hi[i] = hi[i].max(mid[i]).max(y[i]);
-                    if lo[i] < net.limits[i].0 || hi[i] > net.limits[i].1 {
-                        return None;
-                    }
+                scan.endpoints(&mid, &y, net)?;
+                if scan.any {
+                    let fm = self.rates(&mid);
+                    let f1 = self.rates(&y);
+                    scan.piece((elapsed, h / 2.), (&t, &f0), (&mid, &fm), net, outside)?;
+                    scan.piece(
+                        (elapsed + h / 2., h / 2.),
+                        (&mid, &fm),
+                        (&y, &f1),
+                        net,
+                        outside,
+                    )?;
+                    f0 = f1;
                 }
                 t = y;
                 if h == dt - elapsed || elapsed + h == dt {
-                    return Some((t, lo, hi, retries));
+                    return Ok((t, scan, retries));
                 }
                 elapsed += h;
                 if error < net.tolerance / 8. {
@@ -187,7 +209,7 @@ impl System<'_> {
                 h /= 2.;
             }
         }
-        None
+        Err(Halt::Integration)
     }
 }
 struct Factor {
@@ -225,6 +247,8 @@ fn thermal(
     if !(1..=MAX).contains(&n)
         || temps.len() != n
         || net.limits.len() != n
+        || net.bounds.len() != n
+        || net.bounds.iter().any(|b| !matches!(b.len(), 2 | 4))
         || latches.len() != net.heaters.len()
         || net.heaters.len() > 16
         || net.edges.len() > 496
@@ -239,8 +263,16 @@ fn thermal(
     }
     let source = source.map(decode).transpose().ok()?;
     let times = grid::epochs(span, &boundaries)?;
+    let times = times.get(net.skip..)?;
+    let start = *times.first()?;
     let mut t = [0.; MAX];
     t[..n].copy_from_slice(&temps);
+    let mut outside = vec![[0.; 4]; n];
+    for (row, limits) in outside.iter_mut().zip(&net.bounds) {
+        for (v, b) in row.iter_mut().zip(limits) {
+            *v = b.2;
+        }
+    }
     let mut out = Report {
         temperatures: temps.clone(),
         lows: temps.clone(),
@@ -249,8 +281,21 @@ fn thermal(
         joules,
         retries: 0,
         count: 0,
-        last: span.0,
-        battery: battery.as_ref().map(|b| Summary::new(b.3, span.0)),
+        last: start,
+        stop: None,
+        below_reserve: 0,
+        last_violated: false,
+        violated: 0,
+        dense_count: 0,
+        low_dense: vec![false; n],
+        high_dense: vec![false; n],
+        outside: net
+            .bounds
+            .iter()
+            .map(|b| b.iter().map(|v| v.2).collect())
+            .collect(),
+        eclipse_heating: 0,
+        battery: battery.as_ref().map(|b| Summary::new(b.3, start)),
     };
     let linear = net.edges.iter().all(|e| e.3 == 0.)
         && net.surfaces.iter().all(|s| s.5 == 0.)
@@ -262,8 +307,11 @@ fn thermal(
     });
     let mut nodes = net.nodes.clone();
     let mut flags = out.latches.clone();
+    let mut battery = battery;
+    let mut continuing = net.continuing_reserve;
     for &end in &times[1..] {
         let Some(epoch) = grid::midpoint(out.last, end) else {
+            out.stop = Some(Halt::Epoch);
             break;
         };
         let dt = end - out.last;
@@ -283,11 +331,13 @@ fn thermal(
             }
         }
         let mut watts = 0.;
+        let mut eclipse = false;
         if let Some(radii) = net.radii {
             let src = source.as_ref()?;
             let r = src.position(epoch)?;
             let g = geometry(r, src.sun_position(epoch)?, radii)?;
             let fraction = g.visible();
+            eclipse = fraction == 0.;
             let rotation = if let Some(cmd) = command {
                 Some(motion::rotation(cmd, epoch)?)
             } else {
@@ -313,24 +363,53 @@ fn thermal(
             nodes: &nodes,
             edges: &net.edges,
         };
-        let Some((y, lo, hi, retries)) = sys.solve(t, dt, &net, &mut cache) else {
-            break;
-        };
-        if let Some((m, _, (base, phase), _)) = &battery {
-            if !out
-                .battery
-                .as_mut()?
-                .advance(m, watts - (base + load) - phase, end)
-            {
+        let (y, scan, retries) = match sys.solve(t, dt, &net, &mut cache, &mut outside) {
+            Ok(step) => step,
+            Err(reason) => {
+                out.stop = Some(reason);
                 break;
             }
+        };
+        let mut violated = scan.violated;
+        if let Some((m, _, (base, phase), _)) = &mut battery {
+            let summary = out.battery.as_mut()?;
+            let reserve = m.reserve;
+            // Scalar replay already recorded this excursion. Keep the
+            // physical zero floor and all rate checks. Restore the guard
+            // upon recovery so every new crossing gets scalar evidence.
+            if continuing && summary.energy.0 < reserve {
+                m.reserve = 0.;
+            }
+            let ok = summary.advance(m, watts - (*base + load) - *phase, end);
+            m.reserve = reserve;
+            if !ok {
+                out.stop = Some(Halt::BatteryCheck);
+                break;
+            }
+            violated |= continuing;
+            out.below_reserve += usize::from(continuing);
+            continuing = summary.energy.0 < reserve;
         }
-        for i in 0..n {
-            out.lows[i] = out.lows[i].min(lo[i]);
-            out.highs[i] = out.highs[i].max(hi[i]);
+        out.last_violated = violated;
+        out.violated += usize::from(violated);
+        out.dense_count += usize::from(scan.any);
+        for (i, row) in outside.iter().enumerate() {
+            if out.count == 0 || scan.low[i] < out.lows[i] {
+                out.low_dense[i] = scan.dense[i];
+                out.lows[i] = scan.low[i];
+            }
+            if out.count == 0 || scan.high[i] > out.highs[i] {
+                out.high_dense[i] = scan.dense[i];
+                out.highs[i] = scan.high[i];
+            }
+            if scan.dense[i] {
+                let len = out.outside[i].len();
+                out.outside[i].copy_from_slice(&row[..len]);
+            }
         }
         t = y;
         out.latches.copy_from_slice(&flags);
+        out.eclipse_heating += usize::from(eclipse && load > 0.);
         out.joules += load * dt;
         out.retries += retries;
         out.count += 1;

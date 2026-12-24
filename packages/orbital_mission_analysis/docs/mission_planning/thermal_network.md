@@ -169,7 +169,8 @@ test allows relative loss error up to 1e-3.
 
 Rebuild `packages/orbital_mission_analysis/native/platform/build` from the
 repository root and load platform ABI 6 on every worker. The native batch
-handles fixed surfaces with supported holds and motion. Linked drives,
-the analytic singleton and intervals needing dense searches use scalar
-replay. The fleet benchmark accepts `--thermal single` or `--thermal network`.
+handles fixed surfaces, supported holds and motion, and dense searches.
+It returns new violations to scalar replay for complete evidence, then
+can resume on the original grid. Linked drives and the analytic singleton
+use scalar replay. The fleet benchmark accepts `--thermal single` or `--thermal network`.
 Use `--wheels battery` for a matched 60 s resource cadence on all arms.

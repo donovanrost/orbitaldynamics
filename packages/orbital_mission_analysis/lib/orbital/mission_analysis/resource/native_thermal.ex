@@ -69,21 +69,44 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
     end
   end
 
-  def advance(ctx, grid, seg, {acc, cache}, scalar) do
+  def advance(ctx, grid, seg, pair, scalar), do: batch(ctx, grid, seg, pair, scalar, 0, 8)
+
+  defp batch(ctx, grid, seg, {acc, cache}, scalar, skip, attempts) do
     {span, n} = Map.fetch!(grid.counts, {seg.start, seg.stop})
     cost = if ctx.battery, do: 2, else: 1
     s = ctx.s
 
     result =
-      with true <- acc.last == seg.start,
-           :enabled <- Budget.replay_gate(cost * n),
-           true <- cache.resource.evaluations + cost * n <= cache.resource.policy.max_evaluations,
+      with true <- skip > 0 or acc.last == seg.start,
+           :enabled <- Budget.replay_gate(cost * (n - skip)),
+           true <-
+             cache.resource.evaluations + cost * (n - skip) <=
+               cache.resource.policy.max_evaluations,
            {:ok, nodes, active} <- Config.inputs(s, seg.mode, seg.phase),
            {kind, pose} when kind in [:fixed, :moving] <-
              if(ctx.frame, do: NativeGrid.pose(seg, ctx.frame), else: {:fixed, nil}),
            {:ok, battery} <- electrical(ctx.battery, seg, acc.state) do
         net =
           parameters(s, nodes, active, seg.mode["name"], ctx.radii, if(kind == :fixed, do: pose))
+
+        bounds =
+          for n <- s.nodes do
+            prior = get_in(acc.state, ["thermal_history", n.id, "limits"]) || %{}
+
+            for {key, sign, value} <- Limits.bounds(n, n.id in active) do
+              old = prior[key]
+
+              {sign * 1.0, value * 1.0, old["outside_s"] || 0.0,
+               is_number(old["first_crossing_s"])}
+            end
+          end
+
+        net =
+          Map.merge(net, %{
+            bounds: bounds,
+            skip: skip,
+            continuing_reserve: continuing_reserve?(ctx, acc)
+          })
 
         state =
           {Enum.map(s.ids, &acc.state["temperature_k"][&1]),
@@ -110,26 +133,56 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
         {%{count: k} = r, active} when k > 0 ->
           Budget.settle_replay!(cost * k)
           Budget.count_stage("thermal_native", k)
+          Budget.count_stage("thermal_native_dense", r.dense_count)
           Budget.count_stage("thermal_retries", r.retries)
+          Budget.count_stage("thermal_native_below_reserve", r.below_reserve)
+          Budget.count_stage("thermal_eclipse_heating", r.eclipse_heating)
           {merge(acc, r, s, active), update_in(cache.resource.evaluations, &(&1 + cost * k)), k}
 
         _ ->
           {acc, cache, 0}
       end
 
+    k = k + skip
+
     if k == n do
       {%{acc | last: seg.stop}, cache}
     else
       reason =
         case result do
-          {%{count: _}, _} -> "solver_or_limit"
+          {%{stop: stop}, _} -> Atom.to_string(stop)
           {nil, _} -> "geometry"
           _ -> "eligibility"
         end
 
       Budget.count_stage("thermal_fallback_" <> reason <> "_" <> seg.phase)
-      scalar.(k, {acc, cache})
+      # Capture the actual issue with the ordinary evidence path. Resume on
+      # the original grid, bounded to avoid quadratic work on repeated stops.
+      if attempts > 0 and k + 1 < n and reason in ["battery_check", "dense_limit"] do
+        pair =
+          {next, _} =
+          Budget.time_stage("thermal_edge_" <> reason, fn ->
+            scalar.({:one, k}, {acc, cache})
+          end)
+
+        cond do
+          next.uncovered != [] -> pair
+          reason == "battery_check" and not continuing_reserve?(ctx, next) -> scalar.(k + 1, pair)
+          true -> batch(ctx, grid, seg, pair, scalar, k + 1, attempts - 1)
+        end
+      else
+        scalar.(k, {acc, cache})
+      end
     end
+  end
+
+  defp continuing_reserve?(%{battery: nil}, _), do: false
+
+  defp continuing_reserve?(ctx, acc) do
+    acc.first_issue != :null and "violated" in acc.statuses and
+      acc.state["energy_wh"] < ctx.battery.model.reserve and
+      acc.margins["battery_reserve"]["margin"] < 0 and
+      acc.margins["battery_energy_supply"]["margin"] >= 0
   end
 
   defp electrical(nil, _, _), do: {:ok, nil}
@@ -182,12 +235,32 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
 
   defp merge(acc, r, s, active) do
     rows =
-      Enum.zip_with([s.nodes, r.lows, r.highs], fn [n, lo, hi] ->
-        {n.id, lo, hi, false, Limits.bounds(n, n.id in active), []}
+      Enum.zip_with([s.nodes, r.lows, r.highs, r.low_dense, r.high_dense, r.outside], fn [
+                                                                                           n,
+                                                                                           lo,
+                                                                                           hi,
+                                                                                           low_dense,
+                                                                                           high_dense,
+                                                                                           durations
+                                                                                         ] ->
+        bounds = Limits.bounds(n, n.id in active)
+
+        totals =
+          Enum.zip_with(bounds, durations, fn {key, _, _}, seconds -> {key, seconds} end)
+          |> Map.new()
+
+        {n.id, lo, hi, {low_dense, high_dense}, bounds, totals}
       end)
 
     {checks, history, limiting} = Limits.summarize(rows, acc.last, acc.state["thermal_history"])
     state = acc.state
+
+    statuses =
+      cond do
+        r.violated == r.count -> Enum.uniq(["violated" | acc.statuses])
+        r.last_violated -> ["violated", "supported"]
+        true -> Enum.uniq(["supported" | acc.statuses])
+      end
 
     acc =
       if r.battery do
@@ -224,7 +297,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
       | state: state,
         extrema: extrema,
         margins: margins,
-        statuses: Enum.uniq(["supported" | acc.statuses])
+        statuses: statuses
     }
   end
 end

@@ -206,14 +206,20 @@ study =
             ids = ~w(pack bus payload radiator)
 
             nodes =
-              for name <- ids,
-                  do: %{
-                    "id" => name,
-                    "heat_capacity_j_k" => 4000.0,
-                    "initial_temperature_k" => 280.0,
-                    "survival" => [100, 600],
-                    "operating" => [120, 550]
-                  }
+              for {name, capacity, survival, operating} <- [
+                    {"pack", 2500.0, [253, 333], [273, 313]},
+                    {"bus", 4000.0, [233, 353], [253, 333]},
+                    {"payload", 1000.0, [233, 343], [263, 318]},
+                    {"radiator", 1500.0, [180, 380], [200, 360]}
+                  ] do
+                %{
+                  "id" => name,
+                  "heat_capacity_j_k" => capacity,
+                  "initial_temperature_k" => if(name == "pack", do: 273.05, else: 280.0),
+                  "survival" => survival,
+                  "operating" => operating
+                }
+              end
 
             edges =
               for name <- ids -- ["bus"],
@@ -233,7 +239,7 @@ study =
                  %{
                    "node" => "radiator",
                    "normal_body" => [1, 0, 0],
-                   "area_m2" => 0.1,
+                   "area_m2" => 0.065,
                    "absorptivity" => 0.2,
                    "emissivity" => 0.85
                  }
@@ -245,7 +251,7 @@ study =
                    "on_k" => 280.0,
                    "off_k" => 285.0,
                    "initially_on" => false,
-                   "power_w" => 2.0
+                   "power_w" => 8.0
                  }
                ],
                "battery_resource_id" => battery["id"],
@@ -266,7 +272,14 @@ study =
         &(&1 ++ [%{"id" => "thermal", "model" => model, "configuration" => config}])
       )
       |> update_in(["path_constraints", "assets", id, "modes"], fn modes ->
-        Map.new(modes, fn {key, mode} -> {key, Map.merge(mode, params)} end)
+        Map.new(modes, fn {key, mode} ->
+          settings =
+            if arm == "network" and key == "standby",
+              do: Map.update!(params, "network_operating", &List.delete(&1, "payload")),
+              else: params
+
+          {key, Map.merge(mode, settings)}
+        end)
       end)
     end)
   else

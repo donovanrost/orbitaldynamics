@@ -1312,8 +1312,14 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     fold = fn segment, boundaries, first, pair ->
       pair = if first, do: Enum.reduce_while([{segment, start, start}], pair, advance), else: pair
 
-      scalar = fn skip, pair ->
+      scalar = fn request, pair ->
         intervals = segment_intervals(segment, boundaries, step)
+
+        {skip, intervals} =
+          case request do
+            {:one, offset} -> {offset, Stream.take(intervals, offset + 1)}
+            offset -> {offset, intervals}
+          end
 
         if skip == 0 do
           Enum.reduce_while(intervals, pair, advance)

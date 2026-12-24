@@ -748,9 +748,36 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       })
     end
 
+    # Require a trajectory handle so omitting the contact source in
+    # compare/3 really does exercise scalar replay even for insulated nodes.
+    defp with_dark_surface(c) do
+      env =
+        config()["generation"]
+        |> Map.take(~w(shadow_model solar_radius_km event_search))
+        |> Map.merge(%{
+          "irradiance_w_m2" => 1361,
+          "albedo" => 0,
+          "olr_w_m2" => 0,
+          "space_temperature_k" => 3
+        })
+
+      Map.merge(c, %{
+        "environment" => env,
+        "surfaces" => [
+          %{
+            "node" => "bus",
+            "normal_body" => [1, 0, 0],
+            "area_m2" => 1,
+            "absorptivity" => 0,
+            "emissivity" => 0
+          }
+        ]
+      })
+    end
+
     test "roundoff beyond the exact reach still resolves a crossing", %{scene: scene} do
       alias Orbital.MissionAnalysis.Resource.ThermalNetwork
-      f = {asset, _, a, b} = fixture(scene, false, 1)
+      f = {asset, _, a, b} = fixture(scene, false, 30)
       # Exact rise 4.5 ulps, threshold 5 ulps, two numerical half steps
       # each round the two stage increments to 2 and 1 ulps.
       ulp = :math.pow(2, -44)
@@ -773,23 +800,26 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         "phase_heat_w" => %{"hold" => %{}}
       }
 
-      net = prepared("net", ThermalNetwork, c, asset, scene)
+      net = prepared("net", ThermalNetwork, with_dark_surface(c), asset, scene)
 
       segment =
         update_in(
           mixed_segment(a, b, "hold", 0, false),
           [:mode, "parameters"],
           &Map.merge(&1, %{
-            "network_heat_w" => %{"bus" => 4.5 * ulp},
+            "network_heat_w" => %{"bus" => 4.5 * ulp / 30},
             "network_operating" => ["bus"],
             "network_rejection_w_k" => %{}
           })
         )
 
-      opts = [models: fn _ -> [net] end, segments: [segment], steps: [1.0]]
-      assert {{%{"status" => "violated"}, _, _}, _} = compare(f, scene, opts)
+      opts = [models: fn _ -> [net] end, segments: [segment], steps: [30.0]]
+      {result, timing} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
+      assert {{%{"status" => "violated"}, _, _}, _} = result
+      assert Map.fetch!(timing, "thermal_fallback_dense_limit_hold") == 1
       input = Map.put(segment, :interval_start_s, 0.0)
-      {:ok, x, _} = ThermalNetwork.step(net.initial, input, 1.0, net.session)
+      net = prepared("net", ThermalNetwork, c, asset, scene)
+      {:ok, x, _} = ThermalNetwork.step(net.initial, input, 30.0, net.session)
       hot = x["thermal_history"]["bus"]["limits"]["thermal_bus_operating_hot"]
       assert hot["method"] == "resolved"
       assert hot["outside_s"] > 0 and hot["first_crossing_s"] > 0
@@ -797,7 +827,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
 
     test "native replay returns a reachable interior limit to the dense search", %{scene: scene} do
       alias Orbital.MissionAnalysis.Resource.ThermalNetwork
-      f = {asset, _, a, b} = fixture(scene, false, 1000)
+      f = {asset, _, a, b} = fixture(scene, false, 1020)
 
       bus = %{
         "id" => "bus",
@@ -828,7 +858,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         "phase_heat_w" => %{"hold" => %{}}
       }
 
-      net = prepared("net", ThermalNetwork, c, asset, scene)
+      net = prepared("net", ThermalNetwork, with_dark_surface(c), asset, scene)
 
       for {active, expected} <- [{["payload"], "violated"}, {[], "supported"}] do
         segment = mixed_segment(a, b, "hold", 0, false)
@@ -844,10 +874,28 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
             })
           )
 
-        opts = [models: fn _ -> [net] end, segments: [segment], steps: [1000.0]]
+        opts = [models: fn _ -> [net] end, segments: [segment], steps: [1020.0]]
         {actual, times} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
         assert {{%{"status" => ^expected}, _, _}, _} = actual
-        assert Map.get(times, "thermal_native", 0) == 0
+        assert Map.get(times, "thermal_native", 0) == if(active == [], do: 1, else: 0)
+
+        if active != [] do
+          # Trace the hot excursion through its exit, with operating checks
+          # active only in the first and last holds.
+          middle = put_in(segment, [:mode, "parameters", "network_operating"], [])
+
+          holds = [
+            %{segment | stop: a + 200},
+            %{middle | start: a + 200, stop: a + 210},
+            %{segment | start: a + 210}
+          ]
+
+          opts = Keyword.merge(opts, steps: [10.0], segments: holds)
+          {result, profile} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
+          assert {{%{"status" => "violated"}, _, _}, _} = result
+          assert Map.fetch!(profile, "thermal_native_dense") > 0
+          assert Map.fetch!(profile, "thermal_fallback_dense_limit_hold") >= 1
+        end
       end
     end
 
@@ -981,6 +1029,20 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
             extrema = hd(heated["levels"])["state_extrema"]
             assert extrema["heater_energy_j"]["max"] >= 225
             assert extrema["energy_wh"]["min"] < 8
+
+            # Record the first failing edge, then continue the same reserve
+            # excursion on the original grid without losing evidence.
+            long =
+              near_reserve
+              |> Keyword.put(:steps, [1.0])
+              |> Keyword.put(:config, Map.put(config(), "initial_wh", 8.02))
+
+            {resumed, stats} = Budget.with_stage_times(fn -> compare(f, scene, long) end)
+            assert {{%{"status" => "violated", "models" => [pair]}, _, _}, _} = resumed
+            assert is_map(hd(pair["levels"])["first_issue"])
+            assert Map.fetch!(stats, "thermal_native_below_reserve") > 60
+            assert Map.fetch!(stats, "thermal_fallback_battery_check_hold") >= 1
+            assert Map.fetch!(stats, "thermal_eclipse_heating") > 0
           end
         end
       end
