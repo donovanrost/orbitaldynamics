@@ -1,7 +1,7 @@
 defmodule Orbital.Attitude.Motion do
   @moduledoc "Constructive rate/acceleration-bounded SO(3) transitions with explicit endpoint angular velocities."
   alias __MODULE__.{Envelope, Momentum}
-  alias __MODULE__.KeepOut, as: MotionSet
+  alias __MODULE__.KeepOut
   alias Orbital.Foundation.Vector3, as: V
   alias Orbital.Foundation.Quaternion, as: Q
 
@@ -80,13 +80,13 @@ defmodule Orbital.Attitude.Motion do
     plain = Map.delete(limits, :keep_out)
 
     with {:ok, plan} <- construct(source, destination, plain, position) do
-      MotionSet.measure(set, :plan, fn ->
+      KeepOut.measure(set, :plan, fn ->
         retry = fn ->
           config = Map.drop(limits.wait_policy, ~w(park_quaternion_wxyz park_minimum_dwell_s))
           construct(source, destination, %{plain | wait_policy: config}, position)
         end
 
-        MotionSet.Planner.run(plan, source, destination, limits, position, retry)
+        KeepOut.Planner.run(plan, source, destination, limits, position, retry)
       end)
     end
   end

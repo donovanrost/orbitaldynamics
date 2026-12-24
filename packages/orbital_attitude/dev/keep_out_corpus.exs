@@ -127,8 +127,15 @@ defmodule DetourExperiment do
     :rand.seed(:exsss, {813, 471, 52})
 
     rows =
-      for i <- 1..10_000 do
+      Stream.map(Stream.iterate(1, &(&1 + 1)), fn i ->
         {a, b, rules} = scenario(i)
+        {:ok, fixed} = Motion.transition(a, b, @limits)
+        # Include short gaps while preserving feasibility of the eigenaxis reference.
+        b =
+          if i > 150 and rem(i, 7) == 0,
+            do: Map.put(b, "epoch_s", fixed["required_s"] + 0.1),
+            else: b
+
         {:ok, fixed} = Motion.transition(a, b, @limits)
         limits = Map.put(@limits, :keep_out, KeepOut.new!(rules))
         {us, result} = :timer.tc(fn -> Motion.transition(a, b, limits) end)
@@ -147,7 +154,11 @@ defmodule DetourExperiment do
           {:infeasible, e} ->
             {e["reason"], nil, nil, nil, us, oracle}
         end
-      end
+      end)
+      |> Stream.reject(fn {outcome, _, _, _, _, _} ->
+        outcome in ["endpoint_in_cone", "brake_or_ramp_violates"]
+      end)
+      |> Enum.take(10_000)
 
     IO.inspect(Enum.frequencies_by(rows, &elem(&1, 0)), label: "outcomes")
     IO.inspect(Enum.count(rows, &is_number(elem(&1, 5))), label: "oracle feasible")
@@ -165,7 +176,10 @@ defmodule DetourExperiment do
               elem(row, 0) == :detoured,
               is_number(elem(row, field)),
               do: elem(row, field)
-        ), label: label, charlists: :as_lists)
+        ),
+        label: label,
+        charlists: :as_lists
+      )
     end
   end
 end

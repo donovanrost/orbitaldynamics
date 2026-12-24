@@ -10,7 +10,9 @@ defmodule Orbital.Attitude.Motion.KeepOut do
   @enforce_keys [:cones]
   defstruct [:cones, :instrument, inconclusive: :refuse]
 
-  def new!(rules, opts \\ []) when is_list(rules) and rules != [] do
+  def new!(rules, opts \\ [])
+
+  def new!(rules, opts) when is_list(rules) and rules != [] do
     opts = Keyword.validate!(opts, inconclusive: :refuse, instrument: nil)
 
     cones =
@@ -28,6 +30,8 @@ defmodule Orbital.Attitude.Motion.KeepOut do
 
     %__MODULE__{cones: cones, inconclusive: opts[:inconclusive], instrument: opts[:instrument]}
   end
+
+  def new!(_, _), do: raise(ArgumentError, "a non-empty list of angular rules is required")
 
   @doc false
   def measure(%{instrument: nil}, _, f), do: f.()

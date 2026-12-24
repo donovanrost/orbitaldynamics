@@ -36,8 +36,65 @@ defmodule Orbital.Attitude.KeepOutTest do
       assert [%{"leg_count" => ^count}] = p["keep_out"]["routes"]
       assert p["eigenaxis_angle_deg"] < p["slew_angle_deg"]
       assert KeepOutTruth.verify(p, [c]) + 1.0e-8 >= p["keep_out"]["clearance_deg"]["sensor"]
-      assert Profile.motion(p)
     end
+  end
+
+  test "via stops survive AEM exchange and closed-loop tracking" do
+    alias Orbital.Attitude.{Aem, Dynamics}
+    alias Orbital.Foundation.{Epoch, Frame}
+    {:ok, p} = Motion.transition(pose(-70, 0), pose(70, 90), limits(%{@cone | low: 66}))
+    frame = Frame.earth_inertial_j2000()
+    profile = Profile.new!(frame, :utc, [Profile.motion(p)])
+
+    assert {:ok, bytes} =
+             Aem.export(profile, %{},
+               step_s: 0.5,
+               object_id: "1999-001A",
+               object_name: "TEST",
+               originator: "TEST",
+               creation_date: "2000-001T12:00:00"
+             )
+
+    assert {:ok, decoded} = Aem.decode(bytes)
+
+    assert length(decoded.segments) ==
+             Enum.count(p["phases"], &(&1["ends_after_s"] > &1["starts_after_s"]))
+
+    for phase <- p["phases"], phase["kind"] == "slew_decelerate" do
+      t = phase["ends_after_s"]
+      {:ok, expected} = Profile.reference(profile, %{}, t)
+      {:ok, actual} = Profile.evaluate(decoded, %{}, t)
+      assert Q.distance_deg(expected.quaternion, actual.quaternion) < 1.0e-8
+      assert Orbital.Foundation.Vector3.norm(actual.angular_velocity_deg_s) < 1.0e-8
+    end
+
+    hardware =
+      Dynamics.Model.new!(
+        inertia_tensor_kg_m2: Inertia.diagonal([2, 3, 4]),
+        wheels:
+          for(
+            axis <- [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}],
+            do: [axis: axis, max_torque_nm: 1, capacity_nms: 1]
+          )
+      )
+
+    initial = %{
+      frame: frame,
+      epoch: Epoch.new!(0, :utc),
+      quaternion: Q.increment({0, 0, -70}),
+      angular_velocity_deg_s: {0, 0, 0},
+      wheel_momentum_nms: [0, 0, 0]
+    }
+
+    assert {:ok, r} =
+             Dynamics.propagate(hardware, initial,
+               duration_s: 90,
+               step_s: 1,
+               tick_s: 0.005,
+               tracking: [profile: profile, sources: %{}, omega_n: 8, zeta: 1]
+             )
+
+    assert Q.distance_deg(r.final_state.quaternion, Q.increment({0, 0, 70})) < 0.001
   end
 
   test "clear identity, endpoint, immutable brake, tight gap and missing bounds" do

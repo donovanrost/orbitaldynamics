@@ -7,20 +7,21 @@ defmodule Orbital.Attitude.Motion.KeepOut.Arc do
   @guard_deg 1.0e-8
   @depth 4
 
-  def point(q, t), do: %{q: q, k: {1, 0, 0}, angle: 0, t: t, dt: 0, ta: 0}
+  def point(q, t), do: %{q: q, k: {1, 0, 0}, angle: 0, origin: 0, t: t, stop: t, dt: 0, ta: 0}
 
   def phase(p, origin) do
     dt = p["ends_after_s"] - p["starts_after_s"]
     w = List.to_tuple(p["angular_velocity_inertial_deg_s"])
     a = List.to_tuple(p["angular_acceleration_inertial_deg_s2"])
     r = V.scale(V.add(w, V.scale(a, dt / 2)), dt)
-    arc(Q.new!(p["quaternion_wxyz"]), r, origin + p["starts_after_s"], dt, p["kind"])
+    arc = arc(Q.new!(p["quaternion_wxyz"]), r, p["starts_after_s"], dt, p["kind"])
+    %{arc | origin: origin, stop: p["ends_after_s"]}
   end
 
   def arc(q, r, t, dt, ta) do
     angle = V.norm(r)
     k = if angle == 0, do: {1, 0, 0}, else: V.scale(r, 1 / angle)
-    %{q: q, k: k, angle: angle, t: t, dt: dt, ta: ta}
+    %{q: q, k: k, angle: angle, origin: 0, t: t, stop: t + dt, dt: dt, ta: ta}
   end
 
   def at(a, theta), do: Q.multiply(Q.increment(V.scale(a.k, theta)), a.q)
@@ -79,8 +80,14 @@ defmodule Orbital.Attitude.Motion.KeepOut.Arc do
     end
   end
 
+  # Add the epoch origin once, after accumulating the local clock just as
+  # the emitted phases do. Epoch-scale rounding must not move a query
+  # outside a provider's final record.
+  defp epoch(a, t) when t == a.dt, do: a.origin + a.stop
+  defp epoch(a, t), do: a.origin + (a.t + t)
+
   defp interval(a, c, x, y, depth, candidate) do
-    with {:ok, u, l, h, d} <- bound(c.reference, a.t + x, a.t + y) do
+    with {:ok, u, l, h, d} <- bound(c.reference, epoch(a, x), epoch(a, y)) do
       left = travel(a, x)
       right = travel(a, y)
       {lo, p, hi, r} = extrema(a, c.axis, u, left, right)
@@ -115,6 +122,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Arc do
             _ ->
               case interval(a, c, x, mid, depth - 1, candidate) do
                 {:blocked, _} = bad -> bad
+                reason when candidate and is_atom(reason) -> reason
                 first -> combine(first, interval(a, c, mid, y, depth - 1, candidate))
               end
           end

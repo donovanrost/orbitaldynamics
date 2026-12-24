@@ -7,10 +7,47 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
   alias Orbital.Foundation.Vector3, as: V
 
   def run(plan, source, dest, limits, position, retry) do
+    if clear_from_ends?(plan, source, dest, limits.keep_out.cones) do
+      {:ok, plan}
+    else
+      constrained(plan, source, dest, limits, position, retry)
+    end
+  end
+
+  # Each point on a rest-to-rest direct arc is at most half the total
+  # rotation from one endpoint. A pair of spherical caps can certify
+  # well-separated inertial rules without walking the phase list.
+  defp clear_from_ends?(
+         %{"brake_s" => b, "ramp_s" => r, "slew_angle_deg" => angle} = plan,
+         source,
+         dest,
+         [%{reference: u} = c]
+       )
+       when b == 0 and r == 0 and is_tuple(u) do
+    pad = angle / 2 + 1.0e-8
+
+    plan["hold_placement"] != "parked" and
+      (c.low <= 0 or c.low + pad < 180) and (c.high >= 180 or c.high - pad > 0) and
+      caps_clear?(c, u, pad, source, dest)
+  end
+
+  defp clear_from_ends?(_, _, _, _), do: false
+
+  defp caps_clear?(c, u, pad, a, b) do
+    x = V.dot(Q.rotate(a["quaternion_wxyz"], c.axis), u)
+    y = V.dot(Q.rotate(b["quaternion_wxyz"], c.axis), u)
+
+    (c.low <= 0 or max(x, y) < :math.cos((c.low + pad) * :math.pi() / 180) - 1.0e-13) and
+      (c.high >= 180 or min(x, y) > :math.cos((c.high - pad) * :math.pi() / 180) + 1.0e-13)
+  end
+
+  defp constrained(plan, source, dest, limits, position, retry) do
+    parked = plan["hold_placement"] == "parked"
+
     case assess(plan, source, dest, limits, position) do
       {:infeasible, %{"reason" => reason}}
       when reason in ["search_exhausted", "no_detour_within_window"] and
-             :erlang.map_get("hold_placement", plan) == "parked" ->
+             parked ->
         with {:ok, alternate} <- retry.(),
              {:ok, result} <- assess(alternate, source, dest, limits, position) do
           evidence = result["keep_out"] || %{"status" => "layout_changed"}
@@ -125,7 +162,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
 
     {before, [acc, _, dec, settle | tail]} = Enum.split(phases, index)
     dt = dec["ends_after_s"] - acc["starts_after_s"]
-    start = plan["source_epoch_s"] + acc["starts_after_s"]
+    start = acc["starts_after_s"]
     # Preserve the commanded direction at an exact half-turn.
     r =
       V.scale(
@@ -134,6 +171,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
       )
 
     arc = Arc.arc(pose(acc), r, start, dt, duration(acc))
+    arc = %{arc | origin: plan["source_epoch_s"], stop: dec["ends_after_s"]}
     set = limits.keep_out
 
     case Arc.check([arc], set.cones) do
@@ -171,7 +209,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
         extra = best.dt - dt
 
         commands =
-          commands(
+          Search.commands(
             best.legs,
             acc,
             if(front, do: acc["starts_after_s"], else: dec["ends_after_s"] - best.dt)
@@ -253,6 +291,8 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
         "ends_after_s" => p["ends_after_s"] + d
     }
 
+  defp trim(phases, d, _) when d == 0, do: phases
+
   defp trim([%{"kind" => "ramp_to_tracking"} = p | ps], d, :start) do
     [shift(p, d) | trim(ps, d, :start)]
   end
@@ -266,31 +306,6 @@ defmodule Orbital.Attitude.Motion.KeepOut.Planner do
 
   defp trim([%{"kind" => "hold"} = p | ps], d, :end),
     do: [%{p | "ends_after_s" => p["ends_after_s"] - d} | ps]
-
-  defp commands(legs, template, t) do
-    {rows, _} =
-      Enum.map_reduce(Enum.with_index(legs, 1), t, fn {l, i}, t ->
-        spec = [
-          {"slew_accelerate", l.ta, 0, l.acc, 0},
-          {"slew_cruise", l.tc, l.peak, 0, l.peak * l.ta / 2},
-          {"slew_decelerate", l.ta, l.peak, -l.acc, l.angle - l.peak * l.ta / 2}
-        ]
-
-        Enum.map_reduce(spec, t, fn {kind, dt, w, alpha, theta}, t ->
-          {Map.merge(template, %{
-             "kind" => kind,
-             "slew_leg" => i,
-             "starts_after_s" => t,
-             "ends_after_s" => t + dt,
-             "quaternion_wxyz" => Tuple.to_list(Arc.at(l, theta)),
-             "angular_velocity_inertial_deg_s" => Tuple.to_list(V.scale(l.k, w)),
-             "angular_acceleration_inertial_deg_s2" => Tuple.to_list(V.scale(l.k, alpha))
-           }), t + dt}
-        end)
-      end)
-
-    List.flatten(rows)
-  end
 
   defp wheels(plan, source, dest, limits, acc, legs, vias) do
     key = acc["leg"]

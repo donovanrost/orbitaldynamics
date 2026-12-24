@@ -10,6 +10,11 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
 
   def run(arc, obstruction, target, slack, front, limits) do
     {singles, pairs} = candidates(arc, obstruction)
+    # Reject candidates against the obstructing rule first. In particular,
+    # avoid repeated ephemeris queries on routes that still cut the limb.
+    {constraint, _, _, _, _} = obstruction
+    cones = [constraint | List.delete(limits.keep_out.cones, constraint)]
+    cones = instrument(cones, limits.keep_out.instrument)
     initial = %{best: nil, tried: 0, fastest: nil, margin: nil, fits: false}
 
     Enum.reduce(singles ++ pairs, initial, fn vias, state ->
@@ -19,12 +24,25 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
         arc,
         slack,
         front,
-        limits
+        limits,
+        cones
       )
     end)
   end
 
-  defp try_route(state, qs, arc, slack, front, limits) do
+  defp instrument(cones, nil), do: cones
+
+  defp instrument(cones, measure) do
+    Enum.map(cones, fn
+      %{reference: ref} = c when is_function(ref) ->
+        %{c | reference: fn interval -> measure.(:search_reference, fn -> ref.(interval) end) end}
+
+      c ->
+        c
+    end)
+  end
+
+  defp try_route(state, qs, arc, slack, front, limits, cones) do
     legs = legs(qs, limits)
     dt = Enum.sum_by(legs, & &1.dt)
     state = %{state | fastest: min(state.fastest, dt)}
@@ -37,15 +55,22 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
         state
 
       true ->
-        start = if front, do: arc.t, else: arc.t + arc.dt - dt
-        {legs, _} = Enum.map_reduce(legs, start, fn l, t -> {%{l | t: t}, t + l.dt} end)
+        start = if front, do: arc.t, else: arc.stop - dt
+
+        {legs, _} =
+          Enum.map_reduce(legs, start, fn l, t ->
+            stop = t + l.ta + l.tc + l.ta
+            {%{l | origin: arc.origin, t: t, stop: stop}, stop}
+          end)
+
         state = %{state | fits: true}
 
-        case Arc.check(legs, limits.keep_out.cones, true) do
+        case Arc.check(legs, cones, true) do
           {:ok, ms} ->
             m = Enum.min(Map.values(ms))
 
-            if state.best == nil or {dt, -m} < {state.best.dt, -state.best.margin} do
+            if (state.best == nil or {dt, -m} < {state.best.dt, -state.best.margin}) and
+                 torque_ok?(legs, limits) do
               %{state | best: %{legs: legs, dt: dt, margin: m, ms: ms}, margin: m}
             else
               state
@@ -60,6 +85,40 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
     end
   catch
     {:wheel_limit, _} -> state
+  end
+
+  # Test a competitive leg sequence before it can displace a feasible
+  # route. The selected plan is checked again on its complete clock.
+  defp torque_ok?(legs, %{rigid_body: _} = limits) do
+    plan = %{"source_epoch_s" => 0, "phases" => commands(legs, %{}, 0.0)}
+    match?({:ok, _}, Motion.check_torque(plan, limits))
+  end
+
+  defp torque_ok?(_, _), do: true
+
+  def commands(legs, template, t) do
+    {rows, _} =
+      Enum.map_reduce(Enum.with_index(legs, 1), t, fn {l, i}, t ->
+        spec = [
+          {"slew_accelerate", l.ta, 0, l.acc, 0},
+          {"slew_cruise", l.tc, l.peak, 0, l.peak * l.ta / 2},
+          {"slew_decelerate", l.ta, l.peak, -l.acc, l.angle - l.peak * l.ta / 2}
+        ]
+
+        Enum.map_reduce(spec, t, fn {kind, dt, w, alpha, theta}, t ->
+          {Map.merge(template, %{
+             "kind" => kind,
+             "slew_leg" => i,
+             "starts_after_s" => t,
+             "ends_after_s" => t + dt,
+             "quaternion_wxyz" => Tuple.to_list(Arc.at(l, theta)),
+             "angular_velocity_inertial_deg_s" => Tuple.to_list(V.scale(l.k, w)),
+             "angular_acceleration_inertial_deg_s2" => Tuple.to_list(V.scale(l.k, alpha))
+           }), t + dt}
+        end)
+      end)
+
+    List.flatten(rows)
   end
 
   def legs([_], _), do: []
