@@ -7,6 +7,13 @@ defmodule Orbital.Ccsds.Cdm.Collection do
   alias Orbital.Ccsds.{Cdm, Ndm, ParseError, Syntax}
 
   def reduce(chunks, acc, fun, opts \\ []) do
+    chunks |> Enum.reduce(new(acc, fun, opts), &feed(&2, &1)) |> finish()
+  rescue
+    e in ParseError -> {:error, e}
+  end
+
+  @doc "Start a push fold. feed/2 and finish/1 raise ParseError on document errors."
+  def new(acc, fun, opts) do
     init = Cdm.configure(Cdm.profile(opts))
 
     state =
@@ -14,32 +21,33 @@ defmodule Orbital.Ccsds.Cdm.Collection do
 
     handler = fn event, line, s -> handle(event, line, s, fun) end
 
-    {parser, {state, _depth}, prefix} =
-      Enum.reduce(chunks, {Syntax.Xml.new(), {state, 0}, ""}, fn chunk, {parser, s, prefix} ->
-        bytes = if prefix, do: prefix <> chunk, else: chunk
+    {Syntax.Xml.new(), {state, 0}, "", handler}
+  end
 
-        case {prefix, bytes} do
-          {p, b} when is_binary(p) and b in ["", <<239>>, <<239, 187>>] ->
-            {parser, s, b}
+  def feed({parser, s, prefix, handler}, chunk) do
+    bytes = if prefix, do: prefix <> chunk, else: chunk
 
-          _ ->
-            bytes =
-              case {prefix, bytes} do
-                {p, <<"\uFEFF", rest::binary>>} when is_binary(p) -> rest
-                _ -> bytes
-              end
+    case {prefix, bytes} do
+      {p, b} when is_binary(p) and b in ["", <<239>>, <<239, 187>>] ->
+        {parser, s, b, handler}
 
-            {parser, s} = Syntax.Xml.feed(parser, bytes, s, handler)
-            {parser, s, nil}
-        end
-      end)
+      _ ->
+        bytes =
+          case {prefix, bytes} do
+            {p, <<"\uFEFF", rest::binary>>} when is_binary(p) -> rest
+            _ -> bytes
+          end
 
+        {parser, s} = Syntax.Xml.feed(parser, bytes, s, handler)
+        {parser, s, nil, handler}
+    end
+  end
+
+  def finish({parser, {state, _}, prefix, _}) do
     if prefix, do: ParseError.fail(:invalid_xml, 1, "XML")
     Syntax.Xml.finish(parser, state)
     unless state.started, do: ParseError.fail(:unsupported_message, nil, "root")
     {:ok, state.messages}
-  rescue
-    e in ParseError -> {:error, e}
   end
 
   # After a semantic error only the syntax parser advances until the member
