@@ -197,7 +197,7 @@ Each cell gives microseconds per observation and peak process RSS in MiB. The ba
 | XML indented | 100,000 | 11.39 / 173.7 | 2.04 / 140.2 | 2.18 / 116.2 | 2.11 / 94.1 | 2.19 / 94.3 |
 | XML indented | 1,000,000 | 13.46 / 838.1 | 1.95 / 553.5 | 1.99 / 362.8 | 1.92 / 93.9 | 1.93 / 94.8 |
 
-The binary collector temporarily raises the calling process's minimum binary heap threshold when needed to accommodate a large live input. It restores the original setting on return or error. For large inputs, use `reduce` or `stream` to avoid retaining the model. Use `decode_file` if you need the model and want to avoid holding the entire input binary.
+`Tdm.decode/2` temporarily raises the calling process's minimum binary heap threshold when needed to accommodate a large live input. It restores the original setting on return or error. The generic XML entry points `Orbital.Ccsds.decode/2` and `decode_ndm/2` do not adjust this threshold, so their timings can differ on large inputs. For large inputs, use `reduce` or `stream` to avoid retaining the model. Use `decode_file` if you need the model and want to avoid holding the entire input binary.
 
 To reproduce the workload, run `TDM_BENCH_OUTPUT=/tmp/pass.xml MIX_ENV=test mix run dev/ccsds.exs tdm 1000000 xml mixed` from `packages/orbital_bench`. Select `kvn`, `xml` or `indented` (XML with two spaces per nesting level) and `mixed` or `single`. In a fresh VM run `MIX_ENV=test mix run --no-compile dev/ccsds.exs tdm-decode /tmp/pass.xml reduce` with mode `decode`, `file`, `reduce` or `stream`. Run `tdm-digest /tmp/pass.xml` separately to hash the deterministic model without including serialization in the peak. Running under Mix adds project startup overhead to RSS.
 
