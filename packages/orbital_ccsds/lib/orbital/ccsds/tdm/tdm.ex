@@ -42,41 +42,12 @@ defmodule Orbital.Ccsds.Tdm do
     end
   end
 
-  @doc "Fold decoder events over an enumerable of binary chunks. See `Decoder`."
-  def reduce(chunks, acc, fun, opts \\ []) do
-    result =
-      Enum.reduce_while(chunks, {:ok, Decoder.new(opts), acc}, fn chunk, {:ok, dec, a} ->
-        case Decoder.feed(dec, chunk, a, fun) do
-          {:ok, _, _} = next -> {:cont, next}
-          error -> {:halt, error}
-        end
-      end)
+  @doc "Fold decoder events over binary chunks."
+  def reduce(chunks, acc, fun, opts \\ []),
+    do: Orbital.Ccsds.Ndm.Decoder.reduce(chunks, acc, fun, Decoder.new(opts))
 
-    with {:ok, dec, a} <- result, do: Decoder.finish(dec, a, fun)
-  end
-
-  @doc "Lazily emit events from binary chunks. Raises `ParseError` on malformed input."
-  def stream(chunks, opts \\ []) do
-    sink = fn event, events -> [event | events] end
-
-    Stream.transform(
-      chunks,
-      fn -> Decoder.new(opts) end,
-      fn chunk, dec ->
-        case Decoder.feed(dec, chunk, [], sink) do
-          {:ok, dec, events} -> {Enum.reverse(events), dec}
-          {:error, e} -> raise e
-        end
-      end,
-      fn dec ->
-        case Decoder.finish(dec, [], sink) do
-          {:ok, events} -> {Enum.reverse(events), dec}
-          {:error, e} -> raise e
-        end
-      end,
-      fn _ -> :ok end
-    )
-  end
+  @doc "Lazily emit events, raising ParseError on malformed input."
+  def stream(chunks, opts \\ []), do: Orbital.Ccsds.Ndm.Decoder.stream(chunks, Decoder.new(opts))
 
   def encode_to_iodata(%__MODULE__{} = message, opts \\ []) do
     {:ok, Writer.write(message, opts)}

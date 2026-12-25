@@ -13,12 +13,14 @@ defmodule Orbital.Ccsds do
   @families Map.merge(Odm.Xml.families(), %{
               "aem" => {:aem, Adm.Xml},
               "apm" => {:apm, Adm.Xml},
+              "ocm" => {:ocm, Orbital.Ccsds.Ocm.Xml},
               "tdm" => {:tdm, Tdm.Xml},
               "cdm" => {:cdm, Cdm.Xml}
             })
   @kvn_decoders [
     {"CCSDS_AEM_VERS", Aem},
     {"CCSDS_APM_VERS", Apm},
+    {"CCSDS_OCM_VERS", Orbital.Ccsds.Ocm},
     {"CCSDS_TDM_VERS", Tdm}
   ]
   def decode(bytes, opts \\ []) do
@@ -53,6 +55,7 @@ defmodule Orbital.Ccsds do
     e in ParseError -> {:error, e}
   end
 
+  defp message(%Orbital.Ccsds.Ocm{} = message), do: message
   defp message(%Cdm{} = message), do: message
 
   defp message({type, h, segments}),

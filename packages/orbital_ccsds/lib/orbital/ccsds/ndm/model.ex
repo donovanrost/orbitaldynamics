@@ -54,6 +54,7 @@ defmodule Orbital.Ccsds.Frame do
   for {label, frame} <-
         @earth ++
           [
+            {"J2000", Frame.earth_inertial_j2000()},
             {"MOD_EARTH", Frame.mod_fk5()},
             {"TOD_EARTH", Frame.tod_fk5()},
             {"GTOD", Frame.gtod_fk5()},

@@ -50,6 +50,8 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
   defp join(carry, text), do: carry <> text
   defp check_length(length, _, _) when length <= 254, do: :ok
 
+  defp check_length(length, _, %{line_limit: limit}) when length <= limit, do: :ok
+
   defp check_length(_, n, b) do
     ParseError.fail(:invalid_line, n, "KVN")
   rescue

@@ -82,8 +82,8 @@ defmodule Orbital.Ccsds.CodecTest do
   test "NDM combined instantiation and strict catalogue header check" do
     assert {:ok, [%Omm{}, %Omm{}, %Omm{}]} = Ccsds.decode_ndm(fixture("g21.xml"))
 
-    assert {:error, %ParseError{reason: :unsupported_message, keyword: "ocm", line: 1}} =
-             Ccsds.decode_ndm("<ndm><ocm/></ndm>")
+    assert {:error, %ParseError{reason: :unsupported_message, keyword: "unknown", line: 1}} =
+             Ccsds.decode_ndm("<ndm><unknown/></ndm>")
 
     assert {:error, %ParseError{reason: :empty_value, keyword: "CREATION_DATE"}} =
              Ccsds.decode_ndm(fixture("catalogue.xml"))
