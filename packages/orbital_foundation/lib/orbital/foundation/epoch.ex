@@ -140,6 +140,9 @@ defmodule Orbital.Foundation.Epoch do
   cannot distinguish the inserted UTC second from the midnight alias.
   For continuous UT1, pass `ut1_tai: seconds` instead.
   Pass `leap_seconds: handle` from `LeapSeconds.pin/3` to select a publication.
+  Pass `tdb_model: :fairhead_bretagnon` for the full series on routes
+  crossing TT/TDB. See `Orbital.Foundation.TimeScale.tdb_minus_tt/2` for
+  observer inputs and the default `:circular_179` model.
   Identity conversions preserve the epoch without consulting external offsets.
   """
   def convert(epoch, target, opts \\ [])
@@ -213,6 +216,13 @@ defmodule Orbital.Foundation.Epoch do
     with {:ok, dut1} <- offset(opts, src, target),
          %__MODULE__{} = result <- route(epoch, src, target, dut1) do
       {:ok, %{result | scale: target}}
+    else
+      {:barycentric, model, d} ->
+        with %__MODULE__{} = result <- barycentric(epoch, src, target, d, model),
+             do: {:ok, %{result | scale: target}}
+
+      error ->
+        error
     end
   rescue
     ArithmeticError -> {:error, :epoch_out_of_range}
@@ -246,12 +256,40 @@ defmodule Orbital.Foundation.Epoch do
   defp offset([ut1_tai: d], _, _), do: continuous(d, nil)
   defp offset([ut1_tai: d, leap_seconds: %Handle{} = h], _, _), do: continuous(d, h)
   defp offset([leap_seconds: %Handle{} = h, ut1_tai: d], _, _), do: continuous(d, h)
+
+  defp offset(opts, src, dst) when is_list(opts) do
+    with true <- Keyword.keyword?(opts),
+         {{:tdb_model, model}, rest} <- List.keytake(opts, :tdb_model, 0),
+         false <- Keyword.has_key?(rest, :tdb_model),
+         id when is_binary(id) <- Scale.tdb_model_id(model),
+         {:ok, d} <- offset(rest, src, dst) do
+      if model != :circular_179 and src in [:tdb, :tcb] != dst in [:tdb, :tcb],
+        do: {:barycentric, model, d},
+        else: {:ok, d}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_conversion_options}
+    end
+  end
+
   defp offset(_, _, _), do: {:error, :invalid_conversion_options}
 
   defp continuous(d, h) when is_number(d), do: {:ok, {{:tai, 0, d}, h}}
   # Keep the integer and small correction separate to preserve fs at EOP nodes.
   defp continuous({n, d}, h) when is_integer(n) and is_number(d), do: {:ok, {{:tai, n, d}, h}}
   defp continuous(_, _), do: {:error, :invalid_conversion_options}
+
+  # Only the TT/TDB edge depends on the model. Route either side normally.
+  defp barycentric(e, src, dst, d, model) when src in [:tdb, :tcb] do
+    tdb = route(e, src, :tdb, d)
+    route(add(tdb, Scale.tt_minus_tdb(to_seconds(tdb), model)), :tt, dst, d)
+  end
+
+  defp barycentric(e, src, dst, d, model) do
+    with %__MODULE__{} = tt <- route(e, src, :tt, d) do
+      route(add(tt, Scale.tdb_minus_tt(to_seconds(tt), model)), :tdb, dst, d)
+    end
+  end
 
   # UT1 attaches to either UTC or TAI according to the supplied offset.
   defp route({:error, _} = error, _, _, _), do: error

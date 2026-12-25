@@ -136,7 +136,42 @@ Some historical TAI ticks fall between civil ticks and round-trip within one fem
 `leap_seconds: handle` when formatting or converting epochs. After expiry the last known
 offset is extrapolated. Use `LeapSeconds.beyond_table?/1` to flag a forecast.
 
-TT–TDB uses the geocentric approximation in [USNO Circular 179, equation 2.6](https://aa.usno.navy.mil/downloads/Circular_179.pdf#page=29).
+### Barycentric time
+
+TT–TDB defaults to the geocentric approximation in [USNO Circular 179, equation 2.6](https://aa.usno.navy.mil/downloads/Circular_179.pdf#page=29).
+
+At daily TT midnights over both 1972–2100 and 1900–2100 the largest
+difference from PyERFA was 9.284 µs, rounded up. Use the full 787-term
+Fairhead–Bretagnon series for finer timing, including routes through TCG or TCB.
+
+```elixir
+alias Orbital.Foundation.{Epoch, SurfaceSite, TimeScale}
+tt = Epoch.new!(800_000_000, 123_456_789_012_345, :tt)
+tdb = Epoch.convert!(tt, :tdb, tdb_model: :fairhead_bretagnon)
+observer = TimeScale.tdb_observer(SurfaceSite.new!(:station, 45, -73))
+model = {:fairhead_bretagnon, observer, 0.25}
+offset_s = TimeScale.tdb_minus_tt(Epoch.to_seconds(tt), model)
+local_tdb = Epoch.convert!(tt, :tdb, tdb_model: model)
+```
+
+The example UT1 fraction is illustrative. Supply the fraction of the UT1 day
+since midnight for each event, unchanged for the inverse. Observer coordinates
+are east longitude in radians, spin-axis distance in km and signed distance
+north of the equatorial plane in km. A UT1 scale conversion separately needs
+its usual UT1 offset. Use the split epoch or the small offset directly.
+Subtracting two large floating-point epoch readings can lose nanoseconds.
+
+The [ERFA dtdb implementation](https://github.com/liberfa/erfa/blob/v2.0.1/src/dtdb.c)
+includes a planetary mass adjustment and a Moyer/Murray observer term.
+The latter approximates the Earth velocity dot observer displacement divided
+by the speed of light squared. Errors grow with displacement, so terrestrial
+accuracy does not extend to spacecraft. On 73,414 daily samples over 1900–2100
+at the geocentre and three sites with varying UT1, the largest difference
+from PyERFA 2.0.1.5 was below 0.2 fs. This measures implementation agreement.
+ERFA reports better than ±3 ns against a DE405-based time ephemeris over
+1950–2050. Physical accuracy outside that interval is unquantified here.
+Numerically integrated time ephemerides remain the reference. See the
+[coefficient source and licence](priv/erfa/README.md).
 
 ## Workspace dependencies
 

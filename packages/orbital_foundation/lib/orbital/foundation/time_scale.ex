@@ -7,11 +7,12 @@ defmodule Orbital.Foundation.TimeScale do
   TT/TCG and TDB/TCB use the IAU defining linear relations (IERS Conventions
   2010, chapter 10). TT/TDB uses the geocentric seven-term approximation in
   USNO Circular 179, equation 2.6 (maximum error about 10 microseconds over 1600–2200).
-  Daily comparisons with geocentric ERFA dtdb over 1972–2100 gave a maximum
-  difference of 9.29 microseconds.
+  Daily comparisons with geocentric ERFA dtdb over 1900–2100 gave a maximum
+  difference of 9.284 microseconds. Select the full Fairhead–Bretagnon series
+  explicitly for closer agreement or a terrestrial observer correction.
   """
 
-  alias Orbital.Foundation.LeapSeconds
+  alias Orbital.Foundation.{Ellipsoid, FairheadBretagnon, LeapSeconds, SurfaceSite}
 
   # J2000 minus 1977-01-01 00:00:32.184, in seconds.
   @origin_interval Date.diff(~D[2000-01-01], ~D[1977-01-01]) * 86_400 + 43_200 - 32.184
@@ -69,12 +70,60 @@ defmodule Orbital.Foundation.TimeScale do
   def tcb_minus_tdb(s), do: ((@origin_interval + s) * @lb - @tdb0) / (1 - @lb)
 
   def tt_to_tdb(s), do: s + tdb_minus_tt(s)
-  @doc false
+  @doc "Geocentric TDB minus TT in seconds using Circular 179."
   def tdb_minus_tt(s), do: geocentric_tdb_minus_tt(s)
   # One inverse iteration suffices: the model's amplitude times its slope is below 1 ps.
   def tdb_to_tt(s), do: s + tt_minus_tdb(s)
   @doc false
   def tt_minus_tdb(s), do: -geocentric_tdb_minus_tt(s)
+
+  @type observer :: {number(), number(), number()}
+  @type tdb_model ::
+          :circular_179 | :fairhead_bretagnon | {:fairhead_bretagnon, observer(), number()}
+
+  @doc """
+  Returns {east longitude in radians, distance from spin axis in km, signed
+  height north of the equatorial plane in km} for an Earth site.
+  """
+  def tdb_observer(%SurfaceSite{} = site, shape \\ Ellipsoid.wgs84()) do
+    {x, y, z} =
+      Ellipsoid.to_cartesian(shape, site.latitude_deg, site.longitude_deg, site.altitude_km)
+
+    {site.longitude_deg * (:math.pi() / 180), :math.sqrt(x * x + y * y), z}
+  end
+
+  defguardp valid_site(east, u, v, ut)
+            when is_number(east) and is_number(u) and u >= 0 and is_number(v) and is_number(ut) and
+                   ut >= 0 and ut < 1
+
+  @doc "Stable evidence identifier for a model, or nil for invalid input."
+  def tdb_model_id(:circular_179), do: "usno_circular_179_eq_2_6"
+  def tdb_model_id(:fairhead_bretagnon), do: "erfa_dtdb_fairhead_bretagnon_1990"
+
+  def tdb_model_id({:fairhead_bretagnon, {east, u, v}, ut}) when valid_site(east, u, v, ut),
+    do: tdb_model_id(:fairhead_bretagnon)
+
+  def tdb_model_id(_), do: nil
+
+  @doc """
+  TDB minus TT in seconds at TT seconds from J2000. Use the offset directly
+  to avoid rounding sub-microsecond corrections away at large epochs.
+
+  Choose `:circular_179` (default), `:fairhead_bretagnon` (geocentric), or
+  `{:fairhead_bretagnon, observer, ut1_fraction}` for one instant. Supply
+  the observer as in `tdb_observer/2` and the fraction of the UT1 day since
+  midnight in [0, 1). Reuse that fraction for the inverse at the same event.
+  """
+  @spec tdb_minus_tt(number(), tdb_model()) :: float()
+  def tdb_minus_tt(s, :circular_179), do: tdb_minus_tt(s)
+  def tdb_minus_tt(s, :fairhead_bretagnon), do: FairheadBretagnon.offset(s)
+
+  def tdb_minus_tt(s, {:fairhead_bretagnon, {east, u, v} = site, ut})
+      when valid_site(east, u, v, ut), do: FairheadBretagnon.offset(s, site, ut)
+
+  @doc "TT minus TDB at TDB seconds from J2000, using one inverse iteration."
+  @spec tt_minus_tdb(number(), tdb_model()) :: float()
+  def tt_minus_tdb(s, model), do: -tdb_minus_tt(s, model)
 
   defp geocentric_tdb_minus_tt(s) do
     t = s / 3_155_760_000
