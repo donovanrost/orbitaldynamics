@@ -6,5 +6,6 @@
      paths: [
        "orbital/artifact"
      ]
-   ]}
+   ]},
+  {:tasks, [paths: ["mix"]]}
 ]
