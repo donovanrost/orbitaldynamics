@@ -5,18 +5,30 @@ defmodule Orbital.OrbitData.Catalog.Elements do
   published units (inclination, RAAN, eccentricity, argument of perigee, mean
   anomaly, mean motion, B*, first and second Taylor coefficients). The tail
   is catalog number (u32), ephemeris type (u8), kind (u8, 1 for GP, 0 for
-  Cartesian), and flags (u16, low nine bits restore integers, bits 9 and 10
+  Cartesian, 2 for OEM), and flags (u16, low nine bits restore integers, bits 9 and 10
   indicate absent derivatives, bit 11 marks an unrepresentable SGP4 input).
   Unrepresentable fields use zero placeholders and exact sparse overrides.
   """
   import Bitwise
   alias Orbital.Foundation.Epoch
   alias Orbital.OrbitData.Sgp4Elements
-  defstruct version: 1, data: <<>>
+  defstruct version: 1, data: <<>>, ephemerides: %{}
+
+  @doc "Share the selected packed rows and rebase their OEM indices to zero before sending to a worker."
+  def slice(%__MODULE__{data: data, ephemerides: table} = view, first..last//1 = rows)
+      when first >= 0 and first <= last and last < div(byte_size(data), 96) do
+    selected =
+      if map_size(table) == 0,
+        do: %{},
+        else: for(i <- rows, e = table[i], into: %{}, do: {i - first, e})
+
+    %{view | data: binary_part(data, 96 * first, 96 * (last - first + 1)), ephemerides: selected}
+  end
 
   @fields ~w(inclination_deg raan_deg eccentricity argument_of_perigee_deg mean_anomaly_deg mean_motion_rev_per_day bstar mean_motion_dot_over_2 mean_motion_ddot_over_6)a
 
   @doc false
+  def append(data, {:ephemeris, _}), do: {<<data::binary, 0::744, 2, 0::16>>, %{}}
   def append(data, {:state, _}), do: {<<data::binary, 0::768>>, %{}}
 
   def append(data, {:sgp4, e}) do

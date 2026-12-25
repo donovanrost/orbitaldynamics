@@ -13,8 +13,19 @@ defmodule Orbital.OrbitData.Catalog do
   alias Orbital.Astro.ReferenceData.{Finding, Policy}
   alias Orbital.Foundation.Epoch
   alias Orbital.OrbitData.Catalog.{Identity, Reader, CovariancePolicy, Store, Elements, Index}
+  alias Orbital.OrbitData.Ephemeris
   @version "1"
-  defstruct [:store, :count, :epoch_range, :primary, :aliases, :dataset, :report, :lock]
+  defstruct [
+    :store,
+    :count,
+    :epoch_range,
+    :age_ranges,
+    :primary,
+    :aliases,
+    :dataset,
+    :report,
+    :lock
+  ]
 
   @doc "Build from {relative_name, bytes, declaration} members and caller-reported provenance."
   def ingest(members, opts) when is_list(members) and members != [] and is_list(opts) do
@@ -131,12 +142,14 @@ defmodule Orbital.OrbitData.Catalog do
 
     collisions = Enum.sort_by(collisions, & &1["alias"])
 
+    n_oem = map_size(store.ephemerides)
+
     report = %{
       "contract_version" => @version,
       "members" => Enum.map(dataset.members, &Map.merge(&1, details[&1["name"]])),
       "counts" => %{
         "sgp4" => acc.sgp4_count,
-        "state" => acc.count - acc.sgp4_count,
+        "state" => acc.count - acc.sgp4_count - n_oem,
         "supplied" => acc.supplied_count,
         "absent" => acc.count - acc.supplied_count
       },
@@ -150,6 +163,8 @@ defmodule Orbital.OrbitData.Catalog do
         if(acc.count > 0, do: [Epoch.to_seconds(acc.min), Epoch.to_seconds(acc.max)], else: :null),
       "alias_collisions" => collisions
     }
+
+    report = if n_oem == 0, do: report, else: put_in(report, ["counts", "ephemeris"], n_oem)
 
     if duplicates != [] or (mode == :fail and acc.errors != []) do
       {:error, {:invalid_snapshot, report}}
@@ -173,6 +188,7 @@ defmodule Orbital.OrbitData.Catalog do
          store: store,
          count: acc.count,
          epoch_range: {acc.min, acc.max},
+         age_ranges: if(n_oem > 0, do: age_ranges(store)),
          primary: primary,
          aliases: aliases,
          dataset: dataset,
@@ -217,7 +233,8 @@ defmodule Orbital.OrbitData.Catalog do
   def entry(%__MODULE__{}, _), do: raise(ArgumentError, "row outside snapshot")
 
   @doc "Packed block for native batch propagation, including placeholders for state rows."
-  def elements(%__MODULE__{store: store}), do: %Elements{data: store.data}
+  def elements(%__MODULE__{store: store}),
+    do: %Elements{data: store.data, ephemerides: store.ephemerides}
 
   @doc "Primary identifiers in snapshot order."
   def ids(%__MODULE__{store: store, count: n}),
@@ -264,24 +281,90 @@ defmodule Orbital.OrbitData.Catalog do
     with {:ok, start} <- Epoch.convert(a, :tai),
          {:ok, stop} <- Epoch.convert(b, :tai),
          true <- Epoch.compare(start, stop) != :gt do
-      limit = get_in(settings, ["catalog", "element_age"])
+      if map_size(snapshot.store.ephemerides) > 0 do
+        mixed_assessment(snapshot, start, stop, settings)
+      else
+        limit = get_in(settings, ["catalog", "element_age"])
 
-      {minimum, maximum, outcome} = bounds(snapshot.epoch_range, start, stop, limit)
-      rows = if outcome == :pass, do: [], else: exceedances(snapshot.store, start, stop, limit)
+        {minimum, maximum, outcome} = bounds(snapshot.epoch_range, start, stop, limit)
+        rows = if outcome == :pass, do: [], else: exceedances(snapshot.store, start, stop, limit)
 
-      {:ok,
-       %{
-         count: snapshot.count,
-         min_days: minimum,
-         max_days: maximum,
-         outcome: outcome,
-         over_limit: length(rows),
-         exceedances: rows
-       }}
+        {:ok,
+         %{
+           count: snapshot.count,
+           min_days: minimum,
+           max_days: maximum,
+           outcome: outcome,
+           over_limit: length(rows),
+           exceedances: rows
+         }}
+      end
     else
       false -> {:error, :reversed_span}
       error -> error
     end
+  end
+
+  # Only mixed snapshots need separate corners. Compute them once, so
+  # passing assessments touch just the sparse coverage descriptors.
+  defp age_ranges(store) do
+    {_, ranges} =
+      for <<s::signed-64, fs::64 <- store.tai>>, reduce: {0, %{}} do
+        {i, ranges} ->
+          k = if Map.has_key?(store.ephemerides, i), do: :ephemeris_age, else: :element_age
+          t = Epoch.new!(s, fs, :tai)
+
+          {i + 1,
+           Map.update(ranges, k, {t, t}, fn {a, b} ->
+             {if(Epoch.compare(t, a) == :lt, do: t, else: a),
+              if(Epoch.compare(t, b) == :gt, do: t, else: b)}
+           end)}
+      end
+
+    ranges
+  end
+
+  defp mixed_assessment(snapshot, a, b, settings) do
+    store = snapshot.store
+
+    limits = %{
+      element_age: get_in(settings, ["catalog", "element_age"]),
+      ephemeris_age: get_in(settings, ["catalog", "ephemeris_age"])
+    }
+
+    checks =
+      Map.new(snapshot.age_ranges, fn {kind, range} ->
+        {kind, bounds(range, a, b, limits[kind])}
+      end)
+
+    gaps = for {i, e} <- store.ephemerides, not Ephemeris.covers?(e, a, b), do: i
+    age_outcomes = Enum.map(checks, fn {_, {_, _, outcome}} -> outcome end)
+
+    bad =
+      if Enum.all?(age_outcomes, &(&1 == :pass)),
+        do: [],
+        else: exceedances(store, a, b, {:mixed, limits})
+
+    outcome =
+      cond do
+        gaps != [] or :fail in age_outcomes -> :fail
+        :warn in age_outcomes -> :warn
+        true -> :pass
+      end
+
+    {lo, hi, _} = bounds(snapshot.epoch_range, a, b, nil)
+
+    {:ok,
+     %{
+       count: snapshot.count,
+       min_days: lo,
+       max_days: hi,
+       age_ranges_days: Map.new(checks, fn {k, {l, h, _}} -> {k, {l, h}} end),
+       outcome: outcome,
+       over_limit: length(bad),
+       exceedances: bad,
+       coverage_gaps: Enum.map(Enum.sort(gaps), &Identity.json(Store.id(store, &1)))
+     }}
   end
 
   defp bounds({nil, nil}, _, _, _), do: {nil, nil, :pass}
@@ -303,17 +386,37 @@ defmodule Orbital.OrbitData.Catalog do
           lo = Epoch.diff(start, tai) / 86400
           hi = Epoch.diff(stop, tai) / 86400
 
-          case Finding.limit_outcome(max(abs(lo), abs(hi)), limit) do
+          {kind, threshold} =
+            case limit do
+              {:mixed, limits} ->
+                k = if Map.has_key?(store.ephemerides, i), do: :ephemeris_age, else: :element_age
+                {k, limits[k]}
+
+              _ ->
+                {nil, limit}
+            end
+
+          case Finding.limit_outcome(max(abs(lo), abs(hi)), threshold) do
             :pass ->
               {i + 1, rows}
 
-            _ ->
+            outcome ->
               row = %{id: Identity.json(Store.id(store, i)), min_days: lo, max_days: hi}
+              row = if kind, do: Map.merge(row, %{kind: kind, outcome: outcome}), else: row
               {i + 1, [row | rows]}
           end
       end
 
     Enum.reverse(rows)
+  end
+
+  def covariance(%{orbit: {:ephemeris, e}} = entry, %CovariancePolicy{} = p, query) do
+    case Ephemeris.covariance(e, query, p.max_offset_s) do
+      :absent when not is_nil(p.rules) -> {:unsupported, :not_gp_elements}
+      :absent when is_nil(p.matrix_km2) -> {:unavailable, :no_covariance}
+      :absent -> constant(entry, p, query)
+      result -> result
+    end
   end
 
   def covariance(%{covariance: {:supplied, _} = supplied}, %CovariancePolicy{}, _), do: supplied
@@ -354,7 +457,9 @@ defmodule Orbital.OrbitData.Catalog do
   def covariance(%{covariance: :absent}, %CovariancePolicy{matrix_km2: nil}, _),
     do: {:unavailable, :no_covariance}
 
-  def covariance(entry, %CovariancePolicy{} = policy, query) do
+  def covariance(entry, %CovariancePolicy{} = policy, query), do: constant(entry, policy, query)
+
+  defp constant(entry, policy, query) do
     with {:ok, age} <- age_days(entry, query) do
       {:assumed,
        %{

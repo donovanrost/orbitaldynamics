@@ -55,7 +55,7 @@ provides the TEME transformations.
 ## Space-object catalogs
 
 `Orbital.OrbitData.Catalog` accepts caller-supplied snapshot bytes. Each member
-has a unique relative name, a format (`:tle`, `:omm`, `:gp_json` or `:opm`), and an identity
+has a unique relative name, a format (`:tle`, `:omm`, `:gp_json`, `:opm` or `:oem`), and an identity
 declaration. TLE and SGP4 OMM produce TEME mean elements. OPM produces an
 Earth-centred Cartesian state with its declared frame and epoch.
 
@@ -118,6 +118,76 @@ returns supplied Cartesian covariance at its source epoch when present. For a
 missing matrix the declared sigma model supplies a position-only diagonal in the
 object's radial, transverse and normal axes at the query epoch. Its sigmas stay
 constant with propagation age. The caller owns their calibration.
+
+### OEM catalog entries
+
+Each KVN or XML OEM contributes one object. Use a namespace with the file's
+OBJECT_ID or supply a primary key. All segments must agree on object name,
+identifier, Earth centre and time system. The catalog keeps the decoder's
+packed histories and a split TAI index. The report records the resolved
+method, degree, frame and usable interval for each segment in source order.
+Replay checks these choices along with the declaration and original bytes.
+
+```elixir
+member = {"owner.oem", bytes, %{format: :oem, namespace: "OWNER",
+                                options: [default: {:hermite, 3}]}}
+{:ok, s} = Catalog.ingest([member], source: "caller archive")
+%{orbit: {:ephemeris, e}} = Catalog.entry(s, 0)
+{:ok, state} = Orbital.OrbitData.Ephemeris.evaluate(e, query_epoch)
+```
+
+The scalar state uses the segment frame (EME2000/J2000, GCRF, TEME or
+generic ITRF) and the query epoch. UTC, TAI, TT and GPS labels map to TAI
+before interpolation, including UTC leap-second samples. Use a TAI query
+for an instant inside an inserted second. Each USEABLE bound defaults to
+the corresponding START_TIME or STOP_TIME and must be bracketed by samples.
+Both ends are inclusive. A shared endpoint belongs to the later segment.
+Padding samples can support interpolation. No cadence is inferred within a
+segment. A query in a gap or beyond coverage returns
+`{:error, {:outside_coverage, tai_epoch}}`. No window crosses a segment.
+
+Both interpolation keywords must appear together. Only their joint absence
+allows the optional member default. Missing bindings, insufficient nodes,
+unordered samples and unsupported methods or degrees reject the member.
+The degree is polynomial degree, following the
+[NAIF interpretation](https://naif.jpl.nasa.gov/pub/naif/utilities/PC_Windows_64bit/oem2spk.ug).
+This differs from Orekit's degree-plus-one sample count for Hermite.
+
+| Binding | Nodes | Velocity |
+| --- | ---: | --- |
+| `:hermite`, odd degree 3–15 | (degree + 1) / 2 | derivative of the position polynomial |
+| `:lagrange`, degree 1–15 | degree + 1 | independent polynomial through supplied velocities |
+| `:linear`, degree 1 | 2 | linear interpolation of supplied velocities |
+
+Exact epochs return the source PV. Otherwise the bracket centres a consecutive
+window, with any extra node on the later side. Shift the window inward at either
+data end. Acceleration columns are preserved and unused. These rules implement
+a bounded profile of [CCSDS 502.0-B-3, section 5](https://ccsds.org/Pubs/502x0b3e1.pdf).
+On a circular 7000 km two-body orbit sampled every 60 s, maximum position
+errors at the first 1440 interval midpoints were 0.319 m, 0.100 mm and
+0.055 micrometres for Hermite 3/5/7, and 10.5 mm, 0.028 mm and 0.082
+micrometres for Lagrange 5/7/9. Reproduce with
+`mix run dev/oem_scalar.exs` in orbital_sgp4. These are synthetic checks,
+not bounds on other trajectories or irregular windows.
+
+For OEM entries, `Catalog.Entry.epoch/1` is the UTC CREATION_DATE converted
+to TAI. Signed age measures message age only. It says nothing about the
+observation or orbit-fit epoch. The separate `catalog.ephemeris_age` limit
+uses the same days and action fields as `catalog.element_age`. An assessment
+with OEM rows includes `age_ranges_days` by kind and `coverage_gaps` by ID.
+Any uncovered part of the requested span forces `:fail`, even with no age limit.
+
+The digested covariance policy includes `"ephemeris" => %{"rule" => "nearest"}`
+by default. Add a nonnegative `"max_offset_s"` inside that map to limit
+absolute separation. The closest block in the query segment wins, later on a
+tie. Its matrix remains at the source epoch (original label and TAI instant)
+in its declared axes, defaulting to the segment frame. RTN, RIC, RSW,
+RSW_INERTIAL and RSW_ROTATING labels are retained without conversion.
+`offset_s` is query minus block time. No covariance is propagated or blended.
+The symmetric matrix reconstructed from the triangle must pass the normalized
+principal-minor check at relative tolerance 1e-12. A distant block returns
+`{:unavailable, :covariance_too_distant}`. Only a segment without blocks
+uses the policy fallback. Calibrated GP rules cannot supply an OEM matrix.
 
 ### Calibrated GP covariance
 

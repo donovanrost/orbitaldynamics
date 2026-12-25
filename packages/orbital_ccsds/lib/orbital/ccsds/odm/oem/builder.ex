@@ -87,6 +87,8 @@ defmodule Orbital.Ccsds.Oem.Builder do
       do: ParseError.fail(:time_system_mismatch, line, "TIME_SYSTEM")
 
     %{s | scale: v["TIME_SYSTEM"], span: {start, stop, first, last}}
+  rescue
+    e in ParseError -> reraise ParseError.locate(e, s), __STACKTRACE__
   end
 
   def xml_cov(%{mode: :after_cov} = s, line),
@@ -236,6 +238,8 @@ defmodule Orbital.Ccsds.Oem.Builder do
       do: ParseError.fail(:epoch_order, line, "USEABLE_START_TIME")
 
     %{s | previous_stop: last}
+  rescue
+    e in ParseError -> reraise ParseError.locate(e, s), __STACKTRACE__
   end
 
   def validate_model(:oem, segments, header) do

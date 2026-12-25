@@ -16,6 +16,7 @@ defmodule Orbital.OrbitData.Catalog.Store do
             meta: <<>>,
             offsets: <<0::64>>,
             strings: <<>>,
+            ephemerides: %{},
             extras: %{}
 
   @stride 29
@@ -40,14 +41,20 @@ defmodule Orbital.OrbitData.Catalog.Store do
           {e.international_designator, e.object_name, e.classification, e.element_set_number,
            e.revolution_number, overflow}
 
-        {:state, state} ->
+        {kind, state} ->
           alias_value =
             case entry.aliases do
               [] -> nil
               [{_, s}] -> s
             end
 
-          {alias_value, nil, "", nil, nil, %{state: state}}
+          {alias_value, nil, "", nil, nil, if(kind == :state, do: %{state: state}, else: %{})}
+      end
+
+    store =
+      case entry.orbit do
+        {:ephemeris, e} -> %{store | ephemerides: Map.put(store.ephemerides, row, e)}
+        _ -> store
       end
 
     extras = wide(extras, :element_set_number, set) |> wide(:revolution_number, rev)
@@ -151,6 +158,9 @@ defmodule Orbital.OrbitData.Catalog.Store do
 
     orbit =
       case extras do
+        _ when format == :oem ->
+          {:ephemeris, Map.fetch!(store.ephemerides, row)}
+
         %{state: state} ->
           {:state, state}
 

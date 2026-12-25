@@ -2,10 +2,10 @@ defmodule Orbital.OrbitData.Catalog.Reader do
   @moduledoc false
   alias Orbital.Ccsds
   alias Orbital.Foundation.{Epoch, StateVector}
-  alias Orbital.OrbitData.{Covariance, Sgp4Elements, Tle}
+  alias Orbital.OrbitData.{Covariance, Ephemeris, Sgp4Elements, Tle}
   alias Orbital.OrbitData.Catalog.{Entry, Identity}
 
-  def declaration(%{format: fmt} = d) when fmt in [:tle, :omm, :gp_json, :opm] do
+  def declaration(%{format: fmt} = d) when fmt in [:tle, :omm, :gp_json, :opm, :oem] do
     ns = d[:namespace]
     primary = d[:primary]
     options = Map.get(d, :options, [])
@@ -35,6 +35,10 @@ defmodule Orbital.OrbitData.Catalog.Reader do
   defp options(:opm, [convention: c] = opts) when c in [:iau_2006_2000a, :iau_1976_1980],
     do: {:ok, opts}
 
+  defp options(:oem, [default: pair] = opts) do
+    if Ephemeris.valid_binding?(pair), do: {:ok, opts}, else: :error
+  end
+
   defp options(_, []), do: {:ok, []}
   defp options(_, _), do: :error
 
@@ -44,7 +48,11 @@ defmodule Orbital.OrbitData.Catalog.Reader do
         "format" => Atom.to_string(d.format),
         "namespace" => d.namespace,
         "primary" => d.primary && Identity.json(d.primary),
-        "options" => Map.new(d.options, fn {k, v} -> {Atom.to_string(k), Atom.to_string(v)} end)
+        "options" =>
+          Map.new(d.options, fn
+            {:default, {method, degree}} -> {"default", [to_string(method), degree]}
+            {k, v} -> {Atom.to_string(k), Atom.to_string(v)}
+          end)
       }
       |> Map.reject(fn {_, v} -> is_nil(v) end)
 
@@ -60,6 +68,44 @@ defmodule Orbital.OrbitData.Catalog.Reader do
     case result do
       {:ok, _} = ok -> {fun.(record(ok, 0, name, d), acc), %{}}
       {:error, e} -> {fun.(failure(name, d, e), acc), %{}}
+    end
+  end
+
+  def reduce(name, bytes, %{format: :oem} = d, acc, fun) do
+    with {:ok, msg} <- Ccsds.Oem.decode(bytes),
+         {:ok, e} <- Ephemeris.new(msg, d.options[:default]) do
+      identity = d.primary || {d.namespace, opm_value(d.namespace, e.object_id)}
+
+      result =
+        with {:ok, id} <- field(Identity.validate(identity), "OBJECT_ID") do
+          {:ok, id, aliases(e.object_id, id), {:ephemeris, e},
+           if(e.has_covariance, do: :history, else: :absent)}
+        end
+
+      {fun.(finish(result, name, 0, d), acc), %{"segments" => Ephemeris.report(e)}}
+    else
+      {:error, %Ccsds.ParseError{} = e} ->
+        detail = %{
+          "reason" => to_string(e.reason),
+          "line" => e.line,
+          "segment" => e.segment,
+          "field" => e.keyword
+        }
+
+        detail =
+          if e.keyword == "USEABLE_START_TIME" and e.reason == :epoch_order and
+               is_integer(e.segment) and e.segment > 0,
+             do:
+               Map.merge(detail, %{
+                 "previous_segment" => e.segment - 1,
+                 "reason" => "overlapping_segments"
+               }),
+             else: detail
+
+        {fun.(oem_error(name, Map.reject(detail, fn {_, v} -> is_nil(v) end)), acc), %{}}
+
+      {:error, detail} ->
+        {fun.(oem_error(name, detail), acc), %{}}
     end
   end
 
@@ -100,6 +146,9 @@ defmodule Orbital.OrbitData.Catalog.Reader do
         {fun.(failure(name, d, e), acc), evidence(0, %{}, d.format)}
     end
   end
+
+  defp oem_error(name, detail),
+    do: {:error, Map.merge(detail, %{"member" => name, "record" => 0, "level" => "record"})}
 
   defp tle(name, bytes, d) do
     bytes
