@@ -74,7 +74,7 @@ end
 
 files = fn -> Enum.to_list(generate.()) end
 
-if stage in ~w(generate screen verify replay) do
+if stage in ~w(generate screen prebuilt verify replay) do
   [path, budget, workers] = Enum.take(options, -3)
   opts = opts ++ [workers: String.to_integer(workers), sort_bytes: String.to_integer(budget)]
 
@@ -82,6 +82,15 @@ if stage in ~w(generate screen verify replay) do
     case stage do
       "generate" ->
         fn -> Enum.reduce(generate.(), 0, fn {_, b}, s -> s + byte_size(b) end) end
+
+      "prebuilt" ->
+        input = files.()
+        :erlang.garbage_collect()
+
+        fn ->
+          {:ok, r} = Screening.run_to(input, p, opts, path)
+          r.report["report_sha256"]
+        end
 
       "screen" ->
         fn ->

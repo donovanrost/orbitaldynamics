@@ -186,32 +186,42 @@ for stage in generate screen verify replay; do
 done
 ```
 
-A local four-scheduler run of the mixed workload measured the following times in µs per CDM. Peak RSS includes the VM. Each 100,000-update run consumed about 910 MB of generated input and wrote about 758 MB of report data. Both sort targets produced identical locks at each size.
+On a local four-scheduler VM with four assessment workers, each cell below gives **µs per update / peak RSS in MiB** for a separate process. The 10,000-update results are medians of three runs. Each 100,000-update configuration ran once, processing 910 MB of input into 758 MB of report files. Verification reads the directory and rebuilds the logical report digest. Replay checks the lock against a fresh input stream. Both sort targets gave identical locks at each size.
 
-| Updates | Sort target | Screen | Peak screen RSS (MiB) |
-| ---: | ---: | ---: | ---: |
-| 10,000 | 512 KiB | 1,712 | 128.5 |
-| 100,000 | 512 KiB | 1,748 | 131.9 |
-| 10,000 | 64 KiB | 1,814 | 113.5 |
-| 100,000 | 64 KiB | 1,853 | 116.0 |
+| Updates | Sort target | Generate | Screen | Verify | Replay | Screen user/real |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 512 KiB | 51 / 102 | 1,067 / 137 | 343 / 124 | 1,061 / 138 | 3.63 |
+| 100,000 | 512 KiB | 52 / 104 | 1,068 / 139 | 362 / 125 | 1,071 / 134 | 3.73 |
+| 10,000 | 64 KiB | 51 / 104 | 1,074 / 132 | 362 / 112 | 1,075 / 131 | 3.62 |
+| 100,000 | 64 KiB | 52 / 104 | 1,086 / 131 | 373 / 110 | 1,089 / 132 | 3.70 |
 
-The previous resident build on this machine took 4,142 µs per mixed update and reached 683 MiB for the 10,000-row benchmark including validation. It used one scheduler and prebuilt input. For a same-scheduler comparison, selective call-time tracing on 1,000 rows gave the following breakdown. The framed run includes generation and file I/O. The previous run uses the in-memory sink. Tracing, VM heap growth and scheduler load affect these times.
+For a build-only comparison, use the `prebuilt` stage with a fresh path. It holds the input list in memory and excludes generation from the timer. These untraced medians use three fresh VMs per case, the same list of 10,000 inputs for each pair and no separate verification pass. The previous resident implementation used one worker at either scheduler count. CPU use is process user time divided by elapsed time, including VM startup.
 
-| Stage (µs/update) | Previous mixed | Framed mixed | Previous single | Framed single |
+| Workload | Schedulers | Framed workers | Resident µs/update | Framed µs/update | Resident user/real | Framed user/real |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed | 1 | 1 | 4,129 | 3,841 | 0.97 | 0.98 |
+| Single | 1 | 1 | 6,055 | 5,987 | 0.97 | 0.98 |
+| Mixed | 4 | 4 | 4,045 | 1,055 | 1.00 | 3.48 |
+
+In nine warmed alternating batches on one scheduler, the median time for a single in-memory update with assumed covariance went from 908 to 915 µs (within the observed 881–959 µs range). With supplied covariance it went from 2,052 to 2,044 µs. The 53-message workbook went from 94.49 to 92.63 ms. Standalone producer decode went from 317 to 305 µs/message after reducing repeated KVN padding scans.
+
+Selective call-time tracing on 1,000 updates identified three-dimensional assessment as the largest cost. The table gives exclusive µs/update for selected functions on one scheduler. Tracing and garbage collection affect attribution. The framed engine encodes rows during preparation and hashes them again in final report order. The previous digest pass encoded the entire report.
+
+| Stage | Resident mixed | Framed mixed | Resident single | Framed single |
 | --- | ---: | ---: | ---: | ---: |
-| Decode | 411 | 295 | 416 | 263 |
-| Assessment adapter | 167 | 156 | 163 | 125 |
-| Nominal assessment | 25 | 31 | 27 | 26 |
-| Common-scale maximum | 66 | 116 | 86 | 178 |
-| Offset variation | 259 | 401 | 507 | 876 |
-| Three-dimensional assessment | 3,064 | 3,105 | 4,723 | 4,706 |
-| Row encoding and scratch write | — | 165 | — | 150 |
-| External sorting | — | 36 | — | 30 |
-| Grouping | 12 | 15 | 8 | 12 |
-| Final emission and digest | 62 | 29 | 148 | 23 |
-| Total including untraced work | 4,289 | 4,684 | 6,336 | 6,722 |
+| Decode | 411 | 194 | 416 | 192 |
+| Assessment adapter | 167 | 118 | 163 | 122 |
+| Nominal assessment | 25 | 11 | 27 | 14 |
+| Common-scale maximum | 66 | 48 | 86 | 82 |
+| Offset variation | 259 | 176 | 507 | 450 |
+| Three-dimensional assessment | 3,064 | 2,931 | 4,723 | 4,603 |
+| Row encoding, counts and compact fields | — | 62 | — | 66 |
+| Buffered payload write | — | 1 | — | 1 |
+| External sorting | — | 18 | — | 18 |
+| Grouping | 12 | 7 | 8 | 6 |
+| Final emission and digest | 62 | 26 | 148 | 23 |
 
-These are exclusive times for the selected functions. The external sort includes nine calls to the file sorter. The mixed run evaluated 530 maxima and 455 variations. The 3D calculation dominated serial time, which motivated optional parallel assessment. The framed serial pass paid for additional sorting and I/O. The measured digest cost alone does not establish a cause for earlier build-time changes.
+An isolated heap experiment on an earlier framed build reduced VM garbage collections from 26,359 to 4,108 over 1,000 mixed updates and cut time from 4,338 to 3,766 µs/update. Releasing each update let the process heap shrink below the working set of the diagnostics. Disk builds temporarily raise the process minimum to at least 131,072 words and restore the caller's setting on exit. This experiment does not establish the cause of earlier fluctuations in resident digest time.
 
 In nine alternating same-process trials, constructing and propagating the three STM rows took 142.4 ms per 10,000 Kepler calls, down from 181.8 ms before replacing the indexed row loops. Integrating the ordinary disc rule took 103.4 ms per 5,000 calls, down from 125.8 ms before replacing the closure-based reduction.
 
