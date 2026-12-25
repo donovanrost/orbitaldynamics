@@ -246,6 +246,45 @@ derivative, about 7.09e-12 rad/s at J2000 (50 µm/s at 7000 km and 0.30 mm/s
 at 42164 km).
 [Vallado et al., Appendix C](https://celestrak.org/publications/AIAA/2006-6753/AIAA-2006-6753-Rev2.pdf)
 
+### FK5 interchange
+
+`Frame.mod_fk5()`, `Frame.tod_fk5()` and `Frame.gtod_fk5()` distinguish IAU 1976
+mean of date, IAU 1980 true of date and Greenwich true of date (PEF) from
+modern axes. Following the SANA frame registry, CCSDS MOD and TOD select
+the first two by default and TDR selects the third. For nominal celestial
+transforms, `:model_only` applies precession and nutation to GCRS axes
+without bias. EME2000 retains its separate IAU 2006 bias.
+
+```elixir
+{:ok, series} = Series.parse(bytes, format: :finals1980, column_set: :bulletin_a)
+{:ok, timeline} = Timeline.preflight(series, first, last, [])
+policy = {:fk5, timeline, :published_iau1980}
+{:ok, rotation} = FrameTransform.prepare(Frame.itrf(), Frame.tod_fk5(), epoch, policy)
+```
+
+The direct policy accepts a timeline or fixed parameters. It connects GCRF,
+EME2000 and the three FK5 frames to ITRF through polar motion without s′.
+Use `:none` in place of `:published_iau1980` for a nominal reduction. Published
+offsets enter nutation and the longitude offset also enters the equation of
+the equinoxes as δψ cos ε̄. The IERS 1996 complementary terms begin at
+1997-02-27 00:00 UTC. ERFA eqeq94 always includes them and Vallado switches
+on 1997-01-01. Velocities include precession, nutation, offset slopes, the
+GMST82 derivative scaled by the UT1 rate, equinox motion and polar motion.
+
+[USNO finals](https://maia.usno.navy.mil/ser7/readme.finals) supplies IAU 1980
+dψ/dε in mas. [finals2000A](https://maia.usno.navy.mil/ser7/readme.finals2000A)
+uses those columns for dX/dY. A geometric conversion would miss differences
+in frame bias, precession and nutation between the models. Supply both pairs
+in fixed parameters when comparing corrected reductions. Missing dψ/dε
+on a required edge returns `{:missing_frame_data, :fk5_pole_offsets}`.
+
+The ordinary IERS policy keeps the CIO path to ITRF and TEME. Crossing from
+FK5 through that path records `:fk5_cio_closure`. For Vallado Example 3-15,
+the two reductions of the same terrestrial position to GCRF differ by
+8.32 mm with published corrections and 914.35 mm with nominal FK5 against
+the corrected CIO result. Use the direct policy to reproduce legacy reductions.
+See `dev/fk5_reference.py` for the independent ERFA and Vallado comparisons.
+
 `LocalOrbitalFrame.prepare(chief, axes, :rotating, acceleration_km_s2)` constructs
 RTN/RIC, CCSDS LVLH (Z nadir), VNC or TNW axes. Use `:inertial` to freeze the axes
 at the chief epoch. `LocalOrbitalFrame.relative(frame, deputy)` returns displacement

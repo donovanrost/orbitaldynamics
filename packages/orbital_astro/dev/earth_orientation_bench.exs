@@ -112,7 +112,16 @@ timeline = %Timeline{source: p, cip: table, predicted: :allow}
 
 {:ok, local} = LocalOrbitalFrame.prepare(sat, :vnc, :rotating, {-0.008, 0, 0})
 
+{:ok, both} = Parameters.new(Map.merge(p.supplied, %{dpsi_mas: -52.195, deps_mas: -3.875}))
+legacy = {:fk5, both, :published_iau1980}
+
 for {name, src, dst, policy} <- [
+      {:fk5_nominal, Frame.gcrf(), Frame.tod_fk5(), :model_only},
+      {:fk5_iers, Frame.gcrf(), Frame.tod_fk5(), both},
+      {:fk5_published, Frame.gcrf(), Frame.tod_fk5(), legacy},
+      {:fk5_terrestrial, Frame.gcrf(), Frame.itrf(), legacy},
+      {:fk5_direct, Frame.itrf(), Frame.tod_fk5(), legacy},
+      {:fk5_via_cio, Frame.itrf(), Frame.tod_fk5(), both},
       {:mod, Frame.gcrf(), Frame.mod(), :model_only},
       {:tod_exact, Frame.gcrf(), Frame.tod(), :model_only},
       {:tod_table, Frame.gcrf(), Frame.tod(), {:iers, p, table}},

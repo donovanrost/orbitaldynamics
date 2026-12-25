@@ -11,6 +11,9 @@ defmodule Orbital.Astro.FrameTransform.Graph do
     Frame.itrf(),
     Frame.mod(),
     Frame.tod(),
+    Frame.mod_fk5(),
+    Frame.tod_fk5(),
+    Frame.gtod_fk5(),
     Frame.teme()
   ]
   @frames @earth ++
@@ -32,6 +35,10 @@ defmodule Orbital.Astro.FrameTransform.Graph do
   @bias %Prepared{matrix: Model.bias()}
   @me %Prepared{matrix: Lunar.pa_to_me()}
   def frames, do: @frames
+
+  # Non-terrestrial axes are connected to the Earth tree at GCRF.
+  def earth_frame(frame) when frame in @earth, do: frame
+  def earth_frame(_), do: Frame.gcrf()
 
   def prepare(src, dst, _, _) when src not in @frames or dst not in @frames,
     do: {:error, {:unsupported_frame_transform, {src.name, dst.name}}}
@@ -71,7 +78,8 @@ defmodule Orbital.Astro.FrameTransform.Graph do
 
   defp earth(a, b, e, c) do
     if is_nil(c.earth) and
-         (a.orientation in [:itrs, :teme_vallado] or b.orientation in [:itrs, :teme_vallado]),
+         (a.orientation in [:itrs, :teme_vallado, :gtod_iau1982_1994] or
+            b.orientation in [:itrs, :teme_vallado, :gtod_iau1982_1994]),
        do: {:error, {:missing_frame_data, :earth_orientation}},
        else: Tree.prepare(a, b, e, c.earth || :model_only)
   end

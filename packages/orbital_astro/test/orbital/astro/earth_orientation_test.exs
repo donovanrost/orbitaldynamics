@@ -231,7 +231,8 @@ defmodule Orbital.Astro.EarthOrientationTest do
              length(graph.frames) * (length(graph.frames) - 1)
 
     assert iers.supported_frame_pairs -- caps.supported_frame_pairs == []
-    assert length(nominal.supported_frame_pairs) == 12
+    assert length(nominal.supported_frame_pairs) == 30
+    assert length(caps.paths.fk5.supported_frame_pairs) == 30
 
     assert length(cio.supported_frame_pairs) == 4
     assert Enum.all?(cio.supported_frame_pairs, fn p -> :itrf in [p.source, p.target] end)

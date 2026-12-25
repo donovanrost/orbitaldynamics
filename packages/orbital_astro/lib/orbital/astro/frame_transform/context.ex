@@ -65,6 +65,10 @@ defmodule Orbital.Astro.FrameTransform.Context do
   defp earth_evidence(%Timeline{} = t), do: Timeline.describe(t)
   defp earth_evidence(%Parameters{} = p), do: Timeline.describe(p)
   defp earth_evidence({:iers, p, _}), do: earth_evidence(p)
+
+  defp earth_evidence({:fk5, source, choice}),
+    do: %{model: :iau_1976_1980_fk5, pole: choice, source: earth_evidence(source)}
+
   defp earth_evidence(policy), do: policy
 
   def offset(ctx, src, dst, t) do

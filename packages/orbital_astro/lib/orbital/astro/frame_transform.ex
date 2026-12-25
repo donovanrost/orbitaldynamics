@@ -6,6 +6,12 @@ defmodule Orbital.Astro.FrameTransform do
   geometric SPK states in ICRF axes and TDB, without relativistic scaling,
   light time or aberration. EME2000 includes the IAU 2006 frame bias.
 
+  Use `{:fk5, parameters_or_timeline, :published_iau1980}` for the direct
+  GCRF → MOD_FK5 → TOD_FK5 → GTOD_FK5 → ITRF reduction, or `:none` as
+  the third element to omit observed offsets. The IERS tree instead reaches
+  ITRF via CIO and requires published dψ/dε on FK5 nutation and GAST edges.
+  Nominal FK5 on GCRS axes has no frame bias. All FK5 edges include rates.
+
   Kinematic TEME to celestial velocities include CIO tilt through ITRF.
   Vallado's TEME edge uses GMST82 for orientation and ERA spin with frozen
   polar motion for velocity. This omits equinox precession, about 7.09e-12
@@ -15,6 +21,7 @@ defmodule Orbital.Astro.FrameTransform do
   alias Orbital.Astro.FrameTransform.{Context, Graph, Prepared, Tree}
   alias Orbital.Astro.EarthOrientation
   alias Orbital.Astro.EarthOrientation.{Parameters, CIPTable}
+  @fk5_names [:mod_fk5, :tod_fk5, :gtod_fk5]
   @cio EarthOrientation.capabilities()
   @position_absolute_tolerance_km 1.0e-9
   @velocity_absolute_tolerance_km_s 1.0e-12
@@ -41,14 +48,23 @@ defmodule Orbital.Astro.FrameTransform do
       cio
       | supported_frame_pairs: Tree.pairs(:iers),
         model: :iers_frame_tree,
-        known_limits: [:quasi_inertial_mod_tod | cio.known_limits]
+        eop_fields: cio.eop_fields ++ [:dpsi_mas, :deps_mas],
+        known_limits: [:fk5_cio_closure, :quasi_inertial_mod_tod | cio.known_limits]
+    }
+
+    legacy = %{
+      iers
+      | eop_fields: [:ut1_utc_s, :xp_arcsec, :yp_arcsec, :dpsi_mas, :deps_mas, :lod_s],
+        model: :iau_1976_1980_fk5,
+        supported_frame_pairs: Tree.pairs(:fk5),
+        known_limits: [:fk5_iau1976_1980]
     }
 
     nominal = %{
       bias
       | supported_frame_pairs: Tree.pairs(:model_only),
-        model: :iau_2006_2000a_nominal,
-        known_limits: [:no_precession_nutation_rates]
+        model: :nominal_equinox_frames,
+        known_limits: [:quasi_inertial_mod_tod, :fk5_iau1976_1980]
     }
 
     %{
@@ -64,7 +80,14 @@ defmodule Orbital.Astro.FrameTransform do
         bound_policy: :inclusive
       },
       known_limits: [:input_envelope_not_closed_under_transform, :not_flight_certified],
-      paths: %{graph: graph, iers_cio: cio, frame_bias: bias, iers: iers, model_only: nominal}
+      paths: %{
+        fk5: legacy,
+        graph: graph,
+        iers_cio: cio,
+        frame_bias: bias,
+        iers: iers,
+        model_only: nominal
+      }
     }
   end
 
@@ -94,12 +117,24 @@ defmodule Orbital.Astro.FrameTransform do
     end
   end
 
+  def transform(
+        %StateVector{} = state,
+        target,
+        body,
+        {:fk5, %EarthOrientation.Timeline{} = timeline, choice}
+      ) do
+    with {:ok, p, source} <- Tree.timeline_parameters(timeline, state.epoch),
+         {:ok, result} <- transform(state, target, body, {:fk5, p, choice}) do
+      {:ok, put_in(result, [:evidence, :eop_source], source)}
+    end
+  end
+
   def transform(state, target, body, %Parameters{} = eop),
     do: transform(state, target, body, {:iers, eop, :exact})
 
   def transform(%StateVector{} = state, %Frame{} = target, %CentralBody{} = body, policy)
       when policy in [:model_only, :frame_bias] or
-             (is_tuple(policy) and tuple_size(policy) == 3 and elem(policy, 0) == :iers) do
+             (is_tuple(policy) and tuple_size(policy) == 3 and elem(policy, 0) in [:iers, :fk5]) do
     with :ok <- validate_state(state),
          :ok <- validate_central_body(body) do
       change(state, target, policy)
@@ -129,7 +164,7 @@ defmodule Orbital.Astro.FrameTransform do
 
       with :ok <- validate_round_trip(round_trip) do
         evidence =
-          Map.merge(metadata(policy, state.frame, target), %{
+          Map.merge(metadata(policy, state.frame, target, rotation.tt, state.epoch), %{
             source_frame: frame_evidence(state.frame),
             target_frame: frame_evidence(target),
             tt: rotation.tt,
@@ -164,20 +199,83 @@ defmodule Orbital.Astro.FrameTransform do
   defdelegate apply(rotation, r, v), to: Prepared
   defdelegate position(rotation, r), to: Prepared
 
-  defp metadata(%Context{} = c, _, _),
-    do: %{model: :geometric_frame_graph, sources: Context.describe(c)}
+  defp metadata(%Context{} = c, src, dst, tt, epoch) do
+    graph = %{model: :geometric_frame_graph, sources: Context.describe(c)}
 
-  defp metadata(:frame_bias, _, _),
+    a = Graph.earth_frame(src)
+    b = Graph.earth_frame(dst)
+
+    if a != b and
+         (a.name in @fk5_names or b.name in @fk5_names or
+            (match?({:fk5, _, _}, c.earth) and :itrf in [a.name, b.name])) do
+      policy =
+        case c.earth do
+          nil ->
+            :model_only
+
+          %Parameters{} = p ->
+            {:iers, p, :exact}
+
+          %EarthOrientation.Timeline{} = tl ->
+            {:ok, p, _} = Tree.timeline_parameters(tl, epoch)
+            {:iers, p, tl.cip}
+
+          {:fk5, %EarthOrientation.Timeline{} = tl, choice} ->
+            {:ok, p, _} = Tree.timeline_parameters(tl, epoch)
+            {:fk5, p, choice}
+
+          other ->
+            other
+        end
+
+      Map.put(graph, :earth, metadata(policy, a, b, tt, epoch))
+    else
+      graph
+    end
+  end
+
+  defp metadata({:fk5, p, choice}, src, dst, tt, _) do
+    base = %{
+      model: :iau_1976_1980_fk5,
+      validation_level: :analysis,
+      known_limits: [],
+      eop: p.supplied,
+      rates: Parameters.rates(p),
+      subdaily: EarthOrientation.Subdaily.describe(p.subdaily)
+    }
+
+    fk5_metadata(base, src, dst, p, choice, tt, true)
+  end
+
+  defp metadata(:model_only, src, dst, tt, _)
+       when src.name in @fk5_names or dst.name in @fk5_names do
+    limits =
+      if src.name in [:mod, :tod] or dst.name in [:mod, :tod],
+        do: [:no_precession_nutation_rates],
+        else: []
+
+    fk5_metadata(
+      %{model: :iau_1976_1980_fk5, known_limits: limits, validation_level: :analysis},
+      src,
+      dst,
+      nil,
+      :none,
+      tt,
+      false
+    )
+  end
+
+  defp metadata(:frame_bias, _, _, _, _),
     do: Map.take(bias_capabilities(), [:model, :known_limits, :validation_level])
 
-  defp metadata(:model_only, _, _),
+  defp metadata(:model_only, _, _, _, _),
     do: %{
       model: :iau_2006_2000a_nominal,
       known_limits: [:no_precession_nutation_rates],
       validation_level: :analysis
     }
 
-  defp metadata({:iers, p, source}, src, dst) do
+  defp metadata({:iers, p, source}, src, dst, tt, _) do
     cio = @cio
 
     classic =
@@ -192,7 +290,7 @@ defmodule Orbital.Astro.FrameTransform do
     limits =
       if :teme in [src.name, dst.name], do: [:teme_vallado_rev2_gmst82 | limits], else: limits
 
-    %{
+    base = %{
       model: if(classic, do: cio.model, else: :iers_frame_tree),
       validation_level: cio.validation_level,
       known_limits: limits,
@@ -201,6 +299,48 @@ defmodule Orbital.Astro.FrameTransform do
       subdaily: EarthOrientation.Subdaily.describe(p.subdaily),
       cip_source: cip_evidence(source)
     }
+
+    if src.name in @fk5_names or dst.name in @fk5_names do
+      fk5_metadata(base, src, dst, p, :published_iau1980, tt, false)
+    else
+      base
+    end
+  end
+
+  defp fk5_metadata(base, src, dst, p, choice, tt, legacy?) do
+    edges = Tree.fk5_edges(src, dst, legacy?)
+    closure = not legacy? and (src.name in [:itrf, :teme] or dst.name in [:itrf, :teme])
+    limits = [:fk5_iau1976_1980 | base.known_limits]
+    limits = if closure, do: [:fk5_cio_closure | limits], else: limits
+
+    {use, product, dp, de} =
+      cond do
+        :nutation not in edges and :sidereal not in edges ->
+          {:not_applicable, nil, nil, nil}
+
+        choice == :none ->
+          {:none, nil, 0.0, 0.0}
+
+        true ->
+          {dp, de, _, _} = p.fk5
+          {choice, p.pole_product, dp, de}
+      end
+
+    result =
+      Map.merge(base, %{
+        known_limits: limits,
+        fk5_pole: %{choice: use, source_product: product, dpsi_rad: dp, deps_rad: de}
+      })
+
+    if :sidereal in edges do
+      Map.put(result, :equation_of_equinoxes, %{
+        model: :iau1994,
+        complementary_terms: EarthOrientation.FK5.complementary?(Epoch.to_seconds(tt)),
+        pole_correction: use == :published_iau1980
+      })
+    else
+      result
+    end
   end
 
   defp cip_evidence(:exact), do: :exact

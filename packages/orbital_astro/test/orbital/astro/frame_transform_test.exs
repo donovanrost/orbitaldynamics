@@ -22,7 +22,7 @@ defmodule Orbital.Astro.FrameTransformTest do
   setup_all do
     {:ok, l} = LunarOrientation.prepare(:bundled, {Epoch.new!(-43200), Epoch.new!(1_609_761_600)})
     {:ok, k} = Ephemeris.load("test/fixtures/ephemeris/de440s-excerpt.bsp")
-    {:ok, e} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
+    {:ok, e} = Parameters.new(Map.new([:dpsi_mas, :deps_mas | Parameters.fields()], &{&1, 0.0}))
 
     pairs =
       for a <- FT.capabilities().supported_bodies,

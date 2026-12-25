@@ -11,12 +11,18 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   @tod Frame.tod()
   @itrf Frame.itrf()
   @teme Frame.teme()
-  @parents %{@bias => @root, @mod_frame => @root, @tod => @root, @itrf => @root, @teme => @itrf}
+  @mean Frame.mod_fk5()
+  @true_date Frame.tod_fk5()
+  @greenwich Frame.gtod_fk5()
+  @chain %{@mean => @root, @true_date => @mean, @greenwich => @true_date, @bias => @root}
+  @legacy Map.put(@chain, @itrf, @greenwich)
+  @parents Map.merge(@chain, %{@mod_frame => @root, @tod => @root, @itrf => @root, @teme => @itrf})
   @frames [@root | Map.keys(@parents)]
-  @celestial @frames -- [@itrf, @teme]
+  @celestial @frames -- [@itrf, @teme, @greenwich]
   @bias_matrix Model.bias()
 
   def pairs(:model_only), do: pairs(@celestial)
+  def pairs(:fk5), do: pairs([@root | Map.keys(@legacy)])
   def pairs(:iers), do: pairs(@frames)
 
   def pairs(frames) when is_list(frames) do
@@ -24,24 +30,48 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   end
 
   # Strip common ancestors at compile time. Each path contains child edges only.
-  for src <- @frames, dst <- @frames, src != dst do
-    ancestors = fn frame ->
-      Stream.iterate(frame, &Map.get(@parents, &1)) |> Enum.take_while(& &1)
+  for {name, parents} <- [route: @parents, legacy_route: @legacy] do
+    frames = [@root | Map.keys(parents)]
+    labels = %{@mean => :precession, @true_date => :nutation, @greenwich => :sidereal}
+    labels = if name == :legacy_route, do: Map.put(labels, @itrf, :polar), else: labels
+
+    for src <- frames, dst <- frames, src != dst do
+      ancestors = fn frame ->
+        Stream.iterate(frame, &Map.get(parents, &1)) |> Enum.take_while(& &1)
+      end
+
+      up = ancestors.(src)
+      down = ancestors.(dst)
+      common = Enum.find(up, &(&1 in down))
+
+      path =
+        for(f <- Enum.take_while(up, &(&1 != common)), do: {f, :inverse}) ++
+          for f <- Enum.reverse(Enum.take_while(down, &(&1 != common))), do: {f, :forward}
+
+      # Collapse adjacent legacy edges so N80 and GAST share one series.
+      path =
+        path
+        |> Enum.chunk_by(fn {f, _} -> Map.has_key?(labels, f) end)
+        |> Enum.flat_map(fn [{frame, dir} | _] = group ->
+          if Map.has_key?(labels, frame) do
+            edges = Enum.map(group, fn {f, _} -> Map.fetch!(labels, f) end)
+            [{if(dir == :inverse, do: Enum.reverse(edges), else: edges), dir}]
+          else
+            group
+          end
+        end)
+
+      defp unquote(name)(unquote(Macro.escape(src)), unquote(Macro.escape(dst))),
+        do: unquote(Macro.escape(path))
     end
 
-    up = ancestors.(src)
-    down = ancestors.(dst)
-    common = Enum.find(up, &(&1 in down))
-
-    path =
-      for(f <- Enum.take_while(up, &(&1 != common)), do: {f, :inverse}) ++
-        for f <- Enum.reverse(Enum.take_while(down, &(&1 != common))), do: {f, :forward}
-
-    defp route(unquote(Macro.escape(src)), unquote(Macro.escape(dst))),
-      do: unquote(Macro.escape(path))
+    defp unquote(name)(_, _), do: []
   end
 
-  defp route(_, _), do: []
+  def fk5_edges(src, dst, legacy?) do
+    path = if legacy?, do: legacy_route(src, dst), else: route(src, dst)
+    Enum.find_value(path, [], fn {f, _} -> if is_list(f), do: f end)
+  end
 
   def prepare(src, @itrf, %Epoch{} = epoch, %Timeline{} = timeline) when src in [@root, @bias] do
     with {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, src),
@@ -51,6 +81,21 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   def prepare(src, dst, %Epoch{} = epoch, %Timeline{} = timeline) do
     with {:ok, p, _} <- timeline_parameters(timeline, epoch),
          do: prepare(src, dst, epoch, {:iers, p, timeline.cip})
+  end
+
+  def prepare(src, dst, %Epoch{} = epoch, {:fk5, %Timeline{} = timeline, choice}) do
+    with {:ok, p, _} <- timeline_parameters(timeline, epoch),
+         do: prepare(src, dst, epoch, {:fk5, p, choice})
+  end
+
+  def prepare(src, dst, %Epoch{} = epoch, {:fk5, %Parameters{} = p, choice})
+      when choice in [:none, :published_iau1980] do
+    case legacy_route(src, dst) do
+      [] -> {:error, {:unsupported_frame_transform, {src.name, dst.name}}}
+      path -> traverse(path, epoch, p, choice, nil)
+    end
+  rescue
+    ArithmeticError -> {:error, {:unsupported_state, :earth_orientation_out_of_range}}
   end
 
   def prepare(src, dst, epoch, %Parameters{} = p),
@@ -103,6 +148,11 @@ defmodule Orbital.Astro.FrameTransform.Tree do
       result = if prev, do: Prepared.compose(next, prev), else: next
       traverse(rest, epoch, p, cip, result)
     end
+  end
+
+  defp edge(edges, epoch, p, source) when is_list(edges) do
+    choice = if is_nil(p) or source == :none, do: :none, else: :published_iau1980
+    Orbital.Astro.FrameTransform.FK5.prepare(edges, epoch, p, choice)
   end
 
   defp edge(@bias, _, _, _), do: {:ok, %Prepared{matrix: @bias_matrix}}
