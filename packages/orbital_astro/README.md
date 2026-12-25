@@ -229,8 +229,11 @@ IAU 2006 MOD and nominal IAU 2006/2000A TOD. Their orientations depend on TT.
 An EOP policy also connects ITRF and TEME. The latter uses GMST82 and polar motion
 without the TIO locator, following Vallado's Rev 2 convention for SGP4 interchange.
 MOD and TOD remain quasi-inertial. The direct TEME to ITRF edge retains Vallado's
-frozen-pole spin convention using reported LOD. Kinematic TEME to celestial transforms follow the same path
-through ITRF, including the CIO edge's angular velocity.
+frozen-pole convention. Its ERA spin uses the corrected UT1 slope for series or
+supplied LOD for fixed parameters. Kinematic TEME to celestial velocities include
+CIO tilt through ITRF. They omit the equinox precession term in the GMST82
+derivative, about 7.09e-12 rad/s at J2000 (50 µm/s at 7000 km and 0.30 mm/s
+at 42164 km).
 [Vallado et al., Appendix C](https://celestrak.org/publications/AIAA/2006-6753/AIAA-2006-6753-Rev2.pdf)
 
 `LocalOrbitalFrame.prepare(chief, axes, :rotating, acceleration_km_s2)` constructs

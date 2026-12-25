@@ -207,12 +207,12 @@ defmodule Orbital.Sgp4.ApiTest do
       {:ok, %{states: exact, status: <<0>>}} = Batch.propagate([m], [t], opts)
       segment = binary_part(tile.states, 48 * i, 48)
 
-      for {a, b} <-
-            Enum.zip(
-              for(<<f::float-little-64 <- exact>>, do: f),
-              for(<<f::float-little-64 <- segment>>, do: f)
-            ) do
-        assert_in_delta a, b, 2.0e-9
+      # Peak component differences on this grid were 1.82e-12 km and 1.34e-15 km/s.
+      expected = for <<f::float-little-64 <- exact>>, do: f
+      actual = for <<f::float-little-64 <- segment>>, do: f
+
+      for {{a, b}, index} <- Enum.zip(expected, actual) |> Enum.with_index() do
+        assert_in_delta a, b, if(index < 3, do: 1.0e-11, else: 1.0e-14)
       end
     end
   end

@@ -5,6 +5,11 @@ defmodule Orbital.Astro.FrameTransform do
   transform/4 also accepts an Earth orientation policy. Translations use
   geometric SPK states in ICRF axes and TDB, without relativistic scaling,
   light time or aberration. EME2000 includes the IAU 2006 frame bias.
+
+  Kinematic TEME to celestial velocities include CIO tilt through ITRF.
+  Vallado's TEME edge uses GMST82 for orientation and ERA spin with frozen
+  polar motion for velocity. This omits equinox precession, about 7.09e-12
+  rad/s at J2000 (50 µm/s at 7000 km and 0.30 mm/s at 42164 km).
   """
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Vector3}
   alias Orbital.Astro.FrameTransform.{Context, Graph, Prepared, Tree}

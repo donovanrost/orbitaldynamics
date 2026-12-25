@@ -13,9 +13,6 @@ defmodule Orbital.Astro.EarthOrientation do
 
   def spin(%Parameters{} = eop), do: @spin * (1 + eop.ut1_rate)
 
-  @doc "Vallado frozen-pole spin using the reported length of day."
-  def vallado_spin(%Parameters{supplied: p}), do: @spin * (1 - p.lod_s / 86400)
-
   def capabilities do
     %{
       model: :iau_2006_2000a_cio,

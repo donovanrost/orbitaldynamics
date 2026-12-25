@@ -160,7 +160,7 @@ defmodule Orbital.Astro.EarthOrientation.Model do
   def s06(t, x, y), do: elem(locator(t, x, y, 0, 0, false), 0)
 
   defp locator(t, x, y, dx, dy, rates?) do
-    {dl, dlp, df, dd, dom} = lunar_rates(t)
+    {dl, dlp, df, dd, dom} = if rates?, do: lunar_rates(t), else: {0, 0, 0, 0, 0}
     {l, lp, f, d, om} = lunar(t, 1_287_104.793048, 1_072_260.703692)
     ve = venus(t)
     ea = earth(t)

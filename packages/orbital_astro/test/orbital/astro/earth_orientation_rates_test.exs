@@ -59,6 +59,17 @@ defmodule Orbital.Astro.EarthOrientationRatesTest do
     end
   end
 
+  test "TEME freezes the poles but uses the same corrected spin as the CIO edge" do
+    {:ok, s} = Series.parse(data("observed_2024"))
+    {:ok, tl} = Timeline.prepare(s, utc(60401), utc(60403))
+    t = utc(60401.25)
+    {:ok, p, _} = Timeline.parameters(tl, t)
+    {:ok, rotation} = Timeline.rotation_at(tl, t, @g)
+    {:ok, edge} = FrameTransform.prepare(@i, Frame.teme(), t, tl)
+    assert edge.omega == {0, 0, -rotation.rate}
+    assert abs(rotation.rate - 7.292115146706979e-5 * (1 - p.supplied.lod_s / @day)) > 1.0e-14
+  end
+
   test "fixed EOP advances UT1 with LOD and accepts explicit pole rates" do
     t = utc(60402.5)
 

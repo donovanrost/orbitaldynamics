@@ -19,7 +19,9 @@ Raw output is in TEME of date. Supply Earth-orientation parameters or an IERS
 timeline for transformations to GCRF or ITRF. The batch prepares one transform
 per absolute UTC epoch and applies it to every object, including the velocity
 term. Direct TEME to ITRF retains the Vallado frozen-pole convention.
-Kinematic TEME to GCRF follows the ITRF edge and includes the inverse CIO rate.
+Kinematic TEME to GCRF includes CIO tilt through ITRF. The TEME edge uses
+GMST82 for orientation and ERA spin for velocity, omitting equinox precession
+of about 7.09e-12 rad/s at J2000 (50 µm/s at 7000 km and 0.30 mm/s at 42164 km).
 Dense GCRF batches with fixed parameters amortize nutation over a one-hour
 CIP table when the number of grid points covers at least twice its knot count.
 Sparse grids and single epochs evaluate the series directly.

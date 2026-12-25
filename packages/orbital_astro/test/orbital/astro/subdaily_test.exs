@@ -27,6 +27,22 @@ defmodule Orbital.Astro.SubdailyTest do
     end
   end
 
+  test "combined correction stays within the measured ten-day error envelope" do
+    first = 765_432_100
+    components = Subdaily.default() ++ [:ut1_libration]
+    table = Subdaily.prepare(components, first, first + 10 * @day, 1800)
+
+    for i <- 0..4000 do
+      t = first + i * 211
+      {{x, y, u}, {dx, dy, du}} = Subdaily.evaluate(components, t)
+      {{xp, yp, up}, {dxp, dyp, dup}} = Subdaily.sample(components, table, t, true)
+      close([x, y], [xp, yp], 8.0e-10)
+      assert_in_delta u, up, 4.1e-11
+      assert max(abs(dx - dxp), abs(dy - dyp)) * :math.pi() / 648_000 < 8.0e-18
+      assert abs(du - dup) * 7.292115146706979e-5 < 8.0e-18
+    end
+  end
+
   defp rows(name) do
     for line <- File.stream!("priv/earth_orientation/#{name}.txt") do
       for token <- String.split(line), do: elem(Float.parse(token), 0)
@@ -100,7 +116,10 @@ defmodule Orbital.Astro.SubdailyTest do
         tt = first + k * 719
         {v, r} = Subdaily.evaluate(c, tt)
         {w, s} = Subdaily.sample(c, table, tt, true)
-        close(Tuple.to_list(v), Tuple.to_list(w), 2.0e-9)
+        {x, y, u} = v
+        {xp, yp, up} = w
+        close([x, y], [xp, yp], 1.0e-9)
+        assert_in_delta u, up, 5.0e-11
         close(Tuple.to_list(r), Tuple.to_list(s), 4.0e-12)
         {a, _} = Subdaily.evaluate(c, tt + 10)
         {b, _} = Subdaily.evaluate(c, tt - 10)
