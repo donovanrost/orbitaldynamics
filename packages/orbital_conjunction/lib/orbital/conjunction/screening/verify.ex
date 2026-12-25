@@ -169,7 +169,7 @@ defmodule Orbital.Conjunction.Screening.Verify do
   end
 
   defp check_duplicates(decoded, ndm) do
-    Enum.reduce(decoded, nil, fn {k, _, _, {m, _}}, prev ->
+    Enum.reduce(decoded, nil, fn {k, _, m, _}, prev ->
       case prev do
         {^k, first} ->
           if m["status"] == "duplicate", do: true = ReportSpec.same_deviations?(first, m, ndm)

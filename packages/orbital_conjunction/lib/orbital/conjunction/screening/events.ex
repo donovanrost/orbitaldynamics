@@ -35,7 +35,7 @@ defmodule Orbital.Conjunction.Screening.Events do
   end
 
   def plan(input, tol, analysis, ctx) do
-    assigned =
+    rows =
       input
       |> Sort.sort(ctx)
       |> Stream.transform(nil, fn {key, _, t, r}, prev ->
@@ -64,17 +64,40 @@ defmodule Orbital.Conjunction.Screening.Events do
         order = {r["creation_tai_s"], r["message_id"], r["member"]}
         {[{id, order, Map.put(r, :method, hd(key))} | flags], {key, id, anchor, t}}
       end)
-      |> Sort.sort(ctx)
+
+    # Record which identities occur while writing the history run. A
+    # collection with one identity method has no cross-method windows.
+    {assigned, {methods, ambiguous?}} =
+      Sort.capture(ctx, fn acc, emit ->
+        Enum.reduce(rows, {acc, {nil, false}}, fn
+          {_, _, r} = row, {a, {method, flag}} ->
+            method = if method in [nil, r.method], do: r.method, else: :both
+            {emit.(row, a), {method, flag}}
+
+          row, {a, {method, _}} ->
+            {emit.(row, a), {method, true}}
+        end)
+      end)
 
     history = Stream.filter(assigned, &(tuple_size(&1) == 3))
-    ambiguous = Stream.filter(assigned, &(tuple_size(&1) == 2))
+    ambiguous = if ambiguous?, do: Stream.filter(assigned, &(tuple_size(&1) == 2)), else: []
     summaries = Sort.groups(history, &elem(&1, 0), &start/1, &add/2, &summary(&1, analysis))
-    flags = Stream.concat(ambiguous, mixed(history, tol, ctx))
 
     events =
-      Stream.concat(flags, summaries)
-      |> Sort.sort(ctx)
-      |> Sort.groups(&elem(&1, 0), fn x -> collect(x, {nil, []}) end, &collect/2, &finish_event/1)
+      if methods == :both or ambiguous? do
+        overlap = if methods == :both, do: mixed(history, tol, ctx), else: []
+
+        Stream.concat([ambiguous, overlap, summaries])
+        |> Sort.sort(ctx)
+        |> Sort.groups(
+          &elem(&1, 0),
+          fn x -> collect(x, {nil, []}) end,
+          &collect/2,
+          &finish_event/1
+        )
+      else
+        Stream.map(summaries, fn {_, event} -> finish_event({event, []}) end)
+      end
 
     {if(ctx, do: events, else: Enum.to_list(events)), history}
   end

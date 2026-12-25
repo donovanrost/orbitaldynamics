@@ -1,11 +1,13 @@
 defmodule Orbital.Conjunction.Screening.Transport do
   @moduledoc false
   alias Orbital.Artifact.Encoding
-  alias Orbital.Conjunction.Screening.{Engine, ReportSpec}
+  alias Orbital.Conjunction.Screening.{Engine, Pool, ReportSpec}
   @sections ~w(ledger events updates)
   @transport "framed_ndjson.v1"
 
-  def workspace(parent, opts, fun) do
+  def workspace(parent, opts, fun), do: Pool.with_heap(fn -> scratch(parent, opts, fun) end)
+
+  defp scratch(parent, opts, fun) do
     dir = unique(opts[:work_dir] || parent)
     File.mkdir!(dir)
 

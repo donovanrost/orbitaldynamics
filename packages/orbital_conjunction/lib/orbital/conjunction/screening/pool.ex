@@ -1,6 +1,19 @@
 defmodule Orbital.Conjunction.Screening.Pool do
   @moduledoc false
 
+  # Streaming releases each row before the next assessment. Without a floor
+  # the VM repeatedly shrinks the heap below the diagnostic working set.
+  def with_heap(fun) do
+    {:min_heap_size, old} = Process.info(self(), :min_heap_size)
+    Process.flag(:min_heap_size, max(old, 131_072))
+
+    try do
+      fun.()
+    after
+      Process.flag(:min_heap_size, old)
+    end
+  end
+
   # The producer may be an enumerable or a push decoder. Backpressure applies
   # to both dispatched work and completed rows waiting behind a slow member.
   def run(1, work, acc, emit, produce) do
@@ -10,7 +23,9 @@ defmodule Orbital.Conjunction.Screening.Pool do
   def run(n, work, acc, emit, produce) do
     parent = self()
     ref = make_ref()
-    tasks = for _ <- 1..n, do: Task.async(fn -> worker(parent, ref, work) end)
+
+    tasks =
+      for _ <- 1..n, do: Task.async(fn -> with_heap(fn -> worker(parent, ref, work) end) end)
 
     try do
       state = %{

@@ -97,6 +97,7 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
 
   test "bounded errors, duplicate names and failed replay never publish partial reports", c do
     path = Path.join(c.tmp_dir, "out")
+    previous = Process.info(self(), :min_heap_size)
     input = files(c.base, :rejected)
 
     assert {:error, {:member_errors, %{counts: %{"rejected" => 96}, sample: sample}}} =
@@ -111,6 +112,7 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
              Screening.run_to([:bad | input], c.p, c.opts ++ [workers: 3], path)
 
     assert File.ls!(c.tmp_dir) == []
+    assert Process.info(self(), :min_heap_size) == previous
     {:ok, r} = Screening.run(input, c.p, c.opts)
 
     unread = Stream.map(input, fn _ -> flunk("read input before selection check") end)
@@ -123,6 +125,7 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
     assert File.ls!(c.tmp_dir) == []
     assert {:ok, %{lock: lock}} = Screening.replay_to(input, c.p, c.opts, r.lock, path)
     assert lock == r.lock
+    assert Process.info(self(), :min_heap_size) == previous
     assert {:error, :destination_exists} = Screening.run_to(input, c.p, c.opts, path)
   end
 

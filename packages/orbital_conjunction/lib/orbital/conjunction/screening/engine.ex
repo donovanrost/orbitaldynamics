@@ -173,39 +173,34 @@ defmodule Orbital.Conjunction.Screening.Engine do
 
   def entry(m, payload) do
     key = if m["status"] == "rejected", do: m["name"], else: {m["originator"], m["message_id"]}
-    {key, 1, m["name"], {m, payload}}
+    {key, m["name"], m, payload}
   end
 
-  # Decisions precede the rows for each identity in the second sort. Even
-  # the last digest can turn every earlier copy into a conflict.
+  # The last digest may invalidate a whole group. A second cursor follows
+  # the decision cursor, so only the first name, digest and count stay live.
   def dedup(decoded, ctx) do
     decisions =
-      Sort.groups(
-        decoded,
+      decoded
+      |> Sort.groups(
         &elem(&1, 0),
-        fn {k, _, name, {m, _}} -> {k, 0, name, m["sha256"]} end,
-        fn {_, _, _, {m, _}}, {k, 0, name, sha} ->
-          {k, 0, name, if(sha == m["sha256"], do: sha)}
-        end,
+        fn {_, name, m, _} -> {name, m["sha256"], 1} end,
+        fn {_, _, m, _}, {first, sha, n} -> {first, if(sha == m["sha256"], do: sha), n + 1} end,
         &Function.identity/1
       )
+      |> Stream.flat_map(fn {name, sha, count} ->
+        Stream.map(1..count, fn _ -> {name, sha} end)
+      end)
 
-    Stream.concat(decisions, decoded)
-    |> Sort.sort(ctx)
-    |> Stream.transform(nil, fn
-      {_, 0, name, sha}, _ ->
-        {[], {name, sha}}
+    Stream.zip_with(decoded, decisions, fn {_, name, m, payload}, {first, sha} ->
+      row =
+        cond do
+          m["status"] == "rejected" -> m
+          is_nil(sha) -> Map.put(m, "status", "conflict")
+          name == first -> Map.put(m, "status", "accepted")
+          true -> Map.merge(m, %{"status" => "duplicate", "duplicate_of" => first})
+        end
 
-      {_, 1, name, {m, payload}}, {first, sha} = state ->
-        row =
-          cond do
-            m["status"] == "rejected" -> m
-            is_nil(sha) -> Map.put(m, "status", "conflict")
-            name == first -> Map.put(m, "status", "accepted")
-            true -> Map.merge(m, %{"status" => "duplicate", "duplicate_of" => first})
-          end
-
-        {[{name, row, if(row["status"] == "accepted", do: payload)}], state}
+      {name, row, if(row["status"] == "accepted", do: payload)}
     end)
     |> Sort.sort(ctx)
   end
