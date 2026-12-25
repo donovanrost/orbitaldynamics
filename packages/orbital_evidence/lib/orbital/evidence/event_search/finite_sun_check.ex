@@ -14,7 +14,9 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
   alias Orbital.Astro.Environment.FixedEnvironment
   alias Orbital.Foundation.Pointing
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
-  alias Orbital.Evidence.EventSearch.{Comparison, ReferenceBundle}
+  alias Orbital.Evidence.EventSearch.ReferenceBundle
+  alias Orbital.Evidence.EventComparison
+  alias EventComparison.Event
 
   @angle_tolerance 1.0e-10
   @fraction_tolerance 1.0e-8
@@ -97,8 +99,8 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
 
     {:ok, solar, _} = SolarArray.prepare(nil, scene(p, frame), solar_configuration(p))
     {:ok, _, solar_search} = SolarArray.search_boundaries(solar, observer)
-    catalog_contacts = contacts(c["contacts"], catalog_boundaries(search))
-    solar_contacts = contacts(c["contacts"], catalog_boundaries(solar_search))
+    catalog_contacts = contacts(c, catalog_boundaries(search))
+    solar_contacts = contacts(c, catalog_boundaries(solar_search))
 
     rows =
       for r <- c["samples"] do
@@ -182,7 +184,7 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
       coverage and search["status"] == "complete_under_search_policy" and
         solar_search["status"] == "complete_under_search_policy" and
         Enum.all?(rows, &(&1["status"] == "pass")) and
-        Enum.all?(catalog_contacts ++ solar_contacts, &(&1["status"] == "pass"))
+        catalog_contacts["status"] == "pass" and solar_contacts["status"] == "pass"
 
     %{
       "id" => c["id"],
@@ -208,13 +210,61 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
     }
   end
 
-  defp contacts(expected, observed) do
-    for kind <- ~w(outer umbra antumbra) do
-      ref = for r <- expected, r["kind"] == kind, do: %{"type" => kind, "epoch_s" => r["epoch_s"]}
-      obs = Enum.filter(observed, &(&1["type"] == kind)) |> Enum.sort_by(& &1["epoch_s"])
+  defp contacts(c, observed) do
+    ref =
+      for r <- c["contacts"] do
+        %Event{kind: r["kind"], epoch_s: r["epoch_s"], direction: direction(c["samples"], r)}
+      end
 
-      Comparison.compare(ref, obs, @contact_tolerance_s, @root_tolerance_s)
-      |> Map.put("kind", kind)
+    obs =
+      for e <- observed do
+        direction =
+          case e["direction"] do
+            "decreasing" -> :entry
+            "increasing" -> :exit
+            _ -> :invalid
+          end
+
+        %Event{
+          kind: e["type"],
+          epoch_s: e["epoch_s"],
+          direction: direction,
+          bracket_s: {e["bracket_start_s"], e["bracket_end_s"]}
+        }
+      end
+
+    absent = if c["id"] == "total", do: "antumbra", else: "umbra"
+
+    policies =
+      for kind <- ~w(outer umbra antumbra), into: %{} do
+        {kind,
+         %{
+           "absolute_s" => @contact_tolerance_s,
+           "max_bracket_s" => @root_tolerance_s,
+           "pairing_bound_s" => 0.01,
+           "rationale" => "Frozen angular disk contacts with a separate solver bracket budget.",
+           "direction_source" => "reference_regimes_at_plus_minus_1ms",
+           "expect_empty" => kind == absent
+         }}
+      end
+
+    {:ok, report} = EventComparison.compare(ref, obs, policies, {0, c["inputs"]["stop_s"]}, "TAI")
+    report
+  end
+
+  defp direction(samples, %{"kind" => kind, "epoch_s" => t}) do
+    {outside, inside} = if kind == "outer", do: {"none", "penumbra"}, else: {"penumbra", kind}
+
+    regimes =
+      for dt <- [-0.001, 0.001] do
+        [sample] = Enum.filter(samples, &(abs(&1["epoch_s"] - (t + dt)) < 1.0e-10))
+        sample["regime"]
+      end
+
+    case regimes do
+      [^outside, ^inside] -> :entry
+      [^inside, ^outside] -> :exit
+      _ -> raise ArgumentError, "inconsistent contact regimes"
     end
   end
 

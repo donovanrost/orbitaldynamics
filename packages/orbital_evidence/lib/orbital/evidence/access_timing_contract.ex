@@ -527,30 +527,46 @@ defmodule Orbital.Evidence.AccessTimingContract do
     do: {:error, {:invalid_access_timing_contract, {:observed_boundary, index, field}}}
 
   defp access_error_contract_evidence(input, observed_boundaries) do
+    {:ok, report} =
+      Orbital.Evidence.EventComparison.Leo.compare(
+        "access",
+        @orekit_access_reference_boundaries,
+        observed_boundaries,
+        @orekit_access_error_tolerance_s,
+        "Exact propagated access case with validated root metadata."
+      )
+
+    rule = report["rules"]["access"]
+
+    if rule["paired_count"] == length(observed_boundaries) do
+      access_evidence(input, observed_boundaries, rule)
+    else
+      {:error, {:invalid_access_timing_contract, :unpaired_boundaries}}
+    end
+  end
+
+  defp access_evidence(input, observed_boundaries, rule) do
     boundary_errors =
-      @orekit_access_reference_boundaries
-      |> Enum.zip(observed_boundaries)
-      |> Enum.with_index(1)
-      |> Enum.map(fn {{reference, observed}, index} ->
-        absolute_error_s = abs(reference.epoch_s - observed.epoch_s)
+      for pair <- rule["pairs"] do
+        r = pair["reference"]
 
         %{
-          index: index,
-          type: reference.type,
-          reference_epoch_s: reference.epoch_s,
-          observed_epoch_s: observed.epoch_s,
-          absolute_error_s: absolute_error_s,
-          within_tolerance: absolute_error_s <= @orekit_access_error_tolerance_s
+          index: r["source_index"] + 1,
+          type: if(r["direction"] == "entry", do: "aos", else: "los"),
+          reference_epoch_s: r["epoch_s"],
+          observed_epoch_s: pair["observed"]["epoch_s"],
+          absolute_error_s: pair["absolute_error_s"],
+          within_tolerance: pair["status"] == "pass"
         }
-      end)
+      end
 
-    maximum_error_s = boundary_errors |> Enum.map(& &1.absolute_error_s) |> Enum.max()
+    maximum_error_s = rule["max_absolute_error_s"]
     convergence_rows = Enum.map(observed_boundaries, & &1.convergence)
 
     evidence = %{
       schema: "propagator_coupled_access_timing_error_contract.v1",
       case_id: @orekit_access_case_id,
-      status: if(maximum_error_s <= @orekit_access_error_tolerance_s, do: :pass, else: :fail),
+      status: if(rule["status"] == "pass", do: :pass, else: :fail),
       validation_level: :validated,
       bundle_identity: input.bundle_identity,
       exact_case_input: input.case_input,
@@ -574,7 +590,7 @@ defmodule Orbital.Evidence.AccessTimingContract do
       },
       tolerance: %{
         metric: :absolute_event_time_error_s,
-        allowed_maximum_s: @orekit_access_error_tolerance_s,
+        allowed_maximum_s: rule["policy"]["absolute_s"],
         observed_maximum_s: maximum_error_s
       },
       boundary_errors: boundary_errors,

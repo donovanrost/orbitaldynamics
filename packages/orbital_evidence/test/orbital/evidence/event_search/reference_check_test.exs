@@ -1,6 +1,6 @@
 defmodule Orbital.Evidence.EventSearch.ReferenceCheckTest do
   use ExUnit.Case, async: true
-  alias Orbital.Evidence.EventSearch.{Comparison, FiniteSunCheck, ReferenceBundle}
+  alias Orbital.Evidence.EventSearch.{FiniteSunCheck, ReferenceBundle}
   alias Orbital.Evidence.ExternalTruth.OrekitLeoCase
 
   setup_all do
@@ -23,8 +23,10 @@ defmodule Orbital.Evidence.EventSearch.ReferenceCheckTest do
       assert c["ambiguous_contact_label_count"] == 4
 
       for key <- ["catalog_contacts", "solar_consumer_contacts"] do
-        assert Enum.sum(Enum.map(c[key], & &1["reference_count"])) == 4
-        assert Enum.all?(c[key], &(&1["status"] == "pass"))
+        assert {:ok, _} = Orbital.Artifact.Catalog.validate(c[key])
+        rules = Map.values(c[key]["rules"])
+        assert Enum.sum(Enum.map(rules, & &1["reference_count"])) == 4
+        assert Enum.all?(rules, &(&1["status"] == "pass"))
       end
 
       assert Enum.any?(
@@ -32,40 +34,6 @@ defmodule Orbital.Evidence.EventSearch.ReferenceCheckTest do
                &(&1["reference_regime"] == "penumbra" and not &1["contact_label_ambiguous"])
              )
     end
-  end
-
-  test "mismatches cannot pass through truncated, nearest or empty comparisons" do
-    reference = [%{"type" => "aos", "epoch_s" => 10}, %{"type" => "los", "epoch_s" => 20}]
-
-    observation = fn type, t ->
-      %{
-        "type" => type,
-        "epoch_s" => t,
-        "bracket_start_s" => t - 1.0e-7,
-        "bracket_end_s" => t + 1.0e-7
-      }
-    end
-
-    good = [observation.("aos", 10), observation.("los", 20)]
-    assert Comparison.compare(reference, good, 0.001, 1.0e-6)["status"] == "pass"
-
-    for bad <- [[], tl(good), good ++ [observation.("aos", 30)], Enum.reverse(good)] do
-      r = Comparison.compare(reference, bad, 0.001, 1.0e-6)
-      assert r["status"] == "fail"
-      refute r["identity_passed"]
-    end
-
-    assert Comparison.compare(
-             reference,
-             [observation.("aos", 10.002), hd(tl(good))],
-             0.001,
-             1.0e-6
-           )["status"] == "fail"
-
-    wide = put_in(good, [Access.at(0), "bracket_end_s"], 11)
-    assert Comparison.compare(reference, wide, 0.001, 1.0e-6)["status"] == "fail"
-    missing = [Map.delete(hd(good), "bracket_start_s"), List.last(good)]
-    assert Comparison.compare(reference, missing, 0.001, 1.0e-6)["status"] == "fail"
   end
 
   test "the frozen bundle rejects changed data and a rewritten manifest" do

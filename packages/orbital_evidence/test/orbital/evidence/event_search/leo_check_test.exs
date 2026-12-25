@@ -13,10 +13,13 @@ defmodule Orbital.Evidence.EventSearch.LeoCheckTest do
     for row <-
           report["interpolation_and_root_precision"] ++
             report["propagation_and_output_sensitivity"] do
-      assert row["access"]["reference_count"] == 4
-      assert row["eclipse"]["reference_count"] == 8
-      assert row["access"]["max_absolute_error_s"] < 0.001
-      assert row["eclipse"]["max_absolute_error_s"] < 0.001
+      for kind <- ~w(access eclipse),
+          do: assert({:ok, _} = Orbital.Artifact.Catalog.validate(row[kind]))
+
+      assert row["access"]["rules"]["access"]["reference_count"] == 4
+      assert row["eclipse"]["rules"]["eclipse"]["reference_count"] == 8
+      assert row["access"]["rules"]["access"]["max_absolute_error_s"] < 0.001
+      assert row["eclipse"]["rules"]["eclipse"]["max_absolute_error_s"] < 0.001
       assert row["status"] == "pass"
     end
 

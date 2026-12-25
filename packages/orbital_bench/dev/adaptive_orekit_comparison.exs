@@ -123,12 +123,13 @@ rows =
 
           {"eclipse", :rk4} ->
             Eclipses.detect_cylindrical(tr,
+              sun_direction: {1, 0, 0},
               central_body: body,
               boundary_refinement: :linear_sample_crossing
             )
 
           {"eclipse", _} ->
-            Products.eclipse(tr, opts)
+            Products.eclipse_cylindrical(tr, [sun_direction: {1, 0, 0}] ++ opts)
         end
       end
 
@@ -137,17 +138,12 @@ rows =
       [{_, _}, {us, {:ok, events}}, _] =
         Enum.sort_by(for(_ <- 1..3, do: :timer.tc(search)), &elem(&1, 0))
 
-      epochs =
-        Enum.flat_map(events, &[Epoch.to_seconds(&1.starts_at), Epoch.to_seconds(&1.ends_at)])
-
-      # A condition already true at a coverage endpoint produces a clipped window.
-      times = Enum.reject(epochs, &(&1 in [0.0, 21600.0]))
-      truth = Enum.map(ref[type], & &1["epoch_s"])
-      true = length(times) == length(truth)
+      pairs = Orbital.Evidence.EventComparison.Leo.benchmark(type, ref[type], events)
+      times = Enum.map(pairs, & &1["observed"]["epoch_s"])
 
       IO.inspect(
         {:events, name, type, length(times), us,
-         Enum.zip_with(times, truth, &abs(&1 - &2)) |> Enum.max()}
+         Enum.max(Enum.map(pairs, & &1["absolute_error_s"]))}
       )
 
       {{name, type}, times}

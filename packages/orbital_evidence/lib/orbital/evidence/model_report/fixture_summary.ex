@@ -3,7 +3,8 @@ defmodule Orbital.Evidence.ModelReport.FixtureSummary do
   alias Orbital.Artifact.{Catalog, Encoding}
 
   def from_native(%{"schema_contract" => "validation_reference_report.v1"} = report) do
-    with {:ok, _} <- Catalog.validate(report) do
+    with {:ok, _} <- Catalog.validate(report),
+         :ok <- validate_events(report) do
       groups =
         report["checks"]
         |> Enum.group_by(fn check -> Regex.replace(~r/\.\d+\./, check["field"], ".*.") end)
@@ -22,6 +23,17 @@ defmodule Orbital.Evidence.ModelReport.FixtureSummary do
       if valid?(summary), do: {:ok, summary}, else: {:error, :invalid_fixture_summary}
     end
   end
+
+  defp validate_events(%{"event_comparisons" => artifacts}) when is_map(artifacts) do
+    Enum.reduce_while(artifacts, :ok, fn {_, artifact}, :ok ->
+      case Catalog.validate(artifact) do
+        {:ok, _} -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp validate_events(_), do: :ok
 
   defp group(checks) do
     case Enum.uniq_by(checks, & &1["tolerance"]) do

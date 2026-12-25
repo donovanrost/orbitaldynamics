@@ -13,7 +13,8 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
 
   alias Orbital.Events.Events.Products
   alias Orbital.Astro.Propagators.J2Drag
-  alias Orbital.Evidence.EventSearch.{Comparison, ReferenceBundle}
+  alias Orbital.Evidence.EventSearch.ReferenceBundle
+  alias Orbital.Evidence.EventComparison.Leo
   alias Orbital.Evidence.ExternalTruth.OrekitLeoCase
 
   def verify do
@@ -56,15 +57,8 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
           minimum_elevation_deg: number(c, "station_minimum_elevation_deg")
         )
 
-      anchors =
-        Enum.map(reference["states"], fn row ->
-          StateVector.new!(
-            vector(row["position_m"], 0.001),
-            vector(row["velocity_m_s"], 0.001),
-            Epoch.new!(row["epoch_s"], :tdb),
-            Frame.earth_inertial_j2000()
-          )
-        end)
+      anchors = reference_states(reference)
+      fine_anchors = reference_states(fine_reference)
 
       frozen = %Trajectory{scenario_id: "orekit-anchors", states: anchors, assumptions: %{}}
 
@@ -103,12 +97,12 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
           comparison_reference = if integration == 10.0, do: reference, else: fine_reference
 
           comparison_anchors =
-            if integration == 10.0, do: anchors, else: reference_states(fine_reference)
+            if integration == 10.0, do: anchors, else: fine_anchors
 
           residuals = state_residuals(trajectory, comparison_anchors)
 
           sensitivity =
-            state_residuals(trajectory, anchors)
+            if(integration == 10.0, do: residuals, else: state_residuals(trajectory, anchors))
             |> Map.drop(["status", "position_tolerance_m", "velocity_tolerance_m_s"])
 
           runtime = runtime_parameters(trajectory, c)
@@ -180,21 +174,25 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
         root_max_iterations: 64
       )
 
-    a =
-      Comparison.compare(
-        reference["events"]["access"],
-        boundaries(access, "aos", "los"),
-        0.001,
-        tolerance
-      )
+    compare = fn kind, windows ->
+      rationale =
+        "The 1 ms budget covers the coarse interpolation root request. Fine propagation uses the separate 2.5 s reference. Reference step: #{reference["model"]["integrator_step_s"]} s."
 
-    e =
-      Comparison.compare(
-        reference["events"]["eclipse"],
-        boundaries(eclipses, "ingress", "egress"),
-        0.001,
-        tolerance
-      )
+      {:ok, report} =
+        Leo.compare(
+          kind,
+          reference["events"][kind],
+          Leo.boundaries(kind, windows),
+          0.001,
+          rationale,
+          %{"max_bracket_s" => tolerance}
+        )
+
+      report
+    end
+
+    a = compare.("access", access)
+    e = compare.("eclipse", eclipses)
 
     %{
       "status" => if(a["status"] == "pass" and e["status"] == "pass", do: "pass", else: "fail"),
@@ -203,22 +201,6 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
       "access_search_policy" => hd(access).metadata.event_search |> Map.drop(["product"]),
       "eclipse_search_policy" => hd(eclipses).metadata.event_search |> Map.drop(["product"])
     }
-  end
-
-  def boundaries(events, entry, exit) do
-    Enum.flat_map(events, fn event ->
-      product = event.metadata.event_search["product"]
-
-      for {kind, key, epoch} <- [
-            {entry, "start_boundary", event.starts_at},
-            {exit, "end_boundary", event.ends_at}
-          ] do
-        Map.merge(product[key], %{
-          "type" => kind,
-          "epoch_s" => Orbital.Foundation.Epoch.to_seconds(epoch)
-        })
-      end
-    end)
   end
 
   @doc false

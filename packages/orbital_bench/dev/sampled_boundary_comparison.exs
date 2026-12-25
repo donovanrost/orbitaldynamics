@@ -52,8 +52,10 @@ defmodule BoundaryComparison do
   def errors(rows, truth) do
     actual = Enum.map(rows, &elem(&1, 1))
     true = length(actual) == length(truth)
-    residuals = Enum.zip_with(actual, truth, &abs(&1 - &2))
+    stats(Enum.zip_with(actual, truth, &abs(&1 - &2)))
+  end
 
+  def stats(residuals) do
     %{
       peak_us: Enum.max(residuals) * 1.0e6,
       rms_us: :math.sqrt(Enum.sum(Enum.map(residuals, &(&1 * &1))) / length(residuals)) * 1.0e6
@@ -158,22 +160,22 @@ truth =
 {:ok, fine} = J2Drag.propagate(%{scenario | output_step_s: 1}, max_step_s: 1)
 
 for {name, detector, opts} <- [
-      {"eclipse", Eclipses, [central_body: body]},
-      {"access", AccessWindows,
+      {"eclipse", &Eclipses.detect_cylindrical/2, [central_body: body, sun_direction: {1, 0, 0}]},
+      {"access", &AccessWindows.detect/2,
        [central_body: body, ground_station: site, earth_orientation: :synthetic]},
-      {"visibility", TargetVisibility,
+      {"visibility", &TargetVisibility.detect/2,
        [central_body: body, target: site, earth_orientation: :synthetic]},
-      {"latitude", GroundTrackCrossings, [crossing: :latitude, latitude_deg: 20.0]}
+      {"latitude", &GroundTrackCrossings.detect/2, [crossing: :latitude, latitude_deg: 20.0]}
     ] do
   fine_times =
     for chunk <- Enum.chunk_every(fine.states, 7201, 7200, :discard),
         {:ok, events} =
-          detector.detect(%{fine | states: chunk}, [root_tolerance_s: 1.0e-10] ++ opts),
+          detector.(%{fine | states: chunk}, [root_tolerance_s: 1.0e-10] ++ opts),
         {_, epoch, _} <- BoundaryComparison.boundaries(events),
         do: epoch
 
   for {source, tr} <- [hermite: sampled, dense: dense] do
-    {:ok, tight_events} = detector.detect(tr, [root_tolerance_s: 1.0e-10] ++ opts)
+    {:ok, tight_events} = detector.(tr, [root_tolerance_s: 1.0e-10] ++ opts)
     reference_rows = BoundaryComparison.boundaries(tight_events)
     reference_times = Enum.map(reference_rows, &elem(&1, 1))
 
@@ -187,7 +189,7 @@ for {name, detector, opts} <- [
 
       {us, events} =
         BoundaryComparison.measure(fn ->
-          detector.detect(tr, [boundary_refinement: mode] ++ options ++ opts)
+          detector.(tr, [boundary_refinement: mode] ++ options ++ opts)
         end)
 
       rows = BoundaryComparison.boundaries(events)
@@ -195,7 +197,10 @@ for {name, detector, opts} <- [
 
       orekit =
         if truth[name],
-          do: BoundaryComparison.errors(rows, Enum.map(truth[name], & &1["epoch_s"]))
+          do:
+            Orbital.Evidence.EventComparison.Leo.benchmark(name, truth[name], events)
+            |> Enum.map(& &1["absolute_error_s"])
+            |> BoundaryComparison.stats()
 
       IO.inspect(
         %{
@@ -215,7 +220,7 @@ for {name, detector, opts} <- [
     end
 
     if name in ["access", "eclipse"] do
-      product = if name == "access", do: &Products.access/2, else: &Products.eclipse/2
+      product = if name == "access", do: &Products.access/2, else: &Products.eclipse_cylindrical/2
 
       for tol <- [0.001, 1.0e-6] do
         {us, [event | _]} =

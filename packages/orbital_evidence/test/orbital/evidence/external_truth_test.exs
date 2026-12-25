@@ -50,6 +50,19 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     assert report["status_counts"] == %{"pass" => length(report["checks"])}
     assert {:ok, _schema_report} = Orbital.Artifact.Catalog.validate(report)
 
+    for kind <- ~w(access eclipse) do
+      artifact = report["event_comparisons"][kind]
+      assert {:ok, _} = Orbital.Artifact.Catalog.validate(artifact)
+
+      for pair <- artifact["rules"][kind]["pairs"] do
+        index = pair["reference"]["source_index"] + 1
+        row = check(report, "#{kind}.#{index}.epoch_s")
+        assert pair["signed_error_s"] === row["observed"] - row["expected"]
+        assert pair["absolute_error_s"] === row["error"]
+        assert pair["status"] == row["status"]
+      end
+    end
+
     assert count_checks(report, "state.", ".epoch_s") == 2_161
     assert count_checks(report, "state.", ".position_m") == 2_161
     assert count_checks(report, "state.", ".velocity_m_s") == 2_161
@@ -125,6 +138,19 @@ defmodule Orbital.Evidence.ExternalTruthTest do
 
     assert "no_terrain_mask" in contract_check["evidence"]["known_limits"]
     assert "no_refraction_model" in contract_check["evidence"]["known_limits"]
+  end
+
+  test "a missing eclipse entry and duplicate exit fail despite equal row counts", %{
+    observations: observations
+  } do
+    [_, exit | rest] = observations.eclipse
+
+    assert {:error, report} =
+             OrekitLeoCase.compare_observations(%{observations | eclipse: [exit, exit | rest]})
+
+    assert check(report, "eclipse.missing.1")["status"] == "fail"
+    assert check(report, "eclipse.extra.2")["status"] == "fail"
+    assert {:ok, _} = Orbital.Artifact.Catalog.validate(report)
   end
 
   test "rejects perturbed propagated state and access and eclipse truth", %{

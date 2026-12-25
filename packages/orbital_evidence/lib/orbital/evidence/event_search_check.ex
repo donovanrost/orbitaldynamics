@@ -53,12 +53,12 @@ defmodule Orbital.Evidence.EventSearchCheck do
       if is_map(leo) and leo["status"] in ["pass", "fail"] do
         interpolation =
           for row <- leo["interpolation_and_root_precision"] do
-            "| Orekit anchors / root #{row["root_tolerance_s"]} s | #{row["access"]["max_absolute_error_s"]} | #{row["eclipse"]["max_absolute_error_s"]} | #{row["status"]} |"
+            "| Orekit anchors / root #{row["root_tolerance_s"]} s | #{row["access"]["rules"]["access"]["max_absolute_error_s"]} | #{row["eclipse"]["rules"]["eclipse"]["max_absolute_error_s"]} | #{row["status"]} |"
           end
 
         propagated =
           for row <- leo["propagation_and_output_sensitivity"] do
-            "| Project integration #{row["integration_step_s"]} s / output #{row["output_step_s"]} s (Orekit #{row["reference_integrator_step_s"]} s) | #{row["access"]["max_absolute_error_s"]} | #{row["eclipse"]["max_absolute_error_s"]} | #{row["status"]} |"
+            "| Project integration #{row["integration_step_s"]} s / output #{row["output_step_s"]} s (Orekit #{row["reference_integrator_step_s"]} s) | #{row["access"]["rules"]["access"]["max_absolute_error_s"]} | #{row["eclipse"]["rules"]["eclipse"]["max_absolute_error_s"]} | #{row["status"]} |"
           end
 
         [

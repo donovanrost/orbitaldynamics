@@ -43,6 +43,72 @@ baseline. Both modules live under `Orbital.Evidence`. The
 [physical fixture](priv/validation/external_truth/orekit_13_1_7_itrf_eop_mission_baseline/README.md)
 documents regeneration, error budgets and the zero-EOP sensitivity check.
 
+For a v2 comparison pass `version: 2` to `compare/6`. A linear policy supplies an explicit
+origin in seconds and a floor and rate with units for each bounded quantity. The comparison
+retains the raw peak and epoch as well as the limiting residual, epoch, bound and ratio.
+An exact match at zero bound has ratio zero. A nonzero error at zero bound fails and has a
+null ratio. Diagnostic quantities have null limiting fields.
+
+## Reference events
+
+`Orbital.Evidence.EventComparison.compare/5` takes reference and observed lists of
+`EventComparison.Event`, policies keyed by kind, a closed window in seconds and a common
+time scale. The caller aligns the epoch origin and units. Each row names a condition
+(`kind`), a direction (`:entry`, `:exit` or `:extremum`) and an `epoch_s`. Order must be
+nondecreasing within each kind on both sides. Unknown kinds, invalid directions, times
+outside the window and invalid policies return an error. Check the status of a successful
+call even when all rows paired.
+
+```elixir
+alias Orbital.Evidence.EventComparison
+alias EventComparison.Event
+
+rise = %Event{kind: "access", direction: :entry, epoch_s: 12.0}
+policy = %{"pairing_bound_s" => 1.0, "absolute_s" => 0.001,
+           "rationale" => "One millisecond for the interpolated rise time."}
+{:ok, report} = EventComparison.compare([rise], [%{rise | epoch_s: 12.0005}],
+  %{"access" => policy}, {0, 60}, "TAI")
+```
+
+Only equal directions within the inclusive pairing bound are candidates. For each kind,
+the matcher maximizes the number of one-to-one pairs in input order across directions,
+then minimizes the sum of absolute time errors. Ties favor the earliest final reference
+index, then observed index, recursively. Duplicate epochs keep input order. Unambiguous
+ordered rows pair directly. Ambiguous rows use a sparse prefix search over candidate edges.
+
+A policy declares a rationale and an absolute budget in seconds, a geometric budget
+(`"geometric" => %{"value" => g, "unit" => "deg"}`), or both. The tolerance is
+`absolute_s + g / abs(reference.rate)` with absent terms omitted. This first-order
+conversion uses the reference crossing rate in the declared units per second. A missing
+or zero required rate fails the pair. The effective tolerance must be positive and strictly
+below the pairing bound. Optional `max_bracket_s` also requires the observed solver bracket
+to contain the estimate and meet the width limit. Peak and duration are metadata only.
+
+A producer can mark a clipped entry at the start or exit at the end with `truncated`
+set to `:start` or `:end`. These endpoints are recorded separately and never paired.
+The first applicable rule classifies each remaining missing or extra event.
+
+1. A nearby unpaired opposite direction fails as `direction_mismatch`.
+2. A nearby paired event on the same side with the same direction fails as `duplicate`.
+3. An explicit `edge_guard_s` allows an event within that distance of either endpoint.
+4. A missing reference with geometric depth `margin` strictly below `grazing_margin`
+   is allowed. Both use the same fixture units. An observed extra cannot excuse itself.
+5. Any other unmatched event fails.
+
+The [event_comparison.v1 schema](../orbital_fixtures/schemas/event_comparison.v1.schema.json)
+records the window, time scale, overall status and one rule result per kind. Each result
+contains the policy, counts, pairs, missing and extra lists with reasons and allowances,
+and clipped rows. Event records carry zero-based original indices and candidate counts.
+Pairs report observed minus reference seconds, absolute error, tolerance, ratio, bracket
+verdict and status. Worst indices refer to the reference rows with greatest absolute error
+and greatest ratio. Empty lists pass only with `expect_empty`, which requires both lists
+to be empty. Catalog validation reconstructs the inputs and replays the comparison.
+
+The six-hour search uses 1 ms for both families to cover the coarse interpolation request.
+The native propagated case uses 1 ms for access and 10 µs for cylindrical eclipse. Both
+use a ten-second identity bound. Finite-Sun comparisons use a 10 ms identity bound and
+10 µs timing budget. Frozen regimes 1 ms before and after each contact determine direction.
+
 ## Model validation report
 
 From `packages/orbital_dynamics`, run `MIX_ENV=test mix orbital.evidence.validation_report`
@@ -53,9 +119,3 @@ and its canonical JSON SHA-256. The scalar access/eclipse source carries grouped
 maximum errors and tolerances plus the SHA-256 of the full native verifier output. Case associations list all participating models for composite
 comparisons. Declared levels come from the registry. An observed failure or a validated claim
 without a passing external comparison fails the report.
-
-For a v2 comparison pass `version: 2` to `compare/6`. A linear policy supplies an explicit
-origin in seconds and a floor and rate with units for each bounded quantity. The comparison
-retains the raw peak and epoch as well as the limiting residual, epoch, bound and ratio.
-An exact match at zero bound has ratio zero. A nonzero error at zero bound fails and has a
-null ratio. Diagnostic quantities have null limiting fields.

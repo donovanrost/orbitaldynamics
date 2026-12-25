@@ -768,10 +768,10 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   end
 
   defp verify_loaded_bundle(bundle) do
-    with {:ok, _semantic_checks} <- validate_bundle_semantics(bundle),
+    with {:ok, semantic_checks} <- validate_bundle_semantics(bundle),
          {:ok, observed} <- observations(),
          :ok <- preflight_observations(observed) do
-      compare_preflighted_bundle(bundle, observed)
+      compare_validated_bundle(bundle, observed, semantic_checks)
     else
       {:error, %{} = report} -> {:error, report}
       {:error, reason} -> {:error, failure_report(reason)}
@@ -779,16 +779,20 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   end
 
   defp compare_preflighted_bundle(bundle, observations) do
-    case validate_bundle_semantics(bundle) do
-      {:ok, semantic_checks} ->
-        checks =
-          semantic_checks ++ comparison_checks(bundle.reference, bundle.manifest, observations)
-
-        report_result(checks)
-
-      {:error, report} ->
-        {:error, report}
+    with {:ok, semantic_checks} <- validate_bundle_semantics(bundle) do
+      compare_validated_bundle(bundle, observations, semantic_checks)
     end
+  end
+
+  defp compare_validated_bundle(bundle, observations, semantic_checks) do
+    {event_checks, artifacts} = compare_events(bundle.reference["events"], observations)
+
+    checks =
+      semantic_checks ++
+        comparison_checks(bundle.reference, bundle.manifest, observations) ++ event_checks
+
+    report = Map.put(report(checks), "event_comparisons", artifacts)
+    if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
   end
 
   @doc false
@@ -1298,19 +1302,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       access_timing_contract_authority_check(reference, manifest, observations)
     ] ++
       [access_timing_error_contract_check(reference, manifest, observations)] ++
-      state_checks(reference["states"], Map.get(observations, :states)) ++
-      event_checks(
-        "access",
-        reference["events"]["access"],
-        Map.get(observations, :access),
-        @access_tolerance_s
-      ) ++
-      event_checks(
-        "eclipse",
-        reference["events"]["eclipse"],
-        Map.get(observations, :eclipse),
-        @eclipse_tolerance_s
-      )
+      state_checks(reference["states"], Map.get(observations, :states))
   end
 
   defp access_timing_contract_authority_check(reference, manifest, observations) do
@@ -1503,23 +1495,24 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
     |> Enum.zip(observed_states)
     |> Enum.flat_map(fn {expected, observed} ->
       epoch = expected["epoch_s"]
+      prefix = "state.#{format_epoch(epoch)}."
       observed = map_or_empty(observed)
 
       [
         numeric_check(
-          "state.#{format_epoch(epoch)}.epoch_s",
+          prefix <> "epoch_s",
           epoch,
           Map.get(observed, :epoch_s),
           0.0
         ),
         vector_check(
-          "state.#{format_epoch(epoch)}.position_m",
+          prefix <> "position_m",
           expected["position_m"],
           Map.get(observed, :position_m),
           @position_tolerance_m
         ),
         vector_check(
-          "state.#{format_epoch(epoch)}.velocity_m_s",
+          prefix <> "velocity_m_s",
           expected["velocity_m_s"],
           Map.get(observed, :velocity_m_s),
           @velocity_tolerance_m_s
@@ -1538,38 +1531,67 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   defp state_checks(reference_states, observed_states),
     do: [exact_check("state.rows", reference_states, observed_states)]
 
-  defp event_checks(prefix, expected_rows, observed_rows, tolerance)
-       when is_list(expected_rows) and is_list(observed_rows) do
-    paired_checks =
-      expected_rows
-      |> Enum.zip(observed_rows)
-      |> Enum.with_index(1)
-      |> Enum.flat_map(fn {{expected, observed}, index} ->
-        observed = map_or_empty(observed)
+  defp compare_events(events, observations) do
+    for {key, limit} <- [access: @access_tolerance_s, eclipse: @eclipse_tolerance_s],
+        reduce: {[], %{}} do
+      {checks, artifacts} ->
+        kind = Atom.to_string(key)
+        reference = events[kind]
+        observed = Map.get(observations, key)
 
-        [
-          exact_check("#{prefix}.#{index}.type", expected["type"], Map.get(observed, :type)),
-          numeric_check(
-            "#{prefix}.#{index}.epoch_s",
-            expected["epoch_s"],
-            Map.get(observed, :epoch_s),
-            tolerance
-          )
-        ]
-      end)
+        rationale =
+          "Pinned six-hour propagated #{kind} boundaries with the native detector and ten-second state grid."
 
-    if length(expected_rows) == length(observed_rows) do
-      paired_checks
-    else
-      [
-        exact_check("#{prefix}.count", length(expected_rows), length(observed_rows))
-        | paired_checks
-      ]
+        case Orbital.Evidence.EventComparison.Leo.compare(
+               kind,
+               reference,
+               observed,
+               limit,
+               rationale
+             ) do
+          {:ok, artifact} ->
+            rows = project_events(kind, artifact["rules"][kind], reference, observed)
+            {checks ++ rows, Map.put(artifacts, kind, artifact)}
+
+          {:error, reason} ->
+            {checks ++ [exact_check("#{kind}.rows", "valid_ordered_events", reason)], artifacts}
+        end
     end
   end
 
-  defp event_checks(prefix, expected_rows, observed_rows, _tolerance),
-    do: [exact_check("#{prefix}.rows", expected_rows, observed_rows)]
+  defp project_events(kind, rule, reference, observed) do
+    failures =
+      for field <- ["missing", "extra"], row <- rule[field], not row["allowed"] do
+        exact_check(
+          "#{kind}.#{field}.#{row["event"]["source_index"] + 1}",
+          "paired",
+          row["reason"]
+        )
+      end
+
+    pairs =
+      Enum.flat_map(rule["pairs"], fn pair ->
+        r = pair["reference"]
+        o = pair["observed"]
+        prefix = "#{kind}.#{r["source_index"] + 1}"
+        expected = Enum.at(reference, r["source_index"])
+        actual = Enum.at(observed, o["source_index"])
+
+        [
+          exact_check(prefix <> ".type", expected["type"], actual.type),
+          %{
+            "field" => prefix <> ".epoch_s",
+            "status" => pair["status"],
+            "expected" => r["epoch_s"],
+            "observed" => o["epoch_s"],
+            "error" => pair["absolute_error_s"],
+            "tolerance" => pair["tolerance_s"]
+          }
+        ]
+      end)
+
+    failures ++ pairs
+  end
 
   defp access_station do
     SurfaceSite.new!(
@@ -2002,11 +2024,6 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
 
   defp finite_number?(_value), do: false
 
-  defp report_result(checks) do
-    report = report(checks)
-    if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
-  end
-
   defp report(checks) do
     status = if passing?(checks), do: "pass", else: "fail"
 
@@ -2068,28 +2085,18 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
     }
   end
 
-  defp vector_check(field, expected, observed, tolerance)
-       when is_list(expected) and is_list(observed) and length(expected) == length(observed) do
-    if Enum.all?(expected ++ observed, &is_number/1) do
-      max_abs_error =
-        expected
-        |> Enum.zip(observed)
-        |> Enum.map(fn {expected_value, observed_value} ->
-          abs(expected_value - observed_value)
-        end)
-        |> Enum.max(fn -> 0.0 end)
+  defp vector_check(field, [x, y, z] = expected, [a, b, c] = observed, tolerance)
+       when is_number(a) and is_number(b) and is_number(c) do
+    max_abs_error = max(abs(x - a), max(abs(y - b), abs(z - c)))
 
-      %{
-        "field" => field,
-        "status" => if(max_abs_error <= tolerance, do: "pass", else: "fail"),
-        "expected" => expected,
-        "observed" => observed,
-        "max_abs_error" => max_abs_error,
-        "tolerance" => tolerance
-      }
-    else
-      exact_check(field, expected, observed) |> Map.put("tolerance", tolerance)
-    end
+    %{
+      "field" => field,
+      "status" => if(max_abs_error <= tolerance, do: "pass", else: "fail"),
+      "expected" => expected,
+      "observed" => observed,
+      "max_abs_error" => max_abs_error,
+      "tolerance" => tolerance
+    }
   end
 
   defp vector_check(field, expected, observed, tolerance) do
