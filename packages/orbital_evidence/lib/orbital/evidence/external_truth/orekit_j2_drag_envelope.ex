@@ -404,9 +404,22 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
         execute_cases(cases)
 
       {:ok, %{cases: rows} = observations} when is_list(rows) ->
-        if Enum.all?(rows, &valid_observation_case?/1),
-          do: {:ok, observations},
-          else: {:error, :invalid_observations}
+        cond do
+          not Enum.all?(rows, &valid_observation_case?/1) ->
+            {:error, :invalid_observations}
+
+          length(rows) != length(cases) ->
+            {:error, :invalid_observations}
+
+          true ->
+            Enum.zip(cases, rows)
+            |> Enum.reduce_while({:ok, observations}, fn {config, row}, acc ->
+              case verify_projection(config, row.parameters) do
+                :ok -> {:cont, acc}
+                {:error, reason} -> {:halt, {:error, {config["id"], reason}}}
+              end
+            end)
+        end
 
       _ ->
         {:error, :invalid_observations}
@@ -415,8 +428,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
 
   defp valid_observation_case?(%{states: states, inputs: inputs, parameters: params})
        when is_list(states) and is_map(inputs) and is_map(params) do
-    params == J2DragEnvelope.sample_parameters(inputs) and
-      Enum.all?(states, &match?(%{epoch_s: _, position_m: _, velocity_m_s: _}, &1))
+    Enum.all?(states, &match?(%{epoch_s: _, position_m: _, velocity_m_s: _}, &1))
   end
 
   defp valid_observation_case?(_), do: false
@@ -762,17 +774,24 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
              max_step_s: case_config["integrator_step_s"],
              atmosphere_provider: {ExponentialAtmosphereProvider, provider_opts}
            ),
-         {:ok, parameters} <- J2DragEnvelope.parameters(trajectory) do
+         {:ok, parameters} <- J2DragEnvelope.parameters(trajectory),
+         :ok <- verify_projection(case_config, parameters) do
       {:ok,
        %{
          id: case_config["id"],
          force_branch: case_config["force_branch"],
-         inputs: Map.take(parameters, Map.keys(case_inputs(case_config))),
+         inputs: case_inputs(case_config),
          parameters: parameters,
          states: observed_states(trajectory),
          path_identity: observed_path_identity(trajectory)
        }}
     end
+  end
+
+  defp verify_projection(config, parameters) do
+    if parameters == J2DragEnvelope.sample_parameters(case_inputs(config)),
+      do: :ok,
+      else: {:error, :generator_input_mismatch}
   end
 
   defp observed_states(trajectory) do

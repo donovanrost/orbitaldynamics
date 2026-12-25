@@ -34,6 +34,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           "Composite Orekit mission and Vallado state comparisons. Isolated sample limits belong to the reference-sample record."
         ],
         "known_limits" => [
+          "No numeric tolerance is claimed outside the reference samples.",
           "EOP quality and interpolation depend on the source. Velocity omits precession-nutation and polar-motion matrix rates."
         ]
       },

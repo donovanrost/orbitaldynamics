@@ -20,6 +20,20 @@ defmodule OrbitalDynamics.ScopedRecordsTest do
     defdelegate fetch(kind, opts), to: Atmosphere
   end
 
+  defmodule AdditionalClaim do
+    def records, do: [%{"id" => "other.sample", "refines" => "propagator.j2_drag"}]
+  end
+
+  test "duplicate refinements are rejected in either provider order" do
+    providers = [AdditionalClaim, Orbital.Astro.Propagators.ValidationRecords]
+
+    for order <- [providers, Enum.reverse(providers)] do
+      assert_raise ArgumentError, "multiple validation refinements for propagator.j2_drag", fn ->
+        Orbital.Assurance.ModelValidation.Registry.result_set_context(order)
+      end
+    end
+  end
+
   defp propagate(c, provider \\ Atmosphere) do
     {scenario, opts} = Envelope.scenario_and_atmosphere(c)
 
@@ -231,6 +245,18 @@ defmodule OrbitalDynamics.ScopedRecordsTest do
     assert {:ok, %{"status" => "fail"}} = build.(swapped, links)
 
     {:ok, observations} = Envelope.observations()
+
+    changed_cd =
+      put_in(
+        observations,
+        [:cases, Access.at(0), :parameters, "spacecraft_drag_coefficient"],
+        2.1
+      )
+
+    id = first["id"]
+
+    assert {:error, {^id, :generator_input_mismatch}} =
+             Envelope.trajectory_comparison(observations: changed_cd)
 
     wrong =
       update_in(

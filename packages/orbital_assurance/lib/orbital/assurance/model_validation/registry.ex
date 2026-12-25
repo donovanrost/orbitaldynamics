@@ -13,11 +13,7 @@ defmodule Orbital.Assurance.ModelValidation.Registry do
 
   @doc "Every registered record by stable id."
   @spec all() :: %{String.t() => map()}
-  def all do
-    providers()
-    |> Enum.flat_map(& &1.records())
-    |> Map.new(&{Map.fetch!(&1, "id"), &1})
-  end
+  def all, do: providers() |> collect() |> elem(0)
 
   @doc "Fetches one record by stable id or implementation module."
   @spec fetch(String.t() | module()) :: {:ok, map()} | :error
@@ -38,23 +34,34 @@ defmodule Orbital.Assurance.ModelValidation.Registry do
   def output_ids, do: merged(:output_ids)
 
   @doc false
-  def result_set_context do
-    providers = providers()
+  def result_set_context(providers \\ providers()) do
+    {registry, refinements} = collect(providers)
 
-    # Capture each provider once so selection and lookup see the same records.
-    {registry, projectors} =
-      for provider <- providers, record <- provider.records(), reduce: {%{}, %{}} do
-        {registry, projectors} ->
-          registry = Map.put(registry, Map.fetch!(record, "id"), record)
-
-          if record["refines"] && function_exported?(provider, :validation_parameters, 2) do
-            {registry, Map.put(projectors, record["refines"], {record, provider})}
-          else
-            {registry, projectors}
-          end
-      end
+    projectors =
+      Map.filter(refinements, fn {_, {_, provider}} ->
+        function_exported?(provider, :validation_parameters, 2)
+      end)
 
     {registry, merged(:implementation_ids, providers), merged(:output_ids, providers), projectors}
+  end
+
+  # Never let provider order decide which claim applies to a study.
+  defp collect(providers) do
+    for provider <- providers, record <- provider.records(), reduce: {%{}, %{}} do
+      {registry, refinements} ->
+        registry = Map.put(registry, Map.fetch!(record, "id"), record)
+
+        case record["refines"] do
+          nil ->
+            {registry, refinements}
+
+          base when is_map_key(refinements, base) ->
+            raise ArgumentError, "multiple validation refinements for #{base}"
+
+          base ->
+            {registry, Map.put(refinements, base, {record, provider})}
+        end
+    end
   end
 
   defp merged(callback, providers \\ providers()) do
