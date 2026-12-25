@@ -194,7 +194,8 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     end
   end
 
-  # A UTC quasi-MJD spans one unit even on a long or short day.
+  # Series uses only post-1971 nodes, where the offset is constant within
+  # each day. A UTC quasi-MJD spans one unit even on a long or short day.
   defp civil_mjd(u, h) do
     midnight = trunc(utc_day(u.day))
 

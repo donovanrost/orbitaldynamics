@@ -12,6 +12,7 @@ defmodule Orbital.Foundation.Utc do
   alias Orbital.Foundation.{CalendarTime, Epoch, LeapSeconds}
   @enforce_keys [:day, :second, :femtoseconds]
   defstruct @enforce_keys
+  @start Orbital.Foundation.UtcHistory.start()
   @origin :calendar.date_to_gregorian_days({1858, 11, 17})
 
   def new(y, m, d, h, min, s, fs \\ 0, table \\ nil) do
@@ -37,9 +38,13 @@ defmodule Orbital.Foundation.Utc do
 
   def parse(text, table \\ nil) do
     with {:ok, {s, ds, leap}} <- CalendarTime.parts(text, "UTC", table),
+         :ok <- supported(s),
          {:ok, fs} <- CalendarTime.femtoseconds(ds),
          do: {:ok, split(s, fs, leap)}
   end
+
+  defp supported(s) when s < @start, do: {:error, :utc_before_table}
+  defp supported(_), do: :ok
 
   @doc "Format calendar or ordinal UTC with 0–15 decimal places, rounding ties to even."
   def format(utc, opts \\ []) do

@@ -77,16 +77,24 @@ defmodule Orbital.Foundation.UtcHistory do
     end
   end
 
-  def offset(s) do
+  defp split(s) do
     i = floor(s)
-    fs = round((s - i) * @unit)
+
+    case round((s - i) * @unit) do
+      @unit -> {i + 1, 0}
+      fs -> {i, fs}
+    end
+  end
+
+  def offset(s) do
+    {i, fs} = split(s)
     with {:ok, t, f} <- forward(i, fs, false), do: t - i + (f - fs) / @unit
   end
 
   def count(t) do
-    i = floor(t)
+    {i, fs} = split(t)
 
-    case inverse(i, round((t - i) * @unit)) do
+    case inverse(i, fs) do
       {:ok, s, f, false} -> s + f / @unit
       {:ok, _, _, true} -> {:error, :unrepresentable_utc_leap_second}
       error -> error

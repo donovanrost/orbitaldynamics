@@ -3,6 +3,7 @@ defmodule Orbital.Foundation.CalendarTime do
   alias Orbital.Foundation.{Epoch, LeapSeconds, UtcHistory}
   @origin :calendar.datetime_to_gregorian_seconds({{2000, 1, 1}, {12, 0, 0}})
   @modern LeapSeconds.modern_start()
+  @start UtcHistory.start()
   def parts(text, scale, table \\ nil)
 
   def parts(text, scale, table) when is_binary(text) do
@@ -81,6 +82,11 @@ defmodule Orbital.Foundation.CalendarTime do
   defp decimal?(<<d, rest::binary>>) when d in ?0..?9, do: decimal?(rest)
   defp decimal?(_), do: false
 
+  # Historical element sets use UTC count labels even before the UTC model.
+  # Only civil values and physical conversion require a known offset.
+  defp valid(s, _, false, _) when s < @start, do: :ok
+  defp valid(s, _, true, _) when s <= @start, do: {:error, :invalid_leap_second}
+
   defp valid(s, _, false, nil) when s >= @modern do
     with n when is_integer(n) <- LeapSeconds.tai_minus_utc(s), do: :ok
   end
@@ -122,6 +128,8 @@ defmodule Orbital.Foundation.CalendarTime do
     with :ok <- if(scale == :utc, do: validate_count(s, f, h), else: :ok),
          do: render(s, f, false, scale == :utc, opts, h)
   end
+
+  defp validate_count(s, _, _) when s < @start, do: :ok
 
   defp validate_count(s, f, h) do
     with {:ok, _, _} <- LeapSeconds.to_tai_parts(s, f, false, h), do: :ok
@@ -203,7 +211,7 @@ defmodule Orbital.Foundation.CalendarTime do
             {s + 1, false, 0}
         end
 
-      utc and (leap or s < @modern) and
+      utc and (leap or (s >= @start and s < @modern)) and
           not match?({:ok, _, _}, LeapSeconds.to_tai_parts(s, n * unit, leap, h)) ->
         {if(leap, do: s, else: s + 1), false, 0}
 
@@ -217,6 +225,9 @@ defmodule Orbital.Foundation.CalendarTime do
     lookup = if leap, do: s - 1, else: s
 
     cond do
+      lookup < @start ->
+        {:error, :utc_before_table}
+
       LeapSeconds.beyond_table?(lookup) ->
         {:error, :utc_beyond_table}
 

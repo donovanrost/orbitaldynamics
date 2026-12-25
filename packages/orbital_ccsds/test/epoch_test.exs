@@ -12,12 +12,29 @@ defmodule Orbital.Ccsds.EpochTest do
       text = row["text"] <> if(scale == :utc, do: "Z", else: "")
       epoch = Epoch.new!(row["seconds"], row["fs"], scale)
 
-      if scale == :utc and text < "1960" do
-        assert {:error, :utc_before_table} = CalendarEpoch.to_epoch(text, "UTC")
-      else
-        assert {:ok, ^epoch} = CalendarEpoch.to_epoch(text, String.upcase(Atom.to_string(scale)))
-        assert CalendarEpoch.format(epoch) == text
-      end
+      assert {:ok, ^epoch} = CalendarEpoch.to_epoch(text, String.upcase(Atom.to_string(scale)))
+      assert CalendarEpoch.format(epoch) == text
+    end
+  end
+
+  test "pre-1960 count labels round trip without assigning an atomic instant" do
+    text = "1958-03-17T12:00:00.125000Z"
+    assert {:ok, {s, "125000", false} = parts} = CalendarEpoch.parts(text, "UTC")
+    assert {^s, true, "125"} = Orbital.Foundation.CalendarTime.ordering_key(parts)
+    assert {:ok, e} = CalendarEpoch.to_epoch(text, "UTC")
+    assert CalendarEpoch.format(e) == text
+    assert CalendarEpoch.format(e, 1) == "1958-03-17T12:00:00.1Z"
+    assert {:error, :utc_before_table} = CalendarEpoch.elapsed(text, text, "UTC")
+    assert {:error, :utc_before_table} = CalendarEpoch.to_tai(text)
+    assert {:error, :utc_before_table} = Epoch.convert(e, :tai)
+    assert {:error, :invalid_leap_second} = CalendarEpoch.to_epoch("1959-12-31T23:59:60Z", "UTC")
+  end
+
+  test "formatting a deleted count reports the UTC error" do
+    {:ok, midnight} = CalendarEpoch.to_epoch("1961-08-01T00:00:00Z", "UTC")
+
+    assert_raise ArgumentError, ~r/nonexistent_utc/, fn ->
+      CalendarEpoch.format(Epoch.add(midnight, -0.03))
     end
   end
 

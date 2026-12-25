@@ -39,9 +39,12 @@ defmodule Orbital.Ccsds.Epoch do
     end
   end
 
+  @doc "Format a count label. Raises ArgumentError for a deleted UTC count or invalid precision."
   def format(epoch, digits \\ nil) do
-    {:ok, text} = CalendarTime.format(epoch, precision: digits)
-    text
+    case CalendarTime.format(epoch, precision: digits) do
+      {:ok, text} -> text
+      {:error, reason} -> raise ArgumentError, "cannot format epoch: #{inspect(reason)}"
+    end
   end
 
   def resolve_scale(label) do

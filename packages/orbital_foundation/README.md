@@ -70,8 +70,9 @@ that label returns `:nonexistent_utc`. `Epoch :utc` always counts 86,400 seconds
 Its coordinate differences exclude inserted seconds. `Utc.to_epoch/2` returns
 `:unrepresentable_utc_leap_second` during an insertion. Use TAI for elapsed time.
 
-[The offline tables](priv/README.md) start on 1960-01-01. Earlier labels return
-`:utc_before_table`. Before 1972 the outgoing rate r applies to the entire final minute,
+[The offline tables](priv/README.md) start on 1960-01-01. Earlier civil labels and conversions to TAI return
+`:utc_before_table`. Plain UTC count labels still parse, sort and format for historical
+element sets. They have no assigned TAI instant. Before 1972 the outgoing rate r applies to the entire final minute,
 so a signed step Δ in TAI changes its civil length by Δ/(1+r). A label is valid up to,
 but excluding, the first tick whose rounded TAI image reaches the next midnight.
 For example, 1961-07-31 23:59:59.950000000 is still valid. Civil labels round-trip exactly.

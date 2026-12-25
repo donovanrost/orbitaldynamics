@@ -21,7 +21,11 @@ defmodule Orbital.Astro.ReferenceData do
 
   def bundled(:leap_seconds) do
     h = Orbital.Foundation.LeapSeconds.table()
-    ingest(h.format, h.bytes, source: h.dataset.source, retrieved_on: ~D[2026-12-09])
+
+    ingest(h.format, h.bytes,
+      source: h.dataset.source,
+      retrieved_on: Orbital.Foundation.LeapSeconds.provenance().retrieved_on
+    )
   end
 
   def bundled(_), do: {:error, :not_bundled}
