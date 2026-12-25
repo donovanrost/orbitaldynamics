@@ -26,3 +26,10 @@ for format <- [:kvn, :xml] do
   {:ok, bytes} = Orbital.Ccsds.Tdm.encode(range_pass, version: "1.0", format: format)
   File.write!(Path.join(root, "encoded/tdm1.#{format}"), bytes)
 end
+
+for format <- [:kvn, :xml] do
+  name = "ocm.#{format}"
+  {:ok, msg} = Orbital.Ccsds.Ocm.decode(File.read!(Path.join(root, "generated/" <> name)))
+  {:ok, bytes} = Orbital.Ccsds.Ocm.encode(msg, format: format)
+  File.write!(Path.join(root, "encoded/" <> name), bytes)
+end

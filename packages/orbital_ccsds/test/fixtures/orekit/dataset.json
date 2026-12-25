@@ -30,11 +30,15 @@
       "inputs": [
         {
           "name": "encode_orekit.exs",
-          "sha256": "cca6d455bbb2107ce781cf25e8478ff19762121b74dd7011d97a6521d2ed6148"
+          "sha256": "512e7604b2283269549c1c201f39f1ad317222208c6c36e4ce806492b5e35ea2"
         },
         {
           "name": "reference-output.json",
           "sha256": "6fd74000b3e49dd8e12b1f3b6d6b1d0f541ed9ff383b7821202767007f86e40d"
+        },
+        {
+          "name": "ocm/exchange.kvn",
+          "sha256": "4270da8498fd18e340212d173039b0f8af722136a68d89d1858c36f502746db1"
         }
       ]
     }
@@ -61,8 +65,8 @@
     {
       "name": "Exchange.java",
       "role": "generator",
-      "sha256": "7509ce89a8ecf907acd8d97c818e9d0182f76189125f6fb09d863fcdb24b8208",
-      "byte_count": 3849
+      "sha256": "2ec1ef5b9dcec42251d79e6d72c32b280cebd95b7df16f63858c54c6ed18da04",
+      "byte_count": 4896
     },
     {
       "name": "README.md",
@@ -167,6 +171,30 @@
       "byte_count": 64
     },
     {
+      "name": "encoded/ocm.kvn",
+      "role": "input",
+      "sha256": "b7125414a52ee18b81a98d919fcf3c023c270846b8eaa000692c675940bd750a",
+      "byte_count": 1127
+    },
+    {
+      "name": "encoded/ocm.kvn.json",
+      "role": "reference",
+      "sha256": "574ac314a7fd8c029a06a31f85a68b54e24b372a3cb6a835c242449fb0b3a31f",
+      "byte_count": 84
+    },
+    {
+      "name": "encoded/ocm.xml",
+      "role": "input",
+      "sha256": "5a881796e6b89d9c049d382d90898659c300840fe26c7f6f4e1dc8487d274047",
+      "byte_count": 1780
+    },
+    {
+      "name": "encoded/ocm.xml.json",
+      "role": "reference",
+      "sha256": "574ac314a7fd8c029a06a31f85a68b54e24b372a3cb6a835c242449fb0b3a31f",
+      "byte_count": 84
+    },
+    {
       "name": "encoded/tdm.kvn",
       "role": "input",
       "sha256": "f7df2843378f16fd0825c3e6c0dd519a0ab94854314536ebe4cf58f9a36688e3",
@@ -217,8 +245,8 @@
     {
       "name": "exchange.sh",
       "role": "generator",
-      "sha256": "126e02f126fba1beb08b7f0d77657fd56ff49ca2a9468e107bfeb3e657b8dccc",
-      "byte_count": 1008
+      "sha256": "4dd1a0c0a9e6b2022256304105efd2adb3a9a3f8aa3c940dbed1285136d1fac4",
+      "byte_count": 1168
     },
     {
       "name": "generate.sh",
@@ -335,6 +363,30 @@
       "byte_count": 4334
     },
     {
+      "name": "generated/ocm.kvn",
+      "role": "reference",
+      "sha256": "35b9e26abadd5f9826b276be77cdb70a417c13363655b797b98c9e5d99b9c248",
+      "byte_count": 1384
+    },
+    {
+      "name": "generated/ocm.kvn.json",
+      "role": "reference",
+      "sha256": "574ac314a7fd8c029a06a31f85a68b54e24b372a3cb6a835c242449fb0b3a31f",
+      "byte_count": 84
+    },
+    {
+      "name": "generated/ocm.xml",
+      "role": "reference",
+      "sha256": "988639910aee875b8585881794355bc55e1baef1cdb1881a386a3d25280d15ef",
+      "byte_count": 2169
+    },
+    {
+      "name": "generated/ocm.xml.json",
+      "role": "reference",
+      "sha256": "574ac314a7fd8c029a06a31f85a68b54e24b372a3cb6a835c242449fb0b3a31f",
+      "byte_count": 84
+    },
+    {
       "name": "generated/physical.json",
       "role": "reference",
       "sha256": "f97fb6709f8126f35c4796cd0cdded30f43158a995f7feccb534f2e668d9c0f4",
@@ -383,6 +435,6 @@
       "byte_count": 932
     }
   ],
-  "sha256": "daf31bcf5aa7504b57f8354f9e01fde68cb2a0f5f9e59a00cb24fb04e239c64e",
-  "byte_count": 105673
+  "sha256": "975b4b147366588185cd8510167c5b0d62b1ff73d6984e640a21655d30f9103b",
+  "byte_count": 113676
 }

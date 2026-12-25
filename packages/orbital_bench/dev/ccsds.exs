@@ -259,7 +259,176 @@ defmodule CdmBench do
   end
 end
 
+defmodule OcmBench do
+  alias Orbital.Ccsds.{Ocm, Oem, Header, Segment, Epoch}
+  @origin "2000-01-01T12:00:00"
+  @pv [7000.0, 0.0, 0.0, 0.0, 7.5, 0.0]
+  def generate(path, n, format, kind) do
+    fmt = if format == "kvn", do: :kvn, else: :xml
+    h = %Header{creation_date: @origin, originator: "BENCH"}
+    # Encode one template row and substitute bounded batches at its location.
+    {front, back} =
+      case kind do
+        "oem" ->
+          m = %{
+            "OBJECT_NAME" => "TEST",
+            "OBJECT_ID" => "1998-067A",
+            "CENTER_NAME" => "EARTH",
+            "REF_FRAME" => "EME2000",
+            "TIME_SYSTEM" => "UTC",
+            "START_TIME" => @origin,
+            "STOP_TIME" => date(n - 1)
+          }
+
+          samples = for i <- [0, n - 1], do: List.to_tuple([date(i) | @pv])
+
+          {:ok, s} =
+            Oem.encode(%Oem{header: h, segments: [%Segment{metadata: m, samples: samples}]},
+              format: fmt
+            )
+
+          [a, b] = String.split(s, if(fmt == :kvn, do: "META_STOP\n", else: "<data>\n"))
+
+          {a <> if(fmt == :kvn, do: "META_STOP\n", else: "<data>\n"),
+           if(fmt == :xml, do: "</data>" <> List.last(String.split(b, "</data>")), else: "")}
+
+        _ ->
+          block = %Ocm.Block{
+            kind: :trajectory,
+            fields: %{"TRAJ_REF_FRAME" => "EME2000"},
+            rows: [List.to_tuple([0.0 | @pv])]
+          }
+
+          cov = %Ocm.Block{
+            kind: :covariance,
+            rows: [List.to_tuple([0.0 | List.duplicate(0.0, 21)])]
+          }
+
+          msg = %Ocm{
+            header: h,
+            metadata: %{"EPOCH_TZERO" => @origin},
+            trajectories: if(kind == "cov", do: [], else: [block]),
+            covariances: if(kind == "ocm", do: [], else: [cov])
+          }
+
+          {:ok, s} = Ocm.encode(msg, format: fmt)
+          {s, nil}
+      end
+
+    File.open!(path, [:write, :binary], fn io ->
+      if back do
+        IO.binwrite(io, front)
+        rows(io, n, format, "oem")
+        IO.binwrite(io, back)
+      else
+        for line <- String.split(front, "\n", trim: true) do
+          cond do
+            String.starts_with?(line, ["0.0 7", "<trajLine>"]) -> rows(io, n, format, "traj")
+            String.starts_with?(line, ["0.0 0.0", "<covLine>"]) -> rows(io, n, format, "cov")
+            true -> IO.binwrite(io, [line, "\n"])
+          end
+        end
+      end
+    end)
+  end
+
+  defp date(i),
+    do: Epoch.format(Orbital.Foundation.Epoch.new!(i, :utc), 0) |> String.trim_trailing("Z")
+
+  defp rows(io, n, format, kind) do
+    values =
+      if kind == "cov",
+        do: for(i <- 0..5, j <- 0..i, do: if(i == j, do: 1.0, else: 0.0)),
+        else: @pv
+
+    data = Enum.map_join(values, " ", &to_string/1)
+
+    for base <- 0..(n - 1)//1024 do
+      lines =
+        for i <- base..min(base + 1023, n - 1) do
+          tag = if kind == "oem", do: date(i), else: "#{i}.0"
+
+          cond do
+            format == "kvn" ->
+              [tag, " ", data, "\n"]
+
+            kind == "oem" ->
+              [
+                "<stateVector>\n<EPOCH>",
+                tag,
+                "</EPOCH>\n<X>7000.0</X>\n<Y>0.0</Y>\n<Z>0.0</Z>\n<X_DOT>0.0</X_DOT>\n<Y_DOT>7.5</Y_DOT>\n<Z_DOT>0.0</Z_DOT>\n</stateVector>\n"
+              ]
+
+            true ->
+              [
+                if(format == "indented", do: "          ", else: ""),
+                "<",
+                kind,
+                "Line>",
+                tag,
+                " ",
+                data,
+                "</",
+                kind,
+                "Line>\n"
+              ]
+          end
+        end
+
+      IO.binwrite(io, lines)
+    end
+  end
+
+  def measure(path, mode, reps) do
+    module = if String.contains?(Path.basename(path), "oem"), do: Oem, else: Ocm
+    chunks = File.stream!(path, 65536)
+    bytes = if mode in ["decode", "encode"], do: File.read!(path)
+    fmt = if String.ends_with?(path, "kvn"), do: :kvn, else: :xml
+
+    fun =
+      case mode do
+        "decode" ->
+          fn -> module.decode(bytes) end
+
+        "file" ->
+          fn -> Ocm.decode_file(path) end
+
+        "reduce" ->
+          fn -> Ocm.reduce(chunks, 0, &count/2) end
+
+        "stream" ->
+          fn -> {:ok, Enum.reduce(Ocm.stream(chunks), 0, &count/2)} end
+
+        "encode" ->
+          {:ok, msg} = module.decode(bytes)
+          fn -> module.encode(msg, format: fmt) end
+      end
+
+    if reps > 1, do: fun.()
+
+    times =
+      for _ <- 1..reps do
+        :erlang.garbage_collect()
+        {us, {:ok, result}} = :timer.tc(fun)
+        if is_integer(result), do: IO.write("#{result} ")
+        us
+      end
+
+    IO.puts("#{Path.basename(path)} #{mode} median_us=#{Enum.at(Enum.sort(times), div(reps, 2))}")
+  end
+
+  defp count({:rows, _, _, rows}, n), do: n + length(rows)
+  defp count(_, n), do: n
+end
+
 case System.argv() do
+  ["ocm", path, n, format, kind]
+  when format in ["kvn", "xml", "indented"] and kind in ["ocm", "cov", "both", "oem"] ->
+    OcmBench.generate(path, String.to_integer(n), format, kind)
+
+  ["ocm-measure", path, mode, reps] ->
+    OcmBench.measure(path, mode, String.to_integer(reps))
+
   ["cdm"] ->
     CdmBench.run()
 

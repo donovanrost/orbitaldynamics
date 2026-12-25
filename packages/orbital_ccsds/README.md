@@ -1,6 +1,6 @@
 # orbital_ccsds
 
-`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and includes a shared XML reader.
+`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Orbit Comprehensive Messages (OCM) version 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and includes a shared XML reader.
 
 ```elixir
 {:ok, message} = Orbital.Ccsds.decode(File.read!("trajectory.oem"))
@@ -20,9 +20,133 @@ same UTC publication for both civil scales. See [navigation system time](../orbi
 
 Epoch strings retain their original precision and scale. `Epoch.to_epoch/2` explicitly converts supported calendar labels to Foundation coordinates. For an inserted UTC second use `Epoch.to_tai/1`. A UTC count cannot represent :60 and returns `:unrepresentable_utc_leap_second`. `Epoch.elapsed/3` accepts an origin in the same scale and accounts for known UTC leap seconds. `Epoch.format/2` formats a Foundation epoch with six fractional digits by default. UTC elapsed-time calculations return `:utc_beyond_table` past the leap-second table expiry. Integer identifiers are represented as numbers and written in decimal without leading zeros. Mission-relative clocks retain their text. Frame and centre names remain available verbatim. `Frame.resolve/3` maps Earth-centred EME2000, GCRF, TEME and generic ITRF to `Orbital.Foundation.Frame` structs. The SANA definitions select FK5 for MOD/MOD_EARTH and TOD/TOD_EARTH. TDR, GTOD and GRC select rotating Greenwich true of date. Use `convention: :iau_2006_2000a` for producers using the short MOD and TOD labels for modern axes. `Frame.earth_label/2` applies the same convention on output.
 
-The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order and enforce the 254-byte KVN line-length limit. Orbit and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Combined XML writing, propagation and covariance frame transformations are outside this package.
+The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order. Except for OCM, writers enforce the 254-byte KVN line-length limit. The OPM, OMM, OEM and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Combined XML writing, propagation and covariance frame transformations are outside this package.
 
 The syntax and NDM modules contain the number and epoch handling, structured errors and common header, segment and covariance representations. The ODM grammar and its KVN and XML readers and writers live under `odm/`. Annex examples and pinned Orekit exchanges are in the test fixtures. [Orbit Data Messages](https://ccsds.org/Pubs/502x0b3e1.pdf)
+
+## Orbit Comprehensive Message
+
+`Orbital.Ccsds.Ocm` reads and writes OCM 3.0 in KVN and XML, including OCM
+members of XML NDM collections on input. The target is [502.0-B-3](https://ccsds.org/publications/bluebooks/entry/3073/)
+(April 2023 with EC1 and EC2), matching the published [SANA XML schemas](https://sanaregistry.org/r/ndmxml_unqualified/).
+Technical Corrigendum 1 adds operator, emergency and SSA contacts, OWNER_URL,
+covariance TRAJ_ID links and USER_DEFINED_COMPOSITION_ sequences. These extensions
+are outside this grammar. The reader rejects the new keys and does not require
+trajectory IDs in multi-history messages.
+
+```elixir
+alias Orbital.Ccsds.Ocm
+
+{:ok, msg} = Ocm.decode_file("mission.ocm")
+first = Enum.take(hd(msg.trajectories).rows, 2)
+{:ok, states} = Ocm.states(msg, 0, gm: 398600.4415)
+{:ok, xml} = Ocm.encode(msg, format: :xml)
+```
+
+There is one header and one metadata map with its own `comments` list.
+`trajectories`, `covariances` and `maneuvers` are ordered lists of
+`%Ocm.Block{kind: kind, fields: fields, comments: comments, rows: rows}`.
+`physical`, `perturbations`, `orbit_determination` and `user_defined` are single
+blocks or `nil`. User fields use the full KVN spelling, including `USER_DEFINED_`.
+All sections after metadata are optional. Orbit determination requires perturbations.
+
+Field maps use CCSDS strings and native units. Mandatory defaults are stored
+and emitted, including UTC, EARTH, ICRF3, CARTPV, LTM, TNW_INERTIAL and CONTINUOUS.
+`Ocm.effective_fields(msg, block)` adds conditional defaults such as interpolation
+degree 3 and orbit revolution basis 0 without changing the transmitted fields.
+SCLK requires both clock parameters. The XML writer observes the schema bounds
+on day intervals, revolution numbers and angles even where the text is more permissive.
+OCM uses round-tripping binary64 decimals and limits each KVN line to 1 MiB.
+
+Rows are tuples beginning with an absolute epoch string or floating-point SI
+seconds from EPOCH_TZERO. Numeric histories store batches of packed doubles
+and separate absolute labels. Iterate `block.rows` directly or use `Ocm.rows(block)`
+to materialize a list. Writers also accept plain tuple lists. Decoded models
+compare directly with the same batch size. Compare enumerated rows across
+different batch sizes or caller-built lists. Maneuver rows follow MAN_COMPOSITION,
+with text deployment IDs and `:on` or `:off` switches. Exactly one time column
+comes first. In agreement with the examples and Orekit, non-time columns keep
+their declared order even when it differs from §6.2.8.16. MAN_UNITS excludes time.
+
+### Incremental reading
+
+```elixir
+File.stream!("mission.ocm", 65_536)
+|> Ocm.reduce(0, fn
+  {:rows, :trajectory, _, rows}, count -> count + length(rows)
+  _, count -> count
+end)
+```
+
+`reduce/4` returns `{:ok, acc}` or `{:error, parse_error}`. `stream/2` emits the
+same events lazily and raises on error. For push input, use `Ocm.Decoder.new/1`,
+`feed(decoder, chunk, acc, sink)` and `finish(decoder, acc, sink)` as for TDM.
+Options are `format: :auto | :kvn | :xml` and a positive `batch_size` (default
+1024). A prefix remains provisional until finish succeeds.
+
+* `{:header, header}` precedes `{:metadata, block}` and the data sections.
+* A history emits `{:history_start, kind, index, block}`, batches of
+  `{:rows, kind, index, tuples}` and `{:history_end, kind, index, count}`.
+  Indices start at zero within each kind, also used in `ParseError.segment`.
+* Single sections emit `{kind, block}` using their field names as atoms.
+
+### Conversion
+
+History accessors take zero-based indices and return tagged results.
+[Orbital element](https://sanaregistry.org/r/orbital_elements/) and
+[covariance](https://sanaregistry.org/r/orbital_covariance_matrix_types/) codes
+determine widths and column units. Unknown codes fail at decode.
+
+* `epoch/2` uses TAI for UTC and GLONASS instants, so offsets include inserted
+  seconds. Other supported scales keep their labels. UT1 and SCLK cannot be
+  converted here.
+* `states/3` converts osculating CARTPV, CARTPVA and KEPLERIAN histories to
+  Foundation state vectors. Acceleration remains in the source row. Keplerian
+  conversion uses `gm:` in km³/s² or the perturbations GM. Position-only, mean,
+  equinoctial, geodetic, spherical, Delaunay, Poincaré and on-station sets remain
+  available as rows. Earth J2000 resolves as EME2000. ICRF3, numbered GCRF
+  realizations, EFG and FIXED_EARTH remain unresolved.
+* `covariances/2` yields tag and symmetric matrix pairs. It mirrors the covariance
+  triangle for WCC and uses the lower half of FULL. Eigenvector sets instead
+  yield dispersions and three vectors. No positive-definiteness check is made.
+  `cartesian_covariances/2` converts CARTPV into CCSDS lower-triangle covariances.
+* `burns/3` maps ΔV at the duration midpoint, or constant thrust with positive
+  duration and specific impulse, applying THR_EFFIC. Rotating RSW/RTN and TNW
+  are supported. Frozen local axes are impulse-only. For inertial axes, specify
+  the matching `inertial_frame:` label and `center:` (default EARTH).
+  Deployment, acceleration-only, interpolated thrust and duty cycles stay as rows.
+
+### OCM measurements
+
+Warm median of three runs in µs per row on OTP 29, 100,000 one-second
+Cartesian position and velocity samples. OCM uses relative tags, OEM uses
+absolute UTC. The covariance workload has 21 LTM entries per row.
+
+| Input | Decode | Encode | Decode file | Counting fold | Stream |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OCM KVN | 2.97 | 1.39 | 2.93 | 1.77 | 1.88 |
+| OEM KVN | 3.31 | 1.68 | — | — | — |
+| OCM XML | 3.94 | 1.20 | 4.04 | 2.51 | 2.53 |
+| OEM XML | 10.13 | 1.66 | — | — | — |
+| Covariance KVN | 6.97 | 5.87 | 6.87 | 4.08 | 3.91 |
+| Covariance XML | 8.43 | 6.22 | 8.74 | 4.92 | 4.97 |
+
+Collected OCM decode at one million rows took 3.11 µs/row KVN and 4.09
+µs/row XML. Peak RSS in MiB includes Mix startup in fresh VMs. The fold
+and stream read 64 KiB chunks. Binary decode includes the input.
+
+| Format | Fold 10k | Fold 100k | Fold 1M | Stream 1M | OCM decode 1M | OEM decode 1M |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| KVN | 165 | 183 | 174 | 183 | 258 | 1475 |
+| XML | 178 | 171 | 171 | 172 | 280 | 1582 |
+
+From `packages/orbital_bench`, run
+`MIX_ENV=test mix run dev/ccsds.exs ocm /tmp/ocm.xml 100000 xml ocm`.
+Select `kvn`, `xml` or `indented` and `ocm`, `cov`, `both` or `oem`.
+For OEM use a basename containing `oem`. Use a `.kvn` suffix for KVN.
+Then run `MIX_ENV=test /usr/bin/time -l mix run --no-compile dev/ccsds.exs ocm-measure /tmp/ocm.xml decode 3`,
+substituting `encode`, `file`, `reduce` or `stream` for `decode`.
+See the [Annex G fixtures and offline checks](test/fixtures/ocm/README.md).
 
 ## XML input and throughput
 

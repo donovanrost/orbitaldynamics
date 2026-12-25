@@ -18,9 +18,13 @@ for f in kvn xml; do
   base=/fixtures/orekit/generated/tdm.$f
   java -cp '.:jars/*' Exchange tdm "$src" "$base" "$base.json"
 done
+for f in kvn xml; do
+  base=/fixtures/orekit/generated/ocm.$f
+  java -cp ".:jars/*" Exchange ocm /fixtures/ocm/exchange.kvn "$base" "$base.json"
+done
 exit 0
 fi
-for pair in 'opm g02' 'omm g09' 'oem g13' 'tdm tdm' 'tdm tdm1'; do
+for pair in 'ocm ocm' 'opm g02' 'omm g09' 'oem g13' 'tdm tdm' 'tdm tdm1'; do
   set -- $pair
   for f in kvn xml; do
     base=/fixtures/orekit/encoded/$2
